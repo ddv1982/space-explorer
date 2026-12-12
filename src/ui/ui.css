@@ -128,24 +128,24 @@
   clip-path: polygon(var(--outer));
 }
 
-/* The outline is a 1px ring, so translucent bodies never pick up the edge colour. */
+/*
+ * Pixel-snapped 1px border on the four straight sides paired with 45-degree corner gradients
+ * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
+ * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
+ */
 .ui-btn::before,
 .ui-card::before,
 .ui-frame::before {
   z-index: -1;
-  background: var(--edge);
-  clip-path: polygon(
-    evenodd,
-    var(--outer),
-    var(--cut) 0,
-    calc(var(--cut) + 0.4px) 1px,
-    1px calc(var(--cut) + 0.4px),
-    1px calc(100% - 1px),
-    calc(100% - var(--cut) - 0.4px) calc(100% - 1px),
-    calc(100% - 1px) calc(100% - var(--cut) - 0.4px),
-    calc(100% - 1px) 1px,
-    calc(var(--cut) + 0.4px) 1px
-  );
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  background:
+    linear-gradient(to bottom right, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 0 0 / var(--cut)
+      var(--cut) no-repeat,
+    linear-gradient(to top left, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 100% 100% / var(--cut)
+      var(--cut) no-repeat;
+  background-origin: border-box;
+  background-clip: padding-box;
 }
 
 .ui-btn::after,
@@ -668,7 +668,9 @@
 }
 
 .menu-slot[data-occupied] .menu-slot__load {
-  padding-right: 70px;
+  justify-content: flex-start;
+  padding: 9px 70px 8px 16px;
+  gap: 3px;
 }
 
 .menu-slot__title {
@@ -716,9 +718,23 @@
   transform: translateY(-50%);
 }
 
-@container slot (max-height: 63px) {
+@container slot (height < 76px) {
+  .menu-slot[data-occupied] .menu-slot__load {
+    gap: 2px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+@container slot (height < 68px) {
   .menu-slot__load.ui-btn {
     gap: 2px;
+  }
+
+  .menu-slot[data-occupied] .menu-slot__load {
+    justify-content: center;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   .menu-slot__title {
@@ -1060,7 +1076,7 @@
     --launch-h: clamp(50px, 7.6cqh, 68px);
     --launch-w: clamp(210px, 21cqw, 320px);
     --gap: 2cqh;
-    --slot-h: min(9cqh, 76px);
+    --slot-h: clamp(76px, 9cqh, 78px);
     padding: 0 7cqw 3.5cqh;
     background: linear-gradient(90deg, #010819ad, transparent 62%), linear-gradient(transparent 62%, #020815f7);
   }
