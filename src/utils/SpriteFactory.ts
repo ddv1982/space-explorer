@@ -1,4 +1,5 @@
 export {
+  type EnemyShotLook,
   ensureBeamTexture,
   ensureBomberBombTexture,
   ensureEnemyBulletTexture,

@@ -257,6 +257,7 @@ export class Boss extends EnemyBase {
     for (const pattern of attack.volley) {
       const uses = this.patternUses.get(pattern) ?? 0;
       this.patternUses.set(pattern, uses + 1);
+      const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
       fireBossPattern(pattern, {
         x: this.x,
         y: this.y,
@@ -265,7 +266,7 @@ export class Boss extends EnemyBase {
         time,
         patternUses: uses,
         viewport: { left: viewport.left, width: viewport.width },
-        fireBullet: (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY),
+        fireBullet: (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, look),
         getPlayerAimAngle: () => runtime.getPlayerAimAngle(),
         summonEscorts: (types) => runtime.summonEscorts(types),
         launchBeam: (beam) => runtime.launchBeam(beam),
@@ -283,7 +284,7 @@ export class Boss extends EnemyBase {
     this.queuedShots = this.queuedShots.filter((shot) => shot.at > time);
     for (const shot of due) {
       fireAt(
-        (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY),
+        (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, 'aimed'),
         this.x,
         this.y + shot.originY,
         runtime.getPlayerAimAngle(),

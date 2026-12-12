@@ -52,8 +52,13 @@ export class Gunship extends EnemyBase {
         (this.bulletGroup.get(this.x, this.y + 20) as EnemyBullet | null);
       if (bullet) {
         const rad = Phaser.Math.DegToRad(angleDeg + 90);
-        bullet.fire(this.x, this.y + 20);
-        bullet.setVelocity(Math.cos(rad) * ENEMY_BULLET_SPEED, Math.sin(rad) * ENEMY_BULLET_SPEED);
+        bullet.fire(
+          this.x,
+          this.y + 20,
+          'split',
+          Math.cos(rad) * ENEMY_BULLET_SPEED,
+          Math.sin(rad) * ENEMY_BULLET_SPEED
+        );
       }
     }
   }

@@ -15,12 +15,14 @@ Playable here:
 
 ## Screenshots
 
+[![Dodging two fans of crimson barbs while firing the Lance at Pyre Herald above Cinderreach](docs/screenshots/first-boss.webp)](https://space-explorer.net)
+
 | | |
 |---|---|
-| ![Main menu](docs/screenshots/menu.webp) | ![A sector 3 fight with Scatter out on the charge](docs/screenshots/sector-3-scatter.webp) |
-| ![First Light over Lumen Gate](docs/screenshots/first-light.webp) | ![The approach to Omega Spire](docs/screenshots/eventide.webp) |
+| ![The command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Scatter firing three diamond-shaped shots in Ember Monsoon](docs/screenshots/sector-3-scatter.webp) |
+| ![Standard plasma fire over Lumen Gate](docs/screenshots/first-light.webp) | ![Evading aimed fire and split bolts on the approach to Omega Spire](docs/screenshots/eventide.webp) |
 | ![The card that introduces the special guns](docs/screenshots/special-guns-card.webp) | ![The refit bay between sectors](docs/screenshots/refit-bay.webp) |
-| ![A sector 4 fight with the Lance, the main gun](docs/screenshots/sector-4-lance.webp) | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) |
+| ![Lance fire between gunship volleys over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Hive Maelstrom firing aimed darts and spirals of barbs in sector 9](docs/screenshots/hive-maelstrom.webp) |
 
 ## Quick start
 
@@ -213,7 +215,7 @@ src/
 
 - **Config-driven campaign** — levels, music, hazard sections, and bosses are authored through config
 - **Procedural presentation** — visuals and audio avoid external asset-heavy pipelines where possible
-- **Object pooling** — bullets, enemies, bombs, asteroids, and bullets are pooled for performance
+- **Object pooling** — bullets, enemies, bombs and asteroids are pooled for performance
 - **Arcade readability first** — later levels add complexity through authored pacing and hazards, not only stat inflation
 
 ## Development

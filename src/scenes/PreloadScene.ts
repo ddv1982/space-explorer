@@ -1,6 +1,12 @@
 import Phaser from 'phaser';
 import { finishShipyardLoading, queueShipyardAssets } from '../utils/shipyardAssets';
 import { getViewportLayout } from '../utils/layout';
+import {
+  ensureBeamTexture,
+  ensureBomberBombTexture,
+  ensureEnemyBulletTexture,
+  ensurePicketBoltTexture,
+} from '../utils/SpriteFactory';
 import { warmGameplayShaders } from '../utils/shaderWarmup';
 import { queueAllPlanetPortraits } from './planetIntermission/planetPortraits';
 import { addNeonTitle, fitNeonTitleFontSize, NEON, NEON_TEXT, neonLabelStyle } from './shared/neonUiTheme';
@@ -35,6 +41,11 @@ export class PreloadScene extends Phaser.Scene {
     registerRestartOnResize(this);
     queueShipyardAssets(this);
     warmGameplayShaders(this);
+    // Enemy and support pools allocate lazily. Upload the art before their first shot.
+    ensureEnemyBulletTexture(this);
+    ensurePicketBoltTexture(this);
+    ensureBomberBombTexture(this);
+    ensureBeamTexture(this);
 
     const layout = getViewportLayout(this);
     const railWidth = Math.min(280, layout.width - 96);

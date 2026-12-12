@@ -2,7 +2,7 @@
 
 Every hull in the game — player, helper wing, all eleven enemy families, the six bosses, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: an albedo pass with a baked upper-left key light plus a matching normal map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [ADR 0004](adr/0004-living-procedural-backgrounds.md) for backgrounds.
 
-Light itself — bolts, orbs, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
+Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
 ## Shipyard hulls
 
@@ -48,13 +48,13 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 | --- | --- | --- |
 | Player ship | cyan `#5bd8ff` | hero |
 | Helper wing | teal `#58f0d8` | ally |
-| Player bullets | cyan-white; each main gun varies shape, length and brightness (bolt, long lance, round pellet, arrowhead dart), never the palette | friendly fire |
+| Player bullets | cyan-white; each main gun varies shape, length and brightness (faceted bolt, long lance, diamond pellet, swept dart), never the palette | friendly fire |
 | Scout | red `#ff5d73` | fast flanker |
 | Fighter | orange | pursuit and ranged fire |
 | Bomber | amber `#ffb14b` | heavy ordnance |
 | Gunship | blue `#63a4ff` | ranged |
 | Swarm | yellow `#ffff5d` | weak, numerous |
-| Enemy bullets / bombs | magenta-red `#ff4d8d` / amber; bullets are ringed orbs (white core, bright ring, dark bands) so they read apart from stars in grayscale too | hostile fire |
+| Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire |
 | Bosses | per-attack-style accent (existing palette, neon-ized) | set piece |
 | Asteroids | cool grey-violet wireframe | neutral hazard |
 | Power-ups | green health / blue shield / gold rapidfire, white halo | pickup |
@@ -75,7 +75,7 @@ The long edge of the atmosphere texture is capped at 320 pixels on Low and 640 o
 ## VFX
 
 - Explosions (`EffectsManager.detonate`): white-hot lens flare and glow → billowing fireball cooling white → yellow → orange → red → expanding shockwave ring → sparks and drifting embers in the hull's accent → lingering smoke, plus debris for heavy hulls, and a dynamic light pulse. Styles per family live in `effects/explosionStyles.ts`; quantities scale with quality tier and runtime pressure.
-- Bolts: player plasma lances (white core in a cyan sheath, additive), turret bolts amber, hostile orbs magenta with a dark rim for contrast. Muzzle flash: lens flare. Exhaust and trails: soft glow motes.
+- Bolts: player plasma lances (white core in a cyan sheath, additive), turret bolts amber, hostile shots crimson with a dark rim for contrast. Dashed beam warnings become solid at activation. Muzzle flash: lens flare. Exhaust and trails: soft glow motes.
 - Hit splash: flare plus sparks. Power-up burst: glow motes in pickup color.
 - The jump animation draws a gate, streaks and a tunnel around a vanishing point. Reduced motion uses a fade.
 

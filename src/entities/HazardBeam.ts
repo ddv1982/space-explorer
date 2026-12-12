@@ -1,9 +1,7 @@
 import Phaser from 'phaser';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { ensureBeamTexture } from '../utils/SpriteFactory';
-import { BEAM_HIT_FRACTION, BEAM_TEXTURE_WIDTH } from './hazardBeamGeometry';
-
-const BEAM_TEXTURE_HEIGHT = 128;
+import { BEAM_HIT_FRACTION, BEAM_TEXTURE_HEIGHT, BEAM_TEXTURE_WIDTH } from './hazardBeamGeometry';
 
 export type HazardBeamLaunchConfig = {
   x: number;
@@ -17,6 +15,8 @@ export type HazardBeamLaunchConfig = {
   clearsBullets?: boolean;
   damage?: number;
 };
+
+const WARNING_ALPHA = 0.46;
 
 type BeamPhase = 'idle' | 'telegraph' | 'active';
 
@@ -32,7 +32,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     ensureBeamTexture(scene);
 
-    super(scene, x, y, 'hazard-beam');
+    super(scene, x, y, 'hazard-beam', 'warning');
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -42,10 +42,12 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
   }
 
   launch(config: HazardBeamLaunchConfig): void {
+    const vertical = config.height >= config.width;
+    this.setFrame(vertical ? 'warning' : 'crossWarning');
     spawnEntity(this, config.x, config.y);
     this.setScale(config.width / BEAM_TEXTURE_WIDTH, config.height / BEAM_TEXTURE_HEIGHT);
     this.setTint(config.tint);
-    this.setAlpha(0.22);
+    this.setAlpha(WARNING_ALPHA);
     this.setVelocity(0, 0);
     this.damageActive = false;
     this.clearsBulletsFlag = config.clearsBullets ?? false;
@@ -54,7 +56,6 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     if (body) {
       // Vertical beams hurt only across their visible core; crossbeams span their full length.
-      const vertical = config.height >= config.width;
       body.setSize(vertical ? BEAM_TEXTURE_WIDTH * BEAM_HIT_FRACTION : BEAM_TEXTURE_WIDTH, BEAM_TEXTURE_HEIGHT);
       body.enable = false;
     }
@@ -76,6 +77,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.phase = 'active';
+    this.setFrame(config.height >= config.width ? 'active' : 'crossActive');
     this.setAlpha(0.95);
     this.damageActive = true;
 
@@ -118,7 +120,9 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
 
     if (this.phase === 'telegraph') {
       this.telegraphRemainingMs -= delta;
-      if (this.telegraphRemainingMs <= 0) {
+      if (this.telegraphRemainingMs > 0) {
+        this.setAlpha(WARNING_ALPHA + 0.28 * (1 - this.telegraphRemainingMs / this.launchConfig!.telegraphMs));
+      } else {
         // Carry frame overshoot into the active window to preserve total beam duration.
         this.activeRemainingMs += this.telegraphRemainingMs;
         this.activate();

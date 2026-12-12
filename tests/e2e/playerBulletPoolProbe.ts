@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { EnemyBullet } from '../../src/entities/EnemyBullet';
 import { BulletPool } from '../../src/systems/BulletPool';
 import { Bullet } from '../../src/entities/Bullet';
 
@@ -11,6 +12,8 @@ export function inspectPreparedBulletPool(): Promise<{
   capacity: number;
   activeAtCapacity: number;
   rejectsOverflow: boolean;
+  aimedRotation: number;
+  recycledShot: { frame: string; rotation: number; vx: number; vy: number; width: number; height: number };
 }> {
   return new Promise((resolve, reject) => {
     class ProbeScene extends Phaser.Scene {
@@ -37,7 +40,23 @@ export function inspectPreparedBulletPool(): Promise<{
           first.kill();
           const reusedAfterKill = pool.fire(200, 300) === first;
           for (let count = group.getLength(); count < group.maxSize; count++) pool.fire(120, 200);
+          // The same enemy pool serves Lancers and straight-firing fighters.
+          const enemyShot = new EnemyBullet(this, 0, 0);
+          enemyShot.fireAimed(100, 100, 200, 100);
+          const aimedRotation = enemyShot.rotation;
+          enemyShot.kill();
+          enemyShot.fire(100, 100);
+          const { velocity, width, height } = enemyShot.body!;
           const result = {
+            aimedRotation,
+            recycledShot: {
+              frame: enemyShot.frame.name,
+              rotation: enemyShot.rotation,
+              vx: velocity.x,
+              vy: velocity.y,
+              width,
+              height,
+            },
             initialCount,
             initiallyDormant,
             reusedFirst: shot === first,

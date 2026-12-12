@@ -151,7 +151,7 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
       scale: { start: burstScale(0.12), end: 0 },
       lifespan: { min: 100, max: 190 },
       blendMode: Phaser.BlendModes.ADD,
-      tint: [0xff4d8d, 0xff9bc4],
+      tint: [0xff275a, 0xff8069],
       alpha: { start: 0.7, end: 0 },
     },
     burst: {

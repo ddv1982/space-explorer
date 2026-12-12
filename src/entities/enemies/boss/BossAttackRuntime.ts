@@ -44,14 +44,12 @@ export class BossAttackRuntime {
     return Boolean(this.bulletGroup);
   }
 
-  fireBullet(x: number, y: number, velocityX: number, velocityY: number): void {
+  fireBullet(x: number, y: number, velocityX: number, velocityY: number, look: 'barb' | 'aimed'): void {
     if (!this.bulletGroup) return;
     const bullet =
       (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??
       (this.bulletGroup.get(x, y) as EnemyBullet | null);
-    if (!bullet) return;
-    bullet.fire(x, y);
-    bullet.setVelocity(velocityX, velocityY);
+    bullet?.fire(x, y, look, velocityX, velocityY);
   }
 
   summonEscorts(types: readonly EnemyType[]): void {
