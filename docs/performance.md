@@ -32,3 +32,11 @@ The dev server compiles modules on first use, so the first 5 seconds of a profil
 On the production build the only slow frame is the one that creates the game scene after NEW RUN (89 ms at CPU ×4, 30 ms unthrottled), while the screen changes scenes. At CPU ×10 the profiler's effects column stayed at 0 in every 5-second window, so no 120-frame window reached the 12% threshold.
 
 Not measured yet: a real phone GPU. Run the game on a mid-range Android phone through Chrome remote debugging (`chrome://inspect`) and compare with the table above before tuning for phones.
+
+## Orbital lighting check (v1.39.0, Apple M4, Chromium)
+
+The shipyard computes HDR reflections, ambient occlusion, soft shadows and emissive spill when it exports the art. The game uses local additive halos for moving sources. No camera blur or runtime depth pass is needed.
+
+In a fixed replay of sectors 1, 4, 5 and 9, peak draws fell by 9, 8, 7 and 8 respectively. The replay used seed 17, fixed clocks and random streams, and 720 simulation steps at 60 Hz with autofire. It rendered every 24th step and the final frame. The sector 9 sample peaked at 39 draws. The continuous browser gate still checks every frame against the limit of 55.
+
+In separate 30-second sector 9 profiles, desktop delivered 3,000 frames with one over 20 ms. The 4× CPU-throttled phone layout delivered 2,974 frames with 22 over 20 ms, up from 19 in the previous build. Both runs stayed at full effects with zero shader compiles. These short runs show similar frame pacing on the M4. A physical phone GPU still needs separate measurement.

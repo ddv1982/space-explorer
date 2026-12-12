@@ -1,12 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-const bloomDestroy = mock();
-const addBloom = mock(() => [{ parallelFilters: { destroy: bloomDestroy } }]);
-
 mock.module('phaser', () => ({
   default: {
     Scenes: { Events: { ADDED_TO_SCENE: 'addedtoscene' } },
-    Actions: { AddEffectBloom: addBloom },
   },
 }));
 
@@ -62,7 +58,6 @@ function createScene(children: unknown[] = []) {
       off: (event: string) => handlers.delete(event),
     },
     children: { list: children },
-    cameras: { main: {} },
   };
   return { scene, lights, handlers };
 }
@@ -105,7 +100,6 @@ describe('lighting budget', () => {
 
 describe('LightingRig', () => {
   test('low tier lights nothing and creates no lights or bloom', () => {
-    addBloom.mockClear();
     const sprite = litSprite(true);
     const { scene, lights } = createScene([sprite]);
     const rig = new LightingRig(scene as never, budgetFor('low'));
@@ -113,7 +107,7 @@ describe('LightingRig', () => {
     rig.follow({ x: 0, y: 0 }, 0x00ffff, 80, 1);
     expect(sprite.setLighting).not.toHaveBeenCalled();
     expect(lights).toHaveLength(0);
-    expect(addBloom).not.toHaveBeenCalled();
+    expect(rig.bloomStrength).toBe(0);
   });
 
   test('lights only sprites that carry a normal map, including ones added later', () => {
@@ -187,15 +181,13 @@ describe('LightingRig', () => {
     expect(lights[0]).toMatchObject({ x: 10, y: 25, intensity: 0.8 });
   });
 
-  test('destroy removes every light and the bloom filter', () => {
-    bloomDestroy.mockClear();
+  test('destroy removes every light and scene listener', () => {
     const { scene, lights, handlers } = createScene();
     const rig = new LightingRig(scene as never, budgetFor('auto'));
     rig.pulse(0, 0, 0xffffff, 100, 1, 100);
     rig.follow({ x: 0, y: 0 }, 0xffffff, 100, 1);
     rig.destroy();
     expect(lights).toHaveLength(0);
-    expect(bloomDestroy).toHaveBeenCalledTimes(1);
     expect(handlers.has('addedtoscene')).toBe(false);
   });
 });

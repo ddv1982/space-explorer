@@ -17,19 +17,29 @@ export const PALETTE = {
 } as const;
 
 export const MATERIALS = {
-  titanium: () => new THREE.MeshStandardMaterial({ color: PALETTE.titanium, metalness: 0.6, roughness: 0.42 }),
-  ceramic: () => new THREE.MeshStandardMaterial({ color: PALETTE.ceramic, metalness: 0.08, roughness: 0.34 }),
+  titanium: () => new THREE.MeshStandardMaterial({ color: PALETTE.titanium, metalness: 0.86, roughness: 0.29 }),
+  ceramic: () =>
+    new THREE.MeshPhysicalMaterial({
+      color: PALETTE.ceramic,
+      metalness: 0.04,
+      roughness: 0.41,
+      clearcoat: 0.44,
+      clearcoatRoughness: 0.21,
+    }),
   recess: () => new THREE.MeshStandardMaterial({ color: PALETTE.recess, metalness: 0.3, roughness: 0.7 }),
   edge: () => new THREE.MeshStandardMaterial({ color: PALETTE.edge, metalness: 0.2, roughness: 0.25 }),
   glass: (tint: string) =>
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshPhysicalMaterial({
       color: PALETTE.glass,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 2.2,
       metalness: 0.3,
       roughness: 0.08,
       emissive: tint,
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.16,
     }),
-  armour: (color: string) => new THREE.MeshStandardMaterial({ color, metalness: 0.15, roughness: 0.38 }),
+  armour: (color: string) => new THREE.MeshStandardMaterial({ color, metalness: 0.32, roughness: 0.32 }),
   glow: (color: string, intensity = 2.6) =>
     new THREE.MeshStandardMaterial({ color: '#000000', emissive: color, emissiveIntensity: intensity }),
 };

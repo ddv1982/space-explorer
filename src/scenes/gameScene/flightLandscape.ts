@@ -99,7 +99,7 @@ export function createFlightLandscape(
     if (log.visible) log.setScale(Math.min(1, (width - 24) / log.width));
   };
   layout();
-  effects.followSun(orbit.sun, config.planetPalette[1]);
+  effects.followSun(orbit.sun, orbit.sun.colour);
   effects.followStation(localLight);
   const hideLandmarks = () => {
     log.setVisible(false);

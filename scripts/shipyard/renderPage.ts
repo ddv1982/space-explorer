@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createHullBake, orbitalSky } from './orbitalLighting';
 import { sheetLayout, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
 import { MODEL_BUILDERS } from './models';
 
 /**
- * Runs inside headless Chromium (bundled by renderShips.ts). Renders each bank frame twice:
+ * Runs inside headless Chromium (bundled by renderShips.ts). Renders each pose with a depth and emission prepass,
  * an albedo pass with baked key light from the upper left, and a view-space normal pass that
  * Phaser's lighting decodes green-up. Frames are supersampled 2× and downsampled for clean edges.
  */
@@ -41,6 +41,11 @@ interface RenderResult {
 
 function createRenderer(width: number, height: number): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    throw new Error(
+      [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)].join('\n')
+    );
+  };
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
   renderer.setClearColor(0x000000, 0);
@@ -53,19 +58,19 @@ function createRenderer(width: number, height: number): THREE.WebGLRenderer {
  */
 function createLitScene(renderer: THREE.WebGLRenderer, spinning: boolean): THREE.Scene {
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = spinning ? 0.68 : 0.32;
+  scene.environment = orbitalSky();
+  scene.environmentIntensity = spinning ? 0.88 : 0.74;
   // Bake contact shadows into the albedo. In flight only the moving lights need to run.
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  scene.add(new THREE.HemisphereLight('#b8c8ff', '#1c232c', spinning ? 0.94 : 0.48));
-  const key = new THREE.DirectionalLight('#fff4e6', spinning ? 1.2 : 2.4);
+  scene.add(new THREE.HemisphereLight('#b8c8ff', '#1c232c', spinning ? 0.83 : 0.36));
+  const key = new THREE.DirectionalLight('#fff4e6', spinning ? 1.45 : 2.95);
   key.position.set(-60, 48, 48);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 180 });
   key.shadow.camera.updateProjectionMatrix();
+  key.shadow.radius = 4;
   key.shadow.normalBias = 0.07;
   key.shadow.bias = -0.00015;
   const rim = new THREE.DirectionalLight('#66caff', 1.55);
@@ -130,6 +135,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
   camera.up.set(0, 1, 0);
   camera.lookAt(0, 0, 0);
 
+  const bake = createHullBake(renderer, camera);
   const build = BUILDERS[spec.file];
   if (!build) throw new Error(`No shipyard model for "${spec.file}"`);
   // Bank sheets roll one model; variant sheets build a fresh shape per frame.
@@ -159,6 +165,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene.overrideMaterial = null;
+    bake(scene, model);
     renderer.render(scene, camera);
     drawDownsampled(renderer.domElement, albedoContext, x, layout.frameWidth, layout.frameHeight);
 

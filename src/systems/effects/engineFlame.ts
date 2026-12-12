@@ -27,17 +27,20 @@ export class EngineFlame {
   private readonly cores: Phaser.GameObjects.Image[];
   private readonly sideJet: Phaser.GameObjects.Image;
   private readonly brakes: Phaser.GameObjects.Image[];
+  private readonly halo: Phaser.GameObjects.Image;
   private readonly plume: Phaser.GameObjects.Image;
   private readonly reducedMotion: boolean;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly target: EngineFlameTarget
+    private readonly target: EngineFlameTarget,
+    private readonly bloomStrength: () => number
   ) {
     const flame = (tint: number, originY: number) =>
       scene.add.image(0, 0, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setOrigin(0.5, originY);
     this.sideJet = flame(0x7ceaff, 0.18);
     this.brakes = [flame(0x94deff, 0.2), flame(0x94deff, 0.2)];
+    this.halo = flame(0x298dff, 0.42);
     this.plume = flame(0x2f94ff, 0.2);
     this.cores = [flame(0xdffbff, 0.25), flame(0xdffbff, 0.25)];
     this.reducedMotion =
@@ -82,6 +85,16 @@ export class EngineFlame {
         .setAlpha(0.8 * target.alpha);
     });
 
+    const bloom = this.bloomStrength();
+    this.halo.setVisible(visible && bloom > 0);
+    if (this.halo.visible) {
+      this.halo
+        .setPosition(tailX, tailY)
+        .setDisplaySize(36 + 18 * bloom, 34 + 20 * length)
+        .setRotation(target.rotation)
+        .setAlpha(bloom * (0.39 + 0.21 * boost) * target.alpha)
+        .setDepth(depth);
+    }
     this.plume
       .setPosition(tailX, tailY)
       .setDisplaySize(17, 43 * length)
@@ -103,6 +116,7 @@ export class EngineFlame {
 
   destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
+    this.halo.destroy();
     this.plume.destroy();
     this.sideJet.destroy();
     for (const jet of this.brakes) jet.destroy();

@@ -66,7 +66,7 @@ export class EffectsManager {
       target,
       colour,
       Math.max(Number(this.scene.scale.width), Number(this.scene.scale.height)) * 1.28,
-      0.48
+      0.73
     );
   }
 
@@ -89,7 +89,7 @@ export class EffectsManager {
    * than washing out the whole hull. Returns a release function.
    */
   attachEngine(target: EngineFlameTarget): () => void {
-    const flame = new EngineFlame(this.scene, target);
+    const flame = new EngineFlame(this.scene, target, () => this.lighting?.bloomStrength ?? 0);
     this.engineFlames.push(flame);
     const releaseLight = this.lighting?.follow(target, 0x47c7ff, 74, 0.55, 24);
     return () => {
@@ -256,10 +256,11 @@ export class EffectsManager {
       onComplete: () => flare.destroy(),
     });
 
-    const glow = this.addFlash(x, y, PARTICLE.glow, 0xffd59a, 0.5 * intensity);
+    const bloom = this.lighting?.bloomStrength ?? 0;
+    const glow = this.addFlash(x, y, PARTICLE.glow, 0xffd59a, (0.5 + 0.3 * bloom) * intensity);
     this.scene.tweens.add({
       targets: glow,
-      scale: 1.8 * intensity,
+      scale: (1.8 + 0.85 * bloom) * intensity,
       alpha: 0,
       duration: 260,
       ease: 'Quad.easeOut',

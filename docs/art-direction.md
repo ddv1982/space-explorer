@@ -8,8 +8,9 @@ Light itself — bolts, orbs, beams, fire, smoke, sparks, flares, glows — is p
 
 - **Logical sizes are gameplay contracts.** Sheets live in `SHIPYARD_SPRITES` (`src/config/shipyardSprites.ts`) at 4× density; frames are trimmed to the logical size the Arcade bodies were tuned with (player 36×44, scout 26×28, fighter 36×36, bomber 44×38, gunship 40×40, bosses 88×56, asteroids 44×44 …). Changing art never changes a hitbox.
 - **Factions by material.** The player and helper wear pale ceramic over titanium with cyan / teal emissives. Hostiles are dark gunmetal with armour panels and glowing accents in their family colour (scout red, fighter orange, diver magenta, dodger cyan, gunship blue, sower violet, bomber amber, lancer steel, splitter orange, swarm yellow, swarmling pink). Bosses are capital ships in their attack style's colour.
-- **Silhouette first.** Hulls display at 14–88 px, so readable outlines and plate value contrast beat micro-detail. Emissives use intensity ≥ 2.5 so bloom picks them out.
+- **Silhouette first.** Hulls display at 14–88 px, so readable outlines and plate value contrast beat micro-detail. The shipyard renders a separate emission mask so bright armour stays sharp.
 - **Asteroids** are neutral grey stone so level MULTIPLY tints recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
+- **Orbital reflections.** The shipyard generates a linear HDR panorama with a warm star and a cool planetary limb. Each pose uses filtered shadows and a depth prepass for ambient occlusion. Brushed roughness stays in model space. ACES filmic tone mapping applies to the colour sheet only. Keep the matching normals linear.
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); each run writes `assets/source/shipyard/_preview.png` for review.
 
 ## Presentation rules
@@ -20,7 +21,7 @@ Light itself — bolts, orbs, beams, fire, smoke, sparks, flares, glows — is p
 - **Both orientations stay first-class.** There is no rotate block. Phone-portrait 390px remains a required layout. Decorative chrome must collapse before it clips a primary action.
 - **Shared artwork.** The shipyard produces hulls and stations. The planet renderer produces ten worlds and a dust texture. Required shipyard assets that fail to load block entry and offer a retry.
 - **Quality tiers budget spectacle.** Auto / Low stay the only player-facing quality axis (stored Standard or High values read as Auto). Remake FX budgets live on `VisualQualityProfile` as `uiGlowStrength`, `particleBurstScale`, `particleQuantityScale`, and `menuAtmosphere`. The living atmosphere uses the bounded target sizes below; particle budgets remain tiered. Main-menu quality changes persist and reload; pause quality changes persist and report that a restart is required; storage failures stay non-fatal and keep the prior tier.
-- **Glow stays cheap.** Per-object Glow remains reserved for the player and telegraphs. Bolts and pickups bake their glow into canvas-painted textures (larger than their bodies; entities pin the original hitbox); hull emissives glow through camera bloom. Camera ColorMatrix stays subtle.
+- **Glow stays cheap.** Per-object Glow remains reserved for the player and telegraphs. Bolts and pickups bake their glow into canvas-painted textures (larger than their bodies; entities pin the original hitbox); the shipyard bakes hull glow from visible emissives. Engines and explosions use local additive halos that follow the lighting budget. Camera ColorMatrix stays subtle.
 
 ## Pillars
 
@@ -100,7 +101,7 @@ Screens:
 
 ## Planets and orbital light
 
-Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, atmospheric scattering and night lights offline.
+Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the colour of the atmosphere and reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
 
 `PreloadScene` caches these textures for the run. The menu, flight and refit scenes share the same planets. A direct intermission start can queue a missing portrait again. The textures stay cached across scene shutdowns.
 

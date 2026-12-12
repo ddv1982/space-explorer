@@ -1,5 +1,7 @@
 /// <reference types="bun" />
 /** bun scripts/renderWorlds.ts — bake the expedition's spherical terrain and interstellar dust with cwebp. */
+import { filmic, ringTransmission } from './planetLighting';
+import { getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
 import { spawnSync } from 'node:child_process';
 import { createSeededRandom } from '../src/utils/seededRandom';
 
@@ -40,24 +42,28 @@ function bake(name: string, width: number, height: number, shade: (x: number, y:
       rgba.set(shade((2 * x + 1 - width) / width, (2 * y + 1 - height) / height), (x + y * width) * 4);
     }
   const header = Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`);
-  const result = spawnSync('cwebp', ['-quiet', '-q', '89', '-o', `public/assets/planets/${name}.webp`, '--', '-'], {
-    input: Buffer.concat([header, new Uint8Array(rgba.buffer)]),
-  });
+  const result = spawnSync(
+    'cwebp',
+    ['-quiet', '-q', name === 'dust' ? '89' : '83', '-o', `public/assets/planets/${name}.webp`, '--', '-'],
+    {
+      input: Buffer.concat([header, new Uint8Array(rgba.buffer)]),
+    }
+  );
   if (result.status !== 0) throw new Error(result.stderr.toString());
 }
 
-// Dark and light terrain, atmosphere and solar elevation on the camera axis.
+// Dark and light terrain and solar elevation on the camera axis.
 const worlds = [
-  ['ocean', 0x17402d, 0xc5ac78, 0x459cff, 0.12],
-  ['ocean', 0x217785, 0x97e2dd, 0x5bcaff, 0.38],
-  ['volcanic', 0x241920, 0x8d665a, 0xff7840, -0.23],
-  ['gas', 0x734339, 0xffe6bc, 0xffd388, 0.36],
-  ['ocean', 0x69354d, 0xc47767, 0x6cf0d9, 0.08],
-  ['rock', 0x463d3a, 0xbfb5a4, 0xffcf9a, 0.17],
-  ['gas', 0x442d69, 0xdfd4eb, 0xaaaaff, -0.12],
-  ['rock', 0x2a2634, 0x9494a9, 0xffc97e, -0.7],
-  ['volcanic', 0x272d24, 0xab9f65, 0xeecc60, 0.22],
-  ['volcanic', 0x181329, 0x776b98, 0x887aff, -0.42],
+  ['ocean', 0x17402d, 0xc5ac78, 0.12],
+  ['ocean', 0x217785, 0x97e2dd, 0.38],
+  ['volcanic', 0x241920, 0x8d665a, -0.23],
+  ['gas', 0x734339, 0xffe6bc, 0.36],
+  ['ocean', 0x69354d, 0xc47767, 0.08],
+  ['rock', 0x463d3a, 0xbfb5a4, 0.17],
+  ['gas', 0x442d69, 0xdfd4eb, -0.12],
+  ['rock', 0x2a2634, 0x9494a9, -0.7],
+  ['volcanic', 0x272d24, 0xab9f65, 0.22],
+  ['volcanic', 0x181329, 0x776b98, -0.42],
 ] as const;
 
 // Twist a weather field around a storm eye. The influence falls off smoothly into the jet stream.
@@ -66,8 +72,14 @@ function cyclone(x: number, y: number, radius: number, spin: number) {
   return [x * Math.cos(theta) - y * Math.sin(theta), x * Math.sin(theta) + y * Math.cos(theta)];
 }
 
-function weather(u: number, v: number, gas: boolean) {
-  const [x, y] = cyclone(u + 0.29, v + 0.08, gas ? 0.17 : 0.115, gas ? 3.5 : 4.7);
+function weather(u: number, v: number, gas: boolean, index: number) {
+  const [east, y] = cyclone(
+    u + 0.29 - (index % 3) * 0.15,
+    v + 0.08 + (index % 4) * 0.13,
+    gas ? 0.17 : 0.115,
+    (gas ? 3.5 : 4.7) * (index % 2 ? -1 : 1)
+  );
+  const x = east + index * 3.7;
   const front = field(x * 5, y * 6);
   const gust = field(x * 19, y * 23);
   const curl = field(8 * x + front, 8 * y + gust, 0.6);
@@ -96,7 +108,7 @@ function craters(u: number, v: number) {
   return height;
 }
 
-worlds.forEach(([kind, low, high, sky, phase], i) => {
+worlds.forEach(([kind, low, high, phase], i) => {
   const gas = kind === 'gas',
     ocean = kind === 'ocean',
     rock = kind === 'rock';
@@ -105,13 +117,16 @@ worlds.forEach(([kind, low, high, sky, phase], i) => {
   const clouds = new Float32Array(size * size);
   const sunX = -Math.cos(0.62) * Math.sqrt(1 - phase * phase),
     sunY = -Math.sin(0.62) * Math.sqrt(1 - phase * phase);
+  const sky = getPlanetIntermissionProfile(i + 1).light;
+  const transmission = ringTransmission(i + 1, sunX, sunY, phase);
   const tilt = ((i % 3) - 1) * 0.26 + 0.09;
   bake(`planet-${String(i + 1).padStart(2, '0')}`, size, size, (x, y) => {
     const r = Math.hypot(x, y);
     if (r > 1) return [0, 0, 0, 0];
     const z = Math.sqrt(1 - r * r);
     const sun = sunX * x + sunY * y + phase * z;
-    const day = Math.sqrt(clamp(sun + 0.021)) * smooth(clamp((sun + 0.1) * 7));
+    const sunlight = transmission(x, y, z);
+    const day = Math.sqrt(clamp(sun + 0.021)) * smooth(clamp((sun + 0.1) * 7)) * sunlight;
     const u = (x * Math.cos(tilt) - y * Math.sin(tilt)) / (0.66 + z);
     const v = Math.asin(y * Math.cos(tilt) + x * Math.sin(tilt));
     const a = u + i * 13,
@@ -129,21 +144,38 @@ worlds.forEach(([kind, low, high, sky, phase], i) => {
     const pixel = Math.floor(((y + 1) * size) / 2) * size + Math.floor(((x + 1) * size) / 2);
     const terrain = (1 - sea) * (mountain ** 4 * 0.22 + land * 0.4) + (rock ? craters(a, b) * 12 : 0);
     elevation[pixel] = terrain;
-    const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - elevation[pixel - 1]) * z;
-    const cloud = rock ? 0 : weather(u + (i % 2) * 0.12, v, gas) * (gas || ocean ? 1 : 0.28);
+    const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z;
+    const cloud = rock ? 0 : weather(u, v, gas, i) * (gas || ocean ? 1 : 0.28);
     clouds[pixel] = cloud;
-    const shadow = clouds[Math.max(0, pixel - size * 2 - 3)];
-    const light = gas ? day : clamp(day + clamp(sun * 8) * slope * (rock ? 1.7 : 0.72)) * (1 - 0.48 * shadow);
+    // The shadow stretches at sunset. Average three depths for a soft cloud penumbra.
+    const step = size * 2 + 3;
+    const cast = Math.round(1 + 3 * (1 - clamp(sun)));
+    const shadow =
+      (clouds[Math.max(0, pixel - step * cast)] * 2 +
+        clouds[Math.max(0, pixel - step * cast - 1)] +
+        clouds[Math.max(0, pixel - step * cast - size)]) /
+      4;
+    const light = gas
+      ? day
+      : clamp(day + clamp(sun * 8) * slope * sunlight * (rock ? 2.15 : 1.05)) * (1 - 0.59 * shadow);
     const surface = clamp(
       (ocean ? 0.05 : 0.35) + 0.62 * land + 0.32 * mountain ** 3 + 0.21 * drift + 0.22 * field(a * 12, b * 9)
     );
-    const glint = sea * Math.pow(clamp((sun + z) / Math.sqrt(2 + 2 * phase)), 115) * 0.85;
+    const half = clamp((sun + z) / Math.sqrt(2 + 2 * phase));
+    const glint = sea * sunlight * (0.35 * half ** 36 + 1.45 * half ** 205) * (1 - 0.65 * shadow);
+    const twilight = Math.exp(-Math.abs(sun) * 10) * (1 - z) ** 0.7 * (rock ? 0.04 : 0.36);
     const haze = rock ? 0.01 : ocean ? 0.16 : 0.11;
     const atmosphere =
-      (rock ? 0.28 : 1) * clamp(sun * 3 + 0.45) * (haze * (1.9 - z) + 0.6 * (1 - z) ** 3 + 0.48 * (1 - z) ** 15);
+      (rock ? 0.28 : 1) * clamp(sun * 3 + 0.45) * (haze * (1.9 - z) + 0.6 * (1 - z) ** 3 + 1.65 * (1 - z) ** 18);
     const city = clamp(1 - Math.abs(land - 0.016) * 22) * clamp(0.2 + field(a * 33, b * 33) * 2) * random() ** 6;
     const fissure = Math.exp(-Math.abs(basin + 0.12 * drift) * 39) * clamp(drift * 2 + 0.45);
-    const emission = gas ? 0 : rock ? city * 0.4 : ocean ? city * (1 - day) * 2.1 : fissure * 1.7;
+    const emission = gas
+      ? 0
+      : rock
+        ? city * 0.4
+        : ocean
+          ? city * (1 - day) * 2.1
+          : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
     const colour = [16, 8, 0].map((shift, k) => {
       const channel = (c: number) => (c >> shift) & 255;
       const ground = mix(channel(low), channel(high), gas ? cloud : surface);
@@ -152,9 +184,9 @@ worlds.forEach(([kind, low, high, sky, phase], i) => {
         (albedo * light + glint * 255) * (gas ? 1 : 1 - cloud) +
         (gas ? 0 : cloud * (235 + 20 * (cloud - shadow)) * day);
       const glow = channel(i === 9 ? 0xa898ff : i === 8 ? 0xffc434 : ocean ? 0xffb452 : 0xff5a12) * emission;
-      return [2, 4, 11][k] + albedo * 0.035 + lit + glow + channel(sky) * atmosphere;
+      return [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
     });
-    return [...colour, 255 * clamp((1 - r) * 512)];
+    return [...filmic(colour), 255 * clamp((1 - r) * 512)];
   });
 });
 bake('dust', 1920, 1280, (x, y) => {
