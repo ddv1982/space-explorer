@@ -7,8 +7,6 @@ import { DEEP_SPACE_INFERNO_LEVEL } from './deepSpaceInferno';
 
 export const CORE_CAMPAIGN = defineCampaign({
   id: 'core',
-  title: 'Core Campaign',
-  summary: 'Baseline progression arc that introduces the game systems and escalating boss checks.',
   levels: [
     ASTEROID_BELT_ALPHA_LEVEL,
     NEBULA_PASS_LEVEL,

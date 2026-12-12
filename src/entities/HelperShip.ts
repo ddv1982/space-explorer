@@ -154,10 +154,6 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     return outcome;
   }
 
-  isDepleted(): boolean {
-    return this.depleted;
-  }
-
   applyPersistentState(player: Player, time: number, state: HelperShipPersistentState): void {
     if (state.remainingLives <= 0 || state.hp <= 0) {
       this.markDepleted();

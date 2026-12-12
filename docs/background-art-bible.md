@@ -1,6 +1,6 @@
 # Space Explorer Background Art Bible
 
-This bible defines the premium generated-background direction for the 10-level campaign. It is intentionally implementation-facing: every concept is layered, vertically loop-friendly, browser-performance aware, and designed to replace the existing procedural backgrounds rather than stack on top of them.
+> Historical concept brief. The game now combines procedural atmospheres with shared planet textures. See [Art direction](./art-direction.md#backgrounds) for the current pipeline.
 
 ## Global Visual Direction
 

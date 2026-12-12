@@ -56,7 +56,7 @@ export function createShipyardProbes(game: Phaser.Game) {
       const boss = scene.children.list.find((child): child is Boss => child instanceof Boss && child.active);
       if (!scout || !boss) throw new Error('Stage the shipyard encounter before testing reuse');
       scout.despawn();
-      const reused = scene.enemyPool.spawnScout(Number(game.scale.width) * 0.3, 180) === scout;
+      const reused = scene.enemyPool.spawnEnemy('scout', Number(game.scale.width) * 0.3, 180) === scout;
       boss.takeDamage(boss.maxHp * 0.55);
       return { reused, hp: boss.hp, maxHp: boss.maxHp };
     },
@@ -72,9 +72,9 @@ export function createShipyardProbes(game: Phaser.Game) {
         if (!config) throw new Error('Pyre Herald configuration is missing');
         scene.enemyPool.spawnBoss(width / 2, height * 0.24, config);
       } else {
-        scene.enemyPool.spawnScout(width * 0.3, height * 0.25);
-        scene.enemyPool.spawnFighter(width * 0.65, height * 0.2);
-        scene.enemyPool.spawnBomber(width * 0.5, height * 0.3);
+        scene.enemyPool.spawnEnemy('scout', width * 0.3, height * 0.25);
+        scene.enemyPool.spawnEnemy('fighter', width * 0.65, height * 0.2);
+        scene.enemyPool.spawnEnemy('bomber', width * 0.5, height * 0.3);
       }
     },
   };

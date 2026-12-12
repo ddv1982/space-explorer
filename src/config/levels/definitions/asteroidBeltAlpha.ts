@@ -5,15 +5,6 @@ import { createSignatureMusic } from './reimaginedMusic';
 export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
   name: 'Aurora Threshold',
   planetName: 'Lumen Gate',
-  destination: 'Aurora gate corridor above the luminous Lumen Gate',
-  visualTheme: 'Teal-violet aurora curtains over a calm cobalt void with glassy debris silhouettes.',
-  coreGameplayIdea: 'A gentle lane-reading opener where diver entrances and clean telegraphs build confidence.',
-  pacingSummary: 'Warm-up scouts, diver showpiece entrances, one gentle debris-surge stretch, then a calm release.',
-  enemyCompositionSummary: 'Scouts fill the lanes, fighters test spacing, and divers debut their dive-bomb entrances.',
-  hazardSummary: 'One gentle debris-surge stretch; otherwise clear skies.',
-  bossConcept: 'No boss in this opener; the aurora runway itself is the tutorial exam.',
-  difficultyRole: 'Onboarding level with strong readability and confidence building.',
-  journeyNote: 'Pilots ride a luminous aurora current toward Lumen Gate, more overture than warzone.',
   bgColor: '#040d14',
   accentColor: 0x6af6d8,
   colorGrade: { brightness: 0.1, contrast: 1.05, saturation: 1.1 },
@@ -32,8 +23,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
   asteroidInterval: 4700,
   sections: [
     {
-      id: 'slipstream-entry',
-      label: 'First Light',
+      id: 'slipstream-entry', // First Light
       startProgress: 0,
       endProgress: 0.2,
       phase: 'intro',
@@ -60,11 +50,10 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.26,
       tensionArc: 'constant',
-      vatTarget: { valence: 0.5, arousal: 0.34, tension: 0.22 },
+      tension: 0.22,
     },
     {
-      id: 'slipstream-debris-ribbon',
-      label: 'Ice Shelf',
+      id: 'slipstream-debris-ribbon', // Ice Shelf
       startProgress: 0.2,
       endProgress: 0.44,
       phase: 'build',
@@ -95,11 +84,10 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       hazardEvents: [{ type: 'debris-surge', cadenceMs: 2350, intensity: 0.33 }],
       musicIntensity: 0.46,
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: 0.45, arousal: 0.48, tension: 0.4 },
+      tension: 0.4,
     },
     {
-      id: 'slipstream-prism-cross',
-      label: 'Sunward Drift',
+      id: 'slipstream-prism-cross', // Sunward Drift
       startProgress: 0.44,
       endProgress: 0.64,
       phase: 'hazard',
@@ -124,16 +112,14 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           triggerProgress: 0.5,
           type: 'health',
           lane: 'center',
-          notes: 'Relief beat: a breather pickup that lets pilots stabilize mid-crossfire.',
         },
       ],
       musicIntensity: 0.6,
       tensionArc: 'waves',
-      vatTarget: { valence: 0.32, arousal: 0.62, tension: 0.58 },
+      tension: 0.58,
     },
     {
-      id: 'slipstream-canyon-lite',
-      label: 'Ring Skim',
+      id: 'slipstream-canyon-lite', // Ring Skim
       startProgress: 0.64,
       endProgress: 0.84,
       phase: 'climax',
@@ -170,11 +156,10 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       spawnRateMultiplier: 1.14,
       musicIntensity: 0.72,
       tensionArc: 'buildRelease',
-      vatTarget: { valence: 0.26, arousal: 0.72, tension: 0.7 },
+      tension: 0.7,
     },
     {
-      id: 'slipstream-release',
-      label: 'Quiet Orbit',
+      id: 'slipstream-release', // Quiet Orbit
       startProgress: 0.84,
       endProgress: 1,
       phase: 'intro',
@@ -196,7 +181,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       asteroidInterval: 5600,
       musicIntensity: 0.34,
       tensionArc: 'constant',
-      vatTarget: { valence: 0.58, arousal: 0.26, tension: 0.18 },
+      tension: 0.18,
     },
   ],
   music: createSignatureMusic({

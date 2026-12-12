@@ -42,7 +42,7 @@ function launchMeteor(scene: Phaser.Scene, width: number, height: number): void 
 export function createMenuVista(scene: Phaser.Scene): MenuVista {
   const width = Number(scene.scale.width);
   const height = Number(scene.scale.height);
-  createOrbit(scene, 1, 'menu');
+  createOrbit(scene, 1, 'menu').update(0);
 
   let meteorTimer: Phaser.Time.TimerEvent | null = null;
   const scheduleMeteor = (): void => {

@@ -74,15 +74,6 @@ function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
     asteroidInterval: 500,
     sections: [],
     music: {} as LevelConfig['music'],
-    destination: 'test',
-    visualTheme: 'test',
-    coreGameplayIdea: 'test',
-    pacingSummary: 'test',
-    enemyCompositionSummary: 'test',
-    hazardSummary: 'test',
-    bossConcept: 'test',
-    difficultyRole: 'test',
-    journeyNote: 'test',
     ...overrides,
   };
 }
@@ -90,7 +81,6 @@ function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
 function createSection(overrides: Partial<LevelSectionConfig> = {}): LevelSectionConfig {
   return {
     id: 'section',
-    label: 'Section',
     startProgress: 0,
     endProgress: 1,
     phase: 'hazard',

@@ -23,10 +23,8 @@ export function applyVolumeSetting(channel: VolumeChannel, value: number): Audio
   return audioManager.setVolume(channel, value);
 }
 
-export interface SettingsForm {
+interface SettingsForm {
   element: HTMLElement;
-  setDifficulty: (tier: GameplayDifficultyTier) => void;
-  setQuality: (tier: VisualQualityTier) => void;
   /** Re-reads the volumes, autofire and screen shake, which the other screen may have changed. */
   sync: () => void;
 }
@@ -173,8 +171,6 @@ export function createSettingsForm(config: {
       caption('AUDIO', 'ui-caption--audio'),
       h('div', { className: 'ui-sliders' }, ...sliderCells)
     ),
-    setDifficulty: difficulty.setValue,
-    setQuality: quality.setValue,
     sync: () => {
       showVolumes(audioManager.getVolumes());
       showAutoFire();

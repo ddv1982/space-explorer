@@ -86,6 +86,7 @@ export function createOrbit(scene: Phaser.Scene, level: number, view: 'combat' |
   const arc = image(PARTICLE.glow, -18.3).setTint(0xffbb78).setBlendMode(Phaser.BlendModes.ADD);
   const satellite = menu ? portrait(6)?.setDepth(-18.2) : null;
   // The dawn light shares the same position as its diffraction spikes.
+  const sun = { x: 0, y: 0 };
   const update = (progress: number, offsetX = 0, offsetY = 0) => {
     const width = Number(scene.scale.width),
       height = Number(scene.scale.height);
@@ -130,8 +131,8 @@ export function createOrbit(scene: Phaser.Scene, level: number, view: 'combat' |
       .setDisplaySize(d * 0.24, d * 0.24)
       .setAlpha(brightness * 0.62);
     satellite?.setDisplaySize(d * 0.16, d * 0.16).setPosition(x - d * 0.29, y + d * 0.44);
-    return { x: sx, y: sy };
+    sun.x = sx;
+    sun.y = sy;
   };
-  update(0);
-  return update;
+  return { sun, update };
 }

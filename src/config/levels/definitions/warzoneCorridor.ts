@@ -21,15 +21,6 @@ const VECTRA_CROSSFIRE: readonly BossShotPattern[] = [
 export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   name: 'Clockwork Causeway',
   planetName: 'Gearhaven',
-  destination: 'Clockwork transit causeway around Gearhaven',
-  visualTheme: 'Brass gearwork silhouettes and metronomic signal lamps over a sepia void.',
-  coreGameplayIdea: 'Waves arrive on the musical beat while lancers debut telegraphed sniper duels.',
-  pacingSummary: 'Metronomic encounters escalate into pressure patterns and the Marshal duel.',
-  enemyCompositionSummary: 'Fighters and gunships hold tempo; lancers debut as elite duelists; divers punctuate.',
-  hazardSummary: 'Timed debris and crossfire beats synced to the clockwork rhythm.',
-  bossConcept: 'Marshal Vectra presses forward with pressure patterns behind a disciplined advance.',
-  difficultyRole: 'Ramp level introducing elite telegraph discipline.',
-  journeyNote: 'Every gear of Gearhaven turns on the beat; so do its defenders.',
   bgColor: '#100c06',
   accentColor: 0xf7c86a,
   colorGrade: { brightness: 0.07, contrast: 1.1, saturation: 0.98 },
@@ -82,8 +73,7 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   asteroidInterval: 3600,
   sections: [
     {
-      id: 'convoy-vanguard',
-      label: 'Minute Hand',
+      id: 'convoy-vanguard', // Minute Hand
       startProgress: 0,
       endProgress: 0.16,
       phase: 'intro',
@@ -119,11 +109,10 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.5,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.08, arousal: 0.52, tension: 0.44 },
+      tension: 0.44,
     },
     {
-      id: 'convoy-railfire',
-      label: 'Dead Centre',
+      id: 'convoy-railfire', // Dead Centre
       startProgress: 0.16,
       endProgress: 0.34,
       phase: 'build',
@@ -156,11 +145,10 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       spawnRateMultiplier: 1.62,
       musicIntensity: 0.66,
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.14, arousal: 0.62, tension: 0.58 },
+      tension: 0.58,
     },
     {
-      id: 'convoy-pocket-mines',
-      label: 'Broken Escapement',
+      id: 'convoy-pocket-mines', // Broken Escapement
       startProgress: 0.34,
       endProgress: 0.53,
       phase: 'hazard',
@@ -193,11 +181,10 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.78,
       tensionArc: 'waves',
-      vatTarget: { valence: -0.2, arousal: 0.72, tension: 0.7 },
+      tension: 0.7,
     },
     {
-      id: 'convoy-lock',
-      label: 'Last Rotation',
+      id: 'convoy-lock', // Last Rotation
       startProgress: 0.53,
       endProgress: 0.68,
       phase: 'climax',
@@ -230,11 +217,10 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.88,
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.26, arousal: 0.84, tension: 0.82 },
+      tension: 0.82,
     },
     {
-      id: 'convoy-command',
-      label: 'Command Arrival',
+      id: 'convoy-command', // Command Arrival
       startProgress: 0.68,
       endProgress: 0.752,
       phase: 'boss-approach',
@@ -249,12 +235,11 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'shield',
           lane: 'center',
-          notes: 'Relief beat: a breather shield before Marshal Vectra so pilots stabilize at the gate.',
         },
       ],
       musicIntensity: 0.84,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.06, arousal: 0.46, tension: 0.52 },
+      tension: 0.52,
     },
   ],
   music: createSignatureMusic({

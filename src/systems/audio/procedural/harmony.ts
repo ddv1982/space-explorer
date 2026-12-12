@@ -21,10 +21,8 @@ const FALLBACK_STEP: MusicHarmonicChordStepConfig = {
 
 interface HarmonicContext {
   chordIndex: number;
-  cycleBarIndex: number;
   rootSemitoneOffset: number;
   harmonicRootHz: number;
-  chord: MusicHarmonicChordStepConfig;
   /**
    * Frequency of the scale tone nearest to `semitones` above the chord root (a tie goes to the lower
    * tone). Every pitched voice asks here, so bass, arpeggio, lead and pad always share one scale.
@@ -100,10 +98,8 @@ export function resolveHarmonicContext(track: ProceduralMusicTrackConfig, barInd
 
   return {
     chordIndex,
-    cycleBarIndex,
     rootSemitoneOffset,
     harmonicRootHz: track.rootHz * Math.pow(2, rootSemitoneOffset / 12),
-    chord,
     chordToneHz: (semitones) => track.rootHz * Math.pow(2, snapToMode(mode, rootSemitoneOffset + semitones) / 12),
     scaleStepHz: (steps) => {
       const index = chord.degree - 1 + steps;

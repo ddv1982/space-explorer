@@ -8,15 +8,6 @@ const STALKER_SWAY = { amplitude: 14, periodMs: 1257 };
 export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   name: 'Shatter Reef',
   planetName: 'Korra Vale',
-  destination: 'Coral shatterfields of Korra Vale',
-  visualTheme: 'Coral-pink reef fans over a violet abyss with bubble sparkles.',
-  coreGameplayIdea: 'Splitters multiply on death; target priority becomes the mid-campaign exam.',
-  pacingSummary: 'A nebula-ambush remix and splitter packs build toward the Reef Stalker hunt.',
-  enemyCompositionSummary: 'Fighters and gunships escort splitter broods while bombers break tempo.',
-  hazardSummary: 'Nebula ambush windows remixed with reef debris.',
-  bossConcept: 'Reef Stalker hunts with pursuit patterns through the coral lanes.',
-  difficultyRole: 'Mid-campaign exam on the ramp.',
-  journeyNote: 'The reef shatters beautifully; every kill multiplies the danger.',
   bgColor: '#0c0714',
   accentColor: 0xff7ab8,
   colorGrade: { brightness: 0.05, contrast: 1.12, saturation: 1.1 },
@@ -96,8 +87,7 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   asteroidInterval: 3400,
   sections: [
     {
-      id: 'reef-shallows-run',
-      label: 'Reef Edge',
+      id: 'reef-shallows-run', // Reef Edge
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
@@ -125,11 +115,10 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.44,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.1, arousal: 0.48, tension: 0.44 },
+      tension: 0.44,
     },
     {
-      id: 'reef-brood-debut',
-      label: 'Hatching Ground',
+      id: 'reef-brood-debut', // Hatching Ground
       startProgress: 0.14,
       endProgress: 0.33,
       phase: 'build',
@@ -175,17 +164,15 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           type: 'nebula-ambush',
           cadenceMs: 2400,
           intensity: 0.6,
-          notes: 'Ambush Anticipation build: the first nebula-ambush of the remix stays readable inside the reef haze.',
         },
         { type: 'debris-surge', cadenceMs: 3100, intensity: 0.4 },
       ],
       musicIntensity: 0.6,
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.16, arousal: 0.62, tension: 0.58 },
+      tension: 0.58,
     },
     {
-      id: 'reef-ambush-current',
-      label: 'Tidal Caverns',
+      id: 'reef-ambush-current', // Tidal Caverns
       startProgress: 0.33,
       endProgress: 0.51,
       phase: 'hazard',
@@ -225,7 +212,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           triggerProgress: 0.66,
           type: 'health',
           lane: 'center',
-          notes: 'Relief beat after the ambush remix peak, stabilizing hull before the stalker trail.',
         },
       ],
       hazardEvents: [
@@ -234,11 +220,10 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.76,
       tensionArc: 'waves',
-      vatTarget: { valence: -0.22, arousal: 0.74, tension: 0.7 },
+      tension: 0.7,
     },
     {
-      id: 'reef-stalker-trail',
-      label: 'The Nursery',
+      id: 'reef-stalker-trail', // The Nursery
       startProgress: 0.51,
       endProgress: 0.68,
       phase: 'climax',
@@ -283,8 +268,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
             { type: 'splitter', lane: 'left', ace: true },
             { type: 'gunship', lane: 'right' },
           ],
-          notes:
-            'Lane-reading priority check: the gilded ace splitter lane multiplies if ignored while the gunship lane pressures the route.',
         },
       ],
       hazardEvents: [
@@ -293,11 +276,10 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.9,
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.28, arousal: 0.86, tension: 0.84 },
+      tension: 0.84,
     },
     {
-      id: 'reef-stalker-gate',
-      label: 'Stalker Gate',
+      id: 'reef-stalker-gate', // Stalker Gate
       startProgress: 0.68,
       endProgress: 0.746,
       phase: 'boss-approach',
@@ -313,12 +295,11 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'shield',
           lane: 'center',
-          notes: 'Pre-boss Recovery Beat shield stabilizes the run before the pursuit duel.',
         },
       ],
       musicIntensity: 0.8,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.08, arousal: 0.46, tension: 0.52 },
+      tension: 0.52,
     },
   ],
   music: createSignatureMusic({

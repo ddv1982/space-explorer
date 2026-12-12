@@ -26,15 +26,6 @@ const OMEGA_PATROL: BossMovementConfig = { kind: 'patrol', speed: 90, edgePaddin
 export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   name: 'Eventide Engine',
   planetName: 'Omega Spire',
-  destination: 'Singularity engine core of Omega Spire',
-  visualTheme: 'Deep violet void caged by cyan engine rings and accretion light.',
-  coreGameplayIdea: 'A final exam where every gimmick reprises in sequence across six sections.',
-  pacingSummary: 'Wormholes, minefields, flares, lattices, and corridors reprise before Omega Null.',
-  enemyCompositionSummary: 'An elite lineup: lancers and gunships lead, sowers deny, fighters press.',
-  hazardSummary: 'Every hazard type returns as a reprise sequence.',
-  bossConcept: 'Omega Null reprises every boss lesson in four phases, switching pressure into maelstrom at half hull.',
-  difficultyRole: 'Finale and total mastery check.',
-  journeyNote: 'The Eventide Engine powers down only for the worthy.',
   bgColor: '#04060f',
   accentColor: 0x8fd3ff,
   colorGrade: { brightness: 0.05, contrast: 1.14, saturation: 1.08 },
@@ -145,8 +136,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   asteroidInterval: 2900,
   sections: [
     {
-      id: 'eventide-hush',
-      label: 'Gravity Lens',
+      id: 'eventide-hush', // Gravity Lens
       startProgress: 0,
       endProgress: 0.1,
       phase: 'intro',
@@ -177,16 +167,14 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           cadenceMs: 4000,
           intensity: 0.42,
           enemyTypes: ['fighter', 'lancer'],
-          notes: 'Wormhole reprise: every warp-in is ring-telegraphed before it lands.',
         },
       ],
       musicIntensity: 0.4,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.2, arousal: 0.5, tension: 0.5 },
+      tension: 0.5,
     },
     {
-      id: 'eventide-minefield',
-      label: 'Accretion',
+      id: 'eventide-minefield', // Accretion
       startProgress: 0.1,
       endProgress: 0.22,
       phase: 'build',
@@ -216,7 +204,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           type: 'minefield',
           cadenceMs: 3200,
           intensity: 0.5,
-          notes: 'Sower reprise mines drift on readable lanes.',
         },
       ],
       signatureWaves: [
@@ -228,7 +215,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
             { type: 'fighter', lane: 'left' },
             { type: 'fighter', lane: 'right' },
           ],
-          notes: 'Lane-read reprise: the sower seam telegraphs its lanes; route wide and punish the anchors.',
         },
       ],
       musicIntensity: 0.58,
@@ -239,11 +225,10 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 1.22,
       },
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.24, arousal: 0.64, tension: 0.62 },
+      tension: 0.62,
     },
     {
-      id: 'eventide-flare',
-      label: 'Polar Jets',
+      id: 'eventide-flare', // Polar Jets
       startProgress: 0.22,
       endProgress: 0.34,
       phase: 'build',
@@ -282,7 +267,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           type: 'solar-flare',
           cadenceMs: 3600,
           intensity: 0.5,
-          notes: 'Telegraphed edge sweep; it also clears enemy fire it crosses.',
         },
       ],
       recoveryDrops: [
@@ -291,7 +275,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           triggerProgress: 0.8,
           type: 'shield',
           lane: 'center',
-          notes: 'Relief beat after the flare peak: a breath before the lattice.',
         },
       ],
       musicIntensity: 0.7,
@@ -302,11 +285,10 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 1.24,
       },
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.26, arousal: 0.72, tension: 0.7 },
+      tension: 0.7,
     },
     {
-      id: 'eventide-lattice',
-      label: 'Einstein Cross',
+      id: 'eventide-lattice', // Einstein Cross
       startProgress: 0.34,
       endProgress: 0.45,
       phase: 'hazard',
@@ -336,7 +318,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           type: 'laser-lattice',
           cadenceMs: 3400,
           intensity: 0.55,
-          notes: 'Timed beam pairs with readable safe gaps.',
         },
       ],
       signatureWaves: [
@@ -347,7 +328,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
             { type: 'lancer', lane: 'left' },
             { type: 'gunship', lane: 'right' },
           ],
-          notes: 'Route-read check: both elites telegraph from the edges while the lattice holds the lanes.',
         },
       ],
       musicIntensity: 0.82,
@@ -358,11 +338,10 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 1.28,
       },
       tensionArc: 'waves',
-      vatTarget: { valence: -0.3, arousal: 0.82, tension: 0.8 },
+      tension: 0.8,
     },
     {
-      id: 'eventide-corridor',
-      label: 'The Plunge',
+      id: 'eventide-corridor', // The Plunge
       startProgress: 0.45,
       endProgress: 0.55,
       phase: 'hazard',
@@ -398,7 +377,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           blocksEnemyProjectiles: true,
           coverHp: 4,
           coverIndestructible: false,
-          notes: 'Cover reprise: breakable rock that stops enemy projectiles.',
         },
       ],
       musicIntensity: 0.88,
@@ -409,11 +387,10 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 1.3,
       },
       tensionArc: 'waves',
-      vatTarget: { valence: -0.32, arousal: 0.86, tension: 0.86 },
+      tension: 0.86,
     },
     {
-      id: 'eventide-convergence',
-      label: 'Point of No Return',
+      id: 'eventide-convergence', // Point of No Return
       startProgress: 0.55,
       endProgress: 0.64,
       phase: 'climax',
@@ -457,8 +434,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
             { type: 'fighter', lane: 'center' },
             { type: 'gunship', lane: 'right', ace: true },
           ],
-          notes:
-            'Final lane-read exam: twin gilded ace gunships bracket the center route until the crossfire telegraphs clear.',
         },
       ],
       musicIntensity: 0.97,
@@ -469,11 +444,10 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 1.34,
       },
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.38, arousal: 0.96, tension: 0.96 },
+      tension: 0.96,
     },
     {
-      id: 'eventide-axis',
-      label: 'Still Centre',
+      id: 'eventide-axis', // Still Centre
       startProgress: 0.64,
       endProgress: 0.695,
       phase: 'boss-approach',
@@ -499,7 +473,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'health',
           lane: 'center',
-          notes: 'Final relief beat before Omega Null: stabilize, then step through the gate.',
         },
       ],
       musicIntensity: 0.88,
@@ -510,7 +483,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         hazardResponseScale: 0.92,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: -0.12, arousal: 0.54, tension: 0.6 },
+      tension: 0.6,
     },
   ],
   music: createSignatureMusic({

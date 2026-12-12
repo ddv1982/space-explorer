@@ -35,10 +35,7 @@ export function createFlightLandscape(
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const reduced = prefersReducedMotion();
   const orbit = createOrbit(scene, number);
-  const sun = orbit(0);
-  effects.followSun(sun, config.planetPalette[1]);
   const localLight = { x: 0, y: 0, visible: false };
-  effects.followStation(localLight);
   const landmarks = sites.map((site, index) => {
     const frame = (index + number - 1) % 3;
     const body = scene.add.image(0, 0, 'orbital', String(frame)).setDepth(-12).setTint(0x7584a1);
@@ -88,13 +85,10 @@ export function createFlightLandscape(
     const progress = Math.min(1, level.progress / approach);
     const flightX = Math.max(1.7 * width, 1120);
     const flightY = Math.max(1350, height * 1.9);
-    Object.assign(
-      sun,
-      orbit(
-        progress,
-        reduced ? 0 : Math.tanh(x / 1600) * width * 0.18,
-        reduced ? 0 : Math.tanh(y / 1200) * height * 0.14
-      )
+    orbit.update(
+      progress,
+      reduced ? 0 : Math.tanh(x / 1600) * width * 0.18,
+      reduced ? 0 : Math.tanh(y / 1200) * height * 0.14
     );
     localLight.visible = false;
     for (const item of belt) {
@@ -126,6 +120,8 @@ export function createFlightLandscape(
     if (log.visible) log.setScale(Math.min(1, (width - 24) / log.width));
   };
   layout();
+  effects.followSun(orbit.sun, config.planetPalette[1]);
+  effects.followStation(localLight);
   if (config.hasBoss)
     scene.events.once(GAME_SCENE_EVENTS.bossSpawn, () => {
       log.setVisible(false);

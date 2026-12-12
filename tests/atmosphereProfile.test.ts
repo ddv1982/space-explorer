@@ -16,7 +16,6 @@ type SectionAtmosphereTargets = ReturnType<typeof resolveSectionAtmosphereTarget
 function createSection(overrides?: Partial<LevelSectionConfig>): LevelSectionConfig {
   return {
     id: 'section-1',
-    label: 'Section 1',
     startProgress: 0,
     endProgress: 1,
     phase: 'climax',

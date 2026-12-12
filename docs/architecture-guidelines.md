@@ -5,7 +5,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 ## Scene Responsibilities
 
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
-- `scenes/shared/startRun.ts` owns fresh-run reset and synchronous development texture preparation before gameplay entry. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
+- `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
 - `GameScene` is the gameplay orchestrator. It builds the active level, connects systems, reacts to gameplay events, and is the only scene that decides when combat transitions to `PlanetIntermission` or `GameOver`.
 - `PlanetIntermissionScene` owns between-level upgrades and the handoff into the next gameplay scene or `Victory`.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
@@ -42,9 +42,9 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 ## Data-Driven Enemy Wiring Expectations
 
-- New encounter tuning should start in `src/config/LevelsConfig.ts`. Adjust weights, encounter sizes, boss thresholds, and cadence there before adding scene logic.
+- Tune waves, weights, hazards and bosses in `src/config/levels/definitions/`. The flyby schedule, patrols and discovery texts live in `src/config/expedition.ts`.
 - Keep `src/config/LevelsConfig.ts` as the public entrypoint, but prefer organizing large authored datasets behind focused modules (for example types, selectors, internal helpers, and separate definition files) instead of letting one config file accumulate every concern.
-- Level identity should stay in the level-config module boundary as well. Background/theme metadata, music config, authored stage sections, boss identity, and difficulty role belong in focused config modules behind the `src/config/LevelsConfig.ts` entrypoint instead of ad hoc scene branches.
+- Level identity should stay in the level-config module boundary as well. Palettes, music, stage sections and boss definitions belong in focused config modules behind the `src/config/LevelsConfig.ts` entrypoint instead of ad hoc scene branches.
 - Per-level music should stay declarative. `AudioManager` may interpret procedural track config, but `GameScene` should only select the current stage or boss cue from level config.
 - Authored stage moments should be represented as reusable `sections` / hazard descriptors in level config. Keep `WaveManager` responsible for interpreting them instead of pushing timeline logic into scenes.
 - Adding a new enemy type requires a full wiring pass:
