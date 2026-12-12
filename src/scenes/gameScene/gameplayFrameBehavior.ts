@@ -82,11 +82,14 @@ export interface GameplayFrame extends GameSceneFrameDelegate {
 }
 
 /**
- * Respawn and transition locks keep particles moving on the scene clock, so lights keep fading with
- * them; only a true pause freezes lighting alongside the gameplay clocks.
+ * Respawn and transition locks keep particles, lights and the starfield/sky moving on the scene
+ * clock so ship destruction never freezes the screen; a true pause freezes everything, and a short
+ * hit-stop still freezes the sky for impact weight while letting active light pulses fade.
  */
-function updateLockedFrameLighting(delegate: FrameSystems, delta: number): void {
-  if (!delegate.pauseStateController?.isGameplayPaused()) delegate.effectsManager.updateLighting(delta);
+function updateLockedFramePresentation(delegate: FrameSystems, delta: number, hitStopFreezing: boolean): void {
+  if (delegate.pauseStateController?.isGameplayPaused()) return;
+  delegate.effectsManager.updateLighting(delta);
+  if (delegate.flow.isGameplayLocked() && !hitStopFreezing) delegate.parallax.update(delta);
 }
 
 export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
@@ -113,12 +116,12 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     return !!delegate.pauseStateController?.isGameplayPaused() || delegate.flow.isGameplayLocked();
   };
 
-  const updatePausedFrame = (delta: number): void => {
+  const updatePausedFrame = (delta: number, hitStopFreezing = false): void => {
     // A swap pressed while paused, dead or mid-transition is dropped, not saved for later; a hit-stop
     // is too short to drop a press, so it waits for the next gameplay frame.
     if (isPausedOrLockedFrame()) delegate.inputManager.consumeGunSwapRequest();
     delegate.flow.sampleRespawnTransitionFrame(delta);
-    updateLockedFrameLighting(delegate, delta);
+    updateLockedFramePresentation(delegate, delta, hitStopFreezing);
   };
 
   const updateGunSwap = (delta: number): void => {

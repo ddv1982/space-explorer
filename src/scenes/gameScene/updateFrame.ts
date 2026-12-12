@@ -6,7 +6,7 @@ export { GameplayClock };
 export interface GameSceneFrameDelegate {
   handlePauseInput(): void;
   isPausedOrLockedFrame(): boolean;
-  updatePausedFrame(delta: number): void;
+  updatePausedFrame(delta: number, hitStopFreezing?: boolean): void;
   updateGameplayFrame(time: number, delta: number): void;
   updateHud(): void;
 }
@@ -22,7 +22,7 @@ export function runGameSceneUpdateFrame(
   // A hit-stop freezes gameplay like a pause does; presentation keeps running through either.
   const hitStopFreezing = hitStop?.advance(delta) ?? false;
   if (delegate.isPausedOrLockedFrame() || hitStopFreezing) {
-    delegate.updatePausedFrame(delta);
+    delegate.updatePausedFrame(delta, hitStopFreezing);
   } else {
     clock.advance(delta);
     delegate.updateGameplayFrame(clock.now, clock.delta);

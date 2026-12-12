@@ -65,7 +65,7 @@ export class EngineFlame {
     const sin = Math.sin(target.rotation);
     const tailX = target.x - sin * NOZZLE.offsetY;
     const tailY = target.y + cos * NOZZLE.offsetY;
-    const visible = target.visible && target.alpha > 0.05;
+    const visible = target.isAlive && target.visible && target.alpha > 0.05;
     const depth = target.depth - 0.01;
 
     // A lateral jet fires opposite the applied thrust. On a reversal it switches wings

@@ -33,7 +33,9 @@ function createHarness(level = 1): {
   setProgress(progress: number): void;
   setBossSpawned(spawned: boolean): void;
   lightingDeltas: number[];
+  parallaxDeltas: number[];
   setPaused(paused: boolean): void;
+  setLocked(locked: boolean): void;
   waveCalls: string[];
 } {
   const levelConfig = getLevelConfig(level);
@@ -41,7 +43,9 @@ function createHarness(level = 1): {
   let progress = 0;
   let bossSpawned = false;
   let paused = false;
+  let locked = false;
   const lightingDeltas: number[] = [];
+  const parallaxDeltas: number[] = [];
   const waveCalls: string[] = [];
 
   const vector = { x: 0, y: 0 } as GameplayDelegate['shotDirection'];
@@ -54,12 +58,12 @@ function createHarness(level = 1): {
     },
     pauseStateController: { togglePauseRequest: () => {}, isGameplayPaused: () => paused },
     flow: {
-      isGameplayLocked: () => false,
+      isGameplayLocked: () => locked,
       sampleRespawnTransitionFrame: () => {},
       isTerminalTransitionActive: () => false,
     },
     parallax: {
-      update: () => {},
+      update: (delta) => parallaxDeltas.push(delta),
       setSectionAtmosphere: (section, sectionProgress) => {
         atmosphereCalls.push({ sectionId: section?.id ?? null, progress: sectionProgress });
       },
@@ -130,8 +134,12 @@ function createHarness(level = 1): {
       bossSpawned = nextBossSpawned;
     },
     lightingDeltas,
+    parallaxDeltas,
     setPaused: (nextPaused) => {
       paused = nextPaused;
+    },
+    setLocked: (nextLocked) => {
+      locked = nextLocked;
     },
     waveCalls,
   };
@@ -225,13 +233,29 @@ describe('gameplay frame presentation deduplication', () => {
   });
 });
 
-describe('lighting on locked frames', () => {
-  test('respawn and transition locks keep light pulses fading, while a true pause freezes them', () => {
+describe('lighting and parallax on locked frames', () => {
+  test('respawn and transition locks keep light pulses and parallax running, while a true pause freezes both', () => {
     const harness = createHarness();
+    // Hit-stop (not paused, not gameplay-locked): lighting fades while the sky holds still.
     harness.behavior.updatePausedFrame(16);
     expect(harness.lightingDeltas).toEqual([16]);
+    expect(harness.parallaxDeltas).toEqual([]);
+
+    // Death / respawn lock without hit-stop: both lighting and parallax keep gliding smoothly.
+    harness.setLocked(true);
+    harness.behavior.updatePausedFrame(16, false);
+    expect(harness.lightingDeltas).toEqual([16, 16]);
+    expect(harness.parallaxDeltas).toEqual([16]);
+
+    // Boss defeat (gameplay-locked + active hit-stop): lighting fades while the sky stays frozen.
+    harness.behavior.updatePausedFrame(16, true);
+    expect(harness.lightingDeltas).toEqual([16, 16, 16]);
+    expect(harness.parallaxDeltas).toEqual([16]);
+
+    // True menu pause: both freeze.
     harness.setPaused(true);
-    harness.behavior.updatePausedFrame(16);
-    expect(harness.lightingDeltas).toEqual([16]);
+    harness.behavior.updatePausedFrame(16, false);
+    expect(harness.lightingDeltas).toEqual([16, 16, 16]);
+    expect(harness.parallaxDeltas).toEqual([16]);
   });
 });

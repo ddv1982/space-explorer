@@ -36,6 +36,7 @@ export class LivingBackground {
   private readonly landmarks: Phaser.GameObjects.Image[] = [];
   private readonly occluder: Phaser.GameObjects.Arc | null;
   private readonly textureKeys: string[];
+  private readonly ownedTextureKeys: string[];
   private readonly profile: (typeof LIVING_WORLD_PROFILES)[LivingWorld];
   private readonly placements: readonly LandmarkPlacement[];
   private readonly viewport: [number, number];
@@ -66,9 +67,10 @@ export class LivingBackground {
     this.prefix = `living-${scene.sys.settings.key}-${nextOwner++}`;
     this.viewport = [Number(scene.scale.width), Number(scene.scale.height)];
     this.colorGradeUniform = resolveColorGradeCoefficients(colorGrade);
-    const noiseKey = `${this.prefix}-noise`;
+    const noiseKey = 'living-noise';
     const outputKey = `${this.prefix}-atmosphere`;
     this.textureKeys = [noiseKey, outputKey];
+    this.ownedTextureKeys = [outputKey];
     createLivingNoise(scene, noiseKey);
     const [width, height] = getAtmosphereSize(...this.viewport, this.tier);
     this.shader = scene.add
@@ -104,7 +106,7 @@ export class LivingBackground {
     this.stars = new LivingStarfield(scene, this.profile.starAccent, -19, sky?.starOffsets);
     this.occluder = this.profile.occluder ? scene.add.circle(0, 0, 1, 0x020309).setDepth(-18) : null;
     if (this.profile.landmark.kind !== 'none') {
-      const landmarkKey = `${this.prefix}-landmark`;
+      const landmarkKey = `living-landmark-${world}`;
       this.textureKeys.push(landmarkKey);
       createLivingLandmark(scene, landmarkKey, world, this.profile.landmark.kind);
       for (const placement of this.placements) {
@@ -245,7 +247,7 @@ export class LivingBackground {
     this.occluder?.destroy();
     this.landmarks.forEach((landmark) => landmark.destroy());
     this.shader.destroy();
-    this.textureKeys.forEach((key) => {
+    this.ownedTextureKeys.forEach((key) => {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     });
   }

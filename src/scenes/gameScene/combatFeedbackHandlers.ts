@@ -65,6 +65,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     deps.player.playDeathAnimation();
     audioManager.playSfx('explosionLarge', stereoPan(deps.scene, x));
     deps.effectsManager.createExplosion(x, y, PLAYER_DEATH_INTENSITY, PLAYER_DEATH_PARTICLE_SCALE);
+    shakeCamera(deps.scene, 180, 0.008);
   };
 
   const clearFieldForBossIntro = (): void => {

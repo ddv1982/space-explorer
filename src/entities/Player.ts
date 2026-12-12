@@ -93,7 +93,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       scaleY: 0.3,
       alpha: 0,
       duration: 220,
-      ease: 'Cubic.easeIn',
+      // Ease out so the hull kicks and dissolves on frame 1 instead of stalling motionless for ~70 ms.
+      ease: 'Cubic.easeOut',
       onComplete: () => {
         this.setVisible(false);
       },
