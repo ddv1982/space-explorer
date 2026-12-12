@@ -14,7 +14,41 @@ permissions:
   id-token: none
 
 jobs:
+  plan:
+    name: Check for a verified merge
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tree: ${{ steps.source.outputs.tree }}
+      verified: ${{ steps.merge.outputs.verified }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Identify the tested tree
+        id: source
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Look up checks for this exact tree
+        id: merge
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if bash scripts/ci/verifiedMerge.sh; then
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No verified match. Running all gates."
+          fi
+
   quality:
+    needs: plan
+    if: needs.plan.outputs.verified != 'true'
     name: Static and build gates
     runs-on: ubuntu-latest
     steps:
@@ -60,14 +94,14 @@ jobs:
         run: bun run bundle:check
 
   browser:
-    name: Browser gates (${{ matrix.project }} ${{ matrix.shard }}/3)
+    name: Browser gates (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.verified != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium-desktop, chromium-mobile]
-        # Each project takes about 10 minutes on one software-WebGL worker; three shards run in parallel.
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -89,7 +123,9 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       - name: Run browser lane
-        run: bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/3
+        run: |
+          bun scripts/ci/browserShard.ts ${{ matrix.shard }} ${{ strategy.job-total }} "$RUNNER_TEMP/tests.txt"
+          bunx playwright test --test-list "$RUNNER_TEMP/tests.txt"
 
       # Evidence uploads are best effort: an artifact-service outage must not fail tests that passed.
       - name: Upload browser test results
@@ -97,7 +133,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: browser-results-${{ matrix.project }}-${{ matrix.shard }}
+          name: browser-results-${{ matrix.shard }}
           path: test-results/playwright-results.xml
           if-no-files-found: error
           retention-days: 7
@@ -107,7 +143,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: browser-${{ matrix.project }}-${{ matrix.shard }}
+          name: browser-${{ matrix.shard }}
           path: |
             test-results/
           if-no-files-found: ignore
@@ -117,20 +153,35 @@ jobs:
   gates:
     name: Quality gates passed
     if: always()
-    needs: [quality, browser]
+    needs: [plan, quality, browser]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to succeed
         env:
+          PLAN: ${{ needs.plan.result }}
+          VERIFIED: ${{ needs.plan.outputs.verified }}
           QUALITY: ${{ needs.quality.result }}
           BROWSER: ${{ needs.browser.result }}
         run: |
           echo "quality=$QUALITY browser=$BROWSER"
-          test "$QUALITY" = success && test "$BROWSER" = success
+          test "$PLAN" = success
+          if [[ "$GITHUB_EVENT_NAME" == push && "$VERIFIED" == true ]]; then
+            test "$QUALITY" = skipped
+            test "$BROWSER" = skipped
+          else
+            test "$QUALITY" = success
+            test "$BROWSER" = success
+          fi
+
+      - name: 'Verified PR #${{ github.event.number }} tree ${{ needs.plan.outputs.tree }}'
+        if: github.event_name == 'pull_request'
+        run: echo "All checks passed for this checkout."
 
   deploy-production:
     name: Deploy production
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && needs.gates.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [gates]
     runs-on: ubuntu-latest
     environment: production

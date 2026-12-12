@@ -49,9 +49,13 @@ export const ANNOUNCEMENT_GLOW_PADDING = 18;
 /** Dark outline that keeps HUD text legible over bright scenery and explosions. */
 const OUTLINE = { stroke: '#030a14', strokeThickness: 3 } as const;
 
+// Group the text above the meter tracks (100) and fills (101). Interleaving text
+// and Graphics breaks the WebGL batch for every label, even when the HUD is idle.
+const LABEL_DEPTH = 102;
+
 export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWidgetsParams): HudWidgets {
   const label = (text: string, style: Phaser.Types.GameObjects.Text.TextStyle): Phaser.GameObjects.Text =>
-    scene.add.text(0, 0, text, { ...style, ...OUTLINE }).setDepth(100);
+    scene.add.text(0, 0, text, { ...style, ...OUTLINE }).setDepth(LABEL_DEPTH);
   const graphics = (depth: number): Phaser.GameObjects.Graphics => scene.add.graphics().setDepth(depth);
 
   const plates = graphics(99);
@@ -90,7 +94,7 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
       strokeThickness: 3,
     })
     .setOrigin(0.5)
-    .setDepth(100)
+    .setDepth(LABEL_DEPTH)
     .setVisible(false);
 
   const announcementRule = graphics(200).setAlpha(0);
@@ -106,7 +110,7 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
       strokeThickness: 4,
     })
     .setOrigin(0.5)
-    .setDepth(200)
+    .setDepth(201)
     .setAlpha(0);
 
   const chainBadge = graphics(100);
@@ -118,7 +122,7 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
       fontStyle: 'bold',
       letterSpacing: 1,
     })
-    .setDepth(101)
+    .setDepth(LABEL_DEPTH)
     .setVisible(false);
 
   return {

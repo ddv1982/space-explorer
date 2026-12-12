@@ -322,7 +322,7 @@ describe('special guns during play', () => {
     expect(harness.shots.length).toBeGreaterThan(shotsAtSwap);
   });
 
-  test('the meter drains on the gameplay clock only, then flashes Lance back', () => {
+  test('the meter pauses, drains across both special guns, then returns to Lance and refills', () => {
     const harness = createFrameHarness(GUN_SECTOR);
     harness.pressSwap();
     harness.run(16);
@@ -332,12 +332,19 @@ describe('special guns during play', () => {
     expect(harness.runtime.getGun()).toBe('scatter');
     expect(harness.runtime.getGunCharge()).toBeGreaterThan(0.99);
 
-    harness.run(SPECIAL_GUN_CHARGE.drainMs + 32);
+    harness.run(SPECIAL_GUN_CHARGE.drainMs / 2);
+    harness.pressSwap();
+    harness.run(16);
+    expect(harness.runtime.getGun()).toBe('seekers');
+    expect(harness.runtime.getGunCharge()).toBeCloseTo(0.5, 1);
+    harness.run(SPECIAL_GUN_CHARGE.drainMs / 2);
     expect(harness.runtime.getGun()).toBe('lance');
-    expect(harness.feedback).toEqual(['scatter', 'lance']);
+    expect(harness.feedback).toEqual(['scatter', 'seekers', 'lance']);
     const [gun, charge] = harness.buttonStates.at(-1)!;
     expect(gun).toBe('lance');
     expect(charge).toBeLessThan(0.01);
+    harness.run(SPECIAL_GUN_CHARGE.refillMs);
+    expect(harness.runtime.getGunCharge()).toBe(1);
   });
 
   test('leaving Lance on a low meter is refused with the quiet cue and changes nothing', () => {
