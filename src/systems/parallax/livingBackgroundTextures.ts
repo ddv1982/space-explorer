@@ -1,23 +1,22 @@
 import Phaser from 'phaser';
-import { withGeneratedTexture } from '../../utils/generatedTexture';
+import { withCanvasTexture, withGeneratedTexture } from '../../utils/generatedTexture';
 import { visualNoise, type LivingWorld } from './livingBackgroundProfile';
 
 export function createLivingNoise(scene: Phaser.Scene, key: string): void {
-  const texture = scene.textures.createCanvas(key, 65, 65);
-  if (!texture) throw new Error('Could not create the procedural noise texture');
-  const pixels = texture.context.createImageData(65, 65);
-  for (let y = 0; y < 65; y += 1) {
-    for (let x = 0; x < 65; x += 1) {
-      const offset = (y * 65 + x) * 4;
-      const value = Math.round(visualNoise(x % 64, y % 64) * 255);
-      pixels.data[offset] = value;
-      pixels.data[offset + 1] = value;
-      pixels.data[offset + 2] = value;
-      pixels.data[offset + 3] = 255;
+  withCanvasTexture(scene, key, 65, 65, (context) => {
+    const pixels = context.createImageData(65, 65);
+    for (let y = 0; y < 65; y += 1) {
+      for (let x = 0; x < 65; x += 1) {
+        const offset = (y * 65 + x) * 4;
+        const value = Math.round(visualNoise(x % 64, y % 64) * 255);
+        pixels.data[offset] = value;
+        pixels.data[offset + 1] = value;
+        pixels.data[offset + 2] = value;
+        pixels.data[offset + 3] = 255;
+      }
     }
-  }
-  texture.context.putImageData(pixels, 0, 0);
-  texture.refresh();
+    context.putImageData(pixels, 0, 0);
+  });
 }
 
 export function createLivingRing(scene: Phaser.Scene, key: string, world: LivingWorld, isClockwork: boolean): void {
