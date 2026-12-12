@@ -24,19 +24,40 @@ function run(
 }
 
 describe('flightModel (inertial handling)', () => {
-  test('accelerates to cruise in eight 60 Hz frames and brakes inside one hull length', () => {
-    const cruise = run(REST, MAX, 0, (8 * 1000) / 60, 1000 / 60);
-    expect(cruise.state.vx).toBe(MAX);
-    const stopped = run(cruise.state, 0, 0, (8 * 1000) / 60, 1000 / 60);
-    expect(stopped.state.vx).toBe(0);
-    expect(stopped.distanceX).toBeGreaterThan(30);
-    expect(stopped.distanceX).toBeLessThan(44);
+  test('responds on the first frame and takes 320 ms to reach cruise speed', () => {
+    const first = stepFlight(REST, MAX, 0, 16, FLIGHT_CONFIG);
+    expect(first.vx).toBe(32);
+    expect(first.bank).toBeGreaterThan(0);
+    expect(first.bank).toBeLessThan(first.vx / FLIGHT_CONFIG.bankFullSpeed);
+    expect(run(REST, MAX, 0, 300, 10).state.vx).toBe(600);
+    expect(run(REST, MAX, 0, 320, 10).state.vx).toBe(MAX);
   });
 
-  test('reverses promptly without snapping the velocity', () => {
+  test('coasts for 400 ms, with a much shorter stop under Shift', () => {
     const cruise = { vx: MAX, vy: 0, bank: 1 };
-    expect(run(cruise, -MAX, 0, 100, 1000 / 60).state.vx).toBeGreaterThan(0);
-    expect(run(cruise, -MAX, 0, 300, 1000 / 60).state.vx).toBe(-MAX);
+    const halfway = stepFlight(cruise, 0, 0, 200, FLIGHT_CONFIG);
+    expect(halfway.vx).toBe(320);
+    expect(stepFlight(halfway, 0, 0, 200, FLIGHT_CONFIG).vx).toBe(0);
+    expect(stepFlight(cruise, 0, 0, 100, FLIGHT_CONFIG, true).vx).toBe(160);
+    expect(stepFlight(cruise, 0, 0, 134, FLIGHT_CONFIG, true).vx).toBe(0);
+  });
+
+  test('counter-thrust brakes to neutral then normal thrust takes over within the same frame', () => {
+    const cruise = { vx: MAX, vy: 0, bank: 1 };
+    expect(stepFlight(cruise, -MAX, 0, 100, FLIGHT_CONFIG).vx).toBeCloseTo(280);
+    const reverse = stepFlight(cruise, -MAX, 0, 300, FLIGHT_CONFIG);
+    expect(reverse.vx).toBeCloseTo(-244.44, 2);
+    expect(run(cruise, -MAX, 0, 300, 1000 / 60).state.vx).toBeCloseTo(reverse.vx);
+    expect(run(cruise, -MAX, 0, 500, 1000 / 60).state.vx).toBe(-MAX);
+  });
+
+  test('counter-thrust preserves diagonal symmetry and does not boost perpendicular turns', () => {
+    const speed = MAX * Math.SQRT1_2;
+    const reversed = stepFlight({ vx: speed, vy: speed, bank: 1 }, -speed, -speed, 100, FLIGHT_CONFIG);
+    expect(reversed.vx).toBeCloseTo(280 * Math.SQRT1_2);
+    expect(reversed.vy).toBeCloseTo(reversed.vx);
+    const turn = stepFlight({ vx: MAX, vy: 0, bank: 1 }, 0, MAX, 100, FLIGHT_CONFIG);
+    expect(Math.hypot(turn.vx - MAX, turn.vy)).toBeCloseTo(200);
   });
 
   test('is frame-rate independent', () => {

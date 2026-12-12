@@ -82,7 +82,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     const autoFire = getAutoFireSettings();
     return isTouchMobileDevice()
       ? `DRAG TO FLY  ·  ${autoFire.touch ? 'GUNS FIRE AUTOMATICALLY' : 'TOUCH TO FIRE'}`
-      : `ENTER TO START  ·  WASD / ARROWS  ·  SHIFT TO SLOW  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
+      : `ENTER TO START  ·  WASD / ARROWS  ·  SHIFT TO BRAKE  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
   };
 
   const heroSlot = h('div', { className: 'menu__hero' });

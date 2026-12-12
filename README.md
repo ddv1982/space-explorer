@@ -41,10 +41,10 @@ Open `http://localhost:5173` in your browser.
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
 | Enter | Launch a new run from the title screen |
-| Hold Shift | Fly at 40% speed for precise dodges |
+| Hold Shift | Brake or fly at 40% speed for precise dodges |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship accelerates to 640 px/s in about 130 ms. Let go to brake within one hull length. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
+The ship starts moving immediately and reaches 640 px/s in 320 ms. Release the controls at full speed to coast about 128 pixels over 400 ms. Steer against the drift to reverse sooner. For a tight stop, release the direction keys and hold Shift. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the

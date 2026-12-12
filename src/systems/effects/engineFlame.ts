@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FLIGHT_CONFIG } from '../../config/flightConfig';
 import { PARTICLE } from './particleTextureFactory';
 
 export interface EngineFlameTarget {
@@ -8,6 +9,9 @@ export interface EngineFlameTarget {
   visible: boolean;
   alpha: number;
   depth: number;
+  thrustX: number;
+  thrustY: number;
+  isAlive: boolean;
   body?: { velocity: { y: number } } | null;
 }
 
@@ -21,6 +25,8 @@ const NOZZLE = { offsetX: 3.2, offsetY: 19 } as const;
  */
 export class EngineFlame {
   private readonly cores: Phaser.GameObjects.Image[];
+  private readonly sideJet: Phaser.GameObjects.Image;
+  private readonly brakes: Phaser.GameObjects.Image[];
   private readonly plume: Phaser.GameObjects.Image;
   private readonly reducedMotion: boolean;
 
@@ -30,6 +36,8 @@ export class EngineFlame {
   ) {
     const flame = (tint: number, originY: number) =>
       scene.add.image(0, 0, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setOrigin(0.5, originY);
+    this.sideJet = flame(0x7ceaff, 0.18);
+    this.brakes = [flame(0x94deff, 0.2), flame(0x94deff, 0.2)];
     this.plume = flame(0x2f94ff, 0.2);
     this.cores = [flame(0xdffbff, 0.25), flame(0xdffbff, 0.25)];
     this.reducedMotion =
@@ -42,14 +50,37 @@ export class EngineFlame {
     const { target } = this;
     const time = this.scene.time.now;
     const flicker = this.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(time / 31) * Math.sin(time / 19);
-    const forward = Phaser.Math.Clamp(-(target.body?.velocity.y ?? 0) / 800, 0, 1);
-    const length = (1 + forward * 0.7) * flicker;
+    const forward = Phaser.Math.Clamp(-(target.body?.velocity.y ?? 0) / FLIGHT_CONFIG.maxSpeed, 0, 1);
+    const firing = target.isAlive && !this.reducedMotion;
+    const boost = firing ? Phaser.Math.Clamp(-target.thrustY, 0, 1) : 0;
+    const length = (1 + forward * 0.7 + boost * 0.95) * flicker;
     const cos = Math.cos(target.rotation);
     const sin = Math.sin(target.rotation);
     const tailX = target.x - sin * NOZZLE.offsetY;
     const tailY = target.y + cos * NOZZLE.offsetY;
     const visible = target.visible && target.alpha > 0.05;
     const depth = target.depth - 0.01;
+
+    // A lateral jet fires opposite the applied thrust. On a reversal it switches wings
+    // while the hull is still banking in the original direction.
+    const side = Math.sign(target.thrustX);
+    const power = Math.min(1.6, Math.abs(target.thrustX));
+    this.sideJet
+      .setVisible(visible && firing && power > 0.05)
+      .setPosition(target.x - side * 14 * cos - 8 * sin, target.y - side * 14 * sin + 8 * cos)
+      .setDisplaySize(7, 24 * power)
+      .setRotation(target.rotation + (side * Math.PI) / 2)
+      .setAlpha(0.82 * target.alpha);
+    const brake = Math.min(1.5, target.thrustY);
+    this.brakes.forEach((jet, index) => {
+      const offset = index === 0 ? -6 : 6;
+      jet
+        .setVisible(visible && firing && brake > 0.05)
+        .setPosition(target.x + offset * cos + 7 * sin, target.y + offset * sin - 7 * cos)
+        .setDisplaySize(5, 19 * Math.max(0, brake))
+        .setRotation(target.rotation + Math.PI)
+        .setAlpha(0.8 * target.alpha);
+    });
 
     this.plume
       .setPosition(tailX, tailY)
@@ -73,6 +104,8 @@ export class EngineFlame {
   destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
     this.plume.destroy();
+    this.sideJet.destroy();
+    for (const jet of this.brakes) jet.destroy();
     for (const core of this.cores) core.destroy();
   }
 }

@@ -370,6 +370,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.player.isMovingUp = false;
+    this.player.thrustX = this.player.thrustY = 0;
     this.player.setAcceleration(0, 0);
     body.stop();
   }

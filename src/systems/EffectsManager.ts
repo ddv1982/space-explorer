@@ -32,7 +32,7 @@ import {
 } from './RuntimePerformanceBudget';
 import { LightingRig } from './lighting/LightingRig';
 import { resolveLightingBudget } from './lighting/lightingBudget';
-import { isTouchMobileDevice } from '../utils/device';
+import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 
 export class EffectsManager {
   private scene!: Phaser.Scene;
@@ -356,6 +356,7 @@ export class EffectsManager {
   }
 
   createEngineExhaust(x: number, y: number, intensity: number): void {
+    if (intensity > 1 && prefersReducedMotion()) intensity = 1;
     // Re-configuring every frame would churn the emitter; only re-tune when the throttle changes.
     const intensityTenths = Math.round(intensity * 10);
     const config = intensityTenths === this.exhaustConfigIntensityTenths ? undefined : getExhaustConfig(intensity);
