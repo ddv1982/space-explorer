@@ -10,6 +10,7 @@ uniform float uTime;
 uniform float uActivity;
 uniform float uLandmark;
 uniform float uLive;
+uniform vec3 uColorGrade;
 
 float hash(vec2 cell) {
   cell = mod(cell, 64.0);
@@ -114,14 +115,26 @@ const EXISTING = {
 `,
 };
 const ATMOSPHERES: Record<LivingWorld, string> = { ...EXISTING, ...CAMPAIGN_ATMOSPHERES };
-const MAIN = `void main() {
+const MAIN = `vec3 applyGrade(vec3 c, vec3 grade) {
+  float sum = c.r + c.g + c.b;
+  return max(c * (grade.x - grade.y) + vec3(sum * grade.y + grade.z), 0.0);
+}
+
+void main() {
   vec2 uv = vec2(outTexCoord.x, 1.0 - outTexCoord.y);
   float edge = smoothstep(0.13, 0.47, abs(uv.x - 0.5));
   vec3 base = vec3(0.011, 0.03, 0.057);
   vec3 col = worldColor(uv, edge);
   col *= mix(0.08, 1.0, edge) * uActivity;
-  float vignette = 0.78 + 0.22 * sin(uv.y * 3.14159265);
-  gl_FragColor = vec4((base + col) * vignette, 1.0);
+  float bandVignette = 0.78 + 0.22 * sin(uv.y * 3.14159265);
+  vec3 graded = applyGrade((base + col) * bandVignette, uColorGrade);
+  // Radial corner vignette folded into the backdrop pass (replaces a full-screen alpha quad).
+  float dist = length((uv - 0.5) * uViewport);
+  float vigInner = uViewport.y * 0.35;
+  float vigOuter = uViewport.x * 0.75;
+  float radial = clamp((dist - vigInner) / max(1.0, vigOuter - vigInner), 0.0, 1.0);
+  vec3 finalCol = mix(graded, vec3(0.0, 0.0, 0.0157), radial * 0.75);
+  gl_FragColor = vec4(finalCol, 1.0);
 }
 `;
 

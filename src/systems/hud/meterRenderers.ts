@@ -92,8 +92,8 @@ export function renderHullCells(
   }
 }
 
-export function renderSurgeTrack(graphics: Graphics, layout: HudLayoutMetrics): void {
-  graphics.clear();
+export function renderSurgeTrack(graphics: Graphics, layout: HudLayoutMetrics, clear = true): void {
+  if (clear) graphics.clear();
   slantedPath(graphics, layout.hullX, layout.surgeY, layout.hullWidth - SLANT, SURGE_BAR_HEIGHT);
   graphics.fillStyle(TRACK_COLOR, TRACK_ALPHA);
   graphics.fillPath();
@@ -209,8 +209,8 @@ export function renderReserveIcons(graphics: Graphics, lives: number, layout: Hu
 }
 
 /** Unlit flight-vector rail with a tick at every tenth of the sector. */
-export function renderProgressTrack(graphics: Graphics, color: number, layout: HudLayoutMetrics): void {
-  graphics.clear();
+export function renderProgressTrack(graphics: Graphics, color: number, layout: HudLayoutMetrics, clear = true): void {
+  if (clear) graphics.clear();
   graphics.fillStyle(TRACK_COLOR, TRACK_ALPHA);
   graphics.fillRect(layout.progressX, layout.progressY, layout.progressWidth, layout.progressHeight);
   graphics.fillStyle(color, 0.4);

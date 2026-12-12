@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../../config/visualQuality';
-import { generateEffectsParticleTextures, PARTICLE } from '../../systems/effects/particleTextureFactory';
+import {
+  generateEffectsParticleTextures,
+  PARTICLE,
+  PARTICLE_ATLAS,
+} from '../../systems/effects/particleTextureFactory';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 import { prefersReducedMotion } from '../../utils/device';
 
@@ -43,7 +47,8 @@ export function addDriftingMotes(scene: Phaser.Scene, bounds: Bounds, tints: num
   generateEffectsParticleTextures(scene);
   const quantityScale = getVisualQualityProfile().particleQuantityScale;
   scene.add
-    .particles(0, 0, PARTICLE.glow, {
+    .particles(0, 0, PARTICLE_ATLAS, {
+      frame: PARTICLE.glow,
       x: { min: bounds.x, max: bounds.x + bounds.width },
       y: bounds.y + bounds.height + 12,
       lifespan: { min: 5200, max: 9000 },

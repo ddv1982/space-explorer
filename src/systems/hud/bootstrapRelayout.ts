@@ -18,7 +18,6 @@ export interface HudWidgets {
   hpText: Phaser.GameObjects.Text;
   hullCells: Phaser.GameObjects.Graphics;
   shieldPips: Phaser.GameObjects.Graphics;
-  surgeTrack: Phaser.GameObjects.Graphics;
   surgeFill: Phaser.GameObjects.Graphics;
   reserveLabel: Phaser.GameObjects.Text;
   reserveIcons: Phaser.GameObjects.Graphics;
@@ -32,7 +31,6 @@ export interface HudWidgets {
   scoreText: Phaser.GameObjects.Text;
   sectorText: Phaser.GameObjects.Text;
   levelText: Phaser.GameObjects.Text;
-  progressTrack: Phaser.GameObjects.Graphics;
   progressFill: Phaser.GameObjects.Graphics;
   bossBarBg: Phaser.GameObjects.Graphics;
   bossBarFill: Phaser.GameObjects.Graphics;
@@ -63,7 +61,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
   const hpText = label('', neonReadoutStyle(12, NEON_TEXT.primary));
   const hullCells = graphics(100);
   const shieldPips = graphics(100);
-  const surgeTrack = graphics(100);
   const surgeFill = graphics(101);
   const reserveLabel = label('RES', neonLabelStyle(11, labelColor));
   const reserveIcons = graphics(100);
@@ -78,7 +75,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
   const sectorText = label('', neonLabelStyle(11, sectorColor));
   const levelText = label('', neonLabelStyle(13, NEON_TEXT.primary, 0.6)).setOrigin(1, 0);
 
-  const progressTrack = graphics(100);
   const progressFill = graphics(101);
 
   const bossBarBg = graphics(100).setVisible(false);
@@ -131,7 +127,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
     hpText,
     hullCells,
     shieldPips,
-    surgeTrack,
     surgeFill,
     reserveLabel,
     reserveIcons,
@@ -143,7 +138,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
     scoreText,
     sectorText,
     levelText,
-    progressTrack,
     progressFill,
     bossBarBg,
     bossBarFill,
@@ -200,10 +194,13 @@ export function relayoutHudWidgets(widgets: HudWidgets, layout: HudLayoutMetrics
     );
   }
 
+  // Draw static tracks onto the shared backing plate layer so they submit in one Graphics pass.
+  renderSurgeTrack(widgets.plates, layout, false);
+  renderProgressTrack(widgets.plates, accentColor, layout, false);
+
   widgets.hullLabel.setPosition(layout.hullX, layout.hullLabelY);
   widgets.hpText.setPosition(layout.hullX + 42, layout.hullLabelY);
   widgets.reserveLabel.setPosition(layout.hullX, layout.reserveY - 3);
-  renderSurgeTrack(widgets.surgeTrack, layout);
   widgets.gunName.setPosition(layout.hullX, layout.gunY - 3);
   renderGunChargeTrack(widgets.gunChargeTrack, layout);
   widgets.gunHint.setPosition(layout.gunHintX, layout.gunY - 3);
@@ -214,7 +211,6 @@ export function relayoutHudWidgets(widgets: HudWidgets, layout: HudLayoutMetrics
   widgets.levelText.setPosition(layout.levelX, layout.levelY);
   widgets.chainText.setOrigin(layout.chainOriginX, 0).setPosition(layout.chainX, layout.chainY);
 
-  renderProgressTrack(widgets.progressTrack, accentColor, layout);
   widgets.bossNameText.setPosition(layout.centerX, layout.bossNameY);
   widgets.announcementText.setFontSize(layout.compact ? 22 : 30);
 }

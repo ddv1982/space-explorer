@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { getTotalLevels, getLevelConfig } from '../config/LevelsConfig';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 import { audioManager } from '../systems/AudioManager';
-import { generateEffectsParticleTextures, PARTICLE } from '../systems/effects/particleTextureFactory';
+import { generateEffectsParticleTextures, PARTICLE, PARTICLE_ATLAS } from '../systems/effects/particleTextureFactory';
 import { getPlayerState, getRunSummary } from '../systems/PlayerState';
 import { getViewportLayout } from '../utils/layout';
 import { withCanvasTexture } from '../utils/generatedTexture';
@@ -109,7 +109,7 @@ export class VictoryScene extends Phaser.Scene {
     }
     generateEffectsParticleTextures(this);
     this.add
-      .image(layout.centerX, haloY, PARTICLE.glow)
+      .image(layout.centerX, haloY, PARTICLE_ATLAS, PARTICLE.glow)
       .setDisplaySize(layout.width * 0.9, Math.min(layout.height, layout.width) * 0.6)
       .setTint(NEON.amber)
       .setAlpha(scaleUiGlowAlpha(0.22))

@@ -28,7 +28,6 @@ interface HazardOverlayDrawPrimitivesInput {
   ringCrossfire: number;
   debrisSurge: number;
   minefield: number;
-  rockCorridor: number;
 }
 
 function strokeCrossfireArcs(overlay: HazardOverlayGraphics, width: number, height: number): void {
@@ -63,16 +62,21 @@ export function drawHazardOverlayPrimitives(
     ringCrossfire,
     debrisSurge,
     minefield,
-    rockCorridor,
   } = input;
 
   if (energyStorm > 0) {
     const stormAlpha = overlayAlpha * 0.45 * energyStorm;
+    const coreColor = mixColor(accentColor, 0xffffff, 0.45);
     for (const ratio of ENERGY_STORM_RATIOS) {
       const x = width * ratio;
       const pulse = (Math.sin(time * 0.01 + ratio * 10) + 1) / 2;
-      overlay.lineStyle(2, mixColor(accentColor, 0xffffff, 0.35), stormAlpha * (0.35 + pulse * 0.45));
-      overlay.lineBetween(x, 0, x + Math.sin(time * 0.004 + ratio) * 12, height * 0.34);
+      const alpha = stormAlpha * (0.35 + pulse * 0.45);
+      const endX = x + Math.sin(time * 0.004 + ratio) * 12;
+      // Soft outer halo + crisp bright core replace the full-screen Glow post-FX pass.
+      overlay.lineStyle(8, accentColor, alpha * 0.28);
+      overlay.lineBetween(x, 0, endX, height * 0.34);
+      overlay.lineStyle(2, coreColor, alpha);
+      overlay.lineBetween(x, 0, endX, height * 0.34);
     }
   }
 
@@ -80,15 +84,22 @@ export function drawHazardOverlayPrimitives(
     const ringAlpha = overlayAlpha * 0.32 * gravityWell;
     const cx = width * 0.5 + Math.sin(time * 0.001) * 24;
     const cy = height * 0.24;
-    overlay.lineStyle(2, mixColor(accentColor, 0xffffff, 0.25), ringAlpha);
+    overlay.lineStyle(7, accentColor, ringAlpha * 0.25);
     overlay.strokeEllipse(cx, cy, width * 0.18, height * 0.11);
-    overlay.lineStyle(1, mixColor(accentColor, 0xffffff, 0.45), ringAlpha * 0.7);
+    overlay.lineStyle(2, mixColor(accentColor, 0xffffff, 0.3), ringAlpha);
+    overlay.strokeEllipse(cx, cy, width * 0.18, height * 0.11);
+    overlay.lineStyle(5, accentColor, ringAlpha * 0.18);
+    overlay.strokeEllipse(cx, cy, width * 0.26, height * 0.15);
+    overlay.lineStyle(1.2, mixColor(accentColor, 0xffffff, 0.48), ringAlpha * 0.75);
     overlay.strokeEllipse(cx, cy, width * 0.26, height * 0.15);
   }
 
   if (nebulaAmbush > 0) {
     const fogAlpha = overlayAlpha * 0.2 * nebulaAmbush;
-    overlay.fillStyle(mixColor(accentColor, 0xffffff, 0.18), fogAlpha);
+    overlay.fillStyle(accentColor, fogAlpha * 0.45);
+    overlay.fillEllipse(width * 0.08, height * 0.45, width * 0.22, height * 0.56);
+    overlay.fillEllipse(width * 0.92, height * 0.42, width * 0.24, height * 0.5);
+    overlay.fillStyle(mixColor(accentColor, 0xffffff, 0.22), fogAlpha);
     overlay.fillEllipse(width * 0.08, height * 0.45, width * 0.18, height * 0.52);
     overlay.fillEllipse(width * 0.92, height * 0.42, width * 0.2, height * 0.46);
   }
@@ -96,29 +107,40 @@ export function drawHazardOverlayPrimitives(
   if (ringCrossfire > 0) {
     // overlayAlpha already contains hazard intensity. Avoid attenuating it twice
     // so mirrored lane tells remain readable over premium background detail.
-    overlay.lineStyle(7, accentColor, overlayAlpha * 0.22);
+    overlay.lineStyle(12, accentColor, overlayAlpha * 0.14);
     strokeCrossfireArcs(overlay, width, height);
-    overlay.lineStyle(2, mixColor(accentColor, 0xffffff, 0.58), overlayAlpha * 0.95);
+    overlay.lineStyle(6, accentColor, overlayAlpha * 0.28);
+    strokeCrossfireArcs(overlay, width, height);
+    overlay.lineStyle(2, mixColor(accentColor, 0xffffff, 0.62), overlayAlpha * 0.95);
     strokeCrossfireArcs(overlay, width, height);
   }
 
   if (debrisSurge > 0) {
     // overlayAlpha already represents the active hazard intensity.
     const streakAlpha = overlayAlpha * 1.4;
-    overlay.lineStyle(7, accentColor, streakAlpha * 0.4);
+    overlay.lineStyle(11, accentColor, streakAlpha * 0.18);
     strokeDebrisSurge(overlay, width, height);
-    overlay.lineStyle(2.25, mixColor(0x9aabba, 0xffffff, 0.55), streakAlpha);
+    overlay.lineStyle(6, accentColor, streakAlpha * 0.42);
+    strokeDebrisSurge(overlay, width, height);
+    overlay.lineStyle(2.25, mixColor(0x9aabba, 0xffffff, 0.6), streakAlpha);
     strokeDebrisSurge(overlay, width, height);
   }
 
   if (minefield > 0) {
-    const mineAlpha = overlayAlpha * 0.16 * minefield;
-    overlay.fillStyle(mixColor(accentColor, 0xffcc88, 0.35), mineAlpha);
+    const mineAlpha = overlayAlpha * 0.18 * minefield;
+    const haloColor = mixColor(accentColor, 0xffaa55, 0.35);
+    const coreColor = mixColor(accentColor, 0xffe4b8, 0.5);
     for (const ratio of MINEFIELD_RATIOS) {
-      overlay.fillCircle(width * ratio, height * 0.62, 2);
-      overlay.fillCircle(width * (ratio + 0.02), height * 0.68, 1.6);
+      const x1 = width * ratio;
+      const y1 = height * 0.62;
+      const x2 = width * (ratio + 0.02);
+      const y2 = height * 0.68;
+      overlay.fillStyle(haloColor, mineAlpha * 0.42);
+      overlay.fillCircle(x1, y1, 6);
+      overlay.fillCircle(x2, y2, 4.8);
+      overlay.fillStyle(coreColor, mineAlpha);
+      overlay.fillCircle(x1, y1, 2);
+      overlay.fillCircle(x2, y2, 1.6);
     }
   }
-
-  void rockCorridor;
 }

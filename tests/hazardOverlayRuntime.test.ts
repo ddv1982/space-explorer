@@ -49,6 +49,24 @@ describe('hazard overlay runtime damping', () => {
     expect(advance(1, 0)).toBe(0);
   });
 
+  test('a wormhole keeps the atmosphere active without sending an empty layer through the glow filter', () => {
+    const overlay = createOverlay(true);
+    const alpha = updateHazardOverlay({
+      overlay: overlay as never,
+      scene: {} as never,
+      width: 2560,
+      height: 1080,
+      time: 1000,
+      delta: 16,
+      overlayAlpha: 0.1,
+      targetOverlayAlpha: 0.1,
+      activeHazards: [{ type: 'wormhole-spawn' }],
+    });
+
+    expect(alpha).toBe(0.1);
+    expect(overlay.visible).toBe(false);
+  });
+
   test('clears and hides the overlay once when it fades below the threshold', () => {
     const overlay = createOverlay(true);
     const fade = (overlayAlpha: number): number =>

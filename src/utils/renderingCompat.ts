@@ -6,12 +6,7 @@ export function scaleUiGlowAlpha(baseAlpha: number): number {
   return scaled < 0 ? 0 : scaled > 1 ? 1 : scaled;
 }
 
-type FilterableGameObject = Phaser.GameObjects.GameObject & {
-  enableFilters(): FilterableGameObject;
-  readonly filters: Phaser.Types.GameObjects.FiltersInternalExternal | null;
-};
-
-interface ColorGradeValues {
+export interface ColorGradeValues {
   brightness: number;
   contrast: number;
   saturation: number;
@@ -23,66 +18,37 @@ interface CameraPulseValues {
   saturation?: number;
 }
 
-function applyGameObjectGlow(
-  gameObject: FilterableGameObject,
-  color: number,
-  options: {
-    outerStrength?: number;
-    innerStrength?: number;
-    scale?: number;
-    knockout?: boolean;
-    clearFirst?: boolean;
-  } = {}
-): Phaser.Filters.Glow | null {
-  const { outerStrength = 2, innerStrength = 2, scale = 1, knockout = false, clearFirst = true } = options;
-
-  gameObject.enableFilters();
-
-  if (!gameObject.filters) {
-    return null;
+/**
+ * Composes the exact RGB coefficients `[diag, offDiag, bias]` produced by Phaser's
+ * `ColorMatrix.brightness().contrast(..., true).saturate(..., true).getData()`, so the backdrop
+ * shader reproduces the legacy camera ColorMatrix pass without an offscreen FBO copy.
+ */
+export function resolveColorGradeCoefficients(grade: ColorGradeValues | null | undefined): [number, number, number] {
+  if (!grade) {
+    return [1, 0, 0];
   }
+  const b = Phaser.Math.Clamp(grade.brightness <= 0.35 ? 1.025 + grade.brightness : grade.brightness, 0.8, 1.4);
+  const c = Phaser.Math.Clamp(grade.contrast >= 0.5 ? grade.contrast - 1 : grade.contrast, -0.8, 1);
+  const s = Phaser.Math.Clamp((grade.saturation >= 0.5 ? grade.saturation - 1 : grade.saturation) + 0.04, -1, 1.2);
 
-  if (clearFirst) {
-    gameObject.filters.internal.clear();
-  }
+  const v = c + 1;
+  const x = (s * 2) / 3 + 1;
+  const y = (x - 1) * -0.5;
+  const bias = (-0.5 * (v - 1) * b) / 255;
 
-  return gameObject.filters.internal.addGlow(color, outerStrength, innerStrength, scale, knockout);
+  return [b * v * x, b * v * y, bias];
 }
 
-export function applyHazardTelegraphGlow(gameObject: FilterableGameObject, color: number): Phaser.Filters.Glow | null {
-  return applyGameObjectGlow(gameObject, color, {
-    outerStrength: 1.4,
-    innerStrength: 0.15,
-    scale: 0.5,
-    knockout: false,
-  });
-}
-
-export function applyCameraColorGrade(
+/**
+ * Registers the camera's ColorMatrix filter in an inactive state so normal frames render directly to
+ * the backbuffer without an offscreen FBO copy, while transient hit/boss pulses activate immediately.
+ */
+export function prepareCameraColorFilter(
   camera: Phaser.Cameras.Scene2D.Camera,
-  currentFilter: Phaser.Filters.ColorMatrix | null,
-  grade: ColorGradeValues
+  currentFilter: Phaser.Filters.ColorMatrix | null
 ): Phaser.Filters.ColorMatrix {
   const filter = currentFilter ?? camera.filters.internal.addColorMatrix();
-  const matrix = filter.colorMatrix;
-
-  const mappedBrightness = Phaser.Math.Clamp(
-    grade.brightness <= 0.35 ? 1.025 + grade.brightness : grade.brightness,
-    0.8,
-    1.4
-  );
-  const mappedContrast = Phaser.Math.Clamp(grade.contrast >= 0.5 ? grade.contrast - 1 : grade.contrast, -0.8, 1);
-  const mappedSaturation = Phaser.Math.Clamp(
-    (grade.saturation >= 0.5 ? grade.saturation - 1 : grade.saturation) + 0.04,
-    -1,
-    1.2
-  );
-
-  matrix.reset();
-  matrix.brightness(mappedBrightness);
-  matrix.contrast(mappedContrast, true);
-  matrix.saturate(mappedSaturation, true);
-
+  filter.setActive(false);
   return filter;
 }
 
@@ -94,9 +60,11 @@ export function applyCameraColorPulse(
   const filter = currentFilter ?? camera.filters.internal.addColorMatrix();
   const matrix = filter.colorMatrix;
 
-  matrix.brightness(pulse.brightness ?? 1, true);
+  matrix.reset();
+  matrix.brightness(pulse.brightness ?? 1);
   matrix.contrast(pulse.contrast ?? 0, true);
   matrix.saturate(pulse.saturation ?? 0, true);
+  filter.setActive(true);
 
   return filter;
 }
