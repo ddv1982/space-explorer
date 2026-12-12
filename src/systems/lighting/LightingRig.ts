@@ -2,12 +2,7 @@ import Phaser from 'phaser';
 import type { LightingBudget } from './lightingBudget';
 
 /** Slightly under full white so dynamic light has headroom to visibly brighten baked albedo. */
-const LIT_AMBIENT = 0xafbed6;
-/** Thresholds sit above the pale ceramic armour so only emissives, fire and pulses bloom. */
-const BLOOM_CONFIG = {
-  soft: { threshold: 0.92, blurRadius: 2, blurSteps: 3, blendAmount: 0.5 },
-  full: { threshold: 0.88, blurRadius: 3, blurSteps: 4, blendAmount: 0.75 },
-} as const;
+const LIT_AMBIENT = 0xa8adbd;
 /** Light height as a fraction of radius: high enough to light upward-facing hull plates. */
 const LIGHT_HEIGHT = 0.35;
 
@@ -46,7 +41,6 @@ type Lightable = Phaser.GameObjects.GameObject & {
 export class LightingRig {
   private readonly pool: PooledLight[] = [];
   private readonly followers: FollowerRegistration[] = [];
-  private bloom: { parallelFilters: { destroy(): void } } | null = null;
   private budget: LightingBudget;
   private sequence = 0;
   private destroyed = false;
@@ -64,7 +58,6 @@ export class LightingRig {
     scene.lights.setAmbientColor(budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
     scene.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.handleAddedToScene);
     for (const child of scene.children.list) this.applyLighting(child as Lightable);
-    this.applyBloom();
   }
 
   /** Short-lived light; reuses the oldest pulse when the pool is full. No-op with a zero budget. */
@@ -130,7 +123,6 @@ export class LightingRig {
       if (!registration.slot) this.attachFollower(registration);
     }
     this.scene.lights.setAmbientColor(budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
-    this.applyBloom();
   }
 
   destroy(): void {
@@ -140,8 +132,6 @@ export class LightingRig {
     for (const slot of this.pool) this.scene.lights.removeLight(slot.light);
     this.pool.length = 0;
     this.followers.length = 0;
-    this.bloom?.parallelFilters.destroy();
-    this.bloom = null;
   }
 
   private attachFollower(registration: FollowerRegistration): void {
@@ -164,12 +154,9 @@ export class LightingRig {
     object.setLighting(true);
   }
 
-  private applyBloom(): void {
-    this.bloom?.parallelFilters.destroy();
-    this.bloom = null;
-    if (this.budget.bloom === 'off') return;
-    const [effect] = Phaser.Actions.AddEffectBloom(this.scene.cameras.main, BLOOM_CONFIG[this.budget.bloom]);
-    this.bloom = effect ?? null;
+  /** Local additive halos use the same particle texture as the hot source. */
+  get bloomStrength(): number {
+    return this.budget.bloom === 'full' ? 1 : this.budget.bloom === 'soft' ? 0.55 : 0;
   }
 
   private acquire(persistent: boolean): PooledLight | null {

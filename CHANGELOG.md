@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.39.0] - 2026-12-12
+
+### Changed
+
+- Ship panels and canopy glass catch the light as you bank. Soft shadows and reflected light give engines, armour and stations more depth.
+- All ten planets have new surface lighting, with distinct storms, ocean glints, volcanic fissures and shadows cast by the rings.
+- Engines and explosions glow locally. Bright hulls and HUD text stay sharp, and the game no longer blurs the whole screen each frame.
+
 ## [1.38.0] - 2026-12-12
 
 ### Changed

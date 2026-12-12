@@ -245,10 +245,10 @@ Missing evidence, API errors and direct pushes trigger the full suite. Productio
 the merged checkout and deploys through the protected Vercel job.
 
 Visual quality offers Auto and Low. Auto is the full presentation (normal-mapped
-lighting and bloom; phones start on a lighter lighting budget) and adapts
+lighting and local bloom). Phones start with four lights and softer halos. Auto adapts
 nonessential effects only after sustained frame-delivery pressure, restoring them
 gradually once stable delivery returns. Low is the baked look with no dynamic
-lights or bloom. Saved Standard or High choices from earlier versions load as Auto.
+lights or additional bloom. Saved Standard or High choices from earlier versions load as Auto.
 Gameplay timing, physics, damage, and encounter pacing are never changed.
 
 Production bundle checks separately guard the Phaser engine chunk and application

@@ -1,4 +1,4 @@
-import { createStardust } from '../shared/orbit';
+import { createIceRings, createStardust } from '../shared/orbit';
 import Phaser from 'phaser';
 
 import type { LevelConfig } from '../../config/LevelsConfig';
@@ -7,7 +7,7 @@ import { withCanvasTexture } from '../../utils/generatedTexture';
 import { scaleUiGlowAlpha } from '../../utils/renderingCompat';
 import { prefersReducedMotion } from '../../utils/device';
 import { getPlanetPortraitKey } from './planetPortraits';
-import type { PlanetIntermissionProfile } from './planetProfiles';
+import { RING, type PlanetIntermissionProfile } from './planetProfiles';
 
 /** Centre and body diameter of the planet, in game coordinates. */
 export interface PlanetPlacement {
@@ -86,21 +86,22 @@ export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: Lev
 }
 
 interface ArrivalParts {
-  planet: Phaser.GameObjects.Image | null;
+  bodies: Phaser.GameObjects.Image[];
   atmosphere: Phaser.GameObjects.Image;
   halo: Phaser.GameObjects.Ellipse;
   orbits: Phaser.GameObjects.Ellipse[];
 }
 
 /** Planet eases in once; atmosphere, halo and orbits breathe for as long as the scene lives. */
-function animateArrival(scene: Phaser.Scene, level: number, { planet, atmosphere, halo, orbits }: ArrivalParts): void {
-  if (planet) {
+function animateArrival(scene: Phaser.Scene, level: number, { bodies, atmosphere, halo, orbits }: ArrivalParts): void {
+  for (const planet of bodies) {
     const targetScaleX = planet.scaleX;
     const targetScaleY = planet.scaleY;
+    const alpha = planet.alpha;
     planet.setAlpha(0).setScale(targetScaleX * 0.92, targetScaleY * 0.92);
     scene.tweens.add({
       targets: planet,
-      alpha: 1,
+      alpha,
       scaleX: targetScaleX,
       scaleY: targetScaleY,
       duration: 650,
@@ -162,7 +163,7 @@ export function createPlanetArrivalVisual(
     );
   }
 
-  const accent = levelConfig.planetPalette[1];
+  const accent = profile.light;
   const atmosphere = scene.add
     .image(layout.planetX, layout.planetY, ensureAtmosphereTexture(scene))
     .setDisplaySize(layout.planetDiameter / ATMOSPHERE_LIMB, layout.planetDiameter / ATMOSPHERE_LIMB)
@@ -217,7 +218,18 @@ export function createPlanetArrivalVisual(
         .setDepth(1)
     : null;
 
-  if (!prefersReducedMotion()) animateArrival(scene, level, { planet, atmosphere, halo, orbits: [orbit, outerOrbit] });
+  const bodies = planet ? [planet] : [];
+  if (planet) {
+    for (const ring of createIceRings(scene, profile, planet.depth)) {
+      bodies.push(
+        ring
+          .setPosition(planet.x, planet.y)
+          .setScale((layout.planetDiameter * RING.span) / (2 * RING.radius))
+          .setAlpha(0.65)
+      );
+    }
+  }
+  if (!prefersReducedMotion()) animateArrival(scene, level, { bodies, atmosphere, halo, orbits: [orbit, outerOrbit] });
 
   return planet;
 }

@@ -73,6 +73,9 @@ export function engine(
 ): THREE.Group {
   const group = new THREE.Group();
   group.add(podY(x, y + length / 2, z, radius, length, housing));
+  // Heat bluing gives way to a bronze band at the nozzle.
+  group.add(podY(x, y + 0.74, z, radius * 1.04, 1.15, MATERIALS.armour('#373859')));
+  group.add(podY(x, y + 0.29, z, radius * 1.07, 0.37, MATERIALS.armour('#b57141')));
   group.add(podY(x, y - 0.15, z, radius * 1.08, 0.6, MATERIALS.recess()));
   group.add(ellipsoid(x, y - radius * 0.55, z, radius * 0.92, radius * 1.15, radius * 0.9, MATERIALS.glow(glow, 3)));
   group.add(
