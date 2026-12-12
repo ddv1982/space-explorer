@@ -8,6 +8,9 @@ interface Measurement {
   cardinalSpeed: number;
   precisionSpeed: number;
   diagonalSpeed: number;
+  cruiseMs: number;
+  brakeMs: number;
+  brakeDistance: number;
   releaseDistance: number;
   releaseMs: number;
   reversalMs: number;
@@ -59,7 +62,11 @@ export function measurePlayerControls(): Promise<Measurement[]> {
               body.reset(0, 0);
               body.stop();
             };
-            for (let frame = 0; frame < updateHz * 3; frame++) step(1);
+            let cruiseMs = 0;
+            for (let frame = 0; frame < updateHz; frame++) {
+              step(1);
+              if (!cruiseMs && body.velocity.x >= 640) cruiseMs = (frame + 1) * stepMs;
+            }
             const cardinalSpeed = body.velocity.length();
             const releaseStart = body.x;
             let releaseMs = 0;
@@ -85,7 +92,23 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             shift.isDown = false;
             const direction = player.getFireDirection();
             const muzzle = player.getMuzzlePosition(20);
+            const rotation = player.rotation;
+            const muzzleX = muzzle.x - player.x;
+            const muzzleY = muzzle.y - player.y;
+            reset();
+            for (let frame = 0; frame < updateHz; frame++) step(1);
+            shift.isDown = true;
+            const brakeStart = body.x;
+            let brakeMs = 0;
+            while (body.velocity.length() > 1 && brakeMs < 1000) {
+              step(0);
+              brakeMs += stepMs;
+            }
+            shift.isDown = false;
             results.push({
+              cruiseMs,
+              brakeMs,
+              brakeDistance: body.x - brakeStart,
               updateHz,
               physicsHz,
               cardinalSpeed,
@@ -98,9 +121,9 @@ export function measurePlayerControls(): Promise<Measurement[]> {
               bodyHeight: body.height,
               fireX: direction.x,
               fireY: direction.y,
-              muzzleX: muzzle.x - player.x,
-              muzzleY: muzzle.y - player.y,
-              rotation: player.rotation,
+              muzzleX,
+              muzzleY,
+              rotation,
             });
             player.destroy();
           }

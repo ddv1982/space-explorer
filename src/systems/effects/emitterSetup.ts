@@ -114,7 +114,7 @@ export function getExhaustConfig(intensity: number): EmitterConfig {
     speed: { min: 40, max: 90 + intensity * 60 },
     angle: { min: 84, max: 96 },
     scale: { start: burstScale(0.16 + intensity * 0.05), end: 0 },
-    lifespan: { min: 90, max: 220 },
+    lifespan: { min: 90, max: intensity > 1 ? 360 : 220 },
     blendMode: Phaser.BlendModes.ADD,
     alpha: { start: 0.8, end: 0 },
     color: [0xffffff, 0x9fe9ff, 0x2f94ff, 0x0b2a66],

@@ -33,6 +33,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private visualFlashToken = 0;
   courseX = 0;
   courseY = 0;
+  /** Applied acceleration in units of normal thrust, used only by the engine effects. */
+  thrustX = 0;
+  thrustY = 0;
   private bank = 0;
   /**
    * Changes whenever the ship moved without the drag (a respawn or keyboard steering), so a held
@@ -216,12 +219,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private updateFlight(inputManager: InputManager, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;
+    const precision = inputManager.isPrecisionFlying();
     const desired: DesiredVelocity = keyboardSteering
-      ? keyboardDesiredVelocity(
-          horizontal,
-          vertical,
-          FLIGHT_CONFIG.maxSpeed * (inputManager.isPrecisionFlying() ? 0.4 : 1)
-        )
+      ? keyboardDesiredVelocity(horizontal, vertical, FLIGHT_CONFIG.maxSpeed * (precision ? 0.4 : 1))
       : (inputManager.getTouchDesiredVelocity(this.x, this.y, this.dragAnchorGeneration, FLIGHT_CONFIG.maxSpeed) ?? {
           vx: 0,
           vy: 0,
@@ -230,20 +230,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.courseY = desired.vy / FLIGHT_CONFIG.maxSpeed;
     // The body is the velocity source of truth so respawns, bounds and push-backs are respected.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
-    const next = stepFlight(
-      { vx: body?.velocity.x ?? 0, vy: body?.velocity.y ?? 0, bank: this.bank },
-      desired.vx,
-      desired.vy,
-      delta,
-      FLIGHT_CONFIG
-    );
+    const vx = body?.velocity.x ?? 0;
+    const vy = body?.velocity.y ?? 0;
+    const next = stepFlight({ vx, vy, bank: this.bank }, desired.vx, desired.vy, delta, FLIGHT_CONFIG, precision);
+    const steering = desired.vx !== 0 || desired.vy !== 0;
+    const thrustScale = delta > 0 && (steering || precision) ? 1000 / (FLIGHT_CONFIG.acceleration * delta) : 0;
+    this.thrustX = (next.vx - vx) * thrustScale;
+    this.thrustY = (next.vy - vy) * thrustScale;
     this.setAcceleration(0, 0);
     this.setVelocity(next.vx, next.vy);
     this.bank = next.bank;
     this.rotation = next.bank * MOMENTUM_BANK_ROTATION;
     this.applyBankFrame();
     this.isMovingUp = desired.vy < 0;
-    this.emitExhaustIfDue(delta, desired.vx, desired.vy);
+    this.emitExhaustIfDue(delta, steering);
   }
 
   /** Shows the rendered bank frame for the current bank when the v2 sheet is loaded. */
@@ -268,14 +268,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private emitExhaustIfDue(delta: number, ax: number, ay: number): void {
+  private emitExhaustIfDue(delta: number, steering: boolean): void {
     this.exhaustTimer -= delta;
     if (this.exhaustTimer > 0) {
       return;
     }
 
-    const isMoving = ax !== 0 || ay !== 0;
-    const intensity = isMoving ? 1.0 : 0.3;
+    const intensity = steering ? (this.thrustY < -0.5 ? 1.4 : 1) : 0.3;
     this.scene.events.emit(GAME_SCENE_EVENTS.playerExhaust, this.x, this.y + 20, intensity);
     this.exhaustTimer = this.exhaustInterval;
   }
@@ -295,6 +294,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isMovingUp = false;
     this.deathStarted = false;
     this.bank = 0;
+    this.thrustX = this.thrustY = 0;
     this.dragAnchorGeneration += 1;
     this.applyBankFrame();
     this.setAcceleration(0, 0);

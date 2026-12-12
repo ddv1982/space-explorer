@@ -7,10 +7,14 @@ export interface FlightState {
 
 export interface FlightParams {
   maxSpeed: number;
-  /** px/s² the thrusters change velocity by while the pilot steers (including reversals). */
+  /** Forward thrust in px/s². */
   acceleration: number;
   /** px/s² the ship sheds once the pilot lets go, so it coasts to rest. */
   drag: number;
+  /** Braking thrust when the pilot steers against the current velocity. */
+  counterThrust: number;
+  /** Stabilizer braking with Shift held, including when no direction is held. */
+  precisionBrake: number;
   /** Lateral speed that shows the full bank frame. */
   bankFullSpeed: number;
   bankResponseMs: number;
@@ -20,27 +24,39 @@ function approach(current: number, target: number, dtMs: number, tauMs: number):
   return current + (target - current) * (1 - Math.exp(-dtMs / tauMs));
 }
 
-/**
- * Advances inertial flight by one frame: velocity moves toward the desired velocity at a fixed
- * thrust (or drag, once released), with a short braking glide.
- * Pure and frame-rate independent.
- */
+/** Move toward the requested velocity without snapping through zero on a reversal. */
 export function stepFlight(
   state: FlightState,
   desiredVx: number,
   desiredVy: number,
   dtMs: number,
-  params: FlightParams
+  params: FlightParams,
+  precision = false
 ): FlightState {
   if (!Number.isFinite(dtMs) || dtMs <= 0) {
     return { ...state };
   }
 
-  const steering = desiredVx !== 0 || desiredVy !== 0;
-  const maxChange = ((steering ? params.acceleration : params.drag) * dtMs) / 1000;
+  const seconds = dtMs / 1000;
   const errorX = desiredVx - state.vx;
   const errorY = desiredVy - state.vy;
   const error = Math.hypot(errorX, errorY);
+  const targetSpeedSq = desiredVx ** 2 + desiredVy ** 2;
+  const alignment = state.vx * desiredVx + state.vy * desiredVy;
+  let maxChange = params.acceleration * seconds;
+  if (targetSpeedSq === 0) {
+    maxChange = (precision ? params.precisionBrake : params.drag) * seconds;
+  } else if (alignment < 0) {
+    // Follow the velocity change until the component opposing the new heading is gone.
+    // Spend any time left in this frame accelerating normally, even on a slow frame.
+    const brake = precision ? params.precisionBrake : params.counterThrust;
+    const toNeutral = error * (-alignment / (targetSpeedSq - alignment));
+    const brakingTime = Math.min(seconds, toNeutral / brake);
+    maxChange = brake * brakingTime + params.acceleration * (seconds - brakingTime);
+  } else if (precision && state.vx ** 2 + state.vy ** 2 > targetSpeedSq) {
+    maxChange = params.precisionBrake * seconds;
+  }
+
   let vx = desiredVx;
   let vy = desiredVy;
   if (error > maxChange) {

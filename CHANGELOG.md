@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.38.0] - 2026-12-12
+
+### Changed
+
+- Flight now builds to 640 px/s over 320 ms and coasts for 400 ms from full speed. Opposite input applies counter-thrust. Shift brakes faster and retains the 40% precision speed.
+- The ship banks more gradually. Side jets and braking jets show changes in thrust, and the exhaust stretches under acceleration. Reduced motion keeps the steady engine effect.
+- Rival ships retain half the player's acceleration and cruise speed.
+
 ## [1.37.0] - 2026-12-12
 
 ### Added
