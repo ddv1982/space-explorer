@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import {
   bossMaterials,
@@ -190,5 +191,7 @@ export function buildBossPursuit(): THREE.Group {
     hull.add(engine(m, x, -24.4 + r * 0.4, 2.2, r, 4));
   }
 
+  addVanes(hull, 41, 1, -10, 10, -1, '#a32a46');
+  addRadiators(hull, 14, 4, 7, 28, 5, '#ff7892');
   return noseDown(hull);
 }

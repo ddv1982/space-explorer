@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, mirrored, slab } from './kit';
 import { SIDES, canopy, engine, onSide, plate, strip, vents } from './lightCraftParts';
@@ -88,5 +89,6 @@ export function buildHelper(): THREE.Group {
   ship.add(canopy(0, 6, 3.3, 1.2, 2.2, 0.8, GLOW));
   for (const side of SIDES) ship.add(engine(side * 2.3, -9.2, 1.4, 1.05, titanium, GLOW, HOT));
 
+  addVanes(ship, 10, 3, -4, 5, 1.6, '#21ccab');
   return ship;
 }

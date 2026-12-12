@@ -228,7 +228,8 @@ export interface SignatureWaveConfig {
  * get up to three members per lane, and `count` caps the total;
  * `echelon` is a diagonal staircase stepping away from the nearer screen edge.
  */
-export type WaveFormation = 'column' | 'line' | 'vee' | 'ring' | 'pincer' | 'wall' | 'echelon';
+export type WaveFormation =
+  'column' | 'line' | 'vee' | 'ring' | 'pincer' | 'wall' | 'echelon' | 'crescent' | 'braid' | 'staircase';
 
 type WaveTelegraph = 'none' | 'warning' | 'wormhole';
 

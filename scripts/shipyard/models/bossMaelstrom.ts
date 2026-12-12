@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import {
   arcOutline,
@@ -110,5 +111,7 @@ export function buildBossMaelstrom(): THREE.Group {
   hull.add(box(0, -22.4, 2.2, 14, 4, 2, m.titanium));
   for (const x of [-4.6, 0, 4.6]) hull.add(engine(m, x, -24.2, 2.4, 1.8, 2));
 
+  addVanes(hull, 42, 1, 19, 11, -1, '#2f6f9e');
+  addRadiators(hull, 33, -2, 8, 14, 5, '#8fd3ff');
   return noseDown(hull);
 }

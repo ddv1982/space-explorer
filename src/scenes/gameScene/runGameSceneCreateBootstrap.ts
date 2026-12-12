@@ -1,3 +1,5 @@
+import { createFlightLandscape } from './flightLandscape';
+
 import Phaser from 'phaser';
 
 import type { getActiveSection } from '@/config/LevelsConfig';
@@ -45,6 +47,7 @@ export type GameSceneBootstrapHost = {
 };
 
 export type GameSceneBootstrapRuntime = {
+  updateRoute: ReturnType<typeof createFlightLandscape>;
   levelManager: ReturnType<typeof initializeLevelRuntime>['levelManager'];
   parallax: ReturnType<typeof createWorldPresentation>['parallax'];
   effectsManager: ReturnType<typeof createWorldPresentation>['effectsManager'];
@@ -124,6 +127,14 @@ export function runGameSceneCreateBootstrap(
     isTerminalTransitionActive: host.isTerminalTransitionActive,
     applyPowerUp: host.applyPowerUp,
   });
+  const updateRoute = createFlightLandscape(
+    host.scene,
+    levelRuntime.levelManager,
+    world.parallax,
+    world.effectsManager,
+    gameplay.scoreManager,
+    input.player
+  );
   const presentation = dependencies.createHudAndTransitions({
     scene: host.scene,
     levelConfig: levelRuntime.levelConfig,
@@ -171,6 +182,7 @@ export function runGameSceneCreateBootstrap(
 
   return {
     levelManager: levelRuntime.levelManager,
+    updateRoute,
     ...world,
     ...input,
     ...gameplay,

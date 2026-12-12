@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, ellipsoid, mirrored, slab } from './kit';
 import { SIDES, gunmetal, noseDown, onSide, plate } from './lightCraftParts';
@@ -44,5 +45,6 @@ export function buildSwarmling(): THREE.Group {
   hull.add(ellipsoid(0, 0.4, 1.5, 0.75, 1.3, 0.6, MATERIALS.glow(GLOW, 3)));
   hull.add(ellipsoid(0, 0.6, 1.9, 0.38, 0.6, 0.35, MATERIALS.glow(HOT, 3.2)));
 
+  addVanes(hull, 5, 1, -1, 2.6, 1.1, '#ff287a');
   return noseDown(hull);
 }

@@ -60,6 +60,20 @@ export class EffectsManager {
     );
   }
 
+  /** Reflected planetary light rolls over the normal maps as the limb moves past the fleet. */
+  followSun(target: { x: number; y: number }, colour: number) {
+    this.lighting?.follow(
+      target,
+      colour,
+      Math.max(Number(this.scene.scale.width), Number(this.scene.scale.height)) * 1.28,
+      0.48
+    );
+  }
+
+  followStation(target: { x: number; y: number; visible: boolean }) {
+    this.lighting?.follow(target, 0x57baff, 350, 1.1);
+  }
+
   /** Advances light pulses on gameplay time; not called while the game is paused. */
   updateLighting(delta: number): void {
     this.lighting?.update(delta);
@@ -77,7 +91,7 @@ export class EffectsManager {
   attachEngine(target: EngineFlameTarget): () => void {
     const flame = new EngineFlame(this.scene, target);
     this.engineFlames.push(flame);
-    const releaseLight = this.lighting?.follow(target, 0x5ff2ff, 36, 0.4, 26);
+    const releaseLight = this.lighting?.follow(target, 0x47c7ff, 74, 0.55, 24);
     return () => {
       releaseLight?.();
       const index = this.engineFlames.indexOf(flame);

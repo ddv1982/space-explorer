@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, mirrored, podY, slab } from './kit';
 import { SIDES, canopy, engine, gunmetal, noseDown, onSide, plate, strip } from './lightCraftParts';
@@ -81,5 +82,6 @@ export function buildDodger(): THREE.Group {
   hull.add(strip(0, -1.4, 0, -4.8, 0.65, 2.9, recess));
   hull.add(canopy(0, 3, 2.85, 1.1, 2.1, 0.7, GLOW));
 
+  addVanes(hull, 13, 4, 4, 4, 2.1, '#2bdfee');
   return noseDown(hull);
 }

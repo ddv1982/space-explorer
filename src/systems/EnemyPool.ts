@@ -127,6 +127,7 @@ export class EnemyPool {
   ): T | null {
     const entity = this.acquireFromGroup<T>(this.ensureGroup(key), x, y);
     if (entity) {
+      if (entity instanceof EnemyBase) entity.flightTarget = this.targetProvider;
       entity.spawn(x, y);
     }
     return entity;

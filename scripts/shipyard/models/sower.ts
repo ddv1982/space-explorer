@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, box, ellipsoid, mirrored, slab } from './kit';
 import { bar, disc, engine, gunmetal, hinge, noseDown, paint, plating, side, vents } from './heavyParts';
@@ -142,5 +143,7 @@ export function buildSower(): THREE.Group {
   );
   for (const s of [1, -1]) hull.add(engine(s * 3.6, -13.2, 1.6, 1.4, glow));
 
+  addVanes(hull, 15, 3, -4, 7, 2.8, '#a633ed');
+  addRadiators(hull, 8.25, -2, 5, 12, 5, '#a633ed');
   return noseDown(hull);
 }

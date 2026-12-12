@@ -21,6 +21,7 @@ export class Diver extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
+    this.rotation = 0;
     this.phase = 'enter';
     this.startX = x;
     this.sineTime = 0;
@@ -34,6 +35,10 @@ export class Diver extends EnemyBase {
       this.sineTime = this.updateHorizontalSine(delta, this.startX, this.sineTime, 90, 0.004);
       if (this.y >= this.diveY) {
         this.phase = 'dive';
+        // Choose one intercept heading at the dive, then leave the pilot free to dodge it.
+        const lateral = this.pursuit(165);
+        this.setVelocityX(lateral);
+        this.rotation = -Math.atan2(lateral, DIVER_DIVE_SPEED);
         this.setVelocityY(DIVER_DIVE_SPEED);
       }
     }

@@ -55,10 +55,22 @@ function createLitScene(renderer: THREE.WebGLRenderer, spinning: boolean): THREE
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = spinning ? 0.8 : 0.55;
-  scene.add(new THREE.HemisphereLight('#b8c8ff', '#1c232c', spinning ? 1.1 : 0.7));
+  scene.environmentIntensity = spinning ? 0.68 : 0.32;
+  // Bake contact shadows into the albedo. In flight only the moving lights need to run.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  scene.add(new THREE.HemisphereLight('#b8c8ff', '#1c232c', spinning ? 0.94 : 0.48));
   const key = new THREE.DirectionalLight('#fff4e6', spinning ? 1.2 : 2.4);
-  key.position.set(-50, 60, 65);
+  key.position.set(-60, 48, 48);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 180 });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.normalBias = 0.07;
+  key.shadow.bias = -0.00015;
+  const rim = new THREE.DirectionalLight('#66caff', 1.55);
+  rim.position.set(45, -45, 5);
+  scene.add(rim);
   scene.add(key);
   const fill = new THREE.DirectionalLight('#6f86ff', 0.45);
   fill.position.set(60, -40, 50);
@@ -135,6 +147,10 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
 
   layout.frameBankDeg.forEach((bankDeg, frame) => {
     const model = shared ?? fitToFrame(build(frame), spec);
+    model.traverse((part) => {
+      part.castShadow = true;
+      part.receiveShadow = true;
+    });
     scene.add(model);
     // Banking right dips the right wing away from the camera: roll about the forward (Y) axis.
     model.rotation.set(0, THREE.MathUtils.degToRad(bankDeg), 0);

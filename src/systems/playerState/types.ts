@@ -14,6 +14,8 @@ export interface PlayerStateData {
    * gets a new one. 0 (older saves) means the classic, unvaried sectors.
    */
   runSeed: number;
+  /** Survey sites already charted on this run. Absent on older saves. */
+  surveys?: number;
   /** The easiest difficulty this run has been played on; the personal best is recorded under it. */
   easiestDifficulty: GameplayDifficultyTier | null;
   currentHp: number;

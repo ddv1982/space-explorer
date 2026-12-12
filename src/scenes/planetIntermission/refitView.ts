@@ -1,3 +1,5 @@
+import { starChart } from '@/ui/starChart';
+import { EXPEDITION, surveysFound, surveyBit } from '@/config/expedition';
 import type { LevelConfig } from '../../config/LevelsConfig';
 import type { UpgradeEvaluation, UpgradeKey } from '../../config/UpgradesConfig';
 import { describePickedShipSystems, type ShipSystems, type ShipSystemSlot } from '../../config/shipSystems';
@@ -159,6 +161,7 @@ interface RefitViewConfig {
   profile: PlanetIntermissionProfile;
   level: number;
   totalLevels: number;
+  surveys: number;
   credits: number;
   /** Null once the final sector is cleared: no refit, straight on to the campaign record. */
   nextLevelName: string | null;
@@ -221,15 +224,15 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   );
   continueButton.addEventListener('click', config.onContinue);
 
+  const discoveries = EXPEDITION[config.level - 1].sites.filter(
+    (_, index) => config.surveys & surveyBit(config.level, index)
+  );
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
-    h(
-      'p',
-      { className: 'refit__orbit' },
-      `ORBIT ${String(config.level).padStart(2, '0')}  ·  ${config.profile.approachCode}`
-    )
+    h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(surveysFound(config.surveys)).padStart(2, '0')}`),
+    starChart(config.level)
   );
   const root = h(
     'section',
@@ -244,12 +247,22 @@ export function createRefitView(config: RefitViewConfig): RefitView {
         { className: 'refit__sheet' },
         h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
         h('h1', { className: 'ui-title refit__name' }, config.levelConfig.planetName.toUpperCase()),
-        h('p', { className: 'refit__destination' }, config.levelConfig.destination.toUpperCase()),
-        h('p', { className: 'refit__note' }, `“${config.levelConfig.journeyNote}”`),
+        h('p', { className: 'refit__destination' }, EXPEDITION[config.level - 1].log),
+        h(
+          'p',
+          { className: 'refit__note' },
+          discoveries.length ? discoveries.map((site) => site.name).join('   ·   ') : config.profile.classification
+        ),
         h(
           'div',
           { className: 'refit__status' },
-          h('span', { className: 'refit__sector ui-ellipsis' }, `${sector}  ·  ${config.profile.signalLabel}`),
+          h(
+            'span',
+            { className: 'refit__sector ui-ellipsis' },
+            discoveries.length
+              ? `SECTOR ${String(config.level).padStart(2, '0')}  ·  ${discoveries.length} FOUND`
+              : `${sector}  ·  ${config.profile.signalLabel}`
+          ),
           credits
         ),
         h(

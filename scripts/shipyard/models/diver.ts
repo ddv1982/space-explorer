@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, mirrored, podY, slab } from './kit';
 import { SIDES, canopy, engine, gunmetal, noseDown, onSide, plate, strip } from './lightCraftParts';
@@ -83,5 +84,6 @@ export function buildDiver(): THREE.Group {
   hull.add(canopy(0, 4.4, 3.05, 1.05, 2.4, 0.75, GLOW));
   hull.add(engine(0, -9.6, 1.2, 1.15, metal, GLOW, HOT));
 
+  addVanes(hull, 10, 1, -5, 5, 2.2, '#ed3ffe');
   return noseDown(hull);
 }

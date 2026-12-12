@@ -1,3 +1,4 @@
+import type { Flyby } from '@/config/expedition';
 import { asteroidRandom, waveRandom } from './gameplayRandom';
 import Phaser from 'phaser';
 
@@ -56,6 +57,7 @@ type EncounterSectionState = {
 
 export class WaveManager {
   private mirrored = false;
+  private flyby?: Flyby;
   private scene!: Phaser.Scene;
   private enemyPool!: EnemyPool;
   private asteroidGroup!: Phaser.Physics.Arcade.Group;
@@ -125,7 +127,7 @@ export class WaveManager {
     this.setEnemySpawnFocus(this.levelConfig.enemies);
   }
 
-  update(_time: number, delta: number, progress: number): void {
+  update(_time: number, delta: number, progress: number, site?: Flyby): void {
     if (!this.levelConfig) {
       return;
     }
@@ -141,8 +143,24 @@ export class WaveManager {
     this.wormholePacks.update(gameplayDelta, (hazard, x, y) => this.materializeWormholePack(hazard, x, y));
     this.spawnAuthoredSectionContent(sectionState.activeSection, sectionState.sectionProgress);
     this.spawnSectionHazards(time, sectionState.activeSection);
-    this.spawnEnemiesByConfig(time, sectionState.rateMultiplier, sectionState.activeSection);
-    this.updateAsteroids(time, sectionState.activeSection);
+    if (site) {
+      // Hold back random encounters as the patrol arrives. Do not bank ambient spawns for the exit.
+      this.lastEncounterSpawn = time;
+      this.lastAsteroidSpawn = time;
+      if (site !== this.flyby && site.patrol) {
+        const [type, formation, lane, count] = site.patrol;
+        const width = getViewportBounds(this.scene).width;
+        const positions = resolveFormationPositions(formation, count, getLaneCenterX(lane, width), width);
+        for (const pos of positions) {
+          const x = this.mirrored ? width - pos.x : pos.x;
+          if (this.enemyPool.spawnEnemy(type, x, pos.y)) this.emitSpawnWarning(x);
+        }
+      }
+    } else {
+      this.spawnEnemiesByConfig(time, sectionState.rateMultiplier, sectionState.activeSection);
+      this.updateAsteroids(time, sectionState.activeSection);
+    }
+    this.flyby = site;
   }
 
   updateBossAdds(delta: number): void {
@@ -194,6 +212,7 @@ export class WaveManager {
   }
 
   private resetLevelState(): void {
+    this.flyby = undefined;
     this.gameplayTime = null;
     this.lastEncounterSpawn = 0;
     this.lastAsteroidSpawn = 0;

@@ -31,6 +31,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private exhaustTimer: number = 0;
   private readonly exhaustInterval: number = 50;
   private visualFlashToken = 0;
+  courseX = 0;
+  courseY = 0;
   private bank = 0;
   /**
    * Changes whenever the ship moved without the drag (a respawn or keyboard steering), so a held
@@ -215,11 +217,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;
     const desired: DesiredVelocity = keyboardSteering
-      ? keyboardDesiredVelocity(horizontal, vertical, FLIGHT_CONFIG.maxSpeed)
+      ? keyboardDesiredVelocity(
+          horizontal,
+          vertical,
+          FLIGHT_CONFIG.maxSpeed * (inputManager.isPrecisionFlying() ? 0.4 : 1)
+        )
       : (inputManager.getTouchDesiredVelocity(this.x, this.y, this.dragAnchorGeneration, FLIGHT_CONFIG.maxSpeed) ?? {
           vx: 0,
           vy: 0,
         });
+    this.courseX = desired.vx / FLIGHT_CONFIG.maxSpeed;
+    this.courseY = desired.vy / FLIGHT_CONFIG.maxSpeed;
     // The body is the velocity source of truth so respawns, bounds and push-backs are respected.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const next = stepFlight(

@@ -6,6 +6,7 @@ interface Measurement {
   updateHz: number;
   physicsHz: number;
   cardinalSpeed: number;
+  precisionSpeed: number;
   diagonalSpeed: number;
   releaseDistance: number;
   releaseMs: number;
@@ -30,6 +31,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
           this.textures.addCanvas('player-ship', canvas);
           const input = new InputManager();
           input.create(this);
+          const shift = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
           const right = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
           const left = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
           const up = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
@@ -61,7 +63,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             const cardinalSpeed = body.velocity.length();
             const releaseStart = body.x;
             let releaseMs = 0;
-            // Inertial flight sheds speed at 400 px/s², so "at rest" means below 1 px/s.
+            // Treat speeds below 1 px/s as rest.
             while (body.velocity.length() > 1 && releaseMs < 4000) {
               step(0);
               releaseMs += stepMs;
@@ -76,13 +78,19 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             }
             reset();
             for (let frame = 0; frame < updateHz * 3; frame++) step(1, -1);
+            const diagonalSpeed = body.velocity.length();
+            shift.isDown = true;
+            for (let frame = 0; frame < updateHz; frame++) step(1, -1);
+            const precisionSpeed = body.velocity.length();
+            shift.isDown = false;
             const direction = player.getFireDirection();
             const muzzle = player.getMuzzlePosition(20);
             results.push({
               updateHz,
               physicsHz,
               cardinalSpeed,
-              diagonalSpeed: body.velocity.length(),
+              diagonalSpeed,
+              precisionSpeed,
               releaseDistance,
               releaseMs,
               reversalMs,

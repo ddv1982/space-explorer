@@ -24,24 +24,19 @@ function run(
 }
 
 describe('flightModel (inertial handling)', () => {
-  test('builds speed quickly: half a second from rest to full speed', () => {
-    expect(run(REST, MAX, 0, 250, 1000 / 60).state.vx).toBeCloseTo(400, 0);
-    expect(run(REST, MAX, 0, 500, 1000 / 60).state.vx).toBeCloseTo(MAX, 0);
-  });
-
-  test('slides after release: 400 px/s² drag, about 2 s and 800 px from full speed', () => {
-    const cruising: FlightState = { vx: MAX, vy: 0, bank: 1 };
-    const halfway = run(cruising, 0, 0, 1000, 1000 / 60);
-    expect(halfway.state.vx).toBeCloseTo(400, 0);
-    const stopped = run(cruising, 0, 0, 2100, 1000 / 60);
+  test('accelerates to cruise in eight 60 Hz frames and brakes inside one hull length', () => {
+    const cruise = run(REST, MAX, 0, (8 * 1000) / 60, 1000 / 60);
+    expect(cruise.state.vx).toBe(MAX);
+    const stopped = run(cruise.state, 0, 0, (8 * 1000) / 60, 1000 / 60);
     expect(stopped.state.vx).toBe(0);
-    expect(stopped.distanceX).toBeGreaterThan(780);
-    expect(stopped.distanceX).toBeLessThan(820);
+    expect(stopped.distanceX).toBeGreaterThan(30);
+    expect(stopped.distanceX).toBeLessThan(44);
   });
 
-  test('a reversal uses thrust, not drag', () => {
-    const cruising: FlightState = { vx: 480, vy: 0, bank: 1 };
-    expect(run(cruising, -MAX, 0, 300, 1000 / 60).state.vx).toBeCloseTo(0, 0);
+  test('reverses promptly without snapping the velocity', () => {
+    const cruise = { vx: MAX, vy: 0, bank: 1 };
+    expect(run(cruise, -MAX, 0, 100, 1000 / 60).state.vx).toBeGreaterThan(0);
+    expect(run(cruise, -MAX, 0, 300, 1000 / 60).state.vx).toBe(-MAX);
   });
 
   test('is frame-rate independent', () => {

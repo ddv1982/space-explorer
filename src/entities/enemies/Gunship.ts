@@ -4,10 +4,6 @@ import { EnemyBullet } from '../EnemyBullet';
 import { ENEMY_BULLET_SPEED, GUNSHIP_FIRE_RATE, GUNSHIP_HP, GUNSHIP_SCORE, GUNSHIP_SPEED } from '../../utils/constants';
 
 export class Gunship extends EnemyBase {
-  startX: number = 0;
-  private sineTime: number = 0;
-  private sineAmplitude: number = 80;
-  private sineFrequency: number = 0.0015;
   lastFireTime: number = 0;
   fireCooldown: number = GUNSHIP_FIRE_RATE;
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
@@ -27,20 +23,19 @@ export class Gunship extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
-    this.startX = x;
-    this.sineTime = 0;
+    this.setVelocityX(0);
+    this.rotation = 0;
     this.lastFireTime = 0;
     this.setVelocityY(this.speed);
   }
 
-  updateBehavior(time: number, delta: number): void {
-    this.sineTime = this.updateHorizontalSine(
-      delta,
-      this.startX,
-      this.sineTime,
-      this.sineAmplitude,
-      this.sineFrequency
-    );
+  updateBehavior(time: number, _delta: number): void {
+    // Flank instead of stacking directly above the pilot. Switch shoulders after each spread.
+    const side = Math.floor(time / this.fireCooldown) % 2 === 0 ? 1 : -1;
+    const offset = Math.min(146, (this.scene.cameras.main.width || 720) * 0.22) * side;
+    const vx = this.pursuit(92, offset);
+    this.setVelocityX(vx);
+    this.rotation = -vx * 0.0015;
 
     if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
       this.lastFireTime = time;

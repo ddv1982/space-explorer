@@ -4,10 +4,6 @@ import { FIGHTER_HP, FIGHTER_SPEED, FIGHTER_FIRE_RATE } from '../../utils/consta
 import { EnemyBullet } from '../EnemyBullet';
 
 export class Fighter extends EnemyBase {
-  startX: number = 0;
-  sineTime: number = 0;
-  sineAmplitude: number = 100;
-  sineFrequency: number = 0.002;
   lastFireTime: number = 0;
   fireCooldown: number = FIGHTER_FIRE_RATE;
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
@@ -27,20 +23,19 @@ export class Fighter extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
-    this.startX = x;
-    this.sineTime = 0;
+    this.setVelocityX(0);
+    this.rotation = 0;
     this.lastFireTime = 0;
     this.setVelocityY(this.speed);
   }
 
-  updateBehavior(time: number, delta: number): void {
-    this.sineTime = this.updateHorizontalSine(
-      delta,
-      this.startX,
-      this.sineTime,
-      this.sineAmplitude,
-      this.sineFrequency
-    );
+  updateBehavior(time: number, _delta: number): void {
+    // Strafe across the pilot's course, line up, then hold the heading through the volley.
+    const phase = (time - this.lastFireTime) / this.fireCooldown;
+    const cross = Math.sin(time * 0.0032) * 54;
+    const vx = phase < 0.82 ? this.pursuit(164, cross) : 0;
+    this.setVelocityX(vx);
+    this.rotation = -vx * 0.002;
 
     if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
       this.lastFireTime = time;

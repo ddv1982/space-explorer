@@ -43,6 +43,7 @@ export const ASTEROID_VARIANTS = 4;
 export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   // Keys keep the names every system already looks ships up by.
   { key: 'player-ship', file: 'player', width: 36, height: 44, frames: 9, pose: 'bank', maxBankDeg: 35 },
+  { key: 'orbital', file: 'orbital', width: 92, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
   single('helper-ship', 'helper', 24, 30),
   single('scout-texture', 'scout', 26, 28),
   single('fighter-texture', 'fighter', 36, 36),

@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import {
   arcOutline,
@@ -188,5 +189,7 @@ export function buildBossBulwark(): THREE.Group {
 
   hull.add(greebles(m, 5, { x: 13, y: -2, w: 7, h: 4 }, 4.5, 5));
 
+  addVanes(hull, 39, 9, -2, 16, -1, '#5440a0');
+  addRadiators(hull, 30, 0, 13, 35, 5, '#b49cff');
   return noseDown(hull);
 }

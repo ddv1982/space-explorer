@@ -37,6 +37,10 @@ export class InputManager {
     };
   }
 
+  isPrecisionFlying(): boolean {
+    return this.cursors.shift.isDown;
+  }
+
   isLeft(): boolean {
     return this.cursors.left.isDown || this.wasd.A.isDown;
   }

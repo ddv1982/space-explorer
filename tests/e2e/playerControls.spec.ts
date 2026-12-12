@@ -32,19 +32,19 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
   const result = await measureControls(page);
   expect(result).toHaveLength(3);
   for (const item of result) {
-    expect(item.cardinalSpeed).toBeCloseTo(800);
+    expect(item.cardinalSpeed).toBeCloseTo(640);
+    expect(item.precisionSpeed).toBeCloseTo(256);
     expect(item.diagonalSpeed / item.cardinalSpeed).toBeCloseTo(1, 2);
     expect([item.bodyWidth, item.bodyHeight]).toEqual([24, 32]);
     expect([item.fireX, item.fireY, item.muzzleX, item.muzzleY]).toEqual([0, -1, 0, -20]);
     expect(item.rotation).toBeGreaterThan(0);
-    // 400 px/s² drag from 800 px/s: a ~2 s, ~800 px slide, as in v1.19.
-    expect(item.releaseDistance).toBeGreaterThan(760);
-    expect(item.releaseDistance).toBeLessThan(840);
-    expect(item.releaseMs).toBeGreaterThan(1900);
-    expect(item.releaseMs).toBeLessThan(2100);
-    // Reversing to 90% of full speed the other way takes 1,520 px/s at 1600 px/s².
-    expect(item.reversalMs).toBeGreaterThan(900);
-    expect(item.reversalMs).toBeLessThan(1000);
+    // At 640 px/s the glide stays within one hull, even at mixed update and physics rates.
+    expect(item.releaseDistance).toBeGreaterThan(27);
+    expect(item.releaseDistance).toBeLessThan(46);
+    expect(item.releaseMs).toBeGreaterThan(110);
+    expect(item.releaseMs).toBeLessThan(155);
+    expect(item.reversalMs).toBeGreaterThan(240);
+    expect(item.reversalMs).toBeLessThan(280);
   }
   assertNoBrowserErrors();
 });
@@ -102,7 +102,7 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
               Math.hypot(frame.velocityX, frame.velocityY) >= (touch ? 300 : 475) &&
               frame.lastFireGameplayMs > 0
           ),
-        // Inertial thrust needs ~0.6s of gameplay time to pass 475 px/s.
+        // Wait for acceleration on both input paths, including software WebGL.
         { timeout: 60_000 }
       )
       .toBe(true);
@@ -124,7 +124,7 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
     }
     const isAtRest = (frame: { velocityX: number; velocityY: number }) =>
       Math.hypot(frame.velocityX, frame.velocityY) < 5;
-    // The slide spans up to ~2s of gameplay time; loaded CI browsers can run far slower than wall time.
+    // Loaded CI browsers can run far slower than wall time.
     await expect
       .poll(async () => (await read())?.frames.slice(beforeRelease).some(isAtRest), { timeout: 120_000 })
       .toBe(true);
@@ -135,9 +135,9 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
     const stopped = released.find(isAtRest);
     if (!first || !stopped) throw new Error('Missing release samples');
     // It slides rather than stopping dead (unless a screen edge stops it first), and settles within
-    // the 2 s a full-speed slide takes, plus a few frames of key-release latency from the harness.
-    expect(stopped.gameplayMs - first.gameplayMs).toBeLessThanOrEqual(2300);
-    expect(captured.frames.every((frame) => Math.hypot(frame.velocityX, frame.velocityY) <= 800.01)).toBe(true);
+    // the short braking window, plus a few frames of key-release latency from the harness.
+    expect(stopped.gameplayMs - first.gameplayMs).toBeLessThanOrEqual(500);
+    expect(captured.frames.every((frame) => Math.hypot(frame.velocityX, frame.velocityY) <= 640.01)).toBe(true);
     await saveBrowserEvidence('delivered-controls', captured);
   } finally {
     if (touch) {

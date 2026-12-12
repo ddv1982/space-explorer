@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import {
   bandY,
@@ -199,5 +200,7 @@ export function buildBossPressure(): THREE.Group {
 
   hull.add(greebles(m, 77, { x: 5.5, y: -12, w: 4, h: 10 }, 4.5, 4));
 
+  addVanes(hull, 40, 7, 23, 12, -1, '#a8481e');
+  addRadiators(hull, 20, -7, 9, 20, 5, '#ff9a66');
   return noseDown(hull);
 }

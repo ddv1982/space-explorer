@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, PALETTE, box, mirrored, podY, slab } from './kit';
 import { canopy, engine, strip, vents } from './lightCraftParts';
@@ -76,6 +77,7 @@ export function buildFighter(): THREE.Group {
   hull.add(engine(0, -13.4, 1.6, 1.15, titanium, PALETTE.enemyGlow, HOT, 2.6));
   for (const side of [1, -1]) hull.add(engine(side * 3.2, -12.8, 1.4, 0.85, titanium, PALETTE.enemyGlow, HOT, 2));
 
+  addVanes(hull, 15.8, 2.5, 10, 7, 2.4, '#f04619');
   // Enemies fly toward the player, so the nose points down the screen.
   const ship = new THREE.Group();
   hull.rotation.z = Math.PI;

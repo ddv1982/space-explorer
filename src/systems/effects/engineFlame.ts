@@ -12,7 +12,7 @@ export interface EngineFlameTarget {
 }
 
 /** Nozzle layout of the player hull, in logical px from its centre. */
-const NOZZLE = { offsetX: 4, offsetY: 20 } as const;
+const NOZZLE = { offsetX: 3.2, offsetY: 19 } as const;
 
 /**
  * A steady twin-engine flame for a ship: white-hot cores in a blue plume that flicker, and stretch when
@@ -53,7 +53,7 @@ export class EngineFlame {
 
     this.plume
       .setPosition(tailX, tailY)
-      .setDisplaySize(13, 26 * length)
+      .setDisplaySize(17, 43 * length)
       .setRotation(target.rotation)
       .setAlpha(0.5 * target.alpha)
       .setVisible(visible)
@@ -62,7 +62,7 @@ export class EngineFlame {
       const side = index === 0 ? -1 : 1;
       core
         .setPosition(tailX + side * NOZZLE.offsetX * cos, tailY + side * NOZZLE.offsetX * sin)
-        .setDisplaySize(5, 13 * length)
+        .setDisplaySize(4.4, 22 * length)
         .setRotation(target.rotation)
         .setAlpha(target.alpha)
         .setVisible(visible)

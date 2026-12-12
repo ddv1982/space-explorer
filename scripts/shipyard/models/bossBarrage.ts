@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import {
   bossMaterials,
@@ -178,5 +179,7 @@ export function buildBossBarrage(): THREE.Group {
   hull.add(greebles(m, 11, { x: 8, y: 5, w: 6, h: 3 }, 2.9, 4));
   hull.add(greebles(m, 23, { x: 27, y: -12, w: 9, h: 1.5 }, 2.9, 3));
 
+  addVanes(hull, 41, 2, 20, 10, -1, '#8a2238');
+  addRadiators(hull, 21, -4, 10, 27, 5, '#ff6688');
   return noseDown(hull);
 }

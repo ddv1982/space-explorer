@@ -77,8 +77,8 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
   const plume = glowImage(scene, hero.x, hero.y, PARTICLE.glow, 0x2f94ff).setOrigin(0.5, 0.25).setAlpha(0.55);
   const exhaust = scene.add
     .particles(hero.x, hero.y, PARTICLE.glow, {
-      speedY: { min: hero.shipHeight * 0.9, max: hero.shipHeight * 1.6 },
-      speedX: { min: -8, max: 8 },
+      speedY: { min: hero.shipHeight * 0.8, max: hero.shipHeight * 1.3 },
+      speedX: { min: -hero.shipHeight * 1.1, max: -hero.shipHeight * 0.8 },
       scale: { start: (hero.shipHeight / 64) * 0.16, end: 0 },
       alpha: { start: 0.7, end: 0 },
       lifespan: { min: 180, max: 340 },
@@ -96,7 +96,10 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
       const tailY = ship.y + Math.cos(ship.rotation) * hero.shipHeight * 0.5;
       flames.forEach((flame, index) => {
         flame
-          .setPosition(tailX + (index === 0 ? -1 : 1) * nozzleOffset * Math.cos(ship.rotation), tailY)
+          .setPosition(
+            tailX + (index === 0 ? -1 : 1) * nozzleOffset * Math.cos(ship.rotation),
+            tailY + (index === 0 ? -1 : 1) * nozzleOffset * Math.sin(ship.rotation)
+          )
           .setDisplaySize(hero.shipHeight * 0.12, hero.shipHeight * 0.34 * flicker)
           .setRotation(ship.rotation);
       });
@@ -104,7 +107,7 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
         .setPosition(tailX, tailY)
         .setDisplaySize(hero.shipHeight * 0.34, hero.shipHeight * 0.8 * flicker)
         .setRotation(ship.rotation);
-      exhaust.setPosition(tailX, tailY + hero.shipHeight * 0.08);
+      exhaust.setPosition(tailX, tailY);
       return { x: tailX, y: tailY };
     },
   };
@@ -131,7 +134,7 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
   const pose = (): void => {
     const bob = Math.sin((elapsed / BOB_PERIOD_MS) * Math.PI * 2) * hero.shipHeight * 0.05;
     const bank = Math.sin((elapsed / SWAY_PERIOD_MS) * Math.PI * 2) * 0.75;
-    ship.setPosition(hero.x + bank * hero.shipHeight * 0.12, hero.y + bob).setRotation(bank * 0.06);
+    ship.setPosition(hero.x + bank * hero.shipHeight * 0.12, hero.y + bob).setRotation(0.73 + bank * 0.06);
     const frame = String(bankToFrame(bank, PLAYER_SPRITE.frames));
     if (ship.frame.name !== frame) ship.setFrame(frame);
     const flicker = 0.85 + 0.15 * Math.sin(elapsed / 37) * Math.sin(elapsed / 23);

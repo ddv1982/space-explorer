@@ -1,3 +1,4 @@
+import { starChart } from '@/ui/starChart';
 import {
   AUTOSAVE_SLOT_ID,
   SAVE_SLOT_IDS,
@@ -82,7 +83,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     const autoFire = getAutoFireSettings();
     return isTouchMobileDevice()
       ? `DRAG TO FLY  ·  ${autoFire.touch ? 'GUNS FIRE AUTOMATICALLY' : 'TOUCH TO FIRE'}`
-      : `WASD / ARROWS TO FLY  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
+      : `ENTER TO START  ·  WASD / ARROWS  ·  SHIFT TO SLOW  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
   };
 
   const heroSlot = h('div', { className: 'menu__hero' });
@@ -107,14 +108,15 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       h('div', { className: 'menu__launch' }, launch),
       h('div', { className: 'menu__slots' }, ...cards.map((card) => card.element))
     ),
-    settingsButton
+    settingsButton,
+    h('div', { className: 'menu__chart' }, h('p', {}, '01   /   LUMEN GATE'), starChart(0))
   );
   const lockup = h(
     'header',
     { className: 'menu__lockup' },
     h('p', { className: 'menu__kicker' }, 'COMMAND DECK'),
-    h('h1', { className: 'ui-title menu__title' }, 'SPACE EXPLORER'),
-    h('p', { className: 'menu__tagline' }, 'TEN HOSTILE SECTORS. ONE SHIP.')
+    h('h1', { className: 'ui-title menu__title' }, 'SPACE ', h('span', {}, 'EXPLORER')),
+    h('p', { className: 'menu__tagline' }, 'TEN WORLDS. ONE LOST SIGNAL.')
   );
 
   const settings = createSettingsForm({ captions: true, ...handlers.settings });
@@ -154,6 +156,12 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   settingsButton.addEventListener('click', () => setOpen(true));
   done.addEventListener('click', () => setOpen(false));
 
+  const startWithKeyboard = (event: KeyboardEvent) => {
+    if (!modal.hidden || event.repeat || event.code !== 'Enter' || event.target !== document.body) return;
+    event.preventDefault();
+    handlers.onNewRun();
+  };
+  document.addEventListener('keydown', startWithKeyboard);
   const layer = mountUiLayer();
   layer.append(h('div', { className: 'menu' }, lockup, home, status), modal);
 
@@ -172,6 +180,9 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       setStatus(status, message || idleHint(), isError ? 'error' : message ? 'info' : 'idle');
     },
     closeSettings: () => setOpen(false),
-    destroy: () => layer.remove(),
+    destroy: () => {
+      document.removeEventListener('keydown', startWithKeyboard);
+      layer.remove();
+    },
   };
 }

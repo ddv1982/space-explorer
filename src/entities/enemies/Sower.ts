@@ -27,6 +27,8 @@ export class Sower extends EnemyBase {
   }
 
   updateBehavior(time: number, _delta: number): void {
+    // Draw the mine trail across the route, reversing with each drop.
+    this.setVelocityX(this.pursuit(88, Math.sin(time * 0.0018) * 170));
     if (!this.mineGroup || time <= this.lastMineTime + SOWER_MINE_COOLDOWN) {
       return;
     }

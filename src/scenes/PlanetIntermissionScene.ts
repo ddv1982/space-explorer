@@ -98,6 +98,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       profile,
       level,
       totalLevels: getTotalLevels(),
+      surveys: this.state.surveys ?? 0,
       credits,
       nextLevelName,
       continueLabel: nextLevelName ? `Continue to ${nextLevelName}` : 'Review campaign record',

@@ -42,7 +42,7 @@ function createEnemy(prototype: object, world = { isPaused: false }): TimedEnemy
     despawnOffscreen: false,
     scene: {
       physics: { world },
-      cameras: { main: { height: 720 } },
+      cameras: { main: { height: 720, width: 720 } },
       time: { now: 80_000 },
     },
     setActive(active: boolean) {
@@ -90,6 +90,33 @@ describe('spawn-relative enemy clocks', () => {
     expect(enemy.readGameplayTime()).toBe(0);
     enemy.preUpdate(100_000, 16);
     expect(enemy.readGameplayTime()).toBe(16);
+  });
+
+  test('a fighter follows lateral movement but commits to its lane before firing or reaching the pilot', () => {
+    const fighter = createEnemy(Fighter.prototype);
+    const target = { x: 150, y: 550 };
+    Object.assign(fighter, {
+      x: 320,
+      displayWidth: 36,
+      y: 120,
+      flightTarget: () => target,
+      fireCooldown: FIGHTER_FIRE_RATE,
+      maxHp: 2,
+      speed: 100,
+    });
+    fighter.spawn(320, 120);
+    const steering = fighter.setVelocityX as ReturnType<typeof mock>;
+    fighter.preUpdate(0, 200);
+    expect(steering.mock.calls.at(-1)?.[0]).toBeLessThan(0);
+    target.x = 510;
+    fighter.preUpdate(200, 200);
+    expect(steering.mock.calls.at(-1)?.[0]).toBeGreaterThan(0);
+    target.y = 180;
+    fighter.preUpdate(400, 200);
+    expect(steering).toHaveBeenLastCalledWith(0);
+    target.y = 550;
+    fighter.preUpdate(600, FIGHTER_FIRE_RATE - 700);
+    expect(steering).toHaveBeenLastCalledWith(0);
   });
 
   test('late-spawned Fighter waits its full first fire cooldown', () => {

@@ -4,7 +4,7 @@ async function expectMenuTitleLockup(page: Page): Promise<void> {
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   const title = await page.getByRole('heading', { name: 'SPACE EXPLORER' }).boundingBox();
   const kicker = page.getByText('COMMAND DECK', { exact: true });
-  const tagline = await page.getByText('TEN HOSTILE SECTORS. ONE SHIP.').boundingBox();
+  const tagline = await page.getByText('TEN WORLDS. ONE LOST SIGNAL.').boundingBox();
 
   expect(title).not.toBeNull();
   expect(tagline).not.toBeNull();
@@ -128,9 +128,11 @@ test('command deck menu stays readable across responsive profiles', async ({ pag
       await expect
         .poll(async () => {
           const title = await page.getByRole('heading', { name: 'SPACE EXPLORER' }).boundingBox();
-          return Math.round((title?.x ?? 0) + (title?.width ?? 0) / 2);
+          return viewport.width >= 900 && viewport.height >= 560
+            ? Math.round(title?.x ?? 0)
+            : Math.round((title?.x ?? 0) + (title?.width ?? 0) / 2);
         })
-        .toBe(Math.round(viewport.width / 2));
+        .toBe(Math.round(viewport.width * (viewport.width >= 900 && viewport.height >= 560 ? 0.07 : 0.5)));
     }
     await expect(page.getByRole('button', { name: 'NEW RUN', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'SETTINGS', exact: true })).toBeInViewport({ ratio: 1 });

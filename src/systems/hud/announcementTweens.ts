@@ -1,3 +1,4 @@
+import { getLevelConfig } from '@/config/LevelsConfig';
 import type Phaser from 'phaser';
 import { prefersReducedMotion } from '../../utils/device';
 import { colorToHexString, mixColor } from '../../utils/colorUtils';
@@ -62,7 +63,15 @@ export class HudAnnouncementTweens {
   showLevelAnnouncement(levelName: string, levelNumber: number): void {
     this.deps.sectorText.setText(`SECTOR ${levelNumber.toString().padStart(2, '0')}`);
     this.deps.levelText.setText(levelName);
-    this.show({ text: `SECTOR ${levelNumber}`, color: 0x5bd8ff, duration: 2000, delay: 1000, exit: 'level' });
+    const destination = getLevelConfig(levelNumber);
+    const origin = levelNumber === 1 ? 'HOME' : getLevelConfig(levelNumber - 1).planetName;
+    this.show({
+      text: `${origin}  ›  ${destination.planetName}`.toUpperCase(),
+      color: destination.accentColor,
+      duration: 2000,
+      delay: 1000,
+      exit: 'level',
+    });
   }
 
   showBossWarning(): void {

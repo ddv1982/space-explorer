@@ -145,6 +145,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     score,
     // Saves from before credits were split from score have spent nothing: their balance is their score.
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
+    ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, 0x3fffffff) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),
     easiestDifficulty: isDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
     currentHp: normalizeBoundedNumber(value.currentHp, defaultState.currentHp, maxHp),

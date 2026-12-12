@@ -123,10 +123,10 @@ export function buildAsteroid(frame = 0): THREE.Group {
     amp: (random() * 2 - 1) * recipe.lumpAmp,
     width: 0.6 + random() * 0.9,
   }));
-  const gritDirs = Array.from({ length: 90 }, () => ({
+  const gritDirs = Array.from({ length: 210 }, () => ({
     dir: randomDirection(random),
     amp: (random() * 2 - 1) * recipe.grit * 1.6,
-    width: 0.05 + random() * 0.12,
+    width: 0.01 + random() * 0.065,
   }));
   const craters: Crater[] = Array.from({ length: recipe.craters }, () => ({
     centre: randomDirection(random),
@@ -140,7 +140,7 @@ export function buildAsteroid(frame = 0): THREE.Group {
   // Face the deepest craters toward the camera so they read from above.
   for (const crater of craters) if (crater.centre.z < -0.2) crater.centre.z *= -1;
 
-  const geometry = mergeVertices(new THREE.IcosahedronGeometry(1, 5));
+  const geometry = mergeVertices(new THREE.IcosahedronGeometry(1, 10));
   const position = geometry.getAttribute('position') as THREE.BufferAttribute;
   const colors = new Float32Array(position.count * 3);
   const v = new THREE.Vector3();
@@ -183,10 +183,12 @@ export function buildAsteroid(frame = 0): THREE.Group {
     // Neutral mid-grey stone; crater floors and low ground darker, high ridges lighter.
     const height = THREE.MathUtils.clamp((radius - 1) * 2.2, -0.5, 0.5);
     const speckle = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const shade = 0.085 + height * 0.05 + craterShade * 0.03 + speckle * 0.012;
-    colors[i * 3] = shade * 1.01;
+    const strata = Math.sin(v.y * 24 + Math.sin(v.z * 7) * 2 + v.x * 16);
+    const ore = Math.max(0, strata - 0.82);
+    const shade = 0.072 + height * 0.08 + craterShade * 0.044 + speckle * 0.025 + ore * 0.23;
+    colors[i * 3] = shade * (1.04 + ore);
     colors[i * 3 + 1] = shade;
-    colors[i * 3 + 2] = shade * 0.97;
+    colors[i * 3 + 2] = shade * (0.96 - ore);
   }
 
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
