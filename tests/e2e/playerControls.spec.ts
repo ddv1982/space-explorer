@@ -32,25 +32,25 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
   const result = await measureControls(page);
   expect(result).toHaveLength(3);
   for (const item of result) {
-    expect(item.cardinalSpeed).toBeCloseTo(640);
-    expect(item.precisionSpeed).toBeCloseTo(256);
+    expect(item.cardinalSpeed).toBeCloseTo(800);
+    expect(item.precisionSpeed).toBeCloseTo(320);
     expect(item.diagonalSpeed / item.cardinalSpeed).toBeCloseTo(1, 2);
     expect([item.bodyWidth, item.bodyHeight]).toEqual([24, 32]);
     expect([item.fireX, item.fireY, item.muzzleX, item.muzzleY]).toEqual([0, -1, 0, -20]);
     expect(item.rotation).toBeGreaterThan(0);
-    // The first complete frame at or after 320 ms reaches cruise. Arcade integrates
-    // the end velocity, so the nominal 128 px coast loses about half a frame of travel.
-    expect(item.cruiseMs).toBeGreaterThanOrEqual(320);
-    expect(item.cruiseMs).toBeLessThan(337);
-    expect(item.releaseDistance).toBeGreaterThan(120);
-    expect(item.releaseDistance).toBeLessThan(128.1);
-    expect(item.releaseMs).toBeCloseTo(400);
-    expect(item.brakeDistance).toBeGreaterThan(30);
-    expect(item.brakeDistance).toBeLessThan(44);
-    expect(item.brakeMs).toBeCloseTo(133.33, 1);
-    // 178 ms to cancel cruise speed, then 288 ms to reach 90% in the opposite direction.
-    expect(item.reversalMs).toBeGreaterThan(465);
-    expect(item.reversalMs).toBeLessThan(483);
+    // The first complete frame at or after 500 ms reaches cruise. Arcade integrates
+    // the end velocity, so the nominal 800 px coast loses about half a frame of travel.
+    expect(item.cruiseMs).toBeGreaterThanOrEqual(500);
+    expect(item.cruiseMs).toBeLessThan(517);
+    expect(item.releaseDistance).toBeGreaterThan(785);
+    expect(item.releaseDistance).toBeLessThan(800.1);
+    expect(item.releaseMs).toBeCloseTo(2000);
+    expect(item.brakeDistance).toBeGreaterThan(90);
+    expect(item.brakeDistance).toBeLessThan(100.1);
+    expect(item.brakeMs).toBeCloseTo(250);
+    // Reversing to 90% of full speed the other way takes 1,520 px/s at 1600 px/s² (950 ms).
+    expect(item.reversalMs).toBeGreaterThanOrEqual(950);
+    expect(item.reversalMs).toBeLessThan(967);
   }
   assertNoBrowserErrors();
 });
@@ -140,9 +140,9 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
     const first = released[0];
     const stopped = released.find(isAtRest);
     if (!first || !stopped) throw new Error('Missing release samples');
-    // Allow a few frames of input delivery latency in addition to the 400 ms glide.
-    expect(stopped.gameplayMs - first.gameplayMs).toBeLessThanOrEqual(500);
-    expect(captured.frames.every((frame) => Math.hypot(frame.velocityX, frame.velocityY) <= 640.01)).toBe(true);
+    // Allow a few frames of input delivery latency in addition to the 2 s glide.
+    expect(stopped.gameplayMs - first.gameplayMs).toBeLessThanOrEqual(2300);
+    expect(captured.frames.every((frame) => Math.hypot(frame.velocityX, frame.velocityY) <= 800.01)).toBe(true);
     await saveBrowserEvidence('delivered-controls', captured);
   } finally {
     if (touch) {

@@ -1,12 +1,11 @@
 import type { FlightParams } from '../systems/flight/flightModel';
 
-// 320 ms to cruise, then a 400 ms glide (128 px before frame rounding).
+// Classic inertial feel: 500 ms to 800 px/s cruise, then a 2 s glide (800 px before frame rounding).
 export const FLIGHT_CONFIG: FlightParams = {
-  maxSpeed: 640,
-  acceleration: 2000,
-  drag: 1600,
-  counterThrust: 3600,
-  precisionBrake: 4800,
+  maxSpeed: 800,
+  acceleration: 1600,
+  drag: 400,
+  precisionBrake: 3200,
   bankFullSpeed: 480,
   bankResponseMs: 120,
 };

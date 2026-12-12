@@ -44,7 +44,7 @@ Open `http://localhost:5173` in your browser.
 | Hold Shift | Brake or fly at 40% speed for precise dodges |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship starts moving immediately and reaches 640 px/s in 320 ms. Release the controls at full speed to coast about 128 pixels over 400 ms. Steer against the drift to reverse sooner. For a tight stop, release the direction keys and hold Shift. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
+The ship starts moving immediately and reaches 800 px/s in 500 ms. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the

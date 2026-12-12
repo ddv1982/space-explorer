@@ -55,7 +55,7 @@ function botKey(position: number, velocity: number, goal: number): -1 | 0 | 1 {
   if (Math.abs(offset) < BOT_DEADBAND && Math.abs(velocity) < BOT_SETTLE_SPEED) return 0;
   // A frame of travel on top of the braking distance, since the keys act a frame late.
   const brakingDistance =
-    (velocity * velocity) / (2 * FLIGHT_CONFIG.counterThrust) + (Math.abs(velocity) * BOT_STEP_MS) / 1000;
+    (velocity * velocity) / (2 * FLIGHT_CONFIG.acceleration) + (Math.abs(velocity) * BOT_STEP_MS) / 1000;
   if (Math.sign(velocity) === Math.sign(offset) && brakingDistance >= Math.abs(offset)) {
     return velocity > 0 ? -1 : 1;
   }
