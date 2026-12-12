@@ -136,6 +136,7 @@ describe('rival duel hold', () => {
     const emit = mock();
     const noop = (): void => {};
     const behavior = createGameSceneGameplayFrameBehavior({
+      updateRoute: () => undefined,
       inputManager: {
         consumePauseToggleRequest: () => false,
         consumeGunSwapRequest: () => false,

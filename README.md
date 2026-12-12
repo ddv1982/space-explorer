@@ -1,6 +1,6 @@
 # Space Explorer
 
-A retro arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript, and Vite. Pilot a responsive ship through a **10-level campaign**, survive escalating hazards, defeat themed bosses, collect power-ups, and upgrade your ship between missions.
+A retro arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript, and Vite. Follow a distress call from the missing survey ship Kestrel across **ten worlds**. Explore drifting stations, survive patrols and bosses, and refit at each planet.
 
 Playable here:
 [Space Explorer](https://space-explorer.net)
@@ -18,6 +18,7 @@ Playable here:
 | | |
 |---|---|
 | ![Main menu](docs/screenshots/menu.webp) | ![A sector 3 fight with Scatter out on the charge](docs/screenshots/sector-3-scatter.webp) |
+| ![First Light over Lumen Gate](docs/screenshots/first-light.webp) | ![The approach to Omega Spire](docs/screenshots/eventide.webp) |
 | ![The card that introduces the special guns](docs/screenshots/special-guns-card.webp) | ![The refit bay between sectors](docs/screenshots/refit-bay.webp) |
 | ![A sector 4 fight with the Lance, the main gun](docs/screenshots/sector-4-lance.webp) | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) |
 
@@ -39,9 +40,11 @@ Open `http://localhost:5173` in your browser.
 | Arrow keys / WASD | Move ship |
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
+| Enter | Launch a new run from the title screen |
+| Hold Shift | Fly at 40% speed for precise dodges |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship flies with inertia: it builds speed over about a second and slides after you let go.
+The ship accelerates to 640 px/s in about 130 ms. Let go to brake within one hull length. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the
@@ -69,11 +72,18 @@ incoming threats.
 Menu → Game → Planet Intermission → Game → ... → Victory
 ```
 
-- Fight through enemy waves, hazards, and bosses
+- Watch the last planet drop away as the next world grows on the horizon
+- Fight through patrols, hazards and bosses while exploring drifting ruins and stations
 - Lose HP on hits, but continue the run while you still have remaining lives
 - Respawn after death if lives remain
 - Spend score as credits between levels to upgrade your ship
 - Reach the end of the campaign to trigger the Victory flow
+
+### Exploring in flight
+
+Steer off the centre line to sweep a different part of each planet’s orbit. The sector keeps advancing, and the patrols can follow you. Fighters line up on your course, gunships trade flanks and divers commit to a heading you can dodge.
+
+Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
 ### Campaign roster
 
@@ -243,7 +253,7 @@ for an explicit loadout, or `&upgrades=0` for a stock ship.
 
 The level shortcut runs once per page load. Returning to the main menu stays in the menu; reloading the browser starts the requested preview level again.
 
-All ten campaign levels use evolving procedural atmosphere and generated landmarks, with a distinct composition for each world. Their expensive shader work runs in a bounded texture; Low and reduced-motion settings retain a stable composition. Cinematic hulls remain separate from the background renderer. See [the background contract](docs/adr/0004-living-procedural-backgrounds.md).
+All ten campaign levels use evolving procedural atmosphere and generated landmarks, with a distinct composition for each world. Their expensive shader work runs in a bounded texture; Low and reduced-motion settings retain a stable composition. The flight and refit views share terrain and cloud textures baked with `bun scripts/renderWorlds.ts` (requires `cwebp`). Regenerate the ship and station models with their normal maps using `bun run art:shipyard`. See [the background contract](docs/adr/0004-living-procedural-backgrounds.md).
 
 For development comparisons, append `&atmosphere=live` to compare live noise calculation against cached-field sampling. Reload between comparisons.
 

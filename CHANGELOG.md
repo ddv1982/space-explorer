@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.37.0] - 2026-12-12
+
+### Added
+
+- Follow Kestrel’s distress call across ten planets. The launch chart, orbital approaches and refit logs track the journey.
+- Fly close to a passing station during combat to pick up a fragment of Kestrel’s story. Discoveries earn 250 credits each and carry through saves.
+- Launch with Enter. Hold Shift to steer at 40% speed. The ship now brakes within one hull length.
+
+### Changed
+
+- Rebuilt the player ship, enemy hulls, asteroids, planet surfaces and star clouds. Added orbital stations, baked shadows and moving planetary light. Each flight now leaves the previous world behind and approaches its destination.
+- Redesigned all ten sectors with new formations, patrols, pursuit and flanking behavior. The original music and sound palette carry through the expedition.
+- Updated ESLint’s transitive cross-spawn dependency to 7.1.1.
+
 ## [1.36.0] - 2026-11-15
 
 ### Added

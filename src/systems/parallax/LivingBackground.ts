@@ -178,7 +178,7 @@ export class LivingBackground {
     this.pressure = pressure;
   }
 
-  update(delta: number, drift: number, alpha: number, landmarkAlpha: number): void {
+  update(delta: number, drift: number, alpha: number, landmarkAlpha: number, dx = 0, dy = 0): void {
     const motionDelta = delta > 250 ? 0 : delta;
     const frozen = this.motionQuery?.matches || this.tier === 'low';
     if (!frozen) this.elapsed += motionDelta * drift;
@@ -199,7 +199,7 @@ export class LivingBackground {
       this.invalidate();
     }
     if (!this.motionQuery?.matches) {
-      this.stars.scroll(motionDelta, drift);
+      this.stars.scroll(motionDelta, drift, dx, dy);
       if (this.tier !== 'low' && this.pressure < 3) {
         this.landmarks.forEach((landmark, index) => {
           landmark.rotation += motionDelta * this.placements[index].spin;

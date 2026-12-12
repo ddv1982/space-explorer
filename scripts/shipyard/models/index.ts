@@ -1,3 +1,4 @@
+import { buildOrbital } from './orbital';
 import type * as THREE from 'three';
 import { buildAsteroid } from './asteroid';
 import { buildBomber } from './bomber';
@@ -22,6 +23,7 @@ import { buildTurret } from './turret';
  * frame 0; variant sheets call it once per frame so each frame can be a distinct shape.
  */
 export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
+  orbital: buildOrbital,
   player: buildPlayerShip,
   helper: buildHelper,
   scout: buildScout,

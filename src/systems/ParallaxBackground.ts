@@ -12,6 +12,12 @@ export class ParallaxBackground {
   private livingBackground: LivingBackground | null = null;
   private levelConfig?: LevelConfig;
   private elapsed = 0;
+  private dx = 0;
+  private dy = 0;
+  travel(dx: number, dy: number) {
+    this.dx = dx;
+    this.dy = dy;
+  }
   private currentWidth = 0;
   private currentHeight = 0;
   private atmosphereAlpha = 1;
@@ -127,7 +133,15 @@ export class ParallaxBackground {
   }
 
   private updateVisualLayers(delta: number): void {
-    this.livingBackground?.update(delta, this.atmosphereDrift, this.atmosphereAlpha, this.landmarkAlpha);
+    this.livingBackground?.update(
+      delta,
+      this.atmosphereDrift,
+      this.atmosphereAlpha,
+      this.landmarkAlpha,
+      this.dx,
+      this.dy
+    );
+    this.dx = this.dy = 0;
   }
 
   private updateHazardOverlay(delta: number): number {

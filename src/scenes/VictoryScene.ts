@@ -1,3 +1,4 @@
+import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { getTotalLevels, getLevelConfig } from '../config/LevelsConfig';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
@@ -151,7 +152,11 @@ export class VictoryScene extends Phaser.Scene {
         { className: 'summary summary--victory', 'aria-label': 'Mission complete' },
         h('p', { className: 'summary__eyebrow' }, 'COMMAND DECK'),
         h('h1', { className: 'ui-title summary__title' }, 'MISSION COMPLETE'),
-        h('p', { className: 'summary__line' }, 'ALL SECTORS CLEARED'),
+        h(
+          'p',
+          { className: 'summary__line' },
+          `KESTREL RECOVERED  ·  DISCOVERIES  ${String(surveysFound(getPlayerState(this.registry).surveys ?? 0)).padStart(2, '0')}`
+        ),
         h('div', { className: 'summary__cells' }, score.element),
         pips,
         h('p', { className: 'summary__line summary__pip-label' }, `${totalLevels} / ${totalLevels} SECTORS`),

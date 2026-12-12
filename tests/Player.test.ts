@@ -36,6 +36,7 @@ describe('Player', () => {
     let touchVelocity: { vx: number; vy: number } | null = null;
     const touchCalls: number[] = [];
     const idle = {
+      isPrecisionFlying: () => false,
       isLeft: () => false,
       isRight: () => false,
       isUp: () => false,
@@ -155,7 +156,7 @@ describe('Player', () => {
       player.update(right as never, 1000 / 60);
       const keyboardVx = velocity.x;
       expect(keyboardVx).toBeGreaterThan(0);
-      // Inertial thrust: about 0.6 s to swing round to the drag's -480 px/s.
+      // Releasing the key hands thrust back to the drag.
       for (let i = 0; i < 45; i++) player.update(idle as never, 1000 / 60);
       expect(velocity.x).toBeLessThan(-470);
     });

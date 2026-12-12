@@ -46,6 +46,34 @@ export function resolveFormationPositions(
   const total = Math.max(0, Math.round(count));
 
   switch (formation) {
+    case 'crescent': {
+      // A concave front sweeps in from the edges, with time to punch through the middle.
+      for (let i = 0; i < total; i++) {
+        const t = total === 1 ? 0 : (2 * i) / (total - 1) - 1;
+        positions.push({ x: viewportWidth * (0.5 + t * 0.38), y: startY - (1 - t * t) * spacing * 2.7 });
+      }
+      return positions;
+    }
+    case 'braid': {
+      // Interleaving columns compress toward a seam and split apart again.
+      for (let i = 0; i < total; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const radius = 0.16 + 0.12 * Math.cos(Math.floor(i / 2) * 1.6);
+        positions.push({
+          x: clampSpawnX(anchorX + side * viewportWidth * radius, viewportWidth),
+          y: startY - i * spacing * 0.68,
+        });
+      }
+      return positions;
+    }
+    case 'staircase': {
+      const reverse = anchorX > viewportWidth / 2;
+      for (let i = 0; i < total; i++) {
+        const t = (i + 0.5) / total;
+        positions.push({ x: viewportWidth * (0.1 + 0.8 * (reverse ? 1 - t : t)), y: startY - i * spacing * 0.85 });
+      }
+      return positions;
+    }
     case 'column': {
       for (let i = 0; i < total; i++) {
         positions.push({ x: clampSpawnX(anchorX, viewportWidth), y: startY - i * spacing });

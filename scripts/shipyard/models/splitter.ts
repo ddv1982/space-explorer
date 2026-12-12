@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, box, ellipsoid, slab } from './kit';
 import { SIDES, type Pt, disc, engine, gunmetal, noseDown, plate, polygon, strip } from './lightCraftParts';
@@ -62,5 +63,6 @@ export function buildSplitter(): THREE.Group {
     hull.add(engine(cx, -4.9, 1, 1, titanium, GLOW, HOT, 2));
   }
 
+  addVanes(hull, 13, 1, 9, 3, 1.2, '#f35029');
   return noseDown(hull);
 }

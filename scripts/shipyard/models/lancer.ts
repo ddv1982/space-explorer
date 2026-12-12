@@ -1,3 +1,4 @@
+import { addVanes } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, ellipsoid, mirrored, podY, slab } from './kit';
 import { SIDES, canopy, engine, gunmetal, noseDown, onSide, plate, strip } from './lightCraftParts';
@@ -118,5 +119,6 @@ export function buildLancer(): THREE.Group {
   hull.add(canopy(0, 5.2, 3.05, 1, 1.9, 0.7, GLOW));
   hull.add(engine(0, -15.4, 1.2, 1.25, titanium, GLOW, HOT));
 
+  addVanes(hull, 9, 0, -6, 7, 2.1, '#548cfc');
   return noseDown(hull);
 }

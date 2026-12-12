@@ -1,3 +1,4 @@
+import type { Flyby } from '@/config/expedition';
 import type Phaser from 'phaser';
 import type { GameSceneFrameDelegate } from './updateFrame';
 import { BULLET_SPEED } from '@/utils/constants';
@@ -15,6 +16,7 @@ import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
 const MUSIC_INTENSITY_UPDATE_THRESHOLD = 0.01;
 
 interface GameSceneGameplayFrameDelegate {
+  updateRoute(delta: number): Flyby | undefined;
   inputManager: {
     consumePauseToggleRequest(): boolean;
     consumeGunSwapRequest(): boolean;
@@ -72,7 +74,7 @@ interface GameSceneGameplayFrameDelegate {
     update(): void;
   };
   waveManager: {
-    update(time: number, delta: number, progress: number): void;
+    update(time: number, delta: number, progress: number, site?: Flyby): void;
     updateBossAdds(delta: number): void;
     getDuelHull(): { hp: number; maxHp: number } | null;
   };
@@ -289,7 +291,7 @@ export function createGameSceneGameplayFrameBehavior(
     if (updateDuel()) return;
 
     if (!delegate.levelManager.hasBossSpawned()) {
-      delegate.waveManager.update(time, delta, delegate.levelManager.progress);
+      delegate.waveManager.update(time, delta, delegate.levelManager.progress, delegate.updateRoute(delta));
     } else if (delegate.levelManager.getLevelConfig().bossAddWaves) {
       delegate.waveManager.updateBossAdds(delta);
     }

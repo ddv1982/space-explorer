@@ -1,3 +1,4 @@
+import { createStardust } from '../shared/orbit';
 import Phaser from 'phaser';
 
 import type { LevelConfig } from '../../config/LevelsConfig';
@@ -56,6 +57,7 @@ function drawBackgroundStars(
 
 export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: LevelConfig, level: number): void {
   const viewport = getViewportLayout(scene);
+  createStardust(scene, level, 0.65)?.(viewport.width, viewport.height);
   const wide = viewport.width >= 900 && viewport.height >= 560;
   const backdrop = scene.add.graphics().setDepth(-9);
   backdrop.fillStyle(0x01040b, viewport.height > viewport.width ? 0.52 : 0.4);
@@ -211,7 +213,7 @@ export function createPlanetArrivalVisual(
   const planet = hasPortrait
     ? scene.add
         .image(layout.planetX, layout.planetY, textureKey)
-        .setDisplaySize(layout.planetDiameter * 1.43, layout.planetDiameter * 1.43)
+        .setDisplaySize(layout.planetDiameter, layout.planetDiameter)
         .setDepth(1)
     : null;
 

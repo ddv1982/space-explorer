@@ -1,3 +1,4 @@
+import { addVanes, addRadiators } from './airframe';
 import * as THREE from 'three';
 import { MATERIALS, box, ellipsoid, mirrored, podY, slab } from './kit';
 import { bar, disc, engine, gunmetal, hinge, noseDown, paint, plating, side, taperY, vents } from './heavyParts';
@@ -194,5 +195,7 @@ export function buildGunship(): THREE.Group {
   // Twin pod engines.
   for (const s of [1, -1]) hull.add(engine(s * 2.2, -13.6, 2.2, 1.45, glow));
 
+  addVanes(hull, 18, 3, -6, 7, 2.2, '#2979fc');
+  addRadiators(hull, 9.9, -2, 5, 12, 5, '#2979fc');
   return noseDown(hull);
 }

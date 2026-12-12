@@ -78,11 +78,12 @@ export class PreloadScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanupLoaderProgress);
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanupLoaderProgress);
 
-    // Authored planet portraits are real raster files (~18 kB each): cache
+    // Authored planet portraits are real raster files: cache
     // the full campaign set now so intermissions never hit the network
     // mid-run. The intermission scene re-queues its own portrait on direct
     // starts or after the texture has been released.
     queueAllPlanetPortraits(this);
+    this.load.image('stellar-dust', '/assets/planets/dust.webp');
 
     // Kick off the bundled UI faces so the Menu transition can wait for them.
     const fontFaceSet = typeof document !== 'undefined' ? document.fonts : undefined;

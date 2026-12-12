@@ -1,134 +1,160 @@
 import * as THREE from 'three';
-import { MATERIALS, PALETTE, box, mirrored, podY, slab } from './kit';
-import { canopy, engine, strip, vents } from './lightCraftParts';
+import { MATERIALS, PALETTE, box, slab } from './kit';
+import { canopy, engine, onSide, strip, vents, SIDES } from './lightCraftParts';
+import { fairing } from './airframe';
 
-/** Strip glow: a deeper cyan than the palette accent so tone mapping keeps the hue. */
-const STRIP_GLOW = '#18c4e0';
-const HOT = '#dffbff';
-
-/** Player interceptor: twin-fork nose, pale ceramic armour over titanium, cyan engines. 36×44 logical. */
+/** Survey interceptor. A pearl lifting body between two independent drive nacelles. */
 export function buildPlayerShip(): THREE.Group {
   const ship = new THREE.Group();
-  const titanium = MATERIALS.titanium();
-  const ceramic = MATERIALS.ceramic();
-  const recess = MATERIALS.recess();
-  const edge = MATERIALS.edge();
-  const accent = MATERIALS.glow(STRIP_GLOW, 2.8);
-
-  // Broad swept titanium wing.
-  ship.add(
-    slab(
-      mirrored([
-        [3.5, 9],
-        [16, -7.5],
-        [16, -11],
-        [12, -11.5],
-        [3.5, -9],
-      ]),
-      1.2,
-      0.3,
-      titanium
-    )
-  );
-
-  for (const side of [1, -1]) {
-    const s = (points: Array<[number, number]>) => points.map(([x, y]) => [side * x, y] as const);
-    // Ceramic wing armour inset from the titanium edge, split by a dark seam.
-    ship.add(
+  const pearl = MATERIALS.ceramic(),
+    navy = MATERIALS.armour('#123254'),
+    amber = MATERIALS.armour('#ec6411');
+  const dark = MATERIALS.recess(),
+    steel = MATERIALS.titanium(),
+    edge = MATERIALS.edge(),
+    cyan = MATERIALS.glow('#11c1ff');
+  for (const side of SIDES) {
+    const wing = new THREE.Group();
+    const x = (value: number) => value * side;
+    wing.add(
       slab(
-        s([
-          [5, 5.4],
-          [10.2, -1.6],
-          [9.6, -4],
-          [5, -2],
-        ]),
-        0.4,
-        0.12,
-        ceramic,
-        1.5
+        onSide(
+          [
+            [1, 10],
+            [5, 7],
+            [15.4, -5.7],
+            [15.8, -13.8],
+            [12.5, -11],
+            [4, -9],
+            [1, -13],
+          ],
+          side
+        ),
+        1,
+        0.28,
+        navy
       )
     );
-    ship.add(
+    wing.add(
       slab(
-        s([
-          [10.9, -2.6],
-          [14.6, -7.6],
-          [14.2, -9.6],
-          [10.2, -5],
-        ]),
-        0.4,
-        0.12,
-        ceramic,
-        1.5
+        onSide(
+          [
+            [4, 7.5],
+            [14.7, -6],
+            [14.6, -10.9],
+            [8.8, -6.8],
+            [4, -6],
+          ],
+          side
+        ),
+        0.66,
+        0.19,
+        pearl,
+        1.25
       )
     );
-    // Cyan leading-edge light and wingtip cannon.
-    const edgeLight = box(side * 9.4, 1.4, 2.05, 9.5, 0.6, 0.2, accent);
-    edgeLight.rotation.z = side * -0.86;
-    ship.add(edgeLight);
-    ship.add(podY(side * 15.6, -7.4, 1.0, 0.8, 8, titanium));
-    ship.add(podY(side * 15.6, -2.8, 1.0, 0.42, 1.4, edge));
-    // Intake scoops beside the cockpit.
-    ship.add(box(side * 3.6, 3.5, 2.4, 1.2, 4.5, 1.1, recess));
-    // Seam across the inner wing armour, vents on the bare titanium behind it, cannon muzzle light.
-    ship.add(strip(side * 7, 2.6, side * 8.6, -1.6, 0.5, 2.05, recess));
-    ship.add(vents(side * 7.4, -7.6, 1.6, 2.4, 2.4, 3, recess));
-    ship.add(podY(side * 15.6, -2.2, 1.0, 0.3, 0.6, accent));
-  }
-
-  // Titanium fuselage base with the twin-fork nose.
-  ship.add(
-    slab(
+    wing.add(
+      slab(
+        onSide(
+          [
+            [8, 2.1],
+            [12, -3],
+            [11.3, -8.6],
+            [8.5, -6.8],
+          ],
+          side
+        ),
+        0.24,
+        0.08,
+        amber,
+        2.15
+      )
+    );
+    wing.add(strip(x(7.5), 2.6, x(12.8), -4.1, 0.4, 2.53, edge));
+    wing.add(strip(x(9.4), -0.8, x(9.1), -6.3, 0.48, 2.5, navy));
+    wing.add(strip(x(12), -7, x(14.5), -9, 0.5, 2.2, navy));
+    wing.add(strip(x(14.8), -5.8, x(15.15), -11.4, 0.7, 1.8, cyan));
+    wing.add(
+      slab(
+        onSide(
+          [
+            [8, -7.3],
+            [11.3, -10.4],
+            [9.1, -13.9],
+            [6.8, -12],
+          ],
+          side
+        ),
+        1,
+        0.22,
+        steel,
+        0.45
+      )
+    );
+    wing.rotation.y = side * 0.13;
+    ship.add(wing);
+    const nacelle = fairing(
       [
-        [-3.9, 19],
-        [-2.7, 19],
-        [-1.7, 12.5],
-        [1.7, 12.5],
-        [2.7, 19],
-        [3.9, 19],
-        [4.4, 8],
-        [4.6, -14],
-        [3.2, -18],
-        [-3.2, -18],
-        [-4.6, -14],
-        [-4.4, 8],
+        [10, 0.2, 1.2, 0.1],
+        [4, 1.6, 1.5, 1.35],
+        [-6, 2.4, 1.8, 1.65],
+        [-14, 1.7, 1.6, 1.2],
+        [-16, 1.3, 1.5, 0.4],
       ],
-      2.2,
-      0.6,
-      titanium,
-      0.4
-    )
-  );
-  // Ceramic dorsal armour over the fuselage, leaving titanium flanks visible.
+      navy
+    );
+    nacelle.position.x = x(5.3);
+    ship.add(nacelle);
+    ship.add(strip(x(5.3), 5, x(5.3), -10, 0.58, 3.52, cyan));
+    ship.add(box(x(5.3), -10, 3.5, 3.1, 5, 0.5, dark));
+    ship.add(vents(x(5.3), -10, 3.9, 2.8, 4, 5, steel));
+    ship.add(
+      slab(
+        onSide(
+          [
+            [6.1, -2],
+            [7.4, -4.6],
+            [7.5, -16.2],
+            [6, -13],
+          ],
+          side
+        ),
+        1,
+        0.18,
+        pearl,
+        3.25
+      )
+    );
+    ship.add(strip(x(6.8), -9, x(6.8), -12.5, 1.2, 4.52, amber));
+    ship.add(engine(x(3.2), -18, 1.5, 1.65, steel, PALETTE.playerAccent, '#ebffff', 6));
+  }
   ship.add(
-    slab(
-      mirrored([
-        [0, 11.5],
-        [2.8, 9],
-        [3, -12],
-        [2, -15.5],
-      ]),
-      0.8,
-      0.3,
-      ceramic,
-      2.9
+    fairing(
+      [
+        [19.8, 0.16, 0, 0.3],
+        [12, 2.2, 1.2, 1.5],
+        [4, 4.5, 2, 2.5],
+        [-4, 4, 2, 2.6],
+        [-14, 2.8, 1.8, 1.7],
+        [-17, 0.18, 1.6, 0.3],
+      ],
+      pearl
     )
   );
-  // Ceramic tips on the nose forks.
-  for (const side of [1, -1]) ship.add(box(side * 3.25, 16.5, 3.1, 1.3, 4.6, 0.7, ceramic));
-
-  // Flank light strips along the titanium either side of the dorsal armour.
-  for (const side of [1, -1]) ship.add(strip(side * 3.8, -5, side * 3.8, -13.4, 0.6, 3.15, accent, 0.2));
-
-  // Recessed spine seams.
-  ship.add(box(0, -4.5, 4.25, 0.9, 12, 0.25, recess));
-  for (const y of [-2, -10]) ship.add(box(0, y, 4.2, 5.2, 0.3, 0.25, recess));
-
-  // Canopy.
-  ship.add(canopy(0, 6.4, 4.1, 1.7, 3.4, 1.1, PALETTE.playerAccent));
-
-  // Twin engines whose exhausts extend past the tail so the glow reads from above.
-  for (const side of [1, -1]) ship.add(engine(side * 2.5, -18.4, 2, 1.5, titanium, PALETTE.playerAccent, HOT, 4));
-
+  ship.add(
+    fairing(
+      [
+        [16.3, 0.06, 2.4, 0.05],
+        [8, 2.2, 3.4, 1.6],
+        [0, 2.7, 4.1, 1.6],
+        [-9, 0.1, 4, 0.1],
+      ],
+      navy
+    )
+  );
+  ship.add(canopy(0, 5.1, 5, 1.92, 4.9, 1.32, '#0086c4'));
+  ship.add(strip(0, 15, 0, 11.3, 0.57, 3.5, amber));
+  ship.add(strip(0, -1.7, 0, -12.5, 0.58, 5.45, cyan));
+  for (const side of SIDES) ship.add(strip(side * 2.7, -5, side * 1.35, -11.6, 0.62, 4.39, amber));
   return ship;
 }

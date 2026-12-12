@@ -131,7 +131,7 @@ export class GameScene extends Phaser.Scene {
     this.sceneEventBindings.push(...this.createSceneEventBindings(handlers));
     this.runtimeLifecycle.registerSceneEventHandlers();
     this.syncLastLifeHelperWingState();
-    this.gameplayFrameBehavior = this.createGameplayFrameBehavior();
+    this.gameplayFrameBehavior = this.createGameplayFrameBehavior(runtime.updateRoute);
   }
 
   private installBootstrapRuntime(runtime: GameSceneBootstrapRuntime): void {
@@ -415,8 +415,9 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private createGameplayFrameBehavior() {
+  private createGameplayFrameBehavior(updateRoute: GameSceneBootstrapRuntime['updateRoute']) {
     return createGameSceneGameplayFrameBehavior({
+      updateRoute,
       inputManager: this.inputManager,
       pauseStateController: this.pauseStateController,
       flow: this.flow,

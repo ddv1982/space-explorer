@@ -166,8 +166,11 @@ export class LivingStarfield {
     for (const { sprite } of this.layers) sprite.setSize(width, height).setPosition(width / 2, height / 2);
   }
 
-  scroll(deltaMs: number, drift: number): void {
-    for (const { sprite, spec } of this.layers) sprite.tilePositionY -= deltaMs * spec.speed * drift;
+  scroll(deltaMs: number, drift: number, dx: number, dy: number): void {
+    for (const { sprite, spec } of this.layers) {
+      sprite.tilePositionX += dx * spec.speed * 22;
+      sprite.tilePositionY += (dy * 22 - deltaMs * drift) * spec.speed;
+    }
   }
 
   destroy(): void {

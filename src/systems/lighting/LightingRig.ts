@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { LightingBudget } from './lightingBudget';
 
 /** Slightly under full white so dynamic light has headroom to visibly brighten baked albedo. */
-const LIT_AMBIENT = 0xd2d8e0;
+const LIT_AMBIENT = 0xafbed6;
 /** Thresholds sit above the pale ceramic armour so only emissives, fire and pulses bloom. */
 const BLOOM_CONFIG = {
   soft: { threshold: 0.92, blurRadius: 2, blurSteps: 3, blendAmount: 0.5 },

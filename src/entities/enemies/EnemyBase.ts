@@ -5,6 +5,7 @@ import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../util
 import { ENEMY_DEPTH, textureGroupedDepth } from '../../utils/drawOrder';
 
 export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
+  flightTarget: (() => { x: number; y: number } | null) | null = null;
   hp: number = 1;
   maxHp: number = 1;
   speed: number = 100;
@@ -146,6 +147,16 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.gameplayTime = 0;
     this.hp = this.maxHp;
     this.clearTint();
+  }
+
+  /** Steer only while approaching. Once close, commit so a last-second dodge works. */
+  protected pursuit(speed: number, offset = 0): number {
+    const target = this.flightTarget?.();
+    if (!target || this.y < 0 || target.y - this.y < 115) return 0;
+    const margin = this.displayWidth / 2;
+    const aim = Math.max(margin, Math.min(this.scene.cameras.main.width - margin, target.x + offset));
+    const dx = aim - this.x;
+    return speed * Math.tanh(dx / 135);
   }
 
   protected updateHorizontalSine(

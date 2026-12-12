@@ -33,6 +33,10 @@ export class LevelManager {
     }
   }
 
+  get travelSeconds(): number {
+    return this.distance / (this.scrollSpeed * NOMINAL_FRAMES_PER_SECOND);
+  }
+
   isComplete(): boolean {
     if (this.levelConfig.hasBoss) {
       return this.bossDefeated;

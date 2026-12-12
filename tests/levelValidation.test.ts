@@ -1,3 +1,6 @@
+import { EXPEDITION, FLYBY_SECONDS, surveyBit, surveysFound } from '../src/config/expedition';
+import { LevelManager } from '../src/systems/LevelManager';
+import { normalizePersistedPlayerState } from '../src/systems/PlayerState';
 import { describe, expect, mock, test } from 'bun:test';
 
 import { LEVELS } from '../src/config/levels/registry';
@@ -203,6 +206,24 @@ describe('level authoring validation', () => {
       expect(problems).toEqual([]);
     }
   );
+
+  test('every flyby fits before the boss or exit and survives a save alongside earlier discoveries', () => {
+    expect(EXPEDITION).toHaveLength(LEVELS.length);
+    let surveys = 0;
+    for (const [index, expedition] of EXPEDITION.entries()) {
+      const level = index + 1;
+      const flight = new LevelManager();
+      flight.init(level);
+      expect(expedition.sites).toHaveLength(3);
+      for (const [siteIndex, site] of expedition.sites.entries()) {
+        expect(site.start).toBeGreaterThan(flight.travelSeconds);
+        flight.update((site.start + FLYBY_SECONDS - flight.travelSeconds) * 1000);
+        expect(flight.shouldSpawnBoss() || flight.isComplete()).toBe(false);
+        surveys = normalizePersistedPlayerState({ level, surveys: surveys | surveyBit(level, siteIndex) }).surveys ?? 0;
+        expect(surveysFound(surveys)).toBe(index * 3 + siteIndex + 1);
+      }
+    }
+  });
 
   test('the pressure replay flags a hazard that can never fire', () => {
     // The first heavy well re-fires as soon as pressure allows, so its twin is starved forever.
