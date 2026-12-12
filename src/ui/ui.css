@@ -550,7 +550,7 @@
   margin-bottom: var(--kicker-gap);
   font-size: var(--kicker);
   letter-spacing: 5px;
-  color: var(--c-cyan);
+  color: var(--t-gold);
 }
 
 .menu__kicker::before,
@@ -558,11 +558,13 @@
   content: '';
   width: 44px;
   height: 1px;
-  background: rgb(var(--c-cyan-rgb) / 0.45);
+  background: #ffc98199;
 }
 
 /* Orbitron sits high in its em box: a taller line drops the glyphs onto the optical centre. */
 .menu__title {
+  filter: drop-shadow(0 3px 12px #052850);
+  background-image: linear-gradient(180deg, #fff 32%, #8fe7ff);
   font-size: min(var(--title-size), (100cqw - 40px) / 10.7);
   line-height: 1.27;
   margin: -0.115em 0 -0.155em;
@@ -611,12 +613,7 @@
   content: '';
   position: absolute;
   inset: -100% -25%;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--c-cyan-rgb) / 0.55),
-    rgb(var(--c-cyan-rgb) / 0.12) 55%,
-    transparent
-  );
+  background: radial-gradient(closest-side, #fe922e45, transparent);
   opacity: calc(0.55 * var(--ui-glow));
   animation: ui-breathe 1.5s ease-in-out infinite alternate;
 }
@@ -698,14 +695,13 @@
   color: var(--t-muted);
 }
 
-.menu-slot:not([data-occupied]) .menu-slot__title {
-  color: var(--t-muted);
-  opacity: 0.8;
+.menu-slot__load.ui-btn:disabled {
+  --fill: #041022c9;
+  --edge: #98c6f133;
 }
-
-.menu-slot:not([data-occupied]) .menu-slot__detail {
-  color: var(--t-muted);
-  opacity: 0.6;
+.menu-slot:not([data-occupied]) :is(.menu-slot__title, .menu-slot__detail) {
+  color: #b4cde4;
+  opacity: 0.85;
 }
 
 .menu-slot__del.ui-btn {
@@ -1048,33 +1044,11 @@
 .menu__chart {
   display: none;
 }
-.menu__title {
-  filter: drop-shadow(0 3px 12px #052850);
-  background-image: linear-gradient(180deg, #fff 32%, #8fe7ff);
-}
-.menu__kicker {
-  color: var(--t-gold);
-}
-.menu__kicker::before,
-.menu__kicker::after {
-  background: #ffc98199;
-}
 .menu__launch .ui-btn:not(:hover) {
   --fill: linear-gradient(110deg, #ffdf96, #ffa54e);
   --edge: #fff2c4;
   --sheen: 0;
   --glow: drop-shadow(0 2px 12px #ffae4044);
-}
-.menu__launch::before {
-  background: radial-gradient(closest-side, #fe922e45, transparent);
-}
-.menu-slot__load.ui-btn:disabled {
-  --fill: #041022c9;
-  --edge: #98c6f133;
-}
-.menu-slot:not([data-occupied]) :is(.menu-slot__title, .menu-slot__detail) {
-  color: #b4cde4;
-  opacity: 0.85;
 }
 .menu__status[data-tone='idle'] {
   color: #a7c7df;
@@ -1178,6 +1152,36 @@
     align-self: flex-start;
   }
 }
+@container layer (max-width:459px) and (min-height:720px) {
+  .menu {
+    --hero-max: 166;
+  }
+  .menu__chart {
+    display: block;
+    order: -1;
+    width: 80%;
+    margin: 16px 0 24px;
+    text-align: center;
+  }
+  .menu__chart p {
+    display: none;
+  }
+  .menu__hero {
+    order: -2;
+  }
+  .menu:has(.menu-slot:first-child:not([hidden])) .menu__chart {
+    display: none;
+  }
+}
+
+@container layer (max-width:680px) {
+  .menu__status {
+    font-size: 10px;
+    letter-spacing: 0.6px;
+    height: auto;
+  }
+}
+
 /* =================== pause =================== */
 
 .pause {
@@ -1623,6 +1627,13 @@
   height: var(--d);
 }
 
+.refit__planet .star-chart {
+  position: absolute;
+  top: 110%;
+  width: 100%;
+  --orb: min(2.2cqw, var(--d) / 14);
+}
+
 /* Classification tag over the planet's shoulder and the orbit caption under it. */
 .refit__class,
 .refit__orbit {
@@ -1647,7 +1658,7 @@
 }
 
 .refit__orbit {
-  top: 120%;
+  top: 126%;
   left: 50%;
   color: #86a8be;
   transform: translate(-50%, -50%);
@@ -1692,20 +1703,22 @@
 
 .refit__destination {
   margin-top: var(--m-dest);
-  font-size: var(--body);
-  line-height: 1.2;
-  letter-spacing: var(--track);
-  color: #a9c5d8;
+  font-size: calc(var(--body) + 1px);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: #e6f4ff;
 }
 
 .refit__note {
   display: var(--show-note);
   margin-top: var(--m-note);
-  font-size: var(--note);
+  font-family: var(--f-mono);
+  font-size: min(var(--note), 14px);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0;
-  color: #dbe8f1;
+  color: var(--accent-text);
+  white-space: pre-wrap;
 }
 
 .refit__status {
@@ -2118,12 +2131,12 @@
 /* Portrait phones: planet on top, the content centred under it in a glass panel. */
 @container layer (max-width: 699px) and (max-aspect-ratio: 25 / 28) {
   .refit {
-    --d: min(56cqw, 140px);
-    --py: 100px;
+    --d: min(42cqw, 18cqh);
+    --py: min(14cqh, 130px);
     --name: 28px;
     --m-name: 0px;
-    --m-dest: 12px;
-    --m-status: 20px;
+    --m-dest: 9px;
+    --m-status: 10px;
     --m-caption: 7px;
     --m-cards: 11px;
     --m-next: 0px;
@@ -2153,9 +2166,23 @@
     margin-top: calc(var(--py) - var(--d) / 2);
   }
 
+  .refit__next {
+    display: none;
+  }
+  .refit__planet .star-chart {
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(86cqw, 360px);
+    --orb: min(4cqw, 16px);
+  }
   .refit__class,
   .refit__orbit {
     display: none;
+  }
+
+  .refit__note {
+    font-size: 12px;
   }
 
   .refit__content {
@@ -2173,7 +2200,7 @@
 
   .refit__sheet {
     position: relative;
-    margin-top: -4px;
+    margin-top: 32px;
     padding: 10px 6px 8px;
   }
 
@@ -2182,14 +2209,14 @@
     --frame-fill: 0.78;
   }
 
-  /* A short phone has no spare row for the ship systems: drop the two lines the CONTINUE key repeats... */
+  /* Leave room for the ship systems on short phones. */
   @container layer (max-height: 759px) {
-    .refit:has(.refit__systems) :is(.refit__caption, .refit__next) {
+    .refit:has(.refit__systems) .refit__caption {
       display: none;
     }
   }
 
-  /* ...and on the smallest phones the destination line under the planet's name too. */
+  /* Omit the log entry when the ship systems need the extra row. */
   @container layer (max-height: 659px) {
     .refit:has(.refit__systems) .refit__destination {
       display: none;
@@ -2198,20 +2225,13 @@
 
   @container layer (min-height: 760px) {
     .refit {
-      --d: min(56cqw, 204px);
-      --py: 146px;
-      --m-dest: 20px;
       --m-note: 7px;
-      --m-status: 20px;
       --m-caption: 10px;
       --m-cards: 9px;
-      --show-note: block;
     }
 
     /* Once the run has ship systems they take a row of their own: the cards keep the compact size to make room. */
     .refit:not(:has(.refit__systems)) {
-      --card-h: 60px;
-      --card-gap: 7px;
       --icon: 38px;
       --inset: 58px;
       --card-title: 13px;
@@ -2219,6 +2239,69 @@
       --card-cost: 13px;
       --card-rows: 10px;
     }
+  }
+
+  @container layer (height > 809px) {
+    .refit {
+      --show-note: block;
+    }
+    .refit:not(:has(.refit__systems)) {
+      --card-h: 60px;
+      --card-gap: 7px;
+    }
+  }
+  @container layer (max-height: 809px) {
+    .refit {
+      --card-gap: 5px;
+    }
+  }
+  @container layer (max-height: 679px) {
+    .refit {
+      --d: 13cqh;
+      --py: 12cqh;
+    }
+    .refit__caption {
+      display: none;
+    }
+  }
+}
+
+@container layer (min-aspect-ratio:25 / 28) and (max-height:440px) {
+  .refit {
+    --m-dest: 5px;
+    --m-status: 6px;
+    --m-next: 6px;
+    --m-cards: 8px;
+    --card-h: 44px;
+  }
+  .refit__next,
+  .refit__caption {
+    display: none;
+  }
+  .refit__orbit {
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+}
+@container layer (max-height:620px) and (min-width:900px) {
+  .refit__next {
+    display: none;
+  }
+}
+@container layer (max-height:620px) and (max-aspect-ratio:25 / 28) {
+  .refit:has(.refit__systems) {
+    --card-h: 44px;
+    --card-gap: 3px;
+    --m-status: 4px;
+  }
+  .refit__sector {
+    letter-spacing: 0.25px;
+  }
+}
+@container layer (max-height:365px) and (min-aspect-ratio:25 / 28) {
+  .refit__destination,
+  .refit__orbit {
+    display: none;
   }
 }
 
@@ -2618,141 +2701,4 @@
   --edge: #fff;
   --fill: var(--c-cyan-bright);
   --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
-}
-
-.refit__planet .star-chart {
-  position: absolute;
-  top: 110%;
-  width: 100%;
-  --orb: min(2.2cqw, var(--d) / 14);
-}
-.refit__orbit {
-  top: 126%;
-}
-.refit__note {
-  font-family: var(--f-mono);
-  font-size: min(var(--note), 14px);
-  color: var(--accent-text);
-  white-space: pre-wrap;
-}
-.refit__destination {
-  letter-spacing: 0.03em;
-  color: #e6f4ff;
-  font-size: calc(var(--body) + 1px);
-  line-height: 1.25;
-}
-@container layer (max-width: 699px) and (max-aspect-ratio: 25 / 28) {
-  .refit {
-    --m-dest: 9px;
-    --m-status: 10px;
-    --py: min(14cqh, 130px);
-    --d: min(42cqw, 18cqh);
-  }
-  .refit__next {
-    display: none;
-  }
-  .refit__planet .star-chart {
-    top: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(86cqw, 360px);
-    --orb: min(4cqw, 16px);
-  }
-  .refit__sheet {
-    margin-top: 32px;
-  }
-  .refit__note {
-    font-size: 12px;
-  }
-  @container layer (max-height:809px) {
-    .refit {
-      --card-h: 48px;
-      --card-gap: 5px;
-    }
-    .refit:not(:has(.refit__systems)) {
-      --card-h: 48px;
-      --card-gap: 5px;
-    }
-    .refit__note {
-      display: none;
-    }
-  }
-  @container layer (max-height:679px) {
-    .refit {
-      --d: 13cqh;
-      --py: 12cqh;
-    }
-    .refit__caption {
-      display: none;
-    }
-  }
-}
-
-@container layer (min-aspect-ratio:25 / 28) and (max-height:440px) {
-  .refit {
-    --m-dest: 5px;
-    --m-status: 6px;
-    --m-next: 6px;
-    --m-cards: 8px;
-    --card-h: 44px;
-  }
-  .refit__next,
-  .refit__caption {
-    display: none;
-  }
-  .refit__orbit {
-    font-size: 10px;
-    letter-spacing: 0.3px;
-  }
-}
-@container layer (max-width:459px) and (min-height:720px) {
-  .menu {
-    --hero-max: 166;
-  }
-  .menu__chart {
-    display: block;
-    order: -1;
-    width: 80%;
-    margin: 16px 0 24px;
-    text-align: center;
-  }
-  .menu__chart p {
-    display: none;
-  }
-  .menu__hero {
-    order: -2;
-  }
-  .menu:has(.menu-slot:first-child:not([hidden])) .menu__chart {
-    display: none;
-  }
-}
-
-@container layer (max-height:620px) and (min-width:900px) {
-  .refit__next {
-    display: none;
-  }
-}
-@container layer (max-height:620px) and (max-aspect-ratio:25 / 28) {
-  .refit:has(.refit__systems) {
-    --card-h: 44px;
-    --card-gap: 3px;
-    --m-status: 4px;
-  }
-  .refit__sector {
-    letter-spacing: 0.25px;
-  }
-}
-@container layer (max-height:365px) and (min-aspect-ratio:25 / 28) {
-  .refit__destination,
-  .refit__orbit {
-    display: none;
-  }
-}
-
-@container layer (max-width:680px) {
-  .menu__status {
-    font-size: 10px;
-    letter-spacing: 0.6px;
-    height: auto;
-  }
 }

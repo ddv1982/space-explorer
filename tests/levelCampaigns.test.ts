@@ -39,8 +39,6 @@ describe('campaign helper regression coverage', () => {
     expect(() =>
       defineCampaign({
         id: 'empty',
-        title: 'Empty Campaign',
-        summary: 'No levels',
         levels: [],
       })
     ).toThrow('[levels] Campaign "empty" must include at least one level.');
@@ -49,8 +47,6 @@ describe('campaign helper regression coverage', () => {
   test('flattenCampaignLevels rejects empty campaigns', () => {
     const emptyCampaign = {
       id: 'empty',
-      title: 'Empty Campaign',
-      summary: 'No levels',
       levels: [],
     } as typeof CORE_CAMPAIGN;
 
@@ -64,15 +60,11 @@ describe('campaign helper regression coverage', () => {
 
     const campaignA = defineCampaign({
       id: 'campaign-a',
-      title: 'Campaign A',
-      summary: 'First test campaign',
       levels: [duplicateLevel],
     });
 
     const campaignB = defineCampaign({
       id: 'campaign-b',
-      title: 'Campaign B',
-      summary: 'Second test campaign',
       levels: [duplicateLevel],
     });
 

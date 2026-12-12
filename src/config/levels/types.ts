@@ -179,18 +179,6 @@ type HazardType =
   | 'laser-lattice'
   | 'wormhole-spawn';
 
-interface LevelThemeSummary {
-  destination: string;
-  visualTheme: string;
-  coreGameplayIdea: string;
-  pacingSummary: string;
-  enemyCompositionSummary: string;
-  hazardSummary: string;
-  bossConcept: string;
-  difficultyRole: string;
-  journeyNote: string;
-}
-
 export interface ScriptedHazardConfig {
   type: HazardType;
   cadenceMs?: number;
@@ -203,7 +191,6 @@ export interface ScriptedHazardConfig {
   coverHp?: number;
   coverIndestructible?: boolean;
   enemyTypes?: EnemyType[];
-  notes?: string;
 }
 
 export type AuthoredLaneAnchor = 'left' | 'center' | 'right';
@@ -220,7 +207,6 @@ export interface SignatureWaveConfig {
   id: string;
   triggerProgress: number;
   enemies: SignatureWaveEnemyConfig[];
-  notes?: string;
 }
 
 /**
@@ -247,7 +233,6 @@ export interface ChoreographedWaveConfig {
   bonusOnClearMs?: number;
   bonusWave?: { type: EnemyType; count: number };
   midBossBeat?: boolean;
-  notes?: string;
 }
 
 export interface RecoveryDropConfig {
@@ -255,7 +240,6 @@ export interface RecoveryDropConfig {
   triggerProgress: number;
   type: 'health' | 'shield';
   lane: AuthoredLaneAnchor;
-  notes?: string;
 }
 
 interface LevelSectionVisualModifierConfig {
@@ -267,7 +251,6 @@ interface LevelSectionVisualModifierConfig {
 
 export interface LevelSectionConfig {
   id: string;
-  label: string;
   startProgress: number;
   endProgress: number;
   phase: LevelPacingPhase;
@@ -282,18 +265,14 @@ export interface LevelSectionConfig {
   recoveryDrops?: RecoveryDropConfig[];
   musicIntensity?: number;
   visualModifiers?: LevelSectionVisualModifierConfig;
-  // VAT emotion targets for this section
-  vatTarget?: {
-    valence: number; // -1.0 to 1.0
-    arousal: number; // 0.0 to 1.0
-    tension: number; // 0.0 to 1.0
-  };
+  /** Base tension (0–1) shared by the music and atmosphere. */
+  tension?: number;
   tensionArc?: 'constant' | 'gradualBuild' | 'buildRelease' | 'waves';
 }
 
 export * from './music/types';
 
-export interface LevelConfig extends LevelThemeSummary {
+export interface LevelConfig {
   name: string;
   planetName: string;
   bgColor: string;

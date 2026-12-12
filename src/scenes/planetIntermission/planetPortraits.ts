@@ -2,13 +2,7 @@ import type Phaser from 'phaser';
 
 import { getTotalLevels } from '../../config/LevelsConfig';
 
-/**
- * Authored raster planet portraits (approved art-direction exception; see
- * docs/art-direction.md). Ten painterly 1024x1024 WebP worlds live under
- * public/assets/planets and are loaded as regular image textures instead of
- * the retired procedural intermission disc.
- */
-
+// Shared by the menu, flight and refit views. Regenerate with bun scripts/renderWorlds.ts.
 const PORTRAIT_URL_BASE = '/assets/planets';
 
 export function getPlanetPortraitKey(level: number): string {

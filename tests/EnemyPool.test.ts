@@ -284,12 +284,12 @@ describe('EnemyPool regression coverage', () => {
   test('spawnLancer forwards the configured target provider', () => {
     const harness = createEnemyPoolHarness();
 
-    harness.pool.spawnLancer(1, 2);
+    harness.pool.spawnEnemy('lancer', 1, 2);
     expect(harness.lastLancer?.targetProvider).toBeNull();
 
     const provider = () => ({ x: 11, y: 22 });
     harness.pool.setTargetProvider(provider);
-    harness.pool.spawnLancer(3, 4);
+    harness.pool.spawnEnemy('lancer', 3, 4);
 
     expect(harness.lastLancer?.targetProvider).toBe(provider);
   });
@@ -297,7 +297,7 @@ describe('EnemyPool regression coverage', () => {
   test('spawnSplitter split handler spawns two flanking swarmlings', () => {
     const harness = createEnemyPoolHarness();
 
-    const splitter = harness.pool.spawnSplitter(10, 20);
+    const splitter = harness.pool.spawnEnemy('splitter', 10, 20);
 
     expect(splitter as unknown).toBe(harness.lastSplitter);
 
@@ -372,8 +372,8 @@ describe('EnemyPool regression coverage', () => {
 
   test('getAllEnemies skips groups whose children were invalidated during teardown', () => {
     const harness = createEnemyPoolHarness();
-    const scout = harness.pool.spawnScout(10, 20);
-    const fighter = harness.pool.spawnFighter(30, 40);
+    const scout = harness.pool.spawnEnemy('scout', 10, 20);
+    const fighter = harness.pool.spawnEnemy('fighter', 30, 40);
     const bomberGroup = harness.pool.getBomberGroup();
 
     bomberGroup.getChildren = () => {

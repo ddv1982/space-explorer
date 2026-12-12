@@ -28,16 +28,6 @@ const HIVE_EYE: BossShotPattern = {
 export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   name: 'Swarmfront',
   planetName: 'Hive Lathe',
-  destination: 'Hive foundries of Hive Lathe',
-  visualTheme: 'Acid-green honeycomb swarms over amber industrial haze.',
-  coreGameplayIdea: 'A swarm survival set-piece where splitters return and density peaks.',
-  pacingSummary: 'Escalating swarm fronts crest into the Hive Maelstrom vortex.',
-  enemyCompositionSummary: 'Swarms flood; splitters multiply; dodgers and fighters harry.',
-  hazardSummary: 'Debris surges and ring crossfire woven through swarm fronts.',
-  bossConcept:
-    'Hive Maelstrom spins one ring, then two against each other, then hunts the player while splitters pour out.',
-  difficultyRole: 'Hard set-piece with maximum density before the finale.',
-  journeyNote: 'The hive never stops; survival is the only objective.',
   bgColor: '#0a1006',
   accentColor: 0xb8f75a,
   colorGrade: { brightness: 0.06, contrast: 1.12, saturation: 1.05 },
@@ -122,8 +112,7 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   asteroidInterval: 3000,
   sections: [
     {
-      id: 'hive-perimeter',
-      label: 'Hive Skin',
+      id: 'hive-perimeter', // Hive Skin
       startProgress: 0,
       endProgress: 0.13,
       phase: 'intro',
@@ -143,11 +132,10 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.5,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.16, arousal: 0.56, tension: 0.52 },
+      tension: 0.52,
     },
     {
-      id: 'first-brood',
-      label: 'The Comb',
+      id: 'first-brood', // The Comb
       startProgress: 0.13,
       endProgress: 0.32,
       phase: 'build',
@@ -187,11 +175,10 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       hazardEvents: [{ type: 'debris-surge', cadenceMs: 2800, intensity: 0.5 }],
       musicIntensity: 0.68,
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.22, arousal: 0.68, tension: 0.66 },
+      tension: 0.66,
     },
     {
-      id: 'brood-surge',
-      label: 'False Queen',
+      id: 'brood-surge', // False Queen
       startProgress: 0.32,
       endProgress: 0.5,
       phase: 'hazard',
@@ -237,16 +224,14 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           triggerProgress: 0.7,
           type: 'health',
           lane: 'center',
-          notes: 'Relief beat at the heat front: a breath before the crest.',
         },
       ],
       musicIntensity: 0.82,
       tensionArc: 'waves',
-      vatTarget: { valence: -0.28, arousal: 0.8, tension: 0.8 },
+      tension: 0.8,
     },
     {
-      id: 'maelstrom-vanguard',
-      label: 'Murmuration',
+      id: 'maelstrom-vanguard', // Murmuration
       startProgress: 0.5,
       endProgress: 0.66,
       phase: 'climax',
@@ -292,11 +277,10 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       ],
       musicIntensity: 0.96,
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.34, arousal: 0.92, tension: 0.92 },
+      tension: 0.92,
     },
     {
-      id: 'hive-hush',
-      label: 'Empty Cells',
+      id: 'hive-hush', // Empty Cells
       startProgress: 0.66,
       endProgress: 0.718,
       phase: 'boss-approach',
@@ -314,12 +298,11 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'shield',
           lane: 'center',
-          notes: 'Pre-boss relief beat: shield up before the Hive Maelstrom spins up.',
         },
       ],
       musicIntensity: 0.86,
       tensionArc: 'constant',
-      vatTarget: { valence: -0.1, arousal: 0.5, tension: 0.56 },
+      tension: 0.56,
     },
   ],
   music: createSignatureMusic({

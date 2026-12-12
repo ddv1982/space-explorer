@@ -9,7 +9,7 @@ import {
 import { getAutoFireSettings } from '../../config/autoFireSettings';
 import { isTouchMobileDevice } from '../../utils/device';
 import { h, mountUiLayer, releaseFocus, setStatus } from '../../ui/dom';
-import { createSettingsForm, type SettingsForm } from '../../ui/settingsForm';
+import { createSettingsForm } from '../../ui/settingsForm';
 
 interface MenuViewHandlers {
   onNewRun: () => void;
@@ -23,7 +23,6 @@ interface MenuViewHandlers {
 export interface MenuView {
   /** The empty band the canvas hero ship flies in. */
   heroSlot: HTMLElement;
-  settings: SettingsForm;
   refreshSlots: (slots: SaveSlotViewModel[], storageAvailable: boolean) => void;
   setStatus: (message: string, isError?: boolean) => void;
   closeSettings: () => void;
@@ -167,7 +166,6 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
 
   return {
     heroSlot,
-    settings,
     refreshSlots(slots, storageAvailable) {
       for (const card of cards) {
         card.refresh(

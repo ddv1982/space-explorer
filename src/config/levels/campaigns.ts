@@ -2,12 +2,10 @@ import type { LevelConfig } from './types';
 
 interface CampaignConfig {
   id: string;
-  title: string;
-  summary: string;
   levels: readonly LevelConfig[];
 }
 
-function assertCampaignHasLevels(campaign: Pick<CampaignConfig, 'id' | 'levels'>): void {
+function assertCampaignHasLevels(campaign: CampaignConfig): void {
   if (campaign.levels.length === 0) {
     throw new Error(`[levels] Campaign "${campaign.id}" must include at least one level.`);
   }

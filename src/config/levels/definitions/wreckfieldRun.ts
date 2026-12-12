@@ -21,16 +21,6 @@ const BULWARK_PATROL: BossMovementConfig = {
 export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   name: 'Debris Gauntlet',
   planetName: 'Bastion Fall',
-  destination: 'Wreckage ramparts orbiting Bastion Fall',
-  visualTheme: 'Steel-grey hull plates and orange hazard strobes over a fortress graveyard.',
-  coreGameplayIdea: 'A set-piece gauntlet where solar flares and laser lattices replace enemy density.',
-  pacingSummary: 'Hazard-dense corridors with destructible cover build to the Bastion Bulwark siege.',
-  enemyCompositionSummary: 'A lean enemy roster; gunships and bombers hold the ramparts.',
-  hazardSummary: 'Solar-flare sweeps, laser-lattice patterns, and rock corridors with destructible cover.',
-  bossConcept:
-    'Bastion Bulwark shields only while it charges a wall, breaks out flank to flank, then hunts with a beam.',
-  difficultyRole: 'Ramp-to-hard pivot and hazard-literacy exam; helper wing unlocks here.',
-  journeyNote: 'Bastion Fall is a wall of wreckage; the gauntlet tests nerve over firepower.',
   bgColor: '#0a0c10',
   accentColor: 0xffb066,
   colorGrade: { brightness: 0.06, contrast: 1.14, saturation: 0.95 },
@@ -129,8 +119,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   asteroidInterval: 3350,
   sections: [
     {
-      id: 'gauntlet-approach',
-      label: 'Silent Convoy',
+      id: 'gauntlet-approach', // Silent Convoy
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
@@ -171,11 +160,10 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         landmarkAlpha: 0.96,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: -0.12, arousal: 0.48, tension: 0.44 },
+      tension: 0.44,
     },
     {
-      id: 'flare-strobe-debut',
-      label: 'Sun Glare',
+      id: 'flare-strobe-debut', // Sun Glare
       startProgress: 0.14,
       endProgress: 0.32,
       phase: 'build',
@@ -211,7 +199,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           cadenceMs: 6000,
           durationMs: 15000,
           intensity: 0.55,
-          notes: 'Solar-flare debut: a telegraphed beam sweep that also clears enemy bullets it crosses.',
         },
       ],
       musicIntensity: 0.62,
@@ -222,11 +209,10 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         hazardResponseScale: 1.12,
       },
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.18, arousal: 0.62, tension: 0.58 },
+      tension: 0.58,
     },
     {
-      id: 'lattice-cover-switchbacks',
-      label: 'Keel Trench',
+      id: 'lattice-cover-switchbacks', // Keel Trench
       startProgress: 0.32,
       endProgress: 0.5,
       phase: 'hazard',
@@ -272,8 +258,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
             { type: 'fighter', lane: 'left' },
             { type: 'fighter', lane: 'right' },
           ],
-          notes:
-            'Two-lane pressure asks the player to leave cover deliberately, reading the lattice gap route rather than drifting.',
         },
       ],
       recoveryDrops: [
@@ -282,7 +266,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           triggerProgress: 0.72,
           type: 'health',
           lane: 'center',
-          notes: 'Relief beat after the first lattice-cover exam, stabilizing hull before the siege peak.',
         },
       ],
       hazardEvents: [
@@ -291,10 +274,10 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           cadenceMs: 4500,
           durationMs: 10000,
           intensity: 0.5,
-          notes: 'Two lattice lessons expire before the first cover eligibility at 14s.',
         },
         {
           type: 'rock-corridor',
+          // The two lattice sweeps expire before the first cover can spawn.
           cadenceMs: 14000,
           durationMs: 18000,
           corridorWidth: 220,
@@ -304,8 +287,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           blocksEnemyProjectiles: true,
           coverHp: 3,
           coverIndestructible: false,
-          notes:
-            'Destructible cover returns: three-hit wreck plates block enemy projectiles and reward planned routes.',
         },
       ],
       musicIntensity: 0.74,
@@ -316,11 +297,10 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         hazardResponseScale: 1.18,
       },
       tensionArc: 'waves',
-      vatTarget: { valence: -0.24, arousal: 0.72, tension: 0.7 },
+      tension: 0.7,
     },
     {
-      id: 'bulwark-siege-peak',
-      label: 'Junkyard Kings',
+      id: 'bulwark-siege-peak', // Junkyard Kings
       startProgress: 0.5,
       endProgress: 0.68,
       phase: 'climax',
@@ -365,8 +345,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
             { type: 'bomber', lane: 'left' },
             { type: 'bomber', lane: 'right' },
           ],
-          notes:
-            'Central gilded ace gunship pressure validates that cover blocks projectiles but not bodies; read the lane and commit.',
         },
       ],
       encounterSizeOverride: { min: 2, max: 3 },
@@ -384,11 +362,10 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         hazardResponseScale: 1.22,
       },
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.3, arousal: 0.86, tension: 0.84 },
+      tension: 0.84,
     },
     {
-      id: 'bulwark-threshold',
-      label: 'Bulwark Threshold',
+      id: 'bulwark-threshold', // Bulwark Threshold
       startProgress: 0.68,
       endProgress: 0.742,
       phase: 'boss-approach',
@@ -403,7 +380,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'shield',
           lane: 'center',
-          notes: 'Pre-boss Recovery Beat shield stabilizes the gauntlet run before the bulwark cycle.',
         },
       ],
       musicIntensity: 0.82,
@@ -413,7 +389,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         landmarkAlpha: 1.06,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: -0.08, arousal: 0.46, tension: 0.5 },
+      tension: 0.5,
     },
   ],
   music: createSignatureMusic({

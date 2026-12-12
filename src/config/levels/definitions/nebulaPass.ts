@@ -5,15 +5,6 @@ import { createSignatureMusic } from './reimaginedMusic';
 export const NEBULA_PASS_LEVEL: LevelConfig = {
   name: 'Tideglass Shallows',
   planetName: 'Mira Shoal',
-  destination: 'Glass-tide flats orbiting Mira Shoal',
-  visualTheme: 'Aqua glass tide shelves with buoyant swells and prism glints.',
-  coreGameplayIdea: 'Wormhole warp-ins arrive on a slow, always-telegraphed cadence while dodgers debut.',
-  pacingSummary: 'Slow reads, telegraphed wormhole packs, then a bonus-wave breather at mid-level.',
-  enemyCompositionSummary: 'Scouts and divers flow with the tide while dodgers strafe-evade for direct challenge.',
-  hazardSummary: 'Wormhole-spawn portals on a gentle cadence with light minefield seams.',
-  bossConcept: 'No boss yet; the sector ends in a duel against a rival flying your own hull at half strength.',
-  difficultyRole: 'Second gentle step and teleport-pressure introduction.',
-  journeyNote: 'The route wades through glass-bright shallows where portals ripple before enemies arrive.',
   bgColor: '#031018',
   accentColor: 0x6ed8ff,
   colorGrade: { brightness: 0.06, contrast: 1.08, saturation: 1.1 },
@@ -33,8 +24,7 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
   asteroidInterval: 4300,
   sections: [
     {
-      id: 'reef-hush',
-      label: 'Low Tide',
+      id: 'reef-hush', // Low Tide
       startProgress: 0,
       endProgress: 0.16,
       phase: 'intro',
@@ -62,11 +52,10 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
         landmarkAlpha: 0.86,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: 0.16, arousal: 0.36, tension: 0.3 },
+      tension: 0.3,
     },
     {
-      id: 'reef-blinks',
-      label: 'Undertow',
+      id: 'reef-blinks', // Undertow
       startProgress: 0.16,
       endProgress: 0.36,
       phase: 'build',
@@ -99,7 +88,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           cadenceMs: 3600,
           intensity: 0.4,
           enemyTypes: ['scout'],
-          notes: 'Headline debut: a shrinking ring telegraph first, then a small pack materializes mid-screen.',
         },
       ],
       spawnRateMultiplier: 1.24,
@@ -111,11 +99,10 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
         hazardResponseScale: 1.08,
       },
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: 0.06, arousal: 0.52, tension: 0.48 },
+      tension: 0.48,
     },
     {
-      id: 'reef-riptide-ambush',
-      label: 'Rip Current',
+      id: 'reef-riptide-ambush', // Rip Current
       startProgress: 0.36,
       endProgress: 0.58,
       phase: 'hazard',
@@ -143,7 +130,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           triggerProgress: 0.5,
           type: 'health',
           lane: 'center',
-          notes: 'Relief beat: a breather drop to stabilize after the first warp packs.',
         },
       ],
       musicIntensity: 0.71,
@@ -154,11 +140,10 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
         hazardResponseScale: 1.12,
       },
       tensionArc: 'waves',
-      vatTarget: { valence: -0.06, arousal: 0.66, tension: 0.64 },
+      tension: 0.64,
     },
     {
-      id: 'reef-prism-cut',
-      label: 'Refraction',
+      id: 'reef-prism-cut', // Refraction
       startProgress: 0.58,
       endProgress: 0.82,
       phase: 'climax',
@@ -200,7 +185,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           cadenceMs: 2600,
           intensity: 0.5,
           enemyTypes: ['scout', 'diver', 'dodger'],
-          notes: 'Climax cadence stays slow and always telegraphed; pressure comes from stacking with dodgers.',
         },
       ],
       musicIntensity: 0.84,
@@ -211,11 +195,10 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
         hazardResponseScale: 1.18,
       },
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.12, arousal: 0.74, tension: 0.76 },
+      tension: 0.76,
     },
     {
-      id: 'reef-clearline',
-      label: 'The Other Ship',
+      id: 'reef-clearline', // The Other Ship
       startProgress: 0.82,
       endProgress: 1,
       phase: 'intro',
@@ -233,7 +216,7 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
         landmarkAlpha: 0.8,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: 0.22, arousal: 0.28, tension: 0.24 },
+      tension: 0.24,
     },
   ],
   music: createSignatureMusic({

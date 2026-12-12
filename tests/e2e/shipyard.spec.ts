@@ -16,7 +16,6 @@ test('shipyard ships retain their logical geometry during real combat', async ({
   const mobile = test.info().project.name.includes('mobile');
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 });
   // Geometry and combat progression need delivered gameplay frames, not normal-map lighting.
-  // v2Lighting.spec.ts separately verifies standard-tier rendering with real pixel assertions.
   await pinQualityTier(page, 'low');
   await page.goto('/?browserHarness=1&startLevel=1&upgrades=0');
   await waitForScene(page, 'Game');

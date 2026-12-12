@@ -65,7 +65,6 @@ interface GameSceneCombatFeedbackHandlers {
   handlePlayerFatalHit: () => void;
   handleLevelComplete: () => void;
   handleBossSpawn: () => void;
-  clearFieldForBossIntro: () => void;
   handlePlayerHit: (result: PlayerHitResult) => void;
   handlePlayerExhaust: (x: number, y: number, intensity: number) => void;
   handlePlayerBulletTrail: (x: number, y: number) => void;
@@ -235,8 +234,6 @@ export function createGameSceneCombatFeedbackHandlers(
       audioManager.startMusic(deps.levelManager.getLevelConfig().music.boss);
       spawnBoss();
     },
-
-    clearFieldForBossIntro,
 
     handlePlayerHit: (result): void => {
       deps.scoreManager.onPlayerHit();

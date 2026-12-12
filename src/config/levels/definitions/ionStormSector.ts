@@ -15,15 +15,6 @@ const HERALD_EMBER_FANS: BossShotPattern = {
 export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   name: 'Ember Monsoon',
   planetName: 'Cinderreach',
-  destination: 'Ember storm front sweeping Cinderreach',
-  visualTheme: 'Rust-amber ember rain over dark basalt silhouettes and heat haze.',
-  coreGameplayIdea: 'Sowers lay drifting minefields while ember storms force lane commits.',
-  pacingSummary: 'Mine-denial lessons build into a mid-boss elite wave and the first boss duel.',
-  enemyCompositionSummary: 'Fighters and divers pressure lanes, sowers debut area denial, and swarms disrupt spacing.',
-  hazardSummary: 'Energy storms return as weather; minefields drift from sowers.',
-  bossConcept: 'Pyre Herald channels the monsoon into barrage arcs; the first boss, taught at 60% by an elite wave.',
-  difficultyRole: 'Gentle-to-ramp pivot and first boss mastery check.',
-  journeyNote: 'The frontier shifts from weather to warfare as ember rain heralds the Pyre Herald.',
   bgColor: '#140806',
   accentColor: 0xff9a4d,
   colorGrade: { brightness: 0.08, contrast: 1.1, saturation: 1.0 },
@@ -77,8 +68,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   asteroidInterval: 3900,
   sections: [
     {
-      id: 'foundry-inlet',
-      label: 'Solar Wind',
+      id: 'foundry-inlet', // Solar Wind
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
@@ -102,11 +92,10 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         landmarkAlpha: 0.92,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: 0.06, arousal: 0.4, tension: 0.34 },
+      tension: 0.34,
     },
     {
-      id: 'foundry-field',
-      label: 'Burning Wake',
+      id: 'foundry-field', // Burning Wake
       startProgress: 0.14,
       endProgress: 0.34,
       phase: 'build',
@@ -146,11 +135,10 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         hazardResponseScale: 1.14,
       },
       tensionArc: 'gradualBuild',
-      vatTarget: { valence: -0.04, arousal: 0.58, tension: 0.52 },
+      tension: 0.52,
     },
     {
-      id: 'foundry-rift',
-      label: 'Magma Plumes',
+      id: 'foundry-rift', // Magma Plumes
       startProgress: 0.34,
       endProgress: 0.54,
       phase: 'hazard',
@@ -187,7 +175,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           type: 'minefield',
           cadenceMs: 2400,
           intensity: 0.5,
-          notes: 'Sower-laid fields: drifting destructible mines on a readable cadence.',
         },
         { type: 'debris-surge', cadenceMs: 3000, intensity: 0.4 },
       ],
@@ -199,11 +186,10 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         hazardResponseScale: 1.18,
       },
       tensionArc: 'waves',
-      vatTarget: { valence: -0.12, arousal: 0.68, tension: 0.66 },
+      tension: 0.66,
     },
     {
-      id: 'foundry-overload',
-      label: 'The Firebreak',
+      id: 'foundry-overload', // The Firebreak
       startProgress: 0.54,
       endProgress: 0.7,
       phase: 'climax',
@@ -240,11 +226,10 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         hazardResponseScale: 1.24,
       },
       tensionArc: 'buildRelease',
-      vatTarget: { valence: -0.2, arousal: 0.82, tension: 0.82 },
+      tension: 0.82,
     },
     {
-      id: 'foundry-gate',
-      label: 'Guardian Rail',
+      id: 'foundry-gate', // Guardian Rail
       startProgress: 0.7,
       endProgress: 0.78,
       phase: 'boss-approach',
@@ -260,14 +245,12 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           triggerProgress: 0.02,
           type: 'shield',
           lane: 'center',
-          notes: 'Recovery Beat: intercept the shield near midfield before boss arrival.',
         },
         {
           id: 'l3-health-heat-front',
           triggerProgress: 0.18,
           type: 'health',
           lane: 'center',
-          notes: 'Recovery Beat: the existing heat-front health now follows the shield outside recurring storm spawns.',
         },
       ],
       musicIntensity: 0.8,
@@ -277,7 +260,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         landmarkAlpha: 1.08,
       },
       tensionArc: 'constant',
-      vatTarget: { valence: -0.08, arousal: 0.44, tension: 0.5 },
+      tension: 0.5,
     },
   ],
   music: createSignatureMusic({

@@ -36,7 +36,6 @@ interface FollowerRegistration {
 type Lightable = Phaser.GameObjects.GameObject & {
   texture?: Phaser.Textures.Texture;
   setLighting?: (enable: boolean) => unknown;
-  setSelfShadow?: (enabled?: boolean, penumbra?: number, diffuseFlatThreshold?: number) => unknown;
 };
 
 /**

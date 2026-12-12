@@ -7,7 +7,6 @@ type ToneEnvelopeShape = ReturnType<typeof getEnvelopeShape>;
 interface ToneVoicePlan {
   expression: ResolvedLayerExpression;
   envelope: ToneEnvelopeShape;
-  accentScale: number;
   basePan: number;
   attackPeak: number;
   sustainGain: number;
@@ -65,7 +64,6 @@ export function deriveToneVoicePlan({
   return {
     expression,
     envelope,
-    accentScale,
     basePan,
     attackPeak,
     sustainGain,

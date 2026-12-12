@@ -36,11 +36,7 @@ export interface UpgradeEvaluation {
   upgrade: UpgradeDef;
   currentLevel: number;
   cost: number;
-  maxed: boolean;
-  canAfford: boolean;
-  unlocked: boolean;
   progressionLimit: number;
-  withinProgression: boolean;
   canPurchase: boolean;
   blockReason: UpgradeBlockReason;
   unlockReason: string | null;
@@ -188,7 +184,6 @@ function evaluateUpgrade(
   const unlocked = unlockReason === null;
   const progressionLimit = getUpgradeProgressionLimit(upgrade, playerLevel);
   const withinProgression = currentLevel < progressionLimit;
-  const canPurchase = !maxed && unlocked && withinProgression && canAfford;
 
   let blockReason: UpgradeBlockReason = null;
   if (maxed) {
@@ -205,12 +200,8 @@ function evaluateUpgrade(
     upgrade,
     currentLevel,
     cost,
-    maxed,
-    canAfford,
-    unlocked,
     progressionLimit,
-    withinProgression,
-    canPurchase,
+    canPurchase: blockReason === null,
     blockReason,
     unlockReason,
   };

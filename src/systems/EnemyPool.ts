@@ -115,11 +115,6 @@ export class EnemyPool {
     return group;
   }
 
-  private ensureBomberSupport(): void {
-    this.ensureGroup('bomber');
-    this.ensureGroup('bomb');
-  }
-
   private spawnFromGroup<T extends { spawn(x: number, y: number): void }>(
     key: PoolGroupKey,
     x: number,
@@ -143,17 +138,7 @@ export class EnemyPool {
     return enemy;
   }
 
-  spawnScout(x: number, y: number): Scout | null {
-    return this.spawnFromGroup<Scout>('scout', x, y);
-  }
-
-  spawnFighter(x: number, y: number): Fighter | null {
-    return this.spawnArmedEnemy<Fighter>('fighter', x, y);
-  }
-
-  spawnBomber(x: number, y: number): Bomber | null {
-    this.ensureBomberSupport();
-
+  private spawnBomber(x: number, y: number): Bomber | null {
     const bomber = this.spawnFromGroup<Bomber>('bomber', x, y);
     if (bomber) {
       bomber.setBombGroup(this.ensureGroup('bomb'));
@@ -161,23 +146,7 @@ export class EnemyPool {
     return bomber;
   }
 
-  spawnSwarm(x: number, y: number): Swarm | null {
-    return this.spawnFromGroup<Swarm>('swarm', x, y);
-  }
-
-  spawnGunship(x: number, y: number): Gunship | null {
-    return this.spawnArmedEnemy<Gunship>('gunship', x, y);
-  }
-
-  spawnDiver(x: number, y: number): Diver | null {
-    return this.spawnFromGroup<Diver>('diver', x, y);
-  }
-
-  spawnDodger(x: number, y: number): Dodger | null {
-    return this.spawnArmedEnemy<Dodger>('dodger', x, y);
-  }
-
-  spawnSower(x: number, y: number): Sower | null {
+  private spawnSower(x: number, y: number): Sower | null {
     const sower = this.spawnFromGroup<Sower>('sower', x, y);
     if (sower) {
       sower.setMineGroup(this.ensureGroup('mine'));
@@ -185,7 +154,7 @@ export class EnemyPool {
     return sower;
   }
 
-  spawnLancer(x: number, y: number): Lancer | null {
+  private spawnLancer(x: number, y: number): Lancer | null {
     const lancer = this.spawnArmedEnemy<Lancer>('lancer', x, y);
     if (lancer && this.targetProvider) {
       lancer.setTargetProvider(this.targetProvider);
@@ -193,7 +162,7 @@ export class EnemyPool {
     return lancer;
   }
 
-  spawnRival(x: number, y: number): Rival | null {
+  private spawnRival(x: number, y: number): Rival | null {
     const rivals = this.ensureGroup('rival');
     const rival = this.acquireFromGroup<Rival>(rivals, x, y);
     if (rival) {
@@ -210,19 +179,15 @@ export class EnemyPool {
     return this.getGroupChildrenSafely(this.groups.rival).filter((rival) => rival.active) as Rival[];
   }
 
-  spawnSplitter(x: number, y: number): Splitter | null {
+  private spawnSplitter(x: number, y: number): Splitter | null {
     const splitter = this.spawnFromGroup<Splitter>('splitter', x, y);
     if (splitter) {
       splitter.setSplitHandler((splitX, splitY) => {
-        this.spawnSwarmling(splitX - 14, splitY);
-        this.spawnSwarmling(splitX + 14, splitY);
+        this.spawnFromGroup<Swarmling>('swarmling', splitX - 14, splitY);
+        this.spawnFromGroup<Swarmling>('swarmling', splitX + 14, splitY);
       });
     }
     return splitter;
-  }
-
-  spawnSwarmling(x: number, y: number): Swarmling | null {
-    return this.spawnFromGroup<Swarmling>('swarmling', x, y);
   }
 
   setTargetProvider(provider: () => { x: number; y: number } | null): void {
@@ -280,29 +245,10 @@ export class EnemyPool {
     if (this.bossBeamLauncher) boss.setBeamLauncher(this.bossBeamLauncher);
   }
 
-  getScoutGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('scout');
-  }
-
-  getFighterGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('fighter');
-  }
-
   getBomberGroup(): Phaser.Physics.Arcade.Group {
-    this.ensureBomberSupport();
-    return this.ensureGroup('bomber');
-  }
-
-  getSwarmGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('swarm');
-  }
-
-  getGunshipGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('gunship');
-  }
-
-  getBossGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('boss');
+    const bombers = this.ensureGroup('bomber');
+    this.ensureGroup('bomb');
+    return bombers;
   }
 
   getBombGroup(): Phaser.Physics.Arcade.Group {
@@ -311,30 +257,6 @@ export class EnemyPool {
 
   getMineGroup(): Phaser.Physics.Arcade.Group {
     return this.ensureGroup('mine');
-  }
-
-  getDiverGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('diver');
-  }
-
-  getDodgerGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('dodger');
-  }
-
-  getSowerGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('sower');
-  }
-
-  getLancerGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('lancer');
-  }
-
-  getSplitterGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('splitter');
-  }
-
-  getSwarmlingGroup(): Phaser.Physics.Arcade.Group {
-    return this.ensureGroup('swarmling');
   }
 
   getEnemyBulletGroup(): Phaser.Physics.Arcade.Group {
@@ -369,13 +291,8 @@ export class EnemyPool {
       group: key === 'bomber' ? this.getBomberGroup() : this.ensureGroup(key),
       playerCollisionBehavior: ENEMY_DESCRIPTORS[key].playerCollisionBehavior,
     }));
-    enemies.push({ key: 'boss', group: this.getBossGroup(), playerCollisionBehavior: 'none' });
+    enemies.push({ key: 'boss', group: this.ensureGroup('boss'), playerCollisionBehavior: 'none' });
     return enemies;
-  }
-
-  private appendGroupChildren(enemies: Phaser.Physics.Arcade.Sprite[], key: PoolGroupKey, ensure = false): void {
-    const group = ensure ? this.ensureGroup(key) : this.groups[key];
-    this.getGroupChildrenSafely(group).forEach((c) => enemies.push(c as Phaser.Physics.Arcade.Sprite));
   }
 
   private getGroupChildrenSafely(group: Phaser.Physics.Arcade.Group | undefined): Phaser.GameObjects.GameObject[] {
@@ -395,7 +312,8 @@ export class EnemyPool {
     const enemies: Phaser.Physics.Arcade.Sprite[] = [];
 
     for (const key of ENEMY_TYPES) {
-      this.appendGroupChildren(enemies, key, key === 'scout' || key === 'fighter');
+      for (const child of this.getGroupChildrenSafely(this.groups[key]))
+        enemies.push(child as Phaser.Physics.Arcade.Sprite);
     }
 
     return enemies;

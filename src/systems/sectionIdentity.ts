@@ -64,7 +64,7 @@ export function resolveSectionMusicIntensity(section: LevelSectionConfig | null,
   }
 
   const arcScale = getArcShapeScale(getResolvedTensionArc(section), sectionProgress);
-  const vatTensionBias = (section.vatTarget?.tension ?? 0) * 0.08;
+  const tensionBias = (section.tension ?? 0) * 0.08;
 
-  return clamp(baseIntensity * arcScale + vatTensionBias, 0.2, 1.2);
+  return clamp(baseIntensity * arcScale + tensionBias, 0.2, 1.2);
 }

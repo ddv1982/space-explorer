@@ -55,7 +55,7 @@ export function resolveSectionAtmosphereTargets(
 
   const progress = Phaser.Math.Clamp(sectionProgress, 0, 1);
   const musicIntensity = section.musicIntensity ?? 0.5;
-  const tension = Phaser.Math.Clamp(section.vatTarget?.tension ?? 0.4, 0, 1);
+  const tension = Phaser.Math.Clamp(section.tension ?? 0.4, 0, 1);
   const visualModifiers = section.visualModifiers;
   const atmosphereScale = visualModifiers?.atmosphereAlpha ?? 1;
   const driftScale = visualModifiers?.driftScale ?? 1;

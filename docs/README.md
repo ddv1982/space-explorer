@@ -7,7 +7,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, and performance boundaries.
 - [`procedural-music-system.md`](./procedural-music-system.md) — music runtime and authoring contract.
 - [`level-design.md`](./level-design.md) — campaign and encounter vocabulary.
-- [`art-direction.md`](./art-direction.md) and [`background-art-bible.md`](./background-art-bible.md) — presentation language.
+- [`art-direction.md`](./art-direction.md) — current shipyard, planet rendering and interface conventions.
 
 ## Development and QA
 
@@ -18,7 +18,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - **Tune an encounter:** level definition → `LevelsConfig` selectors → `WaveManager`.
 - **Add an enemy:** enemy type/config → `EnemyPool` registry → wave spawn handler → collision registry.
 - **Change gameplay flow:** `GameSceneFlowController` → `GameplayFlow` contracts → `PlayerState` persistence.
-- **Change intermission UI:** `PlanetIntermissionScene` → `planetIntermission/presentation` or `upgradeButtons`.
+- **Change intermission UI:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts` or `planetIntermission/planetVisuals.ts`.
 - **Add a visual effect:** `EffectsManager` or parallax layer → visual-quality profile → runtime performance budget.
 
 ## Runtime map
@@ -33,6 +33,10 @@ main
         → pooled entities
         → authored level configuration
 ```
+
+## Design history
+
+- [Original background concepts](./background-art-bible.md) preserve the earlier layered-art proposal. The active renderer is described in the art direction guide.
 
 ## Decisions
 
