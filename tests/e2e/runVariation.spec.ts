@@ -1,3 +1,4 @@
+import { createRunVariation } from '../../src/systems/runVariation';
 import { expect, loseTheRun, openMenu, pinQualityTier, startNewRun, test, waitForScene, type Page } from './fixtures';
 
 async function readRunSeed(page: Page): Promise<number> {
@@ -16,8 +17,7 @@ async function readRunSeed(page: Page): Promise<number> {
 }
 
 test('RETRY replays the same run seed and NEW RUN starts a different one', async ({ page, assertNoBrowserErrors }) => {
-  // Two full runs are lost here; CI's software renderer needs the room.
-  test.setTimeout(420_000);
+  test.setTimeout(240_000);
   await pinQualityTier(page, 'low');
   await openMenu(page);
   await startNewRun(page);
@@ -31,7 +31,9 @@ test('RETRY replays the same run seed and NEW RUN starts a different one', async
   await waitForScene(page, 'Game');
   expect(await readRunSeed(page)).toBe(firstSeed);
 
-  await loseTheRun(page);
+  // We already exercised the full loss above. Go straight to the other exit from Game Over.
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.route('GameOver'));
+  await waitForScene(page, 'GameOver');
   await page.getByRole('button', { name: 'MENU', exact: true }).click();
   await waitForScene(page, 'Menu');
   await startNewRun(page);
@@ -39,25 +41,20 @@ test('RETRY replays the same run seed and NEW RUN starts a different one', async
   assertNoBrowserErrors();
 });
 
-test('the same seed gives the same sky, another seed a different one, and no errors either way', async ({
+test('the background applies the requested sector and run seed to the sky', async ({
   page,
   isMobile,
   assertNoBrowserErrors,
 }) => {
   test.skip(isMobile, 'the sky does not depend on the input device');
-  test.setTimeout(120_000);
-  // The sky as the background applied it (flip and tint read from the drawn image, plus star offsets).
-  const skyOf = async (seed: number) => {
-    await page.goto(`/?browserHarness=1&startLevel=2&seed=${seed}`);
-    await waitForScene(page, 'Game');
-    return page.evaluate(
-      () => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getProceduralBackgroundSnapshot().background?.sky ?? null
-    );
-  };
-  const first = await skyOf(11);
-  expect(first?.starOffsets).toHaveLength(3);
-  expect(await skyOf(11)).toEqual(first);
-  expect(await skyOf(12)).not.toEqual(first);
+  // The simulation covers equality across retries and variation across seeds. Check the actual image here.
+  await page.goto('/?browserHarness=1&startLevel=2&seed=12');
+  await waitForScene(page, 'Game');
+  const sky = await page.evaluate(
+    () => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getProceduralBackgroundSnapshot().background?.sky
+  );
+  const { mirrored, tint, starOffsets } = createRunVariation(12, 2).sky;
+  expect(sky).toEqual({ mirrored, tint, starOffsets });
   await page.screenshot({ path: test.info().outputPath('sky-seed-12.png') });
   assertNoBrowserErrors();
 });

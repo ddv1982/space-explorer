@@ -230,11 +230,17 @@ bun run bundle:check    # enforce bundle size limits and keep dev diagnostics ou
 bun run perf:profile -- --level 9   # play a sector hands-free and report frame pacing and draw calls
 ```
 
-CI runs the static gates and six parallel browser shards (desktop and touch, three each). The
-`Quality gates passed` check sums them up; `main` is protected and only accepts pull requests whose
-checks pass. Merges to `main` deploy to production.
+CI runs typecheck, lint, formatting, unit tests (including level-authoring validation), knip, a dependency
+audit, the build and its bundle check. Twelve parallel browser jobs share the desktop and touch suite.
+Each job runs one WebGL worker. `scripts/ci/browserDurations.json` holds estimated seconds per test
+title as `[desktop, mobile]` from the JUnit reports. New or renamed cases default to 20 seconds and
+are always included. To reproduce a lane, run `bun scripts/ci/browserShard.ts 1 12 /tmp/lane.txt`
+and then `bunx playwright test --workers=1 --test-list /tmp/lane.txt`.
 
-CI runs typecheck, lint, format, unit tests (including level-authoring validation), knip, a dependency audit, the build with its bundle check, and the browser smoke suite on desktop and phone viewports.
+Branch protection requires `Quality gates passed`. On a merge to `main`, CI reuses a successful
+same-repository PR run only when both the PR head and the tested checkout match the merged Git tree.
+Missing evidence, API errors and direct pushes trigger the full suite. Production still builds from
+the merged checkout and deploys through the protected Vercel job.
 
 Visual quality offers Auto and Low. Auto is the full presentation (normal-mapped
 lighting and bloom; phones start on a lighter lighting budget) and adapts
