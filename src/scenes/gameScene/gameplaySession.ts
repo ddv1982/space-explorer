@@ -1,0 +1,293 @@
+import Phaser from 'phaser';
+import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
+import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { getMainGunProfile } from '@/config/shipSystems';
+import { Player } from '@/entities/Player';
+import type { Boss } from '@/entities/enemies/Boss';
+import { audioManager } from '@/systems/AudioManager';
+import { EffectsManager } from '@/systems/EffectsManager';
+import { HitStop } from '@/systems/HitStop';
+import { HUD } from '@/systems/HUD';
+import { InputManager } from '@/systems/InputManager';
+import { LevelManager } from '@/systems/LevelManager';
+import { MobileControls } from '@/systems/MobileControls';
+import { ParallaxBackground } from '@/systems/ParallaxBackground';
+import { noteRunDifficulty, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
+import { WarpTransition } from '@/systems/WarpTransition';
+import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
+import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
+import { createRunVariation } from '@/systems/runVariation';
+import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
+import { isTouchMobileDevice } from '@/utils/device';
+import { runBestEffort } from '@/utils/runBestEffort';
+import { startRegisteredScene } from '../sceneRegistry';
+import { NEON_TEXT } from '../shared/neonUiTheme';
+import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneFlowController';
+import { createCombatHandlers } from './combatFeedbackHandlers';
+import { createPauseController } from './createPauseController';
+import { createPoolsAndGameplaySystems } from './createPoolsAndGameplaySystems';
+import { createFlightLandscape } from './flightLandscape';
+import { createGameplayFrame } from './gameplayFrameBehavior';
+import { resolveRespawnFrameProbeEnabled } from './respawnFrameProbe';
+import { bindSceneEvents } from './sceneEvents';
+import { showControlsHint } from './showControlsHint';
+import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
+import { clampPlayerToViewport, getPlayerSpawnPoint, syncSceneViewport } from './viewport';
+
+function createSector(scene: Phaser.Scene) {
+  const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());
+  const flow = new GameSceneFlowController();
+  flow.reset(state.remainingLives);
+  flow.setRespawnFrameProbeEnabled(resolveRespawnFrameProbeEnabled());
+  const levelManager = new LevelManager();
+  levelManager.init(state.level);
+  const levelConfig = levelManager.getLevelConfig();
+  const variation = createRunVariation(state.runSeed, state.level);
+  const section = getActiveSection(levelConfig, 0);
+  const progress = section ? getSectionProgress(section, 0) : 0;
+  audioManager.init();
+  audioManager.startMusic(levelConfig.music.stage);
+  audioManager.setMusicIntensity(resolveSectionMusicIntensity(section, progress));
+
+  scene.cameras.main.setBackgroundColor(levelConfig.bgColor);
+  syncSceneViewport(scene);
+  const spawn = getPlayerSpawnPoint(scene);
+  const parallax = new ParallaxBackground();
+  parallax.create(scene, levelConfig, variation.sky);
+  parallax.setSectionAtmosphere(section, progress);
+  const effectsManager = new EffectsManager();
+  effectsManager.setup(scene);
+  effectsManager.applyLevelColorGrade(levelConfig);
+
+  const mobileControls = new MobileControls();
+  mobileControls.create(scene);
+  const inputManager = new InputManager();
+  inputManager.create(scene, mobileControls);
+  const player = new Player(scene, spawn.x, spawn.y);
+  player.applyState(state);
+  const systems = createPoolsAndGameplaySystems({
+    scene,
+    player,
+    effectsManager,
+    levelConfig,
+    state,
+    mirrored: variation.mirrored,
+    isTerminalTransitionActive: () => flow.isTerminalTransitionActive(),
+  });
+  const landscape = createFlightLandscape(
+    scene,
+    levelManager,
+    parallax,
+    effectsManager,
+    systems.scoreManager,
+    player,
+    state
+  );
+  const hud = new HUD();
+  hud.create(scene, levelConfig);
+  hud.showLevelAnnouncement(levelConfig.name, state.level);
+  hud.updateShields(player.shields);
+  const warpTransition = new WarpTransition();
+  warpTransition.create(scene);
+  warpTransition.setAccentColor(levelConfig.accentColor);
+  return {
+    scene,
+    flow,
+    levelManager,
+    parallax,
+    effectsManager,
+    mobileControls,
+    inputManager,
+    player,
+    landscape,
+    hud,
+    warpTransition,
+    ...systems,
+  };
+}
+
+type Sector = ReturnType<typeof createSector>;
+
+function bindFlightControls({
+  scene,
+  mobileControls,
+  parallax,
+  hud,
+  warpTransition,
+  picketTurrets,
+  landscape,
+  player,
+}: Sector) {
+  const resize = () => {
+    const { width, height } = syncSceneViewport(scene);
+    parallax.resize(width, height);
+    mobileControls.relayout();
+    hud.relayout();
+    warpTransition.resize();
+    picketTurrets.relayout();
+    clampPlayerToViewport(scene, player);
+    landscape.layout();
+  };
+  // Only a real touch hands control back after a keypress, even on hybrid devices.
+  const suppress = () => mobileControls.setTouchSteeringSuppressed(true);
+  const restore = (pointer: Phaser.Input.Pointer) => {
+    if (pointer.wasTouch) mobileControls.setTouchSteeringSuppressed(false);
+  };
+  const unsubscribe = onHardwareKeyboardDetected(suppress);
+  scene.input.on('pointerdown', restore);
+  scene.input.keyboard?.on('keydown', suppress);
+  scene.scale.on(Phaser.Scale.Events.RESIZE, resize);
+  return () => {
+    unsubscribe();
+    scene.input.off('pointerdown', restore);
+    scene.input.keyboard?.off('keydown', suppress);
+    scene.scale.off(Phaser.Scale.Events.RESIZE, resize);
+  };
+}
+
+export type GameplaySession = ReturnType<typeof createGameplaySession>;
+
+/** Everything below lives for one entry into a sector, including a retry or a loaded checkpoint. */
+export function createGameplaySession(scene: Phaser.Scene) {
+  const sector = createSector(scene);
+  const {
+    player,
+    flow,
+    levelManager,
+    hud,
+    shipSystems,
+    grazeSurge,
+    effectsManager,
+    mobileControls,
+    scoreManager,
+    collisionManager,
+    lastLifeHelperWing,
+    picketTurrets,
+    parallax,
+    landscape,
+    enemyPool,
+  } = sector;
+  const gameplayClock = new GameplayClock();
+  let boss: Boss | null = null;
+  const getBoss = () => boss;
+  const stopPlayerMotion = () => {
+    const body = player.body as Phaser.Physics.Arcade.Body | null;
+    if (!body) return;
+    player.isMovingUp = false;
+    player.thrustX = player.thrustY = 0;
+    player.setAcceleration(0, 0);
+    body.stop();
+  };
+  const pauseStateController = createPauseController({
+    scene,
+    mobileControls,
+    stopPlayerMotion,
+    canSaveCurrentRun: () => !flow.isGameplayLocked() && player.isAlive,
+    captureCurrentRunStateForSave: () => {
+      const state = updatePlayerState(scene.registry, {
+        level: levelManager.currentLevel,
+        score: scoreManager.getScore(),
+        currentHp: player.hp,
+        currentShields: player.shields,
+        remainingLives: flow.getRemainingLives(),
+        helperWing: lastLifeHelperWing.capturePersistentState(),
+      });
+      setRunSummary(scene.registry, { finalScore: state.score, levelReached: state.level });
+      return state;
+    },
+    shipSystems,
+  });
+  mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
+  const unbindControls = bindFlightControls(sector);
+  showControlsHint(scene, { mobile: isTouchMobileDevice(), gunSwap: shipSystems.getGun() !== null });
+  effectsManager.attachEngine(player);
+
+  const pauseScene = () => scene.physics.world.pause();
+  const resumeScene = () => scene.physics.world.resume();
+  const hitStop = new HitStop({
+    isPaused: () => scene.physics.world.isPaused,
+    pause: pauseScene,
+    resume: resumeScene,
+    isHeldElsewhere: () => pauseStateController.isGameplayPaused() || flow.isRespawnScenePaused(),
+  });
+  const flowContext: GameSceneFlowContext = {
+    ...sector,
+    registry: scene.registry,
+    stopPlayerMotion,
+    runBestEffort,
+    pauseScene,
+    resumeScene: () => {
+      if (!pauseStateController.isGameplayPaused()) resumeScene();
+    },
+    startScene: (key) => startRegisteredScene(scene, key),
+    getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
+  };
+  const persistHelperWingState = () =>
+    updatePlayerState(scene.registry, { helperWing: lastLifeHelperWing.capturePersistentState() });
+  const syncLastLifeHelperWingState = () => lastLifeHelperWing.updateLastLifeState(flow.getRemainingLives());
+  const handlers = createCombatHandlers({
+    ...sector,
+    flowContext,
+    getBoss,
+    setBoss: (next) => {
+      boss = next;
+    },
+    persistHelperWingState,
+    syncLastLifeHelperWingState,
+    getGameplayNow: () => gameplayClock.now,
+    hitStop: (duration) => hitStop.trigger(duration),
+  });
+  const unbindEvents = bindSceneEvents(scene.events, handlers);
+  // A checkpoint on its last life can emit a helper-wing announcement immediately.
+  syncLastLifeHelperWingState();
+
+  const frame = createGameplayFrame({
+    ...sector,
+    pauseStateController,
+    getBoss,
+    updateRoute: landscape.update,
+    gunSwapFeedback: {
+      swapped: (gun) => {
+        createShipLabel(scene, player.x, player.y, getMainGunProfile(gun).name, NEON_TEXT.cyan);
+        audioManager.playSfx('gunSwap');
+      },
+      denied: () => audioManager.playSfx('uiClick'),
+    },
+    events: scene.events,
+    findBulletTarget: (x, y) => enemyPool.findNearestEnemyAhead(x, y),
+    updateHud: () => {
+      hud.update(player.hp, player.maxHp, scoreManager.getScore(), levelManager.progress, flow.getRemainingLives());
+      hud.updateChainMeter(scoreManager.getChainState(gameplayClock.now));
+      hud.updateSurge(grazeSurge.getGaugeRatio());
+      hud.updateGunCharge(shipSystems.getGun(), shipSystems.getGunCharge());
+      hud.updateShields(player.shields);
+    },
+    shotDirection: new Phaser.Math.Vector2(),
+    shotOrigin: new Phaser.Math.Vector2(),
+    muzzleFlashOrigin: new Phaser.Math.Vector2(),
+  });
+
+  return {
+    ...sector,
+    gameplayClock,
+    pauseStateController,
+    getBoss,
+    getLastFireTime: frame.getLastFireTime,
+    update(delta: number) {
+      runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
+    },
+    destroy() {
+      unbindEvents();
+      unbindControls();
+      landscape.destroy();
+      pauseStateController.destroy();
+      mobileControls.destroy();
+      persistHelperWingState();
+      lastLifeHelperWing.destroy();
+      picketTurrets.destroy();
+      parallax.destroy();
+      effectsManager.destroy();
+      flow.shutdown(collisionManager);
+    },
+  };
+}

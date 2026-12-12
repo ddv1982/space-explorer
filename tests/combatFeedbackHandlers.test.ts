@@ -1,3 +1,6 @@
+import { EventEmitter } from 'node:events';
+import { bindSceneEvents } from '../src/scenes/gameScene/sceneEvents';
+import { GAME_SCENE_EVENTS } from '../src/systems/GameSceneEvents';
 import { describe, expect, mock, test } from 'bun:test';
 
 const { audioManager } = await import('../src/systems/AudioManager');
@@ -10,73 +13,10 @@ Object.assign(audioManager, {
 });
 const trySpawnRandomPowerUp = mock();
 const spawnGuaranteedPowerUp = mock();
-const spawnPowerUp = mock(
-  (
-    group: { getFirstDead?: (createIfNull: boolean) => unknown; get?: (x: number, y: number) => unknown },
-    x: number,
-    y: number,
-    type: string
-  ) => {
-    const powerUp = (group.getFirstDead?.(false) ?? group.get?.(x, y)) as {
-      spawn?: (spawnX: number, spawnY: number, powerUpType: string) => void;
-    } | null;
-    powerUp?.spawn?.(x, y, type);
-  }
-);
-mock.module('../src/systems/GameplayFlow', () => ({
-  trySpawnRandomPowerUp,
-  spawnGuaranteedPowerUp,
-  spawnPowerUp,
-  applyPowerUpPickup: mock(),
-  GAME_SCENE_EVENTS: {
-    enemyDeath: 'enemy-death',
-    playerDeath: 'player-death',
-    playerFatalHit: 'player-fatal-hit',
-    levelComplete: 'level-complete',
-    bossSpawn: 'boss-spawn',
-    playerHit: 'player-hit',
-    playerExhaust: 'player-exhaust',
-    enemySpawnWarning: 'enemy-spawn-warning',
-    bossDeath: 'boss-death',
-    bossPhaseChange: 'boss-phase-change',
-    helperWingActivated: 'helper-wing-activated',
-    helperWingDepleted: 'helper-wing-depleted',
-    playerBulletTrail: 'player-bullet-trail',
-    enemyBulletTrail: 'enemy-bullet-trail',
-    picketOnline: 'picket-online',
-  },
-  TERMINAL_TRANSITIONS: {
-    none: 'none',
-    playerDeath: 'player-death',
-    levelComplete: 'level-complete',
-  },
-}));
+mock.module('../src/systems/powerUps', () => ({ trySpawnRandomPowerUp, spawnGuaranteedPowerUp }));
 mock.module('../src/utils/layout', () => ({
   getViewportBounds: () => ({ centerX: 400 }),
   stereoPan: () => 0,
-  getViewportLayout: () => ({ left: 0, width: 800, centerX: 400 }),
-  getGameplayBounds: () => ({
-    left: 0,
-    top: 0,
-    width: 1280,
-    height: 720,
-    right: 1280,
-    bottom: 720,
-    centerX: 640,
-    centerY: 360,
-  }),
-  getActiveGameplayBounds: () => ({
-    left: 0,
-    top: 0,
-    width: 1280,
-    height: 720,
-    right: 1280,
-    bottom: 720,
-    centerX: 640,
-    centerY: 360,
-  }),
-  centerHorizontally: (layout: { left: number; width: number }, width: number) =>
-    layout.left + (layout.width - width) / 2,
 }));
 mock.module('phaser', () => ({
   default: {
@@ -88,7 +28,7 @@ mock.module('phaser', () => ({
   },
 }));
 
-const { createGameSceneCombatFeedbackHandlers } = await import('../src/scenes/gameScene/combatFeedbackHandlers');
+const { createCombatHandlers } = await import('../src/scenes/gameScene/combatFeedbackHandlers');
 const { runBestEffort } = await import('../src/utils/runBestEffort');
 const { HIT_STOP_MS } = await import('../src/systems/HitStop');
 
@@ -164,7 +104,7 @@ function createCombatFeedbackHarness(
   const recordGunChargeKill = mock();
   const resetGunCharge = mock();
 
-  const handlers = createGameSceneCombatFeedbackHandlers({
+  const handlers = createCombatHandlers({
     scene: {
       cameras: {
         main: {
@@ -175,9 +115,11 @@ function createCombatFeedbackHarness(
       time: { now: 1000 },
     } as never,
     player: player as never,
-    getShipSystems: () => ({ support: null, late: options.late ?? null }),
-    recordGunChargeKill,
-    resetGunCharge,
+    shipSystems: {
+      getSystems: () => ({ support: null, late: options.late ?? null }),
+      recordKill: recordGunChargeKill,
+      resetGunCharge,
+    },
     scoreManager: {
       addScore,
       registerKill,
@@ -196,15 +138,15 @@ function createCombatFeedbackHarness(
       isPlayerDeathTransitionActive: mock(() => false),
       queueLevelComplete,
     } as never,
-    getFlowContext: () => flowContext as never,
+    flowContext: flowContext as never,
     levelManager: {
       markBossDefeated,
       markBossSpawned,
       getLevelConfig: () => ({ boss: { name: 'Dreadnova' }, music: { boss: 'boss-track' } }),
     } as never,
     collisionManager: { clearPlayerHazards } as never,
-    waveManager: { applyDeathRelief: mock() } as never,
-    grazeSurge: { clearBulletsAround, setBossActive: mock() } as never,
+    waveManager: { applyDeathRelief: mock() },
+    grazeSurge: { clearBulletsAround, setBossActive: mock() },
     enemyPool: { getAllEnemies: () => options.enemies ?? [], spawnBoss: mock(() => options.spawnedBoss) } as never,
     hud: {
       showBossWarning,
@@ -216,18 +158,13 @@ function createCombatFeedbackHarness(
     } as never,
     getBoss: () => (options.boss ?? null) as never,
     setBoss,
-    lastLifeHelperWing: { suspendForTransition } as never,
-    picketTurrets: { suspendForTransition: suspendPicketsForTransition } as never,
+    lastLifeHelperWing: { suspendForTransition },
+    picketTurrets: { suspendForTransition: suspendPicketsForTransition },
     powerUpGroup: { id: 'powerups' } as never,
     persistHelperWingState,
     syncLastLifeHelperWingState,
     getGameplayNow: () => 1000,
     hitStop,
-    constants: {
-      bossExplosionVisualIntensity: 3,
-      playerDeathExplosionVisualIntensity: 2.2,
-      playerDeathParticleBudgetScale: 0.6,
-    },
   });
 
   return {
@@ -260,26 +197,33 @@ function createCombatFeedbackHarness(
   };
 }
 
-describe('createGameSceneCombatFeedbackHandlers', () => {
+describe('createCombatHandlers', () => {
   test('shield and hull cues differ while both preserve the existing score penalty', () => {
     const harness = createCombatFeedbackHarness();
-    harness.handlers.handlePlayerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
+    harness.handlers.playerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
     expect(playSfx).toHaveBeenLastCalledWith('hitShield');
     // A shield block keeps the flow; a hull hit holds for a moment.
     expect(harness.hitStop).not.toHaveBeenCalled();
-    harness.handlers.handlePlayerHit({ outcome: 'damaged', source: 'beam', hullDamage: 1.25 });
+    harness.handlers.playerHit({ outcome: 'damaged', source: 'beam', hullDamage: 1.25 });
     expect(playSfx).toHaveBeenLastCalledWith('hitHull');
     expect(harness.hitStop).toHaveBeenCalledWith(HIT_STOP_MS.playerHullHit);
     expect(harness.onPlayerHit).toHaveBeenCalledTimes(2);
   });
 
-  test('handleEnemyDeath adds score, shows popup, plays explosion, and tries dropping a power-up', () => {
+  test('enemy deaths award points and feedback only for the lifetime of the session', () => {
     playSfx.mockClear();
     trySpawnRandomPowerUp.mockClear();
     spawnGuaranteedPowerUp.mockClear();
     const harness = createCombatFeedbackHarness();
 
-    harness.handlers.handleEnemyDeath(500, 12, 34);
+    const events = new EventEmitter();
+    const observer = mock();
+    events.on(GAME_SCENE_EVENTS.enemyDeath, observer);
+    const detach = bindSceneEvents(events, harness.handlers);
+    events.emit(GAME_SCENE_EVENTS.enemyDeath, 500, 12, 34);
+    detach();
+    events.emit(GAME_SCENE_EVENTS.enemyDeath, 500, 12, 34);
+    expect(observer).toHaveBeenCalledTimes(2);
 
     expect(harness.registerKill).toHaveBeenCalledWith(500, 1000);
     expect(harness.createScorePopup).toHaveBeenCalledWith(12, 34, 500);
@@ -295,7 +239,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
     spawnGuaranteedPowerUp.mockClear();
     const harness = createCombatFeedbackHarness({ registerKill: (score) => score * 4 });
 
-    harness.handlers.handleEnemyDeath(1000, 12, 34, true);
+    harness.handlers.enemyDeath(1000, 12, 34, true);
 
     expect(harness.registerKill).toHaveBeenCalledWith(1000, 1000);
     expect(harness.createScorePopup).toHaveBeenCalledWith(12, 34, 4000);
@@ -315,7 +259,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
       },
     });
 
-    harness.handlers.handlePlayerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
+    harness.handlers.playerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
 
     expect(harness.player.playDeathAnimation).toHaveBeenCalledTimes(1);
     expect(playSfx).toHaveBeenCalledWith('explosionLarge', expect.any(Number));
@@ -334,7 +278,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
       },
     });
 
-    harness.handlers.handlePlayerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
+    harness.handlers.playerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
 
     expect(harness.handlePlayerDeath).toHaveBeenCalledWith(harness.flowContext, 'unknown');
     expect(harness.syncLastLifeHelperWingState).not.toHaveBeenCalled();
@@ -356,9 +300,9 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
       },
     });
 
-    gameOverHarness.handlers.handlePlayerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
+    gameOverHarness.handlers.playerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
     playSfx.mockClear();
-    terminalHarness.handlers.handlePlayerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
+    terminalHarness.handlers.playerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
 
     expect(gameOverHarness.syncLastLifeHelperWingState).not.toHaveBeenCalled();
     expect(gameOverHarness.resetGunCharge).not.toHaveBeenCalled();
@@ -380,7 +324,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
       queueLevelComplete: () => order.push('queue'),
     });
 
-    harness.handlers.handleBossDeath(2000, 320, 96, 0);
+    harness.handlers.bossDeath(2000, 320, 96, 0);
 
     expect(harness.createExplosion).toHaveBeenCalledWith(320, 96, 3);
     expect(playSfx).toHaveBeenCalledWith('explosionBoss', expect.any(Number));
@@ -399,7 +343,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
   test('a boss killed under par adds its fast-kill bonus to the score and shows it', () => {
     const harness = createCombatFeedbackHarness({ boss: { x: 320, y: 96 } });
 
-    harness.handlers.handleBossDeath(2000, 320, 96, 1800);
+    harness.handlers.bossDeath(2000, 320, 96, 1800);
 
     expect(harness.addScore).toHaveBeenCalledWith(1800);
     expect(harness.createFastKillPopup).toHaveBeenCalledWith(320, 130, 1800);
@@ -419,7 +363,7 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
     const inactiveEnemy = { active: false, body: { enable: false }, despawn: mock() };
     const harness = createCombatFeedbackHarness({ enemies: [activeEnemy, inactiveEnemy], spawnedBoss: boss });
 
-    harness.handlers.handleBossSpawn();
+    harness.handlers.bossSpawn();
 
     expect(harness.markBossSpawned).toHaveBeenCalledTimes(1);
     expect(harness.clearPlayerHazards).toHaveBeenCalledTimes(1);
@@ -437,20 +381,20 @@ describe('createGameSceneCombatFeedbackHandlers', () => {
 
   test('Bulwark clears nearby shots when a shield absorbs a hit, and only then', () => {
     const plain = createCombatFeedbackHarness();
-    plain.handlers.handlePlayerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
+    plain.handlers.playerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
     expect(plain.clearBulletsAround).not.toHaveBeenCalled();
 
     const bulwark = createCombatFeedbackHarness({ late: 'bulwark' });
-    bulwark.handlers.handlePlayerHit({ outcome: 'damaged', source: 'beam', hullDamage: 1 });
+    bulwark.handlers.playerHit({ outcome: 'damaged', source: 'beam', hullDamage: 1 });
     expect(bulwark.clearBulletsAround).not.toHaveBeenCalled();
-    bulwark.handlers.handlePlayerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
+    bulwark.handlers.playerHit({ outcome: 'absorbed', source: 'mine', hullDamage: 0 });
     expect(bulwark.clearBulletsAround).toHaveBeenCalledTimes(1);
   });
 
   test('Salvager makes an ace drop two pickups', () => {
     spawnGuaranteedPowerUp.mockClear();
     const harness = createCombatFeedbackHarness({ late: 'salvager' });
-    harness.handlers.handleEnemyDeath(1000, 12, 34, true);
+    harness.handlers.enemyDeath(1000, 12, 34, true);
     expect(spawnGuaranteedPowerUp).toHaveBeenCalledTimes(2);
   });
 });

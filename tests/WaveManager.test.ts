@@ -31,8 +31,8 @@ mock.module('phaser', () => ({
 }));
 
 const { WaveManager } = await import('../src/systems/WaveManager');
-const { GAME_SCENE_EVENTS } = await import('../src/systems/GameplayFlow');
-const { runGameSceneUpdateFrame } = await import('../src/scenes/gameScene/updateFrame');
+const { GAME_SCENE_EVENTS } = await import('../src/systems/GameSceneEvents');
+const { GameplayClock, runGameSceneUpdateFrame } = await import('../src/scenes/gameScene/updateFrame');
 
 type FakeSpawner = {
   resetCorridorGapCenter: () => void;
@@ -501,27 +501,28 @@ describe('WaveManager', () => {
       updateHud: () => {},
     };
 
-    runGameSceneUpdateFrame(delegate, 0, 0);
-    runGameSceneUpdateFrame(delegate, 400, 400);
+    const clock = new GameplayClock();
+    runGameSceneUpdateFrame(delegate, 0, clock);
+    runGameSceneUpdateFrame(delegate, 400, clock);
     paused = true;
-    runGameSceneUpdateFrame(delegate, 50_000, 49_600);
+    runGameSceneUpdateFrame(delegate, 49_600, clock);
     paused = false;
-    runGameSceneUpdateFrame(delegate, 50_100, 100);
+    runGameSceneUpdateFrame(delegate, 100, clock);
 
     expect(harness.spawnerCalls.spawnAsteroidBurst).toEqual([]);
     expect(harness.spawnedEnemies).toEqual([]);
 
-    runGameSceneUpdateFrame(delegate, 50_101, 1);
+    runGameSceneUpdateFrame(delegate, 1, clock);
     expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(1);
 
-    runGameSceneUpdateFrame(delegate, 50_601, 500);
+    runGameSceneUpdateFrame(delegate, 500, clock);
     expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(1);
-    runGameSceneUpdateFrame(delegate, 50_602, 1);
+    runGameSceneUpdateFrame(delegate, 1, clock);
     expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(2);
 
     // The duration window also excludes paused wall time, then closes on gameplay time.
-    runGameSceneUpdateFrame(delegate, 50_802, 200);
-    runGameSceneUpdateFrame(delegate, 51_303, 501);
+    runGameSceneUpdateFrame(delegate, 200, clock);
+    runGameSceneUpdateFrame(delegate, 501, clock);
     expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(2);
     expect(harness.spawnerCalls.spawnAsteroids.map((call) => call.time)).toEqual([
       0, 400, 500, 501, 1001, 1002, 1202, 1703,

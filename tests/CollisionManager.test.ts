@@ -11,7 +11,7 @@ const { Bullet } = await import('../src/entities/Bullet');
 const { Asteroid } = await import('../src/entities/Asteroid');
 const { EnemyBase } = await import('../src/entities/enemies/EnemyBase');
 const { Boss } = await import('../src/entities/enemies/Boss');
-const { GAME_SCENE_EVENTS } = await import('../src/systems/GameplayFlow');
+const { GAME_SCENE_EVENTS } = await import('../src/systems/GameSceneEvents');
 
 import { createInstance, createCollisionHarness } from './helpers/collisionHarness';
 

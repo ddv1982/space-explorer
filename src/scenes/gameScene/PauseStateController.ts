@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { noteRunDifficulty } from '@/systems/PlayerState';
-import { NO_SHIP_SYSTEMS, type ShipSystems, type ShipSystemSlot } from '@/config/shipSystems';
+import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
+import { NO_SHIP_SYSTEMS, type ShipSystemSlot } from '@/config/shipSystems';
 import { setGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { setVisualQualityTier, type VisualQualityTier } from '@/config/visualQuality';
 import { createArmingAction } from '@/systems/armingAction';
@@ -21,12 +22,7 @@ export interface PauseSaveSlotAdapter {
 }
 
 /** The run's current ship systems, which the pause panel shows and can cycle. */
-export interface PauseShipSystemsPort {
-  getSystems: () => ShipSystems;
-  cycleSystem: (slot: ShipSystemSlot) => void;
-  /** True from sector 3, where the swap key borrows a special gun. */
-  hasSpecialGuns: () => boolean;
-}
+export type PauseShipSystemsPort = Pick<ShipSystemsRuntime, 'getSystems' | 'cycleSystem' | 'getGun'>;
 
 interface PauseOverlayPort {
   setState(nextState: Partial<PauseOverlayState>): void;
@@ -279,7 +275,7 @@ export class PauseStateController {
       storageAvailable: this.saveSlotAdapter.isAvailable(),
       saveSlots: this.saveSlotAdapter.list(),
       systems: this.shipSystems?.getSystems() ?? NO_SHIP_SYSTEMS,
-      specialGuns: this.shipSystems?.hasSpecialGuns() ?? false,
+      specialGuns: Boolean(this.shipSystems?.getGun()),
       statusMessage: this.statusMessage,
       statusOk: this.statusOk,
     };

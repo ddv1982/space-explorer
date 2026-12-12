@@ -286,13 +286,13 @@ describe('PicketTurretSystem', () => {
       updateGameplayFrame: (time: number) => system.update(time),
       updateHud: () => {},
     };
-    runGameSceneUpdateFrame(frame, 349, 349, clock);
+    runGameSceneUpdateFrame(frame, 349, clock);
     expect(harness.bolts).toHaveLength(0);
     paused = true;
-    runGameSceneUpdateFrame(frame, 20_349, 20_000, clock);
+    runGameSceneUpdateFrame(frame, 20_000, clock);
     expect(harness.bolts).toHaveLength(0);
     paused = false;
-    runGameSceneUpdateFrame(frame, 20_350, 1, clock);
+    runGameSceneUpdateFrame(frame, 1, clock);
     expect(harness.bolts).toHaveLength(1);
     expect(harness.bolts[0].active).toBe(true);
   });

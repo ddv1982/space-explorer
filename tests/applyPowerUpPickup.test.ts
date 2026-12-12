@@ -10,7 +10,7 @@ mock.module('../src/systems/AudioManager', () => ({
   },
 }));
 
-const { applyPowerUpPickup } = await import('../src/systems/GameplayFlow');
+const { applyPowerUpPickup } = await import('../src/systems/powerUps');
 const { MAX_CURRENT_SHIELDS } = await import('../src/systems/PlayerState');
 
 describe('applyPowerUpPickup', () => {

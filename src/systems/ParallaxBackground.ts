@@ -32,10 +32,10 @@ export class ParallaxBackground {
   private hazardOverlay: Phaser.GameObjects.Graphics | null = null;
   private unsubscribePerformanceBudget: (() => void) | null = null;
 
-  create(scene: Phaser.Scene, levelConfig?: LevelConfig): void {
+  create(scene: Phaser.Scene, levelConfig?: LevelConfig, sky = resolveRunVariation(scene).sky): void {
     this.destroy();
     this.initializeSceneState(scene, levelConfig);
-    this.createSceneLayers(scene, levelConfig);
+    this.livingBackground = createLivingBackground(scene, levelConfig?.name, sky);
     this.createHazardOverlay(scene, levelConfig?.accentColor ?? 0x88c8ff);
     this.unsubscribePerformanceBudget = runtimePerformanceBudget.subscribe((snapshot) => {
       this.applyRuntimePerformanceBudget(snapshot);
@@ -47,10 +47,6 @@ export class ParallaxBackground {
     this.scene = scene;
     this.levelConfig = levelConfig;
     this.resetRuntimeFieldState(scene.cameras.main.width, scene.cameras.main.height);
-  }
-
-  private createSceneLayers(scene: Phaser.Scene, levelConfig?: LevelConfig): void {
-    this.livingBackground = createLivingBackground(scene, levelConfig?.name, resolveRunVariation(scene).sky);
   }
 
   private createHazardOverlay(scene: Phaser.Scene, accentColor: number): void {

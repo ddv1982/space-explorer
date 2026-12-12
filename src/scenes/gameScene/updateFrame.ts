@@ -13,9 +13,8 @@ export interface GameSceneFrameDelegate {
 
 export function runGameSceneUpdateFrame(
   delegate: GameSceneFrameDelegate,
-  time: number,
   delta: number,
-  clock?: GameplayClock,
+  clock: GameplayClock,
   hitStop?: HitStop
 ): void {
   delegate.handlePauseInput();
@@ -24,14 +23,9 @@ export function runGameSceneUpdateFrame(
   const hitStopFreezing = hitStop?.advance(delta) ?? false;
   if (delegate.isPausedOrLockedFrame() || hitStopFreezing) {
     delegate.updatePausedFrame(delta);
-    return;
-  }
-
-  if (clock) {
+  } else {
     clock.advance(delta);
     delegate.updateGameplayFrame(clock.now, clock.delta);
-  } else {
-    delegate.updateGameplayFrame(time, delta);
   }
   delegate.updateHud();
 }

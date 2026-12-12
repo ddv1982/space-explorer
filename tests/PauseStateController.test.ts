@@ -356,7 +356,7 @@ describe('PauseStateController regression coverage', () => {
           cycled.push(slot);
           systems = { ...systems, support: 'surgeCore' };
         },
-        hasSpecialGuns: () => true,
+        getGun: () => 'lance',
       },
     });
 

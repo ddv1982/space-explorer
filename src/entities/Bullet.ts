@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BULLET_SPEED } from '../utils/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
-import { GAME_SCENE_EVENTS } from '../systems/GameplayFlow';
+import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import { ensurePlayerBulletTexture } from '../utils/SpriteFactory';
 import { getRuntimeTrailInterval } from '../systems/RuntimePerformanceBudget';
 import type { PlayerShotLook } from '../config/shipSystems';

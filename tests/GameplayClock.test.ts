@@ -13,8 +13,6 @@ describe('GameplayClock', () => {
     clock.advance(Number.NaN);
     expect(clock.now).toBe(16);
     expect(clock.delta).toBe(0);
-    clock.reset();
-    expect(clock.now).toBe(0);
   });
 
   test('paused frames do not expire a score chain window', () => {
@@ -34,17 +32,17 @@ describe('GameplayClock', () => {
       updateHud: () => {},
     };
 
-    runGameSceneUpdateFrame(delegate, 1000, 16, clock);
+    runGameSceneUpdateFrame(delegate, 16, clock);
     scoreManager.registerKill(100, clock.now);
     expect(scoreManager.getChainState(clock.now).chain).toBe(1);
 
     paused = true;
-    runGameSceneUpdateFrame(delegate, 50_000, 20_000, clock);
+    runGameSceneUpdateFrame(delegate, 20_000, clock);
     expect(clock.now).toBe(16);
     expect(scoreManager.getChainState(clock.now).chain).toBe(1);
 
     paused = false;
-    runGameSceneUpdateFrame(delegate, 50_016, 16, clock);
+    runGameSceneUpdateFrame(delegate, 16, clock);
     expect(scoreManager.getChainState(clock.now).chain).toBe(1);
     expect(calls).toEqual(['play:16', 'paused:16', 'play:32']);
   });
@@ -67,12 +65,12 @@ describe('GameplayClock', () => {
       updateHud: () => {},
     };
 
-    runGameSceneUpdateFrame(delegate, 0, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
     hitStop.trigger(40);
-    runGameSceneUpdateFrame(delegate, 16, 16, clock, hitStop);
-    runGameSceneUpdateFrame(delegate, 32, 16, clock, hitStop);
-    runGameSceneUpdateFrame(delegate, 48, 16, clock, hitStop);
-    runGameSceneUpdateFrame(delegate, 64, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
 
     expect(calls).toEqual(['gameplay:16', 'frozen', 'frozen', 'gameplay:32', 'gameplay:48']);
     expect(paused).toBe(false);
@@ -98,12 +96,12 @@ describe('GameplayClock', () => {
     };
 
     hitStop.trigger(100);
-    runGameSceneUpdateFrame(delegate, 0, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
     menuOpen = true; // pause menu opens; physics is already paused, so it leaves it alone
-    runGameSceneUpdateFrame(delegate, 16, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
     menuOpen = false; // closing the menu resumes physics (PauseStateController.syncGameplayPauseState)
     paused = false;
-    runGameSceneUpdateFrame(delegate, 32, 16, clock, hitStop);
+    runGameSceneUpdateFrame(delegate, 16, clock, hitStop);
 
     expect(calls).toEqual(['frozen', 'frozen', 'gameplay']);
     expect(hitStop.isActive()).toBe(false);

@@ -3,7 +3,7 @@ import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
 import { ENEMY_BULLET_SPEED, LANCER_BOLT_SPEED } from '../utils/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
-import { GAME_SCENE_EVENTS } from '../systems/GameplayFlow';
+import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import { ensureEnemyBulletTexture } from '../utils/SpriteFactory';
 import { getRuntimeTrailInterval } from '../systems/RuntimePerformanceBudget';
 import { ENEMY_BULLET_DEPTH } from '../utils/drawOrder';

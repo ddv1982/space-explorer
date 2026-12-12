@@ -1,29 +1,16 @@
-import type Phaser from 'phaser';
-import type { GameSceneEventHandler, GameSceneEventName } from '@/systems/GameplayFlow';
+import { GAME_SCENE_EVENTS, type GameSceneHandlers } from '@/systems/GameSceneEvents';
 
-export type SceneEventBinding = {
-  [Event in GameSceneEventName]: {
-    event: Event;
-    handler: GameSceneEventHandler<Event>;
+type Listener = GameSceneHandlers[keyof GameSceneHandlers];
+interface SceneEvents {
+  on(event: string, listener: Listener): void;
+  off(event: string, listener: Listener): void;
+}
+
+/** Each session owns its listeners. Leave probes and other subscribers alone at shutdown. */
+export function bindSceneEvents(events: SceneEvents, handlers: GameSceneHandlers) {
+  const keys = Object.keys(GAME_SCENE_EVENTS) as (keyof GameSceneHandlers)[];
+  for (const key of keys) events.on(GAME_SCENE_EVENTS[key], handlers[key]);
+  return () => {
+    for (const key of keys) events.off(GAME_SCENE_EVENTS[key], handlers[key]);
   };
-}[GameSceneEventName];
-
-interface SceneEventBindingsOptions {
-  events: Phaser.Events.EventEmitter;
-  bindings: SceneEventBinding[];
-  context?: unknown;
-}
-
-export function rebindSceneEventHandlers({ events, bindings, context }: SceneEventBindingsOptions): void {
-  unbindSceneEventHandlers({ events, bindings, context });
-
-  for (const { event, handler } of bindings) {
-    events.on(event, handler, context);
-  }
-}
-
-export function unbindSceneEventHandlers({ events, bindings, context }: SceneEventBindingsOptions): void {
-  for (const { event, handler } of bindings) {
-    events.off(event, handler, context);
-  }
 }

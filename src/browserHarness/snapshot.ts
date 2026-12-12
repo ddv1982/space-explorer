@@ -1,3 +1,4 @@
+import { gameSession } from './gameSession';
 import Phaser from 'phaser';
 
 import { audioManager, type AudioPauseReason } from '@/systems/AudioManager';
@@ -122,13 +123,8 @@ export function createBrowserHarnessSnapshot(game: Phaser.Game): BrowserHarnessS
   }
 
   const physicsWorld = primaryScene?.physics?.world;
-  const gameScene = activeScenes.find((scene) => scene.scene.key === 'Game') as
-    | (Phaser.Scene & {
-        levelManager?: { progress: number };
-        shipSystems?: { getGun(): string | null; getGunCharge(): number };
-      })
-    | undefined;
-  const gunId = gameScene?.shipSystems?.getGun() ?? null;
+  const session = gameSession(activeScenes.find((scene) => scene.scene.key === 'Game'));
+  const gunId = session?.shipSystems.getGun();
   const preloadScene = game.scene.getScene('Preload');
   const preloadTexts = preloadScene.children.list
     .filter((child): child is Phaser.GameObjects.Text => child instanceof Phaser.GameObjects.Text)
@@ -155,8 +151,8 @@ export function createBrowserHarnessSnapshot(game: Phaser.Game): BrowserHarnessS
     tweenCount,
     audioPauseReasons: Object.freeze([...audioManager.getPauseReasons()]),
     audioContextState: audioManager.getContextState(),
-    levelProgress: gameScene?.levelManager?.progress ?? null,
-    gun: gunId === null ? null : Object.freeze({ id: gunId, charge: gameScene!.shipSystems!.getGunCharge() }),
+    levelProgress: session?.levelManager.progress ?? null,
+    gun: session && gunId ? Object.freeze({ id: gunId, charge: session.shipSystems.getGunCharge() }) : null,
     preload: Object.freeze({
       status: preloadScene.sys.settings.status,
       progress: preloadScene.load.progress,

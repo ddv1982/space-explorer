@@ -4,7 +4,7 @@ import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { audioManager } from './AudioManager';
 import type { EffectsManager } from './EffectsManager';
 import type { EnemyPool } from './EnemyPool';
-import { GAME_SCENE_EVENTS } from './GameplayFlow';
+import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import { getViewportBounds } from '../utils/layout';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
 import {

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ACE_HP_MULTIPLIER, ACE_SCORE_MULTIPLIER, ACE_TINT } from '../../config/aceConfig';
-import { GAME_SCENE_EVENTS } from '../../systems/GameplayFlow';
+import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../utils/entityUtils';
 import { ENEMY_DEPTH, textureGroupedDepth } from '../../utils/drawOrder';
 

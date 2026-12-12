@@ -10,7 +10,7 @@ const {
   getPlayerTurretTier,
   getRunSummary,
   resetRunSummary,
-  saveCurrentHp,
+  updatePlayerState,
   setPlayerState,
   setRunSummary,
 } = await import('../src/systems/PlayerState');
@@ -52,7 +52,7 @@ describe('PlayerState schema behavior', () => {
         systems: { support: null, late: null },
         helperWing: { slots: [], grantedSlots: 0 },
       });
-      expect(registry.get('playerState')).toEqual(state);
+      expect(registry.get('playerState')).toBe(malformedState);
     }
   });
 
@@ -135,7 +135,7 @@ describe('PlayerState schema behavior', () => {
     });
   });
 
-  test('registry normalization is idempotent across repeated reads', () => {
+  test('reads leave the registry untouched and a partial update repairs a legacy snapshot', () => {
     const registry = createRegistry();
     registry.set('playerState', {
       level: 3,
@@ -145,11 +145,14 @@ describe('PlayerState schema behavior', () => {
       helperWing: { slots: [{}] },
     });
 
+    const original = registry.get('playerState');
     const first = getPlayerState(registry);
     const second = getPlayerState(registry);
 
     expect(second).toEqual(first);
-    expect(registry.get('playerState')).toEqual(first);
+    expect(registry.get('playerState')).toBe(original);
+    updatePlayerState(registry, { score: 430, remainingLives: 1 });
+    expect(registry.get('playerState')).toEqual({ ...first, score: 430, remainingLives: 1 });
   });
 
   test('bounds persisted upgrades and runtime resources to configured safe maxima', () => {
@@ -225,16 +228,16 @@ describe('PlayerState schema behavior', () => {
     });
   });
 
-  test('saveCurrentHp preserves bounded fractional difficulty damage', () => {
+  test('updating HP preserves bounded fractional difficulty damage', () => {
     const registry = createRegistry();
 
-    saveCurrentHp(registry, 3.75);
+    updatePlayerState(registry, { currentHp: 3.75 });
     expect(getPlayerState(registry).currentHp).toBe(3.75);
 
-    saveCurrentHp(registry, -0.25);
+    updatePlayerState(registry, { currentHp: -0.25 });
     expect(getPlayerState(registry).currentHp).toBe(0);
 
-    saveCurrentHp(registry, Number.MAX_VALUE);
+    updatePlayerState(registry, { currentHp: Number.MAX_VALUE });
     expect(getPlayerState(registry).currentHp).toBe(5);
   });
 

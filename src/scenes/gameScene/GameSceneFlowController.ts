@@ -1,20 +1,15 @@
 import Phaser from 'phaser';
 import type { DamageSource } from '@/systems/PlayerDamage';
 import { audioManager } from '@/systems/AudioManager';
-import {
-  getPlayerState,
-  saveCurrentHp,
-  saveRemainingLives,
-  saveScoreToState,
-  setRunSummary,
-} from '@/systems/PlayerState';
-import { TERMINAL_TRANSITIONS, type TerminalTransitionState } from '@/systems/GameplayFlow';
+import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
 import type { Player } from '@/entities/Player';
 import type { CollisionManager } from '@/systems/CollisionManager';
 import type { LevelManager } from '@/systems/LevelManager';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { WarpTransition } from '@/systems/WarpTransition';
 import { RespawnFrameProbe } from './respawnFrameProbe';
+
+type TerminalTransition = 'player-death' | 'level-complete';
 
 const PLAYER_RESPAWN_DELAY_MS = 1000;
 const PLAYER_RESPAWN_FREEZE_DELAY_MS = 240;
@@ -45,14 +40,13 @@ export interface PlayerDeathFlowOutcome {
 }
 
 export class GameSceneFlowController {
-  private gameOver = false;
   private gameOverTransition: Phaser.Time.TimerEvent | null = null;
   private gameOverWatchdog: ReturnType<typeof setTimeout> | null = null;
   private gameOverSceneStarted = false;
   private pendingLevelCompleteTransition: Phaser.Time.TimerEvent | null = null;
   private pendingRespawn: Phaser.Time.TimerEvent | null = null;
   private pendingRespawnFreeze: Phaser.Time.TimerEvent | null = null;
-  private terminalTransitionState: TerminalTransitionState = TERMINAL_TRANSITIONS.none;
+  private transition: TerminalTransition | null = null;
   private levelCompleteQueued = false;
   private remainingLives = 0;
   private respawnInProgress = false;
@@ -84,7 +78,7 @@ export class GameSceneFlowController {
   }
 
   isGameplayLocked(): boolean {
-    return this.gameOver || this.respawnInProgress || this.terminalTransitionState !== TERMINAL_TRANSITIONS.none;
+    return this.respawnInProgress || this.isTerminalTransitionActive();
   }
 
   /** True while the respawn flow holds physics paused; it resumes physics itself when done. */
@@ -93,44 +87,41 @@ export class GameSceneFlowController {
   }
 
   isTerminalTransitionActive(): boolean {
-    return this.terminalTransitionState !== TERMINAL_TRANSITIONS.none;
+    return this.transition !== null;
   }
 
   isPlayerDeathTransitionActive(): boolean {
-    return this.terminalTransitionState === TERMINAL_TRANSITIONS.playerDeath;
+    return this.transition === 'player-death';
   }
 
   handlePlayerDeath(context: GameSceneFlowContext, source: DamageSource): PlayerDeathFlowOutcome {
-    if (this.respawnInProgress || this.terminalTransitionState !== TERMINAL_TRANSITIONS.none) {
+    if (this.isGameplayLocked()) {
       return this.createPlayerDeathOutcome('ignored-terminal-active');
     }
 
     if (this.remainingLives > 1) {
       this.remainingLives -= 1;
-      saveRemainingLives(context.registry, this.remainingLives);
+      updatePlayerState(context.registry, { remainingLives: this.remainingLives });
       this.beginRespawnTransition(context);
       return this.createPlayerDeathOutcome('respawn-started');
     }
 
     this.clearLevelCompleteIntent();
 
-    if (!this.beginTerminalTransition(context, TERMINAL_TRANSITIONS.playerDeath)) {
-      return this.createPlayerDeathOutcome('ignored-terminal-active');
-    }
+    this.beginTerminalTransition(context, 'player-death');
 
     this.remainingLives = 0;
 
     const finalScore = context.scoreManager.getScore();
     const level = context.levelManager.currentLevel;
 
-    this.gameOver = true;
     this.scheduleGameOverTransition(context);
     this.persistGameOverState(context, finalScore, level, source);
     return this.createPlayerDeathOutcome('game-over-started');
   }
 
   queueLevelComplete(context: GameSceneFlowContext): void {
-    if (this.terminalTransitionState !== TERMINAL_TRANSITIONS.none) {
+    if (this.isTerminalTransitionActive()) {
       return;
     }
 
@@ -151,14 +142,14 @@ export class GameSceneFlowController {
   }
 
   private completePlayerDeathTransition(context: GameSceneFlowContext): void {
-    if (this.gameOverSceneStarted || this.terminalTransitionState !== TERMINAL_TRANSITIONS.playerDeath) {
+    if (this.gameOverSceneStarted || this.transition !== 'player-death') {
       return;
     }
 
     this.gameOverSceneStarted = true;
     this.clearGameOverTransitionTimers();
     const finalScore = context.scoreManager.getScore();
-    context.runBestEffort(() => saveScoreToState(context.registry, finalScore));
+    context.runBestEffort(() => updatePlayerState(context.registry, { score: finalScore }));
     context.runBestEffort(() => setRunSummary(context.registry, { finalScore }));
     context.startScene('GameOver');
   }
@@ -205,10 +196,7 @@ export class GameSceneFlowController {
 
     this.levelCompleteQueued = false;
 
-    if (!this.beginTerminalTransition(context, TERMINAL_TRANSITIONS.levelComplete)) {
-      this.levelCompleteQueued = true;
-      return;
-    }
+    this.beginTerminalTransition(context, 'level-complete');
 
     this.persistLevelCompleteState(context);
     context.warpTransition.play(() => {
@@ -248,9 +236,8 @@ export class GameSceneFlowController {
   }
 
   private resetFlowState(remainingLives: number): void {
-    this.gameOver = false;
     this.gameOverSceneStarted = false;
-    this.terminalTransitionState = TERMINAL_TRANSITIONS.none;
+    this.transition = null;
     this.clearLevelCompleteIntent();
     this.remainingLives = remainingLives;
     this.respawnInProgress = false;
@@ -265,30 +252,26 @@ export class GameSceneFlowController {
     deathCause: DamageSource
   ): void {
     context.runBestEffort(() => audioManager.stopMusic());
-    context.runBestEffort(() => saveRemainingLives(context.registry, 0));
-    context.runBestEffort(() => saveScoreToState(context.registry, finalScore));
+    context.runBestEffort(() => updatePlayerState(context.registry, { remainingLives: 0, score: finalScore }));
     context.runBestEffort(() => setRunSummary(context.registry, { finalScore, levelReached: level, deathCause }));
   }
 
   private canFlushLevelCompleteTransition(context: GameSceneFlowContext): boolean {
-    return (
-      this.levelCompleteQueued &&
-      !this.respawnInProgress &&
-      context.player.isAlive &&
-      this.terminalTransitionState === TERMINAL_TRANSITIONS.none
-    );
+    return this.levelCompleteQueued && context.player.isAlive && !this.isGameplayLocked();
   }
 
   private persistLevelCompleteState(context: GameSceneFlowContext): void {
     const finalScore = context.scoreManager.getScore();
-    saveScoreToState(context.registry, finalScore);
-    saveCurrentHp(context.registry, context.player.hp);
-    saveRemainingLives(context.registry, this.remainingLives);
+    updatePlayerState(context.registry, {
+      score: finalScore,
+      currentHp: context.player.hp,
+      remainingLives: this.remainingLives,
+    });
     setRunSummary(context.registry, { finalScore });
   }
 
   private beginRespawnTransition(context: GameSceneFlowContext): void {
-    if (this.respawnInProgress || this.terminalTransitionState !== TERMINAL_TRANSITIONS.none) {
+    if (this.isGameplayLocked()) {
       return;
     }
 
@@ -329,7 +312,7 @@ export class GameSceneFlowController {
     this.clearPendingRespawn();
     this.resumeSceneAfterRespawnPause(context);
 
-    if (this.terminalTransitionState !== TERMINAL_TRANSITIONS.none) {
+    if (this.isTerminalTransitionActive()) {
       this.cancelRespawnTransition(context);
       return;
     }
@@ -366,18 +349,10 @@ export class GameSceneFlowController {
     this.respawnFrameProbe.finish(outcome, context.scene.time.now);
   }
 
-  private beginTerminalTransition(
-    context: GameSceneFlowContext,
-    state: Exclude<TerminalTransitionState, 'none'>
-  ): boolean {
-    if (this.terminalTransitionState !== TERMINAL_TRANSITIONS.none) {
-      return false;
-    }
-
-    this.terminalTransitionState = state;
+  private beginTerminalTransition(context: GameSceneFlowContext, state: TerminalTransition): void {
+    this.transition = state;
     context.stopPlayerMotion();
     context.collisionManager.setTerminalTransitionActive(true);
-    return true;
   }
 
   private createPlayerDeathOutcome(status: PlayerDeathFlowOutcomeStatus): PlayerDeathFlowOutcome {

@@ -64,6 +64,9 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   const storedBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
   await pressControl(page.getByRole('button', { name: 'Load SLOT 1' }));
   await waitForScene(page, 'Game');
+  // The loaded run is on its last life. Its second helper activates during scene creation,
+  // so combat feedback has to be listening before the first gameplay frame.
+  expect((await snapshot(page)).texts.map((text) => text.text)).toContain('ALLY WING ONLINE (2)');
   await page.keyboard.down('Space');
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__?.probeAcceptedPlayerDamage(999));
   await waitForScene(page, 'GameOver');

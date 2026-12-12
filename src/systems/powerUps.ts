@@ -2,21 +2,11 @@ import Phaser from 'phaser';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { MAX_CURRENT_SHIELDS } from './PlayerState';
 import { colorToHexString } from '../utils/colorUtils';
-import { Player } from '../entities/Player';
-import { PowerUp, PowerUpType } from '../entities/PowerUp';
-import { EffectsManager } from './EffectsManager';
+import type { Player } from '../entities/Player';
+import type { PowerUp, PowerUpType } from '../entities/PowerUp';
+import type { EffectsManager } from './EffectsManager';
 import { audioManager } from './AudioManager';
 import { createShipLabel } from './effects/ephemeralOverlayTweens';
-export { GAME_SCENE_EVENTS } from './GameSceneEvents';
-export type { GameSceneEventHandler, GameSceneEventName } from './GameSceneEvents';
-
-export const TERMINAL_TRANSITIONS = {
-  none: 'none',
-  playerDeath: 'player-death',
-  levelComplete: 'level-complete',
-} as const;
-
-export type TerminalTransitionState = (typeof TERMINAL_TRANSITIONS)[keyof typeof TERMINAL_TRANSITIONS];
 
 const POWER_UP_DROP_CHANCE = 0.12;
 const POWER_UP_TYPES: PowerUpType[] = ['health', 'shield', 'rapidfire'];
@@ -39,8 +29,7 @@ export function trySpawnRandomPowerUp(group: Phaser.Physics.Arcade.Group, x: num
     return;
   }
 
-  const type = Phaser.Utils.Array.GetRandom(POWER_UP_TYPES);
-  spawnPowerUp(group, x, y, type);
+  spawnGuaranteedPowerUp(group, x, y);
 }
 
 /**

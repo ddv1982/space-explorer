@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { getVisualQualityTier } from '@/config/visualQuality';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
-import { readGameFeelLoadout, type GameFeelEnvironment } from './gameFeelRecording';
+import { getPlayerState } from '@/systems/PlayerState';
+import type { GameFeelEnvironment } from './gameFeelRecording';
 
 export function captureGameFeelEnvironment(game: Phaser.Game): GameFeelEnvironment {
   const gl = game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer ? game.renderer.gl : null;
@@ -15,6 +16,6 @@ export function captureGameFeelEnvironment(game: Phaser.Game): GameFeelEnvironme
     gameSize: { width: game.scale.width, height: game.scale.height },
     quality: getVisualQualityTier(),
     difficulty: getGameplayDifficultyTier(),
-    startingPersistedPlayerState: readGameFeelLoadout(game.registry),
+    startingPersistedPlayerState: getPlayerState(game.registry),
   };
 }

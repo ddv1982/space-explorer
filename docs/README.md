@@ -17,7 +17,8 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 
 - **Tune an encounter:** level definition → `LevelsConfig` selectors → `WaveManager`.
 - **Add an enemy:** enemy type/config → `EnemyPool` registry → wave spawn handler → collision registry.
-- **Change gameplay flow:** `GameSceneFlowController` → `GameplayFlow` contracts → `PlayerState` persistence.
+- For gameplay flow, follow `gameplaySession` → `GameSceneFlowController` → `PlayerState`.
+- For discoveries, follow `expedition` → `sectorRoute` → `flightLandscape`.
 - **Change intermission UI:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts` or `planetIntermission/planetVisuals.ts`.
 - **Add a visual effect:** `EffectsManager` or parallax layer → visual-quality profile → runtime performance budget.
 
@@ -26,12 +27,11 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 ```text
 main
   → scene registry
-    → GameScene (lifecycle, ownership, transitions)
-      → bootstrap runtime construction
-      → flow and lifecycle controllers
-      → gameplay systems
-        → pooled entities
-        → authored level configuration
+    → GameScene (Phaser lifecycle)
+      → createGameplaySession (one sector)
+        → createPoolsAndGameplaySystems (combat)
+        → createGameplayFrame (simulation and presentation)
+        → GameSceneFlowController (respawn and transitions)
 ```
 
 ## Design history

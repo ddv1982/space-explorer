@@ -40,6 +40,6 @@ type GameSceneEventPayloads = {
   [GAME_SCENE_EVENTS.picketOnline]: [];
 };
 
-export type GameSceneEventName = keyof GameSceneEventPayloads;
-
-export type GameSceneEventHandler<Event extends GameSceneEventName> = (...args: GameSceneEventPayloads[Event]) => void;
+export type GameSceneHandlers = {
+  [K in keyof typeof GAME_SCENE_EVENTS]: (...args: GameSceneEventPayloads[(typeof GAME_SCENE_EVENTS)[K]]) => void;
+};

@@ -9,7 +9,7 @@ import {
   type ShipSystems,
   type ShipSystemSlot,
 } from '../config/shipSystems';
-import { saveShipSystems, type PlayerStateRegistry } from './PlayerState';
+import { updatePlayerState, type PlayerStateRegistry } from './PlayerState';
 
 /** Speed a pickup falls at when nothing pulls it (matches `PowerUp.spawn`). */
 const PICKUP_FALL_SPEED = 60;
@@ -117,7 +117,7 @@ export class ShipSystemsRuntime {
     const previous = this.systems;
     const next = selectNextShipSystem(previous, slot);
     this.systems = next;
-    saveShipSystems(this.scene.registry, next);
+    updatePlayerState(this.scene.registry, { systems: next });
     // Pickups the magnet was pulling go back to falling instead of drifting on forever.
     if (previous.support === 'magnet' && next.support !== 'magnet') this.releasePickups();
     this.syncDrone();

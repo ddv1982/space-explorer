@@ -1,10 +1,9 @@
+import type Phaser from 'phaser';
 import { audioManager } from '@/systems/AudioManager';
 import { stereoPan } from '@/utils/layout';
-import Phaser from 'phaser';
-
 import type { Player } from '@/entities/Player';
 import { PowerUp, resolvePowerUpOverlap } from '@/entities/PowerUp';
-import type { PowerUpType } from '@/entities/PowerUp';
+import { applyPowerUpPickup } from '@/systems/powerUps';
 import { BulletPool } from '@/systems/BulletPool';
 import { CollisionManager } from '@/systems/CollisionManager';
 import type { EffectsManager } from '@/systems/EffectsManager';
@@ -12,86 +11,56 @@ import { EnemyPool } from '@/systems/EnemyPool';
 import { GrazeSurgeSystem, SURGE_SCORE_PER_BULLET, type GrazeSurgeBullet } from '@/systems/GrazeSurgeSystem';
 import { SURGE_CORE } from '@/config/shipSystems';
 import { seedWaveRandom } from '@/systems/gameplayRandom';
-import { createRunVariation } from '@/systems/runVariation';
 import { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { HazardBeamSystem } from '@/systems/HazardBeamSystem';
 import { LastLifeHelperWing } from '@/systems/LastLifeHelperWing';
-import type { LevelManager } from '@/systems/LevelManager';
+import type { LevelConfig } from '@/config/LevelsConfig';
 import { PicketTurretSystem } from '@/systems/PicketTurretSystem';
-import { getHelperWingState, getPlayerTurretTier } from '@/systems/PlayerState';
-import type { getPlayerState } from '@/systems/PlayerState';
+import { getPlayerTurretTier, type PlayerStateData } from '@/systems/PlayerState';
 import { ScoreManager } from '@/systems/ScoreManager';
 import { WaveManager } from '@/systems/WaveManager';
 
-type GameSceneLevelConfig = ReturnType<LevelManager['getLevelConfig']>;
-type GameScenePlayerState = ReturnType<typeof getPlayerState>;
-
-type PoolsAndGameplaySystems = {
-  bulletPool: BulletPool;
-  enemyPool: EnemyPool;
-  lastLifeHelperWing: LastLifeHelperWing;
-  picketTurrets: PicketTurretSystem;
-  waveManager: WaveManager;
-  collisionManager: CollisionManager;
-  scoreManager: ScoreManager;
-  grazeSurge: GrazeSurgeSystem;
-  powerUpGroup: Phaser.Physics.Arcade.Group;
-  shipSystems: ShipSystemsRuntime;
-};
-
-type CreatePoolsAndGameplaySystemsParams = {
+interface GameplaySetup {
   scene: Phaser.Scene;
   player: Player;
   effectsManager: EffectsManager;
-  levelConfig: GameSceneLevelConfig;
-  state: GameScenePlayerState;
+  levelConfig: LevelConfig;
+  state: PlayerStateData;
+  mirrored: boolean;
   isTerminalTransitionActive: () => boolean;
-  applyPowerUp: (type: PowerUpType) => void;
-  createBulletPool?: () => BulletPool;
-  createEnemyPool?: () => EnemyPool;
-  createLastLifeHelperWing?: () => LastLifeHelperWing;
-  createPicketTurretSystem?: () => PicketTurretSystem;
-  createWaveManager?: () => WaveManager;
-  createCollisionManager?: () => CollisionManager;
-  createScoreManager?: () => ScoreManager;
-  createHazardBeamSystem?: () => HazardBeamSystem;
-};
+}
 
-type CollisionSetupParams = {
-  scene: Phaser.Scene;
-  player: Player;
-  effectsManager: EffectsManager;
-  bulletPool: BulletPool;
-  enemyPool: EnemyPool;
-  asteroidGroup: Phaser.Physics.Arcade.Group;
-  hazardBeamSystem: HazardBeamSystem;
-  createCollisionManager: () => CollisionManager;
-};
+function createPowerUpGroup({ scene, player, effectsManager, isTerminalTransitionActive }: GameplaySetup) {
+  const powerUpGroup = scene.physics.add.group({
+    maxSize: 20,
+    classType: PowerUp,
+    runChildUpdate: true,
+  });
 
-type PowerUpGroupParams = Pick<
-  CreatePoolsAndGameplaySystemsParams,
-  'scene' | 'player' | 'applyPowerUp' | 'isTerminalTransitionActive'
->;
+  scene.physics.add.overlap(powerUpGroup, player, (first, second) => {
+    const powerUp = resolvePowerUpOverlap(first, second);
+    if (!powerUp || !powerUp.active || !player.isAlive || isTerminalTransitionActive()) {
+      return;
+    }
 
-type HelperWingSetupParams = Pick<
-  CreatePoolsAndGameplaySystemsParams,
-  'scene' | 'player' | 'effectsManager' | 'levelConfig'
-> & {
-  bulletPool: BulletPool;
-  enemyPool: EnemyPool;
-  createLastLifeHelperWing: () => LastLifeHelperWing;
-};
+    applyPowerUpPickup(scene, player, effectsManager, powerUp.powerUpType);
+    powerUp.kill();
+  });
 
-function createHelperWing({
-  scene,
-  player,
-  effectsManager,
-  levelConfig,
-  bulletPool,
-  enemyPool,
-  createLastLifeHelperWing,
-}: HelperWingSetupParams): LastLifeHelperWing {
-  const lastLifeHelperWing = createLastLifeHelperWing();
+  return powerUpGroup;
+}
+
+export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
+  const { scene, player, effectsManager, levelConfig, state, mirrored } = setup;
+  const bulletPool = new BulletPool();
+  bulletPool.create(scene);
+
+  const enemyPool = new EnemyPool();
+  enemyPool.create(scene);
+  enemyPool.setTargetProvider(() => (player.isAlive ? { x: player.x, y: player.y } : null));
+  enemyPool.setPlayerDamage(player.damage);
+
+  const lastLifeHelperWing = new LastLifeHelperWing();
   lastLifeHelperWing.create({
     scene,
     player,
@@ -99,154 +68,34 @@ function createHelperWing({
     enemyPool,
     effectsManager,
     config: levelConfig.lastLifeHelperWing,
-    persistentState: getHelperWingState(scene.registry),
+    persistentState: state.helperWing,
   });
 
-  return lastLifeHelperWing;
-}
+  const picketTurrets = new PicketTurretSystem();
+  picketTurrets.create({ scene, effectsManager, enemyPool, tier: getPlayerTurretTier(state) });
 
-function createPicketTurrets({
-  scene,
-  effectsManager,
-  state,
-  enemyPool,
-  createPicketTurretSystem,
-}: Pick<CreatePoolsAndGameplaySystemsParams, 'scene' | 'effectsManager' | 'state'> & {
-  enemyPool: EnemyPool;
-  createPicketTurretSystem: () => PicketTurretSystem;
-}): PicketTurretSystem {
-  const picketTurrets = createPicketTurretSystem();
-  picketTurrets.create({
-    scene,
-    enemyPool,
-    effectsManager,
-    tier: getPlayerTurretTier(state),
-  });
-
-  return picketTurrets;
-}
-
-function createCollisionSystem({
-  scene,
-  player,
-  effectsManager,
-  bulletPool,
-  enemyPool,
-  asteroidGroup,
-  hazardBeamSystem,
-  createCollisionManager,
-}: CollisionSetupParams): CollisionManager {
-  const collisionManager = createCollisionManager();
-  collisionManager.setup(scene, player, bulletPool, enemyPool, asteroidGroup, hazardBeamSystem);
-  collisionManager.setEffectsManager(effectsManager);
-  collisionManager.setBulletDamage(player.damage);
-
-  return collisionManager;
-}
-
-function createPowerUpGroup({
-  scene,
-  player,
-  applyPowerUp,
-  isTerminalTransitionActive,
-}: PowerUpGroupParams): Phaser.Physics.Arcade.Group {
-  const powerUpGroup = scene.physics.add.group({
-    maxSize: 20,
-    classType: PowerUp,
-    runChildUpdate: true,
-  });
-
-  scene.physics.add.overlap(powerUpGroup, player, (_obj1, _obj2) => {
-    const powerUp = resolvePowerUpOverlap(_obj1, _obj2);
-    if (!powerUp || !powerUp.active || !player.isAlive || isTerminalTransitionActive()) {
-      return;
-    }
-
-    applyPowerUp(powerUp.powerUpType);
-    powerUp.kill();
-  });
-
-  return powerUpGroup;
-}
-
-export function createPoolsAndGameplaySystems(params: CreatePoolsAndGameplaySystemsParams): PoolsAndGameplaySystems {
-  const {
-    scene,
-    player,
-    effectsManager,
-    levelConfig,
-    state,
-    isTerminalTransitionActive,
-    applyPowerUp,
-    createBulletPool = () => new BulletPool(),
-    createEnemyPool = () => new EnemyPool(),
-    createLastLifeHelperWing = () => new LastLifeHelperWing(),
-    createPicketTurretSystem = () => new PicketTurretSystem(),
-    createWaveManager = () => new WaveManager(),
-    createCollisionManager = () => new CollisionManager(),
-    createScoreManager = () => new ScoreManager(),
-    createHazardBeamSystem = () => new HazardBeamSystem(),
-  } = params;
-
-  const bulletPool = createBulletPool();
-  bulletPool.create(scene);
-
-  const enemyPool = createEnemyPool();
-  enemyPool.create(scene);
-  enemyPool.setTargetProvider(() => (player.isAlive ? { x: player.x, y: player.y } : null));
-  enemyPool.setPlayerDamage(player.damage);
-
-  const lastLifeHelperWing = createHelperWing({
-    scene,
-    player,
-    effectsManager,
-    levelConfig,
-    bulletPool,
-    enemyPool,
-    createLastLifeHelperWing,
-  });
-
-  const picketTurrets = createPicketTurrets({
-    scene,
-    effectsManager,
-    state,
-    enemyPool,
-    createPicketTurretSystem,
-  });
-
-  const hazardBeamSystem = createHazardBeamSystem();
+  const hazardBeamSystem = new HazardBeamSystem();
   hazardBeamSystem.create(scene);
   enemyPool.setBossBeamLauncher((beam) => hazardBeamSystem.launchBossBeam(beam));
 
   // Wave choices and the sector's left-right orientation both come from the run's seed.
   seedWaveRandom(state.runSeed, state.level);
-  const waveManager = createWaveManager();
-  waveManager.setMirrored?.(createRunVariation(state.runSeed, state.level).mirrored);
+  const waveManager = new WaveManager();
+  waveManager.setMirrored(mirrored);
   const asteroidGroup = waveManager.create(scene, enemyPool);
   waveManager.setLevelConfig(state.level);
   waveManager.setHazardBeamSystem(hazardBeamSystem);
 
-  const collisionManager = createCollisionSystem({
-    scene,
-    player,
-    effectsManager,
-    bulletPool,
-    enemyPool,
-    asteroidGroup,
-    hazardBeamSystem,
-    createCollisionManager,
-  });
+  const collisionManager = new CollisionManager();
+  collisionManager.setup(scene, player, bulletPool, enemyPool, asteroidGroup, hazardBeamSystem);
+  collisionManager.setEffectsManager(effectsManager);
+  collisionManager.setBulletDamage(player.damage);
 
-  const scoreManager = createScoreManager();
+  const scoreManager = new ScoreManager();
   scoreManager.addScore(state.score);
 
-  const powerUpGroup = createPowerUpGroup({
-    scene,
-    player,
-    applyPowerUp,
-    isTerminalTransitionActive,
-  });
-  waveManager.setPowerUpGroup?.(powerUpGroup);
+  const powerUpGroup = createPowerUpGroup(setup);
+  waveManager.setPowerUpGroup(powerUpGroup);
 
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level);
 
