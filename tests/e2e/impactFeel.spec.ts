@@ -6,13 +6,22 @@ test('a hull hit freezes gameplay for a moment, then play resumes', async ({ pag
   await startNewRun(page);
   await expect.poll(async () => (await snapshot(page)).physicsPaused).toBe(false);
 
-  const pausedAfterHit = await page.evaluate(() => {
+  const hit = await page.evaluate(() => {
     const harness = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;
     harness.probeAcceptedPlayerDamage(1);
-    return harness.snapshot().physicsPaused;
+    const { physicsPaused, levelProgress } = harness.snapshot();
+    if (levelProgress === null) throw new Error('Expected an active sector during the hit');
+    return { physicsPaused, levelProgress };
   });
-  expect(pausedAfterHit, 'physics freezes during the hit-stop').toBe(true);
-  await expect.poll(async () => (await snapshot(page)).physicsPaused, { timeout: 2_000 }).toBe(false);
+  expect(hit.physicsPaused, 'physics freezes during the hit-stop').toBe(true);
+  // Hit-stop advances on delivered frames. Allow the project's software-WebGL timeout
+  // and require both resumed physics and actual movement along the route.
+  await expect
+    .poll(async () => {
+      const state = await snapshot(page);
+      return state.physicsPaused === false ? state.levelProgress : null;
+    })
+    .toBeGreaterThan(hit.levelProgress);
   assertNoBrowserErrors();
 });
 
