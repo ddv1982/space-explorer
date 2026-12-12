@@ -9,7 +9,7 @@ declare global {
 
 test('paints the player bullet once before firing and reuses it', async ({ page, isMobile, assertNoBrowserErrors }) => {
   await page.addInitScript(() => {
-    // Every gun's look is painted into one 4x-density strip of four 14x44 frames (224x176 physical).
+    // Every gun's look is painted into one 4x-density strip of four 26x64 frames (416x256 physical).
     // Each paint of that strip draws gradients, so their count only moves when the strip is painted.
     window.__PLAYER_BULLET_PAINT_COUNT__ = 0;
     const original = CanvasRenderingContext2D.prototype.createLinearGradient;
@@ -17,7 +17,7 @@ test('paints the player bullet once before firing and reuses it', async ({ page,
       this: CanvasRenderingContext2D,
       ...args: Parameters<typeof original>
     ) {
-      if (this.canvas.width === 224 && this.canvas.height === 176) {
+      if (this.canvas.width === 416 && this.canvas.height === 256) {
         window.__PLAYER_BULLET_PAINT_COUNT__ = (window.__PLAYER_BULLET_PAINT_COUNT__ ?? 0) + 1;
       }
       return original.apply(this, args);
@@ -79,6 +79,8 @@ test('prepares one dormant Arcade bullet and preserves reuse and capacity', asyn
     return probe.inspectPreparedBulletPool();
   });
   expect(result).toEqual({
+    aimedRotation: -Math.PI / 2,
+    recycledShot: { frame: 'shard', rotation: 0, vx: 0, vy: 300, width: 8, height: 8 },
     initialCount: 1,
     initiallyDormant: true,
     reusedFirst: true,

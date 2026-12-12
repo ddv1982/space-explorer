@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { ENEMY_BULLET_SPEED, LANCER_BOLT_SPEED } from '../utils/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
-import { ensureEnemyBulletTexture } from '../utils/SpriteFactory';
+import { ensureEnemyBulletTexture, type EnemyShotLook } from '../utils/SpriteFactory';
 import { getRuntimeTrailInterval } from '../systems/RuntimePerformanceBudget';
 import { ENEMY_BULLET_DEPTH } from '../utils/drawOrder';
 
@@ -15,29 +15,28 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     ensureEnemyBulletTexture(scene);
 
-    super(scene, x, y, 'enemy-bullet');
+    super(scene, x, y, 'enemy-bullet', 'shard');
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
     despawnEntity(this);
     this.setDepth(ENEMY_BULLET_DEPTH);
-    // The texture carries a glow halo; the hitbox stays the original 8x8 orb.
+    // The centred 8x8 body is shared by all four silhouettes.
     (this.body as Phaser.Physics.Arcade.Body | null)?.setSize(8, 8);
   }
 
-  fire(x: number, y: number): void {
+  fire(x: number, y: number, look: EnemyShotLook = 'shard', vx = 0, vy = ENEMY_BULLET_SPEED): void {
+    this.setFrame(look);
+    this.setRotation(Math.atan2(-vx, vy));
     spawnEntity(this, x, y);
     this.lastTrailTime = 0;
     audioManager.playSfx('enemyShot', stereoPan(this.scene, x));
-    this.setVelocityY(ENEMY_BULLET_SPEED);
+    this.setVelocity(vx, vy);
   }
 
   fireAimed(x: number, y: number, targetX: number, targetY: number, speed: number = LANCER_BOLT_SPEED): void {
-    spawnEntity(this, x, y);
-    this.lastTrailTime = 0;
-    audioManager.playSfx('enemyShot', stereoPan(this.scene, x));
     const angle = Math.atan2(targetY - y, targetX - x);
-    this.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    this.fire(x, y, 'aimed', Math.cos(angle) * speed, Math.sin(angle) * speed);
   }
 
   kill(): void {
@@ -53,7 +52,11 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
 
     if (this.active && time >= this.lastTrailTime + getRuntimeTrailInterval(EnemyBullet.trailIntervalMs)) {
       this.lastTrailTime = time;
-      this.scene.events.emit(GAME_SCENE_EVENTS.enemyBulletTrail, this.x, this.y - 4);
+      this.scene.events.emit(
+        GAME_SCENE_EVENTS.enemyBulletTrail,
+        this.x + Math.sin(this.rotation) * 6,
+        this.y - Math.cos(this.rotation) * 6
+      );
     }
 
     const { main } = this.scene.cameras;

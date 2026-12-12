@@ -15,6 +15,8 @@ export class BomberBomb extends Phaser.Physics.Arcade.Sprite {
 
     despawnEntity(this);
     this.setDepth(BOMB_DEPTH);
+    // Keep the original casing hitbox inside the wider amber glow.
+    (this.body as Phaser.Physics.Arcade.Body).setSize(14, 18);
   }
 
   drop(x: number, y: number): void {

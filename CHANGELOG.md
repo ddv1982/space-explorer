@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.40.0] - 2026-12-13
+
+### Changed
+
+- Enemy fire now points along its path. Fighters fire crimson shards, gunships fire split bolts, and bosses fire barbs. Lancers and targeted boss attacks use long, finned darts.
+- Standard, Lance, Scatter and Seekers each have a new cyan silhouette. Picket shots have twin gold tails and bomber charges have an armoured casing.
+- Dashed warning rails brighten as beams charge and turn solid when damage starts. Hitboxes, firing patterns and timing stay the same.
+
 ## [1.39.0] - 2026-12-12
 
 ### Changed

@@ -34,6 +34,7 @@ function createBeamStub(): { beam: BeamStub; body: Record<string, unknown> } {
   beam.setVisible = mock();
   beam.setVelocity = mock();
   beam.setVelocityX = mock();
+  beam.setFrame = mock();
   beam.setScale = mock();
   beam.setTint = mock();
   beam.setAlpha = mock();
@@ -70,9 +71,10 @@ describe('HazardBeam', () => {
     beam.launch(BASE_CONFIG);
 
     expect(beam.setPosition).toHaveBeenCalledWith(100, 300);
+    expect(beam.setFrame).toHaveBeenCalledWith('warning');
     expect(beam.setScale).toHaveBeenCalledWith(33 / 32, 660 / 128);
     expect(beam.setTint).toHaveBeenCalledWith(0xffb066);
-    expect(beam.setAlpha).toHaveBeenCalledWith(0.22);
+    expect(beam.setAlpha).toHaveBeenCalledWith(0.46);
     expect(beam.isDamageActive()).toBe(false);
     expect(beam.getClearsBullets()).toBe(true);
     expect(beam.getDamage()).toBe(1);
@@ -88,6 +90,9 @@ describe('HazardBeam', () => {
     beam.launch({ ...BASE_CONFIG, width: 840, height: 27 });
 
     expect(body.setSize).toHaveBeenCalledWith(32, 128);
+    expect(beam.setFrame).toHaveBeenLastCalledWith('crossWarning');
+    beam.preUpdate(0, 700);
+    expect(beam.setFrame).toHaveBeenLastCalledWith('crossActive');
   });
 
   test('activates after the telegraph window elapses in gameplay frames', () => {
@@ -100,6 +105,7 @@ describe('HazardBeam', () => {
 
     beam.preUpdate(699, 1);
     expect(beam.isDamageActive()).toBe(true);
+    expect(beam.setFrame).toHaveBeenLastCalledWith('active');
     expect(beam.setAlpha).toHaveBeenCalledWith(0.95);
     expect(body.enable).toBe(true);
     expect(beam.setVelocityX).toHaveBeenCalledWith(205);

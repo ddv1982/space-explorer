@@ -106,7 +106,11 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
 
     if (this.active && time >= this.lastTrailTime + getRuntimeTrailInterval(Bullet.trailIntervalMs)) {
       this.lastTrailTime = time;
-      this.scene.events.emit(GAME_SCENE_EVENTS.playerBulletTrail, this.x, this.y + 6);
+      this.scene.events.emit(
+        GAME_SCENE_EVENTS.playerBulletTrail,
+        this.x - Math.sin(this.rotation) * 6,
+        this.y + Math.cos(this.rotation) * 6
+      );
     }
 
     const { width, height } = this.scene.cameras.main;

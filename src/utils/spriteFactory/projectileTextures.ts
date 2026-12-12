@@ -1,244 +1,260 @@
 import type Phaser from 'phaser';
-import { BEAM_TEXTURE_WIDTH } from '../../entities/hazardBeamGeometry';
+import { BEAM_HIT_FRACTION, BEAM_TEXTURE_HEIGHT, BEAM_TEXTURE_WIDTH } from '../../entities/hazardBeamGeometry';
 import type { PlayerShotLook } from '../../config/shipSystems';
 import { withCanvasFrameStrip, withCanvasTexture } from '../generatedTexture';
 
-/**
- * Projectiles are light, so they are painted with soft gradients rather than lit 3D models. Textures
- * are larger than the Arcade bodies to hold their glow; each entity sets its own body size.
- */
+// Local coordinates are relative to the hitbox centre. Paint the glow into each frame once.
 const DENSITY = 4;
+type Canvas = CanvasRenderingContext2D;
+type Paint = string | CanvasGradient;
+type Painter = (context: Canvas, width: number, height: number) => void;
 
-type Rgb = readonly [number, number, number];
-
-function rgba([r, g, b]: Rgb, alpha: number): string {
-  return `rgba(${r},${g},${b},${alpha})`;
+function centered(draw: (g: Canvas) => void): Painter {
+  return (g, width, height) => {
+    g.translate(width / 2, height / 2);
+    draw(g);
+  };
 }
 
-/** Soft elliptical glow stretched along Y. */
-function glowEllipse(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radiusX: number,
-  radiusY: number,
-  color: Rgb,
-  alpha: number
-): void {
-  context.save();
-  context.translate(x, y);
-  context.scale(1, radiusY / radiusX);
-  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, radiusX);
-  gradient.addColorStop(0, rgba(color, alpha));
-  gradient.addColorStop(0.45, rgba(color, alpha * 0.4));
-  gradient.addColorStop(1, rgba(color, 0));
-  context.fillStyle = gradient;
-  context.beginPath();
-  context.arc(0, 0, radiusX, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
+function oval(g: Canvas, x: number, y: number, rx: number, ry: number, fill: Paint) {
+  g.fillStyle = fill;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
 }
 
-function capsule(context: CanvasRenderingContext2D, x: number, top: number, bottom: number, radius: number): void {
-  context.beginPath();
-  context.arc(x, top + radius, radius, Math.PI, 0);
-  context.lineTo(x + radius, bottom - radius);
-  context.arc(x, bottom - radius, radius, 0, Math.PI);
-  context.closePath();
+function halo(g: Canvas, x: number, y: number, rx: number, ry: number, color: string, alpha = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(rx, ry);
+  g.globalAlpha = alpha;
+  const gradient = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(0.15, color + 'cc');
+  gradient.addColorStop(0.4, color + '57');
+  gradient.addColorStop(0.72, color + '14');
+  gradient.addColorStop(1, color + '00');
+  oval(g, 0, 0, 1, 1, gradient);
+  g.restore();
 }
 
-/** Hot plasma lance: a white core in a cyan sheath, brightest at the leading tip. */
-function paintBolt(context: CanvasRenderingContext2D, width: number, height: number, color: Rgb, core: Rgb): void {
-  const x = width / 2;
-  glowEllipse(context, x, height * 0.45, width / 2, height / 2, color, 0.55);
-  const sheath = context.createLinearGradient(0, 0, 0, height);
-  sheath.addColorStop(0, rgba(core, 1));
-  sheath.addColorStop(0.35, rgba(color, 0.95));
-  sheath.addColorStop(1, rgba(color, 0));
-  context.fillStyle = sheath;
-  capsule(context, x, height * 0.14, height * 0.92, width * 0.2);
-  context.fill();
-  context.fillStyle = rgba([255, 255, 255], 1);
-  capsule(context, x, height * 0.16, height * 0.6, width * 0.09);
-  context.fill();
-  glowEllipse(context, x, height * 0.2, width * 0.3, width * 0.3, [255, 255, 255], 0.9);
+function path(g: Canvas, xy: number[]) {
+  g.beginPath();
+  g.moveTo(xy[0], xy[1]);
+  for (let i = 2; i < xy.length; i += 2) g.lineTo(xy[i], xy[i + 1]);
 }
 
-const PLAYER_CYAN: Rgb = [70, 200, 255];
-const PLAYER_CORE: Rgb = [225, 250, 255];
-/** Every look shares one cell, tall enough for the lance; the 8x18 hitbox sits at its centre. */
-const PLAYER_SHOT_CELL = { width: 14, height: 44 } as const;
+function shape(g: Canvas, color: Paint, ...xy: number[]) {
+  path(g, xy);
+  g.fillStyle = color;
+  g.fill();
+}
 
-type Painter = (context: CanvasRenderingContext2D, width: number, height: number) => void;
+function line(g: Canvas, color: string, width: number, ...xy: number[]) {
+  path(g, xy);
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.stroke();
+}
 
-/**
- * Player fire stays in the cyan-white family and never uses a ring or dark band, so it can't be read
- * as a hostile orb; the looks differ by shape, length and brightness instead.
- */
-const PLAYER_SHOT_PAINTERS: Record<PlayerShotLook, Painter> = {
-  // The standard 14x30 bolt, unchanged, centred in the taller cell. Its halo used to be cut off by its
-  // own 14x30 canvas, so it is clipped to that box here to stay pixel for pixel the same.
-  bolt: (context) => {
-    context.translate(0, 7);
-    context.beginPath();
-    context.rect(0, 0, 14, 30);
-    context.clip();
-    paintBolt(context, 14, 30, PLAYER_CYAN, PLAYER_CORE);
-  },
-  // A long, thin, white-hot needle: it reads as something that goes through things.
-  lance: (context, width, height) => {
-    context.translate((width - 12) / 2, 1);
-    paintBolt(context, 12, height - 2, [150, 228, 255], [248, 255, 255]);
-  },
-  // A short, round slug: a burst of these reads as a shotgun spread.
-  pellet: (context, width, height) => {
-    const x = width / 2;
-    const y = height / 2;
-    glowEllipse(context, x, y, 6, 7.5, [80, 182, 255], 0.6);
-    const body = context.createLinearGradient(0, y - 6, 0, y + 6);
-    body.addColorStop(0, rgba(PLAYER_CORE, 1));
-    body.addColorStop(1, rgba([80, 182, 255], 0.75));
-    context.fillStyle = body;
-    capsule(context, x, y - 6, y + 6, 3.2);
-    context.fill();
-    glowEllipse(context, x, y - 2.5, 2.6, 2.6, [255, 255, 255], 1);
-  },
-  // An arrowhead on a thin tail, in a cooler periwinkle: a dart that steers.
-  dart: (context, width, height) => {
-    const x = width / 2;
-    const top = height / 2 - 12;
-    const color: Rgb = [130, 175, 255];
-    glowEllipse(context, x, top + 7, 6.5, 9, color, 0.6);
-    const tail = context.createLinearGradient(0, top + 8, 0, top + 26);
-    tail.addColorStop(0, rgba(color, 1));
-    tail.addColorStop(1, rgba(color, 0));
-    context.fillStyle = tail;
-    capsule(context, x, top + 8, top + 26, 1.3);
-    context.fill();
-    const head = context.createLinearGradient(0, top, 0, top + 11);
-    head.addColorStop(0, rgba([255, 255, 255], 1));
-    head.addColorStop(1, rgba(color, 1));
-    context.fillStyle = head;
-    context.beginPath();
-    context.moveTo(x, top);
-    context.lineTo(x + 5.4, top + 11);
-    context.lineTo(x, top + 8);
-    context.lineTo(x - 5.4, top + 11);
-    context.closePath();
-    context.fill();
-    glowEllipse(context, x, top + 2.5, 2.2, 2.2, [255, 255, 255], 0.9);
-  },
+function fade(g: Canvas, top: number, bottom: number, ...colors: string[]) {
+  const gradient = g.createLinearGradient(0, top, 0, bottom);
+  colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
+  return gradient;
+}
+
+function sides(g: Canvas, draw: () => void) {
+  g.save();
+  draw();
+  g.scale(-1, 1);
+  draw();
+  g.restore();
+}
+
+const ice = '#b9feff',
+  white = '#ffffff',
+  blue = '#00ceff',
+  azure = '#0078ff',
+  red = '#ff275a',
+  gold = '#ffab30';
+
+// Friendly shots face up. The bright silhouette sits inside a soft additive tail.
+const PLAYER_SHOTS: Record<PlayerShotLook, Painter> = {
+  bolt: centered((g) => {
+    halo(g, 0, -1, 11, 19, azure, 0.78);
+    halo(g, 0, -3, 6, 13, blue);
+    shape(g, fade(g, -10, 17, ice, blue, azure, '#0033ff00'), 0, -11, 4, -3, 2, 7, 0, 19, -2, 7, -4, -3);
+    shape(g, white, 0, -9, 2.1, -3, 0, 9, -2.1, -3);
+    sides(g, () => shape(g, blue, 3.8, -6, 5.2, -2, 3, 7, 3.5, -1));
+    halo(g, 0, -4, 9, 1.3, ice, 0.75);
+  }),
+  lance: centered((g) => {
+    halo(g, 0, -2, 13, 30, azure, 0.48);
+    halo(g, 0, -6, 5, 21, blue, 0.96);
+    shape(g, fade(g, -21, 30, white, blue, azure, '#007aff00'), 0, -21, 2.65, -7, 0, 31, -2.65, -7);
+    sides(g, () => {
+      shape(g, fade(g, -12, 21, ice, blue, '#116dff00'), 1.8, -13, 4.6, -7, 3.2, 17, 3, -6);
+      line(g, '#6cf7ff', 0.7, 1.8, -9, 5.2, -6, 2.2, -3);
+    });
+    shape(g, white, 0, -18, 1.32, -7, 0, 18, -1.32, -7);
+    halo(g, 0, -7, 12, 1, ice, 0.85);
+    oval(g, 0, -7, 1.6, 2.4, white);
+  }),
+  pellet: centered((g) => {
+    halo(g, 0, 0, 10, 14, azure, 0.9);
+    shape(g, fade(g, -7, 10, ice, '#10c4ff', '#1257ff33'), 0, -7, 4.2, -2, 2.9, 4, 0, 10, -2.9, 4, -4.2, -2);
+    shape(g, white, 0, -5, 2.7, -1, 0, 3, -2.7, -1);
+    line(g, '#a8feff', 0.8, -3.3, 2.2, 0, 5.2, 3.3, 2.2);
+  }),
+  dart: centered((g) => {
+    halo(g, 0, -1, 12, 19, '#485aff', 0.78);
+    sides(g, () => {
+      shape(g, fade(g, -10, 14, white, '#8dcfff', '#525eff00'), 0, -11, 7, 5, 3.4, 2, 4, 16, 1.3, 1);
+      shape(g, '#74adff', 1, -10, 6, 1, 6.6, 4, 2, -1);
+    });
+    shape(g, white, 0, -11, 2.7, -1, 0, 4, -2.7, -1);
+    shape(g, fade(g, 1, 20, ice, '#344cff00'), -1.6, 1, 1.6, 1, 0, 20);
+  }),
 };
 
-/** One texture, one frame per look (see `MainGunProfile.look`), painted before the sector starts. */
 export function ensurePlayerBulletTexture(scene: Phaser.Scene): string {
-  return withCanvasFrameStrip(
-    scene,
-    'player-bullet',
-    PLAYER_SHOT_CELL.width,
-    PLAYER_SHOT_CELL.height,
-    PLAYER_SHOT_PAINTERS,
-    DENSITY
-  );
+  return withCanvasFrameStrip(scene, 'player-bullet', 26, 64, PLAYER_SHOTS, DENSITY);
 }
 
-/** Turret fire: a slimmer, warmer bolt so it never reads as the player's shot. */
+export type EnemyShotLook = 'shard' | 'split' | 'barb' | 'aimed';
+
+// Hostile shots face down. An opaque keyline keeps their points legible over sunlit terrain.
+const ENEMY_SHOTS: Record<EnemyShotLook, Painter> = {
+  shard: centered((g) => {
+    halo(g, 0, -1, 12, 16, '#ff154a', 0.82);
+    shape(g, '#270821', 0, 9, -5.7, -0.4, -3.6, -7.2, 0, -5, 3.6, -7.2, 5.7, -0.4);
+    const crystal = fade(g, -11, 7, '#eb095000', '#ff0047', '#ff536c', '#ffbe7b');
+    shape(g, crystal, 0, 7.1, -4.4, -0.8, -2.6, -11, 0, -4, 2.6, -11, 4.4, -0.8);
+    sides(g, () => shape(g, '#ff9283', 0, 6.6, 4.15, -0.65, 3.9, -3, 1, 1.3));
+    shape(g, '#fff2dc', 0, 5.5, -2.25, -0.5, 0, -4.2, 2.25, -0.5);
+    shape(g, white, 0, 4.8, -1.2, -1.5, 0, -4.5, 1.2, -1.5);
+  }),
+  split: centered((g) => {
+    halo(g, 0, -1, 12, 18, '#ff1b55', 0.79);
+    shape(g, '#26051c', 0, 8, -5.8, 1, -4.3, -8, 0, -4, 4.3, -8, 5.8, 1);
+    const prong = fade(g, -18, 6, '#ff0d5800', '#ff124c', '#ff626a', '#ffe5b1');
+    sides(g, () => {
+      shape(g, prong, 0, 6.2, 4.6, 0.6, 3, -17, 1.25, -5, 1.05, 1);
+      shape(g, '#fff0cc', 0, 4.8, 3.35, 0.2, 2.68, -7.8, 1.93, -0.7);
+    });
+  }),
+  barb: centered((g) => {
+    halo(g, 0, -1, 14, 15, '#fe1643', 0.76);
+    shape(g, '#24041a', 0, 8, -7.3, -1, -8.4, -7.9, 0, -3.1, 8.4, -7.9, 7.3, -1);
+    shape(g, fade(g, -8, 7, '#ef0a52', '#ff1641', '#ff7963'), 0, 6.8, -6.2, -1.5, -7, -7, 0, -1.8, 7, -7, 6.2, -1.5);
+    shape(g, '#ffefcb', 0, 5.4, -5.1, -1.6, -5.7, -4.6, 0, 0.1, 5.7, -4.6, 5.1, -1.6);
+    shape(g, white, 0, 4.6, -2.75, 0.2, 0, 1.8, 2.75, 0.2);
+  }),
+  aimed: centered((g) => {
+    halo(g, 0, -2, 13, 22, '#ff2048', 0.8);
+    shape(g, '#260419', 0, 11, -5.3, -2, -3.5, -9, 0, -6, 3.5, -9, 5.3, -2);
+    shape(g, fade(g, -21, 9, '#ff0e5a00', '#ff114c', '#ff3040', '#ffbd6d'), 0, -21, -4.15, -2, 0, 9.7, 4.15, -2);
+    sides(g, () => {
+      shape(g, '#ff5055', 3, 5, 6.85, -1, 7, -6, 5, -2);
+      line(g, '#ffedbc', 0.9, 4.3, 1.8, 6.25, -1.5, 6.5, -3.7);
+    });
+    shape(g, '#ffc969', 0, 8, -2.5, -2, 0, -13, 2.5, -2);
+    shape(g, white, 0, 7, -1.35, -1, 0, -10, 1.35, -1);
+  }),
+};
+
+export function ensureEnemyBulletTexture(scene: Phaser.Scene): string {
+  return withCanvasFrameStrip(scene, 'enemy-bullet', 28, 48, ENEMY_SHOTS, DENSITY);
+}
+
 export function ensurePicketBoltTexture(scene: Phaser.Scene): string {
   return withCanvasTexture(
     scene,
     'picket-bolt',
-    10,
-    22,
-    (context, width, height) => paintBolt(context, width, height, [255, 190, 80], [255, 246, 220]),
+    16,
+    34,
+    centered((g) => {
+      halo(g, 0, -1, 8, 15, gold, 0.78);
+      sides(g, () => shape(g, fade(g, -7, 14, '#ffffdf', '#ffbb30', '#ff642000'), 0, -8, 2.8, -3, 2, 13, 0.8, 2));
+      shape(g, white, 0, -7, 1.55, -3, 0, 2, -1.55, -3);
+    }),
     DENSITY
   );
 }
 
-/**
- * Hostile plasma orb, readable by shape and brightness as well as colour: a white-hot core and a
- * bright ring, separated and framed by dark bands, inside a magenta glow. Background stars are plain
- * points, so the ring sets shots apart even in grayscale or with red-green colour blindness.
- */
-export function ensureEnemyBulletTexture(scene: Phaser.Scene): string {
-  return withCanvasTexture(
-    scene,
-    'enemy-bullet',
-    22,
-    22,
-    (context, width) => {
-      const c = width / 2;
-      const disc = (radius: number, fill: string | CanvasGradient): void => {
-        context.fillStyle = fill;
-        context.beginPath();
-        context.arc(c, c, radius, 0, Math.PI * 2);
-        context.fill();
-      };
-      glowEllipse(context, c, c, c, c, [255, 60, 140], 0.55);
-      disc(7.4, 'rgba(18,2,14,0.94)');
-      context.strokeStyle = 'rgba(255,175,220,1)';
-      context.lineWidth = 1.7;
-      context.beginPath();
-      context.arc(c, c, 5.6, 0, Math.PI * 2);
-      context.stroke();
-      const core = context.createRadialGradient(c - 0.6, c - 0.6, 0, c, c, 3.1);
-      core.addColorStop(0, 'rgba(255,255,255,1)');
-      core.addColorStop(0.55, 'rgba(255,215,236,1)');
-      core.addColorStop(1, 'rgba(255,90,160,1)');
-      disc(3.1, core);
-    },
-    DENSITY
-  );
-}
-
-/** Armed ordnance: dark shell, glowing charge band and a pulsing fuse at the nose. */
 export function ensureBomberBombTexture(scene: Phaser.Scene): string {
   return withCanvasTexture(
     scene,
     'bomber-bomb',
-    14,
-    18,
-    (context, width, height) => {
-      const x = width / 2;
-      glowEllipse(context, x, height / 2, width / 2, height / 2, [255, 150, 60], 0.45);
-      const shell = context.createLinearGradient(x - 5, 0, x + 5, 0);
-      shell.addColorStop(0, '#3a3a44');
-      shell.addColorStop(0.35, '#9a9aa8');
-      shell.addColorStop(1, '#1c1c24');
-      context.fillStyle = shell;
-      context.beginPath();
-      context.ellipse(x, height / 2 + 0.5, 4.6, 7, 0, 0, Math.PI * 2);
-      context.fill();
-      context.fillStyle = '#ffb14b';
-      context.fillRect(x - 4.6, height / 2, 9.2, 1.6);
-      glowEllipse(context, x, height / 2 + 0.8, 6, 2.5, [255, 200, 120], 0.8);
-      glowEllipse(context, x, 3.2, 3, 3, [255, 240, 200], 1);
-    },
+    26,
+    32,
+    centered((g) => {
+      halo(g, 0, 1, 13, 15, '#fc5421', 0.85);
+      shape(g, '#130e20', -6, -9, -2, -6, 2, -6, 6, -9, 6, 3, 3, 8, 0, 10, -3, 8, -6, 3);
+      sides(g, () => {
+        shape(g, fade(g, -8, 6, '#c7ddff', '#53617a', '#222838'), 6, -8, 6, 3, 3, 7, 3, -5);
+        line(g, '#ff9249', 1.35, 5, -6, 4, -4, 4, 2, 2, 6);
+        line(g, '#ffc075', 1.2, 0, 8.5, 4, 5.8);
+      });
+      oval(g, 0, -0.8, 3.5, 5, '#4a0d19');
+      oval(g, 0, 0, 2.55, 4.6, fade(g, -5, 4, red, gold, '#fffeda'));
+      halo(g, 0, 0, 7, 2.7, '#ff702a', 0.9);
+      oval(g, 0, 0, 1.25, 2.7, white);
+      line(g, '#fff7b2', 1, -5.7, 0, 5.7, 0);
+    }),
     DENSITY
   );
 }
 
-/**
- * Laser hazard bar, tinted at runtime: a long smooth falloff around a white core. Width matches
- * BEAM_TEXTURE_WIDTH so the bright core lines up with BEAM_HIT_FRACTION.
- */
-export function ensureBeamTexture(scene: Phaser.Scene): string {
-  return withCanvasTexture(scene, 'hazard-beam', BEAM_TEXTURE_WIDTH, 128, (context, width, height) => {
-    const profile = context.createLinearGradient(0, 0, width, 0);
-    // The bright band (alpha >= 0.45) spans exactly the hurting core, 0.28-0.72 of the width.
-    for (const [offset, alpha] of [
-      [0, 0],
-      [0.14, 0.1],
-      [0.28, 0.45],
-      [0.42, 0.85],
-      [0.5, 1],
-      [0.58, 0.85],
-      [0.72, 0.45],
-      [0.86, 0.1],
-      [1, 0],
-    ] as const) {
-      profile.addColorStop(offset, `rgba(255,255,255,${alpha})`);
+// The warning rails bound the damaging band. Crossbeams fill the whole height of their body.
+function beamFrame(horizontal: boolean, active: boolean): Painter {
+  return (g, w, h) => {
+    const span = horizontal ? h : w;
+    const edge = horizontal ? 0 : (1 - BEAM_HIT_FRACTION) / 2;
+    if (active) {
+      const beam = g.createLinearGradient(0, 0, horizontal ? 0 : w, horizontal ? h : 0);
+      if (!horizontal) {
+        beam.addColorStop(0, '#ffffff00');
+        beam.addColorStop(1, '#ffffff00');
+      }
+      beam.addColorStop(edge, '#ffffff77');
+      beam.addColorStop(edge + 0.035, '#ffffffcc');
+      beam.addColorStop(0.5, white);
+      beam.addColorStop(0.965 - edge, '#ffffffcc');
+      beam.addColorStop(1 - edge, '#ffffff77');
+      g.fillStyle = beam;
+      g.fillRect(0, 0, w, h);
+      return;
     }
-    context.fillStyle = profile;
-    context.fillRect(0, 0, width, height);
-  });
+    const inset = edge * span;
+    g.fillStyle = '#ffffff30';
+    g.fillRect(
+      horizontal ? 0 : inset,
+      horizontal ? inset : 0,
+      horizontal ? w : w - 2 * inset,
+      horizontal ? h - 2 * inset : h
+    );
+    // Keep the dashes independent of the frame padding at each edge.
+    for (const side of [-1, 1]) {
+      const pos = span / 2 + side * (span / 2 - inset);
+      if (horizontal) {
+        g.setLineDash([0.65, 0.35]);
+        line(g, white, 8, 0, pos - side * 4, w, pos - side * 4);
+      } else {
+        g.setLineDash([2, 1.5]);
+        line(g, white, 1.6, pos, 0, pos, h);
+      }
+    }
+  };
+}
+
+const BEAMS = {
+  warning: beamFrame(false, false),
+  active: beamFrame(false, true),
+  crossWarning: beamFrame(true, false),
+  crossActive: beamFrame(true, true),
+};
+
+export function ensureBeamTexture(scene: Phaser.Scene): string {
+  return withCanvasFrameStrip(scene, 'hazard-beam', BEAM_TEXTURE_WIDTH, BEAM_TEXTURE_HEIGHT, BEAMS, DENSITY);
 }

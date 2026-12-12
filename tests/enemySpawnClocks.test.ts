@@ -134,7 +134,7 @@ describe('spawn-relative enemy clocks', () => {
   test('late-spawned Gunship waits its full first spread cooldown', () => {
     const enemy = createEnemy(Gunship.prototype);
     const fire = mock();
-    enemy.bulletGroup = { getFirstDead: () => ({ fire, setVelocity: mock() }), get: mock() };
+    enemy.bulletGroup = { getFirstDead: () => ({ fire }), get: mock() };
     enemy.fireCooldown = GUNSHIP_FIRE_RATE;
     enemy.maxHp = 5;
     enemy.speed = 65;
