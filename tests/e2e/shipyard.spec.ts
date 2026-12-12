@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test as loaderTest } from '@playwright/test';
+import { SHIPYARD_SPRITES } from '../../src/config/shipyardSprites';
 import { expect, pinQualityTier, snapshot, test, waitForScene } from './fixtures';
 
 const dimensions = {
@@ -139,7 +140,8 @@ test('shipyard frames survive pooling, boss phases, respawn, resize, and level h
   ).toBe('tideglass');
   const retained = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot());
   expect(retained.textures.every((texture) => texture.exists)).toBe(true);
-  expect(retained.textures).toHaveLength(22);
+  expect(retained.textures).toHaveLength(SHIPYARD_SPRITES.length);
+  expect(retained.textures).toContainEqual(expect.objectContaining({ key: 'orbital', exists: true }));
   assertNoBrowserErrors();
 });
 
