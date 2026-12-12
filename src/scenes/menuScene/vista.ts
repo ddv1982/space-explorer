@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PARTICLE } from '../../systems/effects/particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS } from '../../systems/effects/particleTextureFactory';
 import { createOrbit } from '../shared/orbit';
 import { prefersReducedMotion } from '../../utils/device';
 
@@ -17,7 +17,7 @@ function launchMeteor(scene: Phaser.Scene, width: number, height: number): void 
   const angle = Phaser.Math.DegToRad(fromLeft ? Phaser.Math.Between(18, 34) : Phaser.Math.Between(146, 162));
   const travel = Phaser.Math.Between(260, 520);
   const meteor = scene.add
-    .image(startX, startY, PARTICLE.spark)
+    .image(startX, startY, PARTICLE_ATLAS, PARTICLE.spark)
     .setBlendMode(Phaser.BlendModes.ADD)
     .setTint(0xdff6ff)
     .setRotation(angle)

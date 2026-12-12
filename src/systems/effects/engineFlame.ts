@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../../config/flightConfig';
-import { PARTICLE } from './particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS } from './particleTextureFactory';
 
 export interface EngineFlameTarget {
   x: number;
@@ -37,7 +37,11 @@ export class EngineFlame {
     private readonly bloomStrength: () => number
   ) {
     const flame = (tint: number, originY: number) =>
-      scene.add.image(0, 0, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setOrigin(0.5, originY);
+      scene.add
+        .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(tint)
+        .setOrigin(0.5, originY);
     this.sideJet = flame(0x7ceaff, 0.18);
     this.brakes = [flame(0x94deff, 0.2), flame(0x94deff, 0.2)];
     this.halo = flame(0x298dff, 0.42);

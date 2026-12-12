@@ -5,7 +5,7 @@ import { mixColor } from '../utils/colorUtils';
 import { rebindSceneLifecycleHandlers, unbindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
 import { audioManager } from './AudioManager';
 import { shakeCamera } from './effects/cameraShake';
-import { PARTICLE, generateEffectsParticleTextures } from './effects/particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from './effects/particleTextureFactory';
 
 const DURATION_MS = 2100;
 const REDUCED_MOTION_DURATION_MS = 700;
@@ -122,8 +122,8 @@ export class WarpTransition {
       this.ship = ship ? { sprite: ship, x: ship.x, y: ship.y, scaleX: ship.scaleX, scaleY: ship.scaleY } : null;
       generateEffectsParticleTextures(this.scene);
       const coreTint = mixColor(this.accentColor, 0xffffff, 0.5);
-      this.core = [PARTICLE.glow, PARTICLE.flare].map((texture) =>
-        this.scene!.add.image(this.originX, this.originY, texture)
+      this.core = [PARTICLE.glow, PARTICLE.flare].map((frame) =>
+        this.scene!.add.image(this.originX, this.originY, PARTICLE_ATLAS, frame)
           .setDepth(1001)
           .setScrollFactor(0)
           .setBlendMode(Phaser.BlendModes.ADD)

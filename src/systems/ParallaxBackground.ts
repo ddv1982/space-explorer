@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { resolveRunVariation } from './runVariation';
 import { createLivingBackground, type LivingBackground } from './parallax/LivingBackground';
 import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig } from '../config/LevelsConfig';
-import { applyHazardTelegraphGlow } from '../utils/renderingCompat';
 import { resolveSectionAtmosphereTargets } from './parallax/atmosphereProfile';
 import { updateHazardOverlay as updateHazardOverlayRuntime } from './parallax/hazardOverlayRuntime';
 import { runtimePerformanceBudget, type RuntimePerformanceSnapshot } from './RuntimePerformanceBudget';
@@ -35,8 +34,8 @@ export class ParallaxBackground {
   create(scene: Phaser.Scene, levelConfig?: LevelConfig, sky = resolveRunVariation(scene).sky): void {
     this.destroy();
     this.initializeSceneState(scene, levelConfig);
-    this.livingBackground = createLivingBackground(scene, levelConfig?.name, sky);
-    this.createHazardOverlay(scene, levelConfig?.accentColor ?? 0x88c8ff);
+    this.livingBackground = createLivingBackground(scene, levelConfig?.name, sky, levelConfig?.colorGrade);
+    this.createHazardOverlay(scene);
     this.unsubscribePerformanceBudget = runtimePerformanceBudget.subscribe((snapshot) => {
       this.applyRuntimePerformanceBudget(snapshot);
     });
@@ -49,10 +48,10 @@ export class ParallaxBackground {
     this.resetRuntimeFieldState(scene.cameras.main.width, scene.cameras.main.height);
   }
 
-  private createHazardOverlay(scene: Phaser.Scene, accentColor: number): void {
+  private createHazardOverlay(scene: Phaser.Scene): void {
     this.hazardOverlay = scene.add.graphics();
-    this.hazardOverlay.setDepth(-5).setVisible(false);
-    applyHazardTelegraphGlow(this.hazardOverlay, accentColor);
+    // Additive layered strokes deliver neon hazard glow without a full-screen Glow blur FBO pass.
+    this.hazardOverlay.setDepth(-5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   }
 
   resize(width: number, height: number): void {
@@ -76,9 +75,6 @@ export class ParallaxBackground {
 
   private applyRuntimePerformanceBudget(snapshot: RuntimePerformanceSnapshot): void {
     this.livingBackground?.setPressure(snapshot.pressureLevel);
-    for (const filter of this.hazardOverlay?.filters?.internal.list ?? []) {
-      filter.setActive(snapshot.glowEnabled);
-    }
   }
 
   setSectionAtmosphere(section: LevelSectionConfig | null, sectionProgress: number): void {

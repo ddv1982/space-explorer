@@ -2,18 +2,23 @@ import type Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
- * Soft light textures for every combat effect, painted with Canvas 2D gradients. All are white or
- * neutral so emitters tint them per effect; additive blending turns overlapping layers into heat.
+ * Shared 256x256 texture atlas holding all 7 combat effect sprites, painted with Canvas 2D gradients.
+ * Packing them onto one WebGL texture lets every additive explosion layer (fire, ember, spark,
+ * muzzle, flare, glow, ring) and engine flame batch together without switching textures.
  */
+export const PARTICLE_ATLAS = 'effects-particles';
+
 export const PARTICLE = {
-  glow: 'particle-glow',
-  flare: 'particle-flare',
-  fire: 'particle-fire',
-  smoke: 'particle-smoke',
-  spark: 'particle-spark',
-  ring: 'particle-ring',
-  debris: 'particle-debris',
+  glow: 'glow',
+  flare: 'flare',
+  fire: 'fire',
+  smoke: 'smoke',
+  spark: 'spark',
+  ring: 'ring',
+  debris: 'debris',
 } as const;
+
+export type ParticleFrame = (typeof PARTICLE)[keyof typeof PARTICLE];
 
 /** Deterministic PRNG so generated textures are identical every run. */
 function seeded(seed: number): () => number {
@@ -168,12 +173,40 @@ function paintDebris(context: CanvasRenderingContext2D, size: number): void {
   context.stroke();
 }
 
+interface AtlasFrameSpec {
+  name: ParticleFrame;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  paint: (context: CanvasRenderingContext2D, width: number, height: number) => void;
+}
+
+const ATLAS_FRAMES: readonly AtlasFrameSpec[] = [
+  { name: PARTICLE.ring, x: 2, y: 2, w: 128, h: 128, paint: (ctx, w) => paintRing(ctx, w) },
+  { name: PARTICLE.flare, x: 134, y: 2, w: 96, h: 96, paint: (ctx, w) => paintFlare(ctx, w) },
+  { name: PARTICLE.glow, x: 2, y: 134, w: 64, h: 64, paint: (ctx, w) => paintGlow(ctx, w) },
+  { name: PARTICLE.fire, x: 70, y: 134, w: 64, h: 64, paint: (ctx, w) => paintFire(ctx, w) },
+  { name: PARTICLE.smoke, x: 138, y: 134, w: 64, h: 64, paint: (ctx, w) => paintSmoke(ctx, w) },
+  { name: PARTICLE.spark, x: 206, y: 134, w: 32, h: 6, paint: paintSpark },
+  { name: PARTICLE.debris, x: 206, y: 144, w: 10, h: 10, paint: (ctx, w) => paintDebris(ctx, w) },
+];
+
 export function generateEffectsParticleTextures(scene: Phaser.Scene): void {
-  withCanvasTexture(scene, PARTICLE.glow, 64, 64, (context, size) => paintGlow(context, size));
-  withCanvasTexture(scene, PARTICLE.flare, 96, 96, (context, size) => paintFlare(context, size));
-  withCanvasTexture(scene, PARTICLE.fire, 64, 64, (context, size) => paintFire(context, size));
-  withCanvasTexture(scene, PARTICLE.smoke, 64, 64, (context, size) => paintSmoke(context, size));
-  withCanvasTexture(scene, PARTICLE.spark, 32, 6, paintSpark);
-  withCanvasTexture(scene, PARTICLE.ring, 128, 128, (context, size) => paintRing(context, size));
-  withCanvasTexture(scene, PARTICLE.debris, 10, 10, (context, size) => paintDebris(context, size));
+  if (scene.textures.exists(PARTICLE_ATLAS)) return;
+  withCanvasTexture(scene, PARTICLE_ATLAS, 256, 256, (context) => {
+    for (const frame of ATLAS_FRAMES) {
+      context.save();
+      context.translate(frame.x, frame.y);
+      context.beginPath();
+      context.rect(0, 0, frame.w, frame.h);
+      context.clip();
+      frame.paint(context, frame.w, frame.h);
+      context.restore();
+    }
+  });
+  const texture = scene.textures.get(PARTICLE_ATLAS);
+  for (const frame of ATLAS_FRAMES) {
+    texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+  }
 }

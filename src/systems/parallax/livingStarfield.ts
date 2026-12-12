@@ -3,28 +3,45 @@ import Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
- * Three-depth starfield over the living atmosphere: a dense field of faint distant stars, a mid layer
- * of brighter haloed stars, and a sparse near layer of bright stars with diffraction spikes. Each layer
- * scrolls at its own speed, so flight reads as depth. Stars take real stellar colours — blue-white,
- * white, warm yellow and orange — and the mid layer is tinted toward the world's accent.
- *
- * The layer textures are painted once and shared by every world: repainting 1.5M pixels of canvas per
- * scene start stalls software renderers for seconds.
+ * Three-depth starfield over the living atmosphere:
+ * - `far`: dense field of faint distant dots as a single 512x512 TileSprite.
+ * - `mid` and `near`: sparse brighter haloed stars and diffraction-spike stars drawn via a single
+ *   additive Blitter backed by a tiny 256x64 sprite atlas, touching ~1% of the pixels that two
+ *   full-screen TileSprites would otherwise shade as transparent black.
  */
-interface StarLayerSpec {
-  name: string;
-  size: number;
-  count: number;
-  /** Scroll speed in px per ms at drift 1. */
-  speed: number;
-  alpha: number;
-  additive: boolean;
-  /** How far the layer's tint moves from white toward the world accent. */
-  accentTint: number;
-  paint: (context: CanvasRenderingContext2D, x: number, y: number, color: string, random: () => number) => void;
+const STELLAR_COLORS = ['#aec4ff', '#cfdcff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc690'] as const;
+
+const FAR_SIZE = 512;
+const FAR_COUNT = 420;
+const FAR_SPEED = 0.004;
+
+const MID_SIZE = 512;
+const MID_COUNT = 64;
+const MID_SPEED = 0.009;
+const MID_ALPHA = 0.95;
+const MID_CELL = 16;
+
+const NEAR_SIZE = 1024;
+const NEAR_COUNT = 10;
+const NEAR_SPEED = 0.017;
+const NEAR_ALPHA = 0.9;
+const NEAR_CELL = 40;
+
+interface StarTemplate {
+  x: number;
+  y: number;
+  frame: string;
 }
 
-const STELLAR_COLORS = ['#aec4ff', '#cfdcff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc690'] as const;
+interface ActiveBob {
+  bob: Phaser.GameObjects.Bob;
+  baseX: number;
+  baseY: number;
+  wrapW: number;
+  wrapH: number;
+  halfCell: number;
+  isNear: boolean;
+}
 
 function glow(context: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string, alpha: number) {
   const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
@@ -58,90 +75,91 @@ function spike(context: CanvasRenderingContext2D, x: number, y: number, dx: numb
   context.stroke();
 }
 
-const LAYERS: readonly StarLayerSpec[] = [
-  {
-    name: 'far',
-    size: 512,
-    count: 420,
-    speed: 0.004,
-    alpha: 1,
-    additive: false,
-    accentTint: 0,
-    paint: (context, x, y, color, random) => dot(context, x, y, 0.35 + random() * 0.45, color, 0.22 + random() * 0.5),
-  },
-  {
-    name: 'mid',
-    size: 512,
-    count: 64,
-    speed: 0.009,
-    alpha: 0.95,
-    additive: true,
-    accentTint: 0.45,
-    paint: (context, x, y, color, random) => {
-      glow(context, x, y, 3 + random() * 2.5, color, 0.35);
-      dot(context, x, y, 0.7 + random() * 0.5, '#ffffff', 0.75 + random() * 0.25);
-    },
-  },
-  {
-    name: 'near',
-    size: 1024,
-    count: 10,
-    speed: 0.017,
-    alpha: 0.9,
-    additive: true,
-    accentTint: 0,
-    paint: (context, x, y, color, random) => {
-      const reach = 9 + random() * 9;
-      glow(context, x, y, reach * 0.75, color, 0.5);
-      spike(context, x, y, reach, 0, color);
-      spike(context, x, y, 0, reach, color);
-      dot(context, x, y, 1.3, '#ffffff', 1);
-    },
-  },
-];
+function tintHexTowardAccent(hex: string, accent: number, amount: number): string {
+  const base = Number.parseInt(hex.slice(1), 16);
+  const channel = (shift: number): string => {
+    const src = (base >> shift) & 0xff;
+    const target = (accent >> shift) & 0xff;
+    const tinted = Math.round((src * (255 + (target - 255) * amount)) / 255);
+    return tinted.toString(16).padStart(2, '0');
+  };
+  return `#${channel(16)}${channel(8)}${channel(0)}`;
+}
 
-function paintLayer(context: CanvasRenderingContext2D, spec: StarLayerSpec): void {
-  const random = createSeededRandom(`starfield-${spec.name}`);
+function paintFarLayer(context: CanvasRenderingContext2D): void {
+  const random = createSeededRandom('starfield-far');
   const margin = 12;
-  for (let index = 0; index < spec.count; index += 1) {
-    const x = margin + random() * (spec.size - margin * 2);
-    const y = margin + random() * (spec.size - margin * 2);
+  for (let index = 0; index < FAR_COUNT; index += 1) {
+    const x = margin + random() * (FAR_SIZE - margin * 2);
+    const y = margin + random() * (FAR_SIZE - margin * 2);
     const color = STELLAR_COLORS[Math.floor(random() * STELLAR_COLORS.length)]!;
-    spec.paint(context, x, y, color, random);
+    dot(context, x, y, 0.35 + random() * 0.45, color, 0.22 + random() * 0.5);
   }
 }
 
-function towardAccent(accent: number, amount: number): number {
-  const mix = (shift: number): number => {
-    const channel = (accent >> shift) & 0xff;
-    return Math.round(255 + (channel - 255) * amount) << shift;
-  };
-  return mix(16) | mix(8) | mix(0);
+function buildTemplates(seed: string, size: number, count: number, prefix: string): readonly StarTemplate[] {
+  const random = createSeededRandom(seed);
+  const margin = 12;
+  const templates: StarTemplate[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const x = margin + random() * (size - margin * 2);
+    const y = margin + random() * (size - margin * 2);
+    const colorIndex = Math.floor(random() * STELLAR_COLORS.length);
+    // Advance RNG identically to the legacy tile painter so star layout stays seeded consistently.
+    random();
+    random();
+    templates.push({ x, y, frame: `${prefix}-${colorIndex}` });
+  }
+  return templates;
 }
 
-const VIGNETTE_KEY = 'space-vignette';
+const MID_TEMPLATES = buildTemplates('starfield-mid', MID_SIZE, MID_COUNT, 'mid');
+const NEAR_TEMPLATES = buildTemplates('starfield-near', NEAR_SIZE, NEAR_COUNT, 'near');
 
-/** Darkens the corners of space; drawn under gameplay and UI so they keep full contrast. */
-export function addSpaceVignette(scene: Phaser.Scene, depth: number): Phaser.GameObjects.Image {
-  withCanvasTexture(scene, VIGNETTE_KEY, 256, 144, (context, width, height) => {
-    const gradient = context.createRadialGradient(
-      width / 2,
-      height / 2,
-      height * 0.35,
-      width / 2,
-      height / 2,
-      width * 0.75
-    );
-    gradient.addColorStop(0, 'rgba(0,0,0,0)');
-    gradient.addColorStop(1, 'rgba(0,0,4,0.75)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
+function ensureStarSpriteAtlas(scene: Phaser.Scene, accent: number): string {
+  const key = `starfield-sprites-${accent.toString(16).padStart(6, '0')}`;
+  if (scene.textures.exists(key)) return key;
+
+  withCanvasTexture(scene, key, 256, 64, (context) => {
+    for (let i = 0; i < STELLAR_COLORS.length; i += 1) {
+      const baseColor = STELLAR_COLORS[i]!;
+      const midColor = tintHexTowardAccent(baseColor, accent, 0.45);
+      const mx = i * MID_CELL + MID_CELL / 2;
+      const my = MID_CELL / 2;
+      glow(context, mx, my, 4.5, midColor, 0.38);
+      dot(context, mx, my, 0.95, tintHexTowardAccent('#ffffff', accent, 0.35), 0.9);
+
+      const nx = i * NEAR_CELL + NEAR_CELL / 2;
+      const ny = MID_CELL + NEAR_CELL / 2;
+      const reach = 14;
+      glow(context, nx, ny, reach * 0.75, baseColor, 0.5);
+      spike(context, nx, ny, reach, 0, baseColor);
+      spike(context, nx, ny, 0, reach, baseColor);
+      dot(context, nx, ny, 1.3, '#ffffff', 1);
+    }
   });
-  return scene.add.image(0, 0, VIGNETTE_KEY).setDepth(depth);
+
+  const texture = scene.textures.get(key);
+  for (let i = 0; i < STELLAR_COLORS.length; i += 1) {
+    texture.add(`mid-${i}`, 0, i * MID_CELL, 0, MID_CELL, MID_CELL);
+    texture.add(`near-${i}`, 0, i * NEAR_CELL, MID_CELL, NEAR_CELL, NEAR_CELL);
+  }
+  return key;
+}
+
+function wrapCoord(value: number, span: number): number {
+  const mod = value % span;
+  return mod < 0 ? mod + span : mod;
 }
 
 export class LivingStarfield {
-  private readonly layers: Array<{ sprite: Phaser.GameObjects.TileSprite; spec: StarLayerSpec }> = [];
+  private readonly farSprite: Phaser.GameObjects.TileSprite;
+  private readonly blitter: Phaser.GameObjects.Blitter;
+  private readonly bobs: ActiveBob[] = [];
+  private midScrollX: number;
+  private midScrollY: number;
+  private nearScrollX: number;
+  private nearScrollY: number;
 
   /** `offsets` starts each layer at a share of its tile, so every run sees a different sky. */
   constructor(
@@ -150,31 +168,95 @@ export class LivingStarfield {
     depth: number,
     offsets: ReadonlyArray<readonly [number, number]> = []
   ) {
-    for (const [index, spec] of LAYERS.entries()) {
-      const key = `starfield-${spec.name}`;
-      withCanvasTexture(scene, key, spec.size, spec.size, (context) => paintLayer(context, spec));
-      const sprite = scene.add.tileSprite(0, 0, 1, 1, key).setDepth(depth).setAlpha(spec.alpha);
-      if (spec.additive) sprite.setBlendMode(Phaser.BlendModes.ADD);
-      if (spec.accentTint > 0) sprite.setTint(towardAccent(accent, spec.accentTint));
-      const [offsetX, offsetY] = offsets[index] ?? [0, 0];
-      sprite.setTilePosition(offsetX * spec.size, offsetY * spec.size);
-      this.layers.push({ sprite, spec });
-    }
+    withCanvasTexture(scene, 'starfield-far', FAR_SIZE, FAR_SIZE, paintFarLayer);
+    this.farSprite = scene.add.tileSprite(0, 0, 1, 1, 'starfield-far').setDepth(depth);
+    const [farOffX, farOffY] = offsets[0] ?? [0, 0];
+    this.farSprite.setTilePosition(farOffX * FAR_SIZE, farOffY * FAR_SIZE);
+
+    const [midOffX, midOffY] = offsets[1] ?? [0, 0];
+    const [nearOffX, nearOffY] = offsets[2] ?? [0, 0];
+    this.midScrollX = midOffX * MID_SIZE;
+    this.midScrollY = midOffY * MID_SIZE;
+    this.nearScrollX = nearOffX * NEAR_SIZE;
+    this.nearScrollY = nearOffY * NEAR_SIZE;
+
+    const atlasKey = ensureStarSpriteAtlas(scene, accent);
+    this.blitter = scene.add.blitter(0, 0, atlasKey).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   }
 
   resize(width: number, height: number): void {
-    for (const { sprite } of this.layers) sprite.setSize(width, height).setPosition(width / 2, height / 2);
+    this.farSprite.setSize(width, height).setPosition(width / 2, height / 2);
+    this.rebuildBobs(width, height);
+    this.positionBobs();
   }
 
   scroll(deltaMs: number, drift: number, dx: number, dy: number): void {
-    for (const { sprite, spec } of this.layers) {
-      sprite.tilePositionX += dx * spec.speed * 22;
-      sprite.tilePositionY += (dy * 22 - deltaMs * drift) * spec.speed;
-    }
+    this.farSprite.tilePositionX += dx * FAR_SPEED * 22;
+    this.farSprite.tilePositionY += (dy * 22 - deltaMs * drift) * FAR_SPEED;
+
+    this.midScrollX += dx * MID_SPEED * 22;
+    this.midScrollY += (dy * 22 - deltaMs * drift) * MID_SPEED;
+
+    this.nearScrollX += dx * NEAR_SPEED * 22;
+    this.nearScrollY += (dy * 22 - deltaMs * drift) * NEAR_SPEED;
+
+    this.positionBobs();
   }
 
   destroy(): void {
-    for (const { sprite } of this.layers) sprite.destroy();
-    this.layers.length = 0;
+    this.farSprite.destroy();
+    this.blitter.destroy();
+    this.bobs.length = 0;
+  }
+
+  private rebuildBobs(width: number, height: number): void {
+    this.blitter.clear();
+    this.bobs.length = 0;
+
+    const populate = (
+      templates: readonly StarTemplate[],
+      tileSize: number,
+      cellSize: number,
+      alpha: number,
+      isNear: boolean
+    ) => {
+      const cols = Math.max(1, Math.ceil(width / tileSize));
+      const rows = Math.max(1, Math.ceil(height / tileSize));
+      const wrapW = cols * tileSize;
+      const wrapH = rows * tileSize;
+      const halfCell = cellSize / 2;
+      for (let row = 0; row < rows; row += 1) {
+        const oy = row * tileSize;
+        for (let col = 0; col < cols; col += 1) {
+          const ox = col * tileSize;
+          for (const star of templates) {
+            const bob = this.blitter.create(0, 0, star.frame);
+            bob.setAlpha(alpha);
+            this.bobs.push({
+              bob,
+              baseX: ox + star.x,
+              baseY: oy + star.y,
+              wrapW,
+              wrapH,
+              halfCell,
+              isNear,
+            });
+          }
+        }
+      }
+    };
+
+    populate(MID_TEMPLATES, MID_SIZE, MID_CELL, MID_ALPHA, false);
+    populate(NEAR_TEMPLATES, NEAR_SIZE, NEAR_CELL, NEAR_ALPHA, true);
+  }
+
+  private positionBobs(): void {
+    for (let i = 0; i < this.bobs.length; i += 1) {
+      const entry = this.bobs[i]!;
+      const scrollX = entry.isNear ? this.nearScrollX : this.midScrollX;
+      const scrollY = entry.isNear ? this.nearScrollY : this.midScrollY;
+      entry.bob.x = wrapCoord(entry.baseX - scrollX, entry.wrapW) - entry.halfCell;
+      entry.bob.y = wrapCoord(entry.baseY - scrollY, entry.wrapH) - entry.halfCell;
+    }
   }
 }

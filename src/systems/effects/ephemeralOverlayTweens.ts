@@ -79,22 +79,29 @@ function scorePopupLook(score: number): FloatingLabelLook {
   return { fontSize: 17, color: NEON_TEXT.gold, rise: 38, duration: 800 };
 }
 
-/**
- * Floating combat text: pops in, then rises and fades. The outline is a stroke, not a blurred shadow,
- * so spawning one mid-fight stays cheap.
- */
-function floatLabel(scene: Phaser.Scene, x: number, y: number, value: string, look: FloatingLabelLook): void {
+function labelStyle(look: FloatingLabelLook) {
+  return {
+    ...neonLabelStyle(look.fontSize, look.color, 1),
+    stroke: INK_STROKE,
+    strokeThickness: Math.max(3, Math.round(look.fontSize * 0.2)),
+  };
+}
+
+function floatLabel(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  value: string | Phaser.Textures.Texture,
+  look: FloatingLabelLook
+): void {
   const viewport = getViewportBounds(scene);
   const startX = Math.min(Math.max(x, viewport.left + EDGE_MARGIN), viewport.right - EDGE_MARGIN);
   const startY = Math.max(y, viewport.top + HUD_CLEARANCE);
-  const text = scene.add
-    .text(startX, startY, value, {
-      ...neonLabelStyle(look.fontSize, look.color, 1),
-      stroke: INK_STROKE,
-      strokeThickness: Math.max(3, Math.round(look.fontSize * 0.2)),
-    })
-    .setOrigin(0.5)
-    .setDepth(FLOAT_DEPTH);
+  const text =
+    typeof value === 'string'
+      ? scene.add.text(startX, startY, value, labelStyle(look))
+      : scene.add.image(startX, startY, value);
+  text.setOrigin(0.5).setDepth(FLOAT_DEPTH);
 
   if (!prefersReducedMotion()) {
     text.setScale(0.55);
@@ -111,8 +118,21 @@ function floatLabel(scene: Phaser.Scene, x: number, y: number, value: string, lo
   });
 }
 
-export function createScorePopup(scene: Phaser.Scene, x: number, y: number, score: number): void {
-  floatLabel(scene, x, y, `+${score}`, scorePopupLook(score));
+export function createScorePopup(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  score: number,
+  textures: Map<number, Phaser.Textures.Texture>
+): void {
+  const look = scorePopupLook(score);
+  // One scene-owned Text per distinct award. Each kill animates its own image, even for simultaneous hits.
+  let texture = textures.get(score);
+  if (!texture) {
+    texture = scene.add.text(0, 0, `+${score}`, labelStyle(look)).setVisible(false).texture;
+    textures.set(score, texture);
+  }
+  floatLabel(scene, x, y, texture, look);
 }
 
 /** The bonus for killing a boss under par, labelled so it reads apart from the kill's own score. */

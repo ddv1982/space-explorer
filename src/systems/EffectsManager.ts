@@ -1,30 +1,17 @@
 import Phaser from 'phaser';
 import type { LevelConfig } from '../config/LevelsConfig';
 import { getVisualQualityProfile } from '../config/visualQuality';
-import { applyCameraColorGrade, applyCameraColorPulse, clearCameraFilters } from '../utils/renderingCompat';
+import { applyCameraColorPulse, clearCameraFilters, prepareCameraColorFilter } from '../utils/renderingCompat';
 import { PARTICLE, generateEffectsParticleTextures } from './effects/particleTextureFactory';
 import { EngineFlame, type EngineFlameTarget } from './effects/engineFlame';
+import { FlashPool } from './effects/flashPool';
 import { NEUTRAL_EXPLOSION_STYLE, getEnemyExplosionStyle, type ExplosionStyle } from './effects/explosionStyles';
 import {
   createFastKillPopup as createOverlayFastKillPopup,
   createScorePopup as createOverlayScorePopup,
   createSpawnWarning as createOverlaySpawnWarning,
 } from './effects/ephemeralOverlayTweens';
-import {
-  EMITTERS,
-  createPooledEmitter,
-  getBulletTrailConfig,
-  getDebrisConfig,
-  getEmberConfig,
-  getEnemyBulletTrailConfig,
-  getExhaustConfig,
-  getFireConfig,
-  getMuzzleConfig,
-  getPowerUpBurstConfig,
-  getSmokeConfig,
-  getSparkConfig,
-  type EmitterName,
-} from './effects/emitterSetup';
+import { createPooledEmitters, type EmitterBurstState, type EmitterName } from './effects/emitterSetup';
 import {
   runtimePerformanceBudget,
   scaleRuntimeParticleQuantity,
@@ -34,16 +21,36 @@ import { LightingRig } from './lighting/LightingRig';
 import { resolveLightingBudget } from './lighting/lightingBudget';
 import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 
+const GRAZE_PALETTE = [0x9fe9ff, 0xdffbff] as const;
+const HIT_SPLASH_PALETTE = [0xffffff, 0xffcc44, 0xff8800] as const;
+const BLAST_COALESCE_MS = 36;
+const BLAST_COALESCE_DIST_SQ = 44 * 44;
+const RECENT_BLAST_SLOTS = 6;
+
+interface RecentBlast {
+  x: number;
+  y: number;
+  time: number;
+}
+
 export class EffectsManager {
   private scene!: Phaser.Scene;
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private emitters: Partial<Record<EmitterName, Phaser.GameObjects.Particles.ParticleEmitter>> = {};
-  private exhaustConfigIntensityTenths = -1;
-  private currentLevelConfig: LevelConfig | null = null;
+  private readonly burstState: EmitterBurstState = {
+    intensity: 1,
+    palette: NEUTRAL_EXPLOSION_STYLE.palette,
+    exhaustIntensity: 1,
+    burstColor: 0xffee88,
+  };
+  private flashPool: FlashPool | null = null;
   private colorPulseToken = 0;
   private lighting: LightingRig | null = null;
+  private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
   private engineFlames: EngineFlame[] = [];
   private unsubscribeLightingBudget: (() => void) | null = null;
+  private readonly recentBlasts: RecentBlast[] = [];
+  private recentBlastCursor = 0;
 
   private getParticleQuantity(quantity: number): number {
     return scaleRuntimeParticleQuantity(quantity * getVisualQualityProfile().particleQuantityScale);
@@ -54,6 +61,7 @@ export class EffectsManager {
     this.clearCameraFX();
     this.generateParticleTextures();
     this.createParticleEmitters();
+    this.flashPool = new FlashPool(scene);
     this.lighting = new LightingRig(scene, this.resolveLightingBudget());
     this.unsubscribeLightingBudget = runtimePerformanceBudget.subscribe(() =>
       this.lighting?.setBudget(this.resolveLightingBudget())
@@ -74,9 +82,10 @@ export class EffectsManager {
     this.lighting?.follow(target, 0x57baff, 350, 1.1);
   }
 
-  /** Advances light pulses on gameplay time; not called while the game is paused. */
+  /** Advances dynamic light pulses and pooled flashes on gameplay time; not called while paused. */
   updateLighting(delta: number): void {
     this.lighting?.update(delta);
+    this.flashPool?.update(delta);
   }
 
   /** A short dynamic light flash (no particles); respects the tier's light budget. */
@@ -114,21 +123,26 @@ export class EffectsManager {
     this.unsubscribeLightingBudget = null;
     this.lighting?.destroy();
     this.lighting = null;
+    this.flashPool?.destroy();
+    this.flashPool = null;
     for (const flame of this.engineFlames) flame.destroy();
     this.engineFlames = [];
+    this.scoreTextures.clear();
+    this.recentBlasts.length = 0;
+    this.recentBlastCursor = 0;
     this.destroyEmitters();
     this.clearCameraFX();
     this.colorMatrix = null;
-    this.currentLevelConfig = null;
   }
 
   applyLevelColorGrade(config: LevelConfig): void {
     this.colorPulseToken += 1;
-    this.currentLevelConfig = config;
     if (!config.colorGrade) return;
 
+    // Static sector grading is folded into the LivingBackground shader so normal frames bypass an
+    // offscreen camera FBO copy; pre-register the camera filter inactive for instant hit/boss pulses.
     const camera = this.scene.cameras.main;
-    this.colorMatrix = applyCameraColorGrade(camera, this.colorMatrix, config.colorGrade);
+    this.colorMatrix = prepareCameraColorFilter(camera, this.colorMatrix);
   }
 
   pulseCameraColor(
@@ -140,24 +154,20 @@ export class EffectsManager {
       return;
     }
 
-    const existingGrade = this.currentLevelConfig?.colorGrade ?? { brightness: 0, contrast: 1, saturation: 1 };
     const pulseToken = ++this.colorPulseToken;
     this.colorMatrix = applyCameraColorPulse(camera, this.colorMatrix, pulse);
 
     this.scene.time.delayedCall(durationMs, () => {
-      this.restoreCameraColorGradeAfterPulse(pulseToken, existingGrade);
+      this.restoreCameraColorGradeAfterPulse(pulseToken);
     });
   }
 
-  private restoreCameraColorGradeAfterPulse(
-    pulseToken: number,
-    existingGrade: { brightness: number; contrast: number; saturation: number }
-  ): void {
-    if (pulseToken !== this.colorPulseToken || !this.scene?.cameras?.main) {
+  private restoreCameraColorGradeAfterPulse(pulseToken: number): void {
+    if (pulseToken !== this.colorPulseToken || !this.colorMatrix) {
       return;
     }
 
-    this.colorMatrix = applyCameraColorGrade(this.scene.cameras.main, this.colorMatrix, existingGrade);
+    this.colorMatrix.setActive(false);
   }
 
   private generateParticleTextures(): void {
@@ -166,34 +176,13 @@ export class EffectsManager {
 
   private createParticleEmitters(): void {
     this.destroyEmitters();
-    const configs: Record<EmitterName, Phaser.Types.GameObjects.Particles.ParticleEmitterConfig> = {
-      smoke: getSmokeConfig(1),
-      fire: getFireConfig(1),
-      ember: getEmberConfig(NEUTRAL_EXPLOSION_STYLE.palette),
-      spark: getSparkConfig(NEUTRAL_EXPLOSION_STYLE.palette),
-      debris: getDebrisConfig(),
-      muzzle: getMuzzleConfig(),
-      exhaust: getExhaustConfig(1),
-      trail: getBulletTrailConfig(),
-      enemyTrail: getEnemyBulletTrailConfig(),
-      burst: getPowerUpBurstConfig(),
-    };
-    for (const name of Object.keys(EMITTERS) as EmitterName[]) {
-      this.emitters[name] = createPooledEmitter(this.scene, name, configs[name]);
-    }
+    this.emitters = createPooledEmitters(this.scene, this.burstState);
   }
 
-  /** Re-tints a pooled emitter and bursts it; quantity is scaled by quality tier and runtime pressure. */
-  private burst(
-    name: EmitterName,
-    quantity: number,
-    x: number,
-    y: number,
-    config?: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig
-  ): void {
+  /** Bursts a pooled emitter without mutating its config; quantity is scaled by quality tier and pressure. */
+  private burst(name: EmitterName, quantity: number, x: number, y: number): void {
     const emitter = this.emitters[name];
     if (!emitter) return;
-    if (config) emitter.updateConfig(config);
     const count = this.getParticleQuantity(quantity);
     if (count > 0) emitter.explode(count, x, y);
   }
@@ -210,7 +199,6 @@ export class EffectsManager {
   private destroyEmitters(): void {
     for (const emitter of Object.values(this.emitters)) emitter?.destroy();
     this.emitters = {};
-    this.exhaustConfigIntensityTenths = -1;
   }
 
   // ---------------------------------------------------------------------------
@@ -232,123 +220,147 @@ export class EffectsManager {
    */
   private detonate(x: number, y: number, intensity: number, style: ExplosionStyle, budget: number): void {
     if (!this.emitters.fire) return;
+    const clustered = this.noteBlastCluster(x, y);
+    const puffScale = clustered ? 0.45 : 1;
     const scaled = (count: number) => Math.max(1, Math.round(count * intensity * budget));
-    this.burst('fire', scaled(12), x, y, getFireConfig(intensity));
-    this.burst('spark', scaled(12), x, y, getSparkConfig(style.palette, intensity));
-    this.burst('ember', scaled(7), x, y, getEmberConfig(style.palette));
+
+    this.burstState.intensity = intensity;
+    this.burstState.palette = style.palette;
+
+    this.burst('fire', Math.max(1, Math.round(scaled(12) * puffScale)), x, y);
+    this.burst('spark', scaled(12), x, y);
+    this.burst('ember', scaled(7), x, y);
     if (shouldRenderRuntimeSecondaryEffects()) {
-      this.burst('smoke', scaled(style.heavy ? 7 : 4), x, y, getSmokeConfig(intensity));
+      this.burst('smoke', Math.max(1, Math.round(scaled(style.heavy ? 7 : 4) * puffScale)), x, y);
       this.createExplosionShockwave(x, y, intensity, style);
     }
     if (style.heavy && intensity >= 0.9) this.burst('debris', scaled(7), x, y);
     this.lighting?.pulse(x, y, style.ringTint, 160 * intensity, 1.2 * intensity, 460);
   }
 
+  /** Detects stacked simultaneous blasts in the same spot so fireball/smoke overdraw stays clean. */
+  private noteBlastCluster(x: number, y: number): boolean {
+    const now = this.scene.time.now;
+    let clustered = false;
+    for (let i = 0; i < this.recentBlasts.length; i += 1) {
+      const blast = this.recentBlasts[i]!;
+      if (now - blast.time > BLAST_COALESCE_MS) continue;
+      const dx = x - blast.x;
+      const dy = y - blast.y;
+      if (dx * dx + dy * dy <= BLAST_COALESCE_DIST_SQ) {
+        clustered = true;
+        break;
+      }
+    }
+    if (this.recentBlasts.length < RECENT_BLAST_SLOTS) {
+      this.recentBlasts.push({ x, y, time: now });
+    } else {
+      const slot = this.recentBlasts[this.recentBlastCursor]!;
+      slot.x = x;
+      slot.y = y;
+      slot.time = now;
+      this.recentBlastCursor = (this.recentBlastCursor + 1) % RECENT_BLAST_SLOTS;
+    }
+    return clustered;
+  }
+
   /** White-hot flash and lens flare, then an expanding shockwave ring shaped to the hull. */
   private createExplosionShockwave(x: number, y: number, intensity: number, style: ExplosionStyle): void {
-    const flare = this.addFlash(x, y, PARTICLE.flare, 0xffffff, 0.3 * intensity);
-    this.scene.tweens.add({
-      targets: flare,
-      scale: 0.9 * intensity,
-      alpha: 0,
-      duration: 160,
-      ease: 'Cubic.easeOut',
-      onComplete: () => flare.destroy(),
+    const pool = this.flashPool;
+    if (!pool) return;
+
+    pool.spawn({
+      x,
+      y,
+      frame: PARTICLE.flare,
+      tint: 0xffffff,
+      depth: 8,
+      fromScaleX: 0.3 * intensity,
+      toScaleX: 0.9 * intensity,
+      durationMs: 160,
+      ease: 'cubicOut',
     });
 
     const bloom = this.lighting?.bloomStrength ?? 0;
-    const glow = this.addFlash(x, y, PARTICLE.glow, 0xffd59a, (0.5 + 0.3 * bloom) * intensity);
-    this.scene.tweens.add({
-      targets: glow,
-      scale: (1.8 + 0.85 * bloom) * intensity,
-      alpha: 0,
-      duration: 260,
-      ease: 'Quad.easeOut',
-      onComplete: () => glow.destroy(),
+    pool.spawn({
+      x,
+      y,
+      frame: PARTICLE.glow,
+      tint: 0xffd59a,
+      depth: 8,
+      fromScaleX: (0.5 + 0.3 * bloom) * intensity,
+      toScaleX: (1.8 + 0.85 * bloom) * intensity,
+      durationMs: 260,
+      ease: 'quadOut',
     });
 
-    const ring = this.addFlash(x, y, PARTICLE.ring, style.ringTint, 0.08 * intensity);
-    ring.setScale(0.08 * intensity * style.ringScaleX, 0.08 * intensity * style.ringScaleY);
-    this.scene.tweens.add({
-      targets: ring,
-      scaleX: 0.7 * intensity * style.ringScaleX,
-      scaleY: 0.7 * intensity * style.ringScaleY,
-      alpha: 0,
-      duration: 380,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
+    pool.spawn({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: style.ringTint,
+      depth: 8,
+      fromScaleX: 0.08 * intensity * style.ringScaleX,
+      toScaleX: 0.7 * intensity * style.ringScaleX,
+      fromScaleY: 0.08 * intensity * style.ringScaleY,
+      toScaleY: 0.7 * intensity * style.ringScaleY,
+      durationMs: 380,
+      ease: 'cubicOut',
     });
-  }
-
-  private addFlash(x: number, y: number, texture: string, tint: number, scale: number): Phaser.GameObjects.Image {
-    return this.scene.add
-      .image(x, y, texture)
-      .setDepth(8)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(tint)
-      .setScale(scale);
   }
 
   createSparkBurst(x: number, y: number): void {
-    this.burst('spark', 8, x, y, getSparkConfig(NEUTRAL_EXPLOSION_STYLE.palette, 0.7));
+    this.burstState.intensity = 0.7;
+    this.burstState.palette = NEUTRAL_EXPLOSION_STYLE.palette;
+    this.burst('spark', 8, x, y);
   }
 
   createShieldImpact(x: number, y: number): void {
-    const reducedMotion =
-      typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const ring = this.scene.add
-      .image(x, y, PARTICLE.ring)
-      .setDepth(7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0x44aaff)
-      .setScale(reducedMotion ? 0.25 : 0.11)
-      .setAlpha(0.8);
-    this.scene.tweens.add({
-      targets: ring,
-      scale: reducedMotion ? 0.25 : 0.27,
-      alpha: 0,
-      duration: 180,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
+    const reducedMotion = prefersReducedMotion();
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: 0x44aaff,
+      depth: 7,
+      fromScaleX: reducedMotion ? 0.25 : 0.11,
+      toScaleX: reducedMotion ? 0.25 : 0.27,
+      fromAlpha: 0.8,
+      toAlpha: 0,
+      durationMs: 180,
+      ease: 'cubicOut',
     });
   }
 
   createGrazeSpark(x: number, y: number): void {
-    this.burst('spark', 3, x, y, getSparkConfig([0x9fe9ff, 0xdffbff], 0.6));
+    this.burstState.intensity = 0.6;
+    this.burstState.palette = GRAZE_PALETTE;
+    this.burst('spark', 3, x, y);
   }
 
   /** Cyan Surge Pulse: soft flash pop plus a wide expanding neon ring. */
   createSurgePulse(x: number, y: number): void {
-    const flash = this.scene.add
-      .image(x, y, PARTICLE.glow)
-      .setDepth(7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xd6f6ff)
-      .setScale(0.13);
-
-    this.scene.tweens.add({
-      targets: flash,
-      scale: 0.5,
-      alpha: 0,
-      duration: 180,
-      ease: 'Cubic.easeOut',
-      onComplete: () => flash.destroy(),
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.glow,
+      tint: 0xd6f6ff,
+      depth: 7,
+      fromScaleX: 0.13,
+      toScaleX: 0.5,
+      durationMs: 180,
+      ease: 'cubicOut',
     });
-
-    const ring = this.scene.add
-      .image(x, y, PARTICLE.ring)
-      .setDepth(7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0x9be8ff)
-      .setScale(0.1);
-
-    this.scene.tweens.add({
-      targets: ring,
-      scale: 0.85,
-      alpha: 0,
-      duration: 380,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: 0x9be8ff,
+      depth: 7,
+      fromScaleX: 0.1,
+      toScaleX: 0.85,
+      durationMs: 380,
+      ease: 'cubicOut',
     });
   }
 
@@ -358,11 +370,8 @@ export class EffectsManager {
 
   createEngineExhaust(x: number, y: number, intensity: number): void {
     if (intensity > 1 && prefersReducedMotion()) intensity = 1;
-    // Re-configuring every frame would churn the emitter; only re-tune when the throttle changes.
-    const intensityTenths = Math.round(intensity * 10);
-    const config = intensityTenths === this.exhaustConfigIntensityTenths ? undefined : getExhaustConfig(intensity);
-    this.exhaustConfigIntensityTenths = intensityTenths;
-    this.burst('exhaust', Math.ceil(intensity * 2), x, y, config);
+    this.burstState.exhaustIntensity = intensity;
+    this.burst('exhaust', Math.ceil(intensity * 2), x, y);
   }
 
   createSpawnWarning(x: number): void {
@@ -371,43 +380,36 @@ export class EffectsManager {
 
   /** Wormhole warp-in telegraph: neon ring shrinking onto the arrival point. */
   createWormholeTelegraph(x: number, y: number): void {
-    const ring = this.scene.add
-      .image(x, y, PARTICLE.ring)
-      .setDepth(7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xb48cff)
-      .setScale(0.55)
-      .setAlpha(0.9);
-
-    this.scene.tweens.add({
-      targets: ring,
-      scale: 0.09,
-      alpha: 0.25,
-      duration: 600,
-      ease: 'Cubic.easeIn',
-      onComplete: () => ring.destroy(),
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: 0xb48cff,
+      depth: 7,
+      fromScaleX: 0.55,
+      toScaleX: 0.09,
+      fromAlpha: 0.9,
+      toAlpha: 0.25,
+      durationMs: 600,
+      ease: 'cubicIn',
     });
-
-    const core = this.scene.add
-      .image(x, y, PARTICLE.glow)
-      .setDepth(7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xd9c8ff)
-      .setScale(0.05)
-      .setAlpha(0);
-
-    this.scene.tweens.add({
-      targets: core,
-      scale: 0.25,
-      alpha: { from: 0, to: 0.85 },
-      duration: 600,
-      ease: 'Quad.easeIn',
-      onComplete: () => core.destroy(),
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.glow,
+      tint: 0xd9c8ff,
+      depth: 7,
+      fromScaleX: 0.05,
+      toScaleX: 0.25,
+      fromAlpha: 0,
+      toAlpha: 0.85,
+      durationMs: 600,
+      ease: 'quadIn',
     });
   }
 
   createScorePopup(x: number, y: number, score: number): void {
-    createOverlayScorePopup(this.scene, x, y, score);
+    createOverlayScorePopup(this.scene, x, y, score, this.scoreTextures);
   }
 
   createFastKillPopup(x: number, y: number, bonus: number): void {
@@ -423,23 +425,30 @@ export class EffectsManager {
   }
 
   createHitSplash(x: number, y: number): void {
-    this.burst('spark', 6, x, y, getSparkConfig([0xffffff, 0xffcc44, 0xff8800], 0.6));
-    const flare = this.addFlash(x, y, PARTICLE.flare, 0xffe2b0, 0.16);
-    this.scene.tweens.add({
-      targets: flare,
-      scale: 0.3,
-      alpha: 0,
-      duration: 90,
-      onComplete: () => flare.destroy(),
+    this.burstState.intensity = 0.6;
+    this.burstState.palette = HIT_SPLASH_PALETTE;
+    this.burst('spark', 6, x, y);
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.flare,
+      tint: 0xffe2b0,
+      depth: 8,
+      fromScaleX: 0.16,
+      toScaleX: 0.3,
+      durationMs: 90,
+      ease: 'linear',
     });
   }
 
-  createPowerUpBurst(x: number, y: number, color?: number): void {
-    this.burst('burst', 14, x, y, getPowerUpBurstConfig(color));
+  createPowerUpBurst(x: number, y: number, color: number = 0xffee88): void {
+    this.burstState.burstColor = color;
+    this.burst('burst', 14, x, y);
   }
 
   createAsteroidDebris(x: number, y: number): void {
     this.burst('debris', 10, x, y);
-    this.burst('smoke', 3, x, y, getSmokeConfig(0.6));
+    this.burstState.intensity = 0.6;
+    this.burst('smoke', 3, x, y);
   }
 }

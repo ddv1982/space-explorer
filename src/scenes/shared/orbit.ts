@@ -9,7 +9,7 @@ import {
   RING,
   type PlanetIntermissionProfile,
 } from '../planetIntermission/planetProfiles';
-import { PARTICLE, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 // The two halves pass behind and in front of the planet. Leave a dark division in the ice.
 function iceRing(scene: Phaser.Scene, front: boolean) {
@@ -63,17 +63,25 @@ export function createOrbit(scene: Phaser.Scene, level: number, view: 'combat' |
   const accent = profile.light;
   const motion = !prefersReducedMotion();
   const dust = createStardust(scene, level, menu ? 0.96 : 0.46);
-  const image = (key: string, depth: number) => scene.add.image(0, 0, key).setDepth(depth);
+  const image = (key: string, depth: number, frame?: string) => scene.add.image(0, 0, key, frame).setDepth(depth);
   const portrait = (n: number) =>
     scene.textures.exists(getPlanetPortraitKey(n)) ? image(getPlanetPortraitKey(n), -18.6) : null;
   generateEffectsParticleTextures(scene);
-  const halo = image(PARTICLE.glow, -18.9).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
+  const halo = image(PARTICLE_ATLAS, -18.9, PARTICLE.glow).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
   const placePlanet = (planet: PlanetIntermissionProfile, depth: number, tint: number) => {
     const body = portrait(planet.level)?.setDepth(depth).setTint(tint);
     if (!body) return;
     const rings = createIceRings(scene, planet, depth);
     for (const ring of rings) ring.setTint(tint).setAlpha(menu ? 0.91 : 0.43);
-    return (x: number, y: number, diameter: number) => {
+    return (x: number, y: number, diameter: number, viewportWidth?: number, viewportHeight?: number) => {
+      const margin = diameter * (rings.length > 0 ? RING.span * 0.55 : 0.55);
+      const visible =
+        viewportWidth === undefined ||
+        viewportHeight === undefined ||
+        (x + margin >= 0 && x - margin <= viewportWidth && y + margin >= 0 && y - margin <= viewportHeight);
+      body.setVisible(visible);
+      for (const ring of rings) ring.setVisible(visible);
+      if (!visible) return;
       body.setPosition(x, y).setDisplaySize(diameter, diameter);
       for (const ring of rings) ring.setPosition(x, y).setScale((diameter * RING.span) / (2 * RING.radius));
     };
@@ -104,8 +112,8 @@ export function createOrbit(scene: Phaser.Scene, level: number, view: 'combat' |
     ctx.fillRect(0, 0, size, size);
   });
   const scatter = image(scatterKey, -18.31).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
-  const dawn = image(PARTICLE.flare, -18.3).setBlendMode(Phaser.BlendModes.ADD);
-  const arc = image(PARTICLE.glow, -18.3).setTint(0xffbb78).setBlendMode(Phaser.BlendModes.ADD);
+  const dawn = image(PARTICLE_ATLAS, -18.3, PARTICLE.flare).setBlendMode(Phaser.BlendModes.ADD);
+  const arc = image(PARTICLE_ATLAS, -18.3, PARTICLE.glow).setTint(0xffbb78).setBlendMode(Phaser.BlendModes.ADD);
   const satellite = menu ? portrait(6)?.setDepth(-18.2) : null;
   // The dawn light shares the same position as its diffraction spikes.
   const sun = { x: 0, y: 0, colour: accent };
@@ -122,11 +130,11 @@ export function createOrbit(scene: Phaser.Scene, level: number, view: 'combat' |
     const brightness = menu ? 0.9 : 0.42 - p * 0.22;
     dust?.(width, height);
     world?.(x, y, d);
-    origin?.(width * (0.5 - side * 0.43), height * (0.98 + p * 1.9), span * 1.16);
+    origin?.(width * (0.5 - side * 0.43), height * (0.98 + p * 1.9), span * 1.16, width, height);
     halo
       .setPosition(x, y)
-      .setDisplaySize(d * 1.98, d * 1.98)
-      .setAlpha(brightness * 0.69);
+      .setDisplaySize(d * 1.65, d * 1.65)
+      .setAlpha(brightness * 0.72);
     const sx = x - d * 0.432,
       sy = y - d * 0.25;
     scatter

@@ -73,6 +73,7 @@ export class LightingRig {
     slot.light.z = radius * LIGHT_HEIGHT;
     slot.light.setColor(color);
     slot.light.setIntensity(intensity);
+    slot.light.setVisible?.(intensity > 0);
   }
 
   /**
@@ -96,14 +97,18 @@ export class LightingRig {
     for (const slot of this.pool) {
       if (slot.follow) {
         const { target, intensity, offsetY } = slot.follow;
+        const active = target.visible !== false && intensity > 0;
         slot.light.setPosition(target.x, target.y + offsetY);
-        slot.light.setIntensity(target.visible === false ? 0 : intensity);
+        slot.light.setIntensity(active ? intensity : 0);
+        slot.light.setVisible?.(active);
         continue;
       }
       if (slot.remainingMs <= 0) continue;
       slot.remainingMs = Math.max(0, slot.remainingMs - delta);
       const life = slot.remainingMs / slot.durationMs;
-      slot.light.setIntensity(slot.peakIntensity * life * life);
+      const intensity = slot.peakIntensity * life * life;
+      slot.light.setIntensity(intensity);
+      if (slot.remainingMs <= 0) slot.light.setVisible?.(false);
     }
   }
 
@@ -144,8 +149,10 @@ export class LightingRig {
     slot.light.setRadius(radius);
     slot.light.z = radius * LIGHT_HEIGHT;
     slot.light.setColor(color);
+    const active = target.visible !== false && intensity > 0;
     slot.light.setPosition(target.x, target.y + offsetY);
-    slot.light.setIntensity(target.visible === false ? 0 : intensity);
+    slot.light.setIntensity(active ? intensity : 0);
+    slot.light.setVisible?.(active);
   }
 
   private applyLighting(object: Lightable): void {
@@ -192,5 +199,6 @@ export class LightingRig {
     slot.follow = null;
     slot.remainingMs = 0;
     slot.light.setIntensity(0);
+    slot.light.setVisible?.(false);
   }
 }

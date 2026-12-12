@@ -14,6 +14,13 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 720,
   transparent: false,
   backgroundColor: '#000011',
+  // Keep bilinear texture filtering (`antialias: true`) while disabling 4x WebGL MSAA (`antialiasGL: false`)
+  // on the default backbuffer — sprites, planets, stars, and particles are already smooth alpha textures.
+  render: {
+    antialias: true,
+    antialiasGL: false,
+    powerPreference: 'high-performance',
+  },
   // Compiled into the lighting shader; the active count is budgeted per quality tier.
   maxLights: 8,
   physics: {

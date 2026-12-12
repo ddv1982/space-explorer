@@ -12,17 +12,19 @@ import { bindOwnedShaderCleanup, hasOwnedShaderProgram } from './livingBackgroun
 import { createLivingNoise } from './livingBackgroundTextures';
 import { createLivingLandmark } from './livingCampaignLandmarks';
 import type { SkyVariation } from '../runVariation';
-import { LivingStarfield, addSpaceVignette } from './livingStarfield';
+import { LivingStarfield } from './livingStarfield';
+import { resolveColorGradeCoefficients, type ColorGradeValues } from '../../utils/renderingCompat';
 
 let nextOwner = 0;
 
 export function createLivingBackground(
   scene: Phaser.Scene,
   levelName: string | undefined,
-  sky?: SkyVariation
+  sky?: SkyVariation,
+  colorGrade?: ColorGradeValues | null
 ): LivingBackground | null {
   const world = selectLivingWorld(levelName);
-  return world ? new LivingBackground(scene, world, sky) : null;
+  return world ? new LivingBackground(scene, world, sky, colorGrade) : null;
 }
 
 export class LivingBackground {
@@ -31,13 +33,13 @@ export class LivingBackground {
   private readonly shader: Phaser.GameObjects.Shader;
   private readonly image: Phaser.GameObjects.Image;
   private readonly stars: LivingStarfield;
-  private readonly vignette: Phaser.GameObjects.Image;
   private readonly landmarks: Phaser.GameObjects.Image[] = [];
   private readonly occluder: Phaser.GameObjects.Arc | null;
   private readonly textureKeys: string[];
   private readonly profile: (typeof LIVING_WORLD_PROFILES)[LivingWorld];
   private readonly placements: readonly LandmarkPlacement[];
   private readonly viewport: [number, number];
+  private readonly colorGradeUniform: [number, number, number];
   private readonly motionQuery =
     typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
   private readonly liveNoise =
@@ -56,12 +58,14 @@ export class LivingBackground {
     private readonly scene: Phaser.Scene,
     private readonly world: LivingWorld,
     /** This run's look: star offsets, a mirrored backdrop, landmark tilt and a faint tint. */
-    private readonly sky: SkyVariation | undefined = undefined
+    private readonly sky: SkyVariation | undefined = undefined,
+    colorGrade: ColorGradeValues | null | undefined = null
   ) {
     this.profile = LIVING_WORLD_PROFILES[world];
     this.placements = this.profile.landmark.kind === 'none' ? [] : this.profile.landmark.placements;
     this.prefix = `living-${scene.sys.settings.key}-${nextOwner++}`;
     this.viewport = [Number(scene.scale.width), Number(scene.scale.height)];
+    this.colorGradeUniform = resolveColorGradeCoefficients(colorGrade);
     const noiseKey = `${this.prefix}-noise`;
     const outputKey = `${this.prefix}-atmosphere`;
     this.textureKeys = [noiseKey, outputKey];
@@ -79,6 +83,7 @@ export class LivingBackground {
             set('uActivity', this.activity);
             set('uLandmark', this.landmarkStrength);
             set('uLive', this.liveNoise ? 1 : 0);
+            set('uColorGrade', this.colorGradeUniform);
           },
         },
         width / 2,
@@ -97,7 +102,6 @@ export class LivingBackground {
       .setFlipX(sky?.mirrored === true)
       .setTint(sky?.tint ?? 0xffffff);
     this.stars = new LivingStarfield(scene, this.profile.starAccent, -19, sky?.starOffsets);
-    this.vignette = addSpaceVignette(scene, -16);
     this.occluder = this.profile.occluder ? scene.add.circle(0, 0, 1, 0x020309).setDepth(-18) : null;
     if (this.profile.landmark.kind !== 'none') {
       const landmarkKey = `${this.prefix}-landmark`;
@@ -156,7 +160,6 @@ export class LivingBackground {
       .setDisplaySize(width, height)
       .setPosition(width / 2, height / 2);
     this.stars.resize(width, height);
-    this.vignette.setDisplaySize(width, height).setPosition(width / 2, height / 2);
     const body = this.profile.occluder;
     if (body)
       this.occluder
@@ -193,7 +196,8 @@ export class LivingBackground {
       this.activity = nextActivity;
       this.invalidate();
     }
-    const cadence = this.pressure >= 2 ? 125 : 16;
+    // Nebula drift is ~0.02-0.06 UV/s (<0.3 px/frame at 640x270), so 30 Hz looks identical at half the FBO cost.
+    const cadence = this.pressure >= 2 ? 125 : 33;
     if (!frozen && this.elapsed - this.lastRenderTime >= cadence) {
       this.lastRenderTime = this.elapsed;
       this.invalidate();
@@ -238,7 +242,6 @@ export class LivingBackground {
     this.motionQuery?.removeEventListener('change', this.invalidate);
     this.image.destroy();
     this.stars.destroy();
-    this.vignette.destroy();
     this.occluder?.destroy();
     this.landmarks.forEach((landmark) => landmark.destroy());
     this.shader.destroy();

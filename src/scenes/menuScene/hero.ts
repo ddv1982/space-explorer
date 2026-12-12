@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
 import { getVisualQualityProfile } from '../../config/visualQuality';
-import { PARTICLE, generateEffectsParticleTextures } from '../../systems/effects/particleTextureFactory';
+import {
+  PARTICLE,
+  PARTICLE_ATLAS,
+  generateEffectsParticleTextures,
+} from '../../systems/effects/particleTextureFactory';
 import { prefersReducedMotion } from '../../utils/device';
 
 /** One slow bank sway from left to right and back. */
@@ -66,8 +70,8 @@ export function placeMenuHero(
   };
 }
 
-function glowImage(scene: Phaser.Scene, x: number, y: number, texture: string, tint: number) {
-  return scene.add.image(x, y, texture).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(10);
+function glowImage(scene: Phaser.Scene, x: number, y: number, frame: string, tint: number) {
+  return scene.add.image(x, y, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(10);
 }
 
 /** Twin white-hot flame cores in a blue plume, plus a trickle of exhaust, held to the ship's tail. */
@@ -76,7 +80,8 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
   const flames = [-1, 1].map(() => glowImage(scene, hero.x, hero.y, PARTICLE.glow, 0xbff6ff).setOrigin(0.5, 0.3));
   const plume = glowImage(scene, hero.x, hero.y, PARTICLE.glow, 0x2f94ff).setOrigin(0.5, 0.25).setAlpha(0.55);
   const exhaust = scene.add
-    .particles(hero.x, hero.y, PARTICLE.glow, {
+    .particles(hero.x, hero.y, PARTICLE_ATLAS, {
+      frame: PARTICLE.glow,
       speedY: { min: hero.shipHeight * 0.8, max: hero.shipHeight * 1.3 },
       speedX: { min: -hero.shipHeight * 1.1, max: -hero.shipHeight * 0.8 },
       scale: { start: (hero.shipHeight / 64) * 0.16, end: 0 },

@@ -8,7 +8,7 @@ import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { Player } from '@/entities/Player';
 import { audioManager } from '@/systems/AudioManager';
-import { PARTICLE } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { prefersReducedMotion } from '@/utils/device';
 import { createOrbit } from '../shared/orbit';
@@ -34,7 +34,7 @@ export function createFlightLandscape(
     const frame = (index + number - 1) % 3;
     const body = scene.add.image(0, 0, 'orbital', String(frame)).setDepth(-12).setTint(0x7584a1);
     const lamp = scene.add
-      .image(0, 0, PARTICLE.flare)
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(-11)
       .setTint(config.planetPalette[1]);
@@ -46,6 +46,8 @@ export function createFlightLandscape(
       .setDepth(-14)
       .setTint(0x485878)
       .setRotation(random() * 6.28);
+    // Distant decorative belt silhouettes skip dynamic normal-map shading to avoid extra lit-pipeline work.
+    rock.setLighting(false);
     const scale = 0.16 + random() ** 3 * 1.1;
     rock.setScale(scale);
     const u = random() - 0.5;

@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { withCanvasTexture } from './generatedTexture';
-import { applyHazardTelegraphGlow } from './renderingCompat';
 
 const WARMUP_TEXTURE_PREFIX = 'shader-warmup-';
 /** Low enough to be invisible, high enough that Phaser still draws the object. */
@@ -14,7 +13,7 @@ let warmedRenderer: Phaser.Renderer.WebGL.WebGLRenderer | null = null;
  * Phaser builds a separate sprite shader for each number of textures that share a batch, and compiles
  * it the first time that number comes up. Every floating score is its own texture, so new counts kept
  * turning up mid-fight and each one froze the game while its shader compiled. Drawing one batch of
- * every size here moves all of those compiles to the loading screen, together with the hazard glow.
+ * every size here moves all of those compiles to the loading screen, together with the camera pulse filter.
  */
 export function warmGameplayShaders(scene: Phaser.Scene): void {
   const renderer = scene.renderer;
@@ -40,14 +39,12 @@ export function warmGameplayShaders(scene: Phaser.Scene): void {
     }
   }
 
-  const glow = scene.add.graphics().setAlpha(WARMUP_ALPHA);
-  glow.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2);
-  applyHazardTelegraphGlow(glow, 0xffffff);
-  objects.push(glow);
+  const colorPulseWarmup = scene.cameras.main?.filters.internal.addColorMatrix() ?? null;
 
   const release = (): void => {
     scene.game.events.off(Phaser.Core.Events.POST_RENDER, release);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, release);
+    if (colorPulseWarmup) scene.cameras.main?.filters.internal.remove(colorPulseWarmup);
     for (const object of objects) object.destroy();
     for (const key of textureKeys) scene.textures.remove(key);
   };
