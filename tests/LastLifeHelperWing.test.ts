@@ -4,7 +4,7 @@ import { mockPhaserModule } from './helpers/phaserMock';
 mockPhaserModule();
 
 const { LastLifeHelperWing } = await import('../src/systems/LastLifeHelperWing');
-const { GAME_SCENE_EVENTS } = await import('../src/systems/GameplayFlow');
+const { GAME_SCENE_EVENTS } = await import('../src/systems/GameSceneEvents');
 const { EnemyBullet } = await import('../src/entities/EnemyBullet');
 const { EnemyBase } = await import('../src/entities/enemies/EnemyBase');
 const { HelperShip } = await import('../src/entities/HelperShip');

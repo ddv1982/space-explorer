@@ -23,12 +23,12 @@ mock.module('../src/systems/AudioManager', () => ({
 }));
 
 const { getLevelConfig } = await import('../src/config/LevelsConfig');
-const { createGameSceneGameplayFrameBehavior } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
+const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 
-type GameplayDelegate = Parameters<typeof createGameSceneGameplayFrameBehavior>[0];
+type GameplayDelegate = Parameters<typeof createGameplayFrame>[0];
 
 function createHarness(level = 1): {
-  behavior: ReturnType<typeof createGameSceneGameplayFrameBehavior>;
+  behavior: ReturnType<typeof createGameplayFrame>;
   atmosphereCalls: Array<{ sectionId: string | null; progress: number }>;
   setProgress(progress: number): void;
   setBossSpawned(spawned: boolean): void;
@@ -71,8 +71,8 @@ function createHarness(level = 1): {
       getMuzzlePosition: (_distance, out) => out,
       update: () => {},
     },
-    getLastLifeHelperWing: () => null,
-    getPicketTurrets: () => null,
+    lastLifeHelperWing: { update: () => {} },
+    picketTurrets: { update: () => {} },
     grazeSurge: { update: () => {} },
     shipSystems: {
       getSystems: () => ({ support: null, late: null }),
@@ -121,7 +121,7 @@ function createHarness(level = 1): {
   };
 
   return {
-    behavior: createGameSceneGameplayFrameBehavior(delegate),
+    behavior: createGameplayFrame(delegate),
     atmosphereCalls,
     setProgress: (nextProgress) => {
       progress = nextProgress;

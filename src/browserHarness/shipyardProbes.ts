@@ -3,7 +3,7 @@ import { SHIPYARD_SPRITES } from '../config/shipyardSprites';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { Boss } from '../entities/enemies/Boss';
 import { Scout } from '../entities/enemies/Scout';
-import { EnemyPool } from '../systems/EnemyPool';
+import { gameSession } from './gameSession';
 
 export function createShipyardProbes(game: Phaser.Game) {
   return {
@@ -51,18 +51,20 @@ export function createShipyardProbes(game: Phaser.Game) {
     },
     exerciseShipyardReuse: () => {
       const scene = game.scene.getScene('Game');
-      if (!('enemyPool' in scene) || !(scene.enemyPool instanceof EnemyPool)) throw new Error('Expected enemy pool');
+      const enemyPool = gameSession(scene)?.enemyPool;
+      if (!enemyPool) throw new Error('Expected enemy pool');
       const scout = scene.children.list.find((child): child is Scout => child instanceof Scout);
       const boss = scene.children.list.find((child): child is Boss => child instanceof Boss && child.active);
       if (!scout || !boss) throw new Error('Stage the shipyard encounter before testing reuse');
       scout.despawn();
-      const reused = scene.enemyPool.spawnEnemy('scout', Number(game.scale.width) * 0.3, 180) === scout;
+      const reused = enemyPool.spawnEnemy('scout', Number(game.scale.width) * 0.3, 180) === scout;
       boss.takeDamage(boss.maxHp * 0.55);
       return { reused, hp: boss.hp, maxHp: boss.maxHp };
     },
     stageShipyardEncounter: (boss = false): void => {
       const scene = game.scene.getScene('Game');
-      if (!('enemyPool' in scene) || !(scene.enemyPool instanceof EnemyPool)) {
+      const enemyPool = gameSession(scene)?.enemyPool;
+      if (!enemyPool) {
         throw new Error('Shipyard evidence requires active gameplay');
       }
       const width = Number(game.scale.width);
@@ -70,11 +72,11 @@ export function createShipyardProbes(game: Phaser.Game) {
       if (boss) {
         const config = getLevelConfig(3).boss;
         if (!config) throw new Error('Pyre Herald configuration is missing');
-        scene.enemyPool.spawnBoss(width / 2, height * 0.24, config);
+        enemyPool.spawnBoss(width / 2, height * 0.24, config);
       } else {
-        scene.enemyPool.spawnEnemy('scout', width * 0.3, height * 0.25);
-        scene.enemyPool.spawnEnemy('fighter', width * 0.65, height * 0.2);
-        scene.enemyPool.spawnEnemy('bomber', width * 0.5, height * 0.3);
+        enemyPool.spawnEnemy('scout', width * 0.3, height * 0.25);
+        enemyPool.spawnEnemy('fighter', width * 0.65, height * 0.2);
+        enemyPool.spawnEnemy('bomber', width * 0.5, height * 0.3);
       }
     },
   };

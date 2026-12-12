@@ -1,7 +1,7 @@
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { getUpgradeByKey, normalizeUpgradeLevel } from '../config/UpgradesConfig';
-import { NO_SHIP_SYSTEMS, normalizeShipSystems, type ShipSystems } from '@/config/shipSystems';
+import { NO_SHIP_SYSTEMS, normalizeShipSystems } from '@/config/shipSystems';
 import { normalizeAuthoredLevelNumber } from '../config/levels/selectors';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import type { PersistentHelperWingState, PlayerStateData, RunSummaryData } from './playerState/types';
@@ -161,14 +161,21 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
   };
 }
 
-export function getPlayerState(registry: PlayerStateRegistry): PlayerStateData {
-  const normalizedState = normalizePersistedPlayerState(registry.get(PLAYER_STATE_KEY) as unknown);
-  registry.set(PLAYER_STATE_KEY, normalizedState);
-  return normalizedState;
+// A read returns an independent snapshot. Only explicit writes change the shared registry.
+export function getPlayerState(registry: Pick<PlayerStateRegistry, 'get'>): PlayerStateData {
+  return normalizePersistedPlayerState(registry.get(PLAYER_STATE_KEY));
 }
 
 export function setPlayerState(registry: PlayerStateRegistry, state: PlayerStateData): void {
   registry.set(PLAYER_STATE_KEY, normalizePersistedPlayerState(state));
+}
+
+/** Commit related changes together, including when a legacy run is missing newer fields. */
+export function updatePlayerState(registry: PlayerStateRegistry, changes: Partial<PlayerStateData>): PlayerStateData {
+  const prior = registry.get(PLAYER_STATE_KEY);
+  const state = normalizePersistedPlayerState({ ...(isObjectRecord(prior) ? prior : {}), ...changes });
+  registry.set(PLAYER_STATE_KEY, state);
+  return state;
 }
 
 /** Starts a clean run. `runSeed` decides its waves and sky; RETRY passes the lost run's seed back in. */
@@ -253,55 +260,20 @@ function isDifficultyTier(value: unknown): value is GameplayDifficultyTier {
  * Notes the difficulty the run is being played on. A run that was ever on an easier setting stays in
  * that setting's records, so switching up just before the end cannot claim a harder best.
  */
-export function noteRunDifficulty(registry: PlayerStateRegistry, tier: GameplayDifficultyTier): void {
+export function noteRunDifficulty(registry: PlayerStateRegistry, tier: GameplayDifficultyTier): PlayerStateData {
   const state = getPlayerState(registry);
   const easiest =
     state.easiestDifficulty === null ||
     DIFFICULTY_ORDER.indexOf(tier) < DIFFICULTY_ORDER.indexOf(state.easiestDifficulty)
       ? tier
       : state.easiestDifficulty;
-  if (easiest !== state.easiestDifficulty) setPlayerState(registry, { ...state, easiestDifficulty: easiest });
+  if (easiest === state.easiestDifficulty) return state;
+  state.easiestDifficulty = easiest;
+  setPlayerState(registry, state);
+  return state;
 }
 
 /** Credits left to spend on upgrades. */
 export function getAvailableCredits(state: Pick<PlayerStateData, 'score' | 'creditsSpent'>): number {
   return Math.max(0, state.score - state.creditsSpent);
-}
-
-export function saveScoreToState(registry: PlayerStateRegistry, score: number): void {
-  const state = getPlayerState(registry);
-  state.score = score;
-  setPlayerState(registry, state);
-}
-
-export function saveCurrentHp(registry: PlayerStateRegistry, hp: number): void {
-  const state = getPlayerState(registry);
-  state.currentHp = hp;
-  setPlayerState(registry, state);
-}
-
-/** Keeps a mid-run system change for the next sector and for saves. */
-export function saveShipSystems(registry: PlayerStateRegistry, systems: ShipSystems): void {
-  const state = getPlayerState(registry);
-  state.systems = normalizeShipSystems(systems);
-  setPlayerState(registry, state);
-}
-
-export function saveRemainingLives(registry: PlayerStateRegistry, remainingLives: number): void {
-  const state = getPlayerState(registry);
-  state.remainingLives = Math.max(0, remainingLives);
-  setPlayerState(registry, state);
-}
-
-export function getHelperWingState(registry: PlayerStateRegistry): PersistentHelperWingState {
-  return getPlayerState(registry).helperWing;
-}
-
-export function saveHelperWingState(
-  registry: PlayerStateRegistry,
-  helperWing: PersistentHelperWingState | null | undefined
-): void {
-  const state = getPlayerState(registry);
-  state.helperWing = normalizeHelperWingState(helperWing, getPlayerMaxHp(state));
-  setPlayerState(registry, state);
 }

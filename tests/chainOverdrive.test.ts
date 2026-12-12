@@ -16,7 +16,7 @@ const { isMaxChainMultiplier, OVERDRIVE_COOLDOWN_SCALE, resolvePlayerFireCooldow
   await import('../src/systems/chainOverdrive');
 const { CHAIN_MAX_MULTIPLIER, ScoreManager } = await import('../src/systems/ScoreManager');
 const { getLevelConfig } = await import('../src/config/LevelsConfig');
-const { createGameSceneGameplayFrameBehavior } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
+const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 
 describe('resolvePlayerFireCooldownMs', () => {
   test('leaves the cooldown untouched below the max chain multiplier', () => {
@@ -63,7 +63,7 @@ describe('ScoreManager overdrive chain state', () => {
   });
 });
 
-type GameplayDelegate = Parameters<typeof createGameSceneGameplayFrameBehavior>[0];
+type GameplayDelegate = Parameters<typeof createGameplayFrame>[0];
 
 function createFiringHarness(chainMultiplier: number) {
   const levelConfig = getLevelConfig(1);
@@ -96,8 +96,8 @@ function createFiringHarness(chainMultiplier: number) {
       getMuzzlePosition: (_distance, out) => out,
       update: () => {},
     },
-    getLastLifeHelperWing: () => null,
-    getPicketTurrets: () => null,
+    lastLifeHelperWing: { update: () => {} },
+    picketTurrets: { update: () => {} },
     grazeSurge: { update: () => {} },
     shipSystems: {
       getSystems: () => ({ support: null, late: null }),
@@ -147,16 +147,16 @@ function createFiringHarness(chainMultiplier: number) {
     muzzleFlashOrigin: { ...vector } as GameplayDelegate['muzzleFlashOrigin'],
   };
 
-  const behavior = createGameSceneGameplayFrameBehavior(delegate);
+  const behavior = createGameplayFrame(delegate);
   return {
     behavior,
     firedAt,
     setPaused: (value: boolean) => {
       paused = value;
     },
-    runFrame: (wallTime: number, delta: number, clock: GameplayClock) => {
+    runFrame: (delta: number, clock: GameplayClock) => {
       currentTime = clock.now + delta;
-      runGameSceneUpdateFrame(behavior, wallTime, delta, clock);
+      runGameSceneUpdateFrame(behavior, delta, clock);
     },
     update: (time: number) => {
       currentTime = time;
@@ -185,15 +185,15 @@ describe('max-chain Overdrive firing cadence', () => {
   test('pause leaves the real firing cooldown intact and a new frame owner starts fresh', () => {
     const harness = createFiringHarness(1);
     const clock = new GameplayClock();
-    harness.runFrame(101, 101, clock);
+    harness.runFrame(101, clock);
     expect(harness.firedAt).toEqual([101]);
     harness.setPaused(true);
-    harness.runFrame(20_101, 20_000, clock);
+    harness.runFrame(20_000, clock);
     expect(harness.behavior.getLastFireTime()).toBe(101);
     harness.setPaused(false);
-    harness.runFrame(20_201, 100, clock);
+    harness.runFrame(100, clock);
     expect(harness.firedAt).toEqual([101]);
-    harness.runFrame(20_202, 1, clock);
+    harness.runFrame(1, clock);
     expect(harness.firedAt).toEqual([101, 202]);
     const restarted = createFiringHarness(1);
     expect(restarted.behavior.getLastFireTime()).toBe(0);

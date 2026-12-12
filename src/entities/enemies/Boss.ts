@@ -8,7 +8,7 @@ import type {
   BossPhaseConfig,
   BossShotPattern,
 } from '../../config/LevelsConfig';
-import { GAME_SCENE_EVENTS } from '../../systems/GameplayFlow';
+import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { fireAt, fireBossPattern } from './boss/volleys';
 import { resolveBossMovement, resolveBossTravel } from './boss/movement';
 import { resolveBossPhaseIndex } from './boss/phaseTransition';

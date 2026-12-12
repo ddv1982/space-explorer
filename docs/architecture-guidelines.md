@@ -6,13 +6,20 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
 - `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
-- `GameScene` is the gameplay orchestrator. It builds the active level, connects systems, reacts to gameplay events, and is the only scene that decides when combat transitions to `PlanetIntermission` or `GameOver`.
+- `GameScene` starts a fresh session for each sector, retry or checkpoint load. Phaser supplies the frame delta and the shutdown and destroy notifications.
 - `PlanetIntermissionScene` owns between-level upgrades and the handoff into the next gameplay scene or `Victory`.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
 
 ## Scene and System Boundaries
 
-- `GameScene` composes systems and entities; it should stay responsible for scene lifecycle, scene transitions, and top-level event wiring.
+Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene/gameplaySession.ts` to see how a sector starts, runs and ends. `createPoolsAndGameplaySystems.ts` builds combat systems in dependency order.
+
+- Keep sector resources in the session. Bind combat events before activating the last-life wing so its first announcement reaches the HUD.
+- Run the frame through `updateFrame.ts`. Only active frames advance the gameplay clock. A rival duel also holds route and encounter progress while the player keeps flying.
+- Keep steering drift, flyby timing and discovery eligibility in `systems/flight/sectorRoute.ts`. The landscape draws that route and applies discovery rewards and feedback. A resize only repositions the chart.
+- At shutdown, detach listeners and save the outgoing wing before destroying it. A checkpoint load restores its own state after this cleanup. Release the session on shutdown or destroy, even if both notifications arrive.
+- The development browser harness reads the active session through `browserHarness/gameSession.ts`. Use a type-only scene import there to preserve lazy loading.
+
 - Systems in `src/systems` should stay focused on one area of behavior:
   - `LevelManager` tracks progress, boss timing, and completion state.
   - `WaveManager` converts `LevelsConfig` data into live encounters, hazard sections, and asteroid spawns.
@@ -23,9 +30,8 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 ## Shared Gameplay-Flow Contracts
 
-- `src/systems/GameplayFlow.ts` is the shared contract for gameplay scene events and terminal transition names.
-- Add new gameplay events to `GAME_SCENE_EVENTS` instead of introducing ad hoc string literals across files.
-- Keep terminal transition state centralized through `TERMINAL_TRANSITIONS` and `TerminalTransitionState` so combat shutdown rules stay consistent.
+- Define event names and payloads in `systems/GameSceneEvents.ts`. The typed handler map in `combatFeedbackHandlers.ts` must cover every event. `bindSceneEvents` returns the matching cleanup function.
+- `GameSceneFlowController` owns respawns and the terminal transition. Pickup rules live in `systems/powerUps.ts`.
 - `GameScene` currently treats terminal transitions as effectively one-way once they are committed, with one deliberate exception: a pending level-complete handoff can still be canceled if a fatal hit needs to take precedence first. Preserve that guard/precedence rule before adding new end-of-level or death behavior.
 - Optional cleanup and feedback that should not block scene completion should stay wrapped in best-effort helpers, matching the existing `runBestEffort` usage in gameplay and collision code.
 - Collision handlers supply a typed damage source before `Player.takeDamage` resolves the hit. The synchronous `player-death` event carries the fatal result and remains the authoritative flow transition. Shield and hull feedback share attribution without changing shield absorption or difficulty scaling.
@@ -34,8 +40,8 @@ This document describes the scene boundaries, system contracts, and coding rules
 ## Shared Player State and Run Summary Contracts
 
 - `src/systems/PlayerState.ts` is the only place that should define registry keys and helper functions for persistent run data.
-- Use `getPlayerState`, `setPlayerState`, `saveScoreToState`, `saveCurrentHp`, `advanceToNextLevel`, `getRunSummary`, and `setRunSummary` instead of writing raw registry keys in scenes.
-- During a sector, `ShipSystemsRuntime` is the one owner of the run's current ship systems, the current main gun, the special-gun charge and sector 3's first-swap hint. The gun, the surge, doctrine effects, the HUD, the touch swap key and the pause panel read them from it, and every mid-run change goes through it so the live effects (Wingman's drone, Magnet, the charge draining and refilling) and `saveShipSystems` stay in step. The gun and its charge are per sector and never saved. Do not copy them onto other objects.
+- `getPlayerState` returns a normalized snapshot without writing to the registry. Use `updatePlayerState` to commit related fields together. It replaces whole nested fields. Use `setPlayerState` for full replacements and `advanceToNextLevel` for progression.
+- During a sector, `ShipSystemsRuntime` is the one owner of the run's current ship systems, the current main gun, the special-gun charge and sector 3's first-swap hint. The gun, the surge, doctrine effects, the HUD, the touch swap key and the pause panel read them from it, and every mid-run change goes through it so the live effects (Wingman's drone, Magnet, the charge draining and refilling) and saved systems stay in step. The gun and its charge are per sector and never saved. Do not copy them onto other objects.
 - `PlayerStateData` is the long-lived run state used between scenes.
 - `RunSummaryData` is the terminal summary contract used by `GameOverScene` and `VictoryScene`.
 - When adding new terminal UI data, extend `RunSummaryData` and update the setter/getter helpers first so every scene reads the same contract.
@@ -68,7 +74,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 ## Practical Checklist
 
-- After gameplay-flow changes, check `GameScene`, `GameplayFlow`, and `PlayerState` together.
+- After gameplay-flow changes, check `gameplaySession`, `GameSceneFlowController` and `PlayerState` together.
 - After enemy roster changes, check `LevelsConfig`, `WaveManager`, `EnemyPool`, and `CollisionManager` together.
 - After adding terminal UI data, check both `GameOverScene` and `VictoryScene`.
 - Keep `README.md` high level and update this document when the internal architecture changes in a meaningful way.
@@ -77,7 +83,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 - Keep modules small enough to read in one sitting; split by responsibility, not to satisfy a line count.
 - No dependency cycles between `src` modules.
-- `bun run knip` must stay clean: delete unused files and exports instead of keeping them for later.
+- TypeScript checks unused locals and parameters in source, scripts and tests. Run `bun run knip` for unused files and exports.
 
 ## Maintainability scorecard
 

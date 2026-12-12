@@ -1,43 +1,17 @@
 import Phaser from 'phaser';
-import { Player } from '@/entities/Player';
-import { InputManager } from '@/systems/InputManager';
-import { LevelManager } from '@/systems/LevelManager';
-import { GameplayClock } from '@/systems/GameplayClock';
-import { PauseStateController } from '@/scenes/gameScene/PauseStateController';
-import { GameSceneFlowController } from '@/scenes/gameScene/GameSceneFlowController';
+import { gameSession } from './gameSession';
 import { getActiveSection } from '@/config/LevelsConfig';
 import type { GameFeelFrame, GameFeelEventDetail } from './gameFeelRecording';
 
 export function bindGameFeelRuntime(scene: Phaser.Scene) {
-  if (
-    !('player' in scene) ||
-    !(scene.player instanceof Player) ||
-    !('inputManager' in scene) ||
-    !(scene.inputManager instanceof InputManager) ||
-    !('levelManager' in scene) ||
-    !(scene.levelManager instanceof LevelManager) ||
-    !('gameplayClock' in scene) ||
-    !(scene.gameplayClock instanceof GameplayClock) ||
-    !('pauseStateController' in scene) ||
-    !(scene.pauseStateController instanceof PauseStateController) ||
-    !('flow' in scene) ||
-    !(scene.flow instanceof GameSceneFlowController) ||
-    !('gameplayFrameBehavior' in scene) ||
-    !scene.gameplayFrameBehavior ||
-    typeof scene.gameplayFrameBehavior !== 'object' ||
-    !('getLastFireTime' in scene.gameplayFrameBehavior) ||
-    typeof scene.gameplayFrameBehavior.getLastFireTime !== 'function'
-  ) {
-    throw new Error('Game feel runtime adapter is unavailable');
-  }
-  const { player, inputManager, levelManager, gameplayClock, pauseStateController, flow } = scene;
+  const session = gameSession(scene);
+  if (!session) throw new Error('Game feel runtime adapter is unavailable');
+  const { player, inputManager, levelManager, gameplayClock, pauseStateController, flow, getLastFireTime } = session;
   if (!(player.body instanceof Phaser.Physics.Arcade.Body)) throw new Error('Player physics body is unavailable');
   const body = player.body;
-  const getLastFireTime = scene.gameplayFrameBehavior.getLastFireTime;
   return (wallMs: number, segmentId: number, deltaMs: number): GameFeelFrame => {
-    const lastFireTime: unknown = getLastFireTime();
-    if (typeof lastFireTime !== 'number' || !Number.isFinite(lastFireTime))
-      throw new Error('Fire clock is unavailable');
+    const lastFireTime = getLastFireTime();
+    if (!Number.isFinite(lastFireTime)) throw new Error('Fire clock is unavailable');
     return {
       wallMs,
       segmentId,

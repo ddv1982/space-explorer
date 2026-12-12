@@ -13,20 +13,16 @@ import {
 } from '@/systems/SaveSlotStorage';
 import { startRegisteredScene } from '../sceneRegistry';
 
-interface PauseViewportWiringContext {
+interface PauseContext {
   scene: Phaser.Scene;
   stopPlayerMotion: () => void;
-  getMobileControls: () => MobileControls | null;
+  mobileControls: MobileControls;
   captureCurrentRunStateForSave: () => PlayerStateData;
   canSaveCurrentRun: () => boolean;
   shipSystems: PauseShipSystemsPort;
 }
 
-interface PauseViewportWiring {
-  pauseStateController: PauseStateController;
-}
-
-function createPauseSaveSlotAdapter(context: PauseViewportWiringContext): PauseSaveSlotAdapter {
+function createPauseSaveSlotAdapter(context: PauseContext): PauseSaveSlotAdapter {
   let gameTransitionQueued = false;
 
   return {
@@ -75,11 +71,11 @@ function createPauseSaveSlotAdapter(context: PauseViewportWiringContext): PauseS
   };
 }
 
-export function createPauseViewportWiring(context: PauseViewportWiringContext): PauseViewportWiring {
-  const pauseStateController = PauseStateController.create({
+export function createPauseController(context: PauseContext): PauseStateController {
+  return PauseStateController.create({
     scene: context.scene,
     stopPlayerMotion: context.stopPlayerMotion,
-    setMobileControlsBlocked: (blocked) => context.getMobileControls()?.setBlocked(blocked),
+    setMobileControlsBlocked: (blocked) => context.mobileControls.setBlocked(blocked),
     onReturnToMenu: () => {
       audioManager.stopMusic();
       context.scene.scene.start('Menu');
@@ -87,8 +83,4 @@ export function createPauseViewportWiring(context: PauseViewportWiringContext): 
     saveSlotAdapter: createPauseSaveSlotAdapter(context),
     shipSystems: context.shipSystems,
   });
-
-  return {
-    pauseStateController,
-  };
 }

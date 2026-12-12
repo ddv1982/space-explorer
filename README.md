@@ -151,7 +151,8 @@ Phaser is consumed through its package ESM export and the game requires WebGL. B
 
 ## Project structure
 
-The internal architecture rules live in [`docs/architecture-guidelines.md`](docs/architecture-guidelines.md).
+Start with [GameScene](src/scenes/GameScene.ts) and follow [the gameplay session](src/scenes/gameScene/gameplaySession.ts)
+through one sector. The [architecture guide](docs/architecture-guidelines.md) covers ownership, timing and cleanup.
 
 ```text
 src/
@@ -175,7 +176,7 @@ src/
 │   └── enemies/
 │       └── boss/
 ├── scenes/
-│   ├── gameScene/               # runtime lifecycle + flow helpers
+│   ├── gameScene/               # sector session, frame loop and transitions
 │   ├── planetIntermission/      # upgrade-screen interaction/presentation
 │   ├── menuScene/
 │   ├── shared/
@@ -192,6 +193,7 @@ src/
 │   ├── parallax/                # layered background lifecycle helpers
 │   ├── balance/
 │   ├── effects/
+│   ├── flight/                  # ship movement and exploration rules
 │   ├── hud/
 │   ├── wave/
 │   ├── AudioManager.ts          # procedural audio and music orchestration

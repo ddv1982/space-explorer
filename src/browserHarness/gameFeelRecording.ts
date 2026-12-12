@@ -1,5 +1,5 @@
 import type { DamageSource } from '@/systems/PlayerDamage';
-import { getPlayerState } from '@/systems/PlayerState';
+import type { PlayerStateData } from '@/systems/PlayerState';
 import type { VisualQualityTier } from '@/config/visualQuality';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 
@@ -11,7 +11,7 @@ export interface GameFeelEnvironment {
   gameSize: { width: number; height: number };
   quality: VisualQualityTier;
   difficulty: GameplayDifficultyTier;
-  startingPersistedPlayerState: ReturnType<typeof getPlayerState>;
+  startingPersistedPlayerState: PlayerStateData;
 }
 
 export interface GameFeelOptions {
@@ -206,8 +206,4 @@ export class GameFeelRecording {
   read(): GameFeelExport | null {
     return this.data ? structuredClone(this.data) : null;
   }
-}
-
-export function readGameFeelLoadout(registry: Pick<Parameters<typeof getPlayerState>[0], 'get'>) {
-  return getPlayerState({ get: (key) => registry.get(key), set: () => undefined });
 }

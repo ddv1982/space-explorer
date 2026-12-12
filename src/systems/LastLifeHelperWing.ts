@@ -8,7 +8,7 @@ import { HelperShip } from '../entities/HelperShip';
 import { EnemyBullet } from '../entities/EnemyBullet';
 import { BomberBomb } from '../entities/BomberBomb';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
-import { GAME_SCENE_EVENTS } from './GameplayFlow';
+import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import type { PersistentHelperWingSlotState, PersistentHelperWingState } from './PlayerState';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
 import { DEFAULT_HELPER_CONFIG, normalizePersistedState, resolveRuntimeConfig } from './lastLifeHelperWingState';

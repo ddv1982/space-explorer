@@ -16,7 +16,7 @@ import { BomberBomb } from '../entities/BomberBomb';
 import { Mine } from '../entities/Mine';
 import { HazardBeam } from '../entities/HazardBeam';
 import type { HazardBeamSystem } from './HazardBeamSystem';
-import { GAME_SCENE_EVENTS } from './GameplayFlow';
+import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import { getGameplayDifficultyProfile } from '../config/gameplayDifficulty';
 
 export class CollisionManager {

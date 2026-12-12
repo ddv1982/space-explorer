@@ -1,5 +1,6 @@
-import Phaser from 'phaser';
-import type { PlayerFatalResult, PlayerHitResult } from '@/systems/PlayerDamage';
+import type Phaser from 'phaser';
+import type { GameSceneHandlers } from '@/systems/GameSceneEvents';
+import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { Player } from '@/entities/Player';
 import { audioManager } from '@/systems/AudioManager';
@@ -15,102 +16,55 @@ import { getViewportBounds, stereoPan } from '@/utils/layout';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 import { HIT_STOP_MS } from '@/systems/HitStop';
-import { BULWARK_CLEAR_RADIUS, type ShipSystems } from '@/config/shipSystems';
+import { BULWARK_CLEAR_RADIUS } from '@/config/shipSystems';
+import { spawnGuaranteedPowerUp, trySpawnRandomPowerUp } from '@/systems/powerUps';
 
-/** Salvager's second pickup lands beside the first so both can be seen. */
 const SALVAGER_SECOND_DROP_OFFSET = 28;
-import { spawnGuaranteedPowerUp, trySpawnRandomPowerUp } from '@/systems/GameplayFlow';
+const BOSS_EXPLOSION_INTENSITY = 3;
+const PLAYER_DEATH_INTENSITY = 2.2;
+const PLAYER_DEATH_PARTICLE_SCALE = 0.6;
 
-interface CombatFeedbackConstants {
-  bossExplosionVisualIntensity: number;
-  playerDeathExplosionVisualIntensity: number;
-  playerDeathParticleBudgetScale: number;
-}
-
-interface GameSceneCombatFeedbackDeps {
+interface CombatSystems {
   scene: Phaser.Scene;
   player: Player;
   scoreManager: ScoreManager;
   effectsManager: EffectsManager;
   flow: GameSceneFlowController;
-  getFlowContext: () => GameSceneFlowContext;
+  flowContext: GameSceneFlowContext;
   levelManager: LevelManager;
   collisionManager: CollisionManager;
   waveManager: { applyDeathRelief(): void };
-  grazeSurge: GrazeSurgeSystem | null;
+  grazeSurge: Pick<GrazeSurgeSystem, 'setBossActive' | 'clearBulletsAround'>;
   enemyPool: EnemyPool;
   hud: HUD;
   getBoss: () => Boss | null;
   setBoss: (boss: Boss | null) => void;
-  lastLifeHelperWing: { suspendForTransition(): void } | null;
-  picketTurrets: { suspendForTransition(): void } | null;
+  lastLifeHelperWing: { suspendForTransition(): void };
+  picketTurrets: { suspendForTransition(): void };
   powerUpGroup: Phaser.Physics.Arcade.Group;
   persistHelperWingState: () => void;
   syncLastLifeHelperWingState: () => void;
   getGameplayNow: () => number;
-  /** The run's current ship systems; doctrine effects read them on every event. */
-  getShipSystems: () => ShipSystems;
-  /** Tops up the special-gun charge for an enemy destroyed (only counts while on Lance). */
-  recordGunChargeKill: () => void;
-  /** A respawn returns to Lance with a full special-gun charge. */
-  resetGunCharge: () => void;
-  /** Briefly slows gameplay on a big impact (see `HitStop`). */
+  shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'recordKill' | 'resetGunCharge'>;
   hitStop: (durationMs: number) => void;
-  constants: CombatFeedbackConstants;
-}
-
-interface GameSceneCombatFeedbackHandlers {
-  handleEnemyDeath: (score: number, x: number, y: number, isAce?: boolean) => void;
-  handlePlayerDeath: (result: PlayerFatalResult) => void;
-  handlePlayerFatalHit: () => void;
-  handleLevelComplete: () => void;
-  handleBossSpawn: () => void;
-  handlePlayerHit: (result: PlayerHitResult) => void;
-  handlePlayerExhaust: (x: number, y: number, intensity: number) => void;
-  handlePlayerBulletTrail: (x: number, y: number) => void;
-  handleEnemyBulletTrail: (x: number, y: number) => void;
-  handleEnemySpawnWarning: (x: number) => void;
-  handleWormholeTelegraph: (x: number, y: number) => void;
-  handleEliteWave: (title?: string) => void;
-  handleBossDeath: (score: number, x: number, y: number, fastKillBonus: number) => void;
-  handleBossPhaseChange: (phase: number) => void;
-  handleHelperWingActivated: (helperCount: number) => void;
-  handleHelperWingDepleted: () => void;
-  handlePicketOnline: () => void;
-  spawnBoss: () => void;
 }
 
 function shouldSyncHelperWingAfterPlayerDeath(outcome: PlayerDeathFlowOutcome): boolean {
   return outcome.status === 'respawn-started' && !outcome.levelCompleteQueued;
 }
 
-export function createGameSceneCombatFeedbackHandlers(
-  deps: GameSceneCombatFeedbackDeps
-): GameSceneCombatFeedbackHandlers {
+export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
   const queueLevelCompleteTransition = (): void => {
     deps.persistHelperWingState();
-    deps.lastLifeHelperWing?.suspendForTransition();
-    deps.picketTurrets?.suspendForTransition();
-    deps.flow.queueLevelComplete(deps.getFlowContext());
+    deps.lastLifeHelperWing.suspendForTransition();
+    deps.picketTurrets.suspendForTransition();
+    deps.flow.queueLevelComplete(deps.flowContext);
   };
 
   const playPlayerDeathCue = (x: number, y: number): void => {
     deps.player.playDeathAnimation();
     audioManager.playSfx('explosionLarge', stereoPan(deps.scene, x));
-    deps.effectsManager.createExplosion(
-      x,
-      y,
-      deps.constants.playerDeathExplosionVisualIntensity,
-      deps.constants.playerDeathParticleBudgetScale
-    );
-  };
-
-  const tryDropPowerUp = (x: number, y: number): void => {
-    trySpawnRandomPowerUp(deps.powerUpGroup, x, y);
-  };
-
-  const dropGuaranteedPowerUp = (x: number, y: number): void => {
-    spawnGuaranteedPowerUp(deps.powerUpGroup, x, y);
+    deps.effectsManager.createExplosion(x, y, PLAYER_DEATH_INTENSITY, PLAYER_DEATH_PARTICLE_SCALE);
   };
 
   const clearFieldForBossIntro = (): void => {
@@ -162,7 +116,7 @@ export function createGameSceneCombatFeedbackHandlers(
   const handleBossDefeatCleanup = (boss: Boss | null): void => {
     if (boss) {
       deps.hitStop(HIT_STOP_MS.bossDefeat);
-      deps.effectsManager.createExplosion(boss.x, boss.y, deps.constants.bossExplosionVisualIntensity);
+      deps.effectsManager.createExplosion(boss.x, boss.y, BOSS_EXPLOSION_INTENSITY);
       runBestEffort(() => deps.effectsManager.createSurgePulse(boss.x, boss.y));
       runBestEffort(() => deps.scene.cameras.main.flash(260, 255, 255, 255, false));
       runBestEffort(() => shakeCamera(deps.scene, 320, 0.012));
@@ -171,31 +125,32 @@ export function createGameSceneCombatFeedbackHandlers(
     }
 
     deps.setBoss(null);
-    deps.grazeSurge?.setBossActive(false);
+    deps.grazeSurge.setBossActive(false);
     deps.levelManager.markBossDefeated();
     queueLevelCompleteTransition();
   };
 
   return {
-    handleEnemyDeath: (score, x, y, isAce): void => {
+    enemyDeath: (score, x, y, isAce): void => {
       const awarded = deps.scoreManager.registerKill(score, deps.getGameplayNow());
-      deps.recordGunChargeKill();
+      deps.shipSystems.recordKill();
       deps.effectsManager.createScorePopup(x, y, awarded);
       runBestEffort(() => audioManager.playSfx('explosionSmall', stereoPan(deps.scene, x)));
       if (isAce) {
         deps.hitStop(HIT_STOP_MS.aceKill);
-        dropGuaranteedPowerUp(x, y);
-        if (deps.getShipSystems().late === 'salvager') dropGuaranteedPowerUp(x + SALVAGER_SECOND_DROP_OFFSET, y);
+        spawnGuaranteedPowerUp(deps.powerUpGroup, x, y);
+        if (deps.shipSystems.getSystems().late === 'salvager')
+          spawnGuaranteedPowerUp(deps.powerUpGroup, x + SALVAGER_SECOND_DROP_OFFSET, y);
       } else {
-        tryDropPowerUp(x, y);
+        trySpawnRandomPowerUp(deps.powerUpGroup, x, y);
       }
     },
 
-    handlePlayerDeath: (result): void => {
+    playerDeath: (result): void => {
       const player = deps.player;
       const deathX = player.x;
       const deathY = player.y;
-      const outcome = deps.flow.handlePlayerDeath(deps.getFlowContext(), result.source);
+      const outcome = deps.flow.handlePlayerDeath(deps.flowContext, result.source);
 
       if (outcome.status !== 'ignored-terminal-active') {
         runBestEffort(() => playPlayerDeathCue(deathX, deathY));
@@ -205,7 +160,7 @@ export function createGameSceneCombatFeedbackHandlers(
         deps.scoreManager.onPlayerDeath();
         deps.collisionManager.clearPlayerHazards();
         deps.waveManager.applyDeathRelief();
-        deps.resetGunCharge();
+        deps.shipSystems.resetGunCharge();
       }
 
       if (shouldSyncHelperWingAfterPlayerDeath(outcome)) {
@@ -213,7 +168,7 @@ export function createGameSceneCombatFeedbackHandlers(
       }
     },
 
-    handlePlayerFatalHit: (): void => {
+    playerFatalHit: (): void => {
       if (!deps.flow.isPlayerDeathTransitionActive()) {
         return;
       }
@@ -221,24 +176,24 @@ export function createGameSceneCombatFeedbackHandlers(
       runBestEffort(() => deps.scene.cameras.main.flash(120, 255, 96, 96, false));
     },
 
-    handleLevelComplete: (): void => {
+    levelComplete: (): void => {
       queueLevelCompleteTransition();
     },
 
-    handleBossSpawn: (): void => {
+    bossSpawn: (): void => {
       deps.levelManager.markBossSpawned();
       clearFieldForBossIntro();
-      deps.grazeSurge?.setBossActive(true);
+      deps.grazeSurge.setBossActive(true);
       deps.hud.showBossWarning();
       runBestEffort(() => audioManager.playSfx('bossWarning'));
       audioManager.startMusic(deps.levelManager.getLevelConfig().music.boss);
       spawnBoss();
     },
 
-    handlePlayerHit: (result): void => {
+    playerHit: (result): void => {
       deps.scoreManager.onPlayerHit();
       if (result.outcome !== 'absorbed') deps.hitStop(HIT_STOP_MS.playerHullHit);
-      else if (deps.getShipSystems().late === 'bulwark' && deps.grazeSurge) {
+      else if (deps.shipSystems.getSystems().late === 'bulwark') {
         // Bulwark: the shield that took the hit throws back the shots around the ship.
         deps.grazeSurge.clearBulletsAround(deps.player, BULWARK_CLEAR_RADIUS);
         runBestEffort(() => deps.effectsManager.createSurgePulse(deps.player.x, deps.player.y));
@@ -246,29 +201,29 @@ export function createGameSceneCombatFeedbackHandlers(
       runBestEffort(() => audioManager.playSfx(result.outcome === 'absorbed' ? 'hitShield' : 'hitHull'));
     },
 
-    handlePlayerExhaust: (x, y, intensity): void => {
+    playerExhaust: (x, y, intensity): void => {
       deps.effectsManager.createEngineExhaust(x, y, intensity);
     },
 
-    handlePlayerBulletTrail: (x, y): void => {
+    playerBulletTrail: (x, y): void => {
       deps.effectsManager.createBulletTrail(x, y);
     },
 
-    handleEnemyBulletTrail: (x, y): void => {
+    enemyBulletTrail: (x, y): void => {
       deps.effectsManager.createEnemyBulletTrail(x, y);
     },
 
-    handleEnemySpawnWarning: (x): void => {
+    enemySpawnWarning: (x): void => {
       deps.effectsManager.createSpawnWarning(x);
       runBestEffort(() => audioManager.playSfx('spawnWarning', stereoPan(deps.scene, x)));
     },
 
-    handleWormholeTelegraph: (x, y): void => {
+    wormholeTelegraph: (x, y): void => {
       deps.effectsManager.createWormholeTelegraph(x, y);
       runBestEffort(() => audioManager.playSfx('wormhole', stereoPan(deps.scene, x)));
     },
 
-    handleEliteWave: (title): void => {
+    eliteWave: (title): void => {
       deps.hud.showEliteWaveAnnouncement(title);
       runBestEffort(() => audioManager.playSfx('eliteWave'));
       runBestEffort(() => deps.scene.cameras.main.flash(120, 178, 132, 255, false));
@@ -277,7 +232,7 @@ export function createGameSceneCombatFeedbackHandlers(
       );
     },
 
-    handleBossDeath: (_score, x, y, fastKillBonus): void => {
+    bossDeath: (_score, x, y, fastKillBonus): void => {
       if (fastKillBonus > 0) {
         deps.scoreManager.addScore(fastKillBonus);
         // Below the kill's own score popup, which the enemy-death handler shows at the same spot.
@@ -286,7 +241,7 @@ export function createGameSceneCombatFeedbackHandlers(
       handleBossDefeatCleanup(deps.getBoss());
     },
 
-    handleBossPhaseChange: (phase): void => {
+    bossPhaseChange: (phase): void => {
       if (phase < 2) {
         return;
       }
@@ -297,22 +252,20 @@ export function createGameSceneCombatFeedbackHandlers(
       runBestEffort(() => audioManager.playSfx('bossPhase'));
     },
 
-    handleHelperWingActivated: (helperCount): void => {
+    helperWingActivated: (helperCount): void => {
       deps.hud.showHelperWingAnnouncement(helperCount);
       playHelperWingActivatedEffects();
     },
 
-    handleHelperWingDepleted: (): void => {
+    helperWingDepleted: (): void => {
       deps.hud.showHelperWingDepletedAnnouncement();
       runBestEffort(() => audioManager.playSfx('helperWingDepleted'));
       runBestEffort(() => shakeCamera(deps.scene, 120, 0.006));
     },
 
-    handlePicketOnline: (): void => {
+    picketOnline: (): void => {
       deps.hud.showPicketOnlineAnnouncement();
       runBestEffort(() => audioManager.playSfx('picketOnline'));
     },
-
-    spawnBoss,
   };
 }

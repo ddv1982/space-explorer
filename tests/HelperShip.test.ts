@@ -128,13 +128,13 @@ describe('HelperShip', () => {
         helper.updateWithPlayer({ x: 100, y: 200, isAlive: true } as never, time, delta, {} as never, {} as never),
       updateHud: () => {},
     };
-    runGameSceneUpdateFrame(frame, 499, 499, clock);
+    runGameSceneUpdateFrame(frame, 499, clock);
     expect(spawnedAt).toEqual([]);
     paused = true;
-    runGameSceneUpdateFrame(frame, 20_499, 20_000, clock);
+    runGameSceneUpdateFrame(frame, 20_000, clock);
     expect(spawnedAt).toEqual([]);
     paused = false;
-    runGameSceneUpdateFrame(frame, 20_500, 1, clock);
+    runGameSceneUpdateFrame(frame, 1, clock);
     expect(spawnedAt).toEqual([500]);
   });
 

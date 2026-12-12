@@ -1,12 +1,5 @@
-import type { PlayerDamageContext } from '@/systems/PlayerDamage';
+import { gameSession } from './gameSession';
 import type Phaser from 'phaser';
-
-function findPlayer(scene: Phaser.Scene | undefined) {
-  return scene?.children.list.find((child) => {
-    const candidate = child as Phaser.GameObjects.GameObject & { texture?: Phaser.Textures.Texture };
-    return candidate.texture?.key === 'player-ship';
-  });
-}
 
 export function createBrowserHarnessGameplayProbes(game: Phaser.Game) {
   return {
@@ -35,29 +28,17 @@ export function createBrowserHarnessGameplayProbes(game: Phaser.Game) {
       });
     },
     probeAcceptedPlayerDamage: (amount = 1) => {
-      const scene = game.scene.getScenes(true).find((candidate) => candidate.scene.key === 'Game') as
-        | (Phaser.Scene & {
-            collisionManager?: { processAcceptedPlayerDamage: (options: PlayerDamageContext) => void };
-          })
-        | undefined;
-      const player = findPlayer(scene) as
-        | (Phaser.GameObjects.GameObject & {
-            hp: number;
-            maxHp: number;
-            shields: number;
-            invulnerable: boolean;
-            deathStarted: boolean;
-          })
-        | undefined;
-      if (!player || !scene?.collisionManager) {
+      const session = gameSession(game.scene.getScenes(true).find((candidate) => candidate.scene.key === 'Game'));
+      if (!session) {
         throw new Error('Browser harness cannot probe accepted player damage without active gameplay');
       }
+      const { player, collisionManager } = session;
       player.hp = player.maxHp;
       player.shields = 0;
-      player.invulnerable = false;
-      player.deathStarted = false;
+      player['invulnerable'] = false;
+      player['deathStarted'] = false;
       const beforeHp = player.hp;
-      scene.collisionManager.processAcceptedPlayerDamage({ amount, source: 'unknown' });
+      collisionManager['processAcceptedPlayerDamage']({ amount, source: 'unknown' });
       const afterHp = player.hp;
       return { beforeHp, afterHp, damage: beforeHp - afterHp };
     },

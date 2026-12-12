@@ -1,3 +1,4 @@
+import { gameSession } from './gameSession';
 import Phaser from 'phaser';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 
@@ -7,9 +8,11 @@ export function createProceduralBackgroundProbes(game: Phaser.Game) {
       ...game.scene.getScenes(true),
       ...game.scene.getScenes(false).filter((scene) => scene.sys.isPaused()),
     ];
-    const scene = scenes.find((candidate) => 'parallax' in candidate);
-    if (!scene || !('parallax' in scene) || !(scene.parallax instanceof ParallaxBackground)) return null;
-    return { scene, parallax: scene.parallax };
+    for (const scene of scenes) {
+      const parallax = gameSession(scene)?.parallax ?? ('parallax' in scene ? scene.parallax : null);
+      if (parallax instanceof ParallaxBackground) return { scene, parallax };
+    }
+    return null;
   };
   return {
     getProceduralBackgroundSnapshot: () => {

@@ -1,10 +1,7 @@
+import { gameSession } from './gameSession';
 import Phaser from 'phaser';
-import type { Boss } from '@/entities/enemies/Boss';
 import { FLIGHT_CONFIG } from '@/config/flightConfig';
 import { stepFlight } from '@/systems/flight/flightModel';
-import type { Player } from '@/entities/Player';
-import type { MainGunId } from '@/config/shipSystems';
-import type { EnemyPool } from '@/systems/EnemyPool';
 import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import type { DamageSource, PlayerFatalResult, PlayerHitResult } from '@/systems/PlayerDamage';
 
@@ -26,18 +23,6 @@ export interface BossFightReport {
   bossMaxHp: number;
   /** Gameplay seconds of the fight flown on a special gun (Scatter or Seekers). */
   specialGunSeconds: number;
-}
-
-interface BossFightScene extends Phaser.Scene {
-  player: Player;
-  enemyPool: EnemyPool;
-  levelManager: { distance: number; getLevelConfig(): { levelDistance: number; bossTriggerProgress: number } };
-  gameplayClock: { now: number; delta: number };
-  boss: Boss | null;
-  shipSystems: { getGun(): MainGunId | null };
-  inputManager: {
-    cursors: Record<'left' | 'right' | 'up' | 'down', Phaser.Input.Keyboard.Key>;
-  };
 }
 
 /** The bot's resting line, as a share of the viewport height. */
@@ -90,10 +75,10 @@ function predictPath(x: number, vx: number, goal: number): number[] {
   return path;
 }
 
-function getGameScene(game: Phaser.Game): BossFightScene {
-  const scene = game.scene.getScene('Game') as BossFightScene | null;
-  if (!scene?.sys.isActive() || !scene.levelManager) throw new Error('Boss fight probes need active gameplay');
-  return scene;
+function requireSession(game: Phaser.Game) {
+  const session = gameSession(game.scene.getScene('Game'));
+  if (!session?.scene.sys.isActive()) throw new Error('Boss fight probes need active gameplay');
+  return session;
 }
 
 /**
@@ -103,17 +88,18 @@ function getGameScene(game: Phaser.Game): BossFightScene {
  * It flies with the real flight model and reads only positions and velocities, so the same bot can be
  * replayed against any boss engine.
  */
-function steerBot(scene: BossFightScene, memory: BotMemory): void {
-  const { player, enemyPool, inputManager } = scene;
-  const keys = inputManager.cursors;
+function steerBot(session: ReturnType<typeof requireSession>, memory: BotMemory): void {
+  const { player, enemyPool, inputManager, scene } = session;
+  const keys = inputManager['cursors'];
   for (const key of Object.values(keys)) key.isDown = false;
   if (!player.active) return;
 
   const width = scene.scale.width;
-  const boss = scene.boss?.active ? scene.boss : null;
+  const current = session.getBoss();
+  const boss = current?.active ? current : null;
   const bossVx =
-    boss && memory.bossX !== null && scene.gameplayClock.delta > 0
-      ? ((boss.x - memory.bossX) * 1000) / scene.gameplayClock.delta
+    boss && memory.bossX !== null && session.gameplayClock.delta > 0
+      ? ((boss.x - memory.bossX) * 1000) / session.gameplayClock.delta
       : 0;
   memory.bossX = boss?.x ?? null;
   const aimX = boss ? boss.x + (bossVx * (player.y - boss.y)) / BOT_SHOT_SPEED : width / 2;
@@ -187,7 +173,8 @@ export function createBossFightProbes(game: Phaser.Game) {
   return {
     startBossFight: (options: { bot?: boolean; invulnerable?: boolean } = {}): void => {
       detach?.();
-      const scene = getGameScene(game);
+      const session = requireSession(game);
+      const { scene } = session;
       const fight: BossFightReport = {
         spawned: false,
         killed: false,
@@ -206,19 +193,19 @@ export function createBossFightProbes(game: Phaser.Game) {
       report = fight;
       let spawnedAt = 0;
       // Hit-stop and pause freeze the gameplay clock, so time is counted from its advances.
-      let lastNow = scene.gameplayClock.now;
+      let lastNow = session.gameplayClock.now;
       const botMemory: BotMemory = { goalX: null, bossX: null };
-      if (options.invulnerable) scene.player.shields = 0;
+      if (options.invulnerable) session.player.shields = 0;
 
       const onSpawn = (): void => {
         fight.spawned = true;
-        spawnedAt = scene.gameplayClock.now;
+        spawnedAt = session.gameplayClock.now;
       };
       const onHit = (result: PlayerHitResult): void => {
         fight.hitsBySource[result.source] = (fight.hitsBySource[result.source] ?? 0) + 1;
         if (result.outcome === 'absorbed') fight.shieldHits += 1;
         else fight.hullHits += 1;
-        if (options.invulnerable) scene.player.hp = scene.player.maxHp;
+        if (options.invulnerable) session.player.hp = session.player.maxHp;
       };
       const onDeath = (result: PlayerFatalResult): void => {
         fight.hitsBySource[result.source] = (fight.hitsBySource[result.source] ?? 0) + 1;
@@ -230,23 +217,23 @@ export function createBossFightProbes(game: Phaser.Game) {
       const onBossDeath = (_score: number, _x: number, _y: number, fastKillBonus: number): void => {
         fight.killed = true;
         fight.fastKillBonus = fastKillBonus;
-        fight.seconds = (scene.gameplayClock.now - spawnedAt) / 1000;
+        fight.seconds = (session.gameplayClock.now - spawnedAt) / 1000;
       };
       const onUpdate = (): void => {
-        const boss = scene.boss;
+        const boss = session.getBoss();
         if (boss?.active) {
           fight.bossHp = boss.hp;
           fight.bossMaxHp = boss.maxHp;
         }
-        fight.peakShots = Math.max(fight.peakShots, scene.enemyPool.getEnemyBulletGroup().countActive(true));
-        const now = scene.gameplayClock.now;
+        fight.peakShots = Math.max(fight.peakShots, session.enemyPool.getEnemyBulletGroup().countActive(true));
+        const now = session.gameplayClock.now;
         if (fight.spawned && !fight.killed) {
           fight.seconds = (now - spawnedAt) / 1000;
-          const gun = scene.shipSystems.getGun();
+          const gun = session.shipSystems.getGun();
           if (gun === 'scatter' || gun === 'seekers') fight.specialGunSeconds += (now - lastNow) / 1000;
         }
         lastNow = now;
-        if (options.bot) steerBot(scene, botMemory);
+        if (options.bot) steerBot(session, botMemory);
       };
       const bindings: Array<[string, (...args: never[]) => void]> = [
         [GAME_SCENE_EVENTS.bossSpawn, onSpawn],
@@ -264,15 +251,15 @@ export function createBossFightProbes(game: Phaser.Game) {
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => detach?.());
 
       // Skip the sector: the next frame reaches the boss trigger and the normal boss entry runs.
-      const level = scene.levelManager.getLevelConfig();
-      scene.levelManager.distance = level.levelDistance * level.bossTriggerProgress;
+      const level = session.levelManager.getLevelConfig();
+      session.levelManager.distance = level.levelDistance * level.bossTriggerProgress;
     },
     readBossFight: (): BossFightReport | null =>
       report ? { ...report, hitsBySource: { ...report.hitsBySource }, phases: [...report.phases] } : null,
     /** Deals damage to the live boss through its normal damage path (shields still block). */
     damageBoss: (amount: number): boolean => {
-      const scene = getGameScene(game);
-      const boss = scene.boss;
+      const session = requireSession(game);
+      const boss = session.getBoss();
       if (!boss?.active) return false;
       boss.takeDamage(amount);
       return true;

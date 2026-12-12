@@ -19,11 +19,11 @@ const { getLevelConfig } = await import('../src/config/LevelsConfig');
 const { NO_SHIP_SYSTEMS, SPECIAL_GUN_CHARGE } = await import('../src/config/shipSystems');
 const { getPlayerState } = await import('../src/systems/PlayerState');
 const { ShipSystemsRuntime } = await import('../src/systems/ShipSystemsRuntime');
-const { createGameSceneGameplayFrameBehavior } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
+const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 const { GameplayClock, runGameSceneUpdateFrame } = await import('../src/scenes/gameScene/updateFrame');
 
 type ShipSystems = typeof NO_SHIP_SYSTEMS;
-type GameplayDelegate = Parameters<typeof createGameSceneGameplayFrameBehavior>[0];
+type GameplayDelegate = Parameters<typeof createGameplayFrame>[0];
 
 /** First sector with Lance and the special guns. */
 const GUN_SECTOR = SPECIAL_GUN_CHARGE.fromLevel;
@@ -213,10 +213,9 @@ function createFrameHarness(level: number, touch = false) {
   const hints = { hud: false, key: false };
   let swapPressed = false;
   let paused = false;
-  let realTime = 0;
   const vector = { x: 0, y: 0 } as GameplayDelegate['shotDirection'];
   const levelConfig = getLevelConfig(level);
-  const behavior = createGameSceneGameplayFrameBehavior({
+  const behavior = createGameplayFrame({
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,
@@ -241,8 +240,8 @@ function createFrameHarness(level: number, touch = false) {
       getMuzzlePosition: (_distance, out) => out,
       update: () => {},
     },
-    getLastLifeHelperWing: () => null,
-    getPicketTurrets: () => null,
+    lastLifeHelperWing: { update: () => {} },
+    picketTurrets: { update: () => {} },
     shipSystems: runtime,
     gunSwapFeedback: {
       swapped: (gun) => feedback.push(gun),
@@ -288,8 +287,7 @@ function createFrameHarness(level: number, touch = false) {
   /** Runs real frames of 16 ms; gameplay time only moves while unpaused. */
   const run = (ms: number): void => {
     for (let elapsed = 0; elapsed < ms; elapsed += 16) {
-      realTime += 16;
-      runGameSceneUpdateFrame(behavior, realTime, 16, clock);
+      runGameSceneUpdateFrame(behavior, 16, clock);
     }
   };
 

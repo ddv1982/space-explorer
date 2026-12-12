@@ -6,35 +6,33 @@ import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
 import type { Boss } from '@/entities/enemies/Boss';
 import { audioManager } from '@/systems/AudioManager';
 import type { BulletTargetFinder } from '@/entities/Bullet';
-import type { MainGunId, ShipSystems } from '@/config/shipSystems';
-import type { GunSwapOutcome } from '@/systems/ShipSystemsRuntime';
+import type { MainGunId } from '@/config/shipSystems';
+import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { fireMainGunVolley, resolveMainGunCooldownMs, type MainGunVolley } from '@/systems/mainGun';
-import { GAME_SCENE_EVENTS } from '@/systems/GameplayFlow';
-import type { ChainState } from '@/systems/ScoreManager';
+import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
+import type { ScoreManager } from '@/systems/ScoreManager';
+import type { InputManager } from '@/systems/InputManager';
+import type { HUD } from '@/systems/HUD';
+import type { EffectsManager } from '@/systems/EffectsManager';
+import type { WaveManager } from '@/systems/WaveManager';
+import type { LevelManager } from '@/systems/LevelManager';
+import type { ParallaxBackground } from '@/systems/ParallaxBackground';
+import type { MobileControls } from '@/systems/MobileControls';
+import type { PauseStateController } from './PauseStateController';
+import type { GameSceneFlowController } from './GameSceneFlowController';
 import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
 
 const MUSIC_INTENSITY_UPDATE_THRESHOLD = 0.01;
 
-interface GameSceneGameplayFrameDelegate {
+interface FrameSystems {
   updateRoute(delta: number): Flyby | undefined;
-  inputManager: {
-    consumePauseToggleRequest(): boolean;
-    consumeGunSwapRequest(): boolean;
-    isFiring(): boolean;
-  };
-  pauseStateController: {
-    togglePauseRequest(isGameplayLocked: boolean): void;
-    isGameplayPaused(): boolean;
-  } | null;
-  flow: {
-    isGameplayLocked(): boolean;
-    sampleRespawnTransitionFrame(delta: number): void;
-    isTerminalTransitionActive(): boolean;
-  };
-  parallax: {
-    update(delta: number): void;
-    setSectionAtmosphere(section: ReturnType<typeof getActiveSection>, sectionProgress: number): void;
-  };
+  inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
+  pauseStateController: Pick<PauseStateController, 'togglePauseRequest' | 'isGameplayPaused'> | null;
+  flow: Pick<
+    GameSceneFlowController,
+    'isGameplayLocked' | 'sampleRespawnTransitionFrame' | 'isTerminalTransitionActive'
+  >;
+  parallax: Pick<ParallaxBackground, 'update' | 'setSectionAtmosphere'>;
   player: {
     isAlive: boolean;
     fireRate: number;
@@ -42,69 +40,36 @@ interface GameSceneGameplayFrameDelegate {
     getMuzzlePosition(distance: number, out: Phaser.Math.Vector2): Phaser.Math.Vector2;
     update(inputManager: unknown, delta: number): void;
   };
-  getLastLifeHelperWing(): {
+  lastLifeHelperWing: {
     update(time: number, delta: number): void;
-  } | null;
-  getPicketTurrets(): {
-    update(time: number): void;
-  } | null;
-  shipSystems: {
-    getSystems(): ShipSystems;
-    getGun(): MainGunId | null;
-    getGunCharge(): number;
-    trySwapGun(): GunSwapOutcome;
-    updateGunCharge(deltaMs: number): boolean;
-    isSwapHintPending(): boolean;
-    update(): void;
   };
-  /**
-   * Name flash and sound for a gun change (a swap, or the meter running out and handing back Lance), or
-   * the quiet cue for leaving Lance refused on a low meter.
-   */
+  picketTurrets: {
+    update(time: number): void;
+  };
+  shipSystems: Pick<
+    ShipSystemsRuntime,
+    'getSystems' | 'getGun' | 'getGunCharge' | 'trySwapGun' | 'updateGunCharge' | 'isSwapHintPending' | 'update'
+  >;
   gunSwapFeedback: {
     swapped(gun: MainGunId): void;
     denied(): void;
   };
-  mobileControls: {
-    /** True when hints should point at the touch keys rather than the keyboard. */
-    showsTouchHints(): boolean;
-    setGunChargeState(gun: MainGunId | null, charge: number, hint: boolean): void;
-  } | null;
-  grazeSurge: {
-    update(): void;
-  };
-  waveManager: {
-    update(time: number, delta: number, progress: number, site?: Flyby): void;
-    updateBossAdds(delta: number): void;
-    getDuelHull(): { hp: number; maxHp: number } | null;
-  };
-  levelManager: {
-    progress: number;
-    hasBossSpawned(): boolean;
-    isComplete(): boolean;
-    update(delta: number): void;
-    getLevelConfig(): Parameters<typeof getActiveSection>[0];
-    shouldSpawnBoss(): boolean;
-  };
-  scoreManager: {
-    getChainState(time: number): ChainState;
-  };
+  mobileControls: Pick<MobileControls, 'showsTouchHints' | 'setGunChargeState'> | null;
+  grazeSurge: { update(): void };
+  waveManager: Pick<WaveManager, 'update' | 'updateBossAdds' | 'getDuelHull'>;
+  levelManager: Pick<
+    LevelManager,
+    'progress' | 'hasBossSpawned' | 'isComplete' | 'update' | 'getLevelConfig' | 'shouldSpawnBoss'
+  >;
+  scoreManager: Pick<ScoreManager, 'getChainState'>;
   events: {
     emit(event: string, ...args: unknown[]): void;
   };
-  hud: {
-    showBossBar(name: string): void;
-    hideBossBar(): void;
-    updateBossHp(hp: number, maxHp: number): void;
-    setSwapHint(visible: boolean): void;
-  };
+  hud: Pick<HUD, 'showBossBar' | 'hideBossBar' | 'updateBossHp' | 'setSwapHint'>;
   bulletPool: Pick<MainGunVolley, 'fire'>;
   /** The nearest live enemy to a point, for seeking shots. */
   findBulletTarget: BulletTargetFinder;
-  effectsManager: {
-    createMuzzleFlash(x: number, y: number): void;
-    updateLighting(delta: number): void;
-  };
+  effectsManager: Pick<EffectsManager, 'createMuzzleFlash' | 'updateLighting'>;
   getBoss(): Boss | null;
   updateHud(): void;
   shotDirection: Phaser.Math.Vector2;
@@ -112,7 +77,7 @@ interface GameSceneGameplayFrameDelegate {
   muzzleFlashOrigin: Phaser.Math.Vector2;
 }
 
-export interface GameSceneGameplayFrameBehavior extends GameSceneFrameDelegate {
+export interface GameplayFrame extends GameSceneFrameDelegate {
   getLastFireTime(): number;
 }
 
@@ -120,13 +85,11 @@ export interface GameSceneGameplayFrameBehavior extends GameSceneFrameDelegate {
  * Respawn and transition locks keep particles moving on the scene clock, so lights keep fading with
  * them; only a true pause freezes lighting alongside the gameplay clocks.
  */
-function updateLockedFrameLighting(delegate: GameSceneGameplayFrameDelegate, delta: number): void {
+function updateLockedFrameLighting(delegate: FrameSystems, delta: number): void {
   if (!delegate.pauseStateController?.isGameplayPaused()) delegate.effectsManager.updateLighting(delta);
 }
 
-export function createGameSceneGameplayFrameBehavior(
-  delegate: GameSceneGameplayFrameDelegate
-): GameSceneGameplayFrameBehavior {
+export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   type ActiveSection = ReturnType<typeof getActiveSection>;
 
   let lastFireTime = 0;
@@ -156,7 +119,6 @@ export function createGameSceneGameplayFrameBehavior(
     if (isPausedOrLockedFrame()) delegate.inputManager.consumeGunSwapRequest();
     delegate.flow.sampleRespawnTransitionFrame(delta);
     updateLockedFrameLighting(delegate, delta);
-    delegate.updateHud();
   };
 
   const updateGunSwap = (delta: number): void => {
@@ -315,8 +277,8 @@ export function createGameSceneGameplayFrameBehavior(
     delegate.parallax.update(delta);
     delegate.player.update(delegate.inputManager, delta);
     delegate.effectsManager.updateLighting(delta);
-    delegate.getLastLifeHelperWing()?.update(time, delta);
-    delegate.getPicketTurrets()?.update(time);
+    delegate.lastLifeHelperWing.update(time, delta);
+    delegate.picketTurrets.update(time);
     delegate.shipSystems.update();
     delegate.grazeSurge.update();
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { PlayerFatalResult, PlayerHitResult } from '@/systems/PlayerDamage';
-import { GAME_SCENE_EVENTS } from '@/systems/GameplayFlow';
+import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import { GameFeelRecording, type GameFeelEventDetail, type GameFeelOptions } from './gameFeelRecording';
 import { bindGameFeelRuntime, captureGameFeelOccupancy } from './gameFeelRuntime';
 import { captureGameFeelEnvironment } from './gameFeelEnvironment';

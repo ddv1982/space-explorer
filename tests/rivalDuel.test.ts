@@ -10,7 +10,7 @@ const { PLAYER_CONFIG } = await import('../src/config/playerConfig');
 const { evaluateUpgrades } = await import('../src/config/UpgradesConfig');
 const { getTotalLevels } = await import('../src/config/LevelsConfig');
 const { getLaneCenterX, resolveFormationPositions } = await import('../src/systems/wave/waveChoreography');
-const { createGameSceneGameplayFrameBehavior } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
+const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 const {
   COURIER_WEAVE_SPEED,
   RIVAL_ACCELERATION,
@@ -135,7 +135,7 @@ describe('rival duel hold', () => {
     const hud = { showBossBar: mock(), hideBossBar: mock(), updateBossHp: mock(), setSwapHint: mock() };
     const emit = mock();
     const noop = (): void => {};
-    const behavior = createGameSceneGameplayFrameBehavior({
+    const behavior = createGameplayFrame({
       updateRoute: () => undefined,
       inputManager: {
         consumePauseToggleRequest: () => false,
@@ -145,8 +145,8 @@ describe('rival duel hold', () => {
       pauseStateController: null,
       parallax: { update: noop, setSectionAtmosphere: noop },
       player: { update: noop },
-      getLastLifeHelperWing: () => null,
-      getPicketTurrets: () => null,
+      lastLifeHelperWing: { update: () => {} },
+      picketTurrets: { update: () => {} },
       grazeSurge: { update: noop },
       shipSystems: {
         update: noop,
@@ -170,7 +170,7 @@ describe('rival duel hold', () => {
       hud,
       effectsManager: { updateLighting: noop },
       getBoss: () => null,
-    } as unknown as Parameters<typeof createGameSceneGameplayFrameBehavior>[0]);
+    } as unknown as Parameters<typeof createGameplayFrame>[0]);
 
     behavior.updateGameplayFrame(0, 16);
     duel = { hp: 12, maxHp: 30 };

@@ -20,7 +20,8 @@ import { getViewportBounds } from '@/utils/layout';
 
 import type { EnemyPool } from './EnemyPool';
 import type { HazardBeamSystem } from './HazardBeamSystem';
-import { GAME_SCENE_EVENTS, spawnPowerUp } from './GameplayFlow';
+import { GAME_SCENE_EVENTS } from './GameSceneEvents';
+import { spawnPowerUp } from './powerUps';
 import { WaveAsteroidSpawner } from './wave/WaveAsteroidSpawner';
 import { EnemySpawnTable } from './wave/EnemySpawnTable';
 import { createEnemySpawnHandlers } from './wave/createEnemySpawnHandlers';
