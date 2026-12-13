@@ -33,7 +33,6 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
   expect(result).toHaveLength(3);
   for (const item of result) {
     expect(item.cardinalSpeed).toBeCloseTo(800);
-    expect(item.precisionSpeed).toBeCloseTo(240);
     expect(item.diagonalSpeed / item.cardinalSpeed).toBeCloseTo(1, 2);
     expect([item.bodyWidth, item.bodyHeight]).toEqual([24, 32]);
     expect([item.fireX, item.fireY, item.muzzleX, item.muzzleY]).toEqual([0, -1, 0, -20]);
@@ -45,9 +44,9 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
     expect(item.releaseDistance).toBeGreaterThan(785);
     expect(item.releaseDistance).toBeLessThan(800.1);
     expect(item.releaseMs).toBeCloseTo(2000);
-    expect(item.brakeDistance).toBeGreaterThan(90);
-    expect(item.brakeDistance).toBeLessThan(100.1);
-    expect(item.brakeMs).toBeCloseTo(250);
+    // A 100 ms nudge from rest moves about half a hull width (previously 40 px).
+    expect(item.tapDistance).toBeGreaterThan(15);
+    expect(item.tapDistance).toBeLessThan(22);
     // Reversing to 90% of full speed the other way takes 1,520 px/s at 1600 px/s² (950 ms).
     expect(item.reversalMs).toBeGreaterThanOrEqual(950);
     expect(item.reversalMs).toBeLessThan(967);

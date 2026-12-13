@@ -11,9 +11,6 @@ export interface FlightParams {
   acceleration: number;
   /** px/s² the ship sheds once the pilot lets go, so it coasts to rest. */
   drag: number;
-  /** Gentler thrust for small adjustments, with independent braking on release and reversal. */
-  precisionAcceleration: number;
-  precisionBrake: number;
   /** Lateral speed that shows the full bank frame. */
   bankFullSpeed: number;
   bankResponseMs: number;
@@ -23,6 +20,13 @@ function approach(current: number, target: number, dtMs: number, tauMs: number):
   return current + (target - current) * (1 - Math.exp(-dtMs / tauMs));
 }
 
+/** Remember the release speed. A long coast keeps its original drag all the way to rest. */
+export function keyboardCoastDrag(speed: number, drag: number) {
+  // At normal thrust, 100 ms reaches 160 px/s and 200 ms reaches 320 px/s.
+  const blend = Math.min(1, Math.max(0, (320 - speed) / 160));
+  return drag + (1200 - drag) * blend * blend * (3 - 2 * blend);
+}
+
 /** Move toward the requested velocity without snapping through zero on a reversal. */
 export function stepFlight(
   state: FlightState,
@@ -30,7 +34,7 @@ export function stepFlight(
   desiredVy: number,
   dtMs: number,
   params: FlightParams,
-  precision = false
+  coastDrag = params.drag
 ): FlightState {
   if (!Number.isFinite(dtMs) || dtMs <= 0) {
     return { ...state };
@@ -40,20 +44,7 @@ export function stepFlight(
   const errorX = desiredVx - state.vx;
   const errorY = desiredVy - state.vy;
   const error = Math.hypot(errorX, errorY);
-  const targetSpeedSq = desiredVx ** 2 + desiredVy ** 2;
-  const alignment = state.vx * desiredVx + state.vy * desiredVy;
-  const thrust = precision ? params.precisionAcceleration : params.acceleration;
-  let maxChange = thrust * seconds;
-  if (targetSpeedSq === 0) {
-    maxChange = (precision ? params.precisionBrake : params.drag) * seconds;
-  } else if (precision && alignment < 0) {
-    // Brake to neutral first, then use precision thrust for the remaining frame time.
-    const toNeutral = error * (-alignment / (targetSpeedSq - alignment));
-    const brakingTime = Math.min(seconds, toNeutral / params.precisionBrake);
-    maxChange = params.precisionBrake * brakingTime + thrust * (seconds - brakingTime);
-  } else if (precision && state.vx ** 2 + state.vy ** 2 > targetSpeedSq) {
-    maxChange = params.precisionBrake * seconds;
-  }
+  const maxChange = (desiredVx || desiredVy ? params.acceleration : coastDrag) * seconds;
 
   let vx = desiredVx;
   let vy = desiredVy;

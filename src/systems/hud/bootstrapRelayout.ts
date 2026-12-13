@@ -21,7 +21,6 @@ export interface HudWidgets {
   surgeFill: Phaser.GameObjects.Graphics;
   reserveLabel: Phaser.GameObjects.Text;
   reserveIcons: Phaser.GameObjects.Graphics;
-  precision: Phaser.GameObjects.Text;
   /** From sector 3: the current gun's name and the special-gun charge. Hidden before then. */
   gunName: Phaser.GameObjects.Text;
   gunChargeTrack: Phaser.GameObjects.Graphics;
@@ -65,9 +64,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
   const surgeFill = graphics(101);
   const reserveLabel = label('RES', neonLabelStyle(11, labelColor));
   const reserveIcons = graphics(100);
-  const precision = label('', neonLabelStyle(11, NEON_TEXT.gold, 0))
-    .setOrigin(1, 0)
-    .setVisible(false);
   const gunName = label('', neonLabelStyle(11, NEON_TEXT.cyan)).setVisible(false);
   const gunChargeTrack = graphics(100).setVisible(false);
   const gunChargeFill = graphics(101).setVisible(false);
@@ -134,7 +130,6 @@ export function createHudWidgets({ scene, labelColor, sectorColor }: CreateHudWi
     surgeFill,
     reserveLabel,
     reserveIcons,
-    precision,
     gunName,
     gunChargeTrack,
     gunChargeFill,
@@ -206,7 +201,6 @@ export function relayoutHudWidgets(widgets: HudWidgets, layout: HudLayoutMetrics
   widgets.hullLabel.setPosition(layout.hullX, layout.hullLabelY);
   widgets.hpText.setPosition(layout.hullX + 42, layout.hullLabelY);
   widgets.reserveLabel.setPosition(layout.hullX, layout.reserveY - 3);
-  widgets.precision.setPosition(layout.hullX + layout.hullWidth, layout.reserveY - 3);
   widgets.gunName.setPosition(layout.hullX, layout.gunY - 3);
   renderGunChargeTrack(widgets.gunChargeTrack, layout);
   widgets.gunHint.setPosition(layout.gunHintX, layout.gunY - 3);

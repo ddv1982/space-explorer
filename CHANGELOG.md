@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.0.0] - 2026-12-13
+
+### Uncharted
+
+- Follow Kestrel’s last transmission in a skippable prologue. Retry and loaded checkpoints go straight into flight.
+- Explore ten peaceful crossings from behind your ship. Follow the changing music to investigate passing objects, linger for another pass or dock immediately. A hidden route leads to the Silent Expanse.
+- Encounters earn credits and bring travelling companions. Finding both contacts grants an extra shield for the next launch. The expedition log changes the ending.
+- Dock through a ring, see upgrades on your ship and launch from a working hangar. The next sky loads during exploration.
+- Short keyboard nudges settle more precisely. Removed the timed Shift mode, its countdown and its effects. Full thrust, reversal, cruise glide and touch flight keep their original response.
+- Added local anti-aliasing for lit hulls, trilinear texture filtering and a cached hangar deck.
+
 ## [3.0.0] - 2026-12-13
 
 ### Living Fleet

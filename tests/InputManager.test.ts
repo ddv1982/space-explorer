@@ -17,6 +17,10 @@ mock.module('phaser', () => ({
       Keyboard: {
         JustDown: () => false,
         KeyCodes: {
+          LEFT: 37,
+          RIGHT: 39,
+          UP: 38,
+          DOWN: 40,
           SPACE: 32,
           ESC: 27,
           W: 87,
@@ -98,13 +102,6 @@ function createScene(pointers: Array<{ id: number; isDown: boolean; downX: numbe
         pointers,
       },
       keyboard: {
-        createCursorKeys: () => ({
-          left: createKey(),
-          right: createKey(),
-          up: createKey(),
-          down: createKey(),
-          shift: createKey(),
-        }),
         addKey: (code: number) => {
           const key = createKey();
           keys.set(code, key);

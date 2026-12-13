@@ -12,7 +12,6 @@ export interface EngineFlameTarget {
   thrustX: number;
   thrustY: number;
   isAlive: boolean;
-  precisionRemainingMs: number;
   hp: number;
   maxHp: number;
   body?: { velocity: { y: number } } | null;
@@ -65,10 +64,7 @@ export class EngineFlame {
     const forward = Phaser.Math.Clamp(-(target.body?.velocity.y ?? 0) / FLIGHT_CONFIG.maxSpeed, 0, 1);
     const firing = target.isAlive && !this.reducedMotion;
     const boost = firing ? Phaser.Math.Clamp(-target.thrustY, 0, 1) : 0;
-    const precision = target.precisionRemainingMs > 0;
-    const length = (precision ? 0.65 : 1) * (1 + forward * 0.7 + boost * 0.95) * flicker;
-    this.plume.setTint(precision ? 0x21ffda : 0x2f94ff);
-    this.halo.setTint(precision ? 0x20e5af : 0x298dff);
+    const length = (1 + forward * 0.7 + boost * 0.95) * flicker;
     const cos = Math.cos(target.rotation);
     const sin = Math.sin(target.rotation);
     // Vector the nozzles against lateral thrust. The projected drive bells draw

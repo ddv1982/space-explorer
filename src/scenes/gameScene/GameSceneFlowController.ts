@@ -6,7 +6,6 @@ import type { Player } from '@/entities/Player';
 import type { CollisionManager } from '@/systems/CollisionManager';
 import type { LevelManager } from '@/systems/LevelManager';
 import type { ScoreManager } from '@/systems/ScoreManager';
-import type { WarpTransition } from '@/systems/WarpTransition';
 import { RespawnFrameProbe } from './respawnFrameProbe';
 
 type TerminalTransition = 'player-death' | 'level-complete';
@@ -22,7 +21,7 @@ export interface GameSceneFlowContext {
   collisionManager: CollisionManager;
   levelManager: LevelManager;
   scoreManager: ScoreManager;
-  warpTransition: WarpTransition;
+  leaveSector: (complete: () => void) => void;
   stopPlayerMotion: () => void;
   runBestEffort: (effect: () => void) => void;
   startScene: (key: string) => void;
@@ -199,9 +198,7 @@ export class GameSceneFlowController {
     this.beginTerminalTransition(context, 'level-complete');
 
     this.persistLevelCompleteState(context);
-    context.warpTransition.play(() => {
-      context.startScene('PlanetIntermission');
-    }, context.player);
+    context.leaveSector(() => context.startScene('Passage'));
   }
 
   private scheduleRespawn(context: GameSceneFlowContext): void {

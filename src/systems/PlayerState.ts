@@ -1,3 +1,4 @@
+import { surveyBit } from '@/config/expedition';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { getUpgradeByKey, normalizeUpgradeLevel } from '../config/UpgradesConfig';
@@ -145,6 +146,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     score,
     // Saves from before credits were split from score have spent nothing: their balance is their score.
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
+    ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, 0x3fffffff) } : {}),
     ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, 0x3fffffff) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),
     easiestDifficulty: isDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
@@ -244,9 +246,11 @@ export function getPlayerTurretTier(state: PlayerStateData): number {
 
 export function advanceToNextLevel(registry: PlayerStateRegistry): void {
   const state = getPlayerState(registry);
+  const contacts = surveyBit(state.level, 0) | surveyBit(state.level, 1);
+  const assistance = ((state.passages ?? 0) & contacts) === contacts;
   state.level += 1;
   state.currentHp = getPlayerMaxHp(state);
-  state.currentShields = getPlayerShieldCount(state);
+  state.currentShields = getPlayerShieldCount(state) + Number(assistance);
   setPlayerState(registry, state);
 }
 

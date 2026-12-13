@@ -32,7 +32,10 @@ import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { bindProceedOnInput } from './shared/bindProceedOnInput';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { getPlanetIntermissionProfile } from './planetIntermission/planetProfiles';
-import { createIntermissionBackdrop, createPlanetArrivalVisual } from './planetIntermission/planetVisuals';
+import { createHangar } from './planetIntermission/hangar';
+import { queueFilm } from './passage/vista';
+import { createPlanet } from './shared/orbit';
+import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { startRegisteredScene } from './sceneRegistry';
@@ -52,6 +55,7 @@ const NON_PROCEED_KEYS = new Set([
 
 export class PlanetIntermissionScene extends Phaser.Scene {
   private state!: PlayerStateData;
+  private hangar?: ReturnType<typeof createHangar>;
   private warpTransition!: WarpTransition;
   private view?: RefitView;
   /** The pick dialog or the special-gun card, whichever is open over the bay. */
@@ -72,6 +76,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
   preload(): void {
     // Usually cached from flight. Direct starts and failed downloads need a fresh request.
+    queueFilm(this);
     queuePlanetPortrait(this, getPlayerState(this.registry).level);
   }
 
@@ -98,6 +103,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       level,
       totalLevels: getTotalLevels(),
       surveys: this.state.surveys ?? 0,
+      passages: this.state.passages ?? 0,
       credits,
       nextApproach: nextLevelName
         ? SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name
@@ -112,16 +118,17 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       onContinue: () => this.continueToNextLevel(),
     });
 
-    // The planet fills the square the HTML layout reserves for it.
+    // The bay shares the same reserved space in portrait and landscape.
     const slot = measureInGame(this, this.view.planetSlot);
     createIntermissionBackdrop(this, levelConfig, level);
-    createPlanetArrivalVisual(this, levelConfig, level, profile, {
-      planetX: slot.left + slot.width / 2,
-      planetY: slot.top + slot.height / 2,
-      planetDiameter: Math.min(slot.width, slot.height),
-    });
+    const x = slot.left + slot.width / 2,
+      y = slot.top + slot.height / 2,
+      d = Math.min(slot.width, slot.height);
+    if (this.isFinalMissionComplete) createPlanet(this, level, 0)?.(x, y, d, 0xffffff);
+    else this.hangar = createHangar(this, this.state, x, y, d, profile.light);
     this.warpTransition = new WarpTransition();
     this.warpTransition.create(this);
+    this.warpTransition.setAccentColor(profile.light);
     this.bindContinueInputs();
     this.offerSpecialGunIntro();
   }
@@ -207,6 +214,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.closeDialog();
     this.view?.destroy();
     this.view = undefined;
+    this.hangar = undefined;
     if (this.pointerdownHandler) this.input.off('pointerdown', this.pointerdownHandler);
     if (this.keydownHandler) this.input.keyboard?.off('keydown', this.keydownHandler);
     this.pointerdownHandler = this.keydownHandler = undefined;
@@ -219,6 +227,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
     this.state.creditsSpent += evaluation.cost;
     this.state.upgrades[upgradeKey] += 1;
+    this.hangar?.install();
     setPlayerState(this.registry, this.state);
     audioManager.playUi('uiConfirm');
     const credits = getAvailableCredits(this.state);
@@ -256,6 +265,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
         createSaveSlotRecord(AUTOSAVE_SLOT_ID, getPlayerState(this.registry), getRunSummary(this.registry))
       );
       startRegisteredScene(this, 'Game');
-    });
+    }, this.hangar?.launch());
   }
 }

@@ -12,18 +12,31 @@ function pressReader(key: Phaser.Input.Keyboard.Key) {
   };
 }
 
-/** Keyboard and pointer intent for gameplay; touch steering comes from `MobileControls` drag. */
-export class InputManager {
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private wasd!: {
-    W: Phaser.Input.Keyboard.Key;
-    A: Phaser.Input.Keyboard.Key;
-    S: Phaser.Input.Keyboard.Key;
-    D: Phaser.Input.Keyboard.Key;
+/** Both flight views use the same eight keys, without capturing unrelated modifiers. */
+export function bindFlightKeys(scene: Phaser.Scene) {
+  const keyboard = scene.input.keyboard!;
+  const code = Phaser.Input.Keyboard.KeyCodes;
+  const direction = (a: number, b: number) => {
+    const arrow = keyboard.addKey(a),
+      letter = keyboard.addKey(b);
+    return () => arrow.isDown || letter.isDown;
   };
+  return {
+    isLeft: direction(code.LEFT, code.A),
+    isRight: direction(code.RIGHT, code.D),
+    isUp: direction(code.UP, code.W),
+    isDown: direction(code.DOWN, code.S),
+  };
+}
+
+/** Keyboard and pointer intent for gameplay; touch steering comes from MobileControls. */
+export class InputManager {
+  isLeft!: () => boolean;
+  isRight!: () => boolean;
+  isUp!: () => boolean;
+  isDown!: () => boolean;
   private space!: Phaser.Input.Keyboard.Key;
   consumePauseToggleRequest!: () => boolean;
-  consumePrecisionToggleRequest!: () => boolean;
   private consumeSwapKey!: () => boolean;
   private scene!: Phaser.Scene;
   private mobileControls: MobileControls | null = null;
@@ -31,34 +44,10 @@ export class InputManager {
   create(scene: Phaser.Scene, mobileControls: MobileControls | null = null): void {
     this.scene = scene;
     this.mobileControls = mobileControls;
-    this.cursors = scene.input.keyboard!.createCursorKeys();
+    Object.assign(this, bindFlightKeys(scene));
     this.space = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.consumePauseToggleRequest = pressReader(scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC));
-    this.consumePrecisionToggleRequest = pressReader(this.cursors.shift);
     this.consumeSwapKey = pressReader(scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q));
-
-    this.wasd = {
-      W: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      A: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      S: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      D: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-    };
-  }
-
-  isLeft(): boolean {
-    return this.cursors.left.isDown || this.wasd.A.isDown;
-  }
-
-  isRight(): boolean {
-    return this.cursors.right.isDown || this.wasd.D.isDown;
-  }
-
-  isUp(): boolean {
-    return this.cursors.up.isDown || this.wasd.W.isDown;
-  }
-
-  isDown(): boolean {
-    return this.cursors.down.isDown || this.wasd.S.isDown;
   }
 
   isFiring(): boolean {

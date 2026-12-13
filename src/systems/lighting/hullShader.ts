@@ -4,8 +4,19 @@ import type Phaser from 'phaser';
 // polished (0..0.65), then emissive (1). Alpha is coverage, premultiplied by WebGL.
 const hullLighting = `
 vec4 shadeHull(vec4 ink, vec2 uv) {
-    if (ink.a <= 0.0 || outTintEffect.a == 1.0) return ink;
+    // A combat sprite covers four source texels per axis. Average premultiplied
+    // colour and surface coverage before lighting once, even on rotated edges.
+    #ifdef HULL_AA
+    vec2 dx = dFdx(uv) * 0.25;
+    vec2 dy = dFdy(uv) * 0.25;
+    ink = applyTint(0.25 * (getTexture(uv-dx-dy) + getTexture(uv+dx-dy)
+        + getTexture(uv-dx+dy) + getTexture(uv+dx+dy)));
+    vec4 sampleData = 0.25 * (texture2D(uNormSampler, uv-dx-dy) + texture2D(uNormSampler, uv+dx-dy)
+        + texture2D(uNormSampler, uv-dx+dy) + texture2D(uNormSampler, uv+dx+dy));
+    #else
     vec4 sampleData = texture2D(uNormSampler, uv);
+    #endif
+    if (ink.a <= 0.0 || outTintEffect.a == 1.0) return ink;
     vec3 surface = sampleData.rgb / max(sampleData.a, 0.001);
     vec2 xy = surface.rg * 2.0 - 1.0;
     vec3 n = normalize(outInverseRotationMatrix * vec3(xy, sqrt(max(0.001, 1.0 - dot(xy, xy)))));
@@ -40,6 +51,15 @@ export function installHullLighting(renderer: Phaser.Renderer.WebGL.WebGLRendere
     name: 'ApplyLighting',
     tags: ['LIGHTING'],
     disable: true,
-    additions: { fragmentHeader: hullLighting, fragmentProcess: 'fragColor = shadeHull(fragColor, texCoord);' },
+    additions: {
+      ...(renderer.standardDerivativesExtension
+        ? {
+            extensions: '#extension GL_OES_standard_derivatives : enable',
+            fragmentDefine: '#define HULL_AA',
+          }
+        : {}),
+      fragmentHeader: hullLighting,
+      fragmentProcess: 'fragColor = shadeHull(fragColor, texCoord);',
+    },
   });
 }

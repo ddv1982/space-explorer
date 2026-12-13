@@ -14,11 +14,14 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 720,
   transparent: false,
   backgroundColor: '#000011',
-  // Keep bilinear texture filtering (`antialias: true`) while disabling 4x WebGL MSAA (`antialiasGL: false`)
-  // on the default backbuffer — sprites, planets, stars, and particles are already smooth alpha textures.
+  // Smooth lines analytically and downsample power-of-two artwork with trilinear filtering.
+  // Leave the backbuffer single-sampled and avoid rebuilding filter mipmaps every frame.
   render: {
     antialias: true,
     antialiasGL: false,
+    sdfShapes: true,
+    mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
+    mipmapRegeneration: false,
     powerPreference: 'high-performance',
   },
   // Compiled into the lighting shader; the active count is budgeted per quality tier.

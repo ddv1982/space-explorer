@@ -2720,3 +2720,83 @@
   --fill: var(--c-cyan-bright);
   --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
 }
+
+/* Film captions leave the flight surface open for touch steering. */
+.crossing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(14px, 3.8cqh, 40px) clamp(16px, 4cqw, 70px);
+  background: linear-gradient(#010819bb, transparent 26%, transparent 73%, #010715ed);
+  color: #f0f8ff;
+  text-shadow: 0 2px 6px #000b;
+}
+.crossing header, .crossing__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.crossing small,.crossing__hint {
+  color: #a4efff;
+  font: 400 clamp(11px,1.15cqw,15px)/1.3 var(--f-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.crossing__title {
+  margin: .32em 0 0;
+  font: 700 clamp(16px,2.1cqw,32px)/1.12 var(--f-display);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.crossing__caption {
+  font: 600 clamp(17px,2.2cqw,28px)/1.15 var(--f-label);
+  letter-spacing: .02em;
+  margin: 0 0 .45em;
+}
+.crossing__action {
+  pointer-events: auto;
+  cursor: pointer;
+  color: #e9fcff;
+  border: 1px solid #93d8f780;
+  background: #051224dd;
+  padding: 0 18px;
+  min-height: 44px;
+  font: 700 15px var(--f-label);
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+.crossing__action:hover, .crossing__action:focus-visible { color: #021520; background: #a9efff; }
+.crossing__action:disabled { visibility: hidden; }
+.crossing__progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: #82e8ff;
+  transform-origin: left;
+}
+.crossing[data-paused] { background: #010818a8; }
+@container layer (height < 460px) {
+  .crossing { padding-block: 8px; }
+  .crossing__caption { font-size: 15px; margin-bottom: 0; }
+}
+.crossing__label {
+  position: absolute;
+  transform: translate(-50%,0);
+  text-align: center;
+  font: 400 clamp(10px,1.05cqw,14px)/1.2 var(--f-mono);
+  max-width: 35cqw;
+  letter-spacing: .12em;
+  color: #b6ffff;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px #010613,0 0 5px #010613;
+}
+
+@container layer (width < 560px) {
+  .crossing__controls:has(button:not([hidden]) + button) {flex-wrap:wrap;gap:6px}
+  .crossing__controls:has(button:not([hidden]) + button) .crossing__hint {flex-basis:100%}
+  .crossing__action {padding-inline:12px}
+}

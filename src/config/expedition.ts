@@ -103,8 +103,6 @@ export function surveyBit(level: number, index: number): number {
 
 export function surveysFound(mask: number): number {
   let count = 0;
-  for (let i = 0; i < EXPEDITION.length; i++) {
-    for (let j = 0; j < 3; j++) if (mask & surveyBit(i + 1, j)) count++;
-  }
+  for (let n = mask & 0x3fffffff; n; n &= n - 1) count++;
   return count;
 }

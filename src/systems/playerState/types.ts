@@ -16,6 +16,8 @@ export interface PlayerStateData {
   runSeed: number;
   /** Survey sites already charted on this run. Absent on older saves. */
   surveys?: number;
+  /** Three optional discoveries per post-combat crossing. */
+  passages?: number;
   /** The easiest difficulty this run has been played on; the personal best is recorded under it. */
   easiestDifficulty: GameplayDifficultyTier | null;
   currentHp: number;

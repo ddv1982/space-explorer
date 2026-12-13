@@ -26,10 +26,7 @@ const MUSIC_INTENSITY_UPDATE_THRESHOLD = 0.01;
 
 interface FrameSystems {
   updateRoute(delta: number): Flyby | undefined;
-  inputManager: Pick<
-    InputManager,
-    'consumePauseToggleRequest' | 'consumePrecisionToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'
-  >;
+  inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
   pauseStateController: Pick<PauseStateController, 'togglePauseRequest' | 'isGameplayPaused'> | null;
   flow: Pick<
     GameSceneFlowController,
@@ -108,15 +105,8 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   let lastMusicSection: ActiveSection | undefined;
   let lastBossSpawned: boolean | undefined;
   let duelHull = 0;
-  let wasLocked = false;
 
   const handlePauseInput = (): void => {
-    // Input since the last locked frame belongs to the pause or respawn, even if a timer
-    // already unlocked play or Escape resumes it in this same update.
-    if (wasLocked) {
-      delegate.inputManager.consumePrecisionToggleRequest();
-      wasLocked = false;
-    }
     if (delegate.inputManager.consumePauseToggleRequest()) {
       delegate.pauseStateController?.togglePauseRequest(delegate.flow.isGameplayLocked());
     }
@@ -128,8 +118,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
   const updatePausedFrame = (delta: number, hitStopFreezing = false): void => {
     // A hit-stop alone keeps brief taps buffered.
-    wasLocked = isPausedOrLockedFrame();
-    if (wasLocked) delegate.inputManager.consumeGunSwapRequest();
+    if (isPausedOrLockedFrame()) delegate.inputManager.consumeGunSwapRequest();
     delegate.flow.sampleRespawnTransitionFrame(delta);
     updateLockedFramePresentation(delegate, delta, hitStopFreezing);
   };

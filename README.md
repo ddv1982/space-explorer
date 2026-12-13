@@ -1,11 +1,12 @@
 # Space Explorer
 
-A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Watch an ark cross the aurora at Lumen Gate, fly over the molten core of Korra Vale and follow a collapsing star into the gravity well at Omega Spire.
+A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Bank through a patrol and watch the rings recede behind your ship. Between battles, follow strange signals, meet a choir of luminous rays and bring the lost fleet home.
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Game version](https://img.shields.io/github/package-json/v/ddv1982/space-explorer?label=game)](package.json)
+[![Space Explorer v4.0.0](https://img.shields.io/badge/game-v4.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
+![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
 ![Phaser](https://img.shields.io/badge/Phaser-4.3.0-green)
 ![Vite](https://img.shields.io/badge/Vite-8.1.6-purple)
@@ -16,11 +17,18 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
 
+### Between worlds
+
+| Kestrel’s last transmission | Exploring the northern lights |
+|---|---|
+| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A pod of rays and a silent survey launch](docs/screenshots/crossing.webp) |
+| ![A close view of the docking ring](docs/screenshots/docking.webp) | ![The homebound fleet at Omega Spire](docs/screenshots/homebound.webp) |
+
 ### Three routes through Gearhaven
 
 | Cloud tops | Ring crossing | Outer moons |
 |---|---|---|
-| ![Precision flight and Lance fire over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
+| ![Banking and Lance fire over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
 
 ### Across the campaign
 
@@ -52,12 +60,13 @@ Open `http://localhost:5173` in your browser.
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
 | Enter | Launch a new run from the title screen |
-| Tap Shift | Toggle precision flight for up to 5 seconds |
+| Enter during a cinematic | Skip the intro, start docking or skip the docking sequence |
+| R / Keep flying | Make another pass when the docking countdown appears |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
 The ship starts moving immediately and builds to 800 px/s in half a second. Reversing from full speed takes half a second to cancel your momentum and another half to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly.
 
-**Tap Shift** before a tight gap. The ship brakes to 30% cruise speed and builds thrust more gently, so short taps make smaller corrections. Release the direction keys to stop quickly. The gold **PRECISION** countdown beside the reserve ships shows how long you have left. Tap Shift again to cancel early. You can use it again immediately, even while a special gun is active.
+For small corrections, tap a direction. A 100 ms tap from rest moves the ship about 19 pixels. Longer presses blend into the familiar glide. No modifier key is needed.
 
 Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
@@ -86,7 +95,7 @@ incoming threats.
 ### Core loop
 
 ```text
-Menu → Game → Planet Intermission → Game → ... → Victory
+Menu → Prologue → Combat → Free flight → Hangar → Next sector → … → Homecoming
 ```
 
 - Watch the last planet drop away as the next world grows on the horizon
@@ -95,6 +104,16 @@ Menu → Game → Planet Intermission → Game → ... → Victory
 - Respawn after death if lives remain
 - Spend score as credits between levels to upgrade your ship
 - Reach the end of the campaign to trigger the Victory flow
+
+### Between battles
+
+**New Run** opens with a skippable transmission from Kestrel. Retry and saved runs return straight to combat.
+
+After each sector, the camera moves behind your ship for a peaceful 42-second crossing. Steer with the arrow keys, WASD or a drag. A musical phrase grows clearer as you approach a contact. Investigate both contacts to earn 350 points and credits each and one extra shield on your next launch. An unexpected detour can open on some routes.
+
+Choose **Dock now** at any time or **Keep flying** during the last eight seconds to revisit a missed encounter. Each discovery pays once per run. Escape or Pause freezes the crossing. Still keeps the camera fixed and replaces the warp with a fade.
+
+In the hangar, inspect your ship while the service drones work. Purchases change the markings and equipment on the ship. Continuing saves the refit and your discoveries in the autosave slot. Your log changes who flies alongside you and how the expedition ends.
 
 ### Exploring in flight
 
@@ -133,7 +152,7 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 - **Scripted level sections** — pacing, hazard cadence, and encounter focus can shift inside a level
 - **Hazard scripting** — asteroid bursts, ring crossfire, nebula ambushes, gravity wells, and canyon-wall rock corridors
 - **Adaptive section pacing** — tension-arc shaping and fairness throttles smooth extreme overlap spikes
-- **Living Fleet** — Light rolls across brushed armour and cockpit glass while the engines stay bright. Precision flight turns the exhaust turquoise. Hot seams warn of hull damage.
+- **Living Fleet** — Light rolls across brushed armour and cockpit glass while the engines stay bright. Hot seams warn of hull damage.
 - **Moving boss parts** — Watch Bulwark extend its armour and Hive Maelstrom spin up its reactor. The machinery moves with the attack clock. Large hulls shed glowing fragments on destruction.
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
 - **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Ten new sector themes and eight in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
@@ -198,6 +217,7 @@ src/
 │       └── boss/
 ├── scenes/
 │   ├── gameScene/               # sector session, frame loop and transitions
+│   ├── passage/                 # rear-view flight, scenery and cinematic controls
 │   ├── planetIntermission/      # upgrade-screen interaction/presentation
 │   ├── menuScene/
 │   ├── shared/
@@ -272,6 +292,8 @@ gradually once stable delivery returns. Low is the baked look with no dynamic
 lights or additional bloom. Saved Standard or High choices from earlier versions load as Auto.
 Gameplay timing, physics, damage, and encounter pacing are never changed.
 
+Lit hulls use four coverage samples per pixel on GPUs with shader derivatives. The game smooths geometric edges with signed distance fields and filters power-of-two artwork with mipmaps. The backbuffer stays single-sampled.
+
 Production bundle checks separately guard the Phaser engine chunk and application
 JavaScript. Development-only browser diagnostics are tree-shaken from releases.
 
@@ -282,7 +304,7 @@ for an explicit loadout, or `&upgrades=0` for a stock ship.
 
 The level shortcut runs once per page load. Returning to the main menu stays in the menu; reloading the browser starts the requested preview level again.
 
-[Flight paths](src/config/flightPaths.ts) combine a depth track, a closest approach time, a landmark, local lighting and two environmental events. To compare Gearhaven’s three routes, try `?startLevel=4&seed=1` (cloud tops), `?startLevel=4&seed=9` (rings) and `?startLevel=4&seed=2` (outer moons). The [art guide](docs/art-direction.md#backgrounds) covers resolution, motion and asset lifetimes. Regenerate planets and ring textures with `bun scripts/renderWorlds.ts` and the shipyard models with `bun run art:shipyard`. Both require `cwebp`.
+[Flight paths](src/config/flightPaths.ts) combine a depth track, a closest approach time, a landmark, local lighting and two environmental events. To compare Gearhaven’s three routes, try `?startLevel=4&seed=1` (cloud tops), `?startLevel=4&seed=9` (rings) and `?startLevel=4&seed=2` (outer moons). The [art guide](docs/art-direction.md#backgrounds) covers resolution, motion and asset lifetimes. Regenerate planets and ring textures with `bun scripts/renderWorlds.ts` and the shipyard models with `bun run art:shipyard`. Run `bun run art:shipyard --passage` for the rear-view ship, rays and docking ring. The art tools require `cwebp`.
 
 ## Docs
 

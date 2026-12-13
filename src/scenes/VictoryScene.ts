@@ -1,3 +1,4 @@
+import { ending } from '../config/crossings';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { getTotalLevels } from '../config/LevelsConfig';
@@ -121,13 +122,12 @@ export class VictoryScene extends Phaser.Scene {
   /** Title, final score, one lit pip per sector and the continue prompt, in HTML over the canvas art. */
   private createSummary(onContinue: () => void): HTMLElement {
     const finalScore = getRunSummary(this.registry).finalScore;
+    const state = getPlayerState(this.registry);
+    const discoveries = surveysFound(state.surveys ?? 0) + surveysFound(state.passages ?? 0);
     const totalLevels = getTotalLevels();
     // The run is over: its autosave would only offer a dead run.
     deleteSaveSlot(AUTOSAVE_SLOT_ID);
-    const { best, isNewBest } = recordRunScore(
-      finalScore,
-      getPlayerState(this.registry).easiestDifficulty ?? getGameplayDifficultyTier()
-    );
+    const { best, isNewBest } = recordRunScore(finalScore, state.easiestDifficulty ?? getGameplayDifficultyTier());
     const score = statCell('FINAL SCORE', formatScore(finalScore), '255 210 122', bestScoreNote(best, isNewBest));
     countUp(score.value, finalScore, 450);
 
@@ -150,12 +150,12 @@ export class VictoryScene extends Phaser.Scene {
       h(
         'section',
         { className: 'summary summary--victory', 'aria-label': 'Mission complete' },
-        h('p', { className: 'summary__eyebrow' }, 'COMMAND DECK'),
+        h('p', { className: 'summary__eyebrow' }, ending(state.passages ?? 0)),
         h('h1', { className: 'ui-title summary__title' }, 'MISSION COMPLETE'),
         h(
           'p',
           { className: 'summary__line' },
-          `KESTREL RECOVERED  ·  DISCOVERIES  ${String(surveysFound(getPlayerState(this.registry).surveys ?? 0)).padStart(2, '0')}`
+          `KESTREL RECOVERED  ·  DISCOVERIES  ${String(discoveries).padStart(2, '0')}`
         ),
         h('div', { className: 'summary__cells' }, score.element),
         pips,

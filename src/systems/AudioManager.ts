@@ -69,6 +69,10 @@ export class AudioManager {
     this.musicManager.playMusic(track);
   }
 
+  playDiscoveryNote(note: number, strength: number): void {
+    if (!this.pauseReasons.size) this.musicManager.signal(note, strength);
+  }
+
   stopMusic(): void {
     this.musicManager.stopMusic();
   }

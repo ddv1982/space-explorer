@@ -13,7 +13,6 @@ import { LevelManager } from '@/systems/LevelManager';
 import { MobileControls } from '@/systems/MobileControls';
 import { ParallaxBackground } from '@/systems/ParallaxBackground';
 import { noteRunDifficulty, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
-import { WarpTransition } from '@/systems/WarpTransition';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
@@ -83,9 +82,6 @@ function createSector(scene: Phaser.Scene) {
   hud.create(scene, levelConfig);
   hud.showLevelAnnouncement(levelConfig.name, state.level);
   hud.updateShields(player.shields);
-  const warpTransition = new WarpTransition();
-  warpTransition.create(scene);
-  warpTransition.setAccentColor(levelConfig.accentColor);
   return {
     scene,
     flow,
@@ -97,29 +93,18 @@ function createSector(scene: Phaser.Scene) {
     player,
     landscape,
     hud,
-    warpTransition,
     ...systems,
   };
 }
 
 type Sector = ReturnType<typeof createSector>;
 
-function bindFlightControls({
-  scene,
-  mobileControls,
-  parallax,
-  hud,
-  warpTransition,
-  picketTurrets,
-  landscape,
-  player,
-}: Sector) {
+function bindFlightControls({ scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector) {
   const resize = () => {
     const { width, height } = syncSceneViewport(scene);
     parallax.resize(width, height);
     mobileControls.relayout();
     hud.relayout();
-    warpTransition.resize();
     picketTurrets.relayout();
     clampPlayerToViewport(scene, player);
     landscape.layout();
@@ -215,6 +200,12 @@ export function createGameplaySession(scene: Phaser.Scene) {
     resumeScene: () => {
       if (!pauseStateController.isGameplayPaused()) resumeScene();
     },
+    leaveSector: (complete) => {
+      collisionManager.clearPlayerHazards();
+      audioManager.startMusic('ambient');
+      scene.time.delayedCall(740, () => scene.cameras.main.fadeOut(480, 0, 0, 12));
+      scene.time.delayedCall(1220, complete);
+    },
     startScene: (key) => startRegisteredScene(scene, key),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
@@ -256,7 +247,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
       hud.updateChainMeter(scoreManager.getChainState(gameplayClock.now));
       hud.updateSurge(grazeSurge.getGaugeRatio());
       hud.updateGunCharge(shipSystems.getGun(), shipSystems.getGunCharge());
-      hud.updatePrecision(player.precisionRemainingMs);
       hud.updateShields(player.shields);
     },
     shotDirection: new Phaser.Math.Vector2(),

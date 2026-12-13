@@ -46,7 +46,6 @@ export class HUD {
   private currentBossMaxHp: number | null = null;
   private currentGun: MainGunId | null = null;
   private currentGunCharge: number | null = null;
-  private precisionSeconds = 0;
   private swapHint = false;
 
   create(scene: Phaser.Scene, levelConfig?: LevelConfig): void {
@@ -64,7 +63,6 @@ export class HUD {
     this.currentBossMaxHp = null;
     this.currentGun = null;
     this.currentGunCharge = null;
-    this.precisionSeconds = 0;
     this.swapHint = false;
     this.bossVisible = false;
 
@@ -203,15 +201,6 @@ export class HUD {
     this.widgets.chainText.setText(readout.label);
     this.widgets.chainText.setVisible(readout.label !== '');
     this.renderChainBadge();
-  }
-
-  updatePrecision(remainingMs: number): void {
-    const seconds = Math.ceil(remainingMs / 1000);
-    if (seconds === this.precisionSeconds) return;
-    this.precisionSeconds = seconds;
-    const label = this.widgets.precision;
-    label.setVisible(seconds > 0);
-    if (seconds > 0) label.setText(`PRECISION ${seconds}s`);
   }
 
   updateSurge(ratio: number): void {

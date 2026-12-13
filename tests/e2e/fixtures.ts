@@ -72,6 +72,7 @@ export async function openMenuSettings(page: Page): Promise<void> {
 
 export async function startNewRun(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'NEW RUN', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip intro' }).click();
   await waitForScene(page, 'Game');
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { FLIGHT_CONFIG, PRECISION_FLIGHT } from '../src/config/flightConfig';
+import { FLIGHT_CONFIG } from '../src/config/flightConfig';
 import { keyboardDesiredVelocity, stepFlight, type FlightState } from '../src/systems/flight/flightModel';
 import { dragDesiredVelocity } from '../src/systems/input/relativeDrag';
 
@@ -11,14 +11,13 @@ function run(
   desiredVx: number,
   desiredVy: number,
   durationMs: number,
-  dtMs: number,
-  precision = false
+  dtMs: number
 ): { state: FlightState; distanceX: number } {
   let current = state;
   let distanceX = 0;
   const steps = Math.round(durationMs / dtMs);
   for (let i = 0; i < steps; i++) {
-    current = stepFlight(current, desiredVx, desiredVy, dtMs, FLIGHT_CONFIG, precision);
+    current = stepFlight(current, desiredVx, desiredVy, dtMs, FLIGHT_CONFIG);
     distanceX += (current.vx * dtMs) / 1000;
   }
   return { state: current, distanceX };
@@ -34,26 +33,18 @@ describe('flightModel (inertial handling)', () => {
     expect(run(REST, MAX, 0, 500, 10).state.vx).toBe(MAX);
   });
 
-  test('coasts for 2 s on release, with a 250 ms retro-brake under Shift', () => {
+  test('coasts for 2 s on release', () => {
     const cruise = { vx: MAX, vy: 0, bank: 1 };
     const halfway = stepFlight(cruise, 0, 0, 1000, FLIGHT_CONFIG);
     expect(halfway.vx).toBe(400);
     expect(stepFlight(halfway, 0, 0, 1000, FLIGHT_CONFIG).vx).toBe(0);
-    expect(stepFlight(cruise, 0, 0, 125, FLIGHT_CONFIG, true).vx).toBe(400);
-    expect(stepFlight(cruise, 0, 0, 250, FLIGHT_CONFIG, true).vx).toBe(0);
   });
 
-  test('reverses smoothly at normal thrust, and brakes to neutral then accelerates under Shift', () => {
+  test('reverses smoothly at normal thrust', () => {
     const cruise = { vx: MAX, vy: 0, bank: 1 };
     expect(stepFlight(cruise, -MAX, 0, 250, FLIGHT_CONFIG).vx).toBeCloseTo(400);
     expect(stepFlight(cruise, -MAX, 0, 500, FLIGHT_CONFIG).vx).toBeCloseTo(0);
     expect(run(cruise, -MAX, 0, 1000, 1000 / 60).state.vx).toBeCloseTo(-MAX);
-
-    const precisionTarget = -PRECISION_FLIGHT.speed;
-    expect(stepFlight(cruise, precisionTarget, 0, 125, FLIGHT_CONFIG, true).vx).toBeCloseTo(400);
-    const shiftReverse = stepFlight(cruise, precisionTarget, 0, 300, FLIGHT_CONFIG, true);
-    expect(shiftReverse.vx).toBeCloseTo(-37.5, 2);
-    expect(run(cruise, precisionTarget, 0, 300, 1000 / 60, true).state.vx).toBeCloseTo(shiftReverse.vx);
   });
 
   test('preserves diagonal symmetry and does not boost perpendicular turns', () => {
@@ -61,16 +52,6 @@ describe('flightModel (inertial handling)', () => {
     const reversed = stepFlight({ vx: speed, vy: speed, bank: 1 }, -speed, -speed, 250, FLIGHT_CONFIG);
     expect(reversed.vx).toBeCloseTo(400 * Math.SQRT1_2);
     expect(reversed.vy).toBeCloseTo(reversed.vx);
-    const shiftReversed = stepFlight(
-      { vx: speed, vy: speed, bank: 1 },
-      -PRECISION_FLIGHT.speed * Math.SQRT1_2,
-      -PRECISION_FLIGHT.speed * Math.SQRT1_2,
-      125,
-      FLIGHT_CONFIG,
-      true
-    );
-    expect(shiftReversed.vx).toBeCloseTo(400 * Math.SQRT1_2);
-    expect(shiftReversed.vy).toBeCloseTo(shiftReversed.vx);
     const turn = stepFlight({ vx: MAX, vy: 0, bank: 1 }, 0, MAX, 100, FLIGHT_CONFIG);
     expect(Math.hypot(turn.vx - MAX, turn.vy)).toBeCloseTo(160);
   });

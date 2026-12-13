@@ -1,3 +1,4 @@
+import { buildPassage } from './models/passage';
 import * as THREE from 'three';
 import { createHullBake, createSurfacePass, orbitalSky } from './orbitalLighting';
 import { sheetLayout, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
@@ -15,6 +16,8 @@ export const FRAME_MARGIN = 2;
 
 const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
+  passage: buildPassage,
+  harbour: () => buildPassage(4),
   probe: () => {
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(14, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2),
