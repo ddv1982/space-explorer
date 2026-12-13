@@ -1,3 +1,4 @@
+import { bend, near, clearShots, sweepRotor, inBelt } from './fields';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { scenery, type Site } from './scenery';
 import Phaser from 'phaser';
@@ -9,14 +10,6 @@ import { getPlayerState, updatePlayerState, collectShield } from '../PlayerState
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
-interface Point {
-  x: number;
-  y: number;
-}
-export function near(a: Point, b: Point, r: number) {
-  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r;
-}
-
 export function damage(s: Sector, ship: EnemyBase, amount: number) {
   ship.takeDamage(amount);
   if (!ship.active) s.effectsManager.createEnemyExplosion(ship.x, ship.y, ship.enemyType, 1);
@@ -26,18 +19,6 @@ export function shield(s: Sector) {
   if (!collectShield(s.player)) return false;
   s.effectsManager.createShieldImpact(s.player.x, s.player.y);
   return true;
-}
-
-function bend(shots: Bullet[], incoming: EnemyBullet[], center: Point, r: number, dt: number, gravity: boolean) {
-  for (const group of [shots, incoming])
-    for (const b of group) {
-      if (!b.active || !near(b, center, r)) continue;
-      const v = b.body!.velocity;
-      const dx = center.x - b.x;
-      const force = gravity ? Math.max(-290, Math.min(290, dx * 3)) : (dx > 0 ? -1 : 1) * 1800;
-      const vx = Math.max(-300, Math.min(300, v.x + force * dt * 0.001));
-      b.setVelocityX(vx).setRotation(Math.atan2(-vx, v.y) + (group === shots ? Math.PI : 0));
-    }
 }
 
 /** A single local interaction, visible before it can affect the player. All motion is world-space. */
@@ -95,7 +76,11 @@ export class Terrain {
     // The lens that bends starlight is the same mass that curves shots. Never spawn a second one.
     if (this.config.terrain === 'lens') {
       const lens = this.s.parallax.optics?.lens;
-      if (lens) bend(shots, incoming, lens, lens.displayWidth * 0.34, dt, true);
+      if (lens) {
+        const radius = lens.displayWidth * 0.34;
+        bend(shots, lens, radius, dt, 'gravity', 'friendly');
+        bend(incoming, lens, radius, dt, 'gravity', 'incoming');
+      }
       return;
     }
     if (!this.site) this.approach(this.config.terrain);
@@ -230,10 +215,8 @@ export class Terrain {
       }
       case 'aurora':
       case 'storm': {
-        const inBelt = (p: Point) =>
-          Math.abs(p.x - x) < obj.displayWidth * 0.38 &&
-          Math.abs(p.y - y - Math.tan(obj.rotation) * (p.x - x)) < r * 0.71;
-        if (player.isAlive && inBelt(player)) {
+        const slope = Math.tan(obj.rotation);
+        if (player.isAlive && inBelt(player, obj, slope, r)) {
           this.light.setAlpha(0.84);
           if (kind === 'storm') shipSystems.adjustCharge(dt * 0.00028);
           if (kind === 'aurora') {
@@ -244,7 +227,7 @@ export class Terrain {
             }
           }
         }
-        for (const b of incoming) if (b.active && inBelt(b)) b.kill();
+        for (const b of incoming) if (b.active && inBelt(b, obj, slope, r)) b.kill();
         break;
       }
       case 'vent': {
@@ -269,23 +252,13 @@ export class Terrain {
         }
         break;
       }
-      case 'rotor': {
-        const dx = Math.cos(obj.rotation) * r * 2.7,
-          dy = Math.sin(obj.rotation) * r * 2.7;
-
-        for (const group of [shots, incoming])
-          for (const b of group) {
-            if (
-              b.active &&
-              (near(b, obj, r) || (near(b, obj, 2.7 * r) && Math.abs((b.x - x) * dy - (b.y - y) * dx) < 2.7 * r * 10))
-            )
-              b.kill();
-          }
+      case 'rotor':
+        sweepRotor(obj, r, shots);
+        sweepRotor(obj, r, incoming);
         break;
-      }
       case 'ruin':
       case 'sail': {
-        for (const b of incoming) if (b.active && near(b, obj, r)) b.kill();
+        clearShots(incoming, obj, r);
         for (const b of shots) {
           if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
           effectsManager.createSparkBurst(b.x, b.y);
@@ -295,14 +268,14 @@ export class Terrain {
           this.s.scoreManager.addScore(150);
           effectsManager.createScorePopup(x, y, 150);
           for (const ship of ships) if (ship.active && near(ship, obj, 190)) damage(this.s, ship, 10);
-          for (const shot of incoming) if (shot.active && near(shot, obj, 190)) shot.kill();
+          clearShots(incoming, obj, 190);
           if (kind === 'sail') shipSystems.adjustCharge(0.18);
           return this.clear();
         }
         break;
       }
       case 'mirror': {
-        bend([], incoming, obj, r, dt, false);
+        bend(incoming, obj, r, dt, 'repulsion', 'incoming');
         if (this.elapsed < this.pulse) break;
         for (const b of shots) {
           if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
@@ -314,8 +287,8 @@ export class Terrain {
         break;
       }
       case 'calf': {
-        for (const b of incoming) if (b.active && near(b, obj, r)) b.kill();
-        bend([], incoming, obj, r * 1.65, dt, false);
+        clearShots(incoming, obj, r);
+        bend(incoming, obj, r * 1.65, dt, 'repulsion', 'incoming');
         if (!this.hp) break;
         const clamp = this.clamp!;
         for (const b of shots) {
@@ -328,7 +301,7 @@ export class Terrain {
           updatePlayerState(scene.registry, { freed: this.freed });
           this.s.scoreManager.addScore(600);
           effectsManager.createSurgePulse(x, y);
-          for (const shot of incoming) if (shot.active && near(shot, obj, 260)) shot.kill();
+          clearShots(incoming, obj, 260);
           createShipLabel(scene, x, y, 'LEVIATHAN FREE +600', '#7fffe8');
           this.startled = this.elapsed;
           break;
@@ -336,13 +309,14 @@ export class Terrain {
         break;
       }
       case 'prism':
-        bend(shots, incoming, obj, r, dt, false);
+        bend(shots, obj, r, dt, 'repulsion', 'friendly');
+        bend(incoming, obj, r, dt, 'repulsion', 'incoming');
         break;
       case 'ice':
       case 'wreck':
       case 'nest':
       case 'leviathan':
-        if (kind === 'ice' || kind === 'wreck') for (const b of incoming) if (b.active && near(b, obj, r)) b.kill();
+        if (kind === 'ice' || kind === 'wreck') clearShots(incoming, obj, r);
         if (kind === 'wreck') {
           if (inside) this.velocity = 285;
           this.push += this.velocity * dt * 0.001;
@@ -369,7 +343,7 @@ export class Terrain {
           }
           if (kind === 'leviathan') {
             // A startled creature sweeps the lane clear as it dives away.
-            for (const shot of incoming) if (shot.active && near(shot, obj, 200)) shot.kill();
+            clearShots(incoming, obj, 200);
             effectsManager.pulseLight(x, y, 0x77ffe5, 310, 1.35, 550);
             this.startled = this.elapsed;
             break;

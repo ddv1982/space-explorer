@@ -1,0 +1,267 @@
+/* ---------- upgrade cards: lit while they can be bought, dimmed in their blocking state otherwise ---------- */
+
+.card.ui-btn {
+  --accent-rgb: var(--key-rgb);
+  --cut: var(--card-cut);
+  --edge: rgb(var(--accent-rgb) / 0.8);
+  --fill: rgb(10 28 54 / 0.92);
+  --glow: drop-shadow(0 0 2.5px rgb(var(--accent-rgb) / calc(0.4 * var(--ui-glow))));
+  --status-rgb: 255 210 122;
+  --detail: #b4cbdb;
+  --tint: 0.1;
+  --rail: 0.95;
+  --dim: 1;
+  display: grid;
+  grid-template-columns: var(--icon) minmax(0, 1fr) var(--chip-w);
+  grid-template-areas: 'icon title status' 'icon detail status';
+  align-content: center;
+  align-items: center;
+  column-gap: calc(var(--inset) - 11px - var(--icon));
+  row-gap: var(--card-rows);
+  height: var(--card-h);
+  padding: 0 var(--chip-inset) 0 11px;
+  color: #f4fbff;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.card.ui-btn::after {
+  background:
+    linear-gradient(rgb(var(--accent-rgb) / var(--rail)), rgb(var(--accent-rgb) / var(--rail))) 0 var(--cut) / 3px 100%
+      no-repeat,
+    linear-gradient(rgb(var(--accent-rgb) / var(--tint)) 0 46%, transparent 46%),
+    var(--fill);
+}
+
+.card:disabled {
+  --edge: rgb(var(--accent-rgb) / 0.36);
+  --fill: rgb(3 10 24 / 0.86);
+  --status-rgb: 255 130 146;
+  --detail: #93a8ba;
+  --tint: 0.035;
+  --rail: 0.45;
+  --dim: 0.6;
+  color: #c9d6e2;
+  cursor: not-allowed;
+}
+
+.card[data-state='progression'] {
+  --status-rgb: 255 195 110;
+}
+
+.card[data-state='maxed'] {
+  --accent-rgb: 88 213 138;
+  --status-rgb: 101 246 161;
+  --fill: rgb(7 21 15 / 0.9);
+  --detail: #8fc7a6;
+  color: #d9f7e4;
+}
+
+.card[data-state='locked'] {
+  --accent-rgb: 92 111 136;
+  --status-rgb: 125 140 163;
+  --fill: rgb(8 12 20 / 0.8);
+  --detail: #8496ad;
+  color: #93a1b3;
+}
+
+@media (hover: hover) {
+  .card.ui-btn:enabled:hover {
+    --edge: var(--c-cyan-bright);
+    --fill: rgb(30 48 72 / 0.94);
+  }
+}
+
+.card.ui-btn:focus-visible {
+  outline: none;
+  --edge: var(--c-cyan-bright);
+  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
+}
+
+.card[data-flash] {
+  animation: ui-flash 360ms ease-out;
+}
+
+.card__icon {
+  grid-area: icon;
+  width: var(--icon);
+  height: var(--icon);
+  color: rgb(var(--accent-rgb));
+  opacity: var(--dim);
+}
+
+.card__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.card__icon .card__tile {
+  fill: currentColor;
+  fill-opacity: 0.14;
+  stroke-opacity: 0.75;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.card__icon rect {
+  fill: currentColor;
+  stroke: none;
+}
+
+.card__title {
+  grid-area: title;
+  font: 700 var(--card-title) / 1 var(--f-display);
+}
+
+.card__detail {
+  grid-area: detail;
+  font-size: calc(var(--card-detail) * var(--fit, 1));
+  letter-spacing: 0.09em;
+  color: var(--detail);
+}
+
+.card__status {
+  grid-area: status;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.card__cost.ui-card {
+  --cut: 5px;
+  --edge: rgb(var(--status-rgb) / 0.7);
+  --fill: rgb(var(--status-rgb) / 0.16);
+  --sheen: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(var(--card-cost) + 10px);
+  font: 700 var(--card-cost) / 1 var(--f-mono);
+  color: rgb(var(--status-rgb));
+}
+
+.card:disabled .card__cost {
+  --edge: rgb(var(--status-rgb) / 0.32);
+  --fill: rgb(var(--status-rgb) / 0.07);
+}
+
+.card__pips {
+  display: flex;
+  gap: 3px;
+}
+
+.card__pips i {
+  width: var(--pip);
+  height: 5px;
+  background: rgb(143 166 186 / 0.3);
+}
+
+.card__pips i[data-lit] {
+  background: rgb(var(--accent-rgb));
+}
+
+/* ---------- ship system keys: the run's picks in the grid's last cell, each opening the swap dialog ---------- */
+
+.refit__systems {
+  display: flex;
+  gap: var(--card-gap);
+  min-width: 0;
+}
+
+.refit-system.ui-btn {
+  --cut: var(--card-cut);
+  --edge: rgb(var(--c-cyan-rgb) / 0.8);
+  --fill: rgb(10 28 54 / 0.92);
+  --glow: drop-shadow(0 0 2.5px rgb(var(--c-cyan-rgb) / calc(0.4 * var(--ui-glow))));
+  container-type: inline-size;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--card-rows) - 4px);
+  height: var(--card-h);
+  padding: 0 6px 0 12px;
+  color: #f4fbff;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* The upgrade cards' lit rail and top tint, in the systems' cyan. */
+.refit-system.ui-btn::after {
+  background:
+    linear-gradient(rgb(var(--c-cyan-rgb) / 0.95), rgb(var(--c-cyan-rgb) / 0.95)) 0 var(--cut) / 3px 100% no-repeat,
+    linear-gradient(rgb(var(--c-cyan-rgb) / 0.1) 0 46%, transparent 46%),
+    var(--fill);
+}
+
+.refit-system.ui-btn:focus-visible {
+  outline: none;
+  --edge: var(--c-cyan-bright);
+  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
+}
+
+.refit-system__slot {
+  font: calc(var(--card-cost) - 1px) / 1 var(--f-mono);
+  color: var(--c-cyan);
+}
+
+.refit-system__name {
+  font: 700 var(--card-title) / 1 var(--f-display);
+}
+
+.refit-system__detail {
+  font-size: calc(var(--card-detail) - 1px);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: #b4cbdb;
+}
+
+/* Two or three keys share the cell: no description, the dialog has it. */
+@container (max-width: 239px) {
+  .refit-system__detail {
+    display: none;
+  }
+}
+
+.refit-system__slot--short {
+  display: none;
+}
+
+/* Three across on a phone or a small window: the short slot title, and the names in the condensed label font. */
+@container (max-width: 139px) {
+  .refit-system__slot {
+    display: none;
+  }
+
+  .refit-system__slot--short {
+    display: block;
+  }
+
+  .refit-system__name {
+    font-family: var(--f-label);
+  }
+}
+
+@keyframes ui-flash {
+  from {
+    filter: brightness(2.2);
+  }
+}
+
+@keyframes ui-pulse {
+  from {
+    transform: scale(1.14);
+  }
+}

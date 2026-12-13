@@ -6,7 +6,7 @@ import type { ShipSystems } from '@/config/shipSystems';
 export interface PlayerStateData {
   level: number;
   hotLaunch?: boolean;
-  voyage?: import('@/config/expeditionModes').Voyage;
+  voyage?: import('@/systems/expedition/modes').Voyage;
   /** Points earned this run. It only goes up, so two runs can be compared whatever was bought. */
   score: number;
   /** Credits spent on upgrades. Credits are earned one per point, so the balance is `score - creditsSpent`. */

@@ -87,6 +87,9 @@ jobs:
       - name: Test
         run: bun run test
 
+      - name: Check runtime import graph
+        run: bun run check:architecture
+
       - name: Check unused code
         run: bun run knip
 

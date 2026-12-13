@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { BossMovementConfig } from '@/config/LevelsConfig';
+import type { BossAnchor, BossMovementConfig } from '@/config/LevelsConfig';
 
 interface BossMovementInput {
   movement: BossMovementConfig;
@@ -71,4 +71,29 @@ export function resolveBossTravel(
     y: from.y + ((to.y - from.y) / distance) * step,
     arrived: false,
   };
+}
+
+/** Reference height for authored anchors before adjusting for the HUD. */
+export const ARRIVAL_Y = 80;
+export const CONTROL_INSET = 70;
+export function resolveAnchor(
+  anchor: BossAnchor,
+  viewport: { left: number; top: number; width: number; right: number },
+  scale: number,
+  homeY: number
+): { x: number; y: number } {
+  const margin = 44 * scale;
+  return {
+    x: Phaser.Math.Clamp(
+      viewport.left + anchor.x * viewport.width,
+      viewport.left + margin,
+      viewport.right - margin - CONTROL_INSET
+    ),
+    y: viewport.top + anchor.y + homeY - ARRIVAL_Y,
+  };
+}
+
+export function pursuitTarget(x: number, width: number, flanking: boolean, volley: number, leadVelocity: number) {
+  const flank = flanking ? (volley % 2 ? -1 : 1) * Math.min(width * 0.19, 176) : 0;
+  return x + flank + Phaser.Math.Clamp(leadVelocity * 0.26, -135, 135);
 }

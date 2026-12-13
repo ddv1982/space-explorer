@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v8.0.0](https://img.shields.io/badge/game-v8.0.0-38bdb7)](package.json)
+[![Space Explorer v8.1.0](https://img.shields.io/badge/game-v8.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -330,13 +330,16 @@ bun run lint     # eslint
 bun run knip     # unused-code analysis
 bun run audit:deps      # block moderate and higher dependency advisories
 bun run release:check   # preview release notes and validate the game badge
+bun run check:architecture # verify runtime imports and reject static cycles
 bun run bundle:report   # report dist asset sizes after a build
 bun run bundle:check    # enforce bundle size limits and keep dev diagnostics out of releases
 bun run perf:profile -- --level 9   # play a sector hands-free and report frame pacing and draw calls
 ```
 
-CI runs typecheck, lint, formatting, unit tests (including level-authoring validation), knip, a dependency
+CI runs typecheck, lint, formatting, static import checks, unit tests (including level-authoring validation), Knip, a dependency
 audit at moderate severity and above, the build and its bundle check. Twelve parallel browser jobs share the desktop and touch suite.
+One browser shard builds an isolated production site and exercises recovery after a failed campaign download. It launches Daily Expedition, Endless Frontier and New Game+ and checks checkpoint access in each. Run `bunx playwright test production.spec.ts` to reproduce this locally.
+
 Each job runs one WebGL worker. `scripts/ci/browserDurations.json` holds estimated seconds per test
 title as `[desktop, mobile]` from the JUnit reports. New or renamed cases default to 20 seconds and
 are always included. To reproduce a lane, run `bun scripts/ci/browserShard.ts 1 12 /tmp/lane.txt`

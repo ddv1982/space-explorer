@@ -1,9 +1,13 @@
+import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { expect, test } from 'bun:test';
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { forecast } from '../src/systems/weather/forecast';
-import { dailyStart, utcDay, departure, nextLeg, expeditionLevel, expeditionBest } from '../src/config/expeditionModes';
-import { advanceToNextLevel, getPlayerState, resetPlayerState, updatePlayerState } from '../src/systems/PlayerState';
+import { dailyStart, utcDay, departure } from '../src/systems/expedition/modes';
+import { expeditionLevel } from '../src/systems/expedition/encounters';
+import { expeditionBest } from '../src/systems/expedition/records';
+import { finishCrossing } from '../src/systems/expedition/progression';
+import { getPlayerState, resetPlayerState, updatePlayerState } from '../src/systems/PlayerState';
 
 test('daily retry keeps its UTC route, ends after three bosses and separates records', () => {
   const day = utcDay(new Date('2026-12-14T00:01:00+02:00'));
@@ -14,9 +18,8 @@ test('daily retry keeps its UTC route, ends after three bosses and separates rec
   for (let step = 0; step < 3; step++) {
     expect(s.level).toBe(dailyStart(day) + step);
     expect(getLevelConfig(s.level).boss).not.toBeNull();
-    const next = nextLeg(s, getTotalLevels());
-    if (step === 2) expect(next).toBeNull();
-    else s = updatePlayerState(registry, next!);
+    expect(finishCrossing(registry, s)).toBe(step === 2 ? 'Victory' : 'Game');
+    s = getPlayerState(registry);
   }
   const v = s.voyage!;
   expect(expeditionBest(v, 9100, 'high').isNewBest).toBe(true);
@@ -36,7 +39,8 @@ test('frontier continues past the final boss with a fresh sky and the same retry
     surveys: 25,
     currentShields: 5,
   });
-  const next = updatePlayerState(registry, nextLeg(final, getTotalLevels())!);
+  expect(finishCrossing(registry, final)).toBe('Game');
+  const next = getPlayerState(registry);
   expect(next.level).toBe(3);
   expect(next.runSeed).not.toBe(451);
   expect(next.voyage?.seed).toBe(451);

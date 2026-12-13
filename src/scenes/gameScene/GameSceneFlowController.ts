@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type { PlayerStateRegistry } from '@/systems/PlayerState';
 import type { DamageSource } from '@/systems/PlayerDamage';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
@@ -14,13 +14,20 @@ const PLAYER_RESPAWN_DELAY_MS = 1000;
 const PLAYER_RESPAWN_FREEZE_DELAY_MS = 240;
 const PLAYER_RESPAWN_INVULNERABILITY_MS = 2000;
 
+interface Timer {
+  remove(dispatch?: boolean): void;
+}
+type CollisionFlow = Pick<
+  CollisionManager,
+  'clearPlayerHazards' | 'setTerminalTransitionActive' | 'setRespawnInProgress'
+>;
 export interface GameSceneFlowContext {
-  scene: Phaser.Scene;
-  registry: Phaser.Data.DataManager;
-  player: Player;
-  collisionManager: CollisionManager;
-  levelManager: LevelManager;
-  scoreManager: ScoreManager;
+  scene: { time: { now: number; delayedCall(delay: number, callback: () => void): Timer } };
+  registry: PlayerStateRegistry;
+  player: Pick<Player, 'isAlive' | 'hp' | 'maxHp' | 'shields' | 'prepareForRespawn' | 'spawn'>;
+  collisionManager: CollisionFlow;
+  levelManager: Pick<LevelManager, 'currentLevel'>;
+  scoreManager: Pick<ScoreManager, 'getScore'>;
   leaveSector: (complete: () => void) => void;
   stopPlayerMotion: () => void;
   runBestEffort: (effect: () => void) => void;
@@ -39,12 +46,12 @@ export interface PlayerDeathFlowOutcome {
 }
 
 export class GameSceneFlowController {
-  private gameOverTransition: Phaser.Time.TimerEvent | null = null;
+  private gameOverTransition: Timer | null = null;
   private gameOverWatchdog: ReturnType<typeof setTimeout> | null = null;
   private gameOverSceneStarted = false;
-  private pendingLevelCompleteTransition: Phaser.Time.TimerEvent | null = null;
-  private pendingRespawn: Phaser.Time.TimerEvent | null = null;
-  private pendingRespawnFreeze: Phaser.Time.TimerEvent | null = null;
+  private pendingLevelCompleteTransition: Timer | null = null;
+  private pendingRespawn: Timer | null = null;
+  private pendingRespawnFreeze: Timer | null = null;
   private transition: TerminalTransition | null = null;
   private levelCompleteQueued = false;
   private remainingLives = 0;
@@ -65,7 +72,7 @@ export class GameSceneFlowController {
     this.resetFlowState(remainingLives);
   }
 
-  shutdown(collisionManager: CollisionManager): void {
+  shutdown(collisionManager: CollisionFlow): void {
     this.clearPendingTransitions();
     collisionManager.setRespawnInProgress(false);
     collisionManager.setTerminalTransitionActive(false);

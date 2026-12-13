@@ -12,7 +12,7 @@ interface PooledLight {
   remainingMs: number;
   durationMs: number;
   peakIntensity: number;
-  follow: { target: FollowTarget; intensity: number; offsetY: number } | null;
+  follow: FollowerRegistration | null;
   startedAt: number;
 }
 
@@ -73,7 +73,7 @@ export class LightingRig {
     slot.light.z = radius * LIGHT_HEIGHT;
     slot.light.setColor(color);
     slot.light.setIntensity(intensity);
-    slot.light.setVisible?.(intensity > 0);
+    slot.light.setVisible(intensity > 0);
   }
 
   /**
@@ -96,15 +96,7 @@ export class LightingRig {
     if (!Number.isFinite(delta) || delta <= 0) return;
     for (const slot of this.pool) {
       if (slot.follow) {
-        const { target, intensity, offsetY } = slot.follow;
-        const active = target.visible !== false && intensity > 0;
-        if (target.radius && target.radius !== slot.light.radius) {
-          slot.light.setRadius(target.radius);
-          slot.light.z = target.radius * LIGHT_HEIGHT;
-        }
-        slot.light.setPosition(target.x, target.y + offsetY);
-        slot.light.setIntensity(active ? intensity * (target.strength ?? 1) : 0);
-        slot.light.setVisible?.(active);
+        this.syncFollower(slot.light, slot.follow);
         continue;
       }
       if (slot.remainingMs <= 0) continue;
@@ -112,7 +104,7 @@ export class LightingRig {
       const life = slot.remainingMs / slot.durationMs;
       const intensity = slot.peakIntensity * life * life;
       slot.light.setIntensity(intensity);
-      if (slot.remainingMs <= 0) slot.light.setVisible?.(false);
+      if (slot.remainingMs <= 0) slot.light.setVisible(false);
     }
   }
 
@@ -124,9 +116,8 @@ export class LightingRig {
       let pulseIndex = this.pool.length - 1;
       while (pulseIndex >= 0 && this.pool[pulseIndex]!.follow) pulseIndex -= 1;
       const [slot] = this.pool.splice(pulseIndex >= 0 ? pulseIndex : this.pool.length - 1, 1);
-      const owner = this.followers.find((registration) => registration.slot === slot);
-      if (owner) owner.slot = null;
-      this.scene.lights.removeLight(slot!.light);
+      if (slot.follow) slot.follow.slot = null;
+      this.scene.lights.removeLight(slot.light);
     }
     for (const registration of this.followers) {
       if (!registration.slot) this.attachFollower(registration);
@@ -138,7 +129,10 @@ export class LightingRig {
     if (this.destroyed) return;
     this.destroyed = true;
     this.scene.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.handleAddedToScene);
-    for (const slot of this.pool) this.scene.lights.removeLight(slot.light);
+    for (const slot of this.pool) {
+      if (slot.follow) slot.follow.slot = null;
+      this.scene.lights.removeLight(slot.light);
+    }
     this.pool.length = 0;
     this.followers.length = 0;
   }
@@ -146,17 +140,26 @@ export class LightingRig {
   private attachFollower(registration: FollowerRegistration): void {
     const slot = this.acquire(true);
     if (!slot) return;
-    const { target, color, radius, intensity, offsetY } = registration;
     registration.slot = slot;
-    slot.follow = { target, intensity, offsetY };
+    slot.follow = registration;
     slot.remainingMs = Number.POSITIVE_INFINITY;
-    slot.light.setRadius(radius);
-    slot.light.z = radius * LIGHT_HEIGHT;
-    slot.light.setColor(color);
+    slot.light.setColor(registration.color);
+    slot.light.z = (registration.target.radius || registration.radius) * LIGHT_HEIGHT;
+    this.syncFollower(slot.light, registration);
+  }
+
+  private syncFollower(light: Phaser.GameObjects.Light, { target, offsetY, intensity, radius }: FollowerRegistration) {
     const active = target.visible !== false && intensity > 0;
-    slot.light.setPosition(target.x, target.y + offsetY);
-    slot.light.setIntensity(active ? intensity * (target.strength ?? 1) : 0);
-    slot.light.setVisible?.(active);
+    const strength = active ? intensity * (target.strength ?? 1) : 0;
+    const size = target.radius || radius;
+    if (light.radius !== size) {
+      light.setRadius(size);
+      light.z = size * LIGHT_HEIGHT;
+    }
+    const y = target.y + offsetY;
+    if (light.x !== target.x || light.y !== y) light.setPosition(target.x, y);
+    if (light.intensity !== strength) light.setIntensity(strength);
+    if (light.visible !== active) light.setVisible(active);
   }
 
   private applyLighting(object: Lightable): void {
@@ -189,9 +192,11 @@ export class LightingRig {
     }
     // Full: a pulse steals the oldest pulse; followers never steal and never get stolen.
     if (persistent) return null;
-    const pulses = this.pool.filter((slot) => !slot.follow);
-    if (pulses.length === 0) return null;
-    return this.stamp(pulses.reduce((oldest, slot) => (slot.startedAt < oldest.startedAt ? slot : oldest)));
+    let oldest: PooledLight | null = null;
+    for (const slot of this.pool) {
+      if (!slot.follow && (!oldest || slot.startedAt < oldest.startedAt)) oldest = slot;
+    }
+    return oldest ? this.stamp(oldest) : null;
   }
 
   private stamp(slot: PooledLight): PooledLight {
@@ -203,6 +208,6 @@ export class LightingRig {
     slot.follow = null;
     slot.remainingMs = 0;
     slot.light.setIntensity(0);
-    slot.light.setVisible?.(false);
+    slot.light.setVisible(false);
   }
 }

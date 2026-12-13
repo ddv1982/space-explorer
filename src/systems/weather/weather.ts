@@ -49,8 +49,36 @@ export function createWeather(
   const sign = flip ? -1 : 1;
   const low = getVisualQualityTier() === 'low';
   const reduce = prefersReducedMotion();
+  let still = false,
+    lastX = 0,
+    lastY = 0,
+    lastDiameter = 0,
+    lastExposure = 0,
+    width = 0,
+    height = 0;
   return (x: number, y: number, d: number, delta: number, exposure = 1) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
+    // A stationary composition can still be resized or faded out during docking.
+    if (
+      !motion &&
+      still &&
+      x === lastX &&
+      y === lastY &&
+      d === lastDiameter &&
+      exposure === lastExposure &&
+      scene.scale.width === width &&
+      scene.scale.height === height
+    )
+      return 0;
+    still = !motion;
+    if (still) {
+      lastX = x;
+      lastY = y;
+      lastDiameter = d;
+      lastExposure = exposure;
+      width = scene.scale.width;
+      height = scene.scale.height;
+    }
     f.advance(motion ? delta : 0);
     const pressure = runtimePerformanceBudget.getSnapshot().pressureLevel;
     const span = d * f.span;
@@ -62,20 +90,22 @@ export function createWeather(
       px - span * 0.5 < scene.scale.width &&
       py + span * 0.5 > 0 &&
       py - span * 0.5 < scene.scale.height;
-    group.setVisible(visible);
+    if (group.visible !== visible) group.setVisible(visible);
     if (!visible) return 0;
     group
       .setPosition(px, py)
       .setRotation(sign * (f.angle - Math.PI / 2))
       .setScale((sign * span) / n, (span * f.aspect) / n);
     const alpha = f.strength * exposure;
-    front.setRotation(f.turn).setAlpha(alpha);
+    if (front.rotation !== f.turn) front.setRotation(f.turn);
+    if (front.alpha !== alpha) front.setAlpha(alpha);
     const lit = !low && pressure < 2 && motion;
-    light
-      .setVisible(lit)
-      .setX(f.drift * n)
-      .setRotation(f.turn)
-      .setAlpha(alpha * f.glow);
+    if (light.visible !== lit) light.setVisible(lit);
+    if (lit)
+      light
+        .setX(f.drift * n)
+        .setRotation(f.turn)
+        .setAlpha(alpha * f.glow);
     return lit ? f.echo * alpha : 0;
   };
 }

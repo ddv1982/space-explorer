@@ -11,7 +11,8 @@ import type { GrazeSurgeSystem } from '@/systems/GrazeSurgeSystem';
 import type { HUD } from '@/systems/HUD';
 import type { LevelManager } from '@/systems/LevelManager';
 import type { ScoreManager } from '@/systems/ScoreManager';
-import type { GameSceneFlowController, GameSceneFlowContext, PlayerDeathFlowOutcome } from './GameSceneFlowController';
+import type { DamageSource } from '@/systems/PlayerDamage';
+import type { PlayerDeathFlowOutcome } from './GameSceneFlowController';
 import { getViewportBounds, stereoPan } from '@/utils/layout';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { shakeCamera } from '@/systems/effects/cameraShake';
@@ -27,16 +28,39 @@ const PLAYER_DEATH_PARTICLE_SCALE = 0.6;
 interface CombatSystems {
   scene: Phaser.Scene;
   player: Player;
-  scoreManager: ScoreManager;
-  effectsManager: EffectsManager;
-  flow: GameSceneFlowController;
-  flowContext: GameSceneFlowContext;
-  levelManager: LevelManager;
-  collisionManager: CollisionManager;
+  scoreManager: Pick<ScoreManager, 'addScore' | 'onPlayerDeath' | 'onPlayerHit' | 'registerKill'>;
+  effectsManager: Pick<
+    EffectsManager,
+    | 'createBulletTrail'
+    | 'createEnemyBulletTrail'
+    | 'createEngineExhaust'
+    | 'createExplosion'
+    | 'createFastKillPopup'
+    | 'createScorePopup'
+    | 'createSpawnWarning'
+    | 'createSurgePulse'
+    | 'createWormholeTelegraph'
+    | 'pulseCameraColor'
+    | 'splitHull'
+  >;
+  handlePlayerDeath(source: DamageSource): PlayerDeathFlowOutcome;
+  queueLevelComplete(): void;
+  isPlayerDeathTransitionActive(): boolean;
+  levelManager: Pick<LevelManager, 'getLevelConfig' | 'markBossDefeated' | 'markBossSpawned'>;
+  collisionManager: Pick<CollisionManager, 'clearPlayerHazards'>;
   waveManager: { applyDeathRelief(): void };
   grazeSurge: Pick<GrazeSurgeSystem, 'setBossActive' | 'clearBulletsAround' | 'getGaugeRatio'>;
   enemyPool: EnemyPool;
-  hud: HUD;
+  hud: Pick<
+    HUD,
+    | 'hideBossBar'
+    | 'showBossPhaseAnnouncement'
+    | 'showBossWarning'
+    | 'showEliteWaveAnnouncement'
+    | 'showHelperWingAnnouncement'
+    | 'showHelperWingDepletedAnnouncement'
+    | 'showPicketOnlineAnnouncement'
+  >;
   getBoss: () => Boss | null;
   setBoss: (boss: Boss | null) => void;
   landscape: { arrive(boss: Boss): void };
@@ -59,7 +83,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     deps.persistHelperWingState();
     deps.lastLifeHelperWing.suspendForTransition();
     deps.picketTurrets.suspendForTransition();
-    deps.flow.queueLevelComplete(deps.flowContext);
+    deps.queueLevelComplete();
   };
 
   const playPlayerDeathCue = (x: number, y: number): void => {
@@ -161,7 +185,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       const player = deps.player;
       const deathX = player.x;
       const deathY = player.y;
-      const outcome = deps.flow.handlePlayerDeath(deps.flowContext, result.source);
+      const outcome = deps.handlePlayerDeath(result.source);
 
       if (outcome.status !== 'ignored-terminal-active') {
         runBestEffort(() => playPlayerDeathCue(deathX, deathY));
@@ -180,7 +204,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     },
 
     playerFatalHit: (): void => {
-      if (!deps.flow.isPlayerDeathTransitionActive()) {
+      if (!deps.isPlayerDeathTransitionActive()) {
         return;
       }
 

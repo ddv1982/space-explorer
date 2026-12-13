@@ -1,4 +1,5 @@
-import { campaignCleared, dailyStart, expeditionBest, modeNames, utcDay, type Mode } from '@/config/expeditionModes';
+import { campaignCleared, expeditionBest } from '@/systems/expedition/records';
+import { dailyStart, modeNames, utcDay, type Mode } from '@/systems/expedition/modes';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { h } from '@/ui/dom';

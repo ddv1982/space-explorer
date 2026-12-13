@@ -1,0 +1,288 @@
+/* =================== run summary: game over and victory =================== */
+
+.summary {
+  --w: 760px;
+  --gap: 12px;
+  --title-size: 54px;
+  --title-em: 7;
+  --cell-h: 72px;
+  --cell-w: calc((var(--w) - 12px) / 2);
+  --btn-h: 48px;
+  --tone: var(--t-danger);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.summary--defeat {
+  --title-glow: #ff5a55;
+  --title-base: #ffb3ad;
+}
+
+.summary--victory {
+  --w: 820px;
+  --title-em: 11;
+  --title-size: 50px;
+  --cell-h: 76px;
+  --cell-w: min(460px, 100%);
+  --pip-h: 10px;
+  --prompt: 18px;
+  --tone: var(--c-cyan);
+  --title-glow: #ffb84a;
+  --title-base: #ffe2a6;
+}
+
+.summary > * {
+  flex: none;
+  max-width: min(100%, var(--w));
+}
+
+.summary__eyebrow,
+.summary__line,
+.summary__hint {
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  line-height: 16px;
+  color: var(--tone);
+}
+
+.summary__eyebrow {
+  margin-bottom: calc(var(--gap) * 0.5);
+}
+
+/* Shrinks to fit narrow screens, but keeps its nominal row so the block below never jumps up. */
+.summary__title {
+  display: grid;
+  place-content: center;
+  height: calc(var(--title-size) * 1.1);
+  margin-bottom: calc(var(--gap) * 0.4);
+  font-size: min(var(--title-size), (min(100cqw - 32px, var(--w)) - 16px) / var(--title-em));
+  line-height: 1.1;
+}
+
+.summary__line {
+  min-height: 18px;
+  margin-bottom: var(--gap);
+  font-size: 16px;
+  line-height: 18px;
+  letter-spacing: 1.4px;
+}
+
+.summary__goal {
+  font-size: 15px;
+  color: var(--t-secondary);
+}
+
+.summary__cells,
+.summary__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: var(--w);
+  margin-bottom: var(--gap);
+}
+
+.stat {
+  --pad: min(18px, var(--cell-h) * 0.2);
+  --value: calc(var(--cell-h) * 0.54);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  column-gap: 12px;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  padding: calc(var(--pad) * 0.75) var(--pad) calc(var(--pad) * 0.3);
+  text-align: left;
+}
+
+.stat .ui-frame {
+  --cut: min(14px, var(--cell-h) * 0.2);
+  --frame-fill: 0.7;
+  --edge: rgb(var(--accent-rgb) / 0.34);
+  filter: none;
+}
+
+.stat__label {
+  grid-column: 1 / -1;
+  align-self: start;
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  color: var(--t-secondary);
+}
+
+.stat__value {
+  font-size: var(--value);
+  line-height: 0.82;
+  letter-spacing: 0.04em;
+  color: rgb(var(--accent-rgb));
+}
+
+.stat__note {
+  justify-self: end;
+  margin-bottom: calc(var(--value) * 0.2);
+  font-size: 16px;
+  letter-spacing: 1.4px;
+  color: var(--t-secondary);
+}
+
+.summary--victory .stat {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+
+.summary__actions .ui-btn {
+  width: min(250px, var(--cell-w));
+  height: var(--btn-h);
+}
+
+.summary__hint {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: pre;
+  color: var(--t-muted);
+}
+
+.summary__pips {
+  display: flex;
+  gap: 6px;
+  width: var(--cell-w);
+  height: var(--pip-h);
+  margin-bottom: 8px;
+}
+
+.summary__pips i {
+  flex: 1;
+  --from: 0.14;
+  clip-path: polygon(calc(var(--pip-h) * 0.6) 0, 100% 0, calc(100% - var(--pip-h) * 0.6) 100%, 0 100%);
+  animation: ui-fade-in 220ms calc(500ms + var(--i) * 110ms) both;
+}
+
+.summary__pip-label {
+  margin-bottom: calc(var(--gap) * 1.2);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t-secondary);
+}
+
+.summary--victory .summary__eyebrow {
+  margin-bottom: max(var(--gap) * 0.5, 12px);
+}
+
+.summary--victory .summary__line:not(.summary__pip-label) {
+  font-size: 18px;
+  line-height: 20px;
+  color: #58f0d8;
+}
+
+/** Text-only, blinking: the whole screen is the control, this names it for keyboards and screen readers. */
+.summary__prompt {
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: #dce8ff;
+  font: 700 var(--prompt) / 1 var(--f-label);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: ui-blink 0.9s ease-in-out infinite alternate;
+}
+
+.summary__eyebrow,
+.summary__line {
+  animation: ui-fade-in 380ms calc(120ms + var(--i, 0) * 90ms) both;
+}
+
+.summary__line {
+  --i: 1;
+}
+
+.summary__goal,
+.summary__pip-label {
+  --i: 2;
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: var(--from, 0);
+  }
+}
+
+@keyframes ui-blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@container layer (min-width: 560px) and (min-height: 560px) {
+  .summary {
+    --gap: 22px;
+    --title-size: 88px;
+    --cell-h: 104px;
+    --btn-h: 54px;
+  }
+
+  .summary--victory {
+    --gap: 24px;
+    --title-size: 72px;
+    --cell-h: 116px;
+    --pip-h: 14px;
+    --prompt: 22px;
+  }
+}
+
+/* Portrait phones stack the cells and the buttons. */
+@container layer (max-width: 559px) and (min-height: 481px) {
+  .summary {
+    --w: 420px;
+    --title-size: 50px;
+    --cell-w: min(100%, var(--w));
+  }
+
+  .summary--victory {
+    --gap: 20px;
+    --cell-h: 96px;
+  }
+
+  .summary__cells,
+  .summary__actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .summary__actions .ui-btn {
+    width: 100%;
+  }
+}
+
+@container layer (max-height: 359px) {
+  .summary {
+    --gap: 8px;
+    --title-size: 44px;
+    --cell-h: 62px;
+  }
+
+  .summary--victory {
+    --title-size: 40px;
+  }
+
+  .summary--defeat .summary__eyebrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-layer *,
+  .ui-layer *::before {
+    animation: none !important;
+  }
+}

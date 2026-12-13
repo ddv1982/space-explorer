@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { build, preview } from 'vite';
+import { LEVELS } from '../../src/config/levels/registry';
+import { SECTOR_PATHS } from '../../src/config/flightPaths';
+import { dailyStart, utcDay } from '../../src/systems/expedition/modes';
+import { horizonKey } from '../../src/systems/flight/passage';
+
+// Only this shard builds the release app. Never reuse dist or inject the development harness.
+test('release campaign recovers from a lost download and boots every expedition', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(25000);
+  const outDir = info.outputPath('site');
+  await build({ build: { outDir }, logLevel: 'error' });
+  const assets = join(outDir, 'assets');
+  const campaigns = (await readdir(assets)).filter((name) => /^campaign-.*\.json$/.test(name));
+  expect(campaigns).toHaveLength(1);
+  expect(JSON.parse(await readFile(join(assets, campaigns[0]), 'utf8'))).toEqual(JSON.parse(JSON.stringify(LEVELS)));
+  const images = new Set(await readdir(join(assets, 'planets')));
+  for (const [i, { paths, weather }] of SECTOR_PATHS.entries()) {
+    const level = i + 1;
+    const keys = [`planet-${String(level).padStart(2, '0')}`, `weather-${weather.field}`];
+    if (level > 1) keys.push(`nebula-${level}`);
+    if (paths.some((p) => p.track === 'horizon')) keys.push(horizonKey(level));
+    for (const name of keys) expect(images.has(name + '.webp'), `Missing ${name} in sector ${level}`).toBe(true);
+  }
+  const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  try {
+    const address = server.httpServer.address();
+    if (!address || typeof address === 'string') throw new Error('Preview has no port');
+    const url = `http://127.0.0.1:${address.port}/`;
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('response', (response) => {
+      if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    });
+    await page.route('**/campaign-*.json', (route) => route.abort());
+    // Keep the UTC route stable even if the CI job spans midnight.
+    const noon = new Date('2026-12-13T12:00:00Z');
+    await page.clock.setFixedTime(noon);
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Retry campaign' }).waitFor();
+    await page.unroute('**/campaign-*.json');
+    await page.getByRole('button', { name: 'Retry campaign' }).click();
+    await expect(page.getByRole('button', { name: 'NEW RUN' })).toBeVisible();
+    const launches = [
+      ['Daily Expedition', dailyStart(utcDay(noon))],
+      ['Endless Frontier', 4],
+      ['New Game+', 1],
+    ] as const;
+    for (const [name, level] of launches) {
+      await test.step(name, async () => {
+        if (name !== 'Daily Expedition') await page.goto(url);
+        await page.getByRole('button', { name: 'EXPEDITIONS' }).click();
+        if (name === 'Daily Expedition') {
+          await expect(page.getByRole('button', { name: 'New Game+' })).toBeDisabled();
+          await page.evaluate(() => localStorage.setItem('space-explorer.homecoming.v1', 'true'));
+        }
+        const [weather] = await Promise.all([
+          page.waitForResponse('**/weather-*.webp'),
+          page.getByRole('button', { name, exact: true }).click(),
+        ]);
+        expect(weather.ok()).toBe(true);
+        expect(new URL(weather.url()).pathname).toBe(
+          `/assets/planets/weather-${SECTOR_PATHS[level - 1].weather.field}.webp`
+        );
+        // A responding pause overlay proves the compiled game made it through scene creation.
+        await expect(async () => {
+          if (!(await page.getByRole('dialog', { name: 'Paused' }).isVisible()))
+            await page.keyboard.press('Escape', { delay: 80 });
+          await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible({ timeout: 1200 });
+        }).toPass({ timeout: 30000 });
+        const save = page.getByRole('button', { name: 'Save to SLOT 1' });
+        if (name === 'New Game+') await expect(save).toBeEnabled();
+        else await expect(save).toBeDisabled();
+        expect(errors).toEqual([]);
+      });
+    }
+  } finally {
+    await server.close();
+  }
+});

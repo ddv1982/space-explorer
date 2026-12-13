@@ -1,15 +1,17 @@
+import { near } from './fields';
 import { getActiveSection } from '@/config/LevelsConfig';
 import { combatTactics } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
+import type { PilotObservation } from './observation';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { Mine } from '@/entities/Mine';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
-import type { Asteroid } from '@/entities/Asteroid';
-import { shelter, lane, rosterFor, type Mission, type Order } from './tactics';
-import { near, shield } from './terrain';
+import { rosterFor, type Mission, type Order } from './tactics';
+import { destination, protectedByLeader, deployed, type Member } from './orders';
+import { shield } from './terrain';
 
 const calls: Record<Mission, string> = {
   scout: 'STOP THE SCOUT',
@@ -22,14 +24,6 @@ const calls: Record<Mission, string> = {
   siege: 'ARCHITECT • MINE WALL',
   ambush: 'PHANTOM WING',
 };
-
-interface Member {
-  ship: EnemyBase;
-  order: Order;
-}
-function deployed(m: Member) {
-  return m.ship.active && m.ship.order === m.order;
-}
 
 /** Only the foreground transport and its pursuers participate in combat. */
 export class Formation {
@@ -224,12 +218,10 @@ export class Formation {
   }
   update(
     dt: number,
-    x: number,
-    vx: number,
+    { x, drift: vx, habit }: PilotObservation,
     ink: Phaser.GameObjects.Graphics,
     shots: EnemyBullet[],
-    crowded: () => boolean,
-    habit = 0
+    crowded: () => boolean
   ) {
     if (!this.mission) return;
     // A contact can destroy the last guard before the same collision reports a shield hit.
@@ -266,36 +258,17 @@ export class Formation {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
       if (!this.broken && (commit || order.destination === undefined)) {
-        const hurt = command && command !== ship && ship.hp < ship.maxHp * 0.55;
-        if (hurt) {
-          order.destination = shelter(
-            ship.x,
-            ship.y,
-            command.x,
-            width,
-            this.s.asteroidGroup.getChildren() as Asteroid[]
-          );
-        } else {
-          // A surviving leader redirects a guard to close the missing wing's lane.
-          const regroup = command && this.casualties > 0 && order.role === 'guard';
-          order.destination = lane(
-            regroup ? { ...order, role: 'cutoff' } : order,
-            width,
-            x,
-            vx,
-            command?.x ?? x,
-            this.age - 950,
-            this.hard,
-            habit
-          );
-        }
+        order.destination = destination(m, command, this.s.asteroidGroup, {
+          width,
+          x,
+          vx,
+          habit,
+          age: this.age,
+          casualties: this.casualties,
+          hard: this.hard,
+        });
       }
-      order.protected =
-        !!command &&
-        command !== ship &&
-        (command.order?.special === 'shepherd' ||
-          (command.veteran && command.enemyType === 'gunship' && order.role === 'guard')) &&
-        near(ship, command, 235);
+      order.protected = protectedByLeader(m, command);
       if (order.protected && command) {
         ink.lineStyle(2, 0x88e9ff, 0.6).lineBetween(command.x, command.y, ship.x, ship.y);
       }

@@ -1,10 +1,18 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { Player } from '../Player';
-import type { BossAnchor, BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
+import type { BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { combatTactics } from '@/config/gameplayDifficulty';
-import { resolveBossMovement, resolveBossTravel } from './boss/movement';
+import { BossArmour } from './boss/armour';
+import {
+  resolveBossMovement,
+  resolveBossTravel,
+  resolveAnchor,
+  pursuitTarget,
+  ARRIVAL_Y,
+  CONTROL_INSET,
+} from './boss/movement';
 import { resolveBossPhaseIndex } from './boss/phaseTransition';
 import { BossAttackSchedule, resolveFastKillBonus } from './boss/attackSchedule';
 import { getViewportBounds } from '../../utils/layout';
@@ -13,9 +21,6 @@ import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 
-/** Reference height for authored anchors before adjusting for the HUD. */
-const ARRIVAL_Y = 80;
-const CONTROL_INSET = 70;
 /** How fast a boss flies between anchors: quick enough to keep the rotation moving, slow enough to follow. */
 const TRAVEL_SPEED = 260;
 /** How fast the hull closes on its bob line, so leaving an anchor glides into the bob and never snaps. */
@@ -46,13 +51,12 @@ export class Boss extends EnemyBase {
   get combinedMaxHp() {
     return this.maxHp + (this.twin?.maxHp ?? 0);
   }
-  private driveHits = 0;
-  private batteryHits = 0;
+  private readonly armour = new BossArmour();
   get driveDamage() {
-    return this.driveHits / Math.ceil(this.maxHp * 0.115);
+    return this.armour.driveDamage;
   }
   get batteryDamage() {
-    return this.batteryHits / Math.ceil(this.maxHp * 0.115);
+    return this.armour.batteryDamage;
   }
   private tactics = combatTactics(0, 'normal');
   private movementTime = 0;
@@ -113,17 +117,7 @@ export class Boss extends EnemyBase {
       return;
     }
 
-    // Module hits still count toward hull damage. Unaimed damage never selects a wing.
-    if (impactX !== undefined) {
-      const offset = (impactX - this.x) / this.hullScale;
-      if (Math.abs(offset) <= 10) {
-        if (this.driveLost && this.batteryLost) amount *= 1.5;
-      } else if (offset < 0 ? this.driveLost : this.batteryLost) {
-        // A burnt-out socket still transfers shock, but rewards moving onto the live module or core.
-        amount *= 0.5;
-      } else if (offset < 0) this.driveHits += amount;
-      else this.batteryHits += amount;
-    }
+    if (impactX !== undefined) amount = this.armour.hit(amount, (impactX - this.x) / this.hullScale);
     super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }
 
@@ -243,7 +237,8 @@ export class Boss extends EnemyBase {
   }
 
   private resetCombatState(): void {
-    this.driveHits = this.batteryHits = this.movementTime = 0;
+    this.armour.reset(this.maxHp);
+    this.movementTime = 0;
     this.phase = 1;
     this.baseY = this.approachY;
     this.moveDir = 1;
@@ -271,9 +266,11 @@ export class Boss extends EnemyBase {
     // The Architect crosses the arena before its late spirals. Travel honours the full wind-up.
     const sweep = this.tactics.finalSweep && this.phase === 4 && upcoming?.volley[0]?.kind === 'spiral';
     if (upcoming && (upcoming.anchor || sweep) && this.holdingFor !== upcoming) {
-      this.travelTarget ??= this.resolveAnchor(
+      this.travelTarget ??= resolveAnchor(
         upcoming.anchor ?? { x: this.x < viewport.centerX ? 0.8 : 0.2, y: 108 },
-        viewport
+        viewport,
+        this.hullScale,
+        this.approachY
       );
       const step = resolveBossTravel({ x: this.x, y: this.y }, this.travelTarget, TRAVEL_SPEED, delta);
       this.x = step.x;
@@ -293,8 +290,6 @@ export class Boss extends EnemyBase {
     const player = this.attackRuntime.getPlayer();
     const partner = this.twin?.active ? this.twin : null;
     const exchange = partner && this.exchanging;
-    const flanking = this.tactics.flank && this.driveLost;
-    const flank = flanking ? (this.volleysFired % 2 ? -1 : 1) * Math.min(viewport.width * 0.19, 176) : 0;
     const course = exchange ? partner.getPhaseConfig().movement : phase.movement;
     const inset = Math.max(0, 44 * this.hullScale - course.edgePadding);
     const movement = resolveBossMovement({
@@ -305,11 +300,13 @@ export class Boss extends EnemyBase {
       time: this.movementTime,
       delta,
       playerX: player
-        ? player.x +
-          flank +
-          (phase.style === 'architect' && this.phase === 3
-            ? Phaser.Math.Clamp(player.body!.velocity.x * 0.26, -135, 135)
-            : 0)
+        ? pursuitTarget(
+            player.x,
+            viewport.width,
+            this.tactics.flank && this.driveLost,
+            this.volleysFired,
+            phase.style === 'architect' && this.phase === 3 ? player.body!.velocity.x : 0
+          )
         : undefined,
       minX: viewport.left + inset,
       maxX: viewport.right - inset - CONTROL_INSET,
@@ -319,18 +316,6 @@ export class Boss extends EnemyBase {
     this.x = movement.x;
     this.y += Phaser.Math.Clamp(movement.y - this.y, -maxRise, maxRise);
     this.moveDir = movement.moveDir;
-  }
-
-  private resolveAnchor(anchor: BossAnchor, viewport: ReturnType<typeof getViewportBounds>): { x: number; y: number } {
-    const margin = 44 * this.hullScale;
-    return {
-      x: Phaser.Math.Clamp(
-        viewport.left + anchor.x * viewport.width,
-        viewport.left + margin,
-        viewport.right - margin - CONTROL_INSET
-      ),
-      y: viewport.top + anchor.y + this.approachY - ARRIVAL_Y,
-    };
   }
 
   private updatePhaseState(time: number): void {

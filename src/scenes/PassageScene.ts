@@ -1,16 +1,11 @@
 import { surveyBit, hasSurvey } from '@/config/expedition';
 import Phaser from 'phaser';
 import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS, crossingPlan, ending } from '@/config/crossings';
-import { nextLeg } from '@/config/expeditionModes';
-import { getLevelConfig, isLastLevel, getTotalLevels } from '@/config/LevelsConfig';
+import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
+import { earnedLaunchShield } from '@/systems/expedition/rewards';
+import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
-import {
-  MAX_CURRENT_SHIELDS,
-  getPlayerMaxHp,
-  getPlayerState,
-  setRunSummary,
-  updatePlayerState,
-} from '@/systems/PlayerState';
+import { getPlayerState, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { ease } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
@@ -114,7 +109,7 @@ export class PassageScene extends Phaser.Scene {
     const { level } = state;
     queueFilm(this);
     queuePlanetPortrait(this, level);
-    queuePlanetPortrait(this, nextLeg(state, getTotalLevels())?.level ?? (isLastLevel(level) ? 1 : level + 1));
+    queuePlanetPortrait(this, crossingDestination(state).planet);
   }
 
   create() {
@@ -122,15 +117,17 @@ export class PassageScene extends Phaser.Scene {
     const { level, runSeed } = state;
     const route = CROSSINGS[level - 1];
     // Warm the next sky during free flight. Game still requests it on a cache miss.
-    const next = nextLeg(state, getTotalLevels());
-    const dailyEnd = state.voyage?.mode === 'daily' && !next;
-    const sky = 'nebula-' + (next?.level ?? level + 1);
-    if (!dailyEnd && (next || !isLastLevel(level)) && !this.textures.exists(sky)) {
+    const destination = crossingDestination(state);
+    const dailyEnd = destination.scene === 'Victory';
+    const home = destination.scene === 'Epilogue';
+    const next = destination.scene === 'Game';
+    const sky = 'nebula-' + destination.planet;
+    if (!dailyEnd && !home && !this.textures.exists(sky)) {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
     const plan = crossingPlan(runSeed, level);
-    const vista = createVista(this, level, route, runSeed, next?.level);
+    const vista = createVista(this, level, route, runSeed, destination.planet);
     const pilot = createPilot(this);
     const ship = approachShip(this);
     const station = filmImage(this, 4, -2);
@@ -150,7 +147,6 @@ export class PassageScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     const labels = [route.signal, route.sight, 'Fold in the starlight'];
     const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
-    const home = isLastLevel(level) && !next;
     const escape = home ? collapsingSails(this, vista.motion) : null;
     let escaping = !!escape;
     let elapsed = 0,
@@ -167,23 +163,7 @@ export class PassageScene extends Phaser.Scene {
     const finish = () => {
       if (stopped || done) return;
       done = true;
-      updatePlayerState(this.registry, { score: state.score, passages: state.passages });
-      if (next) {
-        const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(level, i)));
-        const hp = getPlayerMaxHp(state);
-        updatePlayerState(this.registry, {
-          ...next,
-          currentShields: Math.min(MAX_CURRENT_SHIELDS, (next.currentShields ?? 0) + Number(assistance)),
-          currentHp: state.voyage?.mode === 'frontier' ? Math.min(hp, state.currentHp + 2) : hp,
-        });
-        return startRegisteredScene(this, 'Game');
-      }
-      if (dailyEnd) {
-        setRunSummary(this.registry, { finalScore: state.score, levelReached: level });
-        return startRegisteredScene(this, 'Victory');
-      }
-      if (home) setRunSummary(this.registry, { finalScore: state.score, levelReached: level });
-      startRegisteredScene(this, home ? 'Epilogue' : 'PlanetIntermission');
+      startRegisteredScene(this, finishCrossing(this.registry, state));
     };
     const enterOrbit = () => {
       escaping = false;
@@ -381,8 +361,7 @@ export class PassageScene extends Phaser.Scene {
             setRunSummary(this.registry, { finalScore: state.score });
             audioManager.playSfx('powerUpPickup');
             message = stories[i] + '   +' + reward + ' CR';
-            if (!home && !dailyEnd && i !== 2 && hasSurvey(state.passages, surveyBit(level, 1 - i)))
-              message += '   ·   +1 launch shield';
+            if (!home && !dailyEnd && i !== 2 && earnedLaunchShield(state)) message += '   ·   +1 launch shield';
             messageUntil = clock + 4.8;
             if (i === 2) {
               secret = ANOMALY_SECONDS;

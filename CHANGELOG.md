@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.1.0] - 2026-12-13
+
+### Engineering refinement
+
+- The game skips redundant lighting and weather updates while keeping the same flight controls, artwork and combat tuning.
+- Campaign and expedition crossings now share one set of rules for repairs, discovery rewards and the next destination.
+- Release checks now launch the compiled game, retry a failed campaign download and verify all three expedition modes. CI also checks for circular source imports.
+
 ## [8.0.0] - 2026-12-13
 
 ### Living Worlds

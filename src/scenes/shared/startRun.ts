@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { departure, utcDay, type Mode } from '@/config/expeditionModes';
+import { departure, utcDay, type Mode } from '@/systems/expedition/modes';
 import { resetPlayerState, resetRunSummary, getPlayerMaxHp, updatePlayerState } from '../../systems/PlayerState';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../../systems/SaveSlotStorage';
 import { createRunSeed } from '../../systems/runVariation';

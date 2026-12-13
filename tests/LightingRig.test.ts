@@ -1,10 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-mock.module('phaser', () => ({
-  default: {
-    Scenes: { Events: { ADDED_TO_SCENE: 'addedtoscene' } },
-  },
-}));
+import { mockPhaserModule } from './helpers/phaserMock';
+mockPhaserModule();
+const { default: Phaser } = await import('phaser');
 
 const { LightingRig } = await import('../src/systems/lighting/LightingRig');
 const { resolveLightingBudget } = await import('../src/systems/lighting/lightingBudget');
@@ -16,6 +14,11 @@ class FakeLight {
   radius = 0;
   color = 0;
   intensity = 0;
+  visible = true;
+  setVisible(value: boolean) {
+    this.visible = value;
+    return this;
+  }
   setPosition(x: number, y: number) {
     this.x = x;
     this.y = y;
@@ -42,7 +45,7 @@ function litSprite(hasNormalMap: boolean) {
 function createScene(children: unknown[] = []) {
   const lights: FakeLight[] = [];
   const handlers = new Map<string, (object: unknown) => void>();
-  const scene = {
+  const scene = Object.assign(new Phaser.Scene(), {
     lights: {
       enable: mock(),
       setAmbientColor: mock(),
@@ -58,7 +61,7 @@ function createScene(children: unknown[] = []) {
       off: (event: string) => handlers.delete(event),
     },
     children: { list: children },
-  };
+  });
   return { scene, lights, handlers };
 }
 
@@ -102,7 +105,7 @@ describe('LightingRig', () => {
   test('low tier lights nothing and creates no lights or bloom', () => {
     const sprite = litSprite(true);
     const { scene, lights } = createScene([sprite]);
-    const rig = new LightingRig(scene as never, budgetFor('low'));
+    const rig = new LightingRig(scene, budgetFor('low'));
     rig.pulse(10, 10, 0xffffff, 100, 2, 300);
     rig.follow({ x: 0, y: 0 }, 0x00ffff, 80, 1);
     expect(sprite.setLighting).not.toHaveBeenCalled();
@@ -114,7 +117,7 @@ describe('LightingRig', () => {
     const existing = litSprite(true);
     const flat = litSprite(false);
     const { scene, handlers } = createScene([existing, flat]);
-    new LightingRig(scene as never, touchBudget());
+    new LightingRig(scene, touchBudget());
     const later = litSprite(true);
     handlers.get('addedtoscene')!(later);
     expect(existing.setLighting).toHaveBeenCalledWith(true);
@@ -124,7 +127,7 @@ describe('LightingRig', () => {
 
   test('a pulse reuses the oldest pulse when the pool is full, never the engine follower', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene as never, touchBudget());
+    const rig = new LightingRig(scene, touchBudget());
     const ship = { x: 50, y: 60, visible: true };
     rig.follow(ship, 0x5ff2ff, 70, 0.8);
     for (let index = 0; index < 4; index += 1) rig.pulse(index * 100, 0, 0xffb066, 140, 2, 400);
@@ -136,7 +139,7 @@ describe('LightingRig', () => {
 
   test('pulses fade by gameplay delta and freeze at delta 0', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene as never, touchBudget());
+    const rig = new LightingRig(scene, touchBudget());
     rig.pulse(0, 0, 0xffb066, 140, 2, 400);
     rig.update(200);
     const halfway = lights[0]!.intensity;
@@ -149,7 +152,7 @@ describe('LightingRig', () => {
 
   test('the engine light follows its ship and goes dark while the ship is hidden', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene as never, touchBudget());
+    const rig = new LightingRig(scene, touchBudget());
     const ship = { x: 10, y: 20, visible: true };
     const release = rig.follow(ship, 0x5ff2ff, 70, 0.8);
     ship.x = 30;
@@ -166,7 +169,7 @@ describe('LightingRig', () => {
 
   test('the engine light returns after Auto pressure drops the light budget to zero and recovers', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene as never, touchBudget());
+    const rig = new LightingRig(scene, touchBudget());
     const ship = { x: 10, y: 20, visible: true };
     rig.follow(ship, 0x5ff2ff, 70, 0.8, 5);
     rig.pulse(0, 0, 0xffb066, 140, 2, 400);
@@ -183,7 +186,7 @@ describe('LightingRig', () => {
 
   test('destroy removes every light and scene listener', () => {
     const { scene, lights, handlers } = createScene();
-    const rig = new LightingRig(scene as never, budgetFor('auto'));
+    const rig = new LightingRig(scene, budgetFor('auto'));
     rig.pulse(0, 0, 0xffffff, 100, 1, 100);
     rig.follow({ x: 0, y: 0 }, 0xffffff, 100, 1);
     rig.destroy();

@@ -2,8 +2,24 @@ import Phaser from 'phaser';
 import type { MobileControls } from './MobileControls';
 import { getAutoFireSettings } from '../config/autoFireSettings';
 
+type FlightKey = Pick<Phaser.Input.Keyboard.Key, 'timeDown' | 'isDown'>;
+interface FlightScene {
+  input: {
+    keyboard: { addKey(code: number): FlightKey } | null;
+    activePointer: Pick<Phaser.Input.Pointer, 'id' | 'isDown'>;
+  };
+}
+type TouchControls = Pick<
+  MobileControls,
+  | 'isTouchSteeringActive'
+  | 'isSteeringFingerDown'
+  | 'isControlPointer'
+  | 'getDragDesiredVelocity'
+  | 'consumeGunSwapPress'
+>;
+
 // A complete tap can fall between frames. Phaser keeps timeDown after release and ignores key repeats.
-function pressReader(key: Phaser.Input.Keyboard.Key) {
+function pressReader(key: FlightKey) {
   let last = key.timeDown;
   return () => {
     const pressed = key.timeDown !== 0 && key.timeDown !== last;
@@ -13,7 +29,7 @@ function pressReader(key: Phaser.Input.Keyboard.Key) {
 }
 
 /** Both flight views use the same eight keys, without capturing unrelated modifiers. */
-export function bindFlightKeys(scene: Phaser.Scene) {
+export function bindFlightKeys(scene: FlightScene) {
   const keyboard = scene.input.keyboard!;
   const code = Phaser.Input.Keyboard.KeyCodes;
   const direction = (a: number, b: number) => {
@@ -35,13 +51,13 @@ export class InputManager {
   isRight!: () => boolean;
   isUp!: () => boolean;
   isDown!: () => boolean;
-  private space!: Phaser.Input.Keyboard.Key;
+  private space!: FlightKey;
   consumePauseToggleRequest!: () => boolean;
   private consumeSwapKey!: () => boolean;
-  private scene!: Phaser.Scene;
-  private mobileControls: MobileControls | null = null;
+  private scene!: FlightScene;
+  private mobileControls: TouchControls | null = null;
 
-  create(scene: Phaser.Scene, mobileControls: MobileControls | null = null): void {
+  create(scene: FlightScene, mobileControls: TouchControls | null = null): void {
     this.scene = scene;
     this.mobileControls = mobileControls;
     Object.assign(this, bindFlightKeys(scene));

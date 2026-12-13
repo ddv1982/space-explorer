@@ -1,0 +1,83 @@
+#game-root {
+  position: relative;
+}
+
+.ui-layer {
+  --ui-glow: 1;
+  --ui-halo: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container: layer / size;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--t-secondary);
+  font: 700 16px / 1 var(--f-label);
+  letter-spacing: 1.2px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ui-layer[hidden],
+.ui-layer [hidden] {
+  display: none !important;
+}
+
+:where(.ui-layer) :where(h1, h2, p) {
+  margin: 0;
+}
+
+/* ---------- type ---------- */
+
+/** White-hot letters cooling toward the glow colour at the baseline, over a soft glow. */
+.ui-title {
+  font: 700 var(--title-size, 52px) / 1 var(--f-display);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(180deg, #fff 0%, var(--t-title) 55%, var(--title-base, #a5e9ff) 115%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* drop-shadow blurs by a standard deviation: half of canvas shadowBlur, so 0.21em matches the old 0.42em. */
+  filter: drop-shadow(0 0 calc(0.21em * var(--ui-glow)) var(--title-glow, var(--c-cyan)));
+}
+
+.ui-heading {
+  font: 700 var(--heading-size, 26px) / 1 var(--f-display);
+  letter-spacing: 0;
+  color: var(--t-title);
+}
+
+.ui-status {
+  min-height: 1em;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  color: var(--t-muted);
+}
+
+.ui-status[data-tone='info'] {
+  color: var(--status-info, var(--t-secondary));
+}
+
+.ui-status[data-tone='error'] {
+  color: var(--t-danger);
+}
+
+.ui-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ui-ellipsis {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

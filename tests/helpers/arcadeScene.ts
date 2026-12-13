@@ -13,6 +13,7 @@ export function arcadeScene() {
     cameras: { main: { shake: mock() } },
     textures: { exists: () => true },
     time: { delayedCall: mock() },
+    tweens: { killTweensOf: mock() },
     add: {
       existing(ship: Phaser.Physics.Arcade.Sprite) {
         Object.assign(ship, {
@@ -28,6 +29,8 @@ export function arcadeScene() {
           rotation: 0,
           setTexture: mock(),
           setDepth: mock(),
+          setVelocityX: mock(),
+          setVelocityY: mock(),
           setAlpha: mock(),
           setVisible: mock(),
           setScale(scale: number) {
@@ -74,6 +77,7 @@ export function arcadeScene() {
                 ship.body!.velocity.x = ship.body!.velocity.y = 0;
               },
               setSize: mock(),
+              setCircle: mock(),
               setAllowGravity: mock(),
               setImmovable: mock(),
               updateFromGameObject: mock(),

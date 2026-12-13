@@ -1,5 +1,5 @@
-import { readVoyage } from '@/config/expeditionModes';
-import { surveyBit, hasSurvey, MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
+import { readVoyage } from '@/systems/expedition/modes';
+import { MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
@@ -245,16 +245,6 @@ export function getPlayerDamage(state: PlayerStateData): number {
 
 export function getPlayerFireRate(state: PlayerStateData): number {
   return PLAYER_CONFIG.baseFireRate - state.upgrades.fireRate * 15;
-}
-
-export function advanceToNextLevel(registry: PlayerStateRegistry): void {
-  const state = getPlayerState(registry);
-  const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(state.level, i)));
-  state.level += 1;
-  delete state.hotLaunch;
-  state.currentHp = getPlayerMaxHp(state);
-  state.currentShields = state.upgrades.shield + Number(assistance);
-  setPlayerState(registry, state);
 }
 
 const DIFFICULTY_ORDER: readonly GameplayDifficultyTier[] = ['low', 'normal', 'high'];

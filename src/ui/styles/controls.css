@@ -1,0 +1,139 @@
+/* ---------- shapes: keys, cards and panels share one cut-corner outline ---------- */
+
+.ui-btn,
+.ui-card,
+.ui-frame {
+  --cut: 10px;
+  --pad-y: 0px;
+  --edge: rgb(111 180 224 / 0.55);
+  --fill: rgb(10 28 54 / 0.62);
+  --sheen: 0.025;
+}
+
+.ui-btn::before,
+.ui-btn::after,
+.ui-card::before,
+.ui-card::after,
+.ui-frame::before,
+.ui-frame::after {
+  --outer: var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut);
+  content: '';
+  position: absolute;
+  inset: var(--pad-y) 0;
+  clip-path: polygon(var(--outer));
+}
+
+/*
+ * Pixel-snapped 1px border on the four straight sides paired with 45-degree corner gradients
+ * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
+ * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
+ */
+.ui-btn::before,
+.ui-card::before,
+.ui-frame::before {
+  z-index: -1;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  background:
+    linear-gradient(to bottom right, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 0 0 / var(--cut)
+      var(--cut) no-repeat,
+    linear-gradient(to top left, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 100% 100% / var(--cut)
+      var(--cut) no-repeat;
+  background-origin: border-box;
+  background-clip: padding-box;
+}
+
+.ui-btn::after,
+.ui-card::after {
+  z-index: -2;
+  background:
+    linear-gradient(rgb(255 255 255 / var(--sheen)) 0 26%, transparent 26%),
+    linear-gradient(rgb(255 255 255 / var(--sheen)) 0 50%, transparent 50%), var(--fill);
+}
+
+/* ---------- buttons ---------- */
+
+.ui-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #d9eeff;
+  font: 700 var(--fs, 16px) / 1 var(--f-label);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  filter: var(--glow, none);
+}
+
+.ui-btn--primary,
+.ui-btn[aria-pressed='true'] {
+  --edge: rgb(191 246 255 / 0.9);
+  --fill: rgb(91 216 255 / 0.94);
+  --sheen: 0.1;
+  --glow: drop-shadow(0 0 3px rgb(191 246 255 / calc(0.45 * var(--ui-glow))));
+  color: var(--c-ink);
+}
+
+.ui-btn--danger {
+  --edge: rgb(255 117 111 / 0.55);
+  --fill: rgb(44 15 25 / 0.7);
+  color: #ffe1dc;
+}
+
+.ui-btn:disabled {
+  --edge: rgb(58 76 94 / 0.4);
+  --fill: rgb(10 16 26 / 0.5);
+  --sheen: 0;
+  --glow: none;
+  color: #7f8c9b;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .ui-btn:enabled:hover {
+    --edge: var(--c-cyan-bright);
+    --fill: rgb(20 54 95 / 0.9);
+    --glow: drop-shadow(0 0 3px rgb(111 180 224 / calc(0.6 * var(--ui-glow))));
+  }
+
+  .ui-btn--primary:enabled:hover,
+  .ui-btn[aria-pressed='true']:enabled:hover {
+    --edge: #fff;
+    --fill: var(--c-cyan-bright);
+    --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
+  }
+
+  .ui-btn--danger:enabled:hover {
+    --edge: #ffc0bd;
+    --fill: rgb(90 31 42 / 0.92);
+    --glow: drop-shadow(0 0 3px rgb(255 117 111 / calc(0.5 * var(--ui-glow))));
+  }
+}
+
+.ui-btn:focus-visible,
+.ui-tab:focus-visible,
+.summary__prompt:focus-visible,
+.ui-slider input:focus-visible {
+  outline: 2px solid var(--c-cyan-bright);
+  outline-offset: 2px;
+}
+
+/** Slot actions: a small key with a full 44px touch target. */
+.ui-btn--slim {
+  --cut: 7px;
+  --fs: 13px;
+  --pad-y: 7px;
+  padding: 0 8px;
+}

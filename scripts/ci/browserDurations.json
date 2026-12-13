@@ -1,4 +1,5 @@
 {
+  "release campaign recovers from a lost download and boots every expedition": [35, 0],
   "announces intermission and terminal summaries with semantic continuation": [21, 12],
   "menu and pause are native, named HTML controls with no second painted UI": [14, 12],
   "native intermission buttons purchase only their named upgrade and continue once": [36, 19],

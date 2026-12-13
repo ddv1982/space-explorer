@@ -1,9 +1,10 @@
+import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { describe, expect, mock, test } from 'bun:test';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { evaluateUpgrades, getUpgradeProgressionLimit, type PlayerUpgradeLevels } from '../src/config/UpgradesConfig';
 
 mock.module('phaser', () => ({ default: {} }));
-const { advanceToNextLevel, getPlayerState, setPlayerState } = await import('../src/systems/PlayerState');
+const { getPlayerState, setPlayerState } = await import('../src/systems/PlayerState');
 
 const stock: PlayerUpgradeLevels = { hp: 0, damage: 0, fireRate: 0, shield: 0, turrets: 0 };
 

@@ -52,8 +52,15 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 ## Expedition state
 
+The modules in `src/systems/expedition/` own the rules shared by gameplay and menus.
+
+- `modes.ts` validates voyage data and defines starting equipment, UTC routes and checkpoint eligibility.
+- `encounters.ts` derives a sector's remixed encounters from its immutable campaign definition.
+- `progression.ts` chooses the destination for preloading and handoff. It applies the final crossing results at departure, including observations earned after the crossing started.
+- `rewards.ts` decides eligibility for the extra shield and recovered drive. `records.ts` records scores and campaign completion and retires only the normal campaign autosave.
+
+
 - The absence of `voyage` means a regular campaign, including older saves. Keep the original expedition seed for Retry and use the active run seed for this lap's encounters. Daily records use the UTC date of departure and the easiest difficulty flown.
-- `config/expeditionModes.ts` defines starting equipment, encounter remixes and route progression. `LevelManager` takes a sector-local copy of remixed data. Keep the shared registry immutable during play.
 - Campaign and New Game+ crossings go to the refit bay or epilogue. Daily and Frontier flights resupply directly in Passage. Only a normal campaign owns the autosave. Only campaign victories unlock New Game+.
 - The Vite release build evaluates the typed registry once and emits a content-hashed JSON asset. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
 
@@ -94,7 +101,7 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 ## Structural guardrails
 
 - Keep modules small enough to read in one sitting; split by responsibility, not to satisfy a line count.
-- No dependency cycles between `src` modules.
+- Run `bun run check:architecture` to check static runtime imports. Type-only references and lazy scene loading are excluded.
 - TypeScript checks unused locals and parameters in source, scripts and tests. Run `bun run knip` for unused files and exports.
 
 ## Maintainability scorecard
@@ -113,6 +120,10 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - Auto starts with up to eight lights on desktop and four on touch devices. It reduces bloom first, then lights. Low uses baked lighting. Low, Normal and High in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
+
+## UI layers
+
+`src/ui/ui.css` defines the cascade order. Shared tokens and controls load first, followed by each screen and its container queries. Keep the refit layout overrides after the cards. Verify keyboard focus and compact landscape layouts when changing shared controls.
 
 ## Flight rendering
 
