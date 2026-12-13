@@ -1,3 +1,4 @@
+import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
 import { horizonKey, ease } from '@/systems/flight/passage';
 import type { FlightPath } from '@/config/flightPaths';
@@ -31,7 +32,8 @@ export function createPlanet(
   level: number,
   depth: number,
   flip = false,
-  track?: FlightPath['track']
+  track?: FlightPath['track'],
+  seed?: number
 ) {
   const close = track === 'horizon' && scene.textures.exists(horizonKey(level));
   const key = close ? horizonKey(level) : getPlanetPortraitKey(level);
@@ -39,7 +41,21 @@ export function createPlanet(
   const body = scene.add.image(0, 0, key).setDepth(depth).setFlipX(flip);
   const rings = track !== 'rings' ? createIceRings(scene, getPlanetIntermissionProfile(level), depth) : [];
   if (flip) for (const ring of rings) ring.setAngle(-ring.angle);
-  return (x: number, y: number, d: number, tint: number, alpha = 1) => {
+  const weather = createWeather(scene, level, seed ?? 0, depth, flip, track === 'rings', seed !== undefined);
+  // The route can stop moving during a duel. Keep each atmosphere on its
+  // last projection while its own clock continues.
+  let cx = 0,
+    cy = 0,
+    diameter = 0,
+    opacity = 0;
+  const advance = (dt: number, exposure = opacity * 0.82, storm = 0) =>
+    weather?.(cx, cy, diameter, dt, exposure, storm) ?? 0;
+  const place = (x: number, y: number, d: number, tint: number, alpha = 1, delta?: number) => {
+    cx = x;
+    cy = y;
+    diameter = d;
+    opacity = alpha;
+    if (delta !== undefined) advance(delta);
     const margin = d * (rings.length ? RING.span * 0.55 : 0.51);
     const visible =
       alpha > 0.002 &&
@@ -63,6 +79,7 @@ export function createPlanet(
         .setTint(tint)
         .setAlpha(0.82 * alpha);
   };
+  return Object.assign(place, { advance });
 }
 
 export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, combat = false) {
@@ -135,7 +152,9 @@ export function createMenuOrbit(scene: Phaser.Scene) {
   const d = wide ? Math.min(width * 0.52, height * 0.88) : Math.min(width, height) * 0.81;
   const x = width * (wide ? 0.858 : 0.91),
     y = height * (wide ? 0.395 : 0.31);
-  createPlanet(scene, MENU_PLANETS[0], -18.6)?.(x, y, d, 0xffffff);
+  const planet = createPlanet(scene, MENU_PLANETS[0], -18.6);
+  planet?.(x, y, d, 0xffffff, 1, 0);
   createPlanet(scene, MENU_PLANETS[1], -18.2)?.(x - d * 0.29, y + d * 0.44, d * 0.16, 0xffffff);
   createSunlight(scene, getPlanetIntermissionProfile(MENU_PLANETS[0]).light, false).update(x, y, d, 0.9);
+  return (delta: number) => planet?.advance(delta);
 }

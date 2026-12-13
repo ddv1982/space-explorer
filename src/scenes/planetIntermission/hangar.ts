@@ -1,4 +1,3 @@
-import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -26,8 +25,8 @@ export function createHangar(
     .setPosition(x, y - 0.07 * unit)
     .setDisplaySize(unit * 1.14, unit * 1.14);
   port.setTint(0x9eb0c8);
-  createPlanet(scene, state.level, -1)?.(x, y - unit * 0.14, unit * 0.68, 0xadc7df);
-  const weather = createWeather(scene, state.level, state.runSeed, -1);
+  const planet = createPlanet(scene, state.level, -1, false, undefined, state.runSeed);
+  planet?.(x, y - unit * 0.14, unit * 0.68, 0xadc7df, 1, 0);
   const ramp = scene.add
     .image(x, y + unit * 0.29, PARTICLE_ATLAS, PARTICLE.glow)
     .setDepth(3)
@@ -81,7 +80,7 @@ export function createHangar(
   install();
   return {
     install,
-    update: (delta: number) => weather?.(x, y - unit * 0.14, unit * 0.68, delta, 0.81),
+    update: (delta: number) => planet?.advance(delta),
     launch() {
       for (const drone of service) drone.setVisible(false);
       hardware.setVisible(false);

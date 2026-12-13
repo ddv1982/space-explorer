@@ -102,3 +102,25 @@ for (const kind of new Set(SECTOR_PATHS.map((p) => p.weather.field))) {
   bake('weather-' + kind, n * 2, n, (u, y) => pixel(kind, 2 * u + (u < 0 ? 1 : -1), y, u > 0));
   console.log(kind);
 }
+
+// Seamless spherical wind coordinates. Red is turbulent cloud density, green drives
+// shear and blue carries narrow ridges from which a discharge can branch.
+function tile(u: number, v: number, scale: number, offset: number, gain: number) {
+  const x = u * scale + offset,
+    y = v * scale - offset;
+  const a = smooth(u),
+    b = smooth(v);
+  return (
+    (1 - b) * ((1 - a) * field(x, y, gain) + a * field(x - scale, y, gain)) +
+    b * ((1 - a) * field(x, y - scale, gain) + a * field(x - scale, y - scale, gain))
+  );
+}
+
+bake('atmosphere', 1024, 1024, (x, y) => {
+  const u = (x + 1) * 0.5,
+    v = (y + 1) * 0.5;
+  const shear = tile(u, v, 6, 71, 0.56);
+  const density = tile(u, v, 17, 112, 0.68);
+  const ridge = tile(u, v, 28, 21, 0.58);
+  return [128 + density * 160, 128 + shear * 162, 128 + ridge * 151, 255];
+});

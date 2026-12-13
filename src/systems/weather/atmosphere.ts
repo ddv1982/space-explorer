@@ -1,0 +1,112 @@
+import type Phaser from 'phaser';
+import { RING } from '@/scenes/planetIntermission/planetProfiles';
+
+// One bounded quad over the surface, below the near rings. The same program also
+// renders distant atmospheres without sampling the regional sheet.
+const fragmentSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform sampler2D uWind;
+uniform sampler2D uRegion;
+uniform vec4 uSun;     // unit light vector, cloudiness
+uniform vec4 uRing;    // plane normal, incidence
+uniform vec4 uWorld;   // mirror, exposure, field type, latitude tilt
+uniform vec4 uTime;    // wind, cyclone rotation, intensity, regional emission
+uniform vec4 uCell;    // azimuth, distance, span, aspect
+uniform vec4 uTint;    // regional hue, coverage
+uniform vec4 uStrike;  // cell position, energy, fork seed
+uniform vec4 uAir;     // high-cloud colour, atmospheric shear
+
+mat2 rotateBy(float a){
+ float c=cos(a),s=sin(a);
+ return mat2(c,s,-s,c);
+}
+// The power-of-two wind map wraps in hardware. fract() here would invalidate
+// derivatives at every tile boundary, drawing seams in the mipmapped clouds.
+vec3 wind(vec2 p){return texture2D(uWind,p).rgb;}
+float band(float r,float a,float b){
+ return smoothstep(a,a+8.,r)*(1.-smoothstep(b-8.,b,r));
+}
+float transmission(vec3 n){
+ if(uRing.w==0.)return 1.;
+ float t=-dot(n,uRing.xyz)/uRing.w;
+ if(t<=0.)return 1.;
+ float r=length(n+t*uSun.xyz)*${RING.radius / RING.span};
+ return 1.-.37*((${RING.bands.map(([inner, outer]) => 'band(r,' + inner + '.,' + outer + '.)').join('+')})*(r>680.?.46:smoothstep(462.,540.,r)));
+}
+void main(){
+ vec2 p=(vec2(outTexCoord.x,1.-outTexCoord.y)*2.-1.)*vec2(uWorld.x,1.)*1.16;
+ float rr=dot(p,p);
+ float field=uWorld.z;
+ if(rr>1. && field!=4.)discard;
+ float z=sqrt(max(.0,1.-rr));
+ vec3 n=vec3(p,z);
+ float sun=dot(n,uSun.xyz);
+ float day=sqrt(max(0.,sun))*transmission(n);
+ float edge=1.-smoothstep(.988,1.,rr);
+ float t=uTime.x;
+ vec4 layer=vec4(0.);
+ // Two pressure levels travel at different speeds on a curved surface.
+ vec2 q=rotateBy(uWorld.w)*p;
+ vec2 map=vec2(q.x/(.66+z),asin(clamp(q.y,-1.,1.)))*.55;
+ vec2 low=map*vec2(1.,uAir.w);
+ low.x+=t*.006+.033*sin(t*.097+q.y*11.);
+ vec2 curl=wind(low*.63+vec2(.001*t,0.)).gb-.5;
+ low+=curl*vec2(.106,.06);
+ if(uSun.w>0. && edge>0.){
+   vec3 deck=wind(low);
+   vec3 high=wind(map*vec2(1.62,2.1)+curl*.12+vec2(.011*t,.002*t));
+   float density=deck.r*.79+high.r*.38+.15*(deck.g-.5);
+   float cover=smoothstep(.43,.88,density)*uSun.w*edge;
+   float haze=smoothstep(.54,.91,high.r)*.35*uSun.w*edge;
+   float shade=wind(low+uSun.xy*(.004+.008*(1.-day))).r;
+   float shadow=smoothstep(.44,.8,shade)*.43*uSun.w*edge*day;
+   float alpha=cover+haze*(1.-cover);
+   vec3 snow=uAir.rgb*(.06+day*(.8+.45*(deck.r-shade)+.22*high.r));
+   layer=vec4(snow*alpha,alpha+shadow*(1.-alpha));
+ }
+ // Tangent frame at the centre of a weather system. Differential rotation
+ // winds the eyewall faster than the outer rain bands.
+ vec2 local=rotateBy(-uCell.x)*p+vec2(uCell.y,0.);
+ vec2 uv=vec2(-local.y,local.x/uCell.w)/uCell.z;
+ float radius=length(uv);
+ if(uTint.w>0. && radius<1.){
+   vec2 flow=wind(.37*uv+vec2(t*.012,-.006*t)).rg-.5;
+   if(field==1.){
+     float turn=-uTime.y-.76*sin(t*.31+radius*5.)*radius-.22*sin(t*.7)*exp(-9.*radius*radius);
+     uv=rotateBy(turn)*uv*(1.+.037*sin(radius*13.-t*.52))+flow*.092*radius;
+   }else{
+     uv+=flow*vec2(.095,.12)+vec2(.047*sin(t*.28+uv.y*5.),.025*cos(t*.46+uv.x*4.));
+   }
+   vec2 tile=clamp(.5+.5*uv,.002,.998);
+   vec4 base=texture2D(uRegion,tile*vec2(.5,1.));
+   vec4 glow=texture2D(uRegion,vec2(.5+.5*tile.x,tile.y));
+   float a=(1.-smoothstep(.84,1.,radius))*uTint.w*uTime.z;
+   if(field!=4.)a*=edge;
+   bool luminous=field>=2.;
+   vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
+   layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
+ }
+ // Discharges light only the cloud underneath them. A different ridge is
+ // selected for each cell, with thin offshoots on either side of the main bolt.
+ if(uStrike.z>0. && edge>0.){
+   vec2 cell=rotateBy(-uCell.x)*(p-uStrike.xy);
+   vec2 d=vec2(-cell.y,cell.x*1.4);
+   float fog=exp(-dot(d,d)*48.);
+   vec3 spark=wind(d*1.34+uStrike.w);
+   float centre=.043*(spark.b-.5)+.1*(wind(vec2(d.x*.72,uStrike.w)).g-.5);
+   float fork=abs(abs(d.y-centre)-abs(d.x)*(.32+.39*spark.g));
+   float bolt=exp(-abs(d.y-centre)*370.)+.62*exp(-fork*465.);
+   layer.rgb+=vec3(.57,.76,1.)*(bolt+.52+.37*spark.r)*fog*uStrike.z*edge;
+ }
+ gl_FragColor=layer*uWorld.y;
+}`;
+
+const shader = { name: 'OrbitalAtmosphere', fragmentSource, initialUniforms: { uWind: 0, uRegion: 1 } };
+export function atmosphere(scene: Phaser.Scene, regionalKey: string, wind = 'atmosphere') {
+  return scene.add.shader(shader, 0, 0, 1, 1, [wind, regionalKey]);
+}

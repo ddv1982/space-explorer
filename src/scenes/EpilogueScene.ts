@@ -12,17 +12,18 @@ import { approachShip, filmImage } from './passage/vista';
 import { createPlanet, createSunlight } from './shared/orbit';
 import { startRegisteredScene } from './sceneRegistry';
 
-// Seven two-bar shots over the opening melody, slowed to 80 BPM.
-const shots = [
-  ['Solenne   /   First light', '“Control, the gate is quiet.”'],
-  ['Kestrel   /   Open channel', '“We can see the sun.”'],
-  ['Lumen Gate   /   Home orbit', '“Bring them in, pilot.”'],
+import { resolution } from '@/systems/narrative/consequences';
+import { signature } from './cinematics/radio';
+import { radioSetting } from '@/config/story/chapters';
+
+// Three bars per shot at 80 BPM.
+const seconds = 9;
+const credits = [
   ['Space Explorer   /   Created by', 'Douwe de Vries'],
   ['Original score   /   Space Explorer', 'The Far Side of Dawn'],
   ['Built with', 'Phaser   ·   Three.js'],
   ['To the pilot who brought us home', 'Thank you for flying.'],
 ];
-const seconds = 6;
 
 export class EpilogueScene extends Phaser.Scene {
   constructor() {
@@ -30,6 +31,16 @@ export class EpilogueScene extends Phaser.Scene {
   }
   create() {
     const state = getPlayerState(this.registry);
+    const ending = resolution(state);
+    const shots = [
+      [ending.title, ending.line],
+      ['Kestrel   /   Open channel', ending.reply],
+      ['Lumen Gate   /   Home orbit', ending.last],
+      ...credits,
+    ];
+    const guardian = ending.id === 'guardian',
+      signal = ending.id === 'signal',
+      joined = ending.id === 'dawn';
     const glide = getBackgroundMotion() === 'glide';
     const theme = getLevelConfig(1).music.stage;
     audioManager.startMusic({
@@ -42,7 +53,8 @@ export class EpilogueScene extends Phaser.Scene {
     audioManager.setMusicIntensity(0.82);
     const stars = new Starfield(this, 0xc0eaff, -20);
     const cloud = this.add.image(0, 0, 'stellar-dust').setDepth(-22);
-    const shell = createPlanet(this, state.level, -18);
+    const shell = createPlanet(this, state.level, -18, false, undefined, state.runSeed);
+    const twin = joined ? createPlanet(this, 1, -17.5, true) : null;
     const earth = createPlanet(this, 1, -17);
     const dawn = createSunlight(this, 0xffdb9c, false);
     const gate = filmImage(this, 4, -9);
@@ -60,7 +72,7 @@ export class EpilogueScene extends Phaser.Scene {
     const pause = h('button', { className: 'crossing__action' }, 'Pause');
     const root = h(
       'section',
-      { className: 'epilogue', 'aria-label': 'Homecoming' },
+      { className: 'epilogue', 'aria-label': ending.title },
       card,
       h('footer', {}, pause, skip)
     );
@@ -90,7 +102,7 @@ export class EpilogueScene extends Phaser.Scene {
     function key(e: KeyboardEvent) {
       if (e.repeat) return;
       if (e.code === 'Escape') toggle();
-      if (e.code === 'Enter') advance();
+      if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) advance();
     }
     skip.onclick = advance;
     pause.onclick = toggle;
@@ -115,13 +127,18 @@ export class EpilogueScene extends Phaser.Scene {
       if (glide && !paused) stars.scroll(delta * 0.72);
       if (previous !== cut) {
         previous = cut;
+        if (cut === 3) audioManager.startMusic('ambient');
         [credit.textContent, line.textContent] = shots[cut];
-        if (cut === 1 && ray) line.textContent = '“They brought their young to see the dawn.”';
-        if (cut === 2 && fleet.length > 3)
-          line.textContent = `“${fleet.length - 3} transport${fleet.length === 4 ? '' : 's'} safe. Bring them in, pilot.”`;
+        if (cut < 3 && radioSetting.get() === 'full') signature((['architect', 'elara', 'echo'] as const)[cut], 0.55);
         if (cut === 6 && state.voyage?.mode === 'plus') line.textContent = 'The gate remembers your name.';
         skip.textContent = cut < 3 ? 'Credits' : 'Skip credits';
-        audioManager.playDiscoveryNote([-5, 2, 4, -1, 0, 7, 12][cut], 0.72);
+        const root = [-5, 2, 4, -1, 0, 7, 12][cut];
+        audioManager.playDiscoveryNote(root, 0.62);
+        if (cut >= 3) {
+          audioManager.playDiscoveryNote(root - 24, 0.42, 0.25);
+          audioManager.playDiscoveryNote(root - 5, 0.31, 1.58);
+          audioManager.playDiscoveryNote(root, 0.2, 2.25, 'triangle');
+        }
       }
       const t = elapsed / seconds - cut;
       const p = glide ? ease(t) : 0.5;
@@ -138,8 +155,9 @@ export class EpilogueScene extends Phaser.Scene {
       const d = u * (cut === 0 ? 1.52 - 0.56 * p : cut === 2 ? 1.2 + 0.63 * p : 0.87 + 0.17 * p);
       const x = cx + d * (cut === 4 ? -0.07 : 0.23),
         y = cy + d * (cut === 4 ? 0.54 : 0.26);
-      shell?.(x, y, d, 0xffebce, cut < 2 ? 1 : 0);
-      earth?.(x, y, d, 0xc0deff, cut < 2 ? 0 : 1);
+      shell?.(x, y, d, 0xffebce, cut < 2 ? 1 : 0, paused ? 0 : delta);
+      earth?.(x, y, d, 0xc0deff, cut < 2 ? 0 : 1, paused ? 0 : delta);
+      twin?.(cx - u * 0.29, cy - u * 0.19, u * (0.32 + 0.17 * p), 0xd6faff, cut < 2 ? 0.98 : 0, paused ? 0 : delta);
       dawn.update(x, y, d, 0.98);
       light
         .setPosition(x - d * 0.432, y - d * 0.25)
@@ -150,6 +168,8 @@ export class EpilogueScene extends Phaser.Scene {
         .setVisible(cut === 1 || cut === 4)
         .setPosition(cx, cy)
         .setDisplaySize(ring, ring * 0.8)
+        .setAlpha(signal && cut === 1 ? 1 - p : 1)
+        .setTint(joined ? 0xffdb9c : 0xffffff)
         .setAngle(p * 9);
       ray
         ?.setVisible(cut === 1 || cut === 6)
@@ -165,13 +185,14 @@ export class EpilogueScene extends Phaser.Scene {
           .setDisplaySize(scale, scale * 0.83)
           .setAngle(side * 12);
       });
-      const fly = cut === 6 || cut === 1;
+      const fly = !guardian && (cut === 6 || cut === 1);
       ship.place(
         cx,
         cy + u * (0.26 - p * (fly ? 0.37 : 0.11)),
         u * (fly ? 0.54 - 0.49 * p : cut === 5 ? 0.15 + 0.08 * p : 0.26 + 0.19 * p),
         glide ? 0.24 * (1 - p) : 0,
-        0.49
+        0.49,
+        guardian && cut >= 2 ? 0 : 1
       );
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, draw);

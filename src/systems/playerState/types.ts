@@ -23,6 +23,7 @@ export interface PlayerStateData {
   /** One bit per sector, so replaying a checkpoint cannot farm trust. */
   rescues?: number;
   duels?: number;
+  truce?: boolean;
   /** One flag per liberated calf in the Migration. */
   freed?: number;
   /** The easiest difficulty this run has been played on; the personal best is recorded under it. */

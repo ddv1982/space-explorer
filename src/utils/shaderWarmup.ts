@@ -1,4 +1,5 @@
 import { installHullLighting } from '@/systems/lighting/hullShader';
+import { atmosphere } from '@/systems/weather/atmosphere';
 import Phaser from 'phaser';
 import { withCanvasTexture } from './generatedTexture';
 
@@ -40,6 +41,9 @@ export function warmGameplayShaders(scene: Phaser.Scene): void {
       objects.push(scene.add.image(1, 1, key).setAlpha(WARMUP_ALPHA).setBlendMode(blendMode));
     }
   }
+
+  // The program is shared by every planet. Compile on an invisible quad.
+  objects.push(atmosphere(scene, '__WHITE', '__WHITE').setPosition(0.5, 0.5));
 
   const colorPulseWarmup = scene.cameras.main?.filters.internal.addColorMatrix() ?? null;
 

@@ -1,3 +1,4 @@
+import { transmissions } from './transmissions';
 import Phaser from 'phaser';
 import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -209,6 +210,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
     resume: resumeScene,
     isHeldElsewhere: () => pauseStateController.isGameplayPaused() || flow.isRespawnScenePaused(),
   });
+  let dueling = false;
+  const calls = transmissions(sector);
   const battle = new Battlefield(sector, getBoss);
   const flowContext: GameSceneFlowContext = {
     ...sector,
@@ -256,6 +259,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     getBoss,
     updateRoute: landscape.update,
     updateTactics: (time, delta, duel) => {
+      dueling = duel;
       if (duel || levelManager.hasBossSpawned()) landscape.weather(delta);
       return battle.update(time, delta, duel);
     },
@@ -291,9 +295,15 @@ export function createGameplaySession(scene: Phaser.Scene) {
     getBoss,
     getLastFireTime: frame.getLastFireTime,
     update(delta: number) {
+      const before = gameplayClock.now;
       runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
+      calls?.update(
+        gameplayClock.now - before,
+        pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || levelManager.hasBossSpawned() || dueling
+      );
     },
     destroy() {
+      calls?.destroy();
       battle.destroy();
       unbindEvents();
       unbindControls();

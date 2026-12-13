@@ -1,15 +1,17 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { SECTOR_PATHS } from '@/config/flightPaths';
+import { worlds } from '@/config/worlds';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getVisualQualityTier } from '@/config/visualQuality';
 import { prefersReducedMotion } from '@/utils/device';
+import { getPlanetIntermissionProfile, RING } from '@/scenes/planetIntermission/planetProfiles';
 import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
 import { getPlayerState } from '../PlayerState';
 import { forecast } from './forecast';
+import { atmosphere } from './atmosphere';
 
 const keyFor = (level: number) => 'weather-' + SECTOR_PATHS[level - 1].weather.field;
 
-/** The crossing and refit reuse the departing world's atlas. Only the next flight evicts it. */
 export function queueWeather(scene: Phaser.Scene, level: number) {
   const key = keyFor(level);
   for (const { weather } of SECTOR_PATHS) {
@@ -19,93 +21,75 @@ export function queueWeather(scene: Phaser.Scene, level: number) {
   if (!scene.textures.exists(key)) scene.load.image(key, `/assets/planets/${key}.webp`);
 }
 
-/** Two samples of baked cloud relief on a foreshortened disc. Phaser batches both in its
- * existing sprite shader. No render texture, scene filter, particle system or extra light. */
+const rgb = (colour: number) => [(colour >> 16) / 255, ((colour >> 8) & 255) / 255, (colour & 255) / 255];
+
 export function createWeather(
   scene: Phaser.Scene,
   level: number,
   seed: number,
   depth: number,
   flip = false,
-  rings = false
+  rings = false,
+  regional = true
 ) {
+  if (!scene.textures.exists('atmosphere')) return;
+  const [surface, , high, phase] = worlds[level - 1];
+  const gas = surface === 'gas';
+  const ocean = surface === 'ocean';
+  const clouds = gas ? 0.61 : ocean ? 0.82 : surface === 'volcanic' ? 0.29 : surface === 'city' ? 0.38 : 0;
   const key = keyFor(level);
-  if (!scene.textures.exists(key)) return;
-  const texture = scene.textures.get(key);
-  const n = texture.source[0].height;
-  if (texture.source[0].width !== n * 2) return;
-  if (!texture.has('front')) {
-    texture.add('front', 0, 0, 0, n, n);
-    texture.add('light', 0, n, 0, n, n);
-  }
+  const detail = regional && scene.textures.exists(key);
+  if (!detail && !clouds) return;
   const profile = SECTOR_PATHS[level - 1].weather;
-  const ionized = getPlayerState(scene.registry).voyage?.mode === 'plus';
+  const ionized = detail && getPlayerState(scene.registry).voyage?.mode === 'plus';
   const f = forecast(profile, seed, level, rings, ionized);
-  const front = scene.add.image(0, 0, key, 'front').setTint(profile.tint);
-  const light = scene.add.image(0, 0, key, 'light').setTint(ionized ? 0xaca4ff : profile.tint);
-  if (f.emission) front.setBlendMode(Phaser.BlendModes.ADD);
-  light.setBlendMode(Phaser.BlendModes.ADD);
-  const group = scene.add.container(0, 0, [front, light]).setDepth(depth + 0.05);
-  const sign = flip ? -1 : 1;
-  const low = getVisualQualityTier() === 'low';
+  const layer = atmosphere(scene, detail ? key : 'atmosphere')
+    .setDepth(depth + 0.05)
+    .setVisible(false);
+  const sun = Math.sqrt(1 - phase * phase),
+    sx = -Math.cos(0.62) * sun,
+    sy = -Math.sin(0.62) * sun;
+  const orbit = getPlanetIntermissionProfile(level);
+  const tilt = (orbit.orbitTilt * RING.tiltScale * Math.PI) / 180;
+  const slope = RING.aspect / Math.sqrt(1 - RING.aspect ** 2);
+  const incidence = sy * Math.cos(tilt) - sx * Math.sin(tilt) - slope * phase;
+  layer.setUniform('uSun', [sx, sy, phase, clouds]);
+  layer.setUniform('uRing', [-Math.sin(tilt), Math.cos(tilt), -slope, orbit.rings ? incidence : 0]);
+  layer.setUniform('uTint', [...rgb(profile.tint), Number(detail)]);
+  layer.setUniform('uAir', [...rgb(gas ? high : surface === 'volcanic' ? 0xce9179 : 0xe9f7ff), gas ? 3.7 : 1.04]);
+  const speedTier = getVisualQualityTier() === 'low';
   const reduce = prefersReducedMotion();
-  let still = false,
-    lastX = 0,
-    lastY = 0,
-    lastDiameter = 0,
-    lastExposure = 0,
-    width = 0,
-    height = 0;
-  return (x: number, y: number, d: number, delta: number, exposure = 1) => {
+  const world = [flip ? -1 : 1, 0, f.kind, (((level - 1) % 3) - 1) * 0.26 + 0.09];
+  const time = [0, 0, 0, 0],
+    cell = [0, f.radius, f.span, f.aspect],
+    strike = [0, 0, 0, 0];
+  return (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
-    // A stationary composition can still be resized or faded out during docking.
-    if (
-      !motion &&
-      still &&
-      x === lastX &&
-      y === lastY &&
-      d === lastDiameter &&
-      exposure === lastExposure &&
-      scene.scale.width === width &&
-      scene.scale.height === height
-    )
-      return 0;
-    still = !motion;
-    if (still) {
-      lastX = x;
-      lastY = y;
-      lastDiameter = d;
-      lastExposure = exposure;
-      width = scene.scale.width;
-      height = scene.scale.height;
-    }
-    f.advance(motion ? delta : 0);
-    const pressure = runtimePerformanceBudget.getSnapshot().pressureLevel;
-    const span = d * f.span;
-    const px = x - sign * Math.cos(f.angle) * d * f.radius * 0.5;
-    const py = y - Math.sin(f.angle) * d * f.radius * 0.5;
+    if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
+    const reach = d * 0.58;
     const visible =
+      d > 0 &&
       exposure > 0 &&
-      px + span * 0.5 > 0 &&
-      px - span * 0.5 < scene.scale.width &&
-      py + span * 0.5 > 0 &&
-      py - span * 0.5 < scene.scale.height;
-    if (group.visible !== visible) group.setVisible(visible);
+      x + reach > 0 &&
+      x - reach < scene.scale.width &&
+      y + reach > 0 &&
+      y - reach < scene.scale.height;
+    if (layer.visible !== visible) layer.setVisible(visible);
     if (!visible) return 0;
-    group
-      .setPosition(px, py)
-      .setRotation(sign * (f.angle - Math.PI / 2))
-      .setScale((sign * span) / n, (span * f.aspect) / n);
-    const alpha = f.strength * exposure;
-    if (front.rotation !== f.turn) front.setRotation(f.turn);
-    if (front.alpha !== alpha) front.setAlpha(alpha);
-    const lit = !low && pressure < 2 && motion;
-    if (light.visible !== lit) light.setVisible(lit);
-    if (lit)
-      light
-        .setX(f.drift * n)
-        .setRotation(f.turn)
-        .setAlpha(alpha * f.glow);
-    return lit ? f.echo * alpha : 0;
+    if (layer.x !== x || layer.y !== y) layer.setPosition(x, y);
+    if (layer.scaleX !== 2 * reach) layer.setScale(2 * reach);
+    const lit = motion && detail && !speedTier && runtimePerformanceBudget.getSnapshot().pressureLevel < 2;
+    world[1] = exposure;
+    cell[0] = f.angle;
+    time[0] = f.wind;
+    time[1] = f.turn;
+    time[2] = f.activity;
+    time[3] = lit ? f.glow : 0.08;
+    strike[0] = f.cellX;
+    strike[1] = f.cellY;
+    strike[2] = lit ? f.echo : 0;
+    strike[3] = f.fork;
+    layer.setUniform('uWorld', world).setUniform('uTime', time).setUniform('uCell', cell).setUniform('uStrike', strike);
+    return strike[2] * exposure;
   };
 }

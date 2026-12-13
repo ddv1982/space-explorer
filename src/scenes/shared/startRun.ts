@@ -1,3 +1,4 @@
+import { radioSetting } from '@/config/story/chapters';
 import type Phaser from 'phaser';
 import { departure, utcDay, type Mode } from '@/systems/expedition/modes';
 import { resetPlayerState, resetRunSummary, getPlayerMaxHp, updatePlayerState } from '../../systems/PlayerState';
@@ -11,7 +12,7 @@ export function startFreshRun(scene: Phaser.Scene, runSeed?: number): void {
   deleteSaveSlot(AUTOSAVE_SLOT_ID);
   resetPlayerState(scene.registry, runSeed ?? createRunSeed());
   resetRunSummary(scene.registry);
-  if (runSeed === undefined) startRegisteredScene(scene, 'Prologue');
+  if (runSeed === undefined && radioSetting.get() !== 'off') startRegisteredScene(scene, 'Prologue');
   else startPreparedRun(scene);
 }
 

@@ -103,6 +103,7 @@ export class MenuScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.parallax?.update(delta);
     this.hero?.update(delta);
+    this.vista?.update(delta);
   }
 
   private refreshSaveSlots(message: string, isError = false) {

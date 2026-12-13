@@ -1,3 +1,5 @@
+import { allied } from '../narrative/consequences';
+import type { Rival } from '@/entities/enemies/Rival';
 import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { LevelConfig } from '@/config/LevelsConfig';
@@ -34,6 +36,9 @@ export class Battlefield {
   private readonly level: number;
   private readonly config: LevelConfig;
   private rescues: number;
+  private truce: boolean;
+  private offerTime = 0;
+  private clearTime = 0;
   private duels: number;
   private random: () => number;
   private last?: Mission;
@@ -53,9 +58,10 @@ export class Battlefield {
     private getBoss: () => Boss | null
   ) {
     const { scene, enemyPool, collisionManager } = s;
-    const { level, runSeed, rescues, duels } = getPlayerState(scene.registry);
+    const { level, runSeed, rescues, duels, truce } = getPlayerState(scene.registry);
     this.level = level;
     this.rescues = rescues ?? 0;
+    this.truce = !!truce;
     this.duels = duels ?? 0;
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
     this.path = SECTOR_PATHS[level - 1].paths[s.parallax.sky.pathIndex];
@@ -178,17 +184,42 @@ export class Battlefield {
     this.last = mission;
   }
   private get allied() {
-    return this.level >= 4 && (this.rescues & (this.rescues - 1)) !== 0;
+    return this.level >= 4 && allied(this.rescues, this.truce);
   }
-  private duel() {
+  private duel(dt: number) {
+    const { scene, player, voyage } = this.s;
+    let last: Rival | undefined;
+    let count = 0;
     for (const ship of this.ships) {
       if (!ship.active || ship.enemyType !== 'rival') continue;
+      count++;
+      last = ship as Rival;
       ship.order ??= { role: 'lead', side: 1 };
       if (this.duels) {
         ship.order.destination =
           this.observation.x + Math.min(74, Math.max(-74, this.observation.drift * 0.21 + this.observation.habit * 48));
         this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
       }
+    }
+    if (
+      !last ||
+      count !== 1 ||
+      this.truce ||
+      (voyage && voyage.mode !== 'plus') ||
+      last.hp > last.maxHp * 0.35 ||
+      this.offerTime >= 4800
+    )
+      return;
+    if (!this.offerTime) createShipLabel(scene, scene.scale.width * 0.5, 144, 'FLY WIDE TO SPARE VEYRA', '#ffdfab');
+    this.offerTime += dt;
+    last.offeringTruce = this.offerTime < 4800;
+    this.clearTime =
+      player.isAlive && Math.abs(player.x - last.x) > Math.min(190, scene.scale.width * 0.24) ? this.clearTime + dt : 0;
+    if (this.clearTime >= 1200) {
+      this.truce = true;
+      updatePlayerState(scene.registry, { truce: true });
+      createShipLabel(scene, last.x, last.y, 'TRUCE • I WILL REMEMBER', '#97ffe7');
+      last.despawn();
     }
   }
   private hardpoints(boss: Boss) {
@@ -284,14 +315,17 @@ export class Battlefield {
         if (lock) this.ink.lineStyle(1.5, 0xffbf6c, 0.72).lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
       }
     }
-    if (duel && !this.duelTime) this.notes = 0;
+    if (duel && !this.duelTime) {
+      this.notes = 0;
+      this.offerTime = this.clearTime = 0;
+    }
     if (this.notes < 3 && this.duelTime >= this.notes * 190)
       audioManager.playDiscoveryNote([0, 7, 3][this.notes++], 0.65);
     this.duelTime = duel || this.notes < 3 ? this.duelTime + dt : 0;
     if (duel || levelManager.hasBossSpawned()) {
       this.formation.end();
       this.terrain.clear();
-      if (duel) this.duel();
+      if (duel) this.duel(dt);
       const boss = this.getBoss();
       if (boss?.active && !boss.entering) this.boss(boss, dt, incoming);
 

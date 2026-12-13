@@ -87,7 +87,7 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'Kestrel was holding the gate for the fleet. We brought the last ship home.',
+    log: 'Kestrel was holding the gate for the fleet. Her signal leads beyond the Veil.',
     sites: [
       flyby(6, 'Event horizon', 'The gate is drawing power from a ship.', ['swarm', 'echelon', 6, 4]),
       flyby(40, 'Flight deck', 'The last log is signed by Kestrel’s pilot.'),
@@ -119,7 +119,7 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'The gate was built to keep the Architect in. The newborn star is free.',
+    log: 'The Architect opens the last gate. Kestrel is clear of the star.',
     sites: [
       flyby(8, 'Sun sail', 'The sails were folded against the light.'),
       flyby(38, 'Flight recorder', 'The machine learned to fly by watching us.', ['fighter', 'pincer', 3, 4]),

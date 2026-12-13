@@ -365,3 +365,23 @@
     display: none;
   }
 }
+
+/* Keep both action buttons reachable when touch and keyboard have separate rows. */
+@container layer (min-width: 550px) and (max-height: 430px) {
+  .pause__settings .ui-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px 16px;
+    --tier-label: clamp(105px, 18cqw, 128px);
+    --tier-label-fs: 11px;
+  }
+  .pause__settings .ui-tier ~ * { margin-top: 0; }
+  .pause__settings .ui-sliders { grid-column: 1 / -1; }
+  .pause__settings .ui-slider { height: 38px; }
+  @container slider (max-width: 259px) {
+    .pause__settings .ui-slider { grid-template-rows: 15px 23px; }
+  }
+}
+@container layer (max-height: 430px) {
+  .pause { overflow-y: auto; }
+}

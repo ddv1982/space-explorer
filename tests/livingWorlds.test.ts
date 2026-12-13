@@ -69,9 +69,19 @@ test('planet weather uses elapsed time, holds during pause and repeats on retry'
   for (let i = 0; i < 60; i++) a.advance(1000 / 60);
   b.advance(1000);
   expect(a.turn).toBeCloseTo(b.turn, 9);
+  expect(a.wind).toBeCloseTo(b.wind, 9);
+  expect(a.cellX).toBeCloseTo(b.cellX, 9);
   const emission = a.glow,
     angle = a.angle;
   a.advance(0);
   expect(a.glow).toBe(emission);
   expect(a.angle).toBe(angle);
+  for (const [i, sector] of SECTOR_PATHS.entries()) {
+    const weather = forecast(sector.weather, 45, i + 1);
+    weather.advance(0);
+    const { wind, activity } = weather;
+    weather.advance(4800);
+    expect(weather.wind).toBeGreaterThan(wind);
+    expect(weather.activity).not.toEqual(activity);
+  }
 });

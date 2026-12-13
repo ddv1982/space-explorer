@@ -1,4 +1,3 @@
-import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
@@ -90,8 +89,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const { track, landmark, light } = path;
   const mirror = sky.mirrored;
   const left = planetOnLeft(path, mirror);
-  const world = createPlanet(scene, level, -18.6, left, track);
-  const weather = world && createWeather(scene, level, seed, -18.6, left, track === 'rings');
+  const world = createPlanet(scene, level, -18.6, left, track, seed);
   const previous = level === 1 ? undefined : createPlanet(scene, level - 1, -19.45, !left);
   const moonLevel = flightMoon(level, path);
   const moon = moonLevel ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
@@ -177,10 +175,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       span * projectedSize(0.5 + (level % 4) * 0.07, 1.27, approach),
       light
     );
-    const boost = encounters(pose, p);
+    const encounter = encounters(pose, p);
+    storm = encounter.storm;
     const glare = illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
     // Reflected light rises at periapsis, and falls back into shadow during an eclipse.
-    baseStrength = (strength * (1 + 0.38 * transit) + boost) * illumination;
+    baseStrength = (strength * (1 + 0.38 * transit) + encounter.boost) * illumination;
 
     sun.radius = Math.max(w, h) * 1.28;
     binary
@@ -240,10 +239,12 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     drift(p, w, h, span, eclipse);
     shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);
   }
-  let baseStrength = 1;
+  let baseStrength = 1,
+    storm = 0;
   function updateWeather(delta: number) {
-    const { x, y, diameter, eclipse } = pose;
-    const pulse = weather?.(x, y, diameter, delta, 0.88 - 0.64 * eclipse) ?? 0;
+    previous?.advance(delta);
+    moon?.advance(delta);
+    const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm) ?? 0;
     sun.strength = baseStrength + pulse * 0.17;
     return pulse;
   }

@@ -1,5 +1,5 @@
 import { finishRun } from '@/systems/expedition/records';
-import { ending } from '../config/crossings';
+import { resolution } from '@/systems/narrative/consequences';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { getTotalLevels } from '../config/LevelsConfig';
@@ -147,7 +147,7 @@ export class VictoryScene extends Phaser.Scene {
       h(
         'section',
         { className: 'summary summary--victory', 'aria-label': 'Mission complete' },
-        h('p', { className: 'summary__eyebrow' }, daily ? 'DAILY EXPEDITION' : ending(state.passages ?? 0)),
+        h('p', { className: 'summary__eyebrow' }, daily ? 'DAILY EXPEDITION' : resolution(state).title),
         h('h1', { className: 'ui-title summary__title' }, 'MISSION COMPLETE'),
         h(
           'p',

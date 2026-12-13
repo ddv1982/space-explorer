@@ -23,3 +23,7 @@ Each level in `src/config/levels/definitions` passes two cues to `createScore` i
 Run `bun test tests/music*.test.ts tests/harmonicProgression.test.ts tests/polyrhythm.test.ts tests/levelValidation.test.ts` to check the opening phrase, scale membership, rhythm, arrangement and configuration.
 
 Run `bun run dev` and open `/soundboard.html` to audition every cue or measure the mix. Check the first and second statements, the loop point, the transition from ambient flight into combat and the handoff to a boss. Verify that fire, damage and pickup sounds stay clear.
+
+## Radio and credits
+
+The speaker’s first line cues a short signature through the current music bus. A storm discharge contributes a quiet fifth and a close approach adds a low hull tone. Entering a fold pairs two slightly detuned tones. On the final return, three nine-second shots use the opening theme at 80 BPM. The credits bring back the shared playhead of *The Far Side of Dawn* with a low answering line.

@@ -1,3 +1,4 @@
+import { electrical, SECTOR_PATHS } from '@/config/flightPaths';
 import { near } from './fields';
 import { getActiveSection } from '@/config/LevelsConfig';
 import { combatTactics } from '@/config/gameplayDifficulty';
@@ -41,6 +42,7 @@ export class Formation {
   private attachedAt = 0;
   private launched = false;
   private commitAt = 0;
+  private ionFront = false;
   private reserves = false;
   private hard = false;
   private savedAt = 0;
@@ -60,6 +62,10 @@ export class Formation {
     this.sign = side;
     const tactics = combatTactics(this.s.levelManager.currentLevel);
     const mode = this.s.voyage;
+    this.ionFront =
+      (!mode || mode.mode === 'plus') &&
+      electrical(SECTOR_PATHS[this.s.levelManager.currentLevel - 1].weather.field) &&
+      (mission === 'hive' || mission === 'intercept' || mission === 'fleet');
     const elite = mode?.mode === 'plus' || (mode?.mode === 'frontier' && mode.leg >= 4);
     this.hard = tactics.flank || elite;
     this.reserves = tactics.reserves || elite;
@@ -248,6 +254,10 @@ export class Formation {
     if (convoy) this.convoy(dt, ink, shots);
     if (this.age < 950) return;
     if (!this.launched) this.launch();
+    // Interference breaks live shield links and leaves the wing steering to stale coordinates.
+    if (this.ionFront && this.age >= 2200 && this.age - dt < 2200)
+      createShipLabel(scene, width / 2, 125, 'ION FRONT • WING COMMS FAILING', '#aafaff');
+    const disrupted = this.ionFront && this.age >= 4000 && this.age < 7200;
     const lead = this.orders[0];
     const command = lead && deployed(lead) && lead.order.role === 'lead' ? lead.ship : null;
     if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
@@ -257,7 +267,7 @@ export class Formation {
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
-      if (!this.broken && (commit || order.destination === undefined)) {
+      if (!this.broken && (!disrupted || ship === command) && (commit || order.destination === undefined)) {
         order.destination = destination(m, command, this.s.asteroidGroup, {
           width,
           x,
@@ -268,7 +278,7 @@ export class Formation {
           hard: this.hard,
         });
       }
-      order.protected = protectedByLeader(m, command);
+      order.protected = !disrupted && protectedByLeader(m, command);
       if (order.protected && command) {
         ink.lineStyle(2, 0x88e9ff, 0.6).lineBetween(command.x, command.y, ship.x, ship.y);
       }

@@ -40,7 +40,8 @@ export class GameScene extends Phaser.Scene {
       needsHorizon(path, width, height, this.renderer.getMaxTextureSize())
         ? horizonKey(level)
         : null;
-    const layers: string[] = path.encounters.filter((e) => e === 'storm' || e === 'eruption' || e === 'tidal-star');
+    const layers: string[] = path.encounters.filter((e) => e === 'eruption' || e === 'tidal-star');
+    if (config.terrain === 'storm') layers.push('storm');
     if (level > 1) layers.push(`nebula-${level}`);
     if (path.landmark === 'lens') layers.push('singularity');
     if (config.terrain === 'vent' && !layers.includes('eruption')) layers.push('eruption');

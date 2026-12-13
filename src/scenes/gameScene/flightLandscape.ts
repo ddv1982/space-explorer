@@ -51,10 +51,17 @@ export function createFlightLandscape(
     .setStroke('#020718', 5)
     .setDepth(-1)
     .setVisible(false);
-  let lastPulse = 0;
+  let lastPulse = 0,
+    resonant = false;
   function weather(delta: number) {
     const pulse = orbit.updateWeather(delta);
-    if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) audioManager.playDiscoveryNote(-12, 0.18);
+    if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) {
+      audioManager.playDiscoveryNote(-12, 0.18);
+      audioManager.playDiscoveryNote(-5, 0.1, 0.24, 'triangle');
+    }
+    const close = orbit.pose().diameter > Math.min(scene.scale.width, scene.scale.height) * 1.8;
+    if (close && !resonant) audioManager.playDiscoveryNote(-29, 0.34);
+    resonant = close;
     lastPulse = pulse;
   }
   let noticeUntil = 0,

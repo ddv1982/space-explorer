@@ -79,11 +79,15 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
           .setAlpha(0.86 * alpha);
       };
     }
-    if (kind === 'storm' || kind === 'eruption' || kind === 'tidal-star') {
+    if (kind === 'storm')
+      return (_pose, _t, alpha) => {
+        weather.storm = alpha;
+      };
+    if (kind === 'eruption' || kind === 'tidal-star') {
       if (!scene.textures.exists(kind)) return () => {};
       const image = scene.add
         .image(0, 0, kind)
-        .setDepth(kind === 'eruption' ? -18.72 : kind === 'tidal-star' ? -18.12 : -18.18)
+        .setDepth(kind === 'eruption' ? -18.72 : -18.12)
         .setBlendMode(Phaser.BlendModes.ADD);
       if (kind === 'tidal-star') {
         return ({ side, span }, t, alpha) => {
@@ -97,25 +101,15 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
             .setAlpha(alpha);
         };
       }
-      if (kind === 'eruption') {
-        image.setOrigin(0.5, 0.76);
-        return ({ x, y, diameter: d, side, span }, t, alpha) => {
-          const angle = 0.63 + tilt;
-          const size = Math.min(768, d * 0.75, span * 0.69);
-          image
-            .setPosition(x - side * d * 0.487 * Math.cos(angle), y - d * 0.487 * Math.sin(angle))
-            .setRotation(-side * (Math.PI / 2 - angle))
-            .setDisplaySize(size, size * (0.28 + t * 0.54))
-            .setAlpha(alpha);
-        };
-      }
+      image.setOrigin(0.5, 0.76);
       return ({ x, y, diameter: d, side, span }, t, alpha) => {
-        const size = Math.min(768, d * 0.63, span * 0.73);
+        const angle = 0.63 + tilt;
+        const size = Math.min(768, d * 0.75, span * 0.69);
         image
-          .setPosition(x - side * d * 0.31, y + d * (path.track === 'rings' ? 0.18 : -0.19))
-          .setRotation(side * (tilt - 0.16))
-          .setDisplaySize(size, (size * 2) / 3)
-          .setAlpha(alpha * (0.63 - 0.32 * Math.cos(t * 22)));
+          .setPosition(x - side * d * 0.487 * Math.cos(angle), y - d * 0.487 * Math.sin(angle))
+          .setRotation(-side * (Math.PI / 2 - angle))
+          .setDisplaySize(size, size * (0.28 + t * 0.54))
+          .setAlpha(alpha);
       };
     }
 
@@ -165,6 +159,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
     };
   }
 
+  const weather = { storm: 0, boost: 0 };
   const passes = path.encounters.map((kind, index) => {
     const draw = createPass(kind, index === 1);
     const duration = kind === 'meteor' ? 0.12 : 0.64;
@@ -179,6 +174,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
       draw(pose, t, alpha);
       if (kind === 'diamond' || kind === 'eruption' || kind === 'tidal-star') boost += 0.23 * alpha;
     }
-    return boost;
+    weather.boost = boost;
+    return weather;
   };
 }

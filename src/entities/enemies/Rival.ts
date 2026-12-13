@@ -32,6 +32,7 @@ export class Rival extends EnemyBase {
   private phaseStart = 0;
   private lastFireTime = 0;
   private evadeSide = 1;
+  offeringTruce = false;
   private velocityX = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -59,6 +60,7 @@ export class Rival extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
+    this.offeringTruce = false;
     this.phase = 'enter';
     this.phaseStart = 0;
     this.lastFireTime = 0;
@@ -85,6 +87,10 @@ export class Rival extends EnemyBase {
       this.startPhase('attack', time);
     }
 
+    if (this.offeringTruce) {
+      this.steerToward(this.x, delta);
+      return;
+    }
     const target = this.flightTarget?.() ?? null;
     const phaseMs = this.phase === 'attack' ? RIVAL_ATTACK_MS : RIVAL_EVADE_MS;
     if (time > this.phaseStart + phaseMs) {
