@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "5.1.0",
+  "version": "6.0.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -13,8 +13,8 @@
     "dev": "vite",
     "art:shipyard": "bun scripts/shipyard/renderShips.ts",
     "test": "bun scripts/run-tests.ts",
-    "typecheck": "node ./node_modules/@typescript/native/bin/tsc -p tsconfig.json && node ./node_modules/@typescript/native/bin/tsc -p tsconfig.test.json",
-    "build": "node ./node_modules/@typescript/native/bin/tsc -p tsconfig.json && vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "build": "tsc -p tsconfig.json && vite build",
     "bundle:report": "bun scripts/bundle-report.ts",
     "bundle:check": "bun scripts/bundle-report.ts --check",
     "preview": "vite preview",
@@ -29,21 +29,33 @@
     "audit:deps": "bun audit --audit-level=moderate"
   },
   "knip": {
-    "entry": [
-      "src/dev/soundboard.ts",
-      "scripts/**/*.ts",
-      "tests/e2e/playerControlsPhysics.ts",
-      "tests/e2e/playerBulletPoolProbe.ts",
-      "tests/**/*.test.ts"
-    ],
-    "project": [
-      "src/**/*.ts",
-      "tests/**/*.ts",
-      "scripts/**/*.ts"
-    ],
     "ignoreBinaries": [
       "cwebp"
-    ]
+    ],
+    "workspaces": {
+      ".": {
+        "entry": [
+          "src/dev/soundboard.ts",
+          "scripts/**/*.ts",
+          "tests/e2e/playerControlsPhysics.ts",
+          "tests/e2e/playerBulletPoolProbe.ts",
+          "tests/**/*.test.ts"
+        ],
+        "project": [
+          "src/**/*.ts",
+          "tests/**/*.ts",
+          "scripts/**/*.ts"
+        ]
+      },
+      "scripts/lint": {
+        "entry": [
+          "index.js"
+        ],
+        "project": [
+          "*.js"
+        ]
+      }
+    }
   },
   "dependencies": {
     "phaser": "4.3.0"
@@ -53,14 +65,15 @@
     "@playwright/test": "^1.66.0",
     "@types/bun": "^1.4.5",
     "@types/three": "0.187.0",
-    "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "knip": "^6.55.0",
     "prettier": "^3.10.2",
     "three": "0.187.0",
-    "typescript": "6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript": "7.0.2",
     "vite": "^8.4.2"
-  }
+  },
+  "workspaces": [
+    "scripts/lint"
+  ]
 }

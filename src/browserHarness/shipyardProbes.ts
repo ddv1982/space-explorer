@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SHIPYARD_SPRITES } from '../config/shipyardSprites';
+import { shipyardFor } from '../config/shipyardSprites';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { Boss } from '../entities/enemies/Boss';
 import { Scout } from '../entities/enemies/Scout';
@@ -9,7 +9,9 @@ export function createShipyardProbes(game: Phaser.Game) {
   return {
     getShipyardSnapshot: () => {
       const scene = game.scene.getScene('Game');
-      const keys = new Set<string>(SHIPYARD_SPRITES.map((asset) => asset.key));
+      const keys = new Set<string>(
+        shipyardFor(gameSession(scene)?.levelManager.getLevelConfig().boss).map((asset) => asset.key)
+      );
       const sprites = scene.children.list.filter(
         (child): child is Phaser.Physics.Arcade.Sprite =>
           child instanceof Phaser.Physics.Arcade.Sprite && keys.has(child.texture.key)

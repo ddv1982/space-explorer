@@ -2,7 +2,13 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
-import { SHIPYARD_SPRITES, SPRITE_DENSITY, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
+import { LEVELS } from '../../src/config/levels/registry';
+import {
+  shipyardFor,
+  SHIPYARD_SPRITES,
+  SPRITE_DENSITY,
+  type ShipyardSpriteSpec,
+} from '../../src/config/shipyardSprites';
 
 /**
  * Shipyard: renders the code-built 3D models in headless Chromium into albedo + normal sprite
@@ -96,7 +102,7 @@ async function writePreview(page: Page, albedos: string[], name: string): Promis
 
 async function renderShips(page: Page, only: Set<string> | null): Promise<void> {
   mkdirSync(PUBLIC_DIRECTORY, { recursive: true });
-  let totalBytes = 0;
+  const sizes = new Map<ShipyardSpriteSpec, number>();
   const albedos: string[] = [];
   for (const spec of SHIPYARD_SPRITES) {
     if (only && !only.has(spec.file)) continue;
@@ -115,15 +121,20 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       writeFileSync(png, decodeDataUrl(dataUrl));
       encodeWebp(png, webp, lossless);
       const bytes = statSync(webp).size;
-      totalBytes += bytes;
+      sizes.set(spec, (sizes.get(spec) ?? 0) + bytes);
       process.stdout.write(`${webp}\t${bytes} bytes\n`);
     }
   }
   await writePreview(page, albedos, only ? `_preview-${[...only].join('-')}.png` : '_preview.png');
+  const bytesFor = (specs: readonly ShipyardSpriteSpec[]) =>
+    specs.reduce((sum, spec) => sum + (sizes.get(spec) ?? 0), 0);
+  const totalBytes = only
+    ? bytesFor(SHIPYARD_SPRITES)
+    : Math.max(...LEVELS.map((level) => bytesFor(shipyardFor(level.boss))));
   if (!only && totalBytes > DOWNLOAD_BUDGET_BYTES) {
     throw new Error(`Shipyard download exceeds ${DOWNLOAD_BUDGET_BYTES / 1024} KiB: ${totalBytes} bytes`);
   }
-  process.stdout.write(`Shipyard download: ${totalBytes} bytes\n`);
+  process.stdout.write(`Shipyard download (largest sector): ${totalBytes} bytes\n`);
 }
 
 /** Samples the hemisphere probe so tests can pin the normal-map convention Phaser expects. */

@@ -1,7 +1,7 @@
 import type { EnemyType } from './levels/types';
 
 /**
- * Marked Aces tuning. Aces are a mid/late-campaign (levels 5-10) authored
+ * Marked Aces tuning. Aces are a mid/late-campaign (levels 5+) authored
  * target-priority beat: a small number of wave enemies per level are gilded,
  * roughly twice as durable, worth 4x score, and always drop a power-up on
  * defeat. Placements stay sparse so the gilded read never clutters a wave.

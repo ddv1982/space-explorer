@@ -19,8 +19,8 @@ export function analyzeEncounterRhythm(level: LevelConfig) {
         startMs,
         endMs,
         durationMs: endMs - startMs,
-        waves: (section.waves ?? []).map((wave) => ({
-          id: wave.id,
+        waves: (section.waves ?? []).map((wave, i) => ({
+          id: `${section.id}-${i + 1}-${wave.type}`,
           atMs: startMs + wave.atMs,
           remainingMs: endMs - startMs - wave.atMs,
         })),

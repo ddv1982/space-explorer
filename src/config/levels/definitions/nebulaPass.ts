@@ -28,9 +28,8 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       phase: 'intro',
       summary: 'The first tidal wave arrives in two converging streams.',
       waves: [
-        { id: 's2-1-1-scout', atMs: 3000, type: 'scout', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 3000, type: 'scout', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
         {
-          id: 's2-1-2-diver',
           atMs: 10000,
           type: 'diver',
           formation: 'column',
@@ -60,7 +59,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       summary: 'Distortions in the water precede a pair of strafing patrols.',
       waves: [
         {
-          id: 's2-2-1-dodger',
           atMs: 8200,
           type: 'dodger',
           formation: 'pincer',
@@ -69,7 +67,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's2-2-2-scout',
           atMs: 13000,
           type: 'scout',
           formation: 'staircase',
@@ -106,10 +103,9 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       phase: 'hazard',
       summary: 'Divers strike between the arriving schools. Hunt the last formation for a bonus.',
       waves: [
-        { id: 's2-3-1-diver', atMs: 1800, type: 'diver', formation: 'line', count: 3, lane: 3, telegraph: 'warning' },
-        { id: 's2-3-2-swarm', atMs: 9000, type: 'swarm', formation: 'ring', count: 5, lane: 4, telegraph: 'warning' },
+        { atMs: 1800, type: 'diver', formation: 'line', count: 3, lane: 3, telegraph: 'warning' },
+        { atMs: 9000, type: 'swarm', formation: 'ring', count: 5, lane: 4, telegraph: 'warning' },
         {
-          id: 's2-3-3-scout',
           atMs: 15000,
           type: 'scout',
           formation: 'crescent',
@@ -148,7 +144,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       summary: 'Two diagonal flights cross opposite shores before the portals close.',
       waves: [
         {
-          id: 's2-4-1-diver',
           atMs: 3200,
           type: 'diver',
           formation: 'staircase',
@@ -157,7 +152,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's2-4-2-diver',
           atMs: 10600,
           type: 'diver',
           formation: 'staircase',
@@ -166,7 +160,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's2-4-3-courier',
           atMs: 17000,
           type: 'courier',
           formation: 'column',
@@ -202,8 +195,8 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       phase: 'intro',
       summary: 'A final reflection detaches from the glass and gives chase.',
       waves: [
-        { id: 's2-5-1-scout', atMs: 2000, type: 'scout', formation: 'pincer', count: 2, lane: 3, telegraph: 'warning' },
-        { id: 's2-5-2-rival', atMs: 7500, type: 'rival', formation: 'column', count: 1, lane: 3, telegraph: 'warning' },
+        { atMs: 2000, type: 'scout', formation: 'pincer', count: 2, lane: 3, telegraph: 'warning' },
+        { atMs: 7500, type: 'rival', formation: 'column', count: 1, lane: 3, telegraph: 'warning' },
       ],
       spawnRateMultiplier: 0.84,
       asteroidInterval: 5100,

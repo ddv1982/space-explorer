@@ -6,6 +6,7 @@ import type { Mine } from '@/entities/Mine';
 import type { BomberBomb } from '@/entities/BomberBomb';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
+import type { Dodger } from '@/entities/enemies/Dodger';
 import type { Lancer } from '@/entities/enemies/Lancer';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { audioManager } from '../AudioManager';
@@ -15,6 +16,8 @@ import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { chooseMission, type Mission } from './tactics';
 import { damage, near, Terrain } from './terrain';
 import { Veyra } from './Veyra';
+import type { Asteroid } from '@/entities/Asteroid';
+import { reinforcements } from './reinforcements';
 import { Formation } from './formation';
 
 /** One director per sector. Only the gameplay clock advances orders, support and hazards. */
@@ -35,11 +38,14 @@ export class Battlefield {
   private alert = true;
   private relief = 0;
   private scan = 0;
+  private trail: number[] = [];
   private observedX: number;
   private drift = 0;
   private notes = 3;
   private duelTime = 0;
-  private modules = 0;
+  private modules = new WeakMap<Boss, number>();
+  private help?: ReturnType<typeof reinforcements>;
+  private launchIn = 2800;
   constructor(
     private s: Sector,
     private getBoss: () => Boss | null
@@ -127,11 +133,19 @@ export class Battlefield {
   }
   private observe(shots: Bullet[]) {
     const { player, enemyPool, effectsManager } = this.s;
+    if (this.level === 12) {
+      this.trail.push(player.x);
+      if (this.trail.length > 9) this.trail.shift();
+    }
     this.drift = this.drift * 0.68 + player.body!.velocity.x * 0.32;
     for (const ship of this.ships) {
       if (!ship.active) continue;
       if (ship.hp < ship.maxHp * 0.55 && ship.y > 0) effectsManager.trailDamagedHull(ship.x, ship.y - 12);
       if (ship.enemyType !== 'dodger' && ship.enemyType !== 'courier' && ship.enemyType !== 'rival') continue;
+      if (this.level === 12 && ship.enemyType === 'dodger' && !ship.order) {
+        (ship as Dodger).echoX = this.trail[0];
+        continue;
+      }
       ship.evadeX = 0;
       if (enemyPool.masked) continue;
       for (const b of shots) {
@@ -187,14 +201,15 @@ export class Battlefield {
       }
     }
   }
-  private boss(boss: Boss, dt: number, incoming: EnemyBullet[]) {
+  private hardpoints(boss: Boss) {
     const { scene, effectsManager } = this.s;
+    const previous = this.modules.get(boss) ?? 0;
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
-    if (lost !== this.modules) {
+    if (lost !== previous) {
       const text = lost === 3 ? 'CORE EXPOSED' : lost === 1 ? 'DRIVE DOWN' : 'BATTERY DOWN';
       createShipLabel(scene, boss.x, boss.y + 90, text, '#ffdfa0');
-      effectsManager.createExplosion(boss.x + (lost - this.modules === 1 ? -26 : 26), boss.y, 0.6);
-      this.modules = lost;
+      effectsManager.createExplosion(boss.x + (lost - previous === 1 ? -26 : 26), boss.y, 0.6);
+      this.modules.set(boss, lost);
     }
     for (const side of [-1, 1]) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
@@ -202,6 +217,51 @@ export class Battlefield {
         this.ink
           .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
           .lineBetween(boss.x + side * 17, boss.y + 32, boss.x + side * (17 + 20 * health), boss.y + 32);
+    }
+  }
+  private boss(boss: Boss, dt: number, incoming: EnemyBullet[]) {
+    const { effectsManager } = this.s;
+    this.hardpoints(boss);
+    if (boss.twin?.active) this.hardpoints(boss.twin);
+    if (this.level === 13) {
+      // A siphon is powered by surviving skiffs. Cut the link by taking either end out.
+      let linked = false;
+      for (const ship of this.ships) {
+        if (
+          !ship.active ||
+          ship.enemyType !== 'gunship' ||
+          ship.y < 0 ||
+          ship.y > this.s.scene.scale.height * 0.6 ||
+          boss.batteryLost
+        )
+          continue;
+        this.ink.lineStyle(2, 0x6fffbe, 0.8).lineBetween(ship.x, ship.y, boss.x + 25, boss.y);
+        linked = true;
+      }
+      boss.siphoning = linked;
+    }
+    if (this.level === 11 && boss.vulnerable && (this.launchIn -= dt) < 600) {
+      for (const side of [-1, 1]) {
+        if (side < 0 ? boss.driveLost : boss.batteryLost) continue;
+        const x = boss.x + side * 30;
+        if (this.launchIn > 0) {
+          this.ink.fillStyle(0xffb03f, 0.87).fillRect(x - 6, boss.y + 22, 12 * (1 - this.launchIn / 600), 3);
+          continue;
+        }
+        const rock = this.s.asteroidGroup.get(x, boss.y + 24) as Asteroid | null;
+        rock?.spawn(x, boss.y + 24, 218, {
+          velocityX: Math.max(-158, Math.min(158, (this.observedX - x) * 0.43)),
+          blocksEnemyProjectiles: true,
+          tint: 0xffba70,
+          hp: 8,
+        });
+        effectsManager.createSparkBurst(x, boss.y + 24);
+      }
+      if (this.launchIn <= 0) this.launchIn = 3700;
+    }
+    if (this.level >= 13) {
+      this.help ??= reinforcements(this.s);
+      this.help(boss, dt, incoming);
     }
     if (this.allied && this.s.player.isAlive) {
       this.wing ??= new Veyra(this.s);

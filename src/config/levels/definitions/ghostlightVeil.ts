@@ -102,7 +102,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       summary: 'Two flights answer one another through the haze.',
       waves: [
         {
-          id: 's7-1-1-scout',
           atMs: 4000,
           type: 'scout',
           formation: 'staircase',
@@ -111,7 +110,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's7-1-2-scout',
           atMs: 12000,
           type: 'scout',
           formation: 'staircase',
@@ -132,7 +130,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       summary: 'Lancers hold opposite aisles as small craft spill through the vault.',
       waves: [
         {
-          id: 's7-2-1-lancer',
           atMs: 3000,
           type: 'lancer',
           formation: 'pincer',
@@ -142,7 +139,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           aceCount: 1,
         },
         {
-          id: 's7-2-2-swarm',
           atMs: 11000,
           type: 'swarm',
           formation: 'braid',
@@ -153,7 +149,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           bonusWave: { type: 'scout', count: 3 },
         },
         {
-          id: 's7-2-3-fighter',
           atMs: 18000,
           type: 'fighter',
           formation: 'line',
@@ -182,7 +177,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       summary: 'Mirror hulls emerge from a collapsing formation.',
       waves: [
         {
-          id: 's7-3-1-gunship',
           atMs: 3000,
           type: 'gunship',
           formation: 'pincer',
@@ -190,9 +184,8 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'wormhole',
         },
-        { id: 's7-3-2-swarm', atMs: 10000, type: 'swarm', formation: 'ring', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 10000, type: 'swarm', formation: 'ring', count: 6, lane: 3, telegraph: 'warning' },
         {
-          id: 's7-3-3-rival',
           atMs: 16000,
           type: 'rival',
           formation: 'pincer',
@@ -230,7 +223,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       summary: 'Three answering attacks resolve in a gilded flanking pair.',
       waves: [
         {
-          id: 's7-4-1-lancer',
           atMs: 2000,
           type: 'lancer',
           formation: 'column',
@@ -239,7 +231,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's7-4-2-swarm',
           atMs: 9000,
           type: 'swarm',
           formation: 'crescent',
@@ -248,7 +239,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's7-4-3-gunship',
           atMs: 16000,
           type: 'gunship',
           formation: 'pincer',

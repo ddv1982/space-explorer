@@ -124,7 +124,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       summary: 'A broad patrol pours out of the wreckage, followed by a salvage runner.',
       waves: [
         {
-          id: 's6-1-1-scout',
           atMs: 2000,
           type: 'scout',
           formation: 'crescent',
@@ -133,7 +132,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-1-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'pincer',
@@ -142,7 +140,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-1-3-courier',
           atMs: 13000,
           type: 'courier',
           formation: 'column',
@@ -168,7 +165,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       summary: 'Bombers drift onto your heading as the first flares light up the derelicts.',
       waves: [
         {
-          id: 's6-2-1-bomber',
           atMs: 3000,
           type: 'bomber',
           formation: 'pincer',
@@ -177,7 +173,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-2-2-fighter',
           atMs: 11000,
           type: 'fighter',
           formation: 'staircase',
@@ -185,7 +180,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           lane: 0,
           telegraph: 'warning',
         },
-        { id: 's6-2-3-scout', atMs: 18000, type: 'scout', formation: 'braid', count: 5, lane: 3, telegraph: 'warning' },
+        { atMs: 18000, type: 'scout', formation: 'braid', count: 5, lane: 3, telegraph: 'warning' },
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -217,7 +212,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       summary: 'A gunship patrol skirts the lattice while a supply runner takes the centre.',
       waves: [
         {
-          id: 's6-3-1-gunship',
           atMs: 3000,
           type: 'gunship',
           formation: 'line',
@@ -226,7 +220,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-3-2-scout',
           atMs: 11000,
           type: 'scout',
           formation: 'echelon',
@@ -235,7 +228,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-3-3-courier',
           atMs: 16000,
           type: 'courier',
           formation: 'column',
@@ -305,7 +297,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       summary: 'Elite escorts counter the pilot’s turn as the siege tightens.',
       waves: [
         {
-          id: 's6-4-1-fighter',
           atMs: 3000,
           type: 'fighter',
           formation: 'vee',
@@ -314,7 +305,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's6-4-2-gunship',
           atMs: 11000,
           type: 'gunship',
           formation: 'pincer',
@@ -325,7 +315,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           aceCount: 1,
         },
         {
-          id: 's6-4-3-scout',
           atMs: 19000,
           type: 'scout',
           formation: 'crescent',

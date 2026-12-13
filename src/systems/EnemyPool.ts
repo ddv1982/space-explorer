@@ -53,7 +53,7 @@ const ENEMY_DESCRIPTORS = {
 const ENEMY_TYPES = Object.keys(ENEMY_DESCRIPTORS) as EnemyType[];
 const GROUP_DESCRIPTORS: Record<PoolGroupKey, GroupDescriptor> = {
   ...ENEMY_DESCRIPTORS,
-  boss: { maxSize: 1, classType: Boss },
+  boss: { maxSize: 2, classType: Boss },
   bomb: { maxSize: 30, classType: BomberBomb },
   mine: { maxSize: 24, classType: Mine },
   // Sized for boss walls on an ultrawide screen: a wall is one shot every 44 px across the whole
@@ -224,8 +224,18 @@ export class EnemyPool {
 
     const boss = this.acquireFromGroup<Boss>(bossGroup, x, y);
     if (boss) {
-      boss.spawn(x, y, config);
+      const offset = config.twin ? this.scene.scale.width * 0.21 : 0;
+      boss.spawn(x - offset, y, config);
       this.configureBoss(boss);
+      if (config.twin) {
+        const twin = this.acquireFromGroup<Boss>(bossGroup, x + offset, y);
+        if (twin) {
+          twin.spawn(x + offset, y, config.twin);
+          this.configureBoss(twin);
+          twin.twin = boss;
+          boss.twin = twin;
+        }
+      }
     }
     return boss;
   }

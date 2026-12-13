@@ -45,6 +45,10 @@ const PALETTES = {
   choir: { colour: 'signal', cutoff: 1650, space: { reverb: 0.72, delay: 0.28 }, kit: 'soft', kick: [0, 12] },
   eclipse: { colour: 'bell', cutoff: 720, space: { reverb: 0.58, delay: 0.33 }, kit: 'tight', kick: [0, 6, 8] },
   hive: { colour: 'reed', cutoff: 1380, space: { reverb: 0.35, delay: 0.23 }, kit: 'tight', kick: [0, 3, 6, 10, 12] },
+  crown: { colour: 'reed', cutoff: 810, space: { reverb: 0.42, delay: 0.18 }, kit: 'heavy', kick: [0, 3, 7, 10, 14] },
+  mirror: { colour: 'bell', cutoff: 2020, space: { reverb: 0.54, delay: 0.39 }, kit: 'tight', kick: [0, 5, 8, 11] },
+  migration: { colour: 'signal', cutoff: 1200, space: { reverb: 0.74, delay: 0.37 }, kit: 'soft', kick: [0, 6] },
+  light: { colour: 'signal', cutoff: 1820, space: { reverb: 0.63, delay: 0.3 }, kit: 'heavy', kick: [0, 6, 9, 12] },
   eventide: { colour: 'signal', cutoff: 980, space: { reverb: 0.65, delay: 0.34 }, kit: 'heavy', kick: [0, 8, 14] },
 } as const satisfies Record<string, Palette>;
 

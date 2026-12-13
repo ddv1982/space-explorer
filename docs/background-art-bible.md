@@ -48,7 +48,7 @@ Vertical scrolling 2D game background layer for a retro-modern arcade space shoo
 - Limit simultaneous full-screen layers to 3-4; optional overlay should be sparse/transparent.
 - Avoid multiple full-screen additive layers; reserve additive blend for small glows/arcs.
 - Keep center dark to reduce visual clutter and lower perceived overdraw brightness.
-- Use lazy loading and texture cleanup to avoid keeping all 10 levels in memory.
+- Use lazy loading and texture cleanup to avoid keeping all 14 levels in memory.
 - Prefer code motion over animated sprite sheets for nebula drift, ring rotation, lightning flicker, and tint pulses.
 - Pack small particles/glints into one atlas; keep large background panels as independent textures.
 - Test mobile memory with 1024x2048 first; gate 1536x3072 behind quality settings.

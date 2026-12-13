@@ -2,7 +2,7 @@
 
 ## Continuous flight
 
-The pilot follows the lost survey ship Kestrel through ten sectors. Each sector has three seeded approaches. Steering moves the ship independently of the sky and discovery stations pass on fixed bearings. Flying close to a station reveals a log fragment and awards 250 points once per site per run. Combat keeps moving whether the player investigates or flies past. The checkpoint stores discoveries in `PlayerStateData.surveys`.
+The pilot follows the lost survey ship Kestrel through ten sectors and continues through four more beyond the gate. Each sector has three seeded approaches. Steering moves the ship independently of the sky and discovery stations pass on fixed bearings. Flying close to a station reveals a log fragment and awards 250 points once per site per run. Combat keeps moving whether the player investigates or flies past. The checkpoint stores discoveries in `PlayerStateData.surveys`.
 
 The ordered campaign comes from `src/config/levels/registry.ts`. Each section supplies its encounter schedule, hazards and music. `section.tension` feeds both music intensity and the atmosphere. The three flybys per world live in `src/config/expedition.ts`. During a flyby, the optional patrol replaces ambient enemies and asteroids for five seconds. Section waves and hazards continue.
 
@@ -17,7 +17,7 @@ The ordered campaign comes from `src/config/levels/registry.ts`. Each section su
   per lane so the open lane stays the only clear way through. `count` caps the total.
 - **Echelon** formation. A diagonal staircase stepping away from the nearer screen edge.
 
-Upgrade tiers open across all ten sectors (`progressionCaps` in `UpgradesConfig.ts`), and purchased
+Upgrade tiers open in the original ten sectors and stay available beyond the gate (`progressionCaps` in `UpgradesConfig.ts`), and purchased
 shields recharge on every respawn.
 
 ## Combat and progression
@@ -38,7 +38,7 @@ shields recharge on every respawn.
 2. **One gimmick per level, then remix.** Every level has a single headline mechanic. Later levels
    recombine earlier gimmicks instead of stacking new ones.
 3. **Pressure with relief valves.** Popcorn rushes, bonus waves, recovery drops, and a pre-boss lull
-   are structural, not accidental. Gentle levels 1-3, ramp 4-7, hard 8-10.
+   are structural, not accidental. Gentle levels 1-3, ramp 4-7, hard 8-10, expert 11-14.
 4. **Telegraph everything.** No silent spawns, no unreadable bullets, no unfair deaths. Danger always
    announces itself.
 5. **Score chasing.** A decaying chain multiplier and a graze-fed Surge pulse reward aggression and
@@ -81,7 +81,7 @@ Solar flares sweep across the screen with a telegraphed gap and clear enemy bull
 
 ### Boss rotations
 
-All six hull styles are used; a phase can switch style (the finale does). Every boss is authored for the rotation engine, each in its own level file; the early bosses teach one idea each (fans, anchors, the aimed burst) and the finale reprises them.
+Ten hull styles are available. Omega Null switches style halfway through. Every boss is authored for the rotation engine, each in its own level file; the early bosses teach one idea each (fans, anchors, the aimed burst) and the finale reprises them.
 
 | Level | Boss | Phases | Par |
 |---|---|---|---|
@@ -93,10 +93,20 @@ All six hull styles are used; a phase can switch style (the finale does). Every 
 | L8 | Umbral Ark | carrier (debut), 3 phases at 66% and 33%, each opening with a launch: hangar (fighter pair, crossing broadsides), convoy (a gunship escort, flak aimed at you, rotary), narrows (a wall whose gap moves, with a dodger pair launched into it) | 62 s |
 | L9 | Hive Maelstrom | maelstrom (debut), 3 phases at 66% and 33%: brood wake (one turning ring fired twice, aimed sting, swarm pairs), maelstrom (counter-rotating rings from a fast patrol, aimed burst), eye of the storm (pursues, full-spin rings, splitter pairs) | 65 s |
 | L10 | Omega Null | pressure -> maelstrom (finale switch at 50%), 4 phases at 75%, 50% and 25%: pressure (interleaving fans, aimed burst), siege (shielded wall, gunship guard, aimed fan), maelstrom (counter-rotating rings, low flank beam), null (pursues: beam inside sparse rings, aimed burst, shielded wall) | 70 s |
+| L11 | Worldbreaker | Twin arms launch destructible rocks. Losing either hardpoint stops that arm. | 68 s |
+| L12 | Gemini | Two independent hulls swap roles every 7.2 seconds. Only the second kill pays a par bonus. | 55 s |
+| L13 | The Harvester | Gunships above 60% screen height feed the battery and halve damage until the link breaks. | 64 s |
+| L14 | The Architect | Four phases move from a shielded wall to flank beams, predictive pursuit and closing spirals. | 75 s |
+
+## Beyond the Veil
+
+The 42 survey and 42 passage flags are separate exact integers. Use `hasSurvey` and add a flag only after checking it. JavaScript bitwise operations lose the high discoveries. Three separate bits in `freed` persist the calves, one per encounter. Freeing two calves brings the adult into the Harvester and Architect fights. In sector 14 each transport rescue and every ten surveys also add a screening escort, up to eight.
+
+The final passage begins with a 12-second escape. Each gap pays 250 points once. Still mode keeps the sails fixed and samples the horizontal lane two seconds into each pass. The free-flight loop cannot repeat the escape. Returning home starts a 42-second epilogue before the campaign record.
 
 ## Campaign reference
 
-The [campaign roster](../README.md#campaign-roster) lists the ten sectors and bosses. Keep the order aligned with `EXPEDITION`, the planet assets and the profiles in `planetProfiles.ts`. Keep the three approaches per sector in `src/config/flightPaths.ts` in that same order.
+The [campaign roster](../README.md#campaign-roster) lists the fourteen sectors and bosses. Keep the order aligned with `EXPEDITION`, the planet assets and the profiles in `planetProfiles.ts`. Keep the three approaches per sector in `src/config/flightPaths.ts` in that same order.
 
 ### Defensive upgrade pacing
 

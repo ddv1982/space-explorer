@@ -227,8 +227,8 @@ export function createBossFightProbes(game: Phaser.Game) {
       const onUpdate = (): void => {
         const boss = session.getBoss();
         if (boss?.active) {
-          fight.bossHp = boss.hp;
-          fight.bossMaxHp = boss.maxHp;
+          fight.bossHp = boss.combinedHp;
+          fight.bossMaxHp = boss.combinedMaxHp;
         }
         fight.peakShots = Math.max(fight.peakShots, session.enemyPool.getEnemyBulletGroup().countActive(true));
         const now = session.gameplayClock.now;

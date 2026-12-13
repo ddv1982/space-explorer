@@ -120,4 +120,36 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
       path('Final approach', 'horizon', 'lens', 0xbca0ff, 0.54, 'tidal-star', 'meteor'),
     ],
   },
+  {
+    world: 'crown',
+    paths: [
+      path('Fracture line', 'horizon', 'wreck', 0xffb665, 0.54, 'wreckage', 'crust'),
+      path('Fallen capitals', 'orbit', 'yard', 0xffda92, 0.42, 'terminal', 'wreckage'),
+      path('Cinder belt', 'rings', 'ore', 0xff8050, 0.61, 'eruption', 'wreckage'),
+    ],
+  },
+  {
+    world: 'mirror',
+    paths: [
+      path('Twin sunrise', 'horizon', 'ice', 0x66eeff, 0.51, 'glacier', 'storm'),
+      path('Frozen reflections', 'moons', 'telescope', 0xabafff, 0.62, 'glacier', 'terminal'),
+      path('Silver tide', 'eclipse', 'sun', 0xeab6ff, 0.46, 'glacier', 'ark'),
+    ],
+  },
+  {
+    world: 'migration',
+    paths: [
+      path('Nursery clouds', 'rings', 'aurora', 0x5bffd5, 0.44, 'storm', 'crust'),
+      path('Night current', 'deep', 'dust', 0xa383ff, 0.57, 'ark', 'moonrise'),
+      path('Whale song', 'horizon', 'aurora', 0x73caff, 0.64, 'diamond', 'storm'),
+    ],
+  },
+  {
+    world: 'light',
+    paths: [
+      path('Sun forge', 'eclipse', 'yard', 0xffca71, 0.55, 'eruption', 'terminal'),
+      path('The scaffolds', 'orbit', 'station', 0xffe6ae, 0.48, 'terminal', 'diamond'),
+      path('Heart of dawn', 'horizon', 'sun', 0xff9868, 0.68, 'eruption', 'convoy'),
+    ],
+  },
 ];

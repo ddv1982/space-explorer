@@ -72,6 +72,10 @@ const worlds = [
   ['rock', 0x2a2634, 0x9494a9, -0.7],
   ['city', 0x1b2533, 0x99805e, -0.15],
   ['volcanic', 0x181329, 0x776b98, -0.42],
+  ['fracture', 0x211920, 0xcca274, 0.22],
+  ['ocean', 0x3866a2, 0xdfdfff, 0.47],
+  ['gas', 0x17224f, 0x64ffe1, -0.08],
+  ['cradle', 0x272634, 0xb59574, 0.06],
 ] as const;
 
 // Twist a weather field around a storm eye. The influence falls off smoothly into the jet stream.
@@ -147,6 +151,22 @@ function foundries(u: number, v: number, density: number) {
   );
 }
 
+// Segmented orbits cut across turbulent photospheric plasma. Stagger the collectors so the
+// exposed arcs open wider in some longitudes, with a bright lip on their sunward edge.
+function photosphere(u: number, v: number, z: number, basin: number, ridge: number) {
+  const longitude = Math.atan2(u, z + 0.001);
+  const orbit = Math.floor((v + 0.16) * 3.2);
+  const cell = longitude * (13 + (orbit % 3)) + orbit * 1.41;
+  const open = noise(Math.floor(cell), orbit + 31);
+  const latitude = Math.abs((v + 0.16) * 3.2 - orbit - 0.5);
+  const gap = latitude - (0.31 + open * 0.15);
+  const edge = Math.abs(Math.sin(Math.PI * cell));
+  const plasma = clamp(0.39 + basin * 0.66 + ridge ** 5 * 0.42 + field(37 * u, 57 * v, 0.68) * 0.48);
+  const sparks = 0.23 * foundries(longitude, v, basin);
+  if (gap > 0 || edge < 0.046 || open < -0.72) return 0.52 + plasma ** 2 * 1.85 + sparks;
+  return (0.12 + 0.53 * plasma) * Math.exp(gap * 19) + sparks + 0.31 * Math.exp(-edge * 9);
+}
+
 function bakeWorld(i: number, detail: boolean) {
   const [kind, low, high, phase] = worlds[i];
   const gas = kind === 'gas',
@@ -154,7 +174,7 @@ function bakeWorld(i: number, detail: boolean) {
     rock = kind === 'rock';
   const size = detail ? HORIZON_DIAMETER : 1024;
   const scale = size / 1024;
-  const stars = detail ? createSeededRandom(`settlements-${i}`) : random;
+  const stars = detail || i >= 10 ? createSeededRandom(`settlements-${i}`) : random;
   const elevation = new Float32Array(size * size);
   const clouds = new Float32Array(size * size);
   const sunX = -Math.cos(0.62) * Math.sqrt(1 - phase * phase),
@@ -181,20 +201,26 @@ function bakeWorld(i: number, detail: boolean) {
     const mountain = 1 - Math.abs(field(a * 23 + basin * 2, b * 23 + drift, 0.68));
     const land = basin + 0.19 * drift - (i === 1 ? 0.27 : i === 4 ? 0.14 : 0.135);
     const sea = ocean ? clamp(-land * 120) : 0;
-    const glacier = i === 1 ? smooth(clamp((Math.abs(v) + 0.29 * basin + drift * 0.25 - 0.46) * 7)) : 0;
+    const glacier = i === 1 || i === 11 ? smooth(clamp((Math.abs(v) + 0.29 * basin + drift * 0.25 - 0.46) * 7)) : 0;
     const seam =
-      i === 4 || glacier > 0
+      kind === 'fracture' || glacier > 0
         ? fault((u + 0.06 * basin) * (i === 4 ? 3.1 : 14), (b + 0.04 * drift) * (i === 4 ? 4.1 : 17))
         : 1;
     const core = i === 4 ? Math.hypot(x + 0.29, y + 0.18) + basin * 0.12 : 1;
-    const rift = i === 4 ? smooth(clamp((0.092 - seam + 0.18 * clamp(1 - core * 2.7)) * 14)) : 0;
+    const rift =
+      i === 10
+        ? smooth(clamp((0.07 - seam) * 20))
+        : i === 4
+          ? smooth(clamp((0.092 - seam + 0.18 * clamp(1 - core * 2.7)) * 14))
+          : 0;
+    if (i === 10 && seam < 0.023 + 0.013 * basin) return [0, 0, 0, 0];
     const snow = glacier
       ? glacier * (1 - 0.8 * Math.exp(-seam * 28))
       : ocean
         ? clamp((Math.abs(v) + 0.29 * basin - 1.09) * 8)
         : 0;
     const foam = sea * Math.exp(land * 17);
-    const water = i === 1 ? 0x036083 : 0x012754;
+    const water = i === 11 ? 0x085299 : i === 1 ? 0x036083 : 0x012754;
     // Heights are sampled in raster order. Adjacent sunward samples give terrain relief
     // and the cloud layer casts a displaced shadow onto the surface below.
     const pixel = Math.floor(((y + 1) * size) / 2) * size + Math.floor(((x + 1) * size) / 2);
@@ -205,7 +231,7 @@ function bakeWorld(i: number, detail: boolean) {
       (rock ? craters(a, b) * 12 : 0);
     elevation[pixel] = terrain;
     const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z * Math.sqrt(scale);
-    const cloud = rock || i === 4 ? 0 : weather(u, v, gas, i) * (i === 1 ? 0.46 : gas || ocean ? 1 : 0.28);
+    const cloud = rock || kind === 'fracture' ? 0 : weather(u, v, gas, i) * (i === 1 ? 0.46 : gas || ocean ? 1 : 0.28);
     clouds[pixel] = cloud;
     // The shadow stretches at sunset. Average three depths for a soft cloud penumbra.
     const step = (size * 2 + 3) * scale;
@@ -230,19 +256,21 @@ function bakeWorld(i: number, detail: boolean) {
     const city = clamp(1 - Math.abs(land - 0.016) * 22) * clamp(0.2 + field(a * 33, b * 33) * 2) * stars() ** 6;
     const fissure = Math.exp(-Math.abs(basin + 0.12 * drift) * 39) * clamp(drift * 2 + 0.45);
     const emission =
-      kind === 'fracture'
-        ? (0.037 + 1.65 * rift + 0.52 * Math.exp(-seam * 8)) * (0.57 + 0.6 * mountain) +
-          2.1 * clamp((0.21 - core) * 8) * (0.53 + mountain ** 3) +
-          fissure * 0.5
-        : kind === 'city'
-          ? foundries(u, b, basin) * (1.25 - 0.96 * day)
-          : gas
-            ? 0
-            : rock
-              ? city * 0.4
-              : ocean
-                ? city * (1 - day) * 2.1
-                : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
+      kind === 'cradle'
+        ? photosphere(u, v, z, basin, mountain)
+        : kind === 'fracture'
+          ? (0.037 + 1.65 * rift + 0.52 * Math.exp(-seam * 8)) * (0.57 + 0.6 * mountain) +
+            2.1 * clamp((0.21 - core) * 8) * (0.53 + mountain ** 3) +
+            fissure * 0.5
+          : kind === 'city'
+            ? foundries(u, b, basin) * (1.25 - 0.96 * day)
+            : gas
+              ? 0
+              : rock
+                ? city * 0.4
+                : ocean
+                  ? city * (1 - day) * 2.1
+                  : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
     const colour = [16, 8, 0].map((shift, k) => {
       const channel = (c: number) => (c >> shift) & 255;
       const ground = mix(channel(low), channel(high), gas ? cloud : surface);
@@ -251,7 +279,21 @@ function bakeWorld(i: number, detail: boolean) {
         (albedo * light + glint * 255) * (gas ? 1 : 1 - cloud) +
         (gas ? 0 : cloud * (235 + 20 * (cloud - shadow)) * day);
       const glow =
-        channel(i === 9 ? 0xa898ff : i === 8 ? 0xffad39 : i === 4 ? 0xff3603 : ocean ? 0xffb452 : 0xff5a12) * emission;
+        channel(
+          i === 13
+            ? 0xff8c31
+            : i === 10
+              ? 0xff991f
+              : i === 9
+                ? 0xa898ff
+                : i === 8
+                  ? 0xffad39
+                  : i === 4
+                    ? 0xff3603
+                    : ocean
+                      ? 0xffb452
+                      : 0xff5a12
+        ) * emission;
       return [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
     });
     return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
@@ -423,6 +465,10 @@ const nebulae = [
   [0x202c55, 0x7292be, 0.64, -0.15],
   [0x734127, 0xffb84f, -0.19, 0.39],
   [0x341766, 0x9681f2, 0.42, 0.27],
+  [0x683129, 0xffcb77, -0.43, -0.36],
+  [0x194d7a, 0xe69dff, 0.31, 0.52],
+  [0x432282, 0x62ffe0, -0.27, 0.24],
+  [0x742f2a, 0xffda82, 0.45, -0.63],
 ];
 nebulae.forEach(([gas, hot, slope, offset], index) => {
   const dust = createSeededRandom(`nebula-${index}`);

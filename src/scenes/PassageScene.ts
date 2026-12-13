@@ -1,4 +1,4 @@
-import { surveyBit } from '@/config/expedition';
+import { surveyBit, hasSurvey } from '@/config/expedition';
 import Phaser from 'phaser';
 import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS, crossingPlan, ending } from '@/config/crossings';
 import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
@@ -8,6 +8,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { ease } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { startRegisteredScene } from './sceneRegistry';
+import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
 import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
@@ -130,11 +131,18 @@ export class PassageScene extends Phaser.Scene {
         ? filmImage(this, 3, -4)
         : this.add.image(0, 0, 'orbital', '1').setDepth(-4);
     const portal = filmImage(this, 4, -4).setTint(0xbe9dff);
+    for (const obj of [echo, sight, portal, station]) obj.setVisible(false);
     const objects = [echo, sight, portal];
-    const glint = this.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setDepth(-3).setBlendMode(Phaser.BlendModes.ADD);
+    const glint = this.add
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
+      .setVisible(false)
+      .setDepth(-3)
+      .setBlendMode(Phaser.BlendModes.ADD);
     const labels = [route.signal, route.sight, 'Fold in the starlight'];
     const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
     const home = isLastLevel(level);
+    const escape = home ? collapsingSails(this, vista.motion) : null;
+    let escaping = !!escape;
     let elapsed = 0,
       secret = 0,
       docking = 0,
@@ -149,10 +157,23 @@ export class PassageScene extends Phaser.Scene {
     const finish = () => {
       if (stopped || done) return;
       done = true;
-      startRegisteredScene(this, 'PlanetIntermission');
+      if (home) setRunSummary(this.registry, { finalScore: state.score, levelReached: level });
+      startRegisteredScene(this, home ? 'Epilogue' : 'PlanetIntermission');
+    };
+    const enterOrbit = () => {
+      escaping = false;
+      elapsed = 0;
+      escape?.(12, 0, 0);
+      view.title(route.name);
+      view.action('Return home');
+      audioManager.startMusic('ambient');
     };
     const dock = () => {
       if (done || stopped) return;
+      if (escaping) {
+        this.input.keyboard?.resetKeys();
+        return enterOrbit();
+      }
       if (docking > 0 || !vista.motion) {
         finish();
         return;
@@ -165,8 +186,8 @@ export class PassageScene extends Phaser.Scene {
       audioManager.playDiscoveryNote(7, 0.85);
     };
     const view = crossingView(
-      route.name,
-      home ? 'Return home' : 'Dock now',
+      escaping ? 'Escape the cradle' : route.name,
+      escaping ? 'Skip escape' : home ? 'Return home' : 'Dock now',
       dock,
       (paused) => {
         // A focused button can consume the release of a held direction.
@@ -181,7 +202,11 @@ export class PassageScene extends Phaser.Scene {
       }
     );
     const underWay = 'Steer with WASD, arrows or drag   ·   Enter to dock';
-    const landing = 'The guns have fallen silent. Explore at your own pace.';
+    if (escaping) audioManager.startMusic(getLevelConfig(1).music.stage);
+    const landing =
+      level === 10
+        ? 'Kestrel   /   “The gate was keeping something in.”'
+        : 'The guns have fallen silent. Explore at your own pace.';
     const step = (_time: number, delta: number) => {
       if (stopped || done) return;
       const dt = Math.min(100, delta);
@@ -222,6 +247,23 @@ export class PassageScene extends Phaser.Scene {
         return;
       }
       pilot.move(dt);
+      if (escaping && escape) {
+        elapsed += dt / 1000;
+        if (elapsed >= 12) return enterOrbit();
+        vista.draw(dt, 0, false, false, state.passages);
+        ship.place(pilot.x * w, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
+        if (escape(elapsed, pilot.x, pilot.y)) {
+          state.score += 250;
+          message = 'Clear passage   +250';
+          messageUntil = clock + 1;
+        }
+        view.say(
+          clock < messageUntil ? message : 'Slip between the solar sails.',
+          'Steer through the gaps for a bonus'
+        );
+        view.progress(elapsed / 12);
+        return;
+      }
       if (secret > 0) {
         secret = Math.max(0, secret - dt / 1000);
         if (!secret) {
@@ -266,7 +308,7 @@ export class PassageScene extends Phaser.Scene {
             age = elapsed - point.start;
           const bit = surveyBit(level, i);
           const duration = i === 2 ? 6 : 11;
-          if (age < 0 || age >= duration || (state.passages ?? 0) & bit) continue;
+          if (age < 0 || age >= duration || hasSurvey(state.passages ?? 0, bit)) continue;
           const sx = w * point.x,
             sy = h * point.y;
           const close = Math.hypot((px - sx) / unit, (py - sy) / unit);
@@ -298,13 +340,14 @@ export class PassageScene extends Phaser.Scene {
           if (close < 0.145 && age > 0.55) {
             label = '';
             const reward = i === 2 ? 750 : 350;
-            state.passages = (state.passages ?? 0) | bit;
+            state.passages = (state.passages ?? 0) + bit;
             state.score += reward;
             updatePlayerState(this.registry, { passages: state.passages, score: state.score });
             setRunSummary(this.registry, { finalScore: state.score });
             audioManager.playSfx('powerUpPickup');
             message = stories[i] + '   +' + reward + ' CR';
-            if (!home && i !== 2 && state.passages & surveyBit(level, 1 - i)) message += '   ·   +1 launch shield';
+            if (!home && i !== 2 && hasSurvey(state.passages, surveyBit(level, 1 - i)))
+              message += '   ·   +1 launch shield';
             messageUntil = clock + 4.8;
             if (i === 2) {
               secret = ANOMALY_SECONDS;

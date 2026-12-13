@@ -23,10 +23,10 @@
 import { chromium, type Browser } from '@playwright/test';
 import { createServer } from 'vite';
 import type { BossFightReport } from '../../src/browserHarness';
-import { getLevelConfig } from '../../src/config/LevelsConfig';
+import { getLevelConfig, getTotalLevels } from '../../src/config/LevelsConfig';
 import { getUpgradeByKey, getUpgradeProgressionLimit, type UpgradeKey } from '../../src/config/UpgradesConfig';
 
-const BOSS_SECTORS = [3, 4, 5, 6, 7, 8, 9, 10];
+const BOSS_SECTORS = Array.from({ length: getTotalLevels() }, (_, i) => i + 1).filter((i) => getLevelConfig(i).hasBoss);
 const GUN_POLICIES = ['lance', 'scatter', 'seekers'] as const;
 type GunPolicy = (typeof GUN_POLICIES)[number];
 /** How often the bot looks at the meter: a player glancing at the HUD, not a frame-perfect script. */

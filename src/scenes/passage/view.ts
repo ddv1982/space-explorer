@@ -74,6 +74,7 @@ export function crossingView(
       if (stay.hidden === available) stay.hidden = !available;
     },
     action(text: string) {
+      advance.blur();
       advance.textContent = text;
     },
     destroy() {

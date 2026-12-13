@@ -21,8 +21,8 @@ test('every sector has three reachable, distinct flight paths and older saves ha
       if (p.track === 'rings') expect(getPlanetIntermissionProfile(level).rings).toBe(true);
     }
   });
-  expect(names.size).toBe(30);
-  expect(pairs.size).toBe(30);
+  expect(names.size).toBe(getTotalLevels() * 3);
+  expect(pairs.size).toBe(getTotalLevels() * 3);
 });
 
 test('mirrored paths reflect the horizon without changing depth or lighting and settle at arrival', () => {

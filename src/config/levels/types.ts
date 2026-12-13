@@ -26,7 +26,17 @@ interface EncounterSizeConfig {
 }
 
 /** Hull look: picks the boss sprite (`boss-<style>`). A phase can switch it. */
-export type BossStyle = 'barrage' | 'pressure' | 'maelstrom' | 'carrier' | 'pursuit' | 'bulwark';
+export type BossStyle =
+  | 'barrage'
+  | 'pressure'
+  | 'maelstrom'
+  | 'carrier'
+  | 'pursuit'
+  | 'bulwark'
+  | 'breaker'
+  | 'gemini'
+  | 'harvester'
+  | 'architect';
 
 /**
  * One emitter in a volley. Speeds scale `ENEMY_BULLET_SPEED`; angles are degrees, 90 is straight
@@ -140,6 +150,8 @@ export interface BossPhaseConfig {
 }
 
 export interface BossConfig {
+  /** An independent second hull. Both share the displayed health budget. */
+  twin?: BossConfig;
   name: string;
   maxHp: number;
   /**
@@ -199,7 +211,7 @@ interface SignatureWaveEnemyConfig {
   type: EnemyType;
   lane: AuthoredLaneAnchor;
   y?: number;
-  /** Flags this enemy as a gilded Marked Ace (levels 5-10 only; see aceConfig). */
+  /** Flags this enemy as a gilded Marked Ace (levels 5+ only; see aceConfig). */
   ace?: boolean;
 }
 
@@ -220,7 +232,6 @@ export type WaveFormation =
 type WaveTelegraph = 'none' | 'warning' | 'wormhole';
 
 export interface ChoreographedWaveConfig {
-  id: string;
   atMs: number;
   formation: WaveFormation;
   type: EnemyType;
@@ -228,7 +239,7 @@ export interface ChoreographedWaveConfig {
   lane?: number;
   spacing?: number;
   telegraph?: WaveTelegraph;
-  /** Number of lead members spawned as Marked Aces (levels 5-10 only; see aceConfig). */
+  /** Number of lead members spawned as Marked Aces (levels 5+ only; see aceConfig). */
   aceCount?: number;
   bonusOnClearMs?: number;
   bonusWave?: { type: EnemyType; count: number };

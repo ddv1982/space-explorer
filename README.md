@@ -1,10 +1,10 @@
 # Space Explorer
 
-A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Bank through a patrol and watch the rings recede behind your ship. Between battles, follow strange signals, meet a choir of luminous rays and bring the lost fleet home.
+A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **14 worlds and 42 flight paths**. Bank through a patrol and watch the rings recede behind your ship. Between battles, follow strange signals, meet a choir of luminous rays and bring the lost fleet home.
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v5.1.0](https://img.shields.io/badge/game-v5.1.0-38bdb7)](package.json)
+[![Space Explorer v6.0.0](https://img.shields.io/badge/game-v6.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -19,9 +19,9 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 ### Between worlds
 
-| Kestrel’s last transmission | Exploring the northern lights |
+| Kestrel’s last transmission | Exploring Prism Drift |
 |---|---|
-| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A pod of rays and a silent survey launch](docs/screenshots/crossing.webp) |
+| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A pod of rays and the crystalline ark](docs/screenshots/crossing.webp) |
 | ![A close view of the docking ring](docs/screenshots/docking.webp) | ![The homebound fleet at Omega Spire](docs/screenshots/homebound.webp) |
 
 ### Three routes through Gearhaven
@@ -40,6 +40,14 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 | ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) | ![A Shepherd protecting its wing above Hive Lathe](docs/screenshots/hive-lathe.webp) |
 | ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A fleet skirmish in the gravity well near Omega Spire](docs/screenshots/eventide.webp) |
 | ![Hive Maelstrom over the foundry rings](docs/screenshots/hive-maelstrom.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
+
+### Beyond the Veil
+
+| Shattered Crown | Mirror Sea |
+|---|---|
+| ![The broken capital over Aurelia’s rings](docs/screenshots/shattered-crown.webp) | ![Splitting shots over the crystal shelf](docs/screenshots/mirror-sea.webp) |
+| **Leviathan Migration** | **First Light** |
+| ![A pod of Leviathans crossing Nacre’s rings](docs/screenshots/migration.webp) | ![Solar collectors opening over Solenne](docs/screenshots/solenne.webp) |
 
 ## Quick start
 
@@ -60,7 +68,7 @@ Open `http://localhost:5173` in your browser.
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
 | Enter | Launch a new run from the title screen |
-| Enter during a cinematic | Skip the intro, start docking or skip the docking sequence |
+| Enter during a cinematic | Skip the intro or escape, dock, jump to credits or skip credits |
 | R / Keep flying | Make another pass when the docking countdown appears |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
@@ -147,8 +155,18 @@ Watch the scout with the gold chevron. Stop it before it turns back and a supply
 | 8 | Eclipse Narrows | Slip into a station’s shadow to break tracking | Umbral Ark |
 | 9 | Swarmfront | Destroy a nest before it releases the next brood | Hive Maelstrom |
 | 10 | Eventide Engine | Watch both sides’ shots curve toward the distant black hole | Omega Null |
+| 11 | Shattered Crown | Let a wreck catch a volley, then detonate it near the pursuers | Worldbreaker |
+| 12 | Mirror Sea | Lure fighters along your old flight path and split shots through crystals | Gemini |
+| 13 | Leviathan Migration | Shoot the orange clamps to release the calves | The Harvester |
+| 14 | First Light | Break the solar sails to clear a lane and recharge special guns | The Architect |
 
 Leviathans cross the flight path in sectors 5, 7 and 9. Startle one and it clears nearby hostile shots as it dives away.
+
+### Beyond the gate
+
+The first ten sectors bring Kestrel home. Continue from Omega Spire to take the fight through the gate. Transport rescues and survey discoveries bring reinforcements to First Light. Free at least two different calves in sector 13 and listen for the adult answering their call.
+
+After the final battle, steer through four openings in the collapsing structure for up to 1,000 bonus points. Missed openings cost no lives. Explore for as long as you like, then choose **Return home** for the ending and credits. Escape pauses the film. Enter jumps to the credits, and a second press opens your campaign record.
 
 ### Gameplay systems
 
@@ -158,10 +176,10 @@ Leviathans cross the flight path in sectors 5, 7 and 9. Startle one and it clear
 - **Living Fleet** — Light rolls across brushed armour and cockpit glass while the engines stay bright. Hot seams warn of hull damage.
 - **Moving boss parts** — Watch Bulwark extend its armour and Hive Maelstrom spin up its reactor. The machinery moves with the attack clock. Large hulls shed glowing fragments on destruction.
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
-- **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Ten new sector themes and eight in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
+- **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Fourteen sector themes and twelve in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts
 - **AEGIS Picket turrets** — two automatic mounts swivel to track nearby threats from sector 5 onward
-- **Marked Aces** — sparse gilded priority targets in Levels 5–10 with stronger rewards
+- **Marked Aces** — sparse gilded priority targets in Levels 5–14 with stronger rewards
 - **Max-chain Overdrive** — maintaining the x5 chain briefly accelerates the main gun
 - **Lives + respawn flow** — the run continues after death if lives remain
 - **Upgrade progression** — intermission upgrades unlock over time and obey progression caps
@@ -188,7 +206,7 @@ Some upgrades unlock later in the campaign and use progression caps so the run s
 - **Vite 8.4.2** — dev server and production build
 - **Bun 1.4.5** — package manager and script runner
 
-TypeScript 7 (`@typescript/native`) type-checks the app and tests. The `typescript` package stays on TypeScript 6 only because ESLint still needs it. The scripts use explicit package paths so Bun cannot resolve the wrong compiler when both packages expose a `tsc` binary.
+The project uses TypeScript 7 directly. Bun’s isolated linker supplies TypeScript 6 only to the lint workspace while typescript-eslint requires its compiler API. Run `bun install --frozen-lockfile` from the repository root.
 
 Vite uses the Arcade Physics build included in the Phaser package. This leaves Matter.js out of the download. The game requires WebGL. Browsers without WebGL receive an explicit unsupported-device message instead of a partial Canvas fallback.
 

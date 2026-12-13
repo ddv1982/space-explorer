@@ -1649,7 +1649,7 @@
   position: absolute;
   top: 110%;
   width: 100%;
-  --orb: min(2.2cqw, var(--d) / 14);
+  --orb: min(1.7cqw, var(--d) / 19);
 }
 
 /* Classification tag over the planet's shoulder and the orbit caption under it. */
@@ -2799,4 +2799,41 @@
   .crossing__controls:has(button:not([hidden]) + button) {flex-wrap:wrap;gap:6px}
   .crossing__controls:has(button:not([hidden]) + button) .crossing__hint {flex-basis:100%}
   .crossing__action {padding-inline:12px}
+}
+
+.epilogue {
+  position: absolute;
+  inset: 0;
+  color: #fffaf1;
+  background: linear-gradient(90deg, #010614d9, transparent 62%), linear-gradient(#01040d 5%, transparent 14% 82%, #01040d 95%);
+  text-shadow: 0 2px 12px #02061e;
+}
+.epilogue footer {
+  position: absolute;
+  right: 4%;
+  bottom: 3%;
+  display: flex;
+  gap: 12px;
+}
+.end-title {
+  position: absolute;
+  inset: 49% auto auto 7%;
+  width: 42%;
+  transform: translateY(-50%);
+  text-wrap: balance;
+}
+.end-title small {
+  color: #ffda95;
+  font: 400 clamp(12px,1.22cqw,20px)/1.6 var(--f-mono);
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.end-title h1 {
+  font: 500 clamp(21px,3.15cqw,68px)/1.22 var(--f-display);
+  margin: .52em 0 0;
+}
+@container (orientation: portrait) {
+  .epilogue { background: linear-gradient(#01040d 4%, transparent 15% 50%, #010614ee 83%); }
+  .end-title { inset: 72% 5% auto; width: auto; text-align:center; }
+  .end-title h1 { font-size: 5.2cqw; }
 }

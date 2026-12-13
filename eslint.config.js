@@ -1,14 +1,14 @@
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
-import tseslint from 'typescript-eslint';
+import tseslint from './scripts/lint/index.js';
 
 export default defineConfig([
   {
     ignores: ['dist/**', 'node_modules/**'],
   },
   {
-    files: ['eslint.config.js'],
+    files: ['eslint.config.js', 'scripts/lint/index.js'],
     ...js.configs.recommended,
     languageOptions: {
       ...js.configs.recommended.languageOptions,

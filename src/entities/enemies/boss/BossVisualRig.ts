@@ -11,6 +11,10 @@ const fittings: Record<BossStyle, { part: Part; colour: number }> = {
   carrier: { part: 'door', colour: 0xffbd54 },
   pursuit: { part: 'fin', colour: 0xf473ff },
   maelstrom: { part: 'rotor', colour: 0xff4779 },
+  breaker: { part: 'turret', colour: 0xff9a32 },
+  gemini: { part: 'fin', colour: 0x97eaff },
+  harvester: { part: 'door', colour: 0x65ffbd },
+  architect: { part: 'reactor', colour: 0xffde81 },
   pressure: { part: 'reactor', colour: 0xff803e },
 };
 
@@ -112,6 +116,7 @@ export class BossVisualRig {
         angle = 0,
         scale = 1;
       switch (style) {
+        case 'breaker':
         case 'barrage':
           offset = 24;
           height = 8 - 5 * kick;
@@ -123,11 +128,13 @@ export class BossVisualRig {
           angle = side * (0.13 + 0.28 * breach);
           scale = 1.22;
           break;
+        case 'harvester':
         case 'carrier':
           offset = 27;
           height = 15 - 10 * open;
           scale = 0.68;
           break;
+        case 'gemini':
         case 'pursuit':
           offset = 26 + 6 * deploy;
           angle = side * (0.3 + 0.38 * deploy + 0.38 * open);
@@ -139,6 +146,7 @@ export class BossVisualRig {
           angle = side * t * 2.6;
           scale = 0.72;
           break;
+        case 'architect':
         case 'pressure':
           offset = 18 + 7 * open;
           height = 4 - 4 * kick;

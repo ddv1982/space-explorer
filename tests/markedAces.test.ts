@@ -101,7 +101,7 @@ function countLevelAces(level: LevelConfig): number {
 }
 
 describe('authored Marked Ace placements', () => {
-  test('levels 1-4 author no aces; levels 5-10 each author a sparse, eligible set', () => {
+  test('levels 1-4 author no aces; levels 5+ each author a sparse, eligible set', () => {
     LEVELS.forEach((level, index) => {
       const levelNumber = index + 1;
       const aceCount = countLevelAces(level);
