@@ -6,6 +6,7 @@ import { getMeterStepContext, resolveIntentEnergy } from './musicIntent';
 
 export interface SchedulingStepPlan {
   readonly meterStepContext: ReturnType<typeof getMeterStepContext>;
+  readonly keyToneHz: (semitones: number) => number;
   readonly chordToneHz: (semitones: number) => number;
   readonly scaleStepHz: (steps: number) => number;
   readonly stepDuration: number;
@@ -23,7 +24,6 @@ export interface SchedulingStepPlan {
 interface SchedulingStepPlanParams {
   readonly track: ProceduralMusicTrackConfig;
   readonly stepIndex: number;
-  readonly tempoScale: number;
   readonly creativityDrive: number;
   readonly musicIntensity: number;
   readonly minimumMusicIntensity: number;
@@ -34,15 +34,15 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function getStepDuration(track: ProceduralMusicTrackConfig, tempoScale: number): number {
-  return 60 / (track.tempo * tempoScale) / track.stepsPerBeat;
+export function getMusicStepSeconds(track: ProceduralMusicTrackConfig): number {
+  return 60 / track.tempo / track.stepsPerBeat;
 }
 
 export function buildSchedulingStepPlan(params: SchedulingStepPlanParams): SchedulingStepPlan {
   const meterStepContext = getMeterStepContext(params.track, params.stepIndex);
   const harmonicContext = resolveHarmonicContext(params.track, meterStepContext.barIndex);
   const arrangement = resolveArrangementForBar(params.track.intent.descriptors.arrangement, meterStepContext.barIndex);
-  const stepDuration = getStepDuration(params.track, params.tempoScale);
+  const stepDuration = getMusicStepSeconds(params.track);
 
   const intentEnergy = resolveIntentEnergy(
     params.track.intent.descriptors.energyProfile,
@@ -66,6 +66,7 @@ export function buildSchedulingStepPlan(params: SchedulingStepPlanParams): Sched
   return Object.freeze({
     meterStepContext,
     chordToneHz: harmonicContext.chordToneHz,
+    keyToneHz: harmonicContext.keyToneHz,
     scaleStepHz: harmonicContext.scaleStepHz,
     stepDuration,
     density: clamp01(arrangement.density),

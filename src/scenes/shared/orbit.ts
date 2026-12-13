@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { horizonKey } from '@/systems/flight/passage';
 import type { FlightPath } from '@/config/flightPaths';
 import { withCanvasTexture } from '@/utils/generatedTexture';
-import { getPlanetPortraitKey } from '../planetIntermission/planetPortraits';
+import { getPlanetPortraitKey, MENU_PLANETS } from '../planetIntermission/planetPortraits';
 import {
   getPlanetIntermissionProfile,
   RING,
@@ -130,7 +130,7 @@ export function createMenuOrbit(scene: Phaser.Scene) {
   const d = wide ? Math.min(width * 0.52, height * 0.88) : Math.min(width, height) * 0.81;
   const x = width * (wide ? 0.858 : 0.91),
     y = height * (wide ? 0.395 : 0.31);
-  createPlanet(scene, 1, -18.6)?.(x, y, d, 0xffffff);
-  createPlanet(scene, 6, -18.2)?.(x - d * 0.29, y + d * 0.44, d * 0.16, 0xffffff);
-  createSunlight(scene, getPlanetIntermissionProfile(1).light, false).update(x, y, d, 0.9);
+  createPlanet(scene, MENU_PLANETS[0], -18.6)?.(x, y, d, 0xffffff);
+  createPlanet(scene, MENU_PLANETS[1], -18.2)?.(x - d * 0.29, y + d * 0.44, d * 0.16, 0xffffff);
+  createSunlight(scene, getPlanetIntermissionProfile(MENU_PLANETS[0]).light, false).update(x, y, d, 0.9);
 }

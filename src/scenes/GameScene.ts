@@ -6,6 +6,7 @@ import { getVisualQualityTier } from '@/config/visualQuality';
 import { horizonKey, needsHorizon } from '@/systems/flight/passage';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
+import { queueFlightPortraits } from './planetIntermission/planetPortraits';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -22,6 +23,7 @@ export class GameScene extends Phaser.Scene {
     const { level, runSeed } = getPlayerState(this.registry);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
+    queueFlightPortraits(this, level, path);
     const { width, height } = this.scale;
     const key =
       getVisualQualityTier() === 'auto' &&

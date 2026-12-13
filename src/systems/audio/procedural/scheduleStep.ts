@@ -11,9 +11,8 @@ import { scheduleLayer, scheduleNoise } from './synthesis';
 
 export const MINIMUM_MUSIC_INTENSITY = 0.2;
 export const MAXIMUM_MUSIC_INTENSITY = 1.2;
-/** Fixed performance character: how far expression is pushed and how brisk tracks play. */
+/** How far to push the dynamics and modulation. */
 const MUSIC_CREATIVITY_DRIVE = 1.2;
-const MUSIC_TEMPO_SCALE = 1.08;
 
 /** Intensity range over which a layer fades in below its `enterAt`. */
 const ENTRY_FADE = 0.15;
@@ -28,9 +27,7 @@ export interface MusicStepOutput {
   getNoiseBuffer: (color?: MusicNoiseCharacterConfig['color']) => AudioBuffer | null;
 }
 
-export function getMusicStepSeconds(track: ProceduralMusicTrackConfig): number {
-  return 60 / (track.tempo * MUSIC_TEMPO_SCALE) / track.stepsPerBeat;
-}
+export { getMusicStepSeconds } from './stepSchedulingPlan';
 
 /** 0 while the music is calmer than the layer's entry point, rising to 1 at `enterAt`. */
 export function getLayerPresence(intensityBlend: number, enterAt = 0): number {
@@ -49,7 +46,6 @@ export function scheduleTrackStep(
   const plan = buildSchedulingStepPlan({
     track,
     stepIndex,
-    tempoScale: MUSIC_TEMPO_SCALE,
     creativityDrive: MUSIC_CREATIVITY_DRIVE,
     musicIntensity,
     minimumMusicIntensity: MINIMUM_MUSIC_INTENSITY,
@@ -66,7 +62,11 @@ export function scheduleTrackStep(
   for (const [layer, gainMultiplier, output] of tones) {
     if (!layer) continue;
     const presence = getLayerPresence(intensityBlend, layer.enterAt);
-    const rhythm = resolveLayerRhythmScheduling(layer.rhythm, meter, { density, gainMultiplier });
+    // Thin the accompaniment without cutting holes in the melody or losing the downbeat.
+    const rhythm = resolveLayerRhythmScheduling(layer.rhythm, meter, {
+      density: layer === track.pulse ? density : 1,
+      gainMultiplier,
+    });
     if (presence <= 0 || !rhythm.shouldTrigger) continue;
 
     scheduleLayer({
@@ -75,7 +75,7 @@ export function scheduleTrackStep(
       track,
       layer,
       stepIndex: rhythm.patternStepIndex,
-      chordToneHz: plan.chordToneHz,
+      toneHz: layer === track.lead ? plan.keyToneHz : plan.chordToneHz,
       time,
       stepDuration,
       intensityBlend,

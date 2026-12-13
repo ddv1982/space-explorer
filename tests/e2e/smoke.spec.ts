@@ -27,6 +27,11 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
   assertNoBrowserErrors,
 }) => {
   test.setTimeout(120_000);
+  const portraits = new Set<string>();
+  page.on('request', (request) => {
+    const file = request.url().match(/planet-\d+\.webp/);
+    if (file) portraits.add(file[0]);
+  });
   await page.goto('/');
   await expect(page.locator('#game-root > canvas')).toHaveCount(1);
   expect(await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__)).toBeUndefined();
@@ -48,6 +53,7 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
     : test.info().outputPath(menuShotName);
   await page.screenshot({ path: menuShotPath });
   await test.info().attach(menuShotName, { path: menuShotPath, contentType: 'image/png' });
+  expect([...portraits].sort()).toEqual(['planet-01.webp', 'planet-06.webp']);
   await newRun.click();
   await waitForScene(page, 'Game');
 

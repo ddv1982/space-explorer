@@ -9,7 +9,7 @@ import {
   ensurePicketBoltTexture,
 } from '../utils/SpriteFactory';
 import { warmGameplayShaders } from '../utils/shaderWarmup';
-import { queueAllPlanetPortraits } from './planetIntermission/planetPortraits';
+import { MENU_PLANETS, queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { addNeonTitle, fitNeonTitleFontSize, NEON, NEON_TEXT, neonLabelStyle } from './shared/neonUiTheme';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 
@@ -90,11 +90,7 @@ export class PreloadScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanupLoaderProgress);
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanupLoaderProgress);
 
-    // Authored planet portraits are real raster files: cache
-    // the full campaign set now so intermissions never hit the network
-    // mid-run. The intermission scene re-queues its own portrait on direct
-    // starts or after the texture has been released.
-    queueAllPlanetPortraits(this);
+    for (const level of MENU_PLANETS) queuePlanetPortrait(this, level);
     this.load.image('stellar-dust', '/assets/planets/dust.webp');
     for (const layer of ['aurora', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
     const hd =

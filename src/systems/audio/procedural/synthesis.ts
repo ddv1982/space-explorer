@@ -1,3 +1,4 @@
+import { instrument } from './instrument';
 import type {
   MusicNoiseCharacterConfig,
   ProceduralMusicLayerConfig,
@@ -15,7 +16,7 @@ interface ToneLayerArgs {
   track: ProceduralMusicTrackConfig;
   layer: ProceduralMusicLayerConfig;
   stepIndex: number;
-  chordToneHz: (semitones: number) => number;
+  toneHz: (semitones: number) => number;
   time: number;
   stepDuration: number;
   intensityBlend: number;
@@ -104,7 +105,8 @@ function scheduleTone({
 
   for (let voiceIndex = 0; voiceIndex < tonePlan.voiceCount; voiceIndex++) {
     const osc = ctx.createOscillator();
-    osc.type = layer.waveform;
+    if (layer.timbre) osc.setPeriodicWave(instrument(ctx, layer.timbre));
+    else osc.type = layer.waveform;
     osc.frequency.setValueAtTime(frequency, time);
 
     const centeredIndex = voiceIndex - (tonePlan.voiceCount - 1) / 2;
@@ -174,8 +176,17 @@ export function scheduleLayer(args: ToneLayerArgs): void {
     return;
   }
 
-  const frequency = args.chordToneHz(note) * Math.pow(2, args.layer.octaveShift ?? 0);
-  const duration = Math.max(args.stepDuration * args.layer.durationSteps * 0.96, 0.04);
+  const frequency = args.toneHz(note) * Math.pow(2, args.layer.octaveShift ?? 0);
+  // Let a held note sing into the rests, but articulate a quick answer separately.
+  const { pattern, durationSteps } = args.layer;
+  let length = durationSteps;
+  for (let i = 1; i < durationSteps; i++) {
+    if (pattern[(args.stepIndex + i) % pattern.length] !== null) {
+      length = i;
+      break;
+    }
+  }
+  const duration = Math.max(args.stepDuration * length * 0.96, 0.04);
 
   scheduleTone({ ...args, frequency, duration });
 }

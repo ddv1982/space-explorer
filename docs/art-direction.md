@@ -74,7 +74,7 @@ Fixed stars and tinted dust establish distance. `orbitalPassage.ts` projects pla
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
-Shared assets load at boot. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption, star or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small displays and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
+The menu loads full portraits for worlds 1 and 6. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu pair, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption, star or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small displays and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
 
 ## VFX
 
@@ -105,7 +105,7 @@ Screens:
 
 ## Planets and orbital light
 
-Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
+Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures, the `chart.webp` thumbnail strip and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
 
 `PreloadScene` caches these textures for the run. The menu, flight and refit scenes share the same planets. A direct intermission start can queue a missing portrait again. The textures stay cached across scene shutdowns.
 

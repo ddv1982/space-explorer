@@ -43,12 +43,18 @@ function bake(name: string, width: number, height: number, shade: (x: number, y:
     for (let x = 0; x < width; x++) {
       rgba.set(shade((2 * x + 1 - width) / width, (2 * y + 1 - height) / height), (x + y * width) * 4);
     }
+  const pixels = new Uint8Array(rgba.buffer);
+  writeWebP(name, width, height, pixels);
+  return pixels;
+}
+
+function writeWebP(name: string, width: number, height: number, pixels: Uint8Array, options: string[] = []) {
   const header = Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`);
   const result = spawnSync(
     'cwebp',
-    ['-quiet', '-q', name === 'dust' ? '89' : '83', '-o', `public/assets/planets/${name}.webp`, '--', '-'],
+    ['-quiet', ...options, '-q', name === 'dust' ? '89' : '83', '-o', `public/assets/planets/${name}.webp`, '--', '-'],
     {
-      input: Buffer.concat([header, new Uint8Array(rgba.buffer)]),
+      input: Buffer.concat([header, pixels]),
     }
   );
   if (result.status !== 0) throw new Error(result.stderr.toString());
@@ -158,7 +164,7 @@ function bakeWorld(i: number, detail: boolean) {
   const tilt = ((i % 3) - 1) * 0.26 + 0.09;
   // A low pass exposes only the sunward half. Evaluate the original height field at 3x density.
   const key = detail ? horizonKey(i + 1) : `planet-${String(i + 1).padStart(2, '0')}`;
-  bake(key, detail ? size / 2 : size, size, (uScreen, y) => {
+  return bake(key, detail ? size / 2 : size, size, (uScreen, y) => {
     const x = detail ? (uScreen - 1) * 0.5 : uScreen;
     const r = Math.hypot(x, y);
     if (r > 1) return [0, 0, 0, 0];
@@ -251,10 +257,13 @@ function bakeWorld(i: number, detail: boolean) {
     return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
   });
 }
-worlds.forEach((_, i) => {
-  bakeWorld(i, false);
+const portraits = worlds.map((_, i) => {
+  const portrait = bakeWorld(i, false);
   if (SECTOR_PATHS[i].paths.some((p) => p.track === 'horizon')) bakeWorld(i, true);
+  return portrait;
 });
+// Stack the original pixels vertically so cwebp downsamples the whole chart in one pass.
+writeWebP('chart', 1024, 1024 * worlds.length, Buffer.concat(portraits), ['-resize', '96', '0']);
 bake('dust', 1920, 1280, (x, y) => {
   const u = x * 3,
     v = y * 2;

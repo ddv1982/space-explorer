@@ -1,6 +1,5 @@
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** Three narrow fans from the hull's gun decks. */
 const BULWARK_BATTERY: BossShotPattern = {
@@ -391,44 +390,50 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       tension: 0.5,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'machine',
-    tempo: 110,
+  music: createScore({
+    palette: 'debris',
     rootHz: 82.41,
-    bassPattern: bassPatterns.rhythmicOstinato,
-    pulsePattern: arpeggiatorPatterns.powerChordArp,
-    leadPattern: arpeggiatorPatterns.delayTrail,
-    bossBassPattern: bassPatterns.finalBossOstinato,
-    bossPulsePattern: arpeggiatorPatterns.finalBossIntensity,
-    bossLeadPattern: arpeggiatorPatterns.stalkingPursuit,
-    bossTempo: 118,
-    intent: {
-      deterministicSeed: 'debris-gauntlet-bastion-siege',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'dorian',
-        energyProfile: { baseline: 0.52, peak: 0.93, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'phrygian',
-        energyProfile: { baseline: 0.74, peak: 0.98, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 92,
+      mode: 'dorian',
+      chords: [1, 7, 4, 1, 3, 1, 4, 7],
+      bass: [0, null, null, null, 7, null, null, 12],
+      pulse: [
+        [0, null, 7, null, 14, null, 12, 7],
+        [3, null, null, 7, 10, 12],
+      ],
+      lead: [
+        [-5, null, null, null, 0],
+        [null, -2, null, null, 2],
+        [5, null, null, 3, null, 0],
+        [],
+        [3, null, null, null, 7],
+        [null, 5, null, null, 3, 2],
+        [0, null, 5, null, null, 9],
+        [7, null, null, 2],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 108,
+      mode: 'phrygian',
+      chords: [1, 4, 7, 1, 2, 1, 6, 7],
+      bass: [0, null, 0, null, 12, null, 7, 0],
+      pulse: [
+        [0, 7, null, 12, 7, 3, null, 7],
+        [0, null, 3, 7, null, 10, 12, 13],
+      ],
+      lead: [
+        [-5, null, 0, null, 3, null, 7],
+        [5, null, null, 0, null, 1],
+        [-2, null, null, -5, 1],
+        [0, null, null, 3],
+        [1, null, 5, null, 8, 7],
+        [3, null, 0, null, -5],
+        [null, -4, 0, null, 3, 7],
+        [5, null, 1, null, -2],
+      ],
     },
   }),
 };

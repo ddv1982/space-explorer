@@ -1,3 +1,4 @@
+import { instrument } from './instrument';
 import type { MusicPadConfig } from '@/config/LevelsConfig';
 
 interface PadChord {
@@ -13,11 +14,11 @@ interface PadChord {
   brightness: number;
 }
 
-/** Root, fifth and tenth, counted in scale steps so each chord gets the third and fifth of its own scale. */
-const VOICING_STEPS = [0, 4, 9];
+/** Root, fifth, ninth and tenth, counted in scale steps so each chord gets the third and fifth of its own scale. */
+const VOICING_STEPS = [0, 4, 8, 9];
 /** How far a chord rings into the next bar, as a share of the bar: enough to join them, not to smear. */
-const RELEASE_SHARE = 0.25;
-const DETUNE_CENTS = [-7, 7];
+const RELEASE_SHARE = 0.55;
+const DETUNE_CENTS = [-3, 3];
 
 export function schedulePadChord({ ctx, output, pad, scaleStepHz, time, seconds, gain, brightness }: PadChord): void {
   const release = seconds * RELEASE_SHARE;
@@ -36,13 +37,18 @@ export function schedulePadChord({ ctx, output, pad, scaleStepHz, time, seconds,
   envelope.connect(output);
 
   const octave = Math.pow(2, pad.octaveShift ?? 1);
-  for (const steps of VOICING_STEPS) {
-    for (const cents of DETUNE_CENTS) {
+  const wave = instrument(ctx, 'mist');
+  // Spread the two detuned voices while leaving the bass and melody in the centre.
+  for (const cents of DETUNE_CENTS) {
+    const side = ctx.createStereoPanner();
+    side.pan.setValueAtTime(Math.sign(cents) * 0.56, time);
+    side.connect(filter);
+    for (const steps of VOICING_STEPS) {
       const osc = ctx.createOscillator();
-      osc.type = pad.waveform;
+      osc.setPeriodicWave(wave);
       osc.frequency.setValueAtTime(scaleStepHz(steps) * octave, time);
       osc.detune.setValueAtTime(cents, time);
-      osc.connect(filter);
+      osc.connect(side);
       osc.start(time);
       osc.stop(end + 0.02);
     }

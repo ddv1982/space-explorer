@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.4.0] - 2026-12-13
+
+### Ten Worlds
+
+- Each sector now has an eight-bar melody, its own accompaniment and a boss variation. The opening flight theme returns in the final sector in a minor key. The first two sectors remain boss-free.
+- The menu loads two full-size planets and uses a thumbnail strip for the flight chart. Other portraits load with their flight paths and leave memory when no longer needed.
+- Upgraded Phaser to 4.3.0 for smoother WebGL shapes, rotated sprite fixes and automatic retries with backoff.
+
 ## [2.3.0] - 2026-12-13
 
 ### The Far Side of Dawn

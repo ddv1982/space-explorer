@@ -16,7 +16,6 @@ const FALLBACK_MODE: readonly number[] = MODE_DEGREE_OFFSETS.aeolian;
 const FALLBACK_STEP: MusicHarmonicChordStepConfig = {
   degree: 1,
   barsDuration: 1,
-  quality: 'minor',
 };
 
 interface HarmonicContext {
@@ -25,9 +24,11 @@ interface HarmonicContext {
   harmonicRootHz: number;
   /**
    * Frequency of the scale tone nearest to `semitones` above the chord root (a tie goes to the lower
-   * tone). Every pitched voice asks here, so bass, arpeggio, lead and pad always share one scale.
+   * tone). Bass and arpeggio move with the chord.
    */
   chordToneHz: (semitones: number) => number;
+  /** Melodies use the same scale but measure from the tonic, independent of the current chord. */
+  keyToneHz: (semitones: number) => number;
   /** Frequency of the tone `steps` scale steps above the chord root: 2 is its third, 4 its fifth. */
   scaleStepHz: (steps: number) => number;
 }
@@ -100,6 +101,7 @@ export function resolveHarmonicContext(track: ProceduralMusicTrackConfig, barInd
     chordIndex,
     rootSemitoneOffset,
     harmonicRootHz: track.rootHz * Math.pow(2, rootSemitoneOffset / 12),
+    keyToneHz: (semitones) => track.rootHz * Math.pow(2, snapToMode(mode, semitones) / 12),
     chordToneHz: (semitones) => track.rootHz * Math.pow(2, snapToMode(mode, rootSemitoneOffset + semitones) / 12),
     scaleStepHz: (steps) => {
       const index = chord.degree - 1 + steps;

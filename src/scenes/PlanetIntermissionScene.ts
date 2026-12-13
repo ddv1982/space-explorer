@@ -71,9 +71,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // The boot preload caches every portrait, but direct/dev starts and
-    // post-shutdown restarts can reach this scene with the texture already
-    // released: queue it here so Phaser finishes the load before create.
+    // Usually cached from flight. Direct starts and failed downloads need a fresh request.
     queuePlanetPortrait(this, getPlayerState(this.registry).level);
   }
 

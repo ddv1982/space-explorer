@@ -6,6 +6,7 @@ import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/fli
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { withCanvasTexture } from '@/utils/generatedTexture';
+import { flightMoon } from '../planetIntermission/planetPortraits';
 import { createEncounters } from './orbitalEncounters';
 import { createPlanet, createSunlight } from '../shared/orbit';
 
@@ -81,8 +82,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const left = planetOnLeft(path, mirror);
   const world = createPlanet(scene, level, -18.6, left, track);
   const previous = level === 1 ? undefined : createPlanet(scene, level - 1, -19.45, !left);
-  const lunar = track === 'moons';
-  const moon = lunar ? createPlanet(scene, level === 7 ? 2 : 6, -17.7, !left) : undefined;
+  const moonLevel = flightMoon(level, path);
+  const moon = moonLevel ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
   const encounters = createEncounters(scene, path, seed, left);
   const { sun, update: illuminate } = createSunlight(scene, light, left);
   const shine = (key: string, depth: number, frame?: string) =>

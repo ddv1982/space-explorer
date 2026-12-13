@@ -146,17 +146,7 @@ function animateArrival(scene: Phaser.Scene, level: number, { bodies, atmosphere
   });
 }
 
-/**
- * Compose the planet arrival cinematic around the level's authored raster
- * portrait (see planetPortraits.ts). The portrait texture is queued by the
- * boot preload and again by the intermission's own preload, so it is normally
- * cached before create runs; if the asset itself failed to load, the neon
- * chrome (halo, orbit, route, satellites) still renders and the
- * planet body is skipped rather than showing a missing-texture placeholder.
- *
- * Portraits stay in the global texture cache after boot. Keeping this small,
- * fixed campaign set avoids remove/reload races when a resize restarts the scene.
- */
+/** If the portrait failed to load, keep the halo and satellite effects without a missing texture. */
 export function createPlanetArrivalVisual(
   scene: Phaser.Scene,
   levelConfig: LevelConfig,

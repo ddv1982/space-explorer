@@ -1,6 +1,5 @@
 import type { BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** Twin wide fans from the hull's flanks: wide lanes, slow embers. */
 const HERALD_EMBER_FANS: BossShotPattern = {
@@ -262,43 +261,48 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       tension: 0.5,
     },
   ],
-  music: createSignatureMusic({
+  music: createScore({
     palette: 'ember',
-    tempo: 108,
     rootHz: 98,
-    bassPattern: bassPatterns.drivingPulseBass,
-    pulsePattern: arpeggiatorPatterns.drivingPulse,
-    leadPattern: arpeggiatorPatterns.forwardMomentum,
-    bossBassPattern: bassPatterns.aggressiveBass,
-    bossPulsePattern: arpeggiatorPatterns.martialStomp,
-    bossLeadPattern: arpeggiatorPatterns.aggressiveAttack,
-    intent: {
-      deterministicSeed: 'ember-monsoon-pyre-front',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'dorian',
-        energyProfile: { baseline: 0.44, peak: 0.82, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'aeolian',
-        energyProfile: { baseline: 0.66, peak: 0.92, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 6, barsDuration: 1, quality: 'major' },
-            { degree: 3, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
+    stage: {
+      tempo: 99,
+      mode: 'dorian',
+      chords: [1, 4, 7, 1, 3, 4, 2, 7],
+      bass: [0, null, null, 0, null, 12, 7],
+      pulse: [
+        [0, 7, null, 12, 3, null, 7, 14],
+        [null, 3, 7, 10, null, 12, null, 7],
+      ],
+      lead: [
+        [0, null, null, 3, 7],
+        [9, null, 7, null, null, 5],
+        [2, null, null, -2],
+        [0, null, null, null, null, -5],
+        [3, null, 5, null, 7, null, 10],
+        [9, null, null, 5],
+        [null, 2, null, 5, 3],
+        [2, null, null, -2],
+      ],
+    },
+    boss: {
+      tempo: 117,
+      mode: 'aeolian',
+      chords: [1, 6, 1, 7, 3, 4, 5, 7],
+      bass: [0, 0, null, 12, 0, null, 7, 0],
+      pulse: [
+        [0, 3, 7, null, 12, 7, 3, 10],
+        [0, null, 7, 12, 15, 12, 10, 7],
+      ],
+      lead: [
+        [0, null, 3, 7, null, 3, 0],
+        [-4, null, null, 3, 8],
+        [7, null, null, 3, 0, null, 3],
+        [2, null, -2],
+        [3, null, 7, 10, null, 7],
+        [8, null, 5, null, 3, 0],
+        [null, 2, 3, null, 7, 5],
+        [2, null, null, -2, 0],
+      ],
     },
   }),
 };

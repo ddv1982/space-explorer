@@ -58,7 +58,6 @@ export function resolveLayerRhythmScheduling(
   const pulsePosition = (shiftedStep * division) / stepsPerBar;
   const previousPulsePosition = ((shiftedStep - 1) * division) / stepsPerBar;
   const pulseOrdinal = Math.floor(pulsePosition);
-  const patternStepIndex = stepInBar;
   const pulseStarted = pulseOrdinal !== Math.floor(previousPulsePosition);
   const gatePassed = passesGridThreshold(pulseOrdinal, gate);
   const density = clamp01(modulation?.density ?? 1);
@@ -77,7 +76,7 @@ export function resolveLayerRhythmScheduling(
 
   return {
     shouldTrigger: pulseStarted && gatePassed && densityPassed,
-    patternStepIndex,
+    patternStepIndex: absoluteStep,
     gainScale,
   };
 }

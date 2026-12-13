@@ -1,6 +1,5 @@
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** Its signature fan: leans with the patrol on every other volley, so consecutive fans interleave. */
 const OMEGA_FANS: BossShotPattern = {
@@ -485,45 +484,50 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       tension: 0.6,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'finale',
-    tempo: 126,
+  music: createScore({
+    palette: 'eventide',
     rootHz: 65.41,
-    bassPattern: bassPatterns.voidStalker,
-    pulsePattern: arpeggiatorPatterns.cosmicVastness,
-    leadPattern: arpeggiatorPatterns.voidBeacon,
-    bossBassPattern: bassPatterns.finalBossOstinato,
-    bossPulsePattern: arpeggiatorPatterns.darkChromatic,
-    bossLeadPattern: arpeggiatorPatterns.tensionMaximum,
-    bossTempo: 128,
-    bossGain: 1.1,
-    intent: {
-      deterministicSeed: 'eventide-engine-omega-null',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'aeolian',
-        energyProfile: { baseline: 0.62, peak: 0.99, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 6, barsDuration: 1, quality: 'major' },
-            { degree: 3, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'ultralocrian',
-        energyProfile: { baseline: 0.84, peak: 1, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-            { degree: 2, barsDuration: 1, quality: 'minor' },
-            { degree: 5, barsDuration: 1, quality: 'diminished' },
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 90,
+      mode: 'aeolian',
+      chords: [1, 6, 5, 7, 4, 3, 6, 1],
+      bass: [0, null, null, 7, null, null, 12],
+      pulse: [
+        [0, 7, null, 14, 12, null, 7, 3],
+        [0, null, 7, 12, null, 15, 10, 7],
+      ],
+      lead: [
+        [-5, null, null, 2, 3],
+        [null, null, null, -2, null, 0],
+        [null, 3, null, null, 2, null, -5],
+        [-2, null, null, 2],
+        [0, null, null, 5, 8],
+        [7, null, null, 3, null, -2],
+        [0, null, 3, null, null, 7, 3],
+        [2, null, null, 0],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 126,
+      mode: 'ultralocrian',
+      chords: [1, 2, 5, 1, 6, 7, 4, 1],
+      bass: [0, null, 6, 12, 0, 6, null, 0],
+      pulse: [
+        [0, 6, 12, 3, 6, 10, 1, 6],
+        [0, 12, null, 13, 10, 6, 3, 0],
+      ],
+      lead: [
+        [-6, null, 1, 3, null, 6],
+        [null, 4, null, 1, null, -2, 0],
+        [6, null, 3, null, 0, -2],
+        [0, null, null, -6],
+        [8, null, 6, 3, null, 0],
+        [10, null, 6, null, 4, 1],
+        [4, null, 3, null, 1, -2],
+        [0, null, null, -6, 0],
+      ],
     },
   }),
 };

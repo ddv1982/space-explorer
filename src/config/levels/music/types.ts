@@ -82,12 +82,9 @@ export interface MusicEnergyProfileConfig {
   curve: 'steady' | 'build' | 'build-release' | 'surge';
 }
 
-type MusicChordQuality = 'major' | 'minor' | 'diminished' | 'augmented' | 'suspended2' | 'suspended4' | 'power';
-
 export interface MusicHarmonicChordStepConfig {
   degree: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   barsDuration: number;
-  quality: MusicChordQuality;
   octaveShift?: number;
 }
 
@@ -115,7 +112,7 @@ export interface MusicArrangementConfig {
   loop?: boolean;
 }
 
-export interface MusicCompositionalDescriptorsConfig {
+interface MusicCompositionalDescriptorsConfig {
   mode: string;
   energyProfile: MusicEnergyProfileConfig;
   harmony: MusicHarmonicProgressionConfig;
@@ -130,6 +127,7 @@ export interface ProceduralMusicIntentConfig {
 
 export interface ProceduralMusicLayerConfig {
   waveform: MusicWaveform;
+  timbre?: 'bell' | 'signal' | 'reed' | 'mist';
   pattern: MusicStep[];
   gain: number;
   durationSteps: number;
@@ -142,9 +140,8 @@ export interface ProceduralMusicLayerConfig {
   expression?: ProceduralMusicLayerExpressionConfig;
 }
 
-/** A sustained open chord (root, fifth, octave) on the current harmony, re-struck every bar. */
+/** A sustained chord on the current harmony, re-struck every bar. */
 export interface MusicPadConfig {
-  waveform: MusicWaveform;
   gain: number;
   filterHz: number;
   octaveShift?: number;
@@ -153,7 +150,7 @@ export interface MusicPadConfig {
 export type MusicDrumKit = 'soft' | 'tight' | 'heavy';
 
 /** Synthesized drums. Patterns hold a velocity (0-1) per step of the bar. */
-export interface MusicDrumsConfig {
+interface MusicDrumsConfig {
   kit: MusicDrumKit;
   gain: number;
   kick: readonly number[];

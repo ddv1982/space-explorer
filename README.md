@@ -7,7 +7,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 [![Game version](https://img.shields.io/github/package-json/v/ddv1982/space-explorer?label=game)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
-![Phaser](https://img.shields.io/badge/Phaser-4.2.1-green)
+![Phaser](https://img.shields.io/badge/Phaser-4.3.0-green)
 ![Vite](https://img.shields.io/badge/Vite-8.1.6-purple)
 ![Bun](https://img.shields.io/badge/Bun-1.3.5-f9f1e1)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
@@ -134,7 +134,7 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 - **Hazard scripting** — asteroid bursts, ring crossfire, nebula ambushes, gravity wells, and canyon-wall rock corridors
 - **Adaptive section pacing** — tension-arc shaping and fairness throttles smooth extreme overlap spikes
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
-- **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Each sector and boss keeps its own procedural Web Audio score.
+- **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Ten new sector themes and eight in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts
 - **AEGIS Picket turrets** — a two-tier screen-edge support upgrade available for Level 5 onward
 - **Marked Aces** — sparse gilded priority targets in Levels 5–10 with stronger rewards
@@ -159,14 +159,14 @@ Some upgrades unlock later in the campaign and use progression caps so the run s
 
 ## Tech stack
 
-- **Phaser 4.2.1** — ESM game engine with WebGL rendering
+- **Phaser 4.3.0** — Arcade Physics build with WebGL rendering
 - **TypeScript** — strict typing across gameplay and config
 - **Vite 8.1.6** — dev server and production build
 - **Bun 1.3.5** — package manager and script runner
 
 TypeScript 7 (`@typescript/native`) type-checks the app and tests. The `typescript` package stays on TypeScript 6 only because ESLint still needs it. The scripts use explicit package paths so Bun cannot resolve the wrong compiler when both packages expose a `tsc` binary.
 
-Phaser is consumed through its package ESM export and the game requires WebGL. Browsers without WebGL receive an explicit unsupported-device message instead of a partial Canvas fallback.
+Vite uses the Arcade Physics build included in the Phaser package. This leaves Matter.js out of the download. The game requires WebGL. Browsers without WebGL receive an explicit unsupported-device message instead of a partial Canvas fallback.
 
 ## Project structure
 

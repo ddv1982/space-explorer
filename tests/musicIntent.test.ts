@@ -33,8 +33,8 @@ function createTrack(args: {
         },
         harmony: {
           steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
+            { degree: 1, barsDuration: 1 },
+            { degree: 4, barsDuration: 1 },
           ],
         },
       },
