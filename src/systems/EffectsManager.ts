@@ -1,30 +1,51 @@
-import { BlastHistory } from './effects/blastHistory';
 import type { Boss } from '@/entities/enemies/Boss';
-import { HullFragments } from './effects/hullFragments';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../config/visualQuality';
 import { applyCameraColorPulse, clearCameraFilters, prepareCameraColorFilter } from '../utils/renderingCompat';
+import { HullFragments } from './effects/hullFragments';
 import { PARTICLE, generateEffectsParticleTextures } from './effects/particleTextureFactory';
 import { EngineFlame, type EngineFlameTarget } from './effects/engineFlame';
-import { FlashPool } from './effects/flashPool';
-import { NEUTRAL_EXPLOSION_STYLE, getEnemyExplosionStyle, type ExplosionStyle } from './effects/explosionStyles';
-import {
-  createFastKillPopup as createOverlayFastKillPopup,
-  createScorePopup as createOverlayScorePopup,
-  createSpawnWarning as createOverlaySpawnWarning,
-} from './effects/ephemeralOverlayTweens';
+import { FlashPool, NEUTRAL_EXPLOSION_STYLE, getEnemyExplosionStyle, type ExplosionStyle } from './effects/flashPool';
+import { OverlayPool, createFastKillPopup as createOverlayFastKillPopup } from './effects/ephemeralOverlayTweens';
 import { createPooledEmitters, type EmitterBurstState, type EmitterName } from './effects/emitterSetup';
 import {
   runtimePerformanceBudget,
   scaleRuntimeParticleQuantity,
   shouldRenderRuntimeSecondaryEffects,
 } from './RuntimePerformanceBudget';
-import { LightingRig } from './lighting/LightingRig';
-import { resolveLightingBudget } from './lighting/lightingBudget';
+import { LightingRig, resolveLightingBudget } from './lighting/LightingRig';
 import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 
 const GRAZE_PALETTE = [0x9fe9ff, 0xdffbff] as const;
 const HIT_SPLASH_PALETTE = [0xffffff, 0xffcc44, 0xff8800] as const;
+const BLAST_COALESCE_MS = 36;
+const BLAST_COALESCE_DIST_SQ = 44 * 44;
+const RECENT_BLAST_SLOTS = 6;
+
+/** Coalesce smoke from adjacent explosions without allocating on repeated hits. */
+class BlastHistory {
+  private readonly slots = Array.from({ length: RECENT_BLAST_SLOTS }, () => ({ x: 0, y: 0, time: -Infinity }));
+  private cursor = 0;
+
+  record(x: number, y: number, now: number): boolean {
+    let clustered = false;
+    for (const blast of this.slots) {
+      if (now - blast.time > BLAST_COALESCE_MS) continue;
+      const dx = x - blast.x;
+      const dy = y - blast.y;
+      if (dx * dx + dy * dy <= BLAST_COALESCE_DIST_SQ) {
+        clustered = true;
+        break;
+      }
+    }
+    const slot = this.slots[this.cursor]!;
+    slot.x = x;
+    slot.y = y;
+    slot.time = now;
+    this.cursor = (this.cursor + 1) % this.slots.length;
+    return clustered;
+  }
+}
 export class EffectsManager {
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private emitters: Partial<Record<EmitterName, Phaser.GameObjects.Particles.ParticleEmitter>> = {};
@@ -40,7 +61,7 @@ export class EffectsManager {
   private flashPool: FlashPool | null = null;
   private colorPulse?: Phaser.Time.TimerEvent;
   private lighting: LightingRig | null = null;
-  private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
+  private overlayPool: OverlayPool | null = null;
   private engine?: EngineFlame;
   private readonly unsubscribeLightingBudget: () => void;
   private readonly blasts = new BlastHistory();
@@ -55,6 +76,7 @@ export class EffectsManager {
     generateEffectsParticleTextures(scene);
     this.emitters = createPooledEmitters(scene, this.burstState);
     this.flashPool = new FlashPool(scene);
+    this.overlayPool = new OverlayPool(scene);
     if (!prefersReducedMotion() && getVisualQualityProfile().tier === 'auto') this.fragments = new HullFragments(scene);
     this.lighting = new LightingRig(scene, this.resolveLightingBudget());
     this.unsubscribeLightingBudget = runtimePerformanceBudget.subscribe(() =>
@@ -76,6 +98,7 @@ export class EffectsManager {
     this.lighting?.update(delta);
     if (this.shockwave.age < 1) this.shockwave.age += delta / 380;
     this.flashPool?.update(delta);
+    this.overlayPool?.update(delta);
     this.fragments?.update(delta, this.secondaryBlast);
   }
 
@@ -110,7 +133,8 @@ export class EffectsManager {
     this.fragments = undefined;
     this.flashPool?.destroy();
     this.flashPool = null;
-    this.scoreTextures.clear();
+    this.overlayPool?.destroy();
+    this.overlayPool = null;
     for (const emitter of Object.values(this.emitters)) emitter?.destroy();
     this.emitters = {};
     this.clearCameraFX();
@@ -300,7 +324,7 @@ export class EffectsManager {
   }
 
   createSpawnWarning(x: number): void {
-    createOverlaySpawnWarning(this.scene, x);
+    this.overlayPool?.spawnWarning(x);
   }
 
   /** Wormhole warp-in telegraph: a violet streak collapses to a point of light. */
@@ -336,7 +360,7 @@ export class EffectsManager {
   }
 
   createScorePopup(x: number, y: number, score: number): void {
-    createOverlayScorePopup(this.scene, x, y, score, this.scoreTextures);
+    this.overlayPool?.spawnScore(x, y, score);
   }
 
   createFastKillPopup(x: number, y: number, bonus: number): void {

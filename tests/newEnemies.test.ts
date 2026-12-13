@@ -21,7 +21,7 @@ const {
   MINE_DRIFT_SPEED,
   SOWER_MINE_COOLDOWN,
   SWARMLING_SPEED,
-} = await import('../src/utils/constants');
+} = await import('../src/config/constants');
 
 type EntityStub = Record<string, unknown> & {
   spawn: (x: number, y: number) => void;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { BossPhaseConfig } from '../src/config/LevelsConfig';
-import { resolveBossPhaseIndex } from '../src/entities/enemies/boss/phaseTransition';
+import { resolveBossPhaseIndex } from '../src/entities/enemies/boss/attackSchedule';
 
 const phase = (startsAtHull: number): BossPhaseConfig => ({
   startsAtHull,

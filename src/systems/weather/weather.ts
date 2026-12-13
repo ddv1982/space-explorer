@@ -59,7 +59,9 @@ export function createWeather(
   layer.setUniform('uAir', [...rgb(gas ? high : surface === 'volcanic' ? 0xce9179 : 0xe9f7ff), gas ? 3.7 : 1.04]);
   const speedTier = getVisualQualityTier() === 'low';
   const reduce = prefersReducedMotion();
-  const world = [flip ? -1 : 1, 0, f.kind, (((level - 1) % 3) - 1) * 0.26 + 0.09];
+  const latTilt = (((level - 1) % 3) - 1) * 0.26 + 0.09;
+  const world = [flip ? -1 : 1, 0, f.kind, latTilt];
+  const rot = [Math.cos(latTilt), Math.sin(latTilt), 1, 0];
   const time = [0, 0, 0, 0],
     cell = [0, f.radius, f.span, f.aspect],
     strike = [0, 0, 0, 0];
@@ -81,6 +83,8 @@ export function createWeather(
     const lit = motion && detail && !speedTier && runtimePerformanceBudget.getSnapshot().pressureLevel < 2;
     world[1] = exposure;
     cell[0] = f.angle;
+    rot[2] = Math.cos(-f.angle);
+    rot[3] = Math.sin(-f.angle);
     time[0] = f.wind;
     time[1] = f.turn;
     time[2] = f.activity;
@@ -89,7 +93,12 @@ export function createWeather(
     strike[1] = f.cellY;
     strike[2] = lit ? f.echo : 0;
     strike[3] = f.fork;
-    layer.setUniform('uWorld', world).setUniform('uTime', time).setUniform('uCell', cell).setUniform('uStrike', strike);
+    layer
+      .setUniform('uWorld', world)
+      .setUniform('uRot', rot)
+      .setUniform('uTime', time)
+      .setUniform('uCell', cell)
+      .setUniform('uStrike', strike);
     return strike[2] * exposure;
   };
 }

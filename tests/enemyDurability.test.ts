@@ -13,7 +13,7 @@ import {
   SPLITTER_HP,
   SWARM_HP,
   SWARMLING_HP,
-} from '../src/utils/constants';
+} from '../src/config/constants';
 
 describe('regular enemy durability', () => {
   test('keeps the intended base-shot hierarchy without changing one-hit enemies', () => {

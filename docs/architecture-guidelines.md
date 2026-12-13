@@ -27,7 +27,7 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
   - Each sector constructs a fresh `WaveManager` with its level config and mirror direction. Section changes reset hazard cadence and queued wormholes. A life loss grants temporary relief while preserving the record of claimed events.
   - `Boss` owns the hull, movement and phase clock. `BossAttackRuntime` fires the chosen volley. A phase change cancels pending burst shots. A new fight also resets wall openings and damaged-battery shot counts.
   - `LastLifeHelperWing` creates one body per save slot. An inactive ship may be waiting to respawn, so its body stays reserved until the sector ends.
-  - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups.
+  - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups, plus shared `kamikaze`, `impact`, and `boss` collision buckets so overlap registration stays flat regardless of roster size.
   - `CollisionManager` owns overlap wiring and emits gameplay events instead of changing scenes directly.
   - `HUD`, `EffectsManager`, `AudioManager`, `ParallaxBackground`, `WarpTransition`, `InputManager`, and `ScoreManager` should remain presentation or support systems.
 - Prefer pushing reusable gameplay rules into systems or shared helpers, but keep scene-only flow decisions inside the scene that owns the transition.
@@ -133,9 +133,9 @@ The architecture check flags missing or repeated stylesheet imports. Run `bun ru
 
 ## Flight rendering
 
-The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. Boss entrances use temporary images while the combat body is disabled. At handoff the live hull uses a 72 × 40 Arcade body scaled with the ship. Armour changes and recoil keep that footprint. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
+The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. After validating individual shipyard sheets at preload, `packShipyardCombatAtlas` packs the permanent non-boss sheets into one shared `2048×2048` colour and normal atlas so lit combat sprites batch together while preserving per-ship texture keys and logical sizes. Boss entrances use temporary images while the combat body is disabled. At handoff the live hull uses a 72 × 40 Arcade body scaled with the ship. Armour changes and recoil keep that footprint. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
 
-The session owns `EffectsManager`, including the engine flame, light subscription, emitter and flash pools, and the pending camera pulse. The pause and swap artwork lives in `systems/input/controlKeys.ts`. Pointer ownership, drag state and listener cleanup stay in `MobileControls`.
+The session owns `EffectsManager`, including the engine flame, light subscription, emitter, flash, and ephemeral overlay pools, and the pending camera pulse. The HUD renders bars, plates, pips and score digits from cached 2× sprite textures (`hud-chrome` and `hud-digits` in `systems/hud/hudSprites.ts`), and pause/swap artwork renders from cached 2× sprites in `systems/input/controlKeys.ts`. Pointer ownership, drag state and listener cleanup stay in `MobileControls`.
 
 ### Weather
 
@@ -155,8 +155,8 @@ The receiver presents one line at a time. Combat gates new calls, while the capt
 
 Measured in Chrome on Apple Silicon (v1.29.1), every extra batch inside the scene pass costs GPU time, and a frame that misses its slot holds the display at 30 fps for about half a second. A busy frame went from about 100 draw calls to about 34 by following these rules:
 
-- A lit sprite cannot share a batch with a different texture. Give gameplay sprites a depth from `utils/drawOrder.ts`, so sprites with the same texture are adjacent in the draw order.
-- Switching between `Graphics` objects and text breaks the batch. Keep HUD labels together above the tracks and fills. Use sprites from a shared canvas texture for repeated warnings and markers.
+- A lit sprite cannot share a batch with a different texture. Permanent non-boss shipyard sheets share a single runtime atlas (`shipyard-combat-atlas`), and gameplay sprites take depths from `utils/drawOrder.ts` so sprites with the same texture stay adjacent in the draw order.
+- Switching between `Graphics` objects and text breaks the batch and incurs per-frame triangulation. Keep HUD chrome, score digits, control keys and repeated warnings on cached 2× sprite atlases, and keep remaining HUD text labels together above them.
 - A filtered object renders its filter passes even when it draws nothing. Hide it while it is dormant.
 - Phaser compiles one sprite shader per number of textures in a batch, on first use. `warmGameplayShaders` compiles them all behind the loading screen; a new shader family that first appears in gameplay belongs there too.
 

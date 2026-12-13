@@ -4,8 +4,7 @@ import { mockPhaserModule } from './helpers/phaserMock';
 mockPhaserModule();
 const { default: Phaser } = await import('phaser');
 
-const { LightingRig } = await import('../src/systems/lighting/LightingRig');
-const { resolveLightingBudget } = await import('../src/systems/lighting/lightingBudget');
+const { LightingRig, resolveLightingBudget } = await import('../src/systems/lighting/LightingRig');
 const { getVisualQualityProfile } = await import('../src/config/visualQuality');
 
 class FakeLight {

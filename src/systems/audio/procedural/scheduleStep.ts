@@ -4,10 +4,11 @@ import type {
   ProceduralMusicTrackConfig,
 } from '@/config/LevelsConfig';
 import { scheduleDrum } from './drums';
-import { schedulePadChord } from './pad';
+import { getIntensityBlend } from './expression';
+import { resolveHarmonicContext } from './harmony';
+import { getMeterStepContext, resolveArrangementForBar, resolveIntentEnergy } from './musicIntent';
 import { resolveLayerRhythmScheduling } from './rhythm';
-import { buildSchedulingStepPlan } from './stepSchedulingPlan';
-import { scheduleLayer, scheduleNoise } from './synthesis';
+import { scheduleLayer, scheduleNoise, schedulePadChord } from './synthesis';
 
 export const MINIMUM_MUSIC_INTENSITY = 0.2;
 export const MAXIMUM_MUSIC_INTENSITY = 1.2;
@@ -27,7 +28,53 @@ export interface MusicStepOutput {
   getNoiseBuffer: (color?: MusicNoiseCharacterConfig['color']) => AudioBuffer | null;
 }
 
-export { getMusicStepSeconds } from './stepSchedulingPlan';
+export function getMusicStepSeconds(track: ProceduralMusicTrackConfig): number {
+  return 60 / track.tempo / track.stepsPerBeat;
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function buildSchedulingStepPlan(params: {
+  readonly track: ProceduralMusicTrackConfig;
+  readonly stepIndex: number;
+  readonly creativityDrive: number;
+  readonly musicIntensity: number;
+  readonly minimumMusicIntensity: number;
+  readonly maximumMusicIntensity: number;
+}) {
+  const meterStepContext = getMeterStepContext(params.track, params.stepIndex);
+  const harmonicContext = resolveHarmonicContext(params.track, meterStepContext.barIndex);
+  const arrangement = resolveArrangementForBar(params.track.intent.descriptors.arrangement, meterStepContext.barIndex);
+  const stepDuration = getMusicStepSeconds(params.track);
+  const intentEnergy = resolveIntentEnergy(
+    params.track.intent.descriptors.energyProfile,
+    meterStepContext.barProgress,
+    meterStepContext.deterministicPulse
+  );
+  const arrangementEnergy = clamp01(intentEnergy * (1 + (arrangement.density - 1) * 0.35) + arrangement.energyLift);
+  const shapedIntensity = Math.min(
+    params.maximumMusicIntensity,
+    Math.max(params.minimumMusicIntensity, params.musicIntensity * (0.78 + arrangementEnergy * 0.44))
+  );
+  return {
+    meterStepContext,
+    chordToneHz: harmonicContext.chordToneHz,
+    keyToneHz: harmonicContext.keyToneHz,
+    scaleStepHz: harmonicContext.scaleStepHz,
+    stepDuration,
+    density: clamp01(arrangement.density),
+    intensityBlend: getIntensityBlend(shapedIntensity, params.minimumMusicIntensity, params.maximumMusicIntensity),
+    creativityDrive: params.creativityDrive * (0.9 + meterStepContext.deterministicPulse * 0.2),
+    gainMultipliers: {
+      bass: arrangement.layerGainMultipliers?.bass ?? 1,
+      pulse: arrangement.layerGainMultipliers?.pulse ?? 1,
+      lead: arrangement.layerGainMultipliers?.lead ?? 1,
+      noise: arrangement.layerGainMultipliers?.noise ?? 1,
+    },
+  };
+}
 
 /** 0 while the music is calmer than the layer's entry point, rising to 1 at `enterAt`. */
 export function getLayerPresence(intensityBlend: number, enterAt = 0): number {

@@ -16,7 +16,7 @@ const {
   FIGHTER_FIRE_RATE,
   GUNSHIP_FIRE_RATE,
   SOWER_MINE_COOLDOWN,
-} = await import('../src/utils/constants');
+} = await import('../src/config/constants');
 
 type TimedEnemy = Record<string, unknown> & {
   active: boolean;

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.2.0] - 2026-12-14
+
+### Flight engine efficiency
+
+- Packed permanent combat ship sheets into one shared lighting atlas and moved the HUD, score readout and touch controls onto cached 2× sprite sheets, cutting combat draw calls by over 40% while keeping identical artwork and flight feel.
+- Unified enemy collision buckets, pooled spawn warnings and score popups, eliminated per-frame display-list re-sorting and simplified lighting and weather shaders to cut frame CPU cost by over 50% in heavy combat.
+- Consolidated fragmented micro-modules across constants, HUD, effects, audio synthesis, collision, wave pacing and boss schedules with zero circular runtime imports.
+
 ## [10.1.0] - 2026-12-14
 
 ### Flight continuity

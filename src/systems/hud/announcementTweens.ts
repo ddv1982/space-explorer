@@ -70,6 +70,8 @@ export class HudAnnouncementTweens {
         ease: 'Power2',
         onComplete: () => {
           this.activeTween = null;
+          text.setVisible(false);
+          rule.setVisible(false);
         },
       });
     }
@@ -133,8 +135,8 @@ export class HudAnnouncementTweens {
     announcement.setColor(colorToHexString(mixColor(0xffffff, color, 0.22)));
     announcement.setShadow(0, 0, glow, Math.round(glowPadding * getVisualQualityProfile().uiGlowStrength), false, true);
     const startY = this.placeTitle(layout, color, offset);
-    announcement.setAlpha(1);
-    rule.setAlpha(1);
+    announcement.setVisible(true).setAlpha(1);
+    rule.setVisible(true).setAlpha(1);
     this.activeTween?.stop();
 
     const exitY = exit === 'level' ? layout.announcementExitY : exit === undefined ? null : layout.announcementY + exit;
@@ -147,6 +149,8 @@ export class HudAnnouncementTweens {
       ease: 'Power2',
       onComplete: () => {
         this.activeTween = null;
+        announcement.setVisible(false);
+        rule.setVisible(false);
       },
     });
   }

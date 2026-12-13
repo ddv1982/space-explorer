@@ -3,14 +3,15 @@ import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 import { isHardwareKeyboardDetected } from './hardwareKeyboardDetection';
 import { getViewportBounds } from '../utils/layout';
 import {
-  CONTROLS_DEPTH,
   PAUSE_BUTTON_SIZE,
   createControlKey,
+  createSwapControlKey,
+  createSwapHintRing,
   setControlKeyVisible,
   drawPause,
   drawSwap,
-  drawSwapHintRing,
   type ControlKey,
+  type SwapControlKey,
 } from './input/controlKeys';
 import { beginDrag, dragDesiredVelocity, dragTarget, type DragState } from './input/relativeDrag';
 import type { MainGunId } from '../config/shipSystems';
@@ -34,7 +35,7 @@ const DRAG_EDGE_MARGIN = 18;
 export class MobileControls {
   private scene: Phaser.Scene | null = null;
   private pauseKey: ControlKey | null = null;
-  private swapKey: ControlKey | null = null;
+  private swapKey: SwapControlKey | null = null;
   private enabledForTouchDevice: boolean = false;
   private blocked: boolean = false;
   /** Set once a hardware keyboard is in use; cleared by the next touch. */
@@ -53,7 +54,7 @@ export class MobileControls {
   private swapPressPending: boolean = false;
   /** A ring pulses around the swap key until the player first uses it (sector 3). */
   private swapHint: boolean = false;
-  private swapHintRing: Phaser.GameObjects.Graphics | null = null;
+  private swapHintRing: Phaser.GameObjects.Image | null = null;
   private swapHintPulse: Phaser.Tweens.Tween | null = null;
   private dragPointerId: number | null = null;
   private dragState: DragState | null = null;
@@ -122,9 +123,9 @@ export class MobileControls {
 
     this.pauseKey = createControlKey(scene);
     this.pauseKey.hitArea.on('pointerdown', this.handlePauseButtonDown, this);
-    this.swapKey = createControlKey(scene);
+    this.swapKey = createSwapControlKey(scene);
     this.swapKey.hitArea.on('pointerdown', this.handleSwapButtonDown, this);
-    this.swapHintRing = scene.add.graphics().setDepth(CONTROLS_DEPTH).setScrollFactor(0);
+    this.swapHintRing = createSwapHintRing(scene);
 
     scene.input.on('pointerdown', this.handlePointerDown);
     scene.input.on('pointermove', this.handlePointerMove);
@@ -146,11 +147,12 @@ export class MobileControls {
     }
 
     this.releaseActiveTouches();
-    for (const key of [this.pauseKey, this.swapKey]) {
-      key?.bg.destroy();
-      key?.icon.destroy();
-      key?.hitArea.destroy();
-    }
+    this.pauseKey?.sprite.destroy();
+    this.pauseKey?.hitArea.destroy();
+    this.swapKey?.sprite.destroy();
+    this.swapKey?.barBg.destroy();
+    this.swapKey?.barFill.destroy();
+    this.swapKey?.hitArea.destroy();
     this.swapHintPulse?.remove();
     this.swapHintRing?.destroy();
 
@@ -390,21 +392,22 @@ export class MobileControls {
   private updateKeyVisuals(): void {
     this.updatePauseButtonVisual();
     this.updateSwapButtonVisual();
-    if (this.swapHintRing) drawSwapHintRing(this.swapHintRing, this.pauseButtonX, this.swapButtonY);
+    this.swapHintRing?.setPosition(this.pauseButtonX, this.swapButtonY);
   }
 
   private updatePauseButtonVisual(): void {
-    if (this.pauseKey)
+    if (this.pauseKey) {
       drawPause(
         this.pauseKey,
         this.pauseButtonX,
         this.pauseButtonY,
         this.pauseButtonPointerId !== null && this.isEnabled()
       );
+    }
   }
 
   private updateSwapButtonVisual(): void {
-    if (this.swapKey)
+    if (this.swapKey) {
       drawSwap(
         this.swapKey,
         this.pauseButtonX,
@@ -413,5 +416,6 @@ export class MobileControls {
         this.swapChargeStep / SWAP_CHARGE_STEPS,
         this.swapDraining
       );
+    }
   }
 }

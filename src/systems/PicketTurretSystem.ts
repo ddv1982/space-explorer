@@ -181,7 +181,8 @@ export class PicketTurretSystem {
     const sides: (-1 | 1)[] = [-1, 1];
     for (const [index, side] of sides.entries()) {
       const sprite = this.scene.add.sprite(0, 0, 'picket-turret');
-      sprite.setDepth(4);
+      // Sit with the lit combat atlas instead of interleaving additive bullets at depth 4.
+      sprite.setDepth(3.05);
       sprite.rotation = (side * Math.PI) / 2;
       this.mounts.push({
         sprite,

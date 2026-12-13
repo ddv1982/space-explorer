@@ -4,7 +4,6 @@ import { Player } from '../Player';
 import type { BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { combatTactics } from '@/config/gameplayDifficulty';
-import { BossArmour } from './boss/armour';
 import {
   resolveBossMovement,
   resolveBossTravel,
@@ -13,8 +12,7 @@ import {
   ARRIVAL_Y,
   CONTROL_INSET,
 } from './boss/movement';
-import { resolveBossPhaseIndex } from './boss/phaseTransition';
-import { BossAttackSchedule, resolveFastKillBonus } from './boss/attackSchedule';
+import { BossArmour, BossAttackSchedule, resolveBossPhaseIndex, resolveFastKillBonus } from './boss/attackSchedule';
 import { getViewportBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
 import { BossVisualRig, capitalScale } from './boss/BossVisualRig';

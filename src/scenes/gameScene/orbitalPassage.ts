@@ -80,7 +80,8 @@ function flightShade(scene: Phaser.Scene) {
     g.fillStyle = v;
     g.fillRect(0, 0, w, h);
   });
-  return scene.add.image(0, 0, key).setDepth(-13);
+  // Place right behind lit orbital structures (-14.5..-7) so they stay in one lit batch.
+  return scene.add.image(0, 0, key).setDepth(-14.8);
 }
 
 export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {

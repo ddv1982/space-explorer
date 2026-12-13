@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ASTEROID_VARIANTS } from '../config/shipyardSprites';
-import { ASTEROID_HP } from '../utils/constants';
+import { ASTEROID_HP } from '../config/constants';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 

@@ -22,7 +22,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   scoreValue: number = 100;
   enemyType: string = 'base';
   despawnOffscreen: boolean = true;
-  private visualFlashToken = 0;
+  private hitFlashMs = 0;
   private defeatCount = 0;
   private aceMarked = false;
   private baseMaxHp: number | null = null;
@@ -62,18 +62,11 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   }
 
   private flashHit(): void {
-    const flashToken = ++this.visualFlashToken;
     // A solid flash would erase an entire capital ship during sustained fire.
     const large = this.enemyType === 'boss';
     this.setTint(large ? 0x60351f : 0xffffff);
     this.setTintMode(large ? Phaser.TintModes.SCREEN : Phaser.TintModes.FILL);
-    this.scene.time.delayedCall(80, this.clearTintIfActive, [flashToken], this);
-  }
-
-  private clearTintIfActive(flashToken: number): void {
-    if (this.active && flashToken === this.visualFlashToken) {
-      this.restoreBaseTint();
-    }
+    this.hitFlashMs = 80;
   }
 
   /**
@@ -138,7 +131,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   }
 
   protected invalidateHitFlash(): void {
-    this.visualFlashToken += 1;
+    this.hitFlashMs = 0;
   }
 
   die(): void {
@@ -234,6 +227,13 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
         return;
       }
       const gameplayDelta = Number.isFinite(delta) ? Math.max(0, delta) : 0;
+      if (this.hitFlashMs > 0) {
+        this.hitFlashMs -= gameplayDelta;
+        if (this.hitFlashMs <= 0) {
+          this.hitFlashMs = 0;
+          this.restoreBaseTint();
+        }
+      }
       this.gameplayTime += gameplayDelta;
       const order = this.order;
       if (order?.retreat) {

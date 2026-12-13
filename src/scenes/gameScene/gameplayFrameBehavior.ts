@@ -1,7 +1,7 @@
 import type { Flyby } from '@/config/expedition';
 import type Phaser from 'phaser';
 import type { GameSceneFrameDelegate } from './updateFrame';
-import { BULLET_SPEED } from '@/utils/constants';
+import { BULLET_SPEED } from '@/config/constants';
 import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
 import type { Boss } from '@/entities/enemies/Boss';
 import { audioManager } from '@/systems/AudioManager';

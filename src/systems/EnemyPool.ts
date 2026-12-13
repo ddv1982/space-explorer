@@ -22,6 +22,7 @@ import { Mine } from '../entities/Mine';
 import type { BossConfig, EnemyType } from '../config/LevelsConfig';
 
 type EnemyPoolGroupKey = EnemyType | 'boss';
+type CollisionBucketKey = 'kamikaze' | 'impact' | 'boss';
 type PoolGroupKey = EnemyPoolGroupKey | 'bomb' | 'mine' | 'enemyBullet';
 type EnemyPlayerCollisionBehavior = 'kamikaze' | 'impact' | 'none';
 
@@ -64,7 +65,7 @@ const GROUP_DESCRIPTORS: Record<PoolGroupKey, GroupDescriptor> = {
 };
 
 interface EnemyGroupRegistration {
-  key: EnemyPoolGroupKey;
+  key: CollisionBucketKey;
   group: Phaser.Physics.Arcade.Group;
   playerCollisionBehavior: EnemyPlayerCollisionBehavior;
 }
@@ -72,6 +73,8 @@ interface EnemyGroupRegistration {
 export class EnemyPool {
   private scene!: Phaser.Scene;
   private groups: Partial<Record<PoolGroupKey, Phaser.Physics.Arcade.Group>> = {};
+  private collisionBuckets: Partial<Record<'kamikaze' | 'impact', Phaser.Physics.Arcade.Group>> = {};
+  private bucketed = new WeakSet<object>();
   rivalStandsDown?: () => boolean;
   onDefeat?: (ship: EnemyBase) => void;
   decoy: { x: number; y: number } | null = null;
@@ -99,6 +102,8 @@ export class EnemyPool {
     this.seekGroups = null;
     this.scene = scene;
     this.groups = {};
+    this.collisionBuckets = {};
+    this.bucketed = new WeakSet<object>();
     this.initializeCoreGroups();
   }
 
@@ -125,9 +130,34 @@ export class EnemyPool {
     return group;
   }
 
-  private spawnFromGroup<T extends EnemyBase>(key: PoolGroupKey, x: number, y: number): T | null {
+  private addToCollisionBucket(key: EnemyType, entity: EnemyBase): void {
+    const bucket = this.collisionBuckets[ENEMY_DESCRIPTORS[key].playerCollisionBehavior];
+    if (!bucket || this.bucketed.has(entity)) return;
+    this.bucketed.add(entity);
+    if (typeof bucket.add === 'function') bucket.add(entity);
+  }
+
+  private ensureCollisionBucket(behavior: 'kamikaze' | 'impact'): Phaser.Physics.Arcade.Group {
+    const existing = this.collisionBuckets[behavior];
+    if (existing) return existing;
+    const bucket = this.scene.physics.add.group({ runChildUpdate: false });
+    this.collisionBuckets[behavior] = bucket;
+    for (const key of ENEMY_TYPES) {
+      if (ENEMY_DESCRIPTORS[key].playerCollisionBehavior !== behavior) continue;
+      for (const child of this.getGroupChildrenSafely(this.groups[key])) {
+        if (!this.bucketed.has(child)) {
+          this.bucketed.add(child);
+          if (typeof bucket.add === 'function') bucket.add(child);
+        }
+      }
+    }
+    return bucket;
+  }
+
+  private spawnFromGroup<T extends EnemyBase>(key: EnemyType, x: number, y: number): T | null {
     const entity = this.acquireFromGroup<T>(this.ensureGroup(key), x, y);
     if (entity) {
+      this.addToCollisionBucket(key, entity);
       entity.flightTarget = this.targetProvider;
       entity.spawn(x, y);
       entity.onDefeat = this.onDefeat;
@@ -136,7 +166,7 @@ export class EnemyPool {
   }
 
   private spawnArmedEnemy<T extends EnemyBase & { setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void }>(
-    key: PoolGroupKey,
+    key: EnemyType,
     x: number,
     y: number
   ): T | null {
@@ -173,6 +203,7 @@ export class EnemyPool {
     const rivals = this.ensureGroup('rival');
     const rival = this.acquireFromGroup<Rival>(rivals, x, y);
     if (rival) {
+      this.addToCollisionBucket('rival', rival);
       rival.setEnemyBulletGroup(this.ensureGroup('enemyBullet'));
       rival.flightTarget = this.targetProvider;
       rival.setPlayerDamage(this.playerDamage);
@@ -303,13 +334,11 @@ export class EnemyPool {
   }
 
   getEnemyGroupRegistry(): EnemyGroupRegistration[] {
-    const enemies: EnemyGroupRegistration[] = ENEMY_TYPES.map((key) => ({
-      key,
-      group: key === 'bomber' ? this.getBomberGroup() : this.ensureGroup(key),
-      playerCollisionBehavior: ENEMY_DESCRIPTORS[key].playerCollisionBehavior,
-    }));
-    enemies.push({ key: 'boss', group: this.ensureGroup('boss'), playerCollisionBehavior: 'none' });
-    return enemies;
+    return [
+      { key: 'kamikaze', group: this.ensureCollisionBucket('kamikaze'), playerCollisionBehavior: 'kamikaze' },
+      { key: 'impact', group: this.ensureCollisionBucket('impact'), playerCollisionBehavior: 'impact' },
+      { key: 'boss', group: this.ensureGroup('boss'), playerCollisionBehavior: 'none' },
+    ];
   }
 
   private getGroupChildrenSafely(group: Phaser.Physics.Arcade.Group | undefined): Phaser.GameObjects.GameObject[] {
@@ -329,7 +358,9 @@ export class EnemyPool {
     enemies.length = 0;
 
     for (const key of ENEMY_TYPES) {
-      for (const child of this.getGroupChildrenSafely(this.groups[key])) enemies.push(child as EnemyBase);
+      const group = this.groups[key];
+      if (!group) continue;
+      for (const child of this.getGroupChildrenSafely(group)) enemies.push(child as EnemyBase);
     }
 
     return enemies;

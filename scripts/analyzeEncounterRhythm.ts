@@ -1,6 +1,6 @@
 import { encounterNotes } from './encounterNotes';
 import { LEVELS } from '../src/config/levels/registry';
-import { SCROLL_SPEED } from '../src/config/constants/world';
+import { SCROLL_SPEED } from '../src/config/constants';
 import type { LevelConfig } from '../src/config/levels/types';
 
 // LevelManager advances distance at SCROLL_SPEED * 60 per gameplay second.

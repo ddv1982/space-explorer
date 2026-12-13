@@ -3,38 +3,62 @@ import { mockPhaserModule } from './helpers/phaserMock';
 
 mockPhaserModule();
 
-const { createSpawnWarning } = await import('../src/systems/effects/ephemeralOverlayTweens');
+const { OverlayPool } = await import('../src/systems/effects/ephemeralOverlayTweens');
 
 function createScene() {
-  const image = {
-    setDepth: mock(() => image),
-    setScrollFactor: mock(() => image),
+  const images: {
+    setDepth: ReturnType<typeof mock>;
+    setScrollFactor: ReturnType<typeof mock>;
+    setPosition: ReturnType<typeof mock>;
+    setAlpha: ReturnType<typeof mock>;
+    setVisible: ReturnType<typeof mock>;
+    destroy: ReturnType<typeof mock>;
+  }[] = [];
+  const makeImage = () => {
+    const img = {
+      setDepth: mock(() => img),
+      setScrollFactor: mock(() => img),
+      setPosition: mock(() => img),
+      setAlpha: mock(() => img),
+      setVisible: mock(() => img),
+      destroy: mock(),
+    };
+    images.push(img);
+    return img;
   };
   return {
-    image,
+    images,
     scene: {
       // The chevron texture is painted once; later warnings reuse it.
       textures: { exists: mock(() => true) },
-      add: { image: mock((_x: number, _y: number, _key: string) => image), graphics: mock() },
+      add: { image: mock((_x: number, _y: number, _key: string) => makeImage()), graphics: mock() },
       tweens: { add: mock() },
     },
   };
 }
 
 describe('spawn warning', () => {
-  test('every warning is a sprite of one shared texture, so a whole wave draws as a single batch', () => {
-    const { scene, image } = createScene();
+  test('warnings share one texture, allocate no tweens, and reuse pooled sprites after expiry', () => {
+    const { scene, images } = createScene();
+    const pool = new OverlayPool(scene as never);
 
-    createSpawnWarning(scene as never, 120);
-    createSpawnWarning(scene as never, 480);
+    pool.spawnWarning(120);
+    pool.spawnWarning(480);
 
     // Vector strokes cost a draw call each: twelve chevrons at once halved the frame rate.
     expect(scene.add.graphics).not.toHaveBeenCalled();
+    expect(scene.tweens.add).not.toHaveBeenCalled();
     expect(scene.add.image.mock.calls).toEqual([
       [120, 30, 'spawn-warning'],
       [480, 30, 'spawn-warning'],
     ]);
-    expect(image.setScrollFactor).toHaveBeenCalledWith(0);
-    expect(scene.tweens.add).toHaveBeenCalledTimes(2);
+    expect(images[0]?.setScrollFactor).toHaveBeenCalledWith(0);
+
+    // After 600 ms the sprites hide and are reused on the next warning without allocating.
+    pool.update(600);
+    expect(images[0]?.setVisible).toHaveBeenCalledWith(false);
+    pool.spawnWarning(300);
+    expect(scene.add.image).toHaveBeenCalledTimes(2);
+    expect(images[0]?.setPosition).toHaveBeenCalledWith(300, 30);
   });
 });

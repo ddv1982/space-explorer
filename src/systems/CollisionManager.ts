@@ -6,8 +6,6 @@ import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { Asteroid } from '../entities/Asteroid';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
 import type { DamageSource, PlayerHitResult } from './PlayerDamage';
-import { clearHazardGroup } from './collision/clearHazardGroup';
-import { registerCollisionOverlaps } from './collision/registerCollisionOverlaps';
 import { runBestEffort } from '../utils/runBestEffort';
 import { BulletPool } from './BulletPool';
 import { EnemyPool } from './EnemyPool';
@@ -18,6 +16,25 @@ import { HazardBeam } from '../entities/HazardBeam';
 import type { HazardBeamSystem } from './HazardBeamSystem';
 import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import { getGameplayDifficultyProfile } from '../config/gameplayDifficulty';
+
+function clearHazardGroup(group: Phaser.Physics.Arcade.Group): void {
+  let children: Phaser.GameObjects.GameObject[];
+  try {
+    children = group.getChildren();
+  } catch {
+    return;
+  }
+
+  children.forEach((child) => {
+    if (!(child instanceof Phaser.GameObjects.GameObject)) return;
+    if ('kill' in child && typeof child.kill === 'function') {
+      const sprite = child as EnemyBullet | BomberBomb | Mine;
+      if (sprite.active) sprite.kill();
+    } else if (child instanceof Asteroid && child.active) {
+      child.clear();
+    }
+  });
+}
 
 export class CollisionManager {
   private scene!: Phaser.Scene;
@@ -52,45 +69,48 @@ export class CollisionManager {
     this.hazardBeamSystem = hazardBeamSystem ?? null;
     this.getHullDamageMultiplier = getHullDamageMultiplier;
 
-    registerCollisionOverlaps({
-      scene,
-      player,
-      bulletPool,
-      enemyPool,
-      asteroidGroup,
-      hazardBeamSystem: this.hazardBeamSystem,
-      callbacks: {
-        bulletEnemy: (...values) => this.bulletVsEnemy(...values),
-        bulletAsteroid: (...values) =>
-          this.hitRock(
-            resolveCollisionTarget(Bullet, ...values),
-            resolveCollisionTarget(Asteroid, ...values),
-            'player'
-          ),
-        enemyBulletPlayer: (...values) => this.handleEnemyBulletPlayerOverlap(...values),
-        bombPlayer: (...values) => this.hitByExplosive(resolveCollisionTarget(BomberBomb, ...values), 'bomb'),
-        minePlayer: (...values) => this.hitByExplosive(resolveCollisionTarget(Mine, ...values), 'mine'),
-        bulletMine: (...values) => this.handleBulletMineOverlap(...values),
-        beamPlayer: (...values) => this.handleHazardBeamPlayerOverlap(...values),
-        beamBullet: (...values) => this.handleHazardBeamBulletClear(...values),
-        enemyBulletAsteroid: (...values) =>
-          this.hitRock(
-            resolveCollisionTarget(EnemyBullet, ...values),
-            resolveCollisionTarget(Asteroid, ...values),
-            'enemy'
-          ),
-        bombAsteroid: (...values) =>
-          this.hitRock(
-            resolveCollisionTarget(BomberBomb, ...values),
-            resolveCollisionTarget(Asteroid, ...values),
-            'bomb'
-          ),
-        mineAsteroid: (...values) =>
-          this.hitRock(resolveCollisionTarget(Mine, ...values), resolveCollisionTarget(Asteroid, ...values), 'enemy'),
-        enemyPlayer: (behavior, ...values) => this.handleEnemyPlayerCollision(values[0], values[1], behavior),
-        asteroidPlayer: (...values) => this.handleAsteroidPlayerOverlap(...values),
-      },
-    });
+    const overlap = (
+      first: Phaser.Types.Physics.Arcade.ArcadeColliderType,
+      second: Phaser.Types.Physics.Arcade.ArcadeColliderType,
+      callback: (left: unknown, right: unknown) => void
+    ): void => {
+      scene.physics.add.overlap(first, second, callback);
+    };
+    const bullets = bulletPool.getGroup();
+    const enemyBullets = enemyPool.getEnemyBulletGroup();
+    const bombs = enemyPool.getBombGroup();
+    const mines = enemyPool.getMineGroup();
+
+    for (const { group, playerCollisionBehavior } of enemyPool.getEnemyGroupRegistry()) {
+      overlap(bullets, group, (a, b) => this.bulletVsEnemy(a, b));
+      if (playerCollisionBehavior !== 'none') {
+        overlap(group, player, (a, b) => this.handleEnemyPlayerCollision(a, b, playerCollisionBehavior));
+      }
+    }
+
+    overlap(bullets, asteroidGroup, (a, b) =>
+      this.hitRock(resolveCollisionTarget(Bullet, a, b), resolveCollisionTarget(Asteroid, a, b), 'player')
+    );
+    overlap(enemyBullets, player, (a, b) => this.handleEnemyBulletPlayerOverlap(a, b));
+    overlap(bombs, player, (a, b) => this.hitByExplosive(resolveCollisionTarget(BomberBomb, a, b), 'bomb'));
+    overlap(mines, player, (a, b) => this.hitByExplosive(resolveCollisionTarget(Mine, a, b), 'mine'));
+    overlap(bullets, mines, (a, b) => this.handleBulletMineOverlap(a, b));
+    overlap(enemyBullets, asteroidGroup, (a, b) =>
+      this.hitRock(resolveCollisionTarget(EnemyBullet, a, b), resolveCollisionTarget(Asteroid, a, b), 'enemy')
+    );
+    overlap(bombs, asteroidGroup, (a, b) =>
+      this.hitRock(resolveCollisionTarget(BomberBomb, a, b), resolveCollisionTarget(Asteroid, a, b), 'bomb')
+    );
+    overlap(mines, asteroidGroup, (a, b) =>
+      this.hitRock(resolveCollisionTarget(Mine, a, b), resolveCollisionTarget(Asteroid, a, b), 'enemy')
+    );
+    overlap(asteroidGroup, player, (a, b) => this.handleAsteroidPlayerOverlap(a, b));
+
+    if (this.hazardBeamSystem) {
+      const beams = this.hazardBeamSystem.getGroup();
+      overlap(beams, player, (a, b) => this.handleHazardBeamPlayerOverlap(a, b));
+      overlap(beams, enemyBullets, (a, b) => this.handleHazardBeamBulletClear(a, b));
+    }
   }
 
   setEffectsManager(effectsManager: EffectsManager): void {
@@ -126,9 +146,9 @@ export class CollisionManager {
     if (this.canProcessPlayerCollision()) this.processAcceptedPlayerDamage({ amount: 1, source: 'eruption' });
   }
 
-  private bulletVsEnemy(...values: unknown[]): void {
-    const bullet = resolveCollisionTarget(Bullet, ...values);
-    const enemy = resolveCollisionTarget(EnemyBase, ...values);
+  private bulletVsEnemy(a: unknown, b: unknown): void {
+    const bullet = resolveCollisionTarget(Bullet, a, b);
+    const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
     if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
       if (enemy.enemyType === 'boss') enemy.takeDamage(this.bulletDamage, bullet.x);
@@ -151,8 +171,8 @@ export class CollisionManager {
     if (!rock.active) this.effectsManager.createAsteroidDebris(rock.x, rock.y);
   }
 
-  private handleEnemyBulletPlayerOverlap(...values: unknown[]): void {
-    const enemyBullet = resolveCollisionTarget(EnemyBullet, ...values);
+  private handleEnemyBulletPlayerOverlap(a: unknown, b: unknown): void {
+    const enemyBullet = resolveCollisionTarget(EnemyBullet, a, b);
     if (!(enemyBullet?.active && this.canProcessPlayerCollision())) {
       return;
     }
@@ -172,9 +192,9 @@ export class CollisionManager {
     });
   }
 
-  private handleBulletMineOverlap(...values: unknown[]): void {
-    const bullet = resolveCollisionTarget(Bullet, ...values);
-    const mine = resolveCollisionTarget(Mine, ...values);
+  private handleBulletMineOverlap(a: unknown, b: unknown): void {
+    const bullet = resolveCollisionTarget(Bullet, a, b);
+    const mine = resolveCollisionTarget(Mine, a, b);
     if (!(bullet?.active && mine?.active)) {
       return;
     }
@@ -187,8 +207,8 @@ export class CollisionManager {
     }
   }
 
-  private handleHazardBeamPlayerOverlap(...values: unknown[]): void {
-    const beam = resolveCollisionTarget(HazardBeam, ...values);
+  private handleHazardBeamPlayerOverlap(a: unknown, b: unknown): void {
+    const beam = resolveCollisionTarget(HazardBeam, a, b);
     if (!(beam?.active && beam.isDamageActive() && this.canProcessPlayerCollision())) {
       return;
     }
@@ -200,9 +220,9 @@ export class CollisionManager {
     });
   }
 
-  private handleHazardBeamBulletClear(...values: unknown[]): void {
-    const beam = resolveCollisionTarget(HazardBeam, ...values);
-    const enemyBullet = resolveCollisionTarget(EnemyBullet, ...values);
+  private handleHazardBeamBulletClear(a: unknown, b: unknown): void {
+    const beam = resolveCollisionTarget(HazardBeam, a, b);
+    const enemyBullet = resolveCollisionTarget(EnemyBullet, a, b);
     if (!(beam?.active && beam.isDamageActive() && beam.getClearsBullets() && enemyBullet?.active)) {
       return;
     }
@@ -237,8 +257,8 @@ export class CollisionManager {
     enemy.takeDamage(1);
   }
 
-  private handleAsteroidPlayerOverlap(...values: unknown[]): void {
-    const asteroid = resolveCollisionTarget(Asteroid, ...values);
+  private handleAsteroidPlayerOverlap(a: unknown, b: unknown): void {
+    const asteroid = resolveCollisionTarget(Asteroid, a, b);
     if (!(asteroid?.active && this.canProcessPlayerCollision())) {
       return;
     }

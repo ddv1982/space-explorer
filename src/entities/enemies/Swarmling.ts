@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { SWARMLING_HP, SWARMLING_SCORE, SWARMLING_SPEED } from '../../utils/constants';
+import { SWARMLING_HP, SWARMLING_SCORE, SWARMLING_SPEED } from '../../config/constants';
 
 export class Swarmling extends EnemyBase {
   private wobbleAngle: number = 0;

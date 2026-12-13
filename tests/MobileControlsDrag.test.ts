@@ -35,7 +35,8 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
     return proxy;
   };
   const scene = Object.assign(new Phaser.Scene(), {
-    add: { graphics: () => chainable(), zone, circle: () => chainable() },
+    textures: { exists: () => true },
+    add: { graphics: () => chainable(), image: () => chainable(), zone, circle: () => chainable() },
     input: {
       manager: { pointersTotal: 3 },
       addPointer: () => {},

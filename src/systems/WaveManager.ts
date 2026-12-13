@@ -21,11 +21,15 @@ import type { HazardBeamSystem } from './HazardBeamSystem';
 import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import { spawnPowerUp } from './powerUps';
 import { WaveAsteroidSpawner } from './wave/WaveAsteroidSpawner';
-import { EnemySpawnTable } from './wave/EnemySpawnTable';
-import { createEnemySpawnHandlers } from './wave/createEnemySpawnHandlers';
-import { HazardCadenceController } from './wave/HazardCadenceController';
-import { WormholePackController } from './wave/WormholePackController';
-import { AuthoredSectionCoordinator } from './wave/AuthoredSectionCoordinator';
+import {
+  EnemySpawnTable,
+  clampEncounterX as clampWaveEncounterX,
+  createEnemySpawnHandlers,
+  getEncounterHorizontalRange,
+  getLaneAnchorX as getWaveLaneAnchorX,
+  mirrorLaneAnchor,
+} from './wave/EnemySpawnTable';
+import { AuthoredSectionCoordinator } from './wave/AuthoredEventTracker';
 import {
   CHOREO_LANE_COUNT,
   getLaneCenterX,
@@ -33,17 +37,13 @@ import {
   WaveChoreographer,
 } from './wave/waveChoreography';
 import {
+  HazardCadenceController,
+  WormholePackController,
   resolveEncounterCount,
   resolveEncounterInterval,
   resolveEncounterRateMultiplier,
-} from './wave/encounterPolicy';
-import { triggerWaveHazard } from './wave/triggerWaveHazard';
-import {
-  clampEncounterX as clampWaveEncounterX,
-  getEncounterHorizontalRange,
-  getLaneAnchorX as getWaveLaneAnchorX,
-  mirrorLaneAnchor,
-} from './wave/waveGeometry';
+  triggerWaveHazard,
+} from './wave/hazardPressurePolicy';
 
 const BOSS_ADD_WAVE_INTERVAL_MS = 12000;
 const DEATH_RELIEF_DURATION_MS = 8000;
