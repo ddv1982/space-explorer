@@ -131,7 +131,7 @@ export class Veyra {
       .setTint(CYAN);
     const state = getPlayerState(scene.registry);
     if (state.level === 14 && state.veyra) s.calls?.post('return', 6500, true);
-    else if (state.level === 12 && state.veyra) this.engine = 'recovered';
+    else if (state.level === 12 && state.veyra === 'rescued') this.engine = 'recovered';
     else if (state.level === 4 || state.level === 8) s.calls?.post('escort', 6500, true);
     audioManager.playSfx('veyraArrive');
     createShipLabel(scene, player.x, player.y, 'VEYRA • ON YOUR WING', '#85f9ff');

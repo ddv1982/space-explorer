@@ -64,7 +64,7 @@ export class Battlefield {
     const { scene, enemyPool, collisionManager } = s;
     const { level, runSeed, rescues, duels, truce, veyra } = getPlayerState(scene.registry);
     this.level = level;
-    this.grounded = veyra === 'withdrew';
+    this.grounded = veyra === 'withdrew' || (level === 12 && veyra === 'towed');
     if (s.campaign) {
       this.equipment = loadout(s);
       s.shipSystems.onGraze = this.equipment.graze;

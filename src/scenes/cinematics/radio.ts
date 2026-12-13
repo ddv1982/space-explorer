@@ -44,15 +44,15 @@ export function receiver() {
     node.toggleAttribute('data-moving', full && getBackgroundMotion() === 'glide');
     node.hidden = false;
   }
-  function speak(line: Line) {
+  function speak(line: Line, offset?: number | null) {
     const [id, message] = script[line];
-    audioManager.speech.play(line);
+    if (offset !== null) audioManager.speech.play(line, offset);
     const speaker = voices[id];
     channel.textContent = id === 'elara' && live(line) ? 'Kestrel · open channel' : speaker.channel;
     if (id !== previous) {
       name.textContent = speaker.name;
       node.style.setProperty('--signal', speaker.colour);
-      if (radioSetting.get() === 'full') signature(id);
+      if (offset === undefined && radioSetting.get() === 'full') signature(id);
       previous = id;
       show();
     } else if (node.hidden) show();

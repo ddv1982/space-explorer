@@ -38,13 +38,18 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   let pending: Call | undefined;
   let active: Call | undefined;
   let remaining = 0;
+  let interrupted: { call: Call; remaining: number; offset: number | null } | undefined;
   let radio: ReturnType<typeof flightReceiver> | undefined;
   function receiver() {
     return (radio ??= flightReceiver());
   }
   function post(line: Line, ttl = 9000, urgent = false) {
     if (radioSetting.get() === 'off' || used.has(line) || (pending?.urgent && !urgent)) return;
-    if (urgent && active) finish();
+    if (urgent && active) {
+      // Only chapter lines remain relevant indefinitely. Tactical calls expire.
+      if (active.until === Infinity) interrupted = { call: active, remaining, offset: audioManager.speech.hold() };
+      finish();
+    }
     pending = { line, until: age + ttl, urgent };
     void audioManager.speech.preload(line);
   }
@@ -69,6 +74,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     return false;
   }
   function cancel(line: Line) {
+    if (interrupted?.call.line === line) interrupted = undefined;
     if (pending?.line === line) pending = undefined;
     if (active?.line === line) finish();
   }
@@ -77,7 +83,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     gap -= dt;
     if (radioSetting.get() === 'off') {
       if (active) finish();
-      pending = undefined;
+      pending = interrupted = undefined;
       return;
     }
     if (pending && age + recordings[pending.line][1] > pending.until) pending = undefined;
@@ -99,6 +105,14 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
       return;
     }
     if (blocked || (!pending?.urgent && (combat || gap > 0))) return;
+    if (interrupted && !pending?.urgent) {
+      if (unsafe(false)) return;
+      active = interrupted.call;
+      remaining = interrupted.remaining;
+      receiver().speak(active.line, interrupted.offset);
+      interrupted = undefined;
+      return;
+    }
     const now = levelManager.travelSeconds;
     if (!pending) {
       if (index >= 2 || now < next) return;

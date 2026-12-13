@@ -33,9 +33,10 @@ export class VoiceTrack {
     return loading;
   }
 
-  play(id: Line) {
+  play(id: Line, offset = 0) {
     this.stop();
     this.cue = id;
+    this.offset = offset;
     this.resume();
   }
 
@@ -76,13 +77,15 @@ export class VoiceTrack {
   hold() {
     this.generation++;
     const source = this.source;
-    if (!source) return;
+    // A caption can outlast the recording. A finished voice should stay silent.
+    if (!source) return this.cue ? this.offset : null;
     this.offset += Math.max(0, source.context.currentTime - this.started);
     this.source = undefined;
     source.onended = null;
     source.stop();
     source.disconnect();
     this.audio.voiceActive(false);
+    return this.offset;
   }
 
   stop() {

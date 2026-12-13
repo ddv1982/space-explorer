@@ -55,6 +55,7 @@ function createOverlayState(overrides: Partial<PauseOverlayState>): PauseOverlay
     storageAvailable: false,
     saveSlots: [],
     systems: { support: null, late: null },
+    campaign: true,
     specialGuns: false,
     statusMessage: '',
     statusOk: true,
@@ -351,6 +352,7 @@ describe('PauseStateController regression coverage', () => {
     const cycled: string[] = [];
     const harness = createPauseHarness(undefined, {
       shipSystems: {
+        campaign: true,
         getSystems: () => systems,
         cycleSystem: (slot) => {
           cycled.push(slot);

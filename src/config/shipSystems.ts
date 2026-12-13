@@ -21,6 +21,7 @@ interface ShipSystemOption {
   id: ShipSystemId;
   name: string;
   description: string;
+  expeditionDescription?: string;
 }
 
 export interface ShipSystemSlotDef {
@@ -59,13 +60,24 @@ const SHIP_SYSTEM_SLOTS: readonly ShipSystemSlotDef[] = [
     shortTitle: 'DOCTRINE',
     offeredAfterLevel: 8,
     options: [
-      { id: 'overdrive', name: 'INTERCEPTOR', description: 'Chains speed up fire. Graze to offset slower recharge.' },
+      {
+        id: 'overdrive',
+        name: 'INTERCEPTOR',
+        description: 'Chains speed up fire. Graze to offset slower recharge.',
+        expeditionDescription: 'Chains speed up fire. At ×3, Wingman fires every volley.',
+      },
       {
         id: 'bulwark',
         name: 'DREADNOUGHT',
         description: 'Shield bursts clear shots. Rebuild a shield for 50% charge.',
+        expeditionDescription: 'Shield hits clear shots. Surge Core extends the radius.',
       },
-      { id: 'salvager', name: 'SPECTRE', description: 'Aces drop twice. Grazing casts a decoy for 10% charge.' },
+      {
+        id: 'salvager',
+        name: 'SPECTRE',
+        description: 'Aces drop twice. Grazing casts a decoy for 10% charge.',
+        expeditionDescription: 'Aces drop twice. Magnet turns pickups into gun charge.',
+      },
     ],
   },
 ];

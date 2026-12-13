@@ -117,7 +117,10 @@ function createSystemRow(slot: ShipSystemSlot, handlers: PauseOverlayHandlers): 
       if (!picked) return;
       kicker.textContent = picked.title;
       name.textContent = picked.option.name;
-      description.textContent = picked.option.description;
+      const option = picked.option;
+      description.textContent = state.campaign
+        ? option.description
+        : (option.expeditionDescription ?? option.description);
       swap.setAttribute('aria-label', `Swap ${picked.title.toLowerCase()}, now ${picked.option.name}`);
     },
   };
@@ -146,6 +149,7 @@ export class PauseOverlay {
     storageAvailable: false,
     saveSlots: [],
     systems: NO_SHIP_SYSTEMS,
+    campaign: true,
     specialGuns: false,
     statusMessage: '',
   };
