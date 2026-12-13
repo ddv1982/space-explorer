@@ -215,7 +215,7 @@ describe('WaveChoreographer', () => {
     expect(harness.warnings).toEqual([344, 400, 456]);
   });
 
-  test('clamps wormhole telegraph rings into the viewport for off-screen formation rows', () => {
+  test('clamps wormhole telegraph flares into the viewport for off-screen formation rows', () => {
     const harness = createDeps();
     const choreographer = new WaveChoreographer(harness.deps);
     choreographer.setSection([createWave({ telegraph: 'wormhole', formation: 'column', atMs: 1300 })]);

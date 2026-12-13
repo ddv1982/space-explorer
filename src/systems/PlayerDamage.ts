@@ -1,4 +1,5 @@
-export type DamageSource = 'enemy-bullet' | 'bomb' | 'mine' | 'beam' | 'enemy-contact' | 'asteroid' | 'unknown';
+export type DamageSource =
+  'enemy-bullet' | 'bomb' | 'mine' | 'beam' | 'eruption' | 'enemy-contact' | 'asteroid' | 'unknown';
 
 export interface PlayerDamageContext {
   amount: number;
@@ -20,6 +21,7 @@ export function normalizeDeathCause(value: unknown): DamageSource | null {
     case 'bomb':
     case 'mine':
     case 'beam':
+    case 'eruption':
     case 'enemy-contact':
     case 'asteroid':
     case 'unknown':

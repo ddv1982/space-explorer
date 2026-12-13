@@ -80,6 +80,7 @@ function createHarness(options: { viewportWidth?: number; viewportHeight?: numbe
   const colliders: Array<{ destroy: ReturnType<typeof mock> }> = [];
 
   const sprites: Array<{
+    rotation: number;
     x: number;
     y: number;
     setDepth: ReturnType<typeof mock>;
@@ -97,6 +98,7 @@ function createHarness(options: { viewportWidth?: number; viewportHeight?: numbe
     add: {
       sprite: (x: number, y: number) => {
         const sprite = {
+          rotation: 0,
           x,
           y,
           setDepth: mock(),
@@ -338,22 +340,32 @@ describe('PicketTurretSystem', () => {
     expect(velocityX).toBeGreaterThan(0); // fired rightward toward the left-half gunner
 
     // A preferred scout in the same half beats the closer gunner on the next volley.
-    const leftScout = createEnemy(380, 300, 'scout');
+    const leftScout = createEnemy(380, 80, 'scout');
     harness.scoutGroup.children.push(leftScout);
+    system.update(970);
+    expect(harness.sprites[0].rotation).toBeLessThan(-Math.PI / 2);
+    leftScout.y = 140;
     system.update(1050);
 
-    // Left mount refires at 1050; right mount takes its staggered first shot too.
+    // The right mount fired at 970, before the left mount refired at 1050.
     expect(harness.bolts).toHaveLength(3);
 
-    const [fireX, fireY, vx2, vy2] = harness.bolts[1].fire.mock.calls[0];
+    const [fireX, fireY, vx2, vy2] = harness.bolts[2].fire.mock.calls[0];
     const angleToScout = Math.atan2(leftScout.y - 300, leftScout.x - 26);
     expect(vx2).toBeCloseTo(Math.cos(angleToScout) * PICKET_BOLT_SPEED, 3);
     expect(vy2).toBeCloseTo(Math.sin(angleToScout) * PICKET_BOLT_SPEED, 3);
     expect(Math.hypot(fireX - 26, fireY - 300)).toBeCloseTo(10, 3);
 
     // Right mount prefers its own half: it engages the right-half scout.
-    const [, , vx3] = harness.bolts[2].fire.mock.calls[0];
+    const [, , vx3] = harness.bolts[1].fire.mock.calls[0];
     expect(vx3).toBeLessThan(0);
+    for (const [index, sprite] of harness.sprites.entries()) {
+      const [x, y, vx, vy] = harness.bolts[2 - index].fire.mock.calls[0];
+      expect(-Math.sin(sprite.rotation)).toBeCloseTo(vx / PICKET_BOLT_SPEED, 6);
+      expect(Math.cos(sprite.rotation)).toBeCloseTo(vy / PICKET_BOLT_SPEED, 6);
+      expect(x - sprite.x).toBeCloseTo(-10 * Math.sin(sprite.rotation), 6);
+      expect(y - sprite.y).toBeCloseTo(10 * Math.cos(sprite.rotation), 6);
+    }
   });
 
   test('bosses are never picked as targets but remain registered for incidental hits', () => {

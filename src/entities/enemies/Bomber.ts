@@ -49,6 +49,14 @@ export class Bomber extends EnemyBase {
       (this.bombGroup.get(this.x, this.y + 20) as BomberBomb | null);
     if (bomb) {
       bomb.drop(this.x, this.y + 20);
+      if (this.order?.role === 'heavy') {
+        for (const offset of [-56, 56]) {
+          const x = this.x + offset;
+          if (x < 16 || x > this.scene.cameras.main.width - 16) continue;
+          const extra = this.bombGroup.getFirstDead(false) ?? this.bombGroup.get(x, this.y);
+          extra?.drop(x, this.y + 14);
+        }
+      }
     }
   }
 }

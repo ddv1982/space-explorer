@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { Order } from '@/systems/battle/tactics';
 import { bankToFrame } from '@/config/shipyardSprites';
 import { prefersReducedMotion } from '@/utils/device';
 import { ACE_HP_MULTIPLIER, ACE_SCORE_MULTIPLIER, ACE_TINT } from '../../config/aceConfig';
@@ -7,6 +8,10 @@ import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../util
 import { ENEMY_DEPTH, textureGroupedDepth } from '../../utils/drawOrder';
 
 export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
+  order?: Order;
+  onDefeat?: (ship: EnemyBase) => void;
+  /** A snapshot of incoming fire, refreshed by the director rather than scanning every frame. */
+  evadeX = 0;
   flightTarget: (() => { x: number; y: number } | null) | null = null;
   hp: number = 1;
   maxHp: number = 1;
@@ -45,8 +50,8 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(textureGroupedDepth(ENEMY_DEPTH, textureKey));
   }
 
-  takeDamage(amount: number): void {
-    this.hp -= amount;
+  takeDamage(amount: number, _impactX?: number): void {
+    this.hp -= this.order?.protected ? amount * 0.5 : amount;
     this.flashHit();
     if (this.hp <= 0) {
       this.die();
@@ -125,6 +130,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
 
   die(): void {
     this.defeatCount += 1;
+    this.onDefeat?.(this);
     this.scene.events.emit(
       GAME_SCENE_EVENTS.enemyDeath,
       this.scoreValue,
@@ -149,6 +155,8 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   }
 
   despawn(): void {
+    this.order = undefined;
+    this.onDefeat = undefined;
     this.invalidateHitFlash();
     despawnEntity(this);
     this.clearAceMark();
@@ -163,6 +171,8 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     spawnEntity(this, x, y);
     this.gameplayTime = 0;
     this.roll = 0;
+    this.order = undefined;
+    this.evadeX = 0;
     this.rotation = 0;
     if (this.texture.frameTotal > 2) this.setFrame(this.texture.firstFrame, false, false);
     this.hp = this.maxHp;
@@ -174,7 +184,10 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     const target = this.flightTarget?.();
     if (!target || this.y < 0 || target.y - this.y < 115) return 0;
     const margin = this.displayWidth / 2;
-    const aim = Math.max(margin, Math.min(this.scene.cameras.main.width - margin, target.x + offset));
+    const aim = Math.max(
+      margin,
+      Math.min(this.scene.cameras.main.width - margin, (this.order?.destination ?? target.x) + offset)
+    );
     const dx = aim - this.x;
     return speed * Math.tanh(dx / 135);
   }
@@ -208,7 +221,16 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
       }
       const gameplayDelta = Number.isFinite(delta) ? Math.max(0, delta) : 0;
       this.gameplayTime += gameplayDelta;
+      const order = this.order;
+      if (order?.retreat) {
+        this.setVelocity(order.side * 115, -225);
+        if (this.y < -65 || this.x < -40 || this.x > this.scene.cameras.main.width + 40) this.despawn();
+        return;
+      }
       this.updateBehavior(this.gameplayTime, gameplayDelta);
+      if (this.enemyType !== 'boss' && this.enemyType !== 'rival' && this.hp < this.maxHp * 0.55 && this.body) {
+        if (Math.abs(this.body.velocity.x) > 62) this.setVelocityX(Math.sign(this.body.velocity.x) * 62);
+      }
     }
   }
 

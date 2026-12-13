@@ -1,4 +1,6 @@
+import { leviathanSector } from '@/systems/battle/terrain';
 import Phaser from 'phaser';
+import { queueFilm } from './passage/vista';
 import { getPlayerState } from '@/systems/PlayerState';
 import { createRunVariation } from '@/systems/runVariation';
 import { SECTOR_PATHS } from '@/config/flightPaths';
@@ -21,6 +23,7 @@ export class GameScene extends Phaser.Scene {
     queueShipyardAssets(this);
     // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed } = getPlayerState(this.registry);
+    if (leviathanSector(level)) queueFilm(this);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
     queueFlightPortraits(this, level, path);
@@ -34,6 +37,7 @@ export class GameScene extends Phaser.Scene {
     const layers: string[] = path.encounters.filter((e) => e === 'storm' || e === 'eruption' || e === 'tidal-star');
     if (level > 1) layers.push(`nebula-${level}`);
     if (path.landmark === 'lens') layers.push('singularity');
+    if (level === 3 && !layers.includes('eruption')) layers.push('eruption');
     if (key) layers.push(key);
     for (const old of this.scenery) if (!layers.includes(old) && this.textures.exists(old)) this.textures.remove(old);
     this.scenery = layers;

@@ -37,6 +37,7 @@ export class Courier extends EnemyBase {
 
   updateBehavior(): void {
     const width = this.scene.cameras.main.width;
+    if (this.evadeX) this.setVelocityX(this.evadeX * COURIER_WEAVE_SPEED);
     if (this.x < EDGE_MARGIN) this.setVelocityX(COURIER_WEAVE_SPEED);
     else if (this.x > width - EDGE_MARGIN) this.setVelocityX(-COURIER_WEAVE_SPEED);
   }

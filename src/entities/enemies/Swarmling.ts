@@ -25,6 +25,6 @@ export class Swarmling extends EnemyBase {
   updateBehavior(_time: number, delta: number): void {
     this.wobbleAngle += (this.angularSpeed * delta) / 1000;
     this.setVelocityY(this.speed);
-    this.setVelocityX(Math.sin(this.wobbleAngle) * 140);
+    this.setVelocityX(Math.sin(this.wobbleAngle) * 140 + this.pursuit(96));
   }
 }

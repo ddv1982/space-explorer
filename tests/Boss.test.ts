@@ -85,6 +85,21 @@ function play(boss: InstanceType<typeof Boss>, fromMs: number, toMs: number, ste
 }
 
 describe('Boss fight engine', () => {
+  test('side hits disable launch and shield cycles, then expose the core only to aimed hits', () => {
+    const { boss, summoned } = createBoss();
+    boss.takeDamage(12, boss.x + 24);
+    expect(boss.batteryLost).toBe(true);
+    boss.takeDamage(2, boss.x);
+    expect(boss.hp).toBe(86);
+    boss.takeDamage(12, boss.x - 24);
+    expect(boss.driveLost).toBe(true);
+    boss.takeDamage(2);
+    boss.takeDamage(2, boss.x);
+    expect(boss.hp).toBe(69);
+    play(boss, 0, 2200);
+    expect(summoned).toEqual([]);
+  });
+
   test('waits a full wind-up after arriving before its first volley', () => {
     const { boss, summoned } = createBoss();
     play(boss, 0, 5000);

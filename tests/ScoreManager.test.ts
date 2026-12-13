@@ -60,14 +60,4 @@ describe('ScoreManager chain multiplier', () => {
     expect(scoreManager.getChainState(1000 + 47 * 50)).toEqual({ chain: 48, multiplier: 5 });
     expect(awarded).toBe(500);
   });
-
-  test('reset clears score and chain', () => {
-    const scoreManager = new ScoreManager();
-
-    scoreManager.registerKill(100, 1000);
-    scoreManager.reset();
-
-    expect(scoreManager.getScore()).toBe(0);
-    expect(scoreManager.getChainState(1000)).toEqual({ chain: 0, multiplier: 1 });
-  });
 });

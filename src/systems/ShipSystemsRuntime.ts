@@ -98,9 +98,13 @@ export class ShipSystemsRuntime {
     return true;
   }
 
+  adjustCharge(amount: number) {
+    if (this.gun !== null) this.gunCharge = Math.min(1, Math.max(0, this.gunCharge + amount));
+  }
+
   /** An enemy destroyed tops the meter up, but only while on Lance. */
   recordKill(): void {
-    if (this.gun === 'lance') this.gunCharge = Math.min(1, this.gunCharge + SPECIAL_GUN_CHARGE.perKill);
+    if (this.gun === 'lance') this.adjustCharge(SPECIAL_GUN_CHARGE.perKill);
   }
 
   /** A respawn starts over on Lance with a full meter. */

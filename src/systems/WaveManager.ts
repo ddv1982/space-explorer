@@ -128,7 +128,7 @@ export class WaveManager {
     this.setEnemySpawnFocus(this.levelConfig.enemies);
   }
 
-  update(_time: number, delta: number, progress: number, site?: Flyby): void {
+  update(_time: number, delta: number, progress: number, site?: Flyby, formation = false): void {
     if (!this.levelConfig) {
       return;
     }
@@ -144,11 +144,11 @@ export class WaveManager {
     this.wormholePacks.update(gameplayDelta, (hazard, x, y) => this.materializeWormholePack(hazard, x, y));
     this.spawnAuthoredSectionContent(sectionState.activeSection, sectionState.sectionProgress);
     this.spawnSectionHazards(time, sectionState.activeSection);
-    if (site) {
+    if (site || formation) {
       // Hold back random encounters as the patrol arrives. Do not bank ambient spawns for the exit.
       this.lastEncounterSpawn = time;
       this.lastAsteroidSpawn = time;
-      if (site !== this.flyby && site.patrol) {
+      if (site !== this.flyby && site?.patrol) {
         const [type, formation, lane, count] = site.patrol;
         const width = getViewportBounds(this.scene).width;
         const positions = resolveFormationPositions(formation, count, getLaneCenterX(lane, width), width);

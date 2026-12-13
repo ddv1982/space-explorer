@@ -4,6 +4,7 @@ import { EnemyBullet } from '../EnemyBullet';
 import { ENEMY_BULLET_SPEED, GUNSHIP_FIRE_RATE, GUNSHIP_HP, GUNSHIP_SCORE, GUNSHIP_SPEED } from '../../utils/constants';
 
 export class Gunship extends EnemyBase {
+  private aim = 0;
   private readonly mount: Phaser.GameObjects.Image;
   lastFireTime: number = 0;
   fireCooldown: number = GUNSHIP_FIRE_RATE;
@@ -26,6 +27,7 @@ export class Gunship extends EnemyBase {
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     this.setVelocityX(0);
+    this.aim = 0;
     this.lastFireTime = 0;
     this.setVelocityY(this.speed);
   }
@@ -33,11 +35,17 @@ export class Gunship extends EnemyBase {
   updateBehavior(time: number, _delta: number): void {
     // Flank instead of stacking directly above the pilot. Switch shoulders after each spread.
     const side = Math.floor(time / this.fireCooldown) % 2 === 0 ? 1 : -1;
-    const offset = Math.min(146, (this.scene.cameras.main.width || 720) * 0.22) * side;
+    const offset = this.order ? 0 : Math.min(146, (this.scene.cameras.main.width || 720) * 0.22) * side;
     const vx = this.pursuit(92, offset);
     this.setVelocityX(vx);
     this.rotation = -vx * 0.0015;
 
+    if (time < this.lastFireTime + this.fireCooldown - 420) {
+      const target = this.flightTarget?.();
+      this.aim = target
+        ? Phaser.Math.Clamp(Math.atan2(this.x - target.x, Math.max(1, target.y - this.y)), -0.34, 0.34)
+        : 0;
+    }
     if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
       this.lastFireTime = time;
       this.fireSpread();
@@ -47,14 +55,13 @@ export class Gunship extends EnemyBase {
   override preUpdate(time: number, delta: number) {
     super.preUpdate(time, delta);
     if (!this.active) return;
-    const target = this.flightTarget?.();
-    const aim = target ? Math.atan2(this.x - target.x, Math.max(1, target.y - this.y)) : 0;
+
     const kick =
       this.lastFireTime > 0 && !this.steady ? Math.max(0, 1 - (this.getGameplayTime() - this.lastFireTime) / 150) : 0;
     this.mount
       .setVisible(this.visible)
       .setPosition(this.x, this.y + 3 - 3 * kick)
-      .setRotation(this.steady ? 0 : Phaser.Math.Clamp(aim, -0.34, 0.34));
+      .setRotation(this.aim);
   }
 
   override despawn() {
@@ -70,7 +77,7 @@ export class Gunship extends EnemyBase {
         (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??
         (this.bulletGroup.get(this.x, this.y + 20) as EnemyBullet | null);
       if (bullet) {
-        const rad = Phaser.Math.DegToRad(angleDeg + 90);
+        const rad = Phaser.Math.DegToRad(angleDeg + 90) + this.aim;
         bullet.fire(
           this.x,
           this.y + 20,

@@ -43,7 +43,7 @@ type EnemyPoolHarness = {
   lastGunship: { setEnemyBulletGroupArgs: unknown[] } | null;
   lastBomber: { setBombGroupArgs: unknown[] } | null;
   lastDodger: { setEnemyBulletGroupArgs: unknown[] } | null;
-  lastLancer: { setEnemyBulletGroupArgs: unknown[]; targetProvider: unknown } | null;
+  lastLancer: { setEnemyBulletGroupArgs: unknown[]; flightTarget: unknown } | null;
   lastSower: { setMineGroupArgs: unknown[] } | null;
   lastSplitter: { splitHandler: ((x: number, y: number) => void) | null } | null;
   swarmlings: Array<{ spawnArgs: number[][] }>;
@@ -133,10 +133,7 @@ function createEnemyPoolHarness(): EnemyPoolHarness {
         setEnemyBulletGroup(group: unknown) {
           this.setEnemyBulletGroupArgs.push(group);
         },
-        targetProvider: null as unknown,
-        setTargetProvider(provider: unknown) {
-          this.targetProvider = provider;
-        },
+        flightTarget: null as unknown,
       };
 
       lastLancer = lancer;
@@ -285,13 +282,13 @@ describe('EnemyPool regression coverage', () => {
     const harness = createEnemyPoolHarness();
 
     harness.pool.spawnEnemy('lancer', 1, 2);
-    expect(harness.lastLancer?.targetProvider).toBeNull();
+    expect(harness.lastLancer?.flightTarget).toBeNull();
 
     const provider = () => ({ x: 11, y: 22 });
     harness.pool.setTargetProvider(provider);
     harness.pool.spawnEnemy('lancer', 3, 4);
 
-    expect(harness.lastLancer?.targetProvider).toBe(provider);
+    expect(harness.lastLancer?.flightTarget).toBe(provider);
   });
 
   test('spawnSplitter split handler spawns two flanking swarmlings', () => {

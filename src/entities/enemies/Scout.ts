@@ -18,6 +18,13 @@ export class Scout extends EnemyBase {
   }
 
   updateBehavior(_time: number, delta: number): void {
+    if (this.order?.role === 'lead') {
+      // Recon craft make a single sweep and carry their report back out the top.
+      const escaping = _time > 3000;
+      this.setVelocity(this.pursuit(130), escaping ? -180 : 88);
+      if (escaping && this.y < -32) this.despawn();
+      return;
+    }
     // Hold the opening formation, then peel toward the ship after passing midfield.
     const vx = this.y > this.scene.cameras.main.height * 0.43 ? this.pursuit(85) : 0;
     this.setVelocityX(vx);

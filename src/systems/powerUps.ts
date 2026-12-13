@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { POWER_UP_TINTS } from '../utils/spriteFactory/powerUpTextures';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { MAX_CURRENT_SHIELDS } from './PlayerState';
 import { colorToHexString } from '../utils/colorUtils';
@@ -15,13 +16,6 @@ const POWER_UP_LABELS: Record<PowerUpType, string> = {
   health: '+HP',
   shield: '+SHIELD',
   rapidfire: 'FIRE RATE UP',
-};
-
-/** Matches the pickup orbs painted in `powerUpTextures.ts`. */
-const POWER_UP_TINTS: Record<PowerUpType, number> = {
-  health: 0x5dffa0,
-  shield: 0x9cd6ff,
-  rapidfire: 0xffe066,
 };
 
 export function trySpawnRandomPowerUp(group: Phaser.Physics.Arcade.Group, x: number, y: number): void {

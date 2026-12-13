@@ -37,6 +37,22 @@ interface QueuedShot {
 export class Boss extends EnemyBase {
   /** 1-based, as announced to the player. */
   phase = 1;
+  private driveHits = 0;
+  private batteryHits = 0;
+  get driveDamage() {
+    return this.driveHits / Math.ceil(this.maxHp * 0.115);
+  }
+  get batteryDamage() {
+    return this.batteryHits / Math.ceil(this.maxHp * 0.115);
+  }
+  private movementTime = 0;
+  private salvoIndex = 0;
+  get driveLost() {
+    return this.driveDamage >= 1;
+  }
+  get batteryLost() {
+    return this.batteryDamage >= 1;
+  }
   private config: BossConfig | null = null;
   private schedule = new BossAttackSchedule(0, false);
   private baseY = ARRIVAL_Y;
@@ -67,12 +83,19 @@ export class Boss extends EnemyBase {
     this.attackRuntime = new BossAttackRuntime(scene, () => ({ x: this.x, y: this.y }));
   }
 
-  override takeDamage(amount: number): void {
+  override takeDamage(amount: number, impactX?: number): void {
     if (this.shieldActive) {
       this.flashShieldImpact();
       return;
     }
 
+    // Module hits still count toward hull damage. Unaimed damage never selects a wing.
+    if (impactX !== undefined) {
+      const offset = impactX - this.x;
+      if (offset < -14) this.driveHits += amount;
+      else if (offset > 14) this.batteryHits += amount;
+      else if (this.driveLost && this.batteryLost) amount *= 1.5;
+    }
     super.takeDamage(amount);
   }
 
@@ -115,6 +138,8 @@ export class Boss extends EnemyBase {
       recoil: Math.max(0, 1 - (this.getGameplayTime() - this.lastVolleyTime) / 180),
       damage: 1 - this.hp / this.maxHp,
       phase: this.phase,
+      driveLost: this.driveLost,
+      batteryLost: this.batteryLost,
       shieldActive: this.shieldActive,
       windup: this.attackWindup,
     });
@@ -136,7 +161,9 @@ export class Boss extends EnemyBase {
     }
 
     this.updatePhaseState(time);
-    this.updateMovement(time, delta);
+    const step = this.driveLost ? delta * 0.62 : delta;
+    this.movementTime += step;
+    this.updateMovement(time, step);
     if (this.getAttackRuntime().hasBulletGroup()) {
       this.fireQueuedShots(time);
       const attack = this.schedule.takeDue(time);
@@ -144,10 +171,11 @@ export class Boss extends EnemyBase {
       this.attackWindup = this.schedule.windup(time);
     }
     // After firing, so the shield opens on the frame a shielded volley leaves, not one frame later.
-    this.setShieldActive(this.schedule.upcoming?.shielded === true);
+    this.setShieldActive(!this.driveLost && this.schedule.upcoming?.shielded === true);
   }
 
   private resetCombatState(): void {
+    this.driveHits = this.batteryHits = this.salvoIndex = this.movementTime = 0;
     this.phase = 1;
     this.arrived = false;
     this.baseY = ARRIVAL_Y;
@@ -178,6 +206,7 @@ export class Boss extends EnemyBase {
     }
 
     this.arrived = true;
+    this.movementTime = time;
     this.schedule.hold(time);
     this.setVelocityY(0);
   }
@@ -206,7 +235,7 @@ export class Boss extends EnemyBase {
       x: this.x,
       baseY: this.baseY,
       moveDir: this.moveDir,
-      time,
+      time: this.movementTime,
       delta,
       playerX: this.getAttackRuntime().getPlayer()?.x,
       minX: viewport.left,
@@ -272,9 +301,13 @@ export class Boss extends EnemyBase {
         time,
         patternUses: uses,
         viewport: { left: viewport.left, width: viewport.width },
-        fireBullet: (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, look),
+        fireBullet: (x, y, velocityX, velocityY) => {
+          if (this.canFire()) runtime.fireBullet(x, y, velocityX, velocityY, look);
+        },
         getPlayerAimAngle: () => runtime.getPlayerAimAngle(),
-        summonEscorts: (types) => runtime.summonEscorts(types),
+        summonEscorts: (types) => {
+          if (!this.batteryLost) runtime.summonEscorts(types);
+        },
         launchBeam: (beam) => runtime.launchBeam(beam),
         queueAimedShot: (delayMs, speed, originY) => this.queuedShots.push({ at: time + delayMs, speed, originY }),
       });
@@ -284,12 +317,17 @@ export class Boss extends EnemyBase {
     this.holdingFor = null;
   }
 
+  private canFire() {
+    return !this.batteryLost || ++this.salvoIndex % 3 !== 0;
+  }
+
   private fireQueuedShots(time: number): void {
     if (this.queuedShots.length === 0) return;
     const runtime = this.getAttackRuntime();
     const due = this.queuedShots.filter((shot) => shot.at <= time);
     this.queuedShots = this.queuedShots.filter((shot) => shot.at > time);
     for (const shot of due) {
+      if (!this.canFire()) continue;
       fireAt(
         (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, 'aimed'),
         this.x,

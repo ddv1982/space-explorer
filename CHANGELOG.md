@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.0.0] - 2026-12-13
+
+### Living Battlefield
+
+- Intercept scouts, split formations, protect transports and earn Commander Veyra’s help. Rescues and duels carry across checkpoints.
+- Read a Lancer’s locked course, dodge a returning fighter and shake off Parasites by reversing. Clean sweeps, grazes and close kills help refill special guns.
+- Use the terrain in all ten sectors. Ice absorbs fire, wrecks can be pushed into pursuers, and Eventide’s distant black hole bends shots.
+- Target boss drives or batteries with normal steering. Break both to expose the core.
+- Replaced pickup orbs with illuminated cargo and wormhole rings with violet flares. Picket turrets turn toward each target and fire along the barrel. Ship handling and between-sector exploration stay unchanged.
+
 ## [4.0.0] - 2026-12-13
 
 ### Uncharted

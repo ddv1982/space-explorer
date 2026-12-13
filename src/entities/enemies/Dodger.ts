@@ -31,6 +31,7 @@ export class Dodger extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
+    this.setAlpha(1);
     this.strafeDirection = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
     this.lastStrafeFlip = 0;
     this.lastFireTime = 0;
@@ -39,12 +40,26 @@ export class Dodger extends EnemyBase {
   }
 
   updateBehavior(time: number, delta: number): void {
-    if (time > this.lastStrafeFlip + DODGER_STRAFE_FLIP_MS) {
+    const width = this.scene.cameras.main.width;
+    if (this.evadeX && time - this.lastStrafeFlip > 420) {
+      this.lastStrafeFlip = time;
+      this.strafeDirection = this.evadeX;
+      this.setVelocityX(this.strafeDirection * DODGER_STRAFE_SPEED);
+    }
+    if (
+      (this.x < 32 && this.strafeDirection < 0) ||
+      (this.x > width - 32 && this.strafeDirection > 0) ||
+      time > this.lastStrafeFlip + DODGER_STRAFE_FLIP_MS
+    ) {
       this.lastStrafeFlip = time;
       this.strafeDirection = -this.strafeDirection;
       this.setVelocityX(this.strafeDirection * DODGER_STRAFE_SPEED);
     }
 
+    if (this.order?.special === 'phantom') {
+      const hidden = (time - this.lastFireTime) % DODGER_FIRE_RATE < DODGER_FIRE_RATE - 960;
+      this.setAlpha(hidden && !this.steady ? 0.46 : 1);
+    }
     this.bankInto(this.strafeDirection, delta);
     if (this.bulletGroup && time > this.lastFireTime + DODGER_FIRE_RATE) {
       this.lastFireTime = time;

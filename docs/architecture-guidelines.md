@@ -22,6 +22,7 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 - Systems in `src/systems` should stay focused on one area of behavior:
   - `LevelManager` tracks progress, boss timing, and completion state.
+  - `Battlefield` owns the current formation, local terrain and commander support for one sector. It may suppress ambient spawns while scripted waves and hazards continue.
   - `WaveManager` converts `LevelsConfig` data into live encounters, hazard sections, and asteroid spawns.
   - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups.
   - `CollisionManager` owns overlap wiring and emits gameplay events instead of changing scenes directly.
