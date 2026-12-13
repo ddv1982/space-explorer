@@ -9,8 +9,8 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
 ![Phaser](https://img.shields.io/badge/Phaser-4.3.0-green)
-![Vite](https://img.shields.io/badge/Vite-8.1.6-purple)
-![Bun](https://img.shields.io/badge/Bun-1.3.5-f9f1e1)
+![Vite](https://img.shields.io/badge/Vite-8.4.2-purple)
+![Bun](https://img.shields.io/badge/Bun-1.4.5-f9f1e1)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
 ## Screenshots
@@ -43,7 +43,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 ## Quick start
 
-Use Node.js 26.x and Bun 1.3.5. CI and the Vercel project use Node 26 as well.
+Use Node.js 26.x and Bun 1.4.5. CI and the Vercel project use Node 26 as well.
 
 ```bash
 bun install
@@ -184,8 +184,8 @@ Some upgrades unlock later in the campaign and use progression caps so the run s
 
 - **Phaser 4.3.0** — Arcade Physics build with WebGL rendering
 - **TypeScript** — strict typing across gameplay and config
-- **Vite 8.1.6** — dev server and production build
-- **Bun 1.3.5** — package manager and script runner
+- **Vite 8.4.2** — dev server and production build
+- **Bun 1.4.5** — package manager and script runner
 
 TypeScript 7 (`@typescript/native`) type-checks the app and tests. The `typescript` package stays on TypeScript 6 only because ESLint still needs it. The scripts use explicit package paths so Bun cannot resolve the wrong compiler when both packages expose a `tsc` binary.
 
@@ -271,13 +271,15 @@ bun run build    # type-check and production build
 bun run preview  # preview production build
 bun run lint     # eslint
 bun run knip     # unused-code analysis
+bun run audit:deps      # block moderate and higher dependency advisories
+bun run release:check   # preview release notes and validate the game badge
 bun run bundle:report   # report dist asset sizes after a build
 bun run bundle:check    # enforce bundle size limits and keep dev diagnostics out of releases
 bun run perf:profile -- --level 9   # play a sector hands-free and report frame pacing and draw calls
 ```
 
 CI runs typecheck, lint, formatting, unit tests (including level-authoring validation), knip, a dependency
-audit, the build and its bundle check. Twelve parallel browser jobs share the desktop and touch suite.
+audit at moderate severity and above, the build and its bundle check. Twelve parallel browser jobs share the desktop and touch suite.
 Each job runs one WebGL worker. `scripts/ci/browserDurations.json` holds estimated seconds per test
 title as `[desktop, mobile]` from the JUnit reports. New or renamed cases default to 20 seconds and
 are always included. To reproduce a lane, run `bun scripts/ci/browserShard.ts 1 12 /tmp/lane.txt`
@@ -315,10 +317,13 @@ The level shortcut runs once per page load. Returning to the main menu stays in 
 - [`docs/architecture-guidelines.md`](docs/architecture-guidelines.md) — scene/system boundaries and coding rules
 - [`docs/procedural-music-system.md`](docs/procedural-music-system.md) — procedural music architecture, authoring contract, and deterministic QA workflow
 
-## Release notes
+## Releases and maintenance
 
-- [Changelog](CHANGELOG.md)
-- [GitHub releases](https://github.com/ddv1982/space-explorer/releases)
+1. For a new game release, bump the stable version in `package.json`, update the game badge above and add a matching `## [X.Y.Z] - YYYY-MM-DD` entry at the top of the [changelog](CHANGELOG.md). Preview it with `bun run release:check`.
+2. Merge through the required quality gate. After the Vercel production job succeeds, a separate job publishes the new [GitHub release](https://github.com/ddv1982/space-explorer/releases) at that exact commit with only the new notes. Only that job gets repository write access.
+3. For tooling or maintenance, keep the current game version. Redeploys and rollbacks skip publication. If publishing fails, check the tag and rerun the failed job on the original workflow run. A tag pointing to another Git object stops publication.
+
+Dependabot checks Bun and GitHub Actions on Monday mornings in Amsterdam. Compatible Bun changes are grouped, with major upgrades reviewed separately. Security updates are enabled independently in repository settings. CI reads Node and Bun from `package.json`. The Vercel CLI version lives in the production job.
 
 ## Acknowledgements
 

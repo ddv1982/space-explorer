@@ -8,9 +8,9 @@ export default defineConfig({
   server: e2e ? { hmr: false, watch: null } : undefined,
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
       // The game uses Arcade throughout. Phaser's published Arcade build omits Matter.js.
-      phaser: path.resolve(__dirname, 'node_modules/phaser/dist/phaser-arcade-physics.js'),
+      phaser: path.resolve(import.meta.dirname, 'node_modules/phaser/dist/phaser-arcade-physics.js'),
     },
   },
   build: {
