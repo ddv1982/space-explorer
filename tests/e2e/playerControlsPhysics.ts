@@ -7,11 +7,9 @@ interface Measurement {
   updateHz: number;
   physicsHz: number;
   cardinalSpeed: number;
-  precisionSpeed: number;
+  tapDistance: number;
   diagonalSpeed: number;
   cruiseMs: number;
-  brakeMs: number;
-  brakeDistance: number;
   releaseDistance: number;
   releaseMs: number;
   reversalMs: number;
@@ -35,7 +33,6 @@ export function measurePlayerControls(): Promise<Measurement[]> {
           this.textures.addCanvas('player-ship', canvas);
           const input = new InputManager();
           input.create(this);
-          const shift = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
           const right = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
           const left = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
           const up = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
@@ -87,33 +84,24 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             reset();
             for (let frame = 0; frame < updateHz * 3; frame++) step(1, -1);
             const diagonalSpeed = body.velocity.length();
-            shift.timeDown += 1;
-            for (let frame = 0; frame < updateHz; frame++) step(1, -1);
-            const precisionSpeed = body.velocity.length();
-            shift.timeDown += 1; // Cancel before measuring the normal approach.
             const direction = player.getFireDirection();
             const muzzle = player.getMuzzlePosition(20);
             const rotation = player.rotation;
             const muzzleX = muzzle.x - player.x;
             const muzzleY = muzzle.y - player.y;
             reset();
-            for (let frame = 0; frame < updateHz; frame++) step(1);
-            shift.timeDown += 1;
-            const brakeStart = body.x;
-            let brakeMs = 0;
-            while (body.velocity.length() > 1 && brakeMs < 1000) {
-              step(0);
-              brakeMs += stepMs;
-            }
+            // Bring the body back to its logical offset after resetting a banked sprite.
+            body.updateFromGameObject();
+            const start = body.x;
+            for (let frame = 0; frame < updateHz / 10; frame++) step(1);
+            for (let frame = 0; frame < updateHz / 2; frame++) step(0);
             results.push({
               cruiseMs,
-              brakeMs,
-              brakeDistance: body.x - brakeStart,
+              tapDistance: body.x - start,
               updateHz,
               physicsHz,
               cardinalSpeed,
               diagonalSpeed,
-              precisionSpeed,
               releaseDistance,
               releaseMs,
               reversalMs,

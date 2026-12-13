@@ -1,0 +1,226 @@
+import { surveysFound } from '@/config/expedition';
+import Phaser from 'phaser';
+import { type Crossing } from '@/config/crossings';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { Starfield } from '@/systems/parallax/Starfield';
+import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { ease, projectedSize } from '@/systems/flight/passage';
+import { createSeededRandom } from '@/utils/seededRandom';
+import { createPlanet, createSunlight } from '../shared/orbit';
+
+const filmKey = 'passage';
+export function queueFilm(scene: Phaser.Scene) {
+  if (!scene.textures.exists('harbour')) scene.load.image('harbour', '/assets/planets/harbour.webp');
+  if (!scene.textures.exists(filmKey))
+    scene.load.spritesheet(filmKey, '/assets/planets/passage.webp', { frameWidth: 512, frameHeight: 512 });
+}
+
+// The art is optional. Reuse the already loaded fleet in case of a failed download.
+export function filmImage(scene: Phaser.Scene, frame: number, depth: number) {
+  if (frame === 4)
+    return scene.add.image(0, 0, scene.textures.exists('harbour') ? 'harbour' : 'orbital').setDepth(depth);
+  const key = scene.textures.exists(filmKey) ? filmKey : frame === 3 ? 'transit' : 'player-ship';
+  return scene.add.image(0, 0, key, key === filmKey ? String(frame) : undefined).setDepth(depth);
+}
+
+export function approachShip(scene: Phaser.Scene) {
+  const hull = filmImage(scene, 1, 6);
+  const jets = [-1, 1].map(() =>
+    scene.add
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0x55dfff)
+      .setDepth(5)
+      .setOrigin(0.5, 0.12)
+  );
+  function place(x: number, y: number, width: number, roll: number, thrust: number, alpha = 1) {
+    const pose = roll < -0.29 ? 0 : roll > 0.29 ? 2 : 1;
+    if (hull.texture.key === filmKey && Number(hull.frame.name) !== pose) hull.setFrame(String(pose));
+    hull
+      .setPosition(x, y)
+      .setDisplaySize(width, width)
+      .setRotation(roll * 0.09)
+      .setAlpha(alpha);
+    for (let i = 0; i < jets.length; i++) {
+      const side = i * 2 - 1;
+      jets[i]
+        .setPosition(x + width * side * 0.08, y + width * (0.176 + side * (pose - 1) * 0.032))
+        .setDisplaySize(width * 0.105, width * thrust)
+        .setAlpha(alpha * 0.91)
+        .setRotation(roll * 0.09);
+    }
+  }
+  return { place };
+}
+
+function panorama(route: Crossing['vista'], i: number): [string, string] {
+  switch (route) {
+    case 'aurora':
+    case 'choir':
+      return [filmKey, '3'];
+    case 'ice':
+      return ['transit', '3'];
+    case 'ash':
+      return ['transit', '4'];
+    case 'city':
+      return ['frontier', i % 3 === 0 ? '2' : '0'];
+    case 'reef':
+      return i % 2 ? [filmKey, '3'] : ['transit', '4'];
+    case 'wreck':
+      return ['frontier', '1'];
+    case 'eclipse':
+      return ['orbital', String(i % 3)];
+    case 'fleet':
+    case 'home':
+      return ['transit', i % 3 === 0 ? '0' : '1'];
+  }
+}
+
+/** All projection is measured from the horizon. Steering never moves the sky. */
+export function createVista(scene: Phaser.Scene, level: number, route: Crossing, seed: number) {
+  generateEffectsParticleTextures(scene);
+  const motion = getBackgroundMotion() === 'glide';
+  const random = createSeededRandom(`passage-${seed}-${level}`);
+  const starfield = new Starfield(scene, route.colour, -20);
+  const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
+  const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
+  const world = createPlanet(scene, level, -16);
+  const next = createPlanet(scene, level === 10 ? 1 : level + 1, -18, true);
+  const light = createSunlight(scene, route.colour, false);
+  const halo = (depth: number, tint: number) =>
+    scene.add
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+      .setDepth(depth)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(tint);
+  const limb = halo(-14, route.colour);
+  const aurora = scene.textures.exists('aurora')
+    ? scene.add.image(0, 0, 'aurora').setDepth(-15).setBlendMode(Phaser.BlendModes.ADD)
+    : null;
+  const plane = scene.textures.exists('ice-plane')
+    ? scene.add.image(0, 0, 'ice-plane').setDepth(-14).setBlendMode(Phaser.BlendModes.ADD)
+    : null;
+  const fold = halo(-9, 0x8855ff);
+  const star = halo(-9, 0xf5ebff);
+  const diffraction = scene.add
+    .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
+    .setDepth(-8)
+    .setBlendMode(Phaser.BlendModes.ADD);
+  const fires =
+    route.vista === 'ash' && scene.textures.exists('eruption')
+      ? scene.add.image(0, 0, 'eruption').setDepth(-14).setBlendMode(Phaser.BlendModes.ADD)
+      : null;
+  const gates = [0, 1, 2].map(() => filmImage(scene, 4, -8));
+  const fleet = ['fleet', 'home'].includes(route.vista);
+  const scenery = Array.from({ length: fleet ? 20 : 11 }, (_, i) => {
+    const [key, frame] = panorama(route.vista, i);
+    const art = key === filmKey ? filmImage(scene, 3, -12) : scene.add.image(0, 0, key, frame).setDepth(-12);
+    const living = key === filmKey;
+    return {
+      art,
+      living,
+      phase: (i + random()) / (fleet ? 20 : 11),
+      bend: random() * 0.2,
+      side: i % 2 ? 1 : -1,
+      spin: random() - 0.5,
+    };
+  });
+  const escorts = Array.from({ length: 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
+  let oldW = 0,
+    oldH = 0;
+  function draw(delta: number, progress: number, secret: boolean, opening: boolean, found = 0) {
+    const { width: w, height: h } = scene.scale,
+      unit = Math.min(w, h);
+    if (w !== oldW || h !== oldH) {
+      oldW = w;
+      oldH = h;
+      starfield.resize(w, h);
+      const width = Math.max(w, h * 1.5);
+      dust.setPosition(w * 0.5, h * 0.5).setDisplaySize(width, width / 1.5);
+    }
+    const p = motion ? progress : 0.48;
+    if (motion) starfield.scroll(delta * 1.8);
+    const dawn = route.vista === 'eclipse' ? Math.sin(p * Math.PI) ** 4 : 0;
+    const d = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
+    const x = w * 0.86 + d * 0.14,
+      y = h * 0.42 + d * 0.08;
+    dust.setTint(secret ? 0xa881ff : 0xffffff);
+    world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
+    next?.(w * 0.135, h * 0.29, unit * (0.18 + 0.48 * ease(p)), 0xd8e6ff, secret || opening ? 0 : 0.85 * ease(p));
+    light.update(x, y, d, secret ? 0 : 0.72, dawn);
+    limb
+      .setPosition(w * 0.62, h * 0.44)
+      .setDisplaySize(w * 1.45, unit * 0.68)
+      .setAlpha(secret ? 0 : 0.17);
+    aurora
+      ?.setVisible(!secret && (level === 1 || level === 7))
+      .setPosition(w * 0.64, h * 0.39)
+      .setDisplaySize(unit * 1.16, unit * 0.44)
+      .setAngle(-13)
+      .setTint(route.colour)
+      .setAlpha(0.78);
+    plane
+      ?.setVisible(!secret && [2, 4, 7, 9].includes(level))
+      .setPosition(w * 0.5, h * (0.58 + 0.21 * p))
+      .setDisplaySize(w * 1.6, unit * 0.35)
+      .setRotation(-0.13)
+      .setTint(route.colour)
+      .setAlpha(0.5);
+    fires
+      ?.setVisible(!secret)
+      .setPosition(x - d * 0.4, y - d * 0.34)
+      .setDisplaySize(d * 0.65, d * 0.43)
+      .setRotation(-0.82)
+      .setAlpha(0.72);
+    star
+      .setVisible(secret)
+      .setPosition(w * 0.5, h * 0.4)
+      .setDisplaySize(unit * 0.31, unit * 0.31);
+    diffraction
+      .setVisible(secret || opening)
+      .setPosition(w * (secret ? 0.5 : 0.4), h * (secret ? 0.4 : 0.39))
+      .setDisplaySize(unit * 1.35, unit * 0.19)
+      .setAlpha(secret ? 0.96 : 0.44);
+    fold
+      .setVisible(secret)
+      .setPosition(w / 2, h * 0.4)
+      .setDisplaySize(unit * 2, unit * 1.4);
+    for (const [i, ring] of gates.entries()) {
+      const locked = route.vista === 'wreck';
+      ring.setVisible(!opening && (secret || locked));
+      if (!ring.visible) continue;
+      const t = (p * 1.1 + i / 3) % 1;
+      const radius = Math.min(1220, projectedSize(0.36, 2.4, t) * unit);
+      ring
+        .setPosition(w * 0.5, h * 0.44)
+        .setDisplaySize(radius, radius * 0.8)
+        .setRotation(t * 0.33 + i)
+        .setAlpha(0.82 * ease(t * 5) * ease((1 - t) * 5))
+        .setTint(secret ? 0xbc96ff : 0x958176);
+    }
+    for (const { art, phase, bend, side, spin, living } of scenery) {
+      art.setVisible(!opening && !secret);
+      if (!art.visible) continue;
+      const t = (phase + p * (fleet ? 0.42 : 1.1)) % 1;
+      const z = projectedSize(0.16, 1, t);
+      const width = Math.min(art.frame.cutWidth, unit * z * (living ? 0.68 : fleet ? 0.26 : 0.52));
+      art
+        .setPosition(w * (0.5 + side * (0.06 + 1.12 * z * (bend + 0.44))), h * (0.33 + z * (0.6 + spin * 0.6)))
+        .setDisplaySize(width, (width * art.height) / art.width)
+        .setAlpha(ease(t * 7) * ease((1 - t) * 7) * (0.48 + 0.48 * t))
+        .setRotation(living ? side * 0.36 + 0.14 * Math.sin(t * 12) : fleet ? spin * 0.21 : spin * (2 + t))
+        .setTint(living ? 0xe1ecff : 0x9eaec7);
+    }
+    const company = surveysFound(found);
+    escorts.forEach((ship, i) =>
+      ship
+        .setVisible(i < company && !secret && !opening)
+        .setPosition(
+          w * (0.5 + (i % 2 ? 1 : -1) * (0.13 + 0.055 * i)),
+          h * (0.34 + 0.055 * i + 0.025 * Math.sin(p * 8 + i))
+        )
+        .setScale(0.56 + i * 0.12)
+    );
+  }
+  return { draw, motion };
+}

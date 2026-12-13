@@ -64,7 +64,7 @@ describe('canonical new run action', () => {
     expect(getRunSummary(registry)).toMatchObject({ finalScore: 0, levelReached: 1 });
     expect(registry.get('unrelated')).toBe('preserved');
     expect(startScene).toHaveBeenCalledTimes(1);
-    expect(startScene).toHaveBeenCalledWith(scene, 'Game');
+    expect(startScene).toHaveBeenCalledWith(scene, 'Prologue');
     expect(events.eventNames()).toEqual([]);
   });
 

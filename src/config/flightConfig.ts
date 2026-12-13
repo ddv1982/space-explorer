@@ -5,11 +5,6 @@ export const FLIGHT_CONFIG: FlightParams = {
   maxSpeed: 800,
   acceleration: 1600,
   drag: 400,
-  precisionAcceleration: 750,
-  precisionBrake: 3200,
   bankFullSpeed: 480,
   bankResponseMs: 120,
 };
-
-// Tap Shift for a short approach at 30% cruise. Ramp up over 320 ms and stop within 9 px.
-export const PRECISION_FLIGHT = { durationMs: 5000, speed: FLIGHT_CONFIG.maxSpeed * 0.3 };

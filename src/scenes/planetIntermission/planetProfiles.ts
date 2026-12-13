@@ -19,7 +19,6 @@ export interface PlanetIntermissionProfile {
   orbitTilt: number;
   light: number;
   rings?: boolean;
-  satelliteCount: number;
 }
 
 export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] = Object.freeze([
@@ -31,7 +30,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'LUMINOUS GATEWORLD',
     signalLabel: 'CURRENT STABLE',
     orbitTilt: -12,
-    satelliteCount: 1,
   },
   {
     level: 2,
@@ -40,7 +38,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'GLASS-TIDE OCEAN',
     signalLabel: 'PORTALS ECHOING',
     orbitTilt: 8,
-    satelliteCount: 2,
   },
   {
     level: 3,
@@ -49,7 +46,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'VOLCANIC STORMWORLD',
     signalLabel: 'PYRE SIGNATURE',
     orbitTilt: -18,
-    satelliteCount: 1,
   },
   {
     level: 4,
@@ -59,7 +55,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'MECHANIZED ORBIT',
     signalLabel: 'GEARS SYNCHRONIZED',
     orbitTilt: 4,
-    satelliteCount: 3,
   },
   {
     level: 5,
@@ -68,7 +63,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'SHATTERED REEF WORLD',
     signalLabel: 'BROOD MULTIPLYING',
     orbitTilt: 15,
-    satelliteCount: 2,
   },
   {
     level: 6,
@@ -77,7 +71,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'WRECK-FORTRESS',
     signalLabel: 'GAUNTLET CLEARED',
     orbitTilt: -7,
-    satelliteCount: 3,
   },
   {
     level: 7,
@@ -87,7 +80,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'CATHEDRAL MOON',
     signalLabel: 'CHOIR RESONANT',
     orbitTilt: 11,
-    satelliteCount: 1,
   },
   {
     level: 8,
@@ -96,7 +88,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'UMBRAL CITADEL',
     signalLabel: 'CONVOY IN SHADOW',
     orbitTilt: -3,
-    satelliteCount: 2,
   },
   {
     level: 9,
@@ -106,7 +97,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'INDUSTRIAL BROODWORLD',
     signalLabel: 'HIVE STILL ACTIVE',
     orbitTilt: 17,
-    satelliteCount: 3,
   },
   {
     level: 10,
@@ -115,7 +105,6 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     classification: 'SINGULARITY ENGINE',
     signalLabel: 'CORE POWERING DOWN',
     orbitTilt: -9,
-    satelliteCount: 0,
   },
 ]);
 

@@ -1,3 +1,4 @@
+import { getBackgroundMotion } from '@/config/motionSettings';
 import Phaser from 'phaser';
 import { prefersReducedMotion } from '../utils/device';
 import { getViewportBounds } from '../utils/layout';
@@ -101,7 +102,7 @@ export class WarpTransition {
     this.travel = 0;
     this.shaken = false;
     this.onCompleteCallback = onComplete;
-    this.reducedMotion = prefersReducedMotion();
+    this.reducedMotion = prefersReducedMotion() || getBackgroundMotion() === 'still';
     this.duration = this.reducedMotion ? REDUCED_MOTION_DURATION_MS : DURATION_MS;
 
     const layer = (depth: number, blendMode = Phaser.BlendModes.NORMAL): Phaser.GameObjects.Graphics =>

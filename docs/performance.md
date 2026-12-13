@@ -48,3 +48,9 @@ A headed Chromium run at 2560 × 1080 on a 100 Hz display sampled every route wi
 Across 8,870 frames the slowest sample averaged 98.95 FPS. The largest frame gap was 48.1 ms in the sector 6 boss fight. The destruction sample peaked at 13.4 ms between frames. The maximum draw count was 38, and no new shader compiled during the samples. Chromium task time averaged about 2 ms per frame. WebGL timer queries every fifth frame gave a worst per-sample 95th percentile of 2.22 ms. Those timers measure the rendering commands and exclude display presentation.
 
 The 52 shipyard textures total 1,222,008 bytes compressed and about 21.7 MiB as RGBA8 before driver overhead. The 1,200 KiB download limit includes all poses and the shared mechanical sheet. The surface response shares the normal map texture. Local lensing moves the existing star sprites, and the 18-slot breakup pool reuses hull parts. Neither requires a camera-sized intermediate texture.
+
+## Uncharted (v4.0.0, Apple M4, Chromium)
+
+At 2560 × 1080 on a 100 Hz display, short headed samples covered a route in every sector, eight boss fights, a destruction sequence and nine crossings. The 5,756 frames peaked at 36 draws with no mid-sample shader compiles. The slowest sample averaged 99.85 FPS. The longest gap was 16.8 ms. The worst sample’s 95th-percentile GPU time was 2.14 ms. These measurements exclude loading and do not establish phone GPU performance.
+
+A lit quad averages four bilinear colour and surface samples before evaluating the lights once. Without standard derivatives it uses a single bilinear sample. Power-of-two textures can use hardware mipmaps. Filter targets do not regenerate them each frame. Keep the WebGL backbuffer single-sampled.

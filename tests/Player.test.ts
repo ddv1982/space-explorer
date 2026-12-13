@@ -36,7 +36,6 @@ describe('Player', () => {
     let touchVelocity: { vx: number; vy: number } | null = null;
     const touchCalls: number[] = [];
     const idle = {
-      consumePrecisionToggleRequest: () => false,
       isLeft: () => false,
       isRight: () => false,
       isUp: () => false,
@@ -59,7 +58,6 @@ describe('Player', () => {
       record.bank = 0;
       record.frame = { name: '4' };
       record.setFrame = mock();
-      player.precisionRemainingMs = 0;
       record.dragAnchorGeneration = 0;
       touchVelocity = null;
       touchCalls.length = 0;
@@ -92,23 +90,14 @@ describe('Player', () => {
       expect(player.rotation).toBeGreaterThan(0);
     });
 
-    test('a tap softens thrust for five seconds and a second tap cancels early', () => {
+    test('small keyboard taps settle sooner without changing acceleration', () => {
       const { player, velocity } = createMomentumPlayer();
-      const tap = { ...right, consumePrecisionToggleRequest: () => true };
-      player.update(tap as never, 100);
-      expect(velocity.x).toBeCloseTo(75);
-      player.update(right as never, 220);
-      expect(velocity.x).toBeCloseTo(240);
-      player.update(right as never, 4680);
-      expect(player.precisionRemainingMs).toBe(0);
       player.update(right as never, 100);
-      expect(velocity.x).toBeCloseTo(400);
-
-      player.update(tap as never, 100);
-      expect(velocity.x).toBeCloseTo(240);
-      player.update(tap as never, 100);
-      expect(velocity.x).toBeCloseTo(400);
-      expect(player.precisionRemainingMs).toBe(0);
+      expect(velocity.x).toBeCloseTo(160);
+      player.update(idle as never, 100);
+      expect(velocity.x).toBeCloseTo(40);
+      player.update(idle as never, 40);
+      expect(velocity.x).toBe(0);
     });
 
     test('glides after release instead of stopping dead', () => {
@@ -142,9 +131,7 @@ describe('Player', () => {
       };
       player.update(idle as never, 1000 / 60);
       const generationBeforeSpawn = touchCalls.at(-1);
-      player.precisionRemainingMs = 3000;
       player.spawn(10, 20);
-      expect(player.precisionRemainingMs).toBe(0);
       setVelocity.mockClear();
       player.update(idle as never, 1000 / 60);
       expect(player.rotation).toBe(0);

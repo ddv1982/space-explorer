@@ -105,6 +105,23 @@ export class MusicManager {
     }
   }
 
+  /** A bell in the same key as Dawn. It follows the music volume, pause and scene fade. */
+  signal(note: number, strength: number): void {
+    const ctx = this.contextManager.getCtx();
+    if (!ctx || !this.bus || !this.volume || this.activeTrack !== 'ambient') return;
+    const voice = ctx.createOscillator(),
+      envelope = ctx.createGain(),
+      now = ctx.currentTime;
+    voice.frequency.value = 440 * 2 ** (note / 12);
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(0.055 * strength, now + 0.085);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+    voice.connect(envelope);
+    envelope.connect(this.bus.space);
+    voice.start(now);
+    voice.stop(now + 2.65);
+  }
+
   stopMusic(): void {
     if (this.timer !== null) {
       clearTimeout(this.timer);

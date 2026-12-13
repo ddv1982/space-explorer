@@ -1,4 +1,4 @@
-import { expect, pinQualityTier, test, waitForScene } from './fixtures';
+import { expect, pinQualityTier, snapshot, test, waitForScene } from './fixtures';
 
 test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus', async ({
   page,
@@ -45,5 +45,22 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
   // The kill came well under the 60 s par, so the bonus popup shows.
   expect(fight.fastKillBonus).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as { sawFastKill?: boolean }).sawFastKill)).toBe(true);
+  // The actual boss completion path must lead through optional free flight exactly once.
+  await waitForScene(page, 'Passage');
+  // The focused pause button receives keyup. A stale right arrow would cancel the next left turn.
+  const shipX = async () =>
+    (await snapshot(page)).objects.find((o) => o.textureKey === 'passage' && o.frameName !== '3')?.x;
+  const edge = page.viewportSize()!.width * 0.9;
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(shipX).toBeGreaterThan(edge);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.keyboard.up('ArrowRight');
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(shipX).toBeLessThan(edge - 10);
+  await page.keyboard.up('ArrowLeft');
+  await page.getByRole('button', { name: 'Dock now' }).click();
+  await waitForScene(page, 'PlanetIntermission');
+  await expect(page.locator('.crossing')).toHaveCount(0);
   assertNoBrowserErrors();
 });

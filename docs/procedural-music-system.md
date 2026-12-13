@@ -2,7 +2,7 @@
 
 ## Playback
 
-`MusicManager` crossfades between the recording of *The Far Side of Dawn* and the sector scores. The menu, opening flights, quiet approaches in sectors 1 and 2, refit bay and victory share one ambient playhead. Each sector has its own stage theme. Sectors 3–10 switch to a boss arrangement when the boss arrives. The first two boss arrangements are available on the development soundboard.
+`MusicManager` crossfades between the recording of *The Far Side of Dawn* and the sector scores. The menu, opening flights, quiet approaches in sectors 1 and 2, the prologue, peaceful crossings, refit bay and victory share one ambient playhead. During a crossing, proximity controls the gain and spacing of a five-note response. Each tone uses the music bus, so mute, pause and fades apply. Each sector has its own stage theme. Sectors 3–10 switch to a boss arrangement when the boss arrives. The first two boss arrangements are available on the development soundboard.
 
 `ambientTheme.ts` decodes the stereo recording once on demand. The 48 kHz MP3 contains a 4,096,000-frame loop and one second of wrapped audio at each end. Preserve those handles when re-encoding to keep codec padding outside the loop. The recording uses the dry path and shares volume, ducking, pause and limiting with the synthesized tracks. A failed download or decode falls back to the opening stage theme.
 

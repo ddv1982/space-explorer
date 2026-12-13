@@ -5,6 +5,8 @@ type SceneLoader = () => Promise<SceneConstructor>;
 type SceneLoaderMap = Readonly<Record<string, SceneLoader>>;
 
 const lazySceneLoaders: SceneLoaderMap = {
+  Prologue: async () => (await import('./PassageScene')).PrologueScene,
+  Passage: async () => (await import('./PassageScene')).PassageScene,
   Game: async () => (await import('./GameScene')).GameScene,
   PlanetIntermission: async () => (await import('./PlanetIntermissionScene')).PlanetIntermissionScene,
   GameOver: async () => (await import('./GameOverScene')).GameOverScene,

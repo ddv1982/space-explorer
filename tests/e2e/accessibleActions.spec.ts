@@ -40,6 +40,7 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await expect(sheet).toBeHidden();
 
   await pressControl(page.getByRole('button', { name: 'NEW RUN', exact: true }));
+  await pressControl(page.getByRole('button', { name: 'Skip intro' }));
   await waitForScene(page, 'Game');
 
   // Phaser JustDown only sees Escape if it is still held on a game frame.

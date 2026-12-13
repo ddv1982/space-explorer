@@ -139,7 +139,6 @@ describe('rival duel hold', () => {
       updateRoute: () => undefined,
       inputManager: {
         consumePauseToggleRequest: () => false,
-        consumePrecisionToggleRequest: () => false,
         consumeGunSwapRequest: () => false,
         isFiring: () => false,
       },

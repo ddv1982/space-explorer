@@ -1,7 +1,7 @@
 import { gameSession } from './gameSession';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '@/config/flightConfig';
-import { stepFlight } from '@/systems/flight/flightModel';
+import { keyboardCoastDrag, stepFlight } from '@/systems/flight/flightModel';
 import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import type { DamageSource, PlayerFatalResult, PlayerHitResult } from '@/systems/PlayerDamage';
 
@@ -66,10 +66,12 @@ function botKey(position: number, velocity: number, goal: number): -1 | 0 | 1 {
 function predictPath(x: number, vx: number, goal: number): number[] {
   const path: number[] = [];
   let state = { vx, vy: 0, bank: 0 };
+  let coast = FLIGHT_CONFIG.drag;
   for (let elapsed = 0; elapsed <= BOT_LOOKAHEAD_S * 1000; elapsed += BOT_STEP_MS) {
     path.push(x);
     const key = botKey(x, state.vx, goal);
-    state = stepFlight(state, key * FLIGHT_CONFIG.maxSpeed, 0, BOT_STEP_MS, FLIGHT_CONFIG);
+    state = stepFlight(state, key * FLIGHT_CONFIG.maxSpeed, 0, BOT_STEP_MS, FLIGHT_CONFIG, coast);
+    if (key) coast = keyboardCoastDrag(Math.abs(state.vx), FLIGHT_CONFIG.drag);
     x += (state.vx * BOT_STEP_MS) / 1000;
   }
   return path;
@@ -89,10 +91,13 @@ function requireSession(game: Phaser.Game) {
  * replayed against any boss engine.
  */
 function steerBot(session: ReturnType<typeof requireSession>, memory: BotMemory): void {
-  const { player, enemyPool, inputManager, scene } = session;
-  const keys = inputManager['cursors'];
-  for (const key of Object.values(keys)) key.isDown = false;
-  if (!player.active) return;
+  const { player, enemyPool, scene } = session;
+  const keys = scene.input.keyboard!.keys;
+  const { LEFT, RIGHT, UP, DOWN } = Phaser.Input.Keyboard.KeyCodes;
+  if (!player.active) {
+    for (const code of [LEFT, RIGHT, UP, DOWN]) keys[code].isDown = false;
+    return;
+  }
 
   const width = scene.scale.width;
   const current = session.getBoss();
@@ -154,11 +159,11 @@ function steerBot(session: ReturnType<typeof requireSession>, memory: BotMemory)
 
   const horizontal = botKey(player.x, velocity.x, goalX);
   const vertical = botKey(player.y, velocity.y, scene.scale.height * BOT_HOME_Y);
-  keys.left.isDown = horizontal < 0;
-  keys.right.isDown = horizontal > 0;
+  keys[LEFT].isDown = horizontal < 0;
+  keys[RIGHT].isDown = horizontal > 0;
   // Holding the line matters less than dodging: vertical keys would slow sideways thrust on diagonals.
-  keys.up.isDown = horizontal === 0 && vertical < 0;
-  keys.down.isDown = horizontal === 0 && vertical > 0;
+  keys[UP].isDown = horizontal === 0 && vertical < 0;
+  keys[DOWN].isDown = horizontal === 0 && vertical > 0;
 }
 
 /**

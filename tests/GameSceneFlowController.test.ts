@@ -77,7 +77,7 @@ function createTimerHarness() {
   };
 }
 
-function createFlowHarness(options: { playerAlive?: boolean; autoCompleteWarp?: boolean } = {}) {
+function createFlowHarness(options: { playerAlive?: boolean; autoCompleteDeparture?: boolean } = {}) {
   const clock = createTimerHarness();
   const registry = createRegistry();
   const stopPlayerMotion = mock(() => undefined);
@@ -105,11 +105,10 @@ function createFlowHarness(options: { playerAlive?: boolean; autoCompleteWarp?: 
   };
 
   const play = mock((callback: () => void) => {
-    if (options.autoCompleteWarp ?? true) {
+    if (options.autoCompleteDeparture ?? true) {
       callback();
     }
   });
-  const cancel = mock(() => undefined);
 
   const collisionManager = {
     setRespawnInProgress,
@@ -130,10 +129,7 @@ function createFlowHarness(options: { playerAlive?: boolean; autoCompleteWarp?: 
     scoreManager: {
       getScore,
     },
-    warpTransition: {
-      play,
-      cancel,
-    },
+    leaveSector: play,
     stopPlayerMotion,
     runBestEffort: (effect: () => void) => effect(),
     startScene,
@@ -155,7 +151,6 @@ function createFlowHarness(options: { playerAlive?: boolean; autoCompleteWarp?: 
     setTerminalTransitionActive,
     clearPlayerHazards,
     play,
-    cancel,
     getScore,
     context: context as never,
   };
@@ -213,7 +208,7 @@ describe('GameSceneFlowController', () => {
     expect(harness.clock.pendingTimer(PLAYER_RESPAWN_DELAY_MS)).not.toBeNull();
   });
 
-  test('queueLevelComplete persists run state and starts PlanetIntermission when flushed', () => {
+  test('queueLevelComplete persists run state and starts Passage when flushed', () => {
     const controller = new GameSceneFlowController();
     controller.reset(1);
 
@@ -228,7 +223,7 @@ describe('GameSceneFlowController', () => {
     expect(harness.stopPlayerMotion).toHaveBeenCalledTimes(1);
     expect(harness.setTerminalTransitionActive).toHaveBeenCalledWith(true);
     expect(harness.play).toHaveBeenCalledTimes(1);
-    expect(harness.startScene).toHaveBeenCalledWith('PlanetIntermission');
+    expect(harness.startScene).toHaveBeenCalledWith('Passage');
     expect(getPlayerState(harness.registry as never).score).toBe(987);
     expect(getPlayerState(harness.registry as never).currentHp).toBe(3);
     expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
@@ -268,7 +263,7 @@ describe('GameSceneFlowController', () => {
     harness.clock.fireNext(LEVEL_COMPLETE_DELAY_MS);
 
     expect(harness.play).toHaveBeenCalledTimes(1);
-    expect(harness.startScene).toHaveBeenCalledWith('PlanetIntermission');
+    expect(harness.startScene).toHaveBeenCalledWith('Passage');
     expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
   });
 
@@ -291,14 +286,14 @@ describe('GameSceneFlowController', () => {
     harness.clock.fireNext(LEVEL_COMPLETE_DELAY_MS);
 
     expect(harness.play).toHaveBeenCalledTimes(1);
-    expect(harness.startScene).toHaveBeenCalledWith('PlanetIntermission');
+    expect(harness.startScene).toHaveBeenCalledWith('Passage');
     expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
   });
 
-  test('accepted level-complete terminal ignores later player death without cancelling warp', () => {
+  test('accepted level-complete terminal ignores later player death during departure', () => {
     const controller = new GameSceneFlowController();
     controller.reset(1);
-    const harness = createFlowHarness({ playerAlive: true, autoCompleteWarp: false });
+    const harness = createFlowHarness({ playerAlive: true, autoCompleteDeparture: false });
 
     controller.queueLevelComplete(harness.context);
     harness.clock.fireNext(LEVEL_COMPLETE_DELAY_MS);
@@ -311,7 +306,6 @@ describe('GameSceneFlowController', () => {
       levelCompleteQueued: false,
       remainingLives: 1,
     });
-    expect(harness.cancel).not.toHaveBeenCalled();
     expect(harness.play).toHaveBeenCalledTimes(1);
     expect(harness.clock.pendingTimer(PLAYER_RESPAWN_DELAY_MS)).toBeNull();
     expect(harness.clock.pendingTimer(1500)).toBeNull();

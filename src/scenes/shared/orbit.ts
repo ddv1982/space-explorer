@@ -11,7 +11,7 @@ import {
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 /** Reflect one high-resolution quadrant around the same pivot as the baked shadow. */
-export function createIceRings(scene: Phaser.Scene, profile: PlanetIntermissionProfile, depth: number) {
+function createIceRings(scene: Phaser.Scene, profile: PlanetIntermissionProfile, depth: number) {
   if (!profile.rings || !scene.textures.exists('ring-arc')) return [];
   return [false, true].flatMap((front) =>
     [false, true].map((left) =>

@@ -77,7 +77,6 @@ function createFiringHarness(chainMultiplier: number) {
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,
-      consumePrecisionToggleRequest: () => false,
       consumeGunSwapRequest: () => false,
       isFiring: () => true,
     },

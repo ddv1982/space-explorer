@@ -1,3 +1,4 @@
+import { CROSSINGS } from '@/config/crossings';
 import { starChart } from '@/ui/starChart';
 import { EXPEDITION, surveysFound, surveyBit } from '@/config/expedition';
 import type { LevelConfig } from '../../config/LevelsConfig';
@@ -162,6 +163,7 @@ interface RefitViewConfig {
   level: number;
   totalLevels: number;
   surveys: number;
+  passages: number;
   credits: number;
   /** Null once the final sector is cleared: no refit, straight on to the campaign record. */
   nextApproach: string | null;
@@ -174,7 +176,7 @@ interface RefitViewConfig {
 }
 
 export interface RefitView {
-  /** The square the canvas planet fills. */
+  /** The square shared by the docked ship and the last planet. */
   planetSlot: HTMLElement;
   /** New balance and evaluations after a purchase: refreshes every card and announces the result. */
   refresh: (credits: number, evaluations: UpgradeEvaluation[], purchased: UpgradeKey, message: string) => void;
@@ -227,11 +229,17 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   const discoveries = EXPEDITION[config.level - 1].sites.filter(
     (_, index) => config.surveys & surveyBit(config.level, index)
   );
+  const route = CROSSINGS[config.level - 1];
+  const finds = [route.signal, route.sight, 'Silent Expanse'].filter(
+    (_, i) => config.passages & surveyBit(config.level, i)
+  );
+  const names = [...finds, ...discoveries.map((site) => site.name)];
+  const totalFound = surveysFound(config.surveys) + surveysFound(config.passages);
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
-    h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(surveysFound(config.surveys)).padStart(2, '0')}`),
+    h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`),
     starChart(config.level)
   );
   const root = h(
@@ -248,19 +256,15 @@ export function createRefitView(config: RefitViewConfig): RefitView {
         h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
         h('h1', { className: 'ui-title refit__name' }, config.levelConfig.planetName.toUpperCase()),
         h('p', { className: 'refit__destination' }, EXPEDITION[config.level - 1].log),
-        h(
-          'p',
-          { className: 'refit__note' },
-          discoveries.length ? discoveries.map((site) => site.name).join('   ·   ') : config.profile.classification
-        ),
+        h('p', { className: 'refit__note' }, names.length ? names.join('   ·   ') : config.profile.classification),
         h(
           'div',
           { className: 'refit__status' },
           h(
             'span',
             { className: 'refit__sector ui-ellipsis' },
-            discoveries.length
-              ? `SECTOR ${String(config.level).padStart(2, '0')}  ·  ${discoveries.length} FOUND`
+            names.length
+              ? `SECTOR ${String(config.level).padStart(2, '0')}  ·  ${names.length} FOUND`
               : `${sector}  ·  ${config.profile.signalLabel}`
           ),
           credits
