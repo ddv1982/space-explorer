@@ -8,7 +8,7 @@ import {
   ellipsoid,
   engine,
   greebles,
-  noseDown,
+  capitalShip,
   podY,
   sided,
   slab,
@@ -181,5 +181,5 @@ export function buildBossBarrage(): THREE.Group {
 
   addVanes(hull, 41, 2, 20, 10, -1, '#8a2238');
   addRadiators(hull, 21, -4, 10, 27, 5, '#ff6688');
-  return noseDown(hull);
+  return capitalShip(hull, m, 12, 9, 0.42);
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { horizonKey } from '@/systems/flight/passage';
+import { horizonKey, ease } from '@/systems/flight/passage';
 import type { FlightPath } from '@/config/flightPaths';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { getPlanetPortraitKey, MENU_PLANETS } from '../planetIntermission/planetPortraits';
@@ -65,7 +65,7 @@ export function createPlanet(
   };
 }
 
-export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean) {
+export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, combat = false) {
   generateEffectsParticleTextures(scene);
   const image = (key: string, depth: number, frame?: string) => scene.add.image(0, 0, key, frame).setDepth(depth);
   const halo = image(PARTICLE_ATLAS, -18.9, PARTICLE.glow).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
@@ -102,6 +102,10 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
       sy = y - d * 0.25;
     sun.x = sx;
     sun.y = sy;
+    // Keep a bright limb at the edges but roll off the flare stack in the flight lane.
+    const { width, height } = scene.scale;
+    const glare = combat ? 1 - 0.54 * ease(Math.min(sx, width - sx) / (width * 0.26)) * ease(sy / (height * 0.25)) : 1;
+    brightness *= glare;
     halo
       .setPosition(x, y)
       .setDisplaySize(d * 1.65, d * 1.65)
@@ -120,6 +124,7 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
       .setPosition(sx, sy)
       .setDisplaySize(disc * 0.24, disc * 0.24)
       .setAlpha(flare * 0.62);
+    return glare;
   };
   return { sun, update };
 }

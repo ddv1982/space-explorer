@@ -13,8 +13,8 @@ const CHOIR_HYMN: BossShotPattern = {
 };
 /** Two loft fans turned outward, which keep the lane straight under the boss clear. */
 const CHOIR_LOFTS: readonly BossShotPattern[] = [
-  { kind: 'arc', shots: 6, arcDegrees: 34, speed: 1, originsX: [-70], originY: 26, angle: 18 },
-  { kind: 'arc', shots: 6, arcDegrees: 34, speed: 1, originsX: [70], originY: 26, angle: -18 },
+  { kind: 'arc', shots: 6, arcDegrees: 34, speed: 1, originsX: [-36], originY: 26, angle: 18 },
+  { kind: 'arc', shots: 6, arcDegrees: 34, speed: 1, originsX: [36], originY: 26, angle: -18 },
 ];
 
 export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {

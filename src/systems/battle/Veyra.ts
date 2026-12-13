@@ -167,7 +167,7 @@ export class Veyra {
       return true;
     }
     if (!boss.vulnerable) return false;
-    const offset = assistOffset(boss);
+    const offset = assistOffset(boss) * boss.hullScale;
     const amount = Math.max(1, Math.round(boss.maxHp * 0.003));
     // The exposed core multiplies centred hits. Leave the finishing shot to the pilot.
     if (boss.hp <= amount * (offset === 0 ? 1.5 : 1)) return false;

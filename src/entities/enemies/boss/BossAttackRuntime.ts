@@ -17,7 +17,7 @@ export class BossAttackRuntime {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly getBossPosition: () => { x: number; y: number }
+    private readonly boss: { x: number; y: number; hullScale: number }
   ) {}
 
   setBulletGroup(group: Phaser.Physics.Arcade.Group): void {
@@ -54,15 +54,15 @@ export class BossAttackRuntime {
 
   summonEscorts(types: readonly EnemyType[]): void {
     if (!this.summonHandler) return;
-    const boss = this.getBossPosition();
+    const { boss } = this;
     const viewport = getViewportBounds(this.scene);
     const padding = Math.min(50, viewport.width / 2);
     const minX = viewport.left + padding;
     const maxX = Math.max(minX, viewport.right - padding);
 
     types.forEach((type, index) => {
-      const offset = index === 0 ? -36 : 36;
-      this.summonHandler?.(type, Phaser.Math.Clamp(boss.x + offset, minX, maxX), boss.y + 10);
+      const offset = (index === 0 ? -30 : 30) * boss.hullScale;
+      this.summonHandler?.(type, Phaser.Math.Clamp(boss.x + offset, minX, maxX), boss.y + 24 * boss.hullScale);
     });
   }
 
@@ -73,11 +73,11 @@ export class BossAttackRuntime {
     return this.player;
   }
 
-  getPlayerAimAngle(leadSeconds = 0): number {
-    const boss = this.getBossPosition();
+  getPlayerAimAngle(exitY: number, leadSeconds = 0): number {
+    const { boss } = this;
     const player = this.getPlayer();
     if (!player) return 90;
     const lead = Phaser.Math.Clamp((player.body?.velocity.x ?? 0) * leadSeconds, -76, 76);
-    return Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, boss.y, player.x + lead, player.y));
+    return Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, exitY, player.x + lead, player.y));
   }
 }

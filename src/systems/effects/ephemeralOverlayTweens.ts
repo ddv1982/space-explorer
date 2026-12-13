@@ -83,7 +83,7 @@ function labelStyle(look: FloatingLabelLook) {
   return {
     ...neonLabelStyle(look.fontSize, look.color, 1),
     stroke: INK_STROKE,
-    strokeThickness: Math.max(3, Math.round(look.fontSize * 0.2)),
+    strokeThickness: Math.max(4, Math.round(look.fontSize * 0.23)),
   };
 }
 
@@ -103,6 +103,10 @@ function floatLabel(
       ? scene.add.text(startX, startY, value, labelStyle(look))
       : scene.add.image(startX, startY, value);
   text.setOrigin(0.5).setDepth(FLOAT_DEPTH);
+  if (typeof value === 'string') {
+    const half = Math.min(viewport.width / 2, text.width / 2 + 6);
+    text.x = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
+  }
 
   if (!prefersReducedMotion()) {
     text.setScale(0.55);

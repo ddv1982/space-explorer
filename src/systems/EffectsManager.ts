@@ -1,3 +1,4 @@
+import type { Boss } from '@/entities/enemies/Boss';
 import { HullFragments } from './effects/hullFragments';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../config/visualQuality';
@@ -201,6 +202,10 @@ export class EffectsManager {
 
   createExplosion(x: number, y: number, intensity: number = 1, particleBudgetScale: number = 1): void {
     this.detonate(x, y, intensity, NEUTRAL_EXPLOSION_STYLE, Phaser.Math.Clamp(particleBudgetScale, 0.1, 1));
+  }
+
+  splitHull(boss: Boss) {
+    if (shouldRenderRuntimeSecondaryEffects()) this.fragments?.splitHull(boss);
   }
 
   createEnemyExplosion(x: number, y: number, enemyType: string, intensity: number = 1): void {

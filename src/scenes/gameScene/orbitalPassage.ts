@@ -92,7 +92,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const moonLevel = flightMoon(level, path);
   const moon = moonLevel ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
   const encounters = createEncounters(scene, path, seed, left);
-  const { sun, update: illuminate } = createSunlight(scene, light, left);
+  const { sun, update: illuminate } = createSunlight(scene, light, left, true);
   const shine = (key: string, depth: number, frame?: string) =>
     scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   const mist = shine(PARTICLE_ATLAS, -21.5, PARTICLE.glow).setTint(light);
@@ -173,14 +173,14 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       light
     );
     const boost = encounters(pose, p);
-    illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
+    const glare = illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
     // Reflected light rises at periapsis, and falls back into shadow during an eclipse.
     sun.strength = (strength * (1 + 0.38 * transit) + boost) * illumination;
     sun.radius = Math.max(w, h) * 1.28;
     binary
       ?.setPosition(sun.x - side * 0.13 * span, sun.y + span * 0.07)
       .setDisplaySize(span * 0.42, span * 0.09)
-      .setAlpha(0.8 - 0.5 * eclipse);
+      .setAlpha((0.8 - 0.5 * eclipse) * glare);
     for (const [i, ray] of migration.entries()) {
       const t = (p * 0.85 + i * 0.147) % 1;
       const size = span * (i === 0 ? 0.85 : 0.22 + i * 0.035);
@@ -188,12 +188,12 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
         .setPosition(w * (0.5 + side * (t * 1.6 - 0.8)), h * (0.12 + i * 0.11 + 0.11 * Math.sin(6 * t + i * 3.1)))
         .setAngle(side * (19 + 8 * Math.sin(8 * t)))
         .setDisplaySize(size, size)
-        .setAlpha(ease(t * 6) * ease((1 - t) * 6) * 0.78);
+        .setAlpha(ease(t * 6) * ease((1 - t) * 6) * (i === 0 ? 0.36 : 0.6));
     }
     sunrise
       .setPosition(sun.x, sun.y)
       .setDisplaySize(span * 0.29, span * 0.29)
-      .setAlpha((landmark === 'sun' ? 0.81 : 0.37) * (1 - eclipse));
+      .setAlpha((landmark === 'sun' ? 0.81 : 0.37) * (1 - eclipse) * glare);
     mist
       .setPosition(opposite + side * 0.12 * w, h * 0.41)
       .setDisplaySize(span * 1.57, span * 1.43)

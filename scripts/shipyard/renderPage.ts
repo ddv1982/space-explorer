@@ -1,3 +1,4 @@
+import { buildDeck } from './models/deck';
 import { buildPassage } from './models/passage';
 import * as THREE from 'three';
 import { createHullBake, createSurfacePass, orbitalSky } from './orbitalLighting';
@@ -16,6 +17,7 @@ export const FRAME_MARGIN = 2;
 
 const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
+  deck: buildDeck,
   passage: buildPassage,
   harbour: () => buildPassage(4),
   probe: () => {
@@ -154,7 +156,8 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
   const normalContext = sheets.normal.getContext('2d')!;
   let borderClear = true;
 
-  layout.frameBankDeg.forEach((bankDeg, frame) => {
+  for (let frame = 0; frame < spec.frames; frame++) {
+    const bankDeg = spec.frames === 1 ? 0 : -spec.maxBankDeg + (frame * 2 * spec.maxBankDeg) / (spec.frames - 1);
     const model = shared ?? fitToFrame(build(frame), spec);
     model.traverse((part) => {
       part.castShadow = true;
@@ -179,7 +182,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
 
     borderClear &&= borderIsClear(albedoContext, x, layout.frameWidth, layout.frameHeight, FRAME_MARGIN * density);
     scene.remove(model);
-  });
+  }
 
   renderer.dispose();
   return { albedo: sheets.albedo.toDataURL('image/png'), normal: sheets.normal.toDataURL('image/png'), borderClear };

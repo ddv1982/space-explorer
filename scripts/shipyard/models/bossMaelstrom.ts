@@ -9,7 +9,7 @@ import {
   ellipsoid,
   engine,
   frustumZ,
-  noseDown,
+  capitalShip,
   ringZ,
   sided,
   slab,
@@ -113,5 +113,5 @@ export function buildBossMaelstrom(): THREE.Group {
 
   addVanes(hull, 42, 1, 19, 11, -1, '#2f6f9e');
   addRadiators(hull, 33, -2, 8, 14, 5, '#8fd3ff');
-  return noseDown(hull);
+  return capitalShip(hull, m, 20, 9, -0.08);
 }

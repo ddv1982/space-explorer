@@ -322,3 +322,49 @@ export function noseDown(hull: THREE.Object3D): THREE.Group {
   ship.add(hull);
   return ship;
 }
+
+/** Layered service decks on each command hull. The coloured armour sits above a recessed
+ * conduit, with short, individually lit windows to establish scale at combat distance. */
+export function capitalShip(hull: THREE.Group, m: BossMaterials, bridge: number, span: number, swept = 0) {
+  bothSides(hull, (side) => {
+    const deck = new THREE.Group();
+    deck.position.set(side * bridge, -1, 6.6);
+    deck.rotation.z = side * swept;
+    deck.add(
+      slab(
+        sided(side, [
+          [0, span],
+          [3, span - 3],
+          [4, -span + 4],
+          [2, -span],
+          [0, -span + 2],
+        ]),
+        0.92,
+        0.17,
+        m.hull
+      )
+    );
+    deck.add(box(side * 1.6, 0, 1.08, 1.85, span * 1.43, 0.44, m.recess));
+    for (let i = 0; i < 6; i++) {
+      const y = (i - 2.5) * span * 0.23;
+      deck.add(
+        box(side * 1.6, y, 1.41, 1.18, span * 0.105, 0.25, i === 2 || i === 5 ? m.glowSoft : m.titanium),
+        box(side * 3, y, 1.28, 0.6, span * 0.19, 0.35, i % 2 ? m.armour : m.armourDark)
+      );
+    }
+    const skirt = new THREE.Group();
+    skirt.position.set(0, 0, 8.5);
+    for (let i = 0; i < 5; i++) {
+      const angle = (i - 2) * 0.49;
+      const plate = slab(
+        sided(side, arcOutline(0, 0, 8.7, 11.3, angle - 0.205, angle + 0.205, 5)),
+        0.8,
+        0.14,
+        i % 2 ? m.armour : m.titanium
+      );
+      skirt.add(plate, box(side * 10 * Math.cos(angle), 10 * Math.sin(angle), 1.1, 0.64, 0.64, 0.44, m.edge));
+    }
+    return [deck, skirt];
+  });
+  return noseDown(hull);
+}

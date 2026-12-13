@@ -16,7 +16,8 @@ describe('shipyard sprite sheets', () => {
   test('asteroid variants are unrolled distinct frames that rest on the first rock', () => {
     const asteroid = sprite('asteroid');
     expect(asteroid.frames).toBe(ASTEROID_VARIANTS);
-    expect(sheetLayout(asteroid, SPRITE_DENSITY).frameBankDeg).toEqual([0, 0, 0, 0]);
+    expect(asteroid.maxBankDeg).toBe(0);
+    expect(sheetLayout(asteroid, SPRITE_DENSITY).sheetWidth).toBe(asteroid.width * SPRITE_DENSITY * ASTEROID_VARIANTS);
     expect(restingFrame(asteroid)).toBe(0);
   });
 

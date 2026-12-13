@@ -3,8 +3,8 @@ import type { BossConfig, BossStyle } from './levels/types';
 /**
  * Every ship, boss, turret, mine and asteroid is a code-built 3D model rendered by `scripts/shipyard`
  * into a one-row sprite sheet: albedo with baked key light plus a matching XY normal and material map, so the scene's
- * dynamic lights shade them per pixel. Logical sizes match the Arcade bodies the entities were tuned
- * with; sheets are authored at `SPRITE_DENSITY` physical pixels per logical pixel.
+ * dynamic lights shade them per pixel. Boss scale applies to both the sprite and its inset body.
+ * Sheets are authored at `SPRITE_DENSITY` physical pixels per logical pixel.
  */
 export const SPRITE_DENSITY = 4;
 
@@ -25,8 +25,16 @@ export interface ShipyardSpriteSpec {
   maxBankDeg: number;
 }
 
-function single(key: string, file: string, width: number, height: number): ShipyardSpriteSpec {
-  return { key, file, width, height, frames: 1, pose: 'bank', maxBankDeg: 0 };
+function sheet(
+  key: string,
+  file: string,
+  width: number,
+  height: number,
+  frames = 1,
+  maxBankDeg = 0
+): ShipyardSpriteSpec {
+  const pose = frames === 1 || maxBankDeg ? 'bank' : 'variant';
+  return { key, file, width, height, frames, pose, maxBankDeg };
 }
 
 export const BOSS_STYLES = [
@@ -44,47 +52,30 @@ export const BOSS_STYLES = [
 
 export const ASTEROID_VARIANTS = 4;
 
-export const MECHANISMS = ['turret', 'plate', 'door', 'fin', 'rotor', 'reactor'] as const;
+export const MECHANISMS = ['turret', 'plate', 'door', 'fin', 'rotor', 'reactor', 'breach'] as const;
 
 export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
-  // Keys keep the names every system already looks ships up by.
-  { key: 'player-ship', file: 'player', width: 36, height: 44, frames: 9, pose: 'bank', maxBankDeg: 35 },
-  { key: 'orbital', file: 'orbital', width: 92, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
-  { key: 'frontier', file: 'frontier', width: 108, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
-  { key: 'transit', file: 'transit', width: 96, height: 80, frames: 5, pose: 'variant', maxBankDeg: 0 },
-  {
-    key: 'mechanisms',
-    file: 'mechanisms',
-    width: 32,
-    height: 32,
-    frames: MECHANISMS.length,
-    pose: 'variant',
-    maxBankDeg: 0,
-  },
-  single('helper-ship', 'helper', 24, 30),
-  { key: 'scout-texture', file: 'scout', width: 26, height: 28, frames: 3, pose: 'bank', maxBankDeg: 26 },
-  { key: 'fighter-texture', file: 'fighter', width: 36, height: 36, frames: 5, pose: 'bank', maxBankDeg: 39 },
-  { key: 'bomber-texture', file: 'bomber', width: 44, height: 38, frames: 3, pose: 'variant', maxBankDeg: 0 },
-  single('gunship-texture', 'gunship', 40, 40),
-  { key: 'swarm-texture', file: 'swarm', width: 20, height: 20, frames: 3, pose: 'bank', maxBankDeg: 36 },
-  single('swarmling-texture', 'swarmling', 14, 14),
-  { key: 'diver-texture', file: 'diver', width: 24, height: 30, frames: 3, pose: 'variant', maxBankDeg: 0 },
-  { key: 'dodger-texture', file: 'dodger', width: 30, height: 24, frames: 5, pose: 'bank', maxBankDeg: 43 },
-  single('sower-texture', 'sower', 34, 34),
-  { key: 'lancer-texture', file: 'lancer', width: 22, height: 40, frames: 3, pose: 'variant', maxBankDeg: 0 },
-  single('splitter-texture', 'splitter', 30, 26),
-  single('picket-turret', 'turret', 24, 24),
-  single('sower-mine', 'mine', 16, 16),
-  ...BOSS_STYLES.map((style) => single(bossTextureKey(style), `boss-${style}`, 88, 56)),
-  {
-    key: 'asteroid-texture',
-    file: 'asteroid',
-    width: 44,
-    height: 44,
-    frames: ASTEROID_VARIANTS,
-    pose: 'variant',
-    maxBankDeg: 0,
-  },
+  sheet('player-ship', 'player', 36, 44, 9, 35),
+  sheet('orbital', 'orbital', 92, 88, 3),
+  sheet('frontier', 'frontier', 108, 88, 3),
+  sheet('transit', 'transit', 96, 80, 5),
+  sheet('mechanisms', 'mechanisms', 32, 32, MECHANISMS.length),
+  sheet('helper-ship', 'helper', 24, 30),
+  sheet('scout-texture', 'scout', 26, 28, 3, 26),
+  sheet('fighter-texture', 'fighter', 36, 36, 5, 39),
+  sheet('bomber-texture', 'bomber', 44, 38, 3),
+  sheet('gunship-texture', 'gunship', 40, 40),
+  sheet('swarm-texture', 'swarm', 20, 20, 3, 36),
+  sheet('swarmling-texture', 'swarmling', 14, 14),
+  sheet('diver-texture', 'diver', 24, 30, 3),
+  sheet('dodger-texture', 'dodger', 30, 24, 5, 43),
+  sheet('sower-texture', 'sower', 34, 34),
+  sheet('lancer-texture', 'lancer', 22, 40, 3),
+  sheet('splitter-texture', 'splitter', 30, 26),
+  sheet('picket-turret', 'turret', 24, 24),
+  sheet('sower-mine', 'mine', 16, 16),
+  ...BOSS_STYLES.map((style) => sheet(bossTextureKey(style), `boss-${style}`, 88, 56)),
+  sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS),
 ];
 
 // Barrage is the initial frame of a pooled boss. Other hulls are local to the fight.
@@ -112,19 +103,12 @@ export interface SheetLayout {
   frameHeight: number;
   sheetWidth: number;
   sheetHeight: number;
-  /** Per-frame roll in degrees; all zero for variant sheets. */
-  frameBankDeg: number[];
 }
 
 export function sheetLayout(spec: ShipyardSpriteSpec, density: number): SheetLayout {
   const frameWidth = spec.width * density;
   const frameHeight = spec.height * density;
-  const frameBankDeg = Array.from({ length: spec.frames }, (_, index) =>
-    spec.pose === 'variant' || spec.frames === 1
-      ? 0
-      : -spec.maxBankDeg + (index * 2 * spec.maxBankDeg) / (spec.frames - 1)
-  );
-  return { frameWidth, frameHeight, sheetWidth: frameWidth * spec.frames, sheetHeight: frameHeight, frameBankDeg };
+  return { frameWidth, frameHeight, sheetWidth: frameWidth * spec.frames, sheetHeight: frameHeight };
 }
 
 /** The frame a sheet shows by default: the level pose for bank sheets, the first rock for variants. */

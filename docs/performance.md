@@ -47,7 +47,7 @@ A headed Chromium run at 2560 × 1080 on a 100 Hz display sampled every route wi
 
 Across 8,870 frames the slowest sample averaged 98.95 FPS. The largest frame gap was 48.1 ms in the sector 6 boss fight. The destruction sample peaked at 13.4 ms between frames. The maximum draw count was 38, and no new shader compiled during the samples. Chromium task time averaged about 2 ms per frame. WebGL timer queries every fifth frame gave a worst per-sample 95th percentile of 2.22 ms. Those timers measure the rendering commands and exclude display presentation.
 
-The shared shipyard download is 999,748 bytes. Barrage stays resident as the initial frame of a pooled boss. Sector-specific hulls load on approach and leave when no longer needed. The 1,200 KiB limit covers the largest sector including all shared assets, currently Eventide at 1,104,906 bytes. The surface response shares the normal map texture. Local lensing moves the existing star sprites, and the 18-slot breakup pool reuses hull parts. Neither requires a camera-sized intermediate texture.
+In v7.0.0 the shared shipyard download is 1,039,256 bytes. Barrage stays resident as the initial frame of a pooled boss. Sector-specific hulls load on approach and leave when no longer needed. The 1,200 KiB limit covers the largest sector including all shared assets, currently Eventide at 1,152,480 bytes. The surface response shares the normal map texture. Local lensing moves the existing star sprites, and the 18-slot breakup pool reuses hull parts. Neither requires a camera-sized intermediate texture.
 
 ## Uncharted (v4.0.0, Apple M4, Chromium)
 

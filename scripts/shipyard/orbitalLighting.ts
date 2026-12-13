@@ -47,10 +47,17 @@ const indirect = `
     occlusion += max(0.0,dot(normal,normalize(ray))-0.06)*(1.0-smoothstep(2.0,6.0,length(ray)));
     bloom += texture2D(emission,sampleUv).rgb * exp(-0.45*radius*radius);
   }
-  float visibility = max(0.22,1.0-2.6*occlusion/48.0);
+  float visibility = max(0.16,1.0-3.5*occlusion/48.0);
+  // A thin contact shadow grounds raised panels even where the key reaches the joint.
+  reflectedLight.directDiffuse *= mix(0.64,1.0,visibility);
+  reflectedLight.directSpecular *= mix(0.72,1.0,visibility);
   reflectedLight.indirectDiffuse *= visibility;
   reflectedLight.indirectSpecular *= visibility;
-  totalEmissiveRadiance += bloom*0.016;
+  totalEmissiveRadiance += bloom*0.018;
+  // Darken the outer bevel against a sunlit limb without expanding the silhouette.
+  float lip = smoothstep(0.0,0.48,normal.z);
+  reflectedLight.indirectDiffuse *= 0.48+0.52*lip;
+  reflectedLight.directDiffuse *= 0.48+0.52*lip;
 `;
 
 export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.OrthographicCamera) {
@@ -82,6 +89,11 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
         uniform sampler2D hullDepth, emission;
         uniform vec2 bakeSize, hullSize;
         uniform float depthRange;
+        float alloy(vec2 p) {
+          vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+          q += dot(q,q.yzx+33.33);
+          return fract((q.x+q.y)*q.z);
+        }
         ` +
         shader.fragmentShader
           .replace(
@@ -89,7 +101,19 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
             `
           #include <roughnessmap_fragment>
           float grain = sin(dot(localPoint,vec3(19.2,0.78,4.2))) * sin(dot(localPoint,vec3(7.7,1.3,2.1)));
-          roughnessFactor += 0.15 * grain * metalness;
+          // Stagger armour courses on the model, so markings don't swim between bank frames.
+          vec2 uvPlate = vec2(localPoint.x+localPoint.z*.23,localPoint.y+localPoint.z*.61)/vec2(2.6,4.8);
+          uvPlate.y += floor(uvPlate.x)*.37;
+          vec2 cell = fract(uvPlate);
+          vec2 edge = min(cell,1.-cell)*vec2(2.6,4.8);
+          float panel = alloy(floor(uvPlate));
+          float coats = smoothstep(.05,.33,roughnessFactor) * step(length(totalEmissiveRadiance),.01);
+          float seam = 1.-smoothstep(.01,.075,min(edge.x,edge.y));
+          float dust = alloy(floor(localPoint.xy*5.));
+          float scratch = step(.93,dust)*smoothstep(.45,.95,panel);
+          diffuseColor.rgb *= 1. + coats*((panel-.5)*.24 - .38*seam + .065*grain);
+          diffuseColor.rgb += coats*scratch*.085;
+          roughnessFactor = clamp(roughnessFactor + .13 * grain * metalness + coats*(.20*seam+.10*(dust-.5)),.06,1.);
         `
           )
           .replace('#include <aomap_fragment>', indirect);

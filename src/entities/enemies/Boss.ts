@@ -15,12 +15,13 @@ import { resolveBossPhaseIndex } from './boss/phaseTransition';
 import { BossAttackSchedule, resolveFastKillBonus } from './boss/attackSchedule';
 import { getViewportBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
-import { BossVisualRig } from './boss/BossVisualRig';
+import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 
 /** The line a boss descends to on arrival, before any anchor moves it. */
 const ARRIVAL_Y = 80;
+const CONTROL_INSET = 70;
 /** How fast a boss flies between anchors: quick enough to keep the rotation moving, slow enough to follow. */
 const TRAVEL_SPEED = 260;
 /** How fast the hull closes on its bob line, so leaving an anchor glides into the bob and never snaps. */
@@ -40,6 +41,11 @@ export class Boss extends EnemyBase {
   siphoning = false;
   twin?: Boss;
   onTwinLost?: (survivor: Boss, lost: Boss) => void;
+  /** Authored offsets stay in the model's 88 × 56 coordinate space. */
+  get hullScale() {
+    return this.scaleX;
+  }
+
   get combinedHp() {
     return this.hp + (this.twin?.active ? this.twin.hp : 0);
   }
@@ -66,6 +72,7 @@ export class Boss extends EnemyBase {
   private config: BossConfig | null = null;
   private schedule = new BossAttackSchedule(0, false);
   private baseY = ARRIVAL_Y;
+  private approachY = ARRIVAL_Y;
   private moveDir = 1;
   /** 0-1 charge before the next volley, drawn by the visual rig. */
   private attackWindup = 0;
@@ -81,7 +88,7 @@ export class Boss extends EnemyBase {
   private shieldActive = false;
   private bossFlashToken = 0;
   private readonly visualRig: BossVisualRig;
-  private attackRuntime!: BossAttackRuntime;
+  private readonly attackRuntime: BossAttackRuntime;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, bossTextureKey('barrage'));
@@ -90,7 +97,7 @@ export class Boss extends EnemyBase {
     this.enemyType = 'boss';
     this.despawnOffscreen = false;
     this.visualRig = new BossVisualRig(scene);
-    this.attackRuntime = new BossAttackRuntime(scene, () => ({ x: this.x, y: this.y }));
+    this.attackRuntime = new BossAttackRuntime(scene, this);
   }
 
   get vulnerable() {
@@ -105,28 +112,32 @@ export class Boss extends EnemyBase {
 
     // Module hits still count toward hull damage. Unaimed damage never selects a wing.
     if (impactX !== undefined) {
-      const offset = impactX - this.x;
-      if (offset < -14) this.driveHits += amount;
-      else if (offset > 14) this.batteryHits += amount;
-      else if (this.driveLost && this.batteryLost) amount *= 1.5;
+      const offset = (impactX - this.x) / this.hullScale;
+      if (Math.abs(offset) <= 10) {
+        if (this.driveLost && this.batteryLost) amount *= 1.5;
+      } else if (offset < 0 ? this.driveLost : this.batteryLost) {
+        // A burnt-out socket still transfers shock, but rewards moving onto the live module or core.
+        amount *= 0.5;
+      } else if (offset < 0) this.driveHits += amount;
+      else this.batteryHits += amount;
     }
     super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }
 
   setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void {
-    this.getAttackRuntime().setBulletGroup(group);
+    this.attackRuntime.setBulletGroup(group);
   }
 
   setSummonHandler(handler: BossSummonHandler): void {
-    this.getAttackRuntime().setSummonHandler(handler);
+    this.attackRuntime.setSummonHandler(handler);
   }
 
   setBeamLauncher(launcher: BossBeamLauncher): void {
-    this.getAttackRuntime().setBeamLauncher(launcher);
+    this.attackRuntime.setBeamLauncher(launcher);
   }
 
   setPlayer(player: Player | null): void {
-    this.getAttackRuntime().setPlayer(player);
+    this.attackRuntime.setPlayer(player);
   }
 
   /** `config` is required on first spawn; a pooled respawn without one replays the last fight. */
@@ -141,30 +152,42 @@ export class Boss extends EnemyBase {
     this.maxHp = config.maxHp;
     this.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
     this.setTexture(bossTextureKey(config.phases[0].style));
+    // Keep a stable footprint through armour changes. Exclude antennae and empty frame corners.
+    (this.body as Phaser.Physics.Arcade.Body).setSize(72, 40);
     super.spawn(x, y);
+    this.layout();
     this.resetCombatState();
+  }
+
+  /** All phases share one footprint. Leave space below the status bar and beside the touch keys. */
+  layout() {
+    const { width, height, left, right } = getViewportBounds(this.scene);
+    const size = capitalScale(this.config!.phases[0].style, width, height);
+    this.setScale(size);
+    // Anchor travel bypasses patrol bounds. Reframe immediately, even during a paused rotation.
+    this.x = Phaser.Math.Clamp(this.x, left + 44 * size, right - 44 * size - CONTROL_INSET);
+    (this.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+    this.baseY = this.approachY = Math.max(ARRIVAL_Y, Math.min(height * 0.29, (width < 600 ? 108 : 91) + 27 * size));
+    this.travelTarget = this.holdingFor = null;
   }
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     if (!this.active || !this.config) return;
-    this.visualRig.update({
-      style: this.getPhaseConfig().style,
-      x: this.x,
-      y: this.y,
-      time: this.getGameplayTime(),
-      recoil: Math.max(0, 1 - (this.getGameplayTime() - this.lastVolleyTime) / 180),
-      damage: 1 - this.hp / this.maxHp,
-      phase: this.phase,
-      driveLost: this.driveLost,
-      batteryLost: this.batteryLost,
-      shieldActive: this.shieldActive,
-      windup: this.attackWindup,
-    });
+    const now = this.getGameplayTime();
+    this.visualRig.update(
+      this,
+      this.getPhaseConfig().style,
+      now,
+      this.attackWindup,
+      Math.max(0, 1 - (now - this.lastVolleyTime) / 180),
+      this.shieldActive,
+      this.attackRuntime.getPlayer()
+    );
   }
 
   override despawn(): void {
-    this.visualRig?.hide();
+    this.visualRig.hide();
     super.despawn();
   }
 
@@ -184,7 +207,7 @@ export class Boss extends EnemyBase {
     const step = delta * (this.driveLost ? (thrust ? 1.65 : 0.62) : 1);
     this.movementTime += step;
     this.updateMovement(time, step);
-    if (this.getAttackRuntime().hasBulletGroup()) {
+    if (this.attackRuntime.hasBulletGroup()) {
       this.fireQueuedShots(time);
       const attack = this.schedule.takeDue(time);
       if (attack) this.fireAttack(attack, time);
@@ -198,7 +221,7 @@ export class Boss extends EnemyBase {
     this.driveHits = this.batteryHits = this.salvoIndex = this.movementTime = 0;
     this.phase = 1;
     this.arrived = false;
-    this.baseY = ARRIVAL_Y;
+    this.baseY = this.approachY;
     this.moveDir = 1;
     this.volleysFired = 0;
     this.lastVolleyTime = -Infinity;
@@ -256,13 +279,15 @@ export class Boss extends EnemyBase {
     if (this.holdingFor) return;
 
     const phase = this.getPhaseConfig();
-    const player = this.getAttackRuntime().getPlayer();
+    const player = this.attackRuntime.getPlayer();
     const partner = this.twin?.active ? this.twin : null;
     const exchange = partner && this.exchanging;
     const flanking = this.hardSector >= 6 && this.driveLost;
     const flank = flanking ? (this.volleysFired % 2 ? -1 : 1) * Math.min(viewport.width * 0.19, 176) : 0;
+    const course = exchange ? partner.getPhaseConfig().movement : phase.movement;
+    const inset = Math.max(0, 44 * this.hullScale - course.edgePadding);
     const movement = resolveBossMovement({
-      movement: exchange ? partner.getPhaseConfig().movement : phase.movement,
+      movement: course,
       x: this.x,
       baseY: this.baseY + (partner && !this.config?.twin ? 78 : 0),
       moveDir: this.moveDir,
@@ -275,8 +300,8 @@ export class Boss extends EnemyBase {
             ? Phaser.Math.Clamp(player.body!.velocity.x * 0.26, -135, 135)
             : 0)
         : undefined,
-      minX: viewport.left,
-      maxX: viewport.right,
+      minX: viewport.left + inset,
+      maxX: viewport.right - inset - CONTROL_INSET,
     });
 
     const maxRise = (BOB_SETTLE_SPEED * delta) / 1000;
@@ -286,7 +311,15 @@ export class Boss extends EnemyBase {
   }
 
   private resolveAnchor(anchor: BossAnchor, viewport: ReturnType<typeof getViewportBounds>): { x: number; y: number } {
-    return { x: viewport.left + anchor.x * viewport.width, y: viewport.top + anchor.y };
+    const margin = 44 * this.hullScale;
+    return {
+      x: Phaser.Math.Clamp(
+        viewport.left + anchor.x * viewport.width,
+        viewport.left + margin,
+        viewport.right - margin - CONTROL_INSET
+      ),
+      y: viewport.top + anchor.y + this.approachY - ARRIVAL_Y,
+    };
   }
 
   private updatePhaseState(time: number): void {
@@ -328,8 +361,6 @@ export class Boss extends EnemyBase {
   }
 
   private fireAttack(attack: BossAttackConfig, time: number): void {
-    const runtime = this.getAttackRuntime();
-    const viewport = getViewportBounds(this.scene);
     const partner = this.twin;
     if (partner && !partner.active) {
       // Each pair of volleys advances both rotations by one attack.
@@ -340,18 +371,15 @@ export class Boss extends EnemyBase {
       const options = partner.getPhaseConfig().attacks;
       attack = options[this.volleysFired % options.length];
     }
-    this.fireVolley(attack, time, runtime, viewport);
+    this.fireVolley(attack, time);
     this.lastVolleyTime = time;
     this.volleysFired += 1;
     this.holdingFor = null;
   }
 
-  private fireVolley(
-    attack: BossAttackConfig,
-    time: number,
-    runtime: BossAttackRuntime,
-    viewport: ReturnType<typeof getViewportBounds>
-  ) {
+  private fireVolley(attack: BossAttackConfig, time: number) {
+    const runtime = this.attackRuntime;
+    const viewport = getViewportBounds(this.scene);
     // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
     const counter = this.hardSector >= 5 && this.batteryLost;
     const exposed = this.driveLost && this.phase === this.config?.phases.length;
@@ -379,6 +407,7 @@ export class Boss extends EnemyBase {
       fireBossPattern(pattern, {
         x: this.x,
         y: this.y,
+        scale: this.hullScale,
         moveDir: this.moveDir,
         volley: this.volleysFired,
         time,
@@ -387,7 +416,7 @@ export class Boss extends EnemyBase {
         fireBullet: (x, y, velocityX, velocityY) => {
           if (this.canFire()) runtime.fireBullet(x, y, velocityX, velocityY, look);
         },
-        getPlayerAimAngle: () => runtime.getPlayerAimAngle(this.hardSector >= 4 ? 0.16 : 0),
+        getPlayerAimAngle: (exitY) => runtime.getPlayerAimAngle(exitY, this.hardSector >= 4 ? 0.16 : 0),
         summonEscorts: (types) => {
           if (!this.batteryLost) runtime.summonEscorts(types);
         },
@@ -399,13 +428,14 @@ export class Boss extends EnemyBase {
 
   private crossfire(runtime: BossAttackRuntime) {
     // Two crossing groups leave a seam around the predicted heading.
-    const angle = runtime.getPlayerAimAngle(0.16);
+    const exitY = this.y + 24 * this.hullScale;
+    const angle = runtime.getPlayerAimAngle(exitY, 0.16);
     for (const side of [-1, 1]) {
       for (let i = 0; i < (this.hardSector >= 11 ? 4 : 3); i++) {
         fireAt(
           (x, y, vx, vy) => runtime.fireBullet(x, y, vx, vy, 'aimed'),
-          this.x + side * 26,
-          this.y + 24,
+          this.x + side * 26 * this.hullScale,
+          exitY,
           angle + side * (9 + i * 10),
           1.08
         );
@@ -419,24 +449,20 @@ export class Boss extends EnemyBase {
 
   private fireQueuedShots(time: number): void {
     if (this.queuedShots.length === 0) return;
-    const runtime = this.getAttackRuntime();
+    const runtime = this.attackRuntime;
     const due = this.queuedShots.filter((shot) => shot.at <= time);
     this.queuedShots = this.queuedShots.filter((shot) => shot.at > time);
     for (const shot of due) {
       if (!this.canFire()) continue;
+      const exitY = this.y + shot.originY * this.hullScale;
       fireAt(
         (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, 'aimed'),
         this.x,
-        this.y + shot.originY,
-        runtime.getPlayerAimAngle(),
+        exitY,
+        runtime.getPlayerAimAngle(exitY),
         shot.speed
       );
     }
-  }
-
-  private getAttackRuntime(): BossAttackRuntime {
-    this.attackRuntime ??= new BossAttackRuntime(this.scene, () => ({ x: this.x, y: this.y }));
-    return this.attackRuntime;
   }
 
   protected override restoreBaseTint(): void {
@@ -451,8 +477,8 @@ export class Boss extends EnemyBase {
 
   private flashShieldImpact(): void {
     const flashToken = ++this.bossFlashToken;
-    this.setTint(0xddeeff);
-    this.setTintMode(Phaser.TintModes.FILL);
+    this.setTint(0x356195);
+    this.setTintMode(Phaser.TintModes.SCREEN);
     this.scene.time.delayedCall(70, this.restoreShieldTintAfterImpact, [flashToken], this);
   }
 

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.0.0] - 2026-12-13
+
+### Capital fleet
+
+- The twelve boss encounters now feature larger hulls with articulated fittings, tracking turrets, illuminated breaches and staged breakups. The fleet scales to the screen, with smaller, faster silhouettes for Gemini.
+- Aim for intact systems. A destroyed wing still transfers half damage to the hull. Break both wings to expose the core for 50% extra damage on centred hits.
+- Fly a more detailed interceptor through a rebuilt docking ring. The refit bay has a modeled flight deck with cyan engine reflections, service gantries and guide lights.
+- Bright planetary flares ease off in combat. Shots stand out over illuminated terrain, and passing Leviathans fade behind pickups. Flight controls and saved progress are unchanged.
+
 ## [6.1.0] - 2026-12-13
 
 ### Veteran wings

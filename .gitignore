@@ -10,3 +10,6 @@ test-results/
 .env*.local
 
 output/
+
+# Local shipyard contact sheets are regenerated alongside the source images.
+assets/source/shipyard/_preview*.png

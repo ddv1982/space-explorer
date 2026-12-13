@@ -12,6 +12,7 @@ export interface BossBeamShot {
 
 /** What a volley needs from the boss and the scene. */
 export interface BossVolleyContext {
+  scale: number;
   x: number;
   y: number;
   moveDir: number;
@@ -24,7 +25,7 @@ export interface BossVolleyContext {
   viewport: { left: number; width: number };
   fireBullet: (x: number, y: number, velocityX: number, velocityY: number) => void;
   /** Heading from the boss to the player in degrees (90, straight down, without a player). */
-  getPlayerAimAngle: () => number;
+  getPlayerAimAngle: (exitY: number) => number;
   summonEscorts: (types: readonly EnemyType[]) => void;
   launchBeam: (beam: BossBeamShot) => void;
   /** Fires one aimed shot from the boss after `delayMs` of gameplay time. */
@@ -33,17 +34,18 @@ export interface BossVolleyContext {
 
 /** Fires one emitter of a volley. Every pattern is deterministic: no randomness, so runs replay. */
 export function fireBossPattern(pattern: BossShotPattern, context: BossVolleyContext): void {
+  const exitY = context.y + (pattern.kind === 'summon' ? 0 : pattern.originY * context.scale);
   switch (pattern.kind) {
     case 'arc': {
       const lean = pattern.lean && (!pattern.leanEveryOther || context.volley % 2 === 1) ? pattern.lean : 0;
       const heading = 90 + (pattern.angle ?? 0) + lean * context.moveDir;
       for (const originX of pattern.originsX ?? [0]) {
-        fireFan(context, context.x + originX, context.y + pattern.originY, heading, pattern);
+        fireFan(context, context.x + originX * context.scale, exitY, heading, pattern);
       }
       return;
     }
     case 'aimedArc':
-      fireFan(context, context.x, context.y + pattern.originY, context.getPlayerAimAngle(), pattern);
+      fireFan(context, context.x, exitY, context.getPlayerAimAngle(exitY), pattern);
       return;
     case 'spiral': {
       const step = 360 / pattern.shots;
@@ -51,16 +53,16 @@ export function fireBossPattern(pattern: BossShotPattern, context: BossVolleyCon
       const starts = pattern.mirrored ? [turn, -turn + step / 2] : [turn];
       for (const start of starts) {
         for (let i = 0; i < pattern.shots; i++) {
-          fireAt(context.fireBullet, context.x, context.y + pattern.originY, start + i * step, pattern.speed);
+          fireAt(context.fireBullet, context.x, exitY, start + i * step, pattern.speed);
         }
       }
       return;
     }
     case 'wall':
-      fireWall(context, pattern);
+      fireWall(context, pattern, exitY);
       return;
     case 'aimedBurst':
-      fireAt(context.fireBullet, context.x, context.y + pattern.originY, context.getPlayerAimAngle(), pattern.speed);
+      fireAt(context.fireBullet, context.x, exitY, context.getPlayerAimAngle(exitY), pattern.speed);
       for (let shot = 1; shot < pattern.shots; shot++) {
         context.queueAimedShot(shot * pattern.intervalMs, pattern.speed, pattern.originY);
       }
@@ -68,7 +70,7 @@ export function fireBossPattern(pattern: BossShotPattern, context: BossVolleyCon
     case 'beam':
       context.launchBeam({
         x: context.x,
-        top: context.y + pattern.originY,
+        top: exitY,
         width: pattern.width,
         telegraphMs: pattern.telegraphMs,
         activeMs: pattern.activeMs,
@@ -96,13 +98,13 @@ function fireFan(
 }
 
 /** Shots across the screen at even spacing, leaving the gap clear and always fully on screen. */
-function fireWall(context: BossVolleyContext, wall: Extract<BossShotPattern, { kind: 'wall' }>): void {
+function fireWall(context: BossVolleyContext, wall: Extract<BossShotPattern, { kind: 'wall' }>, exitY: number): void {
   const { left, width } = context.viewport;
   const gapShare = wall.gaps[context.patternUses % wall.gaps.length] ?? 0.5;
   const halfGap = wall.gapWidth / 2;
   const gapX = Phaser.Math.Clamp(left + gapShare * width, left + halfGap, left + width - halfGap);
   for (let x = left + wall.spacing / 2; x < left + width; x += wall.spacing) {
-    if (Math.abs(x - gapX) >= halfGap) fireAt(context.fireBullet, x, context.y + wall.originY, 90, wall.speed);
+    if (Math.abs(x - gapX) >= halfGap) fireAt(context.fireBullet, x, exitY, 90, wall.speed);
   }
 }
 

@@ -1,26 +1,33 @@
+import type { Boss } from '../Boss';
 import Phaser from 'phaser';
 import type { BossStyle } from '@/config/LevelsConfig';
-import { MECHANISMS } from '@/config/shipyardSprites';
+import { MECHANISMS, bossTextureKey } from '@/config/shipyardSprites';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { prefersReducedMotion } from '@/utils/device';
 
 type Part = (typeof MECHANISMS)[number];
-const fittings: Record<BossStyle, { part: Part; colour: number }> = {
-  barrage: { part: 'turret', colour: 0xff6742 },
-  bulwark: { part: 'plate', colour: 0x76dcff },
-  carrier: { part: 'door', colour: 0xffbd54 },
-  pursuit: { part: 'fin', colour: 0xf473ff },
-  maelstrom: { part: 'rotor', colour: 0xff4779 },
-  breaker: { part: 'turret', colour: 0xff9a32 },
-  gemini: { part: 'fin', colour: 0x97eaff },
-  harvester: { part: 'door', colour: 0x65ffbd },
-  architect: { part: 'reactor', colour: 0xffde81 },
-  pressure: { part: 'reactor', colour: 0xff803e },
+const fittings: Record<BossStyle, { part: Part; colour: number; scale: number }> = {
+  barrage: { scale: 1.55, part: 'turret', colour: 0xff6742 },
+  bulwark: { scale: 1.8, part: 'plate', colour: 0x76dcff },
+  carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
+  pursuit: { scale: 1.45, part: 'fin', colour: 0xf473ff },
+  maelstrom: { scale: 1.8, part: 'rotor', colour: 0xff4779 },
+  breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
+  gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
+  harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },
+  architect: { scale: 1.9, part: 'plate', colour: 0xffde81 },
+  pressure: { scale: 1.65, part: 'turret', colour: 0xff803e },
 };
+
+export function capitalScale(style: BossStyle, width: number, height: number) {
+  const span = style === 'gemini' ? 0.27 : 0.36;
+  return Math.max(1, Math.min(fittings[style].scale, (width * span) / 88, height / 275));
+}
 
 /** Independent hardware above the hull and below bullets. All poses follow the fight clock. */
 export class BossVisualRig {
   private readonly pair: Phaser.GameObjects.Image[];
+  private readonly wake: Phaser.GameObjects.Image;
   private readonly rotor: Phaser.GameObjects.Image;
   private readonly core: Phaser.GameObjects.Image;
   private readonly charge: Phaser.GameObjects.Image;
@@ -36,91 +43,92 @@ export class BossVisualRig {
     const light = (frame: string) =>
       scene.add.image(0, 0, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setDepth(3.18);
     this.pair = [machine('turret', 3.13), machine('turret', 3.13).setFlipX(true)];
+    this.wake = light(PARTICLE.glow).setDepth(2.92);
     this.rotor = machine('rotor', 3.14);
     this.core = machine('reactor', 3.15);
     this.charge = light(PARTICLE.glow);
-    this.shield = light(PARTICLE.ring).setTint(0x75ddff).setDisplaySize(116, 84);
+    this.shield = scene.add
+      .image(0, 0, 'boss-barrage')
+      .setDepth(2.93)
+      .setTint(0x69daff)
+      .setTintMode(Phaser.TintModes.FILL);
     this.heat = [light(PARTICLE.flare), light(PARTICLE.flare)];
-    this.all = [...this.pair, this.rotor, this.core, this.charge, this.shield, ...this.heat];
+    this.all = [this.wake, ...this.pair, this.rotor, this.core, this.charge, this.shield, ...this.heat];
     this.hide();
   }
 
-  update({
-    x,
-    y,
-    time,
-    phase,
-    style,
-    driveLost,
-    batteryLost,
-    shieldActive,
-    windup,
-    recoil,
-    damage,
-  }: {
-    x: number;
-    y: number;
-    time: number;
-    phase: number;
-    style: BossStyle;
-    driveLost: boolean;
-    batteryLost: boolean;
-    shieldActive: boolean;
-    windup: number;
-    recoil: number;
-    damage: number;
-  }) {
+  update(
+    boss: Boss,
+    style: BossStyle,
+    time: number,
+    windup: number,
+    recoil: number,
+    shieldActive: boolean,
+    target: { x: number; y: number } | null
+  ) {
+    const { x, y, phase, hullScale: size, driveDamage: drive, batteryDamage: battery } = boss;
+    const damage = 1 - boss.hp / boss.maxHp;
     const { part, colour } = fittings[style];
     if (style !== this.style) {
       this.style = style;
-      for (const wing of this.pair) wing.setFrame(String(MECHANISMS.indexOf(part)));
+      this.shield.setTexture(bossTextureKey(style));
       this.charge.setTint(colour);
+      this.wake.setTint(colour);
     }
     const t = this.steady ? 0 : time / 1000;
-    const deploy = this.steady ? 1 : Phaser.Math.Clamp((y + 12) / 92, 0, 1);
+    const deploy = this.steady ? 1 : Phaser.Math.SmoothStep(y, -12, 118);
+    // Reveal the hull against a bright engine wake as the hardpoints unfold.
+    boss.alpha = 0.52 + 0.48 * deploy;
+    this.wake
+      .setVisible(true)
+      .setPosition(x, y - size * 17)
+      .setDisplaySize(size * (112 - 36 * deploy), size * 58)
+      .setAlpha((1 - deploy) * 0.84 + (drive >= 1 ? 0.07 : 0.18));
     const kick = this.steady ? 0 : recoil;
     const open = this.steady ? 0 : windup;
     const spinning = style === 'maelstrom';
     const breach = Phaser.Math.Clamp((damage - 0.25) * 1.5, 0, 1);
     const glow = 0.36 + 0.64 * windup;
-    const coreY = y + (style === 'carrier' ? -6 : 0);
+    const coreY = y + (style === 'carrier' ? -6 * size : 0);
     this.shield
       .setVisible(shieldActive)
+      .setScale(size * (1.055 + 0.015 * Math.sin(t * 5)))
       .setPosition(x, y)
       .setAlpha(0.8 + 0.12 * Math.sin(5 * t));
     this.rotor
       .setVisible(spinning)
       .setPosition(x, y)
-      .setScale(1.34 + 0.14 * open)
+      .setScale(size * (1.34 + 0.14 * open))
       .setRotation(t * 1.72);
     this.core
       .setVisible(true)
       .setPosition(x, coreY)
-      .setScale(driveLost && batteryLost ? 1.18 : 0.58 + 0.23 * breach + 0.19 * open)
+      .setScale(size * (drive >= 1 && battery >= 1 ? 1.12 : 0.58 + 0.23 * breach + 0.19 * open))
       .setRotation(-t * 0.68);
     this.charge
       .setVisible(true)
       .setPosition(x, coreY)
-      .setDisplaySize(28 + 35 * windup, 23 + 22 * windup)
+      .setDisplaySize(size * (28 + 35 * windup), size * (23 + 22 * windup))
       .setAlpha(glow);
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       const wing = this.pair[i];
-      if (i === 0 ? driveLost : batteryLost) {
-        wing.setVisible(false);
-        this.heat[i].setVisible(false);
-        continue;
-      }
+      const wear = Math.min(1, i === 0 ? drive : battery);
+      const lost = wear === 1;
+      const frame = MECHANISMS.indexOf(lost ? 'breach' : part);
+      if (Number(wing.frame.name) !== frame) wing.setFrame(String(frame));
       let offset = 24,
         height = 0,
         angle = 0,
         scale = 1;
       switch (style) {
         case 'breaker':
+        case 'pressure':
         case 'barrage':
-          offset = 24;
           height = 8 - 5 * kick;
-          angle = side * (0.2 + 0.22 * Math.sin(t * 2.7)) * (1 - open);
+          angle = target
+            ? Phaser.Math.Clamp(Math.atan2(x + side * offset * size - target.x, Math.max(1, target.y - y)), -0.78, 0.78)
+            : 0;
           break;
         case 'bulwark':
           offset = 24 + 7 * deploy + 4 * open;
@@ -147,24 +155,28 @@ export class BossVisualRig {
           scale = 0.72;
           break;
         case 'architect':
-        case 'pressure':
-          offset = 18 + 7 * open;
-          height = 4 - 4 * kick;
-          angle = side * t;
-          scale = 0.71 + 0.33 * open;
+          offset = 26 + 5 * open;
+          height = -3 * kick;
+          angle = side * (0.25 + 0.74 * open);
+          scale = 0.92;
           break;
       }
-      const px = x + side * (offset - 10 * (1 - deploy)),
-        py = y + height;
-      wing.setVisible(true).setPosition(px, py).setRotation(angle).setScale(scale);
+      const px = x + side * size * (lost ? 26 : offset - 14 * (1 - deploy)),
+        py = y + size * (lost ? 1 : height);
+      wing
+        .setVisible(true)
+        .setPosition(px, py)
+        .setRotation(lost ? side * 0.25 : angle)
+        .setScale(size * (lost ? 0.88 : scale));
       const heat = this.heat[i];
-      const arc = breach * Math.max(0, Math.sin(t * 17 + i) * Math.cos(t * 7));
+      const arc = wear * Math.max(0, Math.sin(t * 17 + i) * Math.cos(t * 7));
       heat
         .setVisible(true)
-        .setPosition(px, py + (style === 'barrage' ? 12 : 0))
-        .setDisplaySize(14 + 20 * windup, 9 + 10 * windup)
-        .setTint(windup > 0.74 ? 0xffffff : arc > 0.25 ? 0xff691e : colour)
-        .setAlpha(Math.min(1, 0.17 + 0.08 * phase + arc + 0.8 * windup + kick));
+        .setPosition(px, py)
+        .setRotation(lost ? 0 : angle)
+        .setDisplaySize(size * (14 + 20 * windup), size * (9 + 10 * windup))
+        .setTint(lost || wear > 0.6 ? 0xff6319 : windup > 0.74 ? 0xffffff : colour)
+        .setAlpha(lost ? 0.34 + 0.44 * arc : Math.min(1, 0.17 + 0.08 * phase + arc + 0.8 * windup + kick));
     }
   }
 

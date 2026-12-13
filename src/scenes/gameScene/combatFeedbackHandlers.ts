@@ -91,6 +91,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       boss.twin.onTwinLost = boss.onTwinLost = (survivor, lost) => {
         deps.setBoss(survivor);
         deps.effectsManager.createExplosion(lost.x, lost.y, 1.8);
+        deps.effectsManager.splitHull(lost);
         deps.hud.showEliteWaveAnnouncement('GEMINI • LAST LIGHT');
         const music = deps.levelManager.getLevelConfig().music.boss;
         audioManager.startMusic({
@@ -124,8 +125,9 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     if (boss) {
       deps.hitStop(HIT_STOP_MS.bossDefeat);
       deps.effectsManager.createExplosion(boss.x, boss.y, BOSS_EXPLOSION_INTENSITY);
+      deps.effectsManager.splitHull(boss);
       runBestEffort(() => deps.effectsManager.createSurgePulse(boss.x, boss.y));
-      runBestEffort(() => deps.scene.cameras.main.flash(260, 255, 255, 255, false));
+      runBestEffort(() => deps.scene.cameras.main.flash(130, 255, 220, 180, false));
       runBestEffort(() => shakeCamera(deps.scene, 320, 0.012));
       runBestEffort(() => audioManager.playSfx('explosionBoss', stereoPan(deps.scene, boss.x)));
       deps.hud.hideBossBar();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS, PALETTE, box, slab } from './kit';
 import { canopy, engine, onSide, strip, vents, SIDES } from './lightCraftParts';
+import { bandY } from './bossKit';
 import { fairing } from './airframe';
 
 /** Survey interceptor. A pearl lifting body between two independent drive nacelles. */
@@ -91,6 +92,17 @@ export function buildPlayerShip(): THREE.Group {
         0.45
       )
     );
+    // Separate trailing flaps and exposed hinges are visible in the rear-view close-up.
+    for (let i = 0; i < 3; i++) {
+      const u = 9.4 + i * 2.15,
+        v = -9.2 - i * 0.95;
+      wing.add(
+        box(x(u), v, 0.3, 1.88, 3.8, 1.15, steel),
+        box(x(u), v, 1, 1.5, 3.1, 0.38, i === 1 ? amber : pearl),
+        box(x(u), v - 1.92, 0.28, 1.48, 0.5, 0.5, dark),
+        box(x(u), v - 2.2, 0.3, 0.85, 0.1, 0.18, cyan)
+      );
+    }
     wing.rotation.y = side * 0.13;
     ship.add(wing);
     const nacelle = fairing(
@@ -126,6 +138,8 @@ export function buildPlayerShip(): THREE.Group {
       )
     );
     ship.add(strip(x(6.8), -9, x(6.8), -12.5, 1.2, 4.52, amber));
+    for (let j = 0; j < 4; j++) ship.add(bandY(x(3.2), -15 - j * 0.76, 1.5, 1.83, 0.15, j === 1 ? cyan : edge));
+    ship.add(box(x(5.8), -12.5, 2.4, 0.74, 6, 1.6, steel), box(x(5.8), -15.56, 2.4, 0.44, 0.2, 0.77, cyan));
     ship.add(engine(x(3.2), -18, 1.5, 1.65, steel, PALETTE.playerAccent, '#ebffff', 6));
   }
   ship.add(

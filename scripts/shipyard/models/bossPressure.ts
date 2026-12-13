@@ -8,7 +8,7 @@ import {
   ellipsoid,
   engine,
   greebles,
-  noseDown,
+  capitalShip,
   podY,
   ringZ,
   sided,
@@ -202,5 +202,5 @@ export function buildBossPressure(): THREE.Group {
 
   addVanes(hull, 40, 7, 23, 12, -1, '#a8481e');
   addRadiators(hull, 20, -7, 9, 20, 5, '#ff9a66');
-  return noseDown(hull);
+  return capitalShip(hull, m, 11, 13, 0.1);
 }

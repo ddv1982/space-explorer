@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildPlayerShip } from './playerShip';
 import { MATERIALS, box, ellipsoid, podY, slab } from './kit';
-import { ringZ } from './bossKit';
+import { bandY, ringZ } from './bossKit';
 
 // Film-scale views use the same hull as the combat sprites. Tilt nose away from the pilot.
 function interceptor(bank: number) {
@@ -14,10 +14,35 @@ function interceptor(bank: number) {
       [2.08, -18, steel],
       [1.75, -18.54, chrome],
       [1.54, -18.9, steel],
-      [1.24, -19.2, glow],
+      [1.32, -19.2, MATERIALS.recess()],
+      [1.1, -19.3, glow],
+      [0.62, -19.41, MATERIALS.glow('#defcff', 4)],
     ] as const) {
       ship.add(podY(side * 3.2, depth, 1.5, radius, 0.65, material));
     }
+    for (let i = 0; i < 14; i++) {
+      const a = (i * Math.PI) / 7;
+      const petal = box(
+        3.2 * side + 1.6 * Math.cos(a),
+        -19,
+        1.5 + 1.6 * Math.sin(a),
+        0.44,
+        1,
+        0.26,
+        i % 2 ? steel : chrome
+      );
+      petal.rotation.y = -a;
+      ship.add(petal);
+    }
+    ship.add(bandY(side * 3.2, -19.45, 1.5, 1.23, 0.09, glow));
+    for (let j = 0; j < 5; j++) {
+      const z = 3.67 - j * 0.26;
+      ship.add(box(side * 5.49, -7.75 - j * 1.27, z, 2.33, 0.68, 0.44, j % 2 ? steel : chrome));
+    }
+    ship.add(
+      box(side * 9.85, -7, 2.52, 1.7, 0.15, 0.15, chrome),
+      box(side * 10.15, -7.62, 2.5, 1.2, 0.12, 0.17, chrome)
+    );
     const fin = slab(
       [
         [0, 1],
@@ -28,6 +53,11 @@ function interceptor(bank: number) {
       0.28,
       0.09,
       chrome
+    );
+    fin.add(
+      box(1.2, -5, 0.34, 1.25, 4, 0.2, MATERIALS.armour('#143355')),
+      box(2.4, -7, 0.45, 0.55, 2, 0.28, MATERIALS.armour('#ff6716')),
+      box(3.48, -9.6, 0.24, 0.68, 0.48, 0.42, glow)
     );
     fin.position.set(6 * side, -6, 3);
     fin.rotation.y = -side * 1.25;
@@ -122,6 +152,25 @@ function harbour() {
     );
     if (i % 3 === 0) block.add(box(0, 12.6, 0.9, 0.42, 2.3, 0.65, steel), box(0, 13.7, 0.9, 0.28, 0.36, 0.7, light));
     if (i % 9 === 0) block.add(box(0, 10.8, 1.4, 3.8, 3.8, 1, navy), box(0, 10.8, 2.1, 2.7, 0.4, 0.2, light));
+    // Service gantries sit above a recessed docking throat, alternating with radiator banks.
+    for (const side of [-1, 1]) {
+      block.add(box(side * 0.68, 11, 1.42, 0.12, 1.82, 0.26, steel));
+      for (let j = 0; j < 4; j++)
+        block.add(box(side * 0.42, 10.45 + j * 0.34, 1.47, 0.26, 0.16, 0.17, (i + j) % 5 ? navy : light));
+    }
+    if (i % 9 === 0) {
+      block.add(box(0, 11.8, 2.18, 3, 0.8, 0.42, steel));
+      for (let j = -3; j <= 3; j++) block.add(box(j * 0.4, 11.8, 2.46, 0.17, 0.42, 0.18, j % 3 ? light : silver));
+      for (const side of [-1, 1]) {
+        block.add(
+          box(side * 1.6, 10.8, 2.13, 0.34, 3.55, 0.62, steel),
+          box(side * 1.6, 9.33, 2.51, 0.21, 0.53, 0.34, light),
+          box(side * 1.6, 12.4, 2.36, 0.32, 0.2, 0.35, silver)
+        );
+      }
+      block.add(box(0, 10, 2.24, 2.57, 0.65, 0.22, steel));
+      for (let j = -4; j <= 4; j++) block.add(box(j * 0.27, 10, 2.45, 0.12, 0.32, 0.3, j % 2 ? navy : silver));
+    }
     ring.add(block);
   }
   return ring;
