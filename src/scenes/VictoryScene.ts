@@ -1,6 +1,6 @@
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
-import { getTotalLevels, getLevelConfig } from '../config/LevelsConfig';
+import { getTotalLevels } from '../config/LevelsConfig';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 import { audioManager } from '../systems/AudioManager';
 import { generateEffectsParticleTextures, PARTICLE, PARTICLE_ATLAS } from '../systems/effects/particleTextureFactory';
@@ -56,7 +56,7 @@ export class VictoryScene extends Phaser.Scene {
 
   create(): void {
     audioManager.init();
-    audioManager.startMusic(getLevelConfig(1).music.stage, 1.5);
+    audioManager.startMusic('ambient');
     audioManager.setMusicIntensity(0.7);
     registerRestartOnResize(this);
 

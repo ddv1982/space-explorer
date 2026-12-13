@@ -7,6 +7,7 @@ mockPhaserModule();
 mock.module('../src/systems/AudioManager', () => ({
   audioManager: {
     playSfx: () => {},
+    startMusic: () => {},
     setMusicIntensity: () => {},
   },
 }));

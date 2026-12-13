@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.0] - 2026-12-13
+
+### The Far Side of Dawn
+
+- A new ambient theme follows you from the menu into each sector’s opening flight. It returns for the quiet approaches in sectors 1 and 2, the refit bay and victory.
+- The theme picks up where you left it when the sector music took over. The original combat and boss scores still respond to the action.
+
 ## [2.2.0] - 2026-12-13
 
 ### Precision flight

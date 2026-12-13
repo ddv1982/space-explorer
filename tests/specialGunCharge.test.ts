@@ -12,7 +12,7 @@ mock.module('phaser', () => ({
 }));
 
 mock.module('../src/systems/AudioManager', () => ({
-  audioManager: { playSfx: () => {}, setMusicIntensity: () => {} },
+  audioManager: { playSfx: () => {}, startMusic: () => {}, setMusicIntensity: () => {} },
 }));
 
 const { getLevelConfig } = await import('../src/config/LevelsConfig');

@@ -17,7 +17,6 @@ import { WarpTransition } from '@/systems/WarpTransition';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
-import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
 import { isTouchMobileDevice } from '@/utils/device';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { startRegisteredScene } from '../sceneRegistry';
@@ -46,8 +45,6 @@ function createSector(scene: Phaser.Scene) {
   const section = getActiveSection(levelConfig, 0);
   const progress = section ? getSectionProgress(section, 0) : 0;
   audioManager.init();
-  audioManager.startMusic(levelConfig.music.stage);
-  audioManager.setMusicIntensity(resolveSectionMusicIntensity(section, progress));
 
   scene.cameras.main.setBackgroundColor(levelConfig.bgColor);
   syncSceneViewport(scene);

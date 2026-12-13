@@ -1,7 +1,6 @@
 import { loadAudioVolumes, saveAudioVolumes, type AudioVolumes } from '../config/audioSettings';
-import type { ProceduralMusicTrackConfig } from '../config/LevelsConfig';
 import { AudioContextManager } from './audio/AudioContextManager';
-import { ProceduralMusicManager } from './audio/ProceduralMusicManager';
+import { MusicManager, type MusicTrack } from './audio/MusicManager';
 import { SfxPlayer } from './audio/SfxPlayer';
 import type { SfxId } from './audio/sfx/recipes';
 
@@ -10,13 +9,12 @@ export type AudioPauseReason = 'gameplay' | 'visibility';
 export class AudioManager {
   private contextManager = new AudioContextManager();
   private sfxPlayer = new SfxPlayer(this.contextManager);
-  private musicManager = new ProceduralMusicManager(this.contextManager);
+  private musicManager = new MusicManager(this.contextManager);
   private pauseReasons = new Set<AudioPauseReason>();
   private volumes: AudioVolumes | null = null;
 
   init(): void {
     this.contextManager.init();
-    this.musicManager.ensureGains();
     this.applyVolumes();
     this.sfxPlayer.prewarm();
   }
@@ -66,9 +64,9 @@ export class AudioManager {
   }
 
   /** Starts a track, or crossfades to it when music is already playing. */
-  startMusic(track: ProceduralMusicTrackConfig, fadeInSeconds?: number): void {
+  startMusic(track: MusicTrack): void {
     if (!this.ensureContext()) return;
-    this.musicManager.playMusic(track, fadeInSeconds);
+    this.musicManager.playMusic(track);
   }
 
   stopMusic(): void {

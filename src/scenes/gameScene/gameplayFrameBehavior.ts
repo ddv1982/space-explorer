@@ -214,6 +214,9 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     const musicIntensityChanged =
       lastMusicIntensity === undefined ||
       Math.abs(musicIntensity - lastMusicIntensity) >= MUSIC_INTENSITY_UPDATE_THRESHOLD;
+    if (musicContextChanged && !bossSpawned) {
+      audioManager.startMusic(activeSection?.phase === 'intro' ? 'ambient' : levelConfig.music.stage);
+    }
     if (musicContextChanged || musicIntensityChanged) {
       audioManager.setMusicIntensity(musicIntensity);
       lastMusicIntensity = musicIntensity;

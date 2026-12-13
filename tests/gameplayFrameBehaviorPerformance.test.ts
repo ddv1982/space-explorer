@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test';
 
 const musicIntensities: number[] = [];
+const startMusic = mock();
 
 mock.module('phaser', () => ({
   default: {
@@ -16,6 +17,7 @@ mock.module('phaser', () => ({
 mock.module('../src/systems/AudioManager', () => ({
   audioManager: {
     playSfx: () => {},
+    startMusic,
     setMusicIntensity: (intensity: number) => {
       musicIntensities.push(intensity);
     },
@@ -256,6 +258,22 @@ describe('gameplay frame presentation deduplication', () => {
     harness.behavior.updateGameplayFrame(64, 16);
 
     expect(musicIntensities.at(-1)).not.toBe(1.1);
+  });
+
+  test('returns to the ambient theme on quiet approach and leaves the boss cue alone', () => {
+    startMusic.mockClear();
+    const sector = createHarness(1);
+    sector.behavior.updateGameplayFrame(0, 16);
+    sector.setProgress(0.3);
+    sector.behavior.updateGameplayFrame(16, 16);
+    sector.setProgress(0.86);
+    sector.behavior.updateGameplayFrame(32, 16);
+    expect(startMusic.mock.calls).toEqual([['ambient'], [getLevelConfig(1).music.stage], ['ambient']]);
+
+    const boss = createHarness(3);
+    boss.setBossSpawned(true);
+    boss.behavior.updateGameplayFrame(48, 16);
+    expect(startMusic).toHaveBeenCalledTimes(3);
   });
 
   test('bounds gradual action-scene music requests while preserving continuous atmosphere', () => {
