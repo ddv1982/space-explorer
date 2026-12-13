@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import { story } from './src/config/story/catalog.ts';
 import { LEVELS } from './src/config/levels/registry.ts';
 
 // Browser tests run against the dev server (the harness is dev-only); keep their pages stable.
@@ -13,8 +14,13 @@ export default defineConfig({
       name: 'campaign-data',
       apply: 'build',
       load(id) {
+        if (id === path.resolve(import.meta.dirname, 'src/config/story/catalog.ts')) return 'export const story = {};';
         if (id !== path.resolve(import.meta.dirname, 'src/config/levels/registry.ts')) return;
-        const ref = this.emitFile({ type: 'asset', name: 'campaign.json', source: JSON.stringify(LEVELS) });
+        const ref = this.emitFile({
+          type: 'asset',
+          name: 'campaign.json',
+          source: JSON.stringify({ levels: LEVELS, story }),
+        });
         return `export const LEVELS = []; export const campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
       },
     },

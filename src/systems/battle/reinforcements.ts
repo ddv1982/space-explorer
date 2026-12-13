@@ -4,7 +4,6 @@ import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { rescued } from '../narrative/consequences';
 import { surveysFound } from '@/config/expedition';
 import { getPlayerState } from '../PlayerState';
 import { audioManager } from '../AudioManager';
@@ -16,7 +15,7 @@ export function reinforcements(s: Sector, support: NonNullable<LevelConfig['supp
   const { freed = 0, rescues = 0, surveys = 0 } = getPlayerState(scene.registry);
   const glide = getBackgroundMotion() === 'glide';
   const count = support === 'fleet' ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
-  const orison = s.campaign && support === 'fleet' && rescued(rescues, 9);
+  const orison = support === 'fleet' && s.director.orison;
   const meridian =
     support === 'meridian'
       ? scene.add.image(0, 0, 'transit', '0').setDepth(1.3).setVisible(false).setTint(0x9bfffa)

@@ -24,6 +24,7 @@ export interface PlayerStateData {
   rescues?: number;
   duels?: number;
   truce?: boolean;
+  halcyonRepaired?: true;
   korven?: 'escaped' | 'wounded' | 'defeated';
   veyra?: 'rescued' | 'towed' | 'withdrew';
   /** One flag per liberated calf in the Migration. */

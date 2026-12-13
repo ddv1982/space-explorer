@@ -27,6 +27,7 @@ import { createCombatHandlers } from './combatFeedbackHandlers';
 import { createPauseController } from './createPauseController';
 import { createPoolsAndGameplaySystems } from './createPoolsAndGameplaySystems';
 import { createFlightLandscape } from './flightLandscape';
+import { CampaignDirector } from '@/systems/narrative/CampaignDirector';
 import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
 import { resolveRespawnFrameProbeEnabled } from './respawnFrameProbe';
@@ -112,7 +113,7 @@ function createSector(scene: Phaser.Scene) {
 }
 
 export type Flight = ReturnType<typeof createSector>;
-export type Sector = Flight & { calls: ReturnType<typeof transmissions> };
+export type Sector = Flight & { calls: ReturnType<typeof transmissions>; director: CampaignDirector };
 
 function bindFlightControls(
   { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector,
@@ -153,7 +154,7 @@ export type GameplaySession = ReturnType<typeof createGameplaySession>;
 export function createGameplaySession(scene: Phaser.Scene) {
   const flight = createSector(scene);
   const calls = transmissions(flight);
-  const sector = { ...flight, calls };
+  const sector = { ...flight, calls, director: new CampaignDirector(scene.registry, calls) };
   const {
     player,
     flow,

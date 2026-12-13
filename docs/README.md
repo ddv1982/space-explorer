@@ -20,7 +20,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - For gameplay flow, follow `gameplaySession` → `GameSceneFlowController` → `PlayerState`.
 - For the full voiced campaign and optional rescues, see [A Universe That Remembers](campaign-v10.md).
 - For the campaign mystery, characters and ending conditions, see [Echoes of the Lost](story.md).
-- For crossings and the prologue, follow `PassageScene` → `passage/` → `config/crossings.ts`. The intermission hangar owns the docked ship.
+- For the opening, see `PrologueScene`. For crossings, follow `PassageScene` → `passage/contacts.ts` → `config/crossings.ts`. The intermission hangar owns the docked ship.
 - For discoveries, follow `expedition` → `sectorRoute` → `flightLandscape`.
 - **Change intermission UI:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts` or `planetIntermission/planetVisuals.ts`.
 - **Add a visual effect:** `EffectsManager` or parallax layer → visual-quality profile → runtime performance budget.

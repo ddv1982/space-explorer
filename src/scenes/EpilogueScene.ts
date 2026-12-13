@@ -1,3 +1,4 @@
+import { story } from '@/config/story/catalog';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -14,7 +15,7 @@ import { startRegisteredScene } from './sceneRegistry';
 
 import { finalReply, resolution } from '@/systems/narrative/consequences';
 import { signature } from './cinematics/radio';
-import { script, voices, radioSetting } from '@/config/story/chapters';
+import { radioSetting } from '@/config/story/chapters';
 
 // Three bars per shot at 80 BPM.
 const seconds = 9;
@@ -35,9 +36,9 @@ export class EpilogueScene extends Phaser.Scene {
     const response = finalReply(state);
     const shots = [
       [ending.title, ending.line],
-      ['Kestrel   /   Open channel', script[ending.reply][1]],
+      ['Kestrel   /   Open channel', story.script[ending.reply][1]],
       response
-        ? [voices[script[response][0]].name + '   /   Open channel', script[response][1]]
+        ? [story.voices[story.script[response][0]].name + '   /   Open channel', story.script[response][1]]
         : ['Lumen Gate   /   Home orbit', ending.last],
       ...credits,
     ];
@@ -141,7 +142,10 @@ export class EpilogueScene extends Phaser.Scene {
         if (cut === 3) audioManager.startMusic('ambient');
         [credit.textContent, line.textContent] = shots[cut];
         if (cut < 3 && radioSetting.get() === 'full')
-          signature(cut === 2 && response ? script[response][0] : (['architect', 'elara', 'echo'] as const)[cut], 0.31);
+          signature(
+            cut === 2 && response ? story.script[response][0] : (['architect', 'elara', 'echo'] as const)[cut],
+            0.31
+          );
         if (cut === 6 && state.voyage?.mode === 'plus') line.textContent = 'The gate remembers your name.';
         skip.textContent = cut < 3 ? 'Credits' : 'Skip credits';
         const root = [-5, 2, 4, -1, 0, 7, 12][cut];

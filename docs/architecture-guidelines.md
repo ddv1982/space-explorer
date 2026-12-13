@@ -62,7 +62,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 - The absence of `voyage` means a regular campaign, including older saves. Keep the original expedition seed for Retry and use the active run seed for this lap's encounters. Daily records use the UTC date of departure and the easiest difficulty flown.
 - Campaign and New Game+ crossings go to the refit bay or epilogue. Daily and Frontier flights resupply directly in Passage. Only a normal campaign owns the autosave. Only campaign victories unlock New Game+.
-- The Vite release build evaluates the typed registry once and emits a content-hashed JSON asset. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
+- The Vite release build evaluates the level registry and story catalog once. It emits one content-hashed campaign JSON file with levels, chapter cues, captions, voice profiles and recording metadata. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
 
 ## Data-Driven Enemy Wiring Expectations
 
@@ -145,7 +145,11 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 ## Campaign story
 
-`config/story/chapters.ts` owns the script and signature notes. The receiver presents one line at a time. Combat calls use sector travel time, check the physics bodies in their corner and stop at a duel or boss. The passage owns the chapter clock and temporary cast. Skip returns focus to steering. The run stores only the truce in addition to the existing rescue, calf and 42-bit passage histories. The crossing, epilogue and victory screen read the same resolution in `systems/narrative/consequences.ts`.
+Each sector creates a `CampaignDirector` from its checkpoint. It handles crew trust, the Halcyon repair, Korven, Veyra and calf rescues. Combat reports events and applies their immediate effects. The director writes only changed fields through `updatePlayerState`. A new run resets these decisions. An older save with no repair flag is eligible once if it rescued Halcyon.
+
+The receiver presents one line at a time. Combat gates new calls, while the caption can yield its corner independently of playing speech. The shared audio context handles pause and visibility. Chapter films own the cast and use the same timed dialogue player as the prologue. Skip returns focus to steering.
+
+`PassageScene` coordinates escape, flight and docking. The contact layer owns approach geometry and dwell time. A single reward function records each discovery. The crossing, epilogue and victory screen read the same resolution in `systems/narrative/consequences.ts`.
 
 ## Draw-call budget
 

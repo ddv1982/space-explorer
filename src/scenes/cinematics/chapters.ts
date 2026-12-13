@@ -1,6 +1,7 @@
+import { story } from '@/config/story/catalog';
 import { storyFlight } from '@/systems/expedition/modes';
 import type Phaser from 'phaser';
-import { chapters, radioSetting, type Line } from '@/config/story/chapters';
+import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
 import { type approachShip, type createVista, filmImage } from '../passage/vista';
@@ -18,7 +19,7 @@ export function chapterFilm(
   say: (line: Line) => void
 ) {
   const { level, runSeed, voyage } = state;
-  const { film } = chapters[level - 1];
+  const { film } = story.chapters[level - 1];
   if (!film || radioSetting.get() === 'off' || !storyFlight(voyage)) return;
   if (lastSeed !== runSeed) {
     seen.clear();
@@ -45,16 +46,14 @@ export function chapterFilm(
   };
   const count = { contact: 1, drifter: 1, rescue: 2, cradle: 5, city: 14, veil: 3 }[feature];
   const cast = Array.from({ length: count }, (_, i) => vessel(i).setVisible(false));
-  let elapsed = 0;
   function draw(dt: number) {
-    elapsed += dt;
-    const t = Math.min(1, elapsed / (script.seconds * 1000));
+    const beat = script.update(dt / 1000);
+    const t = script.progress;
     const p = vista.motion ? ease(t) : 0.48;
     const { width: w, height: h } = scene.scale,
       u = Math.min(w, h);
     // Cut on complete phrases. A wide shot establishes the horizon, then
     // we move alongside the contact before returning to the pilot.
-    const beat = script.update(elapsed / 1000);
     const enter = Math.round(lines.length * 0.32),
       leave = lines.length - 1;
     const close = vista.motion && beat >= enter && beat < leave;

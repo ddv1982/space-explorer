@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.1.0] - 2026-12-14
+
+### Flight continuity
+
+- Radio voices finish their lines when a hazard enters the caption area or another pilot calls. Late recordings have more time to start, and a failed lookahead can retry. Pause, skip and mute still work.
+- Checkpoints remember Halcyon’s repair. Loading an older save without the flag allows one repair if eligible.
+- Campaign decisions now live together. Prologue and crossing contacts have separate owners, and story data ships in the versioned campaign download.
+
 ## [10.0.0] - 2026-12-13
 
 ### A Universe That Remembers

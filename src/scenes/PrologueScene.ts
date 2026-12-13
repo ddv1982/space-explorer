@@ -1,0 +1,75 @@
+import Phaser from 'phaser';
+import { story } from '@/config/story/catalog';
+import { CROSSINGS } from '@/config/crossings';
+import { audioManager } from '@/systems/AudioManager';
+import { ease } from '@/systems/flight/passage';
+import { startRegisteredScene } from './sceneRegistry';
+import { crossingView } from './passage/view';
+import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
+import { dialogue } from './cinematics/radio';
+
+export class PrologueScene extends Phaser.Scene {
+  constructor() {
+    super('Prologue');
+  }
+  preload() {
+    queueFilm(this);
+  }
+  create() {
+    const vista = createVista(this, 1, CROSSINGS[0], 0);
+    const ship = approachShip(this);
+    const fold = filmImage(this, 4, 0);
+    let stopped = false,
+      done = false;
+    const skip = () => {
+      if (done || stopped) return;
+      done = true;
+      startRegisteredScene(this, 'Game');
+    };
+    const view = crossingView('The last transmission', 'Skip intro', skip, (paused) => {
+      stopped = paused;
+      audioManager.setPaused('gameplay', paused);
+    });
+    audioManager.startMusic('ambient');
+    const script = dialogue(story.opening, 35, view.speak);
+    const draw = (_time: number, delta: number) => {
+      if (stopped || done) return;
+      script.update(Math.min(delta, 100) / 1000);
+      const t = script.progress;
+      if (t >= 1) {
+        skip();
+        return;
+      }
+      const { width: w, height: h } = this.scale,
+        span = Math.min(w, h);
+      vista.draw(delta, t, false, true);
+      const close = ease((t - 0.48) / 0.12),
+        launch = ease((t - 0.73) / 0.27);
+      const radius = span * (vista.motion ? 0.24 + 0.55 * ease(t * 2) : 0.55);
+      fold
+        .setVisible(t < 0.73)
+        .setPosition(w * 0.4, h * 0.39)
+        .setDisplaySize(radius, radius * 0.8)
+        .setAlpha(ease(t * 4) * (1 - ease((t - 0.55) / 0.12)))
+        .setRotation(vista.motion ? t * 0.45 : 0);
+      if (t < 0.73) {
+        ship.place(
+          w * 0.4,
+          h * (vista.motion ? 0.62 - 0.23 * close : 0.53),
+          span * (vista.motion ? 0.32 * (1 - close) : 0.27),
+          0,
+          0.38,
+          1 - close
+        );
+      } else
+        ship.place(w * 0.5, h * 0.56, span * (vista.motion ? 0.49 - 0.3 * launch : 0.34), 0, 0.6, ease(launch * 5));
+      view.progress(t);
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, draw);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, draw);
+      view.destroy();
+      if (stopped) audioManager.setPaused('gameplay', false);
+    });
+  }
+}
