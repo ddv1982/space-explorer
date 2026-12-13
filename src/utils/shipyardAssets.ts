@@ -64,6 +64,11 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPR
 export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor()): boolean {
   if (registerShipyardFrames(scene, roster)) return true;
 
+  showLoadRetry(scene, 'Artwork');
+  return false;
+}
+
+export function showLoadRetry(scene: Phaser.Scene, asset: string) {
   let restarting = false;
   const restart = (): void => {
     if (restarting) return;
@@ -73,7 +78,7 @@ export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor(
   const message = h('p', { className: 'ui-status artwork__message' });
   const retry = h(
     'button',
-    { type: 'button', className: 'ui-btn ui-btn--primary', 'aria-label': 'Retry artwork' },
+    { type: 'button', className: 'ui-btn ui-btn--primary', 'aria-label': `Retry ${asset.toLowerCase()}` },
     'RETRY  /  ENTER'
   );
   retry.addEventListener('click', restart);
@@ -84,14 +89,14 @@ export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor(
       { className: 'ui-modal' },
       h(
         'section',
-        { className: 'ui-panel artwork', 'aria-label': 'Artwork loading' },
+        { className: 'ui-panel artwork', 'aria-label': `${asset} loading` },
         h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
         message,
         retry
       )
     )
   );
-  setStatus(message, 'Artwork could not be loaded.', 'error');
+  setStatus(message, `${asset} could not be loaded.`, 'error');
   scene.input.keyboard?.once('keydown-ENTER', restart);
   const cleanup = (): void => {
     layer.remove();
@@ -101,5 +106,4 @@ export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor(
   };
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
   scene.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
-  return false;
 }

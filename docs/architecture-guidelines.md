@@ -50,6 +50,13 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - `RunSummaryData` is the terminal summary contract used by `GameOverScene` and `VictoryScene`.
 - When adding new terminal UI data, extend `RunSummaryData` and update the setter/getter helpers first so every scene reads the same contract.
 
+## Expedition state
+
+- The absence of `voyage` means a regular campaign, including older saves. Keep the original expedition seed for Retry and use the active run seed for this lap's encounters. Daily records use the UTC date of departure and the easiest difficulty flown.
+- `config/expeditionModes.ts` defines starting equipment, encounter remixes and route progression. `LevelManager` takes a sector-local copy of remixed data. Keep the shared registry immutable during play.
+- Campaign and New Game+ crossings go to the refit bay or epilogue. Daily and Frontier flights resupply directly in Passage. Only a normal campaign owns the autosave. Only campaign victories unlock New Game+.
+- The Vite release build evaluates the typed registry once and emits a content-hashed JSON asset. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
+
 ## Data-Driven Enemy Wiring Expectations
 
 - Tune waves, weights, hazards and bosses in `src/config/levels/definitions/`. Use `wave(atMs, type, formation, count, lane, options)` for section-relative times in milliseconds. The Veil route helper converts its leg times from seconds. The flyby schedule, patrols and discovery texts live in `src/config/expedition.ts`.
@@ -112,6 +119,12 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. Boss entrances use temporary images while the combat body is disabled. At handoff the live hull uses a 72 × 40 Arcade body scaled with the ship. Armour changes and recoil keep that footprint. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
 
 The session owns `EffectsManager`, including the engine flame, light subscription, emitter and flash pools, and the pending camera pulse. The pause and swap artwork lives in `systems/input/controlKeys.ts`. Pointer ownership, drag state and listener cleanup stay in `MobileControls`.
+
+### Weather
+
+- `config/flightPaths.ts` assigns a field, tint and speed to each world. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
+- `systems/weather/forecast.ts` uses an independent seeded clock. Its renderer projects the tiles between the disc and the front rings, in the same orientation as the sun. The active flight owns one atlas. Its crossing and refit reuse that texture. Missing weather leaves the original planet visible.
+- Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress emission. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
 
 ## Draw-call budget
 

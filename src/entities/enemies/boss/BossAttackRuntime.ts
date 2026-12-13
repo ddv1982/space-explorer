@@ -29,7 +29,7 @@ interface VolleyState {
 
 export class BossAttackRuntime {
   private salvoIndex = 0;
-  private readonly patternUses = new Map<BossShotPattern, number>();
+  private readonly patternUses = new Map<BossShotPattern | string, number>();
   private readonly queuedShots: QueuedShot[] = [];
 
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
@@ -130,8 +130,12 @@ export class BossAttackRuntime {
         }
         pattern = { ...pattern, originsX: arms };
       }
-      const uses = this.patternUses.get(pattern) ?? 0;
-      if (pattern.kind === 'wall') this.patternUses.set(pattern, uses + 1);
+      let uses = 0;
+      if (pattern.kind === 'wall') {
+        const key = pattern.cycle ?? pattern;
+        uses = this.patternUses.get(key) ?? 0;
+        this.patternUses.set(key, uses + 1);
+      }
       const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
       fireBossPattern(pattern, {
         x: boss.x,

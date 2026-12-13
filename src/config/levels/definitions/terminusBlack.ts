@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** Its signature fan: leans with the patrol on every other volley, so consecutive fans interleave. */
 const OMEGA_FANS: BossShotPattern = {

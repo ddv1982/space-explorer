@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** Twin wide fans from the hull's flanks: wide lanes, slow embers. */
 const HERALD_EMBER_FANS: BossShotPattern = {

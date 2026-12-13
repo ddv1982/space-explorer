@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** The Marshal's line fan: narrow, a lane to step out of; every other one leans the way it marches. */
 const VECTRA_LINE_FAN: BossShotPattern = {

@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** One ring of spokes, turning between volleys. */
 const HIVE_RING: BossShotPattern = { kind: 'spiral', shots: 10, degreesPerSecond: 120, speed: 1, originY: 30 };

@@ -1,6 +1,6 @@
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { test, expect } from 'bun:test';
-import { chooseMission, lane, wings, rosterFor } from '../src/systems/battle/tactics';
+import { chooseMission, lane, wings, rosterFor, shelter } from '../src/systems/battle/tactics';
 
 const pass = { level: 6, pass: 1, alert: true, wind: 0.25, chain: 0, crowded: false, hurt: false };
 
@@ -24,4 +24,24 @@ test('each wing has one commander and leaves space on a narrow phone during a re
         expect(goal).toBeLessThanOrEqual(286);
       }
   }
+});
+
+test('route contacts obey pressure, recovery and the first guaranteed escort', () => {
+  const later = { ...pass, track: 'rings' as const, pass: 4 };
+  expect(chooseMission(later)).toBe('ambush');
+  expect(chooseMission({ ...later, track: 'moons' })).toBe('escort');
+  expect(chooseMission({ ...later, pass: 2 })).toBe('escort');
+  expect(chooseMission({ ...later, crowded: true })).toBeNull();
+  expect(chooseMission({ ...later, hurt: true })).toBe('courier');
+});
+
+test('a damaged ship uses only live cover between it and the pilot', () => {
+  const rock = { active: true, x: 110, y: 190, blocksEnemyProjectiles: () => true };
+  const wrong = [
+    { ...rock, y: 0 },
+    { ...rock, active: false },
+    { ...rock, blocksEnemyProjectiles: () => false },
+  ];
+  expect(shelter(120, 100, 170, 375, wrong)).toBe(170);
+  expect(shelter(120, 100, 170, 375, [...wrong, { ...rock, x: 180 }, rock])).toBe(110);
 });

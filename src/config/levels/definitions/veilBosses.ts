@@ -31,6 +31,7 @@ function launch(...escorts: EnemyType[]): BossShotPattern {
 const beam: BossShotPattern = { kind: 'beam', width: 38, telegraphMs: 810, activeMs: 680, originY: 25 };
 const rampart: BossShotPattern = {
   kind: 'wall',
+  cycle: 'rampart',
   gaps: [0.34, 0.53, 0.69, 0.5],
   gapWidth: 148,
   spacing: 46,

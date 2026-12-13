@@ -83,6 +83,8 @@ export type BossShotPattern =
        * fractions, used in turn on each use of this attack.
        */
       kind: 'wall';
+      /** Named gaps continue their cycle across phases after JSON loading. */
+      cycle?: string;
       gaps: readonly number[];
       gapWidth: number;
       spacing: number;

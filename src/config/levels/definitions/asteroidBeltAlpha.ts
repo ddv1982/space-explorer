@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
   name: 'Aurora Threshold',

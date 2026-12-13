@@ -12,6 +12,7 @@ import { scaleUiGlowAlpha } from '../utils/renderingCompat';
 import { h, liveRegion, measureInGame, mountUiLayer } from '../ui/dom';
 import { bestScoreNote, countUp, formatScore, statCell } from '../ui/summary';
 import { getGameplayDifficultyTier } from '../config/gameplayDifficulty';
+import { campaignCleared, expeditionBest } from '@/config/expeditionModes';
 import { recordRunScore } from '../config/personalBest';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../systems/SaveSlotStorage';
 import { bindProceedOnInput } from './shared/bindProceedOnInput';
@@ -124,10 +125,15 @@ export class VictoryScene extends Phaser.Scene {
     const finalScore = getRunSummary(this.registry).finalScore;
     const state = getPlayerState(this.registry);
     const discoveries = surveysFound(state.surveys ?? 0) + surveysFound(state.passages ?? 0);
-    const totalLevels = getTotalLevels();
+    const daily = state.voyage?.mode === 'daily';
+    const totalLevels = daily ? 3 : getTotalLevels();
+    if (!daily) campaignCleared.set(true);
     // The run is over: its autosave would only offer a dead run.
-    deleteSaveSlot(AUTOSAVE_SLOT_ID);
-    const { best, isNewBest } = recordRunScore(finalScore, state.easiestDifficulty ?? getGameplayDifficultyTier());
+    if (!state.voyage) deleteSaveSlot(AUTOSAVE_SLOT_ID);
+    const tier = state.easiestDifficulty ?? getGameplayDifficultyTier();
+    const { best, isNewBest } = state.voyage
+      ? expeditionBest(state.voyage, finalScore, tier)
+      : recordRunScore(finalScore, tier);
     const score = statCell('FINAL SCORE', formatScore(finalScore), '255 210 122', bestScoreNote(best, isNewBest));
     countUp(score.value, finalScore, 450);
 
@@ -150,16 +156,20 @@ export class VictoryScene extends Phaser.Scene {
       h(
         'section',
         { className: 'summary summary--victory', 'aria-label': 'Mission complete' },
-        h('p', { className: 'summary__eyebrow' }, ending(state.passages ?? 0)),
+        h('p', { className: 'summary__eyebrow' }, daily ? 'DAILY EXPEDITION' : ending(state.passages ?? 0)),
         h('h1', { className: 'ui-title summary__title' }, 'MISSION COMPLETE'),
         h(
           'p',
           { className: 'summary__line' },
-          `KESTREL RECOVERED  ·  DISCOVERIES  ${String(discoveries).padStart(2, '0')}`
+          `${daily ? 'DAILY ROUTE CLEARED' : 'KESTREL RECOVERED'}  ·  DISCOVERIES  ${String(discoveries).padStart(2, '0')}`
         ),
         h('div', { className: 'summary__cells' }, score.element),
         pips,
-        h('p', { className: 'summary__line summary__pip-label' }, `${totalLevels} / ${totalLevels} SECTORS`),
+        h(
+          'p',
+          { className: 'summary__line summary__pip-label' },
+          `${totalLevels} / ${totalLevels} SECTORS${daily ? '' : '  ·  NEW GAME+ UNLOCKED'}`
+        ),
         prompt,
         liveRegion(`All ${totalLevels} sectors cleared. Final score ${finalScore}.`)
       )

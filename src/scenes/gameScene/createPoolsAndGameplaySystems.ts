@@ -30,7 +30,10 @@ interface GameplaySetup {
   isTerminalTransitionActive: () => boolean;
 }
 
-function createPowerUpGroup({ scene, player, effectsManager, isTerminalTransitionActive }: GameplaySetup) {
+function createPowerUpGroup(
+  { scene, player, effectsManager, isTerminalTransitionActive }: GameplaySetup,
+  onCollected: () => void
+) {
   const powerUpGroup = scene.physics.add.group({
     maxSize: 20,
     classType: PowerUp,
@@ -44,6 +47,7 @@ function createPowerUpGroup({ scene, player, effectsManager, isTerminalTransitio
     }
 
     applyPowerUpPickup(scene, player, effectsManager, powerUp.powerUpType);
+    onCollected();
     powerUp.kill();
   });
 
@@ -91,7 +95,10 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   const scoreManager = new ScoreManager();
   scoreManager.addScore(state.score);
 
-  const powerUpGroup = createPowerUpGroup(setup);
+  const powerUpGroup = createPowerUpGroup(setup, () => {
+    const { support, late } = shipSystems.getSystems();
+    if (support === 'magnet' && late === 'salvager') shipSystems.adjustCharge(0.08);
+  });
   waveManager.setPowerUpGroup(powerUpGroup);
 
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level);

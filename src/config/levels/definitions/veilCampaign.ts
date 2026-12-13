@@ -1,8 +1,8 @@
-import { wave } from '../wave';
-import { defineCampaign } from '../campaigns';
+import { wave } from '../wave.ts';
+import { defineCampaign } from '../campaigns.ts';
 import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig, EnemyType, WaveFormation } from '../types';
-import { breaker, twins, harvester, architect } from './veilBosses';
-import { crown, mirror, migration, light } from '../music/veil';
+import { breaker, twins, harvester, architect } from './veilBosses.ts';
+import { crown, mirror, migration, light } from '../music/veil.ts';
 
 // Times are relative to each leg. Leave a quiet approach after the last ambush.
 type Wave = [seconds: number, type: EnemyType, formation: WaveFormation, count: number, lane?: number, ace?: boolean];

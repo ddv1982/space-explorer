@@ -1,3 +1,4 @@
+import { queueWeather } from '@/systems/weather/weather';
 import { shipyardFor } from '@/config/shipyardSprites';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import Phaser from 'phaser';
@@ -31,6 +32,7 @@ export class GameScene extends Phaser.Scene {
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
     queueFlightPortraits(this, level, path);
+    queueWeather(this, level);
     const { width, height } = this.scale;
     const key =
       getVisualQualityTier() === 'auto' &&

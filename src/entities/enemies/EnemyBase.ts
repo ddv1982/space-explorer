@@ -14,6 +14,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   evadeX = 0;
   veteran = false;
   aimLead = 0;
+  seekerUntil = 0;
   flightTarget: (() => { x: number; y: number } | null) | null = null;
   hp: number = 1;
   maxHp: number = 1;
@@ -182,6 +183,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.clearRank();
     spawnEntity(this, x, y);
     this.gameplayTime = 0;
+    this.seekerUntil = 0;
     this.roll = 0;
     this.order = undefined;
     this.evadeX = 0;

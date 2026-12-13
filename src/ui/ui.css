@@ -750,10 +750,11 @@
   }
 }
 
-.menu__settings.ui-btn {
-  --fs: 15px;
+.menu__tools {
+  display: flex;
+  gap: 10px;
+  width: min(100%, 320px);
   flex: none;
-  width: min(100%, 168px);
   margin-top: var(--gap);
 }
 
@@ -975,8 +976,9 @@
     flex: 0 1 var(--slot-h);
   }
 
-  .menu__settings.ui-btn {
+  .menu__tools {
     grid-area: settings;
+    width: 100%;
     justify-self: center;
     margin-top: 0;
   }
@@ -1141,8 +1143,9 @@
     left: 7cqw;
     top: 52%;
   }
-  .menu__settings.ui-btn {
+  .menu__tools {
     position: absolute;
+    width: min(30cqw, 310px);
     top: 52%;
     height: var(--launch-h);
     left: calc(7cqw + var(--launch-w) + 16px);
@@ -2836,4 +2839,99 @@
   .epilogue { background: linear-gradient(#01040d 4%, transparent 15% 50%, #010614ee 83%); }
   .end-title { inset: 72% 5% auto; width: auto; text-align:center; }
   .end-title h1 { font-size: 5.2cqw; }
+}
+
+.menu__tools .ui-btn {
+  --fs: clamp(12px, 1.26cqw, 16px);
+  min-width: 0;
+  flex: 1;
+  padding-inline: 5px;
+}
+.menu__tools .menu__flights {
+  flex: 1.24;
+  color: #98eaff;
+}
+.flight-board {
+  width: min(94cqw, 656px);
+  max-height: 94cqh;
+  overflow-y: auto;
+  padding: clamp(18px, 4cqw, 34px);
+  display: grid;
+  gap: clamp(8px, 1.8cqh, 16px);
+  text-align: left;
+  color: #bad1df;
+  font: 500 16px/1.26 var(--f-label);
+  background: linear-gradient(145deg, #102439fa, #040c18fa);
+}
+.flight-board .ui-heading {
+  margin: 0;
+  color: #eafdff;
+  font-size: clamp(20px, 4.7cqw, 32px);
+}
+.flight-board p {
+  margin: 0;
+}
+.flight-board__rank,
+.flight-option__index,
+.flight-option__score {
+  font: 14px var(--f-mono);
+  color: #ffda8c;
+  letter-spacing: 0.08em;
+}
+.flight-option {
+  background: linear-gradient(105deg, #0f3045, #07121e);
+  color: inherit;
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #347790;
+  border-left: 3px solid #80d5f6;
+  padding: 15px;
+  cursor: pointer;
+  font: inherit;
+}
+.flight-option:enabled:is(:hover, :focus-visible) {
+  background: #153952;
+  outline: 2px solid #9defff;
+  outline-offset: 1px;
+}
+.flight-option:disabled {
+  filter: saturate(0.4);
+  cursor: default;
+  border-color: #485664;
+}
+.flight-option strong,
+.flight-option small {
+  display: block;
+}
+.flight-option strong {
+  font: 700 clamp(15px, 3.8cqw, 19px) var(--f-display);
+  color: #eafaff;
+}
+.flight-option small {
+  font: 14px var(--f-mono);
+  color: #91def4;
+  margin: 5px 0;
+}
+.flight-board .ui-btn {
+  justify-self: start;
+  min-width: 120px;
+}
+@container layer (max-width:560px) {
+  .flight-option {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 6px;
+  }
+  .flight-option__index {
+    display: none;
+  }
+  .flight-option__score {
+    font-size: 12px;
+  }
+  .flight-board {
+    font-size: 15px;
+  }
 }

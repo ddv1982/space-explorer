@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { resetPlayerState, resetRunSummary } from '../../systems/PlayerState';
+import { departure, utcDay, type Mode } from '@/config/expeditionModes';
+import { resetPlayerState, resetRunSummary, getPlayerMaxHp, updatePlayerState } from '../../systems/PlayerState';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../../systems/SaveSlotStorage';
 import { createRunSeed } from '../../systems/runVariation';
 import { startRegisteredScene } from '../sceneRegistry';
@@ -16,4 +17,13 @@ export function startFreshRun(scene: Phaser.Scene, runSeed?: number): void {
 
 export function startPreparedRun(scene: Phaser.Scene): void {
   startRegisteredScene(scene, 'Game');
+}
+
+/** Bonus flights never replace a campaign autosave. Retry preserves even a previous UTC day's route. */
+export function startExpedition(scene: Phaser.Scene, mode: Mode, seed = mode === 'daily' ? utcDay() : createRunSeed()) {
+  resetPlayerState(scene.registry, seed);
+  resetRunSummary(scene.registry);
+  const state = updatePlayerState(scene.registry, departure(mode, seed));
+  updatePlayerState(scene.registry, { currentHp: getPlayerMaxHp(state) });
+  startPreparedRun(scene);
 }

@@ -1,3 +1,4 @@
+import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
@@ -28,6 +29,7 @@ export function createFlightLandscape(
   const config = level.getLevelConfig();
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const orbit = createOrbitalPassage(scene, number, parallax.sky, state.runSeed);
+  const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
   const landmarks = route.landmarks.map((point, index) => {
@@ -40,7 +42,7 @@ export function createFlightLandscape(
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(-11)
-      .setTint(config.planetPalette[1]);
+      .setTint(echo && index === 1 ? 0xffcc79 : config.planetPalette[1]);
     return { point, body, lamp };
   });
   const log = scene.add
@@ -49,17 +51,24 @@ export function createFlightLandscape(
     .setStroke('#020718', 5)
     .setDepth(-1)
     .setVisible(false);
+  let lastPulse = 0;
+  function weather(delta: number) {
+    const pulse = orbit.updateWeather(delta);
+    if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) audioManager.playDiscoveryNote(-12, 0.18);
+    lastPulse = pulse;
+  }
   let noticeUntil = 0,
     spin = 0;
   // During the fight the route clock no longer drives scenery. Leave the planet on the horizon.
   const approach = config.boss ? config.bossTriggerProgress : 1;
-  const layout = () => {
+  const layout = (delta = 0) => {
     const width = Number(scene.scale.width),
       height = Number(scene.scale.height);
     const seconds = level.travelSeconds;
     const progress = Math.min(1, level.progress / approach);
     const size = route.layout(width, height, seconds, level.hasBossSpawned());
     orbit.layout(progress, parallax.lightLevel);
+    weather(delta);
     localLight.visible = false;
     for (const { body, lamp, point } of landmarks) {
       const { x: px, y: py, angle, visible } = point;
@@ -86,30 +95,33 @@ export function createFlightLandscape(
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const arrive = (boss: Boss) => {
-    if (!config.boss) return;
+    if (!entrance) return;
     log.setVisible(false);
     localLight.visible = false;
     for (const { body, lamp } of landmarks) {
       body.setVisible(false);
       lamp.setVisible(false);
     }
-    boss.enter(createBossEntrance(scene, config.entrance, orbit.pose, boss, boss.twin ? -1 : 0));
-    if (boss.twin) boss.twin.enter(createBossEntrance(scene, config.entrance, orbit.pose, boss.twin, 1));
+    const enter = (ship: Boss, wing: -1 | 0 | 1) =>
+      ship.enter(createBossEntrance(scene, entrance, orbit.pose, ship, wing, orbit.weatherTint));
+    enter(boss, boss.twin ? -1 : 0);
+    if (boss.twin) enter(boss.twin, 1);
   };
 
   function update(delta: number) {
     const seconds = level.travelSeconds;
     if (getBackgroundMotion() === 'glide') spin += delta * 0.000043;
-    layout();
+    layout(delta);
     const discovery = route.discover(player);
     if (discovery) {
       const { surveys, points, point } = discovery;
       updatePlayerState(scene.registry, { surveys });
-      score.addScore(points);
+      const rare = echo && point === route.landmarks[1];
+      score.addScore(points + (rare ? 500 : 0));
       audioManager.playSfx('powerUpPickup');
       effects.pulseLight(point.x, point.y, config.planetPalette[1], 230, 1.4, 650);
       log
-        .setText(point.site.discovery)
+        .setText(rare ? echo + '  +750' : point.site.discovery)
         .setVisible(true)
         .setScale(Math.min(1, (Number(scene.scale.width) - 24) / log.width));
       noticeUntil = seconds + 3.4;
@@ -120,6 +132,7 @@ export function createFlightLandscape(
   }
 
   return {
+    weather,
     landmarks: route.landmarks,
     sun: orbit.sun,
     layout,

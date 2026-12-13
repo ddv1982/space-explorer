@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** The hymn: a wide fan that leans with the patrol on every other beat, so consecutive fans interleave. */
 const CHOIR_HYMN: BossShotPattern = {

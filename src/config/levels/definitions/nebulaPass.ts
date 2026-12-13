@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 export const NEBULA_PASS_LEVEL: LevelConfig = {
   name: 'Tideglass Shallows',

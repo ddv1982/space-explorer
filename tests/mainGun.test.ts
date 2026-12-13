@@ -8,12 +8,13 @@ import {
 } from '../src/config/shipSystems';
 import { fireMainGunVolley, resolveMainGunCooldownMs } from '../src/systems/mainGun';
 
-function volley(gun: MainGunId | null, systems: Partial<ShipSystems> = {}, volleyIndex = 1) {
+function volley(gun: MainGunId | null, systems: Partial<ShipSystems> = {}, volleyIndex = 1, chainMultiplier = 1) {
   const fire = mock();
   fireMainGunVolley({
     gun,
     systems: { ...NO_SHIP_SYSTEMS, ...systems },
     volleyIndex,
+    chainMultiplier,
     origin: { x: 100, y: 500 },
     direction: { x: 0, y: -1 },
     speed: 600,
@@ -98,4 +99,11 @@ describe('main gun', () => {
     expect(resolveMainGunCooldownMs(150, 3, null, NO_SHIP_SYSTEMS)).toBe(150);
     expect(resolveMainGunCooldownMs(150, 5, null, NO_SHIP_SYSTEMS)).toBeCloseTo(150 * 0.85);
   });
+});
+
+test('only a Wingman paired with Overdrive joins odd volleys at triple chain', () => {
+  const systems = { support: 'wingman', late: 'overdrive' } as const;
+  expect(volley('lance', systems, 1, 2)).toHaveLength(1);
+  expect(volley('lance', systems, 1, 3)).toHaveLength(2);
+  expect(volley('lance', { ...systems, late: 'salvager' }, 1, 3)).toHaveLength(1);
 });

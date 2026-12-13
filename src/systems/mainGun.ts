@@ -21,6 +21,7 @@ export interface MainGunVolley {
   systems: ShipSystems;
   /** Counts volleys since the run began, so the Wingman fires on every Nth. */
   volleyIndex: number;
+  chainMultiplier?: number;
   origin: Point;
   /** Unit vector the ship fires along. */
   direction: Point;
@@ -67,7 +68,8 @@ export function fireMainGunVolley(volley: MainGunVolley): void {
     );
   }
 
-  if (volley.systems.support === 'wingman' && volley.volleyIndex % WINGMAN.everyNthVolley === 0) {
+  const synced = volley.systems.late === 'overdrive' && (volley.chainMultiplier ?? 1) >= 3;
+  if (volley.systems.support === 'wingman' && (synced || volley.volleyIndex % WINGMAN.everyNthVolley === 0)) {
     // The drone fires a plain bolt straight ahead, in the standard look, whatever the main gun is.
     volley.fire(
       volley.origin.x + WINGMAN.offsetX,

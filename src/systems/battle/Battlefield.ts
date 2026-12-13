@@ -1,3 +1,4 @@
+import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import type Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
@@ -43,6 +44,8 @@ export class Battlefield {
   private trail: number[] = [];
   private observedX: number;
   private drift = 0;
+  private habit = 0;
+  private readonly path: FlightPath;
   private notes = 3;
   private duelTime = 0;
   private modules = new WeakMap<Boss, number>();
@@ -58,6 +61,7 @@ export class Battlefield {
     this.rescues = rescues ?? 0;
     this.duels = duels ?? 0;
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
+    this.path = SECTOR_PATHS[level - 1].paths[s.parallax.sky.pathIndex];
     this.config = s.levelManager.getLevelConfig();
     this.terrain = new Terrain(s, this.config);
     this.formation = new Formation(s, () => {
@@ -140,6 +144,9 @@ export class Battlefield {
       this.trail.push(player.x);
       if (this.trail.length > 9) this.trail.shift();
     }
+    // Remember repeated use of a shoulder. Weaving back through centre erases the bias.
+    const side = player.x / this.s.scene.scale.width - 0.5;
+    this.habit = this.habit * 0.89 + (Math.abs(side) > 0.22 ? Math.sign(side) * 0.11 : 0);
     this.drift = this.drift * 0.68 + player.body!.velocity.x * 0.32;
     for (const ship of this.ships) {
       if (!ship.active) continue;
@@ -190,6 +197,7 @@ export class Battlefield {
       alert: this.alert,
       last: this.last,
       wind: this.random(),
+      track: this.path.track,
       hurt: !player.shields && player.hp <= player.maxHp * 0.25,
       chain: scoreManager.getChainState(time).chain,
       crowded: this.crowded(),
@@ -215,7 +223,7 @@ export class Battlefield {
       if (!ship.active || ship.enemyType !== 'rival') continue;
       ship.order ??= { role: 'lead', side: 1 };
       if (this.duels) {
-        ship.order.destination = this.observedX + Math.min(74, Math.max(-74, this.drift * 0.21));
+        ship.order.destination = this.observedX + Math.min(74, Math.max(-74, this.drift * 0.21 + this.habit * 48));
         this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
       }
     }
@@ -333,7 +341,7 @@ export class Battlefield {
     this.relief -= dt;
     this.terrain.update(dt, this.ships, shots, incoming);
     this.direct(time, dt);
-    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming, this.crowded);
+    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming, this.crowded, this.habit);
     return !!this.formation.mission || this.relief > 0;
   }
 }

@@ -283,13 +283,13 @@ export class EnemyPool {
    * The nearest live enemy ahead of (above) a point, for seeking shots. Shots do not turn back for
    * ships they have already passed.
    */
-  findNearestEnemyAhead(x: number, y: number): { x: number; y: number } | null {
+  findNearestEnemyAhead(x: number, y: number): EnemyBase | null {
     this.seekGroups ??= this.getEnemyGroupRegistry().map((registration) => registration.group);
-    let nearest: { x: number; y: number } | null = null;
+    let nearest: EnemyBase | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (const group of this.seekGroups) {
       for (const child of group.getChildren()) {
-        const enemy = child as Phaser.GameObjects.GameObject & { x: number; y: number };
+        const enemy = child as EnemyBase;
         if (!enemy.active || enemy.y > y || enemy.y < 0) continue;
         const distance = (enemy.x - x) ** 2 + (enemy.y - y) ** 2;
         if (distance < nearestDistance) {

@@ -35,13 +35,22 @@ function path(
 ): FlightPath {
   return { name, track, landmark, light, closest, encounters: [first, second] };
 }
+export interface WeatherProfile {
+  field:
+    'curtain' | 'cyclone' | 'rift' | 'bands' | 'dust' | 'shadow' | 'foundry' | 'vortex' | 'ice' | 'current' | 'solar';
+  tint: number;
+  speed: number;
+}
+
 interface SectorPaths {
   world: string;
+  weather: WeatherProfile;
   paths: readonly [FlightPath, FlightPath, FlightPath];
 }
 export const SECTOR_PATHS: readonly SectorPaths[] = [
   {
     world: 'aurora',
+    weather: { field: 'curtain', tint: 0x64ffbe, speed: 0.8 },
     paths: [
       path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff, 0.46, 'ark', 'diamond'),
       path('Orbital station', 'orbit', 'station', 0x89d7fe, 0.62, 'moonrise', 'convoy'),
@@ -50,6 +59,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'tideglass',
+    weather: { field: 'cyclone', tint: 0xdbffff, speed: 1 },
     paths: [
       path('Ocean horizon', 'horizon', 'sun', 0x74eaff, 0.57, 'glacier', 'diamond'),
       path('Ice drift', 'deep', 'ice', 0xb7eaff, 0.45, 'meteor', 'glacier'),
@@ -58,6 +68,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'ember',
+    weather: { field: 'rift', tint: 0xff7039, speed: 1 },
     paths: [
       path('Volcanic nightside', 'eclipse', 'ash', 0xff5d2f, 0.58, 'eruption', 'diamond'),
       path('Ash clouds', 'orbit', 'dust', 0xff9675, 0.47, 'storm', 'eruption'),
@@ -66,6 +77,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'clockwork',
+    weather: { field: 'bands', tint: 0xffd7b1, speed: 0.84 },
     paths: [
       path('Cloud tops', 'horizon', 'yard', 0xffd49a, 0.66, 'ark', 'storm'),
       path('Ring crossing', 'rings', 'ice', 0xffce8d, 0.53, 'glacier', 'convoy'),
@@ -74,6 +86,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'reef',
+    weather: { field: 'dust', tint: 0x96efdf, speed: 0.8 },
     paths: [
       path('Shattered moon', 'moons', 'ore', 0x6cf0d9, 0.48, 'crust', 'meteor'),
       path('Mineral belt', 'orbit', 'ore', 0xffbe86, 0.6, 'eruption', 'crust'),
@@ -82,6 +95,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'debris',
+    weather: { field: 'dust', tint: 0xffd1ad, speed: 0.42 },
     paths: [
       path('Carrier graveyard', 'deep', 'wreck', 0xffbf93, 0.57, 'wreckage', 'convoy'),
       path('Debris field', 'orbit', 'wreck', 0xc3acff, 0.49, 'meteor', 'wreckage'),
@@ -90,6 +104,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'choir',
+    weather: { field: 'curtain', tint: 0xbc87ff, speed: 1.25 },
     paths: [
       path('Polar aurora', 'horizon', 'aurora', 0x9ca1ff, 0.55, 'storm', 'convoy'),
       path('Violet rings', 'rings', 'ore', 0xcfabff, 0.46, 'moonrise', 'storm'),
@@ -98,6 +113,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'eclipse',
+    weather: { field: 'shadow', tint: 0x97beff, speed: 0.6 },
     paths: [
       path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5, 0.48, 'moonrise', 'diamond'),
       path('Dark orbit', 'deep', 'telescope', 0x878ddd, 0.58, 'diamond', 'convoy'),
@@ -106,6 +122,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'hive',
+    weather: { field: 'foundry', tint: 0xff9144, speed: 1 },
     paths: [
       path('Industrial orbit', 'orbit', 'refinery', 0xffac56, 0.51, 'terminal', 'convoy'),
       path('Foundry rings', 'rings', 'refinery', 0xff9745, 0.63, 'ark', 'terminal'),
@@ -114,6 +131,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'eventide',
+    weather: { field: 'vortex', tint: 0xff9659, speed: 1.4 },
     paths: [
       path('Gravitational lens', 'deep', 'lens', 0x887aff, 0.64, 'moonrise', 'tidal-star'),
       path('Collapsing star', 'eclipse', 'lens', 0xff9676, 0.49, 'tidal-star', 'diamond'),
@@ -122,6 +140,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'crown',
+    weather: { field: 'rift', tint: 0xffb25d, speed: 0.62 },
     paths: [
       path('Fracture line', 'horizon', 'wreck', 0xffb665, 0.54, 'wreckage', 'crust'),
       path('Fallen capitals', 'orbit', 'yard', 0xffda92, 0.42, 'terminal', 'wreckage'),
@@ -130,6 +149,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'mirror',
+    weather: { field: 'ice', tint: 0xacf1ff, speed: 0.7 },
     paths: [
       path('Twin sunrise', 'horizon', 'ice', 0x66eeff, 0.51, 'glacier', 'storm'),
       path('Frozen reflections', 'moons', 'telescope', 0xabafff, 0.62, 'glacier', 'terminal'),
@@ -138,6 +158,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'migration',
+    weather: { field: 'current', tint: 0x5bffcb, speed: 0.72 },
     paths: [
       path('Nursery clouds', 'rings', 'aurora', 0x5bffd5, 0.44, 'storm', 'crust'),
       path('Night current', 'deep', 'dust', 0xa383ff, 0.57, 'ark', 'moonrise'),
@@ -146,6 +167,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'light',
+    weather: { field: 'solar', tint: 0xffb755, speed: 1.14 },
     paths: [
       path('Sun forge', 'eclipse', 'yard', 0xffca71, 0.55, 'eruption', 'terminal'),
       path('The scaffolds', 'orbit', 'station', 0xffe6ae, 0.48, 'terminal', 'diamond'),

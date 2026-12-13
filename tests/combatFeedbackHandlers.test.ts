@@ -147,7 +147,7 @@ function createCombatFeedbackHarness(
     } as never,
     collisionManager: { clearPlayerHazards } as never,
     waveManager: { applyDeathRelief: mock() },
-    grazeSurge: { clearBulletsAround, setBossActive: mock() },
+    grazeSurge: { clearBulletsAround, setBossActive: mock(), getGaugeRatio: () => 0.5 },
     enemyPool: { getAllEnemies: () => options.enemies ?? [], spawnBoss: mock(() => options.spawnedBoss) } as never,
     hud: {
       showBossWarning,

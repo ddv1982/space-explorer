@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** Three narrow fans from the hull's gun decks. */
 const BULWARK_BATTERY: BossShotPattern = {

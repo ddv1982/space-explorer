@@ -16,7 +16,40 @@ export function createSystemPickDialog(
   current: ShipSystemId | null,
   onPick: (id: ShipSystemId) => void
 ): SystemPickDialog {
-  const options = slot.options.map((option) => {
+  return choose(
+    slot.options,
+    current,
+    onPick,
+    current ? 'SWAP SHIP SYSTEM  ·  FREE' : 'NEW SHIP SYSTEM  ·  FREE',
+    `${current ? 'SWAP' : 'CHOOSE'} YOUR ${slot.title}`
+  );
+}
+
+export function offerDrive(onPick: (hot: boolean) => void) {
+  return choose(
+    [
+      { id: 'standard', name: 'STANDARD', description: 'Keep the full launch repair.' },
+      {
+        id: 'hot',
+        name: 'HOT LAUNCH',
+        description: 'Start one hull point down. Shorten firing cooldown by 12% for the next sector.',
+      },
+    ] as const,
+    'standard',
+    (id) => onPick(id === 'hot'),
+    'SILENT EXPANSE  ·  RECOVERED TECH',
+    'TUNE YOUR DRIVE'
+  );
+}
+
+function choose<T extends string>(
+  choices: readonly { id: T; name: string; description: string }[],
+  current: T | null,
+  onPick: (id: T) => void,
+  caption: string,
+  title: string
+) {
+  const options = choices.map((option) => {
     const description = h('span', { className: 'pick__detail', id: `pick-${option.id}-detail` }, option.description);
     const button = h(
       'button',
@@ -47,12 +80,12 @@ export function createSystemPickDialog(
       tabIndex: -1,
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-    h('p', { className: 'ui-caption' }, current ? 'SWAP SHIP SYSTEM  ·  FREE' : 'NEW SHIP SYSTEM  ·  FREE'),
-    h('h2', { className: 'ui-heading', id: 'pick-title' }, `${current ? 'SWAP' : 'CHOOSE'} YOUR ${slot.title}`),
+    h('p', { className: 'ui-caption' }, caption),
+    h('h2', { className: 'ui-heading', id: 'pick-title' }, title),
     h('div', { className: 'pick__options' }, ...options)
   );
   const modal = h('div', { className: 'ui-modal' }, sheet);
-  // Arrow keys and Tab cycle through the three options and never leave the dialog; Enter and Space
+  // Arrow keys and Tab cycle through the options and never leave the dialog; Enter and Space
   // pick the focused one natively.
   modal.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && current) {
@@ -78,7 +111,7 @@ export function createSystemPickDialog(
   const layer = mountUiLayer();
   layer.append(modal);
   // A first pick starts on the first option; a swap starts on the current one.
-  const currentIndex = slot.options.findIndex((option) => option.id === current);
+  const currentIndex = choices.findIndex((option) => option.id === current);
   const initial = options[Math.max(0, currentIndex)];
   initial.focus({ preventScroll: true });
   initial.scrollIntoView({ block: 'nearest' });

@@ -4,7 +4,8 @@ import {
   setShipSystem,
   type ShipSystemSlotDef,
 } from '../config/shipSystems';
-import { createSystemPickDialog } from './planetIntermission/systemPickDialog';
+import { hasSurvey, surveyBit } from '@/config/expedition';
+import { createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import Phaser from 'phaser';
@@ -63,6 +64,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * cleared on leaving, so the next run that reaches this bay sees it once more.
    */
   private specialGunIntroClosed = false;
+  private drivePick?: boolean;
   private transitioning = false;
   private pointerdownHandler?: () => void;
   private keydownHandler?: (event: KeyboardEvent) => void;
@@ -155,6 +157,20 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       this.openSystemPick(slot);
       return;
     }
+    if (
+      this.drivePick === undefined &&
+      this.state.level >= 3 &&
+      hasSurvey(this.state.passages ?? 0, surveyBit(this.state.level, 2))
+    ) {
+      this.view?.setInert(true);
+      this.dialog = offerDrive((hot) => {
+        this.drivePick = hot;
+        this.closeDialog();
+        audioManager.playUi('uiConfirm');
+        this.offerShipSystemPick();
+      });
+      return;
+    }
     this.view?.showSystems(this.state.systems);
     this.view?.setInert(false);
   }
@@ -204,6 +220,10 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', this.keydownHandler);
   }
 
+  update(_time: number, delta: number) {
+    this.hangar?.update(delta);
+  }
+
   private handleSceneShutdown(): void {
     this.closeDialog();
     this.view?.destroy();
@@ -242,11 +262,17 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
     this.warpTransition.play(() => {
       advanceToNextLevel(this.registry);
+      if (this.drivePick) {
+        const next = getPlayerState(this.registry);
+        setPlayerState(this.registry, { ...next, hotLaunch: true, currentHp: next.currentHp - 1 });
+      }
+      this.drivePick = undefined;
       // Saving progress is manual from the pause panel, so closing the tab would lose this refit's
       // picks and purchases without it. Best effort: a failed write must not block the next sector.
-      writeSaveSlot(
-        createSaveSlotRecord(AUTOSAVE_SLOT_ID, getPlayerState(this.registry), getRunSummary(this.registry))
-      );
+      if (!this.state.voyage)
+        writeSaveSlot(
+          createSaveSlotRecord(AUTOSAVE_SLOT_ID, getPlayerState(this.registry), getRunSummary(this.registry))
+        );
       startRegisteredScene(this, 'Game');
     }, this.hangar?.launch());
   }

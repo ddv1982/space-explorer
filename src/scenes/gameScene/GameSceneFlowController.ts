@@ -262,6 +262,7 @@ export class GameSceneFlowController {
     updatePlayerState(context.registry, {
       score: finalScore,
       currentHp: context.player.hp,
+      currentShields: context.player.shields,
       remainingLives: this.remainingLives,
     });
     setRunSummary(context.registry, { finalScore });
