@@ -11,8 +11,9 @@ mock.module('phaser', () => ({
   },
 }));
 
+const playSfx = mock();
 mock.module('../src/systems/AudioManager', () => ({
-  audioManager: { playSfx: () => {}, startMusic: () => {}, setMusicIntensity: () => {} },
+  audioManager: { playSfx, startMusic: () => {}, setMusicIntensity: () => {} },
 }));
 
 const { getLevelConfig } = await import('../src/config/LevelsConfig');
@@ -310,6 +311,22 @@ function createFrameHarness(level: number, touch = false) {
 }
 
 describe('special guns during play', () => {
+  test('each gun plays one cue per volley, including three-pellet Scatter', () => {
+    for (const [level, swaps, cue] of [
+      [1, 0, 'playerShot'],
+      [GUN_SECTOR, 0, 'lanceShot'],
+      [GUN_SECTOR, 1, 'scatterShot'],
+      [GUN_SECTOR, 2, 'seekersShot'],
+    ] as const) {
+      const harness = createFrameHarness(level);
+      for (let i = 0; i < swaps; i++) harness.runtime.trySwapGun();
+      playSfx.mockClear();
+      for (let frame = 0; frame < 60 && !harness.shots.length; frame++) harness.run(16);
+      expect(harness.shots.length).toBeGreaterThan(0);
+      expect(playSfx.mock.calls).toEqual([[cue]]);
+    }
+  });
+
   test('a swap fires at once, with no silence after the change', () => {
     const harness = createFrameHarness(GUN_SECTOR);
     harness.run(400);

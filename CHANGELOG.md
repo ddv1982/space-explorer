@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.0.1] - 2026-12-13
+
+### Flight audio
+
+- Standard, Lance, Scatter and Seekers now share the rival’s firing sound with a higher pitch and a shorter, softer tail. Each gun has its own tone, and Scatter plays one sound for the whole volley.
+- The rival’s sound, firing rates and damage are unchanged.
+
 ## [6.0.0] - 2026-12-13
 
 ### Beyond the Veil

@@ -4,6 +4,7 @@ import { SFX, type SfxDefinition } from '../src/systems/audio/sfx/recipes';
 import { getSfxSeconds, renderSfx } from '../src/systems/audio/sfx/render';
 
 const SAMPLE_RATE = 44100;
+const mainShots = ['playerShot', 'lanceShot', 'scatterShot', 'seekersShot'] as const;
 const definitions = Object.entries(SFX) as Array<[string, SfxDefinition]>;
 
 function rms(samples: Float32Array, from: number, to: number): number {
@@ -40,8 +41,8 @@ describe('sound effect recipes', () => {
     expect(renderSfx(layers, { sampleRate: SAMPLE_RATE, seed: 1, pitchScale: 1.1 })).not.toEqual(first);
   });
 
-  test('explosions are soft: little of their energy sits above 2 kHz', () => {
-    for (const id of ['explosionSmall', 'explosionLarge', 'explosionBoss'] as const) {
+  test('explosions and player volleys keep their high-frequency energy low', () => {
+    for (const id of [...mainShots, 'explosionSmall', 'explosionLarge', 'explosionBoss'] as const) {
       const samples = renderSfx(SFX[id].layers, { sampleRate: SAMPLE_RATE, seed: 7 });
       const coefficient = 1 - Math.exp((-2 * Math.PI * 2000) / SAMPLE_RATE);
       let lowpassed = 0;
@@ -56,8 +57,22 @@ describe('sound effect recipes', () => {
     }
   });
 
+  test('player shots are softer than the rival and fade before the next rapid-fire volley', () => {
+    const rival = renderSfx(SFX.enemyShot.layers, { sampleRate: SAMPLE_RATE, seed: 7 });
+    const first10ms = Math.round(0.01 * SAMPLE_RATE);
+    const rivalAttack = rms(rival, 0, first10ms) * SFX.enemyShot.gain;
+    for (const id of mainShots) {
+      const shot = SFX[id];
+      const samples = renderSfx(shot.layers, { sampleRate: SAMPLE_RATE, seed: 7 });
+      const attack = rms(samples, 0, first10ms);
+      expect(attack * shot.gain).toBeLessThan(rivalAttack);
+      const next = Math.round(((shot.minIntervalMs ?? 0) * SAMPLE_RATE) / 1000);
+      expect(rms(samples, next, samples.length)).toBeLessThan(attack * 0.1);
+    }
+  });
+
   test('frequent sounds are short, throttled and quieter than one-off events', () => {
-    for (const id of ['playerShot', 'helperShot', 'picketShot', 'enemyShot', 'graze'] as const) {
+    for (const id of [...mainShots, 'helperShot', 'picketShot', 'enemyShot', 'graze'] as const) {
       const definition: SfxDefinition = SFX[id];
       expect(getSfxSeconds(definition.layers)).toBeLessThan(0.2);
       expect(definition.minIntervalMs).toBeGreaterThan(0);
