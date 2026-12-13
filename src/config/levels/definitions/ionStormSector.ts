@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -26,7 +27,8 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   encounterSize: { min: 1, max: 2 },
   spawnRateMultiplier: 1.35,
   levelDistance: 14500,
-  hasBoss: true,
+  terrain: 'vent',
+  entrance: { kind: 'glare', bank: 0.52, bow: -0.13, count: 0 },
   boss: {
     name: 'Pyre Herald',
     maxHp: 335,
@@ -70,16 +72,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      waves: [
-        {
-          atMs: 3000,
-          type: 'swarm',
-          formation: 'crescent',
-          count: 7,
-          lane: 3,
-        },
-        { atMs: 10000, type: 'swarm', formation: 'braid', count: 6, lane: 3 },
-      ],
+      waves: [wave(3000, 'swarm', 'crescent', 7, 3), wave(10000, 'swarm', 'braid', 6, 3)],
       musicIntensity: 0.38,
       visualModifiers: {
         atmosphereAlpha: 0.95,
@@ -95,21 +88,9 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       endProgress: 0.34,
       phase: 'build',
       waves: [
-        { atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4 },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 15000,
-          type: 'diver',
-          formation: 'echelon',
-          count: 3,
-          lane: 0,
-        },
+        wave(1800, 'sower', 'column', 1, 4),
+        wave(8000, 'fighter', 'pincer', 2, 3),
+        wave(15000, 'diver', 'echelon', 3, 0),
       ],
       enemyFocus: [
         { type: 'fighter', weight: 40 },
@@ -133,21 +114,9 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       endProgress: 0.54,
       phase: 'hazard',
       waves: [
-        { atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2 },
-        {
-          atMs: 10000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 5,
-        },
-        {
-          atMs: 15000,
-          type: 'fighter',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
-        },
+        wave(3000, 'swarm', 'ring', 6, 2),
+        wave(10000, 'courier', 'column', 1, 5),
+        wave(15000, 'fighter', 'vee', 3, 3),
       ],
       encounterSizeOverride: { min: 2, max: 2 },
       enemyFocus: [
@@ -179,21 +148,10 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       endProgress: 0.7,
       phase: 'climax',
       waves: [
-        {
-          atMs: 3000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(3000, 'gunship', 'pincer', 2, 3, {
           midBossBeat: true,
-        },
-        {
-          atMs: 11000,
-          type: 'swarm',
-          formation: 'staircase',
-          count: 5,
-          lane: 6,
-        },
+        }),
+        wave(11000, 'swarm', 'staircase', 5, 6),
       ],
       spawnRateMultiplier: 1.58,
       asteroidInterval: 3200,

@@ -1,178 +1,99 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 import { GameplayClock, runGameSceneUpdateFrame } from '../src/scenes/gameScene/updateFrame';
 
 mockPhaserModule();
+const { escortFixture } = await import('./helpers/escort');
 
-const { HelperShip } = await import('../src/entities/HelperShip');
-type HelperShipInstance = InstanceType<typeof HelperShip>;
+function deployed() {
+  const {
+    create,
+    context: { player, bulletPool, effectsManager },
+  } = escortFixture();
+  const helper = create();
+  helper.configure({ maxHp: 4, lives: 2, fireRateMs: 100, respawnDelayMs: 500, followOffsetX: 10, followOffsetY: 16 });
+  helper.deployNearPlayer(player, 0);
+  const update = (time: number, delta = 1000 / 60) =>
+    helper.updateWithPlayer(player, time, delta, bulletPool, effectsManager);
+  return { helper, player, bulletPool, effectsManager, update };
+}
 
 describe('HelperShip', () => {
-  test('takeDamage enters respawn when lives remain after lethal damage', () => {
-    const createExplosion = mock();
-    const disableBody = mock();
-    const deplete = mock();
-
-    const helper = Object.create(HelperShip.prototype) as HelperShipInstance;
-    helper.hp = 1;
-    helper.remainingLives = 2;
-    (helper as unknown as Record<string, unknown>).active = true;
-    (helper as unknown as Record<string, unknown>).depleted = false;
-    helper.x = 40;
-    helper.y = 60;
-    helper.body = { enable: true } as never;
-    (helper as unknown as Record<string, unknown>).disableBody = disableBody;
-    (helper as unknown as Record<string, unknown>).clearTint = mock();
-    (helper as unknown as Record<string, unknown>).deplete = deplete;
-
-    const outcome = helper.takeDamage(1, 1234, { createExplosion } as never);
-
-    expect(outcome).toBe('respawning');
+  test('lethal damage disables the ship until respawn when lives remain', () => {
+    const { helper, effectsManager, update } = deployed();
+    expect(helper.takeDamage(4, 1234, effectsManager)).toBe('respawning');
     expect(helper.remainingLives).toBe(1);
-    expect(createExplosion).toHaveBeenCalledWith(40, 60, 0.65);
-    expect(disableBody).toHaveBeenCalledWith(true, true);
-    const helperState = helper as unknown as Record<string, number>;
-    expect(helperState.respawnAt).toBe(1234 + helperState.respawnDelayMs);
-    expect(deplete).not.toHaveBeenCalled();
+    expect(effectsManager.createExplosion).toHaveBeenCalledWith(110, 216, 0.65);
+    update(1733);
+    expect(helper.active).toBe(false);
+    update(1734);
+    expect(helper.active).toBe(true);
+    expect(helper.hp).toBe(4);
   });
 
-  test('takeContactDamage is rate-limited without throttling projectile damage', () => {
-    const createSparkBurst = mock();
-    const setTint = mock();
-    const setTintMode = mock();
-
-    const helper = Object.create(HelperShip.prototype) as HelperShipInstance;
-    helper.hp = 4;
-    helper.remainingLives = 1;
-    helper.x = 40;
-    helper.y = 60;
-    (helper as unknown as Record<string, unknown>).active = true;
-    (helper as unknown as Record<string, unknown>).depleted = false;
-    (helper as unknown as Record<string, unknown>).scene = { time: { delayedCall: mock() } };
-    (helper as unknown as Record<string, unknown>).setTint = setTint;
-    (helper as unknown as Record<string, unknown>).setTintMode = setTintMode;
-
-    const effectsManager = { createSparkBurst } as never;
-
+  test('contact is rate-limited without throttling projectile damage', () => {
+    const { helper, effectsManager } = deployed();
     expect(helper.takeContactDamage(1, 1000, effectsManager)).toBe('active');
     expect(helper.takeContactDamage(1, 1200, effectsManager)).toBe('ignored');
     expect(helper.takeDamage(1, 1300, effectsManager)).toBe('active');
     expect(helper.takeContactDamage(1, 1500, effectsManager)).toBe('active');
-
     expect(helper.hp).toBe(1);
-    expect(createSparkBurst).toHaveBeenCalledTimes(3);
-    expect(setTint).toHaveBeenCalledTimes(3);
-    expect(setTintMode).toHaveBeenCalledTimes(3);
+    expect(effectsManager.createSparkBurst).toHaveBeenCalledTimes(3);
+    expect(helper.setTint).toHaveBeenCalledTimes(3);
+    expect(helper.setTintMode).toHaveBeenCalledTimes(3);
   });
 
-  test('updateWithPlayer respawns when timer elapses and otherwise follows and fires when active', () => {
-    const spawn = mock();
-    const fireShot = mock();
-    const setPosition = mock();
-    const player = { x: 100, y: 200, isAlive: true, rotation: 0.4 };
-    const bulletPool = { id: 'bulletPool' };
-    const effectsManager = { id: 'effectsManager' };
-
-    const helper = Object.create(HelperShip.prototype) as HelperShipInstance;
-    (helper as unknown as Record<string, unknown>).depleted = false;
-    (helper as unknown as Record<string, unknown>).active = false;
-    (helper as unknown as Record<string, unknown>).respawnAt = 500;
-    helper.remainingLives = 1;
-    (helper as unknown as Record<string, unknown>).followOffsetX = 10;
-    (helper as unknown as Record<string, unknown>).followOffsetY = 16;
-    (helper as unknown as Record<string, unknown>).spawn = spawn;
-
-    helper.updateWithPlayer(player as never, 500, 1000 / 60, bulletPool as never, effectsManager as never);
-    expect(spawn).toHaveBeenCalledWith(110, 216, 500);
-
-    (helper as unknown as Record<string, unknown>).active = true;
-    (helper as unknown as Record<string, unknown>).respawnAt = -1;
-    (helper as unknown as Record<string, unknown>).x = 0;
-    (helper as unknown as Record<string, unknown>).y = 0;
-    (helper as unknown as Record<string, unknown>).rotation = 0;
-    (helper as unknown as Record<string, unknown>).followLerp = 0.5;
-    (helper as unknown as Record<string, unknown>).lastFireTime = 0;
-    (helper as unknown as Record<string, unknown>).fireRateMs = 100;
-    (helper as unknown as Record<string, unknown>).fireShot = fireShot;
-    (helper as unknown as Record<string, unknown>).setPosition = setPosition;
-    helper.body = { updateFromGameObject: mock() } as never;
-
-    helper.updateWithPlayer(player as never, 120, 1000 / 60, bulletPool as never, effectsManager as never);
-
-    expect(setPosition).toHaveBeenCalledWith(55, 108);
-    expect(fireShot).toHaveBeenCalledWith(bulletPool, effectsManager);
+  test('respawns beside the pilot, follows and fires on cadence', () => {
+    const { helper, player, bulletPool, effectsManager, update } = deployed();
+    helper.takeDamage(4, 0, effectsManager);
+    update(500);
+    expect([helper.x, helper.y]).toEqual([110, 216]);
+    player.x += 100;
+    player.y += 50;
+    update(599);
+    expect(bulletPool.fire).not.toHaveBeenCalled();
+    expect(helper.x).toBeCloseTo(128);
+    expect(helper.y).toBeCloseTo(225);
+    update(600);
+    expect(bulletPool.fire).toHaveBeenCalledTimes(1);
   });
 
   test('pause preserves a real helper respawn deadline', () => {
-    const helper = Object.create(HelperShip.prototype) as HelperShipInstance;
-    const state = helper as unknown as Record<string, unknown>;
-    Object.assign(state, {
-      depleted: false,
-      active: false,
-      respawnAt: 500,
-      remainingLives: 1,
-      followOffsetX: 10,
-      followOffsetY: 16,
-    });
-    const spawnedAt: number[] = [];
-    state.spawn = (_x: number, _y: number, time: number) => {
-      spawnedAt.push(time);
-    };
+    const { helper, effectsManager, update } = deployed();
+    helper.takeDamage(4, 0, effectsManager);
     const clock = new GameplayClock();
     let paused = false;
     const frame = {
       handlePauseInput: () => {},
       isPausedOrLockedFrame: () => paused,
       updatePausedFrame: () => {},
-      updateGameplayFrame: (time: number, delta: number) =>
-        helper.updateWithPlayer({ x: 100, y: 200, isAlive: true } as never, time, delta, {} as never, {} as never),
+      updateGameplayFrame: update,
       updateHud: () => {},
     };
     runGameSceneUpdateFrame(frame, 499, clock);
-    expect(spawnedAt).toEqual([]);
+    expect(helper.active).toBe(false);
     paused = true;
-    runGameSceneUpdateFrame(frame, 20_000, clock);
-    expect(spawnedAt).toEqual([]);
+    runGameSceneUpdateFrame(frame, 20000, clock);
+    expect(helper.active).toBe(false);
     paused = false;
     runGameSceneUpdateFrame(frame, 1, clock);
-    expect(spawnedAt).toEqual([500]);
+    expect(helper.active).toBe(true);
   });
 
   test('follow damping reaches equivalent position and rotation over equal elapsed time', () => {
-    const createHelper = () => {
-      const helper = Object.create(HelperShip.prototype) as HelperShipInstance;
-      (helper as unknown as Record<string, unknown>).depleted = false;
-      (helper as unknown as Record<string, unknown>).active = true;
-      (helper as unknown as Record<string, unknown>).followOffsetX = 0;
-      (helper as unknown as Record<string, unknown>).followOffsetY = 0;
-      (helper as unknown as Record<string, unknown>).followLerp = 0.18;
-      (helper as unknown as Record<string, unknown>).lastFireTime = 10000;
-      (helper as unknown as Record<string, unknown>).fireRateMs = 100;
-      helper.x = 0;
-      helper.y = 0;
-      helper.rotation = 0;
-      helper.setPosition = ((x: number, y: number) => {
-        helper.x = x;
-        helper.y = y;
-        return helper;
-      }) as never;
-      helper.body = { updateFromGameObject: mock() } as never;
+    function follow(frames: number, ms: number) {
+      const { helper, update } = deployed();
+      helper.setPosition(0, 0);
+      for (let i = 1; i <= frames; i++) update((i * ms) / frames, ms / frames);
       return helper;
-    };
-    const player = { x: 100, y: 200, isAlive: true, rotation: 0.4 };
-    const at30 = createHelper();
-    const at120 = createHelper();
-
-    for (let i = 0; i < 30; i++) at30.updateWithPlayer(player as never, i, 1000 / 30, {} as never, {} as never);
-    for (let i = 0; i < 120; i++) at120.updateWithPlayer(player as never, i, 1000 / 120, {} as never, {} as never);
-
-    expect(at30.x).toBeCloseTo(at120.x, 10);
-    expect(at30.y).toBeCloseTo(at120.y, 10);
-    expect(at30.rotation).toBeCloseTo(at120.rotation, 10);
-
-    const throttled = createHelper();
-    throttled.updateWithPlayer(player as never, 0, 60_000, {} as never, {} as never);
+    }
+    const a = follow(30, 1000),
+      b = follow(120, 1000);
+    expect(a.x).toBeCloseTo(b.x, 10);
+    expect(a.y).toBeCloseTo(b.y, 10);
+    expect(a.rotation).toBeCloseTo(b.rotation, 10);
+    const throttled = follow(1, 60000);
     expect(throttled.x).toBeGreaterThanOrEqual(0);
-    expect(throttled.x).toBeLessThanOrEqual(player.x);
+    expect(throttled.x).toBeLessThanOrEqual(110);
   });
 });

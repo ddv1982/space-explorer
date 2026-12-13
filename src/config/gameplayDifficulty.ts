@@ -72,3 +72,17 @@ export function getGameplayDifficultyProfile(
 ): GameplayDifficultyProfile {
   return PROFILES[getGameplayDifficultyTier(storage)];
 }
+
+/** Capture tactics on deployment. A settings change must never retarget an attack in progress. */
+export function combatTactics(sector: number, tier = getGameplayDifficultyTier()) {
+  const high = tier === 'high' ? sector : 0;
+  return {
+    leadSeconds: high >= 4 ? 0.16 : 0,
+    reserveThrust: high >= 5,
+    crossfireShots: high < 5 ? 0 : high < 11 ? 3 : 4,
+    flank: high >= 6,
+    veteranSpacing: high < 6 ? 0 : high < 10 ? 2 : 1,
+    reserves: high >= 8,
+    finalSweep: high === 14,
+  } as const;
+}

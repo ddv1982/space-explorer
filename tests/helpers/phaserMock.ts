@@ -74,6 +74,7 @@ function createDefaultPhaserMock() {
         },
       },
       Math: {
+        Easing: { Cubic: { In: (value: number) => value ** 3 } },
         DegToRad: (degrees: number) => (degrees * Math.PI) / 180,
         RadToDeg: (radians: number) => radians * (180 / Math.PI),
         Linear: (a: number, b: number, t: number) => a + (b - a) * t,

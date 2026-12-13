@@ -281,7 +281,37 @@ export interface LevelSectionConfig {
 
 export * from './music/types';
 
-export interface LevelConfig {
+export interface BossEntranceConfig {
+  kind:
+    'glare' | 'ice' | 'belt' | 'wreck' | 'choir' | 'eclipse' | 'spiral' | 'slingshot' | 'twins' | 'migration' | 'array';
+  /** Initial bank in radians, vertical sweep as a fraction of the sky span, and prop count. */
+  bank: number;
+  bow: number;
+  count: number;
+}
+
+export type TerrainKind =
+  | 'aurora'
+  | 'ice'
+  | 'vent'
+  | 'rotor'
+  | 'prism'
+  | 'wreck'
+  | 'storm'
+  | 'shadow'
+  | 'nest'
+  | 'lens'
+  | 'ruin'
+  | 'mirror'
+  | 'calf'
+  | 'sail';
+
+export type LevelConfig = {
+  terrain: TerrainKind;
+  /** A wild Leviathan crosses the second landmark. */
+  migration?: boolean;
+  bossAbility?: 'siphon' | 'rockLaunch';
+  support?: 'leviathan' | 'fleet';
   name: string;
   planetName: string;
   bgColor: string;
@@ -291,12 +321,10 @@ export interface LevelConfig {
   encounterSize: EncounterSizeConfig;
   spawnRateMultiplier: number;
   levelDistance: number;
-  hasBoss: boolean;
-  boss: BossConfig | null;
   bossAddWaves?: boolean;
   lastLifeHelperWing?: LastLifeHelperWingConfig | null;
   bossTriggerProgress: number;
   asteroidInterval: number;
   sections: LevelSectionConfig[];
   music: LevelMusicConfig;
-}
+} & ({ boss: null; entrance?: never } | { boss: BossConfig; entrance: BossEntranceConfig });

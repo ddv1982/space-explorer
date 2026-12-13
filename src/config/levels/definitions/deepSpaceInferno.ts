@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -19,7 +20,9 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 1.75,
   levelDistance: 17500,
-  hasBoss: true,
+  terrain: 'prism',
+  migration: true,
+  entrance: { kind: 'belt', bank: 1.12, bow: -0.19, count: 8 },
   boss: {
     name: 'Reef Stalker',
     maxHp: 550,
@@ -90,21 +93,9 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       endProgress: 0.14,
       phase: 'intro',
       waves: [
-        { atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3 },
-        {
-          atMs: 9000,
-          type: 'swarm',
-          formation: 'crescent',
-          count: 6,
-          lane: 3,
-        },
-        {
-          atMs: 14000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 4,
-        },
+        wave(2000, 'swarm', 'braid', 7, 3),
+        wave(9000, 'swarm', 'crescent', 6, 3),
+        wave(14000, 'courier', 'column', 1, 4),
       ],
       musicIntensity: 0.44,
       tensionArc: 'constant',
@@ -116,29 +107,12 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       endProgress: 0.33,
       phase: 'build',
       waves: [
-        {
-          atMs: 3000,
-          type: 'splitter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 12000,
-          type: 'splitter',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
+        wave(3000, 'splitter', 'pincer', 2, 3),
+        wave(12000, 'splitter', 'vee', 3, 3, {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
-        {
-          atMs: 19000,
-          type: 'bomber',
-          formation: 'column',
-          count: 1,
-          lane: 2,
-        },
+        }),
+        wave(19000, 'bomber', 'column', 1, 2),
       ],
       enemyFocus: [
         { type: 'splitter', weight: 40 },
@@ -163,27 +137,9 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       endProgress: 0.51,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 1800,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 8000,
-          type: 'courier',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 15000,
-          type: 'splitter',
-          formation: 'staircase',
-          count: 3,
-          lane: 6,
-        },
+        wave(1800, 'fighter', 'pincer', 2, 3),
+        wave(8000, 'courier', 'line', 2, 3),
+        wave(15000, 'splitter', 'staircase', 3, 6),
       ],
       recoveryDrops: [
         {
@@ -207,29 +163,12 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       endProgress: 0.68,
       phase: 'climax',
       waves: [
-        {
-          atMs: 3000,
-          type: 'splitter',
-          formation: 'braid',
-          count: 4,
-          lane: 3,
-        },
-        {
-          atMs: 12000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(3000, 'splitter', 'braid', 4, 3),
+        wave(12000, 'gunship', 'pincer', 2, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
-        {
-          atMs: 17000,
-          type: 'fighter',
-          formation: 'column',
-          count: 2,
-          lane: 3,
-        },
+        }),
+        wave(17000, 'fighter', 'column', 2, 3),
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       signatureWaves: [

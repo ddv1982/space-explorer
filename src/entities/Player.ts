@@ -4,7 +4,7 @@ import { FLIGHT_CONFIG } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
 import { keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
-import { InputManager } from '../systems/InputManager';
+import type { InputManager } from '../systems/InputManager';
 import { PlayerStateData, getPlayerMaxHp, getPlayerFireRate, getPlayerDamage } from '../systems/PlayerState';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import type { PlayerDamageContext, PlayerDamageResult, PlayerFatalResult } from '../systems/PlayerDamage';
@@ -12,6 +12,8 @@ import type { PlayerDamageContext, PlayerDamageResult, PlayerFatalResult } from 
 /** The bank frames carry most of the visible roll; a small rotation adds a sense of yaw. */
 const MOMENTUM_BANK_ROTATION = (4 * Math.PI) / 180;
 const PLAYER_BANK_FRAMES = PLAYER_SPRITE.frames;
+
+type FlightInput = Pick<InputManager, 'isLeft' | 'isRight' | 'isUp' | 'isDown' | 'getTouchDesiredVelocity'>;
 
 interface DesiredVelocity {
   vx: number;
@@ -207,7 +209,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.enable = false;
   }
 
-  update(inputManager: InputManager, delta: number): void {
+  update(inputManager: FlightInput, delta: number): void {
     if (!this.isAlive) return;
 
     if (this.rapidFireMs > 0) this.rapidFireMs -= delta;
@@ -217,7 +219,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.updateFlight(inputManager, horizontal, vertical, delta);
   }
 
-  private updateFlight(inputManager: InputManager, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
+  private updateFlight(inputManager: FlightInput, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;
     const speed = FLIGHT_CONFIG.maxSpeed;

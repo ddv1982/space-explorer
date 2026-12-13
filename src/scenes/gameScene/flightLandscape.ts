@@ -52,7 +52,7 @@ export function createFlightLandscape(
   let noticeUntil = 0,
     spin = 0;
   // During the fight the route clock no longer drives scenery. Leave the planet on the horizon.
-  const approach = config.hasBoss ? config.bossTriggerProgress : 1;
+  const approach = config.boss ? config.bossTriggerProgress : 1;
   const layout = () => {
     const width = Number(scene.scale.width),
       height = Number(scene.scale.height);
@@ -86,14 +86,15 @@ export function createFlightLandscape(
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const arrive = (boss: Boss) => {
+    if (!config.boss) return;
     log.setVisible(false);
     localLight.visible = false;
     for (const { body, lamp } of landmarks) {
       body.setVisible(false);
       lamp.setVisible(false);
     }
-    boss.enter(createBossEntrance(scene, number, orbit.pose, boss, boss.twin ? -1 : 0));
-    if (boss.twin) boss.twin.enter(createBossEntrance(scene, number, orbit.pose, boss.twin, 1));
+    boss.enter(createBossEntrance(scene, config.entrance, orbit.pose, boss, boss.twin ? -1 : 0));
+    if (boss.twin) boss.twin.enter(createBossEntrance(scene, config.entrance, orbit.pose, boss.twin, 1));
   };
 
   function update(delta: number) {

@@ -10,10 +10,6 @@ interface AuthoredSectionActions {
 export class AuthoredSectionCoordinator {
   private readonly events = new AuthoredEventTracker();
 
-  reset(): void {
-    this.events.reset();
-  }
-
   update(section: LevelSectionConfig | null, progress: number, actions: AuthoredSectionActions): void {
     if (!section) return;
 

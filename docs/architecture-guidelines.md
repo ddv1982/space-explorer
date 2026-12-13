@@ -7,7 +7,8 @@ This document describes the scene boundaries, system contracts, and coding rules
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
 - `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
 - `GameScene` starts a fresh session for each sector, retry or checkpoint load. Phaser supplies the frame delta and the shutdown and destroy notifications.
-- `PlanetIntermissionScene` owns between-level upgrades and the handoff into the next gameplay scene or `Victory`.
+- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector.
+- The final crossing goes to `EpilogueScene` for the homecoming and credits, then `VictoryScene` for the run summary.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
 
 ## Scene and System Boundaries
@@ -23,7 +24,9 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - Systems in `src/systems` should stay focused on one area of behavior:
   - `LevelManager` tracks progress, boss timing, and completion state.
   - `Battlefield` owns the current formation, local terrain and commander support for one sector. It may suppress ambient spawns while scripted waves and hazards continue.
-  - `WaveManager` converts `LevelsConfig` data into live encounters, hazard sections, and asteroid spawns.
+  - Each sector constructs a fresh `WaveManager` with its level config and mirror direction. Section changes reset hazard cadence and queued wormholes. A life loss grants temporary relief while preserving the record of claimed events.
+  - `Boss` owns the hull, movement and phase clock. `BossAttackRuntime` fires the chosen volley. A phase change cancels pending burst shots. A new fight also resets wall openings and damaged-battery shot counts.
+  - `LastLifeHelperWing` creates one body per save slot. An inactive ship may be waiting to respawn, so its body stays reserved until the sector ends.
   - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups.
   - `CollisionManager` owns overlap wiring and emits gameplay events instead of changing scenes directly.
   - `HUD`, `EffectsManager`, `AudioManager`, `ParallaxBackground`, `WarpTransition`, `InputManager`, and `ScoreManager` should remain presentation or support systems.
@@ -49,9 +52,10 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 ## Data-Driven Enemy Wiring Expectations
 
-- Tune waves, weights, hazards and bosses in `src/config/levels/definitions/`. The flyby schedule, patrols and discovery texts live in `src/config/expedition.ts`.
+- Tune waves, weights, hazards and bosses in `src/config/levels/definitions/`. Use `wave(atMs, type, formation, count, lane, options)` for section-relative times in milliseconds. The Veil route helper converts its leg times from seconds. The flyby schedule, patrols and discovery texts live in `src/config/expedition.ts`.
 - Keep `src/config/LevelsConfig.ts` as the public entrypoint, but prefer organizing large authored datasets behind focused modules (for example types, selectors, internal helpers, and separate definition files) instead of letting one config file accumulate every concern.
-- Level identity should stay in the level-config module boundary as well. Palettes, music, stage sections and boss definitions belong in focused config modules behind the `src/config/LevelsConfig.ts` entrypoint instead of ad hoc scene branches.
+- Choose the terrain, migration, support and boss ability in the level definition. Terrain art, radius and durability live in `systems/battle/scenery.ts`. Every level with a boss declares an entrance, shared by both hulls in a twin encounter.
+- `combatTactics` in `config/gameplayDifficulty.ts` determines veteran spacing, formation reserves and boss tactics at deployment. A difficulty change during an attack leaves its warning and aim intact.
 - Per-level music should stay declarative. `AudioManager` may interpret procedural track config, but `GameScene` should only select the current stage or boss cue from level config.
 - Authored stage moments should be represented as reusable `sections` / hazard descriptors in level config. Keep `WaveManager` responsible for interpreting them instead of pushing timeline logic into scenes.
 - Adding a new enemy type requires a full wiring pass:
@@ -97,15 +101,17 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 ## Runtime performance adaptation
 
 - `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. It is active only when the player selects Auto quality.
-- Adaptation may change particle quantity, projectile-trail cadence, optional glow filters, premium-background plane visibility, and the recommended render scale. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
+- Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom and the dynamic light budget. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
 - Pressure changes use sampled windows and asymmetric recovery hysteresis. Do not react to isolated slow frames, tab restoration deltas, pauses, or debugger stalls.
-- High remains a fixed presentation tier. Auto begins with the High profile and sheds optional work in a documented order.
+- Auto starts with up to eight lights on desktop and four on touch devices. It reduces bloom first, then lights. Low uses baked lighting. Low, Normal and High in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 
 ## Flight rendering
 
-The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. The player, bosses and enemies change frames or move attached images without scaling their Arcade bodies. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
+The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. Boss entrances use temporary images while the combat body is disabled. At handoff the live hull uses a 72 × 40 Arcade body scaled with the ship. Armour changes and recoil keep that footprint. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
+
+The session owns `EffectsManager`, including the engine flame, light subscription, emitter and flash pools, and the pending camera pulse. The pause and swap artwork lives in `systems/input/controlKeys.ts`. Pointer ownership, drag state and listener cleanup stay in `MobileControls`.
 
 ## Draw-call budget
 

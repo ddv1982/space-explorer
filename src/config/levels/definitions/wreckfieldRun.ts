@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -32,7 +33,8 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 1.55,
   levelDistance: 18500,
-  hasBoss: true,
+  terrain: 'wreck',
+  entrance: { kind: 'wreck', bank: -0.16, bow: 0.09, count: 12 },
   boss: {
     name: 'Bastion Bulwark',
     maxHp: 460,
@@ -122,27 +124,9 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       endProgress: 0.14,
       phase: 'intro',
       waves: [
-        {
-          atMs: 2000,
-          type: 'scout',
-          formation: 'crescent',
-          count: 6,
-          lane: 3,
-        },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 13000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 2,
-        },
+        wave(2000, 'scout', 'crescent', 6, 3),
+        wave(8000, 'fighter', 'pincer', 2, 3),
+        wave(13000, 'courier', 'column', 1, 2),
       ],
       musicIntensity: 0.46,
       visualModifiers: {
@@ -159,21 +143,9 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       endProgress: 0.32,
       phase: 'build',
       waves: [
-        {
-          atMs: 3000,
-          type: 'bomber',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 11000,
-          type: 'fighter',
-          formation: 'staircase',
-          count: 3,
-          lane: 0,
-        },
-        { atMs: 18000, type: 'scout', formation: 'braid', count: 5, lane: 3 },
+        wave(3000, 'bomber', 'pincer', 2, 3),
+        wave(11000, 'fighter', 'staircase', 3, 0),
+        wave(18000, 'scout', 'braid', 5, 3),
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -203,27 +175,9 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       endProgress: 0.5,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 3000,
-          type: 'gunship',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 11000,
-          type: 'scout',
-          formation: 'echelon',
-          count: 4,
-          lane: 6,
-        },
-        {
-          atMs: 16000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 3,
-        },
+        wave(3000, 'gunship', 'line', 2, 3),
+        wave(11000, 'scout', 'echelon', 4, 6),
+        wave(16000, 'courier', 'column', 1, 3),
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -284,29 +238,12 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       endProgress: 0.68,
       phase: 'climax',
       waves: [
-        {
-          atMs: 3000,
-          type: 'fighter',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
-        },
-        {
-          atMs: 11000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 3,
-          lane: 3,
+        wave(3000, 'fighter', 'vee', 3, 3),
+        wave(11000, 'gunship', 'pincer', 3, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
-        {
-          atMs: 19000,
-          type: 'scout',
-          formation: 'crescent',
-          count: 5,
-          lane: 3,
-        },
+        }),
+        wave(19000, 'scout', 'crescent', 5, 3),
       ],
       signatureWaves: [
         {

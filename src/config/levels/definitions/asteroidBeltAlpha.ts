@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -15,7 +16,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
   encounterSize: { min: 1, max: 2 },
   spawnRateMultiplier: 1.0,
   levelDistance: 11000,
-  hasBoss: false,
+  terrain: 'aurora',
   boss: null,
   bossTriggerProgress: 0.82,
   asteroidInterval: 4700,
@@ -25,22 +26,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.2,
       phase: 'intro',
-      waves: [
-        {
-          atMs: 4800,
-          type: 'scout',
-          formation: 'crescent',
-          count: 5,
-          lane: 3,
-        },
-        {
-          atMs: 11000,
-          type: 'fighter',
-          formation: 'column',
-          count: 1,
-          lane: 4,
-        },
-      ],
+      waves: [wave(4800, 'scout', 'crescent', 5, 3), wave(11000, 'fighter', 'column', 1, 4)],
       musicIntensity: 0.26,
       tensionArc: 'constant',
       tension: 0.22,
@@ -51,22 +37,11 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       endProgress: 0.44,
       phase: 'build',
       waves: [
-        {
-          atMs: 2000,
-          type: 'scout',
-          formation: 'staircase',
-          count: 4,
-          lane: 0,
-        },
-        {
-          atMs: 10000,
-          type: 'diver',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
+        wave(2000, 'scout', 'staircase', 4, 0),
+        wave(10000, 'diver', 'vee', 3, 3, {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
+        }),
       ],
       asteroidInterval: 3800,
       hazardEvents: [{ type: 'debris-surge', cadenceMs: 2350, intensity: 0.33 }],
@@ -79,16 +54,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.44,
       endProgress: 0.64,
       phase: 'hazard',
-      waves: [
-        {
-          atMs: 3000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        { atMs: 10000, type: 'scout', formation: 'braid', count: 4, lane: 3 },
-      ],
+      waves: [wave(3000, 'fighter', 'pincer', 2, 3), wave(10000, 'scout', 'braid', 4, 3)],
       encounterSizeOverride: { min: 2, max: 2 },
       hazardEvents: [{ type: 'ring-crossfire', cadenceMs: 2000, intensity: 0.44 }],
       recoveryDrops: [
@@ -109,27 +75,9 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       endProgress: 0.84,
       phase: 'climax',
       waves: [
-        {
-          atMs: 2000,
-          type: 'diver',
-          formation: 'staircase',
-          count: 3,
-          lane: 6,
-        },
-        {
-          atMs: 8000,
-          type: 'scout',
-          formation: 'crescent',
-          count: 5,
-          lane: 3,
-        },
-        {
-          atMs: 12000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 1,
-        },
+        wave(2000, 'diver', 'staircase', 3, 6),
+        wave(8000, 'scout', 'crescent', 5, 3),
+        wave(12000, 'courier', 'column', 1, 1),
       ],
       spawnRateMultiplier: 1.14,
       musicIntensity: 0.72,
@@ -141,15 +89,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.84,
       endProgress: 1,
       phase: 'intro',
-      waves: [
-        {
-          atMs: 3000,
-          type: 'scout',
-          formation: 'echelon',
-          count: 3,
-          lane: 6,
-        },
-      ],
+      waves: [wave(3000, 'scout', 'echelon', 3, 6)],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.5,

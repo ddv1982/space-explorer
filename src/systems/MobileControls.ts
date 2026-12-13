@@ -2,13 +2,19 @@ import Phaser from 'phaser';
 import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 import { isHardwareKeyboardDetected } from './hardwareKeyboardDetection';
 import { getViewportBounds } from '../utils/layout';
-import { drawAngledRectPath, NEON } from '../scenes/shared/neonUiTheme';
-import { scaleUiGlowAlpha } from '../utils/renderingCompat';
+import {
+  CONTROLS_DEPTH,
+  PAUSE_BUTTON_SIZE,
+  createControlKey,
+  setControlKeyVisible,
+  drawPause,
+  drawSwap,
+  drawSwapHintRing,
+  type ControlKey,
+} from './input/controlKeys';
 import { beginDrag, dragDesiredVelocity, dragTarget, type DragState } from './input/relativeDrag';
-import { SPECIAL_GUN_CHARGE, type MainGunId } from '../config/shipSystems';
+import type { MainGunId } from '../config/shipSystems';
 
-const CONTROLS_DEPTH = 1000;
-const PAUSE_BUTTON_SIZE = 44;
 const PAUSE_BUTTON_TOP_INSET = 84;
 const PAUSE_BUTTON_RIGHT_INSET = 22;
 /** The gun-swap key sits under pause: on the edge, clear of the steering thumb and the lane centre. */
@@ -16,16 +22,9 @@ const SWAP_BUTTON_GAP = 14;
 /** The charge bar redraws in steps, not every frame. */
 const SWAP_CHARGE_STEPS = 20;
 /** The hint ring sits this far outside the swap key and breathes over one period. */
-const SWAP_HINT_RING_OUTSET = 6;
 const SWAP_HINT_PULSE_MS = 700;
 /** Keeps the dragged ship clear of the very edge so it stays fully visible. */
 const DRAG_EDGE_MARGIN = 18;
-
-interface ControlKey {
-  bg: Phaser.GameObjects.Graphics;
-  icon: Phaser.GameObjects.Graphics;
-  hitArea: Phaser.GameObjects.Zone;
-}
 
 /**
  * Pointer buttons for every device, with touch controls for momentum flight: drag anywhere and the ship follows the finger's movement,
@@ -349,8 +348,7 @@ export class MobileControls {
   }
 
   private releaseActiveTouches(): void {
-    this.releasePauseButton();
-    this.releaseSwapButton();
+    this.pauseButtonPointerId = this.swapButtonPointerId = null;
     this.releaseDrag();
   }
 
@@ -392,116 +390,28 @@ export class MobileControls {
   private updateKeyVisuals(): void {
     this.updatePauseButtonVisual();
     this.updateSwapButtonVisual();
-    this.drawSwapHintRing();
+    if (this.swapHintRing) drawSwapHintRing(this.swapHintRing, this.pauseButtonX, this.swapButtonY);
   }
 
   private updatePauseButtonVisual(): void {
-    const key = this.pauseKey;
-    if (!key) return;
-    const active = this.pauseButtonPointerId !== null && this.isEnabled();
-    const x = this.pauseButtonX;
-    const y = this.pauseButtonY;
-
-    drawKeyFrame(key.bg, x, y, active, 1);
-    key.icon.clear();
-    key.icon.fillStyle(active ? NEON.ink : 0xe8f9ff, 1);
-    key.icon.fillRect(x - 7, y - 8, 4.5, 16);
-    key.icon.fillRect(x + 2.5, y - 8, 4.5, 16);
-    key.hitArea.setPosition(x, y);
+    if (this.pauseKey)
+      drawPause(
+        this.pauseKey,
+        this.pauseButtonX,
+        this.pauseButtonY,
+        this.pauseButtonPointerId !== null && this.isEnabled()
+      );
   }
 
-  /**
-   * Two opposed arrows over the charge bar. A special gun out lights the key's edge and bar amber while
-   * it drains; on Lance the bar refills cyan, and the key dims until there is enough charge to leave.
-   */
   private updateSwapButtonVisual(): void {
-    const key = this.swapKey;
-    if (!key) return;
-    const active = this.swapButtonPointerId !== null && this.isEnabled();
-    const charge = this.swapChargeStep / SWAP_CHARGE_STEPS;
-    const ready = this.swapDraining || charge >= SPECIAL_GUN_CHARGE.minToLeaveLance;
-    const x = this.pauseButtonX;
-    const y = this.swapButtonY;
-    const half = PAUSE_BUTTON_SIZE / 2;
-    const barColor = this.swapDraining ? NEON.amber : NEON.cyanBright;
-
-    drawKeyFrame(key.bg, x, y, active, ready ? 1 : 0.55, this.swapDraining ? NEON.amber : NEON.cyan);
-    const barWidth = PAUSE_BUTTON_SIZE - 20;
-    key.bg.fillStyle(barColor, 0.25);
-    key.bg.fillRect(x - barWidth / 2, y + half - 8, barWidth, 3);
-    key.bg.fillStyle(barColor, 0.95);
-    key.bg.fillRect(x - barWidth / 2, y + half - 8, barWidth * charge, 3);
-
-    key.icon.clear();
-    key.icon.fillStyle(active ? NEON.ink : 0xe8f9ff, ready ? 1 : 0.45);
-    key.icon.fillRect(x - 9, y - 6, 12, 3);
-    key.icon.fillTriangle(x + 3, y - 10, x + 3, y + 1, x + 10, y - 4.5);
-    key.icon.fillRect(x - 3, y + 3, 12, 3);
-    key.icon.fillTriangle(x - 3, y - 1, x - 3, y + 10, x - 10, y + 4.5);
-    key.hitArea.setPosition(x, y);
+    if (this.swapKey)
+      drawSwap(
+        this.swapKey,
+        this.pauseButtonX,
+        this.swapButtonY,
+        this.swapButtonPointerId !== null && this.isEnabled(),
+        this.swapChargeStep / SWAP_CHARGE_STEPS,
+        this.swapDraining
+      );
   }
-
-  /** A lit outline just outside the swap key; only its position ever changes. */
-  private drawSwapHintRing(): void {
-    const ring = this.swapHintRing;
-    if (!ring) return;
-    const size = PAUSE_BUTTON_SIZE + SWAP_HINT_RING_OUTSET * 2;
-    const left = this.pauseButtonX - size / 2;
-    const top = this.swapButtonY - size / 2;
-    ring.clear();
-    drawAngledRectPath(ring, left, top, size, size, 14);
-    ring.lineStyle(6, NEON.cyan, scaleUiGlowAlpha(0.3));
-    ring.strokePath();
-    drawAngledRectPath(ring, left, top, size, size, 14);
-    ring.lineStyle(2, NEON.cyanBright, 0.95);
-    ring.strokePath();
-  }
-}
-
-function createControlKey(scene: Phaser.Scene): ControlKey {
-  return {
-    bg: scene.add.graphics().setDepth(CONTROLS_DEPTH).setScrollFactor(0),
-    icon: scene.add
-      .graphics()
-      .setDepth(CONTROLS_DEPTH + 1)
-      .setScrollFactor(0),
-    hitArea: scene.add
-      .zone(0, 0, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE)
-      .setOrigin(0.5)
-      .setDepth(CONTROLS_DEPTH + 2)
-      .setScrollFactor(0)
-      .setInteractive({ useHandCursor: true }),
-  };
-}
-
-function setControlKeyVisible(key: ControlKey | null, visible: boolean, interactive: boolean): void {
-  key?.bg.setVisible(visible);
-  key?.icon.setVisible(visible);
-  key?.hitArea.setVisible(visible);
-  if (key?.hitArea.input) key.hitArea.input.enabled = interactive;
-}
-
-/**
- * Glass key in the shared cut-corner shape; pressing it lights it solid like a primary button. `edge`
- * tints the unpressed outline and glow (the swap key goes amber while a special gun is out).
- */
-function drawKeyFrame(
-  bg: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  active: boolean,
-  alpha: number,
-  edge: number = NEON.cyan
-): void {
-  const half = PAUSE_BUTTON_SIZE / 2;
-  bg.clear();
-  drawAngledRectPath(bg, x - half - 2, y - half - 2, PAUSE_BUTTON_SIZE + 4, PAUSE_BUTTON_SIZE + 4, 12);
-  bg.lineStyle(3, edge, scaleUiGlowAlpha(active ? 0.3 : 0.1) * alpha);
-  bg.strokePath();
-  drawAngledRectPath(bg, x - half, y - half, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE, 11);
-  bg.fillStyle(active ? NEON.cyan : NEON.panel, active ? 0.95 : 0.7);
-  bg.fillPath();
-  drawAngledRectPath(bg, x - half, y - half, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE, 11);
-  bg.lineStyle(1.5, active ? NEON.cyanBright : edge, (active ? 1 : 0.75) * alpha);
-  bg.strokePath();
 }

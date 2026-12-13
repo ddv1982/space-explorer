@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import { defineCampaign } from '../campaigns';
 import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig, EnemyType, WaveFormation } from '../types';
 import { breaker, twins, harvester, architect } from './veilBosses';
@@ -18,15 +19,12 @@ function route(id: string, legs: [Leg, Leg, Leg, Leg, Leg]): LevelSectionConfig[
     musicIntensity: [0.42, 0.65, 0.82, 0.6, 0.98][i],
     hazardEvents: hazard ? [hazard] : [],
     recoveryDrops: i === 2 ? [{ id: id + '-relief', triggerProgress: 0.7, lane: 'center', type: 'shield' }] : [],
-    waves: waves.map(([s, type, formation, count, lane = 3, ace]) => ({
-      atMs: s * 1000,
-      type,
-      formation,
-      count,
-      lane,
-      aceCount: ace ? 1 : 0,
-      ...(type === 'swarm' ? { bonusOnClearMs: 4200, bonusWave: { type: 'courier', count: 1 } } : {}),
-    })),
+    waves: waves.map(([s, type, formation, count, lane = 3, ace]) =>
+      wave(s * 1000, type, formation, count, lane, {
+        aceCount: ace ? 1 : 0,
+        ...(type === 'swarm' ? { bonusOnClearMs: 4200, bonusWave: { type: 'courier', count: 1 } } : {}),
+      })
+    ),
   }));
   sections.push({
     id: id + '-rest',
@@ -54,7 +52,6 @@ const cover: ScriptedHazardConfig = {
 };
 const common = {
   encounterSize: { min: 2, max: 3 },
-  hasBoss: true,
   bossAddWaves: true,
   bossTriggerProgress: 0.74,
   asteroidInterval: 3400,
@@ -83,6 +80,9 @@ const levels: LevelConfig[] = [
     enemies: patrol('fighter', 'gunship', 'diver', 'bomber'),
     spawnRateMultiplier: 2.22,
     levelDistance: 21000,
+    terrain: 'ruin',
+    entrance: { kind: 'belt', bank: 0.14, bow: -0.08, count: 14 },
+    bossAbility: 'rockLaunch',
     boss: breaker,
     music: crown,
     sections: route('crown', [
@@ -135,6 +135,8 @@ const levels: LevelConfig[] = [
     enemies: patrol('dodger', 'fighter', 'lancer', 'diver'),
     spawnRateMultiplier: 2.28,
     levelDistance: 21600,
+    terrain: 'mirror',
+    entrance: { kind: 'twins', bank: 0.9, bow: 0.18, count: 0 },
     boss: twins,
     music: mirror,
     sections: route('mirror', [
@@ -186,6 +188,10 @@ const levels: LevelConfig[] = [
     enemies: patrol('fighter', 'swarm', 'bomber', 'splitter'),
     spawnRateMultiplier: 2.34,
     levelDistance: 22200,
+    terrain: 'calf',
+    entrance: { kind: 'migration', bank: -0.4, bow: 0.07, count: 3 },
+    support: 'leviathan',
+    bossAbility: 'siphon',
     boss: harvester,
     music: migration,
     sections: route('migration', [
@@ -237,6 +243,9 @@ const levels: LevelConfig[] = [
     enemies: patrol('fighter', 'gunship', 'lancer', 'dodger'),
     spawnRateMultiplier: 2.4,
     levelDistance: 22800,
+    terrain: 'sail',
+    entrance: { kind: 'array', bank: 1.57, bow: -0.1, count: 8 },
+    support: 'fleet',
     boss: architect,
     music: light,
     sections: route('light', [

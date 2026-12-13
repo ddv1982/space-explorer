@@ -17,7 +17,7 @@ describe('authored encounter timing', () => {
       const audit = analyzeEncounterRhythm(config);
       for (const section of audit.sections) expect(section.decision).toBeTruthy();
       manager.update(audit.approachAtMs);
-      expect(manager.progress).toBeCloseTo(config.hasBoss ? config.bossTriggerProgress : 1, 10);
+      expect(manager.progress).toBeCloseTo(config.boss ? config.bossTriggerProgress : 1, 10);
     }
   });
 

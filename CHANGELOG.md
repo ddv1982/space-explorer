@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.1.1] - 2026-12-13
+
+### Independent wingmates
+
+- A second last-life escort now flies alongside the first. Each ship keeps its own hull and remaining lives through damage, respawns and checkpoints.
+- Streamlined campaign data and combat setup to reduce the game download. Wave timing, boss patterns and music stay the same.
+
 ## [7.1.0] - 2026-12-13
 
 ### First contact

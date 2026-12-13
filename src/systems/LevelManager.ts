@@ -28,7 +28,7 @@ export class LevelManager {
     const elapsedSeconds = Math.max(0, delta) / 1000;
     this.distance += this.scrollSpeed * NOMINAL_FRAMES_PER_SECOND * elapsedSeconds;
     this.progress = this.distance / this.levelDistance;
-    if (this.progress >= 1.0 && !this.levelConfig.hasBoss) {
+    if (this.progress >= 1.0 && !this.levelConfig.boss) {
       this.progress = 1.0;
     }
   }
@@ -38,14 +38,14 @@ export class LevelManager {
   }
 
   isComplete(): boolean {
-    if (this.levelConfig.hasBoss) {
+    if (this.levelConfig.boss) {
       return this.bossDefeated;
     }
     return this.progress >= 1.0;
   }
 
   shouldSpawnBoss(): boolean {
-    if (!this.levelConfig.hasBoss || this.bossSpawned) return false;
+    if (!this.levelConfig.boss || this.bossSpawned) return false;
     return this.progress >= this.levelConfig.bossTriggerProgress;
   }
 

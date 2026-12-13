@@ -1,3 +1,5 @@
+import type { LevelConfig } from '@/config/LevelsConfig';
+import { scenery, type Site } from './scenery';
 import Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Bullet } from '@/entities/Bullet';
@@ -26,25 +28,6 @@ export function shield(s: Sector) {
   return true;
 }
 
-const scenery = [
-  ['aurora', 'aurora', '__BASE', 0x52ffcf, 92],
-  ['ice', 'transit', '3', 0x85eaff, 42],
-  ['vent', 'transit', '4', 0xff7846, 43],
-  ['rotor', 'mechanisms', '4', 0xffd995, 36],
-  ['prism', 'transit', '3', 0xfe88ff, 42],
-  ['wreck', 'frontier', '1', 0xffba7b, 48],
-  ['storm', 'storm', '__BASE', 0x88beff, 95],
-  ['shadow', PARTICLE_ATLAS, PARTICLE.glow, 0x01031b, 98],
-  ['nest', 'frontier', '2', 0xff805f, 49],
-  null, // Eventide uses the distant lens.
-  ['ruin', 'frontier', '1', 0xffb051, 60],
-  ['mirror', 'transit', '3', 0x66dfff, 54],
-  ['calf', 'passage', '3', 0x61ffdc, 89],
-  ['sail', 'frontier', '0', 0xffca71, 57],
-] as const;
-const leviathan = ['leviathan', 'passage', '3', 0x77ffe5, 80] as const;
-type Site = NonNullable<(typeof scenery)[number]> | typeof leviathan;
-
 function bend(shots: Bullet[], incoming: EnemyBullet[], center: Point, r: number, dt: number, gravity: boolean) {
   for (const group of [shots, incoming])
     for (const b of group) {
@@ -55,10 +38,6 @@ function bend(shots: Bullet[], incoming: EnemyBullet[], center: Point, r: number
       const vx = Math.max(-300, Math.min(300, v.x + force * dt * 0.001));
       b.setVelocityX(vx).setRotation(Math.atan2(-vx, v.y) + (group === shots ? Math.PI : 0));
     }
-}
-
-export function leviathanSector(level: number) {
-  return level === 5 || level === 7 || level === 9 || level === 13 || level === 14;
 }
 
 /** A single local interaction, visible before it can affect the player. All motion is world-space. */
@@ -81,21 +60,21 @@ export class Terrain {
   private bearing = 0;
   constructor(
     private s: Sector,
-    private level: number
+    private readonly config: LevelConfig
   ) {
     const { scene } = s;
-    if (level === 13) {
+    if (config.terrain === 'calf') {
       this.freed = getPlayerState(scene.registry).freed ?? 0;
       this.clamp = scene.add.image(0, 0, 'mechanisms', '0').setDepth(1.81).setTint(0xff7846).setVisible(false);
     }
-    if (level === 3)
+    if (config.terrain === 'vent')
       this.vent = scene.add
         .image(0, 0, 'eruption')
         .setBlendMode(Phaser.BlendModes.ADD)
         .setVisible(false)
         .setDepth(1.75)
         .setOrigin(0.5, 0.8);
-    if (level === 4)
+    if (config.terrain === 'rotor')
       this.blades = [0, 1].map(() =>
         scene.add.image(0, 0, 'mechanisms', '2').setDisplaySize(116, 44).setDepth(1.65).setVisible(false)
       );
@@ -114,12 +93,12 @@ export class Terrain {
   }
   update(dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
     // The lens that bends starlight is the same mass that curves shots. Never spawn a second one.
-    if (this.level === 10) {
+    if (this.config.terrain === 'lens') {
       const lens = this.s.parallax.optics?.lens;
       if (lens) bend(shots, incoming, lens, lens.displayWidth * 0.34, dt, true);
       return;
     }
-    if (!this.site) this.approach();
+    if (!this.site) this.approach(this.config.terrain);
     if (!this.site) return;
     const t = (this.elapsed += dt) * 0.001;
     if (t >= 10 || (this.startled && this.elapsed - this.startled >= 800)) return this.clear();
@@ -129,22 +108,22 @@ export class Terrain {
       this.s.enemyPool.masked = false;
       return;
     }
-    this.interact(this.site[0], r, dt, ships, shots, incoming);
+    this.interact(this.site, r, dt, ships, shots, incoming);
   }
 
-  private approach() {
+  private approach(site: Site) {
     const { landmarks } = this.s.landscape;
     const point = landmarks[this.pass];
-    if (point && this.s.levelManager.travelSeconds >= point.site.start + (this.level === 8 ? -2 : 2)) {
+    if (point && this.s.levelManager.travelSeconds >= point.site.start + (site === 'shadow' ? -2 : 2)) {
       this.pass++;
-      this.site =
-        this.pass === 2 && this.level < 10 && leviathanSector(this.level) ? leviathan : scenery[this.level - 1]!;
+      this.site = this.pass === 2 && this.config.migration ? 'leviathan' : site;
 
       this.elapsed = this.push = this.ride = this.velocity = this.startled = 0;
       this.bearing = point.bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
-      const [kind, key, frame, color] = this.site;
+      const kind = this.site;
+      const [key, frame, color, , hp] = scenery[kind];
       this.pulse = kind === 'mirror' ? 0 : 1900;
-      this.hp = kind === 'calf' ? 20 : kind === 'nest' || this.level > 10 ? 10 : 5;
+      this.hp = hp;
       if (kind === 'calf' && this.freed & (1 << (this.pass - 1))) this.hp = 0;
       const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
       const emission = kind === 'aurora' || kind === 'storm';
@@ -160,7 +139,8 @@ export class Terrain {
     }
   }
 
-  private position([kind, , , , radius]: Site, t: number) {
+  private position(kind: Site, t: number) {
+    const [, , , radius] = scenery[kind];
     const { width, height } = this.s.scene.scale;
     const progress = t * 0.1;
     const side = Math.sign(this.bearing);
@@ -236,7 +216,7 @@ export class Terrain {
     return r;
   }
 
-  private interact(kind: Site[0], r: number, dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
+  private interact(kind: Site, r: number, dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
     const { scene, player, enemyPool, shipSystems, effectsManager } = this.s;
     const obj = this.object;
     const { x, y } = obj;

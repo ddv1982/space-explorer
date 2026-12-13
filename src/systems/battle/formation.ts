@@ -1,5 +1,5 @@
 import { getActiveSection } from '@/config/LevelsConfig';
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { combatTactics } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
@@ -62,8 +62,9 @@ export class Formation {
   begin(mission: Mission, side: number) {
     this.mission = mission;
     this.sign = side;
-    this.hard = this.s.levelManager.currentLevel >= 6 && getGameplayDifficultyTier() === 'high';
-    this.reserves = this.hard && this.s.levelManager.currentLevel >= 8;
+    const tactics = combatTactics(this.s.levelManager.currentLevel);
+    this.hard = tactics.flank;
+    this.reserves = tactics.reserves;
     this.age = this.casualties = this.escortTime = this.tether = 0;
     this.minesAt = 2100;
     this.savedAt = 0;

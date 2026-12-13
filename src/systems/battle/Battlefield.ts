@@ -1,3 +1,4 @@
+import type { LevelConfig } from '@/config/LevelsConfig';
 import type Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Bullet } from '@/entities/Bullet';
@@ -28,7 +29,8 @@ export class Battlefield {
   private formation: Formation;
   private ink: Phaser.GameObjects.Graphics;
   private wing?: Veyra;
-  private level: number;
+  private readonly level: number;
+  private readonly config: LevelConfig;
   private rescues: number;
   private duels: number;
   private random: () => number;
@@ -56,7 +58,8 @@ export class Battlefield {
     this.rescues = rescues ?? 0;
     this.duels = duels ?? 0;
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
-    this.terrain = new Terrain(s, level);
+    this.config = s.levelManager.getLevelConfig();
+    this.terrain = new Terrain(s, this.config);
     this.formation = new Formation(s, () => {
       this.rescues |= 1 << (level - 1);
       updatePlayerState(scene.registry, { rescues: this.rescues });
@@ -133,7 +136,7 @@ export class Battlefield {
   }
   private observe(shots: Bullet[]) {
     const { player, enemyPool, effectsManager } = this.s;
-    if (this.level === 12) {
+    if (this.config.terrain === 'mirror') {
       this.trail.push(player.x);
       if (this.trail.length > 9) this.trail.shift();
     }
@@ -149,7 +152,7 @@ export class Battlefield {
         ship.enemyType !== 'rival'
       )
         continue;
-      if (this.level === 12 && ship.enemyType === 'dodger' && !ship.order) {
+      if (this.config.terrain === 'mirror' && ship.enemyType === 'dodger' && !ship.order) {
         (ship as Dodger).echoX = this.trail[0];
         continue;
       }
@@ -245,7 +248,7 @@ export class Battlefield {
     const { effectsManager } = this.s;
     this.hardpoints(boss);
     if (boss.twin?.active) this.hardpoints(boss.twin);
-    if (this.level === 13) {
+    if (this.config.bossAbility === 'siphon') {
       // A siphon is powered by surviving skiffs. Cut the link by taking either end out.
       let linked = false;
       for (const ship of this.ships) {
@@ -262,7 +265,7 @@ export class Battlefield {
       }
       boss.siphoning = linked;
     }
-    if (this.level === 11 && boss.vulnerable && (this.launchIn -= dt) < 600) {
+    if (this.config.bossAbility === 'rockLaunch' && boss.vulnerable && (this.launchIn -= dt) < 600) {
       for (const side of [-1, 1]) {
         if (side < 0 ? boss.driveLost : boss.batteryLost) continue;
         const x = boss.x + side * 30 * boss.hullScale;
@@ -283,8 +286,8 @@ export class Battlefield {
       }
       if (this.launchIn <= 0) this.launchIn = 3700;
     }
-    if (this.level >= 13) {
-      this.help ??= reinforcements(this.s);
+    if (this.config.support) {
+      this.help ??= reinforcements(this.s, this.config.support);
       this.help(boss, dt, incoming);
     }
     if (this.allied && this.s.player.isAlive) {

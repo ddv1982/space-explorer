@@ -1,6 +1,8 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-import type { EnemySpawnConfig, LevelConfig, LevelSectionConfig } from '@/config/LevelsConfig';
+import type { AsteroidSpawnConfig } from '../src/entities/Asteroid';
+import { mockPhaserModule } from './helpers/phaserMock';
+import { getLevelConfig, type LevelConfig, type LevelSectionConfig } from '@/config/LevelsConfig';
 
 // Wave choices always take the low end, so spawns are predictable in these tests.
 mock.module('../src/systems/gameplayRandom', () => ({
@@ -10,52 +12,17 @@ mock.module('../src/systems/gameplayRandom', () => ({
   wormholeRandom: { between: (min: number, _max: number) => min },
 }));
 
-mock.module('phaser', () => ({
-  default: {
-    Math: {
-      Between: (min: number, _max: number) => min,
-      Clamp: (value: number, min: number, max: number) => Math.max(min, Math.min(max, value)),
-      Linear: (a: number, b: number, t: number) => a + (b - a) * t,
-      Easing: {
-        Cubic: {
-          In: (value: number) => value,
-        },
-      },
-    },
-    Physics: {
-      Arcade: {
-        Sprite: class {},
-      },
-    },
-  },
-}));
-
+mockPhaserModule();
+const { default: Phaser } = await import('phaser');
+const { arcadeScene } = await import('./helpers/arcadeScene');
+const { EnemyPool } = await import('../src/systems/EnemyPool');
+const { Scout } = await import('../src/entities/enemies/Scout');
+const { HazardBeamSystem } = await import('../src/systems/HazardBeamSystem');
 const { WaveManager } = await import('../src/systems/WaveManager');
 const { GAME_SCENE_EVENTS } = await import('../src/systems/GameSceneEvents');
 const { GameplayClock, runGameSceneUpdateFrame } = await import('../src/scenes/gameScene/updateFrame');
 
-type FakeSpawner = {
-  resetCorridorGapCenter: () => void;
-  spawnAsteroids: (
-    time: number,
-    activeSection: LevelSectionConfig | null,
-    levelConfig: LevelConfig,
-    lastAsteroidSpawn: number
-  ) => number;
-  spawnMirroredAsteroids: (leftSpeed: number, rightSpeed: number) => void;
-  spawnAsteroidBurst: (count: number, minSpeed: number, maxSpeed: number, spacing?: number) => void;
-  spawnEdgeAsteroids: (hazard: unknown) => void;
-};
-
-type WaveManagerMutable = {
-  levelConfig: LevelConfig;
-  asteroidSpawner: FakeSpawner;
-  buildSpawnTable: (enemyEntries: EnemySpawnConfig[]) => void;
-  resetLevelState: () => void;
-  resetHazardState: () => void;
-};
-
-function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
+function createLevelConfig(overrides: Partial<Extract<LevelConfig, { boss: null }>> = {}): LevelConfig {
   return {
     name: 'Test Level',
     planetName: 'Test Planet',
@@ -66,13 +33,13 @@ function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
     encounterSize: { min: 1, max: 1 },
     spawnRateMultiplier: 1,
     levelDistance: 1000,
-    hasBoss: false,
+    terrain: 'aurora',
     boss: null,
     lastLifeHelperWing: null,
     bossTriggerProgress: 1,
     asteroidInterval: 500,
     sections: [],
-    music: {} as LevelConfig['music'],
+    music: getLevelConfig(1).music,
     ...overrides,
   };
 }
@@ -89,104 +56,55 @@ function createSection(overrides: Partial<LevelSectionConfig> = {}): LevelSectio
 }
 
 function createWaveManagerHarness(levelConfig: LevelConfig) {
-  const spawnerCalls = {
-    resetCorridorGapCenter: 0,
-    spawnAsteroids: [] as Array<{
-      time: number;
-      activeSection: LevelSectionConfig | null;
-      levelConfig: LevelConfig;
-      lastAsteroidSpawn: number;
-    }>,
-    spawnMirroredAsteroids: [] as Array<{ leftSpeed: number; rightSpeed: number }>,
-    spawnAsteroidBurst: [] as Array<{ count: number; minSpeed: number; maxSpeed: number; spacing?: number }>,
-    spawnEdgeAsteroids: [] as unknown[],
-  };
+  const rocks: { x: number; y: number; speed: number; config: AsteroidSpawnConfig }[] = [];
   const emittedEvents: string[] = [];
   const spawnedEnemies: Array<{ type: string; x: number; y: number }> = [];
   const spawnedPowerUps: Array<{ x: number; y: number; type: string }> = [];
   const markedAces: Array<{ type: string; x: number; y: number }> = [];
-  const asteroidGroup = { id: 'asteroid-group' };
-  const powerUpGroup = {
+  const { scene } = arcadeScene();
+  const asteroidGroup = new Phaser.Physics.Arcade.Group(scene.physics.world, scene);
+  asteroidGroup.getFirstDead = () => ({
+    spawn(x: number, y: number, speed: number, config: AsteroidSpawnConfig) {
+      rocks.push({ x, y, speed, config });
+    },
+  });
+  const powerUpGroup = new Phaser.Physics.Arcade.Group(scene.physics.world, scene);
+  Object.assign(powerUpGroup, {
     getFirstDead: () => ({
       spawn: (x: number, y: number, type: string) => {
         spawnedPowerUps.push({ x, y, type });
       },
     }),
     get: (): null => null,
+  });
+  scene.physics.add.group = () => asteroidGroup;
+  scene.events.emit = (eventName, value) => {
+    emittedEvents.push(`${String(eventName)}:${value}`);
+    return true;
   };
 
-  const scene = {
-    physics: {
-      add: {
-        group: () => asteroidGroup,
-      },
-    },
-    scale: {
-      getViewPort: () => ({ x: 0, y: 0, width: 800, height: 600 }),
-    },
-    events: {
-      emit: (eventName: string, value: number) => {
-        emittedEvents.push(`${eventName}:${value}`);
-      },
-    },
+  const enemyPool = new EnemyPool();
+  enemyPool.spawnEnemy = (type, x, y) => {
+    spawnedEnemies.push({ type, x, y });
+    const enemy = new Scout(scene, x, y);
+    enemy.active = true;
+    enemy.markAsAce = () => {
+      markedAces.push({ type, x, y });
+    };
+    return enemy;
   };
 
-  const enemyPool = {
-    spawnEnemy: (type: string, x: number, y: number) => {
-      spawnedEnemies.push({ type, x, y });
-      return {
-        active: true,
-        getDefeatCount: () => 0,
-        markAsAce: () => {
-          markedAces.push({ type, x, y });
-        },
-      };
-    },
-  };
-
-  const fakeSpawner: FakeSpawner = {
-    resetCorridorGapCenter: () => {
-      spawnerCalls.resetCorridorGapCenter += 1;
-    },
-    spawnAsteroids: (time, activeSection, currentLevelConfig, lastAsteroidSpawn) => {
-      spawnerCalls.spawnAsteroids.push({
-        time,
-        activeSection,
-        levelConfig: currentLevelConfig,
-        lastAsteroidSpawn,
-      });
-      return time;
-    },
-    spawnMirroredAsteroids: (leftSpeed, rightSpeed) => {
-      spawnerCalls.spawnMirroredAsteroids.push({ leftSpeed, rightSpeed });
-    },
-    spawnAsteroidBurst: (count, minSpeed, maxSpeed, spacing) => {
-      spawnerCalls.spawnAsteroidBurst.push({ count, minSpeed, maxSpeed, spacing });
-    },
-    spawnEdgeAsteroids: (hazard) => {
-      spawnerCalls.spawnEdgeAsteroids.push(hazard);
-    },
-  };
-
-  const manager = new WaveManager();
-  const returnedAsteroidGroup = manager.create(scene as never, enemyPool as never);
-  manager.setPowerUpGroup(powerUpGroup as never);
-  const mutableManager = manager as unknown as WaveManagerMutable;
-  mutableManager.asteroidSpawner = fakeSpawner;
-  mutableManager.levelConfig = levelConfig;
-  mutableManager.resetLevelState();
-  mutableManager.resetHazardState();
-  mutableManager.buildSpawnTable(levelConfig.enemies);
+  const manager = new WaveManager(scene, enemyPool, levelConfig, false);
+  manager.setPowerUpGroup(powerUpGroup);
 
   return {
     manager,
-    returnedAsteroidGroup,
     asteroidGroup,
     emittedEvents,
     spawnedEnemies,
     spawnedPowerUps,
     markedAces,
-    spawnerCalls,
+    rocks,
   };
 }
 
@@ -197,16 +115,8 @@ describe('WaveManager', () => {
 
     harness.manager.update(2500, 2500, 0.4);
 
-    expect(harness.returnedAsteroidGroup as unknown).toBe(harness.asteroidGroup);
-    expect(harness.spawnerCalls.resetCorridorGapCenter).toBe(0);
-    expect(harness.spawnerCalls.spawnAsteroids).toEqual([
-      {
-        time: 2500,
-        activeSection: null,
-        levelConfig,
-        lastAsteroidSpawn: 0,
-      },
-    ]);
+    expect(harness.manager.asteroidGroup).toBe(harness.asteroidGroup);
+    expect(harness.rocks).toEqual([{ x: 20, y: -50, speed: 60, config: {} }]);
     expect(harness.spawnedEnemies).toEqual([
       {
         type: 'scout',
@@ -241,12 +151,11 @@ describe('WaveManager', () => {
     harness.manager.update(0, 0, 0.2);
     harness.manager.update(600, 600, 0.2);
 
-    expect(harness.spawnerCalls.spawnMirroredAsteroids).toEqual([
-      {
-        leftSpeed: 110,
-        rightSpeed: 110,
-      },
-    ]);
+    const [left, right] = harness.rocks;
+    expect([left.speed, right.speed]).toEqual([110, 110]);
+    expect(left.x + right.x).toBe(800);
+    expect(left.config.velocityX).toBeGreaterThan(0);
+    expect(right.config.velocityX).toBe(-left.config.velocityX!);
     expect(harness.spawnedEnemies).toEqual([
       { type: 'fighter', x: 100, y: -80 },
       { type: 'fighter', x: 100, y: -80 },
@@ -267,10 +176,12 @@ describe('WaveManager', () => {
     const harness = createWaveManagerHarness(levelConfig);
 
     const beamCalls: Array<{ kind: string; intensity: number }> = [];
-    harness.manager.setHazardBeamSystem({
+    const beams = new HazardBeamSystem();
+    Object.assign(beams, {
       spawnSolarFlare: (intensity: number) => beamCalls.push({ kind: 'solar-flare', intensity }),
       spawnLaserLattice: (intensity: number) => beamCalls.push({ kind: 'laser-lattice', intensity }),
-    } as never);
+    } satisfies Pick<InstanceType<typeof HazardBeamSystem>, 'spawnSolarFlare' | 'spawnLaserLattice'>);
+    harness.manager.setHazardBeamSystem(beams);
 
     harness.manager.update(0, 0, 0.2);
     harness.manager.update(500, 500, 0.2);
@@ -486,6 +397,8 @@ describe('WaveManager', () => {
 
   test('encounter and hazard cadence receive only accumulated gameplay time across pause', () => {
     const activeSection = createSection({
+      // Keep ordinary rocks out of the way so only the timed bursts reach the pool.
+      asteroidInterval: 5000,
       hazardEvents: [{ type: 'ambient-asteroids', cadenceMs: 500, durationMs: 1200 }],
     });
     const harness = createWaveManagerHarness(createLevelConfig({ sections: [activeSection] }));
@@ -506,24 +419,21 @@ describe('WaveManager', () => {
     paused = false;
     runGameSceneUpdateFrame(delegate, 100, clock);
 
-    expect(harness.spawnerCalls.spawnAsteroidBurst).toEqual([]);
+    expect(harness.rocks).toEqual([]);
     expect(harness.spawnedEnemies).toEqual([]);
 
     runGameSceneUpdateFrame(delegate, 1, clock);
-    expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(1);
+    expect(harness.rocks).toHaveLength(3);
 
     runGameSceneUpdateFrame(delegate, 500, clock);
-    expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(1);
+    expect(harness.rocks).toHaveLength(3);
     runGameSceneUpdateFrame(delegate, 1, clock);
-    expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(2);
+    expect(harness.rocks).toHaveLength(6);
 
     // The duration window also excludes paused wall time, then closes on gameplay time.
     runGameSceneUpdateFrame(delegate, 200, clock);
     runGameSceneUpdateFrame(delegate, 501, clock);
-    expect(harness.spawnerCalls.spawnAsteroidBurst).toHaveLength(2);
-    expect(harness.spawnerCalls.spawnAsteroids.map((call) => call.time)).toEqual([
-      0, 400, 500, 501, 1001, 1002, 1202, 1703,
-    ]);
+    expect(harness.rocks).toHaveLength(6);
   });
 
   test('updateBossAdds trickles scout lines on the configured interval when the level enables them', () => {

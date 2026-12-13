@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -16,7 +17,7 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
   encounterSize: { min: 1, max: 2 },
   spawnRateMultiplier: 1.15,
   levelDistance: 12500,
-  hasBoss: false,
+  terrain: 'ice',
   boss: null,
   bossTriggerProgress: 0.84,
   asteroidInterval: 4300,
@@ -26,16 +27,7 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.16,
       phase: 'intro',
-      waves: [
-        { atMs: 3000, type: 'scout', formation: 'braid', count: 6, lane: 3 },
-        {
-          atMs: 10000,
-          type: 'diver',
-          formation: 'column',
-          count: 2,
-          lane: 4,
-        },
-      ],
+      waves: [wave(3000, 'scout', 'braid', 6, 3), wave(10000, 'diver', 'column', 2, 4)],
       enemyFocus: [
         { type: 'scout', weight: 3 },
         { type: 'diver', weight: 1 },
@@ -55,21 +47,10 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       endProgress: 0.36,
       phase: 'build',
       waves: [
-        {
-          atMs: 8200,
-          type: 'dodger',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(8200, 'dodger', 'pincer', 2, 3, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 13000,
-          type: 'scout',
-          formation: 'staircase',
-          count: 4,
-          lane: 0,
-        },
+        }),
+        wave(13000, 'scout', 'staircase', 4, 0),
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -98,17 +79,12 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       endProgress: 0.58,
       phase: 'hazard',
       waves: [
-        { atMs: 1800, type: 'diver', formation: 'line', count: 3, lane: 3 },
-        { atMs: 9000, type: 'swarm', formation: 'ring', count: 5, lane: 4 },
-        {
-          atMs: 15000,
-          type: 'scout',
-          formation: 'crescent',
-          count: 5,
-          lane: 3,
+        wave(1800, 'diver', 'line', 3, 3),
+        wave(9000, 'swarm', 'ring', 5, 4),
+        wave(15000, 'scout', 'crescent', 5, 3, {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
+        }),
       ],
       asteroidInterval: 3600,
       hazardEvents: [{ type: 'nebula-ambush', cadenceMs: 2600, intensity: 0.45 }],
@@ -136,29 +112,13 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       endProgress: 0.82,
       phase: 'climax',
       waves: [
-        {
-          atMs: 3200,
-          type: 'diver',
-          formation: 'staircase',
-          count: 4,
-          lane: 1,
+        wave(3200, 'diver', 'staircase', 4, 1, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 10600,
-          type: 'diver',
-          formation: 'staircase',
-          count: 4,
-          lane: 5,
+        }),
+        wave(10600, 'diver', 'staircase', 4, 5, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 17000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 3,
-        },
+        }),
+        wave(17000, 'courier', 'column', 1, 3),
       ],
       encounterSizeOverride: { min: 2, max: 2 },
       spawnRateMultiplier: 1.31,
@@ -185,10 +145,7 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0.82,
       endProgress: 1,
       phase: 'intro',
-      waves: [
-        { atMs: 2000, type: 'scout', formation: 'pincer', count: 2, lane: 3 },
-        { atMs: 7500, type: 'rival', formation: 'column', count: 1, lane: 3 },
-      ],
+      waves: [wave(2000, 'scout', 'pincer', 2, 3), wave(7500, 'rival', 'column', 1, 3)],
       spawnRateMultiplier: 0.84,
       asteroidInterval: 5100,
       musicIntensity: 0.34,

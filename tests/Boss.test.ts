@@ -1,12 +1,22 @@
 import { describe, expect, mock, test } from 'bun:test';
+import { combatTactics } from '../src/config/gameplayDifficulty';
 import { mockPhaserModule } from './helpers/phaserMock';
 import type { BossAttackConfig, BossConfig, EnemyType } from '../src/config/LevelsConfig';
 
 mockPhaserModule();
 
-const { BossAttackRuntime } = await import('../src/entities/enemies/boss/BossAttackRuntime');
+const { arcadeScene } = await import('./helpers/arcadeScene');
+const { default: Phaser } = await import('phaser');
+mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({
+  capitalScale: () => 1,
+  BossVisualRig: class {
+    update = mock();
+    hide = mock();
+  },
+}));
+const { Player } = await import('../src/entities/Player');
 const { Boss } = await import('../src/entities/enemies/Boss');
-const { BossAttackSchedule, FAST_KILL_BONUS_PER_SECOND } = await import('../src/entities/enemies/boss/attackSchedule');
+const { FAST_KILL_BONUS_PER_SECOND } = await import('../src/entities/enemies/boss/attackSchedule');
 
 /** An attack that only summons `id`, so the order of attacks shows up as the order of summons. */
 const marker = (id: string, cooldownMs = 1000, extra: Partial<BossAttackConfig> = {}): BossAttackConfig => ({
@@ -34,52 +44,16 @@ function createConfig(overrides: Partial<BossConfig> = {}): BossConfig {
 }
 
 /** A spawned boss at the top of an 800x600 screen, with Phaser's rendering calls stubbed out. */
-function createBoss(config: BossConfig = createConfig()) {
-  const emit = mock();
+function createBoss(config: BossConfig = createConfig(), tactics = combatTactics(0, 'normal')) {
+  const { scene, emit, world } = arcadeScene();
   const fireBullet = mock();
   const summoned: string[] = [];
-  const world = { isPaused: false };
-  const boss = Object.create(Boss.prototype) as InstanceType<typeof Boss>;
-  Object.assign(boss, {
-    active: true,
-    x: 400,
-    scaleX: 1,
-    approachY: 80,
-    y: 80,
-    hp: config.maxHp,
-    maxHp: config.maxHp,
-    scoreValue: 2000,
-    gameplayTime: 0,
-    despawnOffscreen: false,
-    scene: {
-      events: { emit },
-      physics: { world },
-      scale: { getViewPort: () => ({ x: 0, y: 0, width: 800, height: 600 }) },
-      time: { delayedCall: mock() },
-    },
-    patternUses: new Map(),
-    visualRig: { update: mock(), hide: mock() },
-    attackRuntime: {
-      hasBulletGroup: () => true,
-      getPlayer: () => null,
-      getPlayerAimAngle: () => 90,
-      fireBullet,
-      summonEscorts: (types: string[]) => summoned.push(...types),
-      launchBeam: mock(),
-    },
-    setTexture: mock(),
-    setTint: mock(),
-    setTintMode: mock(),
-    clearTint: mock(),
-    setVelocityY: mock(),
-    flashPhaseChange: mock(),
-    flashShieldImpact: mock(),
-  });
-  const internals = boss as unknown as { config: BossConfig; resetCombatState(): void; schedule: unknown };
-  internals.config = config;
-  boss.maxHp = config.maxHp;
-  internals.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
-  internals.resetCombatState();
+  const boss = new Boss(scene, 400, 80);
+  const bullets = new Phaser.Physics.Arcade.Group(scene.physics.world, scene);
+  Object.assign(bullets, { getFirstDead: () => ({ fire: fireBullet }) });
+  boss.setEnemyBulletGroup(bullets);
+  boss.setSummonHandler((type) => summoned.push(type));
+  boss.spawn(400, 80, config, tactics);
   return { boss, emit, summoned, world, fireBullet };
 }
 
@@ -113,15 +87,13 @@ describe('Boss fight engine', () => {
       createConfig({ phases: [{ startsAtHull: 1, style: 'bulwark', movement: patrol, attacks }] })
     );
     boss.scaleX = 1.8;
-    const runtime = new BossAttackRuntime(boss.scene, boss);
-    const target = { scene: boss.scene, active: true, x: 720, y: 480 };
-    runtime.setPlayer(target as never);
-    Object.assign(runtime, { fireBullet, hasBulletGroup: () => true });
-    Object.assign(boss, { attackRuntime: runtime });
+    const target = new Player(boss.scene, 720, 480);
+    target.setPosition(720, 480);
+    boss.setPlayer(target);
     play(boss, 0, 2010);
     expect(fireBullet).toHaveBeenCalledTimes(6);
     for (const i of [0, 1, 2, 4]) {
-      const [x, y, vx, vy] = fireBullet.mock.calls[i]!;
+      const [x, y, , vx, vy] = fireBullet.mock.calls[i]!;
       expect(x + ((target.y - y) * vx) / vy).toBeCloseTo(target.x);
     }
   });
@@ -141,8 +113,7 @@ describe('Boss fight engine', () => {
   });
 
   test('a disabled Hard battery replaces an escort call only when the original volley is due', () => {
-    const { boss, summoned, fireBullet } = createBoss();
-    Object.assign(boss, { hardSector: 8 });
+    const { boss, summoned, fireBullet } = createBoss(createConfig(), combatTactics(8, 'high'));
     boss.takeDamage(12, boss.x + 24);
     play(boss, 0, 990);
     expect(fireBullet).not.toHaveBeenCalled();
@@ -151,7 +122,7 @@ describe('Boss fight engine', () => {
     expect(fireBullet).toHaveBeenCalledTimes(6);
     // With a straight-down heading, both fans must travel inward from opposite sides.
     expect(fireBullet.mock.calls.filter(([x]) => x < boss.x)).toHaveLength(3);
-    for (const [x, , vx, vy] of fireBullet.mock.calls) {
+    for (const [x, , , vx, vy] of fireBullet.mock.calls) {
       expect((x - boss.x) * vx).toBeLessThan(0);
       expect(vy).toBeGreaterThan(0);
     }
@@ -167,7 +138,6 @@ describe('Boss fight engine', () => {
   test('a late arrival still gets the whole wind-up before the first volley', () => {
     const { boss, summoned } = createBoss();
     const destroy = mock();
-    Object.assign(boss, { body: { reset: mock(), enable: true }, setVisible: mock() });
     boss.enter({ draw: mock(), destroy });
     play(boss, 0, 2000);
     expect(summoned).toEqual([]);
@@ -242,13 +212,13 @@ describe('Boss fight engine', () => {
       ],
     });
     const { boss, summoned } = createBoss(config);
-    // 320 px to the left and 60 down: about 1.3 s at 260 px/s, then a full 300 ms wind-up.
+    // 320 px to the left and 60 below the HUD-adjusted home line: about 1.3 s at 260 px/s, then a full 300 ms wind-up.
     play(boss, 0, 1200);
     expect(summoned).toEqual([]);
     play(boss, 1200, 2000);
     expect(summoned).toEqual(['flank']);
     expect(boss.x).toBe(80);
-    expect(boss.y).toBe(140);
+    expect(boss.y).toBe(118 + 60);
   });
 
   test('pause and hit-stop do not advance the fight clock', () => {
@@ -261,8 +231,10 @@ describe('Boss fight engine', () => {
     world.isPaused = false;
     step(60_016, 16);
 
-    expect((boss as unknown as { gameplayTime: number }).gameplayTime).toBe(32);
+    step(60_983, 967);
     expect(summoned).toEqual([]);
+    step(60_984, 1);
+    expect(summoned).toEqual(['a']);
   });
 
   test('a lone Gemini alternates both complete rotations after losing its partner', () => {
@@ -286,12 +258,6 @@ describe('Boss fight engine', () => {
     second.boss.twin = first.boss;
     const transfer = mock();
     first.boss.onTwinLost = transfer;
-    for (const { boss } of [first, second])
-      Object.assign(boss, {
-        despawn: () => {
-          boss.active = false;
-        },
-      });
     second.boss.takeDamage(15);
     expect(first.boss.combinedHp).toBe(185);
     first.boss.takeDamage(120);
@@ -305,15 +271,15 @@ describe('Boss fight engine', () => {
 
   test('a kill under par reports a bonus for every whole second left', () => {
     const { boss, emit } = createBoss();
-    Object.assign(boss, { despawn: mock(), gameplayTime: 41_500 });
+    boss.preUpdate(41_500, 41_500);
     boss.die();
-    expect(emit).toHaveBeenCalledWith('boss-death', 2000, 400, 80, 18 * FAST_KILL_BONUS_PER_SECOND);
+    expect(emit).toHaveBeenCalledWith('boss-death', 2000, 400, boss.y, 18 * FAST_KILL_BONUS_PER_SECOND);
   });
 
   test('a kill past par pays nothing extra', () => {
     const { boss, emit } = createBoss();
-    Object.assign(boss, { despawn: mock(), gameplayTime: 75_000 });
+    boss.preUpdate(75_000, 75_000);
     boss.die();
-    expect(emit).toHaveBeenCalledWith('boss-death', 2000, 400, 80, 0);
+    expect(emit).toHaveBeenCalledWith('boss-death', 2000, 400, boss.y, 0);
   });
 });

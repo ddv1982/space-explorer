@@ -9,12 +9,10 @@ describe('AuthoredEventTracker', () => {
     expect(tracker.claim('opening', 'wave', 'picket', 0.4, 0.9)).toBe(false);
   });
 
-  test('keeps event kinds and sections independent and can reset', () => {
+  test('keeps event kinds and sections independent', () => {
     const tracker = new AuthoredEventTracker();
     expect(tracker.claim('opening', 'wave', 'signal', 0, 0)).toBe(true);
     expect(tracker.claim('opening', 'drop', 'signal', 0, 0)).toBe(true);
     expect(tracker.claim('finale', 'wave', 'signal', 0, 0)).toBe(true);
-    tracker.reset();
-    expect(tracker.claim('opening', 'wave', 'signal', 0, 0)).toBe(true);
   });
 });

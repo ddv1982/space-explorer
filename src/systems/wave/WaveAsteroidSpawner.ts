@@ -13,16 +13,12 @@ const CORRIDOR_ROCK_SPACING = 64;
 const CROSSFIRE_MEET_HEIGHT = 0.75;
 
 export class WaveAsteroidSpawner {
-  private corridorGapCenter = 0;
+  private corridorGapCenter: number;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly asteroidGroup: Phaser.Physics.Arcade.Group
   ) {
-    this.resetCorridorGapCenter();
-  }
-
-  resetCorridorGapCenter(): void {
     this.corridorGapCenter = this.getViewportCenterX();
   }
 

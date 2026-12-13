@@ -1,7 +1,7 @@
 import type { LastLifeHelperWingConfig } from '../config/LevelsConfig';
 import type { PersistentHelperWingSlotState, PersistentHelperWingState } from './PlayerState';
 
-export const DEFAULT_HELPER_CONFIG: Required<LastLifeHelperWingConfig> = {
+const DEFAULT_HELPER_CONFIG: Required<LastLifeHelperWingConfig> = {
   shipCount: 2,
   helperLives: 2,
   hpScaleFromPlayer: 0.5,
