@@ -1,12 +1,12 @@
+import { story } from '@/config/story/catalog';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { recordings } from '@/config/story/recordings';
-import { live, script, radioSetting, voices, type Voice, type Line } from '@/config/story/chapters';
+import { live, radioSetting, type Voice, type Line } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import { h, mountUiLayer } from '@/ui/dom';
 
 export function signature(id: Voice, level = 0.34) {
   const step = id === 'architect' ? 0.46 : id === 'veyra' ? 0.14 : 0.26;
-  voices[id].notes.forEach((note, i) =>
+  story.voices[id].notes.forEach((note, i) =>
     audioManager.playDiscoveryNote(
       note,
       level * (1 - 0.12 * i),
@@ -44,15 +44,15 @@ export function receiver() {
     node.toggleAttribute('data-moving', full && getBackgroundMotion() === 'glide');
     node.hidden = false;
   }
-  function speak(line: Line, offset?: number | null) {
-    const [id, message] = script[line];
-    if (offset !== null) audioManager.speech.play(line, offset);
-    const speaker = voices[id];
+  function speak(line: Line, startWindowMs?: number) {
+    const [id, message] = story.script[line];
+    audioManager.speech.play(line, startWindowMs);
+    const speaker = story.voices[id];
     channel.textContent = id === 'elara' && live(line) ? 'Kestrel · open channel' : speaker.channel;
     if (id !== previous) {
       name.textContent = speaker.name;
       node.style.setProperty('--signal', speaker.colour);
-      if (offset === undefined && radioSetting.get() === 'full') signature(id);
+      if (radioSetting.get() === 'full') signature(id);
       previous = id;
       show();
     } else if (node.hidden) show();
@@ -89,22 +89,40 @@ export function flightReceiver() {
 
 // Allow the last syllable and the visual beat after it to finish before each cut.
 export function dialogue(lines: readonly Line[], seconds: number, say: (line: Line) => void) {
-  const slots = lines.map((id) => recordings[id][1] / 1000 + 0.86);
+  const slots = lines.map((id) => story.recordings[id][1] / 1000 + 0.86);
   const total = slots.reduce((a, b) => a + b, 0);
   const rest = Math.max(0, seconds - total) / lines.length;
-  let time = 0;
-  const ends = slots.map((length) => (time += length + rest));
-  let index = -1;
+  let index = 0,
+    elapsed = 0,
+    within = 0;
+  let length = slots[0] + rest;
+  const duration = Math.max(total, seconds);
+  let started = false;
+  function startLine() {
+    say(lines[index]);
+    const next = lines[index + 1];
+    if (next) void audioManager.speech.preload(next);
+  }
   void audioManager.speech.preload(lines[0]);
   return {
-    seconds: time,
-    update(elapsed: number) {
-      while (index + 1 < lines.length && (index < 0 || elapsed >= ends[index])) {
-        say(lines[++index]);
-        if (lines[index + 1]) void audioManager.speech.preload(lines[index + 1]);
+    get progress() {
+      return Math.min(1, elapsed / duration);
+    },
+    update(dt: number) {
+      if (!started) {
+        startLine();
+        started = true;
       }
-      const start = ends[index - 1] ?? 0;
-      return index + (elapsed - start) / (ends[index] - start);
+      // Leave room for the fade even if a recording arrived after its caption.
+      if (within >= length - 0.28 && audioManager.speech.speaking) return index + within / length;
+      elapsed += dt;
+      within += dt;
+      if (within >= length && index + 1 < lines.length) {
+        within -= length;
+        length = slots[++index] + rest;
+        startLine();
+      }
+      return index + within / length;
     },
   };
 }

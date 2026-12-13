@@ -1,5 +1,4 @@
 import { loadout } from './loadout';
-import { allied, rescueCall, rescued } from '../narrative/consequences';
 import type { Rival } from '@/entities/enemies/Rival';
 import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
@@ -17,7 +16,7 @@ import type { Lancer } from '@/entities/enemies/Lancer';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { audioManager } from '../AudioManager';
 import { GAME_SCENE_EVENTS } from '../GameSceneEvents';
-import { getPlayerState, updatePlayerState } from '../PlayerState';
+import { getPlayerState } from '../PlayerState';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { chooseMission, type Mission } from './tactics';
 import { damage, Terrain } from './terrain';
@@ -35,15 +34,10 @@ export class Battlefield {
   private ink: Phaser.GameObjects.Graphics;
   private equipment?: ReturnType<typeof loadout>;
   private wing?: Veyra;
-  private repaired = false;
-  private readonly grounded: boolean;
   private readonly level: number;
   private readonly config: LevelConfig;
-  private rescues: number;
-  private truce: boolean;
   private offerTime = 0;
   private clearTime = 0;
-  private duels: number;
   private random: () => number;
   private last?: Mission;
   private next = 5100;
@@ -62,35 +56,22 @@ export class Battlefield {
     private getBoss: () => Boss | null
   ) {
     const { scene, enemyPool, collisionManager } = s;
-    const { level, runSeed, rescues, duels, truce, veyra } = getPlayerState(scene.registry);
+    const { level, runSeed } = getPlayerState(scene.registry);
     this.level = level;
-    this.grounded = veyra === 'withdrew' || (level === 12 && veyra === 'towed');
     if (s.campaign) {
       this.equipment = loadout(s);
       s.shipSystems.onGraze = this.equipment.graze;
     }
-    this.rescues = rescues ?? 0;
-    this.truce = !!truce;
-    this.duels = duels ?? 0;
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
     this.path = SECTOR_PATHS[level - 1].paths[s.parallax.sky.pathIndex];
     this.config = s.levelManager.getLevelConfig();
     this.terrain = new Terrain(s, this.config);
-    this.formation = new Formation(s, () => {
-      const crew = rescueCall(level, this.rescues);
-      if (crew && s.calls) {
-        s.calls.cancel(crew);
-        const wing = s.shipSystems.getSystems().support === 'wingman';
-        s.calls.post(crew === 'meridian' && wing ? 'meridianWing' : `${crew}Safe`, 8500, true);
-      }
-      this.rescues |= 1 << (level - 1);
-      updatePlayerState(scene.registry, { rescues: this.rescues });
-    });
+    this.formation = new Formation(s);
     this.observation = new PilotObservation(s.player.x, this.config.terrain === 'mirror');
     this.ink = scene.add.graphics().setDepth(2.85);
     // Stop both halves of a friendly pincer before either can start a duel.
     enemyPool.rivalStandsDown = () => {
-      if (!this.allied) return false;
+      if (!s.director.allied) return false;
       if (this.notes === 3) {
         this.notes = 0;
         createShipLabel(scene, scene.scale.width / 2, 150, 'VEYRA • I OWE YOU ONE', '#8afae4');
@@ -125,8 +106,7 @@ export class Battlefield {
   private defeat = (ship: EnemyBase) => {
     const { player, scoreManager, shipSystems, effectsManager, scene } = this.s;
     if (ship.enemyType === 'rival') {
-      this.duels |= 1 << (this.level - 1);
-      updatePlayerState(scene.registry, { duels: this.duels });
+      this.s.director.defeatRival();
     }
     if (ship.enemyType === 'bomber' || ship.enemyType === 'gunship') this.blast(ship.x, ship.y);
     if (ship.order?.role === 'lead' && this.formation.mission === 'scout') {
@@ -202,11 +182,8 @@ export class Battlefield {
     this.pass++;
     this.last = mission;
   }
-  private get allied() {
-    return this.level >= 4 && allied(this.rescues, this.truce);
-  }
   private duel(dt: number) {
-    const { scene, player, voyage } = this.s;
+    const { scene, player, director } = this.s;
     let last: Rival | undefined;
     let count = 0;
     for (const ship of this.ships) {
@@ -214,30 +191,20 @@ export class Battlefield {
       count++;
       last = ship as Rival;
       ship.order ??= { role: 'lead', side: 1 };
-      if (this.duels) {
+      if (director.priorDuel) {
         ship.order.destination =
           this.observation.x + Math.min(74, Math.max(-74, this.observation.drift * 0.21 + this.observation.habit * 48));
         this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
       }
     }
-    if (
-      !last ||
-      count !== 1 ||
-      this.truce ||
-      (voyage && voyage.mode !== 'plus') ||
-      last.hp > last.maxHp * 0.35 ||
-      this.offerTime >= 4800
-    )
-      return;
+    if (!last || count !== 1 || !director.canSpare || last.hp > last.maxHp * 0.35 || this.offerTime >= 4800) return;
     if (!this.offerTime) createShipLabel(scene, scene.scale.width * 0.5, 144, 'FLY WIDE TO SPARE VEYRA', '#ffdfab');
     this.offerTime += dt;
     last.offeringTruce = this.offerTime < 4800;
     this.clearTime =
       player.isAlive && Math.abs(player.x - last.x) > Math.min(190, scene.scale.width * 0.24) ? this.clearTime + dt : 0;
     if (this.clearTime >= 1200) {
-      this.truce = true;
-      this.s.calls?.post('spared', 6000, true);
-      updatePlayerState(scene.registry, { truce: true });
+      director.spareRival();
       createShipLabel(scene, last.x, last.y, 'TRUCE • I WILL REMEMBER', '#97ffe7');
       last.despawn();
     }
@@ -308,12 +275,12 @@ export class Battlefield {
       }
       if (this.launchIn <= 0) this.launchIn = 3700;
     }
-    const support = this.s.campaign && this.level === 11 && rescued(this.rescues, 6) ? 'meridian' : this.config.support;
+    const support = this.s.director.meridian ? 'meridian' : this.config.support;
     if (support) {
       this.help ??= reinforcements(this.s, support);
       this.help(boss, dt, incoming);
     }
-    if (!this.grounded && this.allied && this.s.player.isAlive) {
+    if (this.s.director.escortAvailable && this.s.player.isAlive) {
       this.wing ??= new Veyra(this.s);
       this.wing.update(dt, boss, this.ships, incoming);
     }
@@ -330,18 +297,10 @@ export class Battlefield {
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
     if (this.blasts.length) this.detonate();
     this.equipment?.update(dt);
-    if (
-      this.s.campaign &&
-      !this.repaired &&
-      this.level === 7 &&
-      rescued(this.rescues, 2) &&
-      this.s.player.hp < this.s.player.maxHp &&
-      this.s.player.isAlive
-    ) {
-      this.repaired = true;
-      this.s.player.hp = Math.min(this.s.player.maxHp, this.s.player.hp + 1);
-      this.s.calls?.post('halcyonAid');
-      createShipLabel(this.s.scene, this.s.player.x, this.s.player.y, 'HALCYON • +1 HULL', '#a1ffc6');
+    const { player, director } = this.s;
+    if (player.isAlive && player.hp < player.maxHp && director.claimRepair()) {
+      player.hp = Math.min(player.maxHp, player.hp + 1);
+      createShipLabel(this.s.scene, player.x, player.y, 'HALCYON • +1 HULL', '#a1ffc6');
     }
     this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {

@@ -6,7 +6,7 @@ import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import { getPlayerState, updatePlayerState, collectShield } from '../PlayerState';
+import { collectShield } from '../PlayerState';
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
@@ -27,7 +27,6 @@ export class Terrain {
   private light: Phaser.GameObjects.Image;
   private blades: Phaser.GameObjects.Image[] = [];
   private clamp?: Phaser.GameObjects.Image;
-  private freed = 0;
   private vent?: Phaser.GameObjects.Image;
   private site?: Site;
   private pass = 0;
@@ -47,7 +46,6 @@ export class Terrain {
   ) {
     const { scene } = s;
     if (config.terrain === 'calf') {
-      this.freed = getPlayerState(scene.registry).freed ?? 0;
       this.clamp = scene.add.image(0, 0, 'mechanisms', '0').setDepth(1.81).setTint(0xff7846).setVisible(false);
     }
     if (config.terrain === 'vent')
@@ -66,6 +64,7 @@ export class Terrain {
   }
   clear() {
     if (!this.site) return;
+    if (this.detonation && (this.site === 'wreck' || this.site === 'ice')) this.s.calls?.cancel(this.site);
     this.vent?.setVisible(false);
     this.object.setVisible(false);
     this.light.setVisible(false);
@@ -112,7 +111,7 @@ export class Terrain {
       const [key, frame, color, , hp] = scenery[kind];
       this.pulse = kind === 'mirror' ? 0 : 1900;
       this.hp = hp;
-      if (kind === 'calf' && this.freed & (1 << (this.pass - 1))) this.hp = 0;
+      if (kind === 'calf' && this.s.director.freed & (1 << (this.pass - 1))) this.hp = 0;
       const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
       const emission = kind === 'aurora' || kind === 'storm';
       this.object
@@ -300,8 +299,7 @@ export class Terrain {
           this.hp = Math.max(0, this.hp - player.damage);
           if (this.hp) continue;
           clamp.setVisible(false);
-          this.freed |= 1 << (this.pass - 1);
-          updatePlayerState(scene.registry, { freed: this.freed });
+          if (!this.s.director.freeCalf(1 << (this.pass - 1))) break;
           this.s.scoreManager.addScore(600);
           effectsManager.createSurgePulse(x, y);
           clearShots(incoming, obj, 260);
@@ -324,7 +322,7 @@ export class Terrain {
           if (this.s.campaign && this.absorbed >= 3 && (this.detonation || this.elapsed < 8300)) {
             if (!this.detonation) {
               this.detonation = this.elapsed + 850;
-              this.s.calls?.post(kind === 'ice' ? 'ice' : 'wreck', 4050, true);
+              this.s.calls?.post(kind, 4050, true);
               createShipLabel(scene, x, y, kind === 'ice' ? 'ICE FRACTURE' : 'REACTOR HOT', '#ffdb93');
             }
             obj.setTint(kind === 'ice' ? 0xffffff : 0xff7846);

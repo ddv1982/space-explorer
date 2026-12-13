@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v10.0.0](https://img.shields.io/badge/game-v10.0.0-38bdb7)](package.json)
+[![Space Explorer v10.1.0](https://img.shields.io/badge/game-v10.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -151,10 +151,10 @@ Kestrel vanished six days ago. Today you receive a weather report in the captain
 
 Eight skippable sequences follow the search. **Settings → Story** offers English voice acting, portraits and captions (**Full**), captions alone (**Text**) or a direct route through the campaign (**Off**). Combat calls wait for a clear corner. New Game+ reveals different transmissions. Daily and Frontier bypass the story. See the [campaign guide](docs/story.md) for the full story and all four endings.
 
-The [14-sector campaign plan](docs/campaign-v10.md) tracks nine voices across the journey. Hear Kestrel’s damaged radio open into a clear live channel at Ilyra. Adjust **Voice Volume** independently of music and effects. The game loads the recordings from its own assets. No ElevenLabs account is needed to play.
+The [14-sector campaign plan](docs/campaign-v10.md) tracks nine voices across the journey. Hear Kestrel’s damaged radio open into a clear live channel at Ilyra. Adjust **Voice Volume** independently of music and effects. The game loads the recordings from its own assets. When the caption would obscure your ship or a hazard, it moves out of the way while the voice continues. Urgent calls play next if they are still timely. No ElevenLabs account is needed to play.
 
 - **Korven** can appear in sectors 3, 6, 9 and 11. A wounded interceptor can break away and return. Defeating Korven ends the pursuit for this run.
-- **Halcyon, Peregrine, Meridian and Orison** can return if you escort their transports. Fly close for 1.2 seconds to help Veyra restart her drive during Gemini. Without cover, she needs a tow from Peregrine or must withdraw.
+- **Halcyon, Peregrine, Meridian and Orison** can return if you escort their transports. Halcyon can restore one hull point in sector 7, once per run. Saving and loading preserves that repair. Fly close for 1.2 seconds to help Veyra restart her drive during Gemini. Without cover, she needs a tow from Peregrine or must withdraw.
 - **Ice and wreckage** absorb hostile fire. Three hits early enough in a pass set off a burst that catches nearby enemies. Keep an eye on the colour of the cover.
 
 ### Planetary weather

@@ -128,6 +128,7 @@ export function createSettingsForm(config: {
     onSelect: (tier) => {
       audioManager.playUi();
       radioSetting.set(tier);
+      if (tier !== 'full') audioManager.speech.stop();
       return true;
     },
   });

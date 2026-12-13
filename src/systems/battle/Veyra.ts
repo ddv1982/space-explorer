@@ -10,8 +10,6 @@ import { stereoPan } from '@/utils/layout';
 import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
-import { rescued } from '../narrative/consequences';
-import { getPlayerState, updatePlayerState } from '../PlayerState';
 import { near, clearShots } from './fields';
 import { damage } from './terrain';
 
@@ -129,17 +127,14 @@ export class Veyra {
       .setOrigin(0.5, 0.2)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(CYAN);
-    const state = getPlayerState(scene.registry);
-    if (state.level === 14 && state.veyra) s.calls?.post('return', 6500, true);
-    else if (state.level === 12 && state.veyra === 'rescued') this.engine = 'recovered';
-    else if (state.level === 4 || state.level === 8) s.calls?.post('escort', 6500, true);
+    s.director.escortArrived();
     audioManager.playSfx('veyraArrive');
     createShipLabel(scene, player.x, player.y, 'VEYRA • ON YOUR WING', '#85f9ff');
   }
 
   update(dt: number, boss: Boss, ships: EnemyBase[], shots: EnemyBullet[]) {
     if (this.engine === 'gone') return;
-    if (this.s.campaign && this.s.levelManager.currentLevel === 12) {
+    if (this.s.director.distress) {
       if (
         this.engine === 'normal' &&
         this.age >= 800 &&
@@ -236,11 +231,9 @@ export class Veyra {
   }
 
   private resolveEngine(safe: boolean) {
-    const { scene, calls } = this.s;
-    const tow = !safe && rescued(getPlayerState(scene.registry).rescues ?? 0, 5);
+    const { scene, director } = this.s;
+    const tow = director.resolveDistress(safe);
     this.engine = safe ? 'recovered' : 'gone';
-    updatePlayerState(scene.registry, { veyra: safe ? 'rescued' : tow ? 'towed' : 'withdrew' });
-    calls?.post(safe ? 'saved' : tow ? 'repair' : 'retreat', 6800, true);
     createShipLabel(
       scene,
       this.hull.x,

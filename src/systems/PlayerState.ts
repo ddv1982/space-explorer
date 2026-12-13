@@ -161,6 +161,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(storyFlight(voyage)
       ? {
+          ...(value.halcyonRepaired === true ? { halcyonRepaired: true as const } : {}),
           ...(value.truce === true ? { truce: true } : {}),
           ...(value.korven === 'escaped' || value.korven === 'wounded' || value.korven === 'defeated'
             ? { korven: value.korven }
