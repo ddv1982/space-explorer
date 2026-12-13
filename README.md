@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v5.0.0](https://img.shields.io/badge/game-v5.0.0-38bdb7)](package.json)
+[![Space Explorer v5.1.0](https://img.shields.io/badge/game-v5.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -128,7 +128,8 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 Watch the scout with the gold chevron. Stop it before it turns back and a supply courier follows. Let it escape and its patrol knows where to look. A busy sky or a recent hit gives you room to recover.
 
 - **Break the formation.** The chevron marks command. Take it out to scatter the wing, or pick off the guards first and try for a clean sweep worth 500 points. Down a ship within 105 pixels for another 75. Destroying a bomber can set off mines and catch nearby enemies.
-- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors and Commander Veyra will cover you in boss fights from sector 4 onward.
+- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward.
+- **[Fly with Veyra](docs/screenshots/veyra.webp).** Listen for three notes as she joins a boss fight. Her cyan beams pick off escorts and help break the boss wing you’re working on. She can intercept one incoming shot every 2.2 seconds. Keep dodging and take the finishing shot yourself.
 - **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
 - **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Every part takes hull damage, so you can also keep firing straight ahead.
 

@@ -32,14 +32,18 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
     const file = request.url().match(/planet-\d+\.webp/);
     if (file) portraits.add(file[0]);
   });
-  await page.goto('/');
-  await expect(page.locator('#game-root > canvas')).toHaveCount(1);
-  expect(await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__)).toBeUndefined();
-  await page.goto('/?browserHarness=0');
-  expect(await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__)).toBeUndefined();
+  // The menu starts its fetch after page load. Navigating away mid-download aborts it in Chromium.
+  const menuMusic = () =>
+    page.waitForEvent('requestfinished', (request) => request.url().endsWith('/assets/music/far-side-of-dawn.mp3'));
 
-  await openMenu(page);
-  await page.reload();
+  for (const url of ['/', '/?browserHarness=0']) {
+    await Promise.all([menuMusic(), page.goto(url)]);
+    await expect(page.locator('#game-root > canvas')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__)).toBeUndefined();
+  }
+
+  await Promise.all([menuMusic(), openMenu(page)]);
+  await Promise.all([menuMusic(), page.reload()]);
   await waitForScene(page, 'Menu');
   await expect(page.locator('#game-root > canvas')).toHaveCount(1);
 

@@ -83,6 +83,10 @@ export class Boss extends EnemyBase {
     this.attackRuntime = new BossAttackRuntime(scene, () => ({ x: this.x, y: this.y }));
   }
 
+  get vulnerable() {
+    return this.arrived && !this.shieldActive;
+  }
+
   override takeDamage(amount: number, impactX?: number): void {
     if (this.shieldActive) {
       this.flashShieldImpact();

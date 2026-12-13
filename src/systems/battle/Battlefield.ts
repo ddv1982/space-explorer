@@ -14,6 +14,7 @@ import { getPlayerState, updatePlayerState } from '../PlayerState';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { chooseMission, type Mission } from './tactics';
 import { damage, near, Terrain } from './terrain';
+import { Veyra } from './Veyra';
 import { Formation } from './formation';
 
 /** One director per sector. Only the gameplay clock advances orders, support and hazards. */
@@ -23,7 +24,7 @@ export class Battlefield {
   private terrain: Terrain;
   private formation: Formation;
   private ink: Phaser.GameObjects.Graphics;
-  private wing?: Phaser.GameObjects.Image;
+  private wing?: Veyra;
   private level: number;
   private rescues: number;
   private duels: number;
@@ -38,7 +39,6 @@ export class Battlefield {
   private drift = 0;
   private notes = 3;
   private duelTime = 0;
-  private support = 0;
   private modules = 0;
   constructor(
     private s: Sector,
@@ -69,12 +69,17 @@ export class Battlefield {
     enemyPool.onDefeat = this.defeat;
     collisionManager.onMineDestroyed = this.blast;
     scene.events.on(GAME_SCENE_EVENTS.playerHit, this.hit);
-    scene.events.on(GAME_SCENE_EVENTS.playerFatalHit, this.hit);
+    scene.events.on(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   destroy() {
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerHit, this.hit);
-    this.s.scene.events.off(GAME_SCENE_EVENTS.playerFatalHit, this.hit);
+    this.s.scene.events.off(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
+  private playerLost = () => {
+    this.hit();
+    this.ink.clear();
+    this.wing?.standDown();
+  };
   private hit = () => {
     this.relief = 3800;
     this.formation.clean = false;
@@ -183,7 +188,7 @@ export class Battlefield {
     }
   }
   private boss(boss: Boss, dt: number, incoming: EnemyBullet[]) {
-    const { scene, player, effectsManager } = this.s;
+    const { scene, effectsManager } = this.s;
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
     if (lost !== this.modules) {
       const text = lost === 3 ? 'CORE EXPOSED' : lost === 1 ? 'DRIVE DOWN' : 'BATTERY DOWN';
@@ -198,20 +203,14 @@ export class Battlefield {
           .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
           .lineBetween(boss.x + side * 17, boss.y + 32, boss.x + side * (17 + 20 * health), boss.y + 32);
     }
-    if (!this.allied) return;
-    const x = Math.max(22, Math.min(scene.scale.width - 22, player.x + 64));
-    this.wing ??= scene.add
-      .image(x, player.y, 'player-ship')
-      .setDepth(2.8)
-      .setScale(0.77)
-      .setTint(0x77faff)
-      .setActive(false);
-    this.wing.setPosition(x, Math.max(24, player.y - 58));
-    if (!this.support) createShipLabel(scene, player.x, player.y, 'VEYRA • COVERING YOU', '#85f9ff');
-    if ((this.support -= dt) > 0) return;
-    this.support = 6100;
-    for (const shot of incoming) if (shot.active && near(shot, player, 145)) shot.kill();
-    effectsManager.createSurgePulse(x, this.wing.y);
+    if (this.allied && this.s.player.isAlive) {
+      this.wing ??= new Veyra(this.s);
+      this.wing.update(dt, boss, this.ships, incoming);
+    }
+  }
+  depart() {
+    this.ink.clear();
+    this.wing?.depart();
   }
   update(time: number, dt: number, duel: boolean) {
     const { enemyPool, bulletPool, levelManager } = this.s;
@@ -240,7 +239,7 @@ export class Battlefield {
       if (duel) this.duel();
       const boss = this.getBoss();
       if (boss?.active) this.boss(boss, dt, incoming);
-      else this.wing?.setVisible(false);
+
       return false;
     }
 
