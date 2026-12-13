@@ -1,4 +1,4 @@
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { combatTactics } from '@/config/gameplayDifficulty';
 import Phaser from 'phaser';
 import { Scout } from '../entities/enemies/Scout';
 import { Fighter } from '../entities/enemies/Fighter';
@@ -92,11 +92,6 @@ export class EnemyPool {
   private sector = 1;
   private patrolIndex = 0;
 
-  // Commit an encounter to its tactics at spawn, never change an attack mid-telegraph.
-  private get hardSector() {
-    return getGameplayDifficultyTier() === 'high' ? this.sector : 0;
-  }
-
   create(scene: Phaser.Scene, sector = 1): void {
     this.sector = sector;
     this.patrolIndex = 0;
@@ -147,10 +142,10 @@ export class EnemyPool {
     const enemy = this.spawnFromGroup<T>(key, x, y);
     if (enemy) {
       enemy.setEnemyBulletGroup(this.ensureGroup('enemyBullet'));
-      const level = this.hardSector;
-      if (level >= 6 && key !== 'dodger') {
+      const { veteranSpacing } = combatTactics(this.sector);
+      if (veteranSpacing && key !== 'dodger') {
         // More veterans deep in the campaign, with ordinary fighters between them.
-        const spacing = key === 'fighter' ? (level < 10 ? 4 : 2) : level < 10 ? 2 : 1;
+        const spacing = key === 'fighter' ? veteranSpacing * 2 : veteranSpacing;
         if (this.patrolIndex++ % spacing === 0) enemy.promoteVeteran();
       }
     }
@@ -241,13 +236,14 @@ export class EnemyPool {
 
     const boss = this.acquireFromGroup<Boss>(bossGroup, x, y);
     if (boss) {
+      const tactics = combatTactics(this.sector);
       const offset = config.twin ? this.scene.scale.width * 0.21 : 0;
-      boss.spawn(x - offset, y, config, this.hardSector);
+      boss.spawn(x - offset, y, config, tactics);
       this.configureBoss(boss);
       if (config.twin) {
         const twin = this.acquireFromGroup<Boss>(bossGroup, x + offset, y);
         if (twin) {
-          twin.spawn(x + offset, y, config.twin, this.hardSector);
+          twin.spawn(x + offset, y, config.twin, tactics);
           this.configureBoss(twin);
           twin.twin = boss;
           boss.twin = twin;

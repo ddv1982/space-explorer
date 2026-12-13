@@ -27,7 +27,7 @@ import type { BossFightReport } from '../../src/browserHarness';
 import { getLevelConfig, getTotalLevels } from '../../src/config/LevelsConfig';
 import { getUpgradeByKey, getUpgradeProgressionLimit, type UpgradeKey } from '../../src/config/UpgradesConfig';
 
-const BOSS_SECTORS = Array.from({ length: getTotalLevels() }, (_, i) => i + 1).filter((i) => getLevelConfig(i).hasBoss);
+const BOSS_SECTORS = Array.from({ length: getTotalLevels() }, (_, i) => i + 1).filter((i) => getLevelConfig(i).boss);
 const GUN_POLICIES = ['lance', 'scatter', 'seekers'] as const;
 type GunPolicy = (typeof GUN_POLICIES)[number];
 /** How often the bot looks at the meter: a player glancing at the HUD, not a frame-perfect script. */

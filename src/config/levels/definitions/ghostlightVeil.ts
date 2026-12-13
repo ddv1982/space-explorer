@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -32,7 +33,9 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 1.9,
   levelDistance: 19000,
-  hasBoss: true,
+  terrain: 'storm',
+  migration: true,
+  entrance: { kind: 'choir', bank: -0.66, bow: -0.16, count: 4 },
   boss: {
     name: 'Choir Regent',
     maxHp: 830,
@@ -100,22 +103,12 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       endProgress: 0.14,
       phase: 'intro',
       waves: [
-        {
-          atMs: 4000,
-          type: 'scout',
-          formation: 'staircase',
-          count: 5,
-          lane: 0,
+        wave(4000, 'scout', 'staircase', 5, 0, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 12000,
-          type: 'scout',
-          formation: 'staircase',
-          count: 5,
-          lane: 6,
+        }),
+        wave(12000, 'scout', 'staircase', 5, 6, {
           telegraph: 'wormhole',
-        },
+        }),
       ],
       musicIntensity: 0.42,
       tensionArc: 'constant',
@@ -127,31 +120,15 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       endProgress: 0.32,
       phase: 'build',
       waves: [
-        {
-          atMs: 3000,
-          type: 'lancer',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(3000, 'lancer', 'pincer', 2, 3, {
           aceCount: 1,
-        },
-        {
-          atMs: 11000,
-          type: 'swarm',
-          formation: 'braid',
-          count: 6,
-          lane: 3,
+        }),
+        wave(11000, 'swarm', 'braid', 6, 3, {
           telegraph: 'wormhole',
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
-        {
-          atMs: 18000,
-          type: 'fighter',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
+        }),
+        wave(18000, 'fighter', 'line', 2, 3),
       ],
       hazardEvents: [
         {
@@ -171,22 +148,11 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       endProgress: 0.5,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 3000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(3000, 'gunship', 'pincer', 2, 3, {
           telegraph: 'wormhole',
-        },
-        { atMs: 10000, type: 'swarm', formation: 'ring', count: 6, lane: 3 },
-        {
-          atMs: 16000,
-          type: 'rival',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
+        }),
+        wave(10000, 'swarm', 'ring', 6, 3),
+        wave(16000, 'rival', 'pincer', 2, 3),
       ],
       recoveryDrops: [
         {
@@ -215,30 +181,14 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       endProgress: 0.68,
       phase: 'climax',
       waves: [
-        {
-          atMs: 2000,
-          type: 'lancer',
-          formation: 'column',
-          count: 1,
-          lane: 2,
-        },
-        {
-          atMs: 9000,
-          type: 'swarm',
-          formation: 'crescent',
-          count: 7,
-          lane: 3,
+        wave(2000, 'lancer', 'column', 1, 2),
+        wave(9000, 'swarm', 'crescent', 7, 3, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 16000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 3,
-          lane: 3,
+        }),
+        wave(16000, 'gunship', 'pincer', 3, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
+        }),
       ],
       enemyFocus: [
         { type: 'gunship', weight: 40 },

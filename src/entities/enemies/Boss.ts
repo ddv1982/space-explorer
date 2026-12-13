@@ -1,15 +1,9 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { Player } from '../Player';
-import type {
-  BossAnchor,
-  BossAttackConfig,
-  BossConfig,
-  BossPhaseConfig,
-  BossShotPattern,
-} from '../../config/LevelsConfig';
+import type { BossAnchor, BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
-import { fireAt, fireBossPattern } from './boss/volleys';
+import { combatTactics } from '@/config/gameplayDifficulty';
 import { resolveBossMovement, resolveBossTravel } from './boss/movement';
 import { resolveBossPhaseIndex } from './boss/phaseTransition';
 import { BossAttackSchedule, resolveFastKillBonus } from './boss/attackSchedule';
@@ -27,13 +21,6 @@ const TRAVEL_SPEED = 260;
 /** How fast the hull closes on its bob line, so leaving an anchor glides into the bob and never snaps. */
 const BOB_SETTLE_SPEED = 120;
 const SHIELD_TINT = 0x77ccff;
-
-/** A queued shot of an aimed burst, due at a time on the boss's gameplay clock. */
-interface QueuedShot {
-  at: number;
-  speed: number;
-  originY: number;
-}
 
 const ENTRANCE_MS = 2700;
 
@@ -67,9 +54,8 @@ export class Boss extends EnemyBase {
   get batteryDamage() {
     return this.batteryHits / Math.ceil(this.maxHp * 0.115);
   }
-  private hardSector = 0;
+  private tactics = combatTactics(0, 'normal');
   private movementTime = 0;
-  private salvoIndex = 0;
   get driveLost() {
     return this.driveDamage >= 1;
   }
@@ -86,8 +72,6 @@ export class Boss extends EnemyBase {
   private lastVolleyTime = -Infinity;
   private entrance?: BossEntrance;
   private volleysFired = 0;
-  private readonly patternUses = new Map<BossShotPattern, number>();
-  private queuedShots: QueuedShot[] = [];
   /** Where the boss is flying for the next attack, or null once there (or when it has no anchor). */
   private travelTarget: { x: number; y: number } | null = null;
   /** The anchored attack the boss has reached and holds still for until it fires. */
@@ -160,8 +144,13 @@ export class Boss extends EnemyBase {
   }
 
   /** `config` is required on first spawn; a pooled respawn without one replays the last fight. */
-  override spawn(x: number, y: number, config: BossConfig | null = this.config, hardSector = 0): void {
-    this.hardSector = hardSector;
+  override spawn(
+    x: number,
+    y: number,
+    config: BossConfig | null = this.config,
+    tactics = combatTactics(0, 'normal')
+  ): void {
+    this.tactics = tactics;
     if (!config) throw new Error('A boss needs its fight config to spawn');
     this.bossFlashToken += 1;
     this.siphoning = false;
@@ -239,12 +228,12 @@ export class Boss extends EnemyBase {
 
     this.updatePhaseState(time);
     // A wrecked drive coasts between attacks. Its reserve thrusters pulse during the visible wind-up.
-    const thrust = this.hardSector >= 5 && this.schedule.windup(time) > 0;
+    const thrust = this.tactics.reserveThrust && this.schedule.windup(time) > 0;
     const step = delta * (this.driveLost ? (thrust ? 1.65 : 0.62) : 1);
     this.movementTime += step;
     this.updateMovement(time, step);
     if (this.attackRuntime.hasBulletGroup()) {
-      this.fireQueuedShots(time);
+      this.attackRuntime.fireQueuedShots(time);
       const attack = this.schedule.takeDue(time);
       if (attack) this.fireAttack(attack, time);
       this.attackWindup = this.schedule.windup(time);
@@ -254,15 +243,14 @@ export class Boss extends EnemyBase {
   }
 
   private resetCombatState(): void {
-    this.driveHits = this.batteryHits = this.salvoIndex = this.movementTime = 0;
+    this.driveHits = this.batteryHits = this.movementTime = 0;
     this.phase = 1;
     this.baseY = this.approachY;
     this.moveDir = 1;
     this.volleysFired = 0;
     this.lastVolleyTime = -Infinity;
     this.attackWindup = 0;
-    this.patternUses.clear();
-    this.queuedShots = [];
+    this.attackRuntime.reset();
     this.travelTarget = null;
     this.holdingFor = null;
     this.shieldActive = false;
@@ -281,7 +269,7 @@ export class Boss extends EnemyBase {
     const viewport = getViewportBounds(this.scene);
     const upcoming = this.schedule.upcoming;
     // The Architect crosses the arena before its late spirals. Travel honours the full wind-up.
-    const sweep = this.hardSector === 14 && this.phase === 4 && upcoming?.volley[0]?.kind === 'spiral';
+    const sweep = this.tactics.finalSweep && this.phase === 4 && upcoming?.volley[0]?.kind === 'spiral';
     if (upcoming && (upcoming.anchor || sweep) && this.holdingFor !== upcoming) {
       this.travelTarget ??= this.resolveAnchor(
         upcoming.anchor ?? { x: this.x < viewport.centerX ? 0.8 : 0.2, y: 108 },
@@ -305,7 +293,7 @@ export class Boss extends EnemyBase {
     const player = this.attackRuntime.getPlayer();
     const partner = this.twin?.active ? this.twin : null;
     const exchange = partner && this.exchanging;
-    const flanking = this.hardSector >= 6 && this.driveLost;
+    const flanking = this.tactics.flank && this.driveLost;
     const flank = flanking ? (this.volleysFired % 2 ? -1 : 1) * Math.min(viewport.width * 0.19, 176) : 0;
     const course = exchange ? partner.getPhaseConfig().movement : phase.movement;
     const inset = Math.max(0, 44 * this.hullScale - course.edgePadding);
@@ -355,7 +343,7 @@ export class Boss extends EnemyBase {
     this.phase = next + 1;
     const phase = this.getPhaseConfig();
     this.schedule.start(phase.attacks, time, config.phaseChangePauseMs);
-    this.queuedShots = [];
+    this.attackRuntime.cancelBurst();
     this.travelTarget = null;
     this.holdingFor = null;
     if (phase.style !== previousStyle) this.setTexture(bossTextureKey(phase.style));
@@ -394,98 +382,17 @@ export class Boss extends EnemyBase {
       const options = partner.getPhaseConfig().attacks;
       attack = options[this.volleysFired % options.length];
     }
-    this.fireVolley(attack, time);
+    this.attackRuntime.fireVolley(attack, {
+      time,
+      moveDir: this.moveDir,
+      volley: this.volleysFired,
+      tactics: this.tactics,
+      breaker: this.getPhaseConfig().style === 'breaker',
+      finalPhase: this.phase === this.config?.phases.length,
+    });
     this.lastVolleyTime = time;
     this.volleysFired += 1;
     this.holdingFor = null;
-  }
-
-  private fireVolley(attack: BossAttackConfig, time: number) {
-    const runtime = this.attackRuntime;
-    const viewport = getViewportBounds(this.scene);
-    // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
-    const counter = this.hardSector >= 5 && this.batteryLost;
-    const exposed = this.driveLost && this.phase === this.config?.phases.length;
-    const finalBurst =
-      exposed &&
-      this.volleysFired % 3 === 1 &&
-      !this.twin &&
-      !attack.volley.some((p) => p.kind === 'wall' || p.kind === 'beam');
-    if (counter && (finalBurst || attack.volley.every((p) => p.kind === 'summon'))) {
-      this.crossfire(runtime);
-      return;
-    }
-    for (let pattern of attack.volley) {
-      if (this.getPhaseConfig().style === 'breaker' && pattern.kind === 'arc' && pattern.originsX) {
-        const arms = pattern.originsX.filter((x) => (x < 0 ? !this.driveLost : !this.batteryLost));
-        if (!arms.length) {
-          if (counter) this.crossfire(runtime);
-          continue;
-        }
-        pattern = { ...pattern, originsX: arms };
-      }
-      const uses = this.patternUses.get(pattern) ?? 0;
-      if (pattern.kind === 'wall') this.patternUses.set(pattern, uses + 1);
-      const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
-      fireBossPattern(pattern, {
-        x: this.x,
-        y: this.y,
-        scale: this.hullScale,
-        moveDir: this.moveDir,
-        volley: this.volleysFired,
-        time,
-        patternUses: uses,
-        viewport: { left: viewport.left, width: viewport.width },
-        fireBullet: (x, y, velocityX, velocityY) => {
-          if (this.canFire()) runtime.fireBullet(x, y, velocityX, velocityY, look);
-        },
-        getPlayerAimAngle: (exitY) => runtime.getPlayerAimAngle(exitY, this.hardSector >= 4 ? 0.16 : 0),
-        summonEscorts: (types) => {
-          if (!this.batteryLost) runtime.summonEscorts(types);
-        },
-        launchBeam: (beam) => runtime.launchBeam(beam),
-        queueAimedShot: (delayMs, speed, originY) => this.queuedShots.push({ at: time + delayMs, speed, originY }),
-      });
-    }
-  }
-
-  private crossfire(runtime: BossAttackRuntime) {
-    // Two crossing groups leave a seam around the predicted heading.
-    const exitY = this.y + 24 * this.hullScale;
-    const angle = runtime.getPlayerAimAngle(exitY, 0.16);
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < (this.hardSector >= 11 ? 4 : 3); i++) {
-        fireAt(
-          (x, y, vx, vy) => runtime.fireBullet(x, y, vx, vy, 'aimed'),
-          this.x + side * 26 * this.hullScale,
-          exitY,
-          angle + side * (9 + i * 10),
-          1.08
-        );
-      }
-    }
-  }
-
-  private canFire() {
-    return !this.batteryLost || ++this.salvoIndex % 3 !== 0;
-  }
-
-  private fireQueuedShots(time: number): void {
-    if (this.queuedShots.length === 0) return;
-    const runtime = this.attackRuntime;
-    const due = this.queuedShots.filter((shot) => shot.at <= time);
-    this.queuedShots = this.queuedShots.filter((shot) => shot.at > time);
-    for (const shot of due) {
-      if (!this.canFire()) continue;
-      const exitY = this.y + shot.originY * this.hullScale;
-      fireAt(
-        (x, y, velocityX, velocityY) => runtime.fireBullet(x, y, velocityX, velocityY, 'aimed'),
-        this.x,
-        exitY,
-        runtime.getPlayerAimAngle(exitY),
-        shot.speed
-      );
-    }
   }
 
   protected override restoreBaseTint(): void {

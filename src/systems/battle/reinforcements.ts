@@ -1,3 +1,4 @@
+import type { LevelConfig } from '@/config/LevelsConfig';
 import { filmImage } from '@/scenes/passage/vista';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Boss } from '@/entities/enemies/Boss';
@@ -9,11 +10,11 @@ import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
 // A single fly-through. An escort screens its own lane, the adult breaks a hardpoint.
-export function reinforcements(s: Sector) {
+export function reinforcements(s: Sector, support: NonNullable<LevelConfig['support']>) {
   const { scene, player, effectsManager } = s;
-  const { level, freed = 0, rescues = 0, surveys = 0 } = getPlayerState(scene.registry);
+  const { freed = 0, rescues = 0, surveys = 0 } = getPlayerState(scene.registry);
   const glide = getBackgroundMotion() === 'glide';
-  const count = level === 14 ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
+  const count = support === 'fleet' ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
   const fleet = Array.from({ length: count }, () =>
     scene.add.image(0, 0, 'helper-ship').setDepth(1.3).setVisible(false).setTint(0x9fe5ff)
   );
@@ -40,7 +41,7 @@ export function reinforcements(s: Sector) {
           }
       }
     }
-    if (!adult || boss.phase < (level === 13 ? 2 : 3) || song >= 5200) return;
+    if (!adult || boss.phase < (support === 'leviathan' ? 2 : 3) || song >= 5200) return;
     if (!song) {
       audioManager.playDiscoveryNote(-17, 1);
       createShipLabel(scene, w / 2, h * 0.42, 'THE MIGRATION ANSWERS', '#87ffe6');

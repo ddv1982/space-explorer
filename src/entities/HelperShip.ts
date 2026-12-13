@@ -3,9 +3,14 @@ import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
 import { BULLET_SPEED } from '../utils/constants';
-import { BulletPool } from '../systems/BulletPool';
-import { EffectsManager } from '../systems/EffectsManager';
-import { Player } from './Player';
+import type { BulletPool } from '../systems/BulletPool';
+import type { EffectsManager } from '../systems/EffectsManager';
+import type { Player } from './Player';
+
+type Pilot = Pick<Player, 'x' | 'y' | 'rotation' | 'isAlive'>;
+type ImpactEffects = Pick<EffectsManager, 'createExplosion' | 'createSparkBurst'>;
+type MuzzleEffects = Pick<EffectsManager, 'createMuzzleFlash'>;
+type Guns = Pick<BulletPool, 'fire'>;
 
 type HelperShipDamageResult = 'ignored' | 'active' | 'respawning' | 'depleted';
 
@@ -74,21 +79,15 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
   }
 
-  deployNearPlayer(player: Player, time: number): void {
-    if (!this.canDeploy()) {
+  deployNearPlayer(player: Pilot, time: number): void {
+    if (!this.hasLives) {
       return;
     }
 
     this.spawnAtPlayerOffset(player, time);
   }
 
-  updateWithPlayer(
-    player: Player,
-    time: number,
-    delta: number,
-    bulletPool: BulletPool,
-    effectsManager: EffectsManager
-  ): void {
+  updateWithPlayer(player: Pilot, time: number, delta: number, bulletPool: Guns, effectsManager: MuzzleEffects): void {
     if (this.depleted) {
       return;
     }
@@ -105,11 +104,11 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.followPlayer(player, delta);
-    this.updateBodyFromGameObject();
+    this.body?.updateFromGameObject();
     this.tryFireShot(time, bulletPool, effectsManager);
   }
 
-  takeDamage(amount: number, time: number, effectsManager: EffectsManager): HelperShipDamageResult {
+  takeDamage(amount: number, time: number, effectsManager: ImpactEffects): HelperShipDamageResult {
     if (!this.active || this.depleted) {
       return 'ignored';
     }
@@ -134,7 +133,7 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     return 'depleted';
   }
 
-  takeContactDamage(amount: number, time: number, effectsManager: EffectsManager): HelperShipDamageResult {
+  takeContactDamage(amount: number, time: number, effectsManager: ImpactEffects): HelperShipDamageResult {
     if (time < this.lastContactDamageTime + HELPER_CONTACT_DAMAGE_COOLDOWN_MS) {
       return 'ignored';
     }
@@ -146,7 +145,7 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     return outcome;
   }
 
-  applyPersistentState(player: Player, time: number, state: HelperShipPersistentState): void {
+  applyPersistentState(player: Pilot, time: number, state: HelperShipPersistentState): void {
     if (state.remainingLives <= 0 || state.hp <= 0) {
       this.markDepleted();
       return;
@@ -159,7 +158,7 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
   }
 
   getPersistentState(): HelperShipPersistentState | null {
-    if (this.depleted || this.remainingLives <= 0) {
+    if (!this.hasLives) {
       return null;
     }
 
@@ -169,21 +168,17 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     };
   }
 
-  private canDeploy(): boolean {
+  get hasLives(): boolean {
     return !this.depleted && this.remainingLives > 0;
   }
 
-  private shouldRespawn(player: Player, time: number): boolean {
+  private shouldRespawn(player: Pilot, time: number): boolean {
     return this.respawnAt > 0 && time >= this.respawnAt && this.remainingLives > 0 && player.isAlive;
   }
 
-  private spawnAtPlayerOffset(player: Player, time: number): void {
-    this.spawn(player.x + this.followOffsetX, player.y + this.followOffsetY, time);
-  }
-
-  private spawn(x: number, y: number, time: number): void {
+  private spawnAtPlayerOffset(player: Pilot, time: number): void {
     this.visualFlashToken += 1;
-    this.enableBody(true, x, y, true, true);
+    this.enableBody(true, player.x + this.followOffsetX, player.y + this.followOffsetY, true, true);
     this.hp = this.maxHp;
     this.lastFireTime = time - Phaser.Math.Between(0, Math.floor(this.fireRateMs * 0.6));
     this.lastContactDamageTime = Number.NEGATIVE_INFINITY;
@@ -191,13 +186,13 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
     this.setScale(1);
     this.setAlpha(0.96);
-    this.resetBodyMotion();
+    this.setVelocity(0, 0);
   }
 
   private scheduleRespawn(time: number): void {
     this.visualFlashToken += 1;
     this.respawnAt = time + this.respawnDelayMs;
-    this.disableHelperBody();
+    this.disableBody(true, true);
     this.clearTint();
   }
 
@@ -205,11 +200,11 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     this.visualFlashToken += 1;
     this.depleted = true;
     this.respawnAt = -1;
-    this.disableHelperBody();
+    this.disableBody(true, true);
     this.clearTint();
   }
 
-  private followPlayer(player: Player, delta: number): void {
+  private followPlayer(player: Pilot, delta: number): void {
     const targetX = player.x + this.followOffsetX;
     const targetY = player.y + this.followOffsetY;
     const followAlpha = getFrameDampingAlpha(this.followLerp, delta);
@@ -219,31 +214,13 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     this.rotation = Phaser.Math.Linear(this.rotation, player.rotation * 0.75, getFrameDampingAlpha(0.12, delta));
   }
 
-  private updateBodyFromGameObject(): void {
-    const body = this.body as Phaser.Physics.Arcade.Body | null;
-    body?.updateFromGameObject();
-  }
-
-  private tryFireShot(time: number, bulletPool: BulletPool, effectsManager: EffectsManager): void {
+  private tryFireShot(time: number, bulletPool: Guns, effectsManager: MuzzleEffects): void {
     if (time < this.lastFireTime + this.fireRateMs) {
       return;
     }
 
     this.lastFireTime = time;
     this.fireShot(bulletPool, effectsManager);
-  }
-
-  private disableHelperBody(): void {
-    this.disableBody(true, true);
-    const body = this.body as Phaser.Physics.Arcade.Body | null;
-    if (body) {
-      body.enable = false;
-    }
-  }
-
-  private resetBodyMotion(): void {
-    const body = this.body as Phaser.Physics.Arcade.Body | null;
-    body?.setVelocity(0, 0);
   }
 
   private flashHit(): void {
@@ -259,7 +236,7 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private fireShot(bulletPool: BulletPool, effectsManager: EffectsManager): void {
+  private fireShot(bulletPool: Guns, effectsManager: MuzzleEffects): void {
     const speed = Math.abs(BULLET_SPEED);
     const angleAdjustment = Phaser.Math.Clamp(-this.followOffsetX * 0.08, -8, 8);
     const angleRad = Phaser.Math.DegToRad(-90 + angleAdjustment);

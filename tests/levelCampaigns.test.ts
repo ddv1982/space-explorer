@@ -79,7 +79,7 @@ describe('campaign helper regression coverage', () => {
     const level6 = getLevelByNumber(6);
     const level10 = getLevelByNumber(10);
 
-    expect(level1.hasBoss).toBe(false);
+    expect(level1.boss).toBeNull();
     expect(countSignatureWaves(level1)).toBe(0);
 
     expect(level5.boss?.phases[0]?.style).toBe('pursuit');

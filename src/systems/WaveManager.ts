@@ -4,7 +4,6 @@ import Phaser from 'phaser';
 
 import {
   type AuthoredLaneAnchor,
-  type EnemySpawnConfig,
   type EnemyType,
   type LevelConfig,
   type LevelSectionConfig,
@@ -12,7 +11,6 @@ import {
   type ScriptedHazardConfig,
   type SignatureWaveConfig,
   getActiveSection,
-  getLevelConfig,
   getSectionProgress,
 } from '@/config/LevelsConfig';
 import { Asteroid } from '@/entities/Asteroid';
@@ -57,21 +55,17 @@ type EncounterSectionState = {
 };
 
 export class WaveManager {
-  private mirrored = false;
   private flyby?: Flyby;
-  private scene!: Phaser.Scene;
-  private enemyPool!: EnemyPool;
-  private asteroidGroup!: Phaser.Physics.Arcade.Group;
-  private asteroidSpawner!: WaveAsteroidSpawner;
+  readonly asteroidGroup: Phaser.Physics.Arcade.Group;
+  private readonly asteroidSpawner: WaveAsteroidSpawner;
   private readonly spawnTable = new EnemySpawnTable();
   private lastEncounterSpawn = 0;
   private lastAsteroidSpawn = 0;
-  private levelConfig!: LevelConfig;
   private activeSection: LevelSectionConfig | null = null;
   private readonly hazardCadence = new HazardCadenceController();
   private powerUpGroup: Phaser.Physics.Arcade.Group | null = null;
   private hazardBeamSystem: HazardBeamSystem | null = null;
-  private choreographer: WaveChoreographer | null = null;
+  private readonly choreographer: WaveChoreographer;
   private lastBossAddSpawn = 0;
   private gameplayTime: number | null = null;
   private deathReliefRemainingMs = 0;
@@ -83,15 +77,13 @@ export class WaveManager {
     clampX: (x, padding) => this.clampEncounterX(x, padding),
   });
 
-  /** Flips the sector's authored lanes left to right for this run (exactly as hard, by symmetry). */
-  setMirrored(mirrored: boolean): void {
-    this.mirrored = mirrored;
-  }
-
-  create(scene: Phaser.Scene, enemyPool: EnemyPool): Phaser.Physics.Arcade.Group {
-    this.scene = scene;
-    this.enemyPool = enemyPool;
-
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly enemyPool: EnemyPool,
+    private readonly levelConfig: LevelConfig,
+    private readonly mirrored: boolean
+  ) {
+    this.spawnTable.rebuild(levelConfig.enemies);
     this.asteroidGroup = scene.physics.add.group({
       // Uncapped: full-width corridor walls on a 1920 px screen need ~28 rocks per row with about
       // three rows in flight. Rocks despawn below the screen, so the schedule bounds the pool.
@@ -116,31 +108,17 @@ export class WaveManager {
       getViewportWidth: () => getViewportBounds(this.scene).width,
       isMirrored: () => this.mirrored,
     });
-
-    return this.asteroidGroup;
   }
 
-  setLevelConfig(levelNumber: number): void {
-    this.levelConfig = getLevelConfig(levelNumber);
-    this.resetLevelState();
-    this.resetHazardState();
-    this.asteroidSpawner.resetCorridorGapCenter();
-    this.setEnemySpawnFocus(this.levelConfig.enemies);
-  }
-
-  update(_time: number, delta: number, progress: number, site?: Flyby, formation = false): void {
-    if (!this.levelConfig) {
-      return;
-    }
-
+  update(frameTime: number, delta: number, progress: number, site?: Flyby, formation = false): void {
     const gameplayDelta = Math.max(0, delta);
-    this.gameplayTime = this.gameplayTime === null ? Math.max(0, _time) : this.gameplayTime + gameplayDelta;
+    this.gameplayTime = this.gameplayTime === null ? Math.max(0, frameTime) : this.gameplayTime + gameplayDelta;
     const time = this.gameplayTime;
 
     this.updateDeathRelief(gameplayDelta);
     const sectionState = this.resolveEncounterSectionState(progress, time);
     this.hazardCadence.decay(gameplayDelta);
-    this.choreographer?.update(gameplayDelta);
+    this.choreographer.update(gameplayDelta);
     this.wormholePacks.update(gameplayDelta, (hazard, x, y) => this.materializeWormholePack(hazard, x, y));
     this.spawnAuthoredSectionContent(sectionState.activeSection, sectionState.sectionProgress);
     this.spawnSectionHazards(time, sectionState.activeSection);
@@ -165,7 +143,7 @@ export class WaveManager {
   }
 
   updateBossAdds(delta: number): void {
-    if (!this.levelConfig?.bossAddWaves) {
+    if (!this.levelConfig.bossAddWaves) {
       return;
     }
 
@@ -212,25 +190,9 @@ export class WaveManager {
     this.hazardBeamSystem = hazardBeamSystem;
   }
 
-  private resetLevelState(): void {
-    this.flyby = undefined;
-    this.gameplayTime = null;
-    this.lastEncounterSpawn = 0;
-    this.lastAsteroidSpawn = 0;
-    this.lastBossAddSpawn = 0;
-    this.deathReliefRemainingMs = 0;
-    this.activeSection = null;
-    this.authoredSections.reset();
-    this.choreographer?.setSection(undefined);
-  }
-
-  private resetHazardState(): void {
-    this.hazardCadence.reset();
+  private resetHazardState(time?: number): void {
+    this.hazardCadence.reset(time);
     this.wormholePacks.reset();
-  }
-
-  private setEnemySpawnFocus(enemyEntries: EnemySpawnConfig[]): void {
-    this.buildSpawnTable(enemyEntries);
   }
 
   private resolveEncounterSectionState(progress: number, time: number): EncounterSectionState {
@@ -293,22 +255,13 @@ export class WaveManager {
     }
 
     this.activeSection = section;
-    this.resetHazardState();
-    this.hazardCadence.reset(time);
-    this.choreographer?.setSection(section?.waves);
-    this.setEnemySpawnFocus(section?.enemyFocus ?? this.levelConfig.enemies);
+    this.resetHazardState(time);
+    this.choreographer.setSection(section?.waves);
+    this.spawnTable.rebuild(section?.enemyFocus ?? this.levelConfig.enemies);
   }
 
   private emitSpawnWarning(x: number): void {
     this.scene.events.emit(GAME_SCENE_EVENTS.enemySpawnWarning, x);
-  }
-
-  private buildSpawnTable(enemyEntries: EnemySpawnConfig[]): void {
-    this.spawnTable.rebuild(enemyEntries);
-  }
-
-  private pickEnemyType(): EnemyType | null {
-    return this.spawnTable.pick();
   }
 
   private getEncounterSpawnX(anchorX: number, padding: number): number {
@@ -365,7 +318,7 @@ export class WaveManager {
         continue;
       }
 
-      if (this.spawnEnemyByType(enemyType, anchorX)) {
+      if (this.enemySpawnHandlers[enemyType](anchorX)) {
         spawnedAny = true;
       }
     }
@@ -373,10 +326,6 @@ export class WaveManager {
     if (spawnedAny) {
       this.emitSpawnWarning(anchorX);
     }
-  }
-
-  private spawnEnemyByType(type: EnemyType, anchorX: number): boolean {
-    return this.enemySpawnHandlers[type](anchorX);
   }
 
   private shouldSpawnEncounter(time: number, rateMultiplier: number): boolean {
@@ -400,7 +349,7 @@ export class WaveManager {
 
     const anchorX = this.getEncounterRandomX(120);
     const encounterCount = this.getEncounterCount(activeSection);
-    this.spawnEncounterBatch(anchorX, encounterCount, () => this.pickEnemyType());
+    this.spawnEncounterBatch(anchorX, encounterCount, () => this.spawnTable.pick());
   }
 
   private spawnSectionHazards(time: number, activeSection: LevelSectionConfig | null): void {
@@ -453,7 +402,7 @@ export class WaveManager {
     const spawnCount = Phaser.Math.Clamp(2 + Math.round(intensity * 2), 2, 4);
 
     for (let index = 0; index < spawnCount; index++) {
-      const type = allowedTypes[index % Math.max(allowedTypes.length, 1)] ?? this.pickEnemyType();
+      const type = allowedTypes[index % Math.max(allowedTypes.length, 1)] ?? this.spawnTable.pick();
       if (!type) {
         continue;
       }
@@ -469,7 +418,7 @@ export class WaveManager {
     const spawnCount = Phaser.Math.Clamp(Math.round(1 + intensity * 2), 1, 3);
 
     this.spawnEncounterBatch(anchorX, spawnCount, () => {
-      return allowedTypes[waveRandom.between(0, Math.max(allowedTypes.length - 1, 0))] ?? this.pickEnemyType();
+      return allowedTypes[waveRandom.between(0, Math.max(allowedTypes.length - 1, 0))] ?? this.spawnTable.pick();
     });
   }
 

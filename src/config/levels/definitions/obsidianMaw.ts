@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -39,7 +40,9 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 2.1,
   levelDistance: 20000,
-  hasBoss: true,
+  terrain: 'nest',
+  migration: true,
+  entrance: { kind: 'spiral', bank: 2.4, bow: -0.1, count: 10 },
   boss: {
     name: 'Hive Maelstrom',
     maxHp: 1580,
@@ -115,15 +118,9 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       endProgress: 0.13,
       phase: 'intro',
       waves: [
-        { atMs: 2000, type: 'swarm', formation: 'ring', count: 7, lane: 3 },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        { atMs: 13000, type: 'swarm', formation: 'braid', count: 8, lane: 3 },
+        wave(2000, 'swarm', 'ring', 7, 3),
+        wave(8000, 'fighter', 'pincer', 2, 3),
+        wave(13000, 'swarm', 'braid', 8, 3),
       ],
       musicIntensity: 0.5,
       tensionArc: 'constant',
@@ -135,30 +132,14 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       endProgress: 0.32,
       phase: 'build',
       waves: [
-        {
-          atMs: 2000,
-          type: 'swarm',
-          formation: 'crescent',
-          count: 8,
-          lane: 3,
-        },
-        {
-          atMs: 10000,
-          type: 'swarm',
-          formation: 'staircase',
-          count: 7,
-          lane: 6,
+        wave(2000, 'swarm', 'crescent', 8, 3),
+        wave(10000, 'swarm', 'staircase', 7, 6, {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
-        {
-          atMs: 18000,
-          type: 'splitter',
-          formation: 'line',
-          count: 2,
-          lane: 3,
+        }),
+        wave(18000, 'splitter', 'line', 2, 3, {
           aceCount: 1,
-        },
+        }),
       ],
       hazardEvents: [{ type: 'debris-surge', cadenceMs: 2800, intensity: 0.5 }],
       musicIntensity: 0.68,
@@ -171,29 +152,11 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       endProgress: 0.5,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 2000,
-          type: 'dodger',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        { atMs: 6000, type: 'swarm', formation: 'wall', count: 18, lane: 2 },
-        {
-          atMs: 12000,
-          type: 'splitter',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
-        },
-        { atMs: 16000, type: 'swarm', formation: 'braid', count: 6, lane: 3 },
-        {
-          atMs: 21000,
-          type: 'rival',
-          formation: 'column',
-          count: 1,
-          lane: 3,
-        },
+        wave(2000, 'dodger', 'pincer', 2, 3),
+        wave(6000, 'swarm', 'wall', 18, 2),
+        wave(12000, 'splitter', 'vee', 3, 3),
+        wave(16000, 'swarm', 'braid', 6, 3),
+        wave(21000, 'rival', 'column', 1, 3),
       ],
       hazardEvents: [
         { type: 'debris-surge', cadenceMs: 2600, intensity: 0.55 },
@@ -217,31 +180,15 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       endProgress: 0.66,
       phase: 'climax',
       waves: [
-        {
-          atMs: 2000,
-          type: 'swarm',
-          formation: 'ring',
-          count: 8,
-          lane: 3,
+        wave(2000, 'swarm', 'ring', 8, 3, {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
-        },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'staircase',
-          count: 4,
-          lane: 0,
-        },
-        {
-          atMs: 15000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 4,
-          lane: 3,
+        }),
+        wave(8000, 'fighter', 'staircase', 4, 0),
+        wave(15000, 'fighter', 'pincer', 4, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
+        }),
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       spawnRateMultiplier: 2.16,
@@ -258,7 +205,7 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0.66,
       endProgress: 0.718,
       phase: 'boss-approach',
-      waves: [{ atMs: 500, type: 'swarm', formation: 'line', count: 4, lane: 3 }],
+      waves: [wave(500, 'swarm', 'line', 4, 3)],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

@@ -1,15 +1,37 @@
 import Phaser from 'phaser';
 
-import type { EnemyType } from '@/config/LevelsConfig';
+import type { Boss } from '../Boss';
+import type { combatTactics } from '@/config/gameplayDifficulty';
+import type { BossAttackConfig, BossShotPattern, EnemyType } from '@/config/LevelsConfig';
 import { EnemyBullet } from '@/entities/EnemyBullet';
 import { Player } from '@/entities/Player';
 import { getViewportBounds } from '@/utils/layout';
-import type { BossBeamShot } from './volleys';
+import { fireAt, fireBossPattern, type BossBeamShot } from './volleys';
 
 export type BossSummonHandler = (type: EnemyType, x: number, y: number) => void;
 export type BossBeamLauncher = (beam: BossBeamShot) => void;
 
+/** A queued shot of an aimed burst, due at a time on the boss's gameplay clock. */
+interface QueuedShot {
+  at: number;
+  speed: number;
+  originY: number;
+}
+
+interface VolleyState {
+  time: number;
+  moveDir: number;
+  volley: number;
+  tactics: ReturnType<typeof combatTactics>;
+  breaker: boolean;
+  finalPhase: boolean;
+}
+
 export class BossAttackRuntime {
+  private salvoIndex = 0;
+  private readonly patternUses = new Map<BossShotPattern, number>();
+  private readonly queuedShots: QueuedShot[] = [];
+
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
   private summonHandler: BossSummonHandler | null = null;
   private beamLauncher: BossBeamLauncher | null = null;
@@ -17,8 +39,18 @@ export class BossAttackRuntime {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly boss: { x: number; y: number; hullScale: number }
+    private readonly boss: Pick<Boss, 'x' | 'y' | 'hullScale' | 'batteryLost' | 'driveLost' | 'twin'>
   ) {}
+
+  reset() {
+    this.salvoIndex = 0;
+    this.patternUses.clear();
+    this.cancelBurst();
+  }
+
+  cancelBurst() {
+    this.queuedShots.length = 0;
+  }
 
   setBulletGroup(group: Phaser.Physics.Arcade.Group): void {
     this.bulletGroup = group;
@@ -32,10 +64,6 @@ export class BossAttackRuntime {
     this.beamLauncher = launcher;
   }
 
-  launchBeam(beam: BossBeamShot): void {
-    this.beamLauncher?.(beam);
-  }
-
   setPlayer(player: Player | null): void {
     this.player = player;
   }
@@ -44,7 +72,7 @@ export class BossAttackRuntime {
     return Boolean(this.bulletGroup);
   }
 
-  fireBullet(x: number, y: number, velocityX: number, velocityY: number, look: 'barb' | 'aimed'): void {
+  private fireBullet(x: number, y: number, velocityX: number, velocityY: number, look: 'barb' | 'aimed'): void {
     if (!this.bulletGroup) return;
     const bullet =
       (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??
@@ -52,7 +80,7 @@ export class BossAttackRuntime {
     bullet?.fire(x, y, look, velocityX, velocityY);
   }
 
-  summonEscorts(types: readonly EnemyType[]): void {
+  private summonEscorts(types: readonly EnemyType[]): void {
     if (!this.summonHandler) return;
     const { boss } = this;
     const viewport = getViewportBounds(this.scene);
@@ -73,11 +101,101 @@ export class BossAttackRuntime {
     return this.player;
   }
 
-  getPlayerAimAngle(exitY: number, leadSeconds = 0): number {
+  private getPlayerAimAngle(exitY: number, leadSeconds = 0): number {
     const { boss } = this;
     const player = this.getPlayer();
     if (!player) return 90;
     const lead = Phaser.Math.Clamp((player.body?.velocity.x ?? 0) * leadSeconds, -76, 76);
     return Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, exitY, player.x + lead, player.y));
+  }
+
+  fireVolley(attack: BossAttackConfig, { time, moveDir, volley, tactics, breaker, finalPhase }: VolleyState) {
+    const { boss } = this;
+    const viewport = getViewportBounds(this.scene);
+    // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
+    const counter = tactics.crossfireShots > 0 && boss.batteryLost;
+    const exposed = boss.driveLost && finalPhase;
+    const finalBurst =
+      exposed && volley % 3 === 1 && !boss.twin && !attack.volley.some((p) => p.kind === 'wall' || p.kind === 'beam');
+    if (counter && (finalBurst || attack.volley.every((p) => p.kind === 'summon'))) {
+      this.crossfire(tactics);
+      return;
+    }
+    for (let pattern of attack.volley) {
+      if (breaker && pattern.kind === 'arc' && pattern.originsX) {
+        const arms = pattern.originsX.filter((x) => (x < 0 ? !boss.driveLost : !boss.batteryLost));
+        if (!arms.length) {
+          if (counter) this.crossfire(tactics);
+          continue;
+        }
+        pattern = { ...pattern, originsX: arms };
+      }
+      const uses = this.patternUses.get(pattern) ?? 0;
+      if (pattern.kind === 'wall') this.patternUses.set(pattern, uses + 1);
+      const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
+      fireBossPattern(pattern, {
+        x: boss.x,
+        y: boss.y,
+        scale: boss.hullScale,
+        moveDir,
+        volley,
+        time,
+        patternUses: uses,
+        viewport: { left: viewport.left, width: viewport.width },
+        fireBullet: (x, y, velocityX, velocityY) => {
+          if (this.canFire()) this.fireBullet(x, y, velocityX, velocityY, look);
+        },
+        getPlayerAimAngle: (exitY) => this.getPlayerAimAngle(exitY, tactics.leadSeconds),
+        summonEscorts: (types) => {
+          if (!boss.batteryLost) this.summonEscorts(types);
+        },
+        launchBeam: (beam) => this.beamLauncher?.(beam),
+        queueAimedShot: (delayMs, speed, originY) => this.queuedShots.push({ at: time + delayMs, speed, originY }),
+      });
+    }
+  }
+
+  private crossfire({ crossfireShots, leadSeconds }: VolleyState['tactics']) {
+    const { boss } = this;
+    // Two crossing groups leave a seam around the predicted heading.
+    const exitY = boss.y + 24 * boss.hullScale;
+    const angle = this.getPlayerAimAngle(exitY, leadSeconds);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < crossfireShots; i++) {
+        fireAt(
+          (x, y, vx, vy) => this.fireBullet(x, y, vx, vy, 'aimed'),
+          boss.x + side * 26 * boss.hullScale,
+          exitY,
+          angle + side * (9 + i * 10),
+          1.08
+        );
+      }
+    }
+  }
+
+  private canFire() {
+    return !this.boss.batteryLost || ++this.salvoIndex % 3 !== 0;
+  }
+
+  fireQueuedShots(time: number): void {
+    if (this.queuedShots.length === 0) return;
+    const { boss } = this;
+    let pending = 0;
+    for (const shot of this.queuedShots) {
+      if (shot.at > time) {
+        this.queuedShots[pending++] = shot;
+        continue;
+      }
+      if (!this.canFire()) continue;
+      const exitY = boss.y + shot.originY * boss.hullScale;
+      fireAt(
+        (x, y, velocityX, velocityY) => this.fireBullet(x, y, velocityX, velocityY, 'aimed'),
+        boss.x,
+        exitY,
+        this.getPlayerAimAngle(exitY),
+        shot.speed
+      );
+    }
+    this.queuedShots.length = pending;
   }
 }

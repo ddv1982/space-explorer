@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -37,7 +38,8 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 2.25,
   levelDistance: 21000,
-  hasBoss: true,
+  terrain: 'lens',
+  entrance: { kind: 'slingshot', bank: -1.25, bow: 0.15, count: 0 },
   boss: {
     name: 'Omega Null',
     maxHp: 1230,
@@ -139,22 +141,12 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       endProgress: 0.1,
       phase: 'intro',
       waves: [
-        {
-          atMs: 2000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
+        wave(2000, 'fighter', 'pincer', 2, 3, {
           telegraph: 'wormhole',
-        },
-        {
-          atMs: 9000,
-          type: 'fighter',
-          formation: 'staircase',
-          count: 3,
-          lane: 0,
+        }),
+        wave(9000, 'fighter', 'staircase', 3, 0, {
           telegraph: 'wormhole',
-        },
+        }),
       ],
       hazardEvents: [
         {
@@ -173,22 +165,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.1,
       endProgress: 0.22,
       phase: 'build',
-      waves: [
-        {
-          atMs: 2000,
-          type: 'sower',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 10000,
-          type: 'fighter',
-          formation: 'braid',
-          count: 4,
-          lane: 3,
-        },
-      ],
+      waves: [wave(2000, 'sower', 'pincer', 2, 3), wave(10000, 'fighter', 'braid', 4, 3)],
       hazardEvents: [
         {
           type: 'minefield',
@@ -223,27 +200,9 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       endProgress: 0.34,
       phase: 'build',
       waves: [
-        {
-          atMs: 3000,
-          type: 'gunship',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 9000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 4,
-        },
-        {
-          atMs: 13000,
-          type: 'scout',
-          formation: 'crescent',
-          count: 5,
-          lane: 3,
-        },
+        wave(3000, 'gunship', 'line', 2, 3),
+        wave(9000, 'courier', 'column', 1, 4),
+        wave(13000, 'scout', 'crescent', 5, 3),
       ],
       hazardEvents: [
         {
@@ -275,22 +234,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.34,
       endProgress: 0.45,
       phase: 'hazard',
-      waves: [
-        {
-          atMs: 2000,
-          type: 'lancer',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 10500,
-          type: 'rival',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-      ],
+      waves: [wave(2000, 'lancer', 'line', 2, 3), wave(10500, 'rival', 'pincer', 2, 3)],
       hazardEvents: [
         {
           type: 'laser-lattice',
@@ -323,22 +267,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.45,
       endProgress: 0.55,
       phase: 'hazard',
-      waves: [
-        {
-          atMs: 2000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 3,
-          lane: 3,
-        },
-        {
-          atMs: 8500,
-          type: 'scout',
-          formation: 'staircase',
-          count: 5,
-          lane: 6,
-        },
-      ],
+      waves: [wave(2000, 'fighter', 'pincer', 3, 3), wave(8500, 'scout', 'staircase', 5, 6)],
       hazardEvents: [
         {
           type: 'rock-corridor',
@@ -368,22 +297,11 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       endProgress: 0.64,
       phase: 'climax',
       waves: [
-        {
-          atMs: 1800,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 7500,
-          type: 'gunship',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
+        wave(1800, 'gunship', 'pincer', 2, 3),
+        wave(7500, 'gunship', 'vee', 3, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
+        }),
       ],
       spawnRateMultiplier: 2.3,
       encounterSizeOverride: { min: 2, max: 3 },
@@ -419,15 +337,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.64,
       endProgress: 0.695,
       phase: 'boss-approach',
-      waves: [
-        {
-          atMs: 600,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-      ],
+      waves: [wave(600, 'fighter', 'pincer', 2, 3)],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

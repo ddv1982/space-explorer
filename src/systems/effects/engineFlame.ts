@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../../config/flightConfig';
 import { PARTICLE, PARTICLE_ATLAS } from './particleTextureFactory';
@@ -51,8 +52,7 @@ export class EngineFlame {
     this.halo = flame(0x298dff, 0.42);
     this.plume = flame(0x2f94ff, 0.2);
     this.cores = [flame(0xdffbff, 0.25), flame(0xdffbff, 0.25)];
-    this.reducedMotion =
-      typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    this.reducedMotion = prefersReducedMotion();
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
     this.sync();
   }

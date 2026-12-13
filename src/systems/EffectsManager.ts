@@ -35,7 +35,6 @@ interface RecentBlast {
 }
 
 export class EffectsManager {
-  private scene!: Phaser.Scene;
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private emitters: Partial<Record<EmitterName, Phaser.GameObjects.Particles.ParticleEmitter>> = {};
   private readonly burstState: EmitterBurstState = {
@@ -48,11 +47,11 @@ export class EffectsManager {
   readonly shockwave = { x: 0, y: 0, age: 1, size: 0 };
   private fragments?: HullFragments;
   private flashPool: FlashPool | null = null;
-  private colorPulseToken = 0;
+  private colorPulse?: Phaser.Time.TimerEvent;
   private lighting: LightingRig | null = null;
   private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
-  private engineFlames: EngineFlame[] = [];
-  private unsubscribeLightingBudget: (() => void) | null = null;
+  private engine?: EngineFlame;
+  private readonly unsubscribeLightingBudget: () => void;
   private readonly recentBlasts: RecentBlast[] = [];
   private recentBlastCursor = 0;
 
@@ -60,12 +59,11 @@ export class EffectsManager {
     return scaleRuntimeParticleQuantity(quantity * getVisualQualityProfile().particleQuantityScale);
   }
 
-  setup(scene: Phaser.Scene): void {
-    this.scene = scene;
+  constructor(private readonly scene: Phaser.Scene) {
     this.clearCameraFX();
     this.colorMatrix = prepareCameraColorFilter(scene.cameras.main, this.colorMatrix);
-    this.generateParticleTextures();
-    this.createParticleEmitters();
+    generateEffectsParticleTextures(scene);
+    this.emitters = createPooledEmitters(scene, this.burstState);
     this.flashPool = new FlashPool(scene);
     if (!prefersReducedMotion() && getVisualQualityProfile().tier === 'auto') this.fragments = new HullFragments(scene);
     this.lighting = new LightingRig(scene, this.resolveLightingBudget());
@@ -96,46 +94,35 @@ export class EffectsManager {
     this.lighting?.pulse(x, y, color, radius, intensity, durationMs);
   }
 
-  /**
-   * Burning engines for a ship: a flickering twin flame plus a cyan light that shades its tail rather
-   * than washing out the whole hull. Returns a release function.
-   */
-  attachEngine(target: EngineFlameTarget): () => void {
-    const flame = new EngineFlame(this.scene, target, () => this.lighting?.bloomStrength ?? 0);
-    this.engineFlames.push(flame);
-    const releaseLight = this.lighting?.follow(target, 0x47c7ff, 74, 0.55, 24);
-    return () => {
-      releaseLight?.();
-      const index = this.engineFlames.indexOf(flame);
-      if (index >= 0) this.engineFlames.splice(index, 1)[0]!.destroy();
-    };
+  /** One player hull lives for the entire sector, including respawns. */
+  attachEngine(target: EngineFlameTarget): void {
+    this.engine = new EngineFlame(this.scene, target, () => this.lighting?.bloomStrength ?? 0);
+    this.lighting?.follow(target, 0x47c7ff, 74, 0.55, 24);
   }
 
   private resolveLightingBudget() {
     return resolveLightingBudget(getVisualQualityProfile(), {
       touchDevice: isTouchMobileDevice(),
       pressureLevel: runtimePerformanceBudget.getSnapshot().pressureLevel,
-      reducedMotion:
-        typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false),
+      reducedMotion: prefersReducedMotion(),
     });
   }
 
   destroy(): void {
-    this.colorPulseToken += 1;
-    this.unsubscribeLightingBudget?.();
-    this.unsubscribeLightingBudget = null;
+    this.colorPulse?.remove();
+    this.colorPulse = undefined;
+    this.unsubscribeLightingBudget();
+    this.engine?.destroy();
+    this.engine = undefined;
     this.lighting?.destroy();
     this.lighting = null;
     this.fragments?.destroy();
     this.fragments = undefined;
     this.flashPool?.destroy();
     this.flashPool = null;
-    for (const flame of this.engineFlames) flame.destroy();
-    this.engineFlames = [];
     this.scoreTextures.clear();
-    this.recentBlasts.length = 0;
-    this.recentBlastCursor = 0;
-    this.destroyEmitters();
+    for (const emitter of Object.values(this.emitters)) emitter?.destroy();
+    this.emitters = {};
     this.clearCameraFX();
     this.colorMatrix = null;
   }
@@ -149,29 +136,12 @@ export class EffectsManager {
       return;
     }
 
-    const pulseToken = ++this.colorPulseToken;
+    this.colorPulse?.remove();
     this.colorMatrix = applyCameraColorPulse(camera, this.colorMatrix, pulse);
-
-    this.scene.time.delayedCall(durationMs, () => {
-      this.restoreCameraColorGradeAfterPulse(pulseToken);
+    this.colorPulse = this.scene.time.delayedCall(durationMs, () => {
+      this.colorMatrix?.setActive(false);
+      this.colorPulse = undefined;
     });
-  }
-
-  private restoreCameraColorGradeAfterPulse(pulseToken: number): void {
-    if (pulseToken !== this.colorPulseToken || !this.colorMatrix) {
-      return;
-    }
-
-    this.colorMatrix.setActive(false);
-  }
-
-  private generateParticleTextures(): void {
-    generateEffectsParticleTextures(this.scene);
-  }
-
-  private createParticleEmitters(): void {
-    this.destroyEmitters();
-    this.emitters = createPooledEmitters(this.scene, this.burstState);
   }
 
   /** Bursts a pooled emitter without mutating its config; quantity is scaled by quality tier and pressure. */
@@ -190,15 +160,6 @@ export class EffectsManager {
 
     clearCameraFilters(camera);
   }
-
-  private destroyEmitters(): void {
-    for (const emitter of Object.values(this.emitters)) emitter?.destroy();
-    this.emitters = {};
-  }
-
-  // ---------------------------------------------------------------------------
-  // Public effect methods
-  // ---------------------------------------------------------------------------
 
   createExplosion(x: number, y: number, intensity: number = 1, particleBudgetScale: number = 1): void {
     this.detonate(x, y, intensity, NEUTRAL_EXPLOSION_STYLE, Phaser.Math.Clamp(particleBudgetScale, 0.1, 1));
@@ -242,12 +203,13 @@ export class EffectsManager {
     this.burst('fire', Math.max(1, Math.round(scaled(12) * puffScale)), x, y);
     this.burst('spark', scaled(12), x, y);
     this.burst('ember', scaled(7), x, y);
-    if (shouldRenderRuntimeSecondaryEffects()) {
+    const secondary = shouldRenderRuntimeSecondaryEffects();
+    if (secondary) {
       this.burst('smoke', Math.max(1, Math.round(scaled(style.heavy ? 7 : 4) * puffScale)), x, y);
-      this.createExplosionShockwave(x, y, intensity, style);
+      this.flashPool?.spawnBlast(x, y, intensity, style, this.lighting?.bloomStrength ?? 0);
     }
     if (style.heavy && intensity >= 0.9) {
-      if (!clustered && this.fragments && shouldRenderRuntimeSecondaryEffects()) {
+      if (!clustered && this.fragments && secondary) {
         if (intensity >= 2) {
           this.shockwave.x = x;
           this.shockwave.y = y;
@@ -285,51 +247,6 @@ export class EffectsManager {
       this.recentBlastCursor = (this.recentBlastCursor + 1) % RECENT_BLAST_SLOTS;
     }
     return clustered;
-  }
-
-  /** White-hot flash and lens flare, then an expanding shockwave ring shaped to the hull. */
-  private createExplosionShockwave(x: number, y: number, intensity: number, style: ExplosionStyle): void {
-    const pool = this.flashPool;
-    if (!pool) return;
-
-    pool.spawn({
-      x,
-      y,
-      frame: PARTICLE.flare,
-      tint: 0xffffff,
-      depth: 8,
-      fromScaleX: 0.3 * intensity,
-      toScaleX: 0.9 * intensity,
-      durationMs: 160,
-      ease: 'cubicOut',
-    });
-
-    const bloom = this.lighting?.bloomStrength ?? 0;
-    pool.spawn({
-      x,
-      y,
-      frame: PARTICLE.glow,
-      tint: 0xffd59a,
-      depth: 8,
-      fromScaleX: (0.5 + 0.3 * bloom) * intensity,
-      toScaleX: (1.8 + 0.85 * bloom) * intensity,
-      durationMs: 260,
-      ease: 'quadOut',
-    });
-
-    pool.spawn({
-      x,
-      y,
-      frame: PARTICLE.ring,
-      tint: style.ringTint,
-      depth: 8,
-      fromScaleX: 0.08 * intensity * style.ringScaleX,
-      toScaleX: 0.7 * intensity * style.ringScaleX,
-      fromScaleY: 0.08 * intensity * style.ringScaleY,
-      toScaleY: 0.7 * intensity * style.ringScaleY,
-      durationMs: 380,
-      ease: 'cubicOut',
-    });
   }
 
   createSparkBurst(x: number, y: number): void {

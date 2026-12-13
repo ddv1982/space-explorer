@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -30,7 +31,8 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 3 },
   spawnRateMultiplier: 2,
   levelDistance: 19500,
-  hasBoss: true,
+  terrain: 'shadow',
+  entrance: { kind: 'eclipse', bank: 0.2, bow: 0.09, count: 0 },
   boss: {
     name: 'Umbral Ark',
     maxHp: 1170,
@@ -107,28 +109,11 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       endProgress: 0.14,
       phase: 'intro',
       waves: [
-        {
-          atMs: 2000,
-          type: 'fighter',
-          formation: 'braid',
-          count: 4,
-          lane: 3,
+        wave(2000, 'fighter', 'braid', 4, 3, {
           aceCount: 1,
-        },
-        {
-          atMs: 10000,
-          type: 'dodger',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 15000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 4,
-        },
+        }),
+        wave(10000, 'dodger', 'pincer', 2, 3),
+        wave(15000, 'courier', 'column', 1, 4),
       ],
       musicIntensity: 0.46,
       tensionArc: 'constant',
@@ -140,34 +125,10 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       endProgress: 0.33,
       phase: 'build',
       waves: [
-        {
-          atMs: 2000,
-          type: 'bomber',
-          formation: 'pincer',
-          count: 4,
-          lane: 3,
-        },
-        {
-          atMs: 9000,
-          type: 'gunship',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 15000,
-          type: 'courier',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
-        },
-        {
-          atMs: 21000,
-          type: 'dodger',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
+        wave(2000, 'bomber', 'pincer', 4, 3),
+        wave(9000, 'gunship', 'line', 2, 3),
+        wave(15000, 'courier', 'vee', 3, 3),
+        wave(21000, 'dodger', 'pincer', 2, 3),
       ],
       hazardEvents: [
         { type: 'rock-corridor', cadenceMs: 3000, corridorWidth: 196, laneCount: 2, damage: 1, intensity: 0.5 },
@@ -187,34 +148,10 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       endProgress: 0.51,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 2000,
-          type: 'gunship',
-          formation: 'pincer',
-          count: 3,
-          lane: 3,
-        },
-        {
-          atMs: 9000,
-          type: 'bomber',
-          formation: 'staircase',
-          count: 3,
-          lane: 6,
-        },
-        {
-          atMs: 14000,
-          type: 'courier',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-        {
-          atMs: 19000,
-          type: 'dodger',
-          formation: 'braid',
-          count: 4,
-          lane: 3,
-        },
+        wave(2000, 'gunship', 'pincer', 3, 3),
+        wave(9000, 'bomber', 'staircase', 3, 6),
+        wave(14000, 'courier', 'line', 2, 3),
+        wave(19000, 'dodger', 'braid', 4, 3),
       ],
       hazardEvents: [
         { type: 'rock-corridor', cadenceMs: 3000, corridorWidth: 188, laneCount: 2, damage: 1, intensity: 0.5 },
@@ -239,29 +176,12 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       endProgress: 0.66,
       phase: 'climax',
       waves: [
-        {
-          atMs: 2000,
-          type: 'bomber',
-          formation: 'pincer',
-          count: 4,
-          lane: 3,
-        },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'crescent',
-          count: 4,
-          lane: 3,
-        },
-        {
-          atMs: 14000,
-          type: 'gunship',
-          formation: 'vee',
-          count: 3,
-          lane: 3,
+        wave(2000, 'bomber', 'pincer', 4, 3),
+        wave(8000, 'fighter', 'crescent', 4, 3),
+        wave(14000, 'gunship', 'vee', 3, 3, {
           midBossBeat: true,
           aceCount: 1,
-        },
+        }),
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       spawnRateMultiplier: 2.06,
@@ -278,15 +198,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0.66,
       endProgress: 0.719,
       phase: 'boss-approach',
-      waves: [
-        {
-          atMs: 600,
-          type: 'fighter',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
-      ],
+      waves: [wave(600, 'fighter', 'line', 2, 3)],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

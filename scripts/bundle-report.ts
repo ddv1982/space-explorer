@@ -137,7 +137,7 @@ function parseArgs(argv: string[]): BundleArgs {
 }
 
 function formatKb(bytes: number): string {
-  return `${(bytes / 1024).toFixed(2)} kB`;
+  return `${(bytes / 1024).toFixed(2)} KiB`;
 }
 
 async function main() {
@@ -204,12 +204,17 @@ async function main() {
   const totalJsRawBytes = jsReport.reduce((sum, item) => sum + item.rawBytes, 0);
   const appJsReport = jsReport.filter((item) => !/\/phaser-[^/]+\.js$/.test(item.file));
   const totalAppJsRawBytes = appJsReport.reduce((sum, item) => sum + item.rawBytes, 0);
+  const appGzipBytes = appJsReport.reduce((sum, item) => sum + item.gzipBytes, 0);
+  const remaining = maxAppJsKb * 1024 - totalAppJsRawBytes;
   const largestJs = jsReport[0];
 
   console.log(`Bundle report (${report.length} files in dist)`);
   console.log(`Total: ${formatKb(totalRawBytes)} raw / ${formatKb(totalGzipBytes)} gzip`);
   console.log(`JavaScript total: ${formatKb(totalJsRawBytes)} raw`);
-  console.log(`Application JavaScript: ${formatKb(totalAppJsRawBytes)} raw (Phaser excluded)`);
+  console.log(
+    `Application JavaScript: ${formatKb(totalAppJsRawBytes)} raw / ${formatKb(appGzipBytes)} gzip (Phaser excluded)`
+  );
+  console.log(`Application JS budget: ${formatKb(Math.abs(remaining))} ${remaining < 0 ? 'over limit' : 'remaining'}`);
 
   for (const item of report.slice(0, 8)) {
     console.log(`- ${item.file}: ${formatKb(item.rawBytes)} raw / ${formatKb(item.gzipBytes)} gzip`);
@@ -228,30 +233,32 @@ async function main() {
   const largest = report[0];
 
   if ((largest?.rawBytes ?? 0) > maxAssetKb * 1024) {
-    violations.push(`Largest asset ${largest.file} is ${formatKb(largest.rawBytes)} (max ${maxAssetKb.toFixed(2)} kB)`);
+    violations.push(
+      `Largest asset ${largest.file} is ${formatKb(largest.rawBytes)} (max ${maxAssetKb.toFixed(2)} KiB)`
+    );
   }
 
   if (totalRawBytes > maxTotalKb * 1024) {
-    violations.push(`Total dist size is ${formatKb(totalRawBytes)} (max ${maxTotalKb.toFixed(2)} kB)`);
+    violations.push(`Total dist size is ${formatKb(totalRawBytes)} (max ${maxTotalKb.toFixed(2)} KiB)`);
   }
 
   if ((largestJs?.rawBytes ?? 0) > maxJsAssetKb * 1024) {
     violations.push(
-      `Largest JS asset ${largestJs.file} is ${formatKb(largestJs.rawBytes)} (max ${maxJsAssetKb.toFixed(2)} kB)`
+      `Largest JS asset ${largestJs.file} is ${formatKb(largestJs.rawBytes)} (max ${maxJsAssetKb.toFixed(2)} KiB)`
     );
   }
 
   if (totalJsRawBytes > maxTotalJsKb * 1024) {
-    violations.push(`Total JS size is ${formatKb(totalJsRawBytes)} (max ${maxTotalJsKb.toFixed(2)} kB)`);
+    violations.push(`Total JS size is ${formatKb(totalJsRawBytes)} (max ${maxTotalJsKb.toFixed(2)} KiB)`);
   }
 
   if (totalAppJsRawBytes > maxAppJsKb * 1024) {
-    violations.push(`Application JS size is ${formatKb(totalAppJsRawBytes)} (max ${maxAppJsKb.toFixed(2)} kB)`);
+    violations.push(`Application JS size is ${formatKb(totalAppJsRawBytes)} (max ${maxAppJsKb.toFixed(2)} KiB)`);
   }
 
   if (violations.length === 0) {
     console.log(
-      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} kB, total <= ${maxTotalKb.toFixed(2)} kB, largest JS <= ${maxJsAssetKb.toFixed(2)} kB, total JS <= ${maxTotalJsKb.toFixed(2)} kB, app JS <= ${maxAppJsKb.toFixed(2)} kB)`
+      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} KiB, total <= ${maxTotalKb.toFixed(2)} KiB, largest JS <= ${maxJsAssetKb.toFixed(2)} KiB, total JS <= ${maxTotalJsKb.toFixed(2)} KiB, app JS <= ${maxAppJsKb.toFixed(2)} KiB)`
     );
     return;
   }

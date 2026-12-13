@@ -1,3 +1,4 @@
+import { wave } from '../wave';
 import type { BossShotPattern, LevelConfig } from '../types';
 import { createScore } from '../music/score';
 
@@ -32,7 +33,8 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   encounterSize: { min: 2, max: 2 },
   spawnRateMultiplier: 1.55,
   levelDistance: 16000,
-  hasBoss: true,
+  terrain: 'rotor',
+  entrance: { kind: 'ice', bank: -0.38, bow: 0.12, count: 6 },
   boss: {
     name: 'Marshal Vectra',
     maxHp: 440,
@@ -76,27 +78,9 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       endProgress: 0.16,
       phase: 'intro',
       waves: [
-        {
-          atMs: 2000,
-          type: 'fighter',
-          formation: 'staircase',
-          count: 3,
-          lane: 0,
-        },
-        {
-          atMs: 8000,
-          type: 'fighter',
-          formation: 'staircase',
-          count: 3,
-          lane: 6,
-        },
-        {
-          atMs: 14000,
-          type: 'courier',
-          formation: 'column',
-          count: 1,
-          lane: 2,
-        },
+        wave(2000, 'fighter', 'staircase', 3, 0),
+        wave(8000, 'fighter', 'staircase', 3, 6),
+        wave(14000, 'courier', 'column', 1, 2),
       ],
       musicIntensity: 0.5,
       tensionArc: 'constant',
@@ -108,21 +92,9 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       endProgress: 0.34,
       phase: 'build',
       waves: [
-        {
-          atMs: 2000,
-          type: 'lancer',
-          formation: 'column',
-          count: 1,
-          lane: 3,
-        },
-        { atMs: 8000, type: 'diver', formation: 'braid', count: 4, lane: 3 },
-        {
-          atMs: 15000,
-          type: 'fighter',
-          formation: 'line',
-          count: 2,
-          lane: 3,
-        },
+        wave(2000, 'lancer', 'column', 1, 3),
+        wave(8000, 'diver', 'braid', 4, 3),
+        wave(15000, 'fighter', 'line', 2, 3),
       ],
       hazardEvents: [
         { type: 'ring-crossfire', cadenceMs: 1980, intensity: 0.6 },
@@ -139,21 +111,9 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       endProgress: 0.53,
       phase: 'hazard',
       waves: [
-        {
-          atMs: 2500,
-          type: 'lancer',
-          formation: 'column',
-          count: 1,
-          lane: 5,
-        },
-        { atMs: 8000, type: 'diver', formation: 'pincer', count: 2, lane: 3 },
-        {
-          atMs: 14000,
-          type: 'rival',
-          formation: 'column',
-          count: 1,
-          lane: 3,
-        },
+        wave(2500, 'lancer', 'column', 1, 5),
+        wave(8000, 'diver', 'pincer', 2, 3),
+        wave(14000, 'rival', 'column', 1, 3),
       ],
       asteroidInterval: 3200,
       hazardEvents: [
@@ -170,21 +130,10 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       endProgress: 0.68,
       phase: 'climax',
       waves: [
-        {
-          atMs: 3000,
-          type: 'gunship',
-          formation: 'line',
-          count: 2,
-          lane: 3,
+        wave(3000, 'gunship', 'line', 2, 3, {
           midBossBeat: true,
-        },
-        {
-          atMs: 11000,
-          type: 'fighter',
-          formation: 'pincer',
-          count: 2,
-          lane: 3,
-        },
+        }),
+        wave(11000, 'fighter', 'pincer', 2, 3),
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       hazardEvents: [

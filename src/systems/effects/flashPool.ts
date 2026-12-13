@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { PARTICLE_ATLAS, type ParticleFrame } from './particleTextureFactory';
+import type { ExplosionStyle } from './explosionStyles';
+import { PARTICLE, PARTICLE_ATLAS, type ParticleFrame } from './particleTextureFactory';
 
 type FlashEase = 'linear' | 'cubicOut' | 'quadOut' | 'cubicIn' | 'quadIn';
 
@@ -86,6 +87,47 @@ export class FlashPool {
         startedAt: 0,
       });
     }
+  }
+
+  /** White-hot flash and lens flare, then an expanding shockwave ring shaped to the hull. */
+  spawnBlast(x: number, y: number, intensity: number, style: ExplosionStyle, bloom: number): void {
+    this.spawn({
+      x,
+      y,
+      frame: PARTICLE.flare,
+      tint: 0xffffff,
+      depth: 8,
+      fromScaleX: 0.3 * intensity,
+      toScaleX: 0.9 * intensity,
+      durationMs: 160,
+      ease: 'cubicOut',
+    });
+
+    this.spawn({
+      x,
+      y,
+      frame: PARTICLE.glow,
+      tint: 0xffd59a,
+      depth: 8,
+      fromScaleX: (0.5 + 0.3 * bloom) * intensity,
+      toScaleX: (1.8 + 0.85 * bloom) * intensity,
+      durationMs: 260,
+      ease: 'quadOut',
+    });
+
+    this.spawn({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: style.ringTint,
+      depth: 8,
+      fromScaleX: 0.08 * intensity * style.ringScaleX,
+      toScaleX: 0.7 * intensity * style.ringScaleX,
+      fromScaleY: 0.08 * intensity * style.ringScaleY,
+      toScaleY: 0.7 * intensity * style.ringScaleY,
+      durationMs: 380,
+      ease: 'cubicOut',
+    });
   }
 
   spawn(spec: FlashSpawnSpec): void {

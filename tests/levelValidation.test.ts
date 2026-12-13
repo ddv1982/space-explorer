@@ -71,7 +71,7 @@ function hazardProblems(section: LevelSectionConfig): string[] {
 function sectionProblems(level: LevelConfig): string[] {
   const problems: string[] = [];
   const sections = [...level.sections].sort((a, b) => a.startProgress - b.startProgress);
-  const terminal = level.hasBoss ? level.bossTriggerProgress : 1;
+  const terminal = level.boss ? level.bossTriggerProgress : 1;
   if (sections.length === 0) return ['no sections'];
   if (Math.abs(sections[0].startProgress) > 1e-6) problems.push('first section must start at 0');
   if (Math.abs(sections[sections.length - 1].endProgress - terminal) > 1e-6) {
@@ -105,12 +105,8 @@ function sectionProblems(level: LevelConfig): string[] {
 }
 
 function bossProblems(level: LevelConfig): string[] {
-  if (!level.hasBoss) {
-    const problems = level.boss === null ? [] : ['hasBoss=false must use boss: null'];
-    return within(level.bossTriggerProgress, Number.EPSILON, 1) ? problems : [...problems, 'bossTriggerProgress'];
-  }
+  if (!level.boss) return [];
   const problems: string[] = [];
-  if (!level.boss) return ['hasBoss=true requires a boss config'];
   if (!(level.bossTriggerProgress > 0 && level.bossTriggerProgress < 1)) problems.push('bossTriggerProgress');
   const { boss } = level;
   if (boss.twin) problems.push(...bossProblems({ ...level, boss: boss.twin }));

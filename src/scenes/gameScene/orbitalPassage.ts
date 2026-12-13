@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { SkyVariation } from '@/systems/runVariation';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -83,6 +84,7 @@ function flightShade(scene: Phaser.Scene) {
 }
 
 export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {
+  const { terrain } = getLevelConfig(level);
   const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
   const { track, landmark, light } = path;
   const mirror = sky.mirrored;
@@ -96,9 +98,9 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const shine = (key: string, depth: number, frame?: string) =>
     scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   const mist = shine(PARTICLE_ATLAS, -21.5, PARTICLE.glow).setTint(light);
-  const binary = level === 12 ? shine(PARTICLE_ATLAS, -18.28, PARTICLE.flare).setTint(0xffafd7) : null;
+  const binary = terrain === 'mirror' ? shine(PARTICLE_ATLAS, -18.28, PARTICLE.flare).setTint(0xffafd7) : null;
   const migration =
-    level === 13 && scene.textures.exists('passage')
+    terrain === 'calf' && scene.textures.exists('passage')
       ? Array.from({ length: 7 }, (_, i) =>
           scene.add
             .image(0, 0, 'passage', '3')
@@ -126,7 +128,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const model = STRUCTURES[landmark];
   const structure = model ? scene.add.image(0, 0, ...model) : null;
   structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
-  const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || level === 9;
+  const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || terrain === 'nest';
   const drift = createDrift(scene, `depth-${seed}-${level}`, dense, landmark === 'ice' || track === 'rings', light);
   const shade = flightShade(scene);
   // Freeze the current composition when switched off. Re-enabling advances from that exact pose.
@@ -207,7 +209,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     band
       ?.setPosition(w * 0.5, h * (0.38 + 0.48 * approach))
       .setDisplaySize(beltWidth, (beltWidth * 360) / 1536)
-      .setTint(level === 7 ? 0xc0adff : level === 9 ? 0xffbe86 : 0xfff0de)
+      .setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de)
       .setAlpha(0.68 + 0.28 * transit);
     aurora
       ?.setPosition(x - side * d * 0.32, y - d * 0.29)

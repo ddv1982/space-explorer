@@ -60,8 +60,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? player : null));
   enemyPool.setPlayerDamage(player.damage);
 
-  const lastLifeHelperWing = new LastLifeHelperWing();
-  lastLifeHelperWing.create({
+  const lastLifeHelperWing = new LastLifeHelperWing({
     scene,
     player,
     bulletPool,
@@ -80,10 +79,8 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   // Wave choices and the sector's left-right orientation both come from the run's seed.
   seedWaveRandom(state.runSeed, state.level);
-  const waveManager = new WaveManager();
-  waveManager.setMirrored(mirrored);
-  const asteroidGroup = waveManager.create(scene, enemyPool);
-  waveManager.setLevelConfig(state.level);
+  const waveManager = new WaveManager(scene, enemyPool, levelConfig, mirrored);
+  const { asteroidGroup } = waveManager;
   waveManager.setHazardBeamSystem(hazardBeamSystem);
 
   const collisionManager = new CollisionManager();

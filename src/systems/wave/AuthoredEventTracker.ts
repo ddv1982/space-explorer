@@ -1,10 +1,6 @@
 export class AuthoredEventTracker {
   private readonly triggered = new Set<string>();
 
-  reset(): void {
-    this.triggered.clear();
-  }
-
   claim(
     sectionId: string,
     type: 'wave' | 'drop',

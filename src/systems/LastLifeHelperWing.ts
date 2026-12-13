@@ -1,9 +1,9 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { LastLifeHelperWingConfig } from '../config/LevelsConfig';
-import { Player } from '../entities/Player';
-import { BulletPool } from './BulletPool';
-import { EnemyPool } from './EnemyPool';
-import { EffectsManager } from './EffectsManager';
+import type { Player } from '../entities/Player';
+import type { BulletPool } from './BulletPool';
+import type { EnemyPool } from './EnemyPool';
+import type { EffectsManager } from './EffectsManager';
 import { HelperShip } from '../entities/HelperShip';
 import { EnemyBullet } from '../entities/EnemyBullet';
 import { BomberBomb } from '../entities/BomberBomb';
@@ -11,100 +11,77 @@ import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { GAME_SCENE_EVENTS } from './GameSceneEvents';
 import type { PersistentHelperWingSlotState, PersistentHelperWingState } from './PlayerState';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
-import { DEFAULT_HELPER_CONFIG, normalizePersistedState, resolveRuntimeConfig } from './lastLifeHelperWingState';
+import { normalizePersistedState, resolveRuntimeConfig } from './lastLifeHelperWingState';
 
 interface LastLifeHelperWingContext {
   scene: Phaser.Scene;
-  player: Player;
-  bulletPool: BulletPool;
-  enemyPool: EnemyPool;
-  effectsManager: EffectsManager;
+  player: Pick<Player, 'x' | 'y' | 'rotation' | 'isAlive' | 'maxHp'>;
+  bulletPool: Pick<BulletPool, 'fire'>;
+  enemyPool: Pick<EnemyPool, 'getEnemyBulletGroup' | 'getBombGroup' | 'getEnemyGroupRegistry'>;
+  effectsManager: Pick<EffectsManager, 'createExplosion' | 'createSparkBurst' | 'createMuzzleFlash'>;
   config: LastLifeHelperWingConfig | null | undefined;
   persistentState: PersistentHelperWingState | null | undefined;
 }
 
 export class LastLifeHelperWing {
-  private scene!: Phaser.Scene;
-  private player!: Player;
-  private bulletPool!: BulletPool;
-  private enemyPool!: EnemyPool;
-  private effectsManager!: EffectsManager;
-
-  private runtimeConfig: Required<LastLifeHelperWingConfig> = DEFAULT_HELPER_CONFIG;
-  private canAcquireInLevel = false;
-  private maxSlots = 0;
-  private grantedSlots = 0;
+  private readonly runtimeConfig: Required<LastLifeHelperWingConfig>;
+  private grantedSlots: number;
   private helperGroup: Phaser.Physics.Arcade.Group | null = null;
-  private overlapColliders: Phaser.Physics.Arcade.Collider[] = [];
-  private helpers: HelperShip[] = [];
+  private readonly overlapColliders: Phaser.Physics.Arcade.Collider[] = [];
+  private readonly helpers: HelperShip[] = [];
   private activated = false;
-  private depletedAnnounced = false;
   private gameplayNow = 0;
 
-  create(context: LastLifeHelperWingContext): void {
-    this.assignContext(context);
-    this.resetLifecycleState();
-    const persistedState = this.initializeSlotState(context);
+  constructor(private readonly context: LastLifeHelperWingContext) {
+    const { scene, config, persistentState } = context;
+    this.runtimeConfig = resolveRuntimeConfig(config);
+    const { grantedSlots, slots } = normalizePersistedState(persistentState);
+    this.grantedSlots = grantedSlots;
+    if (!grantedSlots && (config?.shipCount ?? 0) <= 0) return;
 
-    if (!this.hasHelperSlots()) {
-      this.helperGroup = null;
-      return;
+    const maxSize = Math.max(this.runtimeConfig.shipCount, grantedSlots);
+    this.helperGroup = scene.physics.add.group({ maxSize, classType: HelperShip, runChildUpdate: false });
+    // Each saved slot owns a different body. Group.get would recycle the previous disabled ship.
+    for (let i = 0; i < maxSize; i++) {
+      const helper = this.helperGroup.create(-200, -200) as HelperShip;
+      helper.disableBody(true, true);
+      this.helpers.push(helper);
     }
-
-    this.initializeHelperGroup();
-    this.restorePersistedHelpers(persistedState.slots);
+    this.registerOverlaps(this.helperGroup);
+    this.restorePersistedWing(slots);
   }
 
   updateLastLifeState(remainingLives: number, now = this.gameplayNow): void {
-    if (remainingLives !== 1 || !this.canAcquireInLevel || this.helpers.length === 0) {
-      return;
-    }
-
-    this.grantHelperIfPossible(now);
+    if (remainingLives !== 1) return;
+    const helper = this.helpers[this.grantedSlots];
+    if (!helper) return;
+    this.configureHelperForSlot(helper, this.grantedSlots);
+    helper.deployNearPlayer(this.context.player, now);
+    this.grantedSlots++;
+    this.activated = true;
+    this.context.scene.events.emit(
+      GAME_SCENE_EVENTS.helperWingActivated,
+      this.helpers.filter((h) => h.hasLives).length
+    );
   }
 
   update(time: number, delta: number): void {
     this.gameplayNow = time;
-    if (!this.activated || this.helpers.length === 0) {
+    if (!this.activated) return;
+    const { scene, player, bulletPool, effectsManager } = this.context;
+    if (!this.helpers.some((helper) => helper.hasLives)) {
+      this.activated = false;
+      scene.events.emit(GAME_SCENE_EVENTS.helperWingDepleted);
       return;
     }
-
-    const liveHelpers = this.getLiveHelperCount();
-    if (liveHelpers <= 0) {
-      this.handleWingDepleted();
-      return;
-    }
-
-    for (const helper of this.helpers) {
-      helper.updateWithPlayer(this.player, time, delta, this.bulletPool, this.effectsManager);
-    }
+    for (const helper of this.helpers) helper.updateWithPlayer(player, time, delta, bulletPool, effectsManager);
   }
 
   capturePersistentState(): PersistentHelperWingState {
-    const slots: PersistentHelperWingSlotState[] = [];
-
-    const cappedGrantedSlots = Math.min(this.grantedSlots, this.helpers.length);
-
-    for (let slotIndex = 0; slotIndex < cappedGrantedSlots; slotIndex++) {
-      const helper = this.helpers[slotIndex];
-      const state = helper.getPersistentState();
-      slots.push(
-        state
-          ? {
-              remainingLives: state.remainingLives,
-              hp: state.hp,
-            }
-          : {
-              remainingLives: 0,
-              hp: 0,
-            }
-      );
-    }
-
-    return {
-      slots,
-      grantedSlots: cappedGrantedSlots,
-    };
+    const slots = this.helpers
+      .slice(0, this.grantedSlots)
+      .map((helper) => helper.getPersistentState() ?? { remainingLives: 0, hp: 0 });
+    return { slots, grantedSlots: slots.length };
   }
 
   destroy(): void {
@@ -112,19 +89,13 @@ export class LastLifeHelperWing {
     this.destroyOverlaps();
     this.destroyHelpers();
     this.clearHelperGroupSafely();
-    this.helpers = [];
+    this.helpers.length = 0;
     this.helperGroup = null;
-    this.maxSlots = 0;
     this.grantedSlots = 0;
-    this.canAcquireInLevel = false;
-    this.runtimeConfig = DEFAULT_HELPER_CONFIG;
-    this.activated = false;
-    this.depletedAnnounced = false;
   }
 
   suspendForTransition(): void {
     this.activated = false;
-    this.depletedAnnounced = false;
 
     for (const helper of this.helpers) {
       if (!helper.active) {
@@ -144,134 +115,17 @@ export class LastLifeHelperWing {
     }
   }
 
-  private assignContext(context: LastLifeHelperWingContext): void {
-    this.scene = context.scene;
-    this.player = context.player;
-    this.bulletPool = context.bulletPool;
-    this.enemyPool = context.enemyPool;
-    this.effectsManager = context.effectsManager;
-    this.runtimeConfig = resolveRuntimeConfig(context.config);
-  }
-
-  private resetLifecycleState(): void {
-    this.activated = false;
-    this.depletedAnnounced = false;
-    this.destroyOverlaps();
-    this.helpers = [];
-  }
-
-  private initializeSlotState(context: LastLifeHelperWingContext): PersistentHelperWingState {
-    const persistedState = normalizePersistedState(context.persistentState);
-    this.grantedSlots = persistedState.grantedSlots;
-    this.canAcquireInLevel = Boolean((context.config && context.config.shipCount > 0) || this.grantedSlots > 0);
-    this.maxSlots = Math.max(this.canAcquireInLevel ? this.runtimeConfig.shipCount : 0, this.grantedSlots);
-
-    return persistedState;
-  }
-
-  private hasHelperSlots(): boolean {
-    return this.maxSlots > 0;
-  }
-
-  private initializeHelperGroup(): void {
-    this.helperGroup = this.scene.physics.add.group({
-      maxSize: this.maxSlots,
-      classType: HelperShip,
-      runChildUpdate: false,
-    });
-
-    this.prewarmHelpers(this.maxSlots);
-    this.registerOverlaps();
-  }
-
-  private restorePersistedHelpers(slots: PersistentHelperWingSlotState[]): void {
-    if (slots.length === 0) {
-      return;
-    }
-
-    this.restorePersistedWing(slots);
-  }
-
-  private handleWingDepleted(): void {
-    this.activated = false;
-    if (this.depletedAnnounced) {
-      return;
-    }
-
-    this.depletedAnnounced = true;
-    this.scene.events.emit(GAME_SCENE_EVENTS.helperWingDepleted);
-  }
-
-  private prewarmHelpers(slotCount: number): void {
-    if (!this.helperGroup) {
-      return;
-    }
-
-    for (let i = 0; i < slotCount; i++) {
-      const helper = this.helperGroup.get(-200, -200) as HelperShip | null;
-      if (!helper) {
-        continue;
-      }
-
-      helper.disableBody(true, true);
-      this.helpers.push(helper);
-    }
-  }
-
-  private grantHelperIfPossible(now: number): void {
-    if (this.grantedSlots >= this.maxSlots) {
-      return;
-    }
-
-    const nextSlot = this.grantedSlots;
-    const helper = this.helpers[nextSlot];
-    if (!helper) {
-      return;
-    }
-
-    this.configureHelperForSlot(helper, nextSlot);
-    helper.deployNearPlayer(this.player, now);
-    this.grantedSlots += 1;
-    this.activateWing();
-  }
-
-  private activateWing(): void {
-    this.activated = true;
-    this.depletedAnnounced = false;
-    this.scene.events.emit(GAME_SCENE_EVENTS.helperWingActivated, this.getLiveHelperCount());
-  }
-
   private restorePersistedWing(slots: PersistentHelperWingSlotState[]): void {
-    const now = this.gameplayNow;
-    let restoredCount = 0;
-
-    const maxRestoredSlots = Math.min(this.grantedSlots, slots.length, this.helpers.length);
-
-    for (let slotIndex = 0; slotIndex < maxRestoredSlots; slotIndex++) {
-      const helper = this.helpers[slotIndex];
-      const slotState = slots[slotIndex];
-      if (!helper || !slotState) {
-        continue;
-      }
-
-      this.configureHelperForSlot(helper, slotIndex);
-      helper.applyPersistentState(this.player, now, {
-        remainingLives: slotState.remainingLives,
-        hp: slotState.hp,
-      });
-      if (helper.getPersistentState()) {
-        restoredCount += 1;
-      }
-    }
-
-    if (restoredCount > 0) {
-      this.activated = true;
-      this.depletedAnnounced = false;
+    for (const [index, slot] of slots.entries()) {
+      const helper = this.helpers[index];
+      this.configureHelperForSlot(helper, index);
+      helper.applyPersistentState(this.context.player, this.gameplayNow, slot);
+      if (helper.hasLives) this.activated = true;
     }
   }
 
   private configureHelperForSlot(helper: HelperShip, slotIndex: number): void {
-    const helperHp = Math.max(1, Math.round(this.player.maxHp * this.runtimeConfig.hpScaleFromPlayer));
+    const helperHp = Math.max(1, Math.round(this.context.player.maxHp * this.runtimeConfig.hpScaleFromPlayer));
 
     helper.configure({
       maxHp: helperHp,
@@ -284,49 +138,24 @@ export class LastLifeHelperWing {
   }
 
   private resolveFollowOffsetX(slotIndex: number): number {
-    if (this.maxSlots <= 1) {
+    if (this.helpers.length <= 1) {
       return 0;
     }
 
-    const center = (this.maxSlots - 1) / 2;
+    const center = (this.helpers.length - 1) / 2;
     return (slotIndex - center) * this.runtimeConfig.spacing;
   }
 
-  private getLiveHelperCount(): number {
-    let count = 0;
-    for (const helper of this.helpers) {
-      if (helper.getPersistentState()) {
-        count += 1;
-      }
+  private registerOverlaps(helpers: Phaser.Physics.Arcade.Group): void {
+    const { scene, enemyPool } = this.context;
+    const register = (group: Phaser.Physics.Arcade.Group, callback: (a: unknown, b: unknown) => void) => {
+      this.overlapColliders.push(scene.physics.add.overlap(group, helpers, callback));
+    };
+    register(enemyPool.getEnemyBulletGroup(), (a, b) => this.handleEnemyBulletOverlap(a, b));
+    register(enemyPool.getBombGroup(), (a, b) => this.handleBombOverlap(a, b));
+    for (const { key, group } of enemyPool.getEnemyGroupRegistry()) {
+      if (key !== 'boss') register(group, (a, b) => this.handleEnemyContactOverlap(a, b));
     }
-
-    return count;
-  }
-
-  private registerOverlaps(): void {
-    if (!this.helperGroup) {
-      return;
-    }
-
-    this.registerOverlap(this.enemyPool.getEnemyBulletGroup(), (a, b) => this.handleEnemyBulletOverlap(a, b));
-    this.registerOverlap(this.enemyPool.getBombGroup(), (a, b) => this.handleBombOverlap(a, b));
-
-    for (const { key, group } of this.enemyPool.getEnemyGroupRegistry()) {
-      if (key === 'boss') {
-        continue;
-      }
-
-      this.registerOverlap(group, (a, b) => this.handleEnemyContactOverlap(a, b));
-    }
-  }
-
-  private registerOverlap(group: Phaser.Physics.Arcade.Group, callback: (a: unknown, b: unknown) => void): void {
-    if (!this.helperGroup) {
-      return;
-    }
-
-    const collider = this.scene.physics.add.overlap(group, this.helperGroup, callback);
-    this.overlapColliders.push(collider);
   }
 
   private destroyOverlaps(): void {
@@ -338,7 +167,7 @@ export class LastLifeHelperWing {
       this.destroyColliderSafely(collider);
     }
 
-    this.overlapColliders = [];
+    this.overlapColliders.length = 0;
   }
 
   private destroyColliderSafely(collider: Phaser.Physics.Arcade.Collider): void {
@@ -380,7 +209,7 @@ export class LastLifeHelperWing {
     }
 
     bullet.kill();
-    helper.takeDamage(1, this.gameplayNow, this.effectsManager);
+    helper.takeDamage(1, this.gameplayNow, this.context.effectsManager);
   }
 
   private handleBombOverlap(a: unknown, b: unknown): void {
@@ -394,8 +223,8 @@ export class LastLifeHelperWing {
     const x = bomb.x;
     const y = bomb.y;
     bomb.kill();
-    this.effectsManager.createExplosion(x, y, 1.1);
-    helper.takeDamage(2, this.gameplayNow, this.effectsManager);
+    this.context.effectsManager.createExplosion(x, y, 1.1);
+    helper.takeDamage(2, this.gameplayNow, this.context.effectsManager);
   }
 
   private handleEnemyContactOverlap(a: unknown, b: unknown): void {
@@ -406,6 +235,6 @@ export class LastLifeHelperWing {
       return;
     }
 
-    helper.takeContactDamage(1, this.gameplayNow, this.effectsManager);
+    helper.takeContactDamage(1, this.gameplayNow, this.context.effectsManager);
   }
 }

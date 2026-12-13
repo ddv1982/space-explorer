@@ -52,8 +52,7 @@ function createSector(scene: Phaser.Scene) {
   const parallax = new ParallaxBackground();
   parallax.create(scene, state.level, variation.sky);
   parallax.setSectionAtmosphere(section, progress);
-  const effectsManager = new EffectsManager();
-  effectsManager.setup(scene);
+  const effectsManager = new EffectsManager(scene);
 
   const mobileControls = new MobileControls();
   mobileControls.create(scene);
