@@ -96,7 +96,7 @@ export class PreloadScene extends Phaser.Scene {
     // starts or after the texture has been released.
     queueAllPlanetPortraits(this);
     this.load.image('stellar-dust', '/assets/planets/dust.webp');
-    for (const layer of ['aurora', 'singularity', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
+    for (const layer of ['aurora', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
     const hd =
       getVisualQualityTier() === 'auto' &&
       Math.min(this.scale.width, this.scale.height) > 512 &&

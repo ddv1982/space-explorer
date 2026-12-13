@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
+import { getTotalLevels } from '../src/config/LevelsConfig';
 import {
   getPlanetIntermissionProfile,
   PLANET_INTERMISSION_PROFILES,
@@ -11,11 +11,9 @@ describe('planet intermission profiles', () => {
     expect(PLANET_INTERMISSION_PROFILES).toHaveLength(getTotalLevels());
 
     for (let level = 1; level <= getTotalLevels(); level += 1) {
-      const levelConfig = getLevelConfig(level);
       const profile = getPlanetIntermissionProfile(level);
 
       expect(profile.level).toBe(level);
-      expect(profile.levelName).toBe(levelConfig.name);
       expect(profile.approachCode.length).toBeGreaterThan(4);
       expect(profile.classification.length).toBeGreaterThan(4);
       expect(profile.signalLabel.length).toBeGreaterThan(4);

@@ -2,14 +2,38 @@
 type Track = 'horizon' | 'rings' | 'moons' | 'orbit' | 'eclipse' | 'deep';
 type Landmark =
   'station' | 'yard' | 'wreck' | 'refinery' | 'telescope' | 'ice' | 'ore' | 'dust' | 'ash' | 'aurora' | 'lens' | 'sun';
+export type Encounter =
+  | 'ark'
+  | 'convoy'
+  | 'terminal'
+  | 'wreckage'
+  | 'glacier'
+  | 'crust'
+  | 'moonrise'
+  | 'meteor'
+  | 'eruption'
+  | 'storm'
+  | 'diamond'
+  | 'tidal-star';
 export interface FlightPath {
   name: string;
   track: Track;
   landmark: Landmark;
   light: number;
+  /** Time of closest approach, then the two overlapping background encounters. */
+  closest: number;
+  encounters: readonly [Encounter, Encounter];
 }
-function path(name: string, track: Track, landmark: Landmark, light: number): FlightPath {
-  return { name, track, landmark, light };
+function path(
+  name: string,
+  track: Track,
+  landmark: Landmark,
+  light: number,
+  closest: number,
+  first: Encounter,
+  second: Encounter
+): FlightPath {
+  return { name, track, landmark, light, closest, encounters: [first, second] };
 }
 interface SectorPaths {
   world: string;
@@ -19,81 +43,81 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   {
     world: 'aurora',
     paths: [
-      path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff),
-      path('Orbital station', 'orbit', 'station', 0x89d7fe),
-      path('Moon flyby', 'moons', 'ice', 0xa2c8ff),
+      path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff, 0.46, 'ark', 'diamond'),
+      path('Orbital station', 'orbit', 'station', 0x89d7fe, 0.62, 'moonrise', 'convoy'),
+      path('Moon flyby', 'moons', 'ice', 0xa2c8ff, 0.54, 'meteor', 'ark'),
     ],
   },
   {
     world: 'tideglass',
     paths: [
-      path('Ocean horizon', 'horizon', 'sun', 0x74eaff),
-      path('Ice drift', 'deep', 'ice', 0xb7eaff),
-      path('Outer orbit', 'moons', 'telescope', 0x67c7eb),
+      path('Ocean horizon', 'horizon', 'sun', 0x74eaff, 0.57, 'glacier', 'diamond'),
+      path('Ice drift', 'deep', 'ice', 0xb7eaff, 0.45, 'meteor', 'glacier'),
+      path('Outer orbit', 'moons', 'telescope', 0x67c7eb, 0.65, 'glacier', 'moonrise'),
     ],
   },
   {
     world: 'ember',
     paths: [
-      path('Volcanic nightside', 'eclipse', 'ash', 0xff5d2f),
-      path('Ash clouds', 'orbit', 'dust', 0xff9675),
-      path('Molten horizon', 'horizon', 'ash', 0xff7936),
+      path('Volcanic nightside', 'eclipse', 'ash', 0xff5d2f, 0.58, 'eruption', 'diamond'),
+      path('Ash clouds', 'orbit', 'dust', 0xff9675, 0.47, 'storm', 'eruption'),
+      path('Molten horizon', 'horizon', 'ash', 0xff7936, 0.62, 'meteor', 'eruption'),
     ],
   },
   {
     world: 'clockwork',
     paths: [
-      path('Cloud tops', 'horizon', 'yard', 0xffd49a),
-      path('Ring crossing', 'rings', 'ice', 0xffce8d),
-      path('Outer moons', 'moons', 'yard', 0x87beff),
+      path('Cloud tops', 'horizon', 'yard', 0xffd49a, 0.66, 'ark', 'storm'),
+      path('Ring crossing', 'rings', 'ice', 0xffce8d, 0.53, 'glacier', 'convoy'),
+      path('Outer moons', 'moons', 'yard', 0x87beff, 0.48, 'convoy', 'ark'),
     ],
   },
   {
     world: 'reef',
     paths: [
-      path('Shattered moon', 'moons', 'ore', 0x6cf0d9),
-      path('Mineral belt', 'orbit', 'ore', 0xffbe86),
-      path('Deep passage', 'deep', 'dust', 0x78ded6),
+      path('Shattered moon', 'moons', 'ore', 0x6cf0d9, 0.48, 'crust', 'meteor'),
+      path('Mineral belt', 'orbit', 'ore', 0xffbe86, 0.6, 'eruption', 'crust'),
+      path('Deep passage', 'deep', 'dust', 0x78ded6, 0.55, 'crust', 'moonrise'),
     ],
   },
   {
     world: 'debris',
     paths: [
-      path('Carrier graveyard', 'deep', 'wreck', 0xffbf93),
-      path('Debris field', 'orbit', 'wreck', 0xc3acff),
-      path('Lunar orbit', 'horizon', 'ore', 0xffe6c1),
+      path('Carrier graveyard', 'deep', 'wreck', 0xffbf93, 0.57, 'wreckage', 'convoy'),
+      path('Debris field', 'orbit', 'wreck', 0xc3acff, 0.49, 'meteor', 'wreckage'),
+      path('Lunar orbit', 'horizon', 'ore', 0xffe6c1, 0.61, 'wreckage', 'moonrise'),
     ],
   },
   {
     world: 'choir',
     paths: [
-      path('Polar aurora', 'horizon', 'aurora', 0x9ca1ff),
-      path('Violet rings', 'rings', 'ore', 0xcfabff),
-      path('Distant moons', 'moons', 'aurora', 0x96caff),
+      path('Polar aurora', 'horizon', 'aurora', 0x9ca1ff, 0.55, 'storm', 'convoy'),
+      path('Violet rings', 'rings', 'ore', 0xcfabff, 0.46, 'moonrise', 'storm'),
+      path('Distant moons', 'moons', 'aurora', 0x96caff, 0.65, 'storm', 'meteor'),
     ],
   },
   {
     world: 'eclipse',
     paths: [
-      path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5),
-      path('Dark orbit', 'deep', 'telescope', 0x878ddd),
-      path('Silver crescent', 'horizon', 'ice', 0xb2d0ff),
+      path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5, 0.48, 'moonrise', 'diamond'),
+      path('Dark orbit', 'deep', 'telescope', 0x878ddd, 0.58, 'diamond', 'convoy'),
+      path('Silver crescent', 'horizon', 'ice', 0xb2d0ff, 0.63, 'meteor', 'diamond'),
     ],
   },
   {
     world: 'hive',
     paths: [
-      path('Industrial orbit', 'orbit', 'refinery', 0xffac56),
-      path('Foundry rings', 'rings', 'refinery', 0xff9745),
-      path('Asteroid clusters', 'moons', 'wreck', 0xffbb75),
+      path('Industrial orbit', 'orbit', 'refinery', 0xffac56, 0.51, 'terminal', 'convoy'),
+      path('Foundry rings', 'rings', 'refinery', 0xff9745, 0.63, 'ark', 'terminal'),
+      path('Asteroid clusters', 'moons', 'wreck', 0xffbb75, 0.45, 'crust', 'terminal'),
     ],
   },
   {
     world: 'eventide',
     paths: [
-      path('Gravitational lens', 'deep', 'lens', 0x887aff),
-      path('Collapsing star', 'eclipse', 'lens', 0xff9676),
-      path('Final approach', 'horizon', 'refinery', 0xbca0ff),
+      path('Gravitational lens', 'deep', 'lens', 0x887aff, 0.64, 'moonrise', 'tidal-star'),
+      path('Collapsing star', 'eclipse', 'lens', 0xff9676, 0.49, 'tidal-star', 'diamond'),
+      path('Final approach', 'horizon', 'lens', 0xbca0ff, 0.54, 'tidal-star', 'meteor'),
     ],
   },
 ];

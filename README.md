@@ -1,6 +1,6 @@
 # Space Explorer
 
-A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Skim the clouds of Gearhaven, cross the ice rings of Vesper Nine or drift past a fractured carrier on the way to Bastion Fall.
+A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Watch an ark cross the aurora at Lumen Gate, fly over the molten core of Korra Vale and follow a collapsing star into the gravity well at Omega Spire.
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
@@ -14,7 +14,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 ## Screenshots
 
-[![Skimming Lumen Gate under the aurora](docs/screenshots/first-light.webp)](https://space-explorer.net)
+[![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
 
 ### Three routes through Gearhaven
 
@@ -26,9 +26,11 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 | | |
 |---|---|
-| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
+| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Ice rafts above Mira Shoal](docs/screenshots/mira-shoal.webp) |
+| ![The fractured surface of Korra Vale](docs/screenshots/korra-vale.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
 | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![Fractured carriers near Bastion Fall](docs/screenshots/graveyard.webp) |
-| ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A gravitational lens near Omega Spire](docs/screenshots/eventide.webp) |
+| ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) | ![An orbital elevator above Hive Lathe](docs/screenshots/hive-lathe.webp) |
+| ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A star feeding the accretion disc near Omega Spire](docs/screenshots/eventide.webp) |
 | ![Hive Maelstrom over the foundry rings](docs/screenshots/hive-maelstrom.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
 
 ## Quick start
@@ -53,7 +55,7 @@ Open `http://localhost:5173` in your browser.
 | Hold Shift | Brake or fly at 40% speed for precise dodges |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship starts moving immediately and builds to 800 px/s over one second. Reversing at full speed takes a second to cancel your momentum and another to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
+The ship starts moving immediately and builds to 800 px/s in half a second. Reversing from full speed takes half a second to cancel your momentum and another half to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the
@@ -92,7 +94,7 @@ Menu → Game → Planet Intermission → Game → ... → Victory
 
 ### Exploring in flight
 
-Each new run picks one of three approaches per sector. The refit bay previews the next approach. Retry or load a checkpoint to replay the same route. No waypoints are required. Steering moves your ship while the horizon stays independent of your controls.
+Each new run picks one of three approaches per sector. The refit bay previews the next approach. The timing of passing ships, storms and other events varies with the run seed. Retry or load a checkpoint to replay the same route. No waypoints are required. Steering moves your ship while the horizon stays independent of your controls.
 
 The sector keeps advancing, and the patrols can follow you. Fighters line up on your course, gunships trade flanks and divers commit to a heading you can dodge.
 
@@ -274,7 +276,7 @@ for an explicit loadout, or `&upgrades=0` for a stock ship.
 
 The level shortcut runs once per page load. Returning to the main menu stays in the menu; reloading the browser starts the requested preview level again.
 
-[Flight paths](src/config/flightPaths.ts) combine a depth track, a landmark and a light colour. To compare Gearhaven’s three routes, try `?startLevel=4&seed=1` (cloud tops), `?startLevel=4&seed=9` (rings) and `?startLevel=4&seed=2` (outer moons). The [art guide](docs/art-direction.md#backgrounds) covers resolution, motion and asset lifetimes. Regenerate planets and ring textures with `bun scripts/renderWorlds.ts` and the shipyard models with `bun run art:shipyard`. Both require `cwebp`.
+[Flight paths](src/config/flightPaths.ts) combine a depth track, a closest approach time, a landmark, local lighting and two environmental events. To compare Gearhaven’s three routes, try `?startLevel=4&seed=1` (cloud tops), `?startLevel=4&seed=9` (rings) and `?startLevel=4&seed=2` (outer moons). The [art guide](docs/art-direction.md#backgrounds) covers resolution, motion and asset lifetimes. Regenerate planets and ring textures with `bun scripts/renderWorlds.ts` and the shipyard models with `bun run art:shipyard`. Both require `cwebp`.
 
 ## Docs
 

@@ -24,7 +24,7 @@ function advance(frameCount: number, delta: number): number {
   for (let i = 0; i < frameCount; i++) {
     alpha = updateHazardOverlay({
       overlay: overlay as never,
-      scene: null,
+      accentColor: 0xffffff,
       width: 800,
       height: 600,
       time: i * delta,
@@ -53,7 +53,7 @@ describe('hazard overlay runtime damping', () => {
     const overlay = createOverlay(true);
     const alpha = updateHazardOverlay({
       overlay: overlay as never,
-      scene: {} as never,
+      accentColor: 0xffffff,
       width: 2560,
       height: 1080,
       time: 1000,
@@ -72,7 +72,7 @@ describe('hazard overlay runtime damping', () => {
     const fade = (overlayAlpha: number): number =>
       updateHazardOverlay({
         overlay: overlay as never,
-        scene: null,
+        accentColor: 0xffffff,
         width: 800,
         height: 600,
         time: 1000,

@@ -6,6 +6,7 @@ import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/fli
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { withCanvasTexture } from '@/utils/generatedTexture';
+import { createEncounters } from './orbitalEncounters';
 import { createPlanet, createSunlight } from '../shared/orbit';
 
 const STRUCTURES: Partial<Record<FlightPath['landmark'], [string, string]>> = {
@@ -81,11 +82,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const world = createPlanet(scene, level, -18.6, left, track);
   const previous = level === 1 ? undefined : createPlanet(scene, level - 1, -19.45, !left);
   const lunar = track === 'moons';
-  const moon =
-    landmark === 'lens' || track === 'orbit'
-      ? undefined
-      : createPlanet(scene, level % 2 === 0 && level !== 8 ? 8 : 6, -17.7, !left);
-  const satellite = lunar ? createPlanet(scene, 8, -17.6, left) : undefined;
+  const moon = lunar ? createPlanet(scene, level === 7 ? 2 : 6, -17.7, !left) : undefined;
+  const encounters = createEncounters(scene, path, seed, left);
   const { sun, update: illuminate } = createSunlight(scene, light, left);
   const shine = (key: string, depth: number, frame?: string) =>
     scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
@@ -108,17 +106,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       : null;
   const model = STRUCTURES[landmark];
   const structure = model ? scene.add.image(0, 0, ...model) : null;
-  const flotsam =
-    landmark === 'wreck'
-      ? [0, 1, 2].map((i) =>
-          scene.add
-            .image(0, 0, 'frontier', String(i === 2 ? 0 : 1))
-            .setDepth(-17)
-            .setTint(0x67738c)
-            .setLighting(false)
-            .setRotation(i * 2.7 + 0.3)
-        )
-      : [];
   structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
   const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || level === 9;
   const drift = createDrift(scene, `depth-${seed}-${level}`, dense, landmark === 'ice' || track === 'rings');
@@ -141,7 +128,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     if (!glide && w === lastWidth && h === lastHeight) return;
     lastWidth = w;
     lastHeight = h;
-    const { x, y, diameter: d, span, side, eclipse, strength } = projectPassage(path, p, mirror, w, h);
+    const pose = projectPassage(path, p, mirror, w, h);
+    const { x, y, diameter: d, span, side, eclipse, strength } = pose;
     const opposite = left ? w : 0;
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
@@ -159,17 +147,15 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       0x596680,
       1 - ease(p / 0.32)
     );
-    const moonSize =
-      span * (lunar ? projectedSize(0.61, 1.32, approach) : (0.095 + 0.023 * (level % 4)) * sky.landmarkScale);
     moon?.(
-      opposite + side * span * (lunar ? 0.02 : 0.14 + sky.starOffsets[1][0] * 0.23),
-      h * (lunar ? 0.53 + 0.34 * approach : 0.16 + sky.starOffsets[1][1] * 0.19 + 0.09 * approach),
-      moonSize,
-      0x8c99ae
+      opposite + side * span * 0.02,
+      h * (0.53 + 0.34 * approach),
+      span * projectedSize(0.5 + (level % 4) * 0.07, 1.27, approach),
+      light
     );
-    satellite?.(x - side * d * 0.44, y + d * 0.37, span * (0.09 + 0.05 * approach), 0xb3afbf);
+    const boost = encounters(pose, p);
     illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
-    sun.strength = strength * illumination;
+    sun.strength = (strength + boost) * illumination;
     sunrise
       .setPosition(sun.x, sun.y)
       .setDisplaySize(span * 0.29, span * 0.29)
@@ -209,12 +195,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
         .setDisplaySize(width, (width * structure.height) / structure.width)
         .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
         .setAlpha(0.64 * illumination);
-    }
-    for (const [i, piece] of flotsam.entries()) {
-      const size = span * (0.08 + i * 0.043) * sky.landmarkScale;
-      piece
-        .setPosition(opposite + side * span * (0.22 + i * 0.035), h * (0.21 + i * 0.13 + 0.28 * approach))
-        .setDisplaySize(size, (size * 88) / 108);
     }
     drift(p, w, h, span);
     shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);

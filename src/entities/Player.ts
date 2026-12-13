@@ -210,11 +210,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.updateFlight(inputManager, horizontal, vertical, delta);
   }
 
-  /** Current visual bank, -1 (full left) to 1 (full right). */
-  getBank(): number {
-    return this.bank;
-  }
-
   private updateFlight(inputManager: InputManager, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;

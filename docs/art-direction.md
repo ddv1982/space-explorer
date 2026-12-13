@@ -33,9 +33,9 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 
 Global base (from `scenes/shared/neonUiTheme.ts`):
 
-- Space base: `#020816` (NEON.navy), panel `#030a18`
+- Space base: `#020816`, panel `#030a18`
 - Player cyan: `#5bd8ff` (NEON.cyan), hot core `#bff6ff`
-- Ally/blue tech: `#2f94ff` (NEON.blue), deep `#0a2d5c`
+- Ally/blue tech: `#2f94ff`, deep `#0a2d5c`
 - Teal support: `#58f0d8`, purple special: `#8f6bff`
 - Danger red: `#ff756f`, amber warning: `#ffc36e`
 - Text/white-hot: `#f4fdff`
@@ -68,11 +68,13 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 
 ## Backgrounds
 
-Each sector has three routes in `src/config/flightPaths.ts`. The run seed chooses the approach independently of combat randomness. Fixed stars and tinted dust establish distance. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
+Each sector has three routes in `src/config/flightPaths.ts`. The run seed chooses the approach independently of combat randomness. Each route has two encounters in `orbitalEncounters.ts`. Their timing and formation come from an independent seed. All poses follow the same progress as the planet, including when Still is toggled or the screen resizes. Background ships and fragments sit below the survey stations and never enter physics.
+
+Fixed stars and tinted dust establish distance. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
-Shared assets load at boot. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small displays and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
+Shared assets load at boot. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption, star or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small displays and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
 
 ## VFX
 

@@ -80,7 +80,7 @@ describe('Player', () => {
       expect(vx).toBeGreaterThan(0);
       expect(vx).toBeLessThan(480);
       expect(vy).toBe(0);
-      expect(player.getBank()).toBeGreaterThan(0);
+      expect(player.rotation).toBeGreaterThan(0);
     });
 
     test('glides after release instead of stopping dead', () => {
@@ -93,9 +93,9 @@ describe('Player', () => {
     test('paused update with delta 0 leaves velocity and bank unchanged', () => {
       const { player, velocity } = createMomentumPlayer();
       for (let i = 0; i < 10; i++) player.update(right as never, 1000 / 60);
-      const before = { vx: velocity.x, vy: velocity.y, bank: player.getBank() };
+      const before = { vx: velocity.x, vy: velocity.y, rotation: player.rotation };
       player.update(idle as never, 0);
-      expect({ vx: velocity.x, vy: velocity.y, bank: player.getBank() }).toEqual(before);
+      expect({ vx: velocity.x, vy: velocity.y, rotation: player.rotation }).toEqual(before);
     });
 
     test('spawn resets bank and drag override so the new ship starts at rest', () => {
@@ -115,9 +115,9 @@ describe('Player', () => {
       player.update(idle as never, 1000 / 60);
       const generationBeforeSpawn = touchCalls.at(-1);
       player.spawn(10, 20);
-      expect(player.getBank()).toBe(0);
       setVelocity.mockClear();
       player.update(idle as never, 1000 / 60);
+      expect(player.rotation).toBe(0);
       expect(setVelocity).toHaveBeenCalledWith(0, 0);
       // A held finger must re-anchor to the respawned ship rather than steer it back.
       expect(touchCalls.at(-1)).toBe(generationBeforeSpawn! + 1);

@@ -60,11 +60,11 @@ const worlds = [
   ['ocean', 0x217785, 0x97e2dd, 0.38],
   ['volcanic', 0x241920, 0x8d665a, -0.23],
   ['gas', 0x734339, 0xffe6bc, 0.36],
-  ['ocean', 0x69354d, 0xc47767, 0.08],
+  ['fracture', 0x18272e, 0x9ca5a6, 0.12],
   ['rock', 0x463d3a, 0xbfb5a4, 0.17],
   ['gas', 0x442d69, 0xdfd4eb, -0.12],
   ['rock', 0x2a2634, 0x9494a9, -0.7],
-  ['volcanic', 0x272d24, 0xab9f65, 0.22],
+  ['city', 0x1b2533, 0x99805e, -0.15],
   ['volcanic', 0x181329, 0x776b98, -0.42],
 ] as const;
 
@@ -110,6 +110,37 @@ function craters(u: number, v: number) {
   return height;
 }
 
+// Distance to a fault between two neighbouring plates, in a warped surface chart.
+function fault(x: number, y: number) {
+  let first = 8,
+    second = 8;
+  for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++)
+    for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
+      const n = i + j * 256;
+      const d = (x - i - 0.5 - samples[n & 65535] * 0.39) ** 2 + (y - j - 0.5 - samples[(n + 93) & 65535] * 0.39) ** 2;
+      if (d < first) {
+        second = first;
+        first = d;
+      } else if (d < second) second = d;
+    }
+  return Math.sqrt(second) - Math.sqrt(first);
+}
+
+// Contiguous industrial districts connected by trunk lines, projected onto the sphere.
+function foundries(u: number, v: number, density: number) {
+  const block = (x: number) => Math.abs(x - Math.round(x));
+  const x = u * 13,
+    y = v * 9;
+  const rails = Math.min(block(x), block(y), block(0.5 * (x + y)));
+  const street = Math.min(block(x * 6), block(y * 8));
+  const district = noise(Math.floor(x * 6), Math.floor(y * 8));
+  const windows = clamp(0.46 + 0.8 * noise(x * 92, y * 125));
+  return (
+    Math.exp(-rails * 79) * (0.42 + 0.71 * clamp(0.5 + density)) +
+    clamp(0.68 + density) * (0.32 + district) ** 2 * (0.21 + Math.exp(-street * 12) + windows ** 5)
+  );
+}
+
 function bakeWorld(i: number, detail: boolean) {
   const [kind, low, high, phase] = worlds[i];
   const gas = kind === 'gas',
@@ -144,16 +175,31 @@ function bakeWorld(i: number, detail: boolean) {
     const mountain = 1 - Math.abs(field(a * 23 + basin * 2, b * 23 + drift, 0.68));
     const land = basin + 0.19 * drift - (i === 1 ? 0.27 : i === 4 ? 0.14 : 0.135);
     const sea = ocean ? clamp(-land * 120) : 0;
-    const snow = ocean ? clamp((Math.abs(v) + 0.29 * basin - 1.09) * 8) : 0;
+    const glacier = i === 1 ? smooth(clamp((Math.abs(v) + 0.29 * basin + drift * 0.25 - 0.46) * 7)) : 0;
+    const seam =
+      i === 4 || glacier > 0
+        ? fault((u + 0.06 * basin) * (i === 4 ? 3.1 : 14), (b + 0.04 * drift) * (i === 4 ? 4.1 : 17))
+        : 1;
+    const core = i === 4 ? Math.hypot(x + 0.29, y + 0.18) + basin * 0.12 : 1;
+    const rift = i === 4 ? smooth(clamp((0.092 - seam + 0.18 * clamp(1 - core * 2.7)) * 14)) : 0;
+    const snow = glacier
+      ? glacier * (1 - 0.8 * Math.exp(-seam * 28))
+      : ocean
+        ? clamp((Math.abs(v) + 0.29 * basin - 1.09) * 8)
+        : 0;
     const foam = sea * Math.exp(land * 17);
-    const water = i === 4 ? 0x064952 : 0x012754;
+    const water = i === 1 ? 0x036083 : 0x012754;
     // Heights are sampled in raster order. Adjacent sunward samples give terrain relief
     // and the cloud layer casts a displaced shadow onto the surface below.
     const pixel = Math.floor(((y + 1) * size) / 2) * size + Math.floor(((x + 1) * size) / 2);
-    const terrain = (1 - sea) * (mountain ** 4 * 0.22 + land * 0.4) + (rock ? craters(a, b) * 12 : 0);
+    const terrain =
+      -rift * 0.9 +
+      glacier * snow * 0.22 +
+      (1 - sea) * (mountain ** 4 * 0.22 + land * 0.4) +
+      (rock ? craters(a, b) * 12 : 0);
     elevation[pixel] = terrain;
     const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z * Math.sqrt(scale);
-    const cloud = rock ? 0 : weather(u, v, gas, i) * (gas || ocean ? 1 : 0.28);
+    const cloud = rock || i === 4 ? 0 : weather(u, v, gas, i) * (i === 1 ? 0.46 : gas || ocean ? 1 : 0.28);
     clouds[pixel] = cloud;
     // The shadow stretches at sunset. Average three depths for a soft cloud penumbra.
     const step = (size * 2 + 3) * scale;
@@ -177,21 +223,29 @@ function bakeWorld(i: number, detail: boolean) {
       (rock ? 0.28 : 1) * clamp(sun * 3 + 0.45) * (haze * (1.9 - z) + 0.6 * (1 - z) ** 3 + 1.65 * (1 - z) ** 18);
     const city = clamp(1 - Math.abs(land - 0.016) * 22) * clamp(0.2 + field(a * 33, b * 33) * 2) * stars() ** 6;
     const fissure = Math.exp(-Math.abs(basin + 0.12 * drift) * 39) * clamp(drift * 2 + 0.45);
-    const emission = gas
-      ? 0
-      : rock
-        ? city * 0.4
-        : ocean
-          ? city * (1 - day) * 2.1
-          : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
+    const emission =
+      kind === 'fracture'
+        ? (0.037 + 1.65 * rift + 0.52 * Math.exp(-seam * 8)) * (0.57 + 0.6 * mountain) +
+          2.1 * clamp((0.21 - core) * 8) * (0.53 + mountain ** 3) +
+          fissure * 0.5
+        : kind === 'city'
+          ? foundries(u, b, basin) * (1.25 - 0.96 * day)
+          : gas
+            ? 0
+            : rock
+              ? city * 0.4
+              : ocean
+                ? city * (1 - day) * 2.1
+                : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
     const colour = [16, 8, 0].map((shift, k) => {
       const channel = (c: number) => (c >> shift) & 255;
       const ground = mix(channel(low), channel(high), gas ? cloud : surface);
-      const albedo = mix(mix(ground, channel(water) + foam * channel(0x16a596), sea), 240, snow);
+      const albedo = (1 - rift) * mix(mix(ground, channel(water) + foam * channel(0x16a596), sea), 240, snow);
       const lit =
         (albedo * light + glint * 255) * (gas ? 1 : 1 - cloud) +
         (gas ? 0 : cloud * (235 + 20 * (cloud - shadow)) * day);
-      const glow = channel(i === 9 ? 0xa898ff : i === 8 ? 0xffc434 : ocean ? 0xffb452 : 0xff5a12) * emission;
+      const glow =
+        channel(i === 9 ? 0xa898ff : i === 8 ? 0xffad39 : i === 4 ? 0xff3603 : ocean ? 0xffb452 : 0xff5a12) * emission;
       return [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
     });
     return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
@@ -233,7 +287,7 @@ bake('aurora', 1280, 512, (x, y) => {
 });
 
 // Accretion disc with a lensed far side and a narrow photon ring. The dark core occludes stars.
-bake('singularity', 1280, 768, (x, v) => {
+bake('singularity', 1920, 1152, (x, v) => {
   const y = v * 0.6,
     r = Math.hypot(x, y),
     angle = Math.atan2(y, x);
@@ -241,11 +295,15 @@ bake('singularity', 1280, 768, (x, v) => {
   const bent = y + 0.34 * Math.exp(-((x / 0.265) ** 2)) * smooth(clamp((0.015 - y) * 32));
   const distance = Math.hypot(x, bent * 5.8);
   const dust = field(distance * 6, Math.sin(angle) * 2) + 0.32 * field(distance * 28, Math.cos(angle) * 4);
-  const bands = 0.65 + noise(distance * 104, 2) * 0.22 + dust * 0.55;
+  const spiral = distance + 0.016 * dust;
+  const bands = 0.63 + noise(spiral * 143, 2) * 0.35 + dust * 0.55 + 0.22 * field(spiral * 84, angle * 2);
+  const lens = Math.exp(-Math.abs(r - 0.246) * 25);
+  const stars = clamp(noise(650 * r, Math.sin(angle) * 122) - 0.58) ** 2 * lens * 11;
   const gas = clamp((distance - 0.235) * 15) * Math.exp(-Math.abs(distance - 0.34) * 4.9) * bands;
   const ring = Math.exp(-Math.abs(r - hole) * 170) + 0.22 * Math.exp(-Math.abs(r - hole) * 24);
   const shade = clamp((r - hole) * 520);
-  const heat = (gas * (1 - 0.64 * x) + ring) * shade * clamp((1 - Math.abs(x)) * 7) * clamp((1 - Math.abs(v)) * 6);
+  const heat =
+    (gas * (1 - 0.64 * x) + ring + stars) * shade * clamp((1 - Math.abs(x)) * 7) * clamp((1 - Math.abs(v)) * 6);
   const opacity = 1 - shade + shade * clamp(heat * 4.8);
   const radiance = heat / Math.max(opacity, 0.0001);
   return [radiance * 425, radiance * (165 + heat * 115), radiance * (98 + heat * 140), 255 * opacity];
@@ -300,3 +358,79 @@ for (const density of [1, 2]) {
     ];
   });
 }
+
+// Limb eruption seen edge-on. The lower edge is occluded by the planet at runtime.
+bake('eruption', 768, 512, (x, y) => {
+  const altitude = 0.46 - y;
+  const plume = field(x * 6, y * 4, 0.64);
+  const filaments = field(x * 21 + plume * 3, y * 9 + plume, 0.66);
+  const width = 0.06 + Math.abs(altitude) * 0.43;
+  const cone = Math.exp((-Math.abs(x + 0.12 * altitude ** 2 + plume * width * 0.4) / width) * 2.4);
+  const cap = Math.exp(-Math.abs(y + 0.38 + x * x * 1.35 + plume * 0.18) * 9);
+  const edge = smooth(clamp((1 - x * x - y * y) * 1.9));
+  const heat = edge * (cone * (1.9 - altitude * 1.46) + 0.42 * cap) * clamp(0.64 + plume + filaments * 0.6);
+  return [heat * 507, heat ** 1.5 * 245, heat ** 2 * 104, 255];
+});
+
+// Broad storm illumination with narrow, forking leaders embedded in the cloud deck.
+bake('storm', 768, 512, (x, y) => {
+  const bank = field(x * 6, y * 5, 0.67);
+  const mist = field(x * 11 + bank, y * 15, 0.64);
+  const fog = clamp(0.55 + bank + mist * 0.8);
+  let charge = 0;
+  for (let i = 0; i < 8; i++) {
+    const run = x + 0.74 - i * 0.145;
+    if (run < 0) continue;
+    const fork = i ? run * (i % 2 ? -1 : 1) * (0.5 + i * 0.23) + Math.sqrt(run) * field(run * 12, i) * 0.45 : 0;
+    const d = Math.abs(y - fork - 0.38 * field(x * 4, 1, 0.62) - 0.09 * field(x * 19, 3, 0.62));
+    charge += (Math.exp(-d * 156) + 0.29 * Math.exp(-d * 32)) * (i ? 0.82 * Math.exp(-run * 4) : 1);
+  }
+  const fade = smooth(clamp(1 - x * x - y * y));
+  const light = fade * (0.6 * fog + 1.6 * charge);
+  return [light * 139, light * 172, light * 380, 255];
+});
+
+// A stripped star and the tidal stream feeding the accretion disc.
+bake('tidal-star', 1024, 512, (x, v) => {
+  const y = v / 2,
+    r = Math.hypot(x + 0.48, y);
+  const grain = field(x * 19, y * 22, 0.69);
+  const jet = y - 0.17 * Math.sin((x + 0.48) * 3) + 0.037 * grain;
+  const stream = Math.exp(-Math.abs(jet) * 17) * clamp((x + 0.48) * 5) * (0.7 + field(x * 3, jet * 69) * 0.95);
+  const corona = Math.exp(-Math.max(0, r - 0.126) * 12) * (1 + grain * 0.65);
+  const light = (stream + corona + clamp((0.14 - r) * 140)) * smooth(clamp((1 - x * x - v * v) * 1.45));
+  return [light * 489, light * 191, light * 127, 255];
+});
+
+// A different emission nebula behind each sector. Colour the hot knots separately from the outer gas.
+// Lumen Gate keeps the launch sky, so leaving the menu does not change the view of home.
+const nebulae = [
+  [0x126599, 0x68fff4, 0.83, 0.22], // Mira Shoal
+  [0xa12a1d, 0xffac43, -0.46, 0.68],
+  [0x264472, 0xf6b370, 0.19, -0.49],
+  [0x135e68, 0xff9653, -0.8, 0.3],
+  [0x383c60, 0xc3b7ab, 0.34, 0.34],
+  [0x592577, 0xc899ff, -0.29, -0.62],
+  [0x202c55, 0x7292be, 0.64, -0.15],
+  [0x734127, 0xffb84f, -0.19, 0.39],
+  [0x341766, 0x9681f2, 0.42, 0.27],
+];
+nebulae.forEach(([gas, hot, slope, offset], index) => {
+  const dust = createSeededRandom(`nebula-${index}`);
+  bake(`nebula-${index + 2}`, 1920, 1280, (x, y) => {
+    const u = x * 3 + index * 7,
+      v = y * 2;
+    const curl = field(u, v),
+      turbulence = field(u + curl, v + field(v, u), 0.64);
+    const filament = field(4 * u + 2 * turbulence, 4 * v + curl, 0.68);
+    const distance = Math.abs(y - x * slope - offset + 0.46 * turbulence + 0.29 * curl);
+    const drift = Math.exp(-distance * 2.6);
+    const knots = clamp(0.35 + 0.61 * filament + 0.72 * turbulence + 0.42 * curl);
+    const density = drift * (0.16 + 1.3 * knots);
+    const star = dust() ** 105 * density;
+    return [
+      ...[16, 8, 0].map((shift) => density * mix((gas >> shift) & 255, (hot >> shift) & 255, knots ** 2) + star * 118),
+      255,
+    ];
+  });
+});

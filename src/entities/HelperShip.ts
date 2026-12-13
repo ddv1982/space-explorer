@@ -1,3 +1,4 @@
+import { getFrameDampingAlpha } from '../utils/frameDamping';
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
@@ -9,15 +10,6 @@ import { Player } from './Player';
 type HelperShipDamageResult = 'ignored' | 'active' | 'respawning' | 'depleted';
 
 const HELPER_CONTACT_DAMAGE_COOLDOWN_MS = 450;
-const NOMINAL_FRAME_MS = 1000 / 60;
-
-function getFrameDampingAlpha(frameAlpha: number, delta: number): number {
-  if (!Number.isFinite(delta) || delta <= 0) {
-    return 0;
-  }
-
-  return Phaser.Math.Clamp(1 - Math.pow(1 - frameAlpha, delta / NOMINAL_FRAME_MS), 0, 1);
-}
 
 interface HelperShipLoadout {
   maxHp: number;

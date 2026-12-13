@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-13
+
+### Cinematic Worlds
+
+- Each of the 30 approaches has its own pair of environmental events. Watch a meteor break up, a moon rise or a star fall into the accretion disc. Still holds the view while the sector continues.
+- Added local nebulae, ice shelves, a fractured mantle, city lights, civilian ships and orbital elevators. Routes load their own scenery and release unused textures on departure.
+- Restored v1.40 flight timing. Thrust reaches cruise in half a second, reversing takes one second and release keeps the two-second glide. Shift still brakes in a quarter of a second.
+
 ## [2.0.0] - 2026-12-13
 
 ### Changed

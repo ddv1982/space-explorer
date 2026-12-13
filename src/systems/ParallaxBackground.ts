@@ -1,11 +1,7 @@
+import { getFrameDampingAlpha } from '../utils/frameDamping';
 import Phaser from 'phaser';
 import { resolveRunVariation, type SkyVariation } from './runVariation';
-import {
-  getLevelConfig,
-  type LevelConfig,
-  type LevelSectionConfig,
-  type ScriptedHazardConfig,
-} from '../config/LevelsConfig';
+import { getLevelConfig, type LevelSectionConfig, type ScriptedHazardConfig } from '../config/LevelsConfig';
 import { SECTOR_PATHS } from '../config/flightPaths';
 import { getBackgroundMotion } from '../config/motionSettings';
 import { Starfield } from './parallax/Starfield';
@@ -13,12 +9,11 @@ import { resolveSectionAtmosphereTargets } from './parallax/atmosphereProfile';
 import { updateHazardOverlay as updateHazardOverlayRuntime } from './parallax/hazardOverlayRuntime';
 
 export class ParallaxBackground {
-  private scene: Phaser.Scene | null = null;
   private stars: Starfield | null = null;
   private dust: Phaser.GameObjects.Image | null = null;
   sky!: SkyVariation;
   private level = 1;
-  private levelConfig?: LevelConfig;
+  private accentColor = 0xffffff;
   private elapsed = 0;
   private currentWidth = 0;
   private currentHeight = 0;
@@ -35,14 +30,15 @@ export class ParallaxBackground {
 
   create(scene: Phaser.Scene, level: number, sky = resolveRunVariation(scene).sky): void {
     this.destroy();
-    this.scene = scene;
     this.level = level;
     this.sky = sky;
-    this.levelConfig = getLevelConfig(level);
-    this.stars = new Starfield(scene, this.levelConfig.planetPalette[1], -20, sky.starOffsets);
-    if (scene.textures.exists('stellar-dust')) {
+    const { accentColor, planetPalette } = getLevelConfig(level);
+    this.accentColor = accentColor;
+    this.stars = new Starfield(scene, planetPalette[1], -20, sky.starOffsets);
+    const skyKey = scene.textures.exists(`nebula-${level}`) ? `nebula-${level}` : 'stellar-dust';
+    if (scene.textures.exists(skyKey)) {
       this.dust = scene.add
-        .image(0, 0, 'stellar-dust')
+        .image(0, 0, skyKey)
         .setDepth(-21)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setFlip(sky.mirrored, level % 3 === 0)
@@ -50,20 +46,16 @@ export class ParallaxBackground {
         .setAlpha(0.65);
     }
     this.resize(scene.cameras.main.width, scene.cameras.main.height);
-    this.createHazardOverlay(scene);
-  }
 
-  private createHazardOverlay(scene: Phaser.Scene): void {
-    this.hazardOverlay = scene.add.graphics();
     // Additive layered strokes deliver neon hazard glow without a full-screen Glow blur FBO pass.
-    this.hazardOverlay.setDepth(-5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.hazardOverlay = scene.add.graphics().setDepth(-5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   }
 
   resize(width: number, height: number): void {
-    if (!this.scene || width <= 0 || height <= 0) return;
+    if (!this.stars || width <= 0 || height <= 0) return;
     this.currentWidth = width;
     this.currentHeight = height;
-    this.stars?.resize(width, height);
+    this.stars.resize(width, height);
     const span = Math.max(width, height * 1.5) * (1.08 + this.sky.pathIndex * 0.13);
     const [u, v] = this.sky.starOffsets[0];
     this.dust
@@ -76,8 +68,6 @@ export class ParallaxBackground {
     this.stars = null;
     this.dust?.destroy();
     this.dust = null;
-    this.scene = null;
-    this.levelConfig = undefined;
     this.resetRuntimeFieldState();
     this.hazardOverlay?.destroy();
     this.hazardOverlay = null;
@@ -118,16 +108,8 @@ export class ParallaxBackground {
     this.hazardOverlayAlpha = this.updateHazardOverlay(delta);
   }
 
-  private getFrameDampingAlpha(frameAlpha: number, delta: number): number {
-    if (!Number.isFinite(delta) || delta <= 0) {
-      return 0;
-    }
-
-    return Phaser.Math.Clamp(1 - Math.pow(1 - frameAlpha, delta / (1000 / 60)), 0, 1);
-  }
-
   private updateAtmosphereState(delta: number): void {
-    const alpha = this.getFrameDampingAlpha(0.08, delta);
+    const alpha = getFrameDampingAlpha(0.08, delta);
     this.atmosphereAlpha = Phaser.Math.Linear(this.atmosphereAlpha, this.targetAtmosphereAlpha, alpha);
     this.atmosphereDrift = Phaser.Math.Linear(this.atmosphereDrift, this.targetAtmosphereDrift, alpha);
     this.landmarkAlpha = Phaser.Math.Linear(this.landmarkAlpha, this.targetLandmarkAlpha, alpha);
@@ -136,12 +118,11 @@ export class ParallaxBackground {
   private updateHazardOverlay(delta: number): number {
     return updateHazardOverlayRuntime({
       overlay: this.hazardOverlay,
-      scene: this.scene,
       width: this.currentWidth,
       height: this.currentHeight,
       time: this.elapsed,
       delta,
-      levelConfig: this.levelConfig,
+      accentColor: this.accentColor,
       overlayAlpha: this.hazardOverlayAlpha,
       targetOverlayAlpha: this.targetHazardOverlayAlpha,
       activeHazards: this.activeHazards,

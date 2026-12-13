@@ -38,19 +38,19 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
     expect([item.bodyWidth, item.bodyHeight]).toEqual([24, 32]);
     expect([item.fireX, item.fireY, item.muzzleX, item.muzzleY]).toEqual([0, -1, 0, -20]);
     expect(item.rotation).toBeGreaterThan(0);
-    // The first complete frame at or after 1,000 ms reaches cruise. Arcade integrates
+    // The first complete frame at or after 500 ms reaches cruise. Arcade integrates
     // the end velocity, so the nominal 800 px coast loses about half a frame of travel.
-    expect(item.cruiseMs).toBeGreaterThanOrEqual(1000);
-    expect(item.cruiseMs).toBeLessThan(1017);
+    expect(item.cruiseMs).toBeGreaterThanOrEqual(500);
+    expect(item.cruiseMs).toBeLessThan(517);
     expect(item.releaseDistance).toBeGreaterThan(785);
     expect(item.releaseDistance).toBeLessThan(800.1);
     expect(item.releaseMs).toBeCloseTo(2000);
     expect(item.brakeDistance).toBeGreaterThan(90);
     expect(item.brakeDistance).toBeLessThan(100.1);
     expect(item.brakeMs).toBeCloseTo(250);
-    // Reversing to 90% of full speed the other way takes 1,520 px/s at 800 px/s² (1,900 ms).
-    expect(item.reversalMs).toBeGreaterThanOrEqual(1900);
-    expect(item.reversalMs).toBeLessThan(1917);
+    // Reversing to 90% of full speed the other way takes 1,520 px/s at 1600 px/s² (950 ms).
+    expect(item.reversalMs).toBeGreaterThanOrEqual(950);
+    expect(item.reversalMs).toBeLessThan(967);
   }
   assertNoBrowserErrors();
 });
@@ -60,7 +60,7 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
   isMobile,
   assertNoBrowserErrors,
 }) => {
-  // Reaching cruise speed and gliding to rest need ~3s of gameplay (~180 frames). CI desktop runners
+  // Reaching cruise speed and gliding to rest need ~2.5s of gameplay (~150 frames). CI desktop runners
   // have recorded ~700 ms per frame even on Low, so the waits and test budget are sized for that.
   test.setTimeout(300_000);
   await pinQualityTier(page, 'low');

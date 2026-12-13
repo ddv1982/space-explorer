@@ -8,6 +8,7 @@ import { getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/p
 test('every sector has three reachable, distinct flight paths and older saves have a fixed approach', () => {
   expect(SECTOR_PATHS).toHaveLength(getTotalLevels());
   const names = new Set<string>();
+  const pairs = new Set<string>();
   SECTOR_PATHS.forEach(({ paths }, i) => {
     const level = i + 1;
     expect(createRunVariation(0, level).sky.pathIndex).toBe(0);
@@ -16,10 +17,12 @@ test('every sector has three reachable, distinct flight paths and older saves ha
     expect(new Set(paths.map((p) => p.track)).size).toBe(3);
     for (const p of paths) {
       names.add(p.name);
+      pairs.add([...p.encounters].sort().join('/'));
       if (p.track === 'rings') expect(getPlanetIntermissionProfile(level).rings).toBe(true);
     }
   });
   expect(names.size).toBe(30);
+  expect(pairs.size).toBe(30);
 });
 
 test('mirrored paths reflect the horizon without changing depth or lighting and settle at arrival', () => {
