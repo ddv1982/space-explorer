@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FLIGHT_CONFIG } from '../config/flightConfig';
+import { FLIGHT_CONFIG, PRECISION_FLIGHT } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
 import { keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
@@ -34,6 +34,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Applied acceleration in units of normal thrust, used only by the engine effects. */
   thrustX = 0;
   thrustY = 0;
+  precisionRemainingMs = 0;
   private bank = 0;
   /**
    * Changes whenever the ship moved without the drag (a respawn or keyboard steering), so a held
@@ -174,6 +175,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnerable = true;
     this.invulnerableTimer = 0;
     this.isAlive = false;
+    this.precisionRemainingMs = 0;
     this.isMovingUp = false;
     this.applyDeathVisualState();
     this.disableBodyForDeath();
@@ -204,19 +206,24 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.isAlive) return;
 
     this.updateInvulnerability(delta);
+    if (inputManager.consumePrecisionToggleRequest()) {
+      this.precisionRemainingMs = this.precisionRemainingMs > 0 ? 0 : PRECISION_FLIGHT.durationMs;
+    }
 
     const horizontal = (Number(inputManager.isRight()) - Number(inputManager.isLeft())) as -1 | 0 | 1;
     const vertical = (Number(inputManager.isDown()) - Number(inputManager.isUp())) as -1 | 0 | 1;
     this.updateFlight(inputManager, horizontal, vertical, delta);
+    this.precisionRemainingMs = Math.max(0, this.precisionRemainingMs - delta);
   }
 
   private updateFlight(inputManager: InputManager, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;
-    const precision = inputManager.isPrecisionFlying();
+    const precision = this.precisionRemainingMs > 0;
+    const speed = precision ? PRECISION_FLIGHT.speed : FLIGHT_CONFIG.maxSpeed;
     const desired: DesiredVelocity = keyboardSteering
-      ? keyboardDesiredVelocity(horizontal, vertical, FLIGHT_CONFIG.maxSpeed * (precision ? 0.4 : 1))
-      : (inputManager.getTouchDesiredVelocity(this.x, this.y, this.dragAnchorGeneration, FLIGHT_CONFIG.maxSpeed) ?? {
+      ? keyboardDesiredVelocity(horizontal, vertical, speed)
+      : (inputManager.getTouchDesiredVelocity(this.x, this.y, this.dragAnchorGeneration, speed) ?? {
           vx: 0,
           vy: 0,
         });
@@ -285,6 +292,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isAlive = true;
     this.isMovingUp = false;
     this.deathStarted = false;
+    this.precisionRemainingMs = 0;
     this.bank = 0;
     this.thrustX = this.thrustY = 0;
     this.dragAnchorGeneration += 1;

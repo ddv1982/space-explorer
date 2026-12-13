@@ -87,10 +87,10 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             reset();
             for (let frame = 0; frame < updateHz * 3; frame++) step(1, -1);
             const diagonalSpeed = body.velocity.length();
-            shift.isDown = true;
+            shift.timeDown += 1;
             for (let frame = 0; frame < updateHz; frame++) step(1, -1);
             const precisionSpeed = body.velocity.length();
-            shift.isDown = false;
+            shift.timeDown += 1; // Cancel before measuring the normal approach.
             const direction = player.getFireDirection();
             const muzzle = player.getMuzzlePosition(20);
             const rotation = player.rotation;
@@ -98,14 +98,13 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             const muzzleY = muzzle.y - player.y;
             reset();
             for (let frame = 0; frame < updateHz; frame++) step(1);
-            shift.isDown = true;
+            shift.timeDown += 1;
             const brakeStart = body.x;
             let brakeMs = 0;
             while (body.velocity.length() > 1 && brakeMs < 1000) {
               step(0);
               brakeMs += stepMs;
             }
-            shift.isDown = false;
             results.push({
               cruiseMs,
               brakeMs,

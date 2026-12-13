@@ -36,7 +36,7 @@ describe('Player', () => {
     let touchVelocity: { vx: number; vy: number } | null = null;
     const touchCalls: number[] = [];
     const idle = {
-      isPrecisionFlying: () => false,
+      consumePrecisionToggleRequest: () => false,
       isLeft: () => false,
       isRight: () => false,
       isUp: () => false,
@@ -57,6 +57,7 @@ describe('Player', () => {
       player.scene = { events: { emit: mock() } } as never;
       record.body = { velocity };
       record.bank = 0;
+      player.precisionRemainingMs = 0;
       record.dragAnchorGeneration = 0;
       touchVelocity = null;
       touchCalls.length = 0;
@@ -81,6 +82,25 @@ describe('Player', () => {
       expect(vx).toBeLessThan(480);
       expect(vy).toBe(0);
       expect(player.rotation).toBeGreaterThan(0);
+    });
+
+    test('a tap softens thrust for five seconds and a second tap cancels early', () => {
+      const { player, velocity } = createMomentumPlayer();
+      const tap = { ...right, consumePrecisionToggleRequest: () => true };
+      player.update(tap as never, 100);
+      expect(velocity.x).toBeCloseTo(75);
+      player.update(right as never, 220);
+      expect(velocity.x).toBeCloseTo(240);
+      player.update(right as never, 4680);
+      expect(player.precisionRemainingMs).toBe(0);
+      player.update(right as never, 100);
+      expect(velocity.x).toBeCloseTo(400);
+
+      player.update(tap as never, 100);
+      expect(velocity.x).toBeCloseTo(240);
+      player.update(tap as never, 100);
+      expect(velocity.x).toBeCloseTo(400);
+      expect(player.precisionRemainingMs).toBe(0);
     });
 
     test('glides after release instead of stopping dead', () => {
@@ -114,7 +134,9 @@ describe('Player', () => {
       };
       player.update(idle as never, 1000 / 60);
       const generationBeforeSpawn = touchCalls.at(-1);
+      player.precisionRemainingMs = 3000;
       player.spawn(10, 20);
+      expect(player.precisionRemainingMs).toBe(0);
       setVelocity.mockClear();
       player.update(idle as never, 1000 / 60);
       expect(player.rotation).toBe(0);

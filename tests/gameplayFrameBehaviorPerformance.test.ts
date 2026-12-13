@@ -28,6 +28,7 @@ const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFr
 type GameplayDelegate = Parameters<typeof createGameplayFrame>[0];
 
 function createHarness(level = 1): {
+  input: GameplayDelegate['inputManager'];
   behavior: ReturnType<typeof createGameplayFrame>;
   atmosphereCalls: Array<{ sectionId: string | null; progress: number }>;
   setProgress(progress: number): void;
@@ -53,10 +54,16 @@ function createHarness(level = 1): {
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,
+      consumePrecisionToggleRequest: () => false,
       consumeGunSwapRequest: () => false,
       isFiring: () => false,
     },
-    pauseStateController: { togglePauseRequest: () => {}, isGameplayPaused: () => paused },
+    pauseStateController: {
+      togglePauseRequest: () => {
+        paused = !paused;
+      },
+      isGameplayPaused: () => paused,
+    },
     flow: {
       isGameplayLocked: () => locked,
       sampleRespawnTransitionFrame: () => {},
@@ -126,6 +133,7 @@ function createHarness(level = 1): {
 
   return {
     behavior: createGameplayFrame(delegate),
+    input: delegate.inputManager,
     atmosphereCalls,
     setProgress: (nextProgress) => {
       progress = nextProgress;
@@ -157,6 +165,38 @@ describe('encounter gating', () => {
     withAdds.setBossSpawned(true);
     withAdds.behavior.updateGameplayFrame(0, 16);
     expect(withAdds.waveCalls).toEqual(['boss-adds']);
+  });
+
+  test('drops Shift on the resume frame and at respawn, but buffers it through hit-stop', () => {
+    const { behavior, input, setPaused, setLocked } = createHarness();
+    let shift = false;
+    input.consumePrecisionToggleRequest = () => {
+      const pressed = shift;
+      shift = false;
+      return pressed;
+    };
+
+    setPaused(true);
+    behavior.updatePausedFrame(16);
+    // Shift and Escape both arrived after the last paused update.
+    shift = true;
+    input.consumePauseToggleRequest = () => true;
+    behavior.handlePauseInput();
+    expect(behavior.isPausedOrLockedFrame()).toBe(false);
+    expect(shift).toBe(false);
+
+    input.consumePauseToggleRequest = () => false;
+    setLocked(true);
+    behavior.updatePausedFrame(16);
+    shift = true;
+    setLocked(false); // Phaser runs the respawn callback before the next scene update.
+    behavior.handlePauseInput();
+    expect(shift).toBe(false);
+
+    shift = true;
+    behavior.updatePausedFrame(16, true);
+    behavior.handlePauseInput();
+    expect(shift).toBe(true);
   });
 
   test('paused frames never advance encounters', () => {

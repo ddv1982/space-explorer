@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { FLIGHT_CONFIG } from '../src/config/flightConfig';
+import { FLIGHT_CONFIG, PRECISION_FLIGHT } from '../src/config/flightConfig';
 import { keyboardDesiredVelocity, stepFlight, type FlightState } from '../src/systems/flight/flightModel';
 import { dragDesiredVelocity } from '../src/systems/input/relativeDrag';
 
@@ -49,10 +49,10 @@ describe('flightModel (inertial handling)', () => {
     expect(stepFlight(cruise, -MAX, 0, 500, FLIGHT_CONFIG).vx).toBeCloseTo(0);
     expect(run(cruise, -MAX, 0, 1000, 1000 / 60).state.vx).toBeCloseTo(-MAX);
 
-    const precisionTarget = -MAX * 0.4;
+    const precisionTarget = -PRECISION_FLIGHT.speed;
     expect(stepFlight(cruise, precisionTarget, 0, 125, FLIGHT_CONFIG, true).vx).toBeCloseTo(400);
     const shiftReverse = stepFlight(cruise, precisionTarget, 0, 300, FLIGHT_CONFIG, true);
-    expect(shiftReverse.vx).toBeCloseTo(-80, 2);
+    expect(shiftReverse.vx).toBeCloseTo(-37.5, 2);
     expect(run(cruise, precisionTarget, 0, 300, 1000 / 60, true).state.vx).toBeCloseTo(shiftReverse.vx);
   });
 
@@ -63,8 +63,8 @@ describe('flightModel (inertial handling)', () => {
     expect(reversed.vy).toBeCloseTo(reversed.vx);
     const shiftReversed = stepFlight(
       { vx: speed, vy: speed, bank: 1 },
-      -speed * 0.4,
-      -speed * 0.4,
+      -PRECISION_FLIGHT.speed * Math.SQRT1_2,
+      -PRECISION_FLIGHT.speed * Math.SQRT1_2,
       125,
       FLIGHT_CONFIG,
       true

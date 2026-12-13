@@ -219,6 +219,7 @@ function createFrameHarness(level: number, touch = false) {
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,
+      consumePrecisionToggleRequest: () => false,
       consumeGunSwapRequest: () => {
         const pressed = swapPressed;
         swapPressed = false;

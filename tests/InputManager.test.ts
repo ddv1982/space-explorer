@@ -103,6 +103,7 @@ function createScene(pointers: Array<{ id: number; isDown: boolean; downX: numbe
           right: createKey(),
           up: createKey(),
           down: createKey(),
+          shift: createKey(),
         }),
         addKey: (code: number) => {
           const key = createKey();

@@ -2,6 +2,16 @@ import Phaser from 'phaser';
 import type { MobileControls } from './MobileControls';
 import { getAutoFireSettings } from '../config/autoFireSettings';
 
+// A complete tap can fall between frames. Phaser keeps timeDown after release and ignores key repeats.
+function pressReader(key: Phaser.Input.Keyboard.Key) {
+  let last = key.timeDown;
+  return () => {
+    const pressed = key.timeDown !== 0 && key.timeDown !== last;
+    last = key.timeDown;
+    return pressed;
+  };
+}
+
 /** Keyboard and pointer intent for gameplay; touch steering comes from `MobileControls` drag. */
 export class InputManager {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -12,10 +22,9 @@ export class InputManager {
     D: Phaser.Input.Keyboard.Key;
   };
   private space!: Phaser.Input.Keyboard.Key;
-  private escape!: Phaser.Input.Keyboard.Key;
-  private swapGun!: Phaser.Input.Keyboard.Key;
-  private lastPausePressAt = 0;
-  private lastSwapPressAt = 0;
+  consumePauseToggleRequest!: () => boolean;
+  consumePrecisionToggleRequest!: () => boolean;
+  private consumeSwapKey!: () => boolean;
   private scene!: Phaser.Scene;
   private mobileControls: MobileControls | null = null;
 
@@ -24,10 +33,9 @@ export class InputManager {
     this.mobileControls = mobileControls;
     this.cursors = scene.input.keyboard!.createCursorKeys();
     this.space = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    this.escape = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    this.swapGun = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-    this.lastPausePressAt = this.escape.timeDown;
-    this.lastSwapPressAt = this.swapGun.timeDown;
+    this.consumePauseToggleRequest = pressReader(scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC));
+    this.consumePrecisionToggleRequest = pressReader(this.cursors.shift);
+    this.consumeSwapKey = pressReader(scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q));
 
     this.wasd = {
       W: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
@@ -35,10 +43,6 @@ export class InputManager {
       S: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
       D: scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
     };
-  }
-
-  isPrecisionFlying(): boolean {
-    return this.cursors.shift.isDown;
   }
 
   isLeft(): boolean {
@@ -81,18 +85,9 @@ export class InputManager {
     return this.mobileControls?.getDragDesiredVelocity(shipX, shipY, anchorGeneration, maxSpeed) ?? null;
   }
 
-  consumePauseToggleRequest(): boolean {
-    const pressedAt = this.escape.timeDown;
-    const pressed = pressedAt !== 0 && pressedAt !== this.lastPausePressAt;
-    this.lastPausePressAt = pressedAt;
-    return pressed;
-  }
-
   /** One request per press of Q or the touch swap button; the caller decides whether a swap is allowed. */
   consumeGunSwapRequest(): boolean {
-    const pressedAt = this.swapGun.timeDown;
-    const keyPressed = pressedAt !== 0 && pressedAt !== this.lastSwapPressAt;
-    this.lastSwapPressAt = pressedAt;
+    const keyPressed = this.consumeSwapKey();
     const buttonPressed = this.mobileControls?.consumeGunSwapPress() ?? false;
     return keyPressed || buttonPressed;
   }

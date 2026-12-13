@@ -7,11 +7,12 @@ export interface FlightState {
 
 export interface FlightParams {
   maxSpeed: number;
-  /** Thrust in px/s² while steering, including reversals without Shift. */
+  /** Thrust in px/s² while steering, including reversals in normal flight. */
   acceleration: number;
   /** px/s² the ship sheds once the pilot lets go, so it coasts to rest. */
   drag: number;
-  /** Retro-thruster braking with Shift held, including when no direction is held. */
+  /** Gentler thrust for small adjustments, with independent braking on release and reversal. */
+  precisionAcceleration: number;
   precisionBrake: number;
   /** Lateral speed that shows the full bank frame. */
   bankFullSpeed: number;
@@ -41,15 +42,15 @@ export function stepFlight(
   const error = Math.hypot(errorX, errorY);
   const targetSpeedSq = desiredVx ** 2 + desiredVy ** 2;
   const alignment = state.vx * desiredVx + state.vy * desiredVy;
-  let maxChange = params.acceleration * seconds;
+  const thrust = precision ? params.precisionAcceleration : params.acceleration;
+  let maxChange = thrust * seconds;
   if (targetSpeedSq === 0) {
     maxChange = (precision ? params.precisionBrake : params.drag) * seconds;
   } else if (precision && alignment < 0) {
-    // Under Shift, brake opposing momentum at precisionBrake, then spend any leftover frame time
-    // accelerating normally so slow frames do not overshoot neutral.
+    // Brake to neutral first, then use precision thrust for the remaining frame time.
     const toNeutral = error * (-alignment / (targetSpeedSq - alignment));
     const brakingTime = Math.min(seconds, toNeutral / params.precisionBrake);
-    maxChange = params.precisionBrake * brakingTime + params.acceleration * (seconds - brakingTime);
+    maxChange = params.precisionBrake * brakingTime + thrust * (seconds - brakingTime);
   } else if (precision && state.vx ** 2 + state.vy ** 2 > targetSpeedSq) {
     maxChange = params.precisionBrake * seconds;
   }
