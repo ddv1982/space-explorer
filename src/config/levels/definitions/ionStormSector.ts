@@ -77,9 +77,8 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           formation: 'crescent',
           count: 7,
           lane: 3,
-          telegraph: 'warning',
         },
-        { atMs: 10000, type: 'swarm', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 10000, type: 'swarm', formation: 'braid', count: 6, lane: 3 },
       ],
       musicIntensity: 0.38,
       visualModifiers: {
@@ -96,14 +95,13 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       endProgress: 0.34,
       phase: 'build',
       waves: [
-        { atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4, telegraph: 'warning' },
+        { atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4 },
         {
           atMs: 8000,
           type: 'fighter',
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 15000,
@@ -111,7 +109,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           formation: 'echelon',
           count: 3,
           lane: 0,
-          telegraph: 'warning',
         },
       ],
       enemyFocus: [
@@ -136,14 +133,13 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       endProgress: 0.54,
       phase: 'hazard',
       waves: [
-        { atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2, telegraph: 'warning' },
+        { atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2 },
         {
           atMs: 10000,
           type: 'courier',
           formation: 'column',
           count: 1,
           lane: 5,
-          telegraph: 'warning',
         },
         {
           atMs: 15000,
@@ -151,7 +147,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       encounterSizeOverride: { min: 2, max: 2 },
@@ -190,7 +185,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
         },
         {
@@ -199,7 +193,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           formation: 'staircase',
           count: 5,
           lane: 6,
-          telegraph: 'warning',
         },
       ],
       spawnRateMultiplier: 1.58,

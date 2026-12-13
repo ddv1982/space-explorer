@@ -131,6 +131,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const shade = flightShade(scene);
   // Freeze the current composition when switched off. Re-enabling advances from that exact pose.
   let progress = getBackgroundMotion() === 'still' ? 0.49 : 0;
+  let pose: ReturnType<typeof projectPassage>;
   let lastProgress = 0,
     lastWidth = 0,
     lastHeight = 0;
@@ -147,7 +148,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     if (!glide && w === lastWidth && h === lastHeight) return;
     lastWidth = w;
     lastHeight = h;
-    const pose = projectPassage(path, p, mirror, w, h);
+    pose = projectPassage(path, p, mirror, w, h);
     const { x, y, diameter: d, span, side, eclipse, strength } = pose;
     const opposite = left ? w : 0;
     const transit = Math.sin(p * Math.PI) ** 2;
@@ -234,5 +235,5 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     drift(p, w, h, span, eclipse);
     shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);
   }
-  return { layout, sun, singularity };
+  return { layout, sun, singularity, pose: () => pose };
 }

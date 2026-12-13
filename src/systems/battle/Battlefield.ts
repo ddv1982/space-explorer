@@ -322,7 +322,7 @@ export class Battlefield {
       this.terrain.clear();
       if (duel) this.duel();
       const boss = this.getBoss();
-      if (boss?.active) this.boss(boss, dt, incoming);
+      if (boss?.active && !boss.entering) this.boss(boss, dt, incoming);
 
       return false;
     }

@@ -61,7 +61,7 @@ describe('authored encounter timing', () => {
     expect(release?.startProgress).toBe(0.84);
     expect(release?.endProgress).toBe(1);
     expect(release?.waves).toHaveLength(1);
-    expect(release?.waves?.[0].telegraph).toBe('warning');
+    expect(release?.waves?.[0].telegraph).toBeUndefined();
     expect(release?.enemyFocus).toEqual([{ type: 'scout', weight: 1 }]);
   });
 

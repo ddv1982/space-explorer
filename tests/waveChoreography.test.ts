@@ -61,7 +61,6 @@ function createWave(overrides: Partial<ChoreographedWaveConfig> = {}): Choreogra
     type: 'scout',
     count: 3,
     lane: 3,
-    telegraph: 'warning',
     ...overrides,
   };
 }

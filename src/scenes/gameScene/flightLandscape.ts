@@ -1,4 +1,5 @@
-import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
+import type { Boss } from '@/entities/enemies/Boss';
+import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
 import { createSectorRoute } from '@/systems/flight/sectorRoute';
 import { updatePlayerState, type PlayerStateData } from '@/systems/PlayerState';
@@ -84,15 +85,16 @@ export function createFlightLandscape(
   parallax.optics = { lens: orbit.singularity, wave: effects.shockwave };
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
-  const hideLandmarks = () => {
+  const arrive = (boss: Boss) => {
     log.setVisible(false);
     localLight.visible = false;
     for (const { body, lamp } of landmarks) {
       body.setVisible(false);
       lamp.setVisible(false);
     }
+    boss.enter(createBossEntrance(scene, number, orbit.pose, boss, boss.twin ? -1 : 0));
+    if (boss.twin) boss.twin.enter(createBossEntrance(scene, number, orbit.pose, boss.twin, 1));
   };
-  if (config.hasBoss) scene.events.once(GAME_SCENE_EVENTS.bossSpawn, hideLandmarks);
 
   function update(delta: number) {
     const seconds = level.travelSeconds;
@@ -121,6 +123,6 @@ export function createFlightLandscape(
     sun: orbit.sun,
     layout,
     update,
-    destroy: () => scene.events.off(GAME_SCENE_EVENTS.bossSpawn, hideLandmarks),
+    arrive,
   };
 }

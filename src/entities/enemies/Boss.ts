@@ -19,7 +19,7 @@ import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 
-/** The line a boss descends to on arrival, before any anchor moves it. */
+/** Reference height for authored anchors before adjusting for the HUD. */
 const ARRIVAL_Y = 80;
 const CONTROL_INSET = 70;
 /** How fast a boss flies between anchors: quick enough to keep the rotation moving, slow enough to follow. */
@@ -33,6 +33,13 @@ interface QueuedShot {
   at: number;
   speed: number;
   originY: number;
+}
+
+const ENTRANCE_MS = 2700;
+
+interface BossEntrance {
+  draw(progress: number, homeY: number): void;
+  destroy(): void;
 }
 
 export class Boss extends EnemyBase {
@@ -77,7 +84,7 @@ export class Boss extends EnemyBase {
   /** 0-1 charge before the next volley, drawn by the visual rig. */
   private attackWindup = 0;
   private lastVolleyTime = -Infinity;
-  private arrived = false;
+  private entrance?: BossEntrance;
   private volleysFired = 0;
   private readonly patternUses = new Map<BossShotPattern, number>();
   private queuedShots: QueuedShot[] = [];
@@ -100,11 +107,23 @@ export class Boss extends EnemyBase {
     this.attackRuntime = new BossAttackRuntime(scene, this);
   }
 
+  get entering() {
+    return !!this.entrance;
+  }
+
+  // The ship in the background has no body. Keep the pooled combat hull off the flight plane.
+  enter(entrance: BossEntrance) {
+    this.entrance = entrance;
+    this.setVisible(false);
+    this.body!.enable = false;
+  }
+
   get vulnerable() {
-    return this.arrived && !this.shieldActive;
+    return !this.entering && !this.shieldActive;
   }
 
   override takeDamage(amount: number, impactX?: number): void {
+    if (this.entering) return;
     if (this.shieldActive) {
       this.flashShieldImpact();
       return;
@@ -165,6 +184,7 @@ export class Boss extends EnemyBase {
     const size = capitalScale(this.config!.phases[0].style, width, height);
     this.setScale(size);
     // Anchor travel bypasses patrol bounds. Reframe immediately, even during a paused rotation.
+    if (this.entering) this.x = left + width * (this.twin ? (this.config?.twin ? 0.29 : 0.71) : 0.5);
     this.x = Phaser.Math.Clamp(this.x, left + 44 * size, right - 44 * size - CONTROL_INSET);
     (this.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
     this.baseY = this.approachY = Math.max(ARRIVAL_Y, Math.min(height * 0.29, (width < 600 ? 108 : 91) + 27 * size));
@@ -173,7 +193,7 @@ export class Boss extends EnemyBase {
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (!this.active || !this.config) return;
+    if (!this.active || !this.config || this.entering) return;
     const now = this.getGameplayTime();
     this.visualRig.update(
       this,
@@ -182,11 +202,18 @@ export class Boss extends EnemyBase {
       this.attackWindup,
       Math.max(0, 1 - (now - this.lastVolleyTime) / 180),
       this.shieldActive,
-      this.attackRuntime.getPlayer()
+      this.attackRuntime.getPlayer(),
+      now - ENTRANCE_MS
     );
   }
 
+  private endEntrance() {
+    this.entrance?.destroy();
+    this.entrance = undefined;
+  }
+
   override despawn(): void {
+    this.endEntrance();
     this.visualRig.hide();
     super.despawn();
   }
@@ -195,9 +222,18 @@ export class Boss extends EnemyBase {
   updateBehavior(time: number, delta: number): void {
     this.attackWindup = 0;
     if (!this.config) return;
-    if (!this.arrived) {
+    if (this.entrance) {
+      if (time < ENTRANCE_MS) {
+        this.entrance.draw(time / ENTRANCE_MS, this.baseY);
+        return;
+      }
+      this.endEntrance();
       this.schedule.hold(time);
-      this.handleArrival(time);
+      this.setVisible(true);
+      this.body!.enable = true;
+      this.body!.reset(this.x, this.baseY);
+      this.movementTime = time;
+      this.setShieldActive(this.schedule.upcoming?.shielded === true);
       return;
     }
 
@@ -220,7 +256,6 @@ export class Boss extends EnemyBase {
   private resetCombatState(): void {
     this.driveHits = this.batteryHits = this.salvoIndex = this.movementTime = 0;
     this.phase = 1;
-    this.arrived = false;
     this.baseY = this.approachY;
     this.moveDir = 1;
     this.volleysFired = 0;
@@ -232,7 +267,6 @@ export class Boss extends EnemyBase {
     this.holdingFor = null;
     this.shieldActive = false;
     this.schedule.start(this.getPhaseConfig().attacks, 0);
-    this.setVelocityY(60);
     this.clearTint();
   }
 
@@ -241,17 +275,6 @@ export class Boss extends EnemyBase {
     const phase = phases[this.phase - 1] ?? phases[0];
     if (!phase) throw new Error('A boss needs at least one phase');
     return phase;
-  }
-
-  private handleArrival(time: number): void {
-    if (this.y < this.baseY) {
-      return;
-    }
-
-    this.arrived = true;
-    this.movementTime = time;
-    this.schedule.hold(time);
-    this.setVelocityY(0);
   }
 
   private updateMovement(time: number, delta: number): void {

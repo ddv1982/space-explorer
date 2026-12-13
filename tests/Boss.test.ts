@@ -160,21 +160,26 @@ describe('Boss fight engine', () => {
   test('waits a full wind-up after arriving before its first volley', () => {
     const { boss, summoned } = createBoss();
     play(boss, 0, 5000);
-    // Arrived on the first frame (y is already on the arrival line), so the first volley is one
-    // cooldown in, and the rotation then continues in order.
+    // A boss staged directly in combat starts with the authored cooldown.
     expect(summoned).toEqual(['a', 'b', 'a', 'b', 'a']);
   });
 
   test('a late arrival still gets the whole wind-up before the first volley', () => {
     const { boss, summoned } = createBoss();
-    boss.y = -60;
+    const destroy = mock();
+    Object.assign(boss, { body: { reset: mock(), enable: true }, setVisible: mock() });
+    boss.enter({ draw: mock(), destroy });
     play(boss, 0, 2000);
     expect(summoned).toEqual([]);
-    boss.y = 80;
-    boss.updateBehavior(2010, 10);
-    play(boss, 2010, 2400);
+    boss.takeDamage(20);
+    expect(boss.hp).toBe(100);
+    expect(boss.body?.enable).toBe(false);
+    play(boss, 2000, 2700);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(boss.body?.enable).toBe(true);
+    play(boss, 2700, 3090);
     expect(summoned).toEqual([]);
-    play(boss, 2400, 2420);
+    play(boss, 3090, 3100);
     expect(summoned).toEqual(['a']);
   });
 

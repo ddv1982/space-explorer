@@ -277,7 +277,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
       battle.destroy();
       unbindEvents();
       unbindControls();
-      landscape.destroy();
       pauseStateController.destroy();
       mobileControls.destroy();
       persistHelperWingState();

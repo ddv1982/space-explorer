@@ -133,7 +133,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
           aceCount: 1,
         },
         {
@@ -152,7 +151,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -181,14 +179,13 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'wormhole',
         },
-        { atMs: 10000, type: 'swarm', formation: 'ring', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 10000, type: 'swarm', formation: 'ring', count: 6, lane: 3 },
         {
           atMs: 16000,
           type: 'rival',
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       recoveryDrops: [
@@ -224,7 +221,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 2,
-          telegraph: 'warning',
         },
         {
           atMs: 9000,
@@ -240,7 +236,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
           aceCount: 1,
         },

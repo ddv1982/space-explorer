@@ -27,7 +27,7 @@ interface HudAnnouncement {
   text: string;
   color: number;
   duration: number;
-  offset?: number;
+  offset?: number | 'boss';
   exit?: 'level' | number;
   delay?: number;
 }
@@ -38,11 +38,26 @@ const ALLY = 0x6af6ff;
 const ELITE = 0xc99bff;
 
 export class HudAnnouncementTweens {
+  private bossTitle = false;
   private activeTween: Phaser.Tweens.Tween | null = null;
 
   constructor(private readonly deps: HudAnnouncementTweenDeps) {}
 
+  private placeTitle(layout: HudAnnouncementLayout, color: number, offset: HudAnnouncement['offset']) {
+    const { scene, announcementText: text, announcementRule: rule, glowPadding } = this.deps;
+    const y = offset === 'boss' ? scene.scale.height * 0.73 : layout.announcementY + (offset ?? 0);
+    text.setScale(Math.min(1, layout.announcementMaxWidth / text.width)).setPosition(layout.centerX, y);
+    rule.setPosition(layout.centerX, y);
+    this.drawRule(text.displayWidth - glowPadding * 2, text.displayHeight / 2 - glowPadding + 5, color);
+    return y;
+  }
+
   relayout(layout: HudAnnouncementLayout): void {
+    // The title only fades. Moving it doesn't require replacing the current tween.
+    if (this.bossTitle) {
+      this.placeTitle(layout, WARNING, 'boss');
+      return;
+    }
     const { announcementText: text, announcementRule: rule } = this.deps;
     text.setPosition(layout.centerX, layout.announcementY);
     rule.setPosition(layout.centerX, layout.announcementY);
@@ -74,8 +89,14 @@ export class HudAnnouncementTweens {
     });
   }
 
-  showBossWarning(): void {
-    this.show({ text: 'WARNING: BOSS INCOMING', color: WARNING, duration: 2500 });
+  showBossWarning(name: string): void {
+    this.show({
+      text: name.toUpperCase(),
+      color: WARNING,
+      delay: 900,
+      duration: 1600,
+      offset: 'boss',
+    });
   }
 
   showBossPhaseAnnouncement(phase: number): void {
@@ -105,18 +126,15 @@ export class HudAnnouncementTweens {
   private show({ text, color, duration, offset = 0, exit, delay }: HudAnnouncement): void {
     const layout = this.deps.getLayoutMetrics();
     const { announcementText: announcement, announcementRule: rule, glowPadding } = this.deps;
-    const startY = layout.announcementY + offset;
+    this.bossTitle = offset === 'boss';
     const glow = colorToHexString(color);
 
     announcement.setText(text);
     announcement.setColor(colorToHexString(mixColor(0xffffff, color, 0.22)));
     announcement.setShadow(0, 0, glow, Math.round(glowPadding * getVisualQualityProfile().uiGlowStrength), false, true);
-    announcement.setScale(Math.min(1, layout.announcementMaxWidth / announcement.width));
+    const startY = this.placeTitle(layout, color, offset);
     announcement.setAlpha(1);
-    announcement.setPosition(layout.centerX, startY);
-    this.drawRule(announcement.displayWidth - glowPadding * 2, announcement.displayHeight / 2 - glowPadding + 5, color);
     rule.setAlpha(1);
-    rule.setPosition(layout.centerX, startY);
     this.activeTween?.stop();
 
     const exitY = exit === 'level' ? layout.announcementExitY : exit === undefined ? null : layout.announcementY + exit;
