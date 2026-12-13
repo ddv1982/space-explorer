@@ -1,6 +1,5 @@
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** Two fans from the hangar decks, each turned in so they cross below the hull. */
 const ARK_BROADSIDE: readonly BossShotPattern[] = [
@@ -340,44 +339,50 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       tension: 0.54,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'chase',
-    tempo: 118,
+  music: createScore({
+    palette: 'eclipse',
     rootHz: 73.42,
-    bassPattern: bassPatterns.pushRhythm,
-    pulsePattern: arpeggiatorPatterns.quartalCascade,
-    leadPattern: arpeggiatorPatterns.octaveDance,
-    bossBassPattern: bassPatterns.finalBossOstinato,
-    bossPulsePattern: arpeggiatorPatterns.finalBossIntensity,
-    bossLeadPattern: arpeggiatorPatterns.tensionMaximum,
-    bossTempo: 124,
-    intent: {
-      deterministicSeed: 'eclipse-narrows-umbral-convoy',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'mixolydian',
-        energyProfile: { baseline: 0.56, peak: 0.95, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
-            { degree: 5, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'phrygian-dominant',
-        energyProfile: { baseline: 0.74, peak: 0.99, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 96,
+      mode: 'mixolydian',
+      chords: [1, 7, 5, 4, 1, 4, 7, 2],
+      bass: [0, null, null, 12, null, 7],
+      pulse: [
+        [7, null, 0, null, 12, 14, null, 7],
+        [null, 10, 7, null, 4, null, 12],
+      ],
+      lead: [
+        [-2, null, 0, null, null, 4],
+        [null, null, 2, null, null, -2],
+        [-5, null, null, null, 2, 5],
+        [4, null, 0],
+        [null, -2, 0, null, 4, 7],
+        [9, null, null, 5],
+        [-2, null, 2, null, null, 5, 4],
+        [2],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 118,
+      mode: 'phrygian-dominant',
+      chords: [1, 7, 2, 1, 4, 1, 2, 7],
+      bass: [0, null, 12, 0, null, 0, 7, 1],
+      pulse: [
+        [0, 7, 12, 4, 7, null, 1, 7],
+        [0, 4, null, 7, 12, 13, 7, 4],
+      ],
+      lead: [
+        [-2, null, 0, 4, null, 7],
+        [5, null, 1, null, null, -2],
+        [1, null, 5, null, 8, 5],
+        [4, null, null, 0],
+        [5, null, 8, null, 10, null, 8],
+        [7, null, 4, 0, null, -2],
+        [1, null, 5, null, 4, 1],
+        [-2, null, null, -5],
+      ],
     },
   }),
 };

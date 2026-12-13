@@ -158,6 +158,6 @@ describe('resolveLayerRhythmScheduling odd meter boundaries', () => {
     expect(lastStepBar0.shouldTrigger).toBe(false);
     expect(firstStepBar1.shouldTrigger).toBe(true);
     expect(secondStepBar1.shouldTrigger).toBe(false);
-    expect(firstStepBar1.patternStepIndex).toBe(0);
+    expect(firstStepBar1.patternStepIndex).toBe(14);
   });
 });

@@ -1,6 +1,5 @@
 import type { BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** One ring of spokes, turning between volleys. */
 const HIVE_RING: BossShotPattern = { kind: 'spiral', shots: 10, degreesPerSecond: 120, speed: 1, originY: 30 };
@@ -304,44 +303,50 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       tension: 0.56,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'surge',
-    tempo: 122,
+  music: createScore({
+    palette: 'hive',
     rootHz: 69.3,
-    bassPattern: bassPatterns.mawChase,
-    pulsePattern: arpeggiatorPatterns.claustrophobicTight,
-    leadPattern: arpeggiatorPatterns.ominousDrift,
-    bossBassPattern: bassPatterns.chromaticPulse,
-    bossPulsePattern: arpeggiatorPatterns.darkChromatic,
-    bossLeadPattern: arpeggiatorPatterns.stalkingPursuit,
-    bossTempo: 126,
-    intent: {
-      deterministicSeed: 'swarmfront-hive-surge',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'phrygian',
-        energyProfile: { baseline: 0.58, peak: 0.97, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'locrian',
-        energyProfile: { baseline: 0.78, peak: 1, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-            { degree: 2, barsDuration: 1, quality: 'minor' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 112,
+      mode: 'phrygian',
+      chords: [1, 4, 2, 1, 7, 1, 2, 6],
+      bass: [0, null, 7, 0, null, 12, null, 7],
+      pulse: [
+        [0, 3, 7, null, 12, 7, null, 13],
+        [12, null, 7, 3, 1, 7, 12],
+      ],
+      lead: [
+        [0, null, 3, 1, null, 0],
+        [5, null, null, 8, null, 5],
+        [1, null, 5, 3, null, 1],
+        [0, null, null, -5],
+        [-2, null, 1, 5, null, 3],
+        [7, null, null, 3, 0],
+        [1, null, 5, null, 8, 7],
+        [3, null, 0],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 124,
+      mode: 'locrian',
+      chords: [1, 2, 1, 5, 6, 4, 7, 1],
+      bass: [0, 0, 6, null, 12, 0, 6, 0],
+      pulse: [
+        [0, 6, 3, 12, 6, 1, 10, 6],
+        [12, 6, null, 13, 12, 6, 3, 1],
+      ],
+      lead: [
+        [0, 3, null, 1, 0, null, 6],
+        [5, null, 1, 5, null, 8, 5],
+        [3, null, 6, 3, null, 1, 0],
+        [-6, null, null, 0, 6],
+        [8, 6, null, 3, 0, null, 8],
+        [5, null, 1, null, 3, 5],
+        [-2, 1, null, 5, 3, null, 1],
+        [0, null, null, -6, 0],
+      ],
     },
   }),
 };

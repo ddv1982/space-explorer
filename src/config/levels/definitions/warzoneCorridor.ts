@@ -1,6 +1,5 @@
 import type { BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** The Marshal's line fan: narrow, a lane to step out of; every other one leans the way it marches. */
 const VECTRA_LINE_FAN: BossShotPattern = {
@@ -241,44 +240,50 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       tension: 0.52,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'machine',
-    tempo: 112,
+  music: createScore({
+    palette: 'clockwork',
     rootHz: 92.5,
-    bassPattern: bassPatterns.powerChordBass,
-    pulsePattern: arpeggiatorPatterns.powerChordArp,
-    leadPattern: arpeggiatorPatterns.callResponse,
-    bossBassPattern: bassPatterns.tensionWalkBass,
-    bossPulsePattern: arpeggiatorPatterns.martialStomp,
-    bossLeadPattern: arpeggiatorPatterns.tensionChromatic,
-    bossTempo: 114,
-    intent: {
-      deterministicSeed: 'clockwork-causeway-gear-march',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'phrygian',
-        energyProfile: { baseline: 0.5, peak: 0.9, curve: 'build' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'locrian',
-        energyProfile: { baseline: 0.7, peak: 0.96, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-            { degree: 2, barsDuration: 1, quality: 'minor' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 104,
+      mode: 'phrygian',
+      chords: [1, 2, 1, 7, 4, 2, 7, 1],
+      bass: [0, null, 12, null, null, 7, null, 0],
+      pulse: [
+        [0, null, 7, 12, null, 7, 1, null],
+        [12, 7, null, 3, 7, null, 13, 12],
+      ],
+      lead: [
+        [7, null, 3, null, null, 1, 0],
+        [null, null, 5, null, 1],
+        [7, null, 3, null, null, 1, 0],
+        [-2, null, null, -5],
+        [5, null, 8, null, null, 7, 5],
+        [null, 1, null, 0, null, 1],
+        [-2, null, 5, null, null, 3, 1],
+        [0],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 116,
+      mode: 'locrian',
+      chords: [1, 2, 7, 1, 5, 2, 4, 1],
+      bass: [0, null, 0, 6, 12, 0, null, 6],
+      pulse: [
+        [0, 6, 12, 6, null, 3, 6, 13],
+        [0, 12, null, 6, 10, 6, 3, 1],
+      ],
+      lead: [
+        [6, null, 3, 1, 0, null, 6],
+        [5, null, 1, null, 5],
+        [-2, null, 1, 5, null, 3, 1],
+        [0, null, null, 3],
+        [6, null, 8, 6, null, 3],
+        [1, null, 5, null, null, 1, 0],
+        [-2, null, 5, 3, null, 1],
+        [0, null, null, -6],
+      ],
     },
   }),
 };

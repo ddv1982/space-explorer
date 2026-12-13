@@ -1,6 +1,5 @@
 import type { LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** Keeps slipping toward the player's lane, swaying like a reef predator. */
 const STALKER_SWAY = { amplitude: 14, periodMs: 1257 };
@@ -301,44 +300,50 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       tension: 0.52,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'chase',
-    tempo: 116,
+  music: createScore({
+    palette: 'reef',
     rootHz: 87.31,
-    bassPattern: bassPatterns.aggressiveBass,
-    pulsePattern: arpeggiatorPatterns.aggressiveAttack,
-    leadPattern: arpeggiatorPatterns.urgentDash,
-    bossBassPattern: bassPatterns.powerChordBass,
-    bossPulsePattern: arpeggiatorPatterns.darkChromatic,
-    bossLeadPattern: arpeggiatorPatterns.tensionMaximum,
-    bossTempo: 116,
-    intent: {
-      deterministicSeed: 'shatter-reef-coral-break',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'aeolian',
-        energyProfile: { baseline: 0.48, peak: 0.9, curve: 'build-release' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 6, barsDuration: 1, quality: 'major' },
-            { degree: 3, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'phrygian-dominant',
-        energyProfile: { baseline: 0.72, peak: 0.98, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
+    stage: {
+      gain: 0.84,
+      tempo: 101,
+      mode: 'aeolian',
+      chords: [1, 6, 3, 7, 4, 6, 5, 1],
+      bass: [0, null, null, 12, 7, null, 0],
+      pulse: [
+        [0, 7, 10, null, 12, 7, null, 3],
+        [null, 7, 12, 15, null, 10, 7, 0],
+      ],
+      lead: [
+        [3, null, null, 7, null, 8, 7],
+        [null, null, 3, null, 0],
+        [-2, null, null, 3, 7],
+        [5, null, null, 2],
+        [null, 0, null, 5, 8, null, 10],
+        [null, 7, 3, null, 0],
+        [-5, null, 2, null, 3, 2],
+        [0],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 119,
+      mode: 'phrygian-dominant',
+      chords: [1, 2, 1, 7, 4, 6, 2, 1],
+      bass: [0, 12, null, 7, null, 0, 1, 0],
+      pulse: [
+        [0, 7, 4, 1, 0, 12, null, 7],
+        [1, null, 7, 13, 12, 7, 4, 0],
+      ],
+      lead: [
+        [4, null, 7, 8, null, 7, 4],
+        [1, null, null, 5, null, 1],
+        [0, null, -5, null, 0, 4],
+        [-2, null, 1, null, 5],
+        [8, null, 5, 1, null, 0],
+        [null, 4, 8, null, 7, 5],
+        [1, null, null, 5, 4, 1],
+        [0],
+      ],
     },
   }),
 };

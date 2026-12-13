@@ -1,6 +1,5 @@
 import type { BossShotPattern, LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 /** The hymn: a wide fan that leans with the patrol on every other beat, so consecutive fans interleave. */
 const CHOIR_HYMN: BossShotPattern = {
@@ -302,44 +301,49 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       tension: 0.5,
     },
   ],
-  music: createSignatureMusic({
+  music: createScore({
     palette: 'choir',
-    tempo: 104,
     rootHz: 77.78,
-    bassPattern: bassPatterns.syncopatedOstinato,
-    pulsePattern: arpeggiatorPatterns.reverbBloom,
-    leadPattern: arpeggiatorPatterns.phrygianMystery,
-    bossBassPattern: bassPatterns.mawChase,
-    bossPulsePattern: arpeggiatorPatterns.stalkingPursuit,
-    bossLeadPattern: arpeggiatorPatterns.darkChromatic,
-    bossTempo: 120,
-    intent: {
-      deterministicSeed: 'hollow-choir-vesper-hymn',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'phrygian',
-        energyProfile: { baseline: 0.45, peak: 0.92, curve: 'build-release' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'locrian',
-        energyProfile: { baseline: 0.7, peak: 0.97, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-            { degree: 2, barsDuration: 1, quality: 'minor' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'diminished' },
-          ],
-        },
-      },
+    stage: {
+      tempo: 84,
+      mode: 'phrygian',
+      chords: [1, 2, 6, 4, 1, 3, 7, 2],
+      bass: [0, null, null, null, null, 7],
+      pulse: [
+        [0, null, null, 7, null, null, 12],
+        [null, null, 3, null, 10, null, null, 7],
+      ],
+      lead: [
+        [0, null, null, null, null, 1],
+        [5, null, null, null, 1],
+        [null, null, 3, null, 7],
+        [5],
+        [null, 0, null, null, 3, null, 7],
+        [10, null, null, 7],
+        [null, null, 5, null, null, 3],
+        [1, null, null, null, 0],
+      ],
+    },
+    boss: {
+      gain: 0.72,
+      tempo: 102,
+      mode: 'locrian',
+      chords: [1, 6, 2, 1, 4, 7, 2, 1],
+      bass: [0, null, null, 6, 12, null, 0],
+      pulse: [
+        [0, null, 6, 10, null, 12, 6],
+        [1, 6, null, 13, 12, null, 6, 3],
+      ],
+      lead: [
+        [0, null, null, 1, 6],
+        [8, null, null, 6, null, 3],
+        [5, null, 1, null, null, 0],
+        [-6],
+        [5, null, null, 6, 8],
+        [10, null, null, 5, null, 1],
+        [null, 5, 3, null, 1],
+        [0, null, null, -2],
+      ],
     },
   }),
 };

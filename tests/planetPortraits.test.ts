@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type Phaser from 'phaser';
 
+import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import {
   getPlanetPortraitKey,
   getPlanetPortraitUrl,
   hasPlanetPortrait,
-  queueAllPlanetPortraits,
+  queueFlightPortraits,
   queuePlanetPortrait,
 } from '../src/scenes/planetIntermission/planetPortraits';
 
@@ -17,12 +18,14 @@ interface QueuedImage {
 
 function createSceneHarness(cachedKeys: readonly string[] = []) {
   const queuedImages: QueuedImage[] = [];
+  const removed: string[] = [];
   const list = new Set<{ key: string; type: string }>();
   const inflight = new Set<{ key: string; type: string }>();
   const queue = new Set<{ key: string; type: string }>();
   const scene = {
     textures: {
       exists: (key: string) => cachedKeys.includes(key),
+      remove: (key: string) => removed.push(key),
     },
     load: {
       image: (key: string, url: string) => {
@@ -35,7 +38,7 @@ function createSceneHarness(cachedKeys: readonly string[] = []) {
     },
   } as unknown as Phaser.Scene;
 
-  return { scene, queuedImages, list, inflight, queue };
+  return { scene, queuedImages, removed, list, inflight, queue };
 }
 
 describe('planet portrait assets', () => {
@@ -123,24 +126,16 @@ describe('planet portrait assets', () => {
     expect(hasPlanetPortrait(scene, getTotalLevels() + 1)).toBe(false);
   });
 
-  test('queues the full campaign set during boot preload and skips cached files', () => {
-    const { scene, queuedImages } = createSceneHarness();
+  test('a direct start loads the departure and destination and releases unrelated portraits', () => {
+    const { scene, queuedImages, removed } = createSceneHarness([1, 3, 6].map(getPlanetPortraitKey));
+    queueFlightPortraits(scene, 10, SECTOR_PATHS[9].paths[0]);
+    expect(queuedImages.map(({ key }) => key)).toEqual([9, 10].map(getPlanetPortraitKey));
+    expect(removed).toEqual([getPlanetPortraitKey(3)]);
+  });
 
-    expect(queueAllPlanetPortraits(scene)).toBe(getTotalLevels());
-    expect(queuedImages).toHaveLength(getTotalLevels());
-    expect(queuedImages[0]).toEqual({
-      key: 'planet-portrait-01',
-      url: '/assets/planets/planet-01.webp',
-    });
-    expect(queuedImages.at(-1)).toEqual({
-      key: `planet-portrait-${String(getTotalLevels()).padStart(2, '0')}`,
-      url: `/assets/planets/planet-${String(getTotalLevels()).padStart(2, '0')}.webp`,
-    });
-
-    const allCached = createSceneHarness(
-      Array.from({ length: getTotalLevels() }, (_, index) => getPlanetPortraitKey(index + 1))
-    );
-    expect(queueAllPlanetPortraits(allCached.scene)).toBe(0);
-    expect(allCached.queuedImages).toEqual([]);
+  test('Distant moons also needs the ice world, even when resuming at sector seven', () => {
+    const { scene, queuedImages } = createSceneHarness([1, 6].map(getPlanetPortraitKey));
+    queueFlightPortraits(scene, 7, SECTOR_PATHS[6].paths[2]);
+    expect(queuedImages.map(({ key }) => key)).toEqual([2, 7].map(getPlanetPortraitKey));
   });
 });

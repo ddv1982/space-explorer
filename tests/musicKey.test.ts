@@ -18,7 +18,7 @@ function createRecordingContext(): { ctx: BaseAudioContext; pitches: number[] } 
           if (key === 'frequency' && onPitch) {
             return new Proxy(param, { get: () => (hz: number) => onPitch(hz) });
           }
-          return key === 'connect' || key === 'start' || key === 'stop'
+          return key === 'setPeriodicWave' || key === 'connect' || key === 'start' || key === 'stop'
             ? () => undefined
             : new Proxy(param, { get: (target, name) => (name === 'value' ? target.value : () => undefined) });
         },
@@ -83,6 +83,25 @@ describe('music key', () => {
     }
   });
 
+  test('the opening melody carries across a chord change and returns after eight bars', () => {
+    const score = LEVELS[0].music.stage;
+    const track = {
+      ...score,
+      bass: { ...score.bass, pattern: [null] },
+      pulse: undefined,
+      pad: undefined,
+      drums: undefined,
+    };
+    const { ctx, pitches } = createRecordingContext();
+    const out = { ctx, dry: {} as AudioNode, space: {} as AudioNode, getNoiseBuffer: () => null };
+    // Two oscillators per note. The second bar answers E, B, C# with G#, A over a new bass.
+    for (let step = 0; step < 32; step++) scheduleTrackStep(out, track, step, step * 0.1, 1);
+    scheduleTrackStep(out, track, 8 * getTrackStepsPerBar(track), 13, 1);
+    expect(pitches.filter((_, i) => i % 2 === 0).map((hz) => Math.round(12 * Math.log2(hz / 440)))).toEqual([
+      -5, 2, 4, -1, 0, -5,
+    ]);
+  });
+
   test('a chord tone off the scale moves to the nearest scale tone, a tie going down', () => {
     const track = LEVELS[0].music.stage;
     const tone = (bar: number, semitones: number): number =>
@@ -97,13 +116,22 @@ describe('music key', () => {
     expect(tone(2, 4)).toBe(9 + 3);
   });
 
-  test('a pad chord is the root, fifth and tenth of its own scale, even where the third is not 3 or 4 semitones', () => {
+  test('the final boss pad takes its fifth, ninth and tenth from the altered scale', () => {
     const track = LEVELS[LEVELS.length - 1].music.boss;
     expect(track.intent.descriptors.mode).toBe('ultralocrian');
-    const harmony = resolveHarmonicContext(track, 0);
-    const voicing = [0, 4, 9].map((steps) => Math.round(12 * Math.log2(harmony.scaleStepHz(steps) / track.rootHz)));
-
-    expect(voicing).toEqual([0, 6, 15]);
+    const { ctx, pitches } = createRecordingContext();
+    const out = { ctx, dry: {} as AudioNode, space: {} as AudioNode, getNoiseBuffer: () => null };
+    const padOnly = {
+      ...track,
+      bass: { ...track.bass, pattern: [null] },
+      pulse: undefined,
+      lead: undefined,
+      drums: undefined,
+    };
+    scheduleTrackStep(out, padOnly, 0, 0, 1);
+    const root = track.rootHz * 2 ** (track.pad?.octaveShift ?? 1);
+    const voicing = new Set(pitches.map((hz) => Math.round(12 * Math.log2(hz / root))));
+    expect(voicing).toEqual(new Set([0, 6, 13, 15]));
   });
 
   test('the lead sings above the arpeggio in every key', () => {

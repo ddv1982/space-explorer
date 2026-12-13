@@ -25,8 +25,8 @@ function createTrack(args: {
         energyProfile: { baseline: 0.2, peak: 0.8, curve: 'build' },
         harmony: {
           steps: args.steps ?? [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 5, barsDuration: 1, quality: 'major' },
+            { degree: 1, barsDuration: 1 },
+            { degree: 5, barsDuration: 1 },
           ],
         },
       },
@@ -48,9 +48,9 @@ describe('harmonic progression resolver', () => {
       beatsPerBar: 4,
       beatUnit: 4,
       steps: [
-        { degree: 1, barsDuration: 1, quality: 'major' },
-        { degree: 5, barsDuration: 1, quality: 'major' },
-        { degree: 6, barsDuration: 2, quality: 'minor' },
+        { degree: 1, barsDuration: 1 },
+        { degree: 5, barsDuration: 1 },
+        { degree: 6, barsDuration: 2 },
       ],
     });
 
@@ -79,7 +79,7 @@ describe('harmonic progression resolver', () => {
       mode: 'not-a-real-mode',
       beatsPerBar: 4,
       beatUnit: 4,
-      steps: [{ degree: 6, barsDuration: 1, quality: 'minor' }],
+      steps: [{ degree: 6, barsDuration: 1 }],
     });
 
     const context = resolveHarmonicContext(track, 0);
@@ -94,7 +94,7 @@ describe('harmonic progression resolver', () => {
       beatsPerBar: 4,
       beatUnit: 4,
       rootHz: 100,
-      steps: [{ degree: 2, barsDuration: 1, quality: 'minor', octaveShift: 1 }],
+      steps: [{ degree: 2, barsDuration: 1, octaveShift: 1 }],
     });
 
     const context = resolveHarmonicContext(track, 0);
@@ -112,8 +112,8 @@ describe('odd-meter bar boundary progression', () => {
       beatsPerBar: 7,
       beatUnit: 8,
       steps: [
-        { degree: 1, barsDuration: 1, quality: 'minor' },
-        { degree: 4, barsDuration: 1, quality: 'major' },
+        { degree: 1, barsDuration: 1 },
+        { degree: 4, barsDuration: 1 },
       ],
     });
 

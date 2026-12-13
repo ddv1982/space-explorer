@@ -16,7 +16,7 @@ export interface MusicBus {
   nodes: AudioNode[];
 }
 
-const REVERB_SECONDS = 2;
+const REVERB_SECONDS = 3.2;
 const DEFAULT_SPACE: MusicSpaceConfig = { reverb: 0.3, delay: 0.15 };
 
 const impulseResponses = new WeakMap<BaseAudioContext, AudioBuffer>();

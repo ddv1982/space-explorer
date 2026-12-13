@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { FlightPath } from '../../config/flightPaths';
 
 import { getTotalLevels } from '../../config/LevelsConfig';
 
@@ -47,18 +48,18 @@ export function queuePlanetPortrait(scene: Phaser.Scene, level: number): boolean
   return true;
 }
 
-/**
- * Queue every campaign portrait that is not already cached (boot preload).
- * Returns the number of files queued.
- */
-export function queueAllPlanetPortraits(scene: Phaser.Scene): number {
-  let queued = 0;
+// The command deck stays resident so returning to the menu never needs a loader.
+export const MENU_PLANETS = [1, 6] as const;
 
-  for (let level = 1; level <= getTotalLevels(); level += 1) {
-    if (queuePlanetPortrait(scene, level)) {
-      queued += 1;
-    }
+export function flightMoon(level: number, path: FlightPath): number | undefined {
+  if (path.track === 'moons') return level === 7 ? 2 : 6;
+}
+
+export function queueFlightPortraits(scene: Phaser.Scene, level: number, path: FlightPath): void {
+  // Always keep a complete sphere for refit and as a fallback if the HD hemisphere fails.
+  const needed = new Set([...MENU_PLANETS, level, level - 1, flightMoon(level, path)]);
+  for (let i = 1; i <= getTotalLevels(); i++) {
+    if (needed.has(i)) queuePlanetPortrait(scene, i);
+    else if (hasPlanetPortrait(scene, i)) scene.textures.remove(getPlanetPortraitKey(i));
   }
-
-  return queued;
 }

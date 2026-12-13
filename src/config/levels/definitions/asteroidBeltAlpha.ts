@@ -1,6 +1,5 @@
 import type { LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
   name: 'Aurora Threshold',
@@ -183,42 +182,48 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       tension: 0.18,
     },
   ],
-  music: createSignatureMusic({
-    palette: 'glass',
-    tempo: 96,
-    rootHz: 146.83,
-    bassPattern: bassPatterns.syncopatedBounce,
-    pulsePattern: arpeggiatorPatterns.flowing,
-    leadPattern: arpeggiatorPatterns.wideLeap,
-    bossPulsePattern: arpeggiatorPatterns.drivingPulse,
-    bossLeadPattern: arpeggiatorPatterns.forwardMomentum,
-    intent: {
-      deterministicSeed: 'aurora-threshold-lumen-overture',
-      timeSignature: { beatsPerBar: 4, beatUnit: 4 },
-      stage: {
-        mode: 'ionian',
-        energyProfile: { baseline: 0.34, peak: 0.72, curve: 'build-release' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 5, barsDuration: 1, quality: 'major' },
-            { degree: 6, barsDuration: 1, quality: 'minor' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
-          ],
-        },
-      },
-      boss: {
-        mode: 'mixolydian',
-        energyProfile: { baseline: 0.62, peak: 0.9, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'major' },
-            { degree: 4, barsDuration: 1, quality: 'major' },
-            { degree: 5, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
+  music: createScore({
+    palette: 'dawn',
+    rootHz: 110,
+    stage: {
+      tempo: 90,
+      mode: 'ionian',
+      chords: [1, 5, 6, 4, 4, 2, 5, 1],
+      bass: [0, null, null, 12, null, null, 7],
+      pulse: [
+        [0, null, 7, 14, null, 12, 7],
+        [4, 7, null, 12, 14, null, 7, 4],
+      ],
+      lead: [
+        [-5, null, null, 2, 4],
+        [null, null, null, -1, null, 0],
+        [null, 4, null, null, 2, null, 0],
+        [-5],
+        [-7, null, null, 0, 4],
+        [null, null, 7, null, null, 9],
+        [7, null, null, 2, null, -1],
+        [0, null, null, null, -5],
+      ],
+    },
+    boss: {
+      tempo: 106,
+      mode: 'mixolydian',
+      chords: [1, 7, 4, 5, 1, 4, 7, 5],
+      bass: [0, null, 0, 12, null, 7, 0],
+      pulse: [
+        [0, 7, 12, null, 10, 7, null, 4],
+        [0, null, 12, 7, 14, 12, 7],
+      ],
+      lead: [
+        [-5, null, 2, 4, null, 7],
+        [null, 5, 4, null, 2],
+        [0, null, null, -2, 0, null, 4],
+        [2],
+        [7, null, 4, 2, null, 0],
+        [null, 5, null, 4, 0],
+        [-2, null, 2, null, 5, 4],
+        [2, null, null, -5],
+      ],
     },
   }),
 };

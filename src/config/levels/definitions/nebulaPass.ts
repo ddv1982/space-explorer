@@ -1,6 +1,5 @@
 import type { LevelConfig } from '../types';
-import { arpeggiatorPatterns, bassPatterns } from '../music';
-import { createSignatureMusic } from './reimaginedMusic';
+import { createScore } from '../music/score';
 
 export const NEBULA_PASS_LEVEL: LevelConfig = {
   name: 'Tideglass Shallows',
@@ -218,93 +217,49 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       tension: 0.24,
     },
   ],
-  music: createSignatureMusic({
+  music: createScore({
     palette: 'tide',
-    tempo: 100,
-    rootHz: 138.59,
-    // The highest key of the campaign: its bass carries more energy, so the track is turned down to match.
-    masterGain: 0.66,
-    bossGain: 1.04,
-    bassPattern: bassPatterns.syncopatedOstinato,
-    pulsePattern: arpeggiatorPatterns.delayTrail,
-    leadPattern: arpeggiatorPatterns.callResponse,
-    bossBassPattern: bassPatterns.drivingPulseBass,
-    bossPulsePattern: arpeggiatorPatterns.urgentDash,
-    bossLeadPattern: arpeggiatorPatterns.tensionChromatic,
-    rhythm: {
-      stage: {
-        bass: { division: 7, phase: 0, gate: 0.96, accentAmount: 0.16, accentPattern: [0, 4, 8, 12] },
-        pulse: { division: 14, phase: 0, gate: 0.82, accentAmount: 0.14, accentPattern: [0, 7] },
-        lead: { division: 14, phase: 0, gate: 0.78, accentAmount: 0.1, accentPattern: [2, 9, 13] },
-        noise: { division: 7, phase: 0, gate: 0.62, accentAmount: 0.08, accentPattern: [0, 6] },
-      },
-      boss: {
-        bass: { division: 7, phase: 0, gate: 0.98, accentAmount: 0.14, accentPattern: [0, 4, 8, 12] },
-        pulse: { division: 14, phase: 0, gate: 0.8, accentAmount: 0.12, accentPattern: [0, 7] },
-        lead: { division: 14, phase: 0, gate: 0.78, accentAmount: 0.1, accentPattern: [3, 10] },
-        noise: { division: 7, phase: 0, gate: 0.64, accentAmount: 0.08, accentPattern: [0, 6] },
-      },
+    rootHz: 98,
+    stage: {
+      tempo: 94,
+      mode: 'lydian',
+      chords: [1, 2, 5, 1, 3, 2, 5, 1],
+      bass: [0, null, null, 7, null, 12],
+      pulse: [
+        [0, 7, null, 14, 12, 7, null],
+        [4, null, 7, 12, null, 19, 14],
+      ],
+      lead: [
+        [2, null, 4, 6, null, 7],
+        [null, null, 4, null, null, 2],
+        [-5, null, null, 2],
+        [null, 0],
+        [4, null, null, 7, null, 11],
+        [9, null, 6, null, null, 4],
+        [2, null, null, -1, null, 2],
+        [0],
+      ],
     },
-    intent: {
-      deterministicSeed: 'tideglass-shallows-buoyant-tide',
-      timeSignature: { beatsPerBar: 7, beatUnit: 8 },
-      stage: {
-        mode: 'lydian',
-        energyProfile: { baseline: 0.42, peak: 0.86, curve: 'build-release' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'major' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 5, barsDuration: 1, quality: 'major' },
-            { degree: 1, barsDuration: 1, quality: 'major' },
-          ],
-        },
-        arrangement: {
-          loop: true,
-          sections: [
-            {
-              phase: 'intro',
-              barsDuration: 4,
-              density: 0.76,
-              energyLift: 0.2,
-              layerGainMultipliers: { bass: 0.98, pulse: 0.92, lead: 0.86, noise: 0.76 },
-            },
-            {
-              phase: 'build',
-              barsDuration: 8,
-              density: 0.86,
-              energyLift: 0.3,
-              layerGainMultipliers: { bass: 1.08, pulse: 1.06, lead: 0.98, noise: 0.9 },
-            },
-            {
-              phase: 'peak',
-              barsDuration: 4,
-              density: 0.94,
-              energyLift: 0.4,
-              layerGainMultipliers: { bass: 1.14, pulse: 1.18, lead: 1.08, noise: 0.98 },
-            },
-            {
-              phase: 'release',
-              barsDuration: 4,
-              density: 0.8,
-              energyLift: 0.22,
-              layerGainMultipliers: { bass: 1, pulse: 0.94, lead: 0.88, noise: 0.8 },
-            },
-          ],
-        },
-      },
-      boss: {
-        mode: 'phrygian',
-        energyProfile: { baseline: 0.68, peak: 0.94, curve: 'surge' },
-        harmony: {
-          steps: [
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-            { degree: 2, barsDuration: 1, quality: 'major' },
-            { degree: 7, barsDuration: 1, quality: 'minor' },
-            { degree: 1, barsDuration: 1, quality: 'minor' },
-          ],
-        },
-      },
+    boss: {
+      tempo: 111,
+      mode: 'phrygian',
+      chords: [1, 2, 7, 1, 4, 2, 7, 1],
+      bass: [0, null, 12, 0, null, 7, 0],
+      pulse: [
+        [0, 1, 7, 12, 7, null, 13],
+        [12, null, 7, 3, 0, 7, 12],
+      ],
+      lead: [
+        [1, null, 3, 7, null, 8],
+        [7, null, 3, 1],
+        [null, -2, 1, null, 5],
+        [3, null, null, 0],
+        [5, null, 7, 8, null, 7],
+        [null, 5, null, 1, 0],
+        [-2, null, -5, 1, null, -2],
+        [0],
+      ],
     },
+    meter: { beatsPerBar: 7, beatUnit: 8 },
   }),
 };
