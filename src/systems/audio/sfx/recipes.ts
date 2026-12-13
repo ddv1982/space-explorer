@@ -352,6 +352,31 @@ export const SFX = {
     maxVoices: 1,
     duck: { depth: 0.5, seconds: 0.9 },
   },
+  // Veyra's three-note radio signature, answered in reverse on departure.
+  veyraArrive: {
+    layers: [bell(440, 0, 0.24, 0.45), bell(659.25, 0.1, 0.24, 0.42), bell(523.25, 0.22, 0.52, 0.47)],
+    gain: 0.28,
+    variants: 1,
+    jitter: 0,
+    maxVoices: 1,
+  },
+  veyraDepart: {
+    layers: [bell(523.25, 0, 0.26, 0.4), bell(659.25, 0.11, 0.26, 0.38), bell(440, 0.23, 0.55, 0.44)],
+    gain: 0.25,
+    variants: 1,
+    jitter: 0,
+    maxVoices: 1,
+  },
+  veyraIntercept: {
+    layers: [
+      { source: 'sine', freq: [490, 1370], attack: 0.002, decay: 0.095, gain: 0.62 },
+      bell(1318.5, 0.04, 0.18, 0.38),
+    ],
+    gain: 0.13,
+    variants: 1,
+    jitter: 0,
+    maxVoices: 1,
+  },
   helperWingArrive: {
     layers: [
       note(392, 0, 0.3, 0.45, 'triangle'),

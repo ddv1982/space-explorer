@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.1.0] - 2026-12-13
+
+### On your wing
+
+- Commander Veyra banks into formation and fires cyan beams at escorts, boss equipment and exposed cores. She leaves the finishing hit to you.
+- She saves her interception for a shot headed your way. Her attack and defence recharge independently.
+- Listen for her three-note call on arrival and its reply as she departs. Reduced motion keeps her steady and retains combat cues.
+
 ## [5.0.0] - 2026-12-13
 
 ### Living Battlefield

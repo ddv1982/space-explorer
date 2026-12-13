@@ -192,6 +192,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     resume: resumeScene,
     isHeldElsewhere: () => pauseStateController.isGameplayPaused() || flow.isRespawnScenePaused(),
   });
+  const battle = new Battlefield(sector, getBoss);
   const flowContext: GameSceneFlowContext = {
     ...sector,
     registry: scene.registry,
@@ -202,6 +203,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       if (!pauseStateController.isGameplayPaused()) resumeScene();
     },
     leaveSector: (complete) => {
+      battle.depart();
       collisionManager.clearPlayerHazards();
       audioManager.startMusic('ambient');
       scene.time.delayedCall(740, () => scene.cameras.main.fadeOut(480, 0, 0, 12));
@@ -229,7 +231,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
   // A checkpoint on its last life can emit a helper-wing announcement immediately.
   syncLastLifeHelperWingState();
 
-  const battle = new Battlefield(sector, getBoss);
   const frame = createGameplayFrame({
     ...sector,
     pauseStateController,
