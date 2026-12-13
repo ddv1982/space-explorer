@@ -38,6 +38,18 @@ function createEnemy(prototype: object, world = { isPaused: false }): TimedEnemy
   Object.assign(enemy, {
     active: false,
     body: null,
+    texture: { frameTotal: 6, firstFrame: '2' },
+    frame: { name: '2' },
+    setFrame: mock(),
+    mount: {
+      setVisible() {
+        return this;
+      },
+      setPosition() {
+        return this;
+      },
+      setRotation: mock(),
+    },
     clearTint: mock(),
     despawnOffscreen: false,
     scene: {

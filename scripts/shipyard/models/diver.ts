@@ -8,7 +8,7 @@ const GLOW = '#d41cc4';
 const HOT = '#ffd8fb';
 
 /** Diver: swept crescent dive-bomber with magenta wing armour and a raised titanium keel. 24×30, nose down. */
-export function buildDiver(): THREE.Group {
+export function buildDiver(frame: number): THREE.Group {
   const hull = new THREE.Group();
   const metal = gunmetal();
   const titanium = MATERIALS.titanium();
@@ -85,5 +85,6 @@ export function buildDiver(): THREE.Group {
   hull.add(engine(0, -9.6, 1.2, 1.15, metal, GLOW, HOT));
 
   addVanes(hull, 10, 1, -5, 5, 2.2, '#ed3ffe');
+  hull.rotation.x = -frame * 0.35;
   return noseDown(hull);
 }

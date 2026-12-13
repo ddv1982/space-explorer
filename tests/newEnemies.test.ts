@@ -35,6 +35,7 @@ type EntityStub = Record<string, unknown> & {
 
 function stubEntity(prototype: object): EntityStub {
   const entity = Object.create(prototype) as EntityStub;
+  Object.assign(entity, { texture: { frameTotal: 4, firstFrame: '0' }, frame: { name: '0' }, setFrame: mock() });
   entity.setPosition = mock();
   entity.setActive = mock();
   entity.setVisible = mock();

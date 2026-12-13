@@ -38,13 +38,14 @@ export class Dodger extends EnemyBase {
     this.setVelocityX(this.strafeDirection * DODGER_STRAFE_SPEED);
   }
 
-  updateBehavior(time: number, _delta: number): void {
+  updateBehavior(time: number, delta: number): void {
     if (time > this.lastStrafeFlip + DODGER_STRAFE_FLIP_MS) {
       this.lastStrafeFlip = time;
       this.strafeDirection = -this.strafeDirection;
       this.setVelocityX(this.strafeDirection * DODGER_STRAFE_SPEED);
     }
 
+    this.bankInto(this.strafeDirection, delta);
     if (this.bulletGroup && time > this.lastFireTime + DODGER_FIRE_RATE) {
       this.lastFireTime = time;
       const bullet =

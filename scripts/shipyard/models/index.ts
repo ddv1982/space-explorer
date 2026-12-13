@@ -1,3 +1,4 @@
+import { buildMechanism } from './mechanisms';
 import { buildTransit } from './transit';
 import { buildFrontier } from './frontier';
 import { buildOrbital } from './orbital';
@@ -25,6 +26,7 @@ import { buildTurret } from './turret';
  * frame 0; variant sheets call it once per frame so each frame can be a distinct shape.
  */
 export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
+  mechanisms: buildMechanism,
   orbital: buildOrbital,
   frontier: buildFrontier,
   transit: buildTransit,

@@ -55,7 +55,8 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
       this.scene.events.emit(
         GAME_SCENE_EVENTS.enemyBulletTrail,
         this.x + Math.sin(this.rotation) * 6,
-        this.y - Math.cos(this.rotation) * 6
+        this.y - Math.cos(this.rotation) * 6,
+        this.rotation
       );
     }
 

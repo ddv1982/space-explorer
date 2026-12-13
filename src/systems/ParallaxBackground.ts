@@ -4,11 +4,12 @@ import { resolveRunVariation, type SkyVariation } from './runVariation';
 import { getLevelConfig, type LevelSectionConfig, type ScriptedHazardConfig } from '../config/LevelsConfig';
 import { SECTOR_PATHS } from '../config/flightPaths';
 import { getBackgroundMotion } from '../config/motionSettings';
-import { Starfield } from './parallax/Starfield';
+import { Starfield, type StarOptics } from './parallax/Starfield';
 import { resolveSectionAtmosphereTargets } from './parallax/atmosphereProfile';
 import { updateHazardOverlay as updateHazardOverlayRuntime } from './parallax/hazardOverlayRuntime';
 
 export class ParallaxBackground {
+  optics?: StarOptics;
   private stars: Starfield | null = null;
   private dust: Phaser.GameObjects.Image | null = null;
   sky!: SkyVariation;
@@ -66,6 +67,7 @@ export class ParallaxBackground {
   destroy(): void {
     this.stars?.destroy();
     this.stars = null;
+    this.optics = undefined;
     this.dust?.destroy();
     this.dust = null;
     this.resetRuntimeFieldState();
@@ -103,7 +105,7 @@ export class ParallaxBackground {
     if (getBackgroundMotion() === 'glide') {
       this.updateAtmosphereState(delta);
       this.dust?.setAlpha(0.65 * this.atmosphereAlpha);
-      if (delta <= 250) this.stars?.scroll(delta * this.atmosphereDrift);
+      if (delta <= 250) this.stars?.scroll(delta * this.atmosphereDrift, this.optics);
     }
     this.hazardOverlayAlpha = this.updateHazardOverlay(delta);
   }

@@ -43,6 +43,7 @@ export class Boss extends EnemyBase {
   private moveDir = 1;
   /** 0-1 charge before the next volley, drawn by the visual rig. */
   private attackWindup = 0;
+  private lastVolleyTime = -Infinity;
   private arrived = false;
   private volleysFired = 0;
   private readonly patternUses = new Map<BossShotPattern, number>();
@@ -98,18 +99,21 @@ export class Boss extends EnemyBase {
     this.config = config;
     this.maxHp = config.maxHp;
     this.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
-    this.setTexture(bossTextureKey(this.getPhaseConfig().style));
+    this.setTexture(bossTextureKey(config.phases[0].style));
     super.spawn(x, y);
     this.resetCombatState();
   }
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
+    if (!this.active || !this.config) return;
     this.visualRig.update({
-      active: this.active,
+      style: this.getPhaseConfig().style,
       x: this.x,
       y: this.y,
-      time,
+      time: this.getGameplayTime(),
+      recoil: Math.max(0, 1 - (this.getGameplayTime() - this.lastVolleyTime) / 180),
+      damage: 1 - this.hp / this.maxHp,
       phase: this.phase,
       shieldActive: this.shieldActive,
       windup: this.attackWindup,
@@ -149,6 +153,8 @@ export class Boss extends EnemyBase {
     this.baseY = ARRIVAL_Y;
     this.moveDir = 1;
     this.volleysFired = 0;
+    this.lastVolleyTime = -Infinity;
+    this.attackWindup = 0;
     this.patternUses.clear();
     this.queuedShots = [];
     this.travelTarget = null;
@@ -273,6 +279,7 @@ export class Boss extends EnemyBase {
         queueAimedShot: (delayMs, speed, originY) => this.queuedShots.push({ at: time + delayMs, speed, originY }),
       });
     }
+    this.lastVolleyTime = time;
     this.volleysFired += 1;
     this.holdingFor = null;
   }

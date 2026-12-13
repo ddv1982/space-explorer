@@ -96,7 +96,7 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
   const dawn = image(PARTICLE_ATLAS, -18.3, PARTICLE.flare).setBlendMode(Phaser.BlendModes.ADD);
   const arc = image(PARTICLE_ATLAS, -18.3, PARTICLE.glow).setTint(0xffbb78).setBlendMode(Phaser.BlendModes.ADD);
   scatter.setFlipX(flip);
-  const sun = { x: 0, y: 0, colour: accent, strength: 1 };
+  const sun = { x: 0, y: 0, colour: accent, strength: 1, radius: 1 };
   const update = (x: number, y: number, d: number, brightness: number, eclipse = 0) => {
     const sx = x + (flip ? 1 : -1) * d * 0.432,
       sy = y - d * 0.25;

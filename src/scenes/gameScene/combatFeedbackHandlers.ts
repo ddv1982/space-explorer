@@ -99,9 +99,6 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     runBestEffort(() => deps.scene.cameras.main.flash(120, 255, 196, 96, false));
     runBestEffort(() => shakeCamera(deps.scene, 160, 0.006));
     runBestEffort(() =>
-      deps.effectsManager.pulseCameraColor({ brightness: 1.08, contrast: 0.1, saturation: 0.12 }, 220)
-    );
-    runBestEffort(() =>
       deps.effectsManager.pulseCameraColor({ brightness: 1.12, contrast: 0.14, saturation: 0.18 }, 320)
     );
   };
@@ -206,12 +203,12 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       deps.effectsManager.createEngineExhaust(x, y, intensity);
     },
 
-    playerBulletTrail: (x, y): void => {
-      deps.effectsManager.createBulletTrail(x, y);
+    playerBulletTrail: (x, y, rotation): void => {
+      deps.effectsManager.createBulletTrail(x, y, rotation);
     },
 
-    enemyBulletTrail: (x, y): void => {
-      deps.effectsManager.createEnemyBulletTrail(x, y);
+    enemyBulletTrail: (x, y, rotation): void => {
+      deps.effectsManager.createEnemyBulletTrail(x, y, rotation);
     },
 
     enemySpawnWarning: (x): void => {
@@ -236,8 +233,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     bossDeath: (_score, x, y, fastKillBonus): void => {
       if (fastKillBonus > 0) {
         deps.scoreManager.addScore(fastKillBonus);
-        // Below the kill's own score popup, which the enemy-death handler shows at the same spot.
-        deps.effectsManager.createFastKillPopup(x, y + 34, fastKillBonus);
+        deps.effectsManager.createFastKillPopup(x, y, fastKillBonus);
       }
       handleBossDefeatCleanup(deps.getBoss());
     },

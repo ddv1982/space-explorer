@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, the six bosses, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: an albedo pass with a baked upper-left key light plus a matching normal map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
+Every hull in the game — player, helper wing, all eleven enemy families, the six bosses, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -10,7 +10,10 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Factions by material.** The player and helper wear pale ceramic over titanium with cyan / teal emissives. Hostiles are dark gunmetal with armour panels and glowing accents in their family colour (scout red, fighter orange, diver magenta, dodger cyan, gunship blue, sower violet, bomber amber, lancer steel, splitter orange, swarm yellow, swarmling pink). Bosses are capital ships in their attack style's colour.
 - **Silhouette first.** Hulls display at 14–88 px, so readable outlines and plate value contrast beat micro-detail. The shipyard renders a separate emission mask so bright armour stays sharp.
 - **Asteroids** are neutral grey stone so level MULTIPLY tints recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
-- **Orbital reflections.** The shipyard generates a linear HDR panorama with a warm star and a cool planetary limb. Each pose uses filtered shadows and a depth prepass for ambient occlusion. Brushed roughness stays in model space. ACES filmic tone mapping applies to the colour sheet only. Keep the matching normals linear.
+- **Orbital reflections.** The shipyard generates a linear HDR panorama with a warm star and a cool planetary limb. Each pose uses filtered shadows and a depth prepass for ambient occlusion. Brushed roughness stays in model space. ACES filmic tone mapping applies to the colour sheet only. Keep the matching surface maps linear.
+- **Surface maps.** The lossless `_n.webp` sheets store view-space normal X and Y in red and green. Blue encodes the response to light from roughness and metalness up to 0.65, with 1 reserved for emission. Alpha stores coverage. `hullShader.ts` removes premultiplication, reconstructs positive Z and evaluates the highlight and rim against Phaser’s existing lights. Low uses the baked colour alone.
+- **Pose changes.** Fighter and dodger sheets have five bank frames. Scouts and swarms have three. The diver, bomber and lancer each have three action poses. Use string frame names for indexed cuts because Phaser treats numeric zero as the default frame, which is the centre of a bank sheet.
+- **Mechanisms.** Six pieces share a sheet. The flight clock drives the turret, armour, shutter, fin, turbine and reactor motions. Only the hull has an Arcade body. The breakup pool reuses these pieces, with at most 18 active across the scene.
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); each run writes `assets/source/shipyard/_preview.png` for review.
 
 ## Presentation rules
@@ -70,7 +73,7 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 
 Each sector has three routes in `src/config/flightPaths.ts`. The run seed chooses the approach independently of combat randomness. Each route has two encounters in `orbitalEncounters.ts`. Their timing and formation come from an independent seed. All poses follow the same progress as the planet, including when Still is toggled or the screen resizes. Background ships and fragments sit below the survey stations and never enter physics.
 
-Fixed stars and tinted dust establish distance. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
+Tinted dust and three star layers establish distance. The singularity shifts nearby star positions and a major blast displaces a narrow annulus for 380 ms. These effects use the existing star sprites and never displace the ship, bullets or HUD. Still freezes them with the rest of the sky. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
@@ -107,7 +110,7 @@ Screens:
 
 Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures, the `chart.webp` thumbnail strip and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
 
-`PreloadScene` caches these textures for the run. The menu, flight and refit scenes share the same planets. A direct intermission start can queue a missing portrait again. The textures stay cached across scene shutdowns.
+A direct intermission start can queue a missing portrait again. The menu pair stays resident, and the current flight determines which other portraits stay in memory.
 
 `scenes/shared/orbit.ts` places the planet, rings and dawn light. In combat, `gameScene/flightLandscape.ts` updates the orbit and moves the light source that the normal-mapped hulls use. Flybys use the orbital station sheet generated by the shipyard.
 
@@ -117,5 +120,5 @@ Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 10
 - The menu and pause panel share difficulty, visual quality, autofire, screen shake, and music and effects volume settings. Changing quality on the menu reloads the game. Changing it during pause preserves the run and takes effect on restart.
 - Pause opens on Checkpoints. Keep the controls reachable on desktops and in both phone orientations.
 - Additive glow is expensive: cap simultaneous ADD-blend layers, keep halos inside texture canvases, prefer texture-baked glow over runtime filters for pooled objects.
-- The camera colour filter is reserved for brief combat pulses. Per-object glow filters are reserved for the player and telegraphs; bosses use non-physical pooled shape rigs for cores, hardpoints, aura and shield state. The core swells and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
+- The camera colour filter is reserved for brief combat pulses. Bosses reuse their mechanical parts, charge lights and shield across phases. The core brightens and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
 - Generated textures are power-of-two where practical and reused via stable keys.

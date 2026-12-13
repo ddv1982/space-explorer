@@ -1,118 +1,157 @@
 import Phaser from 'phaser';
+import type { BossStyle } from '@/config/LevelsConfig';
+import { MECHANISMS } from '@/config/shipyardSprites';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { prefersReducedMotion } from '@/utils/device';
 
-interface OptionalShapeFactory {
-  circle?: (x: number, y: number, radius: number, fillColor?: number, fillAlpha?: number) => Phaser.GameObjects.Arc;
-  ellipse?: (
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    fillColor?: number,
-    fillAlpha?: number
-  ) => Phaser.GameObjects.Ellipse;
-}
+type Part = (typeof MECHANISMS)[number];
+const fittings: Record<BossStyle, { part: Part; colour: number }> = {
+  barrage: { part: 'turret', colour: 0xff6742 },
+  bulwark: { part: 'plate', colour: 0x76dcff },
+  carrier: { part: 'door', colour: 0xffbd54 },
+  pursuit: { part: 'fin', colour: 0xf473ff },
+  maelstrom: { part: 'rotor', colour: 0xff4779 },
+  pressure: { part: 'reactor', colour: 0xff803e },
+};
 
-/**
- * Render-only hardpoints, command core, aura, and shield for a pooled boss.
- * These shapes are deliberately not physics objects and never receive input.
- */
+/** Independent hardware above the hull and below bullets. All poses follow the fight clock. */
 export class BossVisualRig {
-  private readonly aura: Phaser.GameObjects.Ellipse | null;
-  private readonly corona: Phaser.GameObjects.Ellipse | null;
-  private readonly shield: Phaser.GameObjects.Ellipse | null;
-  private readonly core: Phaser.GameObjects.Arc | null;
-  private readonly hardpoints: Phaser.GameObjects.Arc[];
+  private readonly pair: Phaser.GameObjects.Image[];
+  private readonly rotor: Phaser.GameObjects.Image;
+  private readonly core: Phaser.GameObjects.Image;
+  private readonly charge: Phaser.GameObjects.Image;
+  private readonly shield: Phaser.GameObjects.Image;
+  private readonly heat: Phaser.GameObjects.Image[];
+  private readonly all: Phaser.GameObjects.Image[];
+  private readonly steady = prefersReducedMotion();
+  private style?: BossStyle;
 
   constructor(scene: Phaser.Scene) {
-    const factory = scene.add as unknown as OptionalShapeFactory;
-    if (!factory.circle || !factory.ellipse) {
-      this.aura = null;
-      this.corona = null;
-      this.shield = null;
-      this.core = null;
-      this.hardpoints = [];
-      return;
-    }
-
-    this.aura = factory
-      .ellipse(0, 0, 108, 72, 0xff5577, 0.045)
-      .setStrokeStyle(2, 0xff6688, 0.12)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(2)
-      .setVisible(false);
-    this.corona = factory
-      .ellipse(0, 0, 124, 84, 0xff335f, 0.02)
-      .setStrokeStyle(1, 0xffd7e0, 0.18)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(2)
-      .setVisible(false);
-    this.shield = factory
-      .ellipse(0, 0, 104, 70, 0x77ccff, 0.035)
-      .setStrokeStyle(2, 0xa8e7ff, 0.72)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(4)
-      .setVisible(false);
-    this.core = factory
-      .circle(0, 0, 5, 0xffd7e0, 0.9)
-      .setStrokeStyle(2, 0xff6688, 0.72)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(4)
-      .setVisible(false);
-    this.hardpoints = [-31, 31].map((offset) =>
-      factory.circle!(offset, 0, 3.2, 0xff6688, 0.72)
-        .setStrokeStyle(1, 0xffffff, 0.5)
-        .setBlendMode(Phaser.BlendModes.ADD)
-        .setDepth(4)
-        .setVisible(false)
-    );
+    const machine = (part: Part, depth: number) =>
+      scene.add.image(0, 0, 'mechanisms', String(MECHANISMS.indexOf(part))).setDepth(depth);
+    const light = (frame: string) =>
+      scene.add.image(0, 0, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setDepth(3.18);
+    this.pair = [machine('turret', 3.13), machine('turret', 3.13).setFlipX(true)];
+    this.rotor = machine('rotor', 3.14);
+    this.core = machine('reactor', 3.15);
+    this.charge = light(PARTICLE.glow);
+    this.shield = light(PARTICLE.ring).setTint(0x75ddff).setDisplaySize(116, 84);
+    this.heat = [light(PARTICLE.flare), light(PARTICLE.flare)];
+    this.all = [...this.pair, this.rotor, this.core, this.charge, this.shield, ...this.heat];
+    this.hide();
   }
 
-  update(params: {
-    active: boolean;
+  update({
+    x,
+    y,
+    time,
+    phase,
+    style,
+    shieldActive,
+    windup,
+    recoil,
+    damage,
+  }: {
     x: number;
     y: number;
     time: number;
     phase: number;
+    style: BossStyle;
     shieldActive: boolean;
-    /** 0-1 charge before the next volley: the core swells and the hardpoints flash white. */
-    windup?: number;
-  }): void {
-    const objects = [this.aura, this.corona, this.shield, this.core, ...this.hardpoints].filter(
-      (object): object is Phaser.GameObjects.Arc | Phaser.GameObjects.Ellipse => object !== null
-    );
-    for (const object of objects) {
-      object.setVisible(params.active);
+    windup: number;
+    recoil: number;
+    damage: number;
+  }) {
+    const { part, colour } = fittings[style];
+    if (style !== this.style) {
+      this.style = style;
+      for (const wing of this.pair) wing.setFrame(String(MECHANISMS.indexOf(part)));
+      this.charge.setTint(colour);
     }
-    if (!params.active || !this.aura || !this.corona || !this.shield || !this.core) {
-      return;
+    const t = this.steady ? 0 : time / 1000;
+    const deploy = this.steady ? 1 : Phaser.Math.Clamp((y + 12) / 92, 0, 1);
+    const kick = this.steady ? 0 : recoil;
+    const open = this.steady ? 0 : windup;
+    const spinning = style === 'maelstrom';
+    const breach = Phaser.Math.Clamp((damage - 0.25) * 1.5, 0, 1);
+    const glow = 0.36 + 0.64 * windup;
+    const coreY = y + (style === 'carrier' ? -6 : 0);
+    this.shield
+      .setVisible(shieldActive)
+      .setPosition(x, y)
+      .setAlpha(0.8 + 0.12 * Math.sin(5 * t));
+    this.rotor
+      .setVisible(spinning)
+      .setPosition(x, y)
+      .setScale(1.34 + 0.14 * open)
+      .setRotation(t * 1.72);
+    this.core
+      .setVisible(true)
+      .setPosition(x, coreY)
+      .setScale(0.58 + 0.23 * breach + 0.19 * open)
+      .setRotation(-t * 0.68);
+    this.charge
+      .setVisible(true)
+      .setPosition(x, coreY)
+      .setDisplaySize(28 + 35 * windup, 23 + 22 * windup)
+      .setAlpha(glow);
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? -1 : 1;
+      const wing = this.pair[i];
+      let offset = 24,
+        height = 0,
+        angle = 0,
+        scale = 1;
+      switch (style) {
+        case 'barrage':
+          offset = 24;
+          height = 8 - 5 * kick;
+          angle = side * (0.2 + 0.22 * Math.sin(t * 2.7)) * (1 - open);
+          break;
+        case 'bulwark':
+          offset = 24 + 7 * deploy + 4 * open;
+          height = 2;
+          angle = side * (0.13 + 0.28 * breach);
+          scale = 1.22;
+          break;
+        case 'carrier':
+          offset = 27;
+          height = 15 - 10 * open;
+          scale = 0.68;
+          break;
+        case 'pursuit':
+          offset = 26 + 6 * deploy;
+          angle = side * (0.3 + 0.38 * deploy + 0.38 * open);
+          scale = 1.24;
+          break;
+        case 'maelstrom':
+          offset = 29;
+          height = 2;
+          angle = side * t * 2.6;
+          scale = 0.72;
+          break;
+        case 'pressure':
+          offset = 18 + 7 * open;
+          height = 4 - 4 * kick;
+          angle = side * t;
+          scale = 0.71 + 0.33 * open;
+          break;
+      }
+      const px = x + side * (offset - 10 * (1 - deploy)),
+        py = y + height;
+      wing.setVisible(true).setPosition(px, py).setRotation(angle).setScale(scale);
+      const heat = this.heat[i];
+      const arc = breach * Math.max(0, Math.sin(t * 17 + i) * Math.cos(t * 7));
+      heat
+        .setVisible(true)
+        .setPosition(px, py + (style === 'barrage' ? 12 : 0))
+        .setDisplaySize(14 + 20 * windup, 9 + 10 * windup)
+        .setTint(windup > 0.74 ? 0xffffff : arc > 0.25 ? 0xff691e : colour)
+        .setAlpha(Math.min(1, 0.17 + 0.08 * phase + arc + 0.8 * windup + kick));
     }
-
-    const pulse = (Math.sin(params.time * (params.phase > 1 ? 0.008 : 0.0045)) + 1) * 0.5;
-    this.aura.setPosition(params.x, params.y + 2).setScale(0.98 + pulse * 0.08);
-    this.aura.setAlpha(0.42 + pulse * 0.3);
-    this.corona.setPosition(params.x, params.y + 2).setScale(1.02 + pulse * 0.06);
-    this.corona.setAlpha(0.18 + pulse * 0.16);
-    this.shield.setPosition(params.x, params.y).setVisible(params.shieldActive);
-    this.shield.setScale(0.98 + pulse * 0.045).setAlpha(0.62 + pulse * 0.28);
-    const windup = params.windup ?? 0;
-    this.core.setPosition(params.x, params.y - 1).setScale(0.82 + pulse * 0.44 * (1 - windup) + windup * 1.35);
-    this.core.setFillStyle(params.phase > 1 ? 0xffffff : 0xffd7e0, 0.92);
-    this.hardpoints.forEach((hardpoint, index) => {
-      hardpoint.setPosition(params.x + (index === 0 ? -31 : 31), params.y + 5);
-      hardpoint.setScale(0.82 + (1 - pulse) * 0.32 * (1 - windup) + windup * 0.7);
-      const charged = windup > 0.5;
-      hardpoint.setFillStyle(charged ? 0xffffff : params.phase > 1 ? 0xff335f : 0xff6688, charged ? 0.95 : 0.78);
-    });
   }
 
-  hide(): void {
-    this.update({
-      active: false,
-      x: 0,
-      y: 0,
-      time: 0,
-      phase: 1,
-      shieldActive: false,
-    });
+  hide() {
+    for (const object of this.all) object.setVisible(false);
   }
 }

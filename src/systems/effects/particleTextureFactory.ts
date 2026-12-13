@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
- * Shared 256x256 texture atlas holding all 7 combat effect sprites, painted with Canvas 2D gradients.
+ * Shared 256x256 texture atlas holding combat effect sprites, painted with Canvas 2D gradients.
  * Packing them onto one WebGL texture lets every additive explosion layer (fire, ember, spark,
  * muzzle, flare, glow, ring) and engine flame batch together without switching textures.
  */
@@ -16,6 +16,7 @@ export const PARTICLE = {
   spark: 'spark',
   ring: 'ring',
   debris: 'debris',
+  shield: 'shield',
 } as const;
 
 export type ParticleFrame = (typeof PARTICLE)[keyof typeof PARTICLE];
@@ -173,6 +174,23 @@ function paintDebris(context: CanvasRenderingContext2D, size: number): void {
   context.stroke();
 }
 
+function shield(context: CanvasRenderingContext2D, size: number) {
+  const c = size / 2;
+  context.translate(c, c);
+  for (let i = 0; i < 12; i++) {
+    context.rotate(Math.PI / 6);
+    context.strokeStyle = i % 3 === 0 ? '#ffffff' : '#71ceff';
+    context.lineWidth = i % 3 === 0 ? 2 : 1;
+    context.beginPath();
+    context.arc(0, 0, c - 4, 0, 0.42);
+    context.stroke();
+    context.strokeStyle = '#92eaff80';
+    context.beginPath();
+    context.arc(0, 0, c - 9, 0.12, 0.49);
+    context.stroke();
+  }
+}
+
 interface AtlasFrameSpec {
   name: ParticleFrame;
   x: number;
@@ -189,6 +207,7 @@ const ATLAS_FRAMES: readonly AtlasFrameSpec[] = [
   { name: PARTICLE.fire, x: 70, y: 134, w: 64, h: 64, paint: (ctx, w) => paintFire(ctx, w) },
   { name: PARTICLE.smoke, x: 138, y: 134, w: 64, h: 64, paint: (ctx, w) => paintSmoke(ctx, w) },
   { name: PARTICLE.spark, x: 206, y: 134, w: 32, h: 6, paint: paintSpark },
+  { name: PARTICLE.shield, x: 2, y: 200, w: 54, h: 54, paint: shield },
   { name: PARTICLE.debris, x: 206, y: 144, w: 10, h: 10, paint: (ctx, w) => paintDebris(ctx, w) },
 ];
 

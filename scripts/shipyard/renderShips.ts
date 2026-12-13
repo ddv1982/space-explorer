@@ -58,8 +58,8 @@ function decodeDataUrl(dataUrl: string): Buffer {
 
 function encodeWebp(input: string, output: string, lossless: boolean): void {
   const args = lossless
-    ? ['cwebp', '-quiet', '-lossless', '-exact', input, '-o', output]
-    : ['cwebp', '-quiet', '-q', '90', '-alpha_q', '100', input, '-o', output];
+    ? ['cwebp', '-quiet', '-lossless', '-m', '6', '-q', '100', '-exact', input, '-o', output]
+    : ['cwebp', '-quiet', '-m', '6', '-q', '90', '-alpha_q', '100', input, '-o', output];
   const result = Bun.spawnSync(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString() || `cwebp failed for ${input}`);
 }

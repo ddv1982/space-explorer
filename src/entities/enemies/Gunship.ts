@@ -4,6 +4,7 @@ import { EnemyBullet } from '../EnemyBullet';
 import { ENEMY_BULLET_SPEED, GUNSHIP_FIRE_RATE, GUNSHIP_HP, GUNSHIP_SCORE, GUNSHIP_SPEED } from '../../utils/constants';
 
 export class Gunship extends EnemyBase {
+  private readonly mount: Phaser.GameObjects.Image;
   lastFireTime: number = 0;
   fireCooldown: number = GUNSHIP_FIRE_RATE;
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
@@ -15,6 +16,7 @@ export class Gunship extends EnemyBase {
     this.speed = GUNSHIP_SPEED;
     this.scoreValue = GUNSHIP_SCORE;
     this.enemyType = 'gunship';
+    this.mount = scene.add.image(x, y, 'mechanisms', '0').setDepth(3.12).setScale(0.58).setVisible(false);
   }
 
   setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void {
@@ -24,7 +26,6 @@ export class Gunship extends EnemyBase {
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     this.setVelocityX(0);
-    this.rotation = 0;
     this.lastFireTime = 0;
     this.setVelocityY(this.speed);
   }
@@ -41,6 +42,24 @@ export class Gunship extends EnemyBase {
       this.lastFireTime = time;
       this.fireSpread();
     }
+  }
+
+  override preUpdate(time: number, delta: number) {
+    super.preUpdate(time, delta);
+    if (!this.active) return;
+    const target = this.flightTarget?.();
+    const aim = target ? Math.atan2(this.x - target.x, Math.max(1, target.y - this.y)) : 0;
+    const kick =
+      this.lastFireTime > 0 && !this.steady ? Math.max(0, 1 - (this.getGameplayTime() - this.lastFireTime) / 150) : 0;
+    this.mount
+      .setVisible(this.visible)
+      .setPosition(this.x, this.y + 3 - 3 * kick)
+      .setRotation(this.steady ? 0 : Phaser.Math.Clamp(aim, -0.34, 0.34));
+  }
+
+  override despawn() {
+    this.mount.setVisible(false);
+    super.despawn();
   }
 
   private fireSpread(): void {

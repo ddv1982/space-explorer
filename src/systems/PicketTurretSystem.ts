@@ -298,7 +298,7 @@ export class PicketTurretSystem {
     enemy.takeDamage(PICKET_BOLT_DAMAGE);
 
     if (!enemy.active) {
-      this.effectsManager.createExplosion(enemy.x, enemy.y, 0.9);
+      this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 0.9);
     } else {
       this.effectsManager.createSparkBurst(enemy.x, enemy.y);
     }

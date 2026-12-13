@@ -29,6 +29,7 @@ export class Swarm extends EnemyBase {
     const weave = Math.sin(this.wobbleAngle);
     const vx = weave * 60 + this.pursuit(126, weave * 95);
     this.setVelocityX(vx);
+    this.bankInto(vx / 168, delta);
     this.rotation = -Math.atan2(vx, this.speed);
   }
 }

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG, PRECISION_FLIGHT } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
@@ -41,7 +42,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    * touch drag re-anchors to the ship's current position instead of pulling it back.
    */
   private dragAnchorGeneration = 0;
-  private bankFrame = -1;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player-ship');
@@ -77,19 +77,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   playDeathAnimation(): void {
-    this.scene.tweens.killTweensOf(this);
+    const steady = prefersReducedMotion();
     this.setVisible(true);
-    this.setAlpha(1);
-    this.setScale(1);
-    this.setAngle(0);
-    this.setTint(0xff6644);
 
     this.scene.tweens.add({
       targets: this,
-      y: this.y - 28,
-      angle: 35,
-      scaleX: 1.1,
-      scaleY: 0.3,
+      y: this.y - (steady ? 0 : 18),
+      angle: steady ? 0 : 28,
       alpha: 0,
       duration: 220,
       // Ease out so the hull kicks and dissolves on frame 1 instead of stalling motionless for ~70 ms.
@@ -245,14 +239,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.emitExhaustIfDue(delta, steering);
   }
 
-  /** Shows the rendered bank frame for the current bank when the v2 sheet is loaded. */
   private applyBankFrame(): void {
     const frame = bankToFrame(this.bank, PLAYER_BANK_FRAMES);
-    if (frame === this.bankFrame || this.texture?.has(String(frame)) !== true) {
-      return;
-    }
-    this.setFrame(frame, false, false);
-    this.bankFrame = frame;
+    // Phaser treats numeric 0 as the default frame, which is the wings-level pose.
+    if (Number(this.frame.name) !== frame) this.setFrame(String(frame), false, false);
   }
 
   private updateInvulnerability(delta: number): void {

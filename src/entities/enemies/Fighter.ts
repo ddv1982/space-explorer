@@ -24,18 +24,18 @@ export class Fighter extends EnemyBase {
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     this.setVelocityX(0);
-    this.rotation = 0;
     this.lastFireTime = 0;
     this.setVelocityY(this.speed);
   }
 
-  updateBehavior(time: number, _delta: number): void {
+  updateBehavior(time: number, delta: number): void {
     // Strafe across the pilot's course, line up, then hold the heading through the volley.
     const phase = (time - this.lastFireTime) / this.fireCooldown;
     const cross = Math.sin(time * 0.0032) * 54;
     const vx = phase < 0.82 ? this.pursuit(164, cross) : 0;
     this.setVelocityX(vx);
-    this.rotation = -vx * 0.002;
+    this.bankInto(vx / 164, delta);
+    this.rotation = -vx * 0.001;
 
     if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
       this.lastFireTime = time;

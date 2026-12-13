@@ -12,6 +12,9 @@ export interface EngineFlameTarget {
   thrustX: number;
   thrustY: number;
   isAlive: boolean;
+  precisionRemainingMs: number;
+  hp: number;
+  maxHp: number;
   body?: { velocity: { y: number } } | null;
 }
 
@@ -28,6 +31,7 @@ export class EngineFlame {
   private readonly sideJet: Phaser.GameObjects.Image;
   private readonly brakes: Phaser.GameObjects.Image[];
   private readonly halo: Phaser.GameObjects.Image;
+  private readonly breaches: Phaser.GameObjects.Image[];
   private readonly plume: Phaser.GameObjects.Image;
   private readonly reducedMotion: boolean;
 
@@ -42,6 +46,7 @@ export class EngineFlame {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setTint(tint)
         .setOrigin(0.5, originY);
+    this.breaches = [flame(0xff8238, 0.5), flame(0xff4820, 0.5)];
     this.sideJet = flame(0x7ceaff, 0.18);
     this.brakes = [flame(0x94deff, 0.2), flame(0x94deff, 0.2)];
     this.halo = flame(0x298dff, 0.42);
@@ -60,11 +65,20 @@ export class EngineFlame {
     const forward = Phaser.Math.Clamp(-(target.body?.velocity.y ?? 0) / FLIGHT_CONFIG.maxSpeed, 0, 1);
     const firing = target.isAlive && !this.reducedMotion;
     const boost = firing ? Phaser.Math.Clamp(-target.thrustY, 0, 1) : 0;
-    const length = (1 + forward * 0.7 + boost * 0.95) * flicker;
+    const precision = target.precisionRemainingMs > 0;
+    const length = (precision ? 0.65 : 1) * (1 + forward * 0.7 + boost * 0.95) * flicker;
+    this.plume.setTint(precision ? 0x21ffda : 0x2f94ff);
+    this.halo.setTint(precision ? 0x20e5af : 0x298dff);
     const cos = Math.cos(target.rotation);
     const sin = Math.sin(target.rotation);
-    const tailX = target.x - sin * NOZZLE.offsetY;
-    const tailY = target.y + cos * NOZZLE.offsetY;
+    // Vector the nozzles against lateral thrust. The projected drive bells draw
+    // closer together as the hull rolls and tuck under the tail on forward thrust.
+    const pitch = firing ? Phaser.Math.Clamp(target.thrustY, -1, 1) : 0;
+    const nozzleY = NOZZLE.offsetY + 1.6 * pitch;
+    const nozzleX = NOZZLE.offsetX * (1 - Math.min(0.22, Math.abs(target.rotation) * 3));
+    const exhaustAngle = target.rotation + (firing ? Phaser.Math.Clamp(target.thrustX, -1, 1) * 0.14 : 0);
+    const tailX = target.x - sin * nozzleY;
+    const tailY = target.y + cos * nozzleY;
     const visible = target.isAlive && target.visible && target.alpha > 0.05;
     const depth = target.depth - 0.01;
 
@@ -89,6 +103,17 @@ export class EngineFlame {
         .setAlpha(0.8 * target.alpha);
     });
 
+    const damage = 1 - target.hp / target.maxHp;
+    for (let i = 0; i < this.breaches.length; i++) {
+      const offset = i === 0 ? -8 : 7;
+      this.breaches[i]
+        .setVisible(visible && damage > 0.38 + i * 0.28)
+        .setPosition(target.x + offset * cos - 9 * sin, target.y + offset * sin + 9 * cos)
+        .setDepth(target.depth + 0.01)
+        .setDisplaySize(9, 8 + 14 * damage * flicker)
+        .setRotation(target.rotation)
+        .setAlpha(0.88 * target.alpha);
+    }
     const bloom = this.bloomStrength();
     this.halo.setVisible(visible && bloom > 0);
     if (this.halo.visible) {
@@ -102,16 +127,16 @@ export class EngineFlame {
     this.plume
       .setPosition(tailX, tailY)
       .setDisplaySize(17, 43 * length)
-      .setRotation(target.rotation)
+      .setRotation(exhaustAngle)
       .setAlpha(0.5 * target.alpha)
       .setVisible(visible)
       .setDepth(depth);
     this.cores.forEach((core, index) => {
       const side = index === 0 ? -1 : 1;
       core
-        .setPosition(tailX + side * NOZZLE.offsetX * cos, tailY + side * NOZZLE.offsetX * sin)
+        .setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
         .setDisplaySize(4.4, 22 * length)
-        .setRotation(target.rotation)
+        .setRotation(exhaustAngle)
         .setAlpha(target.alpha)
         .setVisible(visible)
         .setDepth(depth);
@@ -125,5 +150,6 @@ export class EngineFlame {
     this.sideJet.destroy();
     for (const jet of this.brakes) jet.destroy();
     for (const core of this.cores) core.destroy();
+    for (const breach of this.breaches) breach.destroy();
   }
 }

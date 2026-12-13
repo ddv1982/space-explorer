@@ -11,7 +11,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { createOrbitalPassage } from './orbitalPassage';
+import { createOrbitalPassage, reflect } from './orbitalPassage';
 import { neonLabelStyle } from '../shared/neonUiTheme';
 
 export function createFlightLandscape(
@@ -31,7 +31,10 @@ export function createFlightLandscape(
   const route = createSectorRoute(number, state.surveys ?? 0, random);
   const landmarks = route.landmarks.map((point, index) => {
     const frame = (index + number - 1) % 3;
-    const body = scene.add.image(0, 0, 'orbital', String(frame)).setDepth(-12).setTint(0x7584a1);
+    const body = scene.add
+      .image(0, 0, 'orbital', String(frame))
+      .setDepth(-12)
+      .setTint(reflect(0x92a6c1, orbit.sun.colour, 0.25));
     const lamp = scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -78,7 +81,8 @@ export function createFlightLandscape(
     if (log.visible) log.setScale(Math.min(1, (width - 24) / log.width));
   };
   layout();
-  effects.followSun(orbit.sun, orbit.sun.colour);
+  parallax.optics = { lens: orbit.singularity, wave: effects.shockwave };
+  effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const hideLandmarks = () => {
     log.setVisible(false);

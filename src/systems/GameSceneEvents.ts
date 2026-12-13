@@ -35,8 +35,8 @@ type GameSceneEventPayloads = {
   [GAME_SCENE_EVENTS.bossPhaseChange]: [phase: number];
   [GAME_SCENE_EVENTS.helperWingActivated]: [helperCount: number];
   [GAME_SCENE_EVENTS.helperWingDepleted]: [];
-  [GAME_SCENE_EVENTS.playerBulletTrail]: [x: number, y: number];
-  [GAME_SCENE_EVENTS.enemyBulletTrail]: [x: number, y: number];
+  [GAME_SCENE_EVENTS.playerBulletTrail]: [x: number, y: number, rotation: number];
+  [GAME_SCENE_EVENTS.enemyBulletTrail]: [x: number, y: number, rotation: number];
   [GAME_SCENE_EVENTS.picketOnline]: [];
 };
 

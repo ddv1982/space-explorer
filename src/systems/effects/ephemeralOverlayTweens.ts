@@ -92,11 +92,12 @@ function floatLabel(
   x: number,
   y: number,
   value: string | Phaser.Textures.Texture,
-  look: FloatingLabelLook
+  look: FloatingLabelLook,
+  rowOffset = 0
 ): void {
   const viewport = getViewportBounds(scene);
   const startX = Math.min(Math.max(x, viewport.left + EDGE_MARGIN), viewport.right - EDGE_MARGIN);
-  const startY = Math.max(y, viewport.top + HUD_CLEARANCE);
+  const startY = Math.max(y, viewport.top + HUD_CLEARANCE) + rowOffset;
   const text =
     typeof value === 'string'
       ? scene.add.text(startX, startY, value, labelStyle(look))
@@ -137,7 +138,8 @@ export function createScorePopup(
 
 /** The bonus for killing a boss under par, labelled so it reads apart from the kill's own score. */
 export function createFastKillPopup(scene: Phaser.Scene, x: number, y: number, bonus: number): void {
-  floatLabel(scene, x, y, `FAST KILL +${bonus}`, scorePopupLook(bonus));
+  // Offset after clamping so both labels stay separate when the boss is near the HUD.
+  floatLabel(scene, x, y, `FAST KILL +${bonus}`, scorePopupLook(bonus), 38);
 }
 
 /** Short tracked label lifted off the ship: a pickup in its own colour, or the gun just swapped in. */
