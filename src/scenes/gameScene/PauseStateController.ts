@@ -22,7 +22,7 @@ export interface PauseSaveSlotAdapter {
 }
 
 /** The run's current ship systems, which the pause panel shows and can cycle. */
-export type PauseShipSystemsPort = Pick<ShipSystemsRuntime, 'getSystems' | 'cycleSystem' | 'getGun'>;
+export type PauseShipSystemsPort = Pick<ShipSystemsRuntime, 'getSystems' | 'cycleSystem' | 'getGun' | 'campaign'>;
 
 interface PauseOverlayPort {
   setState(nextState: Partial<PauseOverlayState>): void;
@@ -274,6 +274,7 @@ export class PauseStateController {
       canSave: this.saveSlotAdapter.isAvailable() && this.saveSlotAdapter.canSave(),
       storageAvailable: this.saveSlotAdapter.isAvailable(),
       saveSlots: this.saveSlotAdapter.list(),
+      campaign: this.shipSystems?.campaign ?? true,
       systems: this.shipSystems?.getSystems() ?? NO_SHIP_SYSTEMS,
       specialGuns: Boolean(this.shipSystems?.getGun()),
       statusMessage: this.statusMessage,

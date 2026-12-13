@@ -4,19 +4,28 @@ import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import { getBackgroundMotion } from '@/config/motionSettings';
+import { rescued } from '../narrative/consequences';
 import { surveysFound } from '@/config/expedition';
 import { getPlayerState } from '../PlayerState';
 import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
 // A single fly-through. An escort screens its own lane, the adult breaks a hardpoint.
-export function reinforcements(s: Sector, support: NonNullable<LevelConfig['support']>) {
+export function reinforcements(s: Sector, support: NonNullable<LevelConfig['support']> | 'meridian') {
   const { scene, player, effectsManager } = s;
   const { freed = 0, rescues = 0, surveys = 0 } = getPlayerState(scene.registry);
   const glide = getBackgroundMotion() === 'glide';
   const count = support === 'fleet' ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
-  const fleet = Array.from({ length: count }, () =>
-    scene.add.image(0, 0, 'helper-ship').setDepth(1.3).setVisible(false).setTint(0x9fe5ff)
+  const orison = s.campaign && support === 'fleet' && rescued(rescues, 9);
+  const meridian =
+    support === 'meridian'
+      ? scene.add.image(0, 0, 'transit', '0').setDepth(1.3).setVisible(false).setTint(0x9bfffa)
+      : null;
+  const fleet = Array.from({ length: count }, (_, i) =>
+    (orison && !i ? scene.add.image(0, 0, 'transit', '0').setScale(0.83) : scene.add.image(0, 0, 'helper-ship'))
+      .setDepth(1.3)
+      .setVisible(false)
+      .setTint(0x9fe5ff)
   );
   const adult = surveysFound(freed) >= 2 ? filmImage(scene, 3, -4).setVisible(false).setTint(0x81ffeb) : null;
   let arrival = 0,
@@ -24,7 +33,30 @@ export function reinforcements(s: Sector, support: NonNullable<LevelConfig['supp
     hit = false;
   return (boss: Boss, dt: number, shots: EnemyBullet[]) => {
     const { width: w, height: h } = scene.scale;
+    if (meridian) {
+      if (boss.phase < 2 || arrival >= 4200) return;
+      if (!arrival) {
+        s.calls?.post('meridianAid', 5000, true);
+        createShipLabel(scene, player.x, player.y, 'MERIDIAN • COVER', '#94ffe8');
+      }
+      arrival += dt;
+      const t = arrival / 4200;
+      const x = glide ? w * (0.08 + t * 0.84) : w * 0.5;
+      const y = h * (glide ? 0.66 - 0.1 * Math.sin(t * Math.PI) : 0.55);
+      meridian
+        .setVisible(t < 1)
+        .setPosition(x, y)
+        .setAngle(glide ? 36 + 55 * t : 65)
+        .setAlpha(Math.max(0, Math.min(1, t * 8, (1 - t) * 8)));
+      for (const b of shots)
+        if (b.active && Math.abs(b.x - x) < 74 && Math.abs(b.y - y) < 50) {
+          effectsManager.createGrazeSpark(b.x, b.y);
+          b.kill();
+        }
+      return;
+    }
     if (count && boss.phase >= 2 && arrival < 6000) {
+      if (!arrival && orison) s.calls?.post('orisonAid', 6000, true);
       if (!arrival) createShipLabel(scene, w / 2, h * 0.33, 'KESTREL • ALL WINGS IN', '#a2fffe');
       arrival += dt;
       for (const [i, wing] of fleet.entries()) {

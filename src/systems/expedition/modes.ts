@@ -32,6 +32,10 @@ export function departure(mode: Mode, seed: number): Partial<PlayerStateData> {
   return { level, voyage, upgrades, currentShields: 2, systems: { support: 'wingman', late: 'overdrive' } };
 }
 
+export function storyFlight(v?: Voyage) {
+  return !v || v.mode === 'plus';
+}
+
 /** Bonus flights leave the existing campaign autosave alone. */
 export function savePolicy(v?: Voyage) {
   return !v ? 'campaign' : v.mode === 'plus' ? 'manual' : 'none';

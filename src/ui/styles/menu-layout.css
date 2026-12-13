@@ -1,0 +1,284 @@
+/* Tablet and short desktop. */
+@container layer (max-width: 799px) or (max-height: 719px) {
+  .menu {
+    --title-size: 58px;
+    --kicker: 12px;
+    --tagline: 15px;
+    --launch-w: 300px;
+    --launch-h: 58px;
+    --slot-h: 68px;
+    --slot-gap: 10px;
+    --gap: 16px;
+    --top: 22px;
+    --bottom: 18px;
+    --kicker-gap: 8px;
+    --tagline-gap: 8px;
+    --hero-max: 280;
+  }
+}
+
+@container layer (max-width: 459px) {
+  .menu {
+    --title-size: 42px;
+    --kicker: 11px;
+    --tagline: 14px;
+    --tagline-gap: 16px;
+    --launch-w: 420px;
+    --launch-h: 56px;
+    --slot-h: 56px;
+    --slot-gap: 8px;
+    --hero-max: 240;
+  }
+
+  .menu__title {
+    margin-top: 0;
+  }
+}
+
+@container layer (max-width: 459px) and (max-height: 619px) {
+  .menu {
+    --title-size: 34px;
+    --kicker: 0px;
+    --tagline: 13px;
+    --launch-h: 50px;
+    --slot-h: 48px;
+    --slot-gap: 6px;
+    --gap: 12px;
+    --top: 14px;
+    --bottom: 12px;
+    --tagline-gap: 6px;
+    --hero-max: 130;
+  }
+}
+
+/* The three save slots sit in one row on wide screens, and on mid-width ones too short to stack them. */
+@container layer (min-width: 900px) or ((min-width: 720px) and (max-height: 799px)) {
+  .menu__run {
+    width: min(100%, 880px);
+  }
+
+  .menu__slots {
+    flex-direction: row;
+    flex: 0 1 var(--slot-h);
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .menu-slot {
+    flex: 1 1 0;
+  }
+
+  /*
+   * With the autosave shown there are four cards: two rows of two keep every label readable. Short
+   * landscape phones stack the cards in their own column instead.
+   */
+  @container layer (min-height: 540px) {
+    .menu__slots:has(> .menu-slot:first-child:not([hidden])) {
+      flex-wrap: wrap;
+      flex-basis: calc(2 * var(--slot-h) + var(--slot-gap));
+    }
+
+    .menu__slots:has(> .menu-slot:first-child:not([hidden])) .menu-slot {
+      flex-basis: calc(50% - var(--slot-gap) / 2);
+    }
+  }
+}
+
+/* Short landscape phones: hero over SETTINGS on the left, run selection on the right. */
+@container layer (max-height: 539px) and (min-width: 460px) {
+  .menu {
+    --title-size: 30px;
+    --tagline: 12px;
+    --launch-w: 380px;
+    --launch-h: 48px;
+    --slot-h: 60px;
+    --slot-gap: 6px;
+    --gap: 8px;
+    --top: 10px;
+    --bottom: 8px;
+    --tagline-gap: 6px;
+    --hero-max: 150;
+  }
+
+  .menu__deck {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: repeat(2, min(var(--launch-w), (100cqw - 48px) / 2));
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'hero run' 'settings run';
+    justify-content: center;
+    column-gap: 16px;
+    row-gap: 4px;
+    margin-top: var(--gap);
+  }
+
+  .menu__hero {
+    grid-area: hero;
+  }
+
+  .menu__run {
+    grid-area: run;
+    gap: var(--slot-gap);
+  }
+
+  .menu__launch {
+    width: 100%;
+  }
+
+  .menu__slots {
+    flex: 0 1 auto;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .menu-slot {
+    flex: 0 1 var(--slot-h);
+  }
+
+  .menu__tools {
+    grid-area: settings;
+    width: 100%;
+    justify-self: center;
+    margin-top: 0;
+  }
+
+  .menu__status {
+    margin-top: 4px;
+  }
+}
+
+/* Hide the deck label on short phones in both orientations. */
+@container layer ((max-width: 459px) and (max-height: 619px)) or ((max-height: 539px) and (min-width: 460px)) {
+  .menu__kicker {
+    display: none;
+  }
+}
+
+@container layer (min-width: 900px) and (min-height: 560px) {
+  .menu {
+    --hero-max: 166;
+    --launch-h: clamp(50px, 7.6cqh, 68px);
+    --launch-w: clamp(210px, 21cqw, 320px);
+    --gap: 2cqh;
+    --slot-h: clamp(76px, 9cqh, 78px);
+    padding: 0 7cqw 3.5cqh;
+    background: linear-gradient(90deg, #010819ad, transparent 62%), linear-gradient(transparent 62%, #020815f7);
+  }
+  .menu__lockup {
+    position: absolute;
+    left: 7cqw;
+    bottom: 53%;
+    text-align: left;
+    align-items: flex-start;
+  }
+  .menu__kicker {
+    margin-bottom: 2.6cqh;
+    letter-spacing: 0.4em;
+  }
+  .menu__kicker::before {
+    width: 36px;
+    height: 12px;
+    background: repeating-linear-gradient(115deg, #ffd27a 0 6px, transparent 6px 10px);
+    transform: skewX(-20deg);
+  }
+  .menu__kicker::after {
+    display: none;
+  }
+  .menu__title {
+    font-size: min(7.5cqw, 12cqh);
+    line-height: 1;
+    margin: 0;
+    filter: drop-shadow(0 4px 8px #000613);
+    letter-spacing: -0.035em;
+    background-image: linear-gradient(180deg, #fff 48%, #ddf8ff 60%, #6acff3);
+  }
+  .menu__title span {
+    display: block;
+  }
+  @container layer (max-width: 1079px) {
+    .menu {
+      --hero-max: 122;
+    }
+  }
+  .menu__tagline {
+    margin-top: 2.4cqh;
+    color: #f0f8ff;
+    letter-spacing: 0.22em;
+  }
+  .menu__deck {
+    justify-content: flex-end;
+  }
+  .menu__hero {
+    position: absolute;
+    left: 47%;
+    width: 26%;
+    top: 17%;
+    height: 43%;
+  }
+  .menu__run {
+    width: 100%;
+  }
+  .menu__launch {
+    position: absolute;
+    left: 7cqw;
+    top: 52%;
+  }
+  .menu__tools {
+    position: absolute;
+    width: min(30cqw, 310px);
+    top: 52%;
+    height: var(--launch-h);
+    left: calc(7cqw + var(--launch-w) + 16px);
+    margin: 0;
+    --fill: #09192ad9;
+  }
+  .menu__chart {
+    position: absolute;
+    top: 67%;
+    left: 7cqw;
+    width: min(45cqw, 600px);
+    display: block;
+  }
+  .menu__chart p {
+    margin-bottom: 1.6cqh;
+    color: #ffe4ad;
+    font: 14px var(--f-mono);
+    white-space: pre;
+  }
+
+  .menu__status {
+    margin-top: 2cqh;
+    align-self: flex-start;
+  }
+}
+@container layer (max-width: 459px) and (min-height: 720px) {
+  .menu {
+    --hero-max: 166;
+  }
+  .menu__chart {
+    display: block;
+    order: -1;
+    width: 80%;
+    margin: 16px 0 24px;
+    text-align: center;
+  }
+  .menu__chart p {
+    display: none;
+  }
+  .menu__hero {
+    order: -2;
+  }
+}
+
+@container layer (max-width: 680px) {
+  .menu__status {
+    font-size: 10px;
+    letter-spacing: 0.6px;
+    height: auto;
+  }
+}
+
+/* The autosave occupies the space normally used by the chart. */
+.menu:has(.menu-slot:first-child:not([hidden])) .menu__chart {
+  display: none;
+}

@@ -1,9 +1,15 @@
-/* Preserve cascade order. Responsive rules travel with the screen that owns them. */
+/* Shared surfaces and controls */
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/controls.css';
 @import './styles/panels.css';
+@import './styles/settings.css';
+@import './styles/star-chart.css';
+@import './styles/radio.css';
+
+/* Screen styles. Layout overrides follow their screen. */
 @import './styles/menu.css';
+@import './styles/menu-layout.css';
 @import './styles/pause.css';
 @import './styles/retry.css';
 @import './styles/refit.css';

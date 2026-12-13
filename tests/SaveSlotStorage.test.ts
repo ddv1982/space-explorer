@@ -163,7 +163,7 @@ describe('SaveSlotStorage', () => {
     expect(writeSaveSlot(record({ level: 9, systems }, {}, 'slot-2'))).not.toBeNull();
 
     expect(readSaveSlot('slot-2')?.playerState.systems).toEqual(systems);
-    expect(slotView('slot-2').systemsLabel).toBe('SYSTEMS: SURGE CORE · OVERDRIVE');
+    expect(slotView('slot-2').systemsLabel).toBe('SYSTEMS: SURGE CORE · INTERCEPTOR');
   });
 
   test('keeps the autosave apart from the manual slots until the run ends', () => {

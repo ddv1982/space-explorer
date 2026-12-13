@@ -13,7 +13,7 @@ import { buildGunship } from './gunship';
 import { buildHelper } from './helper';
 import { buildLancer } from './lancer';
 import { buildMine } from './mine';
-import { buildPlayerShip } from './playerShip';
+import { buildPlayerShip, buildFitting } from './playerShip';
 import { buildScout } from './scout';
 import { buildSower } from './sower';
 import { buildSplitter } from './splitter';
@@ -31,6 +31,7 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   frontier: buildFrontier,
   transit: buildTransit,
   player: buildPlayerShip,
+  fittings: buildFitting,
   helper: buildHelper,
   scout: buildScout,
   fighter: buildFighter,

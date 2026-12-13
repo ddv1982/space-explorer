@@ -1,0 +1,39 @@
+.star-chart {
+  --orb: clamp(14px, 2cqw, 28px);
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  align-items: center;
+}
+.star-chart li {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.star-chart li:last-child {
+  flex: 0 0 var(--orb);
+}
+.star-chart span {
+  flex: 0 0 var(--orb);
+  height: var(--orb);
+  background: url('/assets/planets/chart.webp') 0 0 / 100% auto no-repeat;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #bde8ff55;
+}
+.star-chart [data-visited] span {
+  box-shadow: 0 0 0 1px #7ceee2;
+}
+.star-chart li:not(:last-child)::after {
+  content: '';
+  width: 100%;
+  border-top: 1px dashed #bbd5e66e;
+}
+.star-chart li[data-visited]::after {
+  border-top: 1px solid #7ceee2;
+}
+.star-chart [data-next] span {
+  outline: 1.5px solid var(--t-gold);
+  outline-offset: 4px;
+  box-shadow: 0 0 14px #ffa44599;
+}

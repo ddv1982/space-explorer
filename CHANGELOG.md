@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.0.0] - 2026-12-13
+
+### A Universe That Remembers
+
+- Hear nine voices across the fourteen sectors, New Game+, chapter films and all four endings. Live pilot comms, damaged recordings and onboard speech each have their own sound. Voice volume is independent of music and effects.
+- Save named transports and meet the crews again. Hunt Korven across four worlds. Fly cover for Veyra at Gemini and listen for the survivors on the way home.
+- Borrow enemy fire to overload cover or charge a wreck. Choose Interceptor, Dreadnought or Spectre fittings at the refit bay. Existing system picks transfer automatically.
+- The menu and pause panel now share one responsive settings layout. All three volume controls fit on compact landscape screens. CSS formatting and stylesheet imports are checked in CI.
+
 ## [9.0.0] - 2026-12-13
 
 ### Echoes of the Lost

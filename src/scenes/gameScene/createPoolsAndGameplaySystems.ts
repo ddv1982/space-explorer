@@ -1,3 +1,5 @@
+import { storyFlight } from '@/systems/expedition/modes';
+import { hasSurvey, surveyBit } from '@/config/expedition';
 import type Phaser from 'phaser';
 import { audioManager } from '@/systems/AudioManager';
 import { stereoPan } from '@/utils/layout';
@@ -61,7 +63,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   const enemyPool = new EnemyPool();
   enemyPool.create(scene, state.level);
-  enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? player : null));
+  enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? (enemyPool.decoy ?? player) : null));
   enemyPool.setPlayerDamage(player.damage);
 
   const lastLifeHelperWing = new LastLifeHelperWing({
@@ -103,12 +105,17 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level);
 
+  if (storyFlight(state.voyage)) {
+    shipSystems.capacitor = hasSurvey(state.passages ?? 0, surveyBit(5, 2));
+    shipSystems.campaign = true;
+  }
   const grazeSurge = new GrazeSurgeSystem(
     {
       getPlayerPosition: () => (player.isAlive ? { x: player.x, y: player.y } : null),
       getEnemyBullets: () => enemyPool.getEnemyBulletGroup().getChildren() as unknown as GrazeSurgeBullet[],
       onGraze: (x, y) => {
         shipSystems.adjustCharge(0.015);
+        shipSystems.onGraze?.();
         effectsManager.createGrazeSpark(x, y);
         audioManager.playSfx('graze', stereoPan(scene, x));
       },

@@ -1,3 +1,4 @@
+import { audioManager } from '@/systems/AudioManager';
 import { receiver } from '../cinematics/radio';
 import { h, mountUiLayer } from '@/ui/dom';
 
@@ -80,12 +81,14 @@ export function crossingView(
       if (stay.hidden === available) stay.hidden = !available;
     },
     action(text: string) {
+      audioManager.speech.stop();
       radio.node.hidden = true;
       advance.blur();
       advance.textContent = text;
     },
     destroy() {
       window.removeEventListener('keydown', key);
+      audioManager.speech.clear();
       layer.remove();
     },
   };

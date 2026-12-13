@@ -1,3 +1,4 @@
+import { fittingFrame } from '@/config/shipSystems';
 import Phaser from 'phaser';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -37,6 +38,10 @@ export function createHangar(
   const ship = filmImage(scene, 1, 6)
     .setDisplaySize(unit * 0.68, unit * 0.68)
     .setPosition(x, y + unit * 0.115);
+  const fittings = scene.add
+    .image(ship.x, ship.y, 'fittings')
+    .setDisplaySize(unit * 0.63, unit * 0.51)
+    .setDepth(6.5);
   const hardware = scene.add
     .graphics()
     .setPosition(x, y)
@@ -61,6 +66,9 @@ export function createHangar(
   });
   function install() {
     const { upgrades } = state;
+    const style = state.systems.late;
+    fittings.setVisible(!!style);
+    if (style) fittings.setFrame(String(fittingFrame(style)), false, false);
     hardware.clear();
     for (const side of [-1, 1]) {
       hardware.fillStyle(0xffb450);
@@ -83,6 +91,7 @@ export function createHangar(
     update: (delta: number) => planet?.advance(delta),
     launch() {
       for (const drone of service) drone.setVisible(false);
+      fittings.setVisible(false);
       hardware.setVisible(false);
       return ship;
     },

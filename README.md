@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v9.0.0](https://img.shields.io/badge/game-v9.0.0-38bdb7)](package.json)
+[![Space Explorer v10.0.0](https://img.shields.io/badge/game-v10.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -17,7 +17,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
 
-### Echoes of the Lost
+### A Universe That Remembers
 
 | Choose an expedition | Storm over Mira Shoal |
 |---|---|
@@ -145,11 +145,17 @@ The sector keeps advancing as patrols follow you. Watch fighters bank into pursu
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
-### Echoes of the Lost
+### A Universe That Remembers
 
 Kestrel vanished six days ago. Today you receive a weather report in the captain’s voice, dated tomorrow. Listen for the same three notes in Mira Shoal’s storms and Vesper Nine’s aurora.
 
-Eight skippable sequences follow the search. **Settings → Story** offers portraits and musical calls (**Full**), captions alone (**Text**) or a direct route through the campaign (**Off**). Combat calls wait for a clear corner. New Game+ reveals different transmissions. Daily and Frontier bypass the story. See the [campaign guide](docs/story.md) for the full story and all four endings.
+Eight skippable sequences follow the search. **Settings → Story** offers English voice acting, portraits and captions (**Full**), captions alone (**Text**) or a direct route through the campaign (**Off**). Combat calls wait for a clear corner. New Game+ reveals different transmissions. Daily and Frontier bypass the story. See the [campaign guide](docs/story.md) for the full story and all four endings.
+
+The [14-sector campaign plan](docs/campaign-v10.md) tracks nine voices across the journey. Hear Kestrel’s damaged radio open into a clear live channel at Ilyra. Adjust **Voice Volume** independently of music and effects. The game loads the recordings from its own assets. No ElevenLabs account is needed to play.
+
+- **Korven** can appear in sectors 3, 6, 9 and 11. A wounded interceptor can break away and return. Defeating Korven ends the pursuit for this run.
+- **Halcyon, Peregrine, Meridian and Orison** can return if you escort their transports. Fly close for 1.2 seconds to help Veyra restart her drive during Gemini. Without cover, she needs a tow from Peregrine or must withdraw.
+- **Ice and wreckage** absorb hostile fire. Three hits early enough in a pass set off a burst that catches nearby enemies. Keep an eye on the colour of the cover.
 
 ### Planetary weather
 
@@ -214,9 +220,19 @@ After the final battle, steer through four openings in the collapsing structure 
 
 ### Combine ship systems
 
-- **Wingman + Overdrive** fires a drone shot with every volley at ×3 chain and above.
-- **Magnet + Salvager** restores 8% special-gun charge per collected pickup.
-- **Surge Core + Bulwark** extends the shield clear radius as the surge gauge fills.
+After sector 8, choose a doctrine. The campaign fittings change automatically when you swap. Each keeps the same collision body and controls.
+
+| Build | Benefit | Cost |
+|---|---|---|
+| Interceptor | Each graze restores 5% gun charge. Chains speed up fire. | Passive recharge slows by 30%. |
+| Dreadnought | After a hit leaves you shieldless, rebuild a shield if you have enough charge. | Costs half a full charge. |
+| Spectre | A graze creates a decoy for 1.9 seconds when at least 20% charged. | Costs 10% charge with a 6.8-second cooldown. |
+
+The fold over Korra Vale unlocks a capacitor that speeds up passive recharge by 18% for the rest of the run.
+
+- **Wingman + Interceptor** fires a drone shot with every volley at ×3 chain and above.
+- **Magnet + Spectre** restores 8% special-gun charge per collected pickup.
+- **Surge Core + Dreadnought** extends the shield clear radius as the surge gauge fills.
 - **Seekers + Aegis** lets each picket favour recently tracked enemies on its own side.
 
 Enter the optional fold in a campaign crossing after sector 3 or later to recover **Hot Launch**. At the refit bay, choose a full repair or start one hull point down for a 12% shorter firing cooldown in the next sector.
@@ -230,8 +246,8 @@ Bought during the planet intermission screen using score as currency:
 - **Fire Rate** — improves firing speed
 - **Shield** — increases hit absorption
 - **AEGIS Picket** — installs and overclocks automatic flank-defense turrets
-- **Lance and special guns** — from sector 3 the ship flies Lance, a piercing gun. Q (or the touch swap button) switches to Scatter or Seekers for as long as a charge meter lasts: a full meter gives 8 seconds, then the gun returns to Lance. On Lance the meter refills over 40 seconds and a little with every kill, and you need a fifth of it to switch again. The meter starts full every sector and after every respawn or checkpoint load. A short card at the refit bay after sector 2 explains all this
-- **Ship systems** — free picks after sectors 5 and 8 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Overdrive, Bulwark, Salvager). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
+- **Lance and special guns** — from sector 3 the ship flies Lance, a piercing gun. Q (or the touch swap button) switches to Scatter or Seekers for as long as a charge meter lasts: a full meter gives 8 seconds, then the gun returns to Lance. On Lance the base meter refills over 40 seconds and a little with every kill, and you need a fifth of it to switch again. The meter starts full every sector and after every respawn or checkpoint load. A short card at the refit bay after sector 2 explains all this
+- **Ship systems** — free picks after sectors 5 and 8 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Interceptor, Dreadnought, Spectre). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
 - **A different run every time** — each run has its own sky and may fly sectors mirrored; RETRY replays the same run, NEW RUN starts a fresh one
 
 ### Flying on High

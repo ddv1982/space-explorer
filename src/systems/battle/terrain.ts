@@ -39,6 +39,8 @@ export class Terrain {
   private ride = 0;
   private push = 0;
   private bearing = 0;
+  private absorbed = 0;
+  private detonation = 0;
   constructor(
     private s: Sector,
     private readonly config: LevelConfig
@@ -103,6 +105,7 @@ export class Terrain {
       this.pass++;
       this.site = this.pass === 2 && this.config.migration ? 'leviathan' : site;
 
+      this.absorbed = this.detonation = 0;
       this.elapsed = this.push = this.ride = this.velocity = this.startled = 0;
       this.bearing = point.bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
       const kind = this.site;
@@ -316,7 +319,25 @@ export class Terrain {
       case 'wreck':
       case 'nest':
       case 'leviathan':
-        if (kind === 'ice' || kind === 'wreck') clearShots(incoming, obj, r);
+        if (kind === 'ice' || kind === 'wreck') {
+          this.absorbed += clearShots(incoming, obj, r);
+          if (this.s.campaign && this.absorbed >= 3 && (this.detonation || this.elapsed < 8300)) {
+            if (!this.detonation) {
+              this.detonation = this.elapsed + 850;
+              this.s.calls?.post(kind === 'ice' ? 'ice' : 'wreck', 4050, true);
+              createShipLabel(scene, x, y, kind === 'ice' ? 'ICE FRACTURE' : 'REACTOR HOT', '#ffdb93');
+            }
+            obj.setTint(kind === 'ice' ? 0xffffff : 0xff7846);
+            this.light.setAlpha(0.85);
+            if (this.elapsed >= this.detonation) {
+              effectsManager.createExplosion(x, y, 1);
+              clearShots(incoming, obj, 165);
+              for (const ship of ships)
+                if (ship.active && near(ship, obj, 165)) damage(this.s, ship, kind === 'ice' ? 3 : 9);
+              return this.clear();
+            }
+          }
+        }
         if (kind === 'wreck') {
           if (inside) this.velocity = 285;
           this.push += this.velocity * dt * 0.001;

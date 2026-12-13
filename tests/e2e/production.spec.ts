@@ -44,6 +44,21 @@ test('release campaign recovers from a lost download and boots every expedition'
     await page.unroute('**/campaign-*.json');
     await page.getByRole('button', { name: 'Retry campaign' }).click();
     await expect(page.getByRole('button', { name: 'NEW RUN' })).toBeVisible();
+    await test.step('The opening call has a caption and a decodable voice track', async () => {
+      const [voice] = await Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === '/assets/voice/launch1.mp3'),
+        page.getByRole('button', { name: 'NEW RUN' }).click(),
+      ]);
+      expect(voice.ok()).toBe(true);
+      await expect(page.locator('.radio p')).toContainText('Control, this is Kestrel');
+      const seconds = await page.evaluate(async (url) => {
+        const audio = new OfflineAudioContext(1, 1, 32000);
+        const data = await (await fetch(url)).arrayBuffer();
+        return (await audio.decodeAudioData(data)).duration;
+      }, voice.url());
+      expect(seconds).toBeGreaterThan(1);
+      await page.goto(url);
+    });
     const launches = [
       ['Daily Expedition', dailyStart(utcDay(noon))],
       ['Endless Frontier', 4],

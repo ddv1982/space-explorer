@@ -1,4 +1,5 @@
-import { allied } from '../narrative/consequences';
+import { loadout } from './loadout';
+import { allied, rescueCall, rescued } from '../narrative/consequences';
 import type { Rival } from '@/entities/enemies/Rival';
 import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
@@ -32,7 +33,10 @@ export class Battlefield {
   private terrain: Terrain;
   private formation: Formation;
   private ink: Phaser.GameObjects.Graphics;
+  private equipment?: ReturnType<typeof loadout>;
   private wing?: Veyra;
+  private repaired = false;
+  private readonly grounded: boolean;
   private readonly level: number;
   private readonly config: LevelConfig;
   private rescues: number;
@@ -58,8 +62,13 @@ export class Battlefield {
     private getBoss: () => Boss | null
   ) {
     const { scene, enemyPool, collisionManager } = s;
-    const { level, runSeed, rescues, duels, truce } = getPlayerState(scene.registry);
+    const { level, runSeed, rescues, duels, truce, veyra } = getPlayerState(scene.registry);
     this.level = level;
+    this.grounded = veyra === 'withdrew' || (level === 12 && veyra === 'towed');
+    if (s.campaign) {
+      this.equipment = loadout(s);
+      s.shipSystems.onGraze = this.equipment.graze;
+    }
     this.rescues = rescues ?? 0;
     this.truce = !!truce;
     this.duels = duels ?? 0;
@@ -68,6 +77,12 @@ export class Battlefield {
     this.config = s.levelManager.getLevelConfig();
     this.terrain = new Terrain(s, this.config);
     this.formation = new Formation(s, () => {
+      const crew = rescueCall(level, this.rescues);
+      if (crew && s.calls) {
+        s.calls.cancel(crew);
+        const wing = s.shipSystems.getSystems().support === 'wingman';
+        s.calls.post(crew === 'meridian' && wing ? 'meridianWing' : `${crew}Safe`, 8500, true);
+      }
       this.rescues |= 1 << (level - 1);
       updatePlayerState(scene.registry, { rescues: this.rescues });
     });
@@ -88,15 +103,19 @@ export class Battlefield {
     scene.events.on(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   destroy() {
+    this.equipment?.clear();
+    this.s.shipSystems.onGraze = undefined;
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerHit, this.hit);
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   private playerLost = () => {
     this.hit();
     this.ink.clear();
+    this.equipment?.clear();
     this.wing?.standDown();
   };
   private hit = () => {
+    this.equipment?.hit();
     this.relief = 3800;
     this.formation.clean = false;
   };
@@ -217,6 +236,7 @@ export class Battlefield {
       player.isAlive && Math.abs(player.x - last.x) > Math.min(190, scene.scale.width * 0.24) ? this.clearTime + dt : 0;
     if (this.clearTime >= 1200) {
       this.truce = true;
+      this.s.calls?.post('spared', 6000, true);
       updatePlayerState(scene.registry, { truce: true });
       createShipLabel(scene, last.x, last.y, 'TRUCE • I WILL REMEMBER', '#97ffe7');
       last.despawn();
@@ -288,11 +308,12 @@ export class Battlefield {
       }
       if (this.launchIn <= 0) this.launchIn = 3700;
     }
-    if (this.config.support) {
-      this.help ??= reinforcements(this.s, this.config.support);
+    const support = this.s.campaign && this.level === 11 && rescued(this.rescues, 6) ? 'meridian' : this.config.support;
+    if (support) {
+      this.help ??= reinforcements(this.s, support);
       this.help(boss, dt, incoming);
     }
-    if (this.allied && this.s.player.isAlive) {
+    if (!this.grounded && this.allied && this.s.player.isAlive) {
       this.wing ??= new Veyra(this.s);
       this.wing.update(dt, boss, this.ships, incoming);
     }
@@ -308,6 +329,20 @@ export class Battlefield {
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
     if (this.blasts.length) this.detonate();
+    this.equipment?.update(dt);
+    if (
+      this.s.campaign &&
+      !this.repaired &&
+      this.level === 7 &&
+      rescued(this.rescues, 2) &&
+      this.s.player.hp < this.s.player.maxHp &&
+      this.s.player.isAlive
+    ) {
+      this.repaired = true;
+      this.s.player.hp = Math.min(this.s.player.maxHp, this.s.player.hp + 1);
+      this.s.calls?.post('halcyonAid');
+      createShipLabel(this.s.scene, this.s.player.x, this.s.player.y, 'HALCYON • +1 HULL', '#a1ffc6');
+    }
     this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {
       if (ship.active && ship.enemyType === 'lancer') {

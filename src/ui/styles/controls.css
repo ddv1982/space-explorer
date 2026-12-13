@@ -124,7 +124,7 @@
 
 .ui-btn:focus-visible,
 .ui-tab:focus-visible,
-.summary__prompt:focus-visible,
+.ui-focus:focus-visible,
 .ui-slider input:focus-visible {
   outline: 2px solid var(--c-cyan-bright);
   outline-offset: 2px;

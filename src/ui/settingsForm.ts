@@ -13,6 +13,7 @@ type VolumeChannel = keyof AudioVolumes;
 const VOLUME_SLIDERS: ReadonlyArray<[VolumeChannel, string]> = [
   ['music', 'MUSIC VOLUME'],
   ['effects', 'SFX VOLUME'],
+  ['voice', 'VOICE VOLUME'],
 ];
 
 /**
@@ -74,10 +75,10 @@ function createTierSelector<T extends string>(config: {
 
 /**
  * The settings shared by the menu sheet and the pause panel: difficulty, autofire, visual quality,
- * motion and the two volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. `captions` groups them under GAMEPLAY / VISUALS / AUDIO headings.
+ * motion and the three volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. The full sheet groups controls under three headings.
  */
 export function createSettingsForm(config: {
-  captions: boolean;
+  surface: 'menu' | 'pause';
   difficulty: GameplayDifficultyTier;
   quality: VisualQualityTier;
   onSelectDifficulty: (tier: GameplayDifficultyTier) => boolean;
@@ -177,12 +178,12 @@ export function createSettingsForm(config: {
   showVolumes(audioManager.getVolumes());
 
   const caption = (text: string, modifier = ''): HTMLElement | null =>
-    config.captions ? h('p', { className: `ui-caption ${modifier}` }, text) : null;
+    config.surface === 'menu' ? h('p', { className: `ui-caption ${modifier}` }, text) : null;
 
   return {
     element: h(
       'div',
-      { className: 'ui-settings' },
+      { className: `ui-settings ui-settings--${config.surface}` },
       caption('GAMEPLAY'),
       difficulty.element,
       ...autoFire.map(({ selector }) => selector.element),

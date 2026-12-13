@@ -74,6 +74,7 @@ export class EnemyPool {
   private groups: Partial<Record<PoolGroupKey, Phaser.Physics.Arcade.Group>> = {};
   rivalStandsDown?: () => boolean;
   onDefeat?: (ship: EnemyBase) => void;
+  decoy: { x: number; y: number } | null = null;
   masked = false;
   private targetProvider: (() => { x: number; y: number } | null) | null = null;
   private playerDamage = 1;

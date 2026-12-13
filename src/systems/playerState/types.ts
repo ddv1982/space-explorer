@@ -24,6 +24,8 @@ export interface PlayerStateData {
   rescues?: number;
   duels?: number;
   truce?: boolean;
+  korven?: 'escaped' | 'wounded' | 'defeated';
+  veyra?: 'rescued' | 'towed' | 'withdrew';
   /** One flag per liberated calf in the Migration. */
   freed?: number;
   /** The easiest difficulty this run has been played on; the personal best is recorded under it. */

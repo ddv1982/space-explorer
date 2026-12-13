@@ -21,7 +21,7 @@ export interface MenuViewHandlers {
   onDeleteSlot: (slotId: SaveSlotId) => void;
   /** Opening or closing the settings sheet (plays the menu click). */
   onToggleSettings: () => void;
-  settings: Omit<Parameters<typeof createSettingsForm>[0], 'captions'>;
+  settings: Omit<Parameters<typeof createSettingsForm>[0], 'surface'>;
 }
 
 export interface MenuView {
@@ -123,12 +123,12 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     h('p', { className: 'menu__tagline' }, `${getTotalLevels()} WORLDS. ONE LOST SIGNAL.`)
   );
 
-  const settings = createSettingsForm({ captions: true, ...handlers.settings });
-  const done = h('button', { type: 'button', className: 'ui-btn ui-btn--primary menu-sheet__done' }, 'DONE');
+  const settings = createSettingsForm({ surface: 'menu', ...handlers.settings });
+  const done = h('button', { type: 'button', className: 'ui-btn ui-btn--primary ui-sheet__done' }, 'DONE');
   const sheet = h(
     'section',
     {
-      className: 'ui-panel menu-sheet',
+      className: 'ui-panel ui-sheet',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': 'menu-settings-title',

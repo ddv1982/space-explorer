@@ -84,7 +84,7 @@ describe('ship systems', () => {
     const picked = describePickedShipSystems({ support: 'wingman', late: 'bulwark' });
     expect(picked.map((system) => [system.title, system.option.name])).toEqual([
       ['SUPPORT SYSTEM', 'WINGMAN'],
-      ['COMBAT DOCTRINE', 'BULWARK'],
+      ['COMBAT DOCTRINE', 'DREADNOUGHT'],
     ]);
   });
 });

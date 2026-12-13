@@ -4,7 +4,7 @@ import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getMainGunProfile } from '@/config/shipSystems';
 import { Player } from '@/entities/Player';
-import { savePolicy } from '@/systems/expedition/modes';
+import { savePolicy, storyFlight } from '@/systems/expedition/modes';
 import type { Boss } from '@/entities/enemies/Boss';
 import { audioManager } from '@/systems/AudioManager';
 import { EffectsManager } from '@/systems/EffectsManager';
@@ -97,6 +97,7 @@ function createSector(scene: Phaser.Scene) {
   return {
     scene,
     voyage,
+    campaign: storyFlight(voyage),
     flow,
     levelManager,
     parallax,
@@ -110,7 +111,8 @@ function createSector(scene: Phaser.Scene) {
   };
 }
 
-export type Sector = ReturnType<typeof createSector>;
+export type Flight = ReturnType<typeof createSector>;
+export type Sector = Flight & { calls: ReturnType<typeof transmissions> };
 
 function bindFlightControls(
   { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector,
@@ -149,7 +151,9 @@ export type GameplaySession = ReturnType<typeof createGameplaySession>;
 
 /** Everything below lives for one entry into a sector, including a retry or a loaded checkpoint. */
 export function createGameplaySession(scene: Phaser.Scene) {
-  const sector = createSector(scene);
+  const flight = createSector(scene);
+  const calls = transmissions(flight);
+  const sector = { ...flight, calls };
   const {
     player,
     flow,
@@ -211,7 +215,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     isHeldElsewhere: () => pauseStateController.isGameplayPaused() || flow.isRespawnScenePaused(),
   });
   let dueling = false;
-  const calls = transmissions(sector);
+
   const battle = new Battlefield(sector, getBoss);
   const flowContext: GameSceneFlowContext = {
     ...sector,
@@ -299,7 +303,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
       runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
       calls?.update(
         gameplayClock.now - before,
-        pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || levelManager.hasBossSpawned() || dueling
+        pauseStateController.isGameplayPaused() || flow.isGameplayLocked(),
+        levelManager.hasBossSpawned() || dueling
       );
     },
     destroy() {

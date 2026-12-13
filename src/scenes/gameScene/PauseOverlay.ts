@@ -117,7 +117,10 @@ function createSystemRow(slot: ShipSystemSlot, handlers: PauseOverlayHandlers): 
       if (!picked) return;
       kicker.textContent = picked.title;
       name.textContent = picked.option.name;
-      description.textContent = picked.option.description;
+      const option = picked.option;
+      description.textContent = state.campaign
+        ? option.description
+        : (option.expeditionDescription ?? option.description);
       swap.setAttribute('aria-label', `Swap ${picked.title.toLowerCase()}, now ${picked.option.name}`);
     },
   };
@@ -146,6 +149,7 @@ export class PauseOverlay {
     storageAvailable: false,
     saveSlots: [],
     systems: NO_SHIP_SYSTEMS,
+    campaign: true,
     specialGuns: false,
     statusMessage: '',
   };
@@ -163,7 +167,7 @@ export class PauseOverlay {
     this.rows = MANUAL_SAVE_SLOT_IDS.map((slotId) => createSlotRow(slotId, handlers));
     this.systemRows = SYSTEM_SLOTS.map((slot) => createSystemRow(slot, handlers));
     const settings = createSettingsForm({
-      captions: false,
+      surface: 'pause',
       difficulty: getGameplayDifficultyTier(),
       quality: getVisualQualityTier(),
       onSelectDifficulty: (tier) => handlers.onSelectDifficulty(tier),
@@ -173,7 +177,7 @@ export class PauseOverlay {
     const views: Record<PauseSubview, HTMLElement> = {
       checkpoints: h('div', { className: 'pause__slots' }, ...this.rows.map((row) => row.element)),
       systems: h('div', { className: 'pause__slots' }, ...this.systemRows.map((row) => row.element)),
-      settings: h('div', { className: 'pause__settings' }, settings.element),
+      settings: settings.element,
     };
     const tabStrip = h('div', { className: 'ui-tabs', role: 'tablist' });
     for (const [subview, label] of SUBVIEWS) {

@@ -1,4 +1,4 @@
-import { readVoyage } from '@/systems/expedition/modes';
+import { readVoyage, storyFlight } from '@/systems/expedition/modes';
 import { MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
@@ -159,7 +159,17 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
     ...(value.freed ? { freed: normalizeBoundedInteger(value.freed, 0, 7) } : {}),
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
-    ...(value.truce === true && (!voyage || voyage.mode === 'plus') ? { truce: true } : {}),
+    ...(storyFlight(voyage)
+      ? {
+          ...(value.truce === true ? { truce: true } : {}),
+          ...(value.korven === 'escaped' || value.korven === 'wounded' || value.korven === 'defeated'
+            ? { korven: value.korven }
+            : {}),
+          ...(value.veyra === 'rescued' || value.veyra === 'towed' || value.veyra === 'withdrew'
+            ? { veyra: value.veyra }
+            : {}),
+        }
+      : {}),
     ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, MAX_SURVEYS) } : {}),
     ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, MAX_SURVEYS) } : {}),
