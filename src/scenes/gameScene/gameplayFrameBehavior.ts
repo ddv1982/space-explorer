@@ -178,7 +178,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
         delegate.bulletPool.fire(x, y, velocityX, velocityY, behaviour, look),
     });
     delegate.effectsManager.createMuzzleFlash(muzzleFlashOrigin.x, muzzleFlashOrigin.y);
-    audioManager.playSfx('playerShot');
+    audioManager.playSfx(`${gun ?? 'player'}Shot`);
   };
 
   const syncSectionPresentation = (): void => {

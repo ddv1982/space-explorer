@@ -68,27 +68,45 @@ function puff(at: number, decay: number, gain: number, from: number, to: number)
 
 const SOFT_LOWPASS = { type: 'lowpass', freq: [2400, 900] } as const;
 
-export const SFX = {
-  playerShot: {
-    layers: [
-      {
-        source: 'saw',
-        freq: [1500, 430],
-        sweepRate: 2,
-        filter: { type: 'lowpass', freq: [5200, 1400] },
-        attack: 0.002,
-        decay: 0.11,
-        gain: 0.5,
-      },
-      { source: 'sine', freq: [260, 120], attack: 0.002, decay: 0.07, gain: 0.45 },
-      { source: 'noise', filter: { type: 'highpass', freq: [3200, 3200] }, attack: 0.001, decay: 0.025, gain: 0.3 },
-    ],
-    gain: 0.1,
+/** The rival flies the same hull. Both ships share the filtered sweep and noise attack. */
+function shotLayers(from: number, to: number, decay: number): SfxLayer[] {
+  return [
+    {
+      source: 'square',
+      freq: [from, to],
+      sweepRate: 1.6,
+      filter: { type: 'lowpass', freq: [1900, 700] },
+      attack: 0.003,
+      decay,
+      gain: 0.55,
+    },
+    {
+      source: 'noise',
+      filter: { type: 'bandpass', freq: [1400, 600], q: 1.2 },
+      attack: 0.002,
+      decay: 0.06,
+      gain: 0.3,
+    },
+  ];
+}
+
+/** The standard gun fires twice as often as the rival, so keep its shots short and quiet. */
+function playerShot(from: number, to: number, decay: number): SfxDefinition {
+  return {
+    layers: shotLayers(from, to, decay),
+    gain: 0.06,
     variants: 4,
-    jitter: 0.5,
+    jitter: 0.65,
     maxVoices: 4,
     minIntervalMs: 45,
-  },
+  };
+}
+
+export const SFX = {
+  playerShot: playerShot(696, 230, 0.105),
+  lanceShot: playerShot(735, 236, 0.115),
+  scatterShot: playerShot(662, 208, 0.1),
+  seekersShot: playerShot(718, 258, 0.11),
   helperShot: {
     layers: [
       { source: 'triangle', freq: [1250, 720], sweepRate: 2, attack: 0.002, decay: 0.07, gain: 0.6 },
@@ -120,24 +138,7 @@ export const SFX = {
     minIntervalMs: 60,
   },
   enemyShot: {
-    layers: [
-      {
-        source: 'square',
-        freq: [520, 170],
-        sweepRate: 1.6,
-        filter: { type: 'lowpass', freq: [1900, 700] },
-        attack: 0.003,
-        decay: 0.13,
-        gain: 0.55,
-      },
-      {
-        source: 'noise',
-        filter: { type: 'bandpass', freq: [1400, 600], q: 1.2 },
-        attack: 0.002,
-        decay: 0.06,
-        gain: 0.3,
-      },
-    ],
+    layers: shotLayers(520, 170, 0.13),
     gain: 0.08,
     variants: 4,
     jitter: 1.5,
