@@ -1,0 +1,225 @@
+/* =================== planet intermission: the refit bay =================== */
+
+/*
+ * Landscape phones by default; desktop and portrait override the variables. The canvas planet fills
+ * .refit__planet, a --d square centred on (--px, --py); the content column sits beside or under it.
+ * --m-* are the gaps above each header line.
+ */
+.refit {
+  --art: max(152px, 34cqw);
+  --d: min(244px, var(--art) * 0.8, 63cqh);
+  --px: calc(var(--art) * 0.52);
+  --py: 43cqh;
+  --eyebrow: 11px;
+  --name: 25px;
+  --body: 12px;
+  --note: 13px;
+  --credits: 12px;
+  --track: 1.2px;
+  --m-top: 11px;
+  --m-name: 5px;
+  --m-dest: 15px;
+  --m-note: 16px;
+  --m-status: 7px;
+  --m-rule: 6px;
+  --m-caption: 9px;
+  --m-cards: 13px;
+  --m-next: 18px;
+  --show-note: none;
+  --cta-w: 420px;
+  --cta-h: 36px;
+  --cta-fs: 14px;
+  --cta-bottom: 4px;
+  --card-h: 48px;
+  --card-gap: 6px 8px;
+  --card-max: 300px;
+  --card-cut: 9px;
+  --icon: 28px;
+  --inset: 44px;
+  --chip-w: 62px;
+  --chip-inset: 9px;
+  --card-title: 11px;
+  --card-detail: 12px;
+  --card-cost: 11px;
+  --card-rows: 9px;
+  --pip: 8px;
+  position: absolute;
+  inset: 0;
+}
+
+.refit__planet {
+  position: absolute;
+  left: calc(var(--px) - var(--d) / 2);
+  top: calc(var(--py) - var(--d) / 2);
+  width: var(--d);
+  height: var(--d);
+}
+
+.refit__planet .star-chart {
+  position: absolute;
+  top: 110%;
+  width: 100%;
+  --orb: min(1.7cqw, var(--d) / 19);
+}
+
+/* Classification tag over the planet's shoulder and the orbit caption under it. */
+.refit__class,
+.refit__orbit {
+  position: absolute;
+  top: -16%;
+  left: -2%;
+  font-size: var(--eyebrow);
+  letter-spacing: calc(var(--track) + 0.2px);
+  white-space: nowrap;
+  color: color-mix(in srgb, rgb(var(--accent-rgb)), #fff 45%);
+  transform: translateY(-50%);
+}
+
+.refit__class::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: calc(50% - 6px);
+  width: 3px;
+  height: 12px;
+  background: rgb(var(--accent-rgb) / 0.9);
+}
+
+.refit__orbit {
+  top: 126%;
+  left: 50%;
+  color: #86a8be;
+  transform: translate(-50%, -50%);
+}
+
+.refit__content {
+  position: absolute;
+  left: calc(var(--art) + 8px);
+  right: 18px;
+  top: 0;
+  padding-top: var(--m-top);
+}
+
+.refit__sheet,
+.refit__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.refit__sheet > .ui-frame {
+  --cut: 20px;
+  --frame-fill: 0.62;
+  display: var(--frame, none);
+}
+
+.refit__eyebrow,
+.refit__sector,
+.refit__next {
+  font-size: var(--eyebrow);
+  letter-spacing: var(--track);
+  color: var(--accent-text);
+}
+
+.refit__eyebrow {
+  letter-spacing: calc(var(--track) + 0.2px);
+}
+
+.refit__name {
+  --title-size: var(--name);
+  margin: var(--m-name) 0 0 calc(var(--name) * -0.04);
+}
+
+.refit__destination {
+  margin-top: var(--m-dest);
+  font-size: calc(var(--body) + 1px);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: #e6f4ff;
+}
+
+.refit__note {
+  display: var(--show-note);
+  margin-top: var(--m-note);
+  font-family: var(--f-mono);
+  font-size: min(var(--note), 14px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--accent-text);
+  white-space: pre-wrap;
+}
+
+.refit__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: var(--m-status);
+  padding-top: var(--m-rule);
+  border-top: 1px solid rgb(var(--accent-rgb) / 0.3);
+}
+
+.refit__sector {
+  color: #73f5be;
+}
+
+.refit__credits.ui-card {
+  --cut: 6px;
+  --edge: rgb(255 210 122 / 0.55);
+  --fill: rgb(255 210 122 / 0.1);
+  --sheen: 0;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: 5px 10px;
+  font: 700 var(--credits) / 1 var(--f-display);
+  letter-spacing: 1px;
+  color: var(--t-gold);
+}
+
+.refit__credits[data-pulse] {
+  animation: ui-pulse 280ms ease-out;
+}
+
+.refit__caption.ui-caption {
+  height: auto;
+  margin-top: var(--m-caption);
+  padding: 0;
+  font-size: var(--eyebrow);
+  letter-spacing: var(--track);
+  color: #8fb0c6;
+}
+
+.refit__caption::after {
+  background: rgb(var(--accent-rgb) / 0.18);
+}
+
+.refit__cards {
+  container: cards / inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, var(--card-max)));
+  justify-content: center;
+  gap: var(--card-gap);
+  margin-top: var(--m-cards);
+}
+
+.refit__next {
+  margin-top: var(--m-next);
+  text-align: center;
+}
+
+.refit__continue.ui-btn {
+  --pad-y: max(0px, (44px - var(--cta-h)) / 2);
+  --fs: var(--cta-fs);
+  position: absolute;
+  left: 50%;
+  bottom: var(--cta-bottom);
+  width: min(var(--cta-w), 100cqw - 24px);
+  height: max(44px, var(--cta-h));
+  transform: translateX(-50%);
+}
+
+.ui-layer[data-leaving] {
+  opacity: 0;
+  transition: opacity 250ms;
+}

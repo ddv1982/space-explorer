@@ -48,12 +48,6 @@ import {
 const BOSS_ADD_WAVE_INTERVAL_MS = 12000;
 const DEATH_RELIEF_DURATION_MS = 8000;
 
-type EncounterSectionState = {
-  activeSection: LevelSectionConfig | null;
-  sectionProgress: number;
-  rateMultiplier: number;
-};
-
 export class WaveManager {
   private flyby?: Flyby;
   readonly asteroidGroup: Phaser.Physics.Arcade.Group;
@@ -115,13 +109,16 @@ export class WaveManager {
     this.gameplayTime = this.gameplayTime === null ? Math.max(0, frameTime) : this.gameplayTime + gameplayDelta;
     const time = this.gameplayTime;
 
-    this.updateDeathRelief(gameplayDelta);
-    const sectionState = this.resolveEncounterSectionState(progress, time);
+    this.deathReliefRemainingMs = Math.max(0, this.deathReliefRemainingMs - gameplayDelta);
+    const section = getActiveSection(this.levelConfig, progress);
+    const fraction = section ? getSectionProgress(section, progress) : 0;
+    this.setActiveSection(section, time);
+    // Scripted contacts and hazards run even when local patrols suppress ambient spawns.
     this.hazardCadence.decay(gameplayDelta);
     this.choreographer.update(gameplayDelta);
-    this.wormholePacks.update(gameplayDelta, (hazard, x, y) => this.materializeWormholePack(hazard, x, y));
-    this.spawnAuthoredSectionContent(sectionState.activeSection, sectionState.sectionProgress);
-    this.spawnSectionHazards(time, sectionState.activeSection);
+    this.wormholePacks.update(gameplayDelta, this.materializeWormholePack);
+    this.authoredSections.update(section, fraction, this.sectionActions);
+    this.spawnSectionHazards(time, section);
     if (site || formation) {
       // Hold back random encounters as the patrol arrives. Do not bank ambient spawns for the exit.
       this.lastEncounterSpawn = time;
@@ -136,8 +133,7 @@ export class WaveManager {
         }
       }
     } else {
-      this.spawnEnemiesByConfig(time, sectionState.rateMultiplier, sectionState.activeSection);
-      this.updateAsteroids(time, sectionState.activeSection);
+      this.spawnAmbient(time, progress, section, fraction);
     }
     this.flyby = site;
   }
@@ -195,25 +191,10 @@ export class WaveManager {
     this.wormholePacks.reset();
   }
 
-  private resolveEncounterSectionState(progress: number, time: number): EncounterSectionState {
-    const activeSection = getActiveSection(this.levelConfig, progress);
-    const sectionProgress = activeSection ? getSectionProgress(activeSection, progress) : 0;
-
-    this.setActiveSection(activeSection, time);
-
-    return {
-      activeSection,
-      sectionProgress,
-      rateMultiplier: this.getEncounterRateMultiplier(progress, activeSection, sectionProgress),
-    };
-  }
-
-  private spawnAuthoredSectionContent(section: LevelSectionConfig | null, sectionProgress: number): void {
-    this.authoredSections.update(section, sectionProgress, {
-      spawnWave: (wave) => this.spawnSignatureWave(wave),
-      spawnDrop: (drop) => this.spawnRecoveryDrop(drop),
-    });
-  }
+  private readonly sectionActions = {
+    spawnWave: (wave: SignatureWaveConfig) => this.spawnSignatureWave(wave),
+    spawnDrop: (drop: RecoveryDropConfig) => this.spawnRecoveryDrop(drop),
+  };
 
   private spawnSignatureWave(wave: SignatureWaveConfig): void {
     const warningLanes = new Set<number>();
@@ -240,15 +221,6 @@ export class WaveManager {
     spawnPowerUp(this.powerUpGroup, this.getLaneAnchorX(drop.lane, 60), -40, drop.type);
   }
 
-  private updateAsteroids(time: number, activeSection: LevelSectionConfig | null): void {
-    this.lastAsteroidSpawn = this.asteroidSpawner.spawnAsteroids(
-      time,
-      activeSection,
-      this.levelConfig,
-      this.lastAsteroidSpawn
-    );
-  }
-
   private setActiveSection(section: LevelSectionConfig | null, time: number): void {
     if (this.activeSection?.id === section?.id) {
       return;
@@ -268,27 +240,9 @@ export class WaveManager {
     return this.clampEncounterX(anchorX + waveRandom.between(-70, 70), padding);
   }
 
-  private getEncounterRateMultiplier(
-    progress: number,
-    activeSection: LevelSectionConfig | null,
-    sectionProgress: number
-  ): number {
-    return resolveEncounterRateMultiplier({
-      progress,
-      section: activeSection,
-      sectionProgress,
-      defaultMultiplier: this.levelConfig.spawnRateMultiplier,
-      deathReliefActive: this.deathReliefRemainingMs > 0,
-    });
-  }
-
   applyDeathRelief(): void {
     this.resetHazardState();
     this.deathReliefRemainingMs = DEATH_RELIEF_DURATION_MS;
-  }
-
-  private updateDeathRelief(delta: number): void {
-    this.deathReliefRemainingMs = Math.max(0, this.deathReliefRemainingMs - Math.max(0, delta));
   }
 
   private spawnRepeatedEnemies(
@@ -328,28 +282,28 @@ export class WaveManager {
     }
   }
 
-  private shouldSpawnEncounter(time: number, rateMultiplier: number): boolean {
-    const encounterInterval = resolveEncounterInterval(rateMultiplier, this.hazardCadence.getPressure());
-    if (time <= this.lastEncounterSpawn + encounterInterval) {
-      return false;
+  private spawnAmbient(time: number, progress: number, section: LevelSectionConfig | null, sectionProgress: number) {
+    const pressure = this.hazardCadence.getPressure();
+    const rate = resolveEncounterRateMultiplier({
+      progress,
+      section,
+      sectionProgress,
+      defaultMultiplier: this.levelConfig.spawnRateMultiplier,
+      deathReliefActive: this.deathReliefRemainingMs > 0,
+    });
+    if (time > this.lastEncounterSpawn + resolveEncounterInterval(rate, pressure)) {
+      this.lastEncounterSpawn = time;
+      // Preserve the order of the seeded rolls: lane, count, then each hull.
+      const anchor = this.getEncounterRandomX(120);
+      const count = resolveEncounterCount(section, this.levelConfig.encounterSize, pressure);
+      this.spawnEncounterBatch(anchor, count, () => this.spawnTable.pick());
     }
-
-    this.lastEncounterSpawn = time;
-    return true;
-  }
-
-  private getEncounterCount(activeSection: LevelSectionConfig | null): number {
-    return resolveEncounterCount(activeSection, this.levelConfig.encounterSize, this.hazardCadence.getPressure());
-  }
-
-  private spawnEnemiesByConfig(time: number, rateMultiplier: number, activeSection: LevelSectionConfig | null): void {
-    if (!this.shouldSpawnEncounter(time, rateMultiplier)) {
-      return;
-    }
-
-    const anchorX = this.getEncounterRandomX(120);
-    const encounterCount = this.getEncounterCount(activeSection);
-    this.spawnEncounterBatch(anchorX, encounterCount, () => this.spawnTable.pick());
+    this.lastAsteroidSpawn = this.asteroidSpawner.spawnAsteroids(
+      time,
+      section,
+      this.levelConfig,
+      this.lastAsteroidSpawn
+    );
   }
 
   private spawnSectionHazards(time: number, activeSection: LevelSectionConfig | null): void {
@@ -395,7 +349,7 @@ export class WaveManager {
     });
   }
 
-  private materializeWormholePack(hazard: ScriptedHazardConfig, x: number, y: number): void {
+  private readonly materializeWormholePack = (hazard: ScriptedHazardConfig, x: number, y: number): void => {
     const preferredTypes = hazard.enemyTypes ?? ['scout', 'fighter'];
     const allowedTypes = preferredTypes.filter((type) => this.spawnTable.includes(type));
     const intensity = hazard.intensity ?? 0.5;
@@ -410,7 +364,7 @@ export class WaveManager {
       const offset = (index - (spawnCount - 1) / 2) * 30;
       this.enemyPool.spawnEnemy(type, x + offset, y);
     }
-  }
+  };
 
   private spawnHazardEncounter(preferredTypes: EnemyType[], intensity: number): void {
     const allowedTypes = preferredTypes.filter((type) => this.spawnTable.includes(type));

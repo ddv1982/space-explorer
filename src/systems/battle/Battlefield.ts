@@ -1,3 +1,4 @@
+import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import type Phaser from 'phaser';
@@ -8,7 +9,7 @@ import type { Mine } from '@/entities/Mine';
 import type { BomberBomb } from '@/entities/BomberBomb';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import type { Dodger } from '@/entities/enemies/Dodger';
+import { PilotObservation } from './observation';
 import type { Lancer } from '@/entities/enemies/Lancer';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { audioManager } from '../AudioManager';
@@ -16,7 +17,7 @@ import { GAME_SCENE_EVENTS } from '../GameSceneEvents';
 import { getPlayerState, updatePlayerState } from '../PlayerState';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { chooseMission, type Mission } from './tactics';
-import { damage, near, Terrain } from './terrain';
+import { damage, Terrain } from './terrain';
 import { Veyra } from './Veyra';
 import type { Asteroid } from '@/entities/Asteroid';
 import { reinforcements } from './reinforcements';
@@ -40,11 +41,7 @@ export class Battlefield {
   private pass = 0;
   private alert = true;
   private relief = 0;
-  private scan = 0;
-  private trail: number[] = [];
-  private observedX: number;
-  private drift = 0;
-  private habit = 0;
+  private readonly observation: PilotObservation;
   private readonly path: FlightPath;
   private notes = 3;
   private duelTime = 0;
@@ -68,7 +65,7 @@ export class Battlefield {
       this.rescues |= 1 << (level - 1);
       updatePlayerState(scene.registry, { rescues: this.rescues });
     });
-    this.observedX = s.player.x;
+    this.observation = new PilotObservation(s.player.x, this.config.terrain === 'mirror');
     this.ink = scene.add.graphics().setDepth(2.85);
     // Stop both halves of a friendly pincer before either can start a duel.
     enemyPool.rivalStandsDown = () => {
@@ -138,42 +135,6 @@ export class Battlefield {
       }
     }
   }
-  private observe(shots: Bullet[]) {
-    const { player, enemyPool, effectsManager } = this.s;
-    if (this.config.terrain === 'mirror') {
-      this.trail.push(player.x);
-      if (this.trail.length > 9) this.trail.shift();
-    }
-    // Remember repeated use of a shoulder. Weaving back through centre erases the bias.
-    const side = player.x / this.s.scene.scale.width - 0.5;
-    this.habit = this.habit * 0.89 + (Math.abs(side) > 0.22 ? Math.sign(side) * 0.11 : 0);
-    this.drift = this.drift * 0.68 + player.body!.velocity.x * 0.32;
-    for (const ship of this.ships) {
-      if (!ship.active) continue;
-      if (ship.hp < ship.maxHp * 0.55 && ship.y > 0) effectsManager.trailDamagedHull(ship.x, ship.y - 12);
-      if (ship.veteran) ship.aimLead = enemyPool.masked ? 0 : Math.max(-92, Math.min(92, this.drift * 0.21));
-      if (
-        !(ship.veteran && ship.enemyType === 'fighter') &&
-        ship.enemyType !== 'dodger' &&
-        ship.enemyType !== 'courier' &&
-        ship.enemyType !== 'rival'
-      )
-        continue;
-      if (this.config.terrain === 'mirror' && ship.enemyType === 'dodger' && !ship.order) {
-        (ship as Dodger).echoX = this.trail[0];
-        continue;
-      }
-      ship.evadeX = 0;
-      if (enemyPool.masked) continue;
-      for (const b of shots) {
-        if (b.active && b.y > ship.y && b.y < ship.y + 190 && Math.abs(b.x - ship.x) < 33) {
-          ship.evadeX = b.x > ship.x ? -1 : 1;
-          break;
-        }
-      }
-    }
-    this.observedX = player.x;
-  }
   private crowded = () => {
     const { enemyPool, hazardBeamSystem } = this.s;
     if (
@@ -207,7 +168,8 @@ export class Battlefield {
       this.relief = 1400;
       return;
     }
-    const side = Math.abs(this.drift) > 100 ? Math.sign(this.drift) : this.random() < 0.5 ? 1 : -1;
+    const side =
+      Math.abs(this.observation.drift) > 100 ? Math.sign(this.observation.drift) : this.random() < 0.5 ? 1 : -1;
     this.formation.begin(mission, side);
     if (mission === 'intercept' && this.last === 'scout')
       createShipLabel(scene, player.x, player.y, 'SCOUT REPORTED', '#ffc5a4');
@@ -223,7 +185,8 @@ export class Battlefield {
       if (!ship.active || ship.enemyType !== 'rival') continue;
       ship.order ??= { role: 'lead', side: 1 };
       if (this.duels) {
-        ship.order.destination = this.observedX + Math.min(74, Math.max(-74, this.drift * 0.21 + this.habit * 48));
+        ship.order.destination =
+          this.observation.x + Math.min(74, Math.max(-74, this.observation.drift * 0.21 + this.observation.habit * 48));
         this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
       }
     }
@@ -285,7 +248,7 @@ export class Battlefield {
         }
         const rock = this.s.asteroidGroup.get(x, boss.y + 24 * boss.hullScale) as Asteroid | null;
         rock?.spawn(x, boss.y + 24 * boss.hullScale, 218, {
-          velocityX: Math.max(-158, Math.min(158, (this.observedX - x) * 0.43)),
+          velocityX: Math.max(-158, Math.min(158, (this.observation.x - x) * 0.43)),
           blocksEnemyProjectiles: true,
           tint: 0xffba70,
           hp: 8,
@@ -314,10 +277,7 @@ export class Battlefield {
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
     if (this.blasts.length) this.detonate();
-    if ((this.scan -= dt) <= 0) {
-      this.scan = 210;
-      this.observe(shots);
-    }
+    this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {
       if (ship.active && ship.enemyType === 'lancer') {
         const lock = (ship as Lancer).lock;
@@ -341,7 +301,7 @@ export class Battlefield {
     this.relief -= dt;
     this.terrain.update(dt, this.ships, shots, incoming);
     this.direct(time, dt);
-    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming, this.crowded, this.habit);
+    this.formation.update(dt, this.observation, this.ink, incoming, this.crowded);
     return !!this.formation.mission || this.relief > 0;
   }
 }

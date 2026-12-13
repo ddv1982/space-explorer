@@ -94,12 +94,13 @@ function createFlowHarness(options: { playerAlive?: boolean; autoCompleteDepartu
     y: 30,
     isAlive: options.playerAlive ?? true,
     hp: 3,
+    shields: 2,
     maxHp: 5,
     prepareForRespawn: mock(() => undefined),
-    spawn: mock((x: number, y: number, config: { hp: number }) => {
+    spawn: mock((x: number, y: number, config: { hp?: number } = {}) => {
       player.x = x;
       player.y = y;
-      player.hp = config.hp;
+      player.hp = config.hp ?? player.maxHp;
       player.isAlive = true;
     }),
   };
@@ -152,7 +153,7 @@ function createFlowHarness(options: { playerAlive?: boolean; autoCompleteDepartu
     clearPlayerHazards,
     play,
     getScore,
-    context: context as never,
+    context,
   };
 }
 
@@ -175,7 +176,7 @@ describe('GameSceneFlowController', () => {
     harness.clock.fireNext(1500);
     expect(harness.startScene).toHaveBeenCalledWith('GameOver');
     expect(harness.startScene).toHaveBeenCalledTimes(1);
-    controller.shutdown(harness.collisionManager as never);
+    controller.shutdown(harness.collisionManager);
   });
 
   test('duplicate death during respawn consumes no second life and leaves terminal attribution empty', () => {
@@ -186,7 +187,7 @@ describe('GameSceneFlowController', () => {
     expect(controller.handlePlayerDeath(harness.context, 'beam').status).toBe('ignored-terminal-active');
     expect(controller.getRemainingLives()).toBe(2);
     expect(getRunSummary(harness.registry).deathCause).toBeNull();
-    controller.shutdown(harness.collisionManager as never);
+    controller.shutdown(harness.collisionManager);
   });
 
   test('handlePlayerDeath consumes a remaining life, reports respawn, and begins respawn when lives remain', () => {
@@ -202,7 +203,7 @@ describe('GameSceneFlowController', () => {
       remainingLives: 1,
     });
     expect(controller.getRemainingLives()).toBe(1);
-    expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
+    expect(getPlayerState(harness.registry).remainingLives).toBe(1);
     expect(harness.setRespawnInProgress).toHaveBeenCalledWith(true);
     expect(harness.clearPlayerHazards).toHaveBeenCalledTimes(1);
     expect(harness.clock.pendingTimer(PLAYER_RESPAWN_DELAY_MS)).not.toBeNull();
@@ -224,10 +225,11 @@ describe('GameSceneFlowController', () => {
     expect(harness.setTerminalTransitionActive).toHaveBeenCalledWith(true);
     expect(harness.play).toHaveBeenCalledTimes(1);
     expect(harness.startScene).toHaveBeenCalledWith('Passage');
-    expect(getPlayerState(harness.registry as never).score).toBe(987);
-    expect(getPlayerState(harness.registry as never).currentHp).toBe(3);
-    expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
-    expect(getRunSummary(harness.registry as never).finalScore).toBe(987);
+    expect(getPlayerState(harness.registry).score).toBe(987);
+    expect(getPlayerState(harness.registry).currentHp).toBe(3);
+    expect(getPlayerState(harness.registry).currentShields).toBe(2);
+    expect(getPlayerState(harness.registry).remainingLives).toBe(1);
+    expect(getRunSummary(harness.registry).finalScore).toBe(987);
   });
 
   test('durable level-complete intent survives queued boss defeat followed by non-final player death', () => {
@@ -264,7 +266,7 @@ describe('GameSceneFlowController', () => {
 
     expect(harness.play).toHaveBeenCalledTimes(1);
     expect(harness.startScene).toHaveBeenCalledWith('Passage');
-    expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
+    expect(getPlayerState(harness.registry).remainingLives).toBe(1);
   });
 
   test('level-complete intent queued during respawn survives a blocked zero-delay flush', () => {
@@ -287,7 +289,7 @@ describe('GameSceneFlowController', () => {
 
     expect(harness.play).toHaveBeenCalledTimes(1);
     expect(harness.startScene).toHaveBeenCalledWith('Passage');
-    expect(getPlayerState(harness.registry as never).remainingLives).toBe(1);
+    expect(getPlayerState(harness.registry).remainingLives).toBe(1);
   });
 
   test('accepted level-complete terminal ignores later player death during departure', () => {
@@ -333,13 +335,13 @@ describe('GameSceneFlowController', () => {
     expect(harness.clock.fireTimer(levelCompleteTimer)).toBe(false);
     expect(harness.play).not.toHaveBeenCalled();
     expect(harness.setTerminalTransitionActive).toHaveBeenCalledWith(true);
-    expect(getPlayerState(harness.registry as never).remainingLives).toBe(0);
-    expect(getRunSummary(harness.registry as never).levelReached).toBe(6);
+    expect(getPlayerState(harness.registry).remainingLives).toBe(0);
+    expect(getRunSummary(harness.registry).levelReached).toBe(6);
 
     harness.clock.fireNext(1500);
     expect(harness.startScene).toHaveBeenCalledWith('GameOver');
 
-    controller.shutdown(harness.collisionManager as never);
+    controller.shutdown(harness.collisionManager);
   });
 
   test('physics pause callback can coexist with timer-driven respawn completion', () => {

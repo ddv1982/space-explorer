@@ -1,109 +1,61 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
-
 mockPhaserModule();
-
+const { arcadeScene } = await import('./helpers/arcadeScene');
 const { Asteroid } = await import('../src/entities/Asteroid');
-const { EnemyBase } = await import('../src/entities/enemies/EnemyBase');
+const { Fighter } = await import('../src/entities/enemies/Fighter');
 const { Player } = await import('../src/entities/Player');
-type AsteroidInstance = InstanceType<typeof Asteroid>;
-type EnemyBaseInstance = InstanceType<typeof EnemyBase>;
-type PlayerInstance = InstanceType<typeof Player>;
 
-type ScheduledTintCallback = {
-  callback: (token: number) => void;
-  args: [number];
-  scope: unknown;
-};
-
-function createDelayedCallHarness() {
-  const scheduled: ScheduledTintCallback[] = [];
-
-  return {
-    scheduled,
-    scene: {
-      time: {
-        delayedCall: (_delay: number, callback: (token: number) => void, args: [number], scope: unknown) => {
-          scheduled.push({ callback, args, scope });
-        },
-      },
-    },
-  };
+function flashScene() {
+  const { scene } = arcadeScene();
+  const callbacks: (() => void)[] = [];
+  Object.assign(scene.time, {
+    delayedCall: (_delay: number, fn: (token: number) => void, args: [number], scope: unknown) =>
+      callbacks.push(() => fn.apply(scope, args)),
+  });
+  return { scene, finishFlash: () => callbacks.shift()!() };
 }
 
 describe('pooled visual callback guards', () => {
-  test('enemy hit flash callback ignores an enemy reused after the flash was scheduled', () => {
-    const { scene, scheduled } = createDelayedCallHarness();
-    const clearTint = mock();
-    const setTint = mock();
-    const setTintMode = mock();
-
-    const enemy = Object.create(EnemyBase.prototype) as EnemyBaseInstance;
-    enemy.hp = 2;
-    (enemy as unknown as Record<string, unknown>).active = true;
-    (enemy as unknown as Record<string, unknown>).visualFlashToken = 0;
-    (enemy as unknown as Record<string, unknown>).scene = scene;
-    (enemy as unknown as Record<string, unknown>).setTint = setTint;
-    (enemy as unknown as Record<string, unknown>).setTintMode = setTintMode;
-    (enemy as unknown as Record<string, unknown>).clearTint = clearTint;
-
+  test('reusing a fighter invalidates a hit flash, but a fresh hit still clears', () => {
+    const { scene, finishFlash } = flashScene();
+    const enemy = new Fighter(scene, 0, 0);
+    enemy.spawn(0, 0);
     enemy.takeDamage(1);
-
-    expect(setTint).toHaveBeenCalledWith(0xffffff);
-    expect(setTintMode).toHaveBeenCalledWith(1);
-
-    (enemy as unknown as Record<string, number>).visualFlashToken = scheduled[0].args[0] + 1;
-    scheduled[0].callback.apply(scheduled[0].scope, scheduled[0].args);
-
-    expect(clearTint).not.toHaveBeenCalled();
+    expect(enemy.setTint).toHaveBeenCalledWith(0xffffff);
+    expect(enemy.setTintMode).toHaveBeenCalledWith(1);
+    enemy.despawn();
+    enemy.spawn(10, 20);
+    const clear = mock();
+    Object.assign(enemy, { clearTint: clear });
+    finishFlash();
+    expect(clear).not.toHaveBeenCalled();
+    enemy.takeDamage(1);
+    finishFlash();
+    expect(clear).toHaveBeenCalledTimes(1);
   });
-
-  test('asteroid collision flash callback ignores an asteroid reused with a new tint', () => {
-    const { scene, scheduled } = createDelayedCallHarness();
-    const setTint = mock();
-    const setTintMode = mock();
-    const clearTint = mock();
-
-    const asteroid = Object.create(Asteroid.prototype) as AsteroidInstance;
-    (asteroid as unknown as Record<string, unknown>).active = true;
-    (asteroid as unknown as Record<string, unknown>).visualFlashToken = 0;
-    (asteroid as unknown as Record<string, unknown>).scene = scene;
-    (asteroid as unknown as Record<string, unknown>).destroyOnPlayerImpact = false;
-    (asteroid as unknown as Record<string, unknown>).baseTint = 0x446688;
-    (asteroid as unknown as Record<string, unknown>).setTint = setTint;
-    (asteroid as unknown as Record<string, unknown>).setTintMode = setTintMode;
-    (asteroid as unknown as Record<string, unknown>).clearTint = clearTint;
-
-    asteroid.onPlayerCollision();
-
-    (asteroid as unknown as Record<string, number>).visualFlashToken = scheduled[0].args[0] + 1;
-    (asteroid as unknown as Record<string, unknown>).baseTint = 0x99ccff;
-    scheduled[0].callback.apply(scheduled[0].scope, scheduled[0].args);
-
-    expect(setTint).toHaveBeenCalledTimes(1);
-    expect(setTint).toHaveBeenCalledWith(0xffaa66);
-    expect(setTintMode).toHaveBeenCalledWith(1);
-    expect(clearTint).not.toHaveBeenCalled();
+  test('an old collision flash cannot replace a reused asteroid’s tint', () => {
+    const { scene, finishFlash } = flashScene();
+    const rock = new Asteroid(scene, 0, 0);
+    rock.spawn(0, 0, 80, { destroyOnPlayerImpact: false, tint: 0x446688 });
+    rock.onPlayerCollision();
+    expect(rock.setTint).toHaveBeenLastCalledWith(0xffaa66);
+    rock.clear();
+    rock.spawn(20, 40, 80, { tint: 0x99ccff });
+    finishFlash();
+    expect(rock.setTint).toHaveBeenLastCalledWith(0x99ccff);
+    expect(rock.clearTint).toHaveBeenCalledTimes(1);
   });
-
-  test('player hit flash callback ignores a player that died after the flash was scheduled', () => {
-    const { scene, scheduled } = createDelayedCallHarness();
-    const clearTint = mock();
-
-    const player = Object.create(Player.prototype) as PlayerInstance;
-    player.isAlive = true;
-    (player as unknown as Record<string, unknown>).visualFlashToken = 0;
-    (player as unknown as Record<string, unknown>).scene = scene;
-    (player as unknown as Record<string, unknown>).setTint = mock();
-    (player as unknown as Record<string, unknown>).setTintMode = mock();
-    (player as unknown as Record<string, unknown>).clearTint = clearTint;
-
-    (player as unknown as { flashWhite: () => void }).flashWhite();
-
-    player.isAlive = false;
-    (player as unknown as Record<string, number>).visualFlashToken = scheduled[0].args[0] + 1;
-    scheduled[0].callback.apply(scheduled[0].scope, scheduled[0].args);
-
-    expect(clearTint).not.toHaveBeenCalled();
+  test('a flash from a previous life cannot clear the new shield flash', () => {
+    const { scene, finishFlash } = flashScene();
+    const player = new Player(scene, 0, 0);
+    player.takeDamage({ source: 'bomb', amount: 1 });
+    player.spawn(50, 90, { shields: 1 });
+    player.takeDamage({ source: 'bomb', amount: 1 });
+    expect(player.setTint).toHaveBeenLastCalledWith(0x44aaff);
+    finishFlash();
+    expect(player.clearTint).toHaveBeenCalledTimes(1);
+    finishFlash();
+    expect(player.clearTint).toHaveBeenCalledTimes(2);
   });
 });

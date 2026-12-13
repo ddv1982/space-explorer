@@ -99,6 +99,7 @@ function createDefaultPhaserMock() {
       },
       Scenes: {
         Events: {
+          ADDED_TO_SCENE: 'addedtoscene',
           SHUTDOWN: 'shutdown',
           DESTROY: 'destroy',
         },

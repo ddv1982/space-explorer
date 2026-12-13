@@ -2,17 +2,6 @@ import { describe, expect, mock, test } from 'bun:test';
 
 mock.module('phaser', () => ({
   default: {
-    Math: {
-      Vector2: class {
-        x = 0;
-        y = 0;
-        set(x: number, y: number) {
-          this.x = x;
-          this.y = y;
-          return this;
-        }
-      },
-    },
     Input: {
       Keyboard: {
         JustDown: () => false,
@@ -34,35 +23,6 @@ mock.module('phaser', () => ({
   },
 }));
 
-mock.module('../src/utils/device', () => ({
-  isTouchMobileDevice: () => true,
-}));
-
-mock.module('../src/utils/layout', () => ({
-  getViewportBounds: () => ({
-    left: 0,
-    top: 0,
-    width: 400,
-    height: 300,
-    right: 400,
-    bottom: 300,
-    centerX: 200,
-    centerY: 150,
-  }),
-  getViewportLayout: () => ({
-    left: 0,
-    top: 0,
-    width: 400,
-    height: 300,
-    right: 400,
-    bottom: 300,
-    centerX: 200,
-    centerY: 150,
-  }),
-  centerHorizontally: (layout: { left: number; width: number }, width: number) =>
-    layout.left + (layout.width - width) / 2,
-}));
-
 let autoFire = { touch: true, keyboard: false };
 mock.module('../src/config/autoFireSettings', () => ({
   getAutoFireSettings: () => autoFire,
@@ -70,21 +30,27 @@ mock.module('../src/config/autoFireSettings', () => ({
 
 const { InputManager } = await import('../src/systems/InputManager');
 
+const touchDefaults = {
+  isTouchSteeringActive: () => false,
+  isSteeringFingerDown: () => false,
+  isControlPointer: () => false,
+  getDragDesiredVelocity: () => null,
+  consumeGunSwapPress: () => false,
+};
+
 function createManager(
   scene: ReturnType<typeof createScene>,
   touchSteeringActive: boolean,
   steeringFingerDown: () => boolean = () => false
 ) {
   const inputManager = new InputManager();
-  inputManager.create(
-    scene as never,
-    {
-      isTouchSteeringActive: () => touchSteeringActive,
-      isSteeringFingerDown: steeringFingerDown,
-      isControlPointer: () => false,
-      getDragDesiredVelocity: () => null,
-    } as never
-  );
+  inputManager.create(scene, {
+    ...touchDefaults,
+    isTouchSteeringActive: () => touchSteeringActive,
+    isSteeringFingerDown: steeringFingerDown,
+    isControlPointer: () => false,
+    getDragDesiredVelocity: () => null,
+  });
   return inputManager;
 }
 
@@ -92,15 +58,13 @@ function createKey() {
   return { isDown: false, timeDown: 0 };
 }
 
-function createScene(pointers: Array<{ id: number; isDown: boolean; downX: number }> = []) {
+function createScene() {
   const keys = new Map<number, ReturnType<typeof createKey>>();
   return {
     keys,
     input: {
-      activePointer: { isDown: false },
-      manager: {
-        pointers,
-      },
+      activePointer: { id: 0, isDown: false },
+
       keyboard: {
         addKey: (code: number) => {
           const key = createKey();
@@ -115,7 +79,7 @@ function createScene(pointers: Array<{ id: number; isDown: boolean; downX: numbe
 describe('InputManager autofire settings', () => {
   test('touch autofire off fires only while the steering finger is down', () => {
     autoFire = { touch: false, keyboard: false };
-    const scene = createScene([]);
+    const scene = createScene();
     let fingerDown = false;
     const inputManager = createManager(scene, true, () => fingerDown);
     expect(inputManager.isFiring()).toBe(false);
@@ -126,7 +90,7 @@ describe('InputManager autofire settings', () => {
 
   test('a second finger tapping and lifting does not stop touch firing', () => {
     autoFire = { touch: false, keyboard: false };
-    const scene = createScene([]);
+    const scene = createScene();
     const inputManager = createManager(scene, true, () => true);
     // Phaser leaves activePointer on the lifted second finger.
     scene.input.activePointer.isDown = false;
@@ -135,7 +99,7 @@ describe('InputManager autofire settings', () => {
   });
 
   test('keyboard autofire on fires without Space and follows a change made mid-run', () => {
-    const scene = createScene([]);
+    const scene = createScene();
     const inputManager = createManager(scene, false);
     expect(inputManager.isFiring()).toBe(false);
     autoFire = { touch: true, keyboard: true };
@@ -146,7 +110,7 @@ describe('InputManager autofire settings', () => {
 
   test('keyboard autofire does not leak into touch flight with touch autofire off', () => {
     autoFire = { touch: false, keyboard: true };
-    const inputManager = createManager(createScene([]), true);
+    const inputManager = createManager(createScene(), true);
     expect(inputManager.isFiring()).toBe(false);
     autoFire = { touch: true, keyboard: false };
   });
@@ -154,32 +118,28 @@ describe('InputManager autofire settings', () => {
 
 describe('InputManager touch momentum flight', () => {
   test('autofires while touch steering is active, even with no fire touch', () => {
-    const scene = createScene([]);
+    const scene = createScene();
     const inputManager = new InputManager();
-    inputManager.create(
-      scene as never,
-      {
-        isTouchSteeringActive: () => true,
-        isControlPointer: () => false,
-        getDragDesiredVelocity: () => ({ vx: 12, vy: -3 }),
-      } as never
-    );
+    inputManager.create(scene, {
+      ...touchDefaults,
+      isTouchSteeringActive: () => true,
+      isControlPointer: () => false,
+      getDragDesiredVelocity: () => ({ vx: 12, vy: -3 }),
+    });
 
     expect(inputManager.isFiring()).toBe(true);
     expect(inputManager.getTouchDesiredVelocity(0, 0, 0, 480)).toEqual({ vx: 12, vy: -3 });
   });
 
   test('a keyboard user on a touch device fires with Space or a held pointer, not automatically', () => {
-    const scene = createScene([]);
+    const scene = createScene();
     const inputManager = new InputManager();
-    inputManager.create(
-      scene as never,
-      {
-        isTouchSteeringActive: () => false,
-        isControlPointer: () => false,
-        getDragDesiredVelocity: () => null,
-      } as never
-    );
+    inputManager.create(scene, {
+      ...touchDefaults,
+      isTouchSteeringActive: () => false,
+      isControlPointer: () => false,
+      getDragDesiredVelocity: () => null,
+    });
 
     expect(inputManager.isFiring()).toBe(false);
     scene.keys.get(32)!.isDown = true;
@@ -191,7 +151,7 @@ describe('InputManager touch momentum flight', () => {
 test('a brief pause press survives release before the next gameplay update', () => {
   const scene = createScene();
   const manager = new InputManager();
-  manager.create(scene as never);
+  manager.create(scene);
   const escape = scene.keys.get(27);
   if (!escape) throw new Error('Escape was not registered');
   expect(manager.consumePauseToggleRequest()).toBe(false);
@@ -214,16 +174,14 @@ test('Q and the touch swap button each request one gun swap per press', () => {
   const scene = createScene();
   let buttonPresses = 0;
   const manager = new InputManager();
-  manager.create(
-    scene as never,
-    {
-      consumeGunSwapPress: () => {
-        const pressed = buttonPresses > 0;
-        buttonPresses = 0;
-        return pressed;
-      },
-    } as never
-  );
+  manager.create(scene, {
+    ...touchDefaults,
+    consumeGunSwapPress: () => {
+      const pressed = buttonPresses > 0;
+      buttonPresses = 0;
+      return pressed;
+    },
+  });
   const swapKey = scene.keys.get(81);
   if (!swapKey) throw new Error('Q was not registered');
   expect(manager.consumeGunSwapRequest()).toBe(false);
@@ -237,16 +195,14 @@ test('Q and the touch swap button each request one gun swap per press', () => {
 
 test('clicking an on-screen control does not fire the main gun', () => {
   autoFire = { touch: true, keyboard: false };
-  const scene = createScene([]);
+  const scene = createScene();
   let overControl = true;
   const inputManager = new InputManager();
-  inputManager.create(
-    scene as never,
-    {
-      isTouchSteeringActive: () => false,
-      isControlPointer: () => overControl,
-    } as never
-  );
+  inputManager.create(scene, {
+    ...touchDefaults,
+    isTouchSteeringActive: () => false,
+    isControlPointer: () => overControl,
+  });
   scene.input.activePointer.isDown = true;
   expect(inputManager.isFiring()).toBe(false);
   overControl = false;

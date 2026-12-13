@@ -1,3 +1,4 @@
+import { finishRun } from '@/systems/expedition/records';
 import { ending } from '../config/crossings';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
@@ -11,10 +12,6 @@ import { withCanvasTexture } from '../utils/generatedTexture';
 import { scaleUiGlowAlpha } from '../utils/renderingCompat';
 import { h, liveRegion, measureInGame, mountUiLayer } from '../ui/dom';
 import { bestScoreNote, countUp, formatScore, statCell } from '../ui/summary';
-import { getGameplayDifficultyTier } from '../config/gameplayDifficulty';
-import { campaignCleared, expeditionBest } from '@/config/expeditionModes';
-import { recordRunScore } from '../config/personalBest';
-import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../systems/SaveSlotStorage';
 import { bindProceedOnInput } from './shared/bindProceedOnInput';
 import { NEON } from './shared/neonUiTheme';
 import { getBackgroundMotion } from '../config/motionSettings';
@@ -127,13 +124,7 @@ export class VictoryScene extends Phaser.Scene {
     const discoveries = surveysFound(state.surveys ?? 0) + surveysFound(state.passages ?? 0);
     const daily = state.voyage?.mode === 'daily';
     const totalLevels = daily ? 3 : getTotalLevels();
-    if (!daily) campaignCleared.set(true);
-    // The run is over: its autosave would only offer a dead run.
-    if (!state.voyage) deleteSaveSlot(AUTOSAVE_SLOT_ID);
-    const tier = state.easiestDifficulty ?? getGameplayDifficultyTier();
-    const { best, isNewBest } = state.voyage
-      ? expeditionBest(state.voyage, finalScore, tier)
-      : recordRunScore(finalScore, tier);
+    const { best, isNewBest } = finishRun(state, finalScore, true);
     const score = statCell('FINAL SCORE', formatScore(finalScore), '255 210 122', bestScoreNote(best, isNewBest));
     countUp(score.value, finalScore, 450);
 

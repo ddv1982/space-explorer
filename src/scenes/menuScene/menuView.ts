@@ -1,5 +1,5 @@
 import { expeditions } from './expeditions';
-import type { Mode } from '@/config/expeditionModes';
+import type { Mode } from '@/systems/expedition/modes';
 import { getTotalLevels } from '@/config/LevelsConfig';
 import { starChart } from '@/ui/starChart';
 import {

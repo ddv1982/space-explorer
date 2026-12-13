@@ -4,7 +4,9 @@ import {
   setShipSystem,
   type ShipSystemSlotDef,
 } from '../config/shipSystems';
-import { hasSurvey, surveyBit } from '@/config/expedition';
+import { recoveredDrive } from '@/systems/expedition/rewards';
+import { advanceToNextLevel } from '@/systems/expedition/progression';
+import { savePolicy } from '@/systems/expedition/modes';
 import { createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -16,7 +18,6 @@ import { getLevelConfig, getTotalLevels, isLastLevel } from '@/config/LevelsConf
 import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
 import {
-  advanceToNextLevel,
   getPlayerState,
   getRunSummary,
   setPlayerState,
@@ -157,11 +158,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       this.openSystemPick(slot);
       return;
     }
-    if (
-      this.drivePick === undefined &&
-      this.state.level >= 3 &&
-      hasSurvey(this.state.passages ?? 0, surveyBit(this.state.level, 2))
-    ) {
+    if (this.drivePick === undefined && recoveredDrive(this.state)) {
       this.view?.setInert(true);
       this.dialog = offerDrive((hot) => {
         this.drivePick = hot;
@@ -261,18 +258,10 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.view?.leave();
 
     this.warpTransition.play(() => {
-      advanceToNextLevel(this.registry);
-      if (this.drivePick) {
-        const next = getPlayerState(this.registry);
-        setPlayerState(this.registry, { ...next, hotLaunch: true, currentHp: next.currentHp - 1 });
-      }
+      const next = advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
-      // Saving progress is manual from the pause panel, so closing the tab would lose this refit's
-      // picks and purchases without it. Best effort: a failed write must not block the next sector.
-      if (!this.state.voyage)
-        writeSaveSlot(
-          createSaveSlotRecord(AUTOSAVE_SLOT_ID, getPlayerState(this.registry), getRunSummary(this.registry))
-        );
+      if (savePolicy(next.voyage) === 'campaign')
+        writeSaveSlot(createSaveSlotRecord(AUTOSAVE_SLOT_ID, next, getRunSummary(this.registry)));
       startRegisteredScene(this, 'Game');
     }, this.hangar?.launch());
   }

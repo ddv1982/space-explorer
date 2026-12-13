@@ -1,0 +1,20 @@
+/*
+ * HTML UI over the game canvas. One family with the canvas chrome (neonUiTheme.ts): glass panels and
+ * keys with cut top-left / bottom-right corners, a lit accent rail, one solid cyan primary per surface.
+ * Profiles are container queries on the layer, which always covers the canvas exactly.
+ */
+:root {
+  --c-cyan-rgb: 91 216 255;
+  --c-cyan: #5bd8ff;
+  --c-cyan-bright: #bff6ff;
+  --c-ink: #021020;
+  --t-title: #f4fdff;
+  --t-primary: #f6feff;
+  --t-secondary: #b9d7f2;
+  --t-muted: #6f92b8;
+  --t-danger: #ff9b8f;
+  --t-gold: #ffd27a;
+  --f-display: 'Orbitron', 'Arial Black', Impact, sans-serif;
+  --f-label: 'Rajdhani', 'Helvetica Neue', Arial, sans-serif;
+  --f-mono: 'Share Tech Mono', 'Courier New', monospace;
+}

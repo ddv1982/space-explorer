@@ -215,7 +215,7 @@ export class MobileControls {
     return this.dragPointerId !== null;
   }
 
-  isControlPointer(pointer: Phaser.Input.Pointer): boolean {
+  isControlPointer(pointer: Pick<Phaser.Input.Pointer, 'id'>): boolean {
     return (
       this.scene !== null &&
       (pointer.id === this.pauseButtonPointerId ||

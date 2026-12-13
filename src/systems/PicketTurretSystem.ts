@@ -1,3 +1,4 @@
+import { picketTarget } from './picketTarget';
 import Phaser from 'phaser';
 import { prefersReducedMotion } from '../utils/device';
 import { PicketBolt } from '../entities/PicketBolt';
@@ -17,7 +18,6 @@ import {
   PICKET_HARDPOINT_EDGE_INSET_X,
   PICKET_HARDPOINT_Y_RATIO,
   PICKET_ONLINE_ANNOUNCE_DELAY_MS,
-  PICKET_PREFERRED_TARGET_TYPES,
   PICKET_TARGET_RETRY_MS,
 } from './picketTurretConfig';
 
@@ -36,7 +36,6 @@ interface PicketMount {
   lastTurn: number;
 }
 
-const TARGET_OFFSCREEN_PADDING = 30;
 const TRACK_MS = 160;
 // The baked barrel points down. Rotation zero in atan2 points right.
 function bearing(sprite: Phaser.GameObjects.Sprite, target: EnemyBase) {
@@ -125,7 +124,8 @@ export class PicketTurretSystem {
       const remaining = mount.nextFireTime - time;
       if (remaining > 0) {
         if (!this.steady && remaining <= TRACK_MS) {
-          if (mount.tracking === undefined) mount.tracking = this.scanForTarget(mount, time);
+          if (mount.tracking === undefined)
+            mount.tracking = picketTarget(this.targetGroups, getViewportBounds(this.scene), mount, time);
           if (mount.tracking?.active) {
             const angle = bearing(mount.sprite, mount.tracking) - mount.sprite.rotation;
             const elapsed = Math.min(TRACK_MS - remaining, time - mount.lastTurn);
@@ -139,7 +139,7 @@ export class PicketTurretSystem {
       mount.tracking = undefined;
 
       // Rescan every volley so target preferences apply to each shot.
-      const target = this.scanForTarget(mount, time);
+      const target = picketTarget(this.targetGroups, getViewportBounds(this.scene), mount, time);
       if (!target) {
         // Target-gated: hold fire and retry on a bounded cadence.
         mount.nextFireTime = time + PICKET_TARGET_RETRY_MS;
@@ -222,58 +222,6 @@ export class PicketTurretSystem {
         ease: 'Quad.easeOut',
       });
     }
-  }
-
-  private isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getViewportBounds>): boolean {
-    if (!target.active) {
-      return false;
-    }
-
-    return (
-      target.x > viewport.left - TARGET_OFFSCREEN_PADDING &&
-      target.x < viewport.right + TARGET_OFFSCREEN_PADDING &&
-      target.y > viewport.top - TARGET_OFFSCREEN_PADDING &&
-      target.y < viewport.bottom + TARGET_OFFSCREEN_PADDING
-    );
-  }
-
-  private scanForTarget(mount: PicketMount, time: number): EnemyBase | null {
-    const viewport = getViewportBounds(this.scene);
-    const { centerX } = viewport;
-    let best: EnemyBase | null = null;
-    let bestInHalf = false;
-    let bestPriority = -1;
-    let bestDistanceSq = Number.POSITIVE_INFINITY;
-
-    for (const group of this.targetGroups) {
-      for (const child of group.getChildren()) {
-        const enemy = child as EnemyBase;
-        if (!this.isTargetValid(enemy, viewport)) {
-          continue;
-        }
-
-        const inHalf = mount.side < 0 ? enemy.x <= centerX : enemy.x >= centerX;
-        const priority = enemy.seekerUntil > time ? 2 : Number(PICKET_PREFERRED_TARGET_TYPES.has(enemy.enemyType));
-        const dx = enemy.x - mount.sprite.x;
-        const dy = enemy.y - mount.sprite.y;
-        const distanceSq = dx * dx + dy * dy;
-
-        const isBetter =
-          best === null ||
-          (inHalf && !bestInHalf) ||
-          (inHalf === bestInHalf && priority > bestPriority) ||
-          (inHalf === bestInHalf && priority === bestPriority && distanceSq < bestDistanceSq);
-
-        if (isBetter) {
-          best = enemy;
-          bestInHalf = inHalf;
-          bestPriority = priority;
-          bestDistanceSq = distanceSq;
-        }
-      }
-    }
-
-    return best;
   }
 
   private fireAt(mount: PicketMount, target: EnemyBase): void {

@@ -1,0 +1,45 @@
+import { createStoredPreference, storedRecord } from '@/config/storedPreference';
+import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { recordRunScore } from '@/config/personalBest';
+import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../SaveSlotStorage';
+import type { PlayerStateData } from '../playerState/types';
+import { savePolicy, type Voyage } from './modes';
+
+export const campaignCleared = createStoredPreference('space-explorer.homecoming.v1', (value) => value === true);
+
+// Keep one entry per mode and tier. Reading other tabs' records must not erase a local
+// improvement when this tab's storage write failed.
+const bests: Record<string, { seed: number; score: number }> = {};
+const records = createStoredPreference('space-explorer.expeditionBests.v1', (value) => {
+  for (const [key, item] of Object.entries(storedRecord(value))) {
+    if (!/^(daily|frontier|plus)-(low|normal|high)$/.test(key)) continue;
+    const { seed, score } = storedRecord(item);
+    if (typeof seed !== 'number' || typeof score !== 'number' || !Number.isFinite(score) || score < 0) continue;
+    const prior = bests[key];
+    const differentDay = prior && key.startsWith('daily-') && seed !== prior.seed;
+    if (!prior || (differentDay ? seed > prior.seed : score > prior.score)) bests[key] = { seed, score };
+  }
+  return bests;
+});
+
+export function expeditionBest(v: Voyage, score = 0, tier = getGameplayDifficultyTier()) {
+  const book = records.reload();
+  const key = v.mode + '-' + tier;
+  const entry = book[key];
+  const differentDay = entry && v.mode === 'daily' && entry.seed !== v.seed;
+  const previous = differentDay ? 0 : (entry?.score ?? 0);
+  if (score > previous && (!differentDay || entry.seed < v.seed)) {
+    book[key] = { seed: v.seed, score };
+    records.set(book);
+  }
+  return { best: Math.max(score, previous), isNewBest: score > 0 && score >= previous };
+}
+
+/** Both terminal scenes can be rebuilt on resize, so recording must be idempotent. */
+export function finishRun(state: PlayerStateData, score: number, victory: boolean) {
+  const { voyage, easiestDifficulty } = state;
+  if (victory && voyage?.mode !== 'daily') campaignCleared.set(true);
+  if (savePolicy(voyage) === 'campaign') deleteSaveSlot(AUTOSAVE_SLOT_ID);
+  const tier = easiestDifficulty ?? getGameplayDifficultyTier();
+  return voyage ? expeditionBest(voyage, score, tier) : recordRunScore(score, tier);
+}

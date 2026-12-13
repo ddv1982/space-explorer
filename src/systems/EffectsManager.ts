@@ -1,3 +1,4 @@
+import { BlastHistory } from './effects/blastHistory';
 import type { Boss } from '@/entities/enemies/Boss';
 import { HullFragments } from './effects/hullFragments';
 import Phaser from 'phaser';
@@ -24,16 +25,6 @@ import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 
 const GRAZE_PALETTE = [0x9fe9ff, 0xdffbff] as const;
 const HIT_SPLASH_PALETTE = [0xffffff, 0xffcc44, 0xff8800] as const;
-const BLAST_COALESCE_MS = 36;
-const BLAST_COALESCE_DIST_SQ = 44 * 44;
-const RECENT_BLAST_SLOTS = 6;
-
-interface RecentBlast {
-  x: number;
-  y: number;
-  time: number;
-}
-
 export class EffectsManager {
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private emitters: Partial<Record<EmitterName, Phaser.GameObjects.Particles.ParticleEmitter>> = {};
@@ -52,8 +43,7 @@ export class EffectsManager {
   private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
   private engine?: EngineFlame;
   private readonly unsubscribeLightingBudget: () => void;
-  private readonly recentBlasts: RecentBlast[] = [];
-  private recentBlastCursor = 0;
+  private readonly blasts = new BlastHistory();
 
   private getParticleQuantity(quantity: number): number {
     return scaleRuntimeParticleQuantity(quantity * getVisualQualityProfile().particleQuantityScale);
@@ -193,7 +183,7 @@ export class EffectsManager {
    */
   private detonate(x: number, y: number, intensity: number, style: ExplosionStyle, budget: number): void {
     if (!this.emitters.fire) return;
-    const clustered = this.noteBlastCluster(x, y);
+    const clustered = this.blasts.record(x, y, this.scene.time.now);
     const puffScale = clustered ? 0.45 : 1;
     const scaled = (count: number) => Math.max(1, Math.round(count * intensity * budget));
 
@@ -221,32 +211,6 @@ export class EffectsManager {
       } else this.burst('debris', scaled(5), x, y);
     }
     this.lighting?.pulse(x, y, style.ringTint, 160 * intensity, 1.2 * intensity, 460);
-  }
-
-  /** Detects stacked simultaneous blasts in the same spot so fireball/smoke overdraw stays clean. */
-  private noteBlastCluster(x: number, y: number): boolean {
-    const now = this.scene.time.now;
-    let clustered = false;
-    for (let i = 0; i < this.recentBlasts.length; i += 1) {
-      const blast = this.recentBlasts[i]!;
-      if (now - blast.time > BLAST_COALESCE_MS) continue;
-      const dx = x - blast.x;
-      const dy = y - blast.y;
-      if (dx * dx + dy * dy <= BLAST_COALESCE_DIST_SQ) {
-        clustered = true;
-        break;
-      }
-    }
-    if (this.recentBlasts.length < RECENT_BLAST_SLOTS) {
-      this.recentBlasts.push({ x, y, time: now });
-    } else {
-      const slot = this.recentBlasts[this.recentBlastCursor]!;
-      slot.x = x;
-      slot.y = y;
-      slot.time = now;
-      this.recentBlastCursor = (this.recentBlastCursor + 1) % RECENT_BLAST_SLOTS;
-    }
-    return clustered;
   }
 
   createSparkBurst(x: number, y: number): void {

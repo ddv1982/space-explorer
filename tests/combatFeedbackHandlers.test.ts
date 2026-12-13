@@ -1,3 +1,6 @@
+import { getLevelConfig } from '../src/config/LevelsConfig';
+import { mockPhaserModule } from './helpers/phaserMock';
+import type { PlayerDeathFlowOutcome } from '../src/scenes/gameScene/GameSceneFlowController';
 import { EventEmitter } from 'node:events';
 import { bindSceneEvents } from '../src/scenes/gameScene/sceneEvents';
 import { GAME_SCENE_EVENTS } from '../src/systems/GameSceneEvents';
@@ -18,16 +21,10 @@ mock.module('../src/utils/layout', () => ({
   getViewportBounds: () => ({ centerX: 400 }),
   stereoPan: () => 0,
 }));
-mock.module('phaser', () => ({
-  default: {
-    Physics: {
-      Arcade: {
-        Body: class {},
-      },
-    },
-  },
-}));
-
+mockPhaserModule();
+const { default: Phaser } = await import('phaser');
+const { arcadeScene } = await import('./helpers/arcadeScene');
+const { Player } = await import('../src/entities/Player');
 const { createCombatHandlers } = await import('../src/scenes/gameScene/combatFeedbackHandlers');
 const { runBestEffort } = await import('../src/utils/runBestEffort');
 const { HIT_STOP_MS } = await import('../src/systems/HitStop');
@@ -47,16 +44,10 @@ describe('runBestEffort', () => {
   });
 });
 
-type PlayerDeathOutcome = {
-  status: 'respawn-started' | 'game-over-started' | 'ignored-terminal-active';
-  levelCompleteQueued: boolean;
-  remainingLives: number;
-};
-
 function createCombatFeedbackHarness(
   options: {
     late?: 'overdrive' | 'bulwark' | 'salvager';
-    playerDeathOutcome?: PlayerDeathOutcome;
+    playerDeathOutcome?: PlayerDeathFlowOutcome;
     boss?: { x: number; y: number } | null;
     persistHelperWingState?: () => void;
     suspendForTransition?: () => void;
@@ -68,15 +59,15 @@ function createCombatFeedbackHarness(
   } = {}
 ) {
   const onPlayerHit = mock();
-  const player = {
-    x: 24,
-    y: 48,
-    playDeathAnimation: mock(),
-  };
+  const { scene } = arcadeScene();
+  const player = new Player(scene, 24, 48);
+  player.setPosition(24, 48);
+  const playDeathAnimation = mock();
+  player.playDeathAnimation = playDeathAnimation;
+  const powerUpGroup = new Phaser.Physics.Arcade.Group(scene.physics.world, scene);
   const clearBulletsAround = mock(() => 3);
-  const flowContext = { id: 'flow-context' };
   const handlePlayerDeath = mock(
-    () =>
+    (): PlayerDeathFlowOutcome =>
       options.playerDeathOutcome ?? {
         status: 'respawn-started',
         levelCompleteQueued: false,
@@ -104,17 +95,19 @@ function createCombatFeedbackHarness(
   const recordGunChargeKill = mock();
   const resetGunCharge = mock();
 
+  const hud = {
+    showBossWarning,
+    showBossBar,
+    hideBossBar,
+    showBossPhaseAnnouncement: mock(),
+    showHelperWingAnnouncement: mock(),
+    showHelperWingDepletedAnnouncement: mock(),
+    showEliteWaveAnnouncement: mock(),
+    showPicketOnlineAnnouncement: mock(),
+  };
   const handlers = createCombatHandlers({
-    scene: {
-      cameras: {
-        main: {
-          flash: mock(),
-          shake: mock(),
-        },
-      },
-      time: { now: 1000 },
-    } as never,
-    player: player as never,
+    scene,
+    player,
     shipSystems: {
       getSystems: () => ({ support: null, late: options.late ?? null }),
       recordKill: recordGunChargeKill,
@@ -125,7 +118,7 @@ function createCombatFeedbackHarness(
       registerKill,
       onPlayerHit,
       onPlayerDeath: mock(),
-    } as never,
+    },
     effectsManager: {
       createScorePopup,
       createFastKillPopup,
@@ -133,36 +126,31 @@ function createCombatFeedbackHarness(
       splitHull: mock(),
       createSurgePulse: mock(),
       pulseCameraColor: mock(),
-    } as never,
-    flow: {
-      handlePlayerDeath,
-      isPlayerDeathTransitionActive: mock(() => false),
-      queueLevelComplete,
-    } as never,
-    flowContext: flowContext as never,
+      createBulletTrail: mock(),
+      createEnemyBulletTrail: mock(),
+      createEngineExhaust: mock(),
+      createSpawnWarning: mock(),
+      createWormholeTelegraph: mock(),
+    },
+    handlePlayerDeath,
+    isPlayerDeathTransitionActive: mock(() => false),
+    queueLevelComplete,
     levelManager: {
       markBossDefeated,
       markBossSpawned,
-      getLevelConfig: () => ({ boss: { name: 'Dreadnova' }, music: { boss: 'boss-track' } }),
-    } as never,
-    collisionManager: { clearPlayerHazards } as never,
+      getLevelConfig: () => getLevelConfig(6),
+    },
+    collisionManager: { clearPlayerHazards },
     waveManager: { applyDeathRelief: mock() },
     grazeSurge: { clearBulletsAround, setBossActive: mock(), getGaugeRatio: () => 0.5 },
     enemyPool: { getAllEnemies: () => options.enemies ?? [], spawnBoss: mock(() => options.spawnedBoss) } as never,
-    hud: {
-      showBossWarning,
-      showBossBar,
-      hideBossBar,
-      showBossPhaseAnnouncement: mock(),
-      showHelperWingAnnouncement: mock(),
-      showHelperWingDepletedAnnouncement: mock(),
-    } as never,
+    hud,
     landscape: { arrive: mock() },
     getBoss: () => (options.boss ?? null) as never,
     setBoss,
     lastLifeHelperWing: { suspendForTransition },
     picketTurrets: { suspendForTransition: suspendPicketsForTransition },
-    powerUpGroup: { id: 'powerups' } as never,
+    powerUpGroup,
     persistHelperWingState,
     syncLastLifeHelperWingState,
     getGameplayNow: () => 1000,
@@ -177,7 +165,7 @@ function createCombatFeedbackHarness(
     handlers,
     onPlayerHit,
     player,
-    flowContext,
+    powerUpGroup,
     handlePlayerDeath,
     queueLevelComplete,
     createExplosion,
@@ -230,7 +218,7 @@ describe('createCombatHandlers', () => {
     expect(harness.registerKill).toHaveBeenCalledWith(500, 1000);
     expect(harness.createScorePopup).toHaveBeenCalledWith(12, 34, 500);
     expect(playSfx).toHaveBeenCalledWith('explosionSmall', expect.any(Number));
-    expect(trySpawnRandomPowerUp).toHaveBeenCalledWith({ id: 'powerups' }, 12, 34);
+    expect(trySpawnRandomPowerUp).toHaveBeenCalledWith(harness.powerUpGroup, 12, 34);
     expect(spawnGuaranteedPowerUp).not.toHaveBeenCalled();
     expect(harness.hitStop).not.toHaveBeenCalled();
     expect(harness.recordGunChargeKill).toHaveBeenCalledTimes(1);
@@ -246,7 +234,7 @@ describe('createCombatHandlers', () => {
     expect(harness.registerKill).toHaveBeenCalledWith(1000, 1000);
     expect(harness.createScorePopup).toHaveBeenCalledWith(12, 34, 4000);
     expect(spawnGuaranteedPowerUp).toHaveBeenCalledTimes(1);
-    expect(spawnGuaranteedPowerUp).toHaveBeenCalledWith({ id: 'powerups' }, 12, 34);
+    expect(spawnGuaranteedPowerUp).toHaveBeenCalledWith(harness.powerUpGroup, 12, 34);
     expect(trySpawnRandomPowerUp).not.toHaveBeenCalled();
     expect(harness.hitStop).toHaveBeenCalledWith(HIT_STOP_MS.aceKill);
   });
@@ -266,7 +254,7 @@ describe('createCombatHandlers', () => {
     expect(harness.player.playDeathAnimation).toHaveBeenCalledTimes(1);
     expect(playSfx).toHaveBeenCalledWith('explosionLarge', expect.any(Number));
     expect(harness.createExplosion).toHaveBeenCalledWith(24, 48, 2.2, 0.6);
-    expect(harness.handlePlayerDeath).toHaveBeenCalledWith(harness.flowContext, 'unknown');
+    expect(harness.handlePlayerDeath).toHaveBeenCalledWith('unknown');
     expect(harness.syncLastLifeHelperWingState).toHaveBeenCalledTimes(1);
     expect(harness.resetGunCharge).toHaveBeenCalledTimes(1);
   });
@@ -282,7 +270,7 @@ describe('createCombatHandlers', () => {
 
     harness.handlers.playerDeath({ outcome: 'fatal', source: 'unknown', hullDamage: 1 });
 
-    expect(harness.handlePlayerDeath).toHaveBeenCalledWith(harness.flowContext, 'unknown');
+    expect(harness.handlePlayerDeath).toHaveBeenCalledWith('unknown');
     expect(harness.syncLastLifeHelperWingState).not.toHaveBeenCalled();
   });
 
@@ -309,7 +297,7 @@ describe('createCombatHandlers', () => {
     expect(gameOverHarness.syncLastLifeHelperWingState).not.toHaveBeenCalled();
     expect(gameOverHarness.resetGunCharge).not.toHaveBeenCalled();
     expect(terminalHarness.syncLastLifeHelperWingState).not.toHaveBeenCalled();
-    expect(terminalHarness.handlePlayerDeath).toHaveBeenCalledWith(terminalHarness.flowContext, 'unknown');
+    expect(terminalHarness.handlePlayerDeath).toHaveBeenCalledWith('unknown');
     expect(terminalHarness.player.playDeathAnimation).not.toHaveBeenCalled();
     expect(terminalHarness.createExplosion).not.toHaveBeenCalled();
     expect(playSfx).not.toHaveBeenCalled();
@@ -337,7 +325,7 @@ describe('createCombatHandlers', () => {
     expect(harness.persistHelperWingState).toHaveBeenCalledTimes(1);
     expect(harness.suspendForTransition).toHaveBeenCalledTimes(1);
     expect(harness.suspendPicketsForTransition).toHaveBeenCalledTimes(1);
-    expect(harness.queueLevelComplete).toHaveBeenCalledWith(harness.flowContext);
+    expect(harness.queueLevelComplete).toHaveBeenCalledWith();
     expect(harness.addScore).not.toHaveBeenCalled();
     expect(harness.createFastKillPopup).not.toHaveBeenCalled();
   });
@@ -374,8 +362,8 @@ describe('createCombatHandlers', () => {
     expect(inactiveEnemy.despawn).not.toHaveBeenCalled();
     expect(inactiveEnemy.active).toBe(false);
     expect(inactiveEnemy.body.enable).toBe(false);
-    expect(harness.showBossWarning).toHaveBeenCalledWith('Dreadnova');
-    expect(startMusic).toHaveBeenCalledWith('boss-track');
+    expect(harness.showBossWarning).toHaveBeenCalledWith(getLevelConfig(6).boss!.name);
+    expect(startMusic).toHaveBeenCalledWith(getLevelConfig(6).music.boss);
     expect(boss.setPlayer).toHaveBeenCalledWith(harness.player);
     expect(harness.setBoss).toHaveBeenCalledWith(boss);
     expect(harness.showBossBar).not.toHaveBeenCalled();

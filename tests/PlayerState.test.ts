@@ -1,9 +1,9 @@
+import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { describe, expect, mock, test } from 'bun:test';
 
 mock.module('phaser', () => ({ default: {} }));
 
 const {
-  advanceToNextLevel,
   getAvailableCredits,
   noteRunDifficulty,
   getPlayerState,

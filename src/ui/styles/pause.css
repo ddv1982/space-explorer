@@ -1,0 +1,367 @@
+/* =================== pause =================== */
+
+.pause {
+  --pad: 28px;
+  --title-size: 52px;
+  --tab-h: 40px;
+  --row-h: 60px;
+  --row-gap: 8px;
+  display: grid;
+  place-items: safe center;
+  padding: 4px 12px;
+  background: rgb(1 4 9 / 0.72);
+  pointer-events: auto;
+}
+
+.pause__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, max(256px, 100%));
+  padding: 18px var(--pad) 14px;
+  outline: none;
+}
+
+.pause__header {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgb(var(--c-cyan-rgb) / 0.2);
+}
+
+.pause__title {
+  display: grid;
+  place-items: center;
+  height: calc(var(--title-size) + 30px);
+}
+
+.pause__header .ui-tabs {
+  border-bottom: 0;
+}
+
+/* Two or three tabs (SYSTEMS joins once the run has a ship system) share the strip evenly. */
+.pause__header .ui-tab {
+  flex: 0 1 180px;
+  min-width: 0;
+}
+
+/* Both subviews share one cell so switching tabs never resizes the panel. */
+.pause__body {
+  display: grid;
+  margin-top: 16px;
+  container: slots / inline-size;
+}
+
+.pause__body > * {
+  grid-area: 1 / 1;
+}
+
+.pause__body > [data-inactive] {
+  visibility: hidden;
+}
+
+.pause__slots {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--row-gap);
+}
+
+.pause-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'title time actions' 'sub sub actions' 'systems systems actions';
+  align-content: center;
+  column-gap: 10px;
+  position: relative;
+  isolation: isolate;
+  height: var(--row-h);
+  padding: 0 10px 0 14px;
+  --edge: rgb(111 180 224 / 0.2);
+  --fill: rgb(10 28 54 / 0.34);
+  --sheen: 0;
+}
+
+.pause-slot[data-occupied] {
+  --edge: rgb(var(--c-cyan-rgb) / 0.6);
+  --fill: rgb(13 42 74 / 0.78);
+}
+
+.pause-slot[data-occupied]::after {
+  background:
+    linear-gradient(var(--c-cyan-bright), var(--c-cyan-bright)) 0 var(--cut) / 2px 100% no-repeat,
+    var(--fill);
+}
+
+.pause-slot__title {
+  grid-area: title;
+  font-size: 15px;
+  color: var(--t-secondary);
+}
+
+.pause-slot[data-occupied] .pause-slot__title {
+  color: var(--t-primary);
+}
+
+.pause-slot__sub {
+  grid-area: sub;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--t-muted);
+}
+
+.pause-slot[data-occupied] .pause-slot__sub {
+  color: var(--c-cyan);
+}
+
+.pause-slot__systems {
+  grid-area: systems;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--t-secondary);
+}
+
+.pause-slot__time {
+  grid-area: time;
+  align-self: center;
+  font: 12px / 1 var(--f-mono);
+  color: var(--t-muted);
+}
+
+.pause-slot__actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -7px 0;
+}
+
+.pause-slot__actions .ui-btn {
+  width: 68px;
+}
+
+@container slots (max-width: 531px) {
+  .pause-slot__time {
+    display: none;
+  }
+}
+
+/* The slot name rides ahead of the system's name, quieter, like a checkpoint's timestamp. */
+.pause-system__slot {
+  margin-right: 10px;
+  font: 12px / 1 var(--f-mono);
+  color: var(--t-muted);
+}
+
+.pause__settings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pause__settings .ui-settings {
+  --tier-h: 28px;
+  --tier-gap: 12px;
+  --section-gap: 16px;
+  --slider-col-gap: 16px;
+  align-items: center;
+}
+
+.pause__settings .ui-tier {
+  width: min(100%, 330px);
+}
+
+.pause__settings .ui-sliders {
+  align-self: stretch;
+  grid-template-columns: minmax(0, 330px);
+  justify-content: center;
+}
+
+@container layer (min-width: 390px) {
+  .pause__settings .ui-sliders {
+    grid-template-columns: repeat(2, minmax(0, 330px));
+  }
+}
+
+.pause__status {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  font-size: 14px;
+  letter-spacing: 0.8px;
+  --status-info: var(--c-cyan);
+}
+
+.pause__actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.pause__actions .ui-btn {
+  --fs: 18px;
+  width: 150px;
+  height: 48px;
+}
+
+.pause__hint {
+  height: 26px;
+  padding-top: 8px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-align: center;
+  white-space: pre;
+  color: var(--t-muted);
+}
+
+@container layer (max-width: 719px) {
+  .pause__hint {
+    display: none;
+  }
+
+  .pause__panel {
+    padding-bottom: 22px;
+  }
+}
+
+@container layer (max-width: 443px) {
+  .pause {
+    --pad: 14px;
+    --title-size: 40px;
+  }
+
+  .pause__settings .ui-settings {
+    --tier-label: 128px;
+    --tier-fs: 11px;
+    --tier-label-fs: 12px;
+  }
+}
+
+@container layer (max-width: 355px) {
+  .pause__actions {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+/* Narrow panels stack each checkpoint card: text over the buttons. */
+@container layer (max-width: 519px) and (min-height: 640px) {
+  .pause {
+    --row-h: 100px;
+  }
+
+  .pause-slot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'title title' 'sub time' 'systems systems' 'actions actions';
+    align-content: stretch;
+    padding: 9px 10px 10px 14px;
+  }
+
+  .pause-slot__actions {
+    align-self: end;
+    justify-self: end;
+  }
+
+  @container slots (min-width: 306px) {
+    .pause-slot__time {
+      display: block;
+    }
+  }
+}
+
+/* A system card keeps SWAP beside its text instead, so the description gets two lines. */
+@container layer (max-width: 519px) and (min-height: 640px) {
+  .pause-slot.pause-system {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    grid-template-areas: 'title actions' 'sub actions';
+    align-content: center;
+  }
+
+  .pause-system .pause-slot__sub {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.3;
+  }
+
+  .pause-system .pause-slot__actions {
+    align-self: center;
+  }
+}
+
+/* Short viewports: tighter bands, and the title beside the tabs when both fit on one line. */
+@container layer (max-height: 520px) or ((max-width: 519px) and (max-height: 639px)) {
+  .pause {
+    --pad: 14px;
+    --title-size: 22px;
+    --tab-h: 32px;
+    --row-gap: 4px;
+    --row-h: clamp(32px, (min(174px, 100cqh - 148px) - 8px) / 3, 56px);
+  }
+
+  .pause__panel {
+    padding: 6px var(--pad) 8px;
+  }
+
+  .pause__title {
+    height: 30px;
+  }
+
+  .pause__body {
+    margin-top: 8px;
+  }
+
+  .pause__status {
+    height: 24px;
+  }
+
+  .pause__actions {
+    gap: 6px 16px;
+  }
+
+  .pause__hint,
+  .pause-slot__systems {
+    display: none;
+  }
+
+  .pause__settings .ui-settings {
+    --tier-h: 24px;
+    --tier-gap: 8px;
+    --section-gap: 10px;
+    --slider-gap: 4px;
+    --slider-col-gap: 12px;
+    --tier-label: 128px;
+    --tier-fs: 11px;
+    --tier-label-fs: 12px;
+  }
+
+  @container layer (min-width: 452px) {
+    .pause {
+      --title-size: 26px;
+      --tab-h: 38px;
+    }
+
+    .pause__header {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pause__title {
+      height: auto;
+    }
+
+    .pause__header .ui-tab {
+      flex: none;
+      width: auto;
+      padding: 0 16px;
+    }
+  }
+}
+
+@container layer (max-height: 281px) {
+  .pause-slot__sub {
+    display: none;
+  }
+}

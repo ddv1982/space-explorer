@@ -90,7 +90,7 @@ The menu loads full portraits for worlds 1 and 6. The menu and refit charts use 
 
 ## UI
 
-Canvas styling lives in `scenes/shared/neonUiTheme.ts`. HTML controls share `ui/ui.css`.
+Canvas styling lives in `scenes/shared/neonUiTheme.ts`. HTML controls share the cascade in `ui/ui.css`. The component styles live under `ui/styles/`.
 
 - **Shape.** Every panel, card and button is a rectangle with its top-left and bottom-right corners cut (`drawAngledRectPath`). `drawNeonFrame` paints the glass panel: a dark translucent body with a top sheen, a hairline outline, a bright accent rail along the top edge and a bracket on the cut bottom-right corner.
 - **Primary actions.** New Run uses amber. Resume, Retry and Continue use cyan. Secondary actions use translucent backgrounds.

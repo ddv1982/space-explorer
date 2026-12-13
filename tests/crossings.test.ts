@@ -1,14 +1,9 @@
+import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { surveyBit, surveysFound } from '../src/config/expedition';
 import { expect, test } from 'bun:test';
 import { CROSSINGS, crossingPlan, ending, FLIGHT_SECONDS } from '../src/config/crossings';
 import { getTotalLevels } from '../src/config/LevelsConfig';
-import {
-  advanceToNextLevel,
-  getPlayerState,
-  getRunSummary,
-  resetPlayerState,
-  setPlayerState,
-} from '../src/systems/PlayerState';
+import { getPlayerState, getRunSummary, resetPlayerState, setPlayerState } from '../src/systems/PlayerState';
 import { createSaveSlotRecord, AUTOSAVE_SLOT_ID } from '../src/systems/SaveSlotStorage';
 
 test('every passage has reachable optional encounters and a deterministic return route', () => {

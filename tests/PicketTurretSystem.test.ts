@@ -206,8 +206,6 @@ function createSystem(harness: Harness, tier: number): PicketTurretSystemInstanc
 describe('PicketTurretSystem', () => {
   afterEach(() => {
     playPicketShot.mockClear();
-    const globalScope = globalThis as unknown as { window?: unknown };
-    delete globalScope.window;
   });
 
   test('create is a no-op without an owned tier', () => {
@@ -393,7 +391,7 @@ describe('PicketTurretSystem', () => {
     const bolt = Object.create(PicketBolt.prototype) as InstanceType<typeof PicketBolt>;
     bolt.active = true;
     const boltKill = mock();
-    bolt.kill = boltKill as never;
+    bolt.kill = boltKill;
 
     const killTarget = Object.create(EnemyBase.prototype) as InstanceType<typeof EnemyBase>;
     killTarget.active = true;
@@ -403,7 +401,7 @@ describe('PicketTurretSystem', () => {
     const killTakeDamage = mock((_damage: number) => {
       killTarget.active = false;
     });
-    killTarget.takeDamage = killTakeDamage as never;
+    killTarget.takeDamage = killTakeDamage;
 
     overlap(bolt, killTarget);
 
@@ -414,13 +412,13 @@ describe('PicketTurretSystem', () => {
 
     const secondBolt = Object.create(PicketBolt.prototype) as InstanceType<typeof PicketBolt>;
     secondBolt.active = true;
-    secondBolt.kill = mock() as never;
+    secondBolt.kill = mock();
 
     const survivor = Object.create(EnemyBase.prototype) as InstanceType<typeof EnemyBase>;
     survivor.active = true;
     survivor.x = 64;
     survivor.y = 64;
-    survivor.takeDamage = mock() as never;
+    survivor.takeDamage = mock();
 
     overlap(survivor, secondBolt);
 

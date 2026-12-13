@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, mock, test, spyOn } from 'bun:test';
 import { AudioManager } from '../src/systems/AudioManager';
 import { AudioContextManager } from '../src/systems/audio/AudioContextManager';
 
@@ -18,27 +18,63 @@ async function flushTransitions(): Promise<void> {
   await Promise.resolve();
 }
 
+type AudioHost = Pick<AudioContext, 'state'> & Partial<Pick<AudioContext, 'suspend' | 'resume' | 'close'>>;
+
+/** Supply the browser boundary only for the synchronous initialization call. */
+function initialize(host: AudioHost, manager = new AudioContextManager()) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  class Context {
+    destination = {};
+    get state() {
+      return host.state;
+    }
+    resume = host.resume;
+    suspend = host.suspend;
+    close = host.close;
+    createGain() {
+      return { gain: { value: 0 }, connect: mock() };
+    }
+    createDynamicsCompressor() {
+      const param = { value: 0 };
+      return { threshold: param, knee: param, ratio: param, attack: param, release: param, connect: mock() };
+    }
+  }
+  try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { AudioContext: Context } });
+    manager.init();
+    expect(manager.getCtx()).not.toBeNull();
+    return manager;
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+}
+
 describe('AudioContextManager lifecycle control', () => {
-  test('does not queue transitions when the requested state is already satisfied', () => {
+  test('repeated requests leave an already settled context alone', async () => {
     let state: AudioContextState = 'running';
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = {
+    const resume = mock(async () => {
+      state = 'running';
+    });
+    const suspend = mock(async () => {
+      state = 'suspended';
+    });
+    const manager = initialize({
       get state() {
         return state;
       },
-    } as AudioContext;
-    const queueStateTransition = mock(() => undefined);
-    (manager as unknown as { queueStateTransition: () => void }).queueStateTransition = queueStateTransition;
-
+      resume,
+      suspend,
+    });
     manager.resume();
     manager.resume();
-    expect(queueStateTransition).not.toHaveBeenCalled();
-
-    state = 'suspended';
-    (manager as unknown as { desiredSuspended: boolean }).desiredSuspended = true;
+    await flushTransitions();
+    expect(resume).not.toHaveBeenCalled();
     manager.suspend();
+    await flushTransitions();
     manager.suspend();
-    expect(queueStateTransition).not.toHaveBeenCalled();
+    await flushTransitions();
+    expect(suspend).toHaveBeenCalledTimes(1);
   });
 
   test('serializes suspend and resume transitions', async () => {
@@ -57,9 +93,8 @@ describe('AudioContextManager lifecycle control', () => {
         state = 'running';
         return resume();
       },
-    } as unknown as AudioContext;
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = context;
+    } satisfies AudioHost;
+    const manager = initialize(context);
 
     manager.suspend();
     await Promise.resolve();
@@ -95,9 +130,8 @@ describe('AudioContextManager lifecycle control', () => {
       },
       suspend,
       resume,
-    } as unknown as AudioContext;
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = context;
+    } satisfies AudioHost;
+    const manager = initialize(context);
 
     manager.suspend();
     await flushTransitions();
@@ -116,63 +150,31 @@ describe('AudioContextManager lifecycle control', () => {
 
     finalSuspend.resolve();
     await flushTransitions();
-    expect(manager.getState() as unknown).toBe('suspended');
+    expect(manager.getState()).toBe('suspended');
     expect(suspend).toHaveBeenCalledTimes(2);
     expect(resume).toHaveBeenCalledTimes(1);
   });
 
   test('suspends a context created after suspension was requested', async () => {
-    const originalWindow = globalThis.window;
     let state: AudioContextState = 'running';
     const suspend = mock(async () => {
       state = 'suspended';
     });
-    class FakeAudioContext {
-      sampleRate = 10;
-      destination = {};
-      get state(): AudioContextState {
-        return state;
-      }
-      createGain() {
-        return { gain: { value: 0 }, connect: (): void => undefined };
-      }
-      createDynamicsCompressor() {
-        const param = { value: 0 };
-        return {
-          threshold: param,
-          knee: param,
-          ratio: param,
-          attack: param,
-          release: param,
-          connect: (): void => undefined,
-        };
-      }
-      createBuffer(_channels: number, length: number) {
-        return { getChannelData: () => new Float32Array(length) };
-      }
-      suspend = suspend;
-    }
-
-    try {
-      Object.defineProperty(globalThis, 'window', {
-        configurable: true,
-        value: { AudioContext: FakeAudioContext },
-      });
-      const manager = new AudioContextManager();
-      manager.suspend();
-      await flushTransitions();
-
-      manager.init();
-      await flushTransitions();
-
-      expect(suspend).toHaveBeenCalledTimes(1);
-      expect(manager.getState()).toBe('suspended');
-    } finally {
-      Object.defineProperty(globalThis, 'window', {
-        configurable: true,
-        value: originalWindow,
-      });
-    }
+    const manager = new AudioContextManager();
+    manager.suspend();
+    await flushTransitions();
+    initialize(
+      {
+        get state() {
+          return state;
+        },
+        suspend,
+      },
+      manager
+    );
+    await flushTransitions();
+    expect(suspend).toHaveBeenCalledTimes(1);
+    expect(manager.getState()).toBe('suspended');
   });
 
   test('recovers after a rejected transition', async () => {
@@ -191,9 +193,8 @@ describe('AudioContextManager lifecycle control', () => {
         return state;
       },
       suspend,
-    } as unknown as AudioContext;
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = context;
+    } satisfies AudioHost;
+    const manager = initialize(context);
 
     manager.suspend();
     await flushTransitions();
@@ -206,17 +207,16 @@ describe('AudioContextManager lifecycle control', () => {
 
     successfulSuspend.resolve();
     await flushTransitions();
-    expect(manager.getState() as unknown).toBe('suspended');
+    expect(manager.getState()).toBe('suspended');
   });
 
   test('invokes policy recovery synchronously from a user gesture', () => {
     const pendingResume = deferred();
     const resume = mock(() => pendingResume.promise);
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = {
+    const manager = initialize({
       state: 'suspended',
       resume,
-    } as unknown as AudioContext;
+    });
 
     manager.resumeFromUserGesture();
 
@@ -234,13 +234,12 @@ describe('AudioContextManager lifecycle control', () => {
         state = 'running';
       });
     });
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = {
+    const manager = initialize({
       get state() {
         return state;
       },
       resume,
-    } as unknown as AudioContext;
+    });
 
     manager.resumeFromUserGesture();
     manager.resumeFromUserGesture();
@@ -257,11 +256,10 @@ describe('AudioContextManager lifecycle control', () => {
 
   test('does not recover while application suspension is requested', async () => {
     const resume = mock(() => Promise.resolve());
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = {
+    const manager = initialize({
       state: 'suspended',
       resume,
-    } as unknown as AudioContext;
+    });
 
     manager.suspend();
     await flushTransitions();
@@ -281,14 +279,13 @@ describe('AudioContextManager lifecycle control', () => {
     const suspend = mock(async () => {
       state = 'suspended';
     });
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = {
+    const manager = initialize({
       get state() {
         return state;
       },
       resume,
       suspend,
-    } as unknown as AudioContext;
+    });
 
     manager.resumeFromUserGesture();
     manager.suspend();
@@ -298,7 +295,7 @@ describe('AudioContextManager lifecycle control', () => {
 
     expect(resume).toHaveBeenCalledTimes(1);
     expect(suspend).toHaveBeenCalledTimes(1);
-    expect(manager.getState() as unknown).toBe('suspended');
+    expect(manager.getState()).toBe('suspended');
   });
 
   test('absorbs a pending transition rejection after destroy', async () => {
@@ -308,9 +305,8 @@ describe('AudioContextManager lifecycle control', () => {
       state: 'running',
       suspend: () => pendingSuspend.promise,
       close,
-    } as unknown as AudioContext;
-    const manager = new AudioContextManager();
-    (manager as unknown as { ctx: AudioContext | null }).ctx = context;
+    } satisfies AudioHost;
+    const manager = initialize(context);
 
     manager.suspend();
     await flushTransitions();
@@ -323,51 +319,43 @@ describe('AudioContextManager lifecycle control', () => {
   });
 
   test('does not let scheduling resume audio while any pause reason remains', () => {
-    const suspend = mock(() => undefined);
-    const resume = mock(() => undefined);
-    const ensureContext = mock(() => true);
-    const manager = new AudioManager();
-    (
-      manager as unknown as {
-        contextManager: Pick<AudioContextManager, 'ensureContext' | 'suspend' | 'resume'>;
-      }
-    ).contextManager = { ensureContext, suspend, resume };
-
-    manager.setPaused('gameplay', true);
-    manager.setPaused('visibility', true);
-    suspend.mockClear();
-    (manager as unknown as { ensureContext: () => boolean }).ensureContext();
-    expect(suspend).toHaveBeenCalledTimes(1);
-
-    manager.setPaused('visibility', false);
-
-    expect(resume).not.toHaveBeenCalled();
-    expect(manager.getPauseReasons()).toEqual(['gameplay']);
-
-    manager.setPaused('gameplay', false);
-    expect(resume).toHaveBeenCalledTimes(1);
+    const suspend = spyOn(AudioContextManager.prototype, 'suspend').mockImplementation(() => {});
+    const resume = spyOn(AudioContextManager.prototype, 'resume').mockImplementation(() => {});
+    const ready = spyOn(AudioContextManager.prototype, 'ensureContext').mockReturnValue(true);
+    try {
+      const manager = new AudioManager();
+      manager.setPaused('gameplay', true);
+      manager.setPaused('visibility', true);
+      suspend.mockClear();
+      manager.setMusicIntensity(0.6);
+      expect(suspend).toHaveBeenCalledTimes(1);
+      manager.setPaused('visibility', false);
+      expect(resume).not.toHaveBeenCalled();
+      expect(manager.getPauseReasons()).toEqual(['gameplay']);
+      manager.setPaused('gameplay', false);
+      expect(resume).toHaveBeenCalledTimes(1);
+    } finally {
+      suspend.mockRestore();
+      resume.mockRestore();
+      ready.mockRestore();
+    }
   });
 
   test('only delegates gesture recovery when no pause reason remains', () => {
-    const resumeFromUserGesture = mock(() => undefined);
-    const suspend = mock(() => undefined);
-    const resume = mock(() => undefined);
-    const manager = new AudioManager();
-    (
-      manager as unknown as {
-        contextManager: Pick<AudioContextManager, 'resumeFromUserGesture' | 'suspend' | 'resume'>;
-      }
-    ).contextManager = { resumeFromUserGesture, suspend, resume };
-
-    manager.setPaused('gameplay', true);
-    manager.setPaused('visibility', true);
-    manager.resumeFromUserGesture();
-    manager.setPaused('gameplay', false);
-    manager.resumeFromUserGesture();
-    expect(resumeFromUserGesture).not.toHaveBeenCalled();
-
-    manager.setPaused('visibility', false);
-    manager.playUi();
-    expect(resumeFromUserGesture).toHaveBeenCalledTimes(1);
+    const recover = spyOn(AudioContextManager.prototype, 'resumeFromUserGesture').mockImplementation(() => {});
+    try {
+      const manager = new AudioManager();
+      manager.setPaused('gameplay', true);
+      manager.setPaused('visibility', true);
+      manager.resumeFromUserGesture();
+      manager.setPaused('gameplay', false);
+      manager.resumeFromUserGesture();
+      expect(recover).not.toHaveBeenCalled();
+      manager.setPaused('visibility', false);
+      manager.playUi();
+      expect(recover).toHaveBeenCalledTimes(1);
+    } finally {
+      recover.mockRestore();
+    }
   });
 });

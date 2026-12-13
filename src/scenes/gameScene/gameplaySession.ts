@@ -3,6 +3,7 @@ import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getMainGunProfile } from '@/config/shipSystems';
 import { Player } from '@/entities/Player';
+import { savePolicy } from '@/systems/expedition/modes';
 import type { Boss } from '@/entities/enemies/Boss';
 import { audioManager } from '@/systems/AudioManager';
 import { EffectsManager } from '@/systems/EffectsManager';
@@ -180,8 +181,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     scene,
     mobileControls,
     stopPlayerMotion,
-    canSaveCurrentRun: () =>
-      (!sector.voyage || sector.voyage.mode === 'plus') && !flow.isGameplayLocked() && player.isAlive,
+    canSaveCurrentRun: () => savePolicy(sector.voyage) !== 'none' && !flow.isGameplayLocked() && player.isAlive,
     captureCurrentRunStateForSave: () => {
       const state = updatePlayerState(scene.registry, {
         level: levelManager.currentLevel,
@@ -234,7 +234,9 @@ export function createGameplaySession(scene: Phaser.Scene) {
   const syncLastLifeHelperWingState = () => lastLifeHelperWing.updateLastLifeState(flow.getRemainingLives());
   const handlers = createCombatHandlers({
     ...sector,
-    flowContext,
+    handlePlayerDeath: (source) => flow.handlePlayerDeath(flowContext, source),
+    queueLevelComplete: () => flow.queueLevelComplete(flowContext),
+    isPlayerDeathTransitionActive: () => flow.isPlayerDeathTransitionActive(),
     getBoss,
     setBoss: (next) => {
       boss = next;

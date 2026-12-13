@@ -1,0 +1,108 @@
+/* ---------- ship system pick ---------- */
+.pick .ui-caption {
+  flex: none;
+}
+
+.pick .ui-heading {
+  --heading-size: 22px;
+  /* 16px to the first option once the list's negative top margin is taken off. */
+  margin-bottom: 22px;
+}
+
+/* A scrolling list clips whatever its children draw outside it, so it carries 6px of room for the focus glow. */
+.pick__options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  scroll-padding: 6px;
+}
+
+.pick__option.ui-btn {
+  --cut: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.pick__option.ui-btn:focus-visible {
+  outline: none;
+  --edge: var(--c-cyan-bright);
+  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
+}
+
+.pick__name {
+  font: 700 17px / 1 var(--f-display);
+  letter-spacing: 1px;
+  color: var(--t-title);
+}
+
+.pick__detail {
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.3px;
+  text-transform: none;
+  color: var(--t-secondary);
+}
+
+/* A swap marks the current option with the pressed key's fill and a tag at the end of its name line. */
+.pick__option[aria-pressed='true'] :is(.pick__name, .pick__detail) {
+  color: inherit;
+}
+
+.pick__option[aria-pressed='true'] .pick__name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+}
+
+.pick__current {
+  font: 12px / 1 var(--f-mono);
+  letter-spacing: 1.5px;
+}
+
+/* ---------- special gun intro ---------- */
+/* Higher specificity than the sheet's container profiles, which widen settings to 720px. */
+.menu-sheet.gun-intro {
+  width: min(100%, 440px);
+}
+
+.gun-intro .ui-caption {
+  flex: none;
+}
+
+.gun-intro .ui-heading {
+  --heading-size: 22px;
+  margin-bottom: 16px;
+}
+
+.gun-intro__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: 0.3px;
+  text-transform: none;
+  color: var(--t-secondary);
+}
+
+.gun-intro .menu-sheet__done.ui-btn {
+  --done-gap: 22px;
+}
+
+.gun-intro .menu-sheet__done.ui-btn:focus-visible {
+  outline: none;
+  --edge: #fff;
+  --fill: var(--c-cyan-bright);
+  --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
+}

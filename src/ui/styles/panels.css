@@ -1,0 +1,254 @@
+/* ---------- panels ---------- */
+
+.ui-panel {
+  position: relative;
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.ui-frame {
+  --cut: 18px;
+  --reach: calc(var(--cut) * 1.6);
+  --accent: rgb(var(--accent-rgb, var(--c-cyan-rgb)));
+  /* The heavy rail tab: the accent lifted toward white (#94e6ff on cyan). */
+  --tab: color-mix(in srgb, var(--accent), #fff 35%);
+  --edge: rgb(var(--accent-rgb, var(--c-cyan-rgb)) / 0.38);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: drop-shadow(0 0 2px rgb(var(--accent-rgb, var(--c-cyan-rgb)) / calc(0.35 * var(--ui-glow))))
+    drop-shadow(0 0 8px rgb(var(--accent-rgb, var(--c-cyan-rgb)) / calc(0.12 * var(--ui-glow) * var(--ui-halo))));
+}
+
+/* Body with a top sheen, a lit rail along the top with a heavy tab, and a bracket on the cut corner. */
+.ui-frame::after {
+  z-index: -2;
+  background:
+    linear-gradient(var(--tab), var(--tab)) var(--cut) 0 / min(64px, 18%) 3px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 0 bottom var(--cut) / 1.5px var(--reach) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right var(--cut) bottom 0 / var(--reach) 1.5px no-repeat,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 1.5px),
+        var(--accent) calc(50% - 1.5px) calc(50% + 1.5px),
+        transparent calc(50% + 1.5px)
+      )
+      right bottom / var(--cut) var(--cut) no-repeat,
+    linear-gradient(rgb(28 69 98 / 0.36), rgb(28 69 98 / 0) min(55%, 150px)),
+    rgb(3 10 24 / var(--frame-fill, 0.95));
+}
+
+/* ---------- segmented selectors and sliders ---------- */
+
+.ui-settings {
+  --tier-h: 36px;
+  --tier-gap: 10px;
+  --tier-label: 152px;
+  --tier-fs: 13px;
+  --tier-label-fs: 13px;
+  --section-gap: 14px;
+  --slider-gap: 8px;
+  --slider-col-gap: 28px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ui-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 22px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--c-cyan);
+}
+
+.ui-caption::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--c-cyan-rgb) / 0.2);
+}
+
+/* Gaps sit on whatever follows a tier row, so they hold whether or not the captions are shown. */
+.ui-tier ~ * {
+  margin-top: var(--tier-gap);
+}
+
+.ui-tier ~ .ui-caption--audio,
+.ui-tier ~ .ui-sliders {
+  margin-top: var(--section-gap);
+}
+
+.ui-caption + .ui-tier,
+.ui-caption + .ui-sliders {
+  margin-top: 0;
+}
+
+.ui-tier {
+  display: grid;
+  grid-template-columns: var(--tier-label) minmax(0, 1fr);
+  align-items: center;
+  width: min(100%, 560px);
+  height: var(--tier-h);
+  font-size: var(--tier-label-fs);
+  letter-spacing: 1px;
+}
+
+.ui-tier__options {
+  display: flex;
+  gap: 4px;
+}
+
+.ui-tier__options .ui-btn {
+  --cut: 8px;
+  --pad-y: max(0px, (44px - var(--tier-h)) / 2);
+  --fs: var(--tier-fs);
+  flex-basis: 0;
+  margin: calc(var(--pad-y) * -1) 0;
+  padding: 0;
+}
+
+.ui-sliders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--slider-gap);
+  column-gap: var(--slider-col-gap);
+}
+
+.ui-slider-cell {
+  container: slider / inline-size;
+}
+
+.ui-slider {
+  display: grid;
+  grid-template-columns: clamp(96px, 34%, 128px) minmax(30px, 1fr) 46px;
+  grid-template-areas: 'label track value';
+  align-items: center;
+  height: 52px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+.ui-slider__label {
+  grid-area: label;
+}
+
+.ui-slider__value {
+  grid-area: value;
+  justify-self: end;
+  font: 14px / 1 var(--f-mono);
+  color: var(--c-cyan);
+}
+
+.ui-slider input {
+  --v: 0.5;
+  --fill-to: calc(8px + var(--v) * (100% - 16px));
+  grid-area: track;
+  width: auto;
+  height: 100%;
+  margin: 0 12px 0 10px;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: none;
+}
+
+@container slider (max-width: 259px) {
+  .ui-slider {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 28px 24px;
+    grid-template-areas: 'label value' 'track track';
+    font-size: 12px;
+  }
+
+  .ui-slider__value {
+    font-size: 12px;
+  }
+
+  .ui-slider input {
+    margin: 0;
+  }
+}
+
+.ui-slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 3px 1px / max(0px, var(--fill-to) - 6px) 1.5px
+      no-repeat,
+    linear-gradient(var(--c-cyan), var(--c-cyan)) 0 0 / var(--fill-to) 100% no-repeat,
+    #0b2038;
+  box-shadow: inset 0 0 0 1px rgb(47 110 160 / 0.55);
+}
+
+.ui-slider input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--c-cyan), var(--c-cyan)) 0 0 / var(--fill-to) 100% no-repeat,
+    #0b2038;
+  box-shadow: inset 0 0 0 1px rgb(47 110 160 / 0.55);
+}
+
+.ui-slider input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--c-cyan);
+  border-radius: 50%;
+  background: #eafaff;
+  box-shadow: 0 0 0 5px rgb(var(--c-cyan-rgb) / calc(0.22 * var(--ui-glow)));
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ui-slider input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--c-cyan);
+  border-radius: 50%;
+  background: #eafaff;
+  box-shadow: 0 0 0 5px rgb(var(--c-cyan-rgb) / calc(0.22 * var(--ui-glow)));
+}
+
+/* ---------- tabs ---------- */
+
+.ui-tabs {
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid rgb(var(--c-cyan-rgb) / 0.2);
+}
+
+.ui-tab {
+  font: inherit;
+  letter-spacing: 1.26px;
+  width: min(180px, 50%);
+  height: var(--tab-h, 40px);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--t-muted);
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-tab[aria-selected='true'] {
+  border-bottom-color: var(--c-cyan-bright);
+  background: rgb(var(--c-cyan-rgb) / calc(0.1 * var(--ui-glow)));
+  color: var(--t-primary);
+}
+
+@media (hover: hover) {
+  .ui-tab[aria-selected='false']:hover {
+    background: rgb(var(--c-cyan-rgb) / 0.05);
+    color: var(--t-secondary);
+  }
+}

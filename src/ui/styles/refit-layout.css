@@ -1,0 +1,240 @@
+/* Desktop: wide planet column, the content in one lit glass panel; gaps shrink with short windows. */
+@container layer (min-width: 900px) and (min-height: 560px) {
+  .refit {
+    --s: min(1px, 100cqh / 720);
+    --art: 44cqw;
+    --d: min(430px, var(--art) * 0.78, 58cqh);
+    --px: calc(var(--art) * 0.55);
+    --eyebrow: 14px;
+    --name: 44px;
+    --body: 15px;
+    --note: 17px;
+    --credits: 17px;
+    --track: 2px;
+    --m-top: calc(12 * var(--s));
+    --m-name: calc(8 * var(--s));
+    --m-dest: calc(16 * var(--s));
+    --m-status: calc(20 * var(--s));
+    --m-rule: calc(3 * var(--s));
+    --m-caption: calc(14 * var(--s));
+    --m-cards: calc(15 * var(--s));
+    --m-next: calc(22 * var(--s));
+    --show-note: block;
+    --frame: block;
+    --cta-w: 460px;
+    --cta-h: 46px;
+    --cta-fs: 17px;
+    --cta-bottom: 11px;
+    --card-h: min(72px, 10cqh);
+    --card-gap: calc(12 * var(--s)) 14px;
+    --card-max: 340px;
+    --card-cut: 12px;
+    --icon: 44px;
+    --inset: 66px;
+    --chip-w: 78px;
+    --chip-inset: 14px;
+    --card-title: 15px;
+    --card-detail: 14px;
+    --card-cost: 14px;
+    --card-rows: 11px;
+    --pip: 12px;
+  }
+
+  .refit__content {
+    left: calc(var(--art) - 2px);
+    right: calc(max(36px, 3.5cqw) - 24px);
+    top: 26px;
+    padding: var(--m-top) 24px calc(21 * var(--s));
+  }
+
+  /* Small desktop windows squeeze the two-column cards: trade icon and chip size for text room. */
+  @container cards (max-width: 593px) {
+    .card.ui-btn {
+      --icon: 34px;
+      --inset: 54px;
+      --chip-w: 66px;
+      --chip-inset: 10px;
+      --card-title: 13px;
+      --card-detail: 13px;
+      --card-cost: 13px;
+      --pip: 10px;
+    }
+  }
+}
+
+/* Portrait phones: planet on top, the content centred under it in a glass panel. */
+@container layer (max-width: 699px) and (max-aspect-ratio: 25 / 28) {
+  .refit {
+    --d: min(42cqw, 18cqh);
+    --py: min(14cqh, 130px);
+    --name: 28px;
+    --m-name: 0px;
+    --m-dest: 9px;
+    --m-status: 10px;
+    --m-caption: 7px;
+    --m-cards: 11px;
+    --m-next: 0px;
+    --frame: block;
+    --cols: 1;
+    --cta-w: 100cqw;
+    --cta-bottom: 12px;
+    --card-max: 420px;
+    --card-gap: 6px;
+    --chip-w: 64px;
+    --chip-inset: 10px;
+    --card-cut: 10px;
+    --inset: 46px;
+    --pip: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px;
+    text-align: center;
+  }
+
+  .refit__planet {
+    position: relative;
+    left: auto;
+    top: auto;
+    flex: none;
+    margin-top: calc(var(--py) - var(--d) / 2);
+  }
+
+  .refit__next {
+    display: none;
+  }
+  .refit__planet .star-chart {
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(86cqw, 360px);
+    --orb: min(4cqw, 16px);
+  }
+  .refit__class,
+  .refit__orbit {
+    display: none;
+  }
+
+  .refit__note {
+    font-size: 12px;
+  }
+
+  .refit__content {
+    position: static;
+    width: min(100%, 440px);
+    padding: 0;
+  }
+
+  .refit__eyebrow {
+    position: absolute;
+    top: 11px;
+    left: 0;
+    right: 0;
+  }
+
+  .refit__sheet {
+    position: relative;
+    margin-top: 32px;
+    padding: 10px 6px 8px;
+  }
+
+  .refit__sheet > .ui-frame {
+    --cut: 14px;
+    --frame-fill: 0.78;
+  }
+
+  /* Leave room for the ship systems on short phones. */
+  @container layer (max-height: 759px) {
+    .refit:has(.refit__systems) .refit__caption {
+      display: none;
+    }
+  }
+
+  /* Omit the log entry when the ship systems need the extra row. */
+  @container layer (max-height: 659px) {
+    .refit:has(.refit__systems) .refit__destination {
+      display: none;
+    }
+  }
+
+  @container layer (min-height: 760px) {
+    .refit {
+      --m-note: 7px;
+      --m-caption: 10px;
+      --m-cards: 9px;
+    }
+
+    /* Once the run has ship systems they take a row of their own: the cards keep the compact size to make room. */
+    .refit:not(:has(.refit__systems)) {
+      --icon: 38px;
+      --inset: 58px;
+      --card-title: 13px;
+      --card-detail: 13px;
+      --card-cost: 13px;
+      --card-rows: 10px;
+    }
+  }
+
+  @container layer (height > 809px) {
+    .refit {
+      --show-note: block;
+    }
+    .refit:not(:has(.refit__systems)) {
+      --card-h: 60px;
+      --card-gap: 7px;
+    }
+  }
+  @container layer (max-height: 809px) {
+    .refit {
+      --card-gap: 5px;
+    }
+  }
+  @container layer (max-height: 679px) {
+    .refit {
+      --d: 13cqh;
+      --py: 12cqh;
+    }
+    .refit__caption {
+      display: none;
+    }
+  }
+}
+
+@container layer (min-aspect-ratio:25 / 28) and (max-height:440px) {
+  .refit {
+    --m-dest: 5px;
+    --m-status: 6px;
+    --m-next: 6px;
+    --m-cards: 8px;
+    --card-h: 44px;
+  }
+  .refit__next,
+  .refit__caption {
+    display: none;
+  }
+  .refit__orbit {
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+}
+@container layer (max-height:620px) and (min-width:900px) {
+  .refit__next {
+    display: none;
+  }
+}
+@container layer (max-height:620px) and (max-aspect-ratio:25 / 28) {
+  .refit:has(.refit__systems) {
+    --card-h: 44px;
+    --card-gap: 3px;
+    --m-status: 4px;
+  }
+  .refit__sector {
+    letter-spacing: 0.25px;
+  }
+}
+@container layer (max-height:365px) and (min-aspect-ratio:25 / 28) {
+  .refit__destination,
+  .refit__orbit {
+    display: none;
+  }
+}

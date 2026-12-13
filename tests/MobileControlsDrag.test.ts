@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 
 mockPhaserModule();
+const { default: Phaser } = await import('phaser');
 let touchDevice = true;
 mock.module('../src/utils/device', () => ({
   isTouchMobileDevice: () => touchDevice,
@@ -33,7 +34,7 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
     const proxy = chainable(target);
     return proxy;
   };
-  const scene = {
+  const scene = Object.assign(new Phaser.Scene(), {
     add: { graphics: () => chainable(), zone, circle: () => chainable() },
     input: {
       manager: { pointersTotal: 3 },
@@ -56,7 +57,7 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
         return tween;
       },
     },
-  };
+  });
   const emit = (event: string, pointer: { id: number; x: number; y: number; wasTouch?: boolean }) => {
     for (const handler of handlers.get(event) ?? []) handler({ wasTouch: true, ...pointer });
   };
@@ -69,7 +70,7 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
 
 function createControls(viewport?: { x: number; y: number; width: number; height: number }) {
   const harness = createScene(viewport);
-  const controls = new MobileControls().create(harness.scene as never);
+  const controls = new MobileControls().create(harness.scene);
   return { controls, ...harness };
 }
 
@@ -116,7 +117,7 @@ describe('MobileControls relative drag', () => {
     const { controls, emit } = createControls();
     emit('pointerdown', { id: 5, x: 200, y: 700, wasTouch: false });
     expect(controls.getDragDesiredVelocity(195, 760, 0, 480)).toBeNull();
-    expect(controls.isControlPointer({ id: 5 } as never)).toBe(false);
+    expect(controls.isControlPointer({ id: 5 })).toBe(false);
   });
 
   test('a pause-button touch never starts a drag', () => {
@@ -132,8 +133,8 @@ describe('MobileControls relative drag', () => {
     emit('pointerdown', { id: 2, x: 50, y: 300 });
     emit('pointermove', { id: 2, x: 10, y: 100 });
     expect(controls.getDragDesiredVelocity(195, 760, 0, 480)).toEqual({ vx: 0, vy: 0 });
-    expect(controls.isControlPointer({ id: 2 } as never)).toBe(false);
-    expect(controls.isControlPointer({ id: 1 } as never)).toBe(true);
+    expect(controls.isControlPointer({ id: 2 })).toBe(false);
+    expect(controls.isControlPointer({ id: 1 })).toBe(true);
   });
 
   test('lifting and touching again re-anchors without a jump', () => {
@@ -178,7 +179,7 @@ describe('MobileControls gun-swap key', () => {
     tapKey(SWAP_KEY, { id: 4, ...SWAP });
     expect(controls.consumeGunSwapPress()).toBe(true);
     expect(controls.consumeGunSwapPress()).toBe(false);
-    expect(controls.isControlPointer({ id: 4 } as never)).toBe(true);
+    expect(controls.isControlPointer({ id: 4 })).toBe(true);
   });
 
   test('the swap key never starts a drag, and its spot steers again when there is no key', () => {
@@ -230,9 +231,9 @@ test('desktop and hybrid pointer keys work without enabling touch steering or au
     tapKey(SWAP_KEY, { id: 0, ...SWAP });
     expect(controls.consumeGunSwapPress()).toBe(true);
     expect(controls.consumeGunSwapPress()).toBe(false);
-    expect(controls.isControlPointer({ id: 0 } as never)).toBe(true);
+    expect(controls.isControlPointer({ id: 0 })).toBe(true);
     emit('pointerup', { id: 0, ...SWAP });
-    expect(controls.isControlPointer({ id: 0 } as never)).toBe(false);
+    expect(controls.isControlPointer({ id: 0 })).toBe(false);
     controls.setBlocked(true);
     tapKey(SWAP_KEY, { id: 0, ...SWAP });
     expect(controls.consumeGunSwapPress()).toBe(false);

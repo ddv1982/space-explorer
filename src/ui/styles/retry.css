@@ -1,0 +1,19 @@
+/* =================== artwork retry =================== */
+
+.artwork {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(100%, 420px);
+  padding: 28px;
+}
+
+.artwork__message.ui-status {
+  font-size: 18px;
+}
+
+.artwork .ui-btn {
+  width: min(100%, 260px);
+  height: 52px;
+}
