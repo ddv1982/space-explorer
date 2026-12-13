@@ -1,4 +1,4 @@
-import { createScore } from './score';
+import { createScore } from './score.ts';
 
 // Eighth-note rests leave the melody space between the guns.
 const r = null;

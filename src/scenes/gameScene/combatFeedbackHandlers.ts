@@ -34,7 +34,7 @@ interface CombatSystems {
   levelManager: LevelManager;
   collisionManager: CollisionManager;
   waveManager: { applyDeathRelief(): void };
-  grazeSurge: Pick<GrazeSurgeSystem, 'setBossActive' | 'clearBulletsAround'>;
+  grazeSurge: Pick<GrazeSurgeSystem, 'setBossActive' | 'clearBulletsAround' | 'getGaugeRatio'>;
   enemyPool: EnemyPool;
   hud: HUD;
   getBoss: () => Boss | null;
@@ -205,7 +205,8 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       if (result.outcome !== 'absorbed') deps.hitStop(HIT_STOP_MS.playerHullHit);
       else if (deps.shipSystems.getSystems().late === 'bulwark') {
         // Bulwark: the shield that took the hit throws back the shots around the ship.
-        deps.grazeSurge.clearBulletsAround(deps.player, BULWARK_CLEAR_RADIUS);
+        const boost = deps.shipSystems.getSystems().support === 'surgeCore' ? deps.grazeSurge.getGaugeRatio() * 0.5 : 0;
+        deps.grazeSurge.clearBulletsAround(deps.player, BULWARK_CLEAR_RADIUS * (1 + boost));
         runBestEffort(() => deps.effectsManager.createSurgePulse(deps.player.x, deps.player.y));
       }
       runBestEffort(() => audioManager.playSfx(result.outcome === 'absorbed' ? 'hitShield' : 'hitHull'));

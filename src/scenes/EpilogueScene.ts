@@ -116,6 +116,10 @@ export class EpilogueScene extends Phaser.Scene {
       if (previous !== cut) {
         previous = cut;
         [credit.textContent, line.textContent] = shots[cut];
+        if (cut === 1 && ray) line.textContent = '“They brought their young to see the dawn.”';
+        if (cut === 2 && fleet.length > 3)
+          line.textContent = `“${fleet.length - 3} transport${fleet.length === 4 ? '' : 's'} safe. Bring them in, pilot.”`;
+        if (cut === 6 && state.voyage?.mode === 'plus') line.textContent = 'The gate remembers your name.';
         skip.textContent = cut < 3 ? 'Credits' : 'Skip credits';
         audioManager.playDiscoveryNote([-5, 2, 4, -1, 0, 7, 12][cut], 0.72);
       }

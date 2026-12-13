@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** Two fans from the hangar decks, each turned in so they cross below the hull. */
 const ARK_BROADSIDE: readonly BossShotPattern[] = [

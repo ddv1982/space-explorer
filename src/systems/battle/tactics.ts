@@ -1,3 +1,4 @@
+import type { FlightPath } from '@/config/flightPaths';
 import type { EnemyType } from '@/config/LevelsConfig';
 
 export type Mission = 'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet';
@@ -58,6 +59,14 @@ export function rosterFor(mission: Mission, level: number) {
   return mission === 'escort' && level >= 3 ? pursuers[(level - 3) % pursuers.length] : wings[mission];
 }
 
+const routes: Record<FlightPath['track'], Mission> = {
+  rings: 'ambush',
+  orbit: 'siege',
+  deep: 'courier',
+  horizon: 'fleet',
+  moons: 'escort',
+  eclipse: 'flock',
+};
 interface Pressure {
   level: number;
   crowded: boolean;
@@ -66,6 +75,7 @@ interface Pressure {
   last?: Mission;
   alert: boolean;
   wind: number;
+  track?: FlightPath['track'];
   pass: number;
 }
 
@@ -77,6 +87,11 @@ export function chooseMission(p: Pressure): Mission | null {
   if (p.level >= 11 && p.pass === 3) return (['siege', 'ambush', 'hive', 'fleet'] as const)[p.level - 11] ?? 'fleet';
   if (p.pass === 1) return p.alert ? 'intercept' : 'courier';
   if (p.pass === 2) return 'escort';
+  // Keep the first rescue and specialist lesson. Later missions respond to the approach.
+  if (p.level >= 4 && p.pass >= 3 && p.track && p.wind < 0.48) {
+    const mission = routes[p.track];
+    if (mission !== p.last) return mission;
+  }
   if (p.pass === 3 && p.level >= 4) return 'fleet';
   const options: Mission[] =
     p.level <= 2
@@ -91,7 +106,16 @@ export function chooseMission(p: Pressure): Mission | null {
 }
 
 /** Aim at a delayed observation, with limited lead. Never seal both outer shoulders. */
-export function lane(order: Order, width: number, x: number, vx: number, leader: number, age: number, hard = false) {
+export function lane(
+  order: Order,
+  width: number,
+  x: number,
+  vx: number,
+  leader: number,
+  age: number,
+  hard = false,
+  habit = 0
+) {
   const spread = Math.min(width * 0.235, 195);
   const lead = Math.max(-spread, Math.min(spread, vx * 0.31));
   const sign = order.side;
@@ -104,8 +128,7 @@ export function lane(order: Order, width: number, x: number, vx: number, leader:
       goal = x + lead * 0.6;
       break;
     case 'cutoff':
-      goal = x + lead + sign * spread * 0.28;
-      break;
+      return intercept(width, x, vx, habit, hard);
     case 'flank':
       goal = x + sign * spread * Math.cos(Math.min(1, age / 3800) * Math.PI);
       break;
@@ -115,4 +138,30 @@ export function lane(order: Order, width: number, x: number, vx: number, leader:
       break;
   }
   return Math.max(34, Math.min(width - 34, goal));
+}
+
+/** Orders are held for the duration of a turn. The squad has to finish its turn even if the pilot reverses. */
+function intercept(width: number, x: number, velocity: number, habit: number, advanced: boolean) {
+  const reach = Math.min(145, width * 0.22);
+  const projection = velocity * (advanced ? 0.44 : 0.29) + habit * reach * 0.52;
+  return Math.max(50, Math.min(width - 50, x + Math.max(-reach, Math.min(reach, projection))));
+}
+
+/** Assign the damaged ship a lane behind cover without chasing a rock across the screen. */
+export function shelter(
+  x: number,
+  y: number,
+  leaderX: number,
+  width: number,
+  rocks: readonly { x: number; y: number; active: boolean; blocksEnemyProjectiles(): boolean }[]
+) {
+  let target = leaderX,
+    best = Math.min(width * 0.24, 172);
+  for (const rock of rocks) {
+    const dx = Math.abs(rock.x - x);
+    if (!rock.active || rock.y < y + 32 || rock.y > y + 240 || dx >= best || !rock.blocksEnemyProjectiles()) continue;
+    target = rock.x;
+    best = dx;
+  }
+  return Math.max(34, Math.min(width - 34, target));
 }

@@ -1,3 +1,4 @@
+import { readVoyage } from '@/config/expeditionModes';
 import { surveyBit, hasSurvey, MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
@@ -147,8 +148,11 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
   const currentShieldsInput = normalizeFiniteNumber(value.currentShields, maxShields);
 
   const score = normalizePersistedScore(value.score, defaultState.score);
+  const voyage = readVoyage(value.voyage);
 
   return {
+    ...(voyage ? { voyage } : {}),
+    ...(value.hotLaunch === true ? { hotLaunch: true } : {}),
     level: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.level, defaultState.level), defaultState.level),
     score,
     // Saves from before credits were split from score have spent nothing: their balance is their score.
@@ -247,6 +251,7 @@ export function advanceToNextLevel(registry: PlayerStateRegistry): void {
   const state = getPlayerState(registry);
   const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(state.level, i)));
   state.level += 1;
+  delete state.hotLaunch;
   state.currentHp = getPlayerMaxHp(state);
   state.currentShields = state.upgrades.shield + Number(assistance);
   setPlayerState(registry, state);

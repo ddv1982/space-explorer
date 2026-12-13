@@ -44,7 +44,8 @@ export class Fighter extends EnemyBase {
       if (this.returning && this.y > 85) {
         const width = this.scene.cameras.main.width;
         const side = order?.side ?? (this.x < width / 2 ? -1 : 1);
-        const vx = (width * (0.5 + 0.27 * side) - this.x) * 1.5;
+        const rally = this.hp < this.maxHp * 0.55 ? order?.destination : undefined;
+        const vx = ((rally ?? width * (0.5 + 0.27 * side)) - this.x) * 1.5;
         this.setVelocity(vx, -210);
         this.bankInto(vx / 200, delta);
         return;

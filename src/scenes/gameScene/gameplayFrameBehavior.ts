@@ -148,12 +148,8 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
     const systems = shipSystems.getSystems();
     const gun = shipSystems.getGun();
-    const fireCooldown = resolveMainGunCooldownMs(
-      delegate.player.fireRate,
-      delegate.scoreManager.getChainState(time).multiplier,
-      gun,
-      systems
-    );
+    const chainMultiplier = delegate.scoreManager.getChainState(time).multiplier;
+    const fireCooldown = resolveMainGunCooldownMs(delegate.player.fireRate, chainMultiplier, gun, systems);
     if (time <= lastFireTime + fireCooldown) {
       return;
     }
@@ -170,6 +166,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       gun,
       systems,
       volleyIndex,
+      chainMultiplier,
       origin: shotOrigin,
       direction: shotDirection,
       speed: shotSpeed,

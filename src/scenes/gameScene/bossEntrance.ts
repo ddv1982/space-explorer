@@ -11,7 +11,8 @@ export function createBossEntrance(
   { kind, bank, bow, count }: BossEntranceConfig,
   sky: () => ReturnType<typeof projectPassage>,
   boss: Boss,
-  wing: -1 | 0 | 1
+  wing: -1 | 0 | 1,
+  weatherTint: number
 ) {
   const belt = kind === 'ice' || kind === 'belt' || kind === 'wreck' || kind === 'spiral';
   const quiet = () => getBackgroundMotion() === 'still' || prefersReducedMotion();
@@ -20,7 +21,7 @@ export function createBossEntrance(
   const colour = kind === 'glare' || kind === 'array' ? 0xffab5a : 0x88daff;
   const light = (frame: string) =>
     scene.add.image(0, 0, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setTint(colour);
-  const flare = light(PARTICLE.flare);
+  const flare = light(PARTICLE.flare).setTint(weatherTint);
   const fleet = Array.from({ length: still ? 0 : count }, (_, i) => {
     if (kind === 'migration')
       return scene.textures.exists('passage')

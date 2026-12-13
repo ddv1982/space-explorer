@@ -1,175 +1,86 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-mock.module('phaser', () => ({
-  default: {
-    Scene: class {},
-    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-    GameObjects: {
-      Image: class {},
-      TileSprite: class {},
-      Graphics: class {},
-    },
-  },
-}));
+import { mockPhaserModule } from './helpers/phaserMock';
+import { menuActions } from '../src/scenes/menuScene/actions';
+import { createSaveSlotRecord } from '../src/systems/SaveSlotStorage';
+import { getPlayerState, getRunSummary } from '../src/systems/PlayerState';
 
-const startRegisteredScene = mock();
-
-mock.module('../src/scenes/sceneRegistry', () => ({
-  startRegisteredScene,
-}));
-
+mockPhaserModule();
 const { audioManager } = await import('../src/systems/AudioManager');
-const { MenuScene } = await import('../src/scenes/MenuScene');
 const { applyVolumeSetting } = await import('../src/ui/settingsForm');
-type MenuSceneInstance = InstanceType<typeof MenuScene>;
+function deck() {
+  const actions = { click: mock(), status: mock(), resume: mock(), launch: mock(), expedition: mock() };
+  const registry = new Map<string, unknown>();
+  const record = createSaveSlotRecord('slot-1', getPlayerState(registry), getRunSummary(registry));
+  const io = {
+    difficulty: () => 'normal' as const,
+    quality: () => 'auto' as const,
+    saveDifficulty: mock(() => false),
+    saveQuality: mock(() => false),
+    reload: mock(),
+    available: mock(() => true),
+    read: mock(() => record),
+    remove: mock(() => true),
+  };
+  return { ...menuActions(actions, io), actions, io, record };
+}
 
-describe('MenuScene', () => {
-  test('difficulty active clicks are no-ops and storage failures do not change selection', () => {
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    const persist = mock(() => false);
-    const showSaveSlotError = mock(() => undefined);
-    const playMenuClick = mock(() => undefined);
-    (scene as unknown as Record<string, unknown>).getCurrentGameplayDifficultyTier = () => 'normal';
-    (scene as unknown as Record<string, unknown>).persistGameplayDifficultyTier = persist;
-    (scene as unknown as Record<string, unknown>).showSaveSlotError = showSaveSlotError;
-    (scene as unknown as Record<string, unknown>).playMenuClick = playMenuClick;
-
-    expect(
-      (scene as unknown as { selectGameplayDifficultyTier: (tier: string) => boolean }).selectGameplayDifficultyTier(
-        'normal'
-      )
-    ).toBe(false);
-    expect(persist).not.toHaveBeenCalled();
-    expect(
-      (scene as unknown as { selectGameplayDifficultyTier: (tier: string) => boolean }).selectGameplayDifficultyTier(
-        'high'
-      )
-    ).toBe(false);
-    expect(playMenuClick).toHaveBeenCalledTimes(1);
-    expect(showSaveSlotError).toHaveBeenCalledWith('Unable to save difficulty in this browser context.');
+describe('Command deck', () => {
+  test('active choices do nothing and failed writes keep the current difficulty and quality', () => {
+    const {
+      handlers: { settings },
+      io,
+      actions,
+    } = deck();
+    expect(settings.onSelectDifficulty('normal')).toBe(false);
+    expect(settings.onSelectQuality('auto')).toBe(false);
+    expect(actions.click).not.toHaveBeenCalled();
+    expect(settings.onSelectDifficulty('high')).toBe(false);
+    expect(settings.onSelectQuality('low')).toBe(false);
+    expect(actions.status.mock.calls).toEqual([
+      ['Unable to save difficulty in this browser context.', true],
+      ['Unable to save visual quality in this browser context.', true],
+    ]);
+    expect(io.reload).not.toHaveBeenCalled();
   });
-
-  test('selecting the active visual quality is a no-op', () => {
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    const persistVisualQualityTier = mock(() => true);
-    const reloadForVisualQualityChange = mock(() => undefined);
-    const playMenuClick = mock(() => undefined);
-    (scene as unknown as Record<string, unknown>).getCurrentVisualQualityTier = () => 'auto';
-    (scene as unknown as Record<string, unknown>).persistVisualQualityTier = persistVisualQualityTier;
-    (scene as unknown as Record<string, unknown>).reloadForVisualQualityChange = reloadForVisualQualityChange;
-    (scene as unknown as Record<string, unknown>).playMenuClick = playMenuClick;
-
-    (scene as unknown as { selectVisualQualityTier: (tier: string) => void }).selectVisualQualityTier('auto');
-
-    expect(playMenuClick).not.toHaveBeenCalled();
-    expect(persistVisualQualityTier).not.toHaveBeenCalled();
-    expect(reloadForVisualQualityChange).not.toHaveBeenCalled();
-  });
-
-  test('persists a changed visual quality before reloading', () => {
-    const events: string[] = [];
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    (scene as unknown as Record<string, unknown>).getCurrentVisualQualityTier = () => 'auto';
-    (scene as unknown as Record<string, unknown>).playMenuClick = () => events.push('click');
-    (scene as unknown as Record<string, unknown>).persistVisualQualityTier = (tier: string) => {
-      events.push(`persist:${tier}`);
+  test('persists changed quality before reload', () => {
+    const { handlers, io } = deck();
+    const order: string[] = [];
+    io.saveQuality.mockImplementation(() => {
+      order.push('save');
       return true;
-    };
-    (scene as unknown as Record<string, unknown>).reloadForVisualQualityChange = () => events.push('reload');
-
-    (scene as unknown as { selectVisualQualityTier: (tier: string) => void }).selectVisualQualityTier('low');
-
-    expect(events).toEqual(['click', 'persist:low', 'reload']);
+    });
+    io.reload.mockImplementation(() => order.push('reload'));
+    expect(handlers.settings.onSelectQuality('low')).toBe(true);
+    expect(io.saveQuality).toHaveBeenCalledWith('low');
+    expect(order).toEqual(['save', 'reload']);
   });
-
-  test('reports a storage failure without reloading', () => {
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    const showSaveSlotError = mock(() => undefined);
-    const reloadForVisualQualityChange = mock(() => undefined);
-    (scene as unknown as Record<string, unknown>).getCurrentVisualQualityTier = () => 'auto';
-    (scene as unknown as Record<string, unknown>).playMenuClick = (): void => {};
-    (scene as unknown as Record<string, unknown>).persistVisualQualityTier = () => false;
-    (scene as unknown as Record<string, unknown>).showSaveSlotError = showSaveSlotError;
-    (scene as unknown as Record<string, unknown>).reloadForVisualQualityChange = reloadForVisualQualityChange;
-
-    (scene as unknown as { selectVisualQualityTier: (tier: string) => void }).selectVisualQualityTier('low');
-
-    expect(showSaveSlotError).toHaveBeenCalledWith('Unable to save visual quality in this browser context.');
-    expect(reloadForVisualQualityChange).not.toHaveBeenCalled();
+  test('a checkpoint, a new run and an expedition cannot launch over one another', () => {
+    const { actions, handlers, record, canRestart } = deck();
+    handlers.onLoadSlot('slot-1');
+    handlers.onLoadSlot('slot-1');
+    handlers.onNewRun();
+    handlers.onExpedition('daily', 20261213);
+    expect(actions.resume).toHaveBeenCalledTimes(1);
+    expect(actions.resume).toHaveBeenCalledWith(record);
+    expect(actions.launch).not.toHaveBeenCalled();
+    expect(actions.expedition).not.toHaveBeenCalled();
+    expect(canRestart()).toBe(false);
   });
-
-  test('loadFromSlot loads persisted state and starts Game exactly once', () => {
-    const record = {
-      playerState: { level: 4, score: 1200 },
-      runSummary: { finalScore: 1200, levelReached: 4 },
-    };
-
-    const playMenuClick = mock(() => undefined);
-    const isSaveStorageAvailable = mock(() => true);
-    const readSaveSlotRecord = mock(() => record);
-    const applyLoadedRunState = mock(() => undefined);
-    const startGameScene = mock(() => undefined);
-
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    (scene as unknown as Record<string, unknown>).gameTransitionQueued = false;
-    (scene as unknown as Record<string, unknown>).playMenuClick = playMenuClick;
-    (scene as unknown as Record<string, unknown>).isSaveStorageAvailable = isSaveStorageAvailable;
-    (scene as unknown as Record<string, unknown>).readSaveSlotRecord = readSaveSlotRecord;
-    (scene as unknown as Record<string, unknown>).applyLoadedRunState = applyLoadedRunState;
-    (scene as unknown as Record<string, unknown>).startGameScene = startGameScene;
-
-    (scene as unknown as { loadFromSlot: (slotId: string) => void }).loadFromSlot('slot-1');
-    (scene as unknown as { loadFromSlot: (slotId: string) => void }).loadFromSlot('slot-1');
-
-    expect(playMenuClick).toHaveBeenCalledTimes(2);
-    expect(readSaveSlotRecord).toHaveBeenCalledWith('slot-1');
-    expect(applyLoadedRunState).toHaveBeenCalledTimes(1);
-    expect(applyLoadedRunState).toHaveBeenCalledWith(record.playerState, record.runSummary);
-    expect(startGameScene).toHaveBeenCalledTimes(1);
-  });
-
-  test('loadFromSlot reports an error when save storage is unavailable', () => {
-    const playMenuClick = mock(() => undefined);
-    const isSaveStorageAvailable = mock(() => false);
-    const showSaveSlotError = mock(() => undefined);
-    const readSaveSlotRecord = mock(() => null);
-    const startGameScene = mock(() => undefined);
-
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    (scene as unknown as Record<string, unknown>).gameTransitionQueued = false;
-    (scene as unknown as Record<string, unknown>).playMenuClick = playMenuClick;
-    (scene as unknown as Record<string, unknown>).isSaveStorageAvailable = isSaveStorageAvailable;
-    (scene as unknown as Record<string, unknown>).showSaveSlotError = showSaveSlotError;
-    (scene as unknown as Record<string, unknown>).readSaveSlotRecord = readSaveSlotRecord;
-    (scene as unknown as Record<string, unknown>).startGameScene = startGameScene;
-
-    (scene as unknown as { loadFromSlot: (slotId: string) => void }).loadFromSlot('slot-2');
-
-    expect(playMenuClick).toHaveBeenCalledTimes(1);
-    expect(showSaveSlotError).toHaveBeenCalledWith('Save slots unavailable in this browser context.');
-    expect(readSaveSlotRecord).not.toHaveBeenCalled();
-    expect(startGameScene).not.toHaveBeenCalled();
-  });
-
-  test('deleteSlot arms on the first tap and deletes only after confirm', () => {
-    const playMenuClick = mock(() => undefined);
-    const isSaveStorageAvailable = mock(() => true);
-    const deleteStoredSaveSlot = mock(() => true);
-    const refreshSaveSlots = mock(() => undefined);
-
-    const scene = Object.create(MenuScene.prototype) as MenuSceneInstance;
-    (scene as unknown as Record<string, unknown>).playMenuClick = playMenuClick;
-    (scene as unknown as Record<string, unknown>).isSaveStorageAvailable = isSaveStorageAvailable;
-    (scene as unknown as Record<string, unknown>).deleteStoredSaveSlot = deleteStoredSaveSlot;
-    (scene as unknown as Record<string, unknown>).refreshSaveSlots = refreshSaveSlots;
-
-    (scene as unknown as { deleteSlot: (slotId: string) => void }).deleteSlot('slot-2');
-    expect(deleteStoredSaveSlot).not.toHaveBeenCalled();
-    expect(refreshSaveSlots).toHaveBeenCalledWith('Tap DEL again to confirm SLOT 2.');
-
-    (scene as unknown as { deleteSlot: (slotId: string) => void }).deleteSlot('slot-2');
-    expect(deleteStoredSaveSlot).toHaveBeenCalledWith('slot-2');
-    expect(refreshSaveSlots).toHaveBeenCalledWith('SLOT 2 cleared.');
+  test('unavailable storage blocks checkpoint reads and cancels pending deletion', () => {
+    const { actions, handlers, io, canRestart } = deck();
+    handlers.onDeleteSlot('slot-2');
+    io.available.mockReturnValue(false);
+    handlers.onLoadSlot('slot-2');
+    expect(actions.status).toHaveBeenCalledWith('Save slots unavailable in this browser context.', true);
+    expect(io.read).not.toHaveBeenCalled();
+    expect(canRestart()).toBe(true);
+    io.available.mockReturnValue(true);
+    handlers.onDeleteSlot('slot-2');
+    expect(io.remove).not.toHaveBeenCalled();
+    handlers.onDeleteSlot('slot-2');
+    expect(io.remove).toHaveBeenCalledWith('slot-2');
+    expect(actions.status).toHaveBeenCalledWith('SLOT 2 cleared.');
   });
 
   test('resumes audio in the trusted volume input before changing its value', () => {

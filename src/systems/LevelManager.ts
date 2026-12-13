@@ -1,3 +1,4 @@
+import { expeditionLevel, type Voyage } from '@/config/expeditionModes';
 import { LEVEL_DISTANCE, SCROLL_SPEED } from '../utils/constants';
 import { getLevelConfig } from '../config/LevelsConfig';
 import type { LevelConfig } from '../config/LevelsConfig';
@@ -14,9 +15,9 @@ export class LevelManager {
   private bossSpawned: boolean = false;
   private bossDefeated: boolean = false;
 
-  init(levelNumber: number): void {
+  init(levelNumber: number, voyage?: Voyage): void {
     this.currentLevel = levelNumber;
-    this.levelConfig = getLevelConfig(levelNumber);
+    this.levelConfig = expeditionLevel(getLevelConfig(levelNumber), voyage);
     this.levelDistance = this.levelConfig.levelDistance;
     this.distance = 0;
     this.progress = 0;

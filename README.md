@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v7.1.1](https://img.shields.io/badge/game-v7.1.1-38bdb7)](package.json)
+[![Space Explorer v8.0.0](https://img.shields.io/badge/game-v8.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -16,6 +16,12 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 ## Screenshots
 
 [![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
+
+### Living Worlds
+
+| Choose an expedition | Storm over Mira Shoal |
+|---|---|
+| ![Daily Expedition, Endless Frontier and New Game+](docs/screenshots/expeditions.webp) | ![A hurricane at the sunlit edge of Mira Shoal](docs/screenshots/mira-shoal.webp) |
 
 ### Between worlds
 
@@ -34,7 +40,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 | | |
 |---|---|
-| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Ice rafts above Mira Shoal](docs/screenshots/mira-shoal.webp) |
+| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Plasma rising from the solar forge](docs/screenshots/prominence.webp) |
 | ![A violet prism and transport at Korra Vale](docs/screenshots/korra-vale.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
 | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![Fractured carriers near Bastion Fall](docs/screenshots/graveyard.webp) |
 | ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) | ![A Shepherd protecting its wing above Hive Lathe](docs/screenshots/hive-lathe.webp) |
@@ -113,6 +119,14 @@ Menu → Prologue → Combat → Free flight → Hangar → Next sector → … 
 - Spend score as credits between levels to upgrade your ship
 - Reach the end of the campaign to trigger the Victory flow
 
+### Expeditions
+
+**New Run** starts the original campaign. Open **Expeditions** beside Settings for three other ways to fly. Each keeps separate local bests by difficulty and leaves the campaign autosave intact.
+
+- **Daily Expedition** sends everyone through the same three consecutive sectors with a pre-equipped ship. The route changes at midnight UTC. Retry keeps the original date and route. Enemy reactions and loot can still vary.
+- **Endless Frontier** starts in sector 4. Each crossing repairs up to two hull points and restores one shield if you have fewer than two. Fly past Solenne to loop back to sector 3 with a new sky. Pressure builds over the first fifteen legs. Daily and Frontier runs have no checkpoints.
+- **New Game+** unlocks when you reach the campaign victory screen in this version. Launch with a gilded ship and Surge Core. Look for alternate Kestrel logs, marked fighters and new combinations of boss attacks. Save manually from Pause.
+
 ### Between battles
 
 **New Run** opens with a skippable transmission from Kestrel. Retry and saved runs return straight to combat.
@@ -131,7 +145,14 @@ The sector keeps advancing as patrols follow you. Watch fighters bank into pursu
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
+### Planetary weather
+
+Watch for the hurricane over Mira Shoal, light under the clouds of Gearhaven and plasma arches on Solenne. A world's weather follows the planet through the crossing and into the refit bay. It never pushes the ship or changes collision geometry. Select **Still** in Settings for a steady view.
+
 ### A living battlefield
+
+- **Break the interception.** Squads watch which side you favour, then commit to their course. Reverse after they turn. Damaged wingmates seek cover and a surviving commander can redirect a guard.
+- **Read the approach.** A ring crossing can bring an ambush, a moon flyby can lead to an escort, and deep space can bring a courier. Rescues remain optional.
 
 Watch the scout with the gold chevron. Stop it before it turns back and a supply courier follows. Let it escape and its patrol knows where to look. A busy sky or a recent hit gives you room to recover.
 
@@ -184,6 +205,15 @@ After the final battle, steer through four openings in the collapsing structure 
 - **Max-chain Overdrive** — maintaining the x5 chain briefly accelerates the main gun
 - **Lives + respawn flow** — the run continues after death if lives remain
 - **Upgrade progression** — intermission upgrades unlock over time and obey progression caps
+
+### Combine ship systems
+
+- **Wingman + Overdrive** fires a drone shot with every volley at ×3 chain and above.
+- **Magnet + Salvager** restores 8% special-gun charge per collected pickup.
+- **Surge Core + Bulwark** extends the shield clear radius as the surge gauge fills.
+- **Seekers + Aegis** lets each picket favour recently tracked enemies on its own side.
+
+Enter the optional fold in a campaign crossing after sector 3 or later to recover **Hot Launch**. At the refit bay, choose a full repair or start one hull point down for a 12% shorter firing cooldown in the next sector.
 
 ### Upgrades
 
@@ -325,6 +355,8 @@ lights or additional bloom. Saved Standard or High choices from earlier versions
 Gameplay timing, physics, damage, and encounter pacing are never changed.
 
 Lit hulls use four coverage samples per pixel on GPUs with shader derivatives. The game smooths geometric edges with signed distance fields and filters power-of-two artwork with mipmaps. The backbuffer stays single-sampled.
+
+Regenerate the two-layer weather sheets with `bun scripts/renderWeather.ts`. Compare the same seeded approach using `bun run perf:profile --level 2 --seed 1 --seconds 30` and a second run with `--no-weather`.
 
 Production bundle checks separately guard the Phaser engine chunk and application
 JavaScript. Development-only browser diagnostics are tree-shaken from releases.

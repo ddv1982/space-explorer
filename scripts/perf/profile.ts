@@ -3,7 +3,7 @@
 /**
  * Plays one sector hands-free and reports frame pacing and draw calls in 5-second windows.
  *
- *   bun scripts/perf/profile.ts --level 9 --seconds 60
+ *   bun scripts/perf/profile.ts --level 2 --seed 1 --seconds 60  # repeat with --no-weather
  *   bun scripts/perf/profile.ts --level 9 --phone --throttle 4
  *
  * Starts its own dev server (the browser harness is dev-only) and drives Chromium with keyboard
@@ -16,6 +16,8 @@ import type { RenderStats } from '../../src/browserHarness';
 
 interface Options {
   level: number;
+  seed: number;
+  weather: boolean;
   seconds: number;
   throttle: number;
   phone: boolean;
@@ -33,6 +35,8 @@ function parseOptions(argv: readonly string[]): Options {
   };
   return {
     level: value('--level', 1),
+    seed: value('--seed', 1),
+    weather: !argv.includes('--no-weather'),
     seconds: value('--seconds', 60),
     throttle: value('--throttle', 1),
     phone: argv.includes('--phone'),
@@ -71,7 +75,11 @@ async function main(): Promise<void> {
     await page.addInitScript(() =>
       window.localStorage.setItem('space-explorer.autoFire.v1', JSON.stringify({ touch: true, keyboard: true }))
     );
-    await page.goto(`http://127.0.0.1:${address.port}/?browserHarness=1&startLevel=${options.level}`);
+    // Exercise the real optional-asset fallback against the same seeded approach.
+    if (!options.weather) await page.route('**/weather-*.webp', (route) => route.abort());
+    await page.goto(
+      `http://127.0.0.1:${address.port}/?browserHarness=1&startLevel=${options.level}&seed=${options.seed}`
+    );
     await waitForGameScene(page);
     // A touch device autofires only while touch is the active input; tap once to hand it control.
     if (options.phone) await page.touchscreen.tap(195, 700);
@@ -99,7 +107,9 @@ async function main(): Promise<void> {
       { frames: 0, slow: 0, verySlow: 0, compiles: 0 }
     );
     const profile = `${options.phone ? 'phone 390x844@3x' : 'desktop 1280x720'}, CPU x${options.throttle}`;
-    console.log(`Sector ${options.level}, ${options.seconds} s, ${profile}${options.headless ? ', headless' : ''}`);
+    console.log(
+      `Sector ${options.level}, seed ${options.seed}, weather ${options.weather ? 'on' : 'off'}, ${options.seconds} s, ${profile}${options.headless ? ', headless' : ''}`
+    );
     console.table(
       windows.map((window, index) => ({
         window: `${index * 5}-${index * 5 + 5} s`,

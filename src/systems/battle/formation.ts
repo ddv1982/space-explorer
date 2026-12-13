@@ -7,7 +7,8 @@ import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { Mine } from '@/entities/Mine';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
-import { lane, rosterFor, type Mission, type Order } from './tactics';
+import type { Asteroid } from '@/entities/Asteroid';
+import { shelter, lane, rosterFor, type Mission, type Order } from './tactics';
 import { near, shield } from './terrain';
 
 const calls: Record<Mission, string> = {
@@ -45,6 +46,7 @@ export class Formation {
   private tether = 0;
   private attachedAt = 0;
   private launched = false;
+  private commitAt = 0;
   private reserves = false;
   private hard = false;
   private savedAt = 0;
@@ -63,8 +65,11 @@ export class Formation {
     this.mission = mission;
     this.sign = side;
     const tactics = combatTactics(this.s.levelManager.currentLevel);
-    this.hard = tactics.flank;
-    this.reserves = tactics.reserves;
+    const mode = this.s.voyage;
+    const elite = mode?.mode === 'plus' || (mode?.mode === 'frontier' && mode.leg >= 4);
+    this.hard = tactics.flank || elite;
+    this.reserves = tactics.reserves || elite;
+    this.commitAt = 0;
     this.age = this.casualties = this.escortTime = this.tether = 0;
     this.minesAt = 2100;
     this.savedAt = 0;
@@ -223,7 +228,8 @@ export class Formation {
     vx: number,
     ink: Phaser.GameObjects.Graphics,
     shots: EnemyBullet[],
-    crowded: () => boolean
+    crowded: () => boolean,
+    habit = 0
   ) {
     if (!this.mission) return;
     // A contact can destroy the last guard before the same collision reports a shield hit.
@@ -254,10 +260,36 @@ export class Formation {
     const command = lead && deployed(lead) && lead.order.role === 'lead' ? lead.ship : null;
     if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
       this.reinforce(command, width);
+    const commit = this.age >= this.commitAt;
+    if (commit) this.commitAt = this.age + (this.hard ? 1200 : 1550);
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
-      if (!this.broken) order.destination = lane(order, width, x, vx, command?.x ?? x, this.age - 950, this.hard);
+      if (!this.broken && (commit || order.destination === undefined)) {
+        const hurt = command && command !== ship && ship.hp < ship.maxHp * 0.55;
+        if (hurt) {
+          order.destination = shelter(
+            ship.x,
+            ship.y,
+            command.x,
+            width,
+            this.s.asteroidGroup.getChildren() as Asteroid[]
+          );
+        } else {
+          // A surviving leader redirects a guard to close the missing wing's lane.
+          const regroup = command && this.casualties > 0 && order.role === 'guard';
+          order.destination = lane(
+            regroup ? { ...order, role: 'cutoff' } : order,
+            width,
+            x,
+            vx,
+            command?.x ?? x,
+            this.age - 950,
+            this.hard,
+            habit
+          );
+        }
+      }
       order.protected =
         !!command &&
         command !== ship &&

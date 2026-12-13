@@ -1,6 +1,6 @@
-import { wave } from '../wave';
+import { wave } from '../wave.ts';
 import type { LevelConfig } from '../types';
-import { createScore } from '../music/score';
+import { createScore } from '../music/score.ts';
 
 /** Keeps slipping toward the player's lane, swaying like a reef predator. */
 const STALKER_SWAY = { amplitude: 14, periodMs: 1257 };

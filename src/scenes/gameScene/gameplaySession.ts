@@ -39,7 +39,7 @@ function createSector(scene: Phaser.Scene) {
   flow.reset(state.remainingLives);
   flow.setRespawnFrameProbeEnabled(resolveRespawnFrameProbeEnabled());
   const levelManager = new LevelManager();
-  levelManager.init(state.level);
+  levelManager.init(state.level, state.voyage);
   const levelConfig = levelManager.getLevelConfig();
   const variation = createRunVariation(state.runSeed, state.level);
   const section = getActiveSection(levelConfig, 0);
@@ -80,10 +80,21 @@ function createSector(scene: Phaser.Scene) {
   );
   const hud = new HUD();
   hud.create(scene, levelConfig);
-  hud.showLevelAnnouncement(levelConfig.name, state.level);
+  const voyage = state.voyage;
+  const prefix =
+    voyage?.mode === 'daily'
+      ? `DAY ${voyage.leg}/3`
+      : voyage?.mode === 'frontier'
+        ? `WAVE ${voyage.leg}`
+        : voyage
+          ? 'NG+'
+          : '';
+  hud.showLevelAnnouncement(prefix ? prefix + ' · ' + levelConfig.name : levelConfig.name, state.level);
+
   hud.updateShields(player.shields);
   return {
     scene,
+    voyage,
     flow,
     levelManager,
     parallax,
@@ -169,7 +180,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
     scene,
     mobileControls,
     stopPlayerMotion,
-    canSaveCurrentRun: () => !flow.isGameplayLocked() && player.isAlive,
+    canSaveCurrentRun: () =>
+      (!sector.voyage || sector.voyage.mode === 'plus') && !flow.isGameplayLocked() && player.isAlive,
     captureCurrentRunStateForSave: () => {
       const state = updatePlayerState(scene.registry, {
         level: levelManager.currentLevel,
@@ -241,7 +253,10 @@ export function createGameplaySession(scene: Phaser.Scene) {
     pauseStateController,
     getBoss,
     updateRoute: landscape.update,
-    updateTactics: (time, delta, duel) => battle.update(time, delta, duel),
+    updateTactics: (time, delta, duel) => {
+      if (duel || levelManager.hasBossSpawned()) landscape.weather(delta);
+      return battle.update(time, delta, duel);
+    },
     gunSwapFeedback: {
       swapped: (gun) => {
         createShipLabel(scene, player.x, player.y, getMainGunProfile(gun).name, NEON_TEXT.cyan);
@@ -250,7 +265,11 @@ export function createGameplaySession(scene: Phaser.Scene) {
       denied: () => audioManager.playSfx('uiClick'),
     },
     events: scene.events,
-    findBulletTarget: (x, y) => enemyPool.findNearestEnemyAhead(x, y),
+    findBulletTarget: (x, y) => {
+      const target = enemyPool.findNearestEnemyAhead(x, y);
+      if (target) target.seekerUntil = gameplayClock.now + 500;
+      return target;
+    },
     updateHud: () => {
       hud.update(player.hp, player.maxHp, scoreManager.getScore(), levelManager.progress, flow.getRemainingLives());
       hud.updateChainMeter(scoreManager.getChainState(gameplayClock.now));

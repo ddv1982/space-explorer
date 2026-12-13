@@ -125,7 +125,7 @@ export class PicketTurretSystem {
       const remaining = mount.nextFireTime - time;
       if (remaining > 0) {
         if (!this.steady && remaining <= TRACK_MS) {
-          if (mount.tracking === undefined) mount.tracking = this.scanForTarget(mount);
+          if (mount.tracking === undefined) mount.tracking = this.scanForTarget(mount, time);
           if (mount.tracking?.active) {
             const angle = bearing(mount.sprite, mount.tracking) - mount.sprite.rotation;
             const elapsed = Math.min(TRACK_MS - remaining, time - mount.lastTurn);
@@ -139,7 +139,7 @@ export class PicketTurretSystem {
       mount.tracking = undefined;
 
       // Rescan every volley so target preferences apply to each shot.
-      const target = this.scanForTarget(mount);
+      const target = this.scanForTarget(mount, time);
       if (!target) {
         // Target-gated: hold fire and retry on a bounded cadence.
         mount.nextFireTime = time + PICKET_TARGET_RETRY_MS;
@@ -237,12 +237,12 @@ export class PicketTurretSystem {
     );
   }
 
-  private scanForTarget(mount: PicketMount): EnemyBase | null {
+  private scanForTarget(mount: PicketMount, time: number): EnemyBase | null {
     const viewport = getViewportBounds(this.scene);
     const { centerX } = viewport;
     let best: EnemyBase | null = null;
     let bestInHalf = false;
-    let bestPreferred = false;
+    let bestPriority = -1;
     let bestDistanceSq = Number.POSITIVE_INFINITY;
 
     for (const group of this.targetGroups) {
@@ -253,7 +253,7 @@ export class PicketTurretSystem {
         }
 
         const inHalf = mount.side < 0 ? enemy.x <= centerX : enemy.x >= centerX;
-        const preferred = PICKET_PREFERRED_TARGET_TYPES.has(enemy.enemyType);
+        const priority = enemy.seekerUntil > time ? 2 : Number(PICKET_PREFERRED_TARGET_TYPES.has(enemy.enemyType));
         const dx = enemy.x - mount.sprite.x;
         const dy = enemy.y - mount.sprite.y;
         const distanceSq = dx * dx + dy * dy;
@@ -261,13 +261,13 @@ export class PicketTurretSystem {
         const isBetter =
           best === null ||
           (inHalf && !bestInHalf) ||
-          (inHalf === bestInHalf && preferred && !bestPreferred) ||
-          (inHalf === bestInHalf && preferred === bestPreferred && distanceSq < bestDistanceSq);
+          (inHalf === bestInHalf && priority > bestPriority) ||
+          (inHalf === bestInHalf && priority === bestPriority && distanceSq < bestDistanceSq);
 
         if (isBetter) {
           best = enemy;
           bestInHalf = inHalf;
-          bestPreferred = preferred;
+          bestPriority = priority;
           bestDistanceSq = distanceSq;
         }
       }

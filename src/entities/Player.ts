@@ -49,6 +49,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   thrustY = 0;
   private coastDrag = FLIGHT_CONFIG.drag;
   private bank = 0;
+  private gilded = false;
+  private restoreFinish() {
+    if (this.gilded) {
+      this.setTint(0xffda91);
+      this.setTintMode(Phaser.TintModes.MULTIPLY);
+    } else this.clearTint();
+  }
   /**
    * Changes whenever the ship moved without the drag (a respawn or keyboard steering), so a held
    * touch drag re-anchors to the ship's current position instead of pulling it back.
@@ -72,7 +79,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.maxHp = getPlayerMaxHp(state);
     this.hp = state.currentHp > 0 ? Math.min(state.currentHp, this.maxHp) : this.maxHp;
     this.damage = getPlayerDamage(state);
-    this.baseFireRate = getPlayerFireRate(state);
+    this.gilded = state.voyage?.mode === 'plus';
+    this.restoreFinish();
+    this.baseFireRate = getPlayerFireRate(state) * (state.hotLaunch ? 0.88 : 1);
     this.rapidFireMs = 0;
     this.shields = state.currentShields;
   }
@@ -168,7 +177,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private clearTintIfAlive(flashToken: number): void {
     if (this.isAlive && flashToken === this.visualFlashToken) {
-      this.clearTint();
+      this.restoreFinish();
     }
   }
 
@@ -303,7 +312,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAngle(0);
     this.invulnerable = false;
     this.invulnerableTimer = 0;
-    this.clearTint();
+    this.restoreFinish();
   }
 
   private stopBodyMotion(): void {
@@ -324,7 +333,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.visualFlashToken += 1;
     this.scene.tweens.killTweensOf(this);
-    this.clearTint();
+    this.restoreFinish();
     this.setVisible(false);
     this.setAlpha(0);
   }

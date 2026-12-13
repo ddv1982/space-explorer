@@ -1,9 +1,16 @@
 import { surveyBit, hasSurvey } from '@/config/expedition';
 import Phaser from 'phaser';
 import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS, crossingPlan, ending } from '@/config/crossings';
-import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
+import { nextLeg } from '@/config/expeditionModes';
+import { getLevelConfig, isLastLevel, getTotalLevels } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
-import { getPlayerState, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
+import {
+  MAX_CURRENT_SHIELDS,
+  getPlayerMaxHp,
+  getPlayerState,
+  setRunSummary,
+  updatePlayerState,
+} from '@/systems/PlayerState';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { ease } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
@@ -103,10 +110,11 @@ export class PassageScene extends Phaser.Scene {
     super('Passage');
   }
   preload() {
-    const { level } = getPlayerState(this.registry);
+    const state = getPlayerState(this.registry);
+    const { level } = state;
     queueFilm(this);
     queuePlanetPortrait(this, level);
-    queuePlanetPortrait(this, isLastLevel(level) ? 1 : level + 1);
+    queuePlanetPortrait(this, nextLeg(state, getTotalLevels())?.level ?? (isLastLevel(level) ? 1 : level + 1));
   }
 
   create() {
@@ -114,13 +122,15 @@ export class PassageScene extends Phaser.Scene {
     const { level, runSeed } = state;
     const route = CROSSINGS[level - 1];
     // Warm the next sky during free flight. Game still requests it on a cache miss.
-    const sky = 'nebula-' + (level + 1);
-    if (!isLastLevel(level) && !this.textures.exists(sky)) {
+    const next = nextLeg(state, getTotalLevels());
+    const dailyEnd = state.voyage?.mode === 'daily' && !next;
+    const sky = 'nebula-' + (next?.level ?? level + 1);
+    if (!dailyEnd && (next || !isLastLevel(level)) && !this.textures.exists(sky)) {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
     const plan = crossingPlan(runSeed, level);
-    const vista = createVista(this, level, route, runSeed);
+    const vista = createVista(this, level, route, runSeed, next?.level);
     const pilot = createPilot(this);
     const ship = approachShip(this);
     const station = filmImage(this, 4, -2);
@@ -140,7 +150,7 @@ export class PassageScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     const labels = [route.signal, route.sight, 'Fold in the starlight'];
     const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
-    const home = isLastLevel(level);
+    const home = isLastLevel(level) && !next;
     const escape = home ? collapsingSails(this, vista.motion) : null;
     let escaping = !!escape;
     let elapsed = 0,
@@ -157,6 +167,21 @@ export class PassageScene extends Phaser.Scene {
     const finish = () => {
       if (stopped || done) return;
       done = true;
+      updatePlayerState(this.registry, { score: state.score, passages: state.passages });
+      if (next) {
+        const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(level, i)));
+        const hp = getPlayerMaxHp(state);
+        updatePlayerState(this.registry, {
+          ...next,
+          currentShields: Math.min(MAX_CURRENT_SHIELDS, (next.currentShields ?? 0) + Number(assistance)),
+          currentHp: state.voyage?.mode === 'frontier' ? Math.min(hp, state.currentHp + 2) : hp,
+        });
+        return startRegisteredScene(this, 'Game');
+      }
+      if (dailyEnd) {
+        setRunSummary(this.registry, { finalScore: state.score, levelReached: level });
+        return startRegisteredScene(this, 'Victory');
+      }
       if (home) setRunSummary(this.registry, { finalScore: state.score, levelReached: level });
       startRegisteredScene(this, home ? 'Epilogue' : 'PlanetIntermission');
     };
@@ -187,7 +212,7 @@ export class PassageScene extends Phaser.Scene {
     };
     const view = crossingView(
       escaping ? 'Escape the cradle' : route.name,
-      escaping ? 'Skip escape' : home ? 'Return home' : 'Dock now',
+      escaping ? 'Skip escape' : home ? 'Return home' : dailyEnd ? 'Finish daily' : next ? 'Next sector' : 'Dock now',
       dock,
       (paused) => {
         // A focused button can consume the release of a held direction.
@@ -240,7 +265,13 @@ export class PassageScene extends Phaser.Scene {
           1 - ease((t - 0.86) / 0.14)
         );
         view.say(
-          home ? ending(state.passages ?? 0) : 'Docking clamps ready. Welcome aboard.',
+          home
+            ? ending(state.passages ?? 0)
+            : dailyEnd
+              ? 'Daily route complete.'
+              : next
+                ? 'Resupply complete. Returning to flight.'
+                : 'Docking clamps ready. Welcome aboard.',
           getLevelConfig(level).planetName
         );
         view.progress(t);
@@ -300,7 +331,11 @@ export class PassageScene extends Phaser.Scene {
         prompt = 'Uncharted region   ·   Returning in ' + Math.ceil(secret) + ' s';
         resonance = 0.7;
       } else if (elapsed > 34) {
-        caption = home ? ending(state.passages ?? 0) : 'The hangar is open. Your crew is waiting.';
+        caption = home
+          ? ending(state.passages ?? 0)
+          : next || dailyEnd
+            ? 'The crossing is clear.'
+            : 'The hangar is open. Your crew is waiting.';
         prompt = 'Dock in ' + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s   ·   R to stay';
       } else {
         for (let i = 0; i < plan.length; i++) {
@@ -346,7 +381,7 @@ export class PassageScene extends Phaser.Scene {
             setRunSummary(this.registry, { finalScore: state.score });
             audioManager.playSfx('powerUpPickup');
             message = stories[i] + '   +' + reward + ' CR';
-            if (!home && i !== 2 && hasSurvey(state.passages, surveyBit(level, 1 - i)))
+            if (!home && !dailyEnd && i !== 2 && hasSurvey(state.passages, surveyBit(level, 1 - i)))
               message += '   ·   +1 launch shield';
             messageUntil = clock + 4.8;
             if (i === 2) {

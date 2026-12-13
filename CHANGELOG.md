@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.0.0] - 2026-12-13
+
+### Living Worlds
+
+- Watch hurricanes, drifting dust and solar arcs follow the planets through combat, crossings and refits. Still mode keeps the sky steady.
+- Squadrons commit to interceptions, cover damaged ships and change formation around surviving leaders. Break their command or reverse course.
+- Fly a three-sector Daily Expedition, survive the Endless Frontier or bring Kestrel home to unlock New Game+. Each has separate local records. The campaign autosave stays safe.
+- Pair ship systems for stronger volleys, wider shield clears and extra charge. Explore the Silent Expanse to trade one point of launch hull for a shorter firing cooldown.
+- The build publishes the campaign as a separate, versioned data file. Flight controls and existing checkpoints remain compatible.
+
 ## [7.1.1] - 2026-12-13
 
 ### Independent wingmates

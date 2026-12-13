@@ -1,9 +1,9 @@
-import { defineCampaign } from '../campaigns';
-import { ASTEROID_BELT_ALPHA_LEVEL } from './asteroidBeltAlpha';
-import { NEBULA_PASS_LEVEL } from './nebulaPass';
-import { ION_STORM_SECTOR_LEVEL } from './ionStormSector';
-import { WARZONE_CORRIDOR_LEVEL } from './warzoneCorridor';
-import { DEEP_SPACE_INFERNO_LEVEL } from './deepSpaceInferno';
+import { defineCampaign } from '../campaigns.ts';
+import { ASTEROID_BELT_ALPHA_LEVEL } from './asteroidBeltAlpha.ts';
+import { NEBULA_PASS_LEVEL } from './nebulaPass.ts';
+import { ION_STORM_SECTOR_LEVEL } from './ionStormSector.ts';
+import { WARZONE_CORRIDOR_LEVEL } from './warzoneCorridor.ts';
+import { DEEP_SPACE_INFERNO_LEVEL } from './deepSpaceInferno.ts';
 
 export const CORE_CAMPAIGN = defineCampaign({
   id: 'core',

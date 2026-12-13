@@ -1,3 +1,5 @@
+import { expeditions } from './expeditions';
+import type { Mode } from '@/config/expeditionModes';
 import { getTotalLevels } from '@/config/LevelsConfig';
 import { starChart } from '@/ui/starChart';
 import {
@@ -12,8 +14,9 @@ import { isTouchMobileDevice } from '../../utils/device';
 import { h, mountUiLayer, releaseFocus, setStatus } from '../../ui/dom';
 import { createSettingsForm } from '../../ui/settingsForm';
 
-interface MenuViewHandlers {
+export interface MenuViewHandlers {
   onNewRun: () => void;
+  onExpedition: (mode: Mode, seed?: number) => void;
   onLoadSlot: (slotId: SaveSlotId) => void;
   onDeleteSlot: (slotId: SaveSlotId) => void;
   /** Opening or closing the settings sheet (plays the menu click). */
@@ -96,6 +99,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   launch.addEventListener('click', handlers.onNewRun);
   const cards = SAVE_SLOT_IDS.map((slotId) => createSlotCard(slotId, handlers));
   const settingsButton = h('button', { type: 'button', className: 'ui-btn menu__settings' }, 'SETTINGS');
+  const flights = h('button', { type: 'button', className: 'ui-btn menu__flights' }, 'EXPEDITIONS');
   const status = h('p', { className: 'ui-status menu__status' });
 
   const home = h(
@@ -108,7 +112,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       h('div', { className: 'menu__launch' }, launch),
       h('div', { className: 'menu__slots' }, ...cards.map((card) => card.element))
     ),
-    settingsButton,
+    h('div', { className: 'menu__tools' }, settingsButton, flights),
     h('div', { className: 'menu__chart' }, h('p', {}, '01   /   LUMEN GATE'), starChart(0))
   );
   const lockup = h(
@@ -137,7 +141,8 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   );
   const modal = h('div', { className: 'ui-modal', hidden: true }, sheet);
 
-  const setOpen = (open: boolean): void => {
+  let opener = settingsButton;
+  const setOpen = (open: boolean, source = settingsButton): void => {
     if (open === !modal.hidden) return;
     handlers.onToggleSettings();
     if (!open) releaseFocus(modal);
@@ -145,14 +150,18 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     lockup.inert = open;
     home.inert = open;
     if (open) {
-      settings.sync();
-      sheet.focus({ preventScroll: true });
+      opener = source;
+      const panel = source === flights ? expeditions(handlers.onExpedition, () => setOpen(false)) : sheet;
+      modal.replaceChildren(panel);
+      if (panel === sheet) settings.sync();
+      panel.focus({ preventScroll: true });
     } else {
-      settingsButton.focus({ preventScroll: true });
+      opener.focus({ preventScroll: true });
       // An idle footer re-reads the controls line, which may now say the guns fire automatically.
       if (status.dataset.tone === 'idle') setStatus(status, idleHint(), 'idle');
     }
   };
+  flights.onclick = () => setOpen(true, flights);
   settingsButton.addEventListener('click', () => setOpen(true));
   done.addEventListener('click', () => setOpen(false));
 

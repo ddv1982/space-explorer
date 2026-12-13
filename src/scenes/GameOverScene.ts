@@ -10,7 +10,8 @@ import { bestScoreNote, countUp, formatScore, statCell } from '../ui/summary';
 import { getGameplayDifficultyTier } from '../config/gameplayDifficulty';
 import { recordRunScore } from '../config/personalBest';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../systems/SaveSlotStorage';
-import { startFreshRun } from './shared/startRun';
+import { expeditionBest, modeNames } from '@/config/expeditionModes';
+import { startFreshRun, startExpedition } from './shared/startRun';
 import { getDeathCauseText } from './gameOverScene/deathCause';
 import { addDriftingMotes, addEdgeVignette } from './shared/runSummaryPresentation';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
@@ -57,11 +58,12 @@ export class GameOverScene extends Phaser.Scene {
 
     const cause = getDeathCauseText(runSummary.deathCause);
     // The run is over: its autosave would only offer a dead run.
-    deleteSaveSlot(AUTOSAVE_SLOT_ID);
-    const { best, isNewBest } = recordRunScore(
-      runSummary.finalScore,
-      getPlayerState(this.registry).easiestDifficulty ?? getGameplayDifficultyTier()
-    );
+    const { voyage, easiestDifficulty } = getPlayerState(this.registry);
+    if (!voyage) deleteSaveSlot(AUTOSAVE_SLOT_ID);
+    const tier = easiestDifficulty ?? getGameplayDifficultyTier();
+    const { best, isNewBest } = voyage
+      ? expeditionBest(voyage, runSummary.finalScore, tier)
+      : recordRunScore(runSummary.finalScore, tier);
     const nextGoal = best > 0 ? `NEXT RUN: BEAT ${best}` : `NEXT RUN: CLEAR LEVEL ${runSummary.levelReached}`;
 
     const activate = (action: TerminalAction): void => {
@@ -71,7 +73,8 @@ export class GameOverScene extends Phaser.Scene {
       audioManager.playUi();
       retry.disabled = menu.disabled = true;
       // RETRY replays the run that was just lost: same waves, same sky (classic for a pre-seed save).
-      if (action === 'retry') startFreshRun(this, getPlayerState(this.registry).runSeed);
+      if (action === 'retry' && voyage) startExpedition(this, voyage.mode, voyage.seed);
+      else if (action === 'retry') startFreshRun(this, getPlayerState(this.registry).runSeed);
       else this.scene.start('Menu');
     };
     const retry = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' }, 'RETRY');
@@ -97,7 +100,15 @@ export class GameOverScene extends Phaser.Scene {
       h(
         'section',
         { className: 'summary summary--defeat', 'aria-label': 'Game over' },
-        h('p', { className: 'summary__eyebrow' }, 'RUN TERMINATED'),
+        h(
+          'p',
+          { className: 'summary__eyebrow' },
+          voyage
+            ? modeNames[voyage.mode] +
+                ' · ' +
+                (voyage.mode === 'plus' ? 'Sector ' + runSummary.levelReached : 'Leg ' + voyage.leg)
+            : 'RUN TERMINATED'
+        ),
         h('h1', { className: 'ui-title summary__title' }, 'GAME OVER'),
         h('p', { className: 'summary__line' }, cause),
         h('div', { className: 'summary__cells' }, score.element, sector.element),

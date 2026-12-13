@@ -55,9 +55,9 @@ const SHIP_SYSTEM_SLOTS: readonly ShipSystemSlotDef[] = [
     shortTitle: 'DOCTRINE',
     offeredAfterLevel: 8,
     options: [
-      { id: 'overdrive', name: 'OVERDRIVE', description: 'Every step of your score chain speeds up the gun.' },
-      { id: 'bulwark', name: 'BULWARK', description: 'When a shield absorbs a hit, nearby enemy shots are cleared.' },
-      { id: 'salvager', name: 'SALVAGER', description: 'Aces drop two pickups instead of one.' },
+      { id: 'overdrive', name: 'OVERDRIVE', description: 'Chains speed up fire. At ×3, Wingman fires every volley.' },
+      { id: 'bulwark', name: 'BULWARK', description: 'Shields clear shots. Charged Surge Core extends the radius.' },
+      { id: 'salvager', name: 'SALVAGER', description: 'Aces drop twice. Magnet converts pickups into gun charge.' },
     ],
   },
 ];
