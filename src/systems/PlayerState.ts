@@ -159,6 +159,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
     ...(value.freed ? { freed: normalizeBoundedInteger(value.freed, 0, 7) } : {}),
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
+    ...(value.truce === true && (!voyage || voyage.mode === 'plus') ? { truce: true } : {}),
     ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, MAX_SURVEYS) } : {}),
     ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, MAX_SURVEYS) } : {}),

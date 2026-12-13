@@ -1,7 +1,8 @@
+import { resolution } from '../src/systems/narrative/consequences';
 import { advanceToNextLevel } from '../src/systems/expedition/progression';
-import { surveyBit, surveysFound } from '../src/config/expedition';
+import { surveyBit } from '../src/config/expedition';
 import { expect, test } from 'bun:test';
-import { CROSSINGS, crossingPlan, ending, FLIGHT_SECONDS } from '../src/config/crossings';
+import { CROSSINGS, crossingPlan, FLIGHT_SECONDS } from '../src/config/crossings';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { getPlayerState, getRunSummary, resetPlayerState, setPlayerState } from '../src/systems/PlayerState';
 import { createSaveSlotRecord, AUTOSAVE_SLOT_ID } from '../src/systems/SaveSlotStorage';
@@ -49,6 +50,7 @@ test('late discoveries survive a checkpoint alongside all original flags without
     surveys: original + surveyBit(14, 2),
     rescues: 2 ** 12,
     freed: 5,
+    truce: true,
   });
   advanceToNextLevel(registry);
   const save = createSaveSlotRecord(AUTOSAVE_SLOT_ID, getPlayerState(registry), getRunSummary(registry));
@@ -57,15 +59,23 @@ test('late discoveries survive a checkpoint alongside all original flags without
     passages,
     surveys: original + 2 ** 41,
     freed: 5,
+    truce: true,
     rescues: 4096,
     currentShields: 1,
   });
   advanceToNextLevel(registry);
   expect(getPlayerState(registry).currentShields).toBe(0);
 });
-test('homecoming remembers earlier folds as well as late discoveries', () => {
-  const convoy =
-    surveyBit(10, 1) | surveyBit(10, 0) | surveyBit(9, 0) | surveyBit(9, 1) | surveyBit(6, 0) | surveyBit(5, 1);
-  expect(surveysFound(convoy)).toBe(6);
-  expect(new Set([ending(0), ending(convoy), ending(convoy | surveyBit(4, 2))]).size).toBe(3);
+test('final decisions retain high bits and only bridge both skies with a fold, allies and a family', () => {
+  const cut = surveyBit(14, 0),
+    watch = surveyBit(14, 1),
+    fold = surveyBit(12, 2);
+  expect(resolution({ passages: fold }).id).toBe('home');
+  expect(resolution({ passages: fold + cut }).id).toBe('signal');
+  expect(resolution({ passages: watch }).id).toBe('guardian');
+  const history = { rescues: 1, truce: true, freed: 5, passages: cut + watch + fold };
+  expect(resolution(history).id).toBe('dawn');
+  expect(resolution({ ...history, truce: false, rescues: 3 }).id).toBe('dawn');
+  for (const change of [{ freed: 4 }, { truce: false }, { passages: cut + watch }])
+    expect(resolution({ ...history, ...change }).id).toBe('guardian');
 });

@@ -1,4 +1,3 @@
-import { surveyBit, surveysFound, hasSurvey } from './expedition';
 import { createSeededRandom } from '../utils/seededRandom';
 
 export interface Crossing {
@@ -27,9 +26,9 @@ export const CROSSINGS: readonly Crossing[] = [
     vista: 'ice',
     colour: 0x88e9ff,
     signal: 'Frozen observatory',
-    echo: 'Someone etched Kestrel’s heading into the ice.',
+    echo: 'Under the ice, Elara whispers “We’ve already been here.”',
     sight: 'Glass bloom',
-    encounter: 'A city wakes beneath the shelf.',
+    encounter: 'A city wakes beneath the shelf. Its windows flash in threes.',
   },
   {
     name: 'The fireline',
@@ -154,11 +153,4 @@ export function crossingPlan(seed: number, level: number) {
       ? [{ start: 28, x: 0.5 + side * 0.26, y: 0.48 }]
       : []),
   ];
-}
-
-export function ending(log: number) {
-  if (CROSSINGS.some((_, i) => hasSurvey(log, surveyBit(i + 1, 2))))
-    return 'Kestrel and the fleet return through the Silent Expanse.';
-  if (surveysFound(log) >= 6) return 'The ships you guided bring Kestrel home in formation.';
-  return 'The first sunrise finds us home.';
 }

@@ -1,6 +1,6 @@
 import { surveyBit, hasSurvey } from '@/config/expedition';
 import Phaser from 'phaser';
-import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS, crossingPlan, ending } from '@/config/crossings';
+import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS, crossingPlan } from '@/config/crossings';
 import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
 import { earnedLaunchShield } from '@/systems/expedition/rewards';
 import { getLevelConfig } from '@/config/LevelsConfig';
@@ -15,8 +15,13 @@ import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
 import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
 
+import { opening, radioSetting } from '@/config/story/chapters';
+import { resolution, canBridge } from '@/systems/narrative/consequences';
+import { chapterFilm } from './cinematics/chapters';
+import { dialogue } from './cinematics/radio';
+
 const theme = [-5, 2, 4, -1, 0];
-const INTRO_SECONDS = 12;
+const INTRO_SECONDS = 35;
 const DOCK_SECONDS = 2.8;
 
 export class PrologueScene extends Phaser.Scene {
@@ -42,7 +47,8 @@ export class PrologueScene extends Phaser.Scene {
       stopped = paused;
       audioManager.setPaused('gameplay', paused);
     });
-    let cut = -1;
+    audioManager.startMusic('ambient');
+    const speak = dialogue(opening, view.speak);
     const draw = (_time: number, delta: number) => {
       if (stopped || done) return;
       elapsed += Math.min(delta, 100) / 1000;
@@ -54,20 +60,7 @@ export class PrologueScene extends Phaser.Scene {
       const { width: w, height: h } = this.scale,
         span = Math.min(w, h);
       vista.draw(delta, t, false, true);
-      const current = t < 0.29 ? 0 : t < 0.53 ? 1 : t < 0.73 ? 2 : 3;
-      if (cut !== current) {
-        cut = current;
-        view.say(
-          [
-            '“Control, we’re receiving a signal.”',
-            '“It’s coming from us.”',
-            'Kestrel vanished before the last word reached us.',
-            'Six days later. Follow her wake.',
-          ][cut],
-          cut === 3 ? 'Lumen Gate   /   Launch' : 'Kestrel   /   Deep space survey'
-        );
-        audioManager.playDiscoveryNote(theme[cut], 0.8);
-      }
+      speak(t);
       const close = ease((t - 0.48) / 0.12),
         launch = ease((t - 0.73) / 0.27);
       const radius = span * (vista.motion ? 0.24 + 0.55 * ease(t * 2) : 0.55);
@@ -147,6 +140,14 @@ export class PassageScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     const labels = [route.signal, route.sight, 'Fold in the starlight'];
     const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
+    const bridge = home && canBridge(state);
+    let ending = resolution(state);
+    if (home) {
+      labels[0] = 'Cut the link';
+      labels[1] = 'Stand watch';
+    }
+    let dwell = 0,
+      approaching = -1;
     const escape = home ? collapsingSails(this, vista.motion) : null;
     let escaping = !!escape;
     let elapsed = 0,
@@ -163,9 +164,11 @@ export class PassageScene extends Phaser.Scene {
     const finish = () => {
       if (stopped || done) return;
       done = true;
-      startRegisteredScene(this, finishCrossing(this.registry, state));
+      const target = finishCrossing(this.registry, state);
+      startRegisteredScene(this, target === 'Epilogue' && radioSetting.get() === 'off' ? 'Victory' : target);
     };
     const enterOrbit = () => {
+      this.input.keyboard?.resetKeys();
       escaping = false;
       elapsed = 0;
       escape?.(12, 0, 0);
@@ -173,12 +176,18 @@ export class PassageScene extends Phaser.Scene {
       view.action('Return home');
       audioManager.startMusic('ambient');
     };
+    let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
     const dock = () => {
       if (done || stopped) return;
-      if (escaping) {
+      if (film) {
+        film.finish();
+        film = undefined;
         this.input.keyboard?.resetKeys();
-        return enterOrbit();
+        view.title(route.name);
+        view.action('Dock now');
+        return;
       }
+      if (escaping) return enterOrbit();
       if (docking > 0 || !vista.motion) {
         finish();
         return;
@@ -191,8 +200,18 @@ export class PassageScene extends Phaser.Scene {
       audioManager.playDiscoveryNote(7, 0.85);
     };
     const view = crossingView(
-      escaping ? 'Escape the cradle' : route.name,
-      escaping ? 'Skip escape' : home ? 'Return home' : dailyEnd ? 'Finish daily' : next ? 'Next sector' : 'Dock now',
+      film?.title ?? (escaping ? 'Escape the cradle' : route.name),
+      film
+        ? 'Skip scene'
+        : escaping
+          ? 'Skip escape'
+          : home
+            ? 'Return home'
+            : dailyEnd
+              ? 'Finish daily'
+              : next
+                ? 'Next sector'
+                : 'Dock now',
       dock,
       (paused) => {
         // A focused button can consume the release of a held direction.
@@ -202,6 +221,7 @@ export class PassageScene extends Phaser.Scene {
       },
       () => {
         elapsed = 0;
+        dwell = 0;
         message = 'Another sweep. You can dock at any time.';
         messageUntil = clock + 3;
       }
@@ -210,7 +230,7 @@ export class PassageScene extends Phaser.Scene {
     if (escaping) audioManager.startMusic(getLevelConfig(1).music.stage);
     const landing =
       level === 10
-        ? 'Kestrel   /   “The gate was keeping something in.”'
+        ? 'Kestrel   /   “We can still reach them.”'
         : 'The guns have fallen silent. Explore at your own pace.';
     const step = (_time: number, delta: number) => {
       if (stopped || done) return;
@@ -218,6 +238,12 @@ export class PassageScene extends Phaser.Scene {
       const { width: w, height: h } = this.scale,
         unit = Math.min(w, h);
       if (!w || !h) return;
+      if (film) {
+        const progress = film.draw(dt);
+        view.progress(progress);
+        if (progress === 1) dock();
+        return;
+      }
       clock += dt / 1000;
       const sail = unit * 0.23;
       if (docking > 0) {
@@ -246,7 +272,7 @@ export class PassageScene extends Phaser.Scene {
         );
         view.say(
           home
-            ? ending(state.passages ?? 0)
+            ? ending.line
             : dailyEnd
               ? 'Daily route complete.'
               : next
@@ -300,8 +326,8 @@ export class PassageScene extends Phaser.Scene {
       glint.setVisible(false);
       for (const object of objects) object.setVisible(false);
       view.extend(elapsed > 34);
-      let caption = home ? ending(state.passages ?? 0) : landing;
-      let prompt = underWay;
+      let caption = home ? ending.line : landing;
+      let prompt = home ? 'Dock for ' + ending.title + '   ·   Fly on to choose' : underWay;
       let resonance = 0;
       let label = '',
         labelX = 0,
@@ -312,7 +338,7 @@ export class PassageScene extends Phaser.Scene {
         resonance = 0.7;
       } else if (elapsed > 34) {
         caption = home
-          ? ending(state.passages ?? 0)
+          ? ending.line
           : next || dailyEnd
             ? 'The crossing is clear.'
             : 'The hangar is open. Your crew is waiting.';
@@ -323,6 +349,8 @@ export class PassageScene extends Phaser.Scene {
             age = elapsed - point.start;
           const bit = surveyBit(level, i);
           const duration = i === 2 ? 6 : 11;
+          // After choosing to stay, a second sweep can only add the bridge.
+          if (home && i === 0 && ending.id === 'guardian' && !bridge) continue;
           if (age < 0 || age >= duration || hasSurvey(state.passages ?? 0, bit)) continue;
           const sx = w * point.x,
             sy = h * point.y;
@@ -352,7 +380,27 @@ export class PassageScene extends Phaser.Scene {
           labelX = point.x;
           labelY = point.y + (scale * 0.46) / h;
           prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate   ·   Enter to dock';
-          if (close < 0.145 && age > 0.55) {
+          const near = close < 0.145 && age > 0.55;
+          if (home) {
+            const unite = bridge && ending.id !== 'home';
+            if (unite) label = 'Join the skies';
+            if (approaching !== i) {
+              approaching = i;
+              dwell = 0;
+            }
+            dwell = near ? dwell + dt : 0;
+            caption = unite
+              ? 'The fleet and the rays can keep both skies open.'
+              : i === 0
+                ? 'Sever the network after Kestrel escapes.'
+                : 'Stay behind as the next keeper.';
+            prompt =
+              (near ? 'Hold position   ' + Math.min(100, Math.floor(dwell / 12)) + '%' : 'Fly close for 1.2 s') +
+              '   ·   Dock for ' +
+              ending.title;
+          }
+          if (near && (!home || dwell >= 1200)) {
+            dwell = 0;
             label = '';
             const reward = i === 2 ? 750 : 350;
             state.passages = (state.passages ?? 0) + bit;
@@ -360,11 +408,15 @@ export class PassageScene extends Phaser.Scene {
             updatePlayerState(this.registry, { passages: state.passages, score: state.score });
             setRunSummary(this.registry, { finalScore: state.score });
             audioManager.playSfx('powerUpPickup');
-            message = stories[i] + '   +' + reward + ' CR';
+            if (home) ending = resolution(state);
+            message = home ? ending.title + '   ·   ' + ending.line : stories[i] + '   +' + reward + ' CR';
             if (!home && !dailyEnd && i !== 2 && earnedLaunchShield(state)) message += '   ·   +1 launch shield';
             messageUntil = clock + 4.8;
             if (i === 2) {
               secret = ANOMALY_SECONDS;
+              audioManager.playDiscoveryNote(-24, 0.5);
+              audioManager.playDiscoveryNote(7.13, 0.14, 0.08, 'triangle');
+              audioManager.playDiscoveryNote(7, 0.13, 0.11, 'triangle');
               view.title('The Silent Expanse');
             }
           }

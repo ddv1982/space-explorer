@@ -135,7 +135,11 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 - `config/flightPaths.ts` assigns a field, tint and speed to each world. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
 - `systems/weather/forecast.ts` uses an independent seeded clock. Its renderer projects the tiles between the disc and the front rings, in the same orientation as the sun. The active flight owns one atlas. Its crossing and refit reuse that texture. Missing weather leaves the original planet visible.
-- Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress emission. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
+- Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
+
+## Campaign story
+
+`config/story/chapters.ts` owns the script and signature notes. The receiver presents one line at a time. Combat calls use sector travel time, check the physics bodies in their corner and stop at a duel or boss. The passage owns the chapter clock and temporary cast. Skip returns focus to steering. The run stores only the truce in addition to the existing rescue, calf and 42-bit passage histories. The crossing, epilogue and victory screen read the same resolution in `systems/narrative/consequences.ts`.
 
 ## Draw-call budget
 

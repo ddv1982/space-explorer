@@ -7,6 +7,7 @@ import { getBackgroundMotion } from '../../config/motionSettings';
 const METEOR_INTERVAL_MS = { min: 2600, max: 6800 } as const;
 
 export interface MenuVista {
+  update: (delta: number) => void;
   destroy: () => void;
 }
 
@@ -42,7 +43,7 @@ function launchMeteor(scene: Phaser.Scene, width: number, height: number): void 
 export function createMenuVista(scene: Phaser.Scene): MenuVista {
   const width = Number(scene.scale.width);
   const height = Number(scene.scale.height);
-  createMenuOrbit(scene);
+  const update = createMenuOrbit(scene);
 
   let meteorTimer: Phaser.Time.TimerEvent | null = null;
   const scheduleMeteor = (): void => {
@@ -54,6 +55,7 @@ export function createMenuVista(scene: Phaser.Scene): MenuVista {
   scheduleMeteor();
 
   return {
+    update,
     destroy() {
       meteorTimer?.remove();
     },

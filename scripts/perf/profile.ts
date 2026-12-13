@@ -76,7 +76,7 @@ async function main(): Promise<void> {
       window.localStorage.setItem('space-explorer.autoFire.v1', JSON.stringify({ touch: true, keyboard: true }))
     );
     // Exercise the real optional-asset fallback against the same seeded approach.
-    if (!options.weather) await page.route('**/weather-*.webp', (route) => route.abort());
+    if (!options.weather) await page.route('**/{weather-*,atmosphere}.webp', (route) => route.abort());
     await page.goto(
       `http://127.0.0.1:${address.port}/?browserHarness=1&startLevel=${options.level}&seed=${options.seed}`
     );

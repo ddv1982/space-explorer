@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.0.0] - 2026-12-13
+
+### Echoes of the Lost
+
+- Follow Kestrel’s transmissions across fourteen worlds. Eight skippable sequences, character portraits and musical signatures tell the story. New Game+ carries a second set of messages.
+- Fly wide to spare Veyra. Rescue transports, follow a fold and protect the migration to change the final crossing. Your flight can lead to four endings.
+- Watch separate cloud decks and shadows drift over the surface, storm cells turn and glow, and plasma flow along the limb. Ion fronts briefly interrupt enemy shield links.
+- Choose Full, Text or Off for story transmissions. Still holds the sky in place. Daily and Frontier keep their uninterrupted routes.
+
 ## [8.1.0] - 2026-12-13
 
 ### Engineering refinement

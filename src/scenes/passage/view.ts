@@ -1,3 +1,4 @@
+import { receiver } from '../cinematics/radio';
 import { h, mountUiLayer } from '@/ui/dom';
 
 export function crossingView(
@@ -7,6 +8,7 @@ export function crossingView(
   pause: (active: boolean) => void,
   repeat?: () => void
 ) {
+  const radio = receiver();
   const layer = mountUiLayer();
   const heading = h('h1', { className: 'crossing__title' }, title);
   const caption = h('p', { className: 'crossing__caption', 'aria-live': 'polite' });
@@ -25,7 +27,7 @@ export function crossingView(
     { className: 'crossing', 'aria-label': title },
     h('header', {}, h('div', {}, h('small', {}, 'KESTREL   /   FLIGHT LOG'), heading), freeze),
     label,
-    h('footer', {}, caption, h('div', { className: 'crossing__controls' }, hint, stay, advance)),
+    h('footer', {}, radio.node, caption, h('div', { className: 'crossing__controls' }, hint, stay, advance)),
     gauge
   );
   layer.append(root);
@@ -53,6 +55,7 @@ export function crossingView(
   }
   window.addEventListener('keydown', key);
   return {
+    speak: radio.speak,
     say(message: string, instruction: string) {
       if (caption.textContent !== message) caption.textContent = message;
       if (hint.textContent !== instruction) hint.textContent = instruction;
@@ -65,7 +68,10 @@ export function crossingView(
       }
     },
     title(text: string) {
-      if (heading.textContent !== text) heading.textContent = text;
+      if (heading.textContent !== text) {
+        heading.textContent = text;
+        root.setAttribute('aria-label', text);
+      }
     },
     progress(t: number) {
       gauge.style.transform = `scaleX(${Math.min(1, t)})`;
@@ -74,6 +80,7 @@ export function crossingView(
       if (stay.hidden === available) stay.hidden = !available;
     },
     action(text: string) {
+      radio.node.hidden = true;
       advance.blur();
       advance.textContent = text;
     },

@@ -91,6 +91,7 @@ export class PreloadScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanupLoaderProgress);
 
     for (const level of MENU_PLANETS) queuePlanetPortrait(this, level);
+    this.load.image('atmosphere', '/assets/planets/atmosphere.webp');
     this.load.image('stellar-dust', '/assets/planets/dust.webp');
     for (const layer of ['aurora', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
     const hd =

@@ -1,6 +1,5 @@
 import { isLastLevel } from '@/config/LevelsConfig';
 import { surveysFound } from '@/config/expedition';
-import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
 import { type Crossing } from '@/config/crossings';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -86,8 +85,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
   const starfield = new Starfield(scene, route.colour, -20);
   const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
   const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
-  const world = createPlanet(scene, level, -16);
-  const weather = world && createWeather(scene, level, seed, -16);
+  const world = createPlanet(scene, level, -16, false, undefined, seed);
   const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, true);
   const light = createSunlight(scene, route.colour, false);
   const halo = (depth: number, tint: number) =>
@@ -149,8 +147,15 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
       y = h * 0.42 + d * 0.08;
     dust.setTint(secret ? 0xa881ff : 0xffffff);
     world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
-    weather?.(x, y, d, delta, secret ? 0 : 0.82 - 0.49 * dawn);
-    next?.(w * 0.135, h * 0.29, unit * (0.18 + 0.48 * ease(p)), 0xd8e6ff, secret || opening ? 0 : 0.85 * ease(p));
+    world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
+    next?.(
+      w * 0.135,
+      h * 0.29,
+      unit * (0.18 + 0.48 * ease(p)),
+      0xd8e6ff,
+      secret || opening ? 0 : 0.85 * ease(p),
+      delta
+    );
     light.update(x, y, d, secret ? 0 : 0.72, dawn);
     limb
       .setPosition(w * 0.62, h * 0.44)

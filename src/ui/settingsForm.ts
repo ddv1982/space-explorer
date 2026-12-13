@@ -1,3 +1,4 @@
+import { radioSetting } from '@/config/story/chapters';
 import type { GameplayDifficultyTier } from '../config/gameplayDifficulty';
 import type { VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
@@ -119,6 +120,16 @@ export function createSettingsForm(config: {
     for (const { input, selector } of autoFire) selector.setValue(settings[input] ? 'on' : 'off');
   };
 
+  const radio = createTierSelector({
+    label: 'Story',
+    tiers: ['full', 'text', 'off'],
+    value: radioSetting.get(),
+    onSelect: (tier) => {
+      audioManager.playUi();
+      radioSetting.set(tier);
+      return true;
+    },
+  });
   const background = createTierSelector({
     label: 'Background',
     tiers: ['still', 'glide'],
@@ -179,12 +190,14 @@ export function createSettingsForm(config: {
       quality.element,
       screenShake.element,
       background.element,
+      radio.element,
       caption('AUDIO', 'ui-caption--audio'),
       h('div', { className: 'ui-sliders' }, ...sliderCells)
     ),
     sync: () => {
       showVolumes(audioManager.getVolumes());
       showAutoFire();
+      radio.setValue(radioSetting.get());
       background.setValue(getBackgroundMotion());
       screenShake.setValue(getMotionSettings().screenShake ? 'on' : 'off');
     },

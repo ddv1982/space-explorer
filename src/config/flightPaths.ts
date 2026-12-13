@@ -47,6 +47,10 @@ interface SectorPaths {
   weather: WeatherProfile;
   paths: readonly [FlightPath, FlightPath, FlightPath];
 }
+export function electrical(field: WeatherProfile['field']) {
+  return field === 'cyclone' || field === 'bands' || field === 'foundry';
+}
+
 export const SECTOR_PATHS: readonly SectorPaths[] = [
   {
     world: 'aurora',

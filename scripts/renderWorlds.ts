@@ -7,49 +7,7 @@ import { RING, getPlanetIntermissionProfile } from '../src/scenes/planetIntermis
 import { createSeededRandom } from '../src/utils/seededRandom';
 import { bake, writeWebP, clamp, smooth, mix, random, noise, field, samples } from './worldBake';
 
-// Dark and light terrain and solar elevation on the camera axis.
-const worlds = [
-  ['ocean', 0x17402d, 0xc5ac78, 0.12],
-  ['ocean', 0x217785, 0x97e2dd, 0.38],
-  ['volcanic', 0x241920, 0x8d665a, -0.23],
-  ['gas', 0x734339, 0xffe6bc, 0.36],
-  ['fracture', 0x18272e, 0x9ca5a6, 0.12],
-  ['rock', 0x463d3a, 0xbfb5a4, 0.17],
-  ['gas', 0x442d69, 0xdfd4eb, -0.12],
-  ['rock', 0x2a2634, 0x9494a9, -0.7],
-  ['city', 0x1b2533, 0x99805e, -0.15],
-  ['volcanic', 0x181329, 0x776b98, -0.42],
-  ['fracture', 0x211920, 0xcca274, 0.22],
-  ['ocean', 0x3866a2, 0xdfdfff, 0.47],
-  ['gas', 0x17224f, 0x64ffe1, -0.08],
-  ['cradle', 0x272634, 0xb59574, 0.06],
-] as const;
-
-// Twist a weather field around a storm eye. The influence falls off smoothly into the jet stream.
-function cyclone(x: number, y: number, radius: number, spin: number) {
-  const theta = spin * Math.exp(-(x * x + y * y) / (radius * radius));
-  return [x * Math.cos(theta) - y * Math.sin(theta), x * Math.sin(theta) + y * Math.cos(theta)];
-}
-
-function weather(u: number, v: number, gas: boolean, index: number) {
-  const [east, y] = cyclone(
-    u + 0.29 - (index % 3) * 0.15,
-    v + 0.08 + (index % 4) * 0.13,
-    gas ? 0.17 : 0.115,
-    (gas ? 3.5 : 4.7) * (index % 2 ? -1 : 1)
-  );
-  const x = east + index * 3.7;
-  const front = field(x * 5, y * 6);
-  const gust = field(x * 19, y * 23);
-  const curl = field(8 * x + front, 8 * y + gust, 0.6);
-  const cloud = field(14 * x + front * 4 + curl, y * (gas ? 82 : 22) + front * 2 + gust * 0.9, 0.67);
-  if (gas) {
-    const latitude = y + 0.024 * front + 0.008 * gust;
-    return clamp(0.55 + noise(latitude * 21, 3) * 0.3 + noise(latitude * 94, 5) * 0.13 + 0.44 * cloud + 0.13 * curl);
-  }
-  const bands = field(6 * x + 2 * front, 7 * y + gust);
-  return clamp((cloud + 0.67 * bands + 0.28 * curl - 0.015) * 1.6);
-}
+import { worlds } from '../src/config/worlds';
 
 // Impact bowls and raised rims at three scales on the airless moons.
 function craters(u: number, v: number) {
@@ -123,7 +81,6 @@ function bakeWorld(i: number, detail: boolean) {
   const scale = size / 1024;
   const stars = detail || i >= 10 ? createSeededRandom(`settlements-${i}`) : random;
   const elevation = new Float32Array(size * size);
-  const clouds = new Float32Array(size * size);
   const sunX = -Math.cos(0.62) * Math.sqrt(1 - phase * phase),
     sunY = -Math.sin(0.62) * Math.sqrt(1 - phase * phase);
   const sky = getPlanetIntermissionProfile(i + 1).light;
@@ -169,7 +126,7 @@ function bakeWorld(i: number, detail: boolean) {
     const foam = sea * Math.exp(land * 17);
     const water = i === 11 ? 0x085299 : i === 1 ? 0x036083 : 0x012754;
     // Heights are sampled in raster order. Adjacent sunward samples give terrain relief
-    // and the cloud layer casts a displaced shadow onto the surface below.
+
     const pixel = Math.floor(((y + 1) * size) / 2) * size + Math.floor(((x + 1) * size) / 2);
     const terrain =
       -rift * 0.9 +
@@ -178,24 +135,16 @@ function bakeWorld(i: number, detail: boolean) {
       (rock ? craters(a, b) * 12 : 0);
     elevation[pixel] = terrain;
     const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z * Math.sqrt(scale);
-    const cloud = rock || kind === 'fracture' ? 0 : weather(u, v, gas, i) * (i === 1 ? 0.46 : gas || ocean ? 1 : 0.28);
-    clouds[pixel] = cloud;
-    // The shadow stretches at sunset. Average three depths for a soft cloud penumbra.
-    const step = (size * 2 + 3) * scale;
-    const cast = Math.round(1 + 3 * (1 - clamp(sun)));
-    const shadow =
-      (clouds[Math.max(0, pixel - step * cast)] * 2 +
-        clouds[Math.max(0, pixel - step * cast - 1)] +
-        clouds[Math.max(0, pixel - step * cast - size)]) /
-      4;
-    const light = gas
-      ? day
-      : clamp(day + clamp(sun * 8) * slope * sunlight * (rock ? 2.15 : 1.05)) * (1 - 0.59 * shadow);
+    // Gas giants have a deep, banded lower deck. All higher weather and
+    // displaced shadows are drawn from the animated fields at runtime.
+    const latitude = v + 0.024 * drift + 0.008 * basin;
+    const band = gas ? clamp(0.55 + noise(latitude * 21, 3) * 0.3 + noise(latitude * 94, 5) * 0.13 + 0.14 * basin) : 0;
+    const light = gas ? day : clamp(day + clamp(sun * 8) * slope * sunlight * (rock ? 2.15 : 1.05));
     const surface = clamp(
       (ocean ? 0.05 : 0.35) + 0.62 * land + 0.32 * mountain ** 3 + 0.21 * drift + 0.22 * field(a * 12, b * 9)
     );
     const half = clamp((sun + z) / Math.sqrt(2 + 2 * phase));
-    const glint = sea * sunlight * (0.35 * half ** 36 + 1.45 * half ** 205) * (1 - 0.65 * shadow);
+    const glint = sea * sunlight * (0.35 * half ** 36 + 1.45 * half ** 205);
     const twilight = Math.exp(-Math.abs(sun) * 10) * (1 - z) ** 0.7 * (rock ? 0.04 : 0.36);
     const haze = rock ? 0.01 : ocean ? 0.16 : 0.11;
     const atmosphere =
@@ -220,11 +169,9 @@ function bakeWorld(i: number, detail: boolean) {
                   : fissure * 2.15 + Math.sqrt(fissure) * 0.32;
     const colour = [16, 8, 0].map((shift, k) => {
       const channel = (c: number) => (c >> shift) & 255;
-      const ground = mix(channel(low), channel(high), gas ? cloud : surface);
+      const ground = mix(channel(low), channel(high), gas ? band : surface);
       const albedo = (1 - rift) * mix(mix(ground, channel(water) + foam * channel(0x16a596), sea), 240, snow);
-      const lit =
-        (albedo * light + glint * 255) * (gas ? 1 : 1 - cloud) +
-        (gas ? 0 : cloud * (235 + 20 * (cloud - shadow)) * day);
+      const lit = albedo * light + glint * 255;
       const glow =
         channel(
           i === 13

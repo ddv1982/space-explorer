@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v8.1.0](https://img.shields.io/badge/game-v8.1.0-38bdb7)](package.json)
+[![Space Explorer v9.0.0](https://img.shields.io/badge/game-v9.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -17,11 +17,11 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
 
-### Living Worlds
+### Echoes of the Lost
 
 | Choose an expedition | Storm over Mira Shoal |
 |---|---|
-| ![Daily Expedition, Endless Frontier and New Game+](docs/screenshots/expeditions.webp) | ![A hurricane at the sunlit edge of Mira Shoal](docs/screenshots/mira-shoal.webp) |
+| ![Daily Expedition, Endless Frontier and New Game+](docs/screenshots/expeditions.webp) | ![Elara’s transmission from a hurricane on Mira Shoal](docs/screenshots/mira-shoal.webp) |
 
 ### Between worlds
 
@@ -74,7 +74,7 @@ Open `http://localhost:5173` in your browser.
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
 | Enter | Launch a new run from the title screen |
-| Enter during a cinematic | Skip the intro or escape, dock, jump to credits or skip credits |
+| Enter during a cinematic | Skip the intro, chapter or escape, dock, jump to credits or skip credits |
 | R / Keep flying | Make another pass when the docking countdown appears |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
@@ -109,7 +109,7 @@ incoming threats.
 ### Core loop
 
 ```text
-Menu → Prologue → Combat → Free flight → Hangar → Next sector → … → Homecoming
+Menu → Prologue → Combat → Optional chapter → Free flight → Hangar → Next sector → … → Finale
 ```
 
 - Watch the last planet drop away as the next world grows on the horizon
@@ -145,9 +145,15 @@ The sector keeps advancing as patrols follow you. Watch fighters bank into pursu
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
+### Echoes of the Lost
+
+Kestrel vanished six days ago. Today you receive a weather report in the captain’s voice, dated tomorrow. Listen for the same three notes in Mira Shoal’s storms and Vesper Nine’s aurora.
+
+Eight skippable sequences follow the search. **Settings → Story** offers portraits and musical calls (**Full**), captions alone (**Text**) or a direct route through the campaign (**Off**). Combat calls wait for a clear corner. New Game+ reveals different transmissions. Daily and Frontier bypass the story. See the [campaign guide](docs/story.md) for the full story and all four endings.
+
 ### Planetary weather
 
-Watch for the hurricane over Mira Shoal, light under the clouds of Gearhaven and plasma arches on Solenne. A world's weather follows the planet through the crossing and into the refit bay. It never pushes the ship or changes collision geometry. Select **Still** in Settings for a steady view.
+Watch the eyewall rotate faster than the outer clouds on Mira Shoal. Two cloud decks shear past each other on Gearhaven. Plasma arches rise above Solenne. An ion front warning gives you 1.8 seconds before enemy wings lose coordination and shield links for 3.2 seconds. A world's weather follows the planet through the crossing and into the refit bay. It never pushes the ship or changes collision geometry. Select **Still** in Settings for a steady view.
 
 ### A living battlefield
 
@@ -157,7 +163,7 @@ Watch for the hurricane over Mira Shoal, light under the clouds of Gearhaven and
 Watch the scout with the gold chevron. Stop it before it turns back and a supply courier follows. Let it escape and its patrol knows where to look. A busy sky or a recent hit gives you room to recover.
 
 - **Break the formation.** The chevron marks command. Take it out to scatter the wing, or pick off the guards first and try for a clean sweep worth 500 points. Down a ship within 105 pixels for another 75. Destroying a bomber can set off mines and catch nearby enemies.
-- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward.
+- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward. In the campaign you can substitute a truce for one rescue. When the last rival stops firing, fly wide and keep your distance for 1.2 seconds.
 - **[Fly with Veyra](docs/screenshots/veyra.webp).** Listen for three notes as she joins a boss fight. Her cyan beams pick off escorts and help break the boss wing you’re working on. She can intercept one incoming shot every 2.2 seconds. Keep dodging and take the finishing shot yourself.
 - **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
 - **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Hits on a burnt-out wing deal half damage. Shift your aim to the other wing or the centre.
@@ -187,7 +193,7 @@ Leviathans cross the flight path in sectors 5, 7 and 9. Startle one and it clear
 
 The first ten sectors bring Kestrel home. Continue from Omega Spire to take the fight through the gate. Transport rescues and survey discoveries bring reinforcements to First Light. Free at least two different calves in sector 13 and listen for the adult answering their call.
 
-After the final battle, steer through four openings in the collapsing structure for up to 1,000 bonus points. Missed openings cost no lives. Explore for as long as you like, then choose **Return home** for the ending and credits. Escape pauses the film. Enter jumps to the credits, and a second press opens your campaign record.
+After the final battle, steer through four openings in the collapsing structure for up to 1,000 bonus points. Missed openings cost no lives. Dock directly for Homecoming or stay close to a contact for 1.2 seconds to change the ending. **Return home** confirms the displayed outcome. With Story Off, the game goes straight to the campaign record. Otherwise the ending and credits play. Escape pauses the film. Enter jumps to the credits, and a second press opens your campaign record.
 
 ### Gameplay systems
 
@@ -359,7 +365,7 @@ Gameplay timing, physics, damage, and encounter pacing are never changed.
 
 Lit hulls use four coverage samples per pixel on GPUs with shader derivatives. The game smooths geometric edges with signed distance fields and filters power-of-two artwork with mipmaps. The backbuffer stays single-sampled.
 
-Regenerate the two-layer weather sheets with `bun scripts/renderWeather.ts`. Compare the same seeded approach using `bun run perf:profile --level 2 --seed 1 --seconds 30` and a second run with `--no-weather`.
+Regenerate the wind map and two-layer weather sheets with `bun scripts/renderWeather.ts`. Compare the same seeded approach using `bun run perf:profile --level 2 --seed 1 --seconds 30` and a second run with `--no-weather`.
 
 Production bundle checks separately guard the Phaser engine chunk and application
 JavaScript. Development-only browser diagnostics are tree-shaken from releases.
