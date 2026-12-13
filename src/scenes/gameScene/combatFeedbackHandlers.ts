@@ -39,6 +39,7 @@ interface CombatSystems {
   hud: HUD;
   getBoss: () => Boss | null;
   setBoss: (boss: Boss | null) => void;
+  landscape: { arrive(boss: Boss): void };
   lastLifeHelperWing: { suspendForTransition(): void };
   picketTurrets: { suspendForTransition(): void };
   powerUpGroup: Phaser.Physics.Arcade.Group;
@@ -101,8 +102,9 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
         });
       };
     }
+    deps.landscape.arrive(boss);
     deps.setBoss(boss);
-    deps.hud.showBossBar(config.name);
+    deps.hud.showBossWarning(config.name);
   };
 
   const playBossPhaseChangeEffects = (): void => {
@@ -193,7 +195,6 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       deps.levelManager.markBossSpawned();
       clearFieldForBossIntro();
       deps.grazeSurge.setBossActive(true);
-      deps.hud.showBossWarning();
       runBestEffort(() => audioManager.playSfx('bossWarning'));
       audioManager.startMusic(deps.levelManager.getLevelConfig().music.boss);
       spawnBoss();

@@ -23,7 +23,7 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
 
   const read = () => page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.readBossFight()!);
   await expect.poll(async () => (await read()).bossMaxHp, { timeout: 30_000 }).toBeGreaterThan(0);
-  // A boss changes phase only once it has flown in (about 2.3 s of gameplay). CI's software renderer
+  // The hull becomes interactive after the 2.7 s entrance. CI's software renderer
   // runs gameplay slower than real time, so wait on the fight clock, not the wall clock.
   await expect.poll(async () => (await read()).seconds, { timeout: 60_000 }).toBeGreaterThan(3);
 

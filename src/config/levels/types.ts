@@ -229,8 +229,6 @@ export interface SignatureWaveConfig {
 export type WaveFormation =
   'column' | 'line' | 'vee' | 'ring' | 'pincer' | 'wall' | 'echelon' | 'crescent' | 'braid' | 'staircase';
 
-type WaveTelegraph = 'none' | 'warning' | 'wormhole';
-
 export interface ChoreographedWaveConfig {
   atMs: number;
   formation: WaveFormation;
@@ -238,7 +236,8 @@ export interface ChoreographedWaveConfig {
   count: number;
   lane?: number;
   spacing?: number;
-  telegraph?: WaveTelegraph;
+  /** All waves warn at spawn. Wormholes also signal their lanes 600 ms earlier. */
+  telegraph?: 'wormhole';
   /** Number of lead members spawned as Marked Aces (levels 5+ only; see aceConfig). */
   aceCount?: number;
   bonusOnClearMs?: number;

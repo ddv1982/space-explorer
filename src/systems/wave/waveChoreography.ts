@@ -273,7 +273,7 @@ export class WaveChoreographer {
         member,
         defeatCountAtSpawn: member.getDefeatCount(),
       });
-      if (wave.config.telegraph !== 'none' && !warned.has(position.x)) {
+      if (!warned.has(position.x)) {
         warned.add(position.x);
         this.deps.emitWarning(position.x);
       }

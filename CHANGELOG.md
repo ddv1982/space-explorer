@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.1.0] - 2026-12-13
+
+### First contact
+
+- All twelve bosses now make their own entrance. Watch ice split around Marshal Vectra, the Harvester scatter a pod of rays and the Architect unfold its solar array.
+- The approach lasts 2.7 seconds. Steer, shoot or collect a pickup as the flagship closes in. The health bar appears when combat starts, with a full warning before the first volley.
+- Still mode and reduced motion keep the reveal stationary. The flight paths use existing artwork and follow the current planet and screen size.
+
 ## [7.0.0] - 2026-12-13
 
 ### Capital fleet

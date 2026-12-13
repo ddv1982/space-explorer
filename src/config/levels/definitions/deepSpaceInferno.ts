@@ -90,14 +90,13 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       endProgress: 0.14,
       phase: 'intro',
       waves: [
-        { atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3, telegraph: 'warning' },
+        { atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3 },
         {
           atMs: 9000,
           type: 'swarm',
           formation: 'crescent',
           count: 6,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 14000,
@@ -105,7 +104,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 4,
-          telegraph: 'warning',
         },
       ],
       musicIntensity: 0.44,
@@ -124,7 +122,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 12000,
@@ -132,7 +129,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
         },
@@ -142,7 +138,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 2,
-          telegraph: 'warning',
         },
       ],
       enemyFocus: [
@@ -174,7 +169,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 8000,
@@ -182,7 +176,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 15000,
@@ -190,7 +183,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'staircase',
           count: 3,
           lane: 6,
-          telegraph: 'warning',
         },
       ],
       recoveryDrops: [
@@ -221,7 +213,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'braid',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 12000,
@@ -229,7 +220,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
           aceCount: 1,
         },
@@ -239,7 +229,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           formation: 'column',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       encounterSizeOverride: { min: 2, max: 3 },

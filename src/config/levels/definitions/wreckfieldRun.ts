@@ -128,7 +128,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'crescent',
           count: 6,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 8000,
@@ -136,7 +135,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 13000,
@@ -144,7 +142,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 2,
-          telegraph: 'warning',
         },
       ],
       musicIntensity: 0.46,
@@ -168,7 +165,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 11000,
@@ -176,9 +172,8 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'staircase',
           count: 3,
           lane: 0,
-          telegraph: 'warning',
         },
-        { atMs: 18000, type: 'scout', formation: 'braid', count: 5, lane: 3, telegraph: 'warning' },
+        { atMs: 18000, type: 'scout', formation: 'braid', count: 5, lane: 3 },
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -214,7 +209,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 11000,
@@ -222,7 +216,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'echelon',
           count: 4,
           lane: 6,
-          telegraph: 'warning',
         },
         {
           atMs: 16000,
@@ -230,7 +223,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
@@ -298,7 +290,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 11000,
@@ -306,7 +297,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
           aceCount: 1,
         },
@@ -316,7 +306,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           formation: 'crescent',
           count: 5,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       signatureWaves: [

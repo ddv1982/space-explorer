@@ -180,7 +180,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 10000,
@@ -188,7 +187,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'braid',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -231,7 +229,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 9000,
@@ -239,7 +236,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 4,
-          telegraph: 'warning',
         },
         {
           atMs: 13000,
@@ -247,7 +243,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'crescent',
           count: 5,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -287,7 +282,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 10500,
@@ -295,7 +289,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -337,7 +330,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 8500,
@@ -345,7 +337,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'staircase',
           count: 5,
           lane: 6,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -383,7 +374,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 7500,
@@ -391,7 +381,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
           aceCount: 1,
         },
@@ -437,7 +426,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],

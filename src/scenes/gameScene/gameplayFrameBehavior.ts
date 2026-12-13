@@ -262,7 +262,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
     if (!delegate.levelManager.hasBossSpawned()) {
       delegate.waveManager.update(time, delta, delegate.levelManager.progress, delegate.updateRoute(delta), formation);
-    } else if (delegate.levelManager.getLevelConfig().bossAddWaves) {
+    } else if (delegate.levelManager.getLevelConfig().bossAddWaves && !delegate.getBoss()?.entering) {
       delegate.waveManager.updateBossAdds(delta);
     }
 
@@ -276,7 +276,8 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   const updateBossHudIfNeeded = (): void => {
     const boss = delegate.getBoss();
 
-    if (boss && boss.active) {
+    if (boss?.active && !boss.entering) {
+      delegate.hud.showBossBar(delegate.levelManager.getLevelConfig().boss!.name);
       delegate.hud.updateBossHp(boss.combinedHp, boss.combinedMaxHp);
     }
   };

@@ -113,7 +113,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'braid',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
           aceCount: 1,
         },
         {
@@ -122,7 +121,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 15000,
@@ -130,7 +128,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'column',
           count: 1,
           lane: 4,
-          telegraph: 'warning',
         },
       ],
       musicIntensity: 0.46,
@@ -149,7 +146,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 9000,
@@ -157,7 +153,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 15000,
@@ -165,7 +160,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 21000,
@@ -173,7 +167,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -200,7 +193,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 9000,
@@ -208,7 +200,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'staircase',
           count: 3,
           lane: 6,
-          telegraph: 'warning',
         },
         {
           atMs: 14000,
@@ -216,7 +207,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 19000,
@@ -224,7 +214,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'braid',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       hazardEvents: [
@@ -256,7 +245,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'pincer',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 8000,
@@ -264,7 +252,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'crescent',
           count: 4,
           lane: 3,
-          telegraph: 'warning',
         },
         {
           atMs: 14000,
@@ -272,7 +259,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'vee',
           count: 3,
           lane: 3,
-          telegraph: 'warning',
           midBossBeat: true,
           aceCount: 1,
         },
@@ -299,7 +285,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           formation: 'line',
           count: 2,
           lane: 3,
-          telegraph: 'warning',
         },
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],

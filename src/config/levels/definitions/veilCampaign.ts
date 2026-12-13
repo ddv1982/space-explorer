@@ -25,7 +25,6 @@ function route(id: string, legs: [Leg, Leg, Leg, Leg, Leg]): LevelSectionConfig[
       count,
       lane,
       aceCount: ace ? 1 : 0,
-      telegraph: 'warning',
       ...(type === 'swarm' ? { bonusOnClearMs: 4200, bonusWave: { type: 'courier', count: 1 } } : {}),
     })),
   }));

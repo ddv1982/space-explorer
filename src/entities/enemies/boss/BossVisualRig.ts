@@ -64,7 +64,8 @@ export class BossVisualRig {
     windup: number,
     recoil: number,
     shieldActive: boolean,
-    target: { x: number; y: number } | null
+    target: { x: number; y: number } | null,
+    deployedMs: number
   ) {
     const { x, y, phase, hullScale: size, driveDamage: drive, batteryDamage: battery } = boss;
     const damage = 1 - boss.hp / boss.maxHp;
@@ -76,9 +77,7 @@ export class BossVisualRig {
       this.wake.setTint(colour);
     }
     const t = this.steady ? 0 : time / 1000;
-    const deploy = this.steady ? 1 : Phaser.Math.SmoothStep(y, -12, 118);
-    // Reveal the hull against a bright engine wake as the hardpoints unfold.
-    boss.alpha = 0.52 + 0.48 * deploy;
+    const deploy = this.steady ? 1 : Phaser.Math.SmoothStep(deployedMs, 0, 320);
     this.wake
       .setVisible(true)
       .setPosition(x, y - size * 17)

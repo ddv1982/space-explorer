@@ -157,6 +157,7 @@ function createCombatFeedbackHarness(
       showHelperWingAnnouncement: mock(),
       showHelperWingDepletedAnnouncement: mock(),
     } as never,
+    landscape: { arrive: mock() },
     getBoss: () => (options.boss ?? null) as never,
     setBoss,
     lastLifeHelperWing: { suspendForTransition },
@@ -373,11 +374,11 @@ describe('createCombatHandlers', () => {
     expect(inactiveEnemy.despawn).not.toHaveBeenCalled();
     expect(inactiveEnemy.active).toBe(false);
     expect(inactiveEnemy.body.enable).toBe(false);
-    expect(harness.showBossWarning).toHaveBeenCalledTimes(1);
+    expect(harness.showBossWarning).toHaveBeenCalledWith('Dreadnova');
     expect(startMusic).toHaveBeenCalledWith('boss-track');
     expect(boss.setPlayer).toHaveBeenCalledWith(harness.player);
     expect(harness.setBoss).toHaveBeenCalledWith(boss);
-    expect(harness.showBossBar).toHaveBeenCalledWith('Dreadnova');
+    expect(harness.showBossBar).not.toHaveBeenCalled();
   });
 
   test('Bulwark clears nearby shots when a shield absorbs a hit, and only then', () => {

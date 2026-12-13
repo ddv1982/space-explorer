@@ -243,8 +243,8 @@ export class HUD {
     this.widgets.gunHint.setVisible(visible && this.currentGun !== null);
   }
 
-  showBossWarning(): void {
-    this.announcementTweens.showBossWarning();
+  showBossWarning(name: string): void {
+    this.announcementTweens.showBossWarning(name);
   }
 
   showBossPhaseAnnouncement(phase: number): void {
