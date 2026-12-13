@@ -114,7 +114,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.13,
       phase: 'intro',
-      summary: 'Scout drones form a halo before the swarm folds in behind them.',
       waves: [
         { atMs: 2000, type: 'swarm', formation: 'ring', count: 7, lane: 3, telegraph: 'warning' },
         {
@@ -136,7 +135,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0.13,
       endProgress: 0.32,
       phase: 'build',
-      summary: 'Three broods hatch in sequence as a gilded splitter brings up the rear.',
       waves: [
         {
           atMs: 2000,
@@ -176,7 +174,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0.32,
       endProgress: 0.5,
       phase: 'hazard',
-      summary: 'Splitters lure the pilot between swarm curtains before a duel with the mimic.',
       waves: [
         {
           atMs: 2000,
@@ -226,7 +223,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0.5,
       endProgress: 0.66,
       phase: 'climax',
-      summary: 'A dense spiral unfurls into a pair of gilded hunting wings.',
       waves: [
         {
           atMs: 2000,
@@ -272,7 +268,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       startProgress: 0.66,
       endProgress: 0.718,
       phase: 'boss-approach',
-      summary: 'The hive falls quiet after the stragglers drift out.',
       waves: [{ atMs: 500, type: 'swarm', formation: 'line', count: 4, lane: 3, telegraph: 'warning' }],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },

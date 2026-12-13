@@ -35,6 +35,7 @@ function createConfig(overrides: Partial<BossConfig> = {}): BossConfig {
 /** A spawned boss at the top of an 800x600 screen, with Phaser's rendering calls stubbed out. */
 function createBoss(config: BossConfig = createConfig()) {
   const emit = mock();
+  const fireBullet = mock();
   const summoned: string[] = [];
   const world = { isPaused: false };
   const boss = Object.create(Boss.prototype) as InstanceType<typeof Boss>;
@@ -59,7 +60,7 @@ function createBoss(config: BossConfig = createConfig()) {
       hasBulletGroup: () => true,
       getPlayer: () => null,
       getPlayerAimAngle: () => 90,
-      fireBullet: mock(),
+      fireBullet,
       summonEscorts: (types: string[]) => summoned.push(...types),
       launchBeam: mock(),
     },
@@ -76,7 +77,7 @@ function createBoss(config: BossConfig = createConfig()) {
   boss.maxHp = config.maxHp;
   internals.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
   internals.resetCombatState();
-  return { boss, emit, summoned, world };
+  return { boss, emit, summoned, world, fireBullet };
 }
 
 /** Advances the boss's own clock frame by frame, as `EnemyBase.preUpdate` does. */
@@ -98,6 +99,23 @@ describe('Boss fight engine', () => {
     expect(boss.hp).toBe(69);
     play(boss, 0, 2200);
     expect(summoned).toEqual([]);
+  });
+
+  test('a disabled Hard battery replaces an escort call only when the original volley is due', () => {
+    const { boss, summoned, fireBullet } = createBoss();
+    Object.assign(boss, { hardSector: 8 });
+    boss.takeDamage(12, boss.x + 24);
+    play(boss, 0, 990);
+    expect(fireBullet).not.toHaveBeenCalled();
+    play(boss, 990, 1000);
+    expect(summoned).toHaveLength(0);
+    expect(fireBullet).toHaveBeenCalledTimes(6);
+    // With a straight-down heading, both fans must travel inward from opposite sides.
+    expect(fireBullet.mock.calls.filter(([x]) => x < boss.x)).toHaveLength(3);
+    for (const [x, , vx, vy] of fireBullet.mock.calls) {
+      expect((x - boss.x) * vx).toBeLessThan(0);
+      expect(vy).toBeGreaterThan(0);
+    }
   });
 
   test('waits a full wind-up after arriving before its first volley', () => {

@@ -22,7 +22,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hp: number = PLAYER_CONFIG.baseMaxHp;
   maxHp: number = PLAYER_CONFIG.baseMaxHp;
   damage: number = PLAYER_CONFIG.baseDamage;
-  fireRate: number = PLAYER_CONFIG.baseFireRate;
+  private baseFireRate: number = PLAYER_CONFIG.baseFireRate;
+  private rapidFireMs = 0;
+
+  get fireRate() {
+    return this.rapidFireMs > 0 ? this.baseFireRate * 0.7 : this.baseFireRate;
+  }
+
+  boostFireRate() {
+    this.rapidFireMs = 8000;
+  }
+
   shields: number = 0;
   isAlive: boolean = true;
   isMovingUp: boolean = false;
@@ -60,7 +70,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.maxHp = getPlayerMaxHp(state);
     this.hp = state.currentHp > 0 ? Math.min(state.currentHp, this.maxHp) : this.maxHp;
     this.damage = getPlayerDamage(state);
-    this.fireRate = getPlayerFireRate(state);
+    this.baseFireRate = getPlayerFireRate(state);
+    this.rapidFireMs = 0;
     this.shields = state.currentShields;
   }
 
@@ -199,6 +210,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   update(inputManager: InputManager, delta: number): void {
     if (!this.isAlive) return;
 
+    if (this.rapidFireMs > 0) this.rapidFireMs -= delta;
     this.updateInvulnerability(delta);
     const horizontal = (Number(inputManager.isRight()) - Number(inputManager.isLeft())) as -1 | 0 | 1;
     const vertical = (Number(inputManager.isDown()) - Number(inputManager.isUp())) as -1 | 0 | 1;
@@ -276,6 +288,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isAlive = true;
     this.isMovingUp = false;
     this.deathStarted = false;
+    this.rapidFireMs = 0;
     this.coastDrag = FLIGHT_CONFIG.drag;
     this.bank = 0;
     this.thrustX = this.thrustY = 0;

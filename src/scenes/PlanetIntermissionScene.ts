@@ -6,6 +6,7 @@ import {
 } from '../config/shipSystems';
 import { createSystemPickDialog } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
+import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import Phaser from 'phaser';
 
 import { SECTOR_PATHS } from '@/config/flightPaths';
@@ -179,7 +180,12 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   }
 
   private evaluate(): UpgradeEvaluation[] {
-    return evaluateUpgrades(this.state.level, getAvailableCredits(this.state), this.state.upgrades);
+    return evaluateUpgrades(
+      this.state.level,
+      getAvailableCredits(this.state),
+      this.state.upgrades,
+      getGameplayDifficultyTier() === 'high'
+    );
   }
 
   /**

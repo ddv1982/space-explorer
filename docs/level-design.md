@@ -4,7 +4,7 @@
 
 The pilot follows the lost survey ship Kestrel through ten sectors and continues through four more beyond the gate. Each sector has three seeded approaches. Steering moves the ship independently of the sky and discovery stations pass on fixed bearings. Flying close to a station reveals a log fragment and awards 250 points once per site per run. Combat keeps moving whether the player investigates or flies past. The checkpoint stores discoveries in `PlayerStateData.surveys`.
 
-The ordered campaign comes from `src/config/levels/registry.ts`. Each section supplies its encounter schedule, hazards and music. `section.tension` feeds both music intensity and the atmosphere. The three flybys per world live in `src/config/expedition.ts`. During a flyby, the optional patrol replaces ambient enemies and asteroids for five seconds. Section waves and hazards continue.
+The ordered campaign comes from `src/config/levels/registry.ts`. Each section supplies its encounter schedule, hazards and music. The offline rhythm report joins these sections to the design notes in `scripts/encounterNotes.ts` by ID. `section.tension` feeds both music intensity and the atmosphere. The three flybys per world live in `src/config/expedition.ts`. During a flyby, the optional patrol replaces ambient enemies and asteroids for five seconds. Section waves and hazards continue.
 
 ## Set pieces
 
@@ -26,8 +26,8 @@ shields recharge on every respawn.
 - **Main guns** (`config/shipSystems.ts`): sectors 1–2 fly the standard bolt and have no gun input, so the opening stays a gentle introduction. From sector 3 the home gun is Lance; Scatter and Seekers are special guns borrowed on a charge, not picks. Each gun trades single-target damage for one strength and scored inside the standard gun's run-to-run spread in sector 5. Q or the on-screen swap key steps Lance → Scatter → Seekers → Lance. One meter, `SPECIAL_GUN_CHARGE`, counted on the gameplay clock, pays for the specials: it drains while one is selected (a full meter lasts 8 s) and returns the gun to Lance at empty; on Lance it refills over 40 s plus 0.005 per enemy destroyed; leaving Lance needs at least 0.2 of it, while moving between specials or back to Lance is always allowed. It starts full every sector and after every respawn or checkpoint load, and is never saved. Feedback is a name flash over the ship and a short swap sound on every change (including the automatic return), the quiet click when leaving Lance is refused, each gun's own shot look (the profile's `look`), and the HUD's gun row under the reserve ships: the gun's name and a charge bar that burns amber while a special drains and refills cyan on Lance, with a tick at the threshold. The on-screen swap key mirrors the bar along its foot. The guns are taught, never picked: the refit bay after sector 2 opens on a one-button SPECIAL GUNS ONLINE card (`planetIntermission/specialGunIntro.ts`, shown on every visit to that bay and no other), and sector 3 only points at the swap until the first one there (`ShipSystemsRuntime.isSwapHintPending`): a `Q  SPECIAL GUN` label beside the charge bar on a keyboard, a pulsing ring around the on-screen swap key on every device.
 - **Ship systems** are free one-of-three picks at the refit bay after sectors 5 and 8. They change how the ship plays rather than how hard it hits. A system works without input; the only input is changing one. Once a slot has a pick the player may change it to another option of that slot: freely at every later refit bay (the picks sit beside the upgrade cards and reopen the pick dialog, which Escape dismisses) and mid-run from the pause panel's SYSTEMS tab. The current pick is saved with the run.
 - **Run variation.** The seed determines ambient wave choices, mirrored lanes, the sky and the bearing of each station. Retry keeps the seed and New Run draws a fresh one. Enemies, rocks and wormholes use independent streams. Combat timing and the sequence of authored waves stay fixed.
-- **Marked Aces** are sparse authored variants of existing enemies. Their gilded treatment signals 2× durability, 4× score, and exactly one guaranteed power-up.
-- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Each wing breaks after taking 11.5% of maximum hull, rounded up. Losing the drive cuts movement speed by 38% and disables future shield cycles. Losing the battery stops summons and skips every third shot. Breaking both opens the core to 1.5× damage on centred player shots.
+- **Marked Aces** are sparse authored variants of existing enemies. Gold signals double base durability, quadruple score and a guaranteed power-up. A veteran ace uses the larger of the two hull values.
+- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Each wing breaks after taking 11.5% of maximum hull, rounded up. On Low and Normal, losing the drive cuts movement speed by 38% and disables future shield cycles. Losing the battery stops summons and skips every third shot. Breaking both opens the core to 1.5× damage on centred player shots.
 - **Boss fights are authored rotations.** A boss's whole fight lives in its level file (`BossConfig`): phases start at hull thresholds (any number of them), and each phase steps through an ordered list of attacks, each with its own cooldown, never picked at random. An attack can send the boss to an anchor first (`x` a share of the screen width, `y` pixels from the top) and holds the volley until it arrives, so a safe spot does not stay safe. Shared building blocks live in `entities/enemies/boss/volleys.ts`: arcs, aimed arcs, spirals, escort summons, a wall with one gap, an aimed burst, and a beam that reuses the hazard beam and its telegraph. A shielded attack keeps the hull closed from the previous volley until it fires, and only then.
 - **Boss hull and par time.** Each boss has fixed hull and a target time. Use `bun run balance:bosses` to measure fights with representative upgrades. A fast kill pays 200 points per whole second under par. After par, bosses from sector 4 onward shorten cooldowns over 30 seconds. Pause and hit-stop do not advance the fight clock.
 - **Max-chain Overdrive** reduces the main-gun cooldown by 15% while the existing chain multiplier remains at x5. It adds no input and ends immediately when the chain falls.
@@ -110,8 +110,24 @@ The [campaign roster](../README.md#campaign-roster) lists the fourteen sectors a
 
 ### Defensive upgrade pacing
 
-Score is also refit currency, and chains can multiply kill income by five. Defensive strength therefore
-needs a ceiling even when a high-scoring run can afford every open tier. Hull Armor adds one HP per
-tier (5 base, 10 at maximum); its first tier still costs 500 credits after sector 1. Shield tiers open
-after sectors 3, 6, and 9. Full hull and purchased shields still return at sector transitions and
-respawns. Existing saves keep their purchased tiers. Loading a save clamps the current hull to the ship’s maximum.
+One score point buys one credit. Each hull tier adds one HP, from 5 to 10. Hull and purchased shields refill on arrival and respawn. A shield absorbs one full hit. Low, Normal and High multiply unshielded damage by 0.75, 1 and 1.25 respectively. Low and Normal keep the original shop and eight-charge ceiling. High stops awarding shields at four, including transport and terrain rewards. Loading an older ship keeps its existing charges and purchases.
+
+Each number below is the sector to **clear** before a tier opens. The last purchase is available before First Light.
+
+| Upgrade | Low and Normal | High |
+| --- | --- | --- |
+| Hull | 1, 2, 4, 6, 8 | 1, 2, 5, 8, 11 |
+| Weapons | 1, 3, 5, 7 | 1, 3, 6, 10 |
+| Fire rate | 2, 4, 6, 8 | 2, 4, 8, 13 |
+| Shield | 3, 6, 9 | 3, 7, 12 |
+| Pickets | 4, 6 | 4, 9 |
+
+The High price curve spends 5,500 credits to buy everything at the first stop and 858,500 across all thirteen. The first hull always costs 500. On all settings rapid fire multiplies the purchased interval by 0.7 for eight gameplay seconds. Repeated pickups refresh the same timer. A respawn or checkpoint resets it.
+
+### High tactics
+
+Bosses lead the opening shot of an aimed attack from sector 4. From sector 5, the damaged drive can pulse during the charge and the disabled battery can trade a cancelled launch for crossfire. From sector 6, a damaged pursuit boss can flank. Preserve wall gaps, beam warnings and the Gemini rotations. The Architect crosses the arena before its final-phase spirals. Hull thresholds and the exposed core bonus stay fixed.
+
+From sector 6 veteran fighters dodge early and return for another pass. Heavy gunships cover nearby guards. Veteran lancers track a short projection of the pilot’s motion before locking their aim for the full 800 ms. From sector 8 a veteran commander can call a single fighter between 4.8 and 6.2 seconds into the formation. A defeat, recent hit, active beam or crowded lane can prevent the call.
+
+Use `bun run balance:bosses --hard --sectors 11,12,13,14 --guns lance` to test the strongest available refits with Wingman and Overdrive. These isolated fights skip pickups, crossing rewards and rescues from previous sectors.

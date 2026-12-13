@@ -1,3 +1,4 @@
+import { encounterNotes } from './encounterNotes';
 import { LEVELS } from '../src/config/levels/registry';
 import { SCROLL_SPEED } from '../src/config/constants/world';
 import type { LevelConfig } from '../src/config/levels/types';
@@ -15,7 +16,7 @@ export function analyzeEncounterRhythm(level: LevelConfig) {
       const sectionMs = (section.endProgress - section.startProgress) * durationMs;
       return {
         id: section.id,
-        decision: section.summary,
+        decision: encounterNotes[section.id],
         startMs,
         endMs,
         durationMs: endMs - startMs,

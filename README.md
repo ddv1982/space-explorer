@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v6.0.1](https://img.shields.io/badge/game-v6.0.1-38bdb7)](package.json)
+[![Space Explorer v6.1.0](https://img.shields.io/badge/game-v6.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -197,7 +197,14 @@ Bought during the planet intermission screen using score as currency:
 - **Ship systems** — free picks after sectors 5 and 8 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Overdrive, Bulwark, Salvager). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
 - **A different run every time** — each run has its own sky and may fly sectors mirrored; RETRY replays the same run, NEW RUN starts a fresh one
 
-Some upgrades unlock later in the campaign and use progression caps so the run scales in a controlled way.
+### Flying on High
+
+Set **Difficulty** to **High** in Settings. Every refit through sector 13 opens a new purchase. Save for higher damage or invest in hull and shields first. A card marked **CLEAR 10** opens when you finish sector 10. Low and Normal keep their original prices and unlocks.
+
+- Watch for copper hulls from sector 6. Veterans sidestep fire, make a second pass or cover their wing. Lancers predict your course, then commit to the line they show. Reverse once it appears.
+- Destroy the formation leader early. From sector 8 a surviving veteran commander can call in a flanker when the sky is clear.
+- Keep moving when a boss loses a wing. Its remaining thrusters can surge during a wind-up. The exposed core still rewards a centred hit, but watch for crossing fire.
+- Shield pickups and rescues fill up to four charges on High. A shield always absorbs one hit. On every difficulty, rapid fire shortens the shot interval by 30% for eight seconds. Another pickup refreshes the timer.
 
 ## Tech stack
 

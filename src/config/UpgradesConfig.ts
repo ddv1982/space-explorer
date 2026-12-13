@@ -8,25 +8,15 @@ export interface PlayerUpgradeLevels {
   turrets: number;
 }
 
-interface UpgradeUnlockRequirement {
-  minPlayerLevel?: number;
-  minUpgradeLevels?: Partial<Record<UpgradeKey, number>>;
-}
+type Tier = [clearedSector: number, credits: number];
 
-export interface UpgradeDef {
+interface UpgradeDef {
   key: UpgradeKey;
   name: string;
   description: string;
-  maxLevel: number;
-  /**
-   * Highest tier purchasable after clearing sector N (index N - 1). Tiers open gradually across the original
-   * ten sectors, so the ship keeps growing while the sectors keep getting harder.
-   */
-  progressionCaps: number[];
-  baseCost: number;
-  costMultiplier: number;
-  unlock?: UpgradeUnlockRequirement;
-  /** Optional per-tier labels; tierNames[currentLevel] names the tier being purchased. */
+  standard: Tier[];
+  high: Tier[];
+  requires?: [UpgradeKey, number];
   tierNames?: readonly string[];
 }
 
@@ -36,7 +26,7 @@ export interface UpgradeEvaluation {
   upgrade: UpgradeDef;
   currentLevel: number;
   cost: number;
-  progressionLimit: number;
+  unlockSector: number;
   canPurchase: boolean;
   blockReason: UpgradeBlockReason;
   unlockReason: string | null;
@@ -47,81 +37,87 @@ const UPGRADES: UpgradeDef[] = [
     key: 'hp',
     name: 'HULL ARMOR',
     description: '+1 Max HP',
-    maxLevel: 5,
-    progressionCaps: [1, 2, 2, 3, 3, 4, 4, 5, 5, 5],
-    baseCost: 500,
-    costMultiplier: 1.8,
+    standard: [
+      [1, 500],
+      [2, 900],
+      [4, 1620],
+      [6, 2916],
+      [8, 5248],
+    ],
+    high: [
+      [1, 500],
+      [2, 4500],
+      [5, 22500],
+      [8, 65000],
+      [11, 90000],
+    ],
   },
   {
     key: 'damage',
     name: 'WEAPONS',
     description: '+1 Damage',
-    maxLevel: 4,
-    progressionCaps: [1, 1, 2, 2, 3, 3, 4, 4, 4, 4],
-    baseCost: 800,
-    costMultiplier: 2.0,
+    standard: [
+      [1, 800],
+      [3, 1600],
+      [5, 3200],
+      [7, 6400],
+    ],
+    high: [
+      [1, 5000],
+      [3, 20000],
+      [6, 59000],
+      [10, 125000],
+    ],
   },
   {
     key: 'fireRate',
     name: 'FIRE RATE',
     description: 'Faster shooting',
-    maxLevel: 4,
-    progressionCaps: [0, 1, 1, 2, 2, 3, 3, 4, 4, 4],
-    baseCost: 600,
-    costMultiplier: 1.6,
-    unlock: {
-      minPlayerLevel: 2,
-      minUpgradeLevels: {
-        damage: 1,
-      },
-    },
+    standard: [
+      [2, 600],
+      [4, 960],
+      [6, 1536],
+      [8, 2457],
+    ],
+    high: [
+      [2, 7000],
+      [4, 26000],
+      [8, 63000],
+      [13, 105000],
+    ],
+    requires: ['damage', 1],
   },
   {
     key: 'shield',
     name: 'SHIELD',
     description: '+1 Shield each life',
-    maxLevel: 3,
-    progressionCaps: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3],
-    // Shields absorb a full hit at any difficulty; later tiers open gradually to limit defensive stacking.
-    baseCost: 1000,
-    costMultiplier: 2,
-    unlock: {
-      minPlayerLevel: 3,
-      minUpgradeLevels: {
-        hp: 2,
-      },
-    },
+    standard: [
+      [3, 1000],
+      [6, 2000],
+      [9, 4000],
+    ],
+    high: [
+      [3, 16000],
+      [7, 56000],
+      [12, 100000],
+    ],
+    requires: ['hp', 2],
   },
   {
     key: 'turrets',
     name: 'AEGIS PICKET',
     description: 'Edge turret mounts',
-    maxLevel: 2,
-    progressionCaps: [0, 0, 0, 1, 1, 2, 2, 2, 2, 2],
-    baseCost: 1500,
-    costMultiplier: 2.0,
-    unlock: {
-      minPlayerLevel: 4,
-    },
+    standard: [
+      [4, 1500],
+      [6, 3000],
+    ],
+    high: [
+      [4, 20000],
+      [9, 74000],
+    ],
     tierNames: ['PICKET INSTALLATION', 'PICKET OVERCLOCK'],
   },
 ];
-
-const UPGRADE_NAME_LOOKUP: Record<UpgradeKey, string> = UPGRADES.reduce(
-  (lookup, upgrade) => {
-    lookup[upgrade.key] = upgrade.name;
-    return lookup;
-  },
-  {} as Record<UpgradeKey, string>
-);
-
-function getUpgradeCost(upgrade: UpgradeDef, currentLevel: number): number {
-  return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMultiplier, currentLevel));
-}
-
-function isUpgradeMaxed(upgrade: UpgradeDef, currentLevel: number): boolean {
-  return currentLevel >= upgrade.maxLevel;
-}
 
 export function getUpgradeByKey(key: UpgradeKey): UpgradeDef {
   const upgrade = UPGRADES.find((entry) => entry.key === key);
@@ -135,82 +131,42 @@ export function getUpgradeByKey(key: UpgradeKey): UpgradeDef {
 /** Clamp an untrusted persisted upgrade tier to its authored configuration. */
 export function normalizeUpgradeLevel(key: UpgradeKey, value: unknown, fallback = 0): number {
   const finiteValue = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-  return Math.min(getUpgradeByKey(key).maxLevel, Math.max(0, Math.floor(finiteValue)));
+  return Math.min(getUpgradeByKey(key).standard.length, Math.max(0, Math.floor(finiteValue)));
 }
 
-export function getUpgradeProgressionLimit(upgrade: UpgradeDef, playerLevel: number): number {
-  const cappedLevel = Math.max(1, playerLevel);
-  const configuredCap =
-    upgrade.progressionCaps[cappedLevel - 1] ?? upgrade.progressionCaps[upgrade.progressionCaps.length - 1];
-  return Math.min(upgrade.maxLevel, Math.max(0, configuredCap ?? upgrade.maxLevel));
-}
-
-function getUpgradeUnlockReason(
-  upgrade: UpgradeDef,
-  playerLevel: number,
-  upgrades: PlayerUpgradeLevels
-): string | null {
-  const unlock = upgrade.unlock;
-  if (!unlock) {
-    return null;
-  }
-
-  if (unlock.minPlayerLevel !== undefined && playerLevel < unlock.minPlayerLevel) {
-    return `Reach level ${unlock.minPlayerLevel}`;
-  }
-
-  if (unlock.minUpgradeLevels) {
-    for (const [key, requiredLevel] of Object.entries(unlock.minUpgradeLevels) as [UpgradeKey, number][]) {
-      if (upgrades[key] < requiredLevel) {
-        return `${UPGRADE_NAME_LOOKUP[key]} ${requiredLevel}`;
-      }
-    }
-  }
-
-  return null;
-}
-
-function evaluateUpgrade(
-  upgrade: UpgradeDef,
-  playerLevel: number,
-  credits: number,
-  upgrades: PlayerUpgradeLevels
-): UpgradeEvaluation {
-  const currentLevel = upgrades[upgrade.key];
-  const cost = getUpgradeCost(upgrade, currentLevel);
-  const maxed = isUpgradeMaxed(upgrade, currentLevel);
-  const canAfford = credits >= cost;
-  const unlockReason = getUpgradeUnlockReason(upgrade, playerLevel, upgrades);
-  const unlocked = unlockReason === null;
-  const progressionLimit = getUpgradeProgressionLimit(upgrade, playerLevel);
-  const withinProgression = currentLevel < progressionLimit;
-
-  let blockReason: UpgradeBlockReason = null;
-  if (maxed) {
-    blockReason = 'maxed';
-  } else if (!unlocked) {
-    blockReason = 'locked';
-  } else if (!withinProgression) {
-    blockReason = 'progression';
-  } else if (!canAfford) {
-    blockReason = 'credits';
-  }
-
-  return {
-    upgrade,
-    currentLevel,
-    cost,
-    progressionLimit,
-    canPurchase: blockReason === null,
-    blockReason,
-    unlockReason,
-  };
+export function getUpgradeProgressionLimit(upgrade: UpgradeDef, cleared: number, high = false): number {
+  return (high ? upgrade.high : upgrade.standard).filter(([sector]) => sector <= cleared).length;
 }
 
 export function evaluateUpgrades(
-  playerLevel: number,
+  cleared: number,
   credits: number,
-  upgrades: PlayerUpgradeLevels
+  upgrades: PlayerUpgradeLevels,
+  high = false
 ): UpgradeEvaluation[] {
-  return UPGRADES.map((upgrade) => evaluateUpgrade(upgrade, playerLevel, credits, upgrades));
+  return UPGRADES.map((upgrade) => {
+    const currentLevel = upgrades[upgrade.key];
+    const tiers = high ? upgrade.high : upgrade.standard;
+    const [unlockSector, cost] = tiers[currentLevel] ?? [0, 0];
+    const needs = upgrade.requires;
+    let unlockReason = null;
+    if (cleared < tiers[0][0]) unlockReason = `Clear sector ${tiers[0][0]}`;
+    else if (needs && upgrades[needs[0]] < needs[1]) unlockReason = `${getUpgradeByKey(needs[0]).name} ${needs[1]}`;
+
+    let blockReason: UpgradeBlockReason = null;
+    if (currentLevel >= tiers.length) blockReason = 'maxed';
+    else if (unlockReason) blockReason = 'locked';
+    else if (cleared < unlockSector) blockReason = 'progression';
+    else if (credits < cost) blockReason = 'credits';
+
+    return {
+      upgrade,
+      currentLevel,
+      cost,
+      unlockSector,
+      unlockReason,
+      blockReason,
+      canPurchase: blockReason === null,
+    };
+  });
 }

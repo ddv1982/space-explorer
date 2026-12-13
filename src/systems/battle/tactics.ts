@@ -91,7 +91,7 @@ export function chooseMission(p: Pressure): Mission | null {
 }
 
 /** Aim at a delayed observation, with limited lead. Never seal both outer shoulders. */
-export function lane(order: Order, width: number, x: number, vx: number, leader: number, age: number) {
+export function lane(order: Order, width: number, x: number, vx: number, leader: number, age: number, hard = false) {
   const spread = Math.min(width * 0.235, 195);
   const lead = Math.max(-spread, Math.min(spread, vx * 0.31));
   const sign = order.side;
@@ -110,7 +110,8 @@ export function lane(order: Order, width: number, x: number, vx: number, leader:
       goal = x + sign * spread * Math.cos(Math.min(1, age / 3800) * Math.PI);
       break;
     case 'guard':
-      goal = leader + sign * spread * 0.38;
+      // Veterans guard the leader until the cutoff commits, then swing to the other shoulder.
+      goal = hard && age > 2500 ? x - lead * 0.35 - sign * spread : leader + sign * spread * 0.38;
       break;
   }
   return Math.max(34, Math.min(width - 34, goal));

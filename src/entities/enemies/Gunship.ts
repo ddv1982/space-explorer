@@ -34,19 +34,20 @@ export class Gunship extends EnemyBase {
 
   updateBehavior(time: number, _delta: number): void {
     // Flank instead of stacking directly above the pilot. Switch shoulders after each spread.
-    const side = Math.floor(time / this.fireCooldown) % 2 === 0 ? 1 : -1;
+    const cooldown = this.veteran ? 1850 : this.fireCooldown;
+    const side = Math.floor(time / cooldown) % 2 === 0 ? 1 : -1;
     const offset = this.order ? 0 : Math.min(146, (this.scene.cameras.main.width || 720) * 0.22) * side;
     const vx = this.pursuit(92, offset);
     this.setVelocityX(vx);
     this.rotation = -vx * 0.0015;
 
-    if (time < this.lastFireTime + this.fireCooldown - 420) {
+    if (time < this.lastFireTime + cooldown - 420) {
       const target = this.flightTarget?.();
       this.aim = target
-        ? Phaser.Math.Clamp(Math.atan2(this.x - target.x, Math.max(1, target.y - this.y)), -0.34, 0.34)
+        ? Phaser.Math.Clamp(Math.atan2(this.x - target.x - this.aimLead, Math.max(1, target.y - this.y)), -0.34, 0.34)
         : 0;
     }
-    if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
+    if (this.bulletGroup && time > this.lastFireTime + cooldown) {
       this.lastFireTime = time;
       this.fireSpread();
     }
@@ -71,7 +72,7 @@ export class Gunship extends EnemyBase {
 
   private fireSpread(): void {
     if (!this.bulletGroup) return;
-    const angles = [-20, 0, 20];
+    const angles = this.veteran ? [-30, -15, 0, 15, 30] : [-20, 0, 20];
     for (const angleDeg of angles) {
       const bullet =
         (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??

@@ -106,7 +106,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      summary: 'A gilded escort crosses the terminator behind a moving screen.',
       waves: [
         {
           atMs: 2000,
@@ -143,7 +142,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0.14,
       endProgress: 0.33,
       phase: 'build',
-      summary: 'Bombers emerge on the edges of the rock passage. Dodger wings follow the light.',
       waves: [
         {
           atMs: 2000,
@@ -195,7 +193,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0.33,
       endProgress: 0.51,
       phase: 'hazard',
-      summary: 'A second convoy crosses the eclipse in reverse under heavy escort.',
       waves: [
         {
           atMs: 2000,
@@ -252,7 +249,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0.51,
       endProgress: 0.66,
       phase: 'climax',
-      summary: 'A break in the shadow exposes an elite vanguard.',
       waves: [
         {
           atMs: 2000,
@@ -296,7 +292,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       startProgress: 0.66,
       endProgress: 0.719,
       phase: 'boss-approach',
-      summary: 'A final pair guards the relief drop.',
       waves: [
         {
           atMs: 600,

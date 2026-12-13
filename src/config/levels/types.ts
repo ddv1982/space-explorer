@@ -265,7 +265,6 @@ export interface LevelSectionConfig {
   startProgress: number;
   endProgress: number;
   phase: LevelPacingPhase;
-  summary: string;
   enemyFocus?: EnemySpawnConfig[];
   encounterSizeOverride?: EncounterSizeConfig;
   spawnRateMultiplier?: number;

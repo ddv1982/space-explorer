@@ -7,8 +7,7 @@ const { Rival } = await import('../src/entities/enemies/Rival');
 const { Courier } = await import('../src/entities/enemies/Courier');
 const { FLIGHT_CONFIG } = await import('../src/config/flightConfig');
 const { PLAYER_CONFIG } = await import('../src/config/playerConfig');
-const { evaluateUpgrades } = await import('../src/config/UpgradesConfig');
-const { getTotalLevels, getLevelConfig } = await import('../src/config/LevelsConfig');
+const { getLevelConfig } = await import('../src/config/LevelsConfig');
 const { getLaneCenterX, resolveFormationPositions } = await import('../src/systems/wave/waveChoreography');
 const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 const {
@@ -189,20 +188,5 @@ describe('rival duel hold', () => {
     expect(hud.hideBossBar).toHaveBeenCalledTimes(1);
     expect(waveUpdate).toHaveBeenCalledTimes(1);
     expect(levelUpdate).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('upgrade progression', () => {
-  const stock = { hp: 0, damage: 0, fireRate: 0, shield: 0, turrets: 0 };
-  const tiersOpenAfter = (sector: number): number =>
-    evaluateUpgrades(sector, 0, stock).reduce((total, entry) => total + entry.progressionLimit, 0);
-
-  test('tiers keep opening through the whole campaign instead of stopping halfway', () => {
-    const lastShop = getTotalLevels() - 1;
-    const limits = Array.from({ length: lastShop }, (_, index) => tiersOpenAfter(index + 1));
-    expect(limits).toEqual([...limits].sort((a, b) => a - b));
-    expect(tiersOpenAfter(5)).toBeLessThan(tiersOpenAfter(lastShop - 1));
-    const maxTiers = evaluateUpgrades(lastShop, 0, stock).reduce((total, entry) => total + entry.upgrade.maxLevel, 0);
-    expect(tiersOpenAfter(lastShop)).toBe(maxTiers);
   });
 });

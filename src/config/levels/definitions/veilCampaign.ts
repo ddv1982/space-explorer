@@ -5,12 +5,11 @@ import { crown, mirror, migration, light } from '../music/veil';
 
 // Times are relative to each leg. Leave a quiet approach after the last ambush.
 type Wave = [seconds: number, type: EnemyType, formation: WaveFormation, count: number, lane?: number, ace?: boolean];
-type Leg = [summary: string, waves: Wave[], hazard?: ScriptedHazardConfig];
+type Leg = [waves: Wave[], hazard?: ScriptedHazardConfig];
 function route(id: string, legs: [Leg, Leg, Leg, Leg, Leg]): LevelSectionConfig[] {
   const borders = [0, 0.12, 0.27, 0.41, 0.56, 0.67, 0.74];
-  const sections: LevelSectionConfig[] = legs.map(([summary, waves, hazard], i) => ({
+  const sections: LevelSectionConfig[] = legs.map(([waves, hazard], i) => ({
     id: id + '-' + i,
-    summary,
     startProgress: borders[i],
     endProgress: borders[i + 1],
     phase: (['intro', 'build', 'hazard', 'build', 'climax'] as const)[i],
@@ -32,7 +31,6 @@ function route(id: string, legs: [Leg, Leg, Leg, Leg, Leg]): LevelSectionConfig[
   }));
   sections.push({
     id: id + '-rest',
-    summary: 'A break in the pursuit.',
     phase: 'boss-approach',
     startProgress: 0.67,
     endProgress: 0.74,
@@ -90,14 +88,12 @@ const levels: LevelConfig[] = [
     music: crown,
     sections: route('crown', [
       [
-        'Ruin fleets take cover behind the old capital.',
         [
           [2, 'fighter', 'echelon', 4],
           [10, 'gunship', 'pincer', 2],
         ],
       ],
       [
-        'Flush the gunners from the breach.',
         [
           [1, 'diver', 'vee', 5],
           [8, 'lancer', 'line', 3, 2, true],
@@ -106,7 +102,6 @@ const levels: LevelConfig[] = [
         cover,
       ],
       [
-        'Shoot unstable hulls as the hunters close.',
         [
           [3, 'bomber', 'pincer', 2],
           [9, 'swarm', 'crescent', 9],
@@ -115,7 +110,6 @@ const levels: LevelConfig[] = [
         { type: 'debris-surge', cadenceMs: 4200, intensity: 0.65 },
       ],
       [
-        'The salvage train threads a minefield.',
         [
           [2, 'courier', 'braid', 3],
           [10, 'sower', 'pincer', 2],
@@ -124,7 +118,6 @@ const levels: LevelConfig[] = [
         { type: 'minefield', cadenceMs: 4800 },
       ],
       [
-        'A last guard breaks from the palace.',
         [
           [1, 'gunship', 'vee', 3, 3, true],
           [9, 'diver', 'pincer', 6],
@@ -147,14 +140,12 @@ const levels: LevelConfig[] = [
     music: mirror,
     sections: route('mirror', [
       [
-        'Echoes follow the trail of your engines.',
         [
           [2, 'dodger', 'braid', 4],
           [10, 'fighter', 'pincer', 4],
         ],
       ],
       [
-        'Twin squadrons cross the crystal shelf.',
         [
           [1, 'lancer', 'pincer', 2, 3, true],
           [9, 'dodger', 'echelon', 5],
@@ -163,7 +154,6 @@ const levels: LevelConfig[] = [
         { type: 'ring-crossfire', cadenceMs: 4800, intensity: 0.52 },
       ],
       [
-        'The sea splits a volley into a fan.',
         [
           [2, 'sower', 'pincer', 2],
           [9, 'swarm', 'braid', 8],
@@ -172,7 +162,6 @@ const levels: LevelConfig[] = [
         { type: 'solar-flare', cadenceMs: 5400 },
       ],
       [
-        'A reflection runs ahead of its owner.',
         [
           [1, 'fighter', 'wall', 9, 2],
           [9, 'dodger', 'pincer', 4, 4, true],
@@ -180,7 +169,6 @@ const levels: LevelConfig[] = [
         ],
       ],
       [
-        'Two pilots close the channel.',
         [
           [1, 'lancer', 'pincer', 2, 3, true],
           [8, 'fighter', 'braid', 6],
@@ -203,14 +191,12 @@ const levels: LevelConfig[] = [
     music: migration,
     sections: route('migration', [
       [
-        'Free the calves by destroying the clamps.',
         [
           [3, 'bomber', 'pincer', 2],
           [11, 'swarm', 'crescent', 8],
         ],
       ],
       [
-        'Skiffs cut through the nursery.',
         [
           [1, 'splitter', 'line', 3, 3, true],
           [10, 'fighter', 'staircase', 5],
@@ -219,7 +205,6 @@ const levels: LevelConfig[] = [
         { type: 'energy-storm', cadenceMs: 4500, intensity: 0.55 },
       ],
       [
-        'A second calf crosses under fire.',
         [
           [2, 'gunship', 'pincer', 2],
           [10, 'swarm', 'vee', 10],
@@ -227,7 +212,6 @@ const levels: LevelConfig[] = [
         ],
       ],
       [
-        'The harvesters close a net.',
         [
           [2, 'sower', 'line', 3, 3, true],
           [11, 'dodger', 'pincer', 4],
@@ -236,7 +220,6 @@ const levels: LevelConfig[] = [
         { type: 'wormhole-spawn', cadenceMs: 5100, enemyTypes: ['fighter', 'diver'] },
       ],
       [
-        'The last tether runs into the dark.',
         [
           [1, 'bomber', 'echelon', 3, 2, true],
           [10, 'swarm', 'braid', 10],
@@ -259,7 +242,6 @@ const levels: LevelConfig[] = [
     music: light,
     sections: route('light', [
       [
-        'The sunward guard unfolds.',
         [
           [2, 'fighter', 'crescent', 6],
           [10, 'gunship', 'pincer', 2, 3, true],
@@ -267,7 +249,6 @@ const levels: LevelConfig[] = [
         { type: 'solar-flare', cadenceMs: 5300 },
       ],
       [
-        'Command ships defend the sails.',
         [
           [1, 'bomber', 'vee', 3],
           [9, 'dodger', 'pincer', 4],
@@ -276,7 +257,6 @@ const levels: LevelConfig[] = [
         cover,
       ],
       [
-        'The machine copies the fleet.',
         [
           [3, 'fighter', 'wall', 9, 4],
           [12, 'lancer', 'echelon', 3, 1, true],
@@ -285,7 +265,6 @@ const levels: LevelConfig[] = [
         { type: 'energy-storm', cadenceMs: 4300, intensity: 0.62 },
       ],
       [
-        'Ride the stellar wind through the gates.',
         [
           [1, 'courier', 'pincer', 2],
           [8, 'sower', 'line', 3],
@@ -294,7 +273,6 @@ const levels: LevelConfig[] = [
         { type: 'solar-flare', cadenceMs: 4150 },
       ],
       [
-        'The last sentries close ranks.',
         [
           [1, 'gunship', 'pincer', 2, 3, true],
           [8, 'fighter', 'braid', 6],

@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test';
-import { evaluateUpgrades, type PlayerUpgradeLevels } from '../src/config/UpgradesConfig';
+import { getTotalLevels } from '../src/config/LevelsConfig';
+import { evaluateUpgrades, getUpgradeProgressionLimit, type PlayerUpgradeLevels } from '../src/config/UpgradesConfig';
 
 mock.module('phaser', () => ({ default: {} }));
 const { advanceToNextLevel, getPlayerState, setPlayerState } = await import('../src/systems/PlayerState');
@@ -7,10 +8,12 @@ const { advanceToNextLevel, getPlayerState, setPlayerState } = await import('../
 const stock: PlayerUpgradeLevels = { hp: 0, damage: 0, fireRate: 0, shield: 0, turrets: 0 };
 
 /** Buy every affordable tier, including prerequisites, as a high-scoring player can. */
-function buyAvailable(clearedSector: number): PlayerUpgradeLevels {
+function buyAvailable(clearedSector: number, high = false): PlayerUpgradeLevels {
   const upgrades = { ...stock };
   for (;;) {
-    const next = evaluateUpgrades(clearedSector, Number.MAX_SAFE_INTEGER, upgrades).find((entry) => entry.canPurchase);
+    const next = evaluateUpgrades(clearedSector, Number.MAX_SAFE_INTEGER, upgrades, high).find(
+      (entry) => entry.canPurchase
+    );
     if (!next) return upgrades;
     upgrades[next.upgrade.key] += 1;
   }
@@ -45,6 +48,31 @@ describe('defensive campaign pacing', () => {
         currentShields: shields,
       });
     }
+  });
+
+  test('the preview and boss harness use the same caps as actual purchases on every difficulty', () => {
+    for (const high of [false, true])
+      for (let cleared = 0; cleared < getTotalLevels(); cleared++) {
+        const ship = buyAvailable(cleared, high);
+        for (const { upgrade } of evaluateUpgrades(cleared, 0, stock, high)) {
+          expect(ship[upgrade.key]).toBe(getUpgradeProgressionLimit(upgrade, cleared, high));
+          expect(upgrade.standard.length).toBe(upgrade.high.length);
+        }
+      }
+  });
+
+  test('Hard offers a new tier at every refit, even after the original ten sectors', () => {
+    let count = 0;
+    for (let sector = 1; sector <= 13; sector++) {
+      const ship = buyAvailable(sector, true);
+      const total = Object.values(ship).reduce((a, b) => a + b, 0);
+      expect(total).toBeGreaterThan(count);
+      count = total;
+    }
+    expect(buyAvailable(10, true)).toEqual({ hp: 4, damage: 4, fireRate: 3, shield: 2, turrets: 2 });
+    expect(buyAvailable(13, true)).toEqual(buyAvailable(9));
+    const offers = evaluateUpgrades(1, 500, stock, true);
+    expect(offers.filter((o) => o.canPurchase).map((o) => o.upgrade.key)).toEqual(['hp']);
   });
 
   test('the first hull upgrade remains affordable after the opening sector', () => {

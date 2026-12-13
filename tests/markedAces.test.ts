@@ -20,6 +20,7 @@ type EnemyStub = Record<string, unknown> & {
   active: boolean;
   isAce(): boolean;
   markAsAce(): void;
+  promoteVeteran(): void;
   spawn(x: number, y: number): void;
   despawn(): void;
   die(): void;
@@ -68,6 +69,20 @@ function stubEnemy(prototype: object = EnemyBase.prototype): {
 
   return { enemy, emit, setTint, setTintMode, clearTint, scheduled };
 }
+
+test('pooled veteran aces never multiply both armor bonuses or leak them to the next spawn', () => {
+  const { enemy } = stubEnemy();
+  Object.assign(enemy, { enemyType: 'gunship', maxHp: 5, hp: 5, scoreValue: 400 });
+  enemy.promoteVeteran();
+  expect(enemy.hp).toBe(13);
+  enemy.markAsAce();
+  expect(enemy.hp).toBe(13);
+  expect(enemy.isAce()).toBe(true);
+  enemy.aimLead = 82;
+  enemy.despawn();
+  enemy.spawn(100, -40);
+  expect(enemy).toMatchObject({ maxHp: 5, hp: 5, veteran: false, aimLead: 0, scoreValue: 400 });
+});
 
 describe('aceConfig', () => {
   test('limits eligibility to durable combat enemies, never popcorn or kamikaze types', () => {

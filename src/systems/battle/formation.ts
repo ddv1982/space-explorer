@@ -1,3 +1,5 @@
+import { getActiveSection } from '@/config/LevelsConfig';
+import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
@@ -43,6 +45,8 @@ export class Formation {
   private tether = 0;
   private attachedAt = 0;
   private launched = false;
+  private reserves = false;
+  private hard = false;
   private savedAt = 0;
   private broken = false;
   clean = true;
@@ -58,6 +62,8 @@ export class Formation {
   begin(mission: Mission, side: number) {
     this.mission = mission;
     this.sign = side;
+    this.hard = this.s.levelManager.currentLevel >= 6 && getGameplayDifficultyTier() === 'high';
+    this.reserves = this.hard && this.s.levelManager.currentLevel >= 8;
     this.age = this.casualties = this.escortTime = this.tether = 0;
     this.minesAt = 2100;
     this.savedAt = 0;
@@ -96,6 +102,7 @@ export class Formation {
         if (i === 0) break;
         continue;
       }
+      if (this.hard && roster.length >= 3 && i === 0 && type !== 'splitter') ship.promoteVeteran();
       const order: Order = { role, side, special };
       ship.order = order;
       this.orders.push({ ship, order });
@@ -116,6 +123,22 @@ export class Formation {
         createShipLabel(this.s.scene, ship.x, ship.y, 'FORMATION BROKEN', '#ffe5ae');
     }
   }
+  /** A surviving commander can call one flanker. A quick kill cancels the call. */
+  private reinforce(command: EnemyBase, width: number) {
+    this.reserves = false;
+    const { scene, enemyPool, levelManager } = this.s;
+    if (getActiveSection(levelManager.getLevelConfig(), levelManager.progress)?.phase === 'boss-approach') return;
+    const side = -this.sign;
+    const x = width * (0.5 + side * 0.32);
+    this.s.effectsManager.createSpawnWarning(x);
+    const ship = enemyPool.spawnEnemy('fighter', x, -75);
+    if (!ship) return;
+    createShipLabel(scene, command.x, command.y, 'REINFORCEMENT', '#ffbc87');
+    const order: Order = { role: 'cutoff', side };
+    ship.order = order;
+    this.orders.push({ ship, order });
+  }
+
   private convoy(dt: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
     const { scene, player } = this.s;
     const { width, height } = scene.scale;
@@ -163,9 +186,8 @@ export class Formation {
     }
     if (this.escortTime >= 1200) {
       this.savedAt = this.age;
-      shield(this.s);
       this.rescue();
-      createShipLabel(scene, x, y, 'RESCUED • +1 SHIELD', '#95ffdd');
+      createShipLabel(scene, x, y, shield(this.s) ? 'RESCUED • +1 SHIELD' : 'RESCUED', '#95ffdd');
     }
   }
   private parasite(m: Member, dt: number, ink: Phaser.GameObjects.Graphics) {
@@ -194,7 +216,14 @@ export class Formation {
     shipSystems.adjustCharge(-dt * 0.00021);
     ink.lineStyle(2, 0xf997ff, 0.85).lineBetween(ship.x, ship.y, player.x, player.y);
   }
-  update(dt: number, x: number, vx: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
+  update(
+    dt: number,
+    x: number,
+    vx: number,
+    ink: Phaser.GameObjects.Graphics,
+    shots: EnemyBullet[],
+    crowded: () => boolean
+  ) {
     if (!this.mission) return;
     // A contact can destroy the last guard before the same collision reports a shield hit.
     if (this.orders.length >= 3 && this.casualties === this.orders.length && this.clean) {
@@ -222,12 +251,18 @@ export class Formation {
     if (!this.launched) this.launch();
     const lead = this.orders[0];
     const command = lead && deployed(lead) && lead.order.role === 'lead' ? lead.ship : null;
+    if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
+      this.reinforce(command, width);
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
-      if (!this.broken) order.destination = lane(order, width, x, vx, command?.x ?? x, this.age - 950);
+      if (!this.broken) order.destination = lane(order, width, x, vx, command?.x ?? x, this.age - 950, this.hard);
       order.protected =
-        !!command && command !== ship && command.order?.special === 'shepherd' && near(ship, command, 235);
+        !!command &&
+        command !== ship &&
+        (command.order?.special === 'shepherd' ||
+          (command.veteran && command.enemyType === 'gunship' && order.role === 'guard')) &&
+        near(ship, command, 235);
       if (order.protected && command) {
         ink.lineStyle(2, 0x88e9ff, 0.6).lineBetween(command.x, command.y, ship.x, ship.y);
       }

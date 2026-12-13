@@ -73,9 +73,11 @@ export class BossAttackRuntime {
     return this.player;
   }
 
-  getPlayerAimAngle(): number {
+  getPlayerAimAngle(leadSeconds = 0): number {
     const boss = this.getBossPosition();
     const player = this.getPlayer();
-    return player ? Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, boss.y, player.x, player.y)) : 90;
+    if (!player) return 90;
+    const lead = Phaser.Math.Clamp((player.body?.velocity.x ?? 0) * leadSeconds, -76, 76);
+    return Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, boss.y, player.x + lead, player.y));
   }
 }

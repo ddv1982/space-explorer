@@ -19,7 +19,6 @@ function createSection(overrides?: Partial<LevelSectionConfig>): LevelSectionCon
     startProgress: 0,
     endProgress: 1,
     phase: 'climax',
-    summary: 'test section',
     ...overrides,
   };
 }

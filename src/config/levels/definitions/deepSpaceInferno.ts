@@ -89,7 +89,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      summary: 'Schools curl away from the reef while a courier rides the current.',
       waves: [
         { atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3, telegraph: 'warning' },
         {
@@ -118,7 +117,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       startProgress: 0.14,
       endProgress: 0.33,
       phase: 'build',
-      summary: 'Brood pods arrive at different depths and split into fast fragments.',
       waves: [
         {
           atMs: 3000,
@@ -169,7 +167,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       startProgress: 0.33,
       endProgress: 0.51,
       phase: 'hazard',
-      summary: 'A pair of couriers draws the pilot between two nests.',
       waves: [
         {
           atMs: 1800,
@@ -217,7 +214,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       startProgress: 0.51,
       endProgress: 0.68,
       phase: 'climax',
-      summary: 'A gilded gunship shepherds the last brood into the shallows.',
       waves: [
         {
           atMs: 3000,
@@ -270,8 +266,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       startProgress: 0.68,
       endProgress: 0.746,
       phase: 'boss-approach',
-      summary:
-        'Leave the splitter pressure behind, clear single scouts, and collect the center shield before pursuit resumes.',
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

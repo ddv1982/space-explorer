@@ -1,7 +1,7 @@
 import { surveyBit, hasSurvey, MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
-import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
-import { getUpgradeByKey, normalizeUpgradeLevel } from '../config/UpgradesConfig';
+import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
 import { NO_SHIP_SYSTEMS, normalizeShipSystems } from '@/config/shipSystems';
 import { normalizeAuthoredLevelNumber } from '../config/levels/selectors';
 import { PLAYER_CONFIG } from '../config/playerConfig';
@@ -28,6 +28,13 @@ const DEFAULT_RUN_SUMMARY: RunSummaryData = {
 };
 const MAX_HELPER_WING_SLOTS = 4;
 export const MAX_CURRENT_SHIELDS = 8;
+
+/** Changing difficulty or loading a legacy ship never strips banked charges. */
+export function collectShield(player: { shields: number }): boolean {
+  if (player.shields >= (getGameplayDifficultyTier() === 'high' ? 4 : MAX_CURRENT_SHIELDS)) return false;
+  player.shields++;
+  return true;
+}
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -233,18 +240,7 @@ export function getPlayerDamage(state: PlayerStateData): number {
 }
 
 export function getPlayerFireRate(state: PlayerStateData): number {
-  return Math.max(60, 150 - state.upgrades.fireRate * 15);
-}
-
-function getPlayerShieldCount(state: PlayerStateData): number {
-  return state.upgrades.shield;
-}
-
-export function getPlayerTurretTier(state: PlayerStateData): number {
-  const maxTier = getUpgradeByKey('turrets').maxLevel;
-  const rawTier = state.upgrades.turrets;
-  const tier = Number.isFinite(rawTier) ? Math.floor(rawTier) : 0;
-  return Math.min(maxTier, Math.max(0, tier));
+  return PLAYER_CONFIG.baseFireRate - state.upgrades.fireRate * 15;
 }
 
 export function advanceToNextLevel(registry: PlayerStateRegistry): void {
@@ -252,7 +248,7 @@ export function advanceToNextLevel(registry: PlayerStateRegistry): void {
   const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(state.level, i)));
   state.level += 1;
   state.currentHp = getPlayerMaxHp(state);
-  state.currentShields = getPlayerShieldCount(state) + Number(assistance);
+  state.currentShields = state.upgrades.shield + Number(assistance);
   setPlayerState(registry, state);
 }
 

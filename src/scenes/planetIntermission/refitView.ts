@@ -38,7 +38,7 @@ function levelText(evaluation: UpgradeEvaluation): string {
   }
   const tierName = evaluation.upgrade.tierNames?.[evaluation.currentLevel];
   const description = (tierName ?? evaluation.upgrade.description).toUpperCase();
-  return `${description}  ·  ${evaluation.currentLevel}/${evaluation.upgrade.maxLevel}`;
+  return `${description}  ·  ${evaluation.currentLevel}/${evaluation.upgrade.standard.length}`;
 }
 
 function costText(evaluation: UpgradeEvaluation): string {
@@ -48,7 +48,7 @@ function costText(evaluation: UpgradeEvaluation): string {
     case 'locked':
       return 'LOCKED';
     case 'progression':
-      return `CAP ${evaluation.progressionLimit}`;
+      return `CLEAR ${evaluation.unlockSector}`;
     default:
       return `${evaluation.cost} CR`;
   }
@@ -70,11 +70,11 @@ interface UpgradeCard {
 
 /** Icon tile, name, tier line, cost chip and one pip per rank; disabled whenever it cannot be bought. */
 function createUpgradeCard(evaluation: UpgradeEvaluation, onBuy: (key: UpgradeKey) => void): UpgradeCard {
-  const { key, name, maxLevel } = evaluation.upgrade;
+  const { key, name, standard } = evaluation.upgrade;
   const icon = h('span', { className: 'card__icon', 'aria-hidden': 'true' });
   const detail = h('span', { className: 'card__detail ui-ellipsis', id: `refit-${key}-detail` });
   const cost = h('span', { className: 'ui-card card__cost', id: `refit-${key}-cost` });
-  const pips = Array.from({ length: maxLevel }, () => h('i'));
+  const pips = Array.from({ length: standard.length }, () => h('i'));
   const button = h(
     'button',
     {

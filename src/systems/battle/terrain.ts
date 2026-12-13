@@ -3,7 +3,7 @@ import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import { getPlayerState, updatePlayerState, MAX_CURRENT_SHIELDS } from '../PlayerState';
+import { getPlayerState, updatePlayerState, collectShield } from '../PlayerState';
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
@@ -21,8 +21,9 @@ export function damage(s: Sector, ship: EnemyBase, amount: number) {
 }
 
 export function shield(s: Sector) {
-  s.player.shields = Math.min(MAX_CURRENT_SHIELDS, s.player.shields + 1);
+  if (!collectShield(s.player)) return false;
   s.effectsManager.createShieldImpact(s.player.x, s.player.y);
+  return true;
 }
 
 const scenery = [
@@ -249,9 +250,8 @@ export class Terrain {
           if (kind === 'aurora') {
             this.ride += dt;
             if (this.ride >= 700) {
-              shield(this.s);
               this.ride = -Infinity;
-              createShipLabel(scene, x, y, 'SHIELD +1', '#8afada');
+              createShipLabel(scene, x, y, shield(this.s) ? 'SHIELD +1' : 'SHIELD FULL', '#8afada');
             }
           }
         }
