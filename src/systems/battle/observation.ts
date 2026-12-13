@@ -50,6 +50,6 @@ export class PilotObservation {
         }
       }
     }
-    this.x = player.x;
+    this.x = enemyPool.decoy?.x ?? player.x;
   }
 }

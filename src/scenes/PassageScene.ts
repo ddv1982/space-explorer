@@ -15,7 +15,7 @@ import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
 import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
 
-import { opening, radioSetting } from '@/config/story/chapters';
+import { opening, radioSetting, script as lines } from '@/config/story/chapters';
 import { resolution, canBridge } from '@/systems/narrative/consequences';
 import { chapterFilm } from './cinematics/chapters';
 import { dialogue } from './cinematics/radio';
@@ -48,11 +48,11 @@ export class PrologueScene extends Phaser.Scene {
       audioManager.setPaused('gameplay', paused);
     });
     audioManager.startMusic('ambient');
-    const speak = dialogue(opening, view.speak);
+    const script = dialogue(opening, INTRO_SECONDS, view.speak);
     const draw = (_time: number, delta: number) => {
       if (stopped || done) return;
       elapsed += Math.min(delta, 100) / 1000;
-      const t = elapsed / INTRO_SECONDS;
+      const t = elapsed / script.seconds;
       if (t >= 1) {
         skip();
         return;
@@ -60,7 +60,7 @@ export class PrologueScene extends Phaser.Scene {
       const { width: w, height: h } = this.scale,
         span = Math.min(w, h);
       vista.draw(delta, t, false, true);
-      speak(t);
+      script.update(elapsed);
       const close = ease((t - 0.48) / 0.12),
         launch = ease((t - 0.73) / 0.27);
       const radius = span * (vista.motion ? 0.24 + 0.55 * ease(t * 2) : 0.55);
@@ -188,6 +188,7 @@ export class PassageScene extends Phaser.Scene {
         return;
       }
       if (escaping) return enterOrbit();
+      audioManager.speech.stop();
       if (docking > 0 || !vista.motion) {
         finish();
         return;
@@ -414,6 +415,10 @@ export class PassageScene extends Phaser.Scene {
             messageUntil = clock + 4.8;
             if (i === 2) {
               secret = ANOMALY_SECONDS;
+              if (level === 5 && !next && !dailyEnd) {
+                message = lines.relic[1] + '   +750 CR';
+                audioManager.speech.play('relic');
+              }
               audioManager.playDiscoveryNote(-24, 0.5);
               audioManager.playDiscoveryNote(7.13, 0.14, 0.08, 'triangle');
               audioManager.playDiscoveryNote(7, 0.13, 0.11, 'triangle');

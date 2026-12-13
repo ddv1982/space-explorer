@@ -10,7 +10,13 @@ export function near(a: Point, b: Point, r: number) {
 }
 
 export function clearShots(shots: readonly Shot[], center: Point, r: number) {
-  for (const shot of shots) if (shot.active && near(shot, center, r)) shot.kill();
+  let absorbed = 0;
+  for (const shot of shots)
+    if (shot.active && near(shot, center, r)) {
+      shot.kill();
+      absorbed++;
+    }
+  return absorbed;
 }
 
 export function inBelt(point: Point, center: Point & { displayWidth: number }, slope: number, r: number) {

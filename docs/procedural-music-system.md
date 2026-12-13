@@ -27,3 +27,15 @@ Run `bun run dev` and open `/soundboard.html` to audition every cue or measure t
 ## Radio and credits
 
 The speaker’s first line cues a short signature through the current music bus. A storm discharge contributes a quiet fifth and a close approach adds a low hull tone. Entering a fold pairs two slightly detuned tones. On the final return, three nine-second shots use the opening theme at 80 BPM. The credits bring back the shared playhead of *The Far Side of Dawn* with a low answering line.
+
+## English performances
+
+The client plays 121 short, locally hosted recordings across the campaign and New Game+. The radio script selects a speaker and caption by stable line ID. A generated manifest pins the source fingerprint and clip duration. Chapter cuts allow 860 ms of breathing room per performance, with additional time divided across shorter takes. Priority calls expire when the opportunity passes. All cues are optional. Missing audio leaves the caption and gameplay available.
+
+`VoiceTrack` uses the game audio context. It holds at most four decoded clips in its cache, uses one source at a time and restores its playhead after an interrupted cockpit call. Voice gain has its own slider. Speech lowers the music by about 2.85 dB through a separate gain stage. Pause and visibility use the shared audio clock. Skip and shutdown cancel pending playback.
+
+The production tools use the ElevenLabs CLI and FFmpeg. The shipped game needs neither tool. ECHO uses Alice, Elara uses Sarah, Veyra uses Matilda and the Architect uses Bill. The other roles use Callum, Roger, Lily, Charlie and Eric. The radio filter and key click are applied offline. Elara's archive has a delayed reflection. Her live channel is dry.
+
+- Run `bun run art:voices` to see how many new performances a script change needs. This sends no requests.
+- Run `bun run art:voices --generate` to produce the missing takes using the signed-in workspace. This uses credits. The tool reuses unchanged published mixes and caches clean takes in `output/v10/dry`.
+- Use `--generate --remix` to process cached masters again after editing the filters. Review the mixes, timing and budget before publishing changes. Keep credentials and dry masters outside the game and repository.

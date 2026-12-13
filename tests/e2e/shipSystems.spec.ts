@@ -180,7 +180,12 @@ test('every ship system runs in a real sector without errors', async ({ page, is
   await page.addInitScript(() =>
     window.localStorage.setItem('space-explorer.autoFire.v1', JSON.stringify({ touch: true, keyboard: true }))
   );
-  for (const systems of ['magnet,overdrive', 'surgeCore,bulwark', 'wingman,salvager']) {
+  // Existing save IDs select the new hulls without rewriting checkpoints.
+  for (const [systems, name] of [
+    ['magnet,overdrive', 'INTERCEPTOR'],
+    ['surgeCore,bulwark', 'DREADNOUGHT'],
+    ['wingman,salvager', 'SPECTRE'],
+  ]) {
     await page.goto(`/?browserHarness=1&startLevel=9&systems=${systems}`);
     await waitForScene(page, 'Game');
     await expect
@@ -196,10 +201,10 @@ test('every ship system runs in a real sector without errors', async ({ page, is
     }
     await openPause(page, false);
     await page.getByRole('tab', { name: 'SYSTEMS' }).click();
-    const [support, late] = systems.split(',');
+    const [support] = systems.split(',');
     const label = { surgeCore: 'SURGE CORE' }[support] ?? support.toUpperCase();
     await expect(systemRow(page, 'SUPPORT SYSTEM')).toContainText(label);
-    await expect(systemRow(page, 'COMBAT DOCTRINE')).toContainText(late.toUpperCase());
+    await expect(systemRow(page, 'COMBAT DOCTRINE')).toContainText(name);
     await page.screenshot({ path: test.info().outputPath(`systems-${support}.png`) });
   }
   assertNoBrowserErrors();

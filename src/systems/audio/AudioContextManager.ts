@@ -13,6 +13,8 @@ export class AudioContextManager {
   private ctx: AudioContext | null = null;
   private musicBus: GainNode | null = null;
   private musicDuck: GainNode | null = null;
+  private voiceBus: GainNode | null = null;
+  private voiceDuck: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private sfxVolume = 1;
   private duckDepth = 0;
@@ -31,6 +33,22 @@ export class AudioContextManager {
     return this.musicBus;
   }
 
+  getVoiceBus() {
+    return this.voiceBus;
+  }
+  setVoiceVolume(value: number) {
+    if (!this.ctx || !this.voiceBus) return;
+    const gain = this.voiceBus.gain;
+    gain.cancelScheduledValues(this.ctx.currentTime);
+    if (this.ctx.state === 'running') gain.setTargetAtTime(value * 0.84, this.ctx.currentTime, 0.015);
+    else gain.value = value * 0.84;
+  }
+  voiceActive(active: boolean) {
+    if (!this.ctx || !this.voiceDuck) return;
+    const now = this.ctx.currentTime;
+    this.voiceDuck.gain.cancelScheduledValues(now);
+    this.voiceDuck.gain.setTargetAtTime(active ? 0.72 : 1, now, active ? 0.035 : 0.18);
+  }
   getSfxBus(): GainNode | null {
     return this.sfxBus;
   }
@@ -112,7 +130,11 @@ export class AudioContextManager {
       this.musicBus.gain.value = MUSIC_BUS_LEVEL;
       this.musicDuck = this.ctx.createGain();
       this.musicBus.connect(this.musicDuck);
-      this.musicDuck.connect(limiter);
+      this.voiceDuck = this.ctx.createGain();
+      this.musicDuck.connect(this.voiceDuck);
+      this.voiceDuck.connect(limiter);
+      this.voiceBus = this.ctx.createGain();
+      this.voiceBus.connect(limiter);
 
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.gain.value = SFX_BUS_LEVEL * this.sfxVolume;
@@ -209,6 +231,7 @@ export class AudioContextManager {
 
   resetNodes(): void {
     this.ctx = null;
+    this.voiceBus = this.voiceDuck = null;
     this.musicBus = null;
     this.musicDuck = null;
     this.sfxBus = null;

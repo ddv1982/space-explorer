@@ -1,13 +1,3 @@
-.menu__tools .ui-btn {
-  --fs: clamp(12px, 1.26cqw, 16px);
-  min-width: 0;
-  flex: 1;
-  padding-inline: 5px;
-}
-.menu__tools .menu__flights {
-  flex: 1.24;
-  color: #98eaff;
-}
 .flight-board {
   width: min(94cqw, 656px);
   max-height: 94cqh;
@@ -76,7 +66,7 @@
   justify-self: start;
   min-width: 120px;
 }
-@container layer (max-width:560px) {
+@container layer (max-width: 560px) {
   .flight-option {
     grid-template-columns: 1fr;
     padding: 12px;

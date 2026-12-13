@@ -12,16 +12,16 @@ import { approachShip, filmImage } from './passage/vista';
 import { createPlanet, createSunlight } from './shared/orbit';
 import { startRegisteredScene } from './sceneRegistry';
 
-import { resolution } from '@/systems/narrative/consequences';
+import { finalReply, resolution } from '@/systems/narrative/consequences';
 import { signature } from './cinematics/radio';
-import { radioSetting } from '@/config/story/chapters';
+import { script, voices, radioSetting } from '@/config/story/chapters';
 
 // Three bars per shot at 80 BPM.
 const seconds = 9;
 const credits = [
   ['Space Explorer   /   Created by', 'Douwe de Vries'],
   ['Original score   /   Space Explorer', 'The Far Side of Dawn'],
-  ['Built with', 'Phaser   ·   Three.js'],
+  ['Built with Phaser and Three.js', 'Voices by ElevenLabs'],
   ['To the pilot who brought us home', 'Thank you for flying.'],
 ];
 
@@ -32,10 +32,13 @@ export class EpilogueScene extends Phaser.Scene {
   create() {
     const state = getPlayerState(this.registry);
     const ending = resolution(state);
+    const response = finalReply(state);
     const shots = [
       [ending.title, ending.line],
-      ['Kestrel   /   Open channel', ending.reply],
-      ['Lumen Gate   /   Home orbit', ending.last],
+      ['Kestrel   /   Open channel', script[ending.reply][1]],
+      response
+        ? [voices[script[response][0]].name + '   /   Open channel', script[response][1]]
+        : ['Lumen Gate   /   Home orbit', ending.last],
       ...credits,
     ];
     const guardian = ending.id === 'guardian',
@@ -51,6 +54,7 @@ export class EpilogueScene extends Phaser.Scene {
       space: { reverb: 0.72, delay: 0.31 },
     });
     audioManager.setMusicIntensity(0.82);
+    void audioManager.speech.preload(ending.reply);
     const stars = new Starfield(this, 0xc0eaff, -20);
     const cloud = this.add.image(0, 0, 'stellar-dust').setDepth(-22);
     const shell = createPlanet(this, state.level, -18, false, undefined, state.runSeed);
@@ -92,6 +96,7 @@ export class EpilogueScene extends Phaser.Scene {
     }
     const advance = () => {
       if (paused || done) return;
+      audioManager.speech.stop();
       if (elapsed < 3 * seconds) {
         elapsed = 3 * seconds;
         return;
@@ -127,9 +132,16 @@ export class EpilogueScene extends Phaser.Scene {
       if (glide && !paused) stars.scroll(delta * 0.72);
       if (previous !== cut) {
         previous = cut;
+        audioManager.speech.stop();
+        if (cut === 1) {
+          audioManager.speech.play(ending.reply);
+          if (response) void audioManager.speech.preload(response);
+        }
+        if (cut === 2 && response) audioManager.speech.play(response);
         if (cut === 3) audioManager.startMusic('ambient');
         [credit.textContent, line.textContent] = shots[cut];
-        if (cut < 3 && radioSetting.get() === 'full') signature((['architect', 'elara', 'echo'] as const)[cut], 0.55);
+        if (cut < 3 && radioSetting.get() === 'full')
+          signature(cut === 2 && response ? script[response][0] : (['architect', 'elara', 'echo'] as const)[cut], 0.31);
         if (cut === 6 && state.voyage?.mode === 'plus') line.textContent = 'The gate remembers your name.';
         skip.textContent = cut < 3 ? 'Credits' : 'Skip credits';
         const root = [-5, 2, 4, -1, 0, 7, 12][cut];
@@ -200,6 +212,7 @@ export class EpilogueScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.UPDATE, draw);
       window.removeEventListener('keydown', key);
       if (paused) audioManager.setPaused('gameplay', false);
+      audioManager.speech.clear();
       stars.destroy();
       layer.remove();
     });

@@ -1,82 +1,130 @@
+import { recordings } from '@/config/story/recordings';
+import { audioManager } from '@/systems/AudioManager';
 import { chapters, radioSetting, type Line } from '@/config/story/chapters';
 import { allied, canBridge } from '@/systems/narrative/consequences';
 import { getPlayerState, type PlayerStateData } from '@/systems/PlayerState';
-import { mountUiLayer } from '@/ui/dom';
-import { receiver } from '../cinematics/radio';
-import type { Sector } from './gameplaySession';
+import { flightReceiver } from '../cinematics/radio';
+import type { Flight } from './gameplaySession';
 
 function reply(state: PlayerStateData): Line | undefined {
-  if (state.level === 2) return ['elara', 'If you hear this, we have already been here.'];
-  if (state.level === 14 && canBridge(state))
-    return ['echo', 'When the fleet is clear, fly to both signals. We can save both skies.'];
-  if (state.level === 13) return ['echo', 'Two young rays together can carry the song.'];
+  if (state.level === 14) return canBridge(state) ? 'bridge' : 'reckoning';
+  if (state.level === 9 && state.systems.late)
+    return ({ overdrive: 'hunter', bulwark: 'armour', salvager: 'ghost' } as const)[state.systems.late];
+  if (state.level === 2) return 'repeat';
+  if (state.level === 13) return 'calves';
   if (state.level === 4) {
-    if (state.truce) return ['veyra', 'You gave me room to leave. Clear a transport and I’ll cover you.'];
-    if (state.duels) return ['veyra', 'I remember your flying. Give me room to break away.'];
+    if (state.truce) return 'trust';
+    if (state.duels) return 'history';
   }
-  if (state.level === 6 && state.rescues) return ['veyra', 'My daughter was on one of those transports. Thank you.'];
-  if (state.level === 8 && allied(state.rescues ?? 0, state.truce))
-    return ['veyra', 'I know a way through the dark. I’ll take the first shot.'];
-  if (state.level === 10 && state.duels && !state.truce)
-    return ['veyra', 'We could spend another six days fighting. Or we could find her.'];
-  if (state.level === 12 && state.passages)
-    return ['echo', 'Kestrel’s logs list the same discoveries as ours. In reverse order.'];
+  if (state.level === 6 && allied(state.rescues ?? 0, state.truce)) return 'bastion';
+  if (state.level === 6 && state.rescues) return 'daughter';
+  if (state.level === 8 && allied(state.rescues ?? 0, state.truce)) return 'dark';
+  if (state.level === 10 && state.duels && !state.truce) return 'peace';
+  if (state.level === 12 && state.passages) return 'reverse';
 }
 
 // Reserve a quiet corner only while clear. Never immobilise the pilot for a transmission.
-export function transmissions({ scene, voyage, levelManager, enemyPool, hazardBeamSystem }: Sector) {
-  if (voyage && voyage.mode !== 'plus') return;
+export function transmissions({ scene, voyage, campaign, levelManager, enemyPool, hazardBeamSystem }: Flight) {
+  if (!campaign) return;
   const chapter = chapters[levelManager.currentLevel - 1];
-  let index = 0,
-    remaining = 0,
+  const intro = voyage ? chapter.reprise : chapter.call;
+  void audioManager.speech.preload(intro);
+  const used = new Set<Line>();
+  let age = 0,
+    gap = 0,
+    index = 0,
     next = 6;
-  let layer: HTMLElement | undefined;
-  let radio: ReturnType<typeof receiver> | undefined;
-  function unsafe() {
+  type Call = { line: Line; until: number; urgent: boolean };
+  let pending: Call | undefined;
+  let active: Call | undefined;
+  let remaining = 0;
+  let radio: ReturnType<typeof flightReceiver> | undefined;
+  function receiver() {
+    return (radio ??= flightReceiver());
+  }
+  function post(line: Line, ttl = 9000, urgent = false) {
+    if (radioSetting.get() === 'off' || used.has(line) || (pending?.urgent && !urgent)) return;
+    if (urgent && active) finish();
+    pending = { line, until: age + ttl, urgent };
+    void audioManager.speech.preload(line);
+  }
+  function finish() {
+    if (radio) radio.node.hidden = true;
+    audioManager.speech.stop();
+    active = undefined;
+    gap = 1700;
+  }
+  function unsafe(urgent: boolean) {
     const { width, height } = scene.scale;
     if (
-      height < 400 ||
-      hazardBeamSystem.getGroup().countActive(true) ||
-      enemyPool.getEnemyBulletGroup().countActive(true) > 12
+      !urgent &&
+      (hazardBeamSystem.getGroup().countActive(true) || enemyPool.getEnemyBulletGroup().countActive(true) > 12)
     )
       return true;
-    const right = Math.min(420, width * (width < 700 ? 0.58 : 0.38)) + 0.02 * width + 20;
-    const top = height * 0.97 - 145;
+    const { right, top } = receiver().bounds(width, height);
+    const margin = Math.min(20, width * 0.02);
     for (const body of scene.physics.world.bodies) {
-      if (body.enable && body.left <= right && body.bottom > top) return true;
+      if (body.enable && body.left <= right + margin && body.bottom > top) return true;
     }
     return false;
   }
-  function update(dt: number, blocked: boolean) {
-    if (!remaining && index >= 2) return;
-    const now = levelManager.travelSeconds;
-    if (!remaining && now < next) return;
-    const off = radioSetting.get() === 'off';
-    if (blocked || off || unsafe()) {
-      if (radio && !radio.node.hidden) radio.node.hidden = true;
-      if (off) remaining = 0;
-      return;
-    }
-    if (remaining && radio) {
-      remaining = Math.max(0, remaining - dt);
-      if (!remaining) {
-        radio.node.hidden = true;
-        next = Math.max(next, now + 4);
-      } else if (radio.node.hidden) radio.show();
-      return;
-    }
-    const line = index === 0 ? (voyage ? chapter.reprise : chapter.call) : reply(getPlayerState(scene.registry));
-    index++;
-    if (!line) return;
-    if (!radio) {
-      layer = mountUiLayer();
-      radio = receiver();
-      radio.node.classList.add('radio--flight');
-      layer.append(radio.node);
-    }
-    radio.speak(line);
-    remaining = 4800;
-    next = now + 15;
+  function cancel(line: Line) {
+    if (pending?.line === line) pending = undefined;
+    if (active?.line === line) finish();
   }
-  return { update, destroy: () => layer?.remove() };
+  function update(dt: number, blocked: boolean, combat: boolean) {
+    age += dt;
+    gap -= dt;
+    if (radioSetting.get() === 'off') {
+      if (active) finish();
+      pending = undefined;
+      return;
+    }
+    if (pending && age + recordings[pending.line][1] > pending.until) pending = undefined;
+    if (active && age >= active.until) finish();
+    if (active && radio) {
+      if (blocked || (!active.urgent && combat) || unsafe(active.urgent)) {
+        if (!radio.node.hidden) {
+          radio.node.hidden = true;
+          audioManager.speech.hold();
+        }
+        return;
+      }
+      if (radio.node.hidden) {
+        radio.show();
+        audioManager.speech.resume();
+      }
+      remaining -= dt;
+      if (remaining <= 0) finish();
+      return;
+    }
+    if (blocked || (!pending?.urgent && (combat || gap > 0))) return;
+    const now = levelManager.travelSeconds;
+    if (!pending) {
+      if (index >= 2 || now < next) return;
+      const line = index === 0 ? intro : reply(getPlayerState(scene.registry));
+      if (!line) {
+        index++;
+        return;
+      }
+      if (unsafe(false)) return;
+      index++;
+      next = now + 15;
+      pending = { line, until: Infinity, urgent: false };
+    } else if (unsafe(pending.urgent)) return;
+    active = pending;
+    pending = undefined;
+    used.add(active.line);
+    remaining = Math.max(3000, recordings[active.line][1] + 850);
+    receiver().speak(active.line);
+  }
+  return {
+    update,
+    post,
+    cancel,
+    destroy() {
+      audioManager.speech.clear();
+      radio?.destroy();
+    },
+  };
 }

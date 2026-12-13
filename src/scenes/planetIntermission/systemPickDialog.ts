@@ -73,7 +73,7 @@ function choose<T extends string>(
   const sheet = h(
     'section',
     {
-      className: 'ui-panel menu-sheet pick',
+      className: 'ui-panel ui-sheet pick',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': 'pick-title',

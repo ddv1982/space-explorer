@@ -2,10 +2,11 @@
 export interface AudioVolumes {
   music: number;
   effects: number;
+  voice: number;
 }
 
 const AUDIO_SETTINGS_STORAGE_KEY = 'space-explorer.audio.v1';
-const DEFAULT_VOLUMES: AudioVolumes = { music: 1, effects: 1 };
+const DEFAULT_VOLUMES: AudioVolumes = { music: 1, effects: 1, voice: 0.85 };
 
 type AudioSettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -27,6 +28,7 @@ export function loadAudioVolumes(storage: AudioSettingsStorage | null = getStora
     const record = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
     return {
       music: readVolume(record.music, DEFAULT_VOLUMES.music),
+      voice: readVolume(record.voice, DEFAULT_VOLUMES.voice),
       effects: readVolume(record.effects, DEFAULT_VOLUMES.effects),
     };
   } catch {

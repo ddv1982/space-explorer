@@ -1,4 +1,6 @@
 import { electrical, SECTOR_PATHS } from '@/config/flightPaths';
+import { rescueCall } from '../narrative/consequences';
+import { getPlayerState, updatePlayerState } from '../PlayerState';
 import { near } from './fields';
 import { getActiveSection } from '@/config/LevelsConfig';
 import { combatTactics } from '@/config/gameplayDifficulty';
@@ -43,6 +45,7 @@ export class Formation {
   private launched = false;
   private commitAt = 0;
   private ionFront = false;
+  private aceAvailable = false;
   private reserves = false;
   private hard = false;
   private savedAt = 0;
@@ -54,16 +57,23 @@ export class Formation {
     private rescue: () => void
   ) {
     const { scene } = s;
+    const level = s.levelManager.currentLevel;
+    this.aceAvailable =
+      s.campaign && [3, 6, 9, 11].includes(level) && getPlayerState(scene.registry).korven !== 'defeated';
     this.transport = scene.add.image(0, 0, 'transit', '0').setVisible(false).setDepth(2.4).setTint(0x9bfffa);
     this.carrier = scene.add.image(0, 0, 'transit', '1').setVisible(false).setDepth(0.8).setAlpha(0.68);
   }
   begin(mission: Mission, side: number) {
     this.mission = mission;
+    if (this.s.calls && (mission === 'escort' || mission === 'fleet')) {
+      const crew = rescueCall(this.s.levelManager.currentLevel, getPlayerState(this.s.scene.registry).rescues ?? 0);
+      if (crew) this.s.calls.post(crew, 7000);
+    }
     this.sign = side;
     const tactics = combatTactics(this.s.levelManager.currentLevel);
     const mode = this.s.voyage;
     this.ionFront =
-      (!mode || mode.mode === 'plus') &&
+      this.s.campaign &&
       electrical(SECTOR_PATHS[this.s.levelManager.currentLevel - 1].weather.field) &&
       (mission === 'hive' || mission === 'intercept' || mission === 'fleet');
     const elite = mode?.mode === 'plus' || (mode?.mode === 'frontier' && mode.leg >= 4);
@@ -111,10 +121,25 @@ export class Formation {
       if (this.hard && roster.length >= 3 && i === 0 && type !== 'splitter') ship.promoteVeteran();
       const order: Order = { role, side, special };
       ship.order = order;
+      if (this.aceAvailable && type === 'fighter') {
+        const previous = getPlayerState(scene.registry).korven;
+        this.aceAvailable = false;
+        order.korven = true;
+        ship.promoteVeteran();
+        ship.markAsAce();
+        if (previous === 'wounded') ship.hp = Math.ceil(ship.maxHp * 0.8);
+        this.s.calls?.post(previous === 'wounded' ? 'vengeance' : previous ? 'shadow' : 'contact', 5400);
+        createShipLabel(scene, x, 92, 'KORVEN', '#ffbc82');
+        updatePlayerState(scene.registry, { korven: 'escaped' });
+      }
       this.orders.push({ ship, order });
     }
   }
   defeat(ship: EnemyBase) {
+    if (ship.order?.korven) {
+      updatePlayerState(this.s.scene.registry, { korven: 'defeated' });
+      this.s.calls?.post('lost', 5000, true);
+    }
     if (!this.mission || !ship.order || !this.orders.some((m) => m.order === ship.order)) return;
     this.casualties++;
     if (ship.order.role === 'lead') {
@@ -258,6 +283,8 @@ export class Formation {
     if (this.ionFront && this.age >= 2200 && this.age - dt < 2200)
       createShipLabel(scene, width / 2, 125, 'ION FRONT • WING COMMS FAILING', '#aafaff');
     const disrupted = this.ionFront && this.age >= 4000 && this.age < 7200;
+    if (disrupted && this.age - dt < 4000 && this.orders.some((m) => deployed(m) && m.order.protected))
+      this.s.calls?.post('grid', 3200, true);
     const lead = this.orders[0];
     const command = lead && deployed(lead) && lead.order.role === 'lead' ? lead.ship : null;
     if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
@@ -267,7 +294,17 @@ export class Formation {
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
-      if (!this.broken && (!disrupted || ship === command) && (commit || order.destination === undefined)) {
+      if (order.korven) {
+        if (ship.hp <= ship.maxHp * 0.4) {
+          order.retreat = true;
+          order.protected = false;
+          updatePlayerState(scene.registry, { korven: 'wounded' });
+          createShipLabel(scene, ship.x, ship.y, 'KORVEN • BREAKING OFF', '#ffbc82');
+          continue;
+        }
+        if (!disrupted && commit) order.destination = Math.max(32, Math.min(width - 32, x + habit * 100 + vx * 0.25));
+        ink.lineStyle(2, 0xff963a, 1).lineBetween(ship.x - 11, ship.y - 5, ship.x - 6, ship.y + 6);
+      } else if (!this.broken && (!disrupted || ship === command) && (commit || order.destination === undefined)) {
         order.destination = destination(m, command, this.s.asteroidGroup, {
           width,
           x,

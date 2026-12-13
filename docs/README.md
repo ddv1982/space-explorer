@@ -18,6 +18,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - **Tune an encounter:** level definition → `LevelsConfig` selectors → `WaveManager`.
 - **Add an enemy:** enemy type/config → `EnemyPool` registry → wave spawn handler → collision registry.
 - For gameplay flow, follow `gameplaySession` → `GameSceneFlowController` → `PlayerState`.
+- For the full voiced campaign and optional rescues, see [A Universe That Remembers](campaign-v10.md).
 - For the campaign mystery, characters and ending conditions, see [Echoes of the Lost](story.md).
 - For crossings and the prologue, follow `PassageScene` → `passage/` → `config/crossings.ts`. The intermission hangar owns the docked ship.
 - For discoveries, follow `expedition` → `sectorRoute` → `flightLandscape`.

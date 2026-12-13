@@ -1,5 +1,6 @@
 /* ---------- ship system pick ---------- */
-.pick .ui-caption {
+.pick .ui-caption,
+.gun-intro .ui-caption {
   flex: none;
 }
 
@@ -70,13 +71,8 @@
 }
 
 /* ---------- special gun intro ---------- */
-/* Higher specificity than the sheet's container profiles, which widen settings to 720px. */
-.menu-sheet.gun-intro {
-  width: min(100%, 440px);
-}
-
-.gun-intro .ui-caption {
-  flex: none;
+.gun-intro {
+  --sheet-width: 440px;
 }
 
 .gun-intro .ui-heading {
@@ -96,11 +92,11 @@
   color: var(--t-secondary);
 }
 
-.gun-intro .menu-sheet__done.ui-btn {
+.gun-intro .ui-sheet__done.ui-btn {
   --done-gap: 22px;
 }
 
-.gun-intro .menu-sheet__done.ui-btn:focus-visible {
+.gun-intro .ui-sheet__done.ui-btn:focus-visible {
   outline: none;
   --edge: #fff;
   --fill: var(--c-cyan-bright);

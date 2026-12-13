@@ -39,6 +39,9 @@ export class ShipSystemsRuntime {
   /** Null flies the standard gun: sectors before `SPECIAL_GUN_CHARGE.fromLevel`. */
   private gun: MainGunId | null;
   private gunCharge = 1;
+  capacitor = false;
+  campaign = false;
+  onGraze?: () => void;
   /** The first sector with special guns points at the swap key until the player's first swap there. */
   private swapHintPending: boolean;
 
@@ -89,7 +92,13 @@ export class ShipSystemsRuntime {
   updateGunCharge(deltaMs: number): boolean {
     if (this.gun === null) return false;
     if (this.gun === 'lance') {
-      this.gunCharge = Math.min(1, this.gunCharge + deltaMs / SPECIAL_GUN_CHARGE.refillMs);
+      this.gunCharge = Math.min(
+        1,
+        this.gunCharge +
+          (deltaMs / SPECIAL_GUN_CHARGE.refillMs) *
+            (this.campaign && this.systems.late === 'overdrive' ? 0.7 : 1) *
+            (this.capacitor ? 1.18 : 1)
+      );
       return false;
     }
     this.gunCharge = Math.max(0, this.gunCharge - deltaMs / SPECIAL_GUN_CHARGE.drainMs);

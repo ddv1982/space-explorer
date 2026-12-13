@@ -1,6 +1,9 @@
 /* =================== pause =================== */
 
 .pause {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
   --pad: 28px;
   --title-size: 52px;
   --tab-h: 40px;
@@ -151,36 +154,6 @@
   color: var(--t-muted);
 }
 
-.pause__settings {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.pause__settings .ui-settings {
-  --tier-h: 28px;
-  --tier-gap: 12px;
-  --section-gap: 16px;
-  --slider-col-gap: 16px;
-  align-items: center;
-}
-
-.pause__settings .ui-tier {
-  width: min(100%, 330px);
-}
-
-.pause__settings .ui-sliders {
-  align-self: stretch;
-  grid-template-columns: minmax(0, 330px);
-  justify-content: center;
-}
-
-@container layer (min-width: 390px) {
-  .pause__settings .ui-sliders {
-    grid-template-columns: repeat(2, minmax(0, 330px));
-  }
-}
-
 .pause__status {
   display: grid;
   place-items: center;
@@ -227,12 +200,6 @@
     --pad: 14px;
     --title-size: 40px;
   }
-
-  .pause__settings .ui-settings {
-    --tier-label: 128px;
-    --tier-fs: 11px;
-    --tier-label-fs: 12px;
-  }
 }
 
 @container layer (max-width: 355px) {
@@ -266,10 +233,8 @@
       display: block;
     }
   }
-}
 
-/* A system card keeps SWAP beside its text instead, so the description gets two lines. */
-@container layer (max-width: 519px) and (min-height: 640px) {
+  /* System cards keep SWAP beside the text. */
   .pause-slot.pause-system {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: none;
@@ -325,17 +290,6 @@
     display: none;
   }
 
-  .pause__settings .ui-settings {
-    --tier-h: 24px;
-    --tier-gap: 8px;
-    --section-gap: 10px;
-    --slider-gap: 4px;
-    --slider-col-gap: 12px;
-    --tier-label: 128px;
-    --tier-fs: 11px;
-    --tier-label-fs: 12px;
-  }
-
   @container layer (min-width: 452px) {
     .pause {
       --title-size: 26px;
@@ -364,24 +318,4 @@
   .pause-slot__sub {
     display: none;
   }
-}
-
-/* Keep both action buttons reachable when touch and keyboard have separate rows. */
-@container layer (min-width: 550px) and (max-height: 430px) {
-  .pause__settings .ui-settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px 16px;
-    --tier-label: clamp(105px, 18cqw, 128px);
-    --tier-label-fs: 11px;
-  }
-  .pause__settings .ui-tier ~ * { margin-top: 0; }
-  .pause__settings .ui-sliders { grid-column: 1 / -1; }
-  .pause__settings .ui-slider { height: 38px; }
-  @container slider (max-width: 259px) {
-    .pause__settings .ui-slider { grid-template-rows: 15px 23px; }
-  }
-}
-@container layer (max-height: 430px) {
-  .pause { overflow-y: auto; }
 }

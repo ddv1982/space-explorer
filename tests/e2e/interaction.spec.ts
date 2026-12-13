@@ -28,6 +28,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openMenu(page);
     await openMenuSettings(page);
+    await expect(page.getByRole('slider', { name: 'VOICE VOLUME' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('QUALITY: AUTO')).toBeVisible();
     await expect(page.getByText('DIFFICULTY: NORMAL')).toBeVisible();
     await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
@@ -124,8 +125,12 @@ test('pause settings persist quality without reloading or leaving the active run
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(async () => (await snapshot(page)).gameSize).toEqual({ width: 844, height: 390 });
+  const voice = page.getByRole('slider', { name: 'VOICE VOLUME' });
+  await expect(voice).toBeInViewport({ ratio: 1 });
+  await pressControl(voice, 'ArrowLeft');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await snapshot(page)).gameSize).toEqual({ width: 390, height: 844 });
+  await expect(voice).toHaveValue('84');
   await expect(page.getByText(/^DIFFICULTY: /)).toBeInViewport();
   await expect(page.getByText(/^QUALITY: /)).toBeInViewport();
 

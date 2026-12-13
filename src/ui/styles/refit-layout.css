@@ -200,7 +200,7 @@
   }
 }
 
-@container layer (min-aspect-ratio:25 / 28) and (max-height:440px) {
+@container layer (min-aspect-ratio: 25 / 28) and (max-height: 440px) {
   .refit {
     --m-dest: 5px;
     --m-status: 6px;
@@ -217,12 +217,12 @@
     letter-spacing: 0.3px;
   }
 }
-@container layer (max-height:620px) and (min-width:900px) {
+@container layer (max-height: 620px) and (min-width: 900px) {
   .refit__next {
     display: none;
   }
 }
-@container layer (max-height:620px) and (max-aspect-ratio:25 / 28) {
+@container layer (max-height: 620px) and (max-aspect-ratio: 25 / 28) {
   .refit:has(.refit__systems) {
     --card-h: 44px;
     --card-gap: 3px;
@@ -232,7 +232,7 @@
     letter-spacing: 0.25px;
   }
 }
-@container layer (max-height:365px) and (min-aspect-ratio:25 / 28) {
+@container layer (max-height: 365px) and (min-aspect-ratio: 25 / 28) {
   .refit__destination,
   .refit__orbit {
     display: none;

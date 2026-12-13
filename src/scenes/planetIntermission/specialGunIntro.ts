@@ -24,12 +24,12 @@ export function describeSpecialGunIntro(touch: boolean): readonly string[] {
  * choose: CONTINUE (or Enter, Space, Escape) closes it, and focus never leaves it while it is open.
  */
 export function createSpecialGunIntroCard(touch: boolean, onContinue: () => void): SpecialGunIntroCard {
-  const done = h('button', { type: 'button', className: 'ui-btn ui-btn--primary menu-sheet__done' }, 'CONTINUE');
+  const done = h('button', { type: 'button', className: 'ui-btn ui-btn--primary ui-sheet__done' }, 'CONTINUE');
   done.addEventListener('click', onContinue);
   const sheet = h(
     'section',
     {
-      className: 'ui-panel menu-sheet gun-intro',
+      className: 'ui-panel ui-sheet gun-intro',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': 'gun-intro-title',

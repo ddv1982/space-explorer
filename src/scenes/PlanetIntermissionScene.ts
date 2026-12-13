@@ -180,6 +180,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       this.closeDialog();
       if (id !== current) {
         this.state.systems = setShipSystem(this.state.systems, slot.slot, id);
+        this.hangar?.install();
         setPlayerState(this.registry, this.state);
         audioManager.playUi('uiConfirm');
       } else audioManager.playUi();

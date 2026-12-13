@@ -11,6 +11,7 @@ export interface Order {
   destination?: number;
   retreat?: boolean;
   protected?: boolean;
+  korven?: boolean;
 }
 
 interface Wing {

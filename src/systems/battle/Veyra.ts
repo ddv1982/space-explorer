@@ -10,6 +10,9 @@ import { stereoPan } from '@/utils/layout';
 import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
+import { rescued } from '../narrative/consequences';
+import { getPlayerState, updatePlayerState } from '../PlayerState';
+import { near, clearShots } from './fields';
 import { damage } from './terrain';
 
 const ATTACK_MS = 1050;
@@ -74,6 +77,11 @@ export class Veyra {
   private readonly plume: Phaser.GameObjects.Image;
   private age = 0;
   private attack = 0;
+  private engine: 'normal' | 'failing' | 'recovered' | 'gone' = 'normal';
+  private remaining = 0;
+  private cover = 0;
+  private sparks = 0;
+  private driftX = 0;
   private intercept = 0;
   private exhaust = 0;
   private readonly lance: Trace;
@@ -121,11 +129,38 @@ export class Veyra {
       .setOrigin(0.5, 0.2)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(CYAN);
+    const state = getPlayerState(scene.registry);
+    if (state.level === 14 && state.veyra) s.calls?.post('return', 6500, true);
+    else if (state.level === 12 && state.veyra) this.engine = 'recovered';
+    else if (state.level === 4 || state.level === 8) s.calls?.post('escort', 6500, true);
     audioManager.playSfx('veyraArrive');
     createShipLabel(scene, player.x, player.y, 'VEYRA • ON YOUR WING', '#85f9ff');
   }
 
   update(dt: number, boss: Boss, ships: EnemyBase[], shots: EnemyBullet[]) {
+    if (this.engine === 'gone') return;
+    if (this.s.campaign && this.s.levelManager.currentLevel === 12) {
+      if (
+        this.engine === 'normal' &&
+        this.age >= 800 &&
+        (boss.phase >= 2 || !boss.twin?.active || boss.twin.phase >= 2)
+      ) {
+        this.engine = 'failing';
+        this.remaining = 8500;
+        const { player, scene } = this.s;
+        const distance = Math.min(170, scene.scale.width * 0.36);
+        this.driftX = player.x + (player.x < scene.scale.width / 2 ? distance : -distance);
+        this.s.calls?.post('drive', 8000, true);
+        this.clearTraces();
+        this.s.effectsManager.createSparkBurst(this.hull.x, this.hull.y);
+        clearShots(shots, this.hull, 115);
+        createShipLabel(this.s.scene, this.hull.x, this.hull.y, 'COVER VEYRA', '#ffdf9a');
+      }
+      if (this.engine === 'failing') {
+        this.distress(dt, shots);
+        return;
+      }
+    }
     this.fly(dt, boss.x);
     if (this.age < 700) return;
     if ((this.intercept -= dt) <= 0) {
@@ -174,6 +209,47 @@ export class Veyra {
     this.fire(this.lance, boss.x + offset, boss.y);
     boss.takeDamage(amount, boss.x + offset);
     return true;
+  }
+
+  private distress(dt: number, shots: EnemyBullet[]) {
+    const { scene, player, effectsManager } = this.s;
+    const ship = this.hull;
+    const { width, height } = scene.scale;
+    if (this.remaining > 7650) ship.x += (this.driftX - ship.x) * (1 - Math.exp(-dt / 190));
+    ship
+      .setVisible(true)
+      .setTint(0xff9c66)
+      .setPosition(Phaser.Math.Clamp(ship.x, 40, width - 40), Phaser.Math.Clamp(ship.y, 100, height - 65));
+    this.plume.setVisible(false);
+    this.remaining -= dt;
+    if ((this.sparks -= dt) <= 0) {
+      effectsManager.trailDamagedHull(ship.x, ship.y + 12);
+      this.sparks = 220;
+    }
+    if (this.remaining <= 7650 && near(player, ship, Math.min(104, width * 0.24))) {
+      this.cover += dt;
+      clearShots(shots, ship, 75);
+      ship.setTint(0x82ffda);
+    }
+    if (this.cover >= 1200) this.resolveEngine(true);
+    else if (this.remaining <= 0) this.resolveEngine(false);
+  }
+
+  private resolveEngine(safe: boolean) {
+    const { scene, calls } = this.s;
+    const tow = !safe && rescued(getPlayerState(scene.registry).rescues ?? 0, 5);
+    this.engine = safe ? 'recovered' : 'gone';
+    updatePlayerState(scene.registry, { veyra: safe ? 'rescued' : tow ? 'towed' : 'withdrew' });
+    calls?.post(safe ? 'saved' : tow ? 'repair' : 'retreat', 6800, true);
+    createShipLabel(
+      scene,
+      this.hull.x,
+      this.hull.y,
+      safe ? 'DRIVE ONLINE' : tow ? 'TOW SECURED' : 'VEYRA WITHDREW',
+      '#b4fff5'
+    );
+    this.hull.setVisible(safe).setTint(0x74ffef);
+    this.plume.setVisible(safe);
   }
 
   private fire(trace: Trace, x: number, y: number) {
@@ -263,6 +339,9 @@ export class Veyra {
   }
 
   depart() {
+    // Clearing Gemini before the repair deadline also secures the area.
+    if (this.engine === 'failing') this.resolveEngine(true);
+    if (this.engine === 'gone') return;
     this.clearTraces();
     audioManager.playSfx('veyraDepart');
     let lastY = this.hull.y;

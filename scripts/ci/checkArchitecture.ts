@@ -33,3 +33,11 @@ function visit(file: string) {
 }
 for (const file of files) visit(file);
 console.log(`Checked ${files.size} source modules for static runtime cycles.`);
+
+// A forgotten sheet can leave an entire screen unstyled without breaking the build.
+const css = await Bun.file('src/ui/ui.css').text();
+const sheets = new Set(new Bun.Glob('*.css').scanSync('src/ui/styles'));
+for (const [, file] of css.matchAll(/@import\s+['"]\.\/styles\/([^'"]+)['"]/g)) {
+  if (!sheets.delete(file)) throw new Error('Missing or repeated stylesheet in ui.css: ' + file);
+}
+if (sheets.size) throw new Error('Stylesheets missing from ui.css: ' + [...sheets].join(', '));

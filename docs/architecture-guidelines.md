@@ -123,7 +123,13 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 ## UI layers
 
-`src/ui/ui.css` defines the cascade order. Shared tokens and controls load first, followed by each screen and its container queries. Keep the refit layout overrides after the cards. Verify keyboard focus and compact landscape layouts when changing shared controls.
+`src/ui/ui.css` is the single import list. Load tokens, shared components and then screens. Keep each screen’s responsive rules with its styles or in its adjacent layout file. The menu and refit layouts load after their components.
+
+- `panels.css` owns modal surfaces, sheets, frames, tabs and headings shared by several scenes.
+- `settings.css` owns both settings forms. Use the menu and pause modifiers for spacing. The form’s available width determines how many sliders fit.
+- `star-chart.css` and `radio.css` are shared components. The game reads the reserved radio corner from CSS on resize, keeping layout measurements out of the steady frame loop. Keep the crossing, epilogue and credit layout in `cinematics.css`.
+
+The architecture check flags missing or repeated stylesheet imports. Run `bun run format:check` for CSS and TypeScript. Check focus order, touch targets and slider visibility in both settings forms, especially on short landscape phones.
 
 ## Flight rendering
 
