@@ -21,7 +21,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
   planetName: 'Umbral Rook',
   bgColor: '#060608',
   accentColor: 0xffe08f,
-  colorGrade: { brightness: 0.05, contrast: 1.16, saturation: 0.92 },
   planetPalette: [0x3c3c48, 0xfff2c8],
   enemies: [
     { type: 'bomber', weight: 22 },

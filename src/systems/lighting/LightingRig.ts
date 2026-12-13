@@ -12,11 +12,11 @@ interface PooledLight {
   remainingMs: number;
   durationMs: number;
   peakIntensity: number;
-  follow: { target: { x: number; y: number; visible?: boolean }; intensity: number; offsetY: number } | null;
+  follow: { target: FollowTarget; intensity: number; offsetY: number } | null;
   startedAt: number;
 }
 
-type FollowTarget = { x: number; y: number; visible?: boolean };
+type FollowTarget = { x: number; y: number; visible?: boolean; strength?: number };
 
 /** A requested follow light; `slot` is null while the light budget cannot afford it. */
 interface FollowerRegistration {
@@ -99,7 +99,7 @@ export class LightingRig {
         const { target, intensity, offsetY } = slot.follow;
         const active = target.visible !== false && intensity > 0;
         slot.light.setPosition(target.x, target.y + offsetY);
-        slot.light.setIntensity(active ? intensity : 0);
+        slot.light.setIntensity(active ? intensity * (target.strength ?? 1) : 0);
         slot.light.setVisible?.(active);
         continue;
       }
@@ -151,7 +151,7 @@ export class LightingRig {
     slot.light.setColor(color);
     const active = target.visible !== false && intensity > 0;
     slot.light.setPosition(target.x, target.y + offsetY);
-    slot.light.setIntensity(active ? intensity : 0);
+    slot.light.setIntensity(active ? intensity * (target.strength ?? 1) : 0);
     slot.light.setVisible?.(active);
   }
 

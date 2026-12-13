@@ -1,22 +1,25 @@
 import Phaser from 'phaser';
-import { resolveRunVariation } from './runVariation';
-import { createLivingBackground, type LivingBackground } from './parallax/LivingBackground';
-import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig } from '../config/LevelsConfig';
+import { resolveRunVariation, type SkyVariation } from './runVariation';
+import {
+  getLevelConfig,
+  type LevelConfig,
+  type LevelSectionConfig,
+  type ScriptedHazardConfig,
+} from '../config/LevelsConfig';
+import { SECTOR_PATHS } from '../config/flightPaths';
+import { getBackgroundMotion } from '../config/motionSettings';
+import { Starfield } from './parallax/Starfield';
 import { resolveSectionAtmosphereTargets } from './parallax/atmosphereProfile';
 import { updateHazardOverlay as updateHazardOverlayRuntime } from './parallax/hazardOverlayRuntime';
-import { runtimePerformanceBudget, type RuntimePerformanceSnapshot } from './RuntimePerformanceBudget';
 
 export class ParallaxBackground {
   private scene: Phaser.Scene | null = null;
-  private livingBackground: LivingBackground | null = null;
+  private stars: Starfield | null = null;
+  private dust: Phaser.GameObjects.Image | null = null;
+  sky!: SkyVariation;
+  private level = 1;
   private levelConfig?: LevelConfig;
   private elapsed = 0;
-  private dx = 0;
-  private dy = 0;
-  travel(dx: number, dy: number) {
-    this.dx = dx;
-    this.dy = dy;
-  }
   private currentWidth = 0;
   private currentHeight = 0;
   private atmosphereAlpha = 1;
@@ -29,23 +32,25 @@ export class ParallaxBackground {
   private targetHazardOverlayAlpha = 0;
   private activeHazards: ScriptedHazardConfig[] = [];
   private hazardOverlay: Phaser.GameObjects.Graphics | null = null;
-  private unsubscribePerformanceBudget: (() => void) | null = null;
 
-  create(scene: Phaser.Scene, levelConfig?: LevelConfig, sky = resolveRunVariation(scene).sky): void {
+  create(scene: Phaser.Scene, level: number, sky = resolveRunVariation(scene).sky): void {
     this.destroy();
-    this.initializeSceneState(scene, levelConfig);
-    this.livingBackground = createLivingBackground(scene, levelConfig?.name, sky, levelConfig?.colorGrade);
-    this.createHazardOverlay(scene);
-    this.unsubscribePerformanceBudget = runtimePerformanceBudget.subscribe((snapshot) => {
-      this.applyRuntimePerformanceBudget(snapshot);
-    });
-    this.applyRuntimePerformanceBudget(runtimePerformanceBudget.getSnapshot());
-  }
-
-  private initializeSceneState(scene: Phaser.Scene, levelConfig?: LevelConfig): void {
     this.scene = scene;
-    this.levelConfig = levelConfig;
-    this.resetRuntimeFieldState(scene.cameras.main.width, scene.cameras.main.height);
+    this.level = level;
+    this.sky = sky;
+    this.levelConfig = getLevelConfig(level);
+    this.stars = new Starfield(scene, this.levelConfig.planetPalette[1], -20, sky.starOffsets);
+    if (scene.textures.exists('stellar-dust')) {
+      this.dust = scene.add
+        .image(0, 0, 'stellar-dust')
+        .setDepth(-21)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setFlip(sky.mirrored, level % 3 === 0)
+        .setTint(sky.tint)
+        .setAlpha(0.65);
+    }
+    this.resize(scene.cameras.main.width, scene.cameras.main.height);
+    this.createHazardOverlay(scene);
   }
 
   private createHazardOverlay(scene: Phaser.Scene): void {
@@ -58,23 +63,24 @@ export class ParallaxBackground {
     if (!this.scene || width <= 0 || height <= 0) return;
     this.currentWidth = width;
     this.currentHeight = height;
-    this.livingBackground?.resize(width, height);
+    this.stars?.resize(width, height);
+    const span = Math.max(width, height * 1.5) * (1.08 + this.sky.pathIndex * 0.13);
+    const [u, v] = this.sky.starOffsets[0];
+    this.dust
+      ?.setPosition(width / 2 + (span - width) * (u - 0.5), height / 2 + (span / 1.5 - height) * (v - 0.5))
+      .setDisplaySize(span, span / 1.5);
   }
 
   destroy(): void {
-    this.livingBackground?.destroy();
-    this.livingBackground = null;
-    this.unsubscribePerformanceBudget?.();
-    this.unsubscribePerformanceBudget = null;
+    this.stars?.destroy();
+    this.stars = null;
+    this.dust?.destroy();
+    this.dust = null;
     this.scene = null;
     this.levelConfig = undefined;
-    this.resetRuntimeFieldState(0, 0);
+    this.resetRuntimeFieldState();
     this.hazardOverlay?.destroy();
     this.hazardOverlay = null;
-  }
-
-  private applyRuntimePerformanceBudget(snapshot: RuntimePerformanceSnapshot): void {
-    this.livingBackground?.setPressure(snapshot.pressureLevel);
   }
 
   setSectionAtmosphere(section: LevelSectionConfig | null, sectionProgress: number): void {
@@ -87,10 +93,10 @@ export class ParallaxBackground {
     this.activeHazards = targets.activeHazards;
   }
 
-  private resetRuntimeFieldState(width: number, height: number): void {
+  private resetRuntimeFieldState(): void {
     this.elapsed = 0;
-    this.currentWidth = width;
-    this.currentHeight = height;
+    this.currentWidth = 0;
+    this.currentHeight = 0;
     this.atmosphereAlpha = 1;
     this.targetAtmosphereAlpha = 1;
     this.atmosphereDrift = 1;
@@ -104,8 +110,11 @@ export class ParallaxBackground {
 
   update(delta: number): void {
     this.elapsed += delta;
-    this.updateAtmosphereState(delta);
-    this.updateVisualLayers(delta);
+    if (getBackgroundMotion() === 'glide') {
+      this.updateAtmosphereState(delta);
+      this.dust?.setAlpha(0.65 * this.atmosphereAlpha);
+      if (delta <= 250) this.stars?.scroll(delta * this.atmosphereDrift);
+    }
     this.hazardOverlayAlpha = this.updateHazardOverlay(delta);
   }
 
@@ -124,18 +133,6 @@ export class ParallaxBackground {
     this.landmarkAlpha = Phaser.Math.Linear(this.landmarkAlpha, this.targetLandmarkAlpha, alpha);
   }
 
-  private updateVisualLayers(delta: number): void {
-    this.livingBackground?.update(
-      delta,
-      this.atmosphereDrift,
-      this.atmosphereAlpha,
-      this.landmarkAlpha,
-      this.dx,
-      this.dy
-    );
-    this.dx = this.dy = 0;
-  }
-
   private updateHazardOverlay(delta: number): number {
     return updateHazardOverlayRuntime({
       overlay: this.hazardOverlay,
@@ -151,7 +148,16 @@ export class ParallaxBackground {
     });
   }
 
-  getLivingBackgroundSnapshot() {
-    return this.livingBackground?.snapshot() ?? null;
+  get lightLevel() {
+    return this.landmarkAlpha;
+  }
+
+  snapshot() {
+    const sector = SECTOR_PATHS[this.level - 1];
+    return {
+      world: sector.world,
+      path: sector.paths[this.sky.pathIndex].name,
+      sky: { mirrored: this.dust?.flipX, tint: this.dust?.tintTopLeft, starOffsets: this.sky.starOffsets },
+    };
   }
 }

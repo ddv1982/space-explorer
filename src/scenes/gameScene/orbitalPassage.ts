@@ -1,0 +1,223 @@
+import Phaser from 'phaser';
+import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
+import type { SkyVariation } from '@/systems/runVariation';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { createSeededRandom } from '@/utils/seededRandom';
+import { withCanvasTexture } from '@/utils/generatedTexture';
+import { createPlanet, createSunlight } from '../shared/orbit';
+
+const STRUCTURES: Partial<Record<FlightPath['landmark'], [string, string]>> = {
+  yard: ['frontier', '0'],
+  wreck: ['frontier', '1'],
+  refinery: ['frontier', '2'],
+  station: ['orbital', '0'],
+  telescope: ['orbital', '2'],
+};
+
+// Depth increases towards the pilot. Only the two outer strips receive near-field objects.
+function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boolean) {
+  const random = createSeededRandom(seed);
+  const rocks = Array.from({ length: dense ? 38 : 14 }, (_, i) => {
+    const near = i < 3;
+    const sprite = scene.add
+      .image(0, 0, 'asteroid-texture', String(i % 4))
+      .setDepth(near ? -7 : -15)
+      .setLighting(false)
+      .setTint(near ? 0x344055 : ice ? 0x8dbde9 : 0x817978);
+    return { sprite, near, side: i % 2 ? 1 : -1, start: random(), lane: random(), angle: random() * Math.PI * 2 };
+  });
+  return (p: number, w: number, h: number, span: number) => {
+    for (const { sprite, near, side, start, lane, angle } of rocks) {
+      const t = (start + p * (near ? 1.38 : 0.85)) % 1;
+      const z = 1 / (1 - 0.61 * t);
+      const radius = Math.min(88, span * (near ? 0.055 : 0.006 + lane * 0.009) * z);
+      const x = w / 2 + side * (w / 2 - span * (near ? 0.02 : 0.06 + lane * 0.21) + radius * 0.36);
+      const y = h * (t * 1.52 - 0.26);
+      const visible = y + radius > 0 && y - radius < h;
+      sprite.setVisible(visible);
+      if (visible)
+        sprite
+          .setPosition(x, y)
+          .setDisplaySize(radius * 2, radius * 2)
+          .setRotation(angle + side * t * 0.32)
+          .setAlpha(0.83 * ease(t * 7) * ease((1 - t) * 7));
+    }
+  };
+}
+
+/** A soft exposure mask keeps the flight corridor dark even during a low pass over snow or cloud. */
+function flightShade(scene: Phaser.Scene) {
+  const key = withCanvasTexture(scene, 'flight-shade', 512, 256, (g, w, h) => {
+    const lateral = g.createLinearGradient(0, 0, w, 0);
+    for (const [x, a] of [
+      [0, 0.04],
+      [0.18, 0.03],
+      [0.41, 0.4],
+      [0.59, 0.4],
+      [0.82, 0.03],
+      [1, 0.04],
+    ])
+      lateral.addColorStop(x, `rgba(1,6,20,${a})`);
+    g.fillStyle = lateral;
+    g.fillRect(0, 0, w, h);
+    const v = g.createLinearGradient(0, 0, 0, h);
+    v.addColorStop(0, '#000410a8');
+    v.addColorStop(0.24, '#00041000');
+    v.addColorStop(0.64, '#00041008');
+    v.addColorStop(1, '#000410ab');
+    g.fillStyle = v;
+    g.fillRect(0, 0, w, h);
+  });
+  return scene.add.image(0, 0, key).setDepth(-13);
+}
+
+export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {
+  const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
+  const { track, landmark, light } = path;
+  const mirror = sky.mirrored;
+  const left = planetOnLeft(path, mirror);
+  const world = createPlanet(scene, level, -18.6, left, track);
+  const previous = level === 1 ? undefined : createPlanet(scene, level - 1, -19.45, !left);
+  const lunar = track === 'moons';
+  const moon =
+    landmark === 'lens' || track === 'orbit'
+      ? undefined
+      : createPlanet(scene, level % 2 === 0 && level !== 8 ? 8 : 6, -17.7, !left);
+  const satellite = lunar ? createPlanet(scene, 8, -17.6, left) : undefined;
+  const { sun, update: illuminate } = createSunlight(scene, light, left);
+  const shine = (key: string, depth: number, frame?: string) =>
+    scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+  const mist = shine(PARTICLE_ATLAS, -21.5, PARTICLE.glow).setTint(light);
+  const sunrise = shine(PARTICLE_ATLAS, -18.27, PARTICLE.glow).setTint(light);
+  const corona = track === 'eclipse' ? shine(PARTICLE_ATLAS, -18.94, PARTICLE.glow).setTint(light) : null;
+  const band =
+    track === 'rings' && scene.textures.exists('ice-plane') ? shine('ice-plane', -16).setFlipX(mirror) : null;
+  const aurora = landmark === 'aurora' && scene.textures.exists('aurora') ? shine('aurora', -16).setFlipX(left) : null;
+  const cloud =
+    (landmark === 'ash' || landmark === 'dust') && scene.textures.exists('plume')
+      ? shine('plume', -16).setTint(light).setFlipX(!left)
+      : null;
+  const singularity =
+    landmark === 'lens' && scene.textures.exists('singularity')
+      ? scene.add
+          .image(0, 0, 'singularity')
+          .setDepth(-18.05)
+          .setAngle(left ? 12 : -12)
+      : null;
+  const model = STRUCTURES[landmark];
+  const structure = model ? scene.add.image(0, 0, ...model) : null;
+  const flotsam =
+    landmark === 'wreck'
+      ? [0, 1, 2].map((i) =>
+          scene.add
+            .image(0, 0, 'frontier', String(i === 2 ? 0 : 1))
+            .setDepth(-17)
+            .setTint(0x67738c)
+            .setLighting(false)
+            .setRotation(i * 2.7 + 0.3)
+        )
+      : [];
+  structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
+  const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || level === 9;
+  const drift = createDrift(scene, `depth-${seed}-${level}`, dense, landmark === 'ice' || track === 'rings');
+  const shade = flightShade(scene);
+  // Freeze the current composition when switched off. Re-enabling advances from that exact pose.
+  let progress = getBackgroundMotion() === 'still' ? 0.49 : 0;
+  let lastProgress = 0,
+    lastWidth = 0,
+    lastHeight = 0;
+  function layout(actual: number, illumination: number) {
+    const glide = getBackgroundMotion() === 'glide';
+    if (glide && actual > lastProgress) {
+      const rate = Math.min(1, (1 - progress) / (1 - lastProgress));
+      progress += rate * (actual - lastProgress);
+    }
+    lastProgress = actual;
+    const p = progress;
+    const w = Number(scene.scale.width),
+      h = Number(scene.scale.height);
+    if (!glide && w === lastWidth && h === lastHeight) return;
+    lastWidth = w;
+    lastHeight = h;
+    const { x, y, diameter: d, span, side, eclipse, strength } = projectPassage(path, p, mirror, w, h);
+    const opposite = left ? w : 0;
+    const transit = Math.sin(p * Math.PI) ** 2;
+    const approach = ease(p);
+    const exposure = Math.min(1, (0.78 + 0.14 * transit) * illumination);
+    const tint = Phaser.Display.Color.GetColor(
+      Math.round((216 - 139 * eclipse) * exposure),
+      Math.round((224 - 159 * eclipse) * exposure),
+      Math.round((242 - 162 * eclipse) * exposure)
+    );
+    world?.(x, y, d, tint);
+    previous?.(
+      opposite + side * span * 0.07,
+      h * (0.98 + ease(p / 0.4) * 0.68),
+      span * 0.81,
+      0x596680,
+      1 - ease(p / 0.32)
+    );
+    const moonSize =
+      span * (lunar ? projectedSize(0.61, 1.32, approach) : (0.095 + 0.023 * (level % 4)) * sky.landmarkScale);
+    moon?.(
+      opposite + side * span * (lunar ? 0.02 : 0.14 + sky.starOffsets[1][0] * 0.23),
+      h * (lunar ? 0.53 + 0.34 * approach : 0.16 + sky.starOffsets[1][1] * 0.19 + 0.09 * approach),
+      moonSize,
+      0x8c99ae
+    );
+    satellite?.(x - side * d * 0.44, y + d * 0.37, span * (0.09 + 0.05 * approach), 0xb3afbf);
+    illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
+    sun.strength = strength * illumination;
+    sunrise
+      .setPosition(sun.x, sun.y)
+      .setDisplaySize(span * 0.29, span * 0.29)
+      .setAlpha((landmark === 'sun' ? 0.81 : 0.37) * (1 - eclipse));
+    mist
+      .setPosition(opposite + side * 0.12 * w, h * 0.41)
+      .setDisplaySize(span * 1.57, span * 1.43)
+      .setAlpha(0.2 * illumination);
+    corona
+      ?.setPosition(x, y)
+      .setDisplaySize(d * 2.35, d * 2.35)
+      .setAlpha(0.36 + 0.62 * eclipse);
+    const beltWidth = Math.max(w * 1.12, h * 1.4);
+    band
+      ?.setPosition(w * 0.5, h * (0.38 + 0.48 * approach))
+      .setDisplaySize(beltWidth, (beltWidth * 360) / 1536)
+      .setTint(level === 7 ? 0xc0adff : level === 9 ? 0xffbe86 : 0xfff0de)
+      .setAlpha(0.68 + 0.28 * transit);
+    aurora
+      ?.setPosition(x - side * d * 0.32, y - d * 0.29)
+      .setDisplaySize(d * 0.85, d * 0.34)
+      .setRotation(side * -0.54)
+      .setAlpha(0.46 + 0.39 * transit);
+    cloud
+      ?.setPosition(opposite + side * w * 0.11, h * (0.19 + 0.57 * approach))
+      .setDisplaySize(span * 1.91, span * 1.17)
+      .setAlpha(0.72 + 0.22 * transit);
+    const lensWidth = span * (track === 'deep' ? 1.26 : 1.04) * (0.8 + 0.24 * approach);
+    singularity
+      ?.setPosition(opposite + side * 0.21 * w, h * (0.35 + 0.24 * approach))
+      .setDisplaySize(lensWidth, lensWidth * 0.6);
+    if (structure) {
+      const depth = projectedSize(0.19, 0.62, approach) * sky.landmarkScale;
+      const width = Math.min(span * depth, structure.frame.cutWidth);
+      structure
+        .setPosition(opposite + side * span * (0.18 - 0.14 * approach), h * (0.28 + 0.65 * approach))
+        .setDisplaySize(width, (width * structure.height) / structure.width)
+        .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
+        .setAlpha(0.64 * illumination);
+    }
+    for (const [i, piece] of flotsam.entries()) {
+      const size = span * (0.08 + i * 0.043) * sky.landmarkScale;
+      piece
+        .setPosition(opposite + side * span * (0.22 + i * 0.035), h * (0.21 + i * 0.13 + 0.28 * approach))
+        .setDisplaySize(size, (size * 88) / 108);
+    }
+    drift(p, w, h, span);
+    shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);
+  }
+  return { layout, sun };
+}

@@ -23,7 +23,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   planetName: 'Gearhaven',
   bgColor: '#100c06',
   accentColor: 0xf7c86a,
-  colorGrade: { brightness: 0.07, contrast: 1.1, saturation: 0.98 },
   planetPalette: [0x8f6f2a, 0xf5e2a8],
   enemies: [
     { type: 'fighter', weight: 30 },

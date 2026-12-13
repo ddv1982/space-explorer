@@ -16,7 +16,8 @@ export interface RunVariation {
 export interface SkyVariation {
   /** Where each star layer starts, as a share of its tile (x, y per layer). */
   starOffsets: ReadonlyArray<readonly [number, number]>;
-  /** Mirrors the backdrop (nebula, landmarks, occluder) left to right. */
+  pathIndex: number;
+  /** Mirror the whole orbit, including the sun and its reflected light. */
   mirrored: boolean;
   /** Added to every landmark's rotation, in radians. */
   landmarkRotation: number;
@@ -28,6 +29,7 @@ export interface SkyVariation {
 const STAR_LAYER_COUNT = 3;
 const CLASSIC_SKY: SkyVariation = {
   starOffsets: Array.from({ length: STAR_LAYER_COUNT }, () => [0, 0] as const),
+  pathIndex: 0,
   mirrored: false,
   landmarkRotation: 0,
   landmarkScale: 1,
@@ -50,6 +52,7 @@ export function createRunVariation(runSeed: number, level: number): RunVariation
       landmarkRotation: (random() - 0.5) * 0.7,
       landmarkScale: 0.9 + random() * 0.22,
       tint: SKY_TINTS[Math.floor(random() * SKY_TINTS.length)]!,
+      pathIndex: Math.floor(random() * 3),
     },
   };
 }

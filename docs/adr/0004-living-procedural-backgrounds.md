@@ -1,6 +1,6 @@
 # Living procedural backgrounds
 
-Date: 2026-09-05. Status: implemented across all ten campaign levels. Physical-device qualification remains open.
+Date: 2026-09-05. Status: superseded in v2.0.0 by [orbital flight paths](../art-direction.md#backgrounds). The following describes the retired renderer.
 
 The user preferred Phaser-generated environments after playing the cinematic pilot. All ten worlds use generated textures, a moving shader, and optional generated geometry. The approved Aurora composition remains unchanged. Cinematic ship images and planet-arrival portraits remain separate assets.
 

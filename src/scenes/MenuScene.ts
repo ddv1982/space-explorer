@@ -58,7 +58,7 @@ export class MenuScene extends Phaser.Scene {
     audioManager.startMusic(menuConfig.music.stage);
     audioManager.setMusicIntensity(0.9);
     this.parallax = new ParallaxBackground();
-    this.parallax.create(this, menuConfig);
+    this.parallax.create(this, 1);
     // The canvas art (parallax, vista, hero) is sized to the viewport, so a resize rebuilds the scene;
     // blocked while a Game transition load is in flight so a late ensure COMPLETE is not orphaned.
     registerRestartOnResize(this, () => !this.gameTransitionQueued);

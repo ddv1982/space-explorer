@@ -5,7 +5,7 @@ import type { LevelConfig } from '../../config/LevelsConfig';
 import { getViewportLayout } from '../../utils/layout';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 import { scaleUiGlowAlpha } from '../../utils/renderingCompat';
-import { prefersReducedMotion } from '../../utils/device';
+import { getBackgroundMotion } from '../../config/motionSettings';
 import { getPlanetPortraitKey } from './planetPortraits';
 import { RING, type PlanetIntermissionProfile } from './planetProfiles';
 
@@ -224,12 +224,13 @@ export function createPlanetArrivalVisual(
       bodies.push(
         ring
           .setPosition(planet.x, planet.y)
-          .setScale((layout.planetDiameter * RING.span) / (2 * RING.radius))
+          .setScale((layout.planetDiameter * RING.span) / (2 * ring.width))
           .setAlpha(0.65)
       );
     }
   }
-  if (!prefersReducedMotion()) animateArrival(scene, level, { bodies, atmosphere, halo, orbits: [orbit, outerOrbit] });
+  if (getBackgroundMotion() === 'glide')
+    animateArrival(scene, level, { bodies, atmosphere, halo, orbits: [orbit, outerOrbit] });
 
   return planet;
 }

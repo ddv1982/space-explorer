@@ -15,7 +15,7 @@ import { recordRunScore } from '../config/personalBest';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../systems/SaveSlotStorage';
 import { bindProceedOnInput } from './shared/bindProceedOnInput';
 import { NEON } from './shared/neonUiTheme';
-import { prefersReducedMotion } from '../utils/device';
+import { getBackgroundMotion } from '../config/motionSettings';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { addDriftingMotes, addEdgeVignette } from './shared/runSummaryPresentation';
 
@@ -62,7 +62,7 @@ export class VictoryScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor('#02081c');
     this.parallax = new ParallaxBackground();
-    this.parallax.create(this, getLevelConfig(10));
+    this.parallax.create(this, 10);
 
     let left = false;
     const continueToMenu = (): void => {
@@ -104,7 +104,7 @@ export class VictoryScene extends Phaser.Scene {
       .setAlpha(scaleUiGlowAlpha(0.34))
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(2);
-    if (!prefersReducedMotion()) {
+    if (getBackgroundMotion() === 'glide') {
       this.tweens.add({ targets: rays, angle: 360, duration: 120_000, repeat: -1 });
     }
     generateEffectsParticleTextures(this);

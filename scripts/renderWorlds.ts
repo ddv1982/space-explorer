@@ -1,7 +1,9 @@
 /// <reference types="bun" />
 /** bun scripts/renderWorlds.ts — bake the expedition's spherical terrain and interstellar dust with cwebp. */
+import { HORIZON_DIAMETER, horizonKey } from '../src/systems/flight/passage';
+import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { filmic, ringTransmission } from './planetLighting';
-import { getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
+import { RING, getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
 import { spawnSync } from 'node:child_process';
 import { createSeededRandom } from '../src/utils/seededRandom';
 
@@ -108,11 +110,14 @@ function craters(u: number, v: number) {
   return height;
 }
 
-worlds.forEach(([kind, low, high, phase], i) => {
+function bakeWorld(i: number, detail: boolean) {
+  const [kind, low, high, phase] = worlds[i];
   const gas = kind === 'gas',
     ocean = kind === 'ocean',
     rock = kind === 'rock';
-  const size = 1024;
+  const size = detail ? HORIZON_DIAMETER : 1024;
+  const scale = size / 1024;
+  const stars = detail ? createSeededRandom(`settlements-${i}`) : random;
   const elevation = new Float32Array(size * size);
   const clouds = new Float32Array(size * size);
   const sunX = -Math.cos(0.62) * Math.sqrt(1 - phase * phase),
@@ -120,7 +125,10 @@ worlds.forEach(([kind, low, high, phase], i) => {
   const sky = getPlanetIntermissionProfile(i + 1).light;
   const transmission = ringTransmission(i + 1, sunX, sunY, phase);
   const tilt = ((i % 3) - 1) * 0.26 + 0.09;
-  bake(`planet-${String(i + 1).padStart(2, '0')}`, size, size, (x, y) => {
+  // A low pass exposes only the sunward half. Evaluate the original height field at 3x density.
+  const key = detail ? horizonKey(i + 1) : `planet-${String(i + 1).padStart(2, '0')}`;
+  bake(key, detail ? size / 2 : size, size, (uScreen, y) => {
+    const x = detail ? (uScreen - 1) * 0.5 : uScreen;
     const r = Math.hypot(x, y);
     if (r > 1) return [0, 0, 0, 0];
     const z = Math.sqrt(1 - r * r);
@@ -144,11 +152,11 @@ worlds.forEach(([kind, low, high, phase], i) => {
     const pixel = Math.floor(((y + 1) * size) / 2) * size + Math.floor(((x + 1) * size) / 2);
     const terrain = (1 - sea) * (mountain ** 4 * 0.22 + land * 0.4) + (rock ? craters(a, b) * 12 : 0);
     elevation[pixel] = terrain;
-    const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z;
+    const slope = (terrain * 2 - (elevation[pixel - size] ?? 0) - (elevation[pixel - 1] ?? 0)) * z * Math.sqrt(scale);
     const cloud = rock ? 0 : weather(u, v, gas, i) * (gas || ocean ? 1 : 0.28);
     clouds[pixel] = cloud;
     // The shadow stretches at sunset. Average three depths for a soft cloud penumbra.
-    const step = size * 2 + 3;
+    const step = (size * 2 + 3) * scale;
     const cast = Math.round(1 + 3 * (1 - clamp(sun)));
     const shadow =
       (clouds[Math.max(0, pixel - step * cast)] * 2 +
@@ -167,7 +175,7 @@ worlds.forEach(([kind, low, high, phase], i) => {
     const haze = rock ? 0.01 : ocean ? 0.16 : 0.11;
     const atmosphere =
       (rock ? 0.28 : 1) * clamp(sun * 3 + 0.45) * (haze * (1.9 - z) + 0.6 * (1 - z) ** 3 + 1.65 * (1 - z) ** 18);
-    const city = clamp(1 - Math.abs(land - 0.016) * 22) * clamp(0.2 + field(a * 33, b * 33) * 2) * random() ** 6;
+    const city = clamp(1 - Math.abs(land - 0.016) * 22) * clamp(0.2 + field(a * 33, b * 33) * 2) * stars() ** 6;
     const fissure = Math.exp(-Math.abs(basin + 0.12 * drift) * 39) * clamp(drift * 2 + 0.45);
     const emission = gas
       ? 0
@@ -186,8 +194,12 @@ worlds.forEach(([kind, low, high, phase], i) => {
       const glow = channel(i === 9 ? 0xa898ff : i === 8 ? 0xffc434 : ocean ? 0xffb452 : 0xff5a12) * emission;
       return [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
     });
-    return [...filmic(colour), 255 * clamp((1 - r) * 512)];
+    return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
   });
+}
+worlds.forEach((_, i) => {
+  bakeWorld(i, false);
+  if (SECTOR_PATHS[i].paths.some((p) => p.track === 'horizon')) bakeWorld(i, true);
 });
 bake('dust', 1920, 1280, (x, y) => {
   const u = x * 3,
@@ -206,3 +218,85 @@ bake('dust', 1920, 1280, (x, y) => {
     255,
   ];
 });
+
+// Long-exposure polar light. Sample along the curtain so the rays share a rippling lower edge.
+bake('aurora', 1280, 512, (x, y) => {
+  const u = x + y * 0.105;
+  const crest = 0.28 + 0.18 * Math.sin(u * 4) + 0.32 * field(u * 2, 4, 0.45) + 0.06 * field(u * 9, 13);
+  const altitude = crest - y;
+  const rays = clamp(0.65 + 0.4 * field(u * 32, y * 0.4) + 0.2 * noise(u * 240, 7));
+  const edge = clamp((1 - Math.abs(x)) * 4) * clamp((1 - Math.abs(y)) * 6);
+  const light =
+    edge * rays * Math.exp(-Math.abs(altitude) * (altitude > 0 ? 3.4 : 20)) * (0.8 + 0.28 * Math.sin(u * 13));
+  const violet = light * clamp(altitude * 3);
+  return [65 * light + 210 * violet, 255 * light - 78 * violet, 191 * light + 125 * violet, 255];
+});
+
+// Accretion disc with a lensed far side and a narrow photon ring. The dark core occludes stars.
+bake('singularity', 1280, 768, (x, v) => {
+  const y = v * 0.6,
+    r = Math.hypot(x, y),
+    angle = Math.atan2(y, x);
+  const hole = 0.205;
+  const bent = y + 0.34 * Math.exp(-((x / 0.265) ** 2)) * smooth(clamp((0.015 - y) * 32));
+  const distance = Math.hypot(x, bent * 5.8);
+  const dust = field(distance * 6, Math.sin(angle) * 2) + 0.32 * field(distance * 28, Math.cos(angle) * 4);
+  const bands = 0.65 + noise(distance * 104, 2) * 0.22 + dust * 0.55;
+  const gas = clamp((distance - 0.235) * 15) * Math.exp(-Math.abs(distance - 0.34) * 4.9) * bands;
+  const ring = Math.exp(-Math.abs(r - hole) * 170) + 0.22 * Math.exp(-Math.abs(r - hole) * 24);
+  const shade = clamp((r - hole) * 520);
+  const heat = (gas * (1 - 0.64 * x) + ring) * shade * clamp((1 - Math.abs(x)) * 7) * clamp((1 - Math.abs(v)) * 6);
+  const opacity = 1 - shade + shade * clamp(heat * 4.8);
+  const radiance = heat / Math.max(opacity, 0.0001);
+  return [radiance * 425, radiance * (165 + heat * 115), radiance * (98 + heat * 140), 255 * opacity];
+});
+
+// A neutral dust plume, tinted by the local star. Feather all four sides for close foreground passes.
+bake('plume', 1152, 704, (x, y) => {
+  const curl = field(x * 3, y * 2, 0.64);
+  const wake = field(x * 6 + curl, y * 4 - curl, 0.61);
+  const grain = field(x * 13 + 2 * wake, y * 12 + curl, 0.68);
+  const ridge = Math.exp(-Math.abs(y - 0.31 * x + curl * 0.33 + wake * 0.15) * 3.1);
+  const dust = clamp(0.24 + 0.54 * grain + 0.31 * wake + 0.25 * curl) * ridge;
+  const heat = dust * (0.94 + 0.4 * random()) + dust * random() ** 68;
+  const fade = smooth(clamp((1 - x * x - y * y) * 1.25));
+  return [255 * heat * fade, 246 * heat * fade, 242 * heat * fade, 255];
+});
+
+// One quadrant reflected around the planet covers the entire ellipse, including both occlusion
+// layers. The large version resolves a 5120px span with just one 2560x720 texture.
+for (const density of [1, 2]) {
+  const suffix = density === 1 ? '' : '-hd';
+  const grain = createSeededRandom('ring-grain');
+  const radius = 1280 * density;
+  bake('ring-arc' + suffix, radius, radius * RING.aspect, (u, v) => {
+    const x = (u + 1) * 0.5,
+      y = (v + 1) * 0.5;
+    const r = Math.hypot(x, y) * RING.radius;
+    const band = RING.bands.find(([inner, outer]) => r >= inner && r <= outer);
+    if (!band) return [0, 0, 0, 0];
+    const edge = clamp(Math.min(r - band[0], band[1] - r) * 0.65);
+    const ripples = noise(r * 0.11, 1) * 0.2 + noise(r * 0.36, 2) * 0.13 + noise(r * 1.72, 3) * 0.17;
+    const dust = clamp(0.65 + ripples + 0.13 * noise(r * 3.1, 4) + grain() * 0.13);
+    const opacity = edge * clamp((r - 462) / 78) * (r > 680 ? 0.52 : 1) * (0.35 + 0.61 * dust);
+    const glint = grain() ** 32 * 0.3;
+    const light = dust + glint;
+    return [light * (r < 632 ? 255 : 171), light * 223, light * (r < 632 ? 185 : 255), opacity * 255];
+  });
+  // A grazing view along the ice plane. Split bands cast narrow gaps between dusty wakes.
+  bake('ice-plane' + suffix, 1536 * density, 360 * density, (x, y) => {
+    const d = y - 0.41 + x * x * 0.88;
+    const r = (d + 1) * 430;
+    const gap = (a: number, b: number) => clamp(Math.max(a - r, r - b) * 0.5);
+    const thickness = clamp(1.05 - Math.abs(d + 0.11) * 2.1) * gap(240, 265) * gap(393, 409) * gap(460, 465);
+    const radial = Math.max(0, 0.62 + noise(r * 0.08, 6) * 0.3 + noise(r * 0.8, 7) * 0.4 + noise(r * 3.1, 14) * 0.19);
+    const dust = thickness * radial * (0.74 + 0.44 * grain()) * (1 - Math.abs(x) ** 8);
+    const fleck = grain() ** 34 * thickness;
+    return [
+      dust * (d < 0 ? 235 : 151) + fleck * 155,
+      dust * 199 + fleck * 190,
+      dust * (d < 0 ? 161 : 255) + fleck * 230,
+      255,
+    ];
+  });
+}

@@ -10,7 +10,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   planetName: 'Korra Vale',
   bgColor: '#0c0714',
   accentColor: 0xff7ab8,
-  colorGrade: { brightness: 0.05, contrast: 1.12, saturation: 1.1 },
   planetPalette: [0x8f2a5c, 0x7af5d8],
   enemies: [
     { type: 'fighter', weight: 25 },

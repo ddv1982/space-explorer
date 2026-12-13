@@ -28,7 +28,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   planetName: 'Omega Spire',
   bgColor: '#04060f',
   accentColor: 0x8fd3ff,
-  colorGrade: { brightness: 0.05, contrast: 1.14, saturation: 1.08 },
   planetPalette: [0x2c2a8f, 0xc8e2ff],
   enemies: [
     { type: 'fighter', weight: 30 },

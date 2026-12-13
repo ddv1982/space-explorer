@@ -277,7 +277,6 @@ export interface LevelConfig {
   planetName: string;
   bgColor: string;
   accentColor: number;
-  colorGrade: { brightness: number; contrast: number; saturation: number } | null;
   planetPalette: [number, number];
   enemies: EnemySpawnConfig[];
   encounterSize: EncounterSizeConfig;

@@ -2,7 +2,7 @@
 
 ## Continuous flight
 
-The pilot follows the lost survey ship Kestrel through ten sectors. Steering moves the starfield, debris and stations at different speeds. Flying close to a station reveals a log fragment and awards 250 points once per site per run. Combat keeps moving whether the player investigates or flies past. The checkpoint stores discoveries in `PlayerStateData.surveys`.
+The pilot follows the lost survey ship Kestrel through ten sectors. Each sector has three seeded approaches. Steering moves the ship independently of the sky and discovery stations pass on fixed bearings. Flying close to a station reveals a log fragment and awards 250 points once per site per run. Combat keeps moving whether the player investigates or flies past. The checkpoint stores discoveries in `PlayerStateData.surveys`.
 
 The ordered campaign comes from `src/config/levels/registry.ts`. Each section supplies its encounter schedule, hazards and music. `section.tension` feeds both music intensity and the atmosphere. The three flybys per world live in `src/config/expedition.ts`. During a flyby, the optional patrol replaces ambient enemies and asteroids for five seconds. Section waves and hazards continue.
 
@@ -99,7 +99,7 @@ All six hull styles are used; a phase can switch style (the finale does). Every 
 
 ## Campaign reference
 
-The [campaign roster](../README.md#campaign-roster) lists the ten sectors and bosses. Keep the order aligned with `EXPEDITION`, the planet assets and the profiles in `planetProfiles.ts`. `livingBackgroundProfile.ts` matches atmosphere profiles by level name.
+The [campaign roster](../README.md#campaign-roster) lists the ten sectors and bosses. Keep the order aligned with `EXPEDITION`, the planet assets and the profiles in `planetProfiles.ts`. Keep the three approaches per sector in `src/config/flightPaths.ts` in that same order.
 
 ### Defensive upgrade pacing
 

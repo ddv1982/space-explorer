@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
- * Three-depth starfield over the living atmosphere:
+ * Three depths of stars with fixed horizontal bearings:
  * - `far`: dense field of faint distant dots as a single 512x512 TileSprite.
  * - `mid` and `near`: sparse brighter haloed stars and diffraction-spike stars drawn via a single
  *   additive Blitter backed by a tiny 256x64 sprite atlas, touching ~1% of the pixels that two
@@ -13,17 +13,16 @@ const STELLAR_COLORS = ['#aec4ff', '#cfdcff', '#ffffff', '#fff4e0', '#ffe2b0', '
 
 const FAR_SIZE = 512;
 const FAR_COUNT = 420;
-const FAR_SPEED = 0.004;
 
 const MID_SIZE = 512;
 const MID_COUNT = 64;
-const MID_SPEED = 0.009;
+const MID_SPEED = 0.003;
 const MID_ALPHA = 0.95;
 const MID_CELL = 16;
 
 const NEAR_SIZE = 1024;
 const NEAR_COUNT = 10;
-const NEAR_SPEED = 0.017;
+const NEAR_SPEED = 0.008;
 const NEAR_ALPHA = 0.9;
 const NEAR_CELL = 40;
 
@@ -35,9 +34,7 @@ interface StarTemplate {
 
 interface ActiveBob {
   bob: Phaser.GameObjects.Bob;
-  baseX: number;
   baseY: number;
-  wrapW: number;
   wrapH: number;
   halfCell: number;
   isNear: boolean;
@@ -152,13 +149,13 @@ function wrapCoord(value: number, span: number): number {
   return mod < 0 ? mod + span : mod;
 }
 
-export class LivingStarfield {
+export class Starfield {
   private readonly farSprite: Phaser.GameObjects.TileSprite;
   private readonly blitter: Phaser.GameObjects.Blitter;
   private readonly bobs: ActiveBob[] = [];
-  private midScrollX: number;
+  private readonly midScrollX: number;
   private midScrollY: number;
-  private nearScrollX: number;
+  private readonly nearScrollX: number;
   private nearScrollY: number;
 
   /** `offsets` starts each layer at a share of its tile, so every run sees a different sky. */
@@ -190,16 +187,9 @@ export class LivingStarfield {
     this.positionBobs();
   }
 
-  scroll(deltaMs: number, drift: number, dx: number, dy: number): void {
-    this.farSprite.tilePositionX += dx * FAR_SPEED * 22;
-    this.farSprite.tilePositionY += (dy * 22 - deltaMs * drift) * FAR_SPEED;
-
-    this.midScrollX += dx * MID_SPEED * 22;
-    this.midScrollY += (dy * 22 - deltaMs * drift) * MID_SPEED;
-
-    this.nearScrollX += dx * NEAR_SPEED * 22;
-    this.nearScrollY += (dy * 22 - deltaMs * drift) * NEAR_SPEED;
-
+  scroll(deltaMs: number): void {
+    this.midScrollY -= deltaMs * MID_SPEED;
+    this.nearScrollY -= deltaMs * NEAR_SPEED;
     this.positionBobs();
   }
 
@@ -225,18 +215,17 @@ export class LivingStarfield {
       const wrapW = cols * tileSize;
       const wrapH = rows * tileSize;
       const halfCell = cellSize / 2;
+      const scrollX = isNear ? this.nearScrollX : this.midScrollX;
       for (let row = 0; row < rows; row += 1) {
         const oy = row * tileSize;
         for (let col = 0; col < cols; col += 1) {
           const ox = col * tileSize;
           for (const star of templates) {
-            const bob = this.blitter.create(0, 0, star.frame);
+            const bob = this.blitter.create(wrapCoord(ox + star.x - scrollX, wrapW) - halfCell, 0, star.frame);
             bob.setAlpha(alpha);
             this.bobs.push({
               bob,
-              baseX: ox + star.x,
               baseY: oy + star.y,
-              wrapW,
               wrapH,
               halfCell,
               isNear,
@@ -253,9 +242,7 @@ export class LivingStarfield {
   private positionBobs(): void {
     for (let i = 0; i < this.bobs.length; i += 1) {
       const entry = this.bobs[i]!;
-      const scrollX = entry.isNear ? this.nearScrollX : this.midScrollX;
       const scrollY = entry.isNear ? this.nearScrollY : this.midScrollY;
-      entry.bob.x = wrapCoord(entry.baseX - scrollX, entry.wrapW) - entry.halfCell;
       entry.bob.y = wrapCoord(entry.baseY - scrollY, entry.wrapH) - entry.halfCell;
     }
   }

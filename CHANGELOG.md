@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-13
+
+### Changed
+
+- Fly 30 orbital approaches across the ten sectors. The run seed selects the route, and the refit bay previews the next one.
+- Steering no longer moves the sky. Choose Still or Glide in Settings, independently of screen shake and graphics quality. Discoveries and patrols continue in either mode.
+- Replaced abstract background patterns with layered planets, ice planes, eclipses, auroras and a gravitational lens. New shipyard models depict a construction dock, a broken carrier and a refinery.
+- Auto loads detailed terrain for large close passes. Ring shadows and the visible bands share the same geometry.
+
 ## [1.40.0] - 2026-12-13
 
 ### Changed

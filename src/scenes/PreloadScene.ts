@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getVisualQualityTier } from '@/config/visualQuality';
 import { finishShipyardLoading, queueShipyardAssets } from '../utils/shipyardAssets';
 import { getViewportLayout } from '../utils/layout';
 import {
@@ -95,6 +96,13 @@ export class PreloadScene extends Phaser.Scene {
     // starts or after the texture has been released.
     queueAllPlanetPortraits(this);
     this.load.image('stellar-dust', '/assets/planets/dust.webp');
+    for (const layer of ['aurora', 'singularity', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
+    const hd =
+      getVisualQualityTier() === 'auto' &&
+      Math.min(this.scale.width, this.scale.height) > 512 &&
+      this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
+      this.renderer.getMaxTextureSize() >= 3072;
+    for (const key of ['ring-arc', 'ice-plane']) this.load.image(key, `/assets/planets/${key}${hd ? '-hd' : ''}.webp`);
 
     // Kick off the bundled UI faces so the Menu transition can wait for them.
     const fontFaceSet = typeof document !== 'undefined' ? document.fonts : undefined;

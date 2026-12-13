@@ -7,7 +7,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
   planetName: 'Mira Shoal',
   bgColor: '#031018',
   accentColor: 0x6ed8ff,
-  colorGrade: { brightness: 0.06, contrast: 1.08, saturation: 1.1 },
   planetPalette: [0x2a7fa8, 0xa8ecff],
   enemies: [
     { type: 'scout', weight: 30 },

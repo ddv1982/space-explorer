@@ -129,6 +129,7 @@ test('pause settings persist quality without reloading or leaving the active run
   await expect(page.getByText(/^DIFFICULTY: /)).toBeInViewport();
   await expect(page.getByText(/^QUALITY: /)).toBeInViewport();
 
+  await page.getByRole('group', { name: 'Background' }).getByRole('button', { name: 'STILL' }).click();
   const urlBefore = page.url();
   await tierButton(page, 'Difficulty', 'LOW').click();
   await expect
@@ -146,6 +147,13 @@ test('pause settings persist quality without reloading or leaving the active run
 
   await page.getByRole('button', { name: 'RESUME', exact: true }).click();
   await expect.poll(async () => (await snapshot(page)).physicsPaused).toBe(false);
+  // The planet should stay put while flight and the gameplay clock resume.
+  const before = await snapshot(page);
+  const planet = (state: typeof before) =>
+    state.objects.find((o) => o.textureKey === 'planet-portrait-01' || o.textureKey === 'horizon-1');
+  expect(planet(before)).toBeDefined();
+  await expect.poll(async () => (await snapshot(page)).levelProgress).toBeGreaterThan(before.levelProgress!);
+  expect(planet(await snapshot(page))).toEqual(planet(before));
   const damage = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__?.probeAcceptedPlayerDamage(1));
   expect(damage).toEqual({ beforeHp: 5, afterHp: 4.25, damage: 0.75 });
   assertNoBrowserErrors();

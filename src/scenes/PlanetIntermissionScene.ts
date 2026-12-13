@@ -8,6 +8,8 @@ import { createSystemPickDialog } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import Phaser from 'phaser';
 
+import { SECTOR_PATHS } from '@/config/flightPaths';
+import { createRunVariation } from '@/systems/runVariation';
 import { getLevelConfig, getTotalLevels, isLastLevel } from '@/config/LevelsConfig';
 import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
@@ -100,7 +102,9 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       totalLevels: getTotalLevels(),
       surveys: this.state.surveys ?? 0,
       credits,
-      nextLevelName,
+      nextApproach: nextLevelName
+        ? SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name
+        : null,
       continueLabel: nextLevelName ? `Continue to ${nextLevelName}` : 'Review campaign record',
       summary: nextLevelName
         ? `Level ${level} complete. ${credits} credits available for upgrades.`

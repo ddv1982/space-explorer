@@ -47,7 +47,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor('#0a0308');
     this.parallax = new ParallaxBackground();
-    this.parallax.create(this, getLevelConfig(runSummary.levelReached));
+    this.parallax.create(this, runSummary.levelReached);
 
     // Red wash, edge vignette and rising embers behind the summary.
     const bounds = { x: layout.left, y: layout.top, width: layout.width, height: layout.height };

@@ -2,7 +2,7 @@ import type { GameplayDifficultyTier } from '../config/gameplayDifficulty';
 import type { VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
-import { getMotionSettings, setScreenShake } from '../config/motionSettings';
+import { getBackgroundMotion, setBackgroundMotion, getMotionSettings, setScreenShake } from '../config/motionSettings';
 import { audioManager } from '../systems/AudioManager';
 import { isTouchMobileDevice } from '../utils/device';
 import { h } from './dom';
@@ -25,7 +25,7 @@ export function applyVolumeSetting(channel: VolumeChannel, value: number): Audio
 
 interface SettingsForm {
   element: HTMLElement;
-  /** Re-reads the volumes, autofire and screen shake, which the other screen may have changed. */
+  /** Re-reads the volumes, autofire and motion settings, which the other screen may have changed. */
   sync: () => void;
 }
 
@@ -73,7 +73,7 @@ function createTierSelector<T extends string>(config: {
 
 /**
  * The settings shared by the menu sheet and the pause panel: difficulty, autofire, visual quality,
- * screen shake and the two volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. `captions` groups them under GAMEPLAY / VISUALS / AUDIO headings.
+ * motion and the two volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. `captions` groups them under GAMEPLAY / VISUALS / AUDIO headings.
  */
 export function createSettingsForm(config: {
   captions: boolean;
@@ -119,6 +119,16 @@ export function createSettingsForm(config: {
     for (const { input, selector } of autoFire) selector.setValue(settings[input] ? 'on' : 'off');
   };
 
+  const background = createTierSelector({
+    label: 'Background',
+    tiers: ['still', 'glide'],
+    value: getBackgroundMotion(),
+    onSelect: (tier) => {
+      audioManager.playUi();
+      setBackgroundMotion(tier);
+      return true;
+    },
+  });
   const screenShake = createTierSelector({
     label: 'Screen shake',
     tiers: ['off', 'on'],
@@ -168,12 +178,14 @@ export function createSettingsForm(config: {
       caption('VISUALS'),
       quality.element,
       screenShake.element,
+      background.element,
       caption('AUDIO', 'ui-caption--audio'),
       h('div', { className: 'ui-sliders' }, ...sliderCells)
     ),
     sync: () => {
       showVolumes(audioManager.getVolumes());
       showAutoFire();
+      background.setValue(getBackgroundMotion());
       screenShake.setValue(getMotionSettings().screenShake ? 'on' : 'off');
     },
   };

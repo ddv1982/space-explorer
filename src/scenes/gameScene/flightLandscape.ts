@@ -1,6 +1,6 @@
 import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import Phaser from 'phaser';
-import { createSectorRoute, wrap } from '@/systems/flight/sectorRoute';
+import { createSectorRoute } from '@/systems/flight/sectorRoute';
 import { updatePlayerState, type PlayerStateData } from '@/systems/PlayerState';
 import type { EffectsManager } from '@/systems/EffectsManager';
 import type { LevelManager } from '@/systems/LevelManager';
@@ -10,8 +10,8 @@ import type { Player } from '@/entities/Player';
 import { audioManager } from '@/systems/AudioManager';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
-import { prefersReducedMotion } from '@/utils/device';
-import { createOrbit } from '../shared/orbit';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { createOrbitalPassage } from './orbitalPassage';
 import { neonLabelStyle } from '../shared/neonUiTheme';
 
 export function createFlightLandscape(
@@ -26,8 +26,7 @@ export function createFlightLandscape(
   const number = level.currentLevel;
   const config = level.getLevelConfig();
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
-  const reduced = prefersReducedMotion();
-  const orbit = createOrbit(scene, number);
+  const orbit = createOrbitalPassage(scene, number, parallax.sky, state.runSeed);
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
   const landmarks = route.landmarks.map((point, index) => {
@@ -40,26 +39,14 @@ export function createFlightLandscape(
       .setTint(config.planetPalette[1]);
     return { point, body, lamp };
   });
-  const belt = Array.from({ length: 58 }, (_, i) => {
-    const rock = scene.add
-      .image(0, 0, 'asteroid-texture', String(i % 4))
-      .setDepth(-14)
-      .setTint(0x485878)
-      .setRotation(random() * 6.28);
-    // Distant decorative belt silhouettes skip dynamic normal-map shading to avoid extra lit-pipeline work.
-    rock.setLighting(false);
-    const scale = 0.16 + random() ** 3 * 1.1;
-    rock.setScale(scale);
-    const u = random() - 0.5;
-    return { rock, u, v: Math.sin(u * 6.28 + number) * 0.22 + random() * 0.2 - 0.1, depth: 0.29 + scale * 0.26 };
-  });
   const log = scene.add
     .text(0, 0, '', neonLabelStyle(15, '#dbfff9', 0.5))
     .setOrigin(0.5)
     .setStroke('#020718', 5)
     .setDepth(-1)
     .setVisible(false);
-  let noticeUntil = 0;
+  let noticeUntil = 0,
+    spin = 0;
   // During the fight the route clock no longer drives scenery. Leave the planet on the horizon.
   const approach = config.hasBoss ? config.bossTriggerProgress : 1;
   const layout = () => {
@@ -67,19 +54,9 @@ export function createFlightLandscape(
       height = Number(scene.scale.height);
     const seconds = level.travelSeconds;
     const progress = Math.min(1, level.progress / approach);
-    route.layout(width, height, seconds, level.hasBossSpawned());
-    const { x, y, width: flightX, height: flightY, size } = route.chart;
-    orbit.update(
-      progress,
-      reduced ? 0 : Math.tanh(x / 1600) * width * 0.18,
-      reduced ? 0 : Math.tanh(y / 1200) * height * 0.14
-    );
+    const size = route.layout(width, height, seconds, level.hasBossSpawned());
+    orbit.layout(progress, parallax.lightLevel);
     localLight.visible = false;
-    for (const item of belt) {
-      const px = width / 2 + wrap(item.u * flightX - x * item.depth, flightX);
-      const py = height / 2 + wrap(item.v * flightY + (seconds * 82 - y) * item.depth, flightY);
-      item.rock.setVisible(!reduced && px > -50 && px < width + 50 && py > -50 && py < height + 50).setPosition(px, py);
-    }
     for (const { body, lamp, point } of landmarks) {
       const { x: px, y: py, angle, visible } = point;
       body.setVisible(visible);
@@ -88,7 +65,7 @@ export function createFlightLandscape(
       body
         .setPosition(px, py)
         .setScale(size / 92)
-        .setRotation(angle + (reduced ? 0 : seconds * 0.043));
+        .setRotation(angle + spin);
       lamp
         .setPosition(px, py)
         .setDisplaySize(size * 0.66, size * 0.28)
@@ -115,8 +92,7 @@ export function createFlightLandscape(
 
   function update(delta: number) {
     const seconds = level.travelSeconds;
-    route.advance(delta, player.courseX, player.courseY);
-    parallax.travel(route.chart.dx, route.chart.dy);
+    if (getBackgroundMotion() === 'glide') spin += delta * 0.000043;
     layout();
     const discovery = route.discover(player);
     if (discovery) {

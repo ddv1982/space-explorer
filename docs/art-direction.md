@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, the six bosses, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: an albedo pass with a baked upper-left key light plus a matching normal map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [ADR 0004](adr/0004-living-procedural-backgrounds.md) for backgrounds.
+Every hull in the game — player, helper wing, all eleven enemy families, the six bosses, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: an albedo pass with a baked upper-left key light plus a matching normal map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -19,8 +19,8 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Big impacts hold for a beat.** Ace kills, hull hits, boss phase changes and boss defeats trigger a 40–100 ms freeze (`systems/HitStop.ts`). It pauses the Arcade world and skips gameplay frames exactly like the pause menu, so every combat clock stops together and nothing catches up afterwards; music, input, the HUD and presentation tweens keep running. It never takes physics from the pause menu or a transition. Do not implement it by slowing time: Arcade keeps a backlog, and entities advance on the raw scene delta. Every camera shake goes through `shakeCamera`, which honours the Screen shake setting.
 - **Gameplay clocks stay frozen on pause.** Telegraph windows, beam phases, and choreographed waves still count accumulated gameplay delta. Presentation motion may tween on the scene clock; it must not schedule combat consequences from scene time.
 - **Both orientations stay first-class.** There is no rotate block. Phone-portrait 390px remains a required layout. Decorative chrome must collapse before it clips a primary action.
-- **Shared artwork.** The shipyard produces hulls and stations. The planet renderer produces ten worlds and a dust texture. Required shipyard assets that fail to load block entry and offer a retry.
-- **Quality tiers budget spectacle.** Auto / Low stay the only player-facing quality axis (stored Standard or High values read as Auto). Remake FX budgets live on `VisualQualityProfile` as `uiGlowStrength`, `particleBurstScale`, `particleQuantityScale`, and `menuAtmosphere`. The living atmosphere uses the bounded target sizes below; particle budgets remain tiered. Main-menu quality changes persist and reload; pause quality changes persist and report that a restart is required; storage failures stay non-fatal and keep the prior tier.
+- **Shared artwork.** The shipyard produces hulls and stations. The planet renderer produces terrain, ring and sky textures. Required shipyard assets that fail to load block entry and offer a retry.
+- **Quality tiers budget spectacle.** Auto / Low stay the only player-facing quality axis (stored Standard or High values read as Auto). Remake FX budgets live on `VisualQualityProfile` as `uiGlowStrength`, `particleBurstScale`, `particleQuantityScale`, and `menuAtmosphere`. Detailed horizons load on demand in Auto. Particle budgets remain tiered. Main-menu quality changes persist and reload; pause quality changes persist and report that a restart is required; storage failures stay non-fatal and keep the prior tier.
 - **Glow stays cheap.** Per-object Glow remains reserved for the player and telegraphs. Bolts and pickups bake their glow into canvas-painted textures (larger than their bodies; entities pin the original hitbox); the shipyard bakes hull glow from visible emissives. Engines and explosions use local additive halos that follow the lighting budget. Camera ColorMatrix stays subtle.
 
 ## Pillars
@@ -40,7 +40,7 @@ Global base (from `scenes/shared/neonUiTheme.ts`):
 - Danger red: `#ff756f`, amber warning: `#ffc36e`
 - Text/white-hot: `#f4fdff`
 
-Per-level identity: each level keeps its `accentColor` from the level definition; its background world (palette, atmosphere, landmark) is authored in `livingBackgroundProfile.ts`.
+Per-level identity: each level keeps its `accentColor` from the level definition; its three flight paths are authored in `src/config/flightPaths.ts`.
 
 ### Entity color coding (gameplay readability, fixed regardless of level)
 
@@ -68,9 +68,11 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 
 ## Backgrounds
 
-All ten worlds use `LivingBackground`. Aurora has folded light curtains and an edge planet; the other worlds use distinct caustics, ember fronts, mechanical rings, crystals, wreckage, arches, an eclipse, hive membranes, or an orbital well. A three-depth starfield (`livingStarfield.ts`: dense faint stars, haloed mid stars, sparse bright stars with diffraction spikes, in stellar colours, the mid layer tinted toward the world's star accent) scrolls at three speeds over the bounded atmosphere texture. Its layer textures are painted once and shared by every world, and a vignette darkens the corners under gameplay. The center-lane mask uses viewport coordinates.
+Each sector has three routes in `src/config/flightPaths.ts`. The run seed chooses the approach independently of combat randomness. Fixed stars and tinted dust establish distance. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
 
-The long edge of the atmosphere texture is capped at 320 pixels on Low and 640 on Auto. Reduced motion stops atmospheric drift and star scrolling. The flight route and station encounters still advance.
+Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
+
+Shared assets load at boot. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small displays and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
 
 ## VFX
 
@@ -101,7 +103,7 @@ Screens:
 
 ## Planets and orbital light
 
-Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the colour of the atmosphere and reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
+Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
 
 `PreloadScene` caches these textures for the run. The menu, flight and refit scenes share the same planets. A direct intermission start can queue a missing portrait again. The textures stay cached across scene shutdowns.
 
@@ -113,5 +115,5 @@ Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 10
 - The menu and pause panel share difficulty, visual quality, autofire, screen shake, and music and effects volume settings. Changing quality on the menu reloads the game. Changing it during pause preserves the run and takes effect on restart.
 - Pause opens on Checkpoints. Keep the controls reachable on desktops and in both phone orientations.
 - Additive glow is expensive: cap simultaneous ADD-blend layers, keep halos inside texture canvases, prefer texture-baked glow over runtime filters for pooled objects.
-- Camera glow filter stays subtle (existing baseline). Per-object glow filters are reserved for the player and telegraphs; bosses use non-physical pooled shape rigs for cores, hardpoints, aura and shield state. The core swells and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
+- The camera colour filter is reserved for brief combat pulses. Per-object glow filters are reserved for the player and telegraphs; bosses use non-physical pooled shape rigs for cores, hardpoints, aura and shield state. The core swells and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
 - Generated textures are power-of-two where practical and reused via stable keys.
