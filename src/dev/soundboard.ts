@@ -86,7 +86,11 @@ if (app) {
   app.append(
     controls,
     ...section('EFFECTS', effects),
-    ...section('MUSIC', [button('Stop music', () => audioManager.stopMusic()), ...music]),
+    ...section('MUSIC', [
+      button('Stop music', () => audioManager.stopMusic()),
+      button('The Far Side of Dawn', () => audioManager.startMusic('ambient')),
+      ...music,
+    ]),
     ...section('LEVELS', [measure]),
     report
   );

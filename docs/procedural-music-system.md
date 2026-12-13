@@ -4,7 +4,9 @@ Contributor guide for authoring and validating deterministic procedural music in
 
 ## Architecture Overview
 
-- Runtime entrypoint is `src/systems/audio/ProceduralMusicManager.ts`, which schedules short lookahead windows (`musicScheduleAheadSeconds`) and advances `musicStepIndex` deterministically.
+- `src/systems/audio/MusicManager.ts` crossfades between the ambient theme and procedural tracks. The menu, sections with phase `intro` (including both quiet final approaches), refit and victory share one playhead. Other sections use their sector track until the boss takes over.
+- `ambientTheme.ts` decodes *The Far Side of Dawn* once on demand. The 48 kHz stereo MP3 contains the 4,096,000-frame loop plus one second of wrapped audio at both ends. Preserve those handles when re-encoding so codec padding stays outside the loop. The dry path keeps the recording’s own echoes and shares volume, ducking, pause and limiting with the procedural score. A failed download or decode falls back to the opening sector track.
+- Procedural tracks advance `stepIndex` deterministically in short lookahead windows.
 - Scheduling flow per step is: `musicIntent` (meter + deterministic pulse) -> `harmony` (bar/chord/root Hz) -> `arrangement` (section density + gain multipliers) -> `rhythm` (per-layer trigger decision) -> `synthesis` (Web Audio node graph + envelopes/modulation).
 - `musicIntent.ts` converts track time signature + `stepsPerBeat` into `stepsPerBar`, computes `barIndex`/`stepInBar`, and emits a deterministic pulse from `deterministicSeed`.
 - `harmony.ts` resolves mode + progression (`degree`, `barsDuration`, `quality`) into `harmonicRootHz`, normalized and loop-safe.

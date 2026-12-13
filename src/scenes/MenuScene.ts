@@ -55,7 +55,7 @@ export class MenuScene extends Phaser.Scene {
     this.gameTransitionQueued = false;
     this.cameras.main.setBackgroundColor(menuConfig.bgColor);
     audioManager.init();
-    audioManager.startMusic(menuConfig.music.stage);
+    audioManager.startMusic('ambient');
     audioManager.setMusicIntensity(0.9);
     this.parallax = new ParallaxBackground();
     this.parallax.create(this, 1);

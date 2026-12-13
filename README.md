@@ -134,7 +134,7 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 - **Hazard scripting** — asteroid bursts, ring crossfire, nebula ambushes, gravity wells, and canyon-wall rock corridors
 - **Adaptive section pacing** — tension-arc shaping and fairness throttles smooth extreme overlap spikes
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
-- **Per-level procedural music** — each level and boss has its own Web Audio-driven music identity
+- **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Each sector and boss keeps its own procedural Web Audio score.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts
 - **AEGIS Picket turrets** — a two-tier screen-edge support upgrade available for Level 5 onward
 - **Marked Aces** — sparse gilded priority targets in Levels 5–10 with stronger rewards

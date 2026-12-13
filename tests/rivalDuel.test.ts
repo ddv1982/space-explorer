@@ -8,7 +8,7 @@ const { Courier } = await import('../src/entities/enemies/Courier');
 const { FLIGHT_CONFIG } = await import('../src/config/flightConfig');
 const { PLAYER_CONFIG } = await import('../src/config/playerConfig');
 const { evaluateUpgrades } = await import('../src/config/UpgradesConfig');
-const { getTotalLevels } = await import('../src/config/LevelsConfig');
+const { getTotalLevels, getLevelConfig } = await import('../src/config/LevelsConfig');
 const { getLaneCenterX, resolveFormationPositions } = await import('../src/systems/wave/waveChoreography');
 const { createGameplayFrame } = await import('../src/scenes/gameScene/gameplayFrameBehavior');
 const {
@@ -163,7 +163,7 @@ describe('rival duel hold', () => {
         hasBossSpawned: () => false,
         isComplete: () => false,
         update: levelUpdate,
-        getLevelConfig: () => ({ sections: [] }),
+        getLevelConfig: () => getLevelConfig(2),
         shouldSpawnBoss: () => false,
       },
       flow: { isTerminalTransitionActive: () => false },

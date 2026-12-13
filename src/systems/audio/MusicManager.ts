@@ -1,4 +1,5 @@
-import type { ProceduralMusicTrackConfig } from '../../config/LevelsConfig';
+import { getLevelConfig, type ProceduralMusicTrackConfig } from '../../config/LevelsConfig';
+import { AmbientTheme } from './ambientTheme';
 import { AudioContextManager } from './AudioContextManager';
 import { applyMusicSpace, createMusicBus, disconnectMusicBus, type MusicBus } from './procedural/bus';
 import {
@@ -21,10 +22,13 @@ const CROSSFADE_OUT_SECONDS = 0.45;
 const CROSSFADE_IN_SECONDS = 0.35;
 const CROSSFADE_OVERLAP_SECONDS = 0.25;
 
-export class ProceduralMusicManager {
+export type MusicTrack = ProceduralMusicTrackConfig | 'ambient';
+
+export class MusicManager {
+  private ambient = new AmbientTheme();
   private bus: MusicBus | null = null;
   private timer: number | null = null;
-  private activeTrack: ProceduralMusicTrackConfig | null = null;
+  private activeTrack: MusicTrack | null = null;
   private retiringBuses = new Map<MusicBus, number>();
   private stepIndex = 0;
   private nextStepTime = 0;
@@ -33,15 +37,6 @@ export class ProceduralMusicManager {
 
   constructor(private readonly contextManager: AudioContextManager) {}
 
-  ensureGains(): void {
-    const ctx = this.contextManager.getCtx();
-    const destination = this.contextManager.getMusicBus();
-    if (!ctx || !destination || this.bus) return;
-
-    this.bus = createMusicBus(ctx, destination);
-    this.applyOutputGain(0);
-  }
-
   /** Fades the current bus out with everything still sounding on it, then disconnects it. */
   private retireBus(ctx: AudioContext): void {
     const bus = this.bus;
@@ -49,6 +44,7 @@ export class ProceduralMusicManager {
     this.bus = null;
 
     const now = ctx.currentTime;
+    this.ambient.stop(CROSSFADE_OUT_SECONDS);
     bus.fade.gain.cancelScheduledValues(now);
     bus.fade.gain.setValueAtTime(bus.fade.gain.value, now);
     bus.fade.gain.linearRampToValueAtTime(0.001, now + CROSSFADE_OUT_SECONDS);
@@ -64,42 +60,56 @@ export class ProceduralMusicManager {
 
   resetNodes(): void {
     this.stopMusic();
+    this.ambient = new AmbientTheme();
   }
 
-  /**
-   * Starts a track, fading in over `fadeInSeconds`. If music is already playing it crossfades to
-   * the new track; asking for the track that is already playing changes nothing.
-   */
-  playMusic(track: ProceduralMusicTrackConfig, fadeInSeconds = 0.08): void {
+  playMusic(track: MusicTrack): void {
     const ctx = this.contextManager.getCtx();
-    if (!ctx || !this.contextManager.ensureContext()) {
-      this.resetNodes();
-      return;
-    }
-    if (this.activeTrack === track) return;
+    const destination = this.contextManager.getMusicBus();
+    if (!ctx || !destination || this.activeTrack === track) return;
 
     const crossfading = this.activeTrack !== null;
     if (crossfading) this.retireBus(ctx);
-    this.ensureGains();
-    if (!this.bus) return;
-
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.bus = createMusicBus(ctx, destination);
     this.activeTrack = track;
+    this.applyOutputGain(0);
+    this.bus.fade.gain.value = 0;
+
+    if (track === 'ambient') {
+      if (this.volume > 0) void this.startAmbient(ctx, this.bus);
+      return;
+    }
+
     this.stepIndex = 0;
     this.nextStepTime = ctx.currentTime + (crossfading ? CROSSFADE_OVERLAP_SECONDS : 0.02);
     applyMusicSpace(ctx, this.bus, track.space, getMusicStepSeconds(track), ctx.currentTime);
     const fade = this.bus.fade.gain;
-    fade.setValueAtTime(0.001, ctx.currentTime);
-    fade.setValueAtTime(0.001, this.nextStepTime);
-    fade.linearRampToValueAtTime(1, this.nextStepTime + (crossfading ? CROSSFADE_IN_SECONDS : fadeInSeconds));
-
-    if (this.timer !== null) clearTimeout(this.timer);
+    fade.setValueAtTime(0, this.nextStepTime);
+    fade.linearRampToValueAtTime(1, this.nextStepTime + (crossfading ? CROSSFADE_IN_SECONDS : 0.08));
     this.schedule();
+  }
+
+  private async startAmbient(ctx: AudioContext, bus: MusicBus): Promise<void> {
+    try {
+      const buffer = await this.ambient.load(ctx);
+      // A slow download must never replace a sector, boss or stopped soundtrack.
+      if (bus !== this.bus || this.ambient.playing) return;
+      const at = ctx.currentTime + 0.02;
+      this.ambient.play(ctx, buffer, bus.dry, at);
+      bus.fade.gain.setValueAtTime(0, at);
+      bus.fade.gain.linearRampToValueAtTime(1, at + 0.65);
+    } catch {
+      if (bus === this.bus) this.playMusic(getLevelConfig(1).music.stage);
+    }
   }
 
   stopMusic(): void {
     if (this.timer !== null) {
       clearTimeout(this.timer);
     }
+    this.ambient.stop();
     disconnectMusicBus(this.bus);
     for (const [bus, timer] of this.retiringBuses) {
       clearTimeout(timer);
@@ -116,19 +126,27 @@ export class ProceduralMusicManager {
     const clamped = Math.min(MAXIMUM_MUSIC_INTENSITY, Math.max(MINIMUM_MUSIC_INTENSITY, intensity));
     if (Math.abs(clamped - this.intensity) < 0.01) return;
     this.intensity = clamped;
-    this.applyOutputGain();
+    if (this.activeTrack !== 'ambient') this.applyOutputGain();
   }
 
   setMusicVolume(volume: number): void {
+    const wasMuted = this.volume === 0;
     this.volume = Math.min(1, Math.max(0, volume));
-    this.applyOutputGain();
+    const ctx = this.contextManager.getCtx();
+    if (wasMuted && this.volume > 0 && ctx && this.bus && this.activeTrack === 'ambient') {
+      void this.startAmbient(ctx, this.bus);
+    }
+    this.applyOutputGain(ctx?.state === 'running' ? 0.08 : 0);
   }
 
   private applyOutputGain(rampSeconds = 0.08): void {
     const ctx = this.contextManager.getCtx();
     if (!ctx || !this.bus) return;
 
-    const target = Math.max(MINIMUM_OUTPUT_INTENSITY, this.intensity) * this.volume * MUSIC_OUTPUT_GAIN_BOOST;
+    // The recorded master is already at listening level before the shared music bus.
+    const level =
+      this.activeTrack === 'ambient' ? 1 : Math.max(MINIMUM_OUTPUT_INTENSITY, this.intensity) * MUSIC_OUTPUT_GAIN_BOOST;
+    const target = level * this.volume;
     const gain = this.bus.output.gain;
     gain.cancelScheduledValues(ctx.currentTime);
     gain.setValueAtTime(rampSeconds > 0 ? gain.value : target, ctx.currentTime);
@@ -139,7 +157,13 @@ export class ProceduralMusicManager {
 
   private schedule(): void {
     const ctx = this.contextManager.getCtx();
-    if (!ctx || !this.contextManager.ensureContext() || !this.bus || !this.activeTrack) {
+    if (
+      !ctx ||
+      !this.contextManager.ensureContext() ||
+      !this.bus ||
+      !this.activeTrack ||
+      this.activeTrack === 'ambient'
+    ) {
       return;
     }
 

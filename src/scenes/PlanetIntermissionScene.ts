@@ -81,8 +81,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     rebindSceneLifecycleHandlers(this, { onShutdown: this.handleSceneShutdown, context: this });
     registerRestartOnResize(this, () => !this.transitioning);
     audioManager.init();
-    // The opening theme, thinned out by a low intensity, plays under the refit bay.
-    audioManager.startMusic(getLevelConfig(1).music.stage, 1.5);
+    audioManager.startMusic('ambient');
     audioManager.setMusicIntensity(0.35);
     audioManager.playSfx('levelComplete');
     this.state = getPlayerState(this.registry);
