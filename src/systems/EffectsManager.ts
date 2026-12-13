@@ -1,3 +1,4 @@
+import { HullFragments } from './effects/hullFragments';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../config/visualQuality';
 import { applyCameraColorPulse, clearCameraFilters, prepareCameraColorFilter } from '../utils/renderingCompat';
@@ -41,7 +42,10 @@ export class EffectsManager {
     palette: NEUTRAL_EXPLOSION_STYLE.palette,
     exhaustIntensity: 1,
     burstColor: 0xffee88,
+    trailAngle: 90,
   };
+  readonly shockwave = { x: 0, y: 0, age: 1, size: 0 };
+  private fragments?: HullFragments;
   private flashPool: FlashPool | null = null;
   private colorPulseToken = 0;
   private lighting: LightingRig | null = null;
@@ -62,6 +66,7 @@ export class EffectsManager {
     this.generateParticleTextures();
     this.createParticleEmitters();
     this.flashPool = new FlashPool(scene);
+    if (!prefersReducedMotion() && getVisualQualityProfile().tier === 'auto') this.fragments = new HullFragments(scene);
     this.lighting = new LightingRig(scene, this.resolveLightingBudget());
     this.unsubscribeLightingBudget = runtimePerformanceBudget.subscribe(() =>
       this.lighting?.setBudget(this.resolveLightingBudget())
@@ -69,13 +74,8 @@ export class EffectsManager {
   }
 
   /** Reflected planetary light rolls over the normal maps as the limb moves past the fleet. */
-  followSun(target: { x: number; y: number; strength: number }, colour: number) {
-    this.lighting?.follow(
-      target,
-      colour,
-      Math.max(Number(this.scene.scale.width), Number(this.scene.scale.height)) * 1.28,
-      0.73
-    );
+  followSun(target: { x: number; y: number; strength: number; radius: number; colour: number }) {
+    this.lighting?.follow(target, target.colour, target.radius, 0.79);
   }
 
   followStation(target: { x: number; y: number; visible: boolean }) {
@@ -85,7 +85,9 @@ export class EffectsManager {
   /** Advances dynamic light pulses and pooled flashes on gameplay time; not called while paused. */
   updateLighting(delta: number): void {
     this.lighting?.update(delta);
+    if (this.shockwave.age < 1) this.shockwave.age += delta / 380;
     this.flashPool?.update(delta);
+    this.fragments?.update(delta, this.secondaryBlast);
   }
 
   /** A short dynamic light flash (no particles); respects the tier's light budget. */
@@ -123,6 +125,8 @@ export class EffectsManager {
     this.unsubscribeLightingBudget = null;
     this.lighting?.destroy();
     this.lighting = null;
+    this.fragments?.destroy();
+    this.fragments = undefined;
     this.flashPool?.destroy();
     this.flashPool = null;
     for (const flame of this.engineFlames) flame.destroy();
@@ -200,8 +204,21 @@ export class EffectsManager {
   }
 
   createEnemyExplosion(x: number, y: number, enemyType: string, intensity: number = 1): void {
-    this.detonate(x, y, intensity, getEnemyExplosionStyle(enemyType), 1);
+    // The boss-death event already fired the multistage blast, regardless of the killing shot.
+    if (enemyType === 'boss') return;
+    const style = getEnemyExplosionStyle(enemyType);
+    this.detonate(x, y, intensity, style, 1);
+    if (enemyType === 'splitter' && shouldRenderRuntimeSecondaryEffects()) this.fragments?.scatter(x, y, 2, 1, true);
   }
+
+  private readonly secondaryBlast = (x: number, y: number) => {
+    if (!shouldRenderRuntimeSecondaryEffects()) return;
+    this.burstState.intensity = 0.48;
+    this.burstState.palette = NEUTRAL_EXPLOSION_STYLE.palette;
+    this.burst('fire', 4, x, y);
+    this.burst('spark', 5, x, y);
+    this.pulseLight(x, y, 0xff963a, 86, 0.88, 170);
+  };
 
   /**
    * Layered blast: a white flash and flare, a billowing fireball cooling from white to red, sparks and
@@ -224,7 +241,18 @@ export class EffectsManager {
       this.burst('smoke', Math.max(1, Math.round(scaled(style.heavy ? 7 : 4) * puffScale)), x, y);
       this.createExplosionShockwave(x, y, intensity, style);
     }
-    if (style.heavy && intensity >= 0.9) this.burst('debris', scaled(7), x, y);
+    if (style.heavy && intensity >= 0.9) {
+      if (!clustered && this.fragments && shouldRenderRuntimeSecondaryEffects()) {
+        if (intensity >= 2) {
+          this.shockwave.x = x;
+          this.shockwave.y = y;
+          this.shockwave.size = 42 * intensity;
+          this.shockwave.age = 0;
+        }
+        const count = intensity >= 3 ? 12 : intensity >= 2 ? 6 : 3;
+        this.fragments.scatter(x, y, count, Math.min(1.45, intensity * 0.67), false);
+      } else this.burst('debris', scaled(5), x, y);
+    }
     this.lighting?.pulse(x, y, style.ringTint, 160 * intensity, 1.2 * intensity, 460);
   }
 
@@ -307,6 +335,20 @@ export class EffectsManager {
 
   createShieldImpact(x: number, y: number): void {
     const reducedMotion = prefersReducedMotion();
+    this.pulseLight(x, y, 0x42caff, 110, 0.97, 220);
+    if (!reducedMotion)
+      this.flashPool?.spawn({
+        x,
+        y,
+        frame: PARTICLE.shield,
+        tint: 0x93f6ff,
+        depth: 7,
+        fromScaleX: 0.45,
+        toScaleX: 0.82,
+        fromAlpha: 1,
+        durationMs: 315,
+        ease: 'quadOut',
+      });
     this.flashPool?.spawn({
       x,
       y,
@@ -356,6 +398,7 @@ export class EffectsManager {
 
   createMuzzleFlash(x: number, y: number): void {
     this.burst('muzzle', 1, x, y);
+    if (this.lighting?.bloomStrength) this.pulseLight(x, y, 0x68dfff, 62, 0.64, 82);
   }
 
   createEngineExhaust(x: number, y: number, intensity: number): void {
@@ -406,15 +449,18 @@ export class EffectsManager {
     createOverlayFastKillPopup(this.scene, x, y, bonus);
   }
 
-  createBulletTrail(x: number, y: number): void {
+  createBulletTrail(x: number, y: number, rotation: number): void {
+    this.burstState.trailAngle = 90 + (rotation * 180) / Math.PI;
     this.emitters.trail?.explode(1, x, y);
   }
 
-  createEnemyBulletTrail(x: number, y: number): void {
+  createEnemyBulletTrail(x: number, y: number, rotation: number): void {
+    this.burstState.trailAngle = 270 + (rotation * 180) / Math.PI;
     this.emitters.enemyTrail?.explode(1, x, y);
   }
 
   createHitSplash(x: number, y: number): void {
+    if (this.lighting?.bloomStrength) this.pulseLight(x, y, 0xffcd86, 67, 0.85, 110);
     this.burstState.intensity = 0.6;
     this.burstState.palette = HIT_SPLASH_PALETTE;
     this.burst('spark', 6, x, y);

@@ -34,6 +34,7 @@ interface StarTemplate {
 
 interface ActiveBob {
   bob: Phaser.GameObjects.Bob;
+  baseX: number;
   baseY: number;
   wrapH: number;
   halfCell: number;
@@ -149,6 +150,11 @@ function wrapCoord(value: number, span: number): number {
   return mod < 0 ? mod + span : mod;
 }
 
+export interface StarOptics {
+  lens: Phaser.GameObjects.Image | null;
+  wave: { x: number; y: number; age: number; size: number };
+}
+
 export class Starfield {
   private readonly farSprite: Phaser.GameObjects.TileSprite;
   private readonly blitter: Phaser.GameObjects.Blitter;
@@ -187,10 +193,10 @@ export class Starfield {
     this.positionBobs();
   }
 
-  scroll(deltaMs: number): void {
+  scroll(deltaMs: number, optics?: StarOptics): void {
     this.midScrollY -= deltaMs * MID_SPEED;
     this.nearScrollY -= deltaMs * NEAR_SPEED;
-    this.positionBobs();
+    this.positionBobs(optics);
   }
 
   destroy(): void {
@@ -225,6 +231,7 @@ export class Starfield {
             bob.setAlpha(alpha);
             this.bobs.push({
               bob,
+              baseX: bob.x,
               baseY: oy + star.y,
               wrapH,
               halfCell,
@@ -239,11 +246,37 @@ export class Starfield {
     populate(NEAR_TEMPLATES, NEAR_SIZE, NEAR_CELL, NEAR_ALPHA, true);
   }
 
-  private positionBobs(): void {
+  // Only bend the stars. Shots, HUD, player and horizon remain in their exact positions.
+  private positionBobs(optics?: StarOptics): void {
+    const lens = optics?.lens;
+    const wave = optics?.wave;
+    const radius = (lens?.displayWidth ?? 0) * 0.26;
     for (let i = 0; i < this.bobs.length; i += 1) {
       const entry = this.bobs[i]!;
       const scrollY = entry.isNear ? this.nearScrollY : this.midScrollY;
-      entry.bob.y = wrapCoord(entry.baseY - scrollY, entry.wrapH) - entry.halfCell;
+      let x = entry.baseX + entry.halfCell;
+      let y = wrapCoord(entry.baseY - scrollY, entry.wrapH);
+      if (lens && radius > 0) {
+        const dx = x - lens.x,
+          dy = y - lens.y;
+        const r2 = (dx * dx + dy * dy) / (radius * radius);
+        if (r2 < 1) {
+          const bend = (0.12 * (1 - r2) ** 2) / (0.16 + r2);
+          x += dx * bend;
+          y += dy * bend;
+        }
+      }
+      if (wave && wave.age < 1) {
+        const dx = x - wave.x,
+          dy = y - wave.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const band = Math.max(0, 1 - Math.abs(distance - wave.size * (1 - (1 - wave.age) ** 3)) / 30);
+        const bend = (band * band * (1 - wave.age) * 9) / Math.max(1, distance);
+        x += dx * bend;
+        y += dy * bend;
+      }
+      entry.bob.x = x - entry.halfCell;
+      entry.bob.y = y - entry.halfCell;
     }
   }
 }

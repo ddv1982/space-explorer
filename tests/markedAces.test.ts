@@ -42,6 +42,7 @@ function stubEnemy(prototype: object = EnemyBase.prototype): {
   const clearTint = mock();
 
   const enemy = Object.create(prototype) as EnemyStub;
+  Object.assign(enemy, { texture: { frameTotal: 2 }, frame: { name: '0' }, setFrame: mock() });
   enemy.scene = {
     events: { emit },
     time: {
@@ -267,7 +268,33 @@ describe('EnemyBase Marked Ace state', () => {
   });
 });
 
-describe('Lancer ace interaction', () => {
+describe('Lancer warnings', () => {
+  test('extended rails keep warning after a hit clears the tint with reduced motion', () => {
+    const { enemy, scheduled, clearTint } = stubEnemy(Lancer.prototype);
+    const frame = { name: '0' };
+    Object.assign(enemy, {
+      frame,
+      steady: true,
+      hp: LANCER_HP,
+      phase: 'idle',
+      cycleStart: 0,
+      setAlpha: mock(),
+      setFrame: (name: string) => {
+        frame.name = name;
+      },
+    });
+    const start = LANCER_FIRE_RATE + 1;
+    enemy.updateBehavior(start, 16);
+    enemy.takeDamage(1);
+    const flash = scheduled[0];
+    flash.callback.apply(flash.scope, flash.args);
+    enemy.updateBehavior(start + 100, 16);
+    expect(clearTint).toHaveBeenCalled();
+    expect(frame.name).toBe('2');
+    enemy.updateBehavior(start + LANCER_TELEGRAPH_MS + 1, 16);
+    expect(frame.name).toBe('0');
+  });
+
   test('an ace lancer returns to its gilded tint after the telegraph instead of clearing it', () => {
     const { enemy, setTint, clearTint } = stubEnemy(Lancer.prototype);
     enemy.maxHp = LANCER_HP;

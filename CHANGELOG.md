@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-13
+
+### Living Fleet
+
+- Metal, glass and engine strips respond differently to passing suns, muzzle flashes and explosions. Debris picks up the colour of the local sky. The singularity bends nearby stars.
+- Scouts, fighters, dodgers and swarms bank through turns. Gunship turrets track the pilot, bomb bays open, divers pitch forward and lance rails spread before firing.
+- All six boss hull designs now carry moving machinery. Watch for recoiling turrets, opening bays, extending armour, sweeping fins, expanding chambers and spinning turbines.
+- Precision thrust shortens the plume and turns it turquoise. Hull damage exposes hot seams. Fixed the full left bank snapping to the resting pose.
+- Heavy hulls break into tumbling parts. Large explosions ignite secondary bursts and send a short ripple through the stars. Shield impacts and plasma trails follow the action.
+- Preserved ship handling, collisions, attack schedules, campaign progress and music. Still keeps the sky fixed and reduced motion suppresses extra movement.
+
 ## [2.4.0] - 2026-12-13
 
 ### Ten Worlds

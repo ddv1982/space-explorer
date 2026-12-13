@@ -102,6 +102,10 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 
+## Flight rendering
+
+The shipyard owns the material encoding and the 4× colour and surface exports. Keep those paired with the lighting additions installed in `shaderWarmup.ts` before the first lit quad. The player, bosses and enemies change frames or move attached images without scaling their Arcade bodies. Boss wind-up and recoil follow gameplay time. Fragments and secondary flashes use the effects update so they can finish during a respawn or sector transition. Pause freezes that update.
+
 ## Draw-call budget
 
 Measured in Chrome on Apple Silicon (v1.29.1), every extra batch inside the scene pass costs GPU time, and a frame that misses its slot holds the display at 30 fps for about half a second. A busy frame went from about 100 draw calls to about 34 by following these rules:

@@ -13,6 +13,7 @@ export interface EmitterBurstState {
   palette: readonly number[];
   exhaustIntensity: number;
   burstColor: number;
+  trailAngle: number;
 }
 
 function burstScale(value: number): number {
@@ -137,8 +138,8 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
       color: [0xffffff, 0x9fe9ff, 0x2f94ff, 0x0b2a66],
     },
     trail: {
-      speed: { min: 4, max: 14 },
-      angle: { min: 80, max: 100 },
+      speed: { min: 14, max: 34 },
+      angle: { onEmit: () => state.trailAngle + Phaser.Math.FloatBetween(-6, 6) },
       scale: { start: burstScale(0.14), end: 0 },
       lifespan: { min: 140, max: 260 },
       blendMode: Phaser.BlendModes.ADD,
@@ -146,8 +147,8 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
       alpha: { start: 0.6, end: 0 },
     },
     enemyTrail: {
-      speed: { min: 4, max: 14 },
-      angle: { min: 260, max: 280 },
+      speed: { min: 14, max: 34 },
+      angle: { onEmit: () => state.trailAngle + Phaser.Math.FloatBetween(-6, 6) },
       scale: { start: burstScale(0.12), end: 0 },
       lifespan: { min: 100, max: 190 },
       blendMode: Phaser.BlendModes.ADD,

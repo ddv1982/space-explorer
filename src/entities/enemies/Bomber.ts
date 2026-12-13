@@ -29,7 +29,13 @@ export class Bomber extends EnemyBase {
 
   updateBehavior(time: number, _delta: number): void {
     // Slow turn toward the pilot, then a straight bombing run for the final second.
-    this.setVelocityX(time - this.lastBombTime < this.bombCooldown - 1000 ? this.pursuit(78) : 0);
+    const remaining = this.bombCooldown - (time - this.lastBombTime);
+    const vx = remaining > 1000 ? this.pursuit(78) : 0;
+    this.setVelocityX(vx);
+    if (!this.steady) {
+      this.rotation = -vx * 0.0013;
+      this.pose(remaining < 160 ? 2 : remaining < 360 ? 1 : 0);
+    }
     if (this.bombGroup && time > this.lastBombTime + this.bombCooldown) {
       this.lastBombTime = time;
       this.dropBomb();

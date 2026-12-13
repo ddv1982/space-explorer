@@ -8,6 +8,7 @@ export class Diver extends EnemyBase {
   private phase: DiverPhase = 'enter';
   private startX: number = 0;
   private sineTime: number = 0;
+  private diveStart = 0;
   private diveY: number = 180;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -21,7 +22,6 @@ export class Diver extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
-    this.rotation = 0;
     this.phase = 'enter';
     this.startX = x;
     this.sineTime = 0;
@@ -30,17 +30,18 @@ export class Diver extends EnemyBase {
     this.setVelocityX(0);
   }
 
-  updateBehavior(_time: number, delta: number): void {
+  updateBehavior(time: number, delta: number): void {
     if (this.phase === 'enter') {
       this.sineTime = this.updateHorizontalSine(delta, this.startX, this.sineTime, 90, 0.004);
       if (this.y >= this.diveY) {
         this.phase = 'dive';
+        this.diveStart = time;
         // Choose one intercept heading at the dive, then leave the pilot free to dodge it.
         const lateral = this.pursuit(165);
         this.setVelocityX(lateral);
         this.rotation = -Math.atan2(lateral, DIVER_DIVE_SPEED);
         this.setVelocityY(DIVER_DIVE_SPEED);
       }
-    }
+    } else if (!this.steady) this.pose(Math.min(2, Math.floor((time - this.diveStart) / 75)));
   }
 }

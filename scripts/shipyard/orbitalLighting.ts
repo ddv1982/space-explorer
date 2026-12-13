@@ -111,3 +111,41 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
     for (const [part, material] of original) part.material = material;
   };
 }
+
+// Visible faces need only normal.xy. Store a material response in the spare channel:
+// matte through polished in [0, .65], emissive at 1. No third runtime texture.
+export function createSurfacePass(renderer: THREE.WebGLRenderer, camera: THREE.OrthographicCamera) {
+  const materials = new Map<THREE.MeshStandardMaterial, THREE.ShaderMaterial>();
+  return (scene: THREE.Scene, model: THREE.Object3D) => {
+    const originals = new Map<THREE.Mesh, THREE.MeshStandardMaterial>();
+    model.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const source = part.material as THREE.MeshStandardMaterial;
+      originals.set(part, source);
+      let surface = materials.get(source);
+      if (!surface) {
+        const emissive = source.emissiveIntensity > 0.3 && source.emissive.getHex() !== 0;
+        const polish = (1 - source.roughness) * (0.54 + 0.46 * source.metalness);
+        surface = new THREE.ShaderMaterial({
+          uniforms: { response: { value: emissive ? 1 : Math.min(0.65, polish) } },
+          vertexShader: `
+            varying vec3 viewNormal;
+            void main(){
+              viewNormal=normalMatrix * normal;
+              gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
+            }`,
+          fragmentShader: `
+            varying vec3 viewNormal;
+            uniform float response;
+            void main(){
+              gl_FragColor=vec4(normalize(viewNormal).xy*.5+.5,response,1.);
+            }`,
+        });
+        materials.set(source, surface);
+      }
+      part.material = surface;
+    });
+    renderer.render(scene, camera);
+    for (const [part, material] of originals) part.material = material;
+  };
+}

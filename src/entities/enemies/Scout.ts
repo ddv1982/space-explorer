@@ -17,10 +17,11 @@ export class Scout extends EnemyBase {
     this.setVelocityY(this.speed);
   }
 
-  updateBehavior(_time: number, _delta: number): void {
+  updateBehavior(_time: number, delta: number): void {
     // Hold the opening formation, then peel toward the ship after passing midfield.
     const vx = this.y > this.scene.cameras.main.height * 0.43 ? this.pursuit(85) : 0;
     this.setVelocityX(vx);
-    this.rotation = -vx * 0.0024;
+    this.bankInto(vx / 85, delta);
+    this.rotation = -vx * 0.0016;
   }
 }

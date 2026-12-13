@@ -8,7 +8,7 @@ const GLOW = '#8fc4ff';
 const HOT = '#f2f8ff';
 
 /** Lancer: long needle hull with pale steel armour, a charged lance emitter and tail fins. 22×40, nose down. */
-export function buildLancer(): THREE.Group {
+export function buildLancer(frame: number): THREE.Group {
   const hull = new THREE.Group();
   const metal = gunmetal();
   const titanium = MATERIALS.titanium();
@@ -110,10 +110,10 @@ export function buildLancer(): THREE.Group {
 
   // Lance emitter: twin rails cradling a charged crystal at the nose.
   for (const side of SIDES) {
-    hull.add(podY(side * 1.3, 14.2, 2.6, 0.6, 6.4, titanium));
-    hull.add(podY(side * 1.3, 17.6, 2.6, 0.38, 0.8, MATERIALS.edge()));
+    hull.add(podY(side * (1.3 + frame * 0.95), 14.2, 2.6, 0.6, 6.4, titanium));
+    hull.add(podY(side * (1.3 + frame * 0.95), 17.6, 2.6, 0.38, 0.8, MATERIALS.edge()));
   }
-  hull.add(ellipsoid(0, 15.6, 2.7, 0.85, 2.6, 0.8, MATERIALS.glow(GLOW, 3)));
+  hull.add(ellipsoid(0, 15.6, 2.7, 0.85 + frame * 0.8, 2.6, 0.8, MATERIALS.glow(GLOW, 3)));
   hull.add(ellipsoid(0, 16, 3.2, 0.42, 1.4, 0.5, MATERIALS.glow(HOT, 3.2)));
 
   hull.add(canopy(0, 5.2, 3.05, 1, 1.9, 0.7, GLOW));

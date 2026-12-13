@@ -346,7 +346,7 @@ describe('createCombatHandlers', () => {
     harness.handlers.bossDeath(2000, 320, 96, 1800);
 
     expect(harness.addScore).toHaveBeenCalledWith(1800);
-    expect(harness.createFastKillPopup).toHaveBeenCalledWith(320, 130, 1800);
+    expect(harness.createFastKillPopup).toHaveBeenCalledWith(320, 96, 1800);
   });
 
   test('handleBossSpawn clears hazards, hides active enemies, starts boss music, and shows the boss bar', () => {

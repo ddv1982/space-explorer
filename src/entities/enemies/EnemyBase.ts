@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bankToFrame } from '@/config/shipyardSprites';
+import { prefersReducedMotion } from '@/utils/device';
 import { ACE_HP_MULTIPLIER, ACE_SCORE_MULTIPLIER, ACE_TINT } from '../../config/aceConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../utils/entityUtils';
@@ -18,6 +20,21 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   private baseMaxHp: number | null = null;
   private baseScoreValue: number | null = null;
   private gameplayTime = 0;
+  private roll = 0;
+  protected readonly steady = prefersReducedMotion();
+
+  /** Only the rendered pose changes. The Arcade body and the firing origin stay fixed. */
+  protected pose(index: number) {
+    // A numeric zero means “use firstFrame” to Phaser, which is the centre pose.
+    if (Number(this.frame.name) !== index) this.setFrame(String(index), false, false);
+  }
+
+  protected bankInto(turn: number, delta: number) {
+    if (this.steady) return;
+    this.roll += (turn - this.roll) * (1 - Math.exp(-delta / 95));
+    // Phaser counts the base texture alongside its numbered cuts.
+    this.pose(bankToFrame(this.roll, this.texture.frameTotal - 1));
+  }
 
   constructor(scene: Phaser.Scene, x: number, y: number, textureKey: string) {
     super(scene, x, y, textureKey);
@@ -145,6 +162,9 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.clearAceMark();
     spawnEntity(this, x, y);
     this.gameplayTime = 0;
+    this.roll = 0;
+    this.rotation = 0;
+    if (this.texture.frameTotal > 2) this.setFrame(this.texture.firstFrame, false, false);
     this.hp = this.maxHp;
     this.clearTint();
   }

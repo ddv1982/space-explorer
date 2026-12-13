@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createHullBake, orbitalSky } from './orbitalLighting';
+import { createHullBake, createSurfacePass, orbitalSky } from './orbitalLighting';
 import { sheetLayout, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
 import { MODEL_BUILDERS } from './models';
 
@@ -140,7 +140,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
   if (!build) throw new Error(`No shipyard model for "${spec.file}"`);
   // Bank sheets roll one model; variant sheets build a fresh shape per frame.
   const shared = spec.pose === 'bank' ? fitToFrame(build(0), spec) : null;
-  const normalMaterial = new THREE.MeshNormalMaterial();
+  const renderSurface = createSurfacePass(renderer, camera);
 
   const sheets = { albedo: document.createElement('canvas'), normal: document.createElement('canvas') };
   for (const canvas of Object.values(sheets)) {
@@ -164,7 +164,6 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
 
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    scene.overrideMaterial = null;
     bake(scene, model);
     renderer.render(scene, camera);
     drawDownsampled(renderer.domElement, albedoContext, x, layout.frameWidth, layout.frameHeight);
@@ -172,8 +171,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
     // Normals must stay linear and untoned: they are data, not colour.
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    scene.overrideMaterial = normalMaterial;
-    renderer.render(scene, camera);
+    renderSurface(scene, model);
     drawDownsampled(renderer.domElement, normalContext, x, layout.frameWidth, layout.frameHeight);
 
     borderClear &&= borderIsClear(albedoContext, x, layout.frameWidth, layout.frameHeight, FRAME_MARGIN * density);

@@ -2,7 +2,7 @@ import type { BossStyle } from './levels/types';
 
 /**
  * Every ship, boss, turret, mine and asteroid is a code-built 3D model rendered by `scripts/shipyard`
- * into a one-row sprite sheet: albedo with baked key light plus a matching normal map, so the scene's
+ * into a one-row sprite sheet: albedo with baked key light plus a matching XY normal and material map, so the scene's
  * dynamic lights shade them per pixel. Logical sizes match the Arcade bodies the entities were tuned
  * with; sheets are authored at `SPRITE_DENSITY` physical pixels per logical pixel.
  */
@@ -40,23 +40,34 @@ export const BOSS_STYLES = [
 
 export const ASTEROID_VARIANTS = 4;
 
+export const MECHANISMS = ['turret', 'plate', 'door', 'fin', 'rotor', 'reactor'] as const;
+
 export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   // Keys keep the names every system already looks ships up by.
   { key: 'player-ship', file: 'player', width: 36, height: 44, frames: 9, pose: 'bank', maxBankDeg: 35 },
   { key: 'orbital', file: 'orbital', width: 92, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
   { key: 'frontier', file: 'frontier', width: 108, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
   { key: 'transit', file: 'transit', width: 96, height: 80, frames: 5, pose: 'variant', maxBankDeg: 0 },
+  {
+    key: 'mechanisms',
+    file: 'mechanisms',
+    width: 32,
+    height: 32,
+    frames: MECHANISMS.length,
+    pose: 'variant',
+    maxBankDeg: 0,
+  },
   single('helper-ship', 'helper', 24, 30),
-  single('scout-texture', 'scout', 26, 28),
-  single('fighter-texture', 'fighter', 36, 36),
-  single('bomber-texture', 'bomber', 44, 38),
+  { key: 'scout-texture', file: 'scout', width: 26, height: 28, frames: 3, pose: 'bank', maxBankDeg: 26 },
+  { key: 'fighter-texture', file: 'fighter', width: 36, height: 36, frames: 5, pose: 'bank', maxBankDeg: 39 },
+  { key: 'bomber-texture', file: 'bomber', width: 44, height: 38, frames: 3, pose: 'variant', maxBankDeg: 0 },
   single('gunship-texture', 'gunship', 40, 40),
-  single('swarm-texture', 'swarm', 20, 20),
+  { key: 'swarm-texture', file: 'swarm', width: 20, height: 20, frames: 3, pose: 'bank', maxBankDeg: 36 },
   single('swarmling-texture', 'swarmling', 14, 14),
-  single('diver-texture', 'diver', 24, 30),
-  single('dodger-texture', 'dodger', 30, 24),
+  { key: 'diver-texture', file: 'diver', width: 24, height: 30, frames: 3, pose: 'variant', maxBankDeg: 0 },
+  { key: 'dodger-texture', file: 'dodger', width: 30, height: 24, frames: 5, pose: 'bank', maxBankDeg: 43 },
   single('sower-texture', 'sower', 34, 34),
-  single('lancer-texture', 'lancer', 22, 40),
+  { key: 'lancer-texture', file: 'lancer', width: 22, height: 40, frames: 3, pose: 'variant', maxBankDeg: 0 },
   single('splitter-texture', 'splitter', 30, 26),
   single('picket-turret', 'turret', 24, 24),
   single('sower-mine', 'mine', 16, 16),

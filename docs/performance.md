@@ -40,3 +40,11 @@ The shipyard computes HDR reflections, ambient occlusion, soft shadows and emiss
 In a fixed replay of sectors 1, 4, 5 and 9, peak draws fell by 9, 8, 7 and 8 respectively. The replay used seed 17, fixed clocks and random streams, and 720 simulation steps at 60 Hz with autofire. It rendered every 24th step and the final frame. The sector 9 sample peaked at 39 draws. The continuous browser gate still checks every frame against the limit of 55.
 
 In separate 30-second sector 9 profiles, desktop delivered 3,000 frames with one over 20 ms. The 4× CPU-throttled phone layout delivered 2,974 frames with 22 over 20 ms, up from 19 in the previous build. Both runs stayed at full effects with zero shader compiles. These short runs show similar frame pacing on the M4. A physical phone GPU still needs separate measurement.
+
+## Living Fleet (v3.0.0, Apple M4, Chromium)
+
+A headed Chromium run at 2560 × 1080 on a 100 Hz display sampled every route with a fixed seed, autofire, Wingman and Overdrive. Each of the 30 approach samples lasted 2.1 seconds after a 1.35 second warm-up. Eight boss samples lasted 3.05 seconds each. One additional 1.35 second sample covered player destruction and respawn effects. These are short samples from the development build, not sustained playthroughs or physical phone measurements.
+
+Across 8,870 frames the slowest sample averaged 98.95 FPS. The largest frame gap was 48.1 ms in the sector 6 boss fight. The destruction sample peaked at 13.4 ms between frames. The maximum draw count was 38, and no new shader compiled during the samples. Chromium task time averaged about 2 ms per frame. WebGL timer queries every fifth frame gave a worst per-sample 95th percentile of 2.22 ms. Those timers measure the rendering commands and exclude display presentation.
+
+The 52 shipyard textures total 1,222,008 bytes compressed and about 21.7 MiB as RGBA8 before driver overhead. The 1,200 KiB download limit includes all poses and the shared mechanical sheet. The surface response shares the normal map texture. Local lensing moves the existing star sprites, and the 18-slot breakup pool reuses hull parts. Neither requires a camera-sized intermediate texture.

@@ -1,3 +1,4 @@
+import { installHullLighting } from '@/systems/lighting/hullShader';
 import Phaser from 'phaser';
 import { withCanvasTexture } from './generatedTexture';
 
@@ -18,6 +19,7 @@ let warmedRenderer: Phaser.Renderer.WebGL.WebGLRenderer | null = null;
 export function warmGameplayShaders(scene: Phaser.Scene): void {
   const renderer = scene.renderer;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) || warmedRenderer === renderer) return;
+  installHullLighting(renderer);
   warmedRenderer = renderer;
 
   const textureKeys: string[] = [];

@@ -100,7 +100,7 @@ Menu → Game → Planet Intermission → Game → ... → Victory
 
 Each new run picks one of three approaches per sector. The refit bay previews the next approach. The timing of passing ships, storms and other events varies with the run seed. Retry or load a checkpoint to replay the same route. No waypoints are required. Steering moves your ship while the horizon stays independent of your controls.
 
-The sector keeps advancing, and the patrols can follow you. Fighters line up on your course, gunships trade flanks and divers commit to a heading you can dodge.
+The sector keeps advancing as patrols follow you. Watch fighters bank into pursuit and gunship turrets track across the lane. Divers pitch forward when they commit to an intercept. An opening bomb bay or a spreading pair of lance rails gives you a moment to move.
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
@@ -133,6 +133,8 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 - **Scripted level sections** — pacing, hazard cadence, and encounter focus can shift inside a level
 - **Hazard scripting** — asteroid bursts, ring crossfire, nebula ambushes, gravity wells, and canyon-wall rock corridors
 - **Adaptive section pacing** — tension-arc shaping and fairness throttles smooth extreme overlap spikes
+- **Living Fleet** — Light rolls across brushed armour and cockpit glass while the engines stay bright. Precision flight turns the exhaust turquoise. Hot seams warn of hull damage.
+- **Moving boss parts** — Watch Bulwark extend its armour and Hive Maelstrom spin up its reactor. The machinery moves with the attack clock. Large hulls shed glowing fragments on destruction.
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
 - **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Ten new sector themes and eight in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts

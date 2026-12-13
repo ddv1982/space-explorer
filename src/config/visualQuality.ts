@@ -12,7 +12,7 @@ export interface VisualQualityProfile {
   menuAtmosphere: number;
   /** Pooled dynamic lights (explosions, engines). 0 keeps the baked-light look only. */
   dynamicLights: number;
-  /** Per-pixel lighting of v2 sprites through their normal maps. */
+  /** Per-pixel lighting using packed shipyard surface maps. */
   normalMapLighting: boolean;
   bloom: 'off' | 'soft' | 'full';
 }

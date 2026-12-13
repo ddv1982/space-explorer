@@ -57,6 +57,8 @@ describe('Player', () => {
       player.scene = { events: { emit: mock() } } as never;
       record.body = { velocity };
       record.bank = 0;
+      record.frame = { name: '4' };
+      record.setFrame = mock();
       player.precisionRemainingMs = 0;
       record.dragAnchorGeneration = 0;
       touchVelocity = null;
@@ -72,6 +74,12 @@ describe('Player', () => {
       player.setVelocity = setVelocity as never;
       return { player, velocity, setAcceleration, setVelocity };
     }
+
+    test('a hard left bank selects the outer frame instead of Phaser’s default frame', () => {
+      const { player } = createMomentumPlayer();
+      player.update({ ...idle, isLeft: () => true } as never, 500);
+      expect(player.setFrame).toHaveBeenCalledWith('0', false, false);
+    });
 
     test('sets body velocity from the flight model with zero acceleration', () => {
       const { player, setAcceleration, setVelocity } = createMomentumPlayer();

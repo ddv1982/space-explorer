@@ -18,19 +18,23 @@ const STRUCTURES: Partial<Record<FlightPath['landmark'], [string, string]>> = {
   telescope: ['orbital', '2'],
 };
 
+// A small amount of local skylight reaches the shadow side of distant hulls.
+export function reflect(base: number, light: number, amount: number) {
+  const channel = (shift: number) =>
+    Math.round(((base >> shift) & 255) * (1 - amount) + ((light >> shift) & 255) * amount);
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
 // Depth increases towards the pilot. Only the two outer strips receive near-field objects.
-function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boolean) {
+function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boolean, light: number) {
   const random = createSeededRandom(seed);
   const rocks = Array.from({ length: dense ? 38 : 14 }, (_, i) => {
     const near = i < 3;
-    const sprite = scene.add
-      .image(0, 0, 'asteroid-texture', String(i % 4))
-      .setDepth(near ? -7 : -15)
-      .setLighting(false)
-      .setTint(near ? 0x344055 : ice ? 0x8dbde9 : 0x817978);
+    const sprite = scene.add.image(0, 0, 'asteroid-texture', String(i % 4)).setDepth(near ? -7 : -15);
+    if (!near) sprite.setLighting(false);
     return { sprite, near, side: i % 2 ? 1 : -1, start: random(), lane: random(), angle: random() * Math.PI * 2 };
   });
-  return (p: number, w: number, h: number, span: number) => {
+  return (p: number, w: number, h: number, span: number, eclipse: number) => {
     for (const { sprite, near, side, start, lane, angle } of rocks) {
       const t = (start + p * (near ? 1.38 : 0.85)) % 1;
       const z = 1 / (1 - 0.61 * t);
@@ -39,12 +43,15 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
       const y = h * (t * 1.52 - 0.26);
       const visible = y + radius > 0 && y - radius < h;
       sprite.setVisible(visible);
-      if (visible)
+      if (visible) {
+        const nearTint = near ? 0x586783 : ice ? 0xb9ddff : 0x99949a;
         sprite
+          .setTint(reflect(nearTint, light, 0.24 * t))
+          .setAlpha((0.38 + 0.52 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7))
           .setPosition(x, y)
           .setDisplaySize(radius * 2, radius * 2)
-          .setRotation(angle + side * t * 0.32)
-          .setAlpha(0.83 * ease(t * 7) * ease((1 - t) * 7));
+          .setRotation(angle + side * t * 0.32);
+      }
     }
   };
 }
@@ -109,7 +116,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   const structure = model ? scene.add.image(0, 0, ...model) : null;
   structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
   const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || level === 9;
-  const drift = createDrift(scene, `depth-${seed}-${level}`, dense, landmark === 'ice' || track === 'rings');
+  const drift = createDrift(scene, `depth-${seed}-${level}`, dense, landmark === 'ice' || track === 'rings', light);
   const shade = flightShade(scene);
   // Freeze the current composition when switched off. Re-enabling advances from that exact pose.
   let progress = getBackgroundMotion() === 'still' ? 0.49 : 0;
@@ -156,7 +163,9 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     );
     const boost = encounters(pose, p);
     illuminate(x, y, d, (track === 'rings' ? 0.44 : 0.64) * illumination, eclipse);
-    sun.strength = (strength + boost) * illumination;
+    // Reflected light rises at periapsis, and falls back into shadow during an eclipse.
+    sun.strength = (strength * (1 + 0.38 * transit) + boost) * illumination;
+    sun.radius = Math.max(w, h) * 1.28;
     sunrise
       .setPosition(sun.x, sun.y)
       .setDisplaySize(span * 0.29, span * 0.29)
@@ -195,10 +204,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
         .setPosition(opposite + side * span * (0.18 - 0.14 * approach), h * (0.28 + 0.65 * approach))
         .setDisplaySize(width, (width * structure.height) / structure.width)
         .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
-        .setAlpha(0.64 * illumination);
+        .setTint(reflect(0xb9c9de, light, 0.38 - 0.24 * approach))
+        .setAlpha((0.43 + 0.4 * approach) * illumination * (1 - 0.42 * eclipse));
     }
-    drift(p, w, h, span);
+    drift(p, w, h, span, eclipse);
     shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);
   }
-  return { layout, sun };
+  return { layout, sun, singularity };
 }

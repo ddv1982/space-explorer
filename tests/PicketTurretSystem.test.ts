@@ -167,7 +167,7 @@ function createHarness(options: { viewportWidth?: number; viewportHeight?: numbe
 
   const effectsManager = {
     createMuzzleFlash: mock(),
-    createExplosion: mock(),
+    createEnemyExplosion: mock(),
     createSparkBurst: mock(),
   };
 
@@ -385,6 +385,7 @@ describe('PicketTurretSystem', () => {
 
     const killTarget = Object.create(EnemyBase.prototype) as InstanceType<typeof EnemyBase>;
     killTarget.active = true;
+    killTarget.enemyType = 'splitter';
     killTarget.x = 120;
     killTarget.y = 220;
     const killTakeDamage = mock((_damage: number) => {
@@ -396,7 +397,7 @@ describe('PicketTurretSystem', () => {
 
     expect(boltKill).toHaveBeenCalledTimes(1);
     expect(killTakeDamage).toHaveBeenCalledWith(PICKET_BOLT_DAMAGE);
-    expect(harness.effectsManager.createExplosion).toHaveBeenCalledWith(120, 220, 0.9);
+    expect(harness.effectsManager.createEnemyExplosion).toHaveBeenCalledWith(120, 220, 'splitter', 0.9);
     expect(harness.effectsManager.createSparkBurst).not.toHaveBeenCalled();
 
     const secondBolt = Object.create(PicketBolt.prototype) as InstanceType<typeof PicketBolt>;

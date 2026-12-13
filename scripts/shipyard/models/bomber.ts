@@ -12,7 +12,7 @@ const AMBER_HOT = '#ff9a2a';
  * Bomber: heavy armoured hex hull with amber plate armour, a horizontal visor bridge, a glowing
  * bomb bay, flank ordnance pods and a four-engine tail. 44×38 logical, nose down.
  */
-export function buildBomber(): THREE.Group {
+export function buildBomber(frame: number): THREE.Group {
   const hull = new THREE.Group();
   const metal = gunmetal();
   const titanium = MATERIALS.titanium();
@@ -134,10 +134,10 @@ export function buildBomber(): THREE.Group {
       slab(
         side(
           [
-            [0.9, -4.4],
+            [0.9 + frame * 1.6, -4.4],
             [8.2, -4.4],
             [8.2, -13.4],
-            [0.9, -13.4],
+            [0.9 + frame * 1.6, -13.4],
           ],
           s
         ),
@@ -149,7 +149,7 @@ export function buildBomber(): THREE.Group {
     );
     hull.add(bar(s * 4.6, -5.4, s * 4.6, -12.4, 0.7, deck + 0.75, 0.25, recess));
   }
-  hull.add(box(0, -8.9, deck + 0.4, 0.9, 8.6, 0.4, glow));
+  hull.add(box(0, -8.9, deck + 0.4, 0.9 + frame * 2.4, 8.6, 0.4, glow));
   for (const y of [-6, -9, -12]) hull.add(disc(0, y, deck + 0.7, 0.75, 0.3, hot, 16));
 
   // Central spine and the visor bridge.

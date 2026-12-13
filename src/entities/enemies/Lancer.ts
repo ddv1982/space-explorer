@@ -56,16 +56,22 @@ export class Lancer extends EnemyBase {
       if (time > this.cycleStart + LANCER_FIRE_RATE) {
         this.phase = 'telegraph';
         this.telegraphStart = time;
+        // A hit can clear the tint, so keep a static warning when blinking is disabled.
+        if (this.steady) this.pose(2);
         this.setTint(0xffd27a);
       }
       return;
     }
 
-    this.setAlpha(time % 160 < 80 ? 0.55 : 1);
+    if (!this.steady) {
+      this.pose(time - this.telegraphStart > LANCER_TELEGRAPH_MS * 0.55 ? 2 : 1);
+      this.setAlpha(time % 160 < 80 ? 0.55 : 1);
+    }
     if (time > this.telegraphStart + LANCER_TELEGRAPH_MS) {
       // Ace lancers return to their gilded sheen instead of a bare clearTint.
       this.restoreBaseTint();
       this.setAlpha(1);
+      this.pose(0);
       this.fireBolt();
       this.phase = 'idle';
       this.cycleStart = time;

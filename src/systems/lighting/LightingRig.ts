@@ -16,7 +16,7 @@ interface PooledLight {
   startedAt: number;
 }
 
-type FollowTarget = { x: number; y: number; visible?: boolean; strength?: number };
+type FollowTarget = { x: number; y: number; visible?: boolean; strength?: number; radius?: number };
 
 /** A requested follow light; `slot` is null while the light budget cannot afford it. */
 interface FollowerRegistration {
@@ -34,7 +34,7 @@ type Lightable = Phaser.GameObjects.GameObject & {
 };
 
 /**
- * Scene-owned dynamic lighting for v2 sprites. Any game object whose texture carries a normal map is
+ * Scene-owned dynamic lighting for shipyard sprites. Any game object whose texture carries a normal map is
  * lit automatically; explosions pulse pooled lights and the player's engines carry a follow light.
  * Pulses fade on gameplay delta, so a paused game freezes them mid-fade.
  */
@@ -98,6 +98,10 @@ export class LightingRig {
       if (slot.follow) {
         const { target, intensity, offsetY } = slot.follow;
         const active = target.visible !== false && intensity > 0;
+        if (target.radius && target.radius !== slot.light.radius) {
+          slot.light.setRadius(target.radius);
+          slot.light.z = target.radius * LIGHT_HEIGHT;
+        }
         slot.light.setPosition(target.x, target.y + offsetY);
         slot.light.setIntensity(active ? intensity * (target.strength ?? 1) : 0);
         slot.light.setVisible?.(active);
