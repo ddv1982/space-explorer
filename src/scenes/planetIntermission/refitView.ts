@@ -34,7 +34,7 @@ function rgb(color: number): string {
 
 function levelText(evaluation: UpgradeEvaluation): string {
   if (evaluation.blockReason === 'locked' && evaluation.unlockReason) {
-    return `UNLOCK: ${evaluation.unlockReason.toUpperCase()}`;
+    return evaluation.unlockReason.toUpperCase();
   }
   const tierName = evaluation.upgrade.tierNames?.[evaluation.currentLevel];
   const description = (tierName ?? evaluation.upgrade.description).toUpperCase();

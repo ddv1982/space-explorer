@@ -53,7 +53,7 @@ export function reinforcements(s: Sector) {
       .setPosition(glide ? w * (1.12 - 1.25 * t) : w * 0.6, h * 0.32)
       .setAngle(-27)
       .setDisplaySize(size, size)
-      .setAlpha(Math.max(0, Math.min(0.85, t * 5, (1 - t) * 4)));
+      .setAlpha(Math.max(0, Math.min(0.58, t * 2.8, (1 - t) * 3)));
     if (!hit && t >= 0.42 && boss.vulnerable && player.isAlive) {
       hit = true;
       for (const b of shots) if (b.active) b.kill();
@@ -62,7 +62,7 @@ export function reinforcements(s: Sector) {
       boss.siphoning = false;
       boss.takeDamage(
         Math.min(Math.ceil(boss.maxHp * 0.12), Math.max(0, boss.hp - 1)),
-        boss.x + (boss.batteryLost ? -25 : 25)
+        boss.x + (boss.batteryLost ? -25 : 25) * boss.hullScale
       );
     }
   };

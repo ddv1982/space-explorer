@@ -123,11 +123,22 @@ export function ensurePlayerBulletTexture(scene: Phaser.Scene): string {
 
 export type EnemyShotLook = 'shard' | 'split' | 'barb' | 'aimed';
 
+function casing(g: Canvas, ...points: number[]) {
+  path(g, points);
+  g.closePath();
+  g.lineJoin = 'round';
+  g.lineWidth = 1.6;
+  g.strokeStyle = '#120819da';
+  g.stroke();
+  g.fillStyle = '#28091c';
+  g.fill();
+}
+
 // Hostile shots face down. An opaque keyline keeps their points legible over sunlit terrain.
 const ENEMY_SHOTS: Record<EnemyShotLook, Painter> = {
   shard: centered((g) => {
     halo(g, 0, -1, 12, 16, '#ff154a', 0.82);
-    shape(g, '#270821', 0, 9, -5.7, -0.4, -3.6, -7.2, 0, -5, 3.6, -7.2, 5.7, -0.4);
+    casing(g, 0, 9, -5.7, -0.4, -3.6, -7.2, 0, -5, 3.6, -7.2, 5.7, -0.4);
     const crystal = fade(g, -11, 7, '#eb095000', '#ff0047', '#ff536c', '#ffbe7b');
     shape(g, crystal, 0, 7.1, -4.4, -0.8, -2.6, -11, 0, -4, 2.6, -11, 4.4, -0.8);
     sides(g, () => shape(g, '#ff9283', 0, 6.6, 4.15, -0.65, 3.9, -3, 1, 1.3));
@@ -136,7 +147,7 @@ const ENEMY_SHOTS: Record<EnemyShotLook, Painter> = {
   }),
   split: centered((g) => {
     halo(g, 0, -1, 12, 18, '#ff1b55', 0.79);
-    shape(g, '#26051c', 0, 8, -5.8, 1, -4.3, -8, 0, -4, 4.3, -8, 5.8, 1);
+    casing(g, 0, 8, -5.8, 1, -4.3, -8, 0, -4, 4.3, -8, 5.8, 1);
     const prong = fade(g, -18, 6, '#ff0d5800', '#ff124c', '#ff626a', '#ffe5b1');
     sides(g, () => {
       shape(g, prong, 0, 6.2, 4.6, 0.6, 3, -17, 1.25, -5, 1.05, 1);
@@ -145,14 +156,14 @@ const ENEMY_SHOTS: Record<EnemyShotLook, Painter> = {
   }),
   barb: centered((g) => {
     halo(g, 0, -1, 14, 15, '#fe1643', 0.76);
-    shape(g, '#24041a', 0, 8, -7.3, -1, -8.4, -7.9, 0, -3.1, 8.4, -7.9, 7.3, -1);
+    casing(g, 0, 8, -7.3, -1, -8.4, -7.9, 0, -3.1, 8.4, -7.9, 7.3, -1);
     shape(g, fade(g, -8, 7, '#ef0a52', '#ff1641', '#ff7963'), 0, 6.8, -6.2, -1.5, -7, -7, 0, -1.8, 7, -7, 6.2, -1.5);
     shape(g, '#ffefcb', 0, 5.4, -5.1, -1.6, -5.7, -4.6, 0, 0.1, 5.7, -4.6, 5.1, -1.6);
     shape(g, white, 0, 4.6, -2.75, 0.2, 0, 1.8, 2.75, 0.2);
   }),
   aimed: centered((g) => {
     halo(g, 0, -2, 13, 22, '#ff2048', 0.8);
-    shape(g, '#260419', 0, 11, -5.3, -2, -3.5, -9, 0, -6, 3.5, -9, 5.3, -2);
+    casing(g, 0, 11, -5.3, -2, -3.5, -9, 0, -6, 3.5, -9, 5.3, -2);
     shape(g, fade(g, -21, 9, '#ff0e5a00', '#ff114c', '#ff3040', '#ffbd6d'), 0, -21, -4.15, -2, 0, 9.7, 4.15, -2);
     sides(g, () => {
       shape(g, '#ff5055', 3, 5, 6.85, -1, 7, -6, 5, -2);

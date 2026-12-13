@@ -8,7 +8,7 @@ import {
   ellipsoid,
   engine,
   greebles,
-  noseDown,
+  capitalShip,
   podY,
   sided,
   slab,
@@ -228,5 +228,5 @@ export function buildBossCarrier(): THREE.Group {
 
   addVanes(hull, 40, 4, -7, 11, -1, '#a3581c');
   addRadiators(hull, 26, 2, 7, 37, 5, '#ffb066');
-  return noseDown(hull);
+  return capitalShip(hull, m, 17, 12, 0);
 }

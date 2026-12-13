@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MINE_DEPTH } from '../utils/drawOrder';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { ensurePowerUpTextures, POWER_UP_BODY_SIZE } from '../utils/SpriteFactory';
 import { prefersReducedMotion } from '../utils/device';
@@ -44,7 +45,7 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     // Keep the light spill outside the pickup body.
     (this.body as Phaser.Physics.Arcade.Body | null)?.setSize(POWER_UP_BODY_SIZE, POWER_UP_BODY_SIZE);
     despawnEntity(this);
-    this.setDepth(4);
+    this.setDepth(MINE_DEPTH - 0.005);
     this.pulses = !prefersReducedMotion();
   }
 

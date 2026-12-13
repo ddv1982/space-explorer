@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v6.1.0](https://img.shields.io/badge/game-v6.1.0-38bdb7)](package.json)
+[![Space Explorer v7.0.0](https://img.shields.io/badge/game-v7.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -21,7 +21,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 | Kestrel’s last transmission | Exploring Prism Drift |
 |---|---|
-| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A pod of rays and the crystalline ark](docs/screenshots/crossing.webp) |
+| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![Flying alongside rays above the crystal shelf](docs/screenshots/crossing.webp) |
 | ![A close view of the docking ring](docs/screenshots/docking.webp) | ![The homebound fleet at Omega Spire](docs/screenshots/homebound.webp) |
 
 ### Three routes through Gearhaven
@@ -139,7 +139,7 @@ Watch the scout with the gold chevron. Stop it before it turns back and a supply
 - **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward.
 - **[Fly with Veyra](docs/screenshots/veyra.webp).** Listen for three notes as she joins a boss fight. Her cyan beams pick off escorts and help break the boss wing you’re working on. She can intercept one incoming shot every 2.2 seconds. Keep dodging and take the finishing shot yourself.
 - **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
-- **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Every part takes hull damage, so you can also keep firing straight ahead.
+- **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Hits on a burnt-out wing deal half damage. Shift your aim to the other wing or the centre.
 
 ### Campaign roster
 
@@ -174,7 +174,7 @@ After the final battle, steer through four openings in the collapsing structure 
 - **Hazard scripting** — asteroid bursts, ring crossfire, nebula ambushes, gravity wells, and canyon-wall rock corridors
 - **Adaptive section pacing** — tension-arc shaping and fairness throttles smooth extreme overlap spikes
 - **Living Fleet** — Light rolls across brushed armour and cockpit glass while the engines stay bright. Hot seams warn of hull damage.
-- **Moving boss parts** — Watch Bulwark extend its armour and Hive Maelstrom spin up its reactor. The machinery moves with the attack clock. Large hulls shed glowing fragments on destruction.
+- **Capital ships** — Watch Pyre Herald train its turrets on your ship and Bulwark open its armour. A blue edge follows a shielded hull. Destroyed systems leave glowing sockets, and the two halves of a defeated flagship separate in a series of explosions on Auto with motion enabled.
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
 - **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Fourteen sector themes and twelve in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts

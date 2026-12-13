@@ -10,6 +10,7 @@ const { fireBossPattern } = await import('../src/entities/enemies/boss/volleys')
 function createContext(overrides: Partial<BossVolleyContext> = {}) {
   const shots: Array<{ x: number; y: number; vx: number; vy: number }> = [];
   const context: BossVolleyContext = {
+    scale: 1,
     x: 200,
     y: 80,
     moveDir: 1,
@@ -30,6 +31,16 @@ function createContext(overrides: Partial<BossVolleyContext> = {}) {
 const headingOf = (shot: { vx: number; vy: number }): number => (Math.atan2(shot.vy, shot.vx) * 180) / Math.PI;
 
 describe('boss volley building blocks', () => {
+  test('scaled hardpoints change bolt origins while preserving the spread', () => {
+    const { context, shots } = createContext({ scale: 1.75 });
+    fireBossPattern({ kind: 'arc', originsX: [-24, 24], originY: 24, shots: 1, arcDegrees: 0, speed: 1 }, context);
+    expect(shots.map((s) => [s.x, s.y])).toEqual([
+      [158, 122],
+      [242, 122],
+    ]);
+    expect(headingOf(shots[0]!)).toBeCloseTo(90);
+  });
+
   test('a wall covers the screen except one gap wide enough to fly through, stepping through its gaps', () => {
     const wall: BossShotPattern = {
       kind: 'wall',

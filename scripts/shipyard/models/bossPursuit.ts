@@ -6,7 +6,7 @@ import {
   box,
   ellipsoid,
   engine,
-  noseDown,
+  capitalShip,
   podY,
   sided,
   slab,
@@ -193,5 +193,5 @@ export function buildBossPursuit(): THREE.Group {
 
   addVanes(hull, 41, 1, -10, 10, -1, '#a32a46');
   addRadiators(hull, 14, 4, 7, 28, 5, '#ff7892');
-  return noseDown(hull);
+  return capitalShip(hull, m, 13, 11, 0.32);
 }

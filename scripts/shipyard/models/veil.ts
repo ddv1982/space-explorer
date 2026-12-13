@@ -8,7 +8,7 @@ import {
   engine,
   frustumZ,
   greebles,
-  noseDown,
+  capitalShip,
   ringZ,
   sided,
   slab,
@@ -146,5 +146,5 @@ export function veilHull(role: keyof typeof colours) {
     cylZ(0, 0, 9, 4, 2, m.hot)
   );
   if (sun) hull.add(ringZ(0, 0, 7, 23, 0.64, m.glow), ringZ(0, 0, 6, 25, 0.45, m.titanium));
-  return noseDown(hull);
+  return capitalShip(hull, m, twin ? 11 : sun ? 24 : 15, twin ? 8 : sun ? 13 : 11, twin ? 0.65 : sun ? 0 : 0.18);
 }

@@ -8,7 +8,7 @@ const dimensions = {
   'scout-texture': [26, 28, 26, 28],
   'fighter-texture': [36, 36, 36, 36],
   'bomber-texture': [44, 38, 44, 38],
-  'boss-barrage': [88, 56, 88, 56],
+  'boss-barrage': [88, 56, 72, 40],
 } as const;
 
 test('shipyard ships retain their logical geometry during real combat', async ({ page, assertNoBrowserErrors }) => {
@@ -26,18 +26,19 @@ test('shipyard ships retain their logical geometry during real combat', async ({
   const evidence = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot());
   for (const [key, [width, height, bodyWidth, bodyHeight]] of Object.entries(dimensions)) {
     const sprite = evidence.sprites.find((candidate) => candidate.key === key && candidate.active);
+    const scale = key === 'boss-barrage' ? 1.55 : 1;
     expect(sprite, key).toMatchObject({
       width,
       height,
-      displayWidth: width,
-      displayHeight: height,
-      scaleX: 1,
-      scaleY: 1,
+      displayWidth: width * scale,
+      displayHeight: height * scale,
+      scaleX: scale,
+      scaleY: scale,
       sourceWidth: width * 4,
       sourceHeight: height * 4,
       resolution: 4,
-      bodyWidth,
-      bodyHeight,
+      bodyWidth: bodyWidth * scale,
+      bodyHeight: bodyHeight * scale,
     });
   }
   const player = evidence.sprites.find((sprite) => sprite.key === 'player-ship');

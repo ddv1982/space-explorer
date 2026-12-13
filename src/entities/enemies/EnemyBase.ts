@@ -62,8 +62,10 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
 
   private flashHit(): void {
     const flashToken = ++this.visualFlashToken;
-    this.setTint(0xffffff);
-    this.setTintMode(Phaser.TintModes.FILL);
+    // A solid flash would erase an entire capital ship during sustained fire.
+    const large = this.enemyType === 'boss';
+    this.setTint(large ? 0x60351f : 0xffffff);
+    this.setTintMode(large ? Phaser.TintModes.SCREEN : Phaser.TintModes.FILL);
     this.scene.time.delayedCall(80, this.clearTintIfActive, [flashToken], this);
   }
 

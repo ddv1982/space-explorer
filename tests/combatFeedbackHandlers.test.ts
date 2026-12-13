@@ -130,6 +130,7 @@ function createCombatFeedbackHarness(
       createScorePopup,
       createFastKillPopup,
       createExplosion,
+      splitHull: mock(),
       createSurgePulse: mock(),
       pulseCameraColor: mock(),
     } as never,

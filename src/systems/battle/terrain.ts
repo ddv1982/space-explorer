@@ -219,7 +219,16 @@ export class Terrain {
         createShipLabel(this.s.scene, x, y + 55, 'BREAK THE CLAMP', '#ffd887');
       }
     }
-    obj.setAlpha((air ? 0.68 : 0.96) * fade);
+    // Preserve the interactive clamp at full strength while the creature recedes under a pickup.
+    let opacity = air ? 0.6 : 0.96;
+    if (kind === 'calf' || kind === 'leviathan') {
+      opacity = 0.8;
+      for (const pickup of this.s.powerUpGroup.getChildren() as Phaser.Physics.Arcade.Sprite[]) {
+        if (pickup.active)
+          opacity = Math.min(opacity, Phaser.Math.Clamp(Math.hypot(pickup.x - x, pickup.y - y) / span, 0.42, 0.8));
+      }
+    }
+    obj.setAlpha(opacity * fade);
     this.light
       .setPosition(x, y)
       .setDisplaySize(r * 3.1, r * 3.1)

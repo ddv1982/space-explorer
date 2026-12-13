@@ -16,7 +16,7 @@ import {
  *
  *   bun run art:shipyard                 render every SHIPYARD_SPRITES sheet
  *   bun run art:shipyard --only a,b      render only the named sheet files (no budget check)
- *   bun run art:shipyard --passage      render rear views, rays and high-resolution docking ring
+ *   bun run art:shipyard --passage      render rear views, rays, docking ring and flight deck
  *   bun run art:shipyard --probe         render the normal-convention probe and record sample pixels
  *
  * Every run also writes `_preview.png` (or `_preview-<files>.png` with --only): the rendered albedo
@@ -172,19 +172,20 @@ if (import.meta.main) {
     const onlyIndex = process.argv.indexOf('--only');
     const only = onlyIndex >= 0 ? new Set((process.argv[onlyIndex + 1] ?? '').split(',').filter(Boolean)) : null;
     if (process.argv.includes('--passage')) {
-      for (const file of ['passage', 'harbour']) {
-        const gate = file === 'harbour';
+      for (const file of ['passage', 'harbour', 'deck']) {
+        const film = file === 'passage';
+        const size = film ? 40 : file === 'deck' ? 64 : 32;
         const result = await page.evaluate((request) => window.renderShipSheet(request), {
           spec: {
             key: file,
             file,
-            width: gate ? 32 : 40,
-            height: gate ? 32 : 40,
-            frames: gate ? 1 : 4,
+            width: size,
+            height: size,
+            frames: film ? 4 : 1,
             pose: 'variant' as const,
             maxBankDeg: 0,
           },
-          density: gate ? 32 : 512 / 40,
+          density: (film ? 512 : 1024) / size,
         });
         if (!result.borderClear) throw new Error('Passage art touches frame border');
         const png = join(SOURCE_DIRECTORY, file + '.png');

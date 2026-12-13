@@ -110,6 +110,20 @@ export function buildMechanism(frame: number) {
       g.add(blade, ringZ(0, 0, 2, 9, 0.54, m.glow, 0.5, blade.rotation.z));
     }
     g.add(ringZ(0, 0, 1.5, 4.2, 1.1, m.titanium));
+  } else if (frame === 6) {
+    // A blackened socket stays on the hull after the fitting shears away.
+    g.add(cylZ(0, 0, 0, 10, 1, m.recess, 9), cylZ(0, 0, 1, 6, 1, m.hull, 7));
+    for (let i = 0; i < 11; i++) {
+      const spoke = new THREE.Group();
+      spoke.rotation.z = (i * 2 * Math.PI) / 11;
+      spoke.add(
+        box(0, 8.4, 1.3, 3.8, 3 + (i % 3), 1.2, i % 3 ? m.titanium : m.armourDark),
+        box(0.35, 5.2, 2, 0.65, 1 + (i % 4), 0.7, i % 3 ? m.glow : m.recess)
+      );
+      if (i % 2) spoke.add(box(-1.3, 10.6, 1, 0.6, 3, 1.3, m.hull));
+      g.add(spoke);
+    }
+    g.add(ellipsoid(-1, 0, 1.9, 2, 1.3, 0.5, m.glow), box(1.7, -1.7, 2, 0.8, 3, 0.3, m.hot));
   } else {
     g.add(cylZ(0, 0, 1, 9, 2, m.recess), ringZ(0, 0, 2, 9, 1.3, m.titanium));
     for (let i = 0; i < 3; i++) g.add(ringZ(0, 0, 3, 7, 1, m.glow, 1.5, (i * Math.PI * 2) / 3));

@@ -219,20 +219,26 @@ export class Battlefield {
   }
   private hardpoints(boss: Boss) {
     const { scene, effectsManager } = this.s;
+    const k = boss.hullScale;
     const previous = this.modules.get(boss) ?? 0;
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
     if (lost !== previous) {
       const text = lost === 3 ? 'CORE EXPOSED' : lost === 1 ? 'DRIVE DOWN' : 'BATTERY DOWN';
-      createShipLabel(scene, boss.x, boss.y + 90, text, '#ffdfa0');
-      effectsManager.createExplosion(boss.x + (lost - previous === 1 ? -26 : 26), boss.y, 0.6);
+      createShipLabel(scene, boss.x, boss.y + 50 + 40 * k, text, '#ffdfa0');
       this.modules.set(boss, lost);
     }
     for (const side of [-1, 1]) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
+      if ((lost ^ previous) & (side < 0 ? 1 : 2)) effectsManager.createExplosion(boss.x + side * 26 * k, boss.y, 1.05);
       if (health > 0)
         this.ink
           .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
-          .lineBetween(boss.x + side * 17, boss.y + 32, boss.x + side * (17 + 20 * health), boss.y + 32);
+          .lineBetween(
+            boss.x + side * 17 * k,
+            boss.y + 30 * k,
+            boss.x + side * (17 + 20 * health) * k,
+            boss.y + 30 * k
+          );
     }
   }
   private boss(boss: Boss, dt: number, incoming: EnemyBullet[]) {
@@ -251,7 +257,7 @@ export class Battlefield {
           boss.batteryLost
         )
           continue;
-        this.ink.lineStyle(2, 0x6fffbe, 0.8).lineBetween(ship.x, ship.y, boss.x + 25, boss.y);
+        this.ink.lineStyle(2, 0x6fffbe, 0.8).lineBetween(ship.x, ship.y, boss.x + 25 * boss.hullScale, boss.y);
         linked = true;
       }
       boss.siphoning = linked;
@@ -259,19 +265,21 @@ export class Battlefield {
     if (this.level === 11 && boss.vulnerable && (this.launchIn -= dt) < 600) {
       for (const side of [-1, 1]) {
         if (side < 0 ? boss.driveLost : boss.batteryLost) continue;
-        const x = boss.x + side * 30;
+        const x = boss.x + side * 30 * boss.hullScale;
         if (this.launchIn > 0) {
-          this.ink.fillStyle(0xffb03f, 0.87).fillRect(x - 6, boss.y + 22, 12 * (1 - this.launchIn / 600), 3);
+          this.ink
+            .fillStyle(0xffb03f, 0.87)
+            .fillRect(x - 6, boss.y + 22 * boss.hullScale, 12 * (1 - this.launchIn / 600), 3);
           continue;
         }
-        const rock = this.s.asteroidGroup.get(x, boss.y + 24) as Asteroid | null;
-        rock?.spawn(x, boss.y + 24, 218, {
+        const rock = this.s.asteroidGroup.get(x, boss.y + 24 * boss.hullScale) as Asteroid | null;
+        rock?.spawn(x, boss.y + 24 * boss.hullScale, 218, {
           velocityX: Math.max(-158, Math.min(158, (this.observedX - x) * 0.43)),
           blocksEnemyProjectiles: true,
           tint: 0xffba70,
           hp: 8,
         });
-        effectsManager.createSparkBurst(x, boss.y + 24);
+        effectsManager.createSparkBurst(x, boss.y + 24 * boss.hullScale);
       }
       if (this.launchIn <= 0) this.launchIn = 3700;
     }

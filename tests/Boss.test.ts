@@ -4,6 +4,7 @@ import type { BossAttackConfig, BossConfig, EnemyType } from '../src/config/Leve
 
 mockPhaserModule();
 
+const { BossAttackRuntime } = await import('../src/entities/enemies/boss/BossAttackRuntime');
 const { Boss } = await import('../src/entities/enemies/Boss');
 const { BossAttackSchedule, FAST_KILL_BONUS_PER_SECOND } = await import('../src/entities/enemies/boss/attackSchedule');
 
@@ -42,6 +43,8 @@ function createBoss(config: BossConfig = createConfig()) {
   Object.assign(boss, {
     active: true,
     x: 400,
+    scaleX: 1,
+    approachY: 80,
     y: 80,
     hp: config.maxHp,
     maxHp: config.maxHp,
@@ -99,6 +102,42 @@ describe('Boss fight engine', () => {
     expect(boss.hp).toBe(69);
     play(boss, 0, 2200);
     expect(summoned).toEqual([]);
+  });
+
+  test('the whole burst and centre of an aimed fan reach the same off-axis target from the scaled hull', () => {
+    const attacks: BossAttackConfig[] = [
+      { cooldownMs: 1000, volley: [{ kind: 'aimedBurst', shots: 3, intervalMs: 120, speed: 1, originY: 28 }] },
+      { cooldownMs: 1000, volley: [{ kind: 'aimedArc', shots: 3, arcDegrees: 40, speed: 1, originY: 24 }] },
+    ];
+    const { boss, fireBullet } = createBoss(
+      createConfig({ phases: [{ startsAtHull: 1, style: 'bulwark', movement: patrol, attacks }] })
+    );
+    boss.scaleX = 1.8;
+    const runtime = new BossAttackRuntime(boss.scene, boss);
+    const target = { scene: boss.scene, active: true, x: 720, y: 480 };
+    runtime.setPlayer(target as never);
+    Object.assign(runtime, { fireBullet, hasBulletGroup: () => true });
+    Object.assign(boss, { attackRuntime: runtime });
+    play(boss, 0, 2010);
+    expect(fireBullet).toHaveBeenCalledTimes(6);
+    for (const i of [0, 1, 2, 4]) {
+      const [x, y, vx, vy] = fireBullet.mock.calls[i]!;
+      expect(x + ((target.y - y) * vx) / vy).toBeCloseTo(target.x);
+    }
+  });
+
+  test('scaled wing boundaries keep the exposed core distinct from a spent socket', () => {
+    const { boss } = createBoss();
+    boss.scaleX = 1.8;
+    boss.takeDamage(12, boss.x + 17);
+    expect(boss.batteryLost).toBe(false);
+    boss.takeDamage(12, boss.x + 42);
+    boss.takeDamage(12, boss.x - 42);
+    expect(boss.batteryLost && boss.driveLost).toBe(true);
+    boss.takeDamage(4, boss.x + 42);
+    expect(boss.hp).toBe(62);
+    boss.takeDamage(4, boss.x + 17);
+    expect(boss.hp).toBe(56);
   });
 
   test('a disabled Hard battery replaces an escort call only when the original volley is due', () => {

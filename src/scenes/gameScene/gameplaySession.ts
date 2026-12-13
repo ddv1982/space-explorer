@@ -100,10 +100,16 @@ function createSector(scene: Phaser.Scene) {
 
 export type Sector = ReturnType<typeof createSector>;
 
-function bindFlightControls({ scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector) {
+function bindFlightControls(
+  { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector,
+  getBoss: () => Boss | null
+) {
   const resize = () => {
     const { width, height } = syncSceneViewport(scene);
     parallax.resize(width, height);
+    const boss = getBoss();
+    boss?.layout();
+    if (boss?.twin?.active) boss.twin.layout();
     mobileControls.relayout();
     hud.relayout();
     picketTurrets.relayout();
@@ -180,7 +186,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     shipSystems,
   });
   mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
-  const unbindControls = bindFlightControls(sector);
+  const unbindControls = bindFlightControls(sector, getBoss);
   showControlsHint(scene, { mobile: isTouchMobileDevice(), gunSwap: shipSystems.getGun() !== null });
   effectsManager.attachEngine(player);
 

@@ -10,7 +10,7 @@ import {
   engine,
   frustumZ,
   greebles,
-  noseDown,
+  capitalShip,
   ringZ,
   sided,
   slab,
@@ -191,5 +191,5 @@ export function buildBossBulwark(): THREE.Group {
 
   addVanes(hull, 39, 9, -2, 16, -1, '#5440a0');
   addRadiators(hull, 30, 0, 13, 35, 5, '#b49cff');
-  return noseDown(hull);
+  return capitalShip(hull, m, 14, 15, -0.09);
 }
