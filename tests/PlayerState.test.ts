@@ -7,7 +7,6 @@ const {
   getAvailableCredits,
   noteRunDifficulty,
   getPlayerState,
-  getPlayerTurretTier,
   getRunSummary,
   resetRunSummary,
   updatePlayerState,
@@ -333,40 +332,16 @@ describe('PlayerState schema behavior', () => {
     expect(state.currentShields).toBe(3);
   });
 
-  test('getPlayerTurretTier floors and clamps the turret upgrade level', () => {
+  test('saved turret ranks are floored and clamped once on read', () => {
     const registry = createRegistry();
-
-    expect(getPlayerTurretTier(getPlayerState(registry))).toBe(0);
-
-    setPlayerState(registry, {
-      level: 5,
-      score: 0,
-      creditsSpent: 0,
-      runSeed: 0,
-      easiestDifficulty: null,
-      currentHp: 5,
-      currentShields: 0,
-      remainingLives: 3,
-      upgrades: { hp: 0, damage: 0, fireRate: 0, shield: 0, turrets: 1 },
-      systems: { support: null, late: null },
-      helperWing: { slots: [], grantedSlots: 0 },
-    });
-    expect(getPlayerTurretTier(getPlayerState(registry))).toBe(1);
-
-    setPlayerState(registry, {
-      level: 5,
-      score: 0,
-      creditsSpent: 0,
-      runSeed: 0,
-      easiestDifficulty: null,
-      currentHp: 5,
-      currentShields: 0,
-      remainingLives: 3,
-      upgrades: { hp: 0, damage: 0, fireRate: 0, shield: 0, turrets: 99 },
-      systems: { support: null, late: null },
-      helperWing: { slots: [], grantedSlots: 0 },
-    });
-    expect(getPlayerTurretTier(getPlayerState(registry))).toBe(2);
+    for (const [tier, expected] of [
+      [-1, 0],
+      [1.5, 1],
+      [99, 2],
+    ]) {
+      registry.set('playerState', { upgrades: { turrets: tier } });
+      expect(getPlayerState(registry).upgrades.turrets).toBe(expected);
+    }
   });
 
   test('normalizes old and malformed causes, preserves partial updates, and clears attribution on reset', () => {

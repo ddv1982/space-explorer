@@ -121,7 +121,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      summary: 'A broad patrol pours out of the wreckage, followed by a salvage runner.',
       waves: [
         {
           atMs: 2000,
@@ -162,7 +161,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       startProgress: 0.14,
       endProgress: 0.32,
       phase: 'build',
-      summary: 'Bombers drift onto your heading as the first flares light up the derelicts.',
       waves: [
         {
           atMs: 3000,
@@ -209,7 +207,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       startProgress: 0.32,
       endProgress: 0.5,
       phase: 'hazard',
-      summary: 'A gunship patrol skirts the lattice while a supply runner takes the centre.',
       waves: [
         {
           atMs: 3000,
@@ -294,7 +291,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       startProgress: 0.5,
       endProgress: 0.68,
       phase: 'climax',
-      summary: 'Elite escorts counter the pilot’s turn as the siege tightens.',
       waves: [
         {
           atMs: 3000,
@@ -356,7 +352,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       startProgress: 0.68,
       endProgress: 0.742,
       phase: 'boss-approach',
-      summary: 'Follow the center shield into open space, clearing single scouts before the Bulwark arrives.',
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

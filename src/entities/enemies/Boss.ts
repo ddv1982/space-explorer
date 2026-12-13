@@ -54,6 +54,7 @@ export class Boss extends EnemyBase {
   get batteryDamage() {
     return this.batteryHits / Math.ceil(this.maxHp * 0.115);
   }
+  private hardSector = 0;
   private movementTime = 0;
   private salvoIndex = 0;
   get driveLost() {
@@ -129,7 +130,8 @@ export class Boss extends EnemyBase {
   }
 
   /** `config` is required on first spawn; a pooled respawn without one replays the last fight. */
-  override spawn(x: number, y: number, config: BossConfig | null = this.config): void {
+  override spawn(x: number, y: number, config: BossConfig | null = this.config, hardSector = 0): void {
+    this.hardSector = hardSector;
     if (!config) throw new Error('A boss needs its fight config to spawn');
     this.bossFlashToken += 1;
     this.siphoning = false;
@@ -177,7 +179,9 @@ export class Boss extends EnemyBase {
     }
 
     this.updatePhaseState(time);
-    const step = this.driveLost ? delta * 0.62 : delta;
+    // A wrecked drive coasts between attacks. Its reserve thrusters pulse during the visible wind-up.
+    const thrust = this.hardSector >= 5 && this.schedule.windup(time) > 0;
+    const step = delta * (this.driveLost ? (thrust ? 1.65 : 0.62) : 1);
     this.movementTime += step;
     this.updateMovement(time, step);
     if (this.getAttackRuntime().hasBulletGroup()) {
@@ -230,8 +234,13 @@ export class Boss extends EnemyBase {
   private updateMovement(time: number, delta: number): void {
     const viewport = getViewportBounds(this.scene);
     const upcoming = this.schedule.upcoming;
-    if (upcoming?.anchor && this.holdingFor !== upcoming) {
-      this.travelTarget ??= this.resolveAnchor(upcoming.anchor, viewport);
+    // The Architect crosses the arena before its late spirals. Travel honours the full wind-up.
+    const sweep = this.hardSector === 14 && this.phase === 4 && upcoming?.volley[0]?.kind === 'spiral';
+    if (upcoming && (upcoming.anchor || sweep) && this.holdingFor !== upcoming) {
+      this.travelTarget ??= this.resolveAnchor(
+        upcoming.anchor ?? { x: this.x < viewport.centerX ? 0.8 : 0.2, y: 108 },
+        viewport
+      );
       const step = resolveBossTravel({ x: this.x, y: this.y }, this.travelTarget, TRAVEL_SPEED, delta);
       this.x = step.x;
       this.y = step.y;
@@ -250,6 +259,8 @@ export class Boss extends EnemyBase {
     const player = this.getAttackRuntime().getPlayer();
     const partner = this.twin?.active ? this.twin : null;
     const exchange = partner && this.exchanging;
+    const flanking = this.hardSector >= 6 && this.driveLost;
+    const flank = flanking ? (this.volleysFired % 2 ? -1 : 1) * Math.min(viewport.width * 0.19, 176) : 0;
     const movement = resolveBossMovement({
       movement: exchange ? partner.getPhaseConfig().movement : phase.movement,
       x: this.x,
@@ -259,6 +270,7 @@ export class Boss extends EnemyBase {
       delta,
       playerX: player
         ? player.x +
+          flank +
           (phase.style === 'architect' && this.phase === 3
             ? Phaser.Math.Clamp(player.body!.velocity.x * 0.26, -135, 135)
             : 0)
@@ -328,10 +340,37 @@ export class Boss extends EnemyBase {
       const options = partner.getPhaseConfig().attacks;
       attack = options[this.volleysFired % options.length];
     }
+    this.fireVolley(attack, time, runtime, viewport);
+    this.lastVolleyTime = time;
+    this.volleysFired += 1;
+    this.holdingFor = null;
+  }
+
+  private fireVolley(
+    attack: BossAttackConfig,
+    time: number,
+    runtime: BossAttackRuntime,
+    viewport: ReturnType<typeof getViewportBounds>
+  ) {
+    // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
+    const counter = this.hardSector >= 5 && this.batteryLost;
+    const exposed = this.driveLost && this.phase === this.config?.phases.length;
+    const finalBurst =
+      exposed &&
+      this.volleysFired % 3 === 1 &&
+      !this.twin &&
+      !attack.volley.some((p) => p.kind === 'wall' || p.kind === 'beam');
+    if (counter && (finalBurst || attack.volley.every((p) => p.kind === 'summon'))) {
+      this.crossfire(runtime);
+      return;
+    }
     for (let pattern of attack.volley) {
       if (this.getPhaseConfig().style === 'breaker' && pattern.kind === 'arc' && pattern.originsX) {
         const arms = pattern.originsX.filter((x) => (x < 0 ? !this.driveLost : !this.batteryLost));
-        if (!arms.length) continue;
+        if (!arms.length) {
+          if (counter) this.crossfire(runtime);
+          continue;
+        }
         pattern = { ...pattern, originsX: arms };
       }
       const uses = this.patternUses.get(pattern) ?? 0;
@@ -348,7 +387,7 @@ export class Boss extends EnemyBase {
         fireBullet: (x, y, velocityX, velocityY) => {
           if (this.canFire()) runtime.fireBullet(x, y, velocityX, velocityY, look);
         },
-        getPlayerAimAngle: () => runtime.getPlayerAimAngle(),
+        getPlayerAimAngle: () => runtime.getPlayerAimAngle(this.hardSector >= 4 ? 0.16 : 0),
         summonEscorts: (types) => {
           if (!this.batteryLost) runtime.summonEscorts(types);
         },
@@ -356,9 +395,22 @@ export class Boss extends EnemyBase {
         queueAimedShot: (delayMs, speed, originY) => this.queuedShots.push({ at: time + delayMs, speed, originY }),
       });
     }
-    this.lastVolleyTime = time;
-    this.volleysFired += 1;
-    this.holdingFor = null;
+  }
+
+  private crossfire(runtime: BossAttackRuntime) {
+    // Two crossing groups leave a seam around the predicted heading.
+    const angle = runtime.getPlayerAimAngle(0.16);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < (this.hardSector >= 11 ? 4 : 3); i++) {
+        fireAt(
+          (x, y, vx, vy) => runtime.fireBullet(x, y, vx, vy, 'aimed'),
+          this.x + side * 26,
+          this.y + 24,
+          angle + side * (9 + i * 10),
+          1.08
+        );
+      }
+    }
   }
 
   private canFire() {

@@ -12,6 +12,8 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   onDefeat?: (ship: EnemyBase) => void;
   /** A snapshot of incoming fire, refreshed by the director rather than scanning every frame. */
   evadeX = 0;
+  veteran = false;
+  aimLead = 0;
   flightTarget: (() => { x: number; y: number } | null) | null = null;
   hp: number = 1;
   maxHp: number = 1;
@@ -76,13 +78,23 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
    * gilded sheen instead of returning to an untinted sprite.
    */
   protected restoreBaseTint(): void {
-    if (this.aceMarked) {
-      this.setTint(ACE_TINT);
+    if (this.aceMarked || this.veteran) {
+      this.setTint(this.aceMarked ? ACE_TINT : 0xff956b);
       this.setTintMode(Phaser.TintModes.MULTIPLY);
       return;
     }
 
     this.clearTint();
+  }
+
+  /** Fixed veteran hulls. An authored ace can also be a veteran, without multiplying the two bonuses. */
+  promoteVeteran(): void {
+    if (this.veteran) return;
+    this.veteran = true;
+    this.baseMaxHp ??= this.maxHp;
+    const armor = this.enemyType === 'gunship' ? 13 : this.enemyType === 'fighter' ? 6 : 9;
+    this.hp = this.maxHp = Math.max(this.maxHp, armor);
+    this.restoreBaseTint();
   }
 
   isAce(): boolean {
@@ -100,24 +112,22 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.aceMarked = true;
-    this.baseMaxHp = this.maxHp;
+    this.baseMaxHp ??= this.maxHp;
     this.baseScoreValue = this.scoreValue;
-    this.maxHp = Math.max(1, Math.round(this.maxHp * ACE_HP_MULTIPLIER));
+    this.maxHp = Math.max(this.maxHp, Math.round(this.baseMaxHp * ACE_HP_MULTIPLIER));
     this.hp = this.maxHp;
     this.scoreValue = Math.max(1, Math.round(this.scoreValue * ACE_SCORE_MULTIPLIER));
     this.restoreBaseTint();
   }
 
-  private clearAceMark(): void {
-    if (!this.aceMarked) {
-      return;
-    }
-
+  private clearRank(): void {
+    this.veteran = false;
+    this.aimLead = 0;
     this.aceMarked = false;
-    if (this.baseMaxHp !== null) {
+    if (this.baseMaxHp != null) {
       this.maxHp = this.baseMaxHp;
     }
-    if (this.baseScoreValue !== null) {
+    if (this.baseScoreValue != null) {
       this.scoreValue = this.baseScoreValue;
     }
     this.baseMaxHp = null;
@@ -159,7 +169,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.onDefeat = undefined;
     this.invalidateHitFlash();
     despawnEntity(this);
-    this.clearAceMark();
+    this.clearRank();
     this.clearTint();
   }
 
@@ -167,7 +177,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.invalidateHitFlash();
     // Pooled reuse must never inherit ace tint/stats/drop state from a
     // previous life; restore base stats before hp is refilled below.
-    this.clearAceMark();
+    this.clearRank();
     spawnEntity(this, x, y);
     this.gameplayTime = 0;
     this.roll = 0;

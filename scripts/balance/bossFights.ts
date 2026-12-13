@@ -5,6 +5,7 @@
  *
  *   bun run balance:bosses
  *   bun run balance:bosses --sectors 6 --port 4302
+ *   bun run balance:bosses --hard --sectors 11,12,13,14 --guns lance
  *   bun run balance:bosses --guns scatter --runs 3
  *   bun run balance:bosses --invulnerable      # time to kill even where the bot would die
  *
@@ -41,6 +42,7 @@ interface Options {
   invulnerable: boolean;
   port: number;
   headed: boolean;
+  hard: boolean;
 }
 
 function parseOptions(argv: readonly string[]): Options {
@@ -64,6 +66,7 @@ function parseOptions(argv: readonly string[]): Options {
     invulnerable: argv.includes('--invulnerable'),
     port: Number(flag('--port') ?? 0),
     headed: argv.includes('--headed'),
+    hard: argv.includes('--hard'),
   };
 }
 
@@ -72,8 +75,10 @@ function parseOptions(argv: readonly string[]): Options {
  * offered after clearing sector N-1 (offense is what players buy first), hull and shield one tier
  * behind that, no picket (it never targets bosses) and no support or doctrine systems.
  */
-function representativeUpgrades(sector: number): string {
-  const cap = (key: UpgradeKey): number => getUpgradeProgressionLimit(getUpgradeByKey(key), sector - 1);
+function representativeUpgrades(sector: number, hard: boolean): string {
+  const cap = (key: UpgradeKey): number => getUpgradeProgressionLimit(getUpgradeByKey(key), sector - 1, hard);
+  // Hard tests the strongest legal refit against the late campaign.
+  if (hard) return [cap('hp'), cap('damage'), cap('fireRate'), cap('shield'), cap('turrets')].join(',');
   const levels = [Math.max(0, cap('hp') - 1), cap('damage'), cap('fireRate'), Math.max(0, cap('shield') - 1), 0];
   return levels.join(',');
 }
@@ -97,13 +102,15 @@ async function fight(browser: Browser, baseUrl: string, sector: number, gun: Gun
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   try {
-    await page.addInitScript(() => {
+    await page.addInitScript((hard) => {
+      if (hard) localStorage.setItem('space-explorer.gameplayDifficulty.v1', 'high');
       window.localStorage.setItem('space-explorer.autoFire.v1', JSON.stringify({ touch: true, keyboard: true }));
       // Low effects keep several pages at full frame rate; quality never changes the simulation.
       window.localStorage.setItem('space-explorer.visualQuality.v1', 'low');
-    });
-    const upgrades = representativeUpgrades(sector);
-    await page.goto(`${baseUrl}/?browserHarness=1&startLevel=${sector}&upgrades=${upgrades}&seed=1`);
+    }, options.hard);
+    const upgrades = representativeUpgrades(sector, options.hard);
+    const systems = options.hard && sector >= 6 ? (sector >= 9 ? 'wingman,overdrive' : 'wingman') : '';
+    await page.goto(`${baseUrl}/?browserHarness=1&startLevel=${sector}&upgrades=${upgrades}&systems=${systems}&seed=1`);
     await page.waitForFunction(
       () => window.__SPACE_EXPLORER_BROWSER_HARNESS__?.snapshot().activeScenes.includes('Game') ?? false,
       undefined,
@@ -180,12 +187,12 @@ async function main(): Promise<void> {
   }
 
   results.sort((a, b) => a.sector - b.sector || GUN_POLICIES.indexOf(a.gun) - GUN_POLICIES.indexOf(b.gun));
-  console.log(`Boss fights${options.invulnerable ? ' (invulnerable bot)' : ''}`);
+  console.log(`Boss fights${options.hard ? ' · High' : ''}${options.invulnerable ? ' (invulnerable bot)' : ''}`);
   console.table(
     results.map((result) => ({
       sector: result.sector,
       gun: result.gun,
-      upgrades: representativeUpgrades(result.sector),
+      upgrades: representativeUpgrades(result.sector, options.hard),
       'kill s': result.killed ? Number(result.seconds.toFixed(1)) : `- (${Math.round(result.seconds)})`,
       'boss hp': result.killed ? 0 : `${Math.round(result.bossHp)}/${result.bossMaxHp}`,
       'max hp': result.bossMaxHp,

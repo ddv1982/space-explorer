@@ -24,13 +24,13 @@ describe('resolveDevLevelJump', () => {
       hp: 5,
       damage: 4,
       fireRate: 4,
-      shield: 3,
+      shield: 2,
       turrets: 2,
     });
     expect(resolveDevLevelJump('?startLevel=2')?.upgrades).toEqual({
-      hp: 2,
+      hp: 1,
       damage: 1,
-      fireRate: 1,
+      fireRate: 0,
       shield: 0,
       turrets: 0,
     });
@@ -73,7 +73,7 @@ describe('resolveDevLevelJump', () => {
       hp: 5,
       damage: 4,
       fireRate: 4,
-      shield: 3,
+      shield: 2,
       turrets: 2,
     });
   });

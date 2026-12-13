@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { POWER_UP_TINTS } from '../utils/spriteFactory/powerUpTextures';
-import { PLAYER_CONFIG } from '../config/playerConfig';
-import { MAX_CURRENT_SHIELDS } from './PlayerState';
+import { collectShield } from './PlayerState';
 import { colorToHexString } from '../utils/colorUtils';
 import type { Player } from '../entities/Player';
 import type { PowerUp, PowerUpType } from '../entities/PowerUp';
@@ -15,7 +14,7 @@ const POWER_UP_TYPES: PowerUpType[] = ['health', 'shield', 'rapidfire'];
 const POWER_UP_LABELS: Record<PowerUpType, string> = {
   health: '+HP',
   shield: '+SHIELD',
-  rapidfire: 'FIRE RATE UP',
+  rapidfire: 'RAPID FIRE · 8s',
 };
 
 export function trySpawnRandomPowerUp(group: Phaser.Physics.Arcade.Group, x: number, y: number): void {
@@ -50,20 +49,21 @@ export function applyPowerUpPickup(
 ): void {
   audioManager.playSfx('powerUpPickup');
 
+  let label = POWER_UP_LABELS[type];
   switch (type) {
     case 'health':
       player.hp = Math.min(player.hp + 2, player.maxHp);
       break;
     case 'shield':
-      player.shields = Math.min(player.shields + 1, MAX_CURRENT_SHIELDS);
+      if (!collectShield(player)) label = 'SHIELD FULL';
       break;
     case 'rapidfire':
-      player.fireRate = Math.max(PLAYER_CONFIG.absoluteMinFireRate, player.fireRate - 20);
+      player.boostFireRate();
       break;
   }
 
   effectsManager.createSparkBurst(player.x, player.y);
   effectsManager.createPowerUpBurst(player.x, player.y, POWER_UP_TINTS[type]);
 
-  createShipLabel(scene, player.x, player.y, POWER_UP_LABELS[type], colorToHexString(POWER_UP_TINTS[type]));
+  createShipLabel(scene, player.x, player.y, label, colorToHexString(POWER_UP_TINTS[type]));
 }

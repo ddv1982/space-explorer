@@ -83,7 +83,6 @@ function createSection(overrides: Partial<LevelSectionConfig> = {}): LevelSectio
     startProgress: 0,
     endProgress: 1,
     phase: 'hazard',
-    summary: 'Section summary',
     tensionArc: 'constant',
     ...overrides,
   };

@@ -75,7 +75,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.16,
       phase: 'intro',
-      summary: 'Opposing staircases sweep through the clockwork before the sentries arrive.',
       waves: [
         {
           atMs: 2000,
@@ -111,7 +110,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       startProgress: 0.16,
       endProgress: 0.34,
       phase: 'build',
-      summary: 'A fixed lancer holds the middle and forces a choice of two flanks.',
       waves: [
         {
           atMs: 2000,
@@ -145,7 +143,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       startProgress: 0.34,
       endProgress: 0.53,
       phase: 'hazard',
-      summary: 'A staggered guard gives way to a lone rival among the gears.',
       waves: [
         {
           atMs: 2500,
@@ -179,7 +176,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       startProgress: 0.53,
       endProgress: 0.68,
       phase: 'climax',
-      summary: 'Gunships sweep the opening between walls and fighters cross their wake.',
       waves: [
         {
           atMs: 3000,
@@ -213,7 +209,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       startProgress: 0.68,
       endProgress: 0.752,
       phase: 'boss-approach',
-      summary: 'Track the center shield while clearing single scouts before the Marshal duel.',
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

@@ -16,7 +16,7 @@ import { HazardBeamSystem } from '@/systems/HazardBeamSystem';
 import { LastLifeHelperWing } from '@/systems/LastLifeHelperWing';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { PicketTurretSystem } from '@/systems/PicketTurretSystem';
-import { getPlayerTurretTier, type PlayerStateData } from '@/systems/PlayerState';
+import type { PlayerStateData } from '@/systems/PlayerState';
 import { ScoreManager } from '@/systems/ScoreManager';
 import { WaveManager } from '@/systems/WaveManager';
 
@@ -56,7 +56,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   bulletPool.create(scene);
 
   const enemyPool = new EnemyPool();
-  enemyPool.create(scene);
+  enemyPool.create(scene, state.level);
   enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? player : null));
   enemyPool.setPlayerDamage(player.damage);
 
@@ -72,7 +72,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   });
 
   const picketTurrets = new PicketTurretSystem();
-  picketTurrets.create({ scene, effectsManager, enemyPool, tier: getPlayerTurretTier(state) });
+  picketTurrets.create({ scene, effectsManager, enemyPool, tier: state.upgrades.turrets });
 
   const hazardBeamSystem = new HazardBeamSystem();
   hazardBeamSystem.create(scene);

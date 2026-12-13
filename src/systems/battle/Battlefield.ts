@@ -141,7 +141,14 @@ export class Battlefield {
     for (const ship of this.ships) {
       if (!ship.active) continue;
       if (ship.hp < ship.maxHp * 0.55 && ship.y > 0) effectsManager.trailDamagedHull(ship.x, ship.y - 12);
-      if (ship.enemyType !== 'dodger' && ship.enemyType !== 'courier' && ship.enemyType !== 'rival') continue;
+      if (ship.veteran) ship.aimLead = enemyPool.masked ? 0 : Math.max(-92, Math.min(92, this.drift * 0.21));
+      if (
+        !(ship.veteran && ship.enemyType === 'fighter') &&
+        ship.enemyType !== 'dodger' &&
+        ship.enemyType !== 'courier' &&
+        ship.enemyType !== 'rival'
+      )
+        continue;
       if (this.level === 12 && ship.enemyType === 'dodger' && !ship.order) {
         (ship as Dodger).echoX = this.trail[0];
         continue;
@@ -157,14 +164,23 @@ export class Battlefield {
     }
     this.observedX = player.x;
   }
+  private crowded = () => {
+    const { enemyPool, hazardBeamSystem } = this.s;
+    if (
+      this.relief > 0 ||
+      enemyPool.getEnemyBulletGroup().countActive(true) >= 18 ||
+      hazardBeamSystem.getGroup().countActive(true) > 0
+    )
+      return true;
+    let active = 0;
+    for (const ship of this.ships) if (ship.active && ++active >= 7) return true;
+    return false;
+  };
+
   private direct(time: number, dt: number) {
-    const { player, enemyPool, hazardBeamSystem, scoreManager, scene } = this.s;
+    const { player, scoreManager, scene } = this.s;
     this.next -= dt;
     if (this.next > 0 || this.formation.mission || this.relief > 0) return;
-    const crowded =
-      this.ships.filter((a) => a.active).length >= 7 ||
-      enemyPool.getEnemyBulletGroup().countActive(true) >= 18 ||
-      hazardBeamSystem.getGroup().countActive(true) > 0;
     const mission = chooseMission({
       level: this.level,
       pass: this.pass,
@@ -173,7 +189,7 @@ export class Battlefield {
       wind: this.random(),
       hurt: !player.shields && player.hp <= player.maxHp * 0.25,
       chain: scoreManager.getChainState(time).chain,
-      crowded,
+      crowded: this.crowded(),
     });
     if (!mission) {
       // Give existing contacts room to leave. Otherwise fresh ambient spawns can starve the whole route.
@@ -306,7 +322,7 @@ export class Battlefield {
     this.relief -= dt;
     this.terrain.update(dt, this.ships, shots, incoming);
     this.direct(time, dt);
-    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming);
+    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming, this.crowded);
     return !!this.formation.mission || this.relief > 0;
   }
 }

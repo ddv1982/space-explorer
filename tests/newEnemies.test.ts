@@ -212,6 +212,29 @@ describe('Lancer', () => {
     expect(lancer.setVelocityY).toHaveBeenCalledWith(0);
   });
 
+  test('a veteran locks its predicted lane for the entire warning, even if the pilot reverses', () => {
+    const lancer = stubEntity(Lancer.prototype);
+    const fireAimed = mock();
+    Object.assign(lancer, {
+      veteran: true,
+      aimLead: 80,
+      phase: 'idle',
+      cycleStart: 0,
+      x: 80,
+      y: 120,
+      flightTarget: () => ({ x: 200, y: 500 }),
+      bulletGroup: { getFirstDead: () => ({ fireAimed }) },
+      setTintMode: mock(),
+    });
+    lancer.updateBehavior(1700, 16);
+    expect(lancer.lock).toEqual({ x: 280, y: 500 });
+    lancer.aimLead = -80;
+    lancer.updateBehavior(1700 + LANCER_TELEGRAPH_MS - 1, 16);
+    expect(fireAimed).not.toHaveBeenCalled();
+    lancer.updateBehavior(1700 + LANCER_TELEGRAPH_MS + 1, 16);
+    expect(fireAimed).toHaveBeenCalledWith(80, 138, 280, 500);
+  });
+
   test('telegraphs after the fire cycle and clears the telegraph after firing', () => {
     const lancer = stubEntity(Lancer.prototype);
     const bullet = { fireAimed: mock() };

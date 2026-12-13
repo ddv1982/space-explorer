@@ -26,7 +26,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.16,
       phase: 'intro',
-      summary: 'The first tidal wave arrives in two converging streams.',
       waves: [
         { atMs: 3000, type: 'scout', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
         {
@@ -56,7 +55,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0.16,
       endProgress: 0.36,
       phase: 'build',
-      summary: 'Distortions in the water precede a pair of strafing patrols.',
       waves: [
         {
           atMs: 8200,
@@ -101,7 +99,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0.36,
       endProgress: 0.58,
       phase: 'hazard',
-      summary: 'Divers strike between the arriving schools. Hunt the last formation for a bonus.',
       waves: [
         { atMs: 1800, type: 'diver', formation: 'line', count: 3, lane: 3, telegraph: 'warning' },
         { atMs: 9000, type: 'swarm', formation: 'ring', count: 5, lane: 4, telegraph: 'warning' },
@@ -141,7 +138,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0.58,
       endProgress: 0.82,
       phase: 'climax',
-      summary: 'Two diagonal flights cross opposite shores before the portals close.',
       waves: [
         {
           atMs: 3200,
@@ -193,7 +189,6 @@ export const NEBULA_PASS_LEVEL: LevelConfig = {
       startProgress: 0.82,
       endProgress: 1,
       phase: 'intro',
-      summary: 'A final reflection detaches from the glass and gives chase.',
       waves: [
         { atMs: 2000, type: 'scout', formation: 'pincer', count: 2, lane: 3, telegraph: 'warning' },
         { atMs: 7500, type: 'rival', formation: 'column', count: 1, lane: 3, telegraph: 'warning' },

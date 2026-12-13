@@ -1,4 +1,5 @@
 import { normalizeShipSystems, type ShipSystems } from '../../config/shipSystems';
+import { getGameplayDifficultyTier } from '../../config/gameplayDifficulty';
 import { getTotalLevels } from '../../config/LevelsConfig';
 import {
   getUpgradeByKey,
@@ -24,13 +25,10 @@ export interface DevLevelJumpRequest {
 }
 
 function getProgressionMaxUpgrades(level: number): PlayerUpgradeLevels {
-  return {
-    hp: getUpgradeProgressionLimit(getUpgradeByKey('hp'), level),
-    damage: getUpgradeProgressionLimit(getUpgradeByKey('damage'), level),
-    fireRate: getUpgradeProgressionLimit(getUpgradeByKey('fireRate'), level),
-    shield: getUpgradeProgressionLimit(getUpgradeByKey('shield'), level),
-    turrets: getUpgradeProgressionLimit(getUpgradeByKey('turrets'), level),
-  };
+  const high = getGameplayDifficultyTier() === 'high';
+  const upgrades = { ...STOCK_UPGRADES };
+  for (const key of UPGRADE_KEYS) upgrades[key] = getUpgradeProgressionLimit(getUpgradeByKey(key), level - 1, high);
+  return upgrades;
 }
 
 function parseExplicitUpgrades(raw: string): PlayerUpgradeLevels | null {
@@ -45,7 +43,7 @@ function parseExplicitUpgrades(raw: string): PlayerUpgradeLevels | null {
 
   return UPGRADE_KEYS.reduce<PlayerUpgradeLevels>(
     (upgrades, key, index) => {
-      const maxLevel = getUpgradeByKey(key).maxLevel;
+      const maxLevel = getUpgradeByKey(key).standard.length;
       upgrades[key] = Math.min(maxLevel, Math.max(0, parts[index] ?? 0));
       return upgrades;
     },

@@ -70,7 +70,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      summary: 'Two curling flights of swarms ride the leading edge of the storm.',
       waves: [
         {
           atMs: 3000,
@@ -96,7 +95,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0.14,
       endProgress: 0.34,
       phase: 'build',
-      summary: 'Sowers lay a moving seam. A pair of fighters tries to pin the pilot against it.',
       waves: [
         { atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4, telegraph: 'warning' },
         {
@@ -137,7 +135,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0.34,
       endProgress: 0.54,
       phase: 'hazard',
-      summary: 'A supply ship threads two eruptions as a swarm coils around it.',
       waves: [
         { atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2, telegraph: 'warning' },
         {
@@ -186,7 +183,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0.54,
       endProgress: 0.7,
       phase: 'climax',
-      summary: 'Gunships change shoulders after each salvo while swarm scouts descend.',
       waves: [
         {
           atMs: 3000,
@@ -224,8 +220,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       startProgress: 0.7,
       endProgress: 0.78,
       phase: 'boss-approach',
-      summary:
-        'Track the center shield and following health drop while clearing single scouts before the Herald arrives.',
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

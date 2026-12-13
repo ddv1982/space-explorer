@@ -99,7 +99,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.14,
       phase: 'intro',
-      summary: 'Two flights answer one another through the haze.',
       waves: [
         {
           atMs: 4000,
@@ -127,7 +126,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       startProgress: 0.14,
       endProgress: 0.32,
       phase: 'build',
-      summary: 'Lancers hold opposite aisles as small craft spill through the vault.',
       waves: [
         {
           atMs: 3000,
@@ -174,7 +172,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       startProgress: 0.32,
       endProgress: 0.5,
       phase: 'hazard',
-      summary: 'Mirror hulls emerge from a collapsing formation.',
       waves: [
         {
           atMs: 3000,
@@ -220,7 +217,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       startProgress: 0.5,
       endProgress: 0.68,
       phase: 'climax',
-      summary: 'Three answering attacks resolve in a gilded flanking pair.',
       waves: [
         {
           atMs: 2000,
@@ -273,7 +269,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       startProgress: 0.68,
       endProgress: 0.741,
       phase: 'boss-approach',
-      summary: 'Move from the warp aisles to the center shield, clearing single scouts before the Regent duel.',
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

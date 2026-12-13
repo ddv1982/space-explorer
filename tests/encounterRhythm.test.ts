@@ -15,6 +15,7 @@ describe('authored encounter timing', () => {
       const manager = new LevelManager();
       manager.init(index + 1);
       const audit = analyzeEncounterRhythm(config);
+      for (const section of audit.sections) expect(section.decision).toBeTruthy();
       manager.update(audit.approachAtMs);
       expect(manager.progress).toBeCloseTo(config.hasBoss ? config.bossTriggerProgress : 1, 10);
     }

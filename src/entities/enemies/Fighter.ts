@@ -33,12 +33,18 @@ export class Fighter extends EnemyBase {
 
   updateBehavior(time: number, delta: number): void {
     const order = this.order;
+    const cooldown = this.veteran ? (this.secondRun ? 1300 : 1550) : this.fireCooldown;
     // A coordinated fighter breaks off before reaching the pilot and makes one more run.
-    if (order && !this.secondRun && this.y > 0) {
-      if (!this.returning && this.y > this.scene.cameras.main.height * 0.55) this.returning = true;
+    if ((order || this.veteran) && !this.secondRun && this.y > 0) {
+      if (
+        !this.returning &&
+        this.y > this.scene.cameras.main.height * (this.veteran && this.hp < this.maxHp ? 0.4 : 0.55)
+      )
+        this.returning = true;
       if (this.returning && this.y > 85) {
         const width = this.scene.cameras.main.width;
-        const vx = (width * (0.5 + 0.27 * order.side) - this.x) * 1.5;
+        const side = order?.side ?? (this.x < width / 2 ? -1 : 1);
+        const vx = (width * (0.5 + 0.27 * side) - this.x) * 1.5;
         this.setVelocity(vx, -210);
         this.bankInto(vx / 200, delta);
         return;
@@ -50,14 +56,20 @@ export class Fighter extends EnemyBase {
       }
     }
     // Strafe across the pilot's course, line up, then hold the heading through the volley.
-    const phase = (time - this.lastFireTime) / this.fireCooldown;
+    const phase = (time - this.lastFireTime) / cooldown;
     const cross = Math.sin(time * 0.0032) * (this.order ? 18 : 54);
-    const vx = phase < 0.82 ? this.pursuit(164, cross) : 0;
+    const dodge =
+      this.veteran &&
+      this.evadeX &&
+      phase < 0.62 &&
+      this.y > 0 &&
+      (this.evadeX < 0 ? this.x > 40 : this.x < this.scene.cameras.main.width - 40);
+    const vx = dodge ? this.evadeX * 190 : phase < 0.82 ? this.pursuit(164, cross + this.aimLead) : 0;
     this.setVelocityX(vx);
     this.bankInto(vx / 164, delta);
     this.rotation = -vx * 0.001;
 
-    if (this.bulletGroup && time > this.lastFireTime + this.fireCooldown) {
+    if (this.bulletGroup && time > this.lastFireTime + cooldown) {
       this.lastFireTime = time;
       const bullet =
         (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??

@@ -138,7 +138,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.1,
       phase: 'intro',
-      summary: 'Fighters appear from opposite sides of the warped horizon.',
       waves: [
         {
           atMs: 2000,
@@ -174,7 +173,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.1,
       endProgress: 0.22,
       phase: 'build',
-      summary: 'Sowers drift across the debris belt as fighters hunt the gaps.',
       waves: [
         {
           atMs: 2000,
@@ -226,7 +224,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.22,
       endProgress: 0.34,
       phase: 'build',
-      summary: 'The last courier tries to outrun the stellar flare.',
       waves: [
         {
           atMs: 3000,
@@ -283,7 +280,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.34,
       endProgress: 0.45,
       phase: 'hazard',
-      summary: 'Two mirrored ships emerge inside the shifting lattice.',
       waves: [
         {
           atMs: 2000,
@@ -334,7 +330,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.45,
       endProgress: 0.55,
       phase: 'hazard',
-      summary: 'The escort closes around the safe route through the falling rock.',
       waves: [
         {
           atMs: 2000,
@@ -381,7 +376,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.55,
       endProgress: 0.64,
       phase: 'climax',
-      summary: 'Flankers and an elite guard close the last stretch of open sky.',
       waves: [
         {
           atMs: 1800,
@@ -436,7 +430,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       startProgress: 0.64,
       endProgress: 0.695,
       phase: 'boss-approach',
-      summary: 'The last fighters break rank before Omega Null arrives.',
       waves: [
         {
           atMs: 600,

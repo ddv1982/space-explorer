@@ -25,7 +25,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0,
       endProgress: 0.2,
       phase: 'intro',
-      summary: 'Two scout wings part around the dock. A fighter tracks your first turn.',
       waves: [
         {
           atMs: 4800,
@@ -53,7 +52,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.2,
       endProgress: 0.44,
       phase: 'build',
-      summary: 'Cross a falling staircase of scouts while the first divers commit to your course.',
       waves: [
         {
           atMs: 2000,
@@ -85,7 +83,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.44,
       endProgress: 0.64,
       phase: 'hazard',
-      summary: 'Flankers shadow the pilot through the aurora before a wide central seam opens.',
       waves: [
         {
           atMs: 3000,
@@ -116,7 +113,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.64,
       endProgress: 0.84,
       phase: 'climax',
-      summary: 'A stream of divers cuts across the rings. A courier slips out behind them.',
       waves: [
         {
           atMs: 2000,
@@ -153,7 +149,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       startProgress: 0.84,
       endProgress: 1,
       phase: 'intro',
-      summary: 'Choose either side of the departing escort on the final approach.',
       waves: [
         {
           atMs: 3000,

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.1.0] - 2026-12-13
+
+### Veteran wings
+
+- High difficulty opens upgrades across all thirteen refits. Watch for copper veterans from sector 6 and intercept their commanders before reinforcements arrive.
+- Damaged bosses can lunge or answer with crossing fire on High. The Architect changes sides before its final spirals. Destroying both wings still exposes the core.
+- High caps new shield pickups at four. Existing saves keep their purchases and banked charges. Low and Normal keep their shop prices, unlocks and enemy tactics.
+- Rapid fire lasts eight seconds of flight on every difficulty. Further pickups refresh the boost. Pause freezes it and a new ship starts with its purchased rate.
+
 ## [6.0.1] - 2026-12-13
 
 ### Flight audio

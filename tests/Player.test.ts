@@ -73,6 +73,18 @@ describe('Player', () => {
       return { player, velocity, setAcceleration, setVelocity };
     }
 
+    test('a second rapid-fire pickup refreshes eight gameplay seconds without stacking', () => {
+      const { player } = createMomentumPlayer();
+      Object.assign(player, { baseFireRate: 90 });
+      player.boostFireRate();
+      player.update(idle as never, 7000);
+      player.boostFireRate();
+      player.update(idle as never, 7999);
+      expect(player.fireRate).toBeCloseTo(63);
+      player.update(idle as never, 1);
+      expect(player.fireRate).toBe(90);
+    });
+
     test('a hard left bank selects the outer frame instead of Phaser’s default frame', () => {
       const { player } = createMomentumPlayer();
       player.update({ ...idle, isLeft: () => true } as never, 500);

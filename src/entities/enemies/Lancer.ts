@@ -49,11 +49,15 @@ export class Lancer extends EnemyBase {
     }
 
     if (this.phase === 'idle') {
-      if (time > this.cycleStart + LANCER_FIRE_RATE) {
+      if (time > this.cycleStart + (this.veteran ? 1650 : LANCER_FIRE_RATE)) {
         this.phase = 'telegraph';
         this.telegraphStart = time;
         const target = this.flightTarget?.();
-        this.lock = target ? { x: target.x, y: target.y } : { x: this.x, y: this.y + 400 };
+        const x =
+          target && this.aimLead
+            ? Phaser.Math.Clamp(target.x + this.aimLead, 0, this.scene.cameras.main.width)
+            : target?.x;
+        this.lock = { x: x ?? this.x, y: target?.y ?? this.y + 400 };
         // A hit can clear the tint, so keep a static warning when blinking is disabled.
         if (this.steady) this.pose(2);
         this.setTint(0xffd27a);
