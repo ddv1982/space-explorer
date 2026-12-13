@@ -20,7 +20,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 | Cloud tops | Ring crossing | Outer moons |
 |---|---|---|
-| ![Lance fire over the storms of Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
+| ![Precision flight and Lance fire over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
 
 ### Across the campaign
 
@@ -52,10 +52,14 @@ Open `http://localhost:5173` in your browser.
 | Space / Click | Fire weapons |
 | Q / Swap button | From sector 3: switch to a special gun while its charge lasts (Lance → Scatter → Seekers → Lance) |
 | Enter | Launch a new run from the title screen |
-| Hold Shift | Brake or fly at 40% speed for precise dodges |
+| Tap Shift | Toggle precision flight for up to 5 seconds |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship starts moving immediately and builds to 800 px/s in half a second. Reversing from full speed takes half a second to cancel your momentum and another half to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
+The ship starts moving immediately and builds to 800 px/s in half a second. Reversing from full speed takes half a second to cancel your momentum and another half to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly.
+
+**Tap Shift** before a tight gap. The ship brakes to 30% cruise speed and builds thrust more gently, so short taps make smaller corrections. Release the direction keys to stop quickly. The gold **PRECISION** countdown beside the reserve ships shows how long you have left. Tap Shift again to cancel early. You can use it again immediately, even while a special gun is active.
+
+Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the

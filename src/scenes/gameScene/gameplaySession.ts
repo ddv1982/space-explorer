@@ -259,6 +259,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       hud.updateChainMeter(scoreManager.getChainState(gameplayClock.now));
       hud.updateSurge(grazeSurge.getGaugeRatio());
       hud.updateGunCharge(shipSystems.getGun(), shipSystems.getGunCharge());
+      hud.updatePrecision(player.precisionRemainingMs);
       hud.updateShields(player.shields);
     },
     shotDirection: new Phaser.Math.Vector2(),

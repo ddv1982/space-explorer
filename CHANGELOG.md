@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.0] - 2026-12-13
+
+### Precision flight
+
+- Tap either Shift key for five seconds of precision flight. Tap again to cancel. A gold countdown beside the reserve ships pauses with gameplay and clears on death.
+- Precision thrust builds to 240 px/s in 320 ms. Releasing a direction brakes quickly for small corrections. Normal flight and special gun charge are unchanged.
+
 ## [2.1.0] - 2026-12-13
 
 ### Cinematic Worlds
