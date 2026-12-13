@@ -41,7 +41,7 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // The texture carries a halo wider than the pickup; the hitbox stays the original orb.
+    // Keep the light spill outside the pickup body.
     (this.body as Phaser.Physics.Arcade.Body | null)?.setSize(POWER_UP_BODY_SIZE, POWER_UP_BODY_SIZE);
     despawnEntity(this);
     this.setDepth(4);

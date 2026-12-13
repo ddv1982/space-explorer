@@ -1,0 +1,253 @@
+import type Phaser from 'phaser';
+import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { Bullet } from '@/entities/Bullet';
+import type { EnemyBullet } from '@/entities/EnemyBullet';
+import type { Mine } from '@/entities/Mine';
+import type { BomberBomb } from '@/entities/BomberBomb';
+import type { Boss } from '@/entities/enemies/Boss';
+import type { EnemyBase } from '@/entities/enemies/EnemyBase';
+import type { Lancer } from '@/entities/enemies/Lancer';
+import { createSeededRandom } from '@/utils/seededRandom';
+import { audioManager } from '../AudioManager';
+import { GAME_SCENE_EVENTS } from '../GameSceneEvents';
+import { getPlayerState, updatePlayerState } from '../PlayerState';
+import { createShipLabel } from '../effects/ephemeralOverlayTweens';
+import { chooseMission, type Mission } from './tactics';
+import { damage, near, Terrain } from './terrain';
+import { Formation } from './formation';
+
+/** One director per sector. Only the gameplay clock advances orders, support and hazards. */
+export class Battlefield {
+  private ships: EnemyBase[] = [];
+  private blasts: { x: number; y: number }[] = [];
+  private terrain: Terrain;
+  private formation: Formation;
+  private ink: Phaser.GameObjects.Graphics;
+  private wing?: Phaser.GameObjects.Image;
+  private level: number;
+  private rescues: number;
+  private duels: number;
+  private random: () => number;
+  private last?: Mission;
+  private next = 5100;
+  private pass = 0;
+  private alert = true;
+  private relief = 0;
+  private scan = 0;
+  private observedX: number;
+  private drift = 0;
+  private notes = 3;
+  private duelTime = 0;
+  private support = 0;
+  private modules = 0;
+  constructor(
+    private s: Sector,
+    private getBoss: () => Boss | null
+  ) {
+    const { scene, enemyPool, collisionManager } = s;
+    const { level, runSeed, rescues, duels } = getPlayerState(scene.registry);
+    this.level = level;
+    this.rescues = rescues ?? 0;
+    this.duels = duels ?? 0;
+    this.random = createSeededRandom('battle-' + runSeed + '-' + level);
+    this.terrain = new Terrain(s, level);
+    this.formation = new Formation(s, () => {
+      this.rescues |= 1 << (level - 1);
+      updatePlayerState(scene.registry, { rescues: this.rescues });
+    });
+    this.observedX = s.player.x;
+    this.ink = scene.add.graphics().setDepth(2.85);
+    // Stop both halves of a friendly pincer before either can start a duel.
+    enemyPool.rivalStandsDown = () => {
+      if (!this.allied) return false;
+      if (this.notes === 3) {
+        this.notes = 0;
+        createShipLabel(scene, scene.scale.width / 2, 150, 'VEYRA • I OWE YOU ONE', '#8afae4');
+      }
+      return true;
+    };
+    enemyPool.onDefeat = this.defeat;
+    collisionManager.onMineDestroyed = this.blast;
+    scene.events.on(GAME_SCENE_EVENTS.playerHit, this.hit);
+    scene.events.on(GAME_SCENE_EVENTS.playerFatalHit, this.hit);
+  }
+  destroy() {
+    this.s.scene.events.off(GAME_SCENE_EVENTS.playerHit, this.hit);
+    this.s.scene.events.off(GAME_SCENE_EVENTS.playerFatalHit, this.hit);
+  }
+  private hit = () => {
+    this.relief = 3800;
+    this.formation.clean = false;
+  };
+  private blast = (x: number, y: number) => {
+    if (this.blasts.length < 12) this.blasts.push({ x, y });
+  };
+  private defeat = (ship: EnemyBase) => {
+    const { player, scoreManager, shipSystems, effectsManager, scene } = this.s;
+    if (ship.enemyType === 'rival') {
+      this.duels |= 1 << (this.level - 1);
+      updatePlayerState(scene.registry, { duels: this.duels });
+    }
+    if (ship.enemyType === 'bomber' || ship.enemyType === 'gunship') this.blast(ship.x, ship.y);
+    if (ship.order?.role === 'lead' && this.formation.mission === 'scout') {
+      this.alert = false;
+      createShipLabel(scene, ship.x, ship.y, 'REPORT STOPPED', '#94ffdd');
+    }
+    this.formation.defeat(ship);
+    if (player.isAlive && near(player, ship, 105)) {
+      scoreManager.addScore(75);
+      shipSystems.adjustCharge(0.04);
+      effectsManager.createScorePopup(player.x, player.y, 75);
+    }
+  };
+  private detonate() {
+    const { enemyPool, effectsManager } = this.s;
+    // Process breadth-first, never inside another collision callback or the original death event.
+    const count = Math.min(this.blasts.length, 4);
+    for (let i = 0; i < count; i++) {
+      const at = this.blasts.shift()!;
+      effectsManager.createSparkBurst(at.x, at.y);
+      for (const group of [enemyPool.getBombGroup(), enemyPool.getMineGroup()]) {
+        for (const mine of group.getChildren() as (Mine | BomberBomb)[]) {
+          if (!mine.active || !near(mine, at, 130)) continue;
+          mine.kill();
+          this.blast(mine.x, mine.y);
+          effectsManager.createExplosion(mine.x, mine.y, 0.7);
+        }
+      }
+      for (const ship of this.ships) {
+        if (ship.active && ship.y > 0 && ship.enemyType !== 'rival' && near(ship, at, 106)) damage(this.s, ship, 3);
+      }
+    }
+  }
+  private observe(shots: Bullet[]) {
+    const { player, enemyPool, effectsManager } = this.s;
+    this.drift = this.drift * 0.68 + player.body!.velocity.x * 0.32;
+    for (const ship of this.ships) {
+      if (!ship.active) continue;
+      if (ship.hp < ship.maxHp * 0.55 && ship.y > 0) effectsManager.trailDamagedHull(ship.x, ship.y - 12);
+      if (ship.enemyType !== 'dodger' && ship.enemyType !== 'courier' && ship.enemyType !== 'rival') continue;
+      ship.evadeX = 0;
+      if (enemyPool.masked) continue;
+      for (const b of shots) {
+        if (b.active && b.y > ship.y && b.y < ship.y + 190 && Math.abs(b.x - ship.x) < 33) {
+          ship.evadeX = b.x > ship.x ? -1 : 1;
+          break;
+        }
+      }
+    }
+    this.observedX = player.x;
+  }
+  private direct(time: number, dt: number) {
+    const { player, enemyPool, hazardBeamSystem, scoreManager, scene } = this.s;
+    this.next -= dt;
+    if (this.next > 0 || this.formation.mission || this.relief > 0) return;
+    const crowded =
+      this.ships.filter((a) => a.active).length >= 7 ||
+      enemyPool.getEnemyBulletGroup().countActive(true) >= 18 ||
+      hazardBeamSystem.getGroup().countActive(true) > 0;
+    const mission = chooseMission({
+      level: this.level,
+      pass: this.pass,
+      alert: this.alert,
+      last: this.last,
+      wind: this.random(),
+      hurt: !player.shields && player.hp <= player.maxHp * 0.25,
+      chain: scoreManager.getChainState(time).chain,
+      crowded,
+    });
+    if (!mission) {
+      // Give existing contacts room to leave. Otherwise fresh ambient spawns can starve the whole route.
+      this.relief = 1400;
+      return;
+    }
+    const side = Math.abs(this.drift) > 100 ? Math.sign(this.drift) : this.random() < 0.5 ? 1 : -1;
+    this.formation.begin(mission, side);
+    if (mission === 'intercept' && this.last === 'scout')
+      createShipLabel(scene, player.x, player.y, 'SCOUT REPORTED', '#ffc5a4');
+    this.next = (this.pass === 0 ? 9100 : 12800) + this.random() * 1700;
+    this.pass++;
+    this.last = mission;
+  }
+  private get allied() {
+    return this.level >= 4 && (this.rescues & (this.rescues - 1)) !== 0;
+  }
+  private duel() {
+    for (const ship of this.ships) {
+      if (!ship.active || ship.enemyType !== 'rival') continue;
+      ship.order ??= { role: 'lead', side: 1 };
+      if (this.duels) {
+        ship.order.destination = this.observedX + Math.min(74, Math.max(-74, this.drift * 0.21));
+        this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
+      }
+    }
+  }
+  private boss(boss: Boss, dt: number, incoming: EnemyBullet[]) {
+    const { scene, player, effectsManager } = this.s;
+    const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
+    if (lost !== this.modules) {
+      const text = lost === 3 ? 'CORE EXPOSED' : lost === 1 ? 'DRIVE DOWN' : 'BATTERY DOWN';
+      createShipLabel(scene, boss.x, boss.y + 90, text, '#ffdfa0');
+      effectsManager.createExplosion(boss.x + (lost - this.modules === 1 ? -26 : 26), boss.y, 0.6);
+      this.modules = lost;
+    }
+    for (const side of [-1, 1]) {
+      const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
+      if (health > 0)
+        this.ink
+          .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
+          .lineBetween(boss.x + side * 17, boss.y + 32, boss.x + side * (17 + 20 * health), boss.y + 32);
+    }
+    if (!this.allied) return;
+    const x = Math.max(22, Math.min(scene.scale.width - 22, player.x + 64));
+    this.wing ??= scene.add
+      .image(x, player.y, 'player-ship')
+      .setDepth(2.8)
+      .setScale(0.77)
+      .setTint(0x77faff)
+      .setActive(false);
+    this.wing.setPosition(x, Math.max(24, player.y - 58));
+    if (!this.support) createShipLabel(scene, player.x, player.y, 'VEYRA • COVERING YOU', '#85f9ff');
+    if ((this.support -= dt) > 0) return;
+    this.support = 6100;
+    for (const shot of incoming) if (shot.active && near(shot, player, 145)) shot.kill();
+    effectsManager.createSurgePulse(x, this.wing.y);
+  }
+  update(time: number, dt: number, duel: boolean) {
+    const { enemyPool, bulletPool, levelManager } = this.s;
+    this.ink.clear();
+    enemyPool.getAllEnemies(this.ships);
+    const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
+    const shots = bulletPool.getGroup().getChildren() as Bullet[];
+    if (this.blasts.length) this.detonate();
+    if ((this.scan -= dt) <= 0) {
+      this.scan = 210;
+      this.observe(shots);
+    }
+    for (const ship of this.ships) {
+      if (ship.active && ship.enemyType === 'lancer') {
+        const lock = (ship as Lancer).lock;
+        if (lock) this.ink.lineStyle(1.5, 0xffbf6c, 0.72).lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
+      }
+    }
+    if (duel && !this.duelTime) this.notes = 0;
+    if (this.notes < 3 && this.duelTime >= this.notes * 190)
+      audioManager.playDiscoveryNote([0, 7, 3][this.notes++], 0.65);
+    this.duelTime = duel || this.notes < 3 ? this.duelTime + dt : 0;
+    if (duel || levelManager.hasBossSpawned()) {
+      this.formation.end();
+      this.terrain.clear();
+      if (duel) this.duel();
+      const boss = this.getBoss();
+      if (boss?.active) this.boss(boss, dt, incoming);
+      else this.wing?.setVisible(false);
+      return false;
+    }
+
+    this.relief -= dt;
+    this.terrain.update(dt, this.ships, shots, incoming);
+    this.direct(time, dt);
+    this.formation.update(dt, this.observedX, this.drift, this.ink, incoming);
+    return !!this.formation.mission || this.relief > 0;
+  }
+}

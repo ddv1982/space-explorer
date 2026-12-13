@@ -53,6 +53,7 @@ function createHarness(level = 1): {
 
   const vector = { x: 0, y: 0 } as GameplayDelegate['shotDirection'];
   const delegate: GameplayDelegate = {
+    updateTactics: () => false,
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,

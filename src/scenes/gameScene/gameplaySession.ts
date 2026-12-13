@@ -25,6 +25,7 @@ import { createCombatHandlers } from './combatFeedbackHandlers';
 import { createPauseController } from './createPauseController';
 import { createPoolsAndGameplaySystems } from './createPoolsAndGameplaySystems';
 import { createFlightLandscape } from './flightLandscape';
+import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
 import { resolveRespawnFrameProbeEnabled } from './respawnFrameProbe';
 import { bindSceneEvents } from './sceneEvents';
@@ -97,7 +98,7 @@ function createSector(scene: Phaser.Scene) {
   };
 }
 
-type Sector = ReturnType<typeof createSector>;
+export type Sector = ReturnType<typeof createSector>;
 
 function bindFlightControls({ scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector) {
   const resize = () => {
@@ -228,11 +229,13 @@ export function createGameplaySession(scene: Phaser.Scene) {
   // A checkpoint on its last life can emit a helper-wing announcement immediately.
   syncLastLifeHelperWingState();
 
+  const battle = new Battlefield(sector, getBoss);
   const frame = createGameplayFrame({
     ...sector,
     pauseStateController,
     getBoss,
     updateRoute: landscape.update,
+    updateTactics: (time, delta, duel) => battle.update(time, delta, duel),
     gunSwapFeedback: {
       swapped: (gun) => {
         createShipLabel(scene, player.x, player.y, getMainGunProfile(gun).name, NEON_TEXT.cyan);
@@ -264,6 +267,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
     },
     destroy() {
+      battle.destroy();
       unbindEvents();
       unbindControls();
       landscape.destroy();

@@ -27,7 +27,7 @@ export class Swarm extends EnemyBase {
     this.setVelocityY(this.speed);
     // Fan out around the ship before collapsing into its wake.
     const weave = Math.sin(this.wobbleAngle);
-    const vx = weave * 60 + this.pursuit(126, weave * 95);
+    const vx = weave * 60 + this.pursuit(126, weave * (this.order ? 26 : 95));
     this.setVelocityX(vx);
     this.bankInto(vx / 168, delta);
     this.rotation = -Math.atan2(vx, this.speed);

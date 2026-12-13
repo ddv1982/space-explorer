@@ -113,12 +113,19 @@ export class CollisionManager {
     }
   }
 
+  onMineDestroyed?: (x: number, y: number) => void;
+
+  hitByEruption() {
+    if (this.canProcessPlayerCollision()) this.processAcceptedPlayerDamage({ amount: 1, source: 'eruption' });
+  }
+
   private bulletVsEnemy(...values: unknown[]): void {
     const bullet = resolveCollisionTarget(Bullet, ...values);
     const enemy = resolveCollisionTarget(EnemyBase, ...values);
 
     if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
-      enemy.takeDamage(this.bulletDamage);
+      if (enemy.enemyType === 'boss') enemy.takeDamage(this.bulletDamage, bullet.x);
+      else enemy.takeDamage(this.bulletDamage);
       this.onEnemyHit(enemy);
     }
   }
@@ -178,6 +185,7 @@ export class CollisionManager {
     bullet.kill();
     mine.takeDamage(this.bulletDamage);
     if (!mine.active) {
+      this.onMineDestroyed?.(mine.x, mine.y);
       this.effectsManager.createExplosion(mine.x, mine.y, 0.9);
     }
   }

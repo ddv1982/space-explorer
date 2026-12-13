@@ -46,12 +46,6 @@ export class ScoreManager {
     this.chain = 0;
   }
 
-  reset(): void {
-    this.score = 0;
-    this.chain = 0;
-    this.lastKillAt = Number.NEGATIVE_INFINITY;
-  }
-
   private getMultiplierForChain(chain: number): number {
     return Math.min(CHAIN_MAX_MULTIPLIER, 1 + Math.floor(chain / CHAIN_TIER_KILLS));
   }

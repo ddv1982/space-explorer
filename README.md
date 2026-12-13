@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v4.0.0](https://img.shields.io/badge/game-v4.0.0-38bdb7)](package.json)
+[![Space Explorer v5.0.0](https://img.shields.io/badge/game-v5.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -28,17 +28,17 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 | Cloud tops | Ring crossing | Outer moons |
 |---|---|---|
-| ![Banking and Lance fire over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
+| ![Rotating cover over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
 
 ### Across the campaign
 
 | | |
 |---|---|
 | ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Ice rafts above Mira Shoal](docs/screenshots/mira-shoal.webp) |
-| ![The fractured surface of Korra Vale](docs/screenshots/korra-vale.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
+| ![A violet prism and transport at Korra Vale](docs/screenshots/korra-vale.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
 | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![Fractured carriers near Bastion Fall](docs/screenshots/graveyard.webp) |
-| ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) | ![An orbital elevator above Hive Lathe](docs/screenshots/hive-lathe.webp) |
-| ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A star feeding the accretion disc near Omega Spire](docs/screenshots/eventide.webp) |
+| ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) | ![A Shepherd protecting its wing above Hive Lathe](docs/screenshots/hive-lathe.webp) |
+| ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A fleet skirmish in the gravity well near Omega Spire](docs/screenshots/eventide.webp) |
 | ![Hive Maelstrom over the foundry rings](docs/screenshots/hive-maelstrom.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
 
 ## Quick start
@@ -123,29 +123,31 @@ The sector keeps advancing as patrols follow you. Watch fighters bank into pursu
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
+### A living battlefield
+
+Watch the scout with the gold chevron. Stop it before it turns back and a supply courier follows. Let it escape and its patrol knows where to look. A busy sky or a recent hit gives you room to recover.
+
+- **Break the formation.** The chevron marks command. Take it out to scatter the wing, or pick off the guards first and try for a clean sweep worth 500 points. Down a ship within 105 pixels for another 75. Destroying a bomber can set off mines and catch nearby enemies.
+- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors and Commander Veyra will cover you in boss fights from sector 4 onward.
+- **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
+- **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Every part takes hull damage, so you can also keep firing straight ahead.
+
 ### Campaign roster
 
-| Level | Name | Highlights | Boss |
-|------:|------|------------|------|
-| 1 | Aurora Threshold | gentle lane-reading opener with clean diver telegraphs | No |
-| 2 | Tideglass Shallows | slow, telegraphed wormhole arrivals and dodger debut | No |
-| 3 | Ember Monsoon | drifting minefields and ember-storm lane commitments | Pyre Herald |
-| 4 | Clockwork Causeway | beat-timed waves and telegraphed lancer duels | Marshal Vectra |
-| 5 | Shatter Reef | splitter target-priority exam and reef pressure | Reef Stalker |
-| 6 | Debris Gauntlet | solar-flare and laser-lattice set-piece gauntlet | Bastion Bulwark |
-| 7 | Hollow Choir | elite lancer/gunship remix with wormhole telegraphs | Choir Regent |
-| 8 | Eclipse Narrows | bomber and gunship pincers through tight corridors | Umbral Ark |
-| 9 | Swarmfront | peak-density swarm survival and returning splitters | Hive Maelstrom |
-| 10 | Eventide Engine | six-section final exam reprising the campaign's systems | Omega Null |
+| Level | Name | What to try | Boss |
+|------:|------|-------------|------|
+| 1 | Aurora Threshold | Ride the northern lights to restore a shield | No |
+| 2 | Tideglass Shallows | Shelter behind ice or shoot through it | No |
+| 3 | Ember Monsoon | Lure a patrol over a vent as the rock heats up | Pyre Herald |
+| 4 | Clockwork Causeway | Fire through the gap between rotating blades | Marshal Vectra |
+| 5 | Shatter Reef | Bank shots off violet crystals | Reef Stalker |
+| 6 | Debris Gauntlet | Push wreckage into a pursuer | Bastion Bulwark |
+| 7 | Hollow Choir | Recharge a special gun in a storm | Choir Regent |
+| 8 | Eclipse Narrows | Slip into a station’s shadow to break tracking | Umbral Ark |
+| 9 | Swarmfront | Destroy a nest before it releases the next brood | Hive Maelstrom |
+| 10 | Eventide Engine | Watch both sides’ shots curve toward the distant black hole | Omega Null |
 
-### Enemy roster
-
-- **Scout** — fast, low-HP contact threat
-- **Fighter** — mobile ranged pressure tuned to two base-weapon hits
-- **Bomber** — slower bomb carrier tuned to four base-weapon hits
-- **Swarm** — fragile group attackers
-- **Gunship** — spread-fire anchor tuned to five base-weapon hits
-- **Bosses** — named encounters with distinct styles such as barrage, pursuit, carrier, bulwark, and maelstrom patterns
+Leviathans cross the flight path in sectors 5, 7 and 9. Startle one and it clears nearby hostile shots as it dives away.
 
 ### Gameplay systems
 
@@ -157,7 +159,7 @@ Passing close to a station reveals part of Kestrel’s story and earns 250 point
 - **Authored boss fights** — every boss runs its own set order of attacks across two to four phases, with a par time: beat it for a fast-kill bonus, outstay it and the boss fires faster (the first boss never does). Boss hull is fixed, so upgrades make fights shorter
 - **The Far Side of Dawn** — an original ambient theme carries from the menu into flight and resumes between battles. Ten new sector themes and eight in-game boss arrangements develop that melody through glassy pulses, shifting stereo chords and percussion that follows the action. Web Audio synthesizes them in the browser.
 - **Power-up drops** — temporary pickups such as health, shield, and rapid-fire boosts
-- **AEGIS Picket turrets** — a two-tier screen-edge support upgrade available for Level 5 onward
+- **AEGIS Picket turrets** — two automatic mounts swivel to track nearby threats from sector 5 onward
 - **Marked Aces** — sparse gilded priority targets in Levels 5–10 with stronger rewards
 - **Max-chain Overdrive** — maintaining the x5 chain briefly accelerates the main gun
 - **Lives + respawn flow** — the run continues after death if lives remain
@@ -234,6 +236,7 @@ src/
 │   ├── parallax/                # layered background lifecycle helpers
 │   ├── balance/
 │   ├── effects/
+│   ├── battle/                  # formation orders, encounters and sector interactions
 │   ├── flight/                  # ship movement and exploration rules
 │   ├── hud/
 │   ├── wave/

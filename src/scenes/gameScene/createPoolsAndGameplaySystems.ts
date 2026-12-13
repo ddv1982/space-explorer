@@ -57,7 +57,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   const enemyPool = new EnemyPool();
   enemyPool.create(scene);
-  enemyPool.setTargetProvider(() => (player.isAlive ? { x: player.x, y: player.y } : null));
+  enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? player : null));
   enemyPool.setPlayerDamage(player.damage);
 
   const lastLifeHelperWing = new LastLifeHelperWing();
@@ -104,6 +104,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
       getPlayerPosition: () => (player.isAlive ? { x: player.x, y: player.y } : null),
       getEnemyBullets: () => enemyPool.getEnemyBulletGroup().getChildren() as unknown as GrazeSurgeBullet[],
       onGraze: (x, y) => {
+        shipSystems.adjustCharge(0.015);
         effectsManager.createGrazeSpark(x, y);
         audioManager.playSfx('graze', stereoPan(scene, x));
       },
@@ -119,6 +120,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   );
 
   return {
+    hazardBeamSystem,
     bulletPool,
     enemyPool,
     lastLifeHelperWing,

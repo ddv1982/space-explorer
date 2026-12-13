@@ -18,6 +18,9 @@ export interface PlayerStateData {
   surveys?: number;
   /** Three optional discoveries per post-combat crossing. */
   passages?: number;
+  /** One bit per sector, so replaying a checkpoint cannot farm trust. */
+  rescues?: number;
+  duels?: number;
   /** The easiest difficulty this run has been played on; the personal best is recorded under it. */
   easiestDifficulty: GameplayDifficultyTier | null;
   currentHp: number;

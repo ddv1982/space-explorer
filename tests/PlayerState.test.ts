@@ -295,11 +295,13 @@ describe('PlayerState schema behavior', () => {
     expect(getPlayerState(registry).currentShields).toBe(8);
   });
 
-  test('advanceToNextLevel resets hp and shields for next run', () => {
+  test('advanceToNextLevel keeps encounters while resetting hull and shields', () => {
     const registry = createRegistry();
 
     setPlayerState(registry, {
       level: 2,
+      rescues: 3,
+      duels: 2,
       score: 250,
       creditsSpent: 0,
       runSeed: 0,
@@ -325,6 +327,8 @@ describe('PlayerState schema behavior', () => {
 
     const state = getPlayerState(registry);
     expect(state.level).toBe(3);
+    expect(state.rescues).toBe(3);
+    expect(state.duels).toBe(2);
     expect(state.currentHp).toBe(7);
     expect(state.currentShields).toBe(3);
   });

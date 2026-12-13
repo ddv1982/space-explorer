@@ -47,7 +47,7 @@ function stubRival(targetX: number | null, x = 400) {
     velocityX: 0,
     evadeSide: 1,
     bulletGroup: { getFirstDead: () => bullet, get: mock() },
-    targetProvider: () => (targetX === null ? null : { x: targetX, y: 500 }),
+    flightTarget: () => (targetX === null ? null : { x: targetX, y: 500 }),
   });
   return { rival, bullet };
 }
@@ -136,6 +136,7 @@ describe('rival duel hold', () => {
     const emit = mock();
     const noop = (): void => {};
     const behavior = createGameplayFrame({
+      updateTactics: () => false,
       updateRoute: () => undefined,
       inputManager: {
         consumePauseToggleRequest: () => false,

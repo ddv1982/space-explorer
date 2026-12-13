@@ -116,5 +116,11 @@ export function createFlightLandscape(
     return route.flybyAt(seconds);
   }
 
-  return { layout, update, destroy: () => scene.events.off(GAME_SCENE_EVENTS.bossSpawn, hideLandmarks) };
+  return {
+    landmarks: route.landmarks,
+    sun: orbit.sun,
+    layout,
+    update,
+    destroy: () => scene.events.off(GAME_SCENE_EVENTS.bossSpawn, hideLandmarks),
+  };
 }

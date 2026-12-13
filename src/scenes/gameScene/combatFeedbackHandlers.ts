@@ -72,12 +72,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     deps.collisionManager.clearPlayerHazards();
 
     for (const enemy of deps.enemyPool.getAllEnemies()) {
-      const pooled = enemy as typeof enemy & { despawn?: () => void };
-      if (!pooled.active || typeof pooled.despawn !== 'function') {
-        continue;
-      }
-
-      pooled.despawn();
+      if (enemy.active) enemy.despawn();
     }
   };
 

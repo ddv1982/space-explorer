@@ -4,11 +4,10 @@ import { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_SPEED, LANCER_TELEGRA
 import { EnemyBullet } from '../EnemyBullet';
 
 type LancerPhase = 'descend' | 'idle' | 'telegraph';
-type TargetProvider = () => { x: number; y: number } | null;
 
 export class Lancer extends EnemyBase {
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
-  private targetProvider: TargetProvider | null = null;
+  lock: { x: number; y: number } | null = null;
   private phase: LancerPhase = 'descend';
   private holdY: number = 130;
   private cycleStart: number = 0;
@@ -27,15 +26,12 @@ export class Lancer extends EnemyBase {
     this.bulletGroup = group;
   }
 
-  setTargetProvider(provider: TargetProvider): void {
-    this.targetProvider = provider;
-  }
-
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     this.phase = 'descend';
     this.holdY = Phaser.Math.Between(100, 160);
     this.cycleStart = 0;
+    this.lock = null;
     this.telegraphStart = 0;
     // The telegraph blink can leave a pooled instance faded; restore full opacity.
     this.setAlpha(1);
@@ -56,6 +52,8 @@ export class Lancer extends EnemyBase {
       if (time > this.cycleStart + LANCER_FIRE_RATE) {
         this.phase = 'telegraph';
         this.telegraphStart = time;
+        const target = this.flightTarget?.();
+        this.lock = target ? { x: target.x, y: target.y } : { x: this.x, y: this.y + 400 };
         // A hit can clear the tint, so keep a static warning when blinking is disabled.
         if (this.steady) this.pose(2);
         this.setTint(0xffd27a);
@@ -73,6 +71,7 @@ export class Lancer extends EnemyBase {
       this.setAlpha(1);
       this.pose(0);
       this.fireBolt();
+      this.lock = null;
       this.phase = 'idle';
       this.cycleStart = time;
     }
@@ -90,11 +89,7 @@ export class Lancer extends EnemyBase {
       return;
     }
 
-    const target = this.targetProvider?.() ?? null;
-    if (target) {
-      bullet.fireAimed(this.x, this.y + 18, target.x, target.y);
-    } else {
-      bullet.fireAimed(this.x, this.y + 18, this.x, this.y + 400);
-    }
+    const target = this.lock;
+    if (target) bullet.fireAimed(this.x, this.y + 18, target.x, target.y);
   }
 }

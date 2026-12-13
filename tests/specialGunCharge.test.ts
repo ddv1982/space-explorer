@@ -216,6 +216,7 @@ function createFrameHarness(level: number, touch = false) {
   const vector = { x: 0, y: 0 } as GameplayDelegate['shotDirection'];
   const levelConfig = getLevelConfig(level);
   const behavior = createGameplayFrame({
+    updateTactics: () => false,
     updateRoute: () => undefined,
     inputManager: {
       consumePauseToggleRequest: () => false,

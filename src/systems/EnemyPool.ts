@@ -44,7 +44,7 @@ const ENEMY_DESCRIPTORS = {
   diver: { maxSize: 24, classType: Diver, playerCollisionBehavior: 'kamikaze' },
   dodger: { maxSize: 16, classType: Dodger, playerCollisionBehavior: 'impact', armed: true },
   sower: { maxSize: 10, classType: Sower, playerCollisionBehavior: 'impact' },
-  lancer: { maxSize: 8, classType: Lancer, playerCollisionBehavior: 'impact' },
+  lancer: { maxSize: 8, classType: Lancer, playerCollisionBehavior: 'impact', armed: true },
   splitter: { maxSize: 16, classType: Splitter, playerCollisionBehavior: 'impact' },
   swarmling: { maxSize: 32, classType: Swarmling, playerCollisionBehavior: 'kamikaze' },
   rival: { maxSize: 3, classType: Rival, playerCollisionBehavior: 'impact' },
@@ -71,6 +71,9 @@ interface EnemyGroupRegistration {
 export class EnemyPool {
   private scene!: Phaser.Scene;
   private groups: Partial<Record<PoolGroupKey, Phaser.Physics.Arcade.Group>> = {};
+  rivalStandsDown?: () => boolean;
+  onDefeat?: (ship: EnemyBase) => void;
+  masked = false;
   private targetProvider: (() => { x: number; y: number } | null) | null = null;
   private playerDamage = 1;
   private seekGroups: Phaser.Physics.Arcade.Group[] | null = null;
@@ -115,22 +118,21 @@ export class EnemyPool {
     return group;
   }
 
-  private spawnFromGroup<T extends { spawn(x: number, y: number): void }>(
-    key: PoolGroupKey,
-    x: number,
-    y: number
-  ): T | null {
+  private spawnFromGroup<T extends EnemyBase>(key: PoolGroupKey, x: number, y: number): T | null {
     const entity = this.acquireFromGroup<T>(this.ensureGroup(key), x, y);
     if (entity) {
-      if (entity instanceof EnemyBase) entity.flightTarget = this.targetProvider;
+      entity.flightTarget = this.targetProvider;
       entity.spawn(x, y);
+      entity.onDefeat = this.onDefeat;
     }
     return entity;
   }
 
-  private spawnArmedEnemy<
-    T extends { spawn(x: number, y: number): void; setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void },
-  >(key: PoolGroupKey, x: number, y: number): T | null {
+  private spawnArmedEnemy<T extends EnemyBase & { setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void }>(
+    key: PoolGroupKey,
+    x: number,
+    y: number
+  ): T | null {
     const enemy = this.spawnFromGroup<T>(key, x, y);
     if (enemy) {
       enemy.setEnemyBulletGroup(this.ensureGroup('enemyBullet'));
@@ -154,22 +156,15 @@ export class EnemyPool {
     return sower;
   }
 
-  private spawnLancer(x: number, y: number): Lancer | null {
-    const lancer = this.spawnArmedEnemy<Lancer>('lancer', x, y);
-    if (lancer && this.targetProvider) {
-      lancer.setTargetProvider(this.targetProvider);
-    }
-    return lancer;
-  }
-
   private spawnRival(x: number, y: number): Rival | null {
     const rivals = this.ensureGroup('rival');
     const rival = this.acquireFromGroup<Rival>(rivals, x, y);
     if (rival) {
       rival.setEnemyBulletGroup(this.ensureGroup('enemyBullet'));
-      if (this.targetProvider) rival.setTargetProvider(this.targetProvider);
+      rival.flightTarget = this.targetProvider;
       rival.setPlayerDamage(this.playerDamage);
       rival.spawn(x, y);
+      rival.onDefeat = this.onDefeat;
     }
     return rival;
   }
@@ -204,16 +199,14 @@ export class EnemyPool {
         return this.spawnBomber(x, y);
       case 'sower':
         return this.spawnSower(x, y);
-      case 'lancer':
-        return this.spawnLancer(x, y);
       case 'splitter':
         return this.spawnSplitter(x, y);
       case 'rival':
-        return this.spawnRival(x, y);
+        return this.rivalStandsDown?.() ? null : this.spawnRival(x, y);
       default: {
         const descriptor = ENEMY_DESCRIPTORS[type];
         return 'armed' in descriptor
-          ? this.spawnArmedEnemy<Fighter | Gunship | Dodger>(type, x, y)
+          ? this.spawnArmedEnemy<Fighter | Gunship | Dodger | Lancer>(type, x, y)
           : this.spawnFromGroup<EnemyBase>(type, x, y);
       }
     }
@@ -308,12 +301,11 @@ export class EnemyPool {
     }
   }
 
-  getAllEnemies(): Phaser.Physics.Arcade.Sprite[] {
-    const enemies: Phaser.Physics.Arcade.Sprite[] = [];
+  getAllEnemies(enemies: EnemyBase[] = []): EnemyBase[] {
+    enemies.length = 0;
 
     for (const key of ENEMY_TYPES) {
-      for (const child of this.getGroupChildrenSafely(this.groups[key]))
-        enemies.push(child as Phaser.Physics.Arcade.Sprite);
+      for (const child of this.getGroupChildrenSafely(this.groups[key])) enemies.push(child as EnemyBase);
     }
 
     return enemies;

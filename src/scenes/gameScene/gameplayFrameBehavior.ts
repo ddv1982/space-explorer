@@ -25,6 +25,7 @@ import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
 const MUSIC_INTENSITY_UPDATE_THRESHOLD = 0.01;
 
 interface FrameSystems {
+  updateTactics(time: number, delta: number, duel: boolean): boolean;
   updateRoute(delta: number): Flyby | undefined;
   inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
   pauseStateController: Pick<PauseStateController, 'togglePauseRequest' | 'isGameplayPaused'> | null;
@@ -245,8 +246,8 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     }
 
     if (duelHull === 0) {
-      delegate.events.emit(GAME_SCENE_EVENTS.eliteWave, 'RIVAL DUEL');
-      delegate.hud.showBossBar('RIVAL');
+      delegate.events.emit(GAME_SCENE_EVENTS.eliteWave, 'COMMANDER VEYRA');
+      delegate.hud.showBossBar('VEYRA');
     }
     // Two rivals share one bar; it keeps the full duel's hull as its scale when one falls.
     duelHull = Math.max(duelHull, duel.maxHp);
@@ -255,10 +256,12 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   };
 
   const updateEncounterAndLevelProgress = (time: number, delta: number): void => {
-    if (updateDuel()) return;
+    const duel = updateDuel();
+    const formation = delegate.updateTactics(time, delta, duel);
+    if (duel) return;
 
     if (!delegate.levelManager.hasBossSpawned()) {
-      delegate.waveManager.update(time, delta, delegate.levelManager.progress, delegate.updateRoute(delta));
+      delegate.waveManager.update(time, delta, delegate.levelManager.progress, delegate.updateRoute(delta), formation);
     } else if (delegate.levelManager.getLevelConfig().bossAddWaves) {
       delegate.waveManager.updateBossAdds(delta);
     }

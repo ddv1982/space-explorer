@@ -10,7 +10,7 @@ const BONUS_WAVE_SPACING = 48;
 const WORMHOLE_LEAD_MS = 600;
 const MIN_SPAWN_X = 16;
 const MAX_WALL_MEMBERS_PER_LANE = 3;
-/** Formations spawn above the viewport; telegraph rings are clamped into view so players can read them. */
+/** Formations spawn above the viewport; telegraph flares are clamped into view so players can read them. */
 const MIN_WORMHOLE_TELEGRAPH_Y = 72;
 
 export interface FormationPosition {

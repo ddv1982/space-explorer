@@ -33,6 +33,7 @@ export class Diver extends EnemyBase {
   updateBehavior(time: number, delta: number): void {
     if (this.phase === 'enter') {
       this.sineTime = this.updateHorizontalSine(delta, this.startX, this.sineTime, 90, 0.004);
+      this.startX += (this.pursuit(85) * delta) / 1000;
       if (this.y >= this.diveY) {
         this.phase = 'dive';
         this.diveStart = time;

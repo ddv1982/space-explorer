@@ -35,7 +35,12 @@ type EntityStub = Record<string, unknown> & {
 
 function stubEntity(prototype: object): EntityStub {
   const entity = Object.create(prototype) as EntityStub;
-  Object.assign(entity, { texture: { frameTotal: 4, firstFrame: '0' }, frame: { name: '0' }, setFrame: mock() });
+  Object.assign(entity, {
+    scene: { cameras: { main: { width: 800 } } },
+    texture: { frameTotal: 4, firstFrame: '0' },
+    frame: { name: '0' },
+    setFrame: mock(),
+  });
   entity.setPosition = mock();
   entity.setActive = mock();
   entity.setVisible = mock();
@@ -214,7 +219,8 @@ describe('Lancer', () => {
       getFirstDead: () => bullet,
       get: mock(),
     };
-    lancer.targetProvider = () => ({ x: 200, y: 500 });
+    const target = { x: 200, y: 500 };
+    lancer.flightTarget = () => target;
     lancer.phase = 'idle';
     lancer.cycleStart = 0;
     lancer.x = 80;
@@ -226,6 +232,7 @@ describe('Lancer', () => {
     expect(lancer.phase).toBe('telegraph');
     expect(lancer.telegraphStart).toBe(telegraphAt);
     expect(lancer.setTint).toHaveBeenCalledWith(0xffd27a);
+    target.x = 300; // The warning commits to the original point even if the pilot moves.
 
     const fireAt = telegraphAt + LANCER_TELEGRAPH_MS + 1;
     lancer.updateBehavior(fireAt, 16);
@@ -244,13 +251,14 @@ describe('Lancer', () => {
       getFirstDead: () => bullet,
       get: mock(),
     };
-    lancer.targetProvider = null;
-    lancer.phase = 'telegraph';
-    lancer.telegraphStart = 0;
+    lancer.flightTarget = null;
+    lancer.phase = 'idle';
+    lancer.cycleStart = 0;
     lancer.x = 80;
     lancer.y = 120;
 
-    lancer.updateBehavior(LANCER_TELEGRAPH_MS + 1, 16);
+    lancer.updateBehavior(LANCER_FIRE_RATE + 1, 16);
+    lancer.updateBehavior(LANCER_FIRE_RATE + LANCER_TELEGRAPH_MS + 2, 16);
 
     expect(bullet.fireAimed).toHaveBeenCalledWith(80, 138, 80, 520);
   });
@@ -267,7 +275,7 @@ describe('Lancer', () => {
       phase: 'idle',
       cycleStart: 0,
       bulletGroup: { getFirstDead: () => bullet, get: mock() },
-      targetProvider: null,
+      flightTarget: null,
       x: 80,
       y: 120,
     });
@@ -300,7 +308,7 @@ describe('Lancer', () => {
       phase: 'idle',
       cycleStart: 0,
       bulletGroup: { getFirstDead: () => bullet, get: mock() },
-      targetProvider: null,
+      flightTarget: null,
       x: 80,
       y: 120,
       maxHp: 3,

@@ -146,6 +146,8 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     score,
     // Saves from before credits were split from score have spent nothing: their balance is their score.
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
+    ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 1023) } : {}),
+    ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 1023) } : {}),
     ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, 0x3fffffff) } : {}),
     ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, 0x3fffffff) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),

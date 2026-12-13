@@ -15,7 +15,6 @@ import {
 import { EnemyBullet } from '../EnemyBullet';
 
 type RivalPhase = 'enter' | 'attack' | 'evade';
-type TargetProvider = () => { x: number; y: number } | null;
 
 const ENTER_SPEED = 150;
 /** The rival only shoots when it has the player roughly in its sights. */
@@ -29,7 +28,6 @@ const EDGE_MARGIN = 40;
  */
 export class Rival extends EnemyBase {
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
-  private targetProvider: TargetProvider | null = null;
   private phase: RivalPhase = 'enter';
   private phaseStart = 0;
   private lastFireTime = 0;
@@ -48,10 +46,6 @@ export class Rival extends EnemyBase {
 
   setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void {
     this.bulletGroup = group;
-  }
-
-  setTargetProvider(provider: TargetProvider): void {
-    this.targetProvider = provider;
   }
 
   /** The hull is rated in hits from the player's current guns, so the duel lasts as long at any tier. */
@@ -91,15 +85,15 @@ export class Rival extends EnemyBase {
       this.startPhase('attack', time);
     }
 
-    const target = this.targetProvider?.() ?? null;
+    const target = this.flightTarget?.() ?? null;
     const phaseMs = this.phase === 'attack' ? RIVAL_ATTACK_MS : RIVAL_EVADE_MS;
     if (time > this.phaseStart + phaseMs) {
       if (this.phase === 'attack') this.evadeSide = -this.evadeSide;
       this.startPhase(this.phase === 'attack' ? 'evade' : 'attack', time);
     }
 
-    const aimX = target?.x ?? width / 2;
-    const goalX = this.phase === 'attack' ? aimX : aimX + this.evadeSide * RIVAL_EVADE_OFFSET;
+    const aimX = this.order?.destination ?? target?.x ?? width / 2;
+    const goalX = this.phase === 'attack' ? aimX : aimX + (this.evadeX || this.evadeSide) * RIVAL_EVADE_OFFSET;
     this.steerToward(Phaser.Math.Clamp(goalX, EDGE_MARGIN, width - EDGE_MARGIN), delta);
 
     const aligned = target !== null && Math.abs(target.x - this.x) < AIM_WINDOW;

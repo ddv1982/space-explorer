@@ -407,20 +407,28 @@ export class EffectsManager {
     this.burst('exhaust', Math.ceil(intensity * 2), x, y);
   }
 
+  trailDamagedHull(x: number, y: number) {
+    this.burstState.intensity = 0.36;
+    this.burst('smoke', 1, x, y);
+    this.burst('ember', 1, x, y);
+  }
+
   createSpawnWarning(x: number): void {
     createOverlaySpawnWarning(this.scene, x);
   }
 
-  /** Wormhole warp-in telegraph: neon ring shrinking onto the arrival point. */
+  /** Wormhole warp-in telegraph: a violet streak collapses to a point of light. */
   createWormholeTelegraph(x: number, y: number): void {
     this.flashPool?.spawn({
       x,
       y,
-      frame: PARTICLE.ring,
+      frame: PARTICLE.flare,
       tint: 0xb48cff,
       depth: 7,
-      fromScaleX: 0.55,
-      toScaleX: 0.09,
+      fromScaleX: 1.45,
+      fromScaleY: 0.4,
+      toScaleX: 0.25,
+      toScaleY: 0.6,
       fromAlpha: 0.9,
       toAlpha: 0.25,
       durationMs: 600,

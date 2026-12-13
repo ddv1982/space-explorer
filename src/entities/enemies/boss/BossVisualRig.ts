@@ -47,6 +47,8 @@ export class BossVisualRig {
     time,
     phase,
     style,
+    driveLost,
+    batteryLost,
     shieldActive,
     windup,
     recoil,
@@ -57,6 +59,8 @@ export class BossVisualRig {
     time: number;
     phase: number;
     style: BossStyle;
+    driveLost: boolean;
+    batteryLost: boolean;
     shieldActive: boolean;
     windup: number;
     recoil: number;
@@ -88,7 +92,7 @@ export class BossVisualRig {
     this.core
       .setVisible(true)
       .setPosition(x, coreY)
-      .setScale(0.58 + 0.23 * breach + 0.19 * open)
+      .setScale(driveLost && batteryLost ? 1.18 : 0.58 + 0.23 * breach + 0.19 * open)
       .setRotation(-t * 0.68);
     this.charge
       .setVisible(true)
@@ -98,6 +102,11 @@ export class BossVisualRig {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       const wing = this.pair[i];
+      if (i === 0 ? driveLost : batteryLost) {
+        wing.setVisible(false);
+        this.heat[i].setVisible(false);
+        continue;
+      }
       let offset = 24,
         height = 0,
         angle = 0,

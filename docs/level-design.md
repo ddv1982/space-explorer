@@ -8,12 +8,9 @@ The ordered campaign comes from `src/config/levels/registry.ts`. Each section su
 
 ## Set pieces
 
-- **Rival duel** (`rival`). The player's own hull at half strength (`RIVAL_*` constants halve
-  `FLIGHT_CONFIG` and the base fire rate). Its hull is rated in player hits, 30 at any damage tier, so a
-  duel lasts about nine seconds stock and shortens only with fire rate. While a rival lives the sector
-  holds: the wave clock, hazards and route progress all stop, and its hull shows on the boss bar. Rivals
-  are authored only as choreographed waves. L2 ends in the first duel (it has no boss), L4 and L9 have
-  one mid-level, L7 and L10 send a pair.
+- **Directed formations.** One formation can replace ambient spawns at a time. The director samples movement and incoming fire every 210 ms. Seven active ships, 18 hostile shots or an active beam defer the next formation. A hit holds new ambient contacts for 3.8 seconds. From sector 3 onward the transport’s pursuers include a specialist. Orders are scoped to one use of a pooled hull.
+- **Commander Veyra** (`rival`). Sectors 2, 4 and 9 feature one rival. Sectors 7 and 10 send a pair. A duel pauses the route and wave clock. Each hull takes 30 hits at the current damage tier. After a defeat Veyra anticipates sustained lateral movement. Rescuing transports in two distinct sectors turns future duels into a friendly pass from sector 4 onward. The ally clears nearby hostile shots every 6.1 seconds during boss fights. The save records rescues and duel victories as sector masks.
+- **Local terrain.** The route supplies three bearings. Wreckage, rotating machinery and ice drift through those bearings. Shadow cover follows the station and sun. Eventide uses the same lens for star distortion and projectile deflection. Boss fights and duels clear terrain.
 - **Courier** (`courier`). Unarmed gold runner that weaves edge to edge and always drops a power-up.
   Escaping costs nothing. L8 runs them as convoys.
 - **Wall** formation. Fills every lane except the wave's `lane`; wide screens get up to three members
@@ -30,7 +27,7 @@ shields recharge on every respawn.
 - **Ship systems** are free one-of-three picks at the refit bay after sectors 5 and 8. They change how the ship plays rather than how hard it hits. A system works without input; the only input is changing one. Once a slot has a pick the player may change it to another option of that slot: freely at every later refit bay (the picks sit beside the upgrade cards and reopen the pick dialog, which Escape dismisses) and mid-run from the pause panel's SYSTEMS tab. The current pick is saved with the run.
 - **Run variation.** The seed determines ambient wave choices, mirrored lanes, the sky and the bearing of each station. Retry keeps the seed and New Run draws a fresh one. Enemies, rocks and wormholes use independent streams. Combat timing and the sequence of authored waves stay fixed.
 - **Marked Aces** are sparse authored variants of existing enemies. Their gilded treatment signals 2× durability, 4× score, and exactly one guaranteed power-up.
-- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Bosses have no stun or bonus-damage window; fights are paced by the wind-up and each attack's cooldown.
+- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Each wing breaks after taking 11.5% of maximum hull, rounded up. Losing the drive cuts movement speed by 38% and disables future shield cycles. Losing the battery stops summons and skips every third shot. Breaking both opens the core to 1.5× damage on centred player shots.
 - **Boss fights are authored rotations.** A boss's whole fight lives in its level file (`BossConfig`): phases start at hull thresholds (any number of them), and each phase steps through an ordered list of attacks, each with its own cooldown, never picked at random. An attack can send the boss to an anchor first (`x` a share of the screen width, `y` pixels from the top) and holds the volley until it arrives, so a safe spot does not stay safe. Shared building blocks live in `entities/enemies/boss/volleys.ts`: arcs, aimed arcs, spirals, escort summons, a wall with one gap, an aimed burst, and a beam that reuses the hazard beam and its telegraph. A shielded attack keeps the hull closed from the previous volley until it fires, and only then.
 - **Boss hull and par time.** Each boss has fixed hull and a target time. Use `bun run balance:bosses` to measure fights with representative upgrades. A fast kill pays 200 points per whole second under par. After par, bosses from sector 4 onward shorten cooldowns over 30 seconds. Pause and hit-stop do not advance the fight clock.
 - **Max-chain Overdrive** reduces the main-gun cooldown by 15% while the existing chain multiplier remains at x5. It adds no input and ends immediately when the chain falls.

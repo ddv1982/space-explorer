@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { prefersReducedMotion } from '../utils/device';
 import { PicketBolt } from '../entities/PicketBolt';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { audioManager } from './AudioManager';
@@ -31,12 +32,15 @@ interface PicketMount {
   sprite: Phaser.GameObjects.Sprite;
   side: -1 | 1;
   nextFireTime: number;
+  tracking?: EnemyBase | null;
+  lastTurn: number;
 }
 
 const TARGET_OFFSCREEN_PADDING = 30;
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const TRACK_MS = 160;
+// The baked barrel points down. Rotation zero in atan2 points right.
+function bearing(sprite: Phaser.GameObjects.Sprite, target: EnemyBase) {
+  return Math.atan2(target.y - sprite.y, target.x - sprite.x) - Math.PI / 2;
 }
 
 /**
@@ -50,6 +54,7 @@ export class PicketTurretSystem {
   private enemyPool!: EnemyPool;
   private effectsManager!: EffectsManager;
 
+  private readonly steady = prefersReducedMotion();
   private tier = 0;
   private fireIntervalMs = 0;
   private onlineAnnouncementPending = false;
@@ -117,9 +122,21 @@ export class PicketTurretSystem {
     }
 
     for (const mount of this.mounts) {
-      if (time < mount.nextFireTime) {
+      const remaining = mount.nextFireTime - time;
+      if (remaining > 0) {
+        if (!this.steady && remaining <= TRACK_MS) {
+          if (mount.tracking === undefined) mount.tracking = this.scanForTarget(mount);
+          if (mount.tracking?.active) {
+            const angle = bearing(mount.sprite, mount.tracking) - mount.sprite.rotation;
+            const elapsed = Math.min(TRACK_MS - remaining, time - mount.lastTurn);
+            const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+            mount.sprite.rotation += (turn * elapsed) / (remaining + elapsed);
+          }
+          mount.lastTurn = time;
+        }
         continue;
       }
+      mount.tracking = undefined;
 
       // Rescan every volley so target preferences apply to each shot.
       const target = this.scanForTarget(mount);
@@ -165,9 +182,11 @@ export class PicketTurretSystem {
     for (const [index, side] of sides.entries()) {
       const sprite = this.scene.add.sprite(0, 0, 'picket-turret');
       sprite.setDepth(4);
+      sprite.rotation = (side * Math.PI) / 2;
       this.mounts.push({
         sprite,
         side,
+        lastTurn: now,
         // Stagger the mounts so the pair never volleys on the same frame.
         nextFireTime: now + Math.floor(this.fireIntervalMs * (0.5 + index * 0.5)),
       });
@@ -186,7 +205,7 @@ export class PicketTurretSystem {
   }
 
   private playDeployment(): void {
-    if (prefersReducedMotion()) {
+    if (this.steady) {
       return;
     }
 
@@ -205,12 +224,11 @@ export class PicketTurretSystem {
     }
   }
 
-  private isTargetValid(target: EnemyBase): boolean {
+  private isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getViewportBounds>): boolean {
     if (!target.active) {
       return false;
     }
 
-    const viewport = getViewportBounds(this.scene);
     return (
       target.x > viewport.left - TARGET_OFFSCREEN_PADDING &&
       target.x < viewport.right + TARGET_OFFSCREEN_PADDING &&
@@ -220,7 +238,8 @@ export class PicketTurretSystem {
   }
 
   private scanForTarget(mount: PicketMount): EnemyBase | null {
-    const centerX = getViewportBounds(this.scene).centerX;
+    const viewport = getViewportBounds(this.scene);
+    const { centerX } = viewport;
     let best: EnemyBase | null = null;
     let bestInHalf = false;
     let bestPreferred = false;
@@ -229,7 +248,7 @@ export class PicketTurretSystem {
     for (const group of this.targetGroups) {
       for (const child of group.getChildren()) {
         const enemy = child as EnemyBase;
-        if (!this.isTargetValid(enemy)) {
+        if (!this.isTargetValid(enemy, viewport)) {
           continue;
         }
 
@@ -268,7 +287,9 @@ export class PicketTurretSystem {
       return;
     }
 
-    const angle = Math.atan2(target.y - mount.sprite.y, target.x - mount.sprite.x);
+    const heading = bearing(mount.sprite, target);
+    mount.sprite.rotation = heading;
+    const angle = heading + Math.PI / 2;
     const muzzleX = mount.sprite.x + Math.cos(angle) * 10;
     const muzzleY = mount.sprite.y + Math.sin(angle) * 10;
 
