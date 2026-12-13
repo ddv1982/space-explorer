@@ -23,7 +23,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   planetName: 'Bastion Fall',
   bgColor: '#0a0c10',
   accentColor: 0xffb066,
-  colorGrade: { brightness: 0.06, contrast: 1.14, saturation: 0.95 },
   planetPalette: [0x5c6672, 0xffd8a8],
   enemies: [
     { type: 'fighter', weight: 30 },

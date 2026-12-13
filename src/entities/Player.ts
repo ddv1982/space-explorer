@@ -31,8 +31,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private exhaustTimer: number = 0;
   private readonly exhaustInterval: number = 50;
   private visualFlashToken = 0;
-  courseX = 0;
-  courseY = 0;
   /** Applied acceleration in units of normal thrust, used only by the engine effects. */
   thrustX = 0;
   thrustY = 0;
@@ -227,8 +225,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           vx: 0,
           vy: 0,
         });
-    this.courseX = desired.vx / FLIGHT_CONFIG.maxSpeed;
-    this.courseY = desired.vy / FLIGHT_CONFIG.maxSpeed;
     // The body is the velocity source of truth so respawns, bounds and push-backs are respected.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const vx = body?.velocity.x ?? 0;

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PARTICLE, PARTICLE_ATLAS } from '../../systems/effects/particleTextureFactory';
-import { createOrbit } from '../shared/orbit';
-import { prefersReducedMotion } from '../../utils/device';
+import { createMenuOrbit } from '../shared/orbit';
+import { getBackgroundMotion } from '../../config/motionSettings';
 
 /** Shooting stars cross the sky at random intervals in this range. */
 const METEOR_INTERVAL_MS = { min: 2600, max: 6800 } as const;
@@ -42,16 +42,16 @@ function launchMeteor(scene: Phaser.Scene, width: number, height: number): void 
 export function createMenuVista(scene: Phaser.Scene): MenuVista {
   const width = Number(scene.scale.width);
   const height = Number(scene.scale.height);
-  createOrbit(scene, 1, 'menu').update(0);
+  createMenuOrbit(scene);
 
   let meteorTimer: Phaser.Time.TimerEvent | null = null;
   const scheduleMeteor = (): void => {
     meteorTimer = scene.time.delayedCall(Phaser.Math.Between(METEOR_INTERVAL_MS.min, METEOR_INTERVAL_MS.max), () => {
-      launchMeteor(scene, width, height);
+      if (getBackgroundMotion() === 'glide') launchMeteor(scene, width, height);
       scheduleMeteor();
     });
   };
-  if (!prefersReducedMotion()) scheduleMeteor();
+  scheduleMeteor();
 
   return {
     destroy() {

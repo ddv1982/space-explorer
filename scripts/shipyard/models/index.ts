@@ -1,3 +1,4 @@
+import { buildFrontier } from './frontier';
 import { buildOrbital } from './orbital';
 import type * as THREE from 'three';
 import { buildAsteroid } from './asteroid';
@@ -24,6 +25,7 @@ import { buildTurret } from './turret';
  */
 export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   orbital: buildOrbital,
+  frontier: buildFrontier,
   player: buildPlayerShip,
   helper: buildHelper,
   scout: buildScout,

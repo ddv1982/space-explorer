@@ -164,7 +164,7 @@ interface RefitViewConfig {
   surveys: number;
   credits: number;
   /** Null once the final sector is cleared: no refit, straight on to the campaign record. */
-  nextLevelName: string | null;
+  nextApproach: string | null;
   continueLabel: string;
   summary: string;
   evaluations: UpgradeEvaluation[];
@@ -268,15 +268,15 @@ export function createRefitView(config: RefitViewConfig): RefitView {
         h(
           'p',
           { className: 'ui-caption refit__caption' },
-          config.nextLevelName ? 'REFIT BAY // SELECT AN UPGRADE' : 'MISSION ARCHIVE // JOURNEY COMPLETE'
+          config.nextApproach ? 'REFIT BAY // SELECT AN UPGRADE' : 'MISSION ARCHIVE // JOURNEY COMPLETE'
         ),
         grid
       ),
       h(
         'p',
         { className: 'refit__next' },
-        config.nextLevelName
-          ? `NEXT VECTOR  ·  ${config.nextLevelName.toUpperCase()}`
+        config.nextApproach
+          ? `NEXT APPROACH  ·  ${config.nextApproach.toUpperCase()}`
           : 'ALL TEN SECTORS CLEARED  ·  RETURNING TO COMMAND'
       )
     ),

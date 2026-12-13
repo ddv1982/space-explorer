@@ -30,7 +30,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   planetName: 'Hive Lathe',
   bgColor: '#0a1006',
   accentColor: 0xb8f75a,
-  colorGrade: { brightness: 0.06, contrast: 1.12, saturation: 1.05 },
   planetPalette: [0x5c8f1f, 0xe2f5a8],
   enemies: [
     { type: 'swarm', weight: 45 },

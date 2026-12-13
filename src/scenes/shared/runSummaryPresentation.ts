@@ -6,7 +6,7 @@ import {
   PARTICLE_ATLAS,
 } from '../../systems/effects/particleTextureFactory';
 import { withCanvasTexture } from '../../utils/generatedTexture';
-import { prefersReducedMotion } from '../../utils/device';
+import { getBackgroundMotion } from '../../config/motionSettings';
 
 /** Canvas atmosphere shared by the run-summary screens (Game Over and Victory). */
 
@@ -43,7 +43,7 @@ export function addEdgeVignette(
 
 /** Slow motes of light drifting up the screen. Skipped entirely under reduced motion. */
 export function addDriftingMotes(scene: Phaser.Scene, bounds: Bounds, tints: number[], density: number): void {
-  if (prefersReducedMotion()) return;
+  if (getBackgroundMotion() === 'still') return;
   generateEffectsParticleTextures(scene);
   const quantityScale = getVisualQualityProfile().particleQuantityScale;
   scene.add

@@ -16,7 +16,7 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 - Keep sector resources in the session. Bind combat events before activating the last-life wing so its first announcement reaches the HUD.
 - Run the frame through `updateFrame.ts`. Only active frames advance the gameplay clock. A rival duel also holds route and encounter progress while the player keeps flying.
-- Keep steering drift, flyby timing and discovery eligibility in `systems/flight/sectorRoute.ts`. The landscape draws that route and applies discovery rewards and feedback. A resize only repositions the chart.
+- Keep flyby timing and discovery eligibility in `systems/flight/sectorRoute.ts`. The landscape draws those sites and applies rewards. `systems/flight/passage.ts` projects the scenery using sector progress. Keep steering inputs out of that calculation. A resize reprojects the same route.
 - At shutdown, detach listeners and save the outgoing wing before destroying it. A checkpoint load restores its own state after this cleanup. Release the session on shutdown or destroy, even if both notifications arrive.
 - The development browser harness reads the active session through `browserHarness/gameSession.ts`. Use a type-only scene import there to preserve lazy loading.
 

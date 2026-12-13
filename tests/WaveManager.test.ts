@@ -61,7 +61,6 @@ function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
     planetName: 'Test Planet',
     bgColor: '#000000',
     accentColor: 0xffffff,
-    colorGrade: null,
     planetPalette: [0xffffff, 0x111111],
     enemies: [{ type: 'scout', weight: 1 }],
     encounterSize: { min: 1, max: 1 },

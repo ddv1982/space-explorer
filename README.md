@@ -1,28 +1,35 @@
 # Space Explorer
 
-A retro arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript, and Vite. Follow a distress call from the missing survey ship Kestrel across **ten worlds**. Explore drifting stations, survive patrols and bosses, and refit at each planet.
+A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript and Vite. Follow the missing survey ship Kestrel across **ten worlds and 30 flight paths**. Skim the clouds of Gearhaven, cross the ice rings of Vesper Nine or drift past a fractured carrier on the way to Bastion Fall.
 
-Playable here:
-[Space Explorer](https://space-explorer.net)
+[**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Latest release](https://img.shields.io/github/v/release/ddv1982/space-explorer?sort=semver)](https://github.com/ddv1982/space-explorer/releases/latest)
+[![Game version](https://img.shields.io/github/package-json/v/ddv1982/space-explorer?label=game)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
-![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
 ![Phaser](https://img.shields.io/badge/Phaser-4.2.1-green)
-![Vite](https://img.shields.io/badge/Vite-8.1.5-purple)
+![Vite](https://img.shields.io/badge/Vite-8.1.6-purple)
 ![Bun](https://img.shields.io/badge/Bun-1.3.5-f9f1e1)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
 ## Screenshots
 
-[![Dodging two fans of crimson barbs while firing the Lance at Pyre Herald above Cinderreach](docs/screenshots/first-boss.webp)](https://space-explorer.net)
+[![Skimming Lumen Gate under the aurora](docs/screenshots/first-light.webp)](https://space-explorer.net)
+
+### Three routes through Gearhaven
+
+| Cloud tops | Ring crossing | Outer moons |
+|---|---|---|
+| ![Lance fire over the storms of Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) | ![A shipyard beside the outer moons](docs/screenshots/outer-moons.webp) |
+
+### Across the campaign
 
 | | |
 |---|---|
-| ![The command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Scatter firing three diamond-shaped shots in Ember Monsoon](docs/screenshots/sector-3-scatter.webp) |
-| ![Standard plasma fire over Lumen Gate](docs/screenshots/first-light.webp) | ![Evading aimed fire and split bolts on the approach to Omega Spire](docs/screenshots/eventide.webp) |
-| ![The card that introduces the special guns](docs/screenshots/special-guns-card.webp) | ![The refit bay between sectors](docs/screenshots/refit-bay.webp) |
-| ![Lance fire between gunship volleys over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Hive Maelstrom firing aimed darts and spirals of barbs in sector 9](docs/screenshots/hive-maelstrom.webp) |
+| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) |
+| ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![Fractured carriers near Bastion Fall](docs/screenshots/graveyard.webp) |
+| ![The violet rings of Vesper Nine](docs/screenshots/violet-rings.webp) | ![A gravitational lens near Omega Spire](docs/screenshots/eventide.webp) |
+| ![Hive Maelstrom over the foundry rings](docs/screenshots/hive-maelstrom.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
 
 ## Quick start
 
@@ -46,7 +53,7 @@ Open `http://localhost:5173` in your browser.
 | Hold Shift | Brake or fly at 40% speed for precise dodges |
 | Esc / Pause button | Pause (closes the settings sheet on the menu) |
 
-The ship starts moving immediately and reaches 800 px/s in 500 ms. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
+The ship starts moving immediately and builds to 800 px/s over one second. Reversing at full speed takes a second to cancel your momentum and another to reach full speed in the opposite direction. Release the controls at full speed to coast about 800 pixels over 2 seconds, or steer against the drift to bleed momentum smoothly. Hold Shift for stronger retro-braking and 40% precision speed. Use Tab to move between controls, arrows to navigate upgrade cards, and Enter to buy or continue.
 
 On touch devices, drag anywhere to fly: the ship follows your finger's movement and the main gun
 fires automatically. Pressing a key on a hardware keyboard hands steering and firing to the
@@ -54,7 +61,7 @@ keyboard, and the next touch hands them back (tap-to-pause stays available). Fro
 button under the pause button switches guns and shows the special-gun charge. Both buttons also
 accept mouse clicks on desktop and hybrid devices; gun switching appears only when it unlocks.
 
-The refit bay after sector 2 opens with a short SPECIAL GUNS ONLINE card that explains Lance, the
+The refit bay after sector 2 opens with a short [SPECIAL GUNS ONLINE card](docs/screenshots/special-guns-card.webp) that explains Lance, the
 swap key and the charge. In sector 3 the swap is pointed out until you first use it: a
 `Q  SPECIAL GUN` label beside the HUD charge bar on a keyboard, and a pulsing ring around the swap
 button on every device.
@@ -62,7 +69,9 @@ button on every device.
 Autofire is set in SETTINGS (menu or pause panel). Touch flight autofires by default; turn it off
 to fire only while your finger is on the screen. Keyboard and mouse play can turn autofire on, so
 the gun fires without holding Space (it fires exactly as fast as holding Space would). Screen shake
-can be turned off in the same place; it starts off when the system asks for reduced motion. Phones and tablets
+can be turned off separately. Choose **Background → Glide** for slow orbital travel or **Still** to hold the scenery in place. Both settings work from the menu and while paused. Systems requesting reduced motion start with Still and screen shake off. Discovery stations and hazard warnings stay active in both modes.
+
+Phones and tablets
 play in both portrait and landscape; on phones, portrait gives the longest vertical read on
 incoming threats.
 
@@ -83,7 +92,9 @@ Menu → Game → Planet Intermission → Game → ... → Victory
 
 ### Exploring in flight
 
-Steer off the centre line to sweep a different part of each planet’s orbit. The sector keeps advancing, and the patrols can follow you. Fighters line up on your course, gunships trade flanks and divers commit to a heading you can dodge.
+Each new run picks one of three approaches per sector. The refit bay previews the next approach. Retry or load a checkpoint to replay the same route. No waypoints are required. Steering moves your ship while the horizon stays independent of your controls.
+
+The sector keeps advancing, and the patrols can follow you. Fighters line up on your course, gunships trade flanks and divers commit to a heading you can dodge.
 
 Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
@@ -144,7 +155,7 @@ Some upgrades unlock later in the campaign and use progression caps so the run s
 
 - **Phaser 4.2.1** — ESM game engine with WebGL rendering
 - **TypeScript** — strict typing across gameplay and config
-- **Vite 8.1.5** — dev server and production build
+- **Vite 8.1.6** — dev server and production build
 - **Bun 1.3.5** — package manager and script runner
 
 TypeScript 7 (`@typescript/native`) type-checks the app and tests. The `typescript` package stays on TypeScript 6 only because ESLint still needs it. The scripts use explicit package paths so Bun cannot resolve the wrong compiler when both packages expose a `tsc` binary.
@@ -263,9 +274,7 @@ for an explicit loadout, or `&upgrades=0` for a stock ship.
 
 The level shortcut runs once per page load. Returning to the main menu stays in the menu; reloading the browser starts the requested preview level again.
 
-All ten campaign levels use evolving procedural atmosphere and generated landmarks, with a distinct composition for each world. Their expensive shader work runs in a bounded texture; Low and reduced-motion settings retain a stable composition. The flight and refit views share terrain and cloud textures baked with `bun scripts/renderWorlds.ts` (requires `cwebp`). Regenerate the ship and station models with their normal maps using `bun run art:shipyard`. See [the background contract](docs/adr/0004-living-procedural-backgrounds.md).
-
-For development comparisons, append `&atmosphere=live` to compare live noise calculation against cached-field sampling. Reload between comparisons.
+[Flight paths](src/config/flightPaths.ts) combine a depth track, a landmark and a light colour. To compare Gearhaven’s three routes, try `?startLevel=4&seed=1` (cloud tops), `?startLevel=4&seed=9` (rings) and `?startLevel=4&seed=2` (outer moons). The [art guide](docs/art-direction.md#backgrounds) covers resolution, motion and asset lifetimes. Regenerate planets and ring textures with `bun scripts/renderWorlds.ts` and the shipyard models with `bun run art:shipyard`. Both require `cwebp`.
 
 ## Docs
 

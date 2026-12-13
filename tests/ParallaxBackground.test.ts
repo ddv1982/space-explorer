@@ -1,7 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-mock.module('../src/systems/parallax/LivingBackground', () => ({ createLivingBackground: () => null }));
-
 mock.module('phaser', () => ({
   default: {
     Scene: class {},

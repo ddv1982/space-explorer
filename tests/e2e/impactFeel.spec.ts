@@ -99,6 +99,7 @@ test('screen shake can be turned off and the choice survives a reload', async ({
   await expect(off).toBeInViewport();
   await off.click();
   await expect(page.getByText('SCREEN SHAKE: OFF')).toBeVisible();
+  await page.getByRole('group', { name: 'Background' }).getByRole('button', { name: 'STILL' }).click();
   expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.motion.v1'))).toBe(
     JSON.stringify({ screenShake: false })
   );
@@ -107,6 +108,6 @@ test('screen shake can be turned off and the choice survives a reload', async ({
   await page.reload();
   await openMenuSettings(page);
   await expect(page.getByText('SCREEN SHAKE: OFF')).toBeVisible();
-  await page.evaluate(() => window.localStorage.removeItem('space-explorer.motion.v1'));
+  await expect(page.getByText('BACKGROUND: STILL')).toBeVisible();
   assertNoBrowserErrors();
 });

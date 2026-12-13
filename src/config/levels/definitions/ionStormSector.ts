@@ -17,7 +17,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   planetName: 'Cinderreach',
   bgColor: '#140806',
   accentColor: 0xff9a4d,
-  colorGrade: { brightness: 0.08, contrast: 1.1, saturation: 1.0 },
   planetPalette: [0xa8481f, 0xffc27a],
   enemies: [
     { type: 'fighter', weight: 30 },

@@ -23,7 +23,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
   planetName: 'Vesper Nine',
   bgColor: '#0a0614',
   accentColor: 0xc99bff,
-  colorGrade: { brightness: 0.04, contrast: 1.12, saturation: 1.05 },
   planetPalette: [0x5c2a8f, 0xe2c8ff],
   enemies: [
     { type: 'fighter', weight: 28 },

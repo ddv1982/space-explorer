@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import type { LevelConfig } from '../config/LevelsConfig';
 import { getVisualQualityProfile } from '../config/visualQuality';
 import { applyCameraColorPulse, clearCameraFilters, prepareCameraColorFilter } from '../utils/renderingCompat';
 import { PARTICLE, generateEffectsParticleTextures } from './effects/particleTextureFactory';
@@ -59,6 +58,7 @@ export class EffectsManager {
   setup(scene: Phaser.Scene): void {
     this.scene = scene;
     this.clearCameraFX();
+    this.colorMatrix = prepareCameraColorFilter(scene.cameras.main, this.colorMatrix);
     this.generateParticleTextures();
     this.createParticleEmitters();
     this.flashPool = new FlashPool(scene);
@@ -69,7 +69,7 @@ export class EffectsManager {
   }
 
   /** Reflected planetary light rolls over the normal maps as the limb moves past the fleet. */
-  followSun(target: { x: number; y: number }, colour: number) {
+  followSun(target: { x: number; y: number; strength: number }, colour: number) {
     this.lighting?.follow(
       target,
       colour,
@@ -133,16 +133,6 @@ export class EffectsManager {
     this.destroyEmitters();
     this.clearCameraFX();
     this.colorMatrix = null;
-  }
-
-  applyLevelColorGrade(config: LevelConfig): void {
-    this.colorPulseToken += 1;
-    if (!config.colorGrade) return;
-
-    // Static sector grading is folded into the LivingBackground shader so normal frames bypass an
-    // offscreen camera FBO copy; pre-register the camera filter inactive for instant hit/boss pulses.
-    const camera = this.scene.cameras.main;
-    this.colorMatrix = prepareCameraColorFilter(camera, this.colorMatrix);
   }
 
   pulseCameraColor(

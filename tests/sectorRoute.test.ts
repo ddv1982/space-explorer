@@ -2,14 +2,15 @@ import { expect, test } from 'bun:test';
 import { EXPEDITION, FLYBY_SECONDS, surveyBit } from '../src/config/expedition';
 import { createSectorRoute } from '../src/systems/flight/sectorRoute';
 
-test('a flyby keeps its patrol schedule even when steering away from the discovery', () => {
+test('a flyby stays on its bearing and keeps its patrol schedule', () => {
   const route = createSectorRoute(1, 0, () => 0.5);
   const site = EXPEDITION[0].sites[1];
   route.layout(800, 600, site.start, false);
   const x = route.landmarks[1].x;
-  route.advance(100, 1, 0);
-  route.layout(800, 600, site.start, false);
-  expect(route.landmarks[1].x).toBeLessThan(x);
+  const y = route.landmarks[1].y;
+  route.layout(800, 600, site.start + 1, false);
+  expect(route.landmarks[1].x).toBe(x);
+  expect(route.landmarks[1].y).toBeGreaterThan(y);
   expect(route.flybyAt(site.start - 0.01)).toBeUndefined();
   expect(route.flybyAt(site.start)).toBe(site);
   expect(route.flybyAt(site.start + FLYBY_SECONDS)).toBeUndefined();

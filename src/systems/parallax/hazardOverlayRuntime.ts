@@ -60,8 +60,7 @@ export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): num
 
   const intensities = scene && nextOverlayAlpha > 0.005 ? getHazardIntensities(activeHazards) : null;
   if (!intensities) {
-    // Clear once when the last visible frame expires, then hide the dormant overlay: its glow filter
-    // would otherwise run its full-screen passes over an empty picture every frame.
+    // Clear once, then skip the empty graphics batch until a warning is due.
     if (overlay.visible) {
       overlay.clear();
       overlay.setVisible(false);

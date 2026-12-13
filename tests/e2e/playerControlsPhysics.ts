@@ -66,7 +66,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             let cruiseMs = 0;
             for (let frame = 0; frame < updateHz; frame++) {
               step(1);
-              if (!cruiseMs && body.velocity.x >= FLIGHT_CONFIG.maxSpeed) cruiseMs = (frame + 1) * stepMs;
+              if (!cruiseMs && body.velocity.x >= FLIGHT_CONFIG.maxSpeed - 1e-6) cruiseMs = (frame + 1) * stepMs;
             }
             const cardinalSpeed = body.velocity.length();
             const releaseStart = body.x;
