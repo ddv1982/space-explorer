@@ -45,6 +45,7 @@ export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   { key: 'player-ship', file: 'player', width: 36, height: 44, frames: 9, pose: 'bank', maxBankDeg: 35 },
   { key: 'orbital', file: 'orbital', width: 92, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
   { key: 'frontier', file: 'frontier', width: 108, height: 88, frames: 3, pose: 'variant', maxBankDeg: 0 },
+  { key: 'transit', file: 'transit', width: 96, height: 80, frames: 5, pose: 'variant', maxBankDeg: 0 },
   single('helper-ship', 'helper', 24, 30),
   single('scout-texture', 'scout', 26, 28),
   single('fighter-texture', 'fighter', 36, 36),

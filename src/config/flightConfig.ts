@@ -1,9 +1,9 @@
 import type { FlightParams } from '../systems/flight/flightModel';
 
-// Original v1.22.0 thrust takes 1 s to reach cruise, then coasts 800 px over 2 s.
+// Classic inertial feel: 500 ms to 800 px/s cruise, then a 2 s glide (800 px before frame rounding).
 export const FLIGHT_CONFIG: FlightParams = {
   maxSpeed: 800,
-  acceleration: 800,
+  acceleration: 1600,
   drag: 400,
   precisionBrake: 3200,
   bankFullSpeed: 480,

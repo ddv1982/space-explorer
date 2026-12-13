@@ -7,11 +7,7 @@ import { UI_FONT_DISPLAY, UI_FONT_LABEL, UI_FONT_MONO } from '../../utils/uiFont
 export const NEON = {
   cyan: 0x5bd8ff,
   cyanBright: 0xbff6ff,
-  blue: 0x2f94ff,
-  blueDeep: 0x0a2d5c,
-  navySoft: 0x061529,
   panel: 0x030a18,
-  purple: 0x8f6bff,
   teal: 0x58f0d8,
   red: 0xff756f,
   amber: 0xffc36e,
@@ -27,11 +23,8 @@ export const NEON_TEXT = {
   titleGlow: '#5bd8ff',
   primary: '#f6feff',
   secondary: '#b9d7f2',
-  muted: '#6f92b8',
   cyan: '#5bd8ff',
-  danger: '#ff9b8f',
   gold: '#ffd27a',
-  ink: '#021020',
 } as const;
 
 export const NEON_FONT = {

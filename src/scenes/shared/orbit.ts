@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { horizonKey } from '@/systems/flight/passage';
 import type { FlightPath } from '@/config/flightPaths';
-import { getLevelConfig } from '@/config/LevelsConfig';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { getPlanetPortraitKey } from '../planetIntermission/planetPortraits';
 import {
@@ -24,21 +23,6 @@ export function createIceRings(scene: Phaser.Scene, profile: PlanetIntermissionP
         .setAngle(profile.orbitTilt * RING.tiltScale)
     )
   );
-}
-
-export function createStardust(scene: Phaser.Scene, level: number, alpha: number) {
-  if (!scene.textures.exists('stellar-dust')) return;
-  const texture = scene.add
-    .image(0, 0, 'stellar-dust')
-    .setDepth(-19.5)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(level === 1 ? 0xffffff : getLevelConfig(level).planetPalette[1])
-    .setAlpha(alpha)
-    .setFlip(level % 2 === 0, level % 3 === 0);
-  return (width: number, height: number) => {
-    const size = Math.max(width, height * 1.5) * (1 + (level % 5) * 0.065);
-    texture.setPosition(width / 2, height / 2).setDisplaySize(size, size / 1.5);
-  };
 }
 
 /** Orient the whole system together so shadows, visible ice and sun all agree. */

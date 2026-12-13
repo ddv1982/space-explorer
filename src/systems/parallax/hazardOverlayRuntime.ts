@@ -1,5 +1,6 @@
+import { getFrameDampingAlpha } from '../../utils/frameDamping';
 import Phaser from 'phaser';
-import type { LevelConfig, ScriptedHazardConfig } from '../../config/LevelsConfig';
+import type { ScriptedHazardConfig } from '../../config/LevelsConfig';
 import { drawHazardOverlayPrimitives } from './hazardOverlayRenderer';
 
 interface HazardIntensities {
@@ -35,30 +36,26 @@ function getHazardIntensities(activeHazards: ScriptedHazardConfig[]): HazardInte
 
 interface HazardOverlayRuntimeUpdateInput {
   overlay: Phaser.GameObjects.Graphics | null;
-  scene: Phaser.Scene | null;
   width: number;
   height: number;
   time: number;
   delta: number;
-  levelConfig?: LevelConfig;
+  accentColor: number;
   overlayAlpha: number;
   targetOverlayAlpha: number;
   activeHazards: ScriptedHazardConfig[];
 }
 
 export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): number {
-  const { overlay, scene, width, height, time, delta, levelConfig, overlayAlpha, targetOverlayAlpha, activeHazards } =
-    input;
+  const { overlay, width, height, time, delta, accentColor, overlayAlpha, targetOverlayAlpha, activeHazards } = input;
 
   if (!overlay) {
     return overlayAlpha;
   }
 
-  const dampingAlpha =
-    Number.isFinite(delta) && delta > 0 ? Phaser.Math.Clamp(1 - Math.pow(1 - 0.12, delta / (1000 / 60)), 0, 1) : 0;
-  const nextOverlayAlpha = Phaser.Math.Linear(overlayAlpha, targetOverlayAlpha, dampingAlpha);
+  const nextOverlayAlpha = Phaser.Math.Linear(overlayAlpha, targetOverlayAlpha, getFrameDampingAlpha(0.12, delta));
 
-  const intensities = scene && nextOverlayAlpha > 0.005 ? getHazardIntensities(activeHazards) : null;
+  const intensities = nextOverlayAlpha > 0.005 ? getHazardIntensities(activeHazards) : null;
   if (!intensities) {
     // Clear once, then skip the empty graphics batch until a warning is due.
     if (overlay.visible) {
@@ -70,7 +67,6 @@ export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): num
 
   overlay.setVisible(true);
   overlay.clear();
-  const accentColor = levelConfig?.accentColor ?? 0xffffff;
 
   drawHazardOverlayPrimitives(overlay, {
     width,

@@ -29,11 +29,12 @@ export function planetOnLeft(path: FlightPath, mirrored: boolean) {
 export function projectPassage(path: FlightPath, progress: number, mirrored: boolean, width: number, height: number) {
   const track = TRACKS[path.track];
   const p = clamp(progress);
-  const approach = ease(p / 0.56),
-    departure = ease((p - 0.56) / 0.44);
+  const approach = ease(p / path.closest),
+    departure = ease((p - path.closest) / (1 - path.closest));
   const span = Math.min(width, height);
   const [start, near, end] = track.sizes;
-  const diameter = span * (p < 0.56 ? projectedSize(start, near, approach) : projectedSize(near, end, departure));
+  const diameter =
+    span * (p < path.closest ? projectedSize(start, near, approach) : projectedSize(near, end, departure));
   const left = planetOnLeft(path, mirrored);
   const side = left ? -1 : 1;
   const inset = Math.min(width * 0.46, span * track.inset) * (0.88 + 0.12 * approach);

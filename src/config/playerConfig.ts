@@ -4,10 +4,7 @@ export const PLAYER_CONFIG = {
   startingLives: 3,
   baseFireRate: 150,
   hpPerUpgrade: 1,
-  fireRateReductionPerUpgrade: 15,
-  minFireRate: 60,
   // Hard floor for any fire-rate reduction (rapidfire pickups, max-chain Overdrive).
   absoluteMinFireRate: 40,
   baseDamage: 1,
-  damagePerUpgrade: 1,
 };

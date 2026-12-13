@@ -1,4 +1,4 @@
-import { createIceRings, createStardust } from '../shared/orbit';
+import { createIceRings } from '../shared/orbit';
 import Phaser from 'phaser';
 
 import type { LevelConfig } from '../../config/LevelsConfig';
@@ -57,7 +57,17 @@ function drawBackgroundStars(
 
 export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: LevelConfig, level: number): void {
   const viewport = getViewportLayout(scene);
-  createStardust(scene, level, 0.65)?.(viewport.width, viewport.height);
+  if (scene.textures.exists('stellar-dust')) {
+    const size = Math.max(viewport.width, viewport.height * 1.5) * (1 + (level % 5) * 0.065);
+    scene.add
+      .image(viewport.width / 2, viewport.height / 2, 'stellar-dust')
+      .setDisplaySize(size, size / 1.5)
+      .setDepth(-19.5)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(level === 1 ? 0xffffff : levelConfig.planetPalette[1])
+      .setAlpha(0.65)
+      .setFlip(level % 2 === 0, level % 3 === 0);
+  }
   const wide = viewport.width >= 900 && viewport.height >= 560;
   const backdrop = scene.add.graphics().setDepth(-9);
   backdrop.fillStyle(0x01040b, viewport.height > viewport.width ? 0.52 : 0.4);

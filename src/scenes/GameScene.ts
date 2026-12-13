@@ -10,7 +10,7 @@ import { createGameplaySession, type GameplaySession } from './gameScene/gamepla
 
 export class GameScene extends Phaser.Scene {
   session: GameplaySession | null = null;
-  private horizon: string | null = null;
+  private scenery: string[] = [];
 
   constructor() {
     super({ key: 'Game' });
@@ -18,7 +18,7 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     queueShipyardAssets(this);
-    // Keep at most one close-up in the global texture cache. A retry can reuse it.
+    // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed } = getPlayerState(this.registry);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
@@ -29,9 +29,14 @@ export class GameScene extends Phaser.Scene {
       needsHorizon(path, width, height, this.renderer.getMaxTextureSize())
         ? horizonKey(level)
         : null;
-    if (this.horizon && this.horizon !== key && this.textures.exists(this.horizon)) this.textures.remove(this.horizon);
-    this.horizon = key;
-    if (key && !this.textures.exists(key)) this.load.image(key, `/assets/planets/${key}.webp`);
+    const layers: string[] = path.encounters.filter((e) => e === 'storm' || e === 'eruption' || e === 'tidal-star');
+    if (level > 1) layers.push(`nebula-${level}`);
+    if (path.landmark === 'lens') layers.push('singularity');
+    if (key) layers.push(key);
+    for (const old of this.scenery) if (!layers.includes(old) && this.textures.exists(old)) this.textures.remove(old);
+    this.scenery = layers;
+    for (const layer of layers)
+      if (!this.textures.exists(layer)) this.load.image(layer, `/assets/planets/${layer}.webp`);
   }
 
   create(): void {
