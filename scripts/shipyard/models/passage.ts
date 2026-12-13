@@ -37,36 +37,68 @@ function interceptor(bank: number) {
   return ship;
 }
 
-/** A ray with folded, luminous fins and a trailing row of photophores. */
+// Sweep two continuous, ribbed fins from the spine to the hooked tips. Their light-bearing
+// veins follow the same curved surface so the ray also holds up in the closing flyby.
 function ray() {
-  const group = new THREE.Group(),
-    pearl = MATERIALS.armour('#527bc0'),
-    lit = MATERIALS.glow('#41daca', 1.8);
-  group.add(ellipsoid(0, 0, 0, 4, 8, 2, pearl));
+  const group = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    roughness: 0.48,
+    metalness: 0.22,
+  });
+  const pearl = MATERIALS.armour('#23558f'),
+    lit = MATERIALS.glow('#64ffea', 1.8);
+  group.add(ellipsoid(0, 0, 0, 3.8, 8, 2, pearl));
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 16; i++) {
-      const u = i / 16;
-      const x = side * (2 + u * 15);
-      const y = 2.3 - 7 * u * u;
-      const bone = ellipsoid(x, y, Math.sin(u * 6) * 1.3, 1, 6.6 - 5 * u, 0.85, pearl);
-      bone.rotation.z = 0.47 * side;
-      group.add(
-        bone,
-        ellipsoid(x - side * 1.86 * (1 - u), y + 5.4 - 4 * u, Math.sin(u * 6) * 1.3 + 0.67, 0.36, 0.63, 0.36, lit)
+    const surface = (u: number, v: number) => {
+      const chord = 14 * (1 - u ** 1.8) + 0.22;
+      return new THREE.Vector3(
+        side * (1.35 + 15.3 * u - 1.6 * v * (1 - u)),
+        7.4 - 13 * u ** 2 - v * chord + Math.sin(6 * u) * 1.6,
+        1.65 * Math.sin(6 * u + 0.9) - 1.75 * v + 0.13 * Math.cos(88 * u + v * 5) + 0.78 * Math.sin(v * Math.PI)
       );
+    };
+    const points: number[] = [],
+      colours: number[] = [],
+      indices: number[] = [];
+    for (let i = 0; i <= 140; i++)
+      for (let j = 0; j <= 36; j++) {
+        const u = i / 140,
+          v = j / 36;
+        const p = surface(u, v);
+        points.push(...p.toArray());
+        const vein = Math.max(0, Math.cos(88 * u + 5 * v)) ** 6;
+        const edge = Math.exp(-v * 15) + 0.43 * Math.exp((v - 1) * 24);
+        const colour = new THREE.Color('#212765')
+          .lerp(new THREE.Color('#1486b6'), 0.2 + vein * 0.42 + 0.21 * Math.sin(u * 14 + v * 6))
+          .lerp(new THREE.Color('#55fadd'), edge);
+        colours.push(...colour.toArray());
+        if (i && j) {
+          const k = i * 37 + j;
+          indices.push(k - 38, k - 37, k, k - 38, k, k - 1);
+        }
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo, skin));
+    for (let i = 0; i < 32; i++) {
+      const u = (i + 1) / 34;
+      const p = surface(u, 0.12 + 0.033 * Math.sin(i * 2));
+      group.add(ellipsoid(p.x, p.y, p.z + 0.12, 0.14, 0.22, 0.11, lit));
     }
-    for (let i = 0; i < 25; i++) {
-      group.add(
-        ellipsoid(
-          side * (1.7 + 0.05 * i + 0.6 * Math.sin(i * 0.22)),
-          -5 - i * 0.36,
-          1,
-          0.25,
-          0.32,
-          0.2,
-          i % 4 ? pearl : lit
-        )
-      );
+    for (let i = 0; i < 52; i++) {
+      const t = i / 51;
+      const x = side * (1.45 + 1.12 * Math.sin(t * 5) + t * 2.7),
+        y = -4 - 12 * t;
+      group.add(ellipsoid(x, y, 0.8, 0.39 - 0.3 * t, 0.48, 0.21, i % 7 ? pearl : lit));
+    }
+    for (let i = 0; i < 14; i++) {
+      const y = 6 - i * 0.85;
+      group.add(ellipsoid(side * (1.1 + 1.35 * Math.cos(y * 0.25)), y, 1.58, 0.2, 0.3, 0.2, lit));
     }
   }
   return group;

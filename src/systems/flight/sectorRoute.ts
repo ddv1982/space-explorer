@@ -1,4 +1,4 @@
-import { EXPEDITION, FLYBY_SECONDS, surveyBit } from '@/config/expedition';
+import { EXPEDITION, FLYBY_SECONDS, hasSurvey, surveyBit } from '@/config/expedition';
 import type { RandomSource } from '@/utils/seededRandom';
 
 /** Discovery sites pass on fixed bearings. Moving the ship never pushes a site away. */
@@ -28,9 +28,9 @@ export function createSectorRoute(level: number, surveys: number, random: Random
   function discover(player: { x: number; y: number; isAlive: boolean }) {
     if (!player.isAlive) return;
     for (const point of landmarks) {
-      if (!point.visible || surveys & point.bit) continue;
+      if (!point.visible || hasSurvey(surveys, point.bit)) continue;
       if (Math.hypot(point.x - player.x, point.y - player.y) > size * 0.55) continue;
-      surveys |= point.bit;
+      surveys += point.bit;
       return { surveys, points: 250, point };
     }
   }

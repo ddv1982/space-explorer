@@ -86,6 +86,20 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     }
 
     boss.setPlayer(deps.player);
+    if (boss.twin) {
+      boss.twin.setPlayer(deps.player);
+      boss.twin.onTwinLost = boss.onTwinLost = (survivor, lost) => {
+        deps.setBoss(survivor);
+        deps.effectsManager.createExplosion(lost.x, lost.y, 1.8);
+        deps.hud.showEliteWaveAnnouncement('GEMINI • LAST LIGHT');
+        const music = deps.levelManager.getLevelConfig().music.boss;
+        audioManager.startMusic({
+          ...music,
+          tempo: music.tempo + 12,
+          ...(survivor === boss ? { pulse: undefined } : { lead: undefined }),
+        });
+      };
+    }
     deps.setBoss(boss);
     deps.hud.showBossBar(config.name);
   };

@@ -106,6 +106,40 @@ export const PLANET_INTERMISSION_PROFILES: readonly PlanetIntermissionProfile[] 
     signalLabel: 'CORE POWERING DOWN',
     orbitTilt: -9,
   },
+  {
+    level: 11,
+    light: 0xffae56,
+    rings: true,
+    approachCode: 'CROWN RUINS',
+    classification: 'FRACTURED CAPITAL',
+    signalLabel: 'FAULTS STABLE',
+    orbitTilt: -16,
+  },
+  {
+    level: 12,
+    light: 0x7deaff,
+    approachCode: 'DOUBLE SUN',
+    classification: 'CRYSTALLINE OCEAN',
+    signalLabel: 'ECHOES FADING',
+    orbitTilt: 7,
+  },
+  {
+    level: 13,
+    light: 0x50ffdf,
+    rings: true,
+    approachCode: 'MIGRATION',
+    classification: 'PELAGIC GIANT',
+    signalLabel: 'SONG RESUMING',
+    orbitTilt: 14,
+  },
+  {
+    level: 14,
+    light: 0xffd485,
+    approachCode: 'FIRST LIGHT',
+    classification: 'STELLAR CRADLE',
+    signalLabel: 'FIRST SUNRISE',
+    orbitTilt: -4,
+  },
 ]);
 
 export function getPlanetIntermissionProfile(level: number): PlanetIntermissionProfile {

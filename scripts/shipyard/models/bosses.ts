@@ -1,3 +1,4 @@
+import { veilHull } from './veil';
 import type * as THREE from 'three';
 import { buildBossBarrage } from './bossBarrage';
 import { buildBossBulwark } from './bossBulwark';
@@ -14,4 +15,8 @@ export const BOSS_BUILDERS: Record<string, () => THREE.Object3D> = {
   'boss-pursuit': buildBossPursuit,
   'boss-maelstrom': buildBossMaelstrom,
   'boss-pressure': buildBossPressure,
+  'boss-breaker': () => veilHull('breaker'),
+  'boss-gemini': () => veilHull('gemini'),
+  'boss-harvester': () => veilHull('harvester'),
+  'boss-architect': () => veilHull('architect'),
 };

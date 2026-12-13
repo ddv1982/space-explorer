@@ -1,4 +1,4 @@
-import { surveyBit } from '@/config/expedition';
+import { surveyBit, hasSurvey, MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { getUpgradeByKey, normalizeUpgradeLevel } from '../config/UpgradesConfig';
@@ -146,10 +146,11 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     score,
     // Saves from before credits were split from score have spent nothing: their balance is their score.
     creditsSpent: normalizeBoundedInteger(value.creditsSpent, 0, score),
-    ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 1023) } : {}),
-    ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 1023) } : {}),
-    ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, 0x3fffffff) } : {}),
-    ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, 0x3fffffff) } : {}),
+    ...(value.freed ? { freed: normalizeBoundedInteger(value.freed, 0, 7) } : {}),
+    ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
+    ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 2 ** EXPEDITION.length - 1) } : {}),
+    ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, MAX_SURVEYS) } : {}),
+    ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, MAX_SURVEYS) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),
     easiestDifficulty: isDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
     currentHp: normalizeBoundedNumber(value.currentHp, defaultState.currentHp, maxHp),
@@ -248,8 +249,7 @@ export function getPlayerTurretTier(state: PlayerStateData): number {
 
 export function advanceToNextLevel(registry: PlayerStateRegistry): void {
   const state = getPlayerState(registry);
-  const contacts = surveyBit(state.level, 0) | surveyBit(state.level, 1);
-  const assistance = ((state.passages ?? 0) & contacts) === contacts;
+  const assistance = [0, 1].every((i) => hasSurvey(state.passages ?? 0, surveyBit(state.level, i)));
   state.level += 1;
   state.currentHp = getPlayerMaxHp(state);
   state.currentShields = getPlayerShieldCount(state) + Number(assistance);

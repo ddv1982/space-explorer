@@ -37,6 +37,15 @@ interface QueuedShot {
 export class Boss extends EnemyBase {
   /** 1-based, as announced to the player. */
   phase = 1;
+  siphoning = false;
+  twin?: Boss;
+  onTwinLost?: (survivor: Boss, lost: Boss) => void;
+  get combinedHp() {
+    return this.hp + (this.twin?.active ? this.twin.hp : 0);
+  }
+  get combinedMaxHp() {
+    return this.maxHp + (this.twin?.maxHp ?? 0);
+  }
   private driveHits = 0;
   private batteryHits = 0;
   get driveDamage() {
@@ -100,7 +109,7 @@ export class Boss extends EnemyBase {
       else if (offset > 14) this.batteryHits += amount;
       else if (this.driveLost && this.batteryLost) amount *= 1.5;
     }
-    super.takeDamage(amount);
+    super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }
 
   setEnemyBulletGroup(group: Phaser.Physics.Arcade.Group): void {
@@ -123,6 +132,9 @@ export class Boss extends EnemyBase {
   override spawn(x: number, y: number, config: BossConfig | null = this.config): void {
     if (!config) throw new Error('A boss needs its fight config to spawn');
     this.bossFlashToken += 1;
+    this.siphoning = false;
+    this.twin = undefined;
+    this.onTwinLost = undefined;
     this.config = config;
     this.maxHp = config.maxHp;
     this.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
@@ -234,14 +246,23 @@ export class Boss extends EnemyBase {
     }
     if (this.holdingFor) return;
 
+    const phase = this.getPhaseConfig();
+    const player = this.getAttackRuntime().getPlayer();
+    const partner = this.twin?.active ? this.twin : null;
+    const exchange = partner && this.exchanging;
     const movement = resolveBossMovement({
-      movement: this.getPhaseConfig().movement,
+      movement: exchange ? partner.getPhaseConfig().movement : phase.movement,
       x: this.x,
-      baseY: this.baseY,
+      baseY: this.baseY + (partner && !this.config?.twin ? 78 : 0),
       moveDir: this.moveDir,
       time: this.movementTime,
       delta,
-      playerX: this.getAttackRuntime().getPlayer()?.x,
+      playerX: player
+        ? player.x +
+          (phase.style === 'architect' && this.phase === 3
+            ? Phaser.Math.Clamp(player.body!.velocity.x * 0.26, -135, 135)
+            : 0)
+        : undefined,
       minX: viewport.left,
       maxX: viewport.right,
     });
@@ -290,12 +311,31 @@ export class Boss extends EnemyBase {
     this.clearTint();
   }
 
+  private get exchanging() {
+    return Math.floor(this.getGameplayTime() / 7200) % 2 === 1;
+  }
+
   private fireAttack(attack: BossAttackConfig, time: number): void {
     const runtime = this.getAttackRuntime();
     const viewport = getViewportBounds(this.scene);
-    for (const pattern of attack.volley) {
+    const partner = this.twin;
+    if (partner && !partner.active) {
+      // Each pair of volleys advances both rotations by one attack.
+      const source = this.volleysFired % 2 === 0 ? this : partner;
+      const options = source.getPhaseConfig().attacks;
+      attack = options[Math.floor(this.volleysFired / 2) % options.length];
+    } else if (partner && this.exchanging) {
+      const options = partner.getPhaseConfig().attacks;
+      attack = options[this.volleysFired % options.length];
+    }
+    for (let pattern of attack.volley) {
+      if (this.getPhaseConfig().style === 'breaker' && pattern.kind === 'arc' && pattern.originsX) {
+        const arms = pattern.originsX.filter((x) => (x < 0 ? !this.driveLost : !this.batteryLost));
+        if (!arms.length) continue;
+        pattern = { ...pattern, originsX: arms };
+      }
       const uses = this.patternUses.get(pattern) ?? 0;
-      this.patternUses.set(pattern, uses + 1);
+      if (pattern.kind === 'wall') this.patternUses.set(pattern, uses + 1);
       const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
       fireBossPattern(pattern, {
         x: this.x,
@@ -392,7 +432,8 @@ export class Boss extends EnemyBase {
     // The fight clock is this boss's gameplay time, so pauses and hit-stops never cost the bonus.
     const parMs = (this.config?.parSeconds ?? 0) * 1000;
     const fastKillBonus = resolveFastKillBonus(this.getGameplayTime(), parMs);
-    this.scene.events.emit(GAME_SCENE_EVENTS.bossDeath, this.scoreValue, this.x, this.y, fastKillBonus);
+    if (this.twin?.active) this.onTwinLost?.(this.twin, this);
+    else this.scene.events.emit(GAME_SCENE_EVENTS.bossDeath, this.scoreValue, this.x, this.y, fastKillBonus);
     this.scene.events.emit(GAME_SCENE_EVENTS.enemyDeath, this.scoreValue, this.x, this.y);
     this.shieldActive = false;
     this.clearTint();

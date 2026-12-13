@@ -30,7 +30,7 @@ describe('authored encounter timing', () => {
     }
   });
 
-  test.each([3, 4, 5, 6, 7, 8, 9, 10])(
+  test.each([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])(
     'level %i recovery drop can drift to portrait midfield before the boss arrives',
     (number) => {
       const config = level(number);

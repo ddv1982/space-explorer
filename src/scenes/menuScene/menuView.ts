@@ -1,3 +1,4 @@
+import { getTotalLevels } from '@/config/LevelsConfig';
 import { starChart } from '@/ui/starChart';
 import {
   AUTOSAVE_SLOT_ID,
@@ -115,7 +116,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     { className: 'menu__lockup' },
     h('p', { className: 'menu__kicker' }, 'COMMAND DECK'),
     h('h1', { className: 'ui-title menu__title' }, 'SPACE ', h('span', {}, 'EXPLORER')),
-    h('p', { className: 'menu__tagline' }, 'TEN WORLDS. ONE LOST SIGNAL.')
+    h('p', { className: 'menu__tagline' }, `${getTotalLevels()} WORLDS. ONE LOST SIGNAL.`)
   );
 
   const settings = createSettingsForm({ captions: true, ...handlers.settings });

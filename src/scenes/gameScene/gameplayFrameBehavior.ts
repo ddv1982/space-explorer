@@ -277,7 +277,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     const boss = delegate.getBoss();
 
     if (boss && boss.active) {
-      delegate.hud.updateBossHp(boss.hp, boss.maxHp);
+      delegate.hud.updateBossHp(boss.combinedHp, boss.combinedMaxHp);
     }
   };
 

@@ -53,6 +53,8 @@ const pursuers: readonly Wing[][] = [
   [gunship, parasite, screen],
 ];
 export function rosterFor(mission: Mission, level: number) {
+  if (level >= 11 && mission === 'intercept') return [gunship, phantom, interceptor, screen];
+  if (level === 14 && mission === 'fleet') return [shepherd, phantom, parasite, screen, interceptor];
   return mission === 'escort' && level >= 3 ? pursuers[(level - 3) % pursuers.length] : wings[mission];
 }
 
@@ -72,6 +74,7 @@ export function chooseMission(p: Pressure): Mission | null {
   if (p.crowded) return null;
   if (p.hurt) return p.last === 'courier' ? 'escort' : 'courier';
   if (p.pass === 0) return 'scout';
+  if (p.level >= 11 && p.pass === 3) return (['siege', 'ambush', 'hive', 'fleet'] as const)[p.level - 11] ?? 'fleet';
   if (p.pass === 1) return p.alert ? 'intercept' : 'courier';
   if (p.pass === 2) return 'escort';
   if (p.pass === 3 && p.level >= 4) return 'fleet';

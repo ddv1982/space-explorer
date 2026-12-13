@@ -3,14 +3,18 @@ import { setLogicalFrameSize } from './generatedTexture';
 import { h, mountUiLayer, setStatus } from '../ui/dom';
 import {
   SHIPYARD_SPRITES,
+  shipyardFor,
   SPRITE_DENSITY,
   restingFrame,
   sheetLayout,
   shipyardAssetUrl,
 } from '../config/shipyardSprites';
 
-export function queueShipyardAssets(scene: Phaser.Scene): void {
-  for (const sprite of SHIPYARD_SPRITES) {
+export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor()): void {
+  for (const old of SHIPYARD_SPRITES) {
+    if (!roster.includes(old) && scene.textures.exists(old.key)) scene.textures.remove(old.key);
+  }
+  for (const sprite of roster) {
     if (scene.textures.exists(sprite.key)) continue;
     const layout = sheetLayout(sprite, SPRITE_DENSITY);
     scene.load.spritesheet({
@@ -26,9 +30,9 @@ export function queueShipyardAssets(scene: Phaser.Scene): void {
  * Validates every sheet and maps each frame to its logical size: Phaser renders the physical cut at
  * source density, while bounds and Arcade bodies use the logical trim dimensions.
  */
-function registerShipyardFrames(scene: Phaser.Scene): boolean {
+function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES): boolean {
   let ready = true;
-  for (const sprite of SHIPYARD_SPRITES) {
+  for (const sprite of roster) {
     if (!scene.textures.exists(sprite.key)) {
       ready = false;
       continue;
@@ -57,8 +61,8 @@ function registerShipyardFrames(scene: Phaser.Scene): boolean {
   return ready;
 }
 
-export function finishShipyardLoading(scene: Phaser.Scene): boolean {
-  if (registerShipyardFrames(scene)) return true;
+export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor()): boolean {
+  if (registerShipyardFrames(scene, roster)) return true;
 
   let restarting = false;
   const restart = (): void => {

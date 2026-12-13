@@ -10,6 +10,7 @@ const lazySceneLoaders: SceneLoaderMap = {
   Game: async () => (await import('./GameScene')).GameScene,
   PlanetIntermission: async () => (await import('./PlanetIntermissionScene')).PlanetIntermissionScene,
   GameOver: async () => (await import('./GameOverScene')).GameOverScene,
+  Epilogue: async () => (await import('./EpilogueScene')).EpilogueScene,
   Victory: async () => (await import('./VictoryScene')).VictoryScene,
 };
 

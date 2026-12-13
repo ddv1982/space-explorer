@@ -419,7 +419,6 @@ describe('WaveManager', () => {
     const activeSection = createSection({
       waves: [
         {
-          id: 'ace-vee',
           atMs: 300,
           formation: 'line',
           type: 'gunship',
@@ -463,7 +462,7 @@ describe('WaveManager', () => {
 
   test('update fires choreographed section waves on accumulated gameplay delta, ignoring wall-clock jumps', () => {
     const activeSection = createSection({
-      waves: [{ id: 'opening-line', atMs: 300, formation: 'line', type: 'scout', count: 3, lane: 3 }],
+      waves: [{ atMs: 300, formation: 'line', type: 'scout', count: 3, lane: 3 }],
     });
     const harness = createWaveManagerHarness(createLevelConfig({ sections: [activeSection], enemies: [] }));
 

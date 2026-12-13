@@ -78,7 +78,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       summary: 'Opposing staircases sweep through the clockwork before the sentries arrive.',
       waves: [
         {
-          id: 's4-1-1-fighter',
           atMs: 2000,
           type: 'fighter',
           formation: 'staircase',
@@ -87,7 +86,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's4-1-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'staircase',
@@ -96,7 +94,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's4-1-3-courier',
           atMs: 14000,
           type: 'courier',
           formation: 'column',
@@ -117,7 +114,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       summary: 'A fixed lancer holds the middle and forces a choice of two flanks.',
       waves: [
         {
-          id: 's4-2-1-lancer',
           atMs: 2000,
           type: 'lancer',
           formation: 'column',
@@ -125,9 +121,8 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's4-2-2-diver', atMs: 8000, type: 'diver', formation: 'braid', count: 4, lane: 3, telegraph: 'warning' },
+        { atMs: 8000, type: 'diver', formation: 'braid', count: 4, lane: 3, telegraph: 'warning' },
         {
-          id: 's4-2-3-fighter',
           atMs: 15000,
           type: 'fighter',
           formation: 'line',
@@ -153,7 +148,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       summary: 'A staggered guard gives way to a lone rival among the gears.',
       waves: [
         {
-          id: 's4-3-1-lancer',
           atMs: 2500,
           type: 'lancer',
           formation: 'column',
@@ -161,9 +155,8 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           lane: 5,
           telegraph: 'warning',
         },
-        { id: 's4-3-2-diver', atMs: 8000, type: 'diver', formation: 'pincer', count: 2, lane: 3, telegraph: 'warning' },
+        { atMs: 8000, type: 'diver', formation: 'pincer', count: 2, lane: 3, telegraph: 'warning' },
         {
-          id: 's4-3-3-rival',
           atMs: 14000,
           type: 'rival',
           formation: 'column',
@@ -189,7 +182,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       summary: 'Gunships sweep the opening between walls and fighters cross their wake.',
       waves: [
         {
-          id: 's4-4-1-gunship',
           atMs: 3000,
           type: 'gunship',
           formation: 'line',
@@ -199,7 +191,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
           midBossBeat: true,
         },
         {
-          id: 's4-4-2-fighter',
           atMs: 11000,
           type: 'fighter',
           formation: 'pincer',

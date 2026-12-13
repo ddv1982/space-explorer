@@ -108,7 +108,7 @@ Screens:
 
 ## Planets and orbital light
 
-Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the ten 1024 × 1024 transparent planet textures, the `chart.webp` thumbnail strip and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
+Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the fourteen 1024 × 1024 transparent planet textures, the `chart.webp` thumbnail strip and `dust.webp` in `public/assets/planets/`. The renderer bakes terrain, cloud shadows, ocean glints, atmospheric scattering and night lights offline with the same ACES fit as the shipyard. The planet profile sets the atmosphere colour. Each path supplies its reflected light. Ring shadows use the same inclination, size and gaps as the visible ice. Regenerate the portraits after changing those values.
 
 A direct intermission start can queue a missing portrait again. The menu pair stays resident, and the current flight determines which other portraits stay in memory.
 

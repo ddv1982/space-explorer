@@ -73,7 +73,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       summary: 'Two curling flights of swarms ride the leading edge of the storm.',
       waves: [
         {
-          id: 's3-1-1-swarm',
           atMs: 3000,
           type: 'swarm',
           formation: 'crescent',
@@ -81,7 +80,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's3-1-2-swarm', atMs: 10000, type: 'swarm', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 10000, type: 'swarm', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
       ],
       musicIntensity: 0.38,
       visualModifiers: {
@@ -99,9 +98,8 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       phase: 'build',
       summary: 'Sowers lay a moving seam. A pair of fighters tries to pin the pilot against it.',
       waves: [
-        { id: 's3-2-1-sower', atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4, telegraph: 'warning' },
+        { atMs: 1800, type: 'sower', formation: 'column', count: 1, lane: 4, telegraph: 'warning' },
         {
-          id: 's3-2-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'pincer',
@@ -110,7 +108,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's3-2-3-diver',
           atMs: 15000,
           type: 'diver',
           formation: 'echelon',
@@ -142,9 +139,8 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       phase: 'hazard',
       summary: 'A supply ship threads two eruptions as a swarm coils around it.',
       waves: [
-        { id: 's3-3-1-swarm', atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2, telegraph: 'warning' },
+        { atMs: 3000, type: 'swarm', formation: 'ring', count: 6, lane: 2, telegraph: 'warning' },
         {
-          id: 's3-3-2-courier',
           atMs: 10000,
           type: 'courier',
           formation: 'column',
@@ -153,7 +149,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's3-3-3-fighter',
           atMs: 15000,
           type: 'fighter',
           formation: 'vee',
@@ -194,7 +189,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       summary: 'Gunships change shoulders after each salvo while swarm scouts descend.',
       waves: [
         {
-          id: 's3-4-1-gunship',
           atMs: 3000,
           type: 'gunship',
           formation: 'pincer',
@@ -204,7 +198,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
           midBossBeat: true,
         },
         {
-          id: 's3-4-2-swarm',
           atMs: 11000,
           type: 'swarm',
           formation: 'staircase',

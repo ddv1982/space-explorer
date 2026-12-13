@@ -1,3 +1,5 @@
+import { shipyardFor } from '@/config/shipyardSprites';
+import { getLevelConfig } from '@/config/LevelsConfig';
 import { leviathanSector } from '@/systems/battle/terrain';
 import Phaser from 'phaser';
 import { queueFilm } from './passage/vista';
@@ -13,6 +15,7 @@ import { createGameplaySession, type GameplaySession } from './gameScene/gamepla
 
 export class GameScene extends Phaser.Scene {
   session: GameplaySession | null = null;
+  private roster = shipyardFor();
   private scenery: string[] = [];
 
   constructor() {
@@ -20,9 +23,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
-    queueShipyardAssets(this);
     // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed } = getPlayerState(this.registry);
+    this.roster = shipyardFor(getLevelConfig(level).boss);
+    queueShipyardAssets(this, this.roster);
     if (leviathanSector(level)) queueFilm(this);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
@@ -46,7 +50,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!finishShipyardLoading(this)) return;
+    if (!finishShipyardLoading(this, this.roster)) return;
     this.endSession();
     // Register before checkpoint loads so the outgoing wing is saved before the new run is restored.
     rebindSceneLifecycleHandlers(this, { onShutdown: this.endSession, context: this });

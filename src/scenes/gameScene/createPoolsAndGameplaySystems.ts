@@ -120,6 +120,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   );
 
   return {
+    asteroidGroup,
     hazardBeamSystem,
     bulletPool,
     enemyPool,

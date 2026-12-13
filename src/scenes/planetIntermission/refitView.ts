@@ -1,6 +1,6 @@
 import { CROSSINGS } from '@/config/crossings';
 import { starChart } from '@/ui/starChart';
-import { EXPEDITION, surveysFound, surveyBit } from '@/config/expedition';
+import { EXPEDITION, surveysFound, surveyBit, hasSurvey } from '@/config/expedition';
 import type { LevelConfig } from '../../config/LevelsConfig';
 import type { UpgradeEvaluation, UpgradeKey } from '../../config/UpgradesConfig';
 import { describePickedShipSystems, type ShipSystems, type ShipSystemSlot } from '../../config/shipSystems';
@@ -165,8 +165,7 @@ interface RefitViewConfig {
   surveys: number;
   passages: number;
   credits: number;
-  /** Null once the final sector is cleared: no refit, straight on to the campaign record. */
-  nextApproach: string | null;
+  nextApproach: string;
   continueLabel: string;
   summary: string;
   evaluations: UpgradeEvaluation[];
@@ -176,7 +175,7 @@ interface RefitViewConfig {
 }
 
 export interface RefitView {
-  /** The square shared by the docked ship and the last planet. */
+  /** The space reserved for the docked ship. */
   planetSlot: HTMLElement;
   /** New balance and evaluations after a purchase: refreshes every card and announces the result. */
   refresh: (credits: number, evaluations: UpgradeEvaluation[], purchased: UpgradeKey, message: string) => void;
@@ -226,12 +225,12 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   );
   continueButton.addEventListener('click', config.onContinue);
 
-  const discoveries = EXPEDITION[config.level - 1].sites.filter(
-    (_, index) => config.surveys & surveyBit(config.level, index)
+  const discoveries = EXPEDITION[config.level - 1].sites.filter((_, index) =>
+    hasSurvey(config.surveys, surveyBit(config.level, index))
   );
   const route = CROSSINGS[config.level - 1];
-  const finds = [route.signal, route.sight, 'Silent Expanse'].filter(
-    (_, i) => config.passages & surveyBit(config.level, i)
+  const finds = [route.signal, route.sight, 'Silent Expanse'].filter((_, i) =>
+    hasSurvey(config.passages, surveyBit(config.level, i))
   );
   const names = [...finds, ...discoveries.map((site) => site.name)];
   const totalFound = surveysFound(config.surveys) + surveysFound(config.passages);
@@ -269,20 +268,10 @@ export function createRefitView(config: RefitViewConfig): RefitView {
           ),
           credits
         ),
-        h(
-          'p',
-          { className: 'ui-caption refit__caption' },
-          config.nextApproach ? 'REFIT BAY // SELECT AN UPGRADE' : 'MISSION ARCHIVE // JOURNEY COMPLETE'
-        ),
+        h('p', { className: 'ui-caption refit__caption' }, 'REFIT BAY // SELECT AN UPGRADE'),
         grid
       ),
-      h(
-        'p',
-        { className: 'refit__next' },
-        config.nextApproach
-          ? `NEXT APPROACH  ·  ${config.nextApproach.toUpperCase()}`
-          : 'ALL TEN SECTORS CLEARED  ·  RETURNING TO COMMAND'
-      )
+      h('p', { className: 'refit__next' }, `NEXT APPROACH  ·  ${config.nextApproach.toUpperCase()}`)
     ),
     continueButton,
     status

@@ -113,9 +113,10 @@ function bossProblems(level: LevelConfig): string[] {
   if (!level.boss) return ['hasBoss=true requires a boss config'];
   if (!(level.bossTriggerProgress > 0 && level.bossTriggerProgress < 1)) problems.push('bossTriggerProgress');
   const { boss } = level;
+  if (boss.twin) problems.push(...bossProblems({ ...level, boss: boss.twin }));
   if (!positive(boss.maxHp)) problems.push('boss.maxHp');
-  // Par sits in the 45-70 s band the fights are tuned to (`bun run balance:bosses`).
-  if (!within(boss.parSeconds, 45, 70)) problems.push('boss.parSeconds');
+  // Par sits in the 45-90 s band the fights are tuned to (`bun run balance:bosses`).
+  if (!within(boss.parSeconds, 45, 90)) problems.push('boss.parSeconds');
   if (boss.phases[0]?.startsAtHull !== 1) problems.push('boss: the first phase starts at full hull');
   boss.phases.forEach((phase, index) => {
     const previous = boss.phases[index - 1];
@@ -219,7 +220,7 @@ describe('level authoring validation', () => {
         expect(site.start).toBeGreaterThan(flight.travelSeconds);
         flight.update((site.start + FLYBY_SECONDS - flight.travelSeconds) * 1000);
         expect(flight.shouldSpawnBoss() || flight.isComplete()).toBe(false);
-        surveys = normalizePersistedPlayerState({ level, surveys: surveys | surveyBit(level, siteIndex) }).surveys ?? 0;
+        surveys = normalizePersistedPlayerState({ level, surveys: surveys + surveyBit(level, siteIndex) }).surveys ?? 0;
         expect(surveysFound(surveys)).toBe(index * 3 + siteIndex + 1);
       }
     }

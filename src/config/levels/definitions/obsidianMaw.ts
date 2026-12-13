@@ -116,9 +116,8 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       phase: 'intro',
       summary: 'Scout drones form a halo before the swarm folds in behind them.',
       waves: [
-        { id: 's9-1-1-swarm', atMs: 2000, type: 'swarm', formation: 'ring', count: 7, lane: 3, telegraph: 'warning' },
+        { atMs: 2000, type: 'swarm', formation: 'ring', count: 7, lane: 3, telegraph: 'warning' },
         {
-          id: 's9-1-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'pincer',
@@ -126,7 +125,7 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's9-1-3-swarm', atMs: 13000, type: 'swarm', formation: 'braid', count: 8, lane: 3, telegraph: 'warning' },
+        { atMs: 13000, type: 'swarm', formation: 'braid', count: 8, lane: 3, telegraph: 'warning' },
       ],
       musicIntensity: 0.5,
       tensionArc: 'constant',
@@ -140,7 +139,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       summary: 'Three broods hatch in sequence as a gilded splitter brings up the rear.',
       waves: [
         {
-          id: 's9-2-1-swarm',
           atMs: 2000,
           type: 'swarm',
           formation: 'crescent',
@@ -149,7 +147,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's9-2-2-swarm',
           atMs: 10000,
           type: 'swarm',
           formation: 'staircase',
@@ -160,7 +157,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           bonusWave: { type: 'scout', count: 3 },
         },
         {
-          id: 's9-2-3-splitter',
           atMs: 18000,
           type: 'splitter',
           formation: 'line',
@@ -183,7 +179,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       summary: 'Splitters lure the pilot between swarm curtains before a duel with the mimic.',
       waves: [
         {
-          id: 's9-3-1-dodger',
           atMs: 2000,
           type: 'dodger',
           formation: 'pincer',
@@ -191,9 +186,8 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's9-3-2-swarm', atMs: 6000, type: 'swarm', formation: 'wall', count: 18, lane: 2, telegraph: 'warning' },
+        { atMs: 6000, type: 'swarm', formation: 'wall', count: 18, lane: 2, telegraph: 'warning' },
         {
-          id: 's9-3-3-splitter',
           atMs: 12000,
           type: 'splitter',
           formation: 'vee',
@@ -201,9 +195,8 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's9-3-4-swarm', atMs: 16000, type: 'swarm', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
+        { atMs: 16000, type: 'swarm', formation: 'braid', count: 6, lane: 3, telegraph: 'warning' },
         {
-          id: 's9-3-5-rival',
           atMs: 21000,
           type: 'rival',
           formation: 'column',
@@ -236,7 +229,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       summary: 'A dense spiral unfurls into a pair of gilded hunting wings.',
       waves: [
         {
-          id: 's9-4-1-swarm',
           atMs: 2000,
           type: 'swarm',
           formation: 'ring',
@@ -247,7 +239,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           bonusWave: { type: 'scout', count: 3 },
         },
         {
-          id: 's9-4-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'staircase',
@@ -256,7 +247,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's9-4-3-fighter',
           atMs: 15000,
           type: 'fighter',
           formation: 'pincer',
@@ -283,9 +273,7 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       endProgress: 0.718,
       phase: 'boss-approach',
       summary: 'The hive falls quiet after the stragglers drift out.',
-      waves: [
-        { id: 's9-5-1-swarm', atMs: 500, type: 'swarm', formation: 'line', count: 4, lane: 3, telegraph: 'warning' },
-      ],
+      waves: [{ atMs: 500, type: 'swarm', formation: 'line', count: 4, lane: 3, telegraph: 'warning' }],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
       spawnRateMultiplier: 0.45,

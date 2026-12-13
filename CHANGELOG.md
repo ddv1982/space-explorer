@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.0.0] - 2026-12-13
+
+### Beyond the Veil
+
+- Continue past Omega Null into four harder sectors with twelve new approaches, four new stage themes and four boss scores.
+- Detonate wreckage, split shots through crystals, free young Leviathans and dodge the Architect’s counterattacks. Hunt the two Gemini pilots in either order.
+- Earlier rescues and discoveries bring help in the last battle. Fly out through the collapsing solar collectors, explore the new system and bring the fleet home in a skippable cinematic with credits.
+- Existing saves keep their discoveries. Each sector loads just the boss art it needs. Ship handling and controls are unchanged.
+
 ## [5.1.0] - 2026-12-13
 
 ### On your wing

@@ -141,7 +141,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'Fighters appear from opposite sides of the warped horizon.',
       waves: [
         {
-          id: 's10-1-1-fighter',
           atMs: 2000,
           type: 'fighter',
           formation: 'pincer',
@@ -150,7 +149,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'wormhole',
         },
         {
-          id: 's10-1-2-fighter',
           atMs: 9000,
           type: 'fighter',
           formation: 'staircase',
@@ -179,7 +177,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'Sowers drift across the debris belt as fighters hunt the gaps.',
       waves: [
         {
-          id: 's10-2-1-sower',
           atMs: 2000,
           type: 'sower',
           formation: 'pincer',
@@ -188,7 +185,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-2-2-fighter',
           atMs: 10000,
           type: 'fighter',
           formation: 'braid',
@@ -233,7 +229,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'The last courier tries to outrun the stellar flare.',
       waves: [
         {
-          id: 's10-3-1-gunship',
           atMs: 3000,
           type: 'gunship',
           formation: 'line',
@@ -242,7 +237,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-3-2-courier',
           atMs: 9000,
           type: 'courier',
           formation: 'column',
@@ -251,7 +245,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-3-3-scout',
           atMs: 13000,
           type: 'scout',
           formation: 'crescent',
@@ -293,7 +286,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'Two mirrored ships emerge inside the shifting lattice.',
       waves: [
         {
-          id: 's10-4-1-lancer',
           atMs: 2000,
           type: 'lancer',
           formation: 'line',
@@ -302,7 +294,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-4-2-rival',
           atMs: 10500,
           type: 'rival',
           formation: 'pincer',
@@ -346,7 +337,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'The escort closes around the safe route through the falling rock.',
       waves: [
         {
-          id: 's10-5-1-fighter',
           atMs: 2000,
           type: 'fighter',
           formation: 'pincer',
@@ -355,7 +345,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-5-2-scout',
           atMs: 8500,
           type: 'scout',
           formation: 'staircase',
@@ -395,7 +384,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'Flankers and an elite guard close the last stretch of open sky.',
       waves: [
         {
-          id: 's10-6-1-gunship',
           atMs: 1800,
           type: 'gunship',
           formation: 'pincer',
@@ -404,7 +392,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's10-6-2-gunship',
           atMs: 7500,
           type: 'gunship',
           formation: 'vee',
@@ -452,7 +439,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       summary: 'The last fighters break rank before Omega Null arrives.',
       waves: [
         {
-          id: 's10-7-1-fighter',
           atMs: 600,
           type: 'fighter',
           formation: 'pincer',

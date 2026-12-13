@@ -1,3 +1,4 @@
+import { isLastLevel } from '@/config/LevelsConfig';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { type Crossing } from '@/config/crossings';
@@ -85,7 +86,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
   const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
   const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
   const world = createPlanet(scene, level, -16);
-  const next = createPlanet(scene, level === 10 ? 1 : level + 1, -18, true);
+  const next = createPlanet(scene, isLastLevel(level) ? 1 : level + 1, -18, true);
   const light = createSunlight(scene, route.colour, false);
   const halo = (depth: number, tint: number) =>
     scene.add
@@ -153,14 +154,14 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
       .setDisplaySize(w * 1.45, unit * 0.68)
       .setAlpha(secret ? 0 : 0.17);
     aurora
-      ?.setVisible(!secret && (level === 1 || level === 7))
+      ?.setVisible(!secret && (level === 1 || level === 7 || level === 13))
       .setPosition(w * 0.64, h * 0.39)
       .setDisplaySize(unit * 1.16, unit * 0.44)
       .setAngle(-13)
       .setTint(route.colour)
       .setAlpha(0.78);
     plane
-      ?.setVisible(!secret && [2, 4, 7, 9].includes(level))
+      ?.setVisible(!secret && [2, 4, 7, 9, 11, 12].includes(level))
       .setPosition(w * 0.5, h * (0.58 + 0.21 * p))
       .setDisplaySize(w * 1.6, unit * 0.35)
       .setRotation(-0.13)

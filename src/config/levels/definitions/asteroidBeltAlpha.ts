@@ -28,7 +28,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       summary: 'Two scout wings part around the dock. A fighter tracks your first turn.',
       waves: [
         {
-          id: 's1-1-1-scout',
           atMs: 4800,
           type: 'scout',
           formation: 'crescent',
@@ -37,7 +36,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's1-1-2-fighter',
           atMs: 11000,
           type: 'fighter',
           formation: 'column',
@@ -58,7 +56,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       summary: 'Cross a falling staircase of scouts while the first divers commit to your course.',
       waves: [
         {
-          id: 's1-2-1-scout',
           atMs: 2000,
           type: 'scout',
           formation: 'staircase',
@@ -67,7 +64,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's1-2-2-diver',
           atMs: 10000,
           type: 'diver',
           formation: 'vee',
@@ -92,7 +88,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       summary: 'Flankers shadow the pilot through the aurora before a wide central seam opens.',
       waves: [
         {
-          id: 's1-3-1-fighter',
           atMs: 3000,
           type: 'fighter',
           formation: 'pincer',
@@ -100,7 +95,7 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           lane: 3,
           telegraph: 'warning',
         },
-        { id: 's1-3-2-scout', atMs: 10000, type: 'scout', formation: 'braid', count: 4, lane: 3, telegraph: 'warning' },
+        { atMs: 10000, type: 'scout', formation: 'braid', count: 4, lane: 3, telegraph: 'warning' },
       ],
       encounterSizeOverride: { min: 2, max: 2 },
       hazardEvents: [{ type: 'ring-crossfire', cadenceMs: 2000, intensity: 0.44 }],
@@ -124,7 +119,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       summary: 'A stream of divers cuts across the rings. A courier slips out behind them.',
       waves: [
         {
-          id: 's1-4-1-diver',
           atMs: 2000,
           type: 'diver',
           formation: 'staircase',
@@ -133,7 +127,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's1-4-2-scout',
           atMs: 8000,
           type: 'scout',
           formation: 'crescent',
@@ -142,7 +135,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's1-4-3-courier',
           atMs: 12000,
           type: 'courier',
           formation: 'column',
@@ -164,7 +156,6 @@ export const ASTEROID_BELT_ALPHA_LEVEL: LevelConfig = {
       summary: 'Choose either side of the departing escort on the final approach.',
       waves: [
         {
-          id: 's1-5-1-scout',
           atMs: 3000,
           type: 'scout',
           formation: 'echelon',

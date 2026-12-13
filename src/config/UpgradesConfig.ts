@@ -19,7 +19,7 @@ export interface UpgradeDef {
   description: string;
   maxLevel: number;
   /**
-   * Highest tier purchasable after clearing sector N (index N - 1). Tiers open gradually across all
+   * Highest tier purchasable after clearing sector N (index N - 1). Tiers open gradually across the original
    * ten sectors, so the ship keeps growing while the sectors keep getting harder.
    */
   progressionCaps: number[];

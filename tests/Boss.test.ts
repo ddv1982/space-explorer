@@ -203,6 +203,44 @@ describe('Boss fight engine', () => {
     expect(summoned).toEqual([]);
   });
 
+  test('a lone Gemini alternates both complete rotations after losing its partner', () => {
+    const { boss, summoned } = createBoss();
+    const partner = createBoss(
+      createConfig({
+        phases: [{ startsAtHull: 1, style: 'gemini', movement: patrol, attacks: [marker('x'), marker('y')] }],
+      })
+    ).boss;
+    boss.twin = partner;
+    play(boss, 0, 1100);
+    partner.active = false;
+    play(boss, 1100, 5100);
+    expect(summoned).toEqual(['a', 'x', 'b', 'y', 'a']);
+  });
+
+  test('only the second Gemini kill ends the fight and awards the par bonus', () => {
+    const first = createBoss(),
+      second = createBoss();
+    first.boss.twin = second.boss;
+    second.boss.twin = first.boss;
+    const transfer = mock();
+    first.boss.onTwinLost = transfer;
+    for (const { boss } of [first, second])
+      Object.assign(boss, {
+        despawn: () => {
+          boss.active = false;
+        },
+      });
+    second.boss.takeDamage(15);
+    expect(first.boss.combinedHp).toBe(185);
+    first.boss.takeDamage(120);
+    expect(transfer).toHaveBeenCalledWith(second.boss, first.boss);
+    expect(first.emit.mock.calls.some(([event]) => event === 'boss-death')).toBe(false);
+    expect(second.boss.combinedHp).toBe(85);
+    expect(second.boss.combinedMaxHp).toBe(200);
+    second.boss.takeDamage(100);
+    expect(second.emit.mock.calls.filter(([event]) => event === 'boss-death')).toHaveLength(1);
+  });
+
   test('a kill under par reports a bonus for every whole second left', () => {
     const { boss, emit } = createBoss();
     Object.assign(boss, { despawn: mock(), gameplayTime: 41_500 });

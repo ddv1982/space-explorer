@@ -91,9 +91,8 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       phase: 'intro',
       summary: 'Schools curl away from the reef while a courier rides the current.',
       waves: [
-        { id: 's5-1-1-swarm', atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3, telegraph: 'warning' },
+        { atMs: 2000, type: 'swarm', formation: 'braid', count: 7, lane: 3, telegraph: 'warning' },
         {
-          id: 's5-1-2-swarm',
           atMs: 9000,
           type: 'swarm',
           formation: 'crescent',
@@ -102,7 +101,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's5-1-3-courier',
           atMs: 14000,
           type: 'courier',
           formation: 'column',
@@ -123,7 +121,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       summary: 'Brood pods arrive at different depths and split into fast fragments.',
       waves: [
         {
-          id: 's5-2-1-splitter',
           atMs: 3000,
           type: 'splitter',
           formation: 'pincer',
@@ -132,7 +129,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's5-2-2-splitter',
           atMs: 12000,
           type: 'splitter',
           formation: 'vee',
@@ -143,7 +139,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           bonusWave: { type: 'scout', count: 3 },
         },
         {
-          id: 's5-2-3-bomber',
           atMs: 19000,
           type: 'bomber',
           formation: 'column',
@@ -177,7 +172,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       summary: 'A pair of couriers draws the pilot between two nests.',
       waves: [
         {
-          id: 's5-3-1-fighter',
           atMs: 1800,
           type: 'fighter',
           formation: 'pincer',
@@ -186,7 +180,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's5-3-2-courier',
           atMs: 8000,
           type: 'courier',
           formation: 'line',
@@ -195,7 +188,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's5-3-3-splitter',
           atMs: 15000,
           type: 'splitter',
           formation: 'staircase',
@@ -228,7 +220,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       summary: 'A gilded gunship shepherds the last brood into the shallows.',
       waves: [
         {
-          id: 's5-4-1-splitter',
           atMs: 3000,
           type: 'splitter',
           formation: 'braid',
@@ -237,7 +228,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's5-4-2-gunship',
           atMs: 12000,
           type: 'gunship',
           formation: 'pincer',
@@ -248,7 +238,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           aceCount: 1,
         },
         {
-          id: 's5-4-3-fighter',
           atMs: 17000,
           type: 'fighter',
           formation: 'column',

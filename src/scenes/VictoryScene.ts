@@ -63,7 +63,7 @@ export class VictoryScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor('#02081c');
     this.parallax = new ParallaxBackground();
-    this.parallax.create(this, 10);
+    this.parallax.create(this, getTotalLevels());
 
     let left = false;
     const continueToMenu = (): void => {

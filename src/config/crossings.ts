@@ -1,4 +1,4 @@
-import { surveyBit, surveysFound } from './expedition';
+import { surveyBit, surveysFound, hasSurvey } from './expedition';
 import { createSeededRandom } from '../utils/seededRandom';
 
 export interface Crossing {
@@ -95,13 +95,49 @@ export const CROSSINGS: readonly Crossing[] = [
     encounter: 'The escort turns to face the gravity well.',
   },
   {
-    name: 'The last light',
+    name: 'Beyond the Veil',
     vista: 'home',
     colour: 0x85eaff,
     signal: 'Kestrel',
     echo: '“You found us. We kept the gate open.”',
     sight: 'Homebound convoy',
     encounter: 'One by one, the lost ships make the jump.',
+  },
+  {
+    name: 'Streets without gravity',
+    vista: 'city',
+    colour: 0xffae56,
+    signal: 'High garden',
+    echo: 'Rain still falls in the upper gardens.',
+    sight: 'The bell tower',
+    encounter: 'The bells are ringing in a city without air.',
+  },
+  {
+    name: 'A voice under glass',
+    vista: 'reef',
+    colour: 0x96edff,
+    signal: 'Broken shell',
+    echo: 'Still warm. Something has just hatched.',
+    sight: 'Newborn ray',
+    encounter: 'It tries to sing along with our engines.',
+  },
+  {
+    name: 'All wings',
+    vista: 'fleet',
+    colour: 0x60ffe3,
+    signal: 'Kestrel',
+    echo: '“See that light? That’s where we meet.”',
+    sight: 'Vanguard',
+    encounter: 'Every ship in the fleet has turned to face the star.',
+  },
+  {
+    name: 'The first morning',
+    vista: 'home',
+    colour: 0xffdca3,
+    signal: 'An open channel',
+    echo: 'The children on Kestrel are counting the stars.',
+    sight: 'Home waters',
+    encounter: 'For the first time, no one is following us.',
   },
 ];
 
@@ -114,15 +150,15 @@ export function crossingPlan(seed: number, level: number) {
     { start: 3, x: 0.5 + side * (0.21 + random() * 0.08), y: 0.39 + random() * 0.16 },
     { start: 16, x: 0.5 - side * (0.21 + random() * 0.08), y: 0.42 + random() * 0.14 },
     // The fold off the reef is always accessible. Other expeditions can find it early or late.
-    ...(level === 5 || (level > 1 && level < 10 && random() < 0.18)
+    ...(level === 5 || (level > 1 && level < CROSSINGS.length && random() < 0.18)
       ? [{ start: 28, x: 0.5 + side * 0.26, y: 0.48 }]
       : []),
   ];
 }
 
 export function ending(log: number) {
-  if (CROSSINGS.some((_, i) => log & surveyBit(i + 1, 2)))
+  if (CROSSINGS.some((_, i) => hasSurvey(log, surveyBit(i + 1, 2))))
     return 'Kestrel and the fleet return through the Silent Expanse.';
   if (surveysFound(log) >= 6) return 'The ships you guided bring Kestrel home in formation.';
-  return 'Kestrel is home. One signal still echoes beyond the gate.';
+  return 'The first sunrise finds us home.';
 }

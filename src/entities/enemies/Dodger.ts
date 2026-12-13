@@ -11,6 +11,7 @@ import {
 import { EnemyBullet } from '../EnemyBullet';
 
 export class Dodger extends EnemyBase {
+  echoX?: number;
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
   private strafeDirection: number = 1;
   private lastStrafeFlip: number = 0;
@@ -31,6 +32,7 @@ export class Dodger extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
+    this.echoX = undefined;
     this.setAlpha(1);
     this.strafeDirection = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
     this.lastStrafeFlip = 0;
@@ -60,7 +62,11 @@ export class Dodger extends EnemyBase {
       const hidden = (time - this.lastFireTime) % DODGER_FIRE_RATE < DODGER_FIRE_RATE - 960;
       this.setAlpha(hidden && !this.steady ? 0.46 : 1);
     }
-    this.bankInto(this.strafeDirection, delta);
+    if (this.echoX !== undefined) {
+      const vx = Phaser.Math.Clamp((this.echoX - this.x) * 3, -280, 280);
+      this.setVelocityX(vx);
+      this.bankInto(vx / 280, delta);
+    } else this.bankInto(this.strafeDirection, delta);
     if (this.bulletGroup && time > this.lastFireTime + DODGER_FIRE_RATE) {
       this.lastFireTime = time;
       const bullet =

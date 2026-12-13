@@ -56,7 +56,6 @@ function createDeps(viewportWidth = 800) {
 
 function createWave(overrides: Partial<ChoreographedWaveConfig> = {}): ChoreographedWaveConfig {
   return {
-    id: 'wave',
     atMs: 300,
     formation: 'line',
     type: 'scout',
@@ -163,7 +162,7 @@ describe('WaveChoreographer', () => {
   test('advances on accumulated gameplay delta so paused wall-clock time cannot compress the schedule', () => {
     const harness = createDeps();
     const choreographer = new WaveChoreographer(harness.deps);
-    choreographer.setSection([createWave({ id: 'first', atMs: 300 }), createWave({ id: 'second', atMs: 900 })]);
+    choreographer.setSection([createWave({ atMs: 300 }), createWave({ atMs: 900 })]);
 
     choreographer.update(300);
     expect(harness.spawns).toHaveLength(3);
@@ -184,7 +183,7 @@ describe('WaveChoreographer', () => {
     choreographer.update(300);
     expect(harness.spawns).toHaveLength(3);
 
-    choreographer.setSection([createWave({ id: 'next-section' })]);
+    choreographer.setSection([createWave({})]);
     choreographer.update(299);
     expect(harness.spawns).toHaveLength(3);
 

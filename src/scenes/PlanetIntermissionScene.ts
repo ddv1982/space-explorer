@@ -18,7 +18,6 @@ import {
   getPlayerState,
   getRunSummary,
   setPlayerState,
-  setRunSummary,
   getAvailableCredits,
   type PlayerStateData,
 } from '@/systems/PlayerState';
@@ -29,12 +28,10 @@ import { isTouchMobileDevice } from '@/utils/device';
 import { isHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 
-import { bindProceedOnInput } from './shared/bindProceedOnInput';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { getPlanetIntermissionProfile } from './planetIntermission/planetProfiles';
 import { createHangar } from './planetIntermission/hangar';
 import { queueFilm } from './passage/vista';
-import { createPlanet } from './shared/orbit';
 import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
@@ -65,7 +62,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * cleared on leaving, so the next run that reaches this bay sees it once more.
    */
   private specialGunIntroClosed = false;
-  private isFinalMissionComplete = false;
   private transitioning = false;
   private pointerdownHandler?: () => void;
   private keydownHandler?: (event: KeyboardEvent) => void;
@@ -88,15 +84,18 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     audioManager.setMusicIntensity(0.35);
     audioManager.playSfx('levelComplete');
     this.state = getPlayerState(this.registry);
-    this.isFinalMissionComplete = isLastLevel(this.state.level);
     this.transitioning = false;
     this.cameras.main.setBackgroundColor('#000011');
 
-    const { level, score } = this.state;
+    const { level } = this.state;
+    if (isLastLevel(level)) {
+      startRegisteredScene(this, 'Epilogue');
+      return;
+    }
     const credits = getAvailableCredits(this.state);
     const levelConfig = getLevelConfig(level);
     const profile = getPlanetIntermissionProfile(level);
-    const nextLevelName = this.isFinalMissionComplete ? null : getLevelConfig(level + 1).name;
+    const nextLevelName = getLevelConfig(level + 1).name;
     this.view = createRefitView({
       levelConfig,
       profile,
@@ -105,13 +104,9 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       surveys: this.state.surveys ?? 0,
       passages: this.state.passages ?? 0,
       credits,
-      nextApproach: nextLevelName
-        ? SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name
-        : null,
-      continueLabel: nextLevelName ? `Continue to ${nextLevelName}` : 'Review campaign record',
-      summary: nextLevelName
-        ? `Level ${level} complete. ${credits} credits available for upgrades.`
-        : `Campaign complete. Final score ${score}.`,
+      nextApproach: SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name,
+      continueLabel: `Continue to ${nextLevelName}`,
+      summary: `Level ${level} complete. ${credits} credits available for upgrades.`,
       evaluations: this.evaluate(),
       onBuy: (key) => this.tryBuyUpgrade(key),
       onSwapSystem: (slot) => this.openSystemPick(getShipSystemSlot(slot)),
@@ -124,8 +119,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     const x = slot.left + slot.width / 2,
       y = slot.top + slot.height / 2,
       d = Math.min(slot.width, slot.height);
-    if (this.isFinalMissionComplete) createPlanet(this, level, 0)?.(x, y, d, 0xffffff);
-    else this.hangar = createHangar(this, this.state, x, y, d, profile.light);
+    this.hangar = createHangar(this, this.state, x, y, d, profile.light);
     this.warpTransition = new WarpTransition();
     this.warpTransition.create(this);
     this.warpTransition.setAccentColor(profile.light);
@@ -154,12 +148,12 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * none is due, the bay lists the run's picks so the player can swap them.
    */
   private offerShipSystemPick(): void {
-    const slot = this.isFinalMissionComplete ? null : getPendingShipSystemSlot(this.state.level, this.state.systems);
+    const slot = getPendingShipSystemSlot(this.state.level, this.state.systems);
     if (slot) {
       this.openSystemPick(slot);
       return;
     }
-    if (!this.isFinalMissionComplete) this.view?.showSystems(this.state.systems);
+    this.view?.showSystems(this.state.systems);
     this.view?.setInert(false);
   }
 
@@ -185,9 +179,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   }
 
   private evaluate(): UpgradeEvaluation[] {
-    return this.isFinalMissionComplete
-      ? []
-      : evaluateUpgrades(this.state.level, getAvailableCredits(this.state), this.state.upgrades);
+    return evaluateUpgrades(this.state.level, getAvailableCredits(this.state), this.state.upgrades);
   }
 
   /**
@@ -195,11 +187,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * too; arrows, Enter and Space pick and buy upgrades instead. Keys a focused control uses never get here.
    */
   private bindContinueInputs(): void {
-    if (this.isFinalMissionComplete) {
-      bindProceedOnInput(this, () => this.continueToNextLevel());
-      return;
-    }
-
     this.pointerdownHandler = () => this.continueToNextLevel();
     this.keydownHandler = (event: KeyboardEvent) => {
       if (this.transitioning || this.dialog || event.repeat || NON_PROCEED_KEYS.has(event.code)) return;
@@ -246,17 +233,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     audioManager.playUi();
     this.view?.leave();
 
-    if (this.isFinalMissionComplete) {
-      const runSummary = getRunSummary(this.registry);
-      setRunSummary(this.registry, { finalScore: runSummary.finalScore, levelReached: this.state.level });
-      startRegisteredScene(this, 'Victory');
-      return;
-    }
-
-    this.transitionToNextGameLevel();
-  }
-
-  private transitionToNextGameLevel(): void {
     this.warpTransition.play(() => {
       advanceToNextLevel(this.registry);
       // Saving progress is manual from the pause panel, so closing the tab would lose this refit's

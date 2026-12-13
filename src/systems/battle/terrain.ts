@@ -3,7 +3,7 @@ import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import { MAX_CURRENT_SHIELDS } from '../PlayerState';
+import { getPlayerState, updatePlayerState, MAX_CURRENT_SHIELDS } from '../PlayerState';
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
@@ -35,9 +35,14 @@ const scenery = [
   ['storm', 'storm', '__BASE', 0x88beff, 95],
   ['shadow', PARTICLE_ATLAS, PARTICLE.glow, 0x01031b, 98],
   ['nest', 'frontier', '2', 0xff805f, 49],
+  null, // Eventide uses the distant lens.
+  ['ruin', 'frontier', '1', 0xffb051, 60],
+  ['mirror', 'transit', '3', 0x66dfff, 54],
+  ['calf', 'passage', '3', 0x61ffdc, 89],
+  ['sail', 'frontier', '0', 0xffca71, 57],
 ] as const;
 const leviathan = ['leviathan', 'passage', '3', 0x77ffe5, 80] as const;
-type Site = (typeof scenery)[number] | typeof leviathan;
+type Site = NonNullable<(typeof scenery)[number]> | typeof leviathan;
 
 function bend(shots: Bullet[], incoming: EnemyBullet[], center: Point, r: number, dt: number, gravity: boolean) {
   for (const group of [shots, incoming])
@@ -52,7 +57,7 @@ function bend(shots: Bullet[], incoming: EnemyBullet[], center: Point, r: number
 }
 
 export function leviathanSector(level: number) {
-  return level === 5 || level === 7 || level === 9;
+  return level === 5 || level === 7 || level === 9 || level === 13 || level === 14;
 }
 
 /** A single local interaction, visible before it can affect the player. All motion is world-space. */
@@ -60,6 +65,8 @@ export class Terrain {
   private object: Phaser.GameObjects.Image;
   private light: Phaser.GameObjects.Image;
   private blades: Phaser.GameObjects.Image[] = [];
+  private clamp?: Phaser.GameObjects.Image;
+  private freed = 0;
   private vent?: Phaser.GameObjects.Image;
   private site?: Site;
   private pass = 0;
@@ -76,6 +83,10 @@ export class Terrain {
     private level: number
   ) {
     const { scene } = s;
+    if (level === 13) {
+      this.freed = getPlayerState(scene.registry).freed ?? 0;
+      this.clamp = scene.add.image(0, 0, 'mechanisms', '0').setDepth(1.81).setTint(0xff7846).setVisible(false);
+    }
     if (level === 3)
       this.vent = scene.add
         .image(0, 0, 'eruption')
@@ -97,6 +108,7 @@ export class Terrain {
     this.light.setVisible(false);
     for (const blade of this.blades) blade.setVisible(false);
     this.s.enemyPool.masked = false;
+    this.clamp?.setVisible(false);
     this.site = undefined;
   }
   update(dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
@@ -124,17 +136,20 @@ export class Terrain {
     const point = landmarks[this.pass];
     if (point && this.s.levelManager.travelSeconds >= point.site.start + (this.level === 8 ? -2 : 2)) {
       this.pass++;
-      this.site = this.pass === 2 && leviathanSector(this.level) ? leviathan : scenery[this.level - 1];
+      this.site =
+        this.pass === 2 && this.level < 10 && leviathanSector(this.level) ? leviathan : scenery[this.level - 1]!;
 
       this.elapsed = this.push = this.ride = this.velocity = this.startled = 0;
       this.bearing = point.bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
-      this.pulse = 1900;
       const [kind, key, frame, color] = this.site;
-      this.hp = kind === 'nest' ? 10 : 5;
+      this.pulse = kind === 'mirror' ? 0 : 1900;
+      this.hp = kind === 'calf' ? 20 : kind === 'nest' || this.level > 10 ? 10 : 5;
+      if (kind === 'calf' && this.freed & (1 << (this.pass - 1))) this.hp = 0;
+      const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
       const emission = kind === 'aurora' || kind === 'storm';
       this.object
         .setVisible(true)
-        .setTexture(key, frame)
+        .setTexture(fallback ? 'transit' : key, fallback ? '0' : frame)
         .setRotation(0)
         .setBlendMode(emission ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
         .setFlipX(kind === 'leviathan' && this.bearing < 0)
@@ -188,10 +203,21 @@ export class Terrain {
           .setPosition(x + Math.cos(a) * r * 1.42, y + Math.sin(a) * r * 1.42)
           .setRotation(a);
       }
-    } else if (kind === 'leviathan') {
+    } else if (kind === 'leviathan' || kind === 'calf') {
       obj.setRotation(side * 0.34 + 0.13 * Math.sin(t * 1.7));
     } else if (air) obj.setRotation(side * -0.32);
     else if (kind !== 'vent') obj.setRotation(side * (t * 0.1 - 0.6));
+    if (this.clamp) {
+      this.clamp
+        .setPosition(x, y + r * 0.24)
+        .setDisplaySize(39, 39)
+        .setAlpha(fade)
+        .setVisible(this.hp > 0);
+      if (t >= 0.75 && this.pulse === 1900 && this.hp > 0) {
+        this.pulse = 0;
+        createShipLabel(this.s.scene, x, y + 55, 'BREAK THE CLAMP', '#ffd887');
+      }
+    }
     obj.setAlpha((air ? 0.68 : 0.96) * fade);
     this.light
       .setPosition(x, y)
@@ -266,6 +292,58 @@ export class Terrain {
             )
               b.kill();
           }
+        break;
+      }
+      case 'ruin':
+      case 'sail': {
+        for (const b of incoming) if (b.active && near(b, obj, r)) b.kill();
+        for (const b of shots) {
+          if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
+          effectsManager.createSparkBurst(b.x, b.y);
+          this.hp -= player.damage;
+          if (this.hp > 0) continue;
+          effectsManager.createExplosion(x, y, 1.3);
+          this.s.scoreManager.addScore(150);
+          effectsManager.createScorePopup(x, y, 150);
+          for (const ship of ships) if (ship.active && near(ship, obj, 190)) damage(this.s, ship, 10);
+          for (const shot of incoming) if (shot.active && near(shot, obj, 190)) shot.kill();
+          if (kind === 'sail') shipSystems.adjustCharge(0.18);
+          return this.clear();
+        }
+        break;
+      }
+      case 'mirror': {
+        bend([], incoming, obj, r, dt, false);
+        if (this.elapsed < this.pulse) break;
+        for (const b of shots) {
+          if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
+          this.pulse = this.elapsed + 240;
+          effectsManager.createSparkBurst(b.x, b.y);
+          for (const vx of [-215, 0, 215]) this.s.bulletPool.fire(b.x, y - r - 6, vx, -558, {}, 'dart');
+          break;
+        }
+        break;
+      }
+      case 'calf': {
+        for (const b of incoming) if (b.active && near(b, obj, r)) b.kill();
+        bend([], incoming, obj, r * 1.65, dt, false);
+        if (!this.hp) break;
+        const clamp = this.clamp!;
+        for (const b of shots) {
+          if (!b.active || !near(b, clamp, 29) || !b.registerHit(clamp)) continue;
+          effectsManager.createSparkBurst(b.x, b.y);
+          this.hp = Math.max(0, this.hp - player.damage);
+          if (this.hp) continue;
+          clamp.setVisible(false);
+          this.freed |= 1 << (this.pass - 1);
+          updatePlayerState(scene.registry, { freed: this.freed });
+          this.s.scoreManager.addScore(600);
+          effectsManager.createSurgePulse(x, y);
+          for (const shot of incoming) if (shot.active && near(shot, obj, 260)) shot.kill();
+          createShipLabel(scene, x, y, 'LEVIATHAN FREE +600', '#7fffe8');
+          this.startled = this.elapsed;
+          break;
+        }
         break;
       }
       case 'prism':

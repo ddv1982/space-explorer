@@ -109,7 +109,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       summary: 'A gilded escort crosses the terminator behind a moving screen.',
       waves: [
         {
-          id: 's8-1-1-fighter',
           atMs: 2000,
           type: 'fighter',
           formation: 'braid',
@@ -119,7 +118,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           aceCount: 1,
         },
         {
-          id: 's8-1-2-dodger',
           atMs: 10000,
           type: 'dodger',
           formation: 'pincer',
@@ -128,7 +126,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-1-3-courier',
           atMs: 15000,
           type: 'courier',
           formation: 'column',
@@ -149,7 +146,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       summary: 'Bombers emerge on the edges of the rock passage. Dodger wings follow the light.',
       waves: [
         {
-          id: 's8-2-1-bomber',
           atMs: 2000,
           type: 'bomber',
           formation: 'pincer',
@@ -158,7 +154,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-2-2-gunship',
           atMs: 9000,
           type: 'gunship',
           formation: 'line',
@@ -167,7 +162,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-2-3-courier',
           atMs: 15000,
           type: 'courier',
           formation: 'vee',
@@ -176,7 +170,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-2-4-dodger',
           atMs: 21000,
           type: 'dodger',
           formation: 'pincer',
@@ -205,7 +198,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       summary: 'A second convoy crosses the eclipse in reverse under heavy escort.',
       waves: [
         {
-          id: 's8-3-1-gunship',
           atMs: 2000,
           type: 'gunship',
           formation: 'pincer',
@@ -214,7 +206,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-3-2-bomber',
           atMs: 9000,
           type: 'bomber',
           formation: 'staircase',
@@ -223,7 +214,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-3-3-courier',
           atMs: 14000,
           type: 'courier',
           formation: 'line',
@@ -232,7 +222,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-3-4-dodger',
           atMs: 19000,
           type: 'dodger',
           formation: 'braid',
@@ -266,7 +255,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       summary: 'A break in the shadow exposes an elite vanguard.',
       waves: [
         {
-          id: 's8-4-1-bomber',
           atMs: 2000,
           type: 'bomber',
           formation: 'pincer',
@@ -275,7 +263,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-4-2-fighter',
           atMs: 8000,
           type: 'fighter',
           formation: 'crescent',
@@ -284,7 +271,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
           telegraph: 'warning',
         },
         {
-          id: 's8-4-3-gunship',
           atMs: 14000,
           type: 'gunship',
           formation: 'vee',
@@ -313,7 +299,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       summary: 'A final pair guards the relief drop.',
       waves: [
         {
-          id: 's8-5-1-fighter',
           atMs: 600,
           type: 'fighter',
           formation: 'line',

@@ -94,15 +94,50 @@ export const EXPEDITION = [
       flyby(70, 'Home vector', 'The fleet has a clear path home.', ['fighter', 'pincer', 3, 4]),
     ],
   },
+  {
+    log: 'The capital broke apart to seal a breach. Two suns still shine through it.',
+    sites: [
+      flyby(8, 'Falling library', 'The last book is a map of the sea.'),
+      flyby(36, 'Crown mint', 'These coins show two suns.', ['gunship', 'pincer', 2, 2]),
+      flyby(71, 'Palace keel', 'A distress call is coming from the mirror.'),
+    ],
+  },
+  {
+    log: 'Our reflection led us to a nursery. The ships ahead are carrying harpoons.',
+    sites: [
+      flyby(6, 'The second dawn', 'The second sun rises eight seconds late.'),
+      flyby(32, 'Empty cabin', 'It is our cockpit, down to the scratches.', ['dodger', 'braid', 3, 4]),
+      flyby(67, 'A low note', 'The ocean is answering a call from orbit.'),
+    ],
+  },
+  {
+    log: 'The migration follows an old current. At its source, someone has caged a star.',
+    sites: [
+      flyby(7, 'Feeding ground', 'The youngest rays follow the blue plankton.'),
+      flyby(39, 'Rusting barb', 'The harpoons bear the mark of the Architect.'),
+      flyby(74, 'Deep chorus', 'An adult answers from beyond the veil.'),
+    ],
+  },
+  {
+    log: 'The gate was built to keep the Architect in. The newborn star is free.',
+    sites: [
+      flyby(8, 'Sun sail', 'The sails were folded against the light.'),
+      flyby(38, 'Flight recorder', 'The machine learned to fly by watching us.', ['fighter', 'pincer', 3, 4]),
+      flyby(77, 'The first window', 'Kestrel is waiting on the other side.'),
+    ],
+  },
 ];
 
-// Ten sectors × three sites fit in a positive 30-bit mask, including a partial sector on manual save.
+// Keep the original JSON numbers. JS bitwise operators truncate the 42 discovery flags to 32 bits.
+export const MAX_SURVEYS = 2 ** (EXPEDITION.length * 3) - 1;
 export function surveyBit(level: number, index: number): number {
-  return 1 << ((level - 1) * 3 + index);
+  return 2 ** ((level - 1) * 3 + index);
 }
-
+export function hasSurvey(mask: number, bit: number) {
+  return Math.floor(mask / bit) % 2 === 1;
+}
 export function surveysFound(mask: number): number {
   let count = 0;
-  for (let n = mask & 0x3fffffff; n; n &= n - 1) count++;
+  for (let n = mask; n > 0; n = Math.floor(n / 2)) count += n % 2;
   return count;
 }

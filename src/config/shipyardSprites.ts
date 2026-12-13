@@ -1,4 +1,4 @@
-import type { BossStyle } from './levels/types';
+import type { BossConfig, BossStyle } from './levels/types';
 
 /**
  * Every ship, boss, turret, mine and asteroid is a code-built 3D model rendered by `scripts/shipyard`
@@ -36,6 +36,10 @@ export const BOSS_STYLES = [
   'pursuit',
   'maelstrom',
   'pressure',
+  'breaker',
+  'gemini',
+  'harvester',
+  'architect',
 ] as const satisfies readonly BossStyle[];
 
 export const ASTEROID_VARIANTS = 4;
@@ -82,6 +86,16 @@ export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
     maxBankDeg: 0,
   },
 ];
+
+// Barrage is the initial frame of a pooled boss. Other hulls are local to the fight.
+export function shipyardFor(boss?: BossConfig | null) {
+  return SHIPYARD_SPRITES.filter(
+    (spec) =>
+      !spec.key.startsWith('boss-') ||
+      spec.key === 'boss-barrage' ||
+      boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
+  );
+}
 
 export const PLAYER_SPRITE = SHIPYARD_SPRITES[0]!;
 

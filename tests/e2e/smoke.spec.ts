@@ -4,7 +4,10 @@ async function expectMenuTitleLockup(page: Page): Promise<void> {
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   const title = await page.getByRole('heading', { name: 'SPACE EXPLORER' }).boundingBox();
   const kicker = page.getByText('COMMAND DECK', { exact: true });
-  const tagline = await page.getByText('TEN WORLDS. ONE LOST SIGNAL.').boundingBox();
+  const worlds = await page.locator('.star-chart li').count();
+  const taglineText = page.locator('.menu__tagline');
+  await expect(taglineText).toHaveText(`${worlds} WORLDS. ONE LOST SIGNAL.`);
+  const tagline = await taglineText.boundingBox();
 
   expect(title).not.toBeNull();
   expect(tagline).not.toBeNull();
