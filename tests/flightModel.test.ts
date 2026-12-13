@@ -25,13 +25,13 @@ function run(
 }
 
 describe('flightModel (inertial handling)', () => {
-  test('responds on the first frame and takes 500 ms to reach cruise speed', () => {
+  test('responds on the first frame and takes 1 s to reach cruise speed', () => {
     const first = stepFlight(REST, MAX, 0, 16, FLIGHT_CONFIG);
-    expect(first.vx).toBeCloseTo(25.6);
+    expect(first.vx).toBeCloseTo(12.8);
     expect(first.bank).toBeGreaterThan(0);
     expect(first.bank).toBeLessThan(first.vx / FLIGHT_CONFIG.bankFullSpeed);
-    expect(run(REST, MAX, 0, 400, 10).state.vx).toBeCloseTo(640);
-    expect(run(REST, MAX, 0, 500, 10).state.vx).toBe(MAX);
+    expect(run(REST, MAX, 0, 500, 10).state.vx).toBeCloseTo(400);
+    expect(run(REST, MAX, 0, 1000, 10).state.vx).toBe(MAX);
   });
 
   test('coasts for 2 s on release, with a 250 ms retro-brake under Shift', () => {
@@ -45,20 +45,20 @@ describe('flightModel (inertial handling)', () => {
 
   test('reverses smoothly at normal thrust, and brakes to neutral then accelerates under Shift', () => {
     const cruise = { vx: MAX, vy: 0, bank: 1 };
-    expect(stepFlight(cruise, -MAX, 0, 250, FLIGHT_CONFIG).vx).toBeCloseTo(400);
-    expect(stepFlight(cruise, -MAX, 0, 500, FLIGHT_CONFIG).vx).toBeCloseTo(0);
-    expect(run(cruise, -MAX, 0, 1000, 1000 / 60).state.vx).toBeCloseTo(-MAX);
+    expect(stepFlight(cruise, -MAX, 0, 500, FLIGHT_CONFIG).vx).toBeCloseTo(400);
+    expect(stepFlight(cruise, -MAX, 0, 1000, FLIGHT_CONFIG).vx).toBeCloseTo(0);
+    expect(run(cruise, -MAX, 0, 2000, 1000 / 60).state.vx).toBeCloseTo(-MAX);
 
     const precisionTarget = -MAX * 0.4;
     expect(stepFlight(cruise, precisionTarget, 0, 125, FLIGHT_CONFIG, true).vx).toBeCloseTo(400);
     const shiftReverse = stepFlight(cruise, precisionTarget, 0, 300, FLIGHT_CONFIG, true);
-    expect(shiftReverse.vx).toBeCloseTo(-80, 2);
+    expect(shiftReverse.vx).toBeCloseTo(-40, 2);
     expect(run(cruise, precisionTarget, 0, 300, 1000 / 60, true).state.vx).toBeCloseTo(shiftReverse.vx);
   });
 
   test('preserves diagonal symmetry and does not boost perpendicular turns', () => {
     const speed = MAX * Math.SQRT1_2;
-    const reversed = stepFlight({ vx: speed, vy: speed, bank: 1 }, -speed, -speed, 250, FLIGHT_CONFIG);
+    const reversed = stepFlight({ vx: speed, vy: speed, bank: 1 }, -speed, -speed, 500, FLIGHT_CONFIG);
     expect(reversed.vx).toBeCloseTo(400 * Math.SQRT1_2);
     expect(reversed.vy).toBeCloseTo(reversed.vx);
     const shiftReversed = stepFlight(
@@ -72,7 +72,7 @@ describe('flightModel (inertial handling)', () => {
     expect(shiftReversed.vx).toBeCloseTo(400 * Math.SQRT1_2);
     expect(shiftReversed.vy).toBeCloseTo(shiftReversed.vx);
     const turn = stepFlight({ vx: MAX, vy: 0, bank: 1 }, 0, MAX, 100, FLIGHT_CONFIG);
-    expect(Math.hypot(turn.vx - MAX, turn.vy)).toBeCloseTo(160);
+    expect(Math.hypot(turn.vx - MAX, turn.vy)).toBeCloseTo(80);
   });
 
   test('is frame-rate independent', () => {

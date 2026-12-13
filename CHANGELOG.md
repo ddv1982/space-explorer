@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Restored the original one-second acceleration and slower reversals. Hold Shift to brake in a quarter of a second from cruise.
 - Fly 30 orbital approaches across the ten sectors. The run seed selects the route, and the refit bay previews the next one.
 - Steering no longer moves the sky. Choose Still or Glide in Settings, independently of screen shake and graphics quality. Discoveries and patrols continue in either mode.
 - Replaced abstract background patterns with layered planets, ice planes, eclipses, auroras and a gravitational lens. New shipyard models depict a construction dock, a broken carrier and a refinery.
