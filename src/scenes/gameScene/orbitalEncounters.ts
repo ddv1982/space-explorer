@@ -1,3 +1,4 @@
+import { flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Encounter, FlightPath } from '@/config/flightPaths';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -52,7 +53,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
           const x = span * (0.32 - 0.24 * t + spread * split);
           streak
             .setPosition(
-              (side > 0 ? scene.scale.width : 0) - side * x,
+              (side > 0 ? scene.scale.width : 0) - flightInset(scene.scale) - side * x,
               scene.scale.height * (0.19 + 0.53 * t - lag * split)
             )
             .setDisplaySize(size, size * 0.076)
@@ -95,7 +96,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
           const { width: w, height: h } = scene.scale;
           image
             .setFlipX(side > 0)
-            .setPosition(w * (0.5 - side * 0.29) + side * size * 0.27, h * (0.21 + 0.31 * t))
+            .setPosition(w * (0.5 - side * 0.29) - flightInset(scene.scale) + side * size * 0.27, h * (0.21 + 0.31 * t))
             .setDisplaySize(size, size * 0.5)
             .setRotation(-side * 0.68)
             .setAlpha(alpha);
@@ -138,7 +139,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
       const depth = projectedSize(0.48, 1.42, t);
       for (const { body, lamp, bearing, offset, angle, scale } of pieces) {
         const width = Math.min(body.frame.cutWidth, span * extent * depth * scale);
-        const x = (edge > 0 ? w : 0) - edge * span * (bearing + 0.065 - 0.12 * t);
+        const x = (edge > 0 ? w : 0) - flightInset(scene.scale) - edge * span * (bearing + 0.065 - 0.12 * t);
         const y = h * (0.16 + 0.74 * t + offset);
         body
           .setPosition(x, y)

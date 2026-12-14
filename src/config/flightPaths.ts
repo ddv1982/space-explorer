@@ -42,7 +42,10 @@ export interface WeatherProfile {
   speed: number;
 }
 
+export type SkyObject = 'ark' | 'hauler' | 'ferry' | 'ice' | 'ore' | 'scaffold' | 'hulk' | 'foundry' | 'dock' | 'dish';
+
 interface SectorPaths {
+  traffic: readonly [lead: SkyObject, companion: SkyObject, light: number];
   world: string;
   weather: WeatherProfile;
   paths: readonly [FlightPath, FlightPath, FlightPath];
@@ -50,6 +53,7 @@ interface SectorPaths {
 export const SECTOR_PATHS: readonly SectorPaths[] = [
   {
     world: 'aurora',
+    traffic: ['ark', 'hauler', 0x69edff],
     weather: { field: 'curtain', tint: 0x64ffbe, speed: 0.8 },
     paths: [
       path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff, 0.46, 'ark', 'diamond'),
@@ -59,6 +63,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'tideglass',
+    traffic: ['ferry', 'ice', 0xb7ecff],
     weather: { field: 'cyclone', tint: 0xdbffff, speed: 1 },
     paths: [
       path('Ocean horizon', 'horizon', 'sun', 0x74eaff, 0.57, 'glacier', 'diamond'),
@@ -68,6 +73,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'ember',
+    traffic: ['foundry', 'ore', 0xff9140],
     weather: { field: 'rift', tint: 0xff7039, speed: 1 },
     paths: [
       path('Volcanic nightside', 'eclipse', 'ash', 0xff5d2f, 0.58, 'eruption', 'diamond'),
@@ -77,6 +83,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'clockwork',
+    traffic: ['dock', 'hauler', 0xffdc89],
     weather: { field: 'bands', tint: 0xffd7b1, speed: 0.84 },
     paths: [
       path('Cloud tops', 'horizon', 'yard', 0xffd49a, 0.66, 'ark', 'storm'),
@@ -86,6 +93,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'reef',
+    traffic: ['ore', 'ice', 0x69ffc7],
     weather: { field: 'dust', tint: 0x96efdf, speed: 0.8 },
     paths: [
       path('Shattered moon', 'moons', 'ore', 0x6cf0d9, 0.48, 'crust', 'meteor'),
@@ -95,6 +103,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'debris',
+    traffic: ['hulk', 'hulk', 0xff845e],
     weather: { field: 'dust', tint: 0xffd1ad, speed: 0.42 },
     paths: [
       path('Carrier graveyard', 'deep', 'wreck', 0xffbf93, 0.57, 'wreckage', 'convoy'),
@@ -104,6 +113,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'choir',
+    traffic: ['dish', 'ice', 0xe8a9ff],
     weather: { field: 'curtain', tint: 0xbc87ff, speed: 1.25 },
     paths: [
       path('Polar aurora', 'horizon', 'aurora', 0x9ca1ff, 0.55, 'storm', 'convoy'),
@@ -113,6 +123,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'eclipse',
+    traffic: ['ark', 'ferry', 0x82a1ff],
     weather: { field: 'shadow', tint: 0x97beff, speed: 0.6 },
     paths: [
       path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5, 0.48, 'moonrise', 'diamond'),
@@ -122,6 +133,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'hive',
+    traffic: ['foundry', 'hauler', 0xffb03d],
     weather: { field: 'foundry', tint: 0xff9144, speed: 1 },
     paths: [
       path('Industrial orbit', 'orbit', 'refinery', 0xffac56, 0.51, 'terminal', 'convoy'),
@@ -131,6 +143,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'eventide',
+    traffic: ['ferry', 'ferry', 0x9caaff],
     weather: { field: 'vortex', tint: 0xff9659, speed: 1.4 },
     paths: [
       path('Gravitational lens', 'deep', 'lens', 0x887aff, 0.64, 'moonrise', 'tidal-star'),
@@ -140,6 +153,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'crown',
+    traffic: ['hulk', 'scaffold', 0xffbc8e],
     weather: { field: 'rift', tint: 0xffb25d, speed: 0.62 },
     paths: [
       path('Fracture line', 'horizon', 'wreck', 0xffb665, 0.54, 'wreckage', 'crust'),
@@ -149,6 +163,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'mirror',
+    traffic: ['dish', 'ice', 0x7ceeff],
     weather: { field: 'ice', tint: 0xacf1ff, speed: 0.7 },
     paths: [
       path('Twin sunrise', 'horizon', 'ice', 0x66eeff, 0.51, 'glacier', 'storm'),
@@ -158,6 +173,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'migration',
+    traffic: ['hauler', 'ark', 0x73ffe1],
     weather: { field: 'current', tint: 0x5bffcb, speed: 0.72 },
     paths: [
       path('Nursery clouds', 'rings', 'aurora', 0x5bffd5, 0.44, 'storm', 'crust'),
@@ -167,6 +183,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'light',
+    traffic: ['scaffold', 'dock', 0xffd186],
     weather: { field: 'solar', tint: 0xffb755, speed: 1.14 },
     paths: [
       path('Sun forge', 'eclipse', 'yard', 0xffca71, 0.55, 'eruption', 'terminal'),

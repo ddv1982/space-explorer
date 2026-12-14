@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { FIGHTER_HP, FIGHTER_SPEED, FIGHTER_FIRE_RATE } from '../../config/constants';
@@ -43,7 +44,7 @@ export class Fighter extends EnemyBase {
       )
         this.returning = true;
       if (this.returning && this.y > 85) {
-        const width = this.scene.cameras.main.width;
+        const width = combatWidth(this.scene.cameras.main);
         const side = order?.side ?? (this.x < width / 2 ? -1 : 1);
         const rally = this.hp < this.maxHp * 0.55 ? order?.destination : undefined;
         const vx = ((rally ?? width * (0.5 + 0.27 * side)) - this.x) * 1.5;
@@ -65,7 +66,7 @@ export class Fighter extends EnemyBase {
       this.evadeX &&
       phase < 0.62 &&
       this.y > 0 &&
-      (this.evadeX < 0 ? this.x > 40 : this.x < this.scene.cameras.main.width - 40);
+      (this.evadeX < 0 ? this.x > 40 : this.x < combatWidth(this.scene.cameras.main) - 40);
     const vx = dodge ? this.evadeX * 190 : phase < 0.82 ? this.pursuit(164, cross + this.aimLead) : 0;
     this.setVelocityX(vx);
     this.bankInto(vx / 164, delta);

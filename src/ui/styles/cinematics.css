@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(14px, 3.8cqh, 40px) clamp(16px, 4cqw, 70px);
+  padding: clamp(14px, 3.8cqh, 40px) max(clamp(16px, 4cqw, 70px), 50cqw - 910px);
   background: linear-gradient(#010819bb, transparent 26%, transparent 73%, #010715ed);
   color: #f0f8ff;
   text-shadow: 0 2px 6px #000b;

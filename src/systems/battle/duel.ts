@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { TRUCE_WINDOW, type Rival } from '@/entities/enemies/Rival';
@@ -40,11 +41,13 @@ export class Duel {
       .setOrigin(0.5)
       .setStroke('#020718', 5)
       .setDepth(3);
-    this.prompt.setPosition(scene.scale.width / 2, scene.scale.height * 0.44).setVisible(true);
+    this.prompt.setPosition(combatWidth(scene.scale) / 2, scene.scale.height * 0.44).setVisible(true);
     this.offerTime += dt;
     last.truceRemaining = Math.max(0, TRUCE_WINDOW - this.offerTime);
     this.clearTime =
-      player.isAlive && Math.abs(player.x - last.x) > Math.min(190, scene.scale.width * 0.24) ? this.clearTime + dt : 0;
+      player.isAlive && Math.abs(player.x - last.x) > Math.min(190, combatWidth(scene.scale) * 0.24)
+        ? this.clearTime + dt
+        : 0;
     const left = last.x - 30,
       y = last.y + 32;
     ink

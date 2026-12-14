@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import {
@@ -42,7 +43,7 @@ export class Dodger extends EnemyBase {
   }
 
   updateBehavior(time: number, delta: number): void {
-    const width = this.scene.cameras.main.width;
+    const width = combatWidth(this.scene.cameras.main);
     if (this.evadeX && time - this.lastStrafeFlip > 420) {
       this.lastStrafeFlip = time;
       this.strafeDirection = this.evadeX;

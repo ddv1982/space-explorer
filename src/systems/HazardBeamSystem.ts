@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HazardBeam } from '../entities/HazardBeam';
-import { BEAM_HIT_FRACTION } from '../entities/hazardBeamGeometry';
-import { getViewportBounds } from '../utils/layout';
+import { BEAM_HIT_FRACTION, LATTICE_CORE_SPACING } from '../entities/hazardBeamGeometry';
+import { getCombatBounds } from '../utils/layout';
 import type { BossBeamShot } from '../entities/enemies/boss/volleys';
 
 const SOLAR_FLARE_TINT = 0xffb066;
@@ -18,8 +18,6 @@ const LATTICE_TELEGRAPH_BASE_MS = 450;
 const LATTICE_TELEGRAPH_REACH_MS = 80;
 /** How far a follow-up lattice's gap may move: keep the next opening within a short burst of thrust. */
 const LATTICE_FOLLOW_UP_REACH = 200;
-/** Dark space between neighbouring curtain beams' hit cores; below the ship's 24 px width. */
-const LATTICE_CORE_SPACING = 16;
 const LASER_LATTICE_ACTIVE_MS = 2200;
 
 export class HazardBeamSystem {
@@ -49,7 +47,7 @@ export class HazardBeamSystem {
    * bullets. It spans the full height (no flying under it) with one telegraphed gap to thread.
    */
   spawnSolarFlare(intensity: number): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const fromLeft = Phaser.Math.Between(0, 1) === 0;
     const thickness = 26 + intensity * 14;
     const speed = 150 + intensity * 110;
@@ -80,6 +78,7 @@ export class HazardBeamSystem {
         x: startX,
         y: (top + bottom) / 2,
         height: bottom - top,
+        gapY: ((top < gapCenter ? -1 : 1) * gapHeight) / 2,
         activeMs,
         velocityX: fromLeft ? speed : -speed,
         clearsBullets: true,
@@ -93,7 +92,7 @@ export class HazardBeamSystem {
    * enough for an inertial ship to reach the gap from the far edge.
    */
   spawnLaserLattice(intensity: number): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const thickness = 22 + intensity * 10;
     const gapWidth = Phaser.Math.Clamp(130 - intensity * 40, 80, 130);
     // Back-to-back lattices (Terminus fires one every 3.4 s) leave ~1.2 s between the previous
@@ -121,10 +120,10 @@ export class HazardBeamSystem {
     // Gaps between hit cores stay narrower than the ship, so the curtain is solid to fly into.
     const step = thickness * BEAM_HIT_FRACTION + LATTICE_CORE_SPACING;
     for (let x = gapCenter - gapWidth / 2 - thickness / 2; x > viewport.left - thickness; x -= step) {
-      this.launchBeam({ ...beam, x });
+      this.launchBeam({ ...beam, x, gapX: -gapWidth / 2 });
     }
     for (let x = gapCenter + gapWidth / 2 + thickness / 2; x < viewport.right + thickness; x += step) {
-      this.launchBeam({ ...beam, x });
+      this.launchBeam({ ...beam, x, gapX: gapWidth / 2 });
     }
 
     const crossY = Phaser.Math.Between(
@@ -144,7 +143,7 @@ export class HazardBeamSystem {
 
   /** A boss's beam: straight down from under its hull to below the screen, after its own telegraph. */
   launchBossBeam(shot: BossBeamShot): void {
-    const bottom = getViewportBounds(this.scene).bottom + 30;
+    const bottom = getCombatBounds(this.scene).bottom + 30;
     this.launchBeam({
       x: shot.x,
       y: (shot.top + bottom) / 2,

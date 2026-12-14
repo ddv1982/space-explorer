@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { SCOUT_SPEED, SCOUT_HP } from '../../config/constants';
@@ -16,7 +17,8 @@ export class Scout extends EnemyBase {
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     // On tall screens leave the two outer files distinct instead of funnelling into one shot.
-    const { width, height } = this.scene.cameras.main;
+    const width = combatWidth(this.scene.cameras.main);
+    const { height } = this.scene.cameras.main;
     this.flank = Math.sign(x - width / 2) * Math.min(64, Math.max(0, height - width) * 0.16);
     this.setVelocityY(this.speed);
   }

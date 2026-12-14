@@ -192,7 +192,7 @@ describe('WaveManager', () => {
     ]);
   });
 
-  test('update telegraphs wormhole-spawn portals and materializes the configured pack', () => {
+  test('update telegraphs wormhole-spawn portals and reframes queued packs before they materialize', () => {
     const activeSection = createSection({
       id: 'wormhole-section',
       hazardEvents: [
@@ -219,17 +219,18 @@ describe('WaveManager', () => {
     expect(harness.spawnedEnemies).toEqual([]);
 
     // Wall-clock jumps do not advance the portal: only active gameplay delta does.
+    harness.manager.reframePendingSpawns(0.5, 0.8);
     harness.manager.update(600, 599, 0.2);
     expect(harness.spawnedEnemies).toEqual([]);
     harness.manager.update(600, 1, 0.2);
 
     expect(harness.spawnedEnemies).toEqual([
-      { type: 'dodger', x: 50, y: 150 },
-      { type: 'dodger', x: 80, y: 150 },
-      { type: 'dodger', x: 110, y: 150 },
-      { type: 'dodger', x: 50, y: 150 },
-      { type: 'dodger', x: 80, y: 150 },
-      { type: 'dodger', x: 110, y: 150 },
+      { type: 'dodger', x: 14, y: 120 },
+      { type: 'dodger', x: 40, y: 120 },
+      { type: 'dodger', x: 66, y: 120 },
+      { type: 'dodger', x: 14, y: 120 },
+      { type: 'dodger', x: 40, y: 120 },
+      { type: 'dodger', x: 66, y: 120 },
     ]);
   });
 

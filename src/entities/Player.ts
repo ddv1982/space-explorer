@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
@@ -175,11 +176,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   dash() {
     const { x, y } = this.body!.velocity;
     const length = Math.hypot(x, y);
-    const distance = Math.min(210, this.scene.scale.width * 0.36);
+    const width = combatWidth(this.scene.scale);
+    const distance = Math.min(210, width * 0.36);
     const dx = length > 20 ? x / length : 0,
       dy = length > 20 ? y / length : -1;
     this.body!.reset(
-      Phaser.Math.Clamp(this.x + dx * distance, 18, this.scene.scale.width - 18),
+      Phaser.Math.Clamp(this.x + dx * distance, 18, width - 18),
       Phaser.Math.Clamp(this.y + dy * distance, 22, this.scene.scale.height - 22)
     );
     this.dragAnchorGeneration++;

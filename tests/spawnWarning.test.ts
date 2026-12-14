@@ -52,7 +52,8 @@ describe('spawn warning', () => {
       [120, 30, 'spawn-warning'],
       [480, 30, 'spawn-warning'],
     ]);
-    expect(images[0]?.setScrollFactor).toHaveBeenCalledWith(0);
+    // Warnings stay attached to their world-space lanes as the panorama widens.
+    expect(images[0]?.setScrollFactor).not.toHaveBeenCalledWith(0);
 
     // After 600 ms the sprites hide and are reused on the next warning without allocating.
     pool.update(600);

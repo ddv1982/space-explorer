@@ -17,6 +17,7 @@ export interface BrowserHarnessSnapshot {
     backingScale: number;
   }>;
   runtimePerformance: RuntimePerformanceSnapshot;
+  flight: Readonly<{ width: number; left: number; playerX: number }> | null;
   physicsPaused: boolean | null;
   physicsBodyCount: number;
   cameraFilterCount: number;
@@ -144,6 +145,13 @@ export function createBrowserHarnessSnapshot(game: Phaser.Game): BrowserHarnessS
       backingScale: canvasBounds.width > 0 ? game.canvas.width / canvasBounds.width : 1,
     }),
     runtimePerformance: runtimePerformanceBudget.getSnapshot(),
+    flight: session
+      ? Object.freeze({
+          width: session.scene.physics.world.bounds.width,
+          left: 0 - session.scene.cameras.main.scrollX,
+          playerX: session.player.x - session.scene.cameras.main.scrollX,
+        })
+      : null,
     physicsPaused: physicsWorld ? physicsWorld.isPaused : null,
     physicsBodyCount: physicsWorld?.bodies.size ?? 0,
     cameraFilterCount,

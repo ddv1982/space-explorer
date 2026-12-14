@@ -1,3 +1,4 @@
+import { createPlanet } from './orbit';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import {
@@ -9,6 +10,13 @@ import { withCanvasTexture } from '../../utils/generatedTexture';
 import { getBackgroundMotion } from '../../config/motionSettings';
 
 /** Canvas atmosphere shared by the run-summary screens (Game Over and Victory). */
+
+/** Leave the summary readable while the last world is still visible beyond its shoulder. */
+export function summaryOrbit(scene: Phaser.Scene, level: number) {
+  const { width, height } = scene.scale;
+  const span = Math.min(width, height);
+  createPlanet(scene, level, -16)?.(width - span * 0.1, height * 0.36, span * 0.96, 0xabbbdf, 0.77, 0);
+}
 
 const VIGNETTE_KEY = 'run-summary-vignette';
 

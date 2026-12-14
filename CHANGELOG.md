@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.2.0] - 2026-12-14
+
+### Panoramic flight
+
+- Widen the window to see more of the orbit while keeping movement, attacks, scan sites and controls within reach. The sky extends to both edges without dividers.
+- All 14 worlds have their own distant traffic, from convoys over Lumen Gate to the wrecks of Aurelia. The same scenery adapts to phones, split windows and ultrawide displays.
+- Resizing keeps the ship and live encounters in their relative positions. Crossings, escape routes and docking use the same flight bearings against a full-screen backdrop.
+
 ## [14.1.1] - 2026-12-14
 
 ### Storage boundary and undocking layer polish

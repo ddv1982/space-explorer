@@ -1,3 +1,4 @@
+import { BEAM_HIT_FRACTION } from '../src/entities/hazardBeamGeometry';
 import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 
@@ -7,6 +8,7 @@ const { HazardBeam } = await import('../src/entities/HazardBeam');
 
 type BeamStub = Record<string, unknown> & {
   launch: (config: Record<string, unknown>) => void;
+  reframe: (scaleX: number, scaleY: number) => void;
   kill: () => void;
   preUpdate: (time: number, delta: number) => void;
   isDamageActive: () => boolean;
@@ -82,6 +84,37 @@ describe('HazardBeam', () => {
     expect(body.setSize).toHaveBeenCalledWith(14, 128);
     expect(body.enable).toBe(false);
     expect(beam.scene.time.delayedCall).not.toHaveBeenCalled();
+  });
+
+  test('a live lattice retains one opening and its warning timer across resizes', () => {
+    const curtain = [-1, 1, 1].map((side, index) => {
+      const { beam } = createBeamStub();
+      const width = 32;
+      beam.x = 195 + side * (45 + width / 2) + (index === 2 ? 30 : 0);
+      beam.displayWidth = width;
+      beam.displayHeight = 1480;
+      beam.setDisplaySize = (w: number, h: number) => {
+        beam.displayWidth = w;
+        beam.displayHeight = h;
+      };
+      beam.launch({ ...BASE_CONFIG, x: beam.x, width, height: 1480, velocityX: 0, gapX: side * 45 });
+      beam.preUpdate(0, 600);
+      return beam;
+    });
+    for (const scale of [1728 / 390, 390 / 1728, 0.5, 2]) {
+      for (const beam of curtain) {
+        beam.x *= scale;
+        beam.reframe(scale, 1);
+        expect(beam.isDamageActive()).toBe(false);
+      }
+      const size = Number(curtain[0]!.displayWidth);
+      expect(curtain[1]!.x - curtain[0]!.x - size).toBeGreaterThanOrEqual(89.99);
+      expect(curtain[2]!.x - curtain[1]!.x - size * BEAM_HIT_FRACTION).toBeLessThan(24);
+    }
+    for (const beam of curtain) {
+      beam.preUpdate(600, 100);
+      expect(beam.isDamageActive()).toBe(true);
+    }
   });
 
   test('a horizontal crossbeam keeps its full-length hitbox', () => {

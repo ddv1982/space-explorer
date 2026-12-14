@@ -1,3 +1,4 @@
+import { createPanorama } from '../shared/panorama';
 import { getPlayerState } from '@/systems/PlayerState';
 import { hullTint } from '@/config/mastery';
 import { isLastLevel } from '@/config/LevelsConfig';
@@ -106,6 +107,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
   generateEffectsParticleTextures(scene);
   const motion = getBackgroundMotion() === 'glide';
   const random = createSeededRandom(`passage-${seed}-${level}`);
+  const traffic = createPanorama(scene, level, seed, -1);
   const starfield = new Starfield(scene, route.colour, -20);
   const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
   const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
@@ -165,9 +167,10 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
     }
     const p = motion ? progress : 0.48;
     if (motion) starfield.scroll(delta * 1.8);
+    traffic(p, secret ? 0 : opening ? 0.55 : 0.78);
     const dawn = route.vista === 'eclipse' ? Math.sin(p * Math.PI) ** 4 : 0;
     const d = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
-    const x = w * 0.86 + d * 0.14,
+    const x = w * 0.86 + d * 0.14 - Math.max(0, w - h * 1.8) * 0.09,
       y = h * 0.42 + d * 0.08;
     dust.setTint(secret ? 0xa881ff : 0xffffff);
     world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
@@ -175,7 +178,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
     next?.(
       w * 0.135,
       h * 0.29,
-      unit * (0.18 + 0.48 * ease(p)),
+      unit * (0.23 + 0.43 * ease(p)),
       0xd8e6ff,
       secret || opening ? 0 : 0.85 * ease(p),
       delta

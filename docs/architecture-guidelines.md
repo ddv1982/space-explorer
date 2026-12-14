@@ -165,6 +165,12 @@ The receiver presents one line at a time. Combat gates new calls, while the capt
 
 `PassageScene` coordinates escape, flight and docking. The contact layer owns approach geometry and dwell time. A single reward function records each discovery. The crossing, epilogue and victory screen read the same resolution in `systems/narrative/consequences.ts`.
 
+## Flight coordinates
+
+- `utils/flightFrame.ts` defines the flight width. Keep gameplay in zero-based world coordinates. Use `getCombatBounds` for waves, physics and targeting. Use `getHudBounds` for fixed controls, which include the screen inset.
+- `gameScene/flightViewport.ts` sets one full-canvas camera over the centred world. The scenery extends into negative x on the left. Include the camera origin in sky projections, culling and star optics. Use screen coordinates for unscrolled scenes and `flightX` for their interactive bearings.
+- `shared/panorama.ts` draws distant traffic from existing textures. It has no bodies and uses a separate seed. Freeze travel with Still and shed secondary traffic under pressure. Keep the gravity lens and its forces in the same coordinate system.
+
 ## Draw-call budget
 
 Measured in Chrome on Apple Silicon (v1.29.1), every extra batch inside the scene pass costs GPU time, and a frame that misses its slot holds the display at 30 fps for about half a second. A busy frame went from about 100 draw calls to about 34 by following these rules:

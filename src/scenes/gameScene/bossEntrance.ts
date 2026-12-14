@@ -1,3 +1,4 @@
+import { flightInset } from '@/utils/flightFrame';
 import type { BossEntranceConfig } from '@/config/LevelsConfig';
 import Phaser from 'phaser';
 import type { Boss } from '@/entities/enemies/Boss';
@@ -44,6 +45,7 @@ export function createBossEntrance(
       still ||= quiet();
       const { x, y, diameter, span, side } = sky();
       const { width: w, height: h } = scene.scale;
+      const origin = -flightInset(scene.scale);
       const r = diameter / 2;
       // Start inside the opaque disc. Move tangent to its visible shoulder, then clear the front rings.
       const shoulder = Phaser.Math.Clamp(y - r * 0.61, h * 0.29, h * 0.6);
@@ -52,10 +54,12 @@ export function createBossEntrance(
       const launch = ease(t / 0.47);
       const coast = ease((t - 0.23) / 0.77);
       const arc = Math.sin(coast * Math.PI);
-      const startX = belt ? w * (0.5 + 0.24 * side) : lipX + side * (42 - launch * Math.min(148, span * 0.36));
+      const startX = belt ? origin + w * (0.5 + 0.24 * side) : lipX + side * (42 - launch * Math.min(148, span * 0.36));
       const startY = belt ? h * 0.34 : lipY;
       const dx = (wing * 0.18 + (kind === 'slingshot' ? side * 0.26 : 0)) * arc * span;
-      const px = still ? boss.x : Phaser.Math.Clamp(Phaser.Math.Linear(startX, boss.x, coast) - dx, 32, w - 32);
+      const px = still
+        ? boss.x
+        : Phaser.Math.Clamp(Phaser.Math.Linear(startX, boss.x, coast) - dx, origin + 32, origin + w - 32);
       const py = still
         ? homeY
         : Math.max(homeY, Phaser.Math.Linear(startY, homeY, coast) + bow * (wing || 1) * span * arc);

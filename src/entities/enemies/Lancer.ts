@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_SPEED, LANCER_TELEGRAPH_MS } from '../../config/constants';
@@ -38,6 +39,14 @@ export class Lancer extends EnemyBase {
     this.setVelocityY(this.speed);
   }
 
+  override reframe(scaleX: number, scaleY: number) {
+    super.reframe(scaleX, scaleY);
+    if (this.lock) {
+      this.lock.x *= scaleX;
+      this.lock.y *= scaleY;
+    }
+  }
+
   updateBehavior(time: number, _delta: number): void {
     if (this.phase === 'descend') {
       if (this.y >= this.holdY) {
@@ -55,7 +64,7 @@ export class Lancer extends EnemyBase {
         const target = this.flightTarget?.();
         const x =
           target && this.aimLead
-            ? Phaser.Math.Clamp(target.x + this.aimLead, 0, this.scene.cameras.main.width)
+            ? Phaser.Math.Clamp(target.x + this.aimLead, 0, combatWidth(this.scene.cameras.main))
             : target?.x;
         this.lock = { x: x ?? this.x, y: target?.y ?? this.y + 400 };
         // A hit can clear the tint, so keep a static warning when blinking is disabled.

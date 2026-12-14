@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type { ObservationContext } from './contracts';
 import type { Bullet } from '@/entities/Bullet';
 import type { Dodger } from '@/entities/enemies/Dodger';
@@ -42,7 +43,7 @@ export class PilotObservation {
       if (this.trail.length > 9) this.trail.shift();
     }
     // Remember repeated use of a shoulder. Weaving back through centre erases the bias.
-    const side = player.x / sector.scene.scale.width - 0.5;
+    const side = player.x / combatWidth(sector.scene.scale) - 0.5;
     if (sector.campaign && player.isAlive && !sector.levelManager.hasBossSpawned()) {
       this.samples++;
       if (Math.abs(side) > 0.32) this.edges++;

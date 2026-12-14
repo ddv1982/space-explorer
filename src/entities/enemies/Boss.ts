@@ -19,7 +19,7 @@ import {
   resolveFastKillBonus,
   resolveTwinAttack,
 } from './boss/attackSchedule';
-import { getViewportBounds } from '../../utils/layout';
+import { getCombatBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
 import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
@@ -186,7 +186,7 @@ export class Boss extends EnemyBase {
 
   /** All phases share one footprint. Leave space below the status bar and beside the touch keys. */
   layout() {
-    const { width, height, left, right } = getViewportBounds(this.scene);
+    const { width, height, left, right } = getCombatBounds(this.scene);
     const size = capitalScale(this.config!.phases[0].style, width, height);
     this.setScale(size);
     // Anchor travel bypasses patrol bounds. Reframe immediately, even during a paused rotation.
@@ -283,7 +283,7 @@ export class Boss extends EnemyBase {
   }
 
   private updateMovement(time: number, delta: number): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const upcoming = this.schedule.upcoming;
     // The Architect crosses the arena before its late spirals. Travel honours the full wind-up.
     const sweep = this.tactics.finalSweep && this.phase === 4 && upcoming?.volley[0]?.kind === 'spiral';

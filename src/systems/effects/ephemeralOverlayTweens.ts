@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { NEON_TEXT, neonLabelStyle } from '../../ui/neonTheme';
 import { prefersReducedMotion } from '../../utils/device';
 import { withCanvasTexture } from '../../utils/generatedTexture';
-import { getViewportBounds } from '../../utils/layout';
+import { getCombatBounds } from '../../utils/layout';
 
 function destroyTweenTargets(_tween: Phaser.Tweens.Tween, targets: unknown[]): void {
   for (const target of targets) {
@@ -112,7 +112,7 @@ export class OverlayPool {
     }
     let slot = this.warnings.find((entry) => !entry.active);
     if (!slot) {
-      const sprite = this.scene.add.image(x, SPAWN_WARNING_Y, SPAWN_WARNING_KEY).setDepth(150).setScrollFactor(0);
+      const sprite = this.scene.add.image(x, SPAWN_WARNING_Y, SPAWN_WARNING_KEY).setDepth(150);
       slot = { sprite, elapsed: 0, active: false };
       this.warnings.push(slot);
     }
@@ -128,7 +128,7 @@ export class OverlayPool {
       texture = this.scene.add.text(0, 0, `+${score}`, labelStyle(look)).setVisible(false).texture;
       this.scoreTextures.set(score, texture);
     }
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const startX = Math.min(Math.max(x, viewport.left + EDGE_MARGIN), viewport.right - EDGE_MARGIN);
     const startY = Math.max(y, viewport.top + HUD_CLEARANCE);
     const animateScale = !prefersReducedMotion();
@@ -155,7 +155,7 @@ export class OverlayPool {
   }
 
   spawnLabel(x: number, y: number, label: string, color: string, duration = 900): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const startY = Math.max(y - SHIP_LABEL_RISE, viewport.top + HUD_CLEARANCE);
     const animateScale = !prefersReducedMotion();
 
@@ -218,6 +218,10 @@ export class OverlayPool {
       .setAlpha(1)
       .setScale(animateScale ? 0.55 : 1)
       .setVisible(true);
+  }
+
+  reframe(scaleX: number) {
+    for (const entry of this.warnings) if (entry.active) entry.sprite.x *= scaleX;
   }
 
   update(delta: number): void {
@@ -315,7 +319,7 @@ function floatLabel(
   look: FloatingLabelLook,
   rowOffset = 0
 ): void {
-  const viewport = getViewportBounds(scene);
+  const viewport = getCombatBounds(scene);
   const startY = Math.max(y, viewport.top + HUD_CLEARANCE) + rowOffset;
   const text = scene.add.text(x, startY, value, labelStyle(look)).setOrigin(0.5).setDepth(FLOAT_DEPTH);
   const half = Math.min(viewport.width / 2, text.width / 2 + 6);

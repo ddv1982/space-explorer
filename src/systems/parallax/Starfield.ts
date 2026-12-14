@@ -188,9 +188,9 @@ export class Starfield {
     this.blitter = scene.add.blitter(0, 0, atlasKey).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  resize(width: number, height: number): void {
-    this.farSprite.setSize(width, height).setPosition(width / 2, height / 2);
-    this.rebuildBobs(width, height);
+  resize(width: number, height: number, left = 0): void {
+    this.farSprite.setSize(width, height).setPosition(left + width / 2, height / 2);
+    this.rebuildBobs(width, height, left);
     this.positionBobs();
   }
 
@@ -206,7 +206,7 @@ export class Starfield {
     this.bobs.length = 0;
   }
 
-  private rebuildBobs(width: number, height: number): void {
+  private rebuildBobs(width: number, height: number, left: number): void {
     this.blitter.clear();
     this.bobs.length = 0;
 
@@ -228,7 +228,7 @@ export class Starfield {
         for (let col = 0; col < cols; col += 1) {
           const ox = col * tileSize;
           for (const star of templates) {
-            const bob = this.blitter.create(wrapCoord(ox + star.x - scrollX, wrapW) - halfCell, 0, star.frame);
+            const bob = this.blitter.create(left + wrapCoord(ox + star.x - scrollX, wrapW) - halfCell, 0, star.frame);
             bob.setAlpha(alpha);
             this.bobs.push({
               bob,

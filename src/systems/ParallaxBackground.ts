@@ -107,7 +107,7 @@ export class ParallaxBackground {
   private activeHazards: ScriptedHazardConfig[] = [];
   private hazardOverlay: Phaser.GameObjects.Graphics | null = null;
 
-  create(scene: Phaser.Scene, level: number, sky = resolveRunVariation(scene).sky): void {
+  create(scene: Phaser.Scene, level: number, sky = resolveRunVariation(scene).sky, inset = 0): void {
     this.destroy();
     this.level = level;
     this.sky = sky;
@@ -124,21 +124,21 @@ export class ParallaxBackground {
         .setTint(sky.tint)
         .setAlpha(0.65);
     }
-    this.resize(scene.cameras.main.width, scene.cameras.main.height);
+    this.resize(scene.cameras.main.width, scene.cameras.main.height, inset);
 
     // Additive layered strokes deliver neon hazard glow without a full-screen Glow blur FBO pass.
     this.hazardOverlay = scene.add.graphics().setDepth(-5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   }
 
-  resize(width: number, height: number): void {
+  resize(width: number, height: number, inset = 0): void {
     if (!this.stars || width <= 0 || height <= 0) return;
-    this.currentWidth = width;
+    this.currentWidth = width - 2 * inset;
     this.currentHeight = height;
-    this.stars.resize(width, height);
+    this.stars.resize(width, height, -inset);
     const span = Math.max(width, height * 1.5) * (1.08 + this.sky.pathIndex * 0.13);
     const [u, v] = this.sky.starOffsets[0];
     this.dust
-      ?.setPosition(width / 2 + (span - width) * (u - 0.5), height / 2 + (span / 1.5 - height) * (v - 0.5))
+      ?.setPosition(this.currentWidth / 2 + (span - width) * (u - 0.5), height / 2 + (span / 1.5 - height) * (v - 0.5))
       .setDisplaySize(span, span / 1.5);
   }
 

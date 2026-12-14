@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import type { Asteroid } from '@/entities/Asteroid';
@@ -39,7 +40,14 @@ export class BossSupportController {
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
     if (this.level === 3 && !this.modules.has(boss)) {
       this.modules.set(boss, 0);
-      createShipLabel(scene, scene.scale.width / 2, boss.y + 126, '← DRIVE     •     BATTERY →', '#fff3c6', 3200);
+      createShipLabel(
+        scene,
+        combatWidth(scene.scale) / 2,
+        boss.y + 126,
+        '← DRIVE     •     BATTERY →',
+        '#fff3c6',
+        3200
+      );
     }
     if (lost !== previous) {
       const text =

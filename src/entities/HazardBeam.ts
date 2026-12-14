@@ -1,7 +1,8 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { ensureBeamTexture } from '../utils/SpriteFactory';
-import { BEAM_HIT_FRACTION, BEAM_TEXTURE_HEIGHT, BEAM_TEXTURE_WIDTH } from './hazardBeamGeometry';
+import { BEAM_HIT_FRACTION, BEAM_TEXTURE_HEIGHT, BEAM_TEXTURE_WIDTH, LATTICE_CORE_SPACING } from './hazardBeamGeometry';
 
 export type HazardBeamLaunchConfig = {
   x: number;
@@ -12,6 +13,9 @@ export type HazardBeamLaunchConfig = {
   telegraphMs: number;
   activeMs: number;
   velocityX?: number;
+  /** Signed distances to the safe opening. Preserve room for a fixed-size ship when narrowing. */
+  gapX?: number;
+  gapY?: number;
   clearsBullets?: boolean;
   damage?: number;
 };
@@ -26,6 +30,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
   private activeRemainingMs: number = 0;
   private launchConfig: HazardBeamLaunchConfig | null = null;
   private damageActive: boolean = false;
+  private latticeScale = 1;
   private clearsBulletsFlag: boolean = false;
   private beamDamage: number = 1;
 
@@ -65,9 +70,35 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     // game is paused; counting gameplay delta keeps the full beam duration
     // on the other side of a pause instead of letting it expire for free.
     this.launchConfig = config;
+    this.latticeScale = 1;
     this.telegraphRemainingMs = config.telegraphMs;
     this.activeRemainingMs = config.activeMs;
     this.phase = 'telegraph';
+  }
+
+  reframe(scaleX: number, scaleY: number) {
+    const config = this.launchConfig;
+    if (!config) return;
+    let width = this.displayWidth * scaleX;
+    const height = this.displayHeight * scaleY;
+    if (config.gapX) {
+      // Project from the launch pose: keep the marked opening wide enough on shrink
+      // and widen the visible cores on growth so the ordinary spaces never exceed 16 px.
+      this.latticeScale *= scaleX;
+      const ratio = this.latticeScale;
+      this.x = config.x * ratio + config.gapX * Math.max(0, 1 - ratio);
+      const extraCore = Math.max(0, ratio - 1) * LATTICE_CORE_SPACING;
+      width = config.width * ratio + extraCore / BEAM_HIT_FRACTION;
+    }
+    if (config.gapY) {
+      const ratio = height / config.height;
+      this.y = config.y * ratio + config.gapY * Math.max(0, 1 - ratio);
+    }
+    this.setDisplaySize(width, height);
+    if (config.velocityX) {
+      config.velocityX *= scaleX;
+      if (this.damageActive) this.setVelocityX(config.velocityX);
+    }
   }
 
   private activate(): void {
@@ -140,7 +171,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    const width = this.scene.cameras.main.width;
+    const width = combatWidth(this.scene.cameras.main);
     if (this.x < -160 || this.x > width + 160) {
       this.kill();
     }

@@ -54,6 +54,34 @@ for (const viewport of [
   });
 }
 
+test('panoramic flight keeps controls, ship and physics together across a live resize @desktop-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.setViewportSize({ width: 2048, height: 864 });
+  await page.goto('/?browserHarness=1&startLevel=1&seed=18');
+  await waitForScene(page, 'Game');
+  const current = async () => (await snapshot(page)).flight;
+  await expect.poll(current).toMatchObject({ width: 1037, left: 505.5, playerX: 1024 });
+  const signature = page.getByRole('button', { name: /Activate Starburst/ });
+  await expect(signature).toBeVisible();
+  const box = await signature.boundingBox();
+  expect(box!.x + box!.width).toBeCloseTo(1522.5, 0);
+  // Pause is drawn in Phaser, while the signature button is in the DOM.
+  await page.mouse.click(box!.x + box!.width / 2, 106);
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 864 });
+  await expect.poll(current).toMatchObject({ width: 1024, left: 0, playerX: 512 });
+  await page.getByRole('button', { name: 'RESUME', exact: true }).click();
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await current())?.playerX).toBeGreaterThan(990);
+  await page.keyboard.up('ArrowRight');
+  await page.setViewportSize({ width: 2048, height: 864 });
+  await expect.poll(async () => (await current())?.playerX).toBeGreaterThan(1500);
+  expect((await current())!.playerX).toBeLessThan(1543);
+  assertNoBrowserErrors();
+});
+
 test('resizes, pauses, resumes, restores visibility, and lazy-routes scenes', async ({
   page,
   assertNoBrowserErrors,

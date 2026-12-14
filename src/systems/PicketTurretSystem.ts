@@ -7,7 +7,7 @@ import { audioManager } from './AudioManager';
 import type { EffectsManager } from './EffectsManager';
 import type { EnemyPool } from './EnemyPool';
 import { GAME_SCENE_EVENTS } from './GameSceneEvents';
-import { getViewportBounds } from '../utils/layout';
+import { getCombatBounds } from '../utils/layout';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
 import {
   getPicketTierConfig,
@@ -125,7 +125,7 @@ export class PicketTurretSystem {
       if (remaining > 0) {
         if (!this.steady && remaining <= TRACK_MS) {
           if (mount.tracking === undefined)
-            mount.tracking = picketTarget(this.targetGroups, getViewportBounds(this.scene), mount, time);
+            mount.tracking = picketTarget(this.targetGroups, getCombatBounds(this.scene), mount, time);
           if (mount.tracking?.active) {
             const angle = bearing(mount.sprite, mount.tracking) - mount.sprite.rotation;
             const elapsed = Math.min(TRACK_MS - remaining, time - mount.lastTurn);
@@ -139,7 +139,7 @@ export class PicketTurretSystem {
       mount.tracking = undefined;
 
       // Rescan every volley so target preferences apply to each shot.
-      const target = picketTarget(this.targetGroups, getViewportBounds(this.scene), mount, time);
+      const target = picketTarget(this.targetGroups, getCombatBounds(this.scene), mount, time);
       if (!target) {
         // Target-gated: hold fire and retry on a bounded cadence.
         mount.nextFireTime = time + PICKET_TARGET_RETRY_MS;
@@ -195,7 +195,7 @@ export class PicketTurretSystem {
   }
 
   private anchorMounts(): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const anchorY = viewport.top + viewport.height * PICKET_HARDPOINT_Y_RATIO;
 
     for (const mount of this.mounts) {

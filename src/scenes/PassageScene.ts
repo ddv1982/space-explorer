@@ -1,3 +1,4 @@
+import { flightX } from '@/utils/flightFrame';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
 import { CROSSINGS } from '@/config/crossings';
@@ -163,6 +164,7 @@ export class PassageScene extends Phaser.Scene {
       }
       clock += dt / 1000;
       const sail = unit * 0.23;
+
       if (docking > 0) {
         docking += dt / 1000;
         const t = ease(docking / DOCK_SECONDS);
@@ -179,7 +181,7 @@ export class PassageScene extends Phaser.Scene {
           .setVisible(true)
           .setAlpha(ease(t * 6));
         ship.place(
-          w * Phaser.Math.Linear(pilot.x, 0.5, t),
+          Phaser.Math.Linear(flightX(this.scale, pilot.x), w * 0.5, t),
           h * Phaser.Math.Linear(pilot.y, 0.43, t),
           sail * (1 - 0.82 * t),
           0,
@@ -200,11 +202,12 @@ export class PassageScene extends Phaser.Scene {
         return;
       }
       pilot.move(dt);
+      const px = flightX(this.scale, pilot.x);
       if (escaping && escape) {
         elapsed += dt / 1000;
         if (elapsed >= 12) return enterOrbit();
         vista.draw(dt, 0, false, false, state.passages);
-        ship.place(pilot.x * w, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
+        ship.place(px, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
         if (escape(elapsed, pilot.x, pilot.y)) {
           state.score += 250;
           message = 'Clear passage   +250';
@@ -230,8 +233,7 @@ export class PassageScene extends Phaser.Scene {
         return;
       }
       const t = elapsed / FLIGHT_SECONDS;
-      const px = pilot.x * w,
-        py = pilot.y * h;
+      const py = pilot.y * h;
       vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false, state.passages);
       ship.place(px, py, sail * (0.7 + pilot.y * 0.47), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
       station

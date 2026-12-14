@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
@@ -45,7 +46,7 @@ export function applyLensGravity(
   for (const ship of ships) {
     if (!ship.active || ship.order?.retreat || ship.order?.yielding || !near(ship, lens, radius)) continue;
     const pull = Phaser.Math.Clamp((lens.x - ship.x) * 1.6, -95, 95);
-    ship.x = Phaser.Math.Clamp(ship.x + (pull * dt) / 1000, 18, s.scene.scale.width - 18);
+    ship.x = Phaser.Math.Clamp(ship.x + (pull * dt) / 1000, 18, combatWidth(s.scene.scale) - 18);
   }
 }
 

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -64,7 +65,8 @@ export class Interception {
 
   update(dt: number, overlay: Phaser.GameObjects.Graphics, held: boolean): void {
     const { scene, player, levelManager, enemyPool } = this.context;
-    const { width, height } = scene.scale;
+    const width = combatWidth(scene.scale);
+    const { height } = scene.scale;
 
     if (this.warningRemainingMs <= 0) {
       this.cooldownMs -= dt;
@@ -159,7 +161,8 @@ class Flagship {
     incoming: EnemyBullet[],
     held: boolean
   ): void {
-    const { width, height } = this.context.scene.scale;
+    const width = combatWidth(this.context.scene.scale);
+    const { height } = this.context.scene.scale;
     this.ageMs += dt;
 
     const scale = Math.min(2.35, (width * (this.lane === 0.5 ? 0.47 : 0.34)) / 88, height / 222);
@@ -333,7 +336,7 @@ export class CommandWing {
       );
       const warningLabel =
         this.plan.length > 1 ? 'COMMAND FLEET INBOUND' : fleetCatalog.commanders[COMMANDER_FRAME[this.plan[0]]].name;
-      createShipLabel(scene, scene.scale.width / 2, scene.scale.height * 0.45, warningLabel, '#ffb791', 2200);
+      createShipLabel(scene, combatWidth(scene.scale) / 2, scene.scale.height * 0.45, warningLabel, '#ffb791', 2200);
       audioManager.playSfx('bossWarning');
     }
 

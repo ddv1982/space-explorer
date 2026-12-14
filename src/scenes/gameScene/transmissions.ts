@@ -1,3 +1,4 @@
+import { flightInset } from '@/utils/flightFrame';
 import { story } from '@/config/story/catalog';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting, type Line } from '@/config/story/chapters';
@@ -46,8 +47,9 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
       return true;
     const { right, top } = receiver().bounds(width, height);
     const margin = Math.min(20, width * 0.02);
+    const inset = flightInset(scene.scale);
     for (const body of scene.physics.world.bodies) {
-      if (body.enable && body.left <= right + margin && body.bottom > top) return true;
+      if (body.enable && body.left + inset <= right + margin && body.bottom > top) return true;
     }
     return false;
   }

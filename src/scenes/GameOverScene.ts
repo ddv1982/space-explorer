@@ -11,7 +11,7 @@ import { h, liveRegion, mountUiLayer } from '../ui/dom';
 import { bestScoreNote, countUp, formatScore, statCell } from '../ui/summary';
 import { startFreshRun, startExpedition } from './shared/startRun';
 import { getDeathCauseText } from './gameOverScene/deathCause';
-import { addDriftingMotes, addEdgeVignette } from './shared/runSummaryPresentation';
+import { addDriftingMotes, addEdgeVignette, summaryOrbit } from './shared/runSummaryPresentation';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 
 type TerminalAction = 'retry' | 'menu';
@@ -47,6 +47,7 @@ export class GameOverScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0a0308');
     this.parallax = new ParallaxBackground();
     this.parallax.create(this, runSummary.levelReached);
+    summaryOrbit(this, runSummary.levelReached);
 
     // Red wash, edge vignette and rising embers behind the summary.
     const bounds = { x: layout.left, y: layout.top, width: layout.width, height: layout.height };

@@ -13,10 +13,10 @@ export function ease(t: number) {
 const TRACKS = {
   horizon: { sizes: [1.34, 2.38, 1.98], inset: 0.69, y: 0.75, travel: 0.44 },
   rings: { sizes: [0.79, 1.28, 1.06], inset: 0.62, y: -0.03, travel: 0.21 },
-  moons: { sizes: [0.39, 0.51, 0.78], inset: 0.59, y: 0.21, travel: 0.19 },
-  orbit: { sizes: [0.6, 1.06, 1.27], inset: 0.7, y: 0.28, travel: 0.28 },
-  eclipse: { sizes: [0.56, 1.1, 0.94], inset: 0.71, y: 0.33, travel: 0.32 },
-  deep: { sizes: [0.25, 0.36, 0.67], inset: 0.45, y: 0.21, travel: 0.19 },
+  moons: { sizes: [0.55, 0.68, 0.84], inset: 0.59, y: 0.21, travel: 0.19 },
+  orbit: { sizes: [0.83, 1.12, 1.27], inset: 0.7, y: 0.28, travel: 0.28 },
+  eclipse: { sizes: [0.91, 1.2, 1.04], inset: 0.71, y: 0.33, travel: 0.32 },
+  deep: { sizes: [0.4, 0.54, 0.74], inset: 0.53, y: 0.21, travel: 0.19 },
 } as const;
 
 // Project a point moving toward the viewer at a uniform rate along the depth axis.

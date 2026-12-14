@@ -34,32 +34,12 @@ import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
-import { getViewportBounds } from '@/utils/layout';
+import { syncSceneViewport } from './flightViewport';
+import { getCombatBounds } from '@/utils/layout';
 
 function getPlayerSpawnPoint(scene: Phaser.Scene): { x: number; y: number } {
-  const viewport = getViewportBounds(scene);
+  const viewport = getCombatBounds(scene);
   return { x: viewport.centerX, y: viewport.bottom - 80 };
-}
-
-function syncSceneViewport(scene: Phaser.Scene): ReturnType<typeof getViewportBounds> {
-  const viewport = getViewportBounds(scene);
-  scene.cameras.main.setViewport(0, 0, viewport.width, viewport.height);
-  scene.cameras.main.setSize(viewport.width, viewport.height);
-  scene.cameras.main.setBounds(0, 0, viewport.width, viewport.height);
-  scene.physics.world.setBounds(0, 0, viewport.width, viewport.height);
-  return viewport;
-}
-
-function clampPlayerToViewport(scene: Phaser.Scene, player: Player | null | undefined): void {
-  if (!player?.body) return;
-  const viewport = getViewportBounds(scene);
-  const halfWidth = player.displayWidth / 2;
-  const halfHeight = player.displayHeight / 2;
-  player.setPosition(
-    Phaser.Math.Clamp(player.x, viewport.left + halfWidth, viewport.right - halfWidth),
-    Phaser.Math.Clamp(player.y, viewport.top + halfHeight, viewport.bottom - halfHeight)
-  );
-  (player.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
 }
 
 function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
@@ -75,10 +55,10 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   audioManager.init();
 
   scene.cameras.main.setBackgroundColor(levelConfig.bgColor);
-  syncSceneViewport(scene);
+  const { inset } = syncSceneViewport(scene);
   const spawn = getPlayerSpawnPoint(scene);
   const parallax = new ParallaxBackground();
-  parallax.create(scene, state.level, variation.sky);
+  parallax.create(scene, state.level, variation.sky, inset);
   parallax.setSectionAtmosphere(section, progress);
   const effectsManager = new EffectsManager(scene);
 
@@ -141,19 +121,20 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
 export type Flight = ReturnType<typeof createSector>;
 
 function bindFlightControls(
-  { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Flight,
+  { scene, mobileControls, parallax, hud, picketTurrets, landscape, player, effectsManager, waveManager }: Flight,
   getBoss: () => Boss | null
 ) {
   const resize = () => {
-    const { width, height } = syncSceneViewport(scene);
-    parallax.resize(width, height);
+    const { width, height, inset, scaleX, scaleY } = syncSceneViewport(scene, player);
+    effectsManager.reframeWarnings(scaleX, scaleY);
+    waveManager.reframePendingSpawns(scaleX, scaleY);
+    parallax.resize(width, height, inset);
     const boss = getBoss();
     boss?.layout();
     if (boss?.twin?.active) boss.twin.layout();
     mobileControls.relayout();
     hud.relayout();
     picketTurrets.relayout();
-    clampPlayerToViewport(scene, player);
     landscape.layout();
   };
   // Only a real touch hands control back after a keypress, even on hybrid devices.
@@ -170,6 +151,7 @@ function bindFlightControls(
     scene.input.off('pointerdown', restore);
     scene.input.keyboard?.off('keydown', suppress);
     scene.scale.off(Phaser.Scale.Events.RESIZE, resize);
+    scene.game.canvas.parentElement?.style.removeProperty('--flight-inset');
   };
 }
 
@@ -233,7 +215,14 @@ export function createGameplaySession(scene: Phaser.Scene) {
   const autosaveWarning = consumeAutosaveWarning(scene.registry);
   let autosaveAlertCleanup: (() => void) | undefined;
   if (autosaveWarning) {
-    createShipLabel(scene, scene.scale.width / 2, 168, 'AUTOSAVE FAILED • CHECKPOINT NOT SAVED', '#ff9e8a', 4200);
+    createShipLabel(
+      scene,
+      getCombatBounds(scene).centerX,
+      168,
+      'AUTOSAVE FAILED • CHECKPOINT NOT SAVED',
+      '#ff9e8a',
+      4200
+    );
     if (typeof document !== 'undefined') {
       const host = document.getElementById('game-root') ?? document.body;
       const alert = document.createElement('p');

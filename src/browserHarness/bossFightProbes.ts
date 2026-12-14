@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { gameSession } from './gameSession';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '@/config/flightConfig';
@@ -99,7 +100,7 @@ function steerBot(session: ReturnType<typeof requireSession>, memory: BotMemory)
     return;
   }
 
-  const width = scene.scale.width;
+  const width = combatWidth(scene.scale);
   const current = session.getBoss();
   const boss = current?.active ? current : null;
   const bossVx =

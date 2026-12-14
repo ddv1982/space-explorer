@@ -1,3 +1,4 @@
+import { flightX } from '../../src/utils/flightFrame';
 import { getShipHull } from '../../src/config/shipHulls';
 import { getSystemResonance, type SupportSystemId } from '../../src/config/shipSystems';
 import { expect, openMenu, pinQualityTier, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
@@ -442,7 +443,7 @@ test('on-screen pause and unlocked gun swap work without a keyboard', async ({
     window.localStorage.setItem('space-explorer.autoFire.v1', JSON.stringify({ touch: false, keyboard: false }))
   );
   const viewport = page.viewportSize()!;
-  const x = viewport.width - 44;
+  const x = flightX(viewport, 1) - 44;
   const tap = async (y: number) => {
     if (isMobile) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);

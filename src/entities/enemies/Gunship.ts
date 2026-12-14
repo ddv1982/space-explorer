@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { EnemyBullet } from '../EnemyBullet';
@@ -46,7 +47,7 @@ export class Gunship extends EnemyBase {
     // Flank instead of stacking directly above the pilot. Switch shoulders after each spread.
     const cooldown = this.veteran ? 1850 : this.fireCooldown;
     const side = Math.floor(time / cooldown) % 2 === 0 ? 1 : -1;
-    const offset = this.order ? 0 : Math.min(146, (this.scene.cameras.main.width || 720) * 0.22) * side;
+    const offset = this.order ? 0 : Math.min(146, (combatWidth(this.scene.cameras.main) || 720) * 0.22) * side;
     const vx = this.pursuit(92, offset);
     this.setVelocityX(vx);
     this.rotation = -vx * 0.0015;

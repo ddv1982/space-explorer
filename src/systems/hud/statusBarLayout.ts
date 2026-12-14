@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getViewportBounds } from '../../utils/layout';
+import { getHudBounds } from '../../utils/layout';
 import type { ChainState } from '../ScoreManager';
 import { isMaxChainMultiplier } from '../chainOverdrive';
 
@@ -94,7 +94,7 @@ export interface HudLayoutMetrics {
 }
 
 export function getLayoutMetrics(scene: Phaser.Scene, gunRow: boolean): HudLayoutMetrics {
-  const viewport = getViewportBounds(scene);
+  const viewport = getHudBounds(scene);
   const compact = viewport.width < COMPACT_WIDTH;
   const clusterTop = viewport.top + (compact ? 22 : 12);
   const hullX = viewport.left + EDGE_INSET;
