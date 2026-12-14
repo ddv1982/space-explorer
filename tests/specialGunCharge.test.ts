@@ -231,7 +231,6 @@ function createFrameHarness(level: number, touch = false) {
     pauseStateController: { togglePauseRequest: () => {}, isGameplayPaused: () => paused },
     flow: {
       isGameplayLocked: () => false,
-      sampleRespawnTransitionFrame: () => {},
       isTerminalTransitionActive: () => false,
     },
     parallax: { update: () => {}, setSectionAtmosphere: () => {} },

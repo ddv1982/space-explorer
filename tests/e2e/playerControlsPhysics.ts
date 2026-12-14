@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../../src/config/flightConfig';
 import { Player } from '../../src/entities/Player';
+import { bindRenderMotion } from '../../src/systems/flight/renderMotion';
 import { InputManager } from '../../src/systems/InputManager';
 
 interface Measurement {
   updateHz: number;
   physicsHz: number;
+  movingFrames: number;
+  physicsMoves: number;
   cardinalSpeed: number;
   tapDistance: number;
   diagonalSpeed: number;
@@ -48,13 +51,25 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             if (!(body instanceof Phaser.Physics.Arcade.Body)) throw new Error('Missing dynamic body');
             const stepMs = 1000 / updateHz;
             this.physics.world.setFPS(physicsHz);
+            const unbind = bindRenderMotion(this);
+            let lastX = player.x,
+              movingFrames = 0,
+              physicsMoves = 0;
             const step = (x: number, y = 0) => {
               right.isDown = x > 0;
               left.isDown = x < 0;
               up.isDown = y < 0;
               player.update(input, stepMs);
-              this.physics.world.update(0, stepMs);
-              this.physics.world.postUpdate();
+              const before = player.x;
+              this.events.emit(Phaser.Scenes.Events.UPDATE, 0, stepMs);
+              this.events.emit(Phaser.Scenes.Events.POST_UPDATE, 0, stepMs);
+              const simulated = player.x;
+              if (simulated !== before) physicsMoves++;
+              this.events.emit(Phaser.Scenes.Events.PRE_RENDER);
+              if (player.x > lastX) movingFrames++;
+              lastX = player.x;
+              this.events.emit(Phaser.Scenes.Events.RENDER);
+              if (player.x !== simulated) throw Error('Camera pose leaked into the simulation');
             };
             const reset = () => {
               body.reset(0, 0);
@@ -65,6 +80,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
               step(1);
               if (!cruiseMs && body.velocity.x >= FLIGHT_CONFIG.maxSpeed - 1e-6) cruiseMs = (frame + 1) * stepMs;
             }
+            const motion = { movingFrames, physicsMoves };
             const cardinalSpeed = body.velocity.length();
             const releaseStart = body.x;
             let releaseMs = 0;
@@ -96,6 +112,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
             for (let frame = 0; frame < updateHz / 10; frame++) step(1);
             for (let frame = 0; frame < updateHz / 2; frame++) step(0);
             results.push({
+              ...motion,
               cruiseMs,
               tapDistance: body.x - start,
               updateHz,
@@ -113,6 +130,7 @@ export function measurePlayerControls(): Promise<Measurement[]> {
               muzzleY,
               rotation,
             });
+            unbind();
             player.destroy();
           }
           this.game.destroy(true);

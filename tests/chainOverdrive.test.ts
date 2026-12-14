@@ -84,7 +84,6 @@ function createFiringHarness(chainMultiplier: number) {
     pauseStateController: null,
     flow: {
       isGameplayLocked: () => paused,
-      sampleRespawnTransitionFrame: () => {},
       isTerminalTransitionActive: () => false,
     },
     parallax: {
@@ -104,6 +103,7 @@ function createFiringHarness(chainMultiplier: number) {
     shipSystems: {
       getSystems: () => ({ support: null, late: null }),
       getGun: () => null,
+      getHomeGun: () => 'lance',
       getGunCharge: () => 0,
       trySwapGun: () => 'unavailable',
       updateGunCharge: () => false,

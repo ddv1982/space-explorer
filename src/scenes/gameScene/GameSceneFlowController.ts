@@ -7,7 +7,6 @@ import type { Player } from '@/entities/Player';
 import type { CollisionManager } from '@/systems/CollisionManager';
 import type { LevelManager } from '@/systems/LevelManager';
 import type { ScoreManager } from '@/systems/ScoreManager';
-import { RespawnFrameProbe } from './respawnFrameProbe';
 
 type TerminalTransition = 'player-death' | 'level-complete';
 
@@ -23,7 +22,7 @@ type CollisionFlow = Pick<
   'clearPlayerHazards' | 'setTerminalTransitionActive' | 'setRespawnInProgress'
 >;
 export interface GameSceneFlowContext {
-  scene: { time: { now: number; delayedCall(delay: number, callback: () => void): Timer } };
+  scene: { time: { delayedCall(delay: number, callback: () => void): Timer } };
   registry: PlayerStateRegistry;
   player: Pick<Player, 'isAlive' | 'hp' | 'maxHp' | 'shields' | 'prepareForRespawn' | 'spawn'>;
   collisionManager: CollisionFlow;
@@ -58,16 +57,6 @@ export class GameSceneFlowController {
   private remainingLives = 0;
   private respawnInProgress = false;
   private respawnScenePaused = false;
-  private readonly respawnFrameProbe = new RespawnFrameProbe();
-
-  setRespawnFrameProbeEnabled(enabled: boolean): void {
-    this.respawnFrameProbe.setEnabled(enabled);
-  }
-
-  sampleRespawnTransitionFrame(deltaMs: number): void {
-    this.respawnFrameProbe.sampleFrame(deltaMs);
-  }
-
   reset(remainingLives: number): void {
     this.clearPendingTransitions();
     this.resetFlowState(remainingLives);
@@ -247,7 +236,6 @@ export class GameSceneFlowController {
     this.remainingLives = remainingLives;
     this.respawnInProgress = false;
     this.respawnScenePaused = false;
-    this.respawnFrameProbe.abort();
   }
 
   private persistGameOverState(
@@ -282,7 +270,6 @@ export class GameSceneFlowController {
     }
 
     this.respawnInProgress = true;
-    this.respawnFrameProbe.begin(context.scene.time.now);
     this.clearPendingLevelCompleteTransition();
     context.stopPlayerMotion();
     context.collisionManager.setRespawnInProgress(true);
@@ -318,24 +305,11 @@ export class GameSceneFlowController {
     this.clearPendingRespawn();
     this.resumeSceneAfterRespawnPause(context);
 
-    if (this.isTerminalTransitionActive()) {
-      this.cancelRespawnTransition(context);
-      return;
-    }
-
-    if (context.player.isAlive) {
-      this.cancelRespawnTransition(context);
-      this.requestLevelCompleteFlush(context);
-      return;
-    }
-
-    this.respawnPlayer(context);
-    this.finishRespawnTransition(context, 'respawned');
-    this.requestLevelCompleteFlush(context);
-  }
-
-  private cancelRespawnTransition(context: GameSceneFlowContext): void {
-    this.finishRespawnTransition(context, 'cancelled');
+    const terminal = this.isTerminalTransitionActive();
+    if (!terminal && !context.player.isAlive) this.respawnPlayer(context);
+    this.respawnInProgress = false;
+    context.collisionManager.setRespawnInProgress(false);
+    if (!terminal) this.requestLevelCompleteFlush(context);
   }
 
   private respawnPlayer(context: GameSceneFlowContext): void {
@@ -351,12 +325,6 @@ export class GameSceneFlowController {
       ),
       invulnerabilityDuration: PLAYER_RESPAWN_INVULNERABILITY_MS,
     });
-  }
-
-  private finishRespawnTransition(context: GameSceneFlowContext, outcome: 'cancelled' | 'respawned'): void {
-    this.respawnInProgress = false;
-    context.collisionManager.setRespawnInProgress(false);
-    this.respawnFrameProbe.finish(outcome, context.scene.time.now);
   }
 
   private beginTerminalTransition(context: GameSceneFlowContext, state: TerminalTransition): void {

@@ -80,7 +80,7 @@ export function createWeather(
     if (!visible) return 0;
     if (layer.x !== x || layer.y !== y) layer.setPosition(x, y);
     if (layer.scaleX !== 2 * reach) layer.setScale(2 * reach);
-    const lit = motion && detail && !speedTier && runtimePerformanceBudget.getSnapshot().pressureLevel < 2;
+    const lit = motion && detail && !speedTier && runtimePerformanceBudget.pressure < 2;
     world[1] = exposure;
     cell[0] = f.angle;
     rot[2] = Math.cos(-f.angle);

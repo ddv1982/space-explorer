@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import { BULLET_SPEED } from '@/config/constants';
 import { fittingFrame } from '@/config/shipSystems';
@@ -64,7 +64,7 @@ export function loadout(s: Sector) {
       createShipLabel(scene, player.x, player.y, 'RESERVE SHIELD', '#ffcf80');
     }
   }
-  function update(dt: number) {
+  function syncGear() {
     const style = shipSystems.getSystems().late;
     gear.setVisible(!!style && player.isAlive && player.visible);
     if (gear.visible && style) {
@@ -73,10 +73,13 @@ export function loadout(s: Sector) {
       if (gear.frame.name !== frame) gear.setFrame(frame);
       gear.setPosition(player.x, player.y).setRotation(player.rotation).setAlpha(player.alpha);
     }
+  }
+  scene.events.on(Phaser.Scenes.Events.PRE_RENDER, syncGear);
+  function update(dt: number) {
     cooldown = Math.max(0, cooldown - dt);
     if (!ghost || life <= 0) return;
     life -= dt;
-    if (life <= 0 || !player.isAlive || style !== 'salvager') return dismissDecoy();
+    if (life <= 0 || !player.isAlive || shipSystems.getSystems().late !== 'salvager') return dismissDecoy();
     if (getBackgroundMotion() === 'glide') ghost.y = Math.max(40, ghost.y - dt * 0.063);
     ghost.setAlpha(0.56 * Math.min(1, life / 450));
   }
@@ -85,6 +88,10 @@ export function loadout(s: Sector) {
     deployDecoy,
     hit,
     update,
+    destroy() {
+      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, syncGear);
+      dismissDecoy();
+    },
     clear() {
       dismissDecoy();
       gear.setVisible(false);

@@ -27,6 +27,8 @@ export type MusicTrack = ProceduralMusicTrackConfig | 'ambient';
 export class MusicManager {
   private ambient = new AmbientTheme();
   private bus: MusicBus | null = null;
+  private spare: MusicBus | null = null;
+  private warmup?: number;
   private timer: number | null = null;
   private activeTrack: MusicTrack | null = null;
   private retiringBuses = new Map<MusicBus, number>();
@@ -66,13 +68,25 @@ export class MusicManager {
   playMusic(track: MusicTrack): void {
     const ctx = this.contextManager.getCtx();
     const destination = this.contextManager.getMusicBus();
-    if (!ctx || !destination || this.activeTrack === track) return;
+    if (!ctx || !destination) return;
+    if (this.bus && this.bus.output.context !== ctx) this.resetNodes();
+    if (this.activeTrack === track) return;
 
     const crossfading = this.activeTrack !== null;
     if (crossfading) this.retireBus(ctx);
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
-    this.bus = createMusicBus(ctx, destination);
+    // Assigning a fresh convolution impulse can block the boss-entry frame.
+    // Keep one silent bus ready, without reusing a previous track's tails.
+    this.bus = this.spare ?? createMusicBus(ctx, destination);
+    this.spare = null;
+    if (this.warmup === undefined && typeof window.requestIdleCallback === 'function') {
+      this.warmup = window.requestIdleCallback(() => {
+        this.warmup = undefined;
+        if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed')
+          this.spare = createMusicBus(ctx, destination);
+      });
+    }
     this.activeTrack = track;
     this.applyOutputGain(0);
     this.bus.fade.gain.value = 0;
@@ -128,6 +142,10 @@ export class MusicManager {
       clearTimeout(this.timer);
     }
     this.ambient.stop();
+    if (this.warmup !== undefined) window.cancelIdleCallback(this.warmup);
+    this.warmup = undefined;
+    disconnectMusicBus(this.spare);
+    this.spare = null;
     disconnectMusicBus(this.bus);
     for (const [bus, timer] of this.retiringBuses) {
       clearTimeout(timer);

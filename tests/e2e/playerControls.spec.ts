@@ -32,6 +32,8 @@ test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', asy
   const result = await measureControls(page);
   expect(result).toHaveLength(3);
   for (const item of result) {
+    expect(item.physicsMoves).toBe(item.physicsHz);
+    expect(item.movingFrames).toBeGreaterThanOrEqual(item.updateHz - 2);
     expect(item.cardinalSpeed).toBeCloseTo(800);
     expect(item.diagonalSpeed / item.cardinalSpeed).toBeCloseTo(1, 2);
     expect([item.bodyWidth, item.bodyHeight]).toEqual([24, 32]);

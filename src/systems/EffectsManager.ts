@@ -116,7 +116,7 @@ export class EffectsManager {
   private resolveLightingBudget() {
     return resolveLightingBudget(getVisualQualityProfile(), {
       touchDevice: isTouchMobileDevice(),
-      pressureLevel: runtimePerformanceBudget.getSnapshot().pressureLevel,
+      pressureLevel: runtimePerformanceBudget.pressure,
       reducedMotion: prefersReducedMotion(),
     });
   }

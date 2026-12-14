@@ -19,7 +19,6 @@ describe('RuntimePerformanceBudget', () => {
       pressureLevel: 3,
       particleScale: 0.42,
       trailIntervalScale: 2.25,
-      glowEnabled: false,
     });
   });
 
@@ -31,6 +30,27 @@ describe('RuntimePerformanceBudget', () => {
     expect(budget.getSnapshot().pressureLevel).toBe(2);
     sampleWindow(budget, 16);
     expect(budget.getSnapshot().pressureLevel).toBe(1);
+  });
+
+  test.each([60, 100, 120, 144])('detects missed refreshes at %i Hz without reacting to isolated jitter', (hz) => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    const interval = 1000 / hz;
+    for (let i = 0; i < 120; i++) budget.sampleFrame(i === 0 ? 6 : interval);
+    expect(budget.getSnapshot().frameBudgetMs).toBeCloseTo(interval);
+    expect(budget.pressure).toBe(0);
+    for (let i = 0; i < 120; i++) budget.sampleFrame(i % 6 === 0 ? 2 * interval : interval);
+    expect(budget.pressure).toBe(1);
+    expect(budget.getSnapshot().droppedFrameRatio).toBeCloseTo(1 / 6);
+    for (let i = 0; i < 4; i++) sampleWindow(budget, interval);
+    expect(budget.pressure).toBe(0);
+  });
+
+  test('a change from a high refresh display to 60 Hz settles without a permanent quality cut', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    sampleWindow(budget, 1000 / 120);
+    for (let i = 0; i < 5; i++) sampleWindow(budget, 1000 / 60);
+    expect(budget.pressure).toBe(0);
+    expect(budget.getSnapshot().frameBudgetMs).toBeCloseTo(1000 / 60);
   });
 
   test('ignores invalid, paused, and debugger-sized deltas', () => {

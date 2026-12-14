@@ -1,14 +1,11 @@
+import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
 import { horizonKey, ease } from '@/systems/flight/passage';
 import type { FlightPath } from '@/config/flightPaths';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { getPlanetPortraitKey, MENU_PLANETS } from '../planetIntermission/planetPortraits';
-import {
-  getPlanetIntermissionProfile,
-  RING,
-  type PlanetIntermissionProfile,
-} from '../planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile, RING } from '../planetIntermission/planetProfiles';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 /** Reflect one high-resolution quadrant around the same pivot as the baked shadow. */

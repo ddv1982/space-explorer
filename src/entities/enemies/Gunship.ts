@@ -23,6 +23,10 @@ export class Gunship extends EnemyBase {
     this.speed = GUNSHIP_SPEED;
     this.scoreValue = GUNSHIP_SCORE;
     this.enemyType = 'gunship';
+    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.syncMount, this);
+    this.once(Phaser.GameObjects.Events.DESTROY, () =>
+      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.syncMount, this)
+    );
     this.mount = scene.add.image(x, y, 'mechanisms', '0').setDepth(3.12).setScale(0.58).setVisible(false);
   }
 
@@ -59,8 +63,7 @@ export class Gunship extends EnemyBase {
     }
   }
 
-  override preUpdate(time: number, delta: number) {
-    super.preUpdate(time, delta);
+  private syncMount() {
     if (!this.active) return;
 
     const kick =

@@ -39,7 +39,6 @@ function createRegistry(initial: Record<string, unknown> = {}): RegistryLike {
 function createTimerHarness() {
   const timers: FakeTimer[] = [];
   const time = {
-    now: 0,
     delayedCall: mock((delay: number, callback: () => void): FakeTimer => {
       const timer: FakeTimer = {
         delay,
@@ -63,7 +62,6 @@ function createTimerHarness() {
     }
 
     timer.removed = true;
-    time.now += timer.delay;
     timer.callback();
     return true;
   };

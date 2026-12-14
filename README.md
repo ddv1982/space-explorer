@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v12.0.0](https://img.shields.io/badge/game-v12.0.0-38bdb7)](package.json)
+[![Space Explorer v12.1.0](https://img.shields.io/badge/game-v12.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -384,6 +384,8 @@ nonessential effects only after sustained frame-delivery pressure, restoring the
 gradually once stable delivery returns. Low is the baked look with no dynamic
 lights or additional bloom. Saved Standard or High choices from earlier versions load as Auto.
 Gameplay timing, physics, damage, and encounter pacing are never changed.
+
+On high-refresh displays, the camera blends ship and projectile positions between 60 Hz physics ticks. Collision checks and aiming use the original positions. Auto estimates the display cadence from recent frame intervals and adjusts its effects budget from 60 through 144 Hz. See [performance measurements](docs/performance.md).
 
 Lit hulls use four coverage samples per pixel on GPUs with shader derivatives. The game smooths geometric edges with signed distance fields and filters power-of-two artwork with mipmaps. The backbuffer stays single-sampled.
 

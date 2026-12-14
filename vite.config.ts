@@ -1,3 +1,6 @@
+import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
+import { shaders } from './src/config/shaders.ts';
+import { SFX } from './src/systems/audio/sfx/recipes.ts';
 import { SECTOR_PATHS } from './src/config/flightPaths.ts';
 import { EXPEDITION } from './src/config/sites.ts';
 import { CROSSINGS } from './src/config/crossings.ts';
@@ -9,6 +12,19 @@ import { LEVELS } from './src/config/levels/registry.ts';
 // Browser tests run against the dev server (the harness is dev-only); keep their pages stable.
 const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 
+// Keep the runtime exports stable for all consumers. Boot fills these containers
+// from one content-hashed request before any scene builds shaders or audio.
+const dataModules = new Map([
+  ['config/story/catalog', 'export const story = {};'],
+  ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
+  ['config/sites', 'export const EXPEDITION = [];'],
+  ['config/crossings', 'export const CROSSINGS = [];'],
+  ['config/planetProfiles', 'export const PLANET_INTERMISSION_PROFILES = [];'],
+  ['config/shaders', 'export const shaders = {};'],
+  ['systems/audio/sfx/recipes', 'export const SFX = {};'],
+]);
+const source = path.resolve(import.meta.dirname, 'src');
+
 export default defineConfig({
   // The authoring modules expand scores and waves at build time. Ship their data as a
   // separately cached asset, keeping the generators out of the browser's module graph.
@@ -17,12 +33,9 @@ export default defineConfig({
       name: 'campaign-data',
       apply: 'build',
       load(id) {
-        if (id === path.resolve(import.meta.dirname, 'src/config/story/catalog.ts')) return 'export const story = {};';
-        if (id === path.resolve(import.meta.dirname, 'src/config/flightPaths.ts'))
-          return 'export const SECTOR_PATHS = [];';
-        if (id === path.resolve(import.meta.dirname, 'src/config/sites.ts')) return 'export const EXPEDITION = [];';
-        if (id === path.resolve(import.meta.dirname, 'src/config/crossings.ts')) return 'export const CROSSINGS = [];';
-        if (id !== path.resolve(import.meta.dirname, 'src/config/levels/registry.ts')) return;
+        if (!id.endsWith('.ts')) return;
+        const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
+        if (key !== 'config/levels/registry') return dataModules.get(key);
         const ref = this.emitFile({
           type: 'asset',
           name: 'campaign.json',
@@ -32,6 +45,9 @@ export default defineConfig({
             paths: SECTOR_PATHS,
             sites: EXPEDITION,
             crossings: CROSSINGS,
+            shaders,
+            sounds: SFX,
+            planets: PLANET_INTERMISSION_PROFILES,
           }),
         });
         return `export const LEVELS = []; export const campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;

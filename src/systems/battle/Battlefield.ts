@@ -35,7 +35,7 @@ export class Battlefield {
   private formation: Formation;
   private ink: Phaser.GameObjects.Graphics;
   private inkDirty = false;
-  private equipment?: ReturnType<typeof loadout>;
+  private readonly equipment: ReturnType<typeof loadout>;
   private wing?: Veyra;
   private readonly level: number;
   private readonly config: LevelConfig;
@@ -65,7 +65,7 @@ export class Battlefield {
     s.shipSystems.onGraze = this.equipment.graze;
     s.shipSystems.onSurgePulse = () => {
       const { support, late } = s.shipSystems.getSystems();
-      if (support === 'surgeCore' && late === 'salvager') this.equipment?.deployDecoy(true);
+      if (support === 'surgeCore' && late === 'salvager') this.equipment.deployDecoy(true);
     };
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
     this.path = SECTOR_PATHS[level - 1].paths[s.parallax.sky.pathIndex];
@@ -90,7 +90,7 @@ export class Battlefield {
     scene.events.on(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   destroy() {
-    this.equipment?.clear();
+    this.equipment.destroy();
     this.s.collisionManager.onRockShattered = undefined;
     this.s.collisionManager.onMineDestroyed = undefined;
     this.s.shipSystems.onGraze = undefined;
@@ -102,7 +102,7 @@ export class Battlefield {
     this.hit();
     this.s.calls?.cancel('worried');
     this.clearInk();
-    this.equipment?.clear();
+    this.equipment.clear();
     this.wing?.standDown();
   };
   private clearInk() {
@@ -118,7 +118,7 @@ export class Battlefield {
     return this.ink;
   }
   private hit = () => {
-    this.equipment?.hit();
+    this.equipment.hit();
     const { player, calls } = this.s;
     if (this.level >= 7 && player.hp > 0 && player.hp <= player.maxHp * 0.3) calls?.post('worried', 6500, true);
     this.relief = 3800;
@@ -335,7 +335,7 @@ export class Battlefield {
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
     if (this.blasts.length) this.detonate();
-    this.equipment?.update(dt);
+    this.equipment.update(dt);
     const { player, director } = this.s;
     if (player.isAlive && player.hp < player.maxHp && director.claimRepair()) {
       player.hp = Math.min(player.maxHp, player.hp + 1);

@@ -58,7 +58,7 @@ export class EngineFlame {
     this.plume = flame(engineTint, 0.2);
     this.cores = [flame(coreTint, 0.25), flame(coreTint, 0.25)];
     this.reducedMotion = prefersReducedMotion();
-    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
+    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.sync, this);
     this.sync();
   }
 
@@ -150,7 +150,7 @@ export class EngineFlame {
   }
 
   destroy(): void {
-    this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
+    this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.sync, this);
     this.halo.destroy();
     this.plume.destroy();
     this.sideJet.destroy();

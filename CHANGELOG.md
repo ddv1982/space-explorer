@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [12.1.0] - 2026-12-14
+
+### Fluid Flight
+
+- Ships, projectiles and drifting debris move smoothly between physics ticks on high-refresh screens. Engine flames, fittings and gunship mounts follow the rendered hull. Flight dynamics and hitboxes are unchanged.
+- Auto adjusts its effects budget to the browser’s measured refresh cadence. Boss arrivals avoid a redundant track switch and browsers with idle callbacks can prepare the next music mix ahead of time.
+- The production build loads planet profiles, shader sources and sound recipes with the existing campaign download. The browser harness replaces the old respawn-only debug query.
+
 ## [12.0.0] - 2026-12-14
 
 ### A Living Universe
