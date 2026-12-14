@@ -72,6 +72,10 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
         .setRotation(tilt + side * travel * (debris ? 1.5 : 0.23))
         .setAlpha(opacity * ease((distanceFromCentre / width - 0.18) / 0.15) * (i ? 0.86 : 1));
     }
+    const leadVisible = formation[0].hull.visible;
+    lights.setVisible(leadVisible);
+    wake.setVisible(leadVisible);
+    if (!leadVisible) return;
     const size = formation[0].hull.displayWidth;
     const signal = 0.36 + 0.64 * Math.pow(Math.cos(progress * 22), 12);
     lights
