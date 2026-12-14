@@ -1,4 +1,4 @@
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { ObservationContext } from './contracts';
 import type { Bullet } from '@/entities/Bullet';
 import type { Dodger } from '@/entities/enemies/Dodger';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
@@ -31,7 +31,7 @@ export class PilotObservation {
     public x: number,
     private readonly mirror: boolean
   ) {}
-  update(dt: number, sector: Sector, ships: readonly EnemyBase[], shots: readonly Bullet[]) {
+  update(dt: number, sector: ObservationContext, ships: readonly EnemyBase[], shots: readonly Bullet[]) {
     this.remaining -= dt;
     if (this.remaining > 0) return;
     this.remaining = 210;

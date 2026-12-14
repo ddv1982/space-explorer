@@ -23,9 +23,9 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 - Systems in `src/systems` should stay focused on one area of behavior:
   - `LevelManager` tracks progress, boss timing, and completion state.
-  - `Battlefield` owns the current formation, local terrain and commander support for one sector. It may suppress ambient spawns while scripted waves and hazards continue.
+  - `Battlefield` owns the current formation, local terrain and boss-fight support (`BossSupportController`) for one sector through narrow interfaces in `systems/battle/contracts.ts`. Terrain interaction rules live in `systems/battle/terrainMechanics.ts`. It may suppress ambient spawns while scripted waves and hazards continue.
   - Each sector constructs a fresh `WaveManager` with its level config and mirror direction. Section changes reset hazard cadence and queued wormholes. A life loss grants temporary relief while preserving the record of claimed events.
-  - `Boss` owns the hull, movement and phase clock. `BossAttackRuntime` fires the chosen volley. A phase change cancels pending burst shots. A new fight also resets wall openings and damaged-battery shot counts.
+  - `Boss` owns the hull, movement and phase clock. `BossAttackRuntime` fires the chosen volley and `BossTintController` owns shield state and timed impact/phase flashes. A phase change cancels pending burst shots. A new fight also resets wall openings and damaged-battery shot counts.
   - `LastLifeHelperWing` creates one body per save slot. An inactive ship may be waiting to respawn, so its body stays reserved until the sector ends.
   - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups, plus shared `kamikaze`, `impact`, and `boss` collision buckets so overlap registration stays flat regardless of roster size.
   - `CollisionManager` owns overlap wiring and emits gameplay events instead of changing scenes directly.
@@ -39,6 +39,8 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - `GameScene` currently treats terminal transitions as effectively one-way once they are committed, with one deliberate exception: a pending level-complete handoff can still be canceled if a fatal hit needs to take precedence first. Preserve that guard/precedence rule before adding new end-of-level or death behavior.
 - Optional cleanup and feedback that should not block scene completion should stay wrapped in best-effort helpers, matching the existing `runBestEffort` usage in gameplay and collision code.
 - Collision handlers supply a typed damage source before `Player.takeDamage` resolves the hit. The synchronous `player-death` event carries the fatal result and remains the authoritative flow transition. Shield and hull feedback share attribution without changing shield absorption or difficulty scaling.
+- `systems/combatRewards.ts` is the single policy module for enemy defeat rewards (`combat` vs `contact` attribution, kill credits, close-range bonuses, secondary blasts, and guaranteed vs random drops).
+- `SaveSlotStorage.ts` owns localStorage persistence and validation; slot display formatting lives in `systems/saveSlots/viewModel.ts`. Campaign autosave on departure runs through `persistCampaignAutosave` and surfaces a one-shot warning when browser storage rejects the write.
 - `RunSummaryData.deathCause` is nullable for legacy or nonfatal summaries. GameOver formats the stored source and never guesses a cause from nearby objects.
 
 ## Shared Player State and Run Summary Contracts
@@ -103,7 +105,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 ## Structural guardrails
 
 - Keep modules small enough to read in one sitting; split by responsibility, not to satisfy a line count.
-- Run `bun run check:architecture` to check static runtime imports. Type-only references and lazy scene loading are excluded.
+- Run `bun run check:architecture` to check static runtime import cycles and enforce layer boundaries (`config`, `utils`, `entities`, `systems`, and `ui` never import `scenes`; `config` has no runtime imports from `systems`, `entities`, or `ui`; `entities` never import `ui`). Type-only references do not complete runtime cycles, and lazy scene loading stays outside the startup graph.
 - TypeScript checks unused locals and parameters in source, scripts and tests. Run `bun run knip` for unused files and exports.
 
 ## Maintainability scorecard

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import type { InputManager } from '@/systems/InputManager';
 import { centerHorizontally, getViewportLayout } from '@/utils/layout';
-import { drawAngledRectPath, drawNeonFrame, NEON, NEON_TEXT, neonLabelStyle } from '@/scenes/shared/neonUiTheme';
+import { drawAngledRectPath, drawNeonFrame } from '@/scenes/shared/neonUiTheme';
+import { NEON, NEON_TEXT, neonLabelStyle } from '@/ui/neonTheme';
 import { getAutoFireSettings } from '@/config/autoFireSettings';
 import { isHardwareKeyboardDetected, onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 

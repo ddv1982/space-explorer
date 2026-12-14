@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { TRUCE_WINDOW, type Rival } from '@/entities/enemies/Rival';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
-import { neonLabelStyle } from '@/scenes/shared/neonUiTheme';
+import type { DuelContext } from './contracts';
+import { neonLabelStyle } from '@/ui/neonTheme';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import type { PilotObservation } from './observation';
 
@@ -11,7 +11,7 @@ export class Duel {
   private offerTime = 0;
   private clearTime = 0;
   private prompt?: Phaser.GameObjects.Text;
-  constructor(private readonly s: Sector) {}
+  constructor(private readonly s: DuelContext) {}
   reset() {
     this.offerTime = this.clearTime = 0;
     this.prompt?.setVisible(false);

@@ -67,6 +67,26 @@ export function resolveFastKillBonus(fightMs: number, parMs: number): number {
   return Math.max(0, Math.floor((parMs - fightMs) / 1000)) * FAST_KILL_BONUS_PER_SECOND;
 }
 
+/** Selects the active volley in a twin fight when exchanging rotations or alternating after one twin falls. */
+export function resolveTwinAttack(
+  scheduled: BossAttackConfig,
+  ownAttacks: readonly BossAttackConfig[],
+  partnerAttacks: readonly BossAttackConfig[] | null,
+  partnerActive: boolean,
+  exchanging: boolean,
+  volleysFired: number
+): BossAttackConfig {
+  if (!partnerAttacks) return scheduled;
+  if (!partnerActive) {
+    const options = volleysFired % 2 === 0 ? ownAttacks : partnerAttacks;
+    return options[Math.floor(volleysFired / 2) % options.length] ?? scheduled;
+  }
+  if (exchanging) {
+    return partnerAttacks[volleysFired % partnerAttacks.length] ?? scheduled;
+  }
+  return scheduled;
+}
+
 /**
  * When a boss fires and what: it steps through a phase's attacks in their authored order, each after
  * its own cooldown. Times are the boss's gameplay clock (milliseconds since it spawned), which stops

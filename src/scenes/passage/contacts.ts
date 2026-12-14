@@ -13,7 +13,7 @@ import type { PlayerStateData } from '@/systems/PlayerState';
 import { resolution, canBridge } from '@/systems/narrative/consequences';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { ease, crossingPlan } from '@/systems/flight/passage';
-import { filmImage } from './vista';
+import { filmImage } from '@/systems/flight/filmSprites';
 import type { crossingView } from './view';
 
 export function passageContacts(

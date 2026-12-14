@@ -3,7 +3,7 @@ import { bankToFrame, PLAYER_SPRITE } from '@/config/shipyardSprites';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { VeyraContext } from './contracts';
 import { prefersReducedMotion } from '@/utils/device';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { stereoPan } from '@/utils/layout';
@@ -11,7 +11,7 @@ import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
 import { near, clearShots } from './fields';
-import { damage } from './terrain';
+import { damageEnemy } from './actions';
 
 const ATTACK_MS = 1050;
 const INTERCEPT_MS = 2200;
@@ -86,7 +86,7 @@ export class Veyra {
   private readonly lance: Trace;
   private readonly guard: Trace;
 
-  constructor(private readonly s: Sector) {
+  constructor(private readonly s: VeyraContext) {
     const { scene, player } = s;
     // A soft edge stays smooth at oblique angles. Reuse the same two strips for the fight.
     const texture = withCanvasTexture(scene, 'veyra-ray', 32, 4, (ctx, w, h) => {
@@ -203,7 +203,7 @@ export class Veyra {
     }
     if (closest) {
       this.fire(this.lance, closest.x, closest.y);
-      damage(this.s, closest, 1);
+      damageEnemy(this.s, closest, 1);
       return true;
     }
     if (!boss.vulnerable) return false;

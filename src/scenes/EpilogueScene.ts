@@ -9,7 +9,8 @@ import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { h, mountUiLayer } from '@/ui/dom';
-import { approachShip, filmImage } from './passage/vista';
+import { filmImage } from '@/systems/flight/filmSprites';
+import { approachShip } from './passage/vista';
 import { createPlanet, createSunlight } from './shared/orbit';
 import { startRegisteredScene } from './sceneRegistry';
 

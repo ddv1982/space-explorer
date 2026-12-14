@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/config/LevelsConfig';
-import { filmImage } from '@/scenes/passage/vista';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import { filmImage } from '../flight/filmSprites';
+import type { ReinforcementsContext } from './contracts';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import { clearShots } from './fields';
@@ -11,7 +11,7 @@ import { audioManager } from '../AudioManager';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
 // A single fly-through. An escort screens its own lane, the adult breaks a hardpoint.
-export function reinforcements(s: Sector, support: NonNullable<LevelConfig['support']> | 'meridian') {
+export function reinforcements(s: ReinforcementsContext, support: NonNullable<LevelConfig['support']> | 'meridian') {
   const { scene, player, effectsManager } = s;
   const { freed = 0, rescues = 0, surveys = 0, korven, ferry } = getPlayerState(scene.registry);
   const glide = getBackgroundMotion() === 'glide';

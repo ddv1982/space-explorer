@@ -9,13 +9,12 @@ import { Starfield } from '@/systems/parallax/Starfield';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 import { ease, projectedSize } from '@/systems/flight/passage';
 import { createSeededRandom } from '@/utils/seededRandom';
+import { FILM_KEY, filmImage } from '@/systems/flight/filmSprites';
 import { createPlanet, createSunlight } from '../shared/orbit';
-
-const filmKey = 'passage';
 
 // The original sheet also carries the ray and the other pilot in the contact scene.
 function rearKey(id: ShipHullId) {
-  return id === 'vanguard' ? filmKey : `passage-${id}`;
+  return id === 'vanguard' ? FILM_KEY : `passage-${id}`;
 }
 
 export function queueFilm(scene: Phaser.Scene, hull: ShipHullId = 'vanguard') {
@@ -24,16 +23,8 @@ export function queueFilm(scene: Phaser.Scene, hull: ShipHullId = 'vanguard') {
     if (!scene.textures.exists(key))
       scene.load.spritesheet(key, `/assets/planets/${key}.webp`, { frameWidth: 512, frameHeight: 512 });
   }
-  queue(filmKey);
+  queue(FILM_KEY);
   if (hull !== 'vanguard') queue(rearKey(hull));
-}
-
-// The art is optional. Reuse the already loaded fleet in case of a failed download.
-export function filmImage(scene: Phaser.Scene, frame: number, depth: number) {
-  if (frame === 4)
-    return scene.add.image(0, 0, scene.textures.exists('harbour') ? 'harbour' : 'orbital').setDepth(depth);
-  const key = scene.textures.exists(filmKey) ? filmKey : frame === 3 ? 'transit' : 'player-ship';
-  return scene.add.image(0, 0, key, key === filmKey ? String(frame) : undefined).setDepth(depth);
 }
 
 export function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
@@ -89,7 +80,7 @@ function panorama(route: Crossing['vista'], i: number): [string, string] {
   switch (route) {
     case 'aurora':
     case 'choir':
-      return [filmKey, '3'];
+      return [FILM_KEY, '3'];
     case 'ice':
       return ['transit', '3'];
     case 'ash':
@@ -97,7 +88,7 @@ function panorama(route: Crossing['vista'], i: number): [string, string] {
     case 'city':
       return ['frontier', i % 3 === 0 ? '2' : '0'];
     case 'reef':
-      return i % 2 ? [filmKey, '3'] : ['transit', '4'];
+      return i % 2 ? [FILM_KEY, '3'] : ['transit', '4'];
     case 'wreck':
       return ['frontier', '1'];
     case 'eclipse':
@@ -146,8 +137,8 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
   const fleet = ['fleet', 'home'].includes(route.vista);
   const scenery = Array.from({ length: fleet ? 20 : 11 }, (_, i) => {
     const [key, frame] = panorama(route.vista, i);
-    const art = key === filmKey ? filmImage(scene, 3, -12) : scene.add.image(0, 0, key, frame).setDepth(-12);
-    const living = key === filmKey;
+    const art = key === FILM_KEY ? filmImage(scene, 3, -12) : scene.add.image(0, 0, key, frame).setDepth(-12);
+    const living = key === FILM_KEY;
     return {
       art,
       living,

@@ -33,6 +33,7 @@ import { runBestEffort } from '@/utils/runBestEffort';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 import { HIT_STOP_MS } from '@/systems/HitStop';
 import { BULWARK_CLEAR_RADIUS } from '@/config/shipSystems';
+import { resolveEnemyDefeatRewards } from '@/systems/combatRewards';
 import { spawnGuaranteedPowerUp, trySpawnRandomPowerUp } from '@/systems/powerUps';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 
@@ -185,19 +186,24 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     enemyStrike: (x, shielded) => {
       runBestEffort(() => audioManager.playSfx(shielded ? 'shieldStrike' : 'armourStrike', stereoPan(deps.scene, x)));
     },
-    enemyDeath: (score, x, y, isAce): void => {
-      if (score > 0) {
-        const awarded = deps.scoreManager.registerKill(score, deps.getGameplayNow());
+    enemyDeath: (score, x, y, isAce, cause = 'combat'): void => {
+      const rewards = resolveEnemyDefeatRewards({
+        baseScore: score,
+        cause,
+        guaranteedDrop: isAce,
+        isSalvager: deps.shipSystems.getSystems().late === 'salvager',
+      });
+      if (rewards.credited) {
+        const awarded = deps.scoreManager.registerKill(rewards.killScore, deps.getGameplayNow());
         deps.shipSystems.recordKill();
         deps.effectsManager.createScorePopup(x, y, awarded);
       }
       runBestEffort(() => audioManager.playSfx('explosionSmall', stereoPan(deps.scene, x)));
-      if (isAce) {
-        deps.hitStop(HIT_STOP_MS.aceKill);
-        spawnGuaranteedPowerUp(deps.powerUpGroup, x, y);
-        if (deps.shipSystems.getSystems().late === 'salvager')
-          spawnGuaranteedPowerUp(deps.powerUpGroup, x + SALVAGER_SECOND_DROP_OFFSET, y);
-      } else if (score > 0) {
+      if (rewards.triggersAceHitStop) deps.hitStop(HIT_STOP_MS.aceKill);
+      for (let i = 0; i < rewards.guaranteedDrops; i++) {
+        spawnGuaranteedPowerUp(deps.powerUpGroup, x + i * SALVAGER_SECOND_DROP_OFFSET, y);
+      }
+      if (rewards.allowRandomDrop) {
         trySpawnRandomPowerUp(deps.powerUpGroup, x, y);
       }
     },

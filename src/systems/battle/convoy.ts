@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { ConvoyContext } from './contracts';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { filmImage } from '@/scenes/passage/vista';
+import { filmImage } from '../flight/filmSprites';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { ease } from '../flight/passage';
 import { getPlayerState } from '../PlayerState';
@@ -10,7 +10,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { near, clearShots } from './fields';
 import { drawMedicalBeacon } from './markers';
-import { shield } from './terrain';
+import { grantBattleShield } from './actions';
 
 type Event = 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
 
@@ -34,7 +34,7 @@ export class Convoy {
   private first = 0;
   private volley = 0;
 
-  constructor(private s: Sector) {
+  constructor(private s: ConvoyContext) {
     const { runSeed, level } = getPlayerState(s.scene.registry);
     this.random = createSeededRandom('distress-' + runSeed + '-' + level);
   }
@@ -229,7 +229,7 @@ export class Convoy {
         } else {
           const first = director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
           const name = crew ? crew.toUpperCase() : 'RESCUED';
-          const label = name + (shield(this.s) ? ' • +1 SHIELD' : '');
+          const label = name + (grantBattleShield(this.s) ? ' • +1 SHIELD' : '');
           createShipLabel(scene, x, y, label, '#95ffdd', 1600);
           if (first && this.s.campaign) {
             this.s.scoreManager.addScore(1250);

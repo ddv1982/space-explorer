@@ -1,8 +1,15 @@
 import { getLevelConfig, getTotalLevels } from '../config/LevelsConfig';
-import { describeShipSystems } from '../config/shipSystems';
 import { normalizeDeathCause } from './PlayerDamage';
 import type { PlayerStateData, RunSummaryData } from './PlayerState';
-import { normalizePersistedPlayerState, normalizePersistedScore } from './PlayerState';
+import {
+  isObjectRecord,
+  normalizeFiniteNumber,
+  normalizePersistedPlayerState,
+  normalizePersistedScore,
+} from './PlayerState';
+import { formatSaveSlotViewModel, getSaveSlotName, type SaveSlotViewModel } from './saveSlots/viewModel';
+
+export { getSaveSlotName, type SaveSlotViewModel };
 
 export const SAVE_SLOT_STORAGE_KEY = 'space-explorer.saveSlots.v1';
 export const SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX = 'space-explorer.saveSlot.v2.';
@@ -15,7 +22,7 @@ export const SAVE_SLOT_IDS = [AUTOSAVE_SLOT_ID, ...MANUAL_SAVE_SLOT_IDS] as cons
 
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
 
-interface SaveSlotLabel {
+export interface SaveSlotLabel {
   level: number;
   levelName: string;
   score: number;
@@ -43,16 +50,6 @@ interface SaveSlotEntryV2 {
   record?: SaveSlotRecordV1;
 }
 
-export interface SaveSlotViewModel {
-  id: SaveSlotId;
-  occupied: boolean;
-  title: string;
-  subtitle: string;
-  /** The picked ship systems, e.g. `SYSTEMS: LANCE · MAGNET`; empty when there are none. */
-  systemsLabel: string;
-  savedAtLabel: string;
-}
-
 const SAVE_SLOTS_VERSION = 1 as const;
 
 function getDefaultEnvelope(): SaveSlotsEnvelopeV1 {
@@ -62,16 +59,8 @@ function getDefaultEnvelope(): SaveSlotsEnvelopeV1 {
   };
 }
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 function isSaveSlotId(value: unknown): value is SaveSlotId {
   return typeof value === 'string' && SAVE_SLOT_IDS.includes(value as SaveSlotId);
-}
-
-function normalizeFiniteNumber(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
 function normalizePositiveInteger(value: unknown, fallback: number): number {
@@ -121,7 +110,7 @@ function normalizeRunSummaryData(value: unknown, fallbackLevel: number, fallback
   };
 }
 
-function normalizeSaveSlotLabel(_value: unknown, playerState: PlayerStateData): SaveSlotLabel {
+function createSaveSlotLabel(playerState: PlayerStateData): SaveSlotLabel {
   const level = playerState.level;
 
   return {
@@ -152,7 +141,7 @@ function normalizeSaveSlotRecord(value: unknown, expectedId: SaveSlotId): SaveSl
     savedAt: typeof value.savedAt === 'string' ? value.savedAt : new Date(0).toISOString(),
     playerState,
     runSummary: normalizeRunSummaryData(value.runSummary, playerState.level, playerState.score),
-    label: normalizeSaveSlotLabel(value.label, playerState),
+    label: createSaveSlotLabel(playerState),
   };
 }
 
@@ -251,55 +240,6 @@ function writeSlotEntry(entry: SaveSlotEntryV2): boolean {
   }
 }
 
-function formatLivesLabel(remainingLives: number): string {
-  return `${remainingLives} ${remainingLives === 1 ? 'LIFE' : 'LIVES'}`;
-}
-
-function formatSavedAtLabel(savedAt: string): string {
-  const parsed = new Date(savedAt);
-  if (Number.isNaN(parsed.getTime())) {
-    return 'UNKNOWN DATE';
-  }
-
-  const year = parsed.getFullYear();
-  const month = `${parsed.getMonth() + 1}`.padStart(2, '0');
-  const day = `${parsed.getDate()}`.padStart(2, '0');
-  const hour = `${parsed.getHours()}`.padStart(2, '0');
-  const minute = `${parsed.getMinutes()}`.padStart(2, '0');
-
-  return `${year}-${month}-${day} ${hour}:${minute}`;
-}
-
-/** What the player calls a slot: `SLOT 1` or `AUTOSAVE`. */
-export function getSaveSlotName(id: SaveSlotId): string {
-  return id === AUTOSAVE_SLOT_ID ? 'AUTOSAVE' : `SLOT ${id.slice(-1)}`;
-}
-
-function toViewModel(id: SaveSlotId, record: SaveSlotRecordV1 | null): SaveSlotViewModel {
-  const name = getSaveSlotName(id);
-  if (!record) {
-    return {
-      id,
-      occupied: false,
-      title: name,
-      subtitle: 'EMPTY',
-      systemsLabel: '',
-      savedAtLabel: '',
-    };
-  }
-
-  const label = normalizeSaveSlotLabel(record.label, record.playerState);
-
-  return {
-    id,
-    occupied: true,
-    title: `${name} — ${label.levelName.toUpperCase()}`,
-    subtitle: `LVL ${label.level} • SCORE ${label.score} • ${formatLivesLabel(label.remainingLives)}`,
-    systemsLabel: describeShipSystems(record.playerState.systems),
-    savedAtLabel: formatSavedAtLabel(record.savedAt),
-  };
-}
-
 function clonePlayerState(playerState: PlayerStateData): PlayerStateData {
   return {
     ...playerState,
@@ -317,7 +257,9 @@ export function isSaveStorageAvailable(): boolean {
 
 export function listSaveSlots(): SaveSlotViewModel[] {
   const envelope = readEnvelope();
-  return SAVE_SLOT_IDS.map((id) => toViewModel(id, envelope.slots[id] ?? null));
+  return SAVE_SLOT_IDS.map((id) =>
+    formatSaveSlotViewModel(id, envelope.slots[id] ?? null, (record) => createSaveSlotLabel(record.playerState))
+  );
 }
 
 export function readSaveSlot(id: SaveSlotId): SaveSlotRecordV1 | null {
@@ -367,11 +309,6 @@ export function createSaveSlotRecord(
     savedAt: savedAt.toISOString(),
     playerState: clonePlayerState(normalizedPlayerState),
     runSummary: normalizeRunSummaryData(runSummary, normalizedPlayerState.level, normalizedPlayerState.score),
-    label: {
-      level: normalizedPlayerState.level,
-      levelName: getSafeLevelName(normalizedPlayerState.level),
-      score: normalizedPlayerState.score,
-      remainingLives: normalizedPlayerState.remainingLives,
-    },
+    label: createSaveSlotLabel(normalizedPlayerState),
   };
 }

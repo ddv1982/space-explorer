@@ -15,7 +15,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createOrbitalPassage, reflect } from './orbitalPassage';
-import { neonLabelStyle } from '../shared/neonUiTheme';
+import { neonLabelStyle } from '@/ui/neonTheme';
 
 export function createFlightLandscape(
   scene: Phaser.Scene,

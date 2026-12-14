@@ -17,6 +17,7 @@ export interface PlayerStateRegistry {
 }
 
 const PLAYER_STATE_KEY = 'playerState';
+const AUTOSAVE_WARNING_KEY = 'autosaveWarning';
 const DEFAULT_REMAINING_LIVES = PLAYER_CONFIG.startingLives;
 const RUN_SUMMARY_KEYS = {
   finalScore: 'finalScore',
@@ -38,11 +39,11 @@ export function collectShield(player: { shields: number }): boolean {
   return true;
 }
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
+export function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function normalizeFiniteNumber(value: unknown, fallback: number): number {
+export function normalizeFiniteNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
@@ -235,6 +236,20 @@ export function resetPlayerState(registry: PlayerStateRegistry, runSeed = 0, hul
     currentShields: spec.startingShields,
     runSeed,
   });
+  registry.set(AUTOSAVE_WARNING_KEY, null);
+}
+
+/** Records a one-shot autosave failure notice for the incoming sector, or clears it with null. */
+export function setAutosaveWarning(registry: Pick<PlayerStateRegistry, 'set'>, message: string | null): void {
+  registry.set(AUTOSAVE_WARNING_KEY, message);
+}
+
+/** Reads and clears any pending autosave failure notice. */
+export function consumeAutosaveWarning(registry: PlayerStateRegistry): string | null {
+  const value = registry.get(AUTOSAVE_WARNING_KEY);
+  if (typeof value !== 'string' || value.length === 0) return null;
+  registry.set(AUTOSAVE_WARNING_KEY, null);
+  return value;
 }
 
 export function getRunSummary(registry: PlayerStateRegistry): RunSummaryData {

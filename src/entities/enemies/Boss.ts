@@ -12,18 +12,23 @@ import {
   ARRIVAL_Y,
   CONTROL_INSET,
 } from './boss/movement';
-import { BossArmour, BossAttackSchedule, resolveBossPhaseIndex, resolveFastKillBonus } from './boss/attackSchedule';
+import {
+  BossArmour,
+  BossAttackSchedule,
+  resolveBossPhaseIndex,
+  resolveFastKillBonus,
+  resolveTwinAttack,
+} from './boss/attackSchedule';
 import { getViewportBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
 import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
-import { shakeCamera } from '@/systems/effects/cameraShake';
+import { BossTintController } from './boss/BossTintController';
 
 /** How fast a boss flies between anchors: quick enough to keep the rotation moving, slow enough to follow. */
 const TRAVEL_SPEED = 260;
 /** How fast the hull closes on its bob line, so leaving an anchor glides into the bob and never snaps. */
 const BOB_SETTLE_SPEED = 120;
-const SHIELD_TINT = 0x77ccff;
 
 const ENTRANCE_MS = 2700;
 
@@ -86,8 +91,7 @@ export class Boss extends EnemyBase {
   private travelTarget: { x: number; y: number } | null = null;
   /** The anchored attack the boss has reached and holds still for until it fires. */
   private holdingFor: BossAttackConfig | null = null;
-  private shieldActive = false;
-  private bossFlashToken = 0;
+  private readonly tintController: BossTintController;
   private readonly visualRig: BossVisualRig;
   private readonly attackRuntime: BossAttackRuntime;
 
@@ -99,6 +103,15 @@ export class Boss extends EnemyBase {
     this.despawnOffscreen = false;
     this.visualRig = new BossVisualRig(scene);
     this.attackRuntime = new BossAttackRuntime(scene, this);
+    this.tintController = new BossTintController({
+      scene,
+      isActive: () => this.active,
+      setTint: (color) => this.setTint(color),
+      setTintMode: (mode) => this.setTintMode(mode),
+      clearTint: () => this.clearTint(),
+      restoreHullTint: () => this.restoreBaseTint(),
+      clearHitFlash: () => this.invalidateHitFlash(),
+    });
   }
 
   get entering() {
@@ -113,13 +126,13 @@ export class Boss extends EnemyBase {
   }
 
   get vulnerable() {
-    return !this.entering && !this.shieldActive;
+    return !this.entering && !this.tintController.isShieldActive;
   }
 
   override takeDamage(amount: number, impactX?: number): void {
     if (this.entering) return;
-    if (this.shieldActive) {
-      this.flashShieldImpact();
+    if (this.tintController.isShieldActive) {
+      this.tintController.flashShieldImpact();
       return;
     }
 
@@ -156,7 +169,7 @@ export class Boss extends EnemyBase {
   ): void {
     this.tactics = tactics;
     if (!config) throw new Error('A boss needs its fight config to spawn');
-    this.bossFlashToken += 1;
+    this.tintController.invalidate();
     this.siphoning = false;
     this.twin = undefined;
     this.onTwinLost = undefined;
@@ -194,7 +207,7 @@ export class Boss extends EnemyBase {
       now,
       this.attackWindup,
       Math.max(0, 1 - (now - this.lastVolleyTime) / 180),
-      this.shieldActive,
+      this.tintController.isShieldActive,
       this.attackRuntime.getPlayer(),
       now - ENTRANCE_MS
     );
@@ -226,7 +239,7 @@ export class Boss extends EnemyBase {
       this.body!.enable = true;
       this.body!.reset(this.x, this.baseY);
       this.movementTime = time;
-      this.setShieldActive(this.schedule.upcoming?.shielded === true);
+      this.tintController.setShieldActive(this.schedule.upcoming?.shielded === true);
       return;
     }
 
@@ -243,7 +256,7 @@ export class Boss extends EnemyBase {
       this.attackWindup = this.schedule.windup(time);
     }
     // After firing, so the shield opens on the frame a shielded volley leaves, not one frame later.
-    this.setShieldActive(!this.driveLost && this.schedule.upcoming?.shielded === true);
+    this.tintController.setShieldActive(!this.driveLost && this.schedule.upcoming?.shielded === true);
   }
 
   private resetCombatState(): void {
@@ -258,9 +271,8 @@ export class Boss extends EnemyBase {
     this.attackRuntime.reset();
     this.travelTarget = null;
     this.holdingFor = null;
-    this.shieldActive = false;
+    this.tintController.reset();
     this.schedule.start(this.getPhaseConfig().attacks, 0);
-    this.clearTint();
   }
 
   private getPhaseConfig(): BossPhaseConfig {
@@ -343,23 +355,7 @@ export class Boss extends EnemyBase {
     this.holdingFor = null;
     if (phase.style !== previousStyle) this.setTexture(bossTextureKey(phase.style));
     this.scene.events.emit(GAME_SCENE_EVENTS.bossPhaseChange, this.phase);
-    this.flashPhaseChange();
-  }
-
-  private setShieldActive(active: boolean): void {
-    if (this.shieldActive === active) {
-      return;
-    }
-
-    this.shieldActive = active;
-    this.invalidateHitFlash();
-    if (active) {
-      this.setTint(SHIELD_TINT);
-      this.setTintMode(Phaser.TintModes.MULTIPLY);
-      return;
-    }
-
-    this.clearTint();
+    this.tintController.flashPhaseChange();
   }
 
   private get exchanging() {
@@ -368,16 +364,15 @@ export class Boss extends EnemyBase {
 
   private fireAttack(attack: BossAttackConfig, time: number): void {
     const partner = this.twin;
-    if (partner && !partner.active) {
-      // Each pair of volleys advances both rotations by one attack.
-      const source = this.volleysFired % 2 === 0 ? this : partner;
-      const options = source.getPhaseConfig().attacks;
-      attack = options[Math.floor(this.volleysFired / 2) % options.length];
-    } else if (partner && this.exchanging) {
-      const options = partner.getPhaseConfig().attacks;
-      attack = options[this.volleysFired % options.length];
-    }
-    this.attackRuntime.fireVolley(attack, {
+    const chosen = resolveTwinAttack(
+      attack,
+      this.getPhaseConfig().attacks,
+      partner ? partner.getPhaseConfig().attacks : null,
+      Boolean(partner?.active),
+      this.exchanging,
+      this.volleysFired
+    );
+    this.attackRuntime.fireVolley(chosen, {
       time,
       moveDir: this.moveDir,
       volley: this.volleysFired,
@@ -390,44 +385,8 @@ export class Boss extends EnemyBase {
   }
 
   protected override restoreBaseTint(): void {
-    if (this.shieldActive) {
-      this.setTint(SHIELD_TINT);
-      this.setTintMode(Phaser.TintModes.MULTIPLY);
-      return;
-    }
-
+    if (this.tintController.applyBaseTint()) return;
     super.restoreBaseTint();
-  }
-
-  private flashShieldImpact(): void {
-    const flashToken = ++this.bossFlashToken;
-    this.setTint(0x356195);
-    this.setTintMode(Phaser.TintModes.SCREEN);
-    this.scene.time.delayedCall(70, this.restoreShieldTintAfterImpact, [flashToken], this);
-  }
-
-  private flashPhaseChange(): void {
-    const flashToken = ++this.bossFlashToken;
-    this.invalidateHitFlash();
-    this.setTint(0xff0000);
-    this.setTintMode(Phaser.TintModes.MULTIPLY);
-    shakeCamera(this.scene, 300, 0.02);
-    this.scene.time.delayedCall(300, this.restoreTintAfterPhaseChangeFlash, [flashToken], this);
-  }
-
-  private restoreShieldTintAfterImpact(flashToken: number): void {
-    if (this.active && this.shieldActive && flashToken === this.bossFlashToken) {
-      this.setTint(SHIELD_TINT);
-      this.setTintMode(Phaser.TintModes.MULTIPLY);
-    }
-  }
-
-  private restoreTintAfterPhaseChangeFlash(flashToken: number): void {
-    if (!this.active || flashToken !== this.bossFlashToken) {
-      return;
-    }
-
-    this.restoreBaseTint();
   }
 
   override die(): void {
@@ -436,9 +395,8 @@ export class Boss extends EnemyBase {
     const fastKillBonus = resolveFastKillBonus(this.getGameplayTime(), parMs);
     if (this.twin?.active) this.onTwinLost?.(this.twin, this);
     else this.scene.events.emit(GAME_SCENE_EVENTS.bossDeath, this.scoreValue, this.x, this.y, fastKillBonus);
-    this.scene.events.emit(GAME_SCENE_EVENTS.enemyDeath, this.scoreValue, this.x, this.y);
-    this.shieldActive = false;
-    this.clearTint();
+    this.scene.events.emit(GAME_SCENE_EVENTS.enemyDeath, this.scoreValue, this.x, this.y, false, 'combat');
+    this.tintController.reset();
     this.despawn();
   }
 }

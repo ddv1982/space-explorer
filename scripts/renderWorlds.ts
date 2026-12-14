@@ -3,7 +3,7 @@
 import { HORIZON_DIAMETER, horizonKey } from '../src/systems/flight/passage';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { filmic, ringTransmission } from './planetLighting';
-import { RING, getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
+import { RING, getPlanetIntermissionProfile } from '../src/config/planetSelectors';
 import { createSeededRandom } from '../src/utils/seededRandom';
 import { bake, writeWebP, clamp, smooth, mix, random, noise, field, samples } from './worldBake';
 

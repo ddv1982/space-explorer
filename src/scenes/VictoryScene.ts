@@ -14,7 +14,7 @@ import { scaleUiGlowAlpha } from '../utils/renderingCompat';
 import { h, liveRegion, measureInGame, mountUiLayer } from '../ui/dom';
 import { bestScoreNote, countUp, formatScore, statCell } from '../ui/summary';
 import { bindProceedOnInput } from './shared/bindProceedOnInput';
-import { NEON } from './shared/neonUiTheme';
+import { NEON } from '@/ui/neonTheme';
 import { getBackgroundMotion } from '../config/motionSettings';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { addDriftingMotes, addEdgeVignette } from './shared/runSummaryPresentation';

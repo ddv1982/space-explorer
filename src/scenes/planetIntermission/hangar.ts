@@ -4,7 +4,8 @@ import Phaser from 'phaser';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createPlanet } from '../shared/orbit';
-import { filmImage, filmShip } from '../passage/vista';
+import { filmImage } from '@/systems/flight/filmSprites';
+import { filmShip } from '../passage/vista';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 export function createHangar(

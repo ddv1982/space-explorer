@@ -1,4 +1,4 @@
-import { PLANET_INTERMISSION_PROFILES, type PlanetIntermissionProfile } from '../../config/planetProfiles.ts';
+import { PLANET_INTERMISSION_PROFILES, type PlanetIntermissionProfile } from './planetProfiles.ts';
 
 /** Shared by the ring sprites and the offline ray projection on the surface. */
 export const RING = {

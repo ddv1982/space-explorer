@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { NEON, NEON_FONT, NEON_TEXT, neonLabelStyle, neonReadoutStyle } from '../../scenes/shared/neonUiTheme';
+import { NEON, NEON_FONT, NEON_TEXT, neonLabelStyle, neonReadoutStyle } from '../../ui/neonTheme';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
 import { mixColor } from '../../utils/colorUtils';

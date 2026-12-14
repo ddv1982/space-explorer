@@ -4,7 +4,7 @@ import { worlds } from '@/config/worlds';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getVisualQualityTier } from '@/config/visualQuality';
 import { prefersReducedMotion } from '@/utils/device';
-import { getPlanetIntermissionProfile, RING } from '@/scenes/planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile, RING } from '@/config/planetSelectors';
 import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
 import { getPlayerState } from '../PlayerState';
 import { forecast } from './forecast';

@@ -10,7 +10,8 @@ import {
 } from '../utils/SpriteFactory';
 import { warmGameplayShaders } from '../utils/shaderWarmup';
 import { MENU_PLANETS, queuePlanetPortrait } from './planetIntermission/planetPortraits';
-import { addNeonTitle, fitNeonTitleFontSize, NEON, NEON_TEXT, neonLabelStyle } from './shared/neonUiTheme';
+import { addNeonTitle, fitNeonTitleFontSize } from './shared/neonUiTheme';
+import { NEON, NEON_TEXT, neonLabelStyle } from '@/ui/neonTheme';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 
 const RAIL_OFFSET_Y = 30;

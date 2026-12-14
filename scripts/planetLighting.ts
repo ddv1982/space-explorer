@@ -1,4 +1,4 @@
-import { getPlanetIntermissionProfile, RING } from '../src/scenes/planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile, RING } from '../src/config/planetSelectors';
 
 // Same linear sRGB -> ACES fit -> display transform as the shipyard's Three.js ACESFilmicToneMapping.
 // Authored surface values are in 0..255 display units, with headroom above white for sun and lava.

@@ -15,14 +15,14 @@ import { InputManager } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { MobileControls } from '@/systems/MobileControls';
 import { ParallaxBackground } from '@/systems/ParallaxBackground';
-import { noteRunDifficulty, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
+import { consumeAutosaveWarning, noteRunDifficulty, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
 import { isTouchMobileDevice } from '@/utils/device';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { ensureSceneRegistered, startRegisteredScene } from '../sceneRegistry';
-import { NEON_TEXT } from '../shared/neonUiTheme';
+import { NEON_TEXT } from '@/ui/neonTheme';
 import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneFlowController';
 import { bindSceneEvents, createCombatHandlers } from './combatFeedbackHandlers';
 import { createPauseController } from './createPauseController';
@@ -138,10 +138,9 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
 }
 
 export type Flight = ReturnType<typeof createSector>;
-export type Sector = Flight & { calls: ReturnType<typeof transmissions>; director: CampaignDirector };
 
 function bindFlightControls(
-  { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Sector,
+  { scene, mobileControls, parallax, hud, picketTurrets, landscape, player }: Flight,
   getBoss: () => Boss | null
 ) {
   const resize = () => {
@@ -230,6 +229,24 @@ export function createGameplaySession(scene: Phaser.Scene) {
   });
   mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
   const unbindControls = bindFlightControls(sector, getBoss);
+  const autosaveWarning = consumeAutosaveWarning(scene.registry);
+  let autosaveAlertCleanup: (() => void) | undefined;
+  if (autosaveWarning) {
+    createShipLabel(scene, scene.scale.width / 2, 168, 'AUTOSAVE FAILED • CHECKPOINT NOT SAVED', '#ff9e8a', 4200);
+    if (typeof document !== 'undefined') {
+      const host = document.getElementById('game-root') ?? document.body;
+      const alert = document.createElement('p');
+      alert.className = 'ui-sr';
+      alert.setAttribute('role', 'alert');
+      alert.textContent = autosaveWarning;
+      host?.append(alert);
+      const timer = window.setTimeout(() => alert.remove(), 5000);
+      autosaveAlertCleanup = () => {
+        window.clearTimeout(timer);
+        alert.remove();
+      };
+    }
+  }
   showControlsHint(scene, sector.inputManager, {
     mobile: isTouchMobileDevice(),
     gunSwap: shipSystems.getGun() !== null,
@@ -343,6 +360,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       );
     },
     destroy() {
+      autosaveAlertCleanup?.();
       calls?.destroy();
       battle.destroy();
       unbindEvents();

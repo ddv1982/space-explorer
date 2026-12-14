@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.0.1] - 2026-12-14
+
+### Autosave reliability and engineering cleanup
+
+- Warn the player in-flight and via an accessible alert if browser storage rejects a campaign autosave on departure from the refit bay, instead of silently advancing without a saved checkpoint.
+- Decoupled battle systems from the full gameplay session behind narrow dependency contracts and enforced strict layer-direction checks in `check:architecture`.
+- Consolidated enemy combat reward rules (`combat` vs `contact` kill credits, close-range bonuses, secondary blasts, and drop selection) into a single domain module.
+- Separated boss battlefield support, terrain mechanics, boss tint/shield state, touch drag tracking, and save-slot view-model formatting into focused modules with zero unused code.
+
 ## [13.0.0] - 2026-12-14
 
 ### Flight records

@@ -1,3 +1,4 @@
+import type { DefeatCause } from './combatRewards';
 import type { PlayerFatalResult, PlayerHitResult } from './PlayerDamage';
 
 export const GAME_SCENE_EVENTS = {
@@ -23,7 +24,7 @@ export const GAME_SCENE_EVENTS = {
 
 type GameSceneEventPayloads = {
   [GAME_SCENE_EVENTS.enemyStrike]: [x: number, shielded: boolean];
-  [GAME_SCENE_EVENTS.enemyDeath]: [score: number, x: number, y: number, isAce?: boolean];
+  [GAME_SCENE_EVENTS.enemyDeath]: [score: number, x: number, y: number, isAce?: boolean, cause?: DefeatCause];
   [GAME_SCENE_EVENTS.playerDeath]: [result: PlayerFatalResult];
   [GAME_SCENE_EVENTS.playerFatalHit]: [];
   [GAME_SCENE_EVENTS.levelComplete]: [];
