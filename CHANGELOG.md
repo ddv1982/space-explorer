@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.1.0] - 2026-12-14
+
+### Smoother transitions and tighter render budgets
+
+- Pre-warmed shared procedural combat textures (effects atlas, player shots, and power-ups) behind the loading screen and pre-registered upcoming lazy scenes while idle on the production menu, during the prologue, and during crossings to cut launch transition hitches on throttled CPUs without growing the initial boot chunk.
+- Pooled `createShipLabel` floating callouts inside `OverlayPool` on gameplay delta, reusing rendered text slots and removing per-callout `Text` allocations and tweens during combat.
+- Tightened the CI draw-call guardrail in `tests/e2e/renderBudget.spec.ts` from 55 to 38 draw calls per frame to lock in the `v10.2.0` rendering gains.
+
 ## [13.0.1] - 2026-12-14
 
 ### Autosave reliability and engineering cleanup

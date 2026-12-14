@@ -4,7 +4,7 @@ import { CROSSINGS } from '@/config/crossings';
 import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
 import { ease } from '@/systems/flight/passage';
-import { startRegisteredScene } from './sceneRegistry';
+import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
 import { crossingView } from './passage/view';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { createVista, approachShip, queueFilm } from './passage/vista';
@@ -18,6 +18,7 @@ export class PrologueScene extends Phaser.Scene {
     queueFilm(this, getPlayerState(this.registry).hull);
   }
   create() {
+    void ensureSceneRegistered(this, 'Game').catch(() => {});
     const vista = createVista(this, 1, CROSSINGS[0], 0);
     const ship = approachShip(this, getPlayerState(this.registry).hull);
     const fold = filmImage(this, 4, 0);

@@ -15,10 +15,8 @@ const lazySceneLoaders: SceneLoaderMap = {
 };
 
 const pendingLoads = new WeakMap<Phaser.Scenes.SceneManager, Map<string, Promise<void>>>();
-const loadGenerations = new WeakMap<Phaser.Scenes.SceneManager, Map<string, number>>();
 
-const getPendingLoadsForManager = (scene: Phaser.Scene): Map<string, Promise<void>> => {
-  const manager = scene.scene.manager;
+const getPendingLoadsForManager = (manager: Phaser.Scenes.SceneManager): Map<string, Promise<void>> => {
   const managerPendingLoads = pendingLoads.get(manager);
 
   if (managerPendingLoads) {
@@ -30,43 +28,27 @@ const getPendingLoadsForManager = (scene: Phaser.Scene): Map<string, Promise<voi
   return nextPendingLoads;
 };
 
-const getGenerationsForManager = (scene: Phaser.Scene): Map<string, number> => {
-  const manager = scene.scene.manager;
-  const generations = loadGenerations.get(manager);
-  if (generations) {
-    return generations;
-  }
-
-  const nextGenerations = new Map<string, number>();
-  loadGenerations.set(manager, nextGenerations);
-  return nextGenerations;
+const isManagerDestroyed = (manager: Phaser.Scenes.SceneManager): boolean => {
+  return (manager as Phaser.Scenes.SceneManager & { game?: unknown }).game === null;
 };
 
-const bumpGeneration = (scene: Phaser.Scene, key: string): number => {
-  const generations = getGenerationsForManager(scene);
-  const next = (generations.get(key) ?? 0) + 1;
-  generations.set(key, next);
-  return next;
-};
-
-const currentGeneration = (scene: Phaser.Scene, key: string): number => {
-  return getGenerationsForManager(scene).get(key) ?? 0;
-};
-
-const hasScene = (scene: Phaser.Scene, key: string): boolean => {
-  const sceneKeys = (scene.scene.manager as Phaser.Scenes.SceneManager & { keys?: Record<string, unknown> }).keys;
+const hasScene = (manager: Phaser.Scenes.SceneManager, key: string): boolean => {
+  const sceneKeys = (manager as Phaser.Scenes.SceneManager & { keys?: Record<string, unknown> }).keys;
   return Boolean(sceneKeys?.[key]);
 };
 
-const invalidatePendingLoads = (scene: Phaser.Scene): void => {
-  const managerPendingLoads = pendingLoads.get(scene.scene.manager);
-  if (!managerPendingLoads) {
+const addScene = (
+  manager: Phaser.Scenes.SceneManager,
+  scene: Phaser.Scene,
+  key: string,
+  sceneClass: SceneConstructor
+): void => {
+  if (typeof manager.add === 'function') {
+    manager.add(key, sceneClass, false);
     return;
   }
 
-  for (const key of managerPendingLoads.keys()) {
-    bumpGeneration(scene, key);
-  }
+  scene.scene?.add(key, sceneClass, false);
 };
 
 export const ensureSceneRegistered = async (
@@ -74,9 +56,8 @@ export const ensureSceneRegistered = async (
   key: string,
   sceneLoaders: SceneLoaderMap = lazySceneLoaders
 ): Promise<void> => {
-  const managerPendingLoads = getPendingLoadsForManager(scene);
-
-  if (hasScene(scene, key)) {
+  const manager = scene.scene?.manager;
+  if (!manager || isManagerDestroyed(manager) || hasScene(manager, key)) {
     return;
   }
 
@@ -85,22 +66,16 @@ export const ensureSceneRegistered = async (
     return;
   }
 
+  const managerPendingLoads = getPendingLoadsForManager(manager);
   const pending = managerPendingLoads.get(key);
   if (pending) {
     return pending;
   }
 
-  const generation = bumpGeneration(scene, key);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => invalidatePendingLoads(scene));
-  scene.events.once(Phaser.Scenes.Events.DESTROY, () => invalidatePendingLoads(scene));
-
   const loadingTask = loadScene()
     .then((sceneClass) => {
-      if (currentGeneration(scene, key) !== generation) {
-        return;
-      }
-      if (!hasScene(scene, key)) {
-        scene.scene.add(key, sceneClass, false);
+      if (!isManagerDestroyed(manager) && !hasScene(manager, key)) {
+        addScene(manager, scene, key, sceneClass);
       }
     })
     .finally(() => {
@@ -116,14 +91,31 @@ export const startRegisteredScene = (
   key: string,
   sceneLoaders: SceneLoaderMap = lazySceneLoaders
 ): void => {
-  const generation = currentGeneration(scene, key);
+  const manager = scene.scene?.manager;
+  if (!manager || isManagerDestroyed(manager)) {
+    return;
+  }
+
+  let cancelled = false;
+  const cancelStart = (): void => {
+    cancelled = true;
+  };
+  const cleanupCancellation = (): void => {
+    scene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, cancelStart);
+    scene.events?.off?.(Phaser.Scenes.Events.DESTROY, cancelStart);
+  };
+
+  scene.events?.once(Phaser.Scenes.Events.SHUTDOWN, cancelStart);
+  scene.events?.once(Phaser.Scenes.Events.DESTROY, cancelStart);
+
   void ensureSceneRegistered(scene, key, sceneLoaders)
     .then(() => {
-      if (currentGeneration(scene, key) !== generation && !hasScene(scene, key)) {
+      cleanupCancellation();
+      if (cancelled || isManagerDestroyed(manager)) {
         return;
       }
 
-      if (!hasScene(scene, key)) {
+      if (!hasScene(manager, key)) {
         announceSceneLoadFailure(key);
         return;
       }
@@ -131,6 +123,10 @@ export const startRegisteredScene = (
       scene.scene.start(key);
     })
     .catch((error) => {
+      cleanupCancellation();
+      if (cancelled || isManagerDestroyed(manager)) {
+        return;
+      }
       announceSceneLoadFailure(key, error);
     });
 };

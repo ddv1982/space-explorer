@@ -3,10 +3,11 @@ import { expect, test, waitForScene } from './fixtures';
 
 /**
  * Draw-call and shader-compile guardrails (see "Draw-call budget" in docs/architecture-guidelines.md).
- * Busy fights measured 35-43 draw calls per frame after v1.29.1; every extra batch flush costs GPU
- * time on phones, and a shader compiled mid-fight freezes the game for 50-180 ms.
+ * Busy fights measured 29-32 draw calls per frame after v10.2.0 and v13.1.0; keeping the ceiling tight
+ * at 38 locks in those gains while leaving headroom for transient boss/callout bursts, and zero
+ * mid-fight shader compiles prevents 50-180 ms pipeline stalls.
  */
-const MAX_DRAW_CALLS_PER_FRAME = 55;
+const MAX_DRAW_CALLS_PER_FRAME = 38;
 /**
  * At least 20 s of play and 200 frames, so a slow runner still covers enough fighting. CI's software
  * WebGL renders about 4-5 frames per second, so 200 frames take about 45 s there, well inside the cap.

@@ -15,6 +15,15 @@ function destroyTweenTargets(_tween: Phaser.Tweens.Tween, targets: unknown[]): v
 const SPAWN_WARNING_KEY = 'spawn-warning';
 const SPAWN_WARNING_SIZE = 28;
 const SPAWN_WARNING_Y = 30;
+const SHIP_LABEL_FONT_SIZE = 16;
+const SHIP_LABEL_RISE = 34;
+const MAX_POOLED_LABELS = 12;
+
+/** Keeps floating text clear of the status bar and the screen edges for its whole flight. */
+const HUD_CLEARANCE = 132;
+const EDGE_MARGIN = 34;
+const FLOAT_DEPTH = 50;
+const INK_STROKE = '#06101c';
 
 function traceTriangle(context: CanvasRenderingContext2D, center: number, halfWidth: number, halfHeight: number): void {
   context.beginPath();
@@ -42,6 +51,10 @@ function paintSpawnWarning(context: CanvasRenderingContext2D, size: number): voi
   context.fill();
 }
 
+function ensureSpawnWarningTexture(scene: Phaser.Scene): void {
+  withCanvasTexture(scene, SPAWN_WARNING_KEY, SPAWN_WARNING_SIZE, SPAWN_WARNING_SIZE, paintSpawnWarning, 2);
+}
+
 function backOut(t: number): number {
   const s = 1.70158;
   const u = t - 1;
@@ -64,21 +77,37 @@ interface PooledScore {
   active: boolean;
 }
 
+interface PooledLabel {
+  text: Phaser.GameObjects.Text;
+  lastLabel: string;
+  lastColor: string;
+  startY: number;
+  duration: number;
+  elapsed: number;
+  animateScale: boolean;
+  active: boolean;
+}
+
+const sceneOverlayPools = new WeakMap<Phaser.Scene, OverlayPool>();
+
 /**
- * Reuses warning chevrons and score-popup sprites on gameplay delta instead of creating and
- * destroying Images and Tweens on every kill or wave warning.
+ * Reuses warning chevrons, score popups, and ship callout labels on gameplay delta instead of
+ * creating and destroying GameObjects and Tweens on every kill, pickup, or wave callout.
  */
 export class OverlayPool {
   private readonly warnings: PooledWarning[] = [];
   private readonly scores: PooledScore[] = [];
+  private readonly labels: PooledLabel[] = [];
   private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
   private warningReady = false;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene) {
+    sceneOverlayPools.set(scene, this);
+  }
 
   spawnWarning(x: number): void {
     if (!this.warningReady) {
-      withCanvasTexture(this.scene, SPAWN_WARNING_KEY, SPAWN_WARNING_SIZE, SPAWN_WARNING_SIZE, paintSpawnWarning, 2);
+      ensureSpawnWarningTexture(this.scene);
       this.warningReady = true;
     }
     let slot = this.warnings.find((entry) => !entry.active);
@@ -125,6 +154,72 @@ export class OverlayPool {
       .setVisible(true);
   }
 
+  spawnLabel(x: number, y: number, label: string, color: string, duration = 900): void {
+    const viewport = getViewportBounds(this.scene);
+    const startY = Math.max(y - SHIP_LABEL_RISE, viewport.top + HUD_CLEARANCE);
+    const animateScale = !prefersReducedMotion();
+
+    // Prefer an inactive slot that already holds the exact same rendered glyph texture.
+    let slot =
+      this.labels.find((entry) => !entry.active && entry.lastLabel === label && entry.lastColor === color) ??
+      this.labels.find((entry) => !entry.active);
+
+    if (!slot) {
+      if (this.labels.length < MAX_POOLED_LABELS) {
+        const text = this.scene.add
+          .text(
+            x,
+            startY,
+            label,
+            labelStyle({ fontSize: SHIP_LABEL_FONT_SIZE, color, rise: SHIP_LABEL_RISE, duration })
+          )
+          .setOrigin(0.5)
+          .setDepth(FLOAT_DEPTH);
+        slot = {
+          text,
+          lastLabel: label,
+          lastColor: color,
+          startY,
+          duration,
+          elapsed: 0,
+          animateScale,
+          active: false,
+        };
+        this.labels.push(slot);
+      } else {
+        // Recycle the oldest active callout if an extreme burst exceeds the pool cap.
+        slot = this.labels.reduce((oldest, entry) => (entry.elapsed > oldest.elapsed ? entry : oldest));
+      }
+    }
+
+    if (slot.lastLabel !== label) {
+      if (slot.lastColor !== color) {
+        // Assign colour before setText so Canvas2D redraws and uploads only once when text also changes.
+        slot.text.style.color = color;
+        slot.lastColor = color;
+      }
+      slot.text.setText(label);
+      slot.lastLabel = label;
+    } else if (slot.lastColor !== color) {
+      // Phaser's setText skips updateText() when the string is unchanged, so call setColor() to redraw.
+      slot.text.setColor(color);
+      slot.lastColor = color;
+    }
+
+    const half = Math.min(viewport.width / 2, slot.text.width / 2 + 6);
+    const clampedX = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
+    slot.active = true;
+    slot.elapsed = 0;
+    slot.startY = startY;
+    slot.duration = duration;
+    slot.animateScale = animateScale;
+    slot.text
+      .setPosition(clampedX, startY)
+      .setAlpha(1)
+      .setScale(animateScale ? 0.55 : 1)
+      .setVisible(true);
+  }
+
   update(delta: number): void {
     if (!Number.isFinite(delta) || delta <= 0) return;
 
@@ -158,22 +253,37 @@ export class OverlayPool {
         entry.sprite.setScale(s);
       }
     }
+
+    for (let i = 0; i < this.labels.length; i += 1) {
+      const entry = this.labels[i]!;
+      if (!entry.active) continue;
+      entry.elapsed += delta;
+      if (entry.elapsed >= entry.duration) {
+        entry.active = false;
+        entry.text.setVisible(false);
+        continue;
+      }
+      const p = entry.elapsed / entry.duration;
+      const eased = p * p * p;
+      entry.text.setY(entry.startY - SHIP_LABEL_RISE * eased).setAlpha(1 - eased);
+      if (entry.animateScale) {
+        const s = entry.elapsed >= 170 ? 1 : 0.55 + 0.45 * backOut(entry.elapsed / 170);
+        entry.text.setScale(s);
+      }
+    }
   }
 
   destroy(): void {
+    if (sceneOverlayPools.get(this.scene) === this) sceneOverlayPools.delete(this.scene);
     for (const entry of this.warnings) entry.sprite.destroy();
     for (const entry of this.scores) entry.sprite.destroy();
+    for (const entry of this.labels) entry.text.destroy();
     this.warnings.length = 0;
     this.scores.length = 0;
+    this.labels.length = 0;
     this.scoreTextures.clear();
   }
 }
-
-/** Keeps floating text clear of the status bar and the screen edges for its whole flight. */
-const HUD_CLEARANCE = 132;
-const EDGE_MARGIN = 34;
-const FLOAT_DEPTH = 50;
-const INK_STROKE = '#06101c';
 
 interface FloatingLabelLook {
   fontSize: number;
@@ -241,5 +351,15 @@ export function createShipLabel(
   color: string,
   duration = 900
 ): void {
-  floatLabel(scene, x, y - 34, label, { fontSize: 16, color, rise: 34, duration });
+  const pool = sceneOverlayPools.get(scene);
+  if (pool) {
+    pool.spawnLabel(x, y, label, color, duration);
+    return;
+  }
+  floatLabel(scene, x, y - SHIP_LABEL_RISE, label, {
+    fontSize: SHIP_LABEL_FONT_SIZE,
+    color,
+    rise: SHIP_LABEL_RISE,
+    duration,
+  });
 }

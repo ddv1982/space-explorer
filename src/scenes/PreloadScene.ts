@@ -7,7 +7,10 @@ import {
   ensureBomberBombTexture,
   ensureEnemyBulletTexture,
   ensurePicketBoltTexture,
+  ensurePlayerBulletTexture,
+  ensurePowerUpTextures,
 } from '../utils/SpriteFactory';
+import { generateEffectsParticleTextures } from '../systems/effects/particleTextureFactory';
 import { warmGameplayShaders } from '../utils/shaderWarmup';
 import { MENU_PLANETS, queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { addNeonTitle, fitNeonTitleFontSize } from './shared/neonUiTheme';
@@ -43,11 +46,15 @@ export class PreloadScene extends Phaser.Scene {
     registerRestartOnResize(this);
     queueShipyardAssets(this);
     warmGameplayShaders(this);
-    // Enemy and support pools allocate lazily. Upload the art before their first shot.
+    // Enemy, projectile, power-up, and effect textures are scene-independent. Upload them behind the
+    // loading screen so starting the first sector never stalls on Canvas2D painting.
+    ensurePlayerBulletTexture(this);
     ensureEnemyBulletTexture(this);
     ensurePicketBoltTexture(this);
     ensureBomberBombTexture(this);
     ensureBeamTexture(this);
+    ensurePowerUpTextures(this);
+    generateEffectsParticleTextures(this);
 
     const layout = getViewportLayout(this);
     const railWidth = Math.min(280, layout.width - 96);
