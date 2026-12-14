@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.2.1] - 2026-12-14
+
+### Panorama traffic visibility polish
+
+- Hide distant traffic wake and glow sprites in `src/scenes/shared/panorama.ts` whenever the lead vessel is hidden or off-screen, skipping redundant transforms and keeping additive lights synced to lead visibility.
+
 ## [14.2.0] - 2026-12-14
 
 ### Panoramic flight
