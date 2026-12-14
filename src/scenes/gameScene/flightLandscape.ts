@@ -1,3 +1,4 @@
+import { surveySignal } from '../shared/surveySignal';
 import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import { createBossEntrance } from './bossEntrance';
@@ -45,6 +46,13 @@ export function createFlightLandscape(
       .setTint(echo && index === 1 ? 0xffcc79 : config.planetPalette[1]);
     return { point, body, lamp };
   });
+  const signal = surveySignal(scene, -2);
+  const hint = scene.add
+    .text(0, 0, 'FLY CLOSE TO SCAN', neonLabelStyle(13, '#afffe9', 0.5))
+    .setOrigin(0.5)
+    .setDepth(-1)
+    .setStroke('#020718', 4)
+    .setVisible(false);
   const log = scene.add
     .text(0, 0, '', neonLabelStyle(15, '#dbfff9', 0.5))
     .setOrigin(0.5)
@@ -77,6 +85,8 @@ export function createFlightLandscape(
     orbit.layout(progress, parallax.lightLevel);
     weather(delta);
     localLight.visible = false;
+    signal.hide();
+    hint.setVisible(false);
     for (const { body, lamp, point } of landmarks) {
       const { x: px, y: py, angle, visible } = point;
       body.setVisible(visible);
@@ -90,6 +100,13 @@ export function createFlightLandscape(
         .setPosition(px, py)
         .setDisplaySize(size * 0.66, size * 0.28)
         .setAlpha(0.55);
+      const age = seconds - point.site.start;
+      if (!point.surveyed && age >= 0 && py < height) {
+        const y = py - size * 0.41;
+        signal.show(px, y, age, getBackgroundMotion() === 'glide');
+        if (number === 1 && point === route.landmarks[0] && age < 3)
+          hint.setPosition(Math.max(75, Math.min(width - 75, px)), y - 18).setVisible(true);
+      }
       localLight.visible = true;
       localLight.x = px;
       localLight.y = py;
@@ -104,6 +121,8 @@ export function createFlightLandscape(
   const arrive = (boss: Boss) => {
     if (!entrance) return;
     log.setVisible(false);
+    signal.hide();
+    hint.setVisible(false);
     localLight.visible = false;
     for (const { body, lamp } of landmarks) {
       body.setVisible(false);
@@ -128,7 +147,7 @@ export function createFlightLandscape(
       audioManager.playSfx('powerUpPickup');
       effects.pulseLight(point.x, point.y, config.planetPalette[1], 230, 1.4, 650);
       log
-        .setText(rare ? echo + '  +750' : point.site.discovery)
+        .setText(rare ? echo + '  +750' : point.site.discovery + '  +' + points)
         .setVisible(true)
         .setScale(Math.min(1, (Number(scene.scale.width) - 24) / log.width));
       noticeUntil = seconds + 3.4;

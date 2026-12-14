@@ -9,6 +9,7 @@ import { getPlayerState } from '../PlayerState';
 import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { near, clearShots } from './fields';
+import { drawMedicalBeacon } from './markers';
 import { shield } from './terrain';
 
 type Event = 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
@@ -64,7 +65,11 @@ export class Convoy {
     if (event === 'defection' && levelManager.currentLevel === 9) calls?.post('defector', 7200);
     for (let i = 0; i < this.count; i++) {
       const v = (this.vessels[i] ??= {
-        hull: scene.add.image(0, 0, 'transit', '0').setVisible(false).setDepth(2.4),
+        hull: scene.add
+          .image(0, 0, 'transit', '0')
+          .setName(i ? 'school-ferry' : 'escort-transport')
+          .setVisible(false)
+          .setDepth(2.4),
         cover: 0,
         saved: 0,
       });
@@ -206,16 +211,31 @@ export class Convoy {
           this.s.effectsManager.createShieldImpact(x, y);
           if (!close) v.cover = Math.max(0, v.cover - 400);
         }
+      if (director.namedCrew === 'halcyon') drawMedicalBeacon(ink, x, y);
+      const colour = i ? 0xffd679 : 0x93ffdc;
+      ink.lineStyle(5, 0x021528, 0.95).lineBetween(x - 23, y + 34, x + 23, y + 34);
+      ink.lineStyle(2, colour, 0.45).lineBetween(x - 22, y + 34, x + 22, y + 34);
+      if (v.cover > 0)
+        ink.lineStyle(3, colour, 1).lineBetween(x - 22, y + 34, x - 22 + 44 * Math.min(1, v.cover / 1200), y + 34);
       if (close) {
         ink.lineStyle(2, 0xaaffed, 0.65).lineBetween(x, y, player.x, player.y);
-        ink.lineStyle(3, 0x93ffdc, 0.95).lineBetween(x - 22, y + 34, x - 22 + (44 * v.cover) / 1200, y + 34);
       }
       if (v.cover >= 1200) {
         v.saved = age;
-        if (i) director.ferry(true);
-        else director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
-        const label = i ? 'LARK • CLEAR' : shield(this.s) ? 'RESCUED • +1 SHIELD' : 'RESCUED';
-        createShipLabel(scene, x, y, label, '#95ffdd');
+        const crew = director.namedCrew;
+        if (i) {
+          director.ferry(true);
+          createShipLabel(scene, x, y, 'LARK • CLEAR', '#ffe6a8', 1600);
+        } else {
+          const first = director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
+          const name = crew ? crew.toUpperCase() : 'RESCUED';
+          const label = name + (shield(this.s) ? ' • +1 SHIELD' : '');
+          createShipLabel(scene, x, y, label, '#95ffdd', 1600);
+          if (first && this.s.campaign) {
+            this.s.scoreManager.addScore(1250);
+            this.s.effectsManager.createScorePopup(x, y, 1250);
+          }
+        }
       }
     }
   }

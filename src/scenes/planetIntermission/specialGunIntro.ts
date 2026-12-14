@@ -1,21 +1,28 @@
-import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
+import { getMainGunProfile, getNextMainGun, SPECIAL_GUN_CHARGE, type MainGunId } from '../../config/shipSystems';
 import { h, mountUiLayer } from '../../ui/dom';
 
 export interface SpecialGunIntroCard {
   destroy: () => void;
 }
 
-/** The card belongs to the refit bay right before the first sector that flies Lance, and to no other. */
+/** The card belongs to the refit bay right before the first sector with a swap, and to no other. */
 export function isSpecialGunIntroDue(clearedLevel: number): boolean {
   return clearedLevel === SPECIAL_GUN_CHARGE.fromLevel - 1;
 }
 
 /** The card's lines; touch names the on-screen swap key instead of Q. */
-export function describeSpecialGunIntro(touch: boolean): readonly string[] {
+export function describeSpecialGunIntro(touch: boolean, home: MainGunId): readonly string[] {
+  const name = getMainGunProfile(home).name;
+  const first = getNextMainGun(home);
+  const description = {
+    lance: 'pierces a line of ships',
+    seekers: 'track targets while you dodge',
+    scatter: 'covers a wide arc at close range',
+  };
   return [
-    'Your main gun is now the LANCE: slower shots that pierce every ship in a line.',
-    `${touch ? 'Tap the swap key' : 'Press Q or click the swap key'} to switch to SCATTER or SEEKERS.`,
-    'Special guns run on a charge. When it is empty you drop back to the Lance, which refills it.',
+    `${name} ${description[home]}.`,
+    `${touch ? 'Tap the swap key' : 'Press Q or click the swap key'} to switch to ${getMainGunProfile(first).name} or ${getMainGunProfile(getNextMainGun(first)).name}.`,
+    `When charge runs out, ${name} comes back online and refills the meter.`,
   ];
 }
 
@@ -23,7 +30,11 @@ export function describeSpecialGunIntro(touch: boolean): readonly string[] {
  * A short explanation of the special guns, shown over the refit bay before the shop opens. Nothing to
  * choose: CONTINUE (or Enter, Space, Escape) closes it, and focus never leaves it while it is open.
  */
-export function createSpecialGunIntroCard(touch: boolean, onContinue: () => void): SpecialGunIntroCard {
+export function createSpecialGunIntroCard(
+  touch: boolean,
+  home: MainGunId,
+  onContinue: () => void
+): SpecialGunIntroCard {
   const done = h('button', { type: 'button', className: 'ui-btn ui-btn--primary ui-sheet__done' }, 'CONTINUE');
   done.addEventListener('click', onContinue);
   const sheet = h(
@@ -42,7 +53,7 @@ export function createSpecialGunIntroCard(touch: boolean, onContinue: () => void
     h(
       'div',
       { className: 'gun-intro__lines', id: 'gun-intro-lines' },
-      ...describeSpecialGunIntro(touch).map((line) => h('p', {}, line))
+      ...describeSpecialGunIntro(touch, home).map((line) => h('p', {}, line))
     ),
     done
   );

@@ -1,3 +1,4 @@
+import { drawShieldCharge } from './markers';
 import { bend, near, clearShots, sweepRotor, inBelt } from './fields';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { scenery, type Site } from './scenery';
@@ -73,7 +74,7 @@ export class Terrain {
     this.clamp?.setVisible(false);
     this.site = undefined;
   }
-  update(dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
+  update(dt: number, ink: Phaser.GameObjects.Graphics, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
     // The lens that bends starlight is the same mass that curves shots. Never spawn a second one.
     if (this.config.terrain === 'lens') {
       const lens = this.s.parallax.optics?.lens;
@@ -100,7 +101,7 @@ export class Terrain {
       this.s.enemyPool.masked = false;
       return;
     }
-    this.interact(this.site, r, dt, ships, shots, incoming);
+    this.interact(this.site, r, dt, ink, ships, shots, incoming);
   }
 
   private approach(site: Site) {
@@ -114,6 +115,15 @@ export class Terrain {
       this.elapsed = this.push = this.ride = this.velocity = this.startled = 0;
       this.bearing = point.bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
       const kind = this.site;
+      if (kind === 'aurora' && this.pass === 1)
+        createShipLabel(
+          this.s.scene,
+          this.s.scene.scale.width / 2,
+          this.s.scene.scale.height * 0.42,
+          'RIDE THE LIGHTS • +1 SHIELD',
+          '#91ffdd',
+          2000
+        );
       const [key, frame, color, , hp] = scenery[kind];
       this.pulse = kind === 'mirror' ? 0 : 1900;
       this.hp = hp;
@@ -209,7 +219,15 @@ export class Terrain {
     return r;
   }
 
-  private interact(kind: Site, r: number, dt: number, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
+  private interact(
+    kind: Site,
+    r: number,
+    dt: number,
+    ink: Phaser.GameObjects.Graphics,
+    ships: EnemyBase[],
+    shots: Bullet[],
+    incoming: EnemyBullet[]
+  ) {
     const { scene, player, enemyPool, shipSystems, effectsManager } = this.s;
     const obj = this.object;
     const { x, y } = obj;
@@ -231,6 +249,7 @@ export class Terrain {
           if (kind === 'storm') shipSystems.adjustCharge(dt * 0.00028);
           if (kind === 'aurora') {
             this.ride += dt;
+            if (this.ride > 0) drawShieldCharge(ink, player.x, player.y - 36, this.ride / 700);
             if (this.ride >= 700) {
               this.ride = -Infinity;
               createShipLabel(scene, x, y, shield(this.s) ? 'SHIELD +1' : 'SHIELD FULL', '#8afada');
@@ -326,7 +345,12 @@ export class Terrain {
       case 'nest':
       case 'leviathan':
         if (kind === 'ice' || kind === 'wreck') {
-          this.absorbed += clearShots(incoming, obj, r);
+          const intercepted = clearShots(incoming, obj, r);
+          if (intercepted) {
+            effectsManager.createShieldImpact(x, y);
+            if (!this.absorbed && kind === 'ice') createShipLabel(scene, x, y, 'ICE COVER', '#9bfaff', 1500);
+            this.absorbed += intercepted;
+          }
           if (this.s.campaign && this.absorbed >= 3 && (this.detonation || this.elapsed < 8300)) {
             if (!this.detonation) {
               this.detonation = this.elapsed + 850;

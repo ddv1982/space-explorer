@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { radioSetting, type Line } from '@/config/story/chapters';
+import { surveySignal } from '../shared/surveySignal';
+import { contactRecords } from '@/systems/narrative/flightLog';
+import { radioSetting } from '@/config/story/chapters';
 import { storyFlight } from '@/systems/expedition/modes';
 import { story } from '@/config/story/catalog';
 import type { Crossing } from '@/config/crossings';
@@ -25,6 +27,12 @@ export function passageContacts(
   const home = destination === 'Epilogue';
 
   const plan = crossingPlan(runSeed, level);
+  const signal = surveySignal(scene, -3);
+  const { labels, stories, calls, wake } = contactRecords(state, level);
+  if (state.ferry === 'safe' && level === 6) {
+    // Let the ferry answer immediately, while preserving the original reward bits.
+    [plan[0].start, plan[1].start] = [plan[1].start, plan[0].start];
+  }
   const archive = ['ice', 'city', 'eclipse', 'fleet'].includes(route.vista);
   const echo = scene.add.image(0, 0, archive ? 'orbital' : 'transit', archive ? '2' : '0').setDepth(-4);
   const sight =
@@ -35,43 +43,14 @@ export function passageContacts(
 
   const objects = [echo, sight, portal];
   const glint = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setDepth(-3).setBlendMode(Phaser.BlendModes.ADD);
-  const labels = [route.signal, route.sight, 'Fold in the starlight'];
-  const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
-  const calls: (Line | undefined)[] = [];
   if (storyFlight(state.voyage)) {
-    if (level === 4) {
-      calls[1] = 'counting';
-      sight.setTexture('frontier', '0');
-    }
+    if (level === 4 || calls[1] === 'lights') sight.setTexture('frontier', '0');
     if (level === 6) {
-      calls[0] = 'wreckLog';
-      labels[0] = 'Bulwark • black box';
       echo.setTexture('frontier', '1').setAngle(-27);
-      if (state.ferry === 'safe') {
-        labels[1] = 'Lark';
-        stories[1] = 'Small hands wave from the observation deck.';
-        sight.setTexture('transit', '0').setTint(0xffe6a8);
-      }
+      if (state.ferry === 'safe') sight.setTexture('transit', '0').setTint(0xffe6a8);
     }
-    if (level === 8 && hasSurvey(state.passages ?? 0, surveyBit(4, 1))) {
-      calls[1] = 'lights';
-      sight.setTexture('frontier', '0');
-    }
-    if (level === 9) {
-      calls[0] = 'foundry';
-      labels[0] = 'Abandoned dock';
-      echo.setTexture('frontier', '0');
-    }
-    if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) {
-      labels[0] = 'Bulwark • drifting bow';
-      stories[0] = 'The recorder key still opens the bridge. A map of the evacuation tunnels flickers to life.';
-      echo.setTexture('frontier', '1').setAngle(39);
-    }
-    if (level === 12 && state.veyra === 'towed') {
-      labels[0] = 'Peregrine repair dock';
-      stories[0] = 'A new port engine. Veyra has painted your call sign on it.';
-      echo.setTexture('transit', '1');
-    }
+    if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) echo.setTexture('frontier', '1').setAngle(39);
+    if (level === 12 && state.veyra === 'towed') echo.setTexture('transit', '1');
   }
   const bridge = home && canBridge(state);
   let ending = resolution(state);
@@ -83,6 +62,7 @@ export function passageContacts(
     approaching = -1;
 
   function hide() {
+    signal.hide();
     glint.setVisible(false);
     for (const obj of objects) obj.setVisible(false);
   }
@@ -123,12 +103,17 @@ export function passageContacts(
         .setTint(i === 2 ? 0xc99cff : route.colour)
         .setAlpha(entrance * (0.4 + resonance * 0.6))
         .setVisible(true);
+      if (!home && age > 0.3) signal.show(sx, sy - scale * 0.38, age - 0.3, motion, wake && i === 0 ? scale * 0.84 : 0);
       let caption =
         i === 2
           ? 'A gap in the stars. Take the detour?'
           : i === 0
-            ? 'An unfamiliar signal.'
-            : 'Something is moving out there.';
+            ? wake
+              ? 'The same three notes. Two ships passed this way.'
+              : 'An unfamiliar signal.'
+            : state.ferry === 'safe' && level === 6
+              ? 'Lark is calling from the far side.'
+              : 'Something is moving out there.';
       let label = labels[i];
 
       let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate   ·   Enter to dock';
@@ -156,14 +141,17 @@ export function passageContacts(
         label = '';
         const reward = collectContact(scene.registry, state, i);
         audioManager.playSfx('powerUpPickup');
-        if (home) ending = resolution(state);
+        if (home) {
+          ending = resolution(state);
+          prompt = 'Return home for ' + ending.title;
+        }
         let message = home ? ending.title + '   ·   ' + ending.line : stories[i] + '   +' + reward + ' CR';
         const line = calls[i];
         if (line && radioSetting.get() !== 'off') {
           message = story.script[line][1] + '   +' + reward + ' CR';
           audioManager.speech.play(line);
         }
-        if (i === 2 && level === 5 && destination === 'PlanetIntermission') {
+        if (i === 2 && level === 5 && destination === 'PlanetIntermission' && radioSetting.get() !== 'off') {
           message = story.script.relic[1] + '   +750 CR';
           audioManager.speech.play('relic');
         }

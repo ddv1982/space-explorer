@@ -230,7 +230,10 @@ export function createGameplaySession(scene: Phaser.Scene) {
   });
   mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
   const unbindControls = bindFlightControls(sector, getBoss);
-  showControlsHint(scene, { mobile: isTouchMobileDevice(), gunSwap: shipSystems.getGun() !== null });
+  showControlsHint(scene, sector.inputManager, {
+    mobile: isTouchMobileDevice(),
+    gunSwap: shipSystems.getGun() !== null,
+  });
   effectsManager.attachEngine(player);
 
   const pauseScene = () => scene.physics.world.pause();

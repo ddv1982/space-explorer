@@ -233,6 +233,13 @@ export function createFastKillPopup(scene: Phaser.Scene, x: number, y: number, b
 }
 
 /** Short tracked label lifted off the ship: a pickup in its own colour, or the gun just swapped in. */
-export function createShipLabel(scene: Phaser.Scene, x: number, y: number, label: string, color: string): void {
-  floatLabel(scene, x, y - 34, label, { fontSize: 16, color, rise: 34, duration: 900 });
+export function createShipLabel(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  label: string,
+  color: string,
+  duration = 900
+): void {
+  floatLabel(scene, x, y - 34, label, { fontSize: 16, color, rise: 34, duration });
 }

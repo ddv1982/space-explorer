@@ -36,7 +36,7 @@ export function createSystemPickDialog(
   );
 }
 
-export function offerDrive(onPick: (hot: boolean) => void) {
+export function offerDrive(onPick: (hot: boolean) => void, hot = false, trial = false) {
   return choose(
     [
       { id: 'standard', name: 'STANDARD', description: 'Keep the full launch repair.' },
@@ -46,9 +46,9 @@ export function offerDrive(onPick: (hot: boolean) => void) {
         description: 'Start one hull point down. Shorten firing cooldown by 12% for the next sector.',
       },
     ] as const,
-    'standard',
+    hot ? 'hot' : 'standard',
     (id) => onPick(id === 'hot'),
-    'SILENT EXPANSE  ·  RECOVERED TECH',
+    trial ? 'MIRA SHOAL  ·  FLIGHT TRIAL' : 'SILENT EXPANSE  ·  RECOVERED TECH',
     'TUNE YOUR DRIVE'
   );
 }

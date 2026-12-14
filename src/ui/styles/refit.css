@@ -113,7 +113,6 @@
 }
 
 .refit__eyebrow,
-.refit__sector,
 .refit__next {
   font-size: var(--eyebrow);
   letter-spacing: var(--track);
@@ -146,7 +145,7 @@
   line-height: 1.25;
   letter-spacing: 0;
   color: var(--accent-text);
-  white-space: pre-wrap;
+  white-space: nowrap;
 }
 
 .refit__status {
@@ -157,10 +156,6 @@
   margin-top: var(--m-status);
   padding-top: var(--m-rule);
   border-top: 1px solid rgb(var(--accent-rgb) / 0.3);
-}
-
-.refit__sector {
-  color: #73f5be;
 }
 
 .refit__credits.ui-card {
@@ -287,5 +282,90 @@
   }
   .refit__cards .card__detail {
     letter-spacing: 0.2px;
+  }
+}
+
+.refit__tool {
+  border: 1px solid rgb(var(--accent-rgb) / 0.48);
+  color: var(--accent-text);
+  background: rgb(var(--accent-rgb) / 0.09);
+  padding: 0 clamp(5px, 1cqw, 14px);
+  height: clamp(32px, 5cqh, 40px);
+  font: 700 clamp(11px, 1.2cqw, 14px) var(--f-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.refit__tool:is(:hover, :focus-visible, [aria-pressed='true']) {
+  color: #041423;
+  background: var(--accent-text);
+}
+.refit__tool:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.refit__status .refit__credits {
+  margin-left: auto;
+}
+.journal.ui-sheet {
+  position: fixed;
+  inset: 0;
+  gap: 10px;
+  margin: auto;
+  width: min(94vw, 564px);
+  height: min(84dvh, 590px);
+  border: 0;
+  color: #f0f7ff;
+  background: transparent;
+  text-align: left;
+}
+.journal::backdrop {
+  background: rgb(0 5 15 / 0.8);
+}
+.journal__lead {
+  color: #b4d2ec;
+  line-height: 1.35;
+}
+.journal__pages {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px 10px 0;
+  touch-action: pan-y;
+}
+.journal__pages:focus-visible {
+  outline: 1px solid #4898b8;
+  outline-offset: 3px;
+}
+.journal__pages h3 {
+  color: #78ffdb;
+  font: 600 13px var(--f-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 12px 0;
+}
+.journal__pages p {
+  padding: 10px 0;
+  border-top: 1px solid #24415a;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.journal__pages strong {
+  display: block;
+  color: #98dfff;
+  font: 600 13px var(--f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+@container layer (max-width: 470px) {
+  .refit__status {
+    gap: 5px;
+  }
+  .refit__status .refit__credits {
+    padding: 5px;
+    letter-spacing: 0;
   }
 }

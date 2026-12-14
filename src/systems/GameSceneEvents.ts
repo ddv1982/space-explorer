@@ -2,6 +2,7 @@ import type { PlayerFatalResult, PlayerHitResult } from './PlayerDamage';
 
 export const GAME_SCENE_EVENTS = {
   enemyDeath: 'enemy-death',
+  enemyStrike: 'enemy-strike',
   playerDeath: 'player-death',
   playerFatalHit: 'player-fatal-hit',
   levelComplete: 'level-complete',
@@ -21,6 +22,7 @@ export const GAME_SCENE_EVENTS = {
 } as const;
 
 type GameSceneEventPayloads = {
+  [GAME_SCENE_EVENTS.enemyStrike]: [x: number, shielded: boolean];
   [GAME_SCENE_EVENTS.enemyDeath]: [score: number, x: number, y: number, isAce?: boolean];
   [GAME_SCENE_EVENTS.playerDeath]: [result: PlayerFatalResult];
   [GAME_SCENE_EVENTS.playerFatalHit]: [];

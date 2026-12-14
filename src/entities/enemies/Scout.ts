@@ -3,6 +3,7 @@ import { EnemyBase } from './EnemyBase';
 import { SCOUT_SPEED, SCOUT_HP } from '../../config/constants';
 
 export class Scout extends EnemyBase {
+  private flank = 0;
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'scout-texture');
     this.maxHp = SCOUT_HP;
@@ -14,6 +15,9 @@ export class Scout extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
+    // On tall screens leave the two outer files distinct instead of funnelling into one shot.
+    const { width, height } = this.scene.cameras.main;
+    this.flank = Math.sign(x - width / 2) * Math.min(64, Math.max(0, height - width) * 0.16);
     this.setVelocityY(this.speed);
   }
 
@@ -26,7 +30,7 @@ export class Scout extends EnemyBase {
       return;
     }
     // Hold the opening formation, then peel toward the ship after passing midfield.
-    const vx = this.y > this.scene.cameras.main.height * 0.43 ? this.pursuit(85) : 0;
+    const vx = this.y > this.scene.cameras.main.height * 0.43 ? this.pursuit(85, this.flank) : 0;
     this.setVelocityX(vx);
     this.bankInto(vx / 85, delta);
     this.rotation = -vx * 0.0016;

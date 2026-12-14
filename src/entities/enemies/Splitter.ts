@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { EnemyBase } from './EnemyBase';
+import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { SPLITTER_HP, SPLITTER_SCORE, SPLITTER_SPEED } from '../../config/constants';
 
 type SplitHandler = (x: number, y: number) => void;
@@ -29,11 +29,11 @@ export class Splitter extends EnemyBase {
     this.setVelocityY(this.speed);
   }
 
-  die(): void {
+  override die(cause?: DefeatCause): void {
     if (this.active && this.splitHandler) {
       this.splitHandler(this.x, this.y);
     }
-    super.die();
+    super.die(cause);
   }
 
   updateBehavior(_time: number, delta: number): void {

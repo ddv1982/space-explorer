@@ -4,6 +4,7 @@ import {
   setShipSystem,
   type ShipSystemSlotDef,
 } from '../config/shipSystems';
+import { getShipHull } from '@/config/shipHulls';
 import { recoveredDrive } from '@/systems/expedition/rewards';
 import { advanceToNextLevel } from '@/systems/expedition/progression';
 import { savePolicy } from '@/systems/expedition/modes';
@@ -14,7 +15,7 @@ import Phaser from 'phaser';
 
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createRunVariation } from '@/systems/runVariation';
-import { getLevelConfig, getTotalLevels, isLastLevel } from '@/config/LevelsConfig';
+import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
 import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
 import {
@@ -36,6 +37,7 @@ import { getPlanetIntermissionProfile } from './planetIntermission/planetProfile
 import { createHangar } from './planetIntermission/hangar';
 import { queueFilm } from './passage/vista';
 import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
+import { openFlightLog } from './planetIntermission/flightLogView';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { startRegisteredScene } from './sceneRegistry';
@@ -105,10 +107,18 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.view = createRefitView({
       levelConfig,
       profile,
-      level,
-      totalLevels: getTotalLevels(),
-      surveys: this.state.surveys ?? 0,
-      passages: this.state.passages ?? 0,
+      state: this.state,
+      onLog: () => {
+        this.view?.setInert(true);
+        this.dialog = openFlightLog(this.state, () => {
+          this.closeDialog();
+          this.view?.setInert(false);
+        });
+      },
+      onTune:
+        recoveredDrive(this.state) || (level === 1 && getGameplayDifficultyTier() === 'normal')
+          ? () => this.tuneDrive()
+          : undefined,
       credits,
       nextApproach: SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name,
       continueLabel: `Continue to ${nextLevelName}`,
@@ -133,7 +143,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.offerSpecialGunIntro();
   }
 
-  /** Before the first sector that flies Lance, a card explains the special guns before the shop opens. */
+  /** Before the first sector with a swap, a card explains the special guns before the shop opens. */
   private offerSpecialGunIntro(): void {
     if (this.specialGunIntroClosed || !isSpecialGunIntroDue(this.state.level)) {
       this.offerShipSystemPick();
@@ -141,7 +151,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     }
     this.view?.setInert(true);
     const touch = isTouchMobileDevice() && !isHardwareKeyboardDetected();
-    this.dialog = createSpecialGunIntroCard(touch, () => {
+    this.dialog = createSpecialGunIntroCard(touch, getShipHull(this.state.hull).homeGun, () => {
       this.closeDialog();
       this.specialGunIntroClosed = true;
       audioManager.playUi();
@@ -160,17 +170,25 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       return;
     }
     if (this.drivePick === undefined && recoveredDrive(this.state)) {
-      this.view?.setInert(true);
-      this.dialog = offerDrive((hot) => {
+      this.tuneDrive();
+      return;
+    }
+    this.view?.showSystems(this.state.systems, !!this.drivePick);
+    this.view?.setInert(false);
+  }
+
+  private tuneDrive() {
+    this.view?.setInert(true);
+    this.dialog = offerDrive(
+      (hot) => {
         this.drivePick = hot;
         this.closeDialog();
         audioManager.playUi('uiConfirm');
         this.offerShipSystemPick();
-      });
-      return;
-    }
-    this.view?.showSystems(this.state.systems);
-    this.view?.setInert(false);
+      },
+      this.drivePick,
+      this.state.level === 1
+    );
   }
 
   /** The pick dialog for `slot`: its first pick, or a free swap when the slot already has one. */

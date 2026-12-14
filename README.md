@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v12.1.0](https://img.shields.io/badge/game-v12.1.0-38bdb7)](package.json)
+[![Space Explorer v13.0.0](https://img.shields.io/badge/game-v13.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -90,7 +90,7 @@ keyboard, and the next touch hands them back (tap-to-pause stays available). Fro
 button under the pause button switches guns and shows the special-gun charge. Both buttons also
 accept mouse clicks on desktop and hybrid devices; gun switching appears only when it unlocks.
 
-The refit bay after sector 2 opens with a short [SPECIAL GUNS ONLINE card](docs/screenshots/special-guns-card.webp) that explains Lance, the
+The refit bay after sector 2 opens with a short [SPECIAL GUNS ONLINE card](docs/screenshots/special-guns-card.webp) that explains the selected ship’s home gun, the
 swap key and the charge. In sector 3 the swap is pointed out until you first use it: a
 `Q  SPECIAL GUN` label beside the HUD charge bar on a keyboard, and a pulsing ring around the swap
 button on every device.
@@ -135,7 +135,9 @@ After each sector, the camera moves behind your ship for a peaceful 42-second cr
 
 Choose **Dock now** at any time or **Keep flying** during the last eight seconds to revisit a missed encounter. Each discovery pays once per run. Escape or Pause freezes the crossing. Still keeps the camera fixed and replaces the warp with a fade.
 
-In the hangar, inspect your ship while the service drones work. Purchases change the markings and equipment on the ship. Continuing saves the refit and your discoveries in the autosave slot. Your log changes who flies alongside you and how the expedition ends.
+In the hangar, open **Flight log** to reread the survey clues and crew reports you earned. Your existing local checkpoint holds the discoveries. On Normal, **Tune drive** at Lumen Gate lets you trade one starting hull point for a 12% shorter firing cooldown during sector 2. You can switch back before launch.
+
+Inspect your ship while the service drones work. Purchases change the markings and equipment on the ship. Continuing saves the refit and your discoveries in the autosave slot. Your log changes who flies alongside you and how the expedition ends.
 
 ### Exploring in flight
 
@@ -143,7 +145,7 @@ Each new run picks one of three approaches per sector. The refit bay previews th
 
 The sector keeps advancing as patrols follow you. Watch fighters bank into pursuit and gunship turrets track across the lane. Divers pitch forward when they commit to an intercept. An opening bomb bay or a spreading pair of lance rails gives you a moment to move.
 
-Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
+Follow the three lights and their matching notes. Passing close to a station reveals part of Kestrel’s story and earns 250 points and credits once per run. Each sector has three possible discoveries. You can fly straight past any of them. The refit log and checkpoints remember what you found.
 
 ### A Universe That Remembers
 
@@ -174,8 +176,8 @@ Watch the eyewall rotate faster than the outer clouds on Mira Shoal. Two cloud d
 
 Watch the scout with the gold chevron. Stop it before it turns back and a supply courier follows. Let it escape and its patrol knows where to look. A busy sky or a recent hit gives you room to recover.
 
-- **Break the formation.** The chevron marks command. Take it out to scatter the wing, or pick off the guards first and try for a clean sweep worth 500 points. Down a ship within 105 pixels for another 75. Destroying a bomber can set off mines and catch nearby enemies.
-- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward. In the campaign you can substitute a truce for one rescue. When the last rival stops firing, fly wide and keep your distance for 1.2 seconds.
+- **Break the formation.** The chevron marks command. Take it out to scatter the wing, or pick off the guards first and try for a clean sweep worth 500 points. Down a ship within 105 pixels for another 75. Crashes give no kill points, chain progress or gun charge. Destroying a bomber can set off mines and catch nearby enemies.
+- **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The first transport rescue per campaign sector also pays 1,250 points. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward. In the campaign you can substitute a truce for one rescue. When the last rival stops firing, fly wide and keep your distance for 1.2 seconds.
 - **[Fly with Veyra](docs/screenshots/veyra.webp).** Listen for three notes as she joins a boss fight. Her cyan beams pick off escorts and help break the boss wing you’re working on. She can intercept one incoming shot every 2.2 seconds. Keep dodging and take the finishing shot yourself.
 - **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
 - **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. With only the drive down, the reactor vents for 650 ms after a volley. Direct hits through its bright centre deal 35% more damage. Break both and direct hits through the middle deal 50% more damage. Hits on a burnt-out wing deal half damage. Shift your aim to the other wing or the centre.
@@ -252,7 +254,7 @@ Bought during the planet intermission screen using score as currency:
 - **Fire Rate** — improves firing speed
 - **Shield** — increases hit absorption
 - **AEGIS Picket** — installs and overclocks automatic flank-defense turrets
-- **Lance and special guns** — from sector 3 the ship flies Lance, a piercing gun. Q (or the touch swap button) switches to Scatter or Seekers for as long as a charge meter lasts: a full meter gives 8 seconds, then the gun returns to Lance. On Lance the base meter refills over 40 seconds and a little with every kill, and you need a fifth of it to switch again. The meter starts full every sector and after every respawn or checkpoint load. A short card at the refit bay after sector 2 explains all this
+- **Home gun and special guns** — From sector 3, Vanguard flies Lance, Kestrel-R flies Seekers and Bastion flies Scatter. Press Q or use the swap button to cycle through them. A full meter buys eight seconds away from your home gun. Your home gun refills the meter over 40 seconds and gains a little per kill. You need a fifth of the meter to leave it again. The meter starts full every sector, respawn and checkpoint load.
 - **Ship systems** — free picks after sectors 3 and 6 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Interceptor, Dreadnought, Spectre). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
 - **A different run every time** — each run has its own sky and may fly sectors mirrored; RETRY replays the same run, NEW RUN starts a fresh one
 

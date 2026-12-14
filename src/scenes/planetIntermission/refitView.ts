@@ -1,6 +1,7 @@
-import { CROSSINGS } from '@/config/crossings';
+import { flightLog } from '@/systems/narrative/flightLog';
+import type { PlayerStateData } from '@/systems/PlayerState';
 import { starChart } from '@/ui/starChart';
-import { EXPEDITION, surveysFound, surveyBit, hasSurvey } from '@/config/expedition';
+import { EXPEDITION, surveysFound } from '@/config/expedition';
 import type { LevelConfig } from '../../config/LevelsConfig';
 import type { UpgradeEvaluation, UpgradeKey } from '../../config/UpgradesConfig';
 import {
@@ -165,10 +166,9 @@ function createSystemKey(slot: ShipSystemSlot, onSwap: (slot: ShipSystemSlot) =>
 interface RefitViewConfig {
   levelConfig: LevelConfig;
   profile: PlanetIntermissionProfile;
-  level: number;
-  totalLevels: number;
-  surveys: number;
-  passages: number;
+  state: PlayerStateData;
+  onLog: () => void;
+  onTune?: () => void;
   credits: number;
   nextApproach: string;
   continueLabel: string;
@@ -185,7 +185,7 @@ export interface RefitView {
   /** New balance and evaluations after a purchase: refreshes every card and announces the result. */
   refresh: (credits: number, evaluations: UpgradeEvaluation[], purchased: UpgradeKey, message: string) => void;
   /** Lists the run's picked systems beside the cards, each a key that swaps it; nothing before the first pick. */
-  showSystems: (systems: ShipSystems) => void;
+  showSystems: (systems: ShipSystems, hot: boolean) => void;
   /** Arrow keys and Enter / Space while no card holds focus; returns whether the key was used. */
   handleUnfocusedKey: (code: string) => boolean;
   /**
@@ -200,19 +200,18 @@ export interface RefitView {
 
 /**
  * The refit bay in HTML over the planet art: arrival header, sector and credits, the upgrade cards and
- * CONTINUE. Only the cards and CONTINUE take the pointer; a tap anywhere else falls through to the canvas.
+ * CONTINUE. Only interactive elements take the pointer; a tap anywhere else falls through to the canvas.
  */
 export function createRefitView(config: RefitViewConfig): RefitView {
   const accent = config.levelConfig.planetPalette[1];
-  const sector = `SECTOR ${String(config.level).padStart(2, '0')} / ${String(config.totalLevels).padStart(2, '0')}`;
   const credits = h('span', { className: 'ui-card refit__credits' }, `CREDITS ${config.credits}`);
   const cards = config.evaluations.map((evaluation) => createUpgradeCard(evaluation, config.onBuy));
   cards.forEach((card, index) => card.refresh(config.evaluations[index]));
   const grid = h('div', { className: 'refit__cards' }, ...cards.map((card) => card.button));
-  let swapOpener: HTMLButtonElement | null = null;
+  let opener: HTMLButtonElement | null = null;
   const systemKeys = SYSTEM_SLOTS.map((slot) =>
     createSystemKey(slot, (picked) => {
-      swapOpener = systemKeys.find((key) => key.slot === picked)?.button ?? null;
+      opener = systemKeys.find((key) => key.slot === picked)?.button ?? null;
       config.onSwapSystem(picked);
     })
   );
@@ -232,21 +231,26 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   );
   continueButton.addEventListener('click', config.onContinue);
 
-  const discoveries = EXPEDITION[config.level - 1].sites.filter((_, index) =>
-    hasSurvey(config.surveys, surveyBit(config.level, index))
-  );
-  const route = CROSSINGS[config.level - 1];
-  const finds = [route.signal, route.sight, 'Silent Expanse'].filter((_, i) =>
-    hasSurvey(config.passages, surveyBit(config.level, i))
-  );
-  const names = [...finds, ...discoveries.map((site) => site.name)];
-  const totalFound = surveysFound(config.surveys) + surveysFound(config.passages);
+  const { surveys = 0, passages = 0 } = config.state;
+  const totalFound = surveysFound(surveys) + surveysFound(passages);
+  const recent = flightLog(config.state).find((entry) => entry.level === config.state.level);
+  const log = h('button', { type: 'button', className: 'refit__tool', 'aria-haspopup': 'dialog' }, 'Flight log');
+  log.onclick = () => {
+    opener = log;
+    config.onLog();
+  };
+  const tune = config.onTune && h('button', { type: 'button', className: 'refit__tool', 'aria-haspopup': 'dialog' });
+  if (tune)
+    tune.onclick = () => {
+      opener = tune;
+      config.onTune?.();
+    };
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
     h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`),
-    starChart(config.level)
+    starChart(config.state.level)
   );
   const root = h(
     'section',
@@ -255,26 +259,23 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     h(
       'div',
       { className: 'refit__content' },
-      h('p', { className: 'refit__eyebrow' }, `// ${config.profile.approachCode} · ARRIVAL CONFIRMED`),
+      h(
+        'p',
+        { className: 'refit__eyebrow' },
+        `${String(config.state.level).padStart(2, '0')}  //  ${config.profile.approachCode} · ARRIVAL CONFIRMED`
+      ),
       h(
         'div',
         { className: 'refit__sheet' },
         h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
         h('h1', { className: 'ui-title refit__name' }, config.levelConfig.planetName.toUpperCase()),
-        h('p', { className: 'refit__destination' }, EXPEDITION[config.level - 1].log),
-        h('p', { className: 'refit__note' }, names.length ? names.join('   ·   ') : config.profile.classification),
+        h('p', { className: 'refit__destination' }, EXPEDITION[config.state.level - 1].log),
         h(
-          'div',
-          { className: 'refit__status' },
-          h(
-            'span',
-            { className: 'refit__sector ui-ellipsis' },
-            names.length
-              ? `SECTOR ${String(config.level).padStart(2, '0')}  ·  ${names.length} FOUND`
-              : `${sector}  ·  ${config.profile.signalLabel}`
-          ),
-          credits
+          'p',
+          { className: 'refit__note ui-ellipsis' },
+          recent ? recent.title + '  ·  ' + recent.detail : config.profile.signalLabel
         ),
+        h('div', { className: 'refit__status' }, log, tune, credits),
         h('p', { className: 'ui-caption refit__caption' }, 'REFIT BAY // SELECT AN UPGRADE'),
         grid
       ),
@@ -327,7 +328,11 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       // A card that just capped drops out of the focus order: hand focus to the next one that can buy.
       if (hadFocus && !next[index].canPurchase) focusCard(findNextPurchasableAfter(purchasable(), index));
     },
-    showSystems(systems) {
+    showSystems(systems, hot) {
+      if (tune) {
+        tune.textContent = hot ? 'Hot launch' : 'Tune drive';
+        tune.setAttribute('aria-pressed', String(hot));
+      }
       systemKeys.forEach((key) => key.refresh(systems));
       const active = getSystemResonance(systems);
       resonance.hidden = !active;
@@ -355,8 +360,8 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       if (inert) releaseFocus(layer);
       layer.inert = inert;
       if (inert) return;
-      swapOpener?.focus({ preventScroll: true });
-      swapOpener = null;
+      opener?.focus({ preventScroll: true });
+      opener = null;
     },
     leave() {
       releaseFocus(layer);

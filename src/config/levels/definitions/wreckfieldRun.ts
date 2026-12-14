@@ -38,7 +38,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   boss: {
     name: 'Bastion Bulwark',
     maxHp: 460,
-    parSeconds: 60,
+    parSeconds: 50,
     escalatesPastPar: true,
     phaseChangePauseMs: 300,
     // Its shield is the tell for the wall: it only closes while the boss charges one, so the shielded

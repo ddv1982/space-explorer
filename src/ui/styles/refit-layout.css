@@ -143,15 +143,8 @@
     --frame-fill: 0.78;
   }
 
-  /* Leave room for the ship systems on short phones. */
-  @container layer (max-height: 759px) {
-    .refit:has(.refit__systems) .refit__caption {
-      display: none;
-    }
-  }
-
   /* Omit the log entry when the ship systems need the extra row. */
-  @container layer (max-height: 659px) {
+  @container layer (max-height: 729px) {
     .refit:has(.refit__systems) .refit__destination {
       display: none;
     }
@@ -188,8 +181,15 @@
     .refit {
       --card-gap: 5px;
     }
+    .refit:has(.refit__systems) {
+      --d: 13cqh;
+      --py: 12cqh;
+    }
+    .refit:has(.refit__systems) .refit__caption {
+      display: none;
+    }
   }
-  @container layer (max-height: 679px) {
+  @container layer (max-height: 719px) {
     .refit {
       --d: 13cqh;
       --py: 12cqh;
@@ -222,19 +222,33 @@
     display: none;
   }
 }
-@container layer (max-height: 620px) and (max-aspect-ratio: 25 / 28) {
-  .refit:has(.refit__systems) {
+@container layer (max-height: 689px) and (max-aspect-ratio: 25 / 28) {
+  .refit {
     --card-h: 44px;
     --card-gap: 3px;
     --m-status: 4px;
-  }
-  .refit__sector {
-    letter-spacing: 0.25px;
   }
 }
 @container layer (max-height: 365px) and (min-aspect-ratio: 25 / 28) {
   .refit__destination,
   .refit__orbit {
     display: none;
+  }
+}
+
+@container layer (max-height: 609px) and (max-aspect-ratio: 25 / 28) {
+  .refit:has(.refit__systems) .star-chart {
+    display: none;
+  }
+  .refit:has(.refit__systems) .refit__sheet {
+    margin-top: 2px;
+    padding-top: 5px;
+  }
+}
+@container layer (max-height: 339px) and (min-aspect-ratio: 25 / 28) {
+  .refit {
+    --m-top: 5px;
+    --m-cards: 4px;
+    --m-rule: 3px;
   }
 }

@@ -83,6 +83,20 @@ interface Pressure {
   pass: number;
 }
 
+// Let pilots plan the first escort around the local terrain. The pressure check still wins.
+export function escortDelay(track: FlightPath['track']) {
+  switch (track) {
+    case 'rings':
+    case 'deep':
+      return 10800;
+    case 'moons':
+    case 'orbit':
+      return 14800;
+    default:
+      return 12800;
+  }
+}
+
 /** Never add a pursuit to an already saturated lane. Alternate formations even on the same seed. */
 export function chooseMission(p: Pressure): Mission | null {
   if (p.crowded) return null;

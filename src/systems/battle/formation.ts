@@ -80,7 +80,7 @@ export class Formation {
     let label = calls[mission];
     if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
     if (event === 'landing') label = 'DESCENT • FLY ALONGSIDE';
-    createShipLabel(this.s.scene, width / 2, height * 0.32, label, '#ffe5ae');
+    createShipLabel(this.s.scene, width / 2, Math.max(130, height * 0.32), label, '#ffe5ae', event ? 2100 : 1100);
     this.s.effectsManager.createSpawnWarning(width * this.center);
   }
   private launch() {

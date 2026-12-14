@@ -252,7 +252,10 @@ export class PassageScene extends Phaser.Scene {
           : next || dailyEnd
             ? 'The crossing is clear.'
             : 'The hangar is open. Your crew is waiting.';
-        prompt = 'Dock in ' + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s   ·   R to stay';
+        prompt =
+          (home ? contacts.ending.title + ' in ' : 'Dock in ') +
+          Math.ceil(FLIGHT_SECONDS - elapsed) +
+          ' s   ·   R to stay';
       } else {
         const active = contacts.update(elapsed, dt, px, py, view, discover);
         if (active) ({ caption, prompt, resonance } = active);
