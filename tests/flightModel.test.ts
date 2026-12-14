@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { FLIGHT_CONFIG } from '../src/config/flightConfig';
-import { keyboardDesiredVelocity, stepFlight, type FlightState } from '../src/systems/flight/flightModel';
+import { edgePressure, keyboardDesiredVelocity, stepFlight, type FlightState } from '../src/systems/flight/flightModel';
 import { dragDesiredVelocity } from '../src/systems/input/relativeDrag';
 
 const REST: FlightState = { vx: 0, vy: 0, bank: 0 };
@@ -103,6 +103,43 @@ describe('flightModel (inertial handling)', () => {
     }
     expect(peak).toBeLessThan(306);
     expect(Math.abs(x - 300)).toBeLessThan(2);
+  });
+
+  test('held steering slows to rest on both panoramic edges without blocking a turn back', () => {
+    for (const direction of [-1, 1]) {
+      for (const hz of [30, 60, 120]) {
+        const dt = 1000 / hz;
+        let x = direction > 0 ? 1100 : 180;
+        let state = { vx: direction * MAX, vy: 0, bank: direction };
+        expect(edgePressure(x, 1280)).toBe(0);
+        const steer = (vx: number) =>
+          stepFlight(state, vx, 0, dt, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, edgePressure(x, 1280));
+        let slowingFrames = 0;
+        for (let frame = 0; frame < hz; frame++) {
+          const next = steer(direction * MAX);
+          if (Math.abs(next.vx) < Math.abs(state.vx)) slowingFrames++;
+          expect(Math.abs(next.vx)).toBeLessThanOrEqual(Math.abs(state.vx));
+          state = next;
+          x += state.vx / hz;
+        }
+        expect(slowingFrames).toBeGreaterThan(5);
+        expect(Math.abs(state.vx)).toBe(0);
+        expect(Math.abs(state.bank)).toBeLessThan(0.01);
+        expect(Math.min(x, 1280 - x)).toBeGreaterThanOrEqual(18);
+        expect(Math.min(x, 1280 - x)).toBeLessThan(19);
+        const reverse = steer(-direction * MAX);
+        expect(reverse.vx).toBeCloseTo((-direction * FLIGHT_CONFIG.acceleration) / hz);
+      }
+    }
+  });
+
+  test('edge braking limits outward coast and preserves vertical steering', () => {
+    const pressure = edgePressure(1262, 1280);
+    const coast = stepFlight({ vx: MAX, vy: 0, bank: 1 }, 0, 0, 16, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, pressure);
+    expect(coast.vx).toBe(0);
+    const diagonal = stepFlight(REST, 500, -500, 16, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, pressure);
+    expect(diagonal.vx).toBe(0);
+    expect(diagonal.vy).toBeCloseTo(-25.6);
   });
 
   test('keyboardDesiredVelocity normalizes diagonals', () => {

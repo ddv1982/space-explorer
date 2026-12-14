@@ -1,7 +1,5 @@
+import { FLIGHT_EDGE_MARGIN } from '@/utils/flightFrame';
 import { beginDrag, dragDesiredVelocity, dragTarget, type DragBounds, type DragState } from './relativeDrag';
-
-/** Keeps the dragged ship clear of the very edge so it stays fully visible. */
-const DRAG_EDGE_MARGIN = 18;
 
 /**
  * Tracks a single active touch-steering finger and converts its relative displacement into a desired
@@ -70,10 +68,10 @@ export class TouchDragController {
     }
 
     const target = dragTarget(this.state, this.fingerX, this.fingerY, {
-      left: viewport.left + DRAG_EDGE_MARGIN,
-      top: viewport.top + DRAG_EDGE_MARGIN,
-      right: viewport.right - DRAG_EDGE_MARGIN,
-      bottom: viewport.bottom - DRAG_EDGE_MARGIN,
+      left: viewport.left + FLIGHT_EDGE_MARGIN,
+      top: viewport.top + FLIGHT_EDGE_MARGIN,
+      right: viewport.right - FLIGHT_EDGE_MARGIN,
+      bottom: viewport.bottom - FLIGHT_EDGE_MARGIN,
     });
     return dragDesiredVelocity(shipX, shipY, target.x, target.y, maxSpeed);
   }

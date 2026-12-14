@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { combatWidth, FLIGHT_EDGE_MARGIN } from '@/utils/flightFrame';
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
@@ -7,7 +7,7 @@ import { getShipHull, type ShipHullSpec } from '../config/shipHulls';
 import { hullTint } from '@/config/mastery';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
 import type { FlightParams } from '../systems/flight/flightModel';
-import { keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
+import { edgePressure, keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
 import type { InputManager } from '../systems/InputManager';
 import { PlayerStateData, getPlayerMaxHp, getPlayerFireRate, getPlayerDamage } from '../systems/PlayerState';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
@@ -37,6 +37,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   get hull(): ShipHullSpec {
     return this.hullSpec;
+  }
+
+  get edgePressure(): number {
+    const width = combatWidth(this.scene.scale);
+    // Arcade updates the body before copying its position to the sprite in POST_UPDATE.
+    return width < this.scene.scale.width ? edgePressure(this.body?.center.x ?? this.x, width) : 0;
   }
 
   get engineTint(): number {
@@ -181,7 +187,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dx = length > 20 ? x / length : 0,
       dy = length > 20 ? y / length : -1;
     this.body!.reset(
-      Phaser.Math.Clamp(this.x + dx * distance, 18, width - 18),
+      Phaser.Math.Clamp(this.x + dx * distance, FLIGHT_EDGE_MARGIN, width - FLIGHT_EDGE_MARGIN),
       Phaser.Math.Clamp(this.y + dy * distance, 22, this.scene.scale.height - 22)
     );
     this.dragAnchorGeneration++;
@@ -312,7 +318,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const vx = body?.velocity.x ?? 0;
     const vy = body?.velocity.y ?? 0;
-    const next = stepFlight({ vx, vy, bank: this.bank }, desired.vx, desired.vy, delta, this.flight, this.coastDrag);
+    const next = stepFlight(
+      { vx, vy, bank: this.bank },
+      desired.vx,
+      desired.vy,
+      delta,
+      this.flight,
+      this.coastDrag,
+      this.edgePressure
+    );
     if (keyboardSteering) this.coastDrag = keyboardCoastDrag(Math.hypot(next.vx, next.vy), this.flight.drag);
     const steering = desired.vx !== 0 || desired.vy !== 0;
     const thrustScale = delta > 0 && steering ? 1000 / (this.flight.acceleration * delta) : 0;
