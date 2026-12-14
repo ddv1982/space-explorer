@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { buildPlayerShip } from './playerShip';
+import type { ShipHullId } from '../../../src/config/shipHulls';
+import { buildBastionShip, buildKestrelShip, buildPlayerShip } from './playerShip';
 import { MATERIALS, box, ellipsoid, podY, slab } from './kit';
 import { bandY, ringZ } from './bossKit';
 
-// Film-scale views use the same hull as the combat sprites. Tilt nose away from the pilot.
-function interceptor(bank: number) {
+function interceptor() {
   const ship = buildPlayerShip();
   const chrome = MATERIALS.edge(),
     steel = MATERIALS.titanium(),
@@ -19,20 +19,6 @@ function interceptor(bank: number) {
       [0.62, -19.41, MATERIALS.glow('#defcff', 4)],
     ] as const) {
       ship.add(podY(side * 3.2, depth, 1.5, radius, 0.65, material));
-    }
-    for (let i = 0; i < 14; i++) {
-      const a = (i * Math.PI) / 7;
-      const petal = box(
-        3.2 * side + 1.6 * Math.cos(a),
-        -19,
-        1.5 + 1.6 * Math.sin(a),
-        0.44,
-        1,
-        0.26,
-        i % 2 ? steel : chrome
-      );
-      petal.rotation.y = -a;
-      ship.add(petal);
     }
     ship.add(bandY(side * 3.2, -19.45, 1.5, 1.23, 0.09, glow));
     for (let j = 0; j < 5; j++) {
@@ -63,7 +49,6 @@ function interceptor(bank: number) {
     fin.rotation.y = -side * 1.25;
     ship.add(fin);
   }
-  ship.rotation.set(-1.11, bank * 0.38, 0, 'XYZ');
   return ship;
 }
 
@@ -175,6 +160,39 @@ function harbour() {
   }
   return ring;
 }
+
+// The rear camera exposes the nozzle petals hidden in the overhead combat view.
+const rearModels = {
+  vanguard: { build: interceptor, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  kestrel: { build: buildKestrelShip, x: 3.05, y: -19.2, z: 1.4, radius: 1.53 },
+  bastion: { build: buildBastionShip, x: 5.2, y: -19, z: 1.68, radius: 2.13 },
+};
+
+export function rearView(frame: number, hull: ShipHullId) {
+  const { build, x, y, z, radius } = rearModels[hull];
+  const ship = build();
+  const steel = MATERIALS.titanium(),
+    chrome = MATERIALS.edge();
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 14; i++) {
+      const a = (i * Math.PI) / 7;
+      const petal = box(
+        x * side + radius * Math.cos(a),
+        y,
+        z + radius * Math.sin(a),
+        radius * 0.275,
+        radius * 0.625,
+        0.26,
+        i % 2 ? steel : chrome
+      );
+      petal.rotation.y = -a;
+      ship.add(petal);
+    }
+  }
+  ship.rotation.set(-1.11, (frame - 1) * 0.38, 0);
+  return ship;
+}
+
 export function buildPassage(i: number) {
-  return i < 3 ? interceptor(i - 1) : i === 3 ? ray() : harbour();
+  return i < 3 ? rearView(i, 'vanguard') : i === 3 ? ray() : harbour();
 }

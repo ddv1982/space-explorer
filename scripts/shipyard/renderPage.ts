@@ -1,5 +1,5 @@
 import { buildDeck } from './models/deck';
-import { buildPassage } from './models/passage';
+import { buildPassage, rearView } from './models/passage';
 import * as THREE from 'three';
 import { createHullBake, createSurfacePass, orbitalSky } from './orbitalLighting';
 import { sheetLayout, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
@@ -19,6 +19,8 @@ const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
   deck: buildDeck,
   passage: buildPassage,
+  'passage-kestrel': (i) => rearView(i, 'kestrel'),
+  'passage-bastion': (i) => rearView(i, 'bastion'),
   harbour: () => buildPassage(4),
   probe: () => {
     const dome = new THREE.Mesh(

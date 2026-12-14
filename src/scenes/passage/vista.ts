@@ -1,4 +1,6 @@
 import { isLastLevel } from '@/config/LevelsConfig';
+import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
+import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { type Crossing } from '@/config/crossings';
@@ -10,10 +12,20 @@ import { createSeededRandom } from '@/utils/seededRandom';
 import { createPlanet, createSunlight } from '../shared/orbit';
 
 const filmKey = 'passage';
-export function queueFilm(scene: Phaser.Scene) {
+
+// The original sheet also carries the ray and the other pilot in the contact scene.
+function rearKey(id: ShipHullId) {
+  return id === 'vanguard' ? filmKey : `passage-${id}`;
+}
+
+export function queueFilm(scene: Phaser.Scene, hull: ShipHullId = 'vanguard') {
   if (!scene.textures.exists('harbour')) scene.load.image('harbour', '/assets/planets/harbour.webp');
-  if (!scene.textures.exists(filmKey))
-    scene.load.spritesheet(filmKey, '/assets/planets/passage.webp', { frameWidth: 512, frameHeight: 512 });
+  function queue(key: string) {
+    if (!scene.textures.exists(key))
+      scene.load.spritesheet(key, `/assets/planets/${key}.webp`, { frameWidth: 512, frameHeight: 512 });
+  }
+  queue(filmKey);
+  if (hull !== 'vanguard') queue(rearKey(hull));
 }
 
 // The art is optional. Reuse the already loaded fleet in case of a failed download.
@@ -24,31 +36,50 @@ export function filmImage(scene: Phaser.Scene, frame: number, depth: number) {
   return scene.add.image(0, 0, key, key === filmKey ? String(frame) : undefined).setDepth(depth);
 }
 
-export function approachShip(scene: Phaser.Scene) {
-  const hull = filmImage(scene, 1, 6);
+export function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
+  const key = rearKey(spec.id);
+  const rear = scene.textures.exists(key);
+  const image = rear
+    ? scene.add.image(0, 0, key, '1')
+    : scene.add.image(0, 0, spec.textureKey, String(restingFrame(PLAYER_SPRITE)));
+  image.setDepth(6);
+  // Foreshorten the overhead combat view if the optional rear sheet failed to load.
+  return { image, rear, aspect: rear ? 1 : 0.68 };
+}
+
+export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
+  const spec = getShipHull(id);
+  const { image: hull, rear, aspect } = filmShip(scene, spec);
+  const heavy = spec.id === 'bastion';
+  const spacing = heavy ? 0.13 : 0.08;
+  const tail = rear ? (heavy ? 0.17 : 0.18) : 0.28;
   const jets = [-1, 1].map(() =>
     scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0x55dfff)
+      .setTint(spec.id === 'vanguard' ? 0x55dfff : spec.engineTint)
       .setDepth(5)
       .setOrigin(0.5, 0.12)
   );
   function place(x: number, y: number, width: number, roll: number, thrust: number, alpha = 1) {
     const pose = roll < -0.29 ? 0 : roll > 0.29 ? 2 : 1;
-    if (hull.texture.key === filmKey && Number(hull.frame.name) !== pose) hull.setFrame(String(pose));
+    if (rear && Number(hull.frame.name) !== pose) hull.setFrame(String(pose));
     hull
       .setPosition(x, y)
-      .setDisplaySize(width, width)
+      .setDisplaySize(width, width * aspect)
       .setRotation(roll * 0.09)
       .setAlpha(alpha);
+    // The projected nozzles shift together and dip on opposite sides in a bank.
+    const bank = rear ? pose - 1 : 0;
+    const offset = bank ? spacing * 0.93 : spacing;
     for (let i = 0; i < jets.length; i++) {
       const side = i * 2 - 1;
       jets[i]
-        .setPosition(x + width * side * 0.08, y + width * (0.176 + side * (pose - 1) * 0.032))
-        .setDisplaySize(width * 0.105, width * thrust)
+        .setPosition(x + width * (side * offset + bank * 0.014), y + width * (tail + side * bank * spacing * 0.4))
+        .setDisplaySize(width * (heavy ? 0.14 : 0.105), width * thrust)
         .setAlpha(alpha * 0.91)
-        .setRotation(roll * 0.09);
+        .setRotation(hull.rotation);
+      Phaser.Math.RotateAround(jets[i], x, y, hull.rotation);
     }
   }
   return { place };
