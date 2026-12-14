@@ -1,16 +1,22 @@
 import { getTotalLevels } from '@/config/LevelsConfig';
 import { getShipHull } from '@/config/shipHulls';
+import { AUTOSAVE_SLOT_ID, createSaveSlotRecord, writeSaveSlot } from '../SaveSlotStorage';
+import { savePolicy } from './modes';
 import { syncHullUnlocks } from './records';
 import {
   MAX_CURRENT_SHIELDS,
   getPlayerState,
   getPlayerMaxHp,
+  getRunSummary,
+  setAutosaveWarning,
   updatePlayerState,
   setRunSummary,
   type PlayerStateData,
   type PlayerStateRegistry,
 } from '../PlayerState';
 import { earnedLaunchShield } from './rewards';
+
+export const AUTOSAVE_FAILED_MESSAGE = 'Autosave failed. Browser storage rejected the checkpoint.';
 
 // Daily runs share three adjacent worlds. Frontier loops through boss sectors with a new sky each lap.
 function nextLeg(state: PlayerStateData, total: number) {
@@ -80,4 +86,19 @@ export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = fa
   });
   syncHullUnlocks(next);
   return next;
+}
+
+/** Persists the campaign autosave on departure and records a one-shot warning if browser storage rejects it. */
+export function persistCampaignAutosave(
+  registry: PlayerStateRegistry,
+  state: PlayerStateData,
+  writeSlot: typeof writeSaveSlot = writeSaveSlot
+): boolean {
+  if (savePolicy(state.voyage) !== 'campaign') {
+    setAutosaveWarning(registry, null);
+    return true;
+  }
+  const saved = writeSlot(createSaveSlotRecord(AUTOSAVE_SLOT_ID, state, getRunSummary(registry)));
+  setAutosaveWarning(registry, saved ? null : AUTOSAVE_FAILED_MESSAGE);
+  return saved !== null;
 }

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { NEON_FONT, NEON_TEXT } from '../../scenes/shared/neonUiTheme';
+import { NEON_FONT, NEON_TEXT } from '../../ui/neonTheme';
 import { withCanvasFrameStrip, withCanvasTexture } from '../../utils/generatedTexture';
 import { RESERVE_ICON_HEIGHT } from './statusBarLayout';
 

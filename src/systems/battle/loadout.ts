@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { LoadoutContext } from './contracts';
+import { grantBattleShield } from './actions';
 import { BULLET_SPEED } from '@/config/constants';
 import { fittingFrame } from '@/config/shipSystems';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
-import { shield } from './terrain';
 
 const GHOST_WING_ANGLES = [-12, 0, 12] as const;
 
 /** Equipment rides on the visual hull. The pilot's physics body never changes. */
-export function loadout(s: Sector) {
+export function loadout(s: LoadoutContext) {
   const { scene, player, shipSystems, enemyPool, bulletPool } = s;
   const gear = scene.add.image(0, 0, 'fittings').setVisible(false).setDepth(5.01);
   let ghost: Phaser.GameObjects.Image | undefined;
@@ -58,7 +58,7 @@ export function loadout(s: Sector) {
       shipSystems.getSystems().late === 'bulwark' &&
       !player.shields &&
       shipSystems.getGunCharge() >= 0.5 &&
-      shield(s)
+      grantBattleShield(s)
     ) {
       shipSystems.adjustCharge(-0.5);
       createShipLabel(scene, player.x, player.y, 'RESERVE SHIELD', '#ffcf80');

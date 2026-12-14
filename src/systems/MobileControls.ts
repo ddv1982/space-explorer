@@ -13,7 +13,7 @@ import {
   type ControlKey,
   type SwapControlKey,
 } from './input/controlKeys';
-import { beginDrag, dragDesiredVelocity, dragTarget, type DragState } from './input/relativeDrag';
+import { TouchDragController } from './input/TouchDragController';
 import type { MainGunId } from '../config/shipSystems';
 
 const PAUSE_BUTTON_TOP_INSET = 84;
@@ -24,8 +24,6 @@ const SWAP_BUTTON_GAP = 14;
 const SWAP_CHARGE_STEPS = 20;
 /** The hint ring sits this far outside the swap key and breathes over one period. */
 const SWAP_HINT_PULSE_MS = 700;
-/** Keeps the dragged ship clear of the very edge so it stays fully visible. */
-const DRAG_EDGE_MARGIN = 18;
 
 /**
  * Pointer buttons for every device, with touch controls for momentum flight: drag anywhere and the ship follows the finger's movement,
@@ -56,14 +54,7 @@ export class MobileControls {
   private swapHint: boolean = false;
   private swapHintRing: Phaser.GameObjects.Image | null = null;
   private swapHintPulse: Phaser.Tweens.Tween | null = null;
-  private dragPointerId: number | null = null;
-  private dragState: DragState | null = null;
-  private dragFingerX: number = 0;
-  private dragFingerY: number = 0;
-  /** Touch-down point, used for the first anchor so movement before the next ship update still counts. */
-  private dragDownX: number = 0;
-  private dragDownY: number = 0;
-  private dragAnchorGeneration: number | null = null;
+  private readonly drag = new TouchDragController();
 
   private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
     // Drag steering is a touch control: trackpad or mouse presses on hybrid devices never start it.
@@ -72,33 +63,21 @@ export class MobileControls {
       !pointer.wasTouch ||
       !this.enabledForTouchDevice ||
       !this.isEnabled() ||
-      this.dragPointerId !== null ||
+      this.drag.isActive ||
       this.isOverControlKey(pointer)
     ) {
       return;
     }
 
-    this.dragPointerId = pointer.id;
-    this.dragFingerX = pointer.x;
-    this.dragFingerY = pointer.y;
-    this.dragDownX = pointer.x;
-    this.dragDownY = pointer.y;
-    // Anchored against the ship on the first velocity query, when the ship position is known.
-    this.dragState = null;
-    this.dragAnchorGeneration = null;
+    this.drag.start(pointer.id, pointer.x, pointer.y);
   };
 
   private readonly handlePointerMove = (pointer: Phaser.Input.Pointer): void => {
-    if (pointer.id === this.dragPointerId) {
-      this.dragFingerX = pointer.x;
-      this.dragFingerY = pointer.y;
-    }
+    this.drag.move(pointer.id, pointer.x, pointer.y);
   };
 
   private readonly handlePointerUp = (pointer: Phaser.Input.Pointer): void => {
-    if (pointer.id === this.dragPointerId) {
-      this.releaseDrag();
-    }
+    this.drag.releaseIfMatching(pointer.id);
     if (pointer.id === this.pauseButtonPointerId) {
       this.releasePauseButton();
     }
@@ -214,7 +193,7 @@ export class MobileControls {
 
   /** True while the steering finger is on the screen, whatever other fingers tap meanwhile. */
   isSteeringFingerDown(): boolean {
-    return this.dragPointerId !== null;
+    return this.drag.isActive;
   }
 
   isControlPointer(pointer: Pick<Phaser.Input.Pointer, 'id'>): boolean {
@@ -222,7 +201,7 @@ export class MobileControls {
       this.scene !== null &&
       (pointer.id === this.pauseButtonPointerId ||
         pointer.id === this.swapButtonPointerId ||
-        pointer.id === this.dragPointerId)
+        this.drag.ownsPointer(pointer.id))
     );
   }
 
@@ -279,27 +258,11 @@ export class MobileControls {
     anchorGeneration: number,
     maxSpeed: number
   ): { vx: number; vy: number } | null {
-    if (!this.scene || !this.isEnabled() || this.dragPointerId === null) {
+    if (!this.scene || !this.isEnabled()) {
       return null;
     }
 
-    if (this.dragState === null) {
-      this.dragState = beginDrag(this.dragDownX, this.dragDownY, shipX, shipY);
-      this.dragAnchorGeneration = anchorGeneration;
-    } else if (this.dragAnchorGeneration !== anchorGeneration) {
-      // The ship moved without the drag (respawn, keyboard): re-anchor where the finger is now.
-      this.dragState = beginDrag(this.dragFingerX, this.dragFingerY, shipX, shipY);
-      this.dragAnchorGeneration = anchorGeneration;
-    }
-
-    const viewport = getViewportBounds(this.scene);
-    const target = dragTarget(this.dragState, this.dragFingerX, this.dragFingerY, {
-      left: viewport.left + DRAG_EDGE_MARGIN,
-      top: viewport.top + DRAG_EDGE_MARGIN,
-      right: viewport.right - DRAG_EDGE_MARGIN,
-      bottom: viewport.bottom - DRAG_EDGE_MARGIN,
-    });
-    return dragDesiredVelocity(shipX, shipY, target.x, target.y, maxSpeed);
+    return this.drag.getDesiredVelocity(shipX, shipY, anchorGeneration, maxSpeed, getViewportBounds(this.scene));
   }
 
   private handlePauseButtonDown(pointer: Phaser.Input.Pointer): void {
@@ -355,9 +318,7 @@ export class MobileControls {
   }
 
   private releaseDrag(): void {
-    this.dragPointerId = null;
-    this.dragState = null;
-    this.dragAnchorGeneration = null;
+    this.drag.release();
   }
 
   private releasePauseButton(): void {

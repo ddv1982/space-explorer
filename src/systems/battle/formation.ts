@@ -5,7 +5,7 @@ import { getActiveSection } from '@/config/LevelsConfig';
 import { combatTactics } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
 import type { PilotObservation } from './observation';
-import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import type { FormationContext } from './contracts';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { Mine } from '@/entities/Mine';
@@ -49,7 +49,7 @@ export class Formation {
   private broken = false;
   clean = true;
   mission?: Mission;
-  constructor(private s: Sector) {
+  constructor(private s: FormationContext) {
     const { scene } = s;
     this.convoy = new Convoy(s);
     this.carrier = scene.add.image(0, 0, 'transit', '1').setVisible(false).setDepth(0.8).setAlpha(0.68);

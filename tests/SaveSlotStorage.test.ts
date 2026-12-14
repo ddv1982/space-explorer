@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
+import { consumeAutosaveWarning, resetPlayerState, type PlayerStateRegistry } from '../src/systems/PlayerState';
+import { AUTOSAVE_FAILED_MESSAGE, persistCampaignAutosave } from '../src/systems/expedition/progression';
 import {
   AUTOSAVE_SLOT_ID,
   SAVE_SLOT_STORAGE_KEY,
@@ -416,5 +418,30 @@ describe('SaveSlotStorage', () => {
 
     expect(writeSaveSlot(record({ score: 0 }))).toBeNull();
     expect(deleteSaveSlot('slot-1')).toBe(true);
+  });
+
+  test('records a one-shot warning when campaign autosave is rejected and clears it on success or reset', () => {
+    const store = new Map<string, unknown>();
+    const registry: PlayerStateRegistry = {
+      get: (key) => store.get(key),
+      set: (key, value) => store.set(key, value),
+    };
+    const nextState = record({ level: 2, score: 1400 }).playerState;
+
+    installWindow(new ThrowingStorage());
+    expect(persistCampaignAutosave(registry, nextState)).toBe(false);
+    expect(consumeAutosaveWarning(registry)).toBe(AUTOSAVE_FAILED_MESSAGE);
+    expect(consumeAutosaveWarning(registry)).toBeNull();
+
+    // A pending warning is cleared if a new run starts before the next sector loads.
+    expect(persistCampaignAutosave(registry, nextState)).toBe(false);
+    resetPlayerState(registry, 7);
+    expect(consumeAutosaveWarning(registry)).toBeNull();
+
+    // A healthy write persists the autosave slot and emits no warning.
+    installWindow(new MemoryStorage());
+    expect(persistCampaignAutosave(registry, nextState)).toBe(true);
+    expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.level).toBe(2);
+    expect(consumeAutosaveWarning(registry)).toBeNull();
   });
 });

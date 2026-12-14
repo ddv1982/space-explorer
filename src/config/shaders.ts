@@ -1,4 +1,4 @@
-import { RING } from '../scenes/planetIntermission/planetProfiles.ts';
+import { RING } from './planetSelectors.ts';
 
 // The shipyard packs the camera-facing normal in RG. Blue runs from matte to
 // polished (0..0.65), then emissive (1). Alpha is coverage, premultiplied by WebGL.

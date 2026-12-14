@@ -4,10 +4,11 @@ import { bankToFrame } from '@/config/shipyardSprites';
 import { prefersReducedMotion } from '@/utils/device';
 import { ACE_HP_MULTIPLIER, ACE_SCORE_MULTIPLIER, ACE_TINT } from '../../config/aceConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
+import { isCreditedDefeat, type DefeatCause } from '../../systems/combatRewards';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../utils/entityUtils';
 import { ENEMY_DEPTH, textureGroupedDepth } from '../../utils/drawOrder';
 
-export type DefeatCause = 'combat' | 'contact';
+export type { DefeatCause };
 
 export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   order?: Order;
@@ -144,14 +145,16 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
 
   die(cause: DefeatCause = 'combat'): void {
     // Contact still breaks the formation, but cannot complete a timed kill wave.
-    if (cause === 'combat') this.defeatCount += 1;
+    const credited = isCreditedDefeat(cause);
+    if (credited) this.defeatCount += 1;
     this.onDefeat?.(this, cause);
     this.scene.events.emit(
       GAME_SCENE_EVENTS.enemyDeath,
-      cause === 'contact' ? 0 : this.scoreValue,
+      credited ? this.scoreValue : 0,
       this.x,
       this.y,
-      this.aceMarked || this.alwaysDropsPowerUp()
+      this.aceMarked || this.alwaysDropsPowerUp(),
+      cause
     );
     this.despawn();
   }

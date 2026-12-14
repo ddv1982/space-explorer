@@ -4,7 +4,8 @@ import type Phaser from 'phaser';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
-import { type approachShip, type createVista, filmImage } from '../passage/vista';
+import { filmImage } from '@/systems/flight/filmSprites';
+import { type approachShip, type createVista } from '../passage/vista';
 import { dialogue } from './radio';
 
 /** A replay of the same voyage goes straight to the crossing. */

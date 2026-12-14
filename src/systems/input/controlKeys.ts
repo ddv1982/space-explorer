@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { NEON } from '../../scenes/shared/neonUiTheme';
+import { NEON } from '../../ui/neonTheme';
 import { scaleUiGlowAlpha } from '../../utils/renderingCompat';
 import { withCanvasFrameStrip, withCanvasTexture } from '../../utils/generatedTexture';
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';

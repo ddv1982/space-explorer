@@ -6,7 +6,8 @@ import { audioManager } from '@/systems/AudioManager';
 import { ease } from '@/systems/flight/passage';
 import { startRegisteredScene } from './sceneRegistry';
 import { crossingView } from './passage/view';
-import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
+import { filmImage } from '@/systems/flight/filmSprites';
+import { createVista, approachShip, queueFilm } from './passage/vista';
 import { dialogue } from './cinematics/radio';
 
 export class PrologueScene extends Phaser.Scene {

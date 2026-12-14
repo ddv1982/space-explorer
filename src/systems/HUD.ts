@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { LevelConfig } from '../config/LevelsConfig';
 import { colorToHexString, mixColor } from '../utils/colorUtils';
 import { getMainGunProfile, type MainGunId } from '../config/shipSystems';
-import { NEON_TEXT } from '../scenes/shared/neonUiTheme';
+import { NEON_TEXT } from '../ui/neonTheme';
 import type { ChainState } from './ScoreManager';
 import { HudAnnouncementTweens } from './hud/announcementTweens';
 import {

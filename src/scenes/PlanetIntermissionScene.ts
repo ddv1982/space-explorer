@@ -6,8 +6,7 @@ import {
 } from '../config/shipSystems';
 import { getShipHull } from '@/config/shipHulls';
 import { recoveredDrive } from '@/systems/expedition/rewards';
-import { advanceToNextLevel } from '@/systems/expedition/progression';
-import { savePolicy } from '@/systems/expedition/modes';
+import { advanceToNextLevel, persistCampaignAutosave } from '@/systems/expedition/progression';
 import { createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -18,14 +17,7 @@ import { createRunVariation } from '@/systems/runVariation';
 import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
 import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
-import {
-  getPlayerState,
-  getRunSummary,
-  setPlayerState,
-  getAvailableCredits,
-  type PlayerStateData,
-} from '@/systems/PlayerState';
-import { AUTOSAVE_SLOT_ID, createSaveSlotRecord, writeSaveSlot } from '@/systems/SaveSlotStorage';
+import { getPlayerState, setPlayerState, getAvailableCredits, type PlayerStateData } from '@/systems/PlayerState';
 import { WarpTransition } from '@/systems/WarpTransition';
 import { measureInGame } from '@/ui/dom';
 import { isTouchMobileDevice } from '@/utils/device';
@@ -33,7 +25,7 @@ import { isHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection'
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
-import { getPlanetIntermissionProfile } from './planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile } from '@/config/planetSelectors';
 import { createHangar } from './planetIntermission/hangar';
 import { queueFilm } from './passage/vista';
 import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
@@ -280,8 +272,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.warpTransition.play(() => {
       const next = advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
-      if (savePolicy(next.voyage) === 'campaign')
-        writeSaveSlot(createSaveSlotRecord(AUTOSAVE_SLOT_ID, next, getRunSummary(this.registry)));
+      persistCampaignAutosave(this.registry, next);
       startRegisteredScene(this, 'Game');
     }, this.hangar?.launch());
   }

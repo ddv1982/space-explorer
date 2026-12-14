@@ -3,7 +3,7 @@ import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { createRunVariation } from '../src/systems/runVariation';
 import { projectPassage, needsHorizon } from '../src/systems/flight/passage';
-import { getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile } from '../src/config/planetSelectors';
 
 test('every sector has three reachable, distinct flight paths and older saves have a fixed approach', () => {
   expect(SECTOR_PATHS).toHaveLength(getTotalLevels());

@@ -11,7 +11,8 @@ import { startRegisteredScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
-import { createVista, approachShip, filmImage, queueFilm } from './passage/vista';
+import { filmImage } from '@/systems/flight/filmSprites';
+import { createVista, approachShip, queueFilm } from './passage/vista';
 
 import { radioSetting } from '@/config/story/chapters';
 import { chapterFilm } from './cinematics/chapters';
