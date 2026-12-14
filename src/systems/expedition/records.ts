@@ -1,4 +1,4 @@
-import { createStoredPreference, storedRecord } from '@/config/storedPreference';
+import { createStoredPreference, storedRecord } from '@/storage/storedPreference';
 import { getGameplayDifficultyTier, isVeteran } from '@/config/gameplayDifficulty';
 import { recordRunScore } from '@/config/personalBest';
 import { unlockShipHull } from '@/config/shipHulls';

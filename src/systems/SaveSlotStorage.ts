@@ -1,3 +1,4 @@
+import { getBrowserStorage } from '@/storage/storedPreference';
 import { getLevelConfig, getTotalLevels } from '../config/LevelsConfig';
 import { normalizeDeathCause } from './PlayerDamage';
 import type { PlayerStateData, RunSummaryData } from './PlayerState';
@@ -173,12 +174,10 @@ function normalizeEnvelope(value: unknown): SaveSlotsEnvelopeV1 {
 const STORAGE_PROBE_KEY = 'space-explorer.storageProbe';
 
 function getStorage(): Storage | null {
-  if (typeof window === 'undefined' || !('localStorage' in window)) {
-    return null;
-  }
+  const storage = getBrowserStorage();
+  if (!storage) return null;
 
   try {
-    const storage = window.localStorage;
     storage.setItem(STORAGE_PROBE_KEY, '1');
     storage.removeItem(STORAGE_PROBE_KEY);
     return storage;

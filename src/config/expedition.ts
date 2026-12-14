@@ -1,5 +1,5 @@
 import { EXPEDITION } from './sites';
-import { createStoredPreference } from './storedPreference';
+import { createStoredPreference } from '../storage/storedPreference';
 
 export const campaignCleared = createStoredPreference('space-explorer.homecoming.v1', (value) => value === true);
 

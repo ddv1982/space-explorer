@@ -20,7 +20,8 @@ export function scanStaticImports(source: string): string[] {
   return specifiers;
 }
 
-const NON_SCENE_LAYERS = new Set(['config', 'utils', 'entities', 'systems', 'ui']);
+const NON_SCENE_LAYERS = new Set(['config', 'storage', 'utils', 'entities', 'systems', 'ui']);
+const STORAGE_FORBIDDEN_LAYERS = new Set(['config', 'scenes', 'systems', 'entities', 'ui']);
 const CONFIG_FORBIDDEN_RUNTIME_LAYERS = new Set(['scenes', 'systems', 'entities', 'ui']);
 const ENTITY_FORBIDDEN_LAYERS = new Set(['scenes', 'ui']);
 
@@ -43,6 +44,9 @@ export function checkLayerBoundary(sourceFile: string, targetFile: string, kind:
   if (kind === 'static') {
     if (NON_SCENE_LAYERS.has(sourceLayer) && targetLayer === 'scenes') {
       return `${sourceFile} must not import scene module ${targetFile}`;
+    }
+    if (sourceLayer === 'storage' && STORAGE_FORBIDDEN_LAYERS.has(targetLayer)) {
+      return `${sourceFile} must not import ${targetLayer} module ${targetFile}`;
     }
     if (sourceLayer === 'entities' && ENTITY_FORBIDDEN_LAYERS.has(targetLayer)) {
       return `${sourceFile} must not import ${targetLayer} module ${targetFile}`;
@@ -75,6 +79,9 @@ if (import.meta.main) {
     }
 
     const js = compiler.transformSync(source);
+    if (layerOf(file) !== 'storage' && /\blocalStorage\b/.test(js)) {
+      boundaryViolations.push(`${file} must access browser storage through src/storage/ instead of localStorage`);
+    }
     const runtimeImports: string[] = [];
     for (const { kind, path } of compiler.scanImports(js)) {
       if (kind !== 'import-statement') continue;

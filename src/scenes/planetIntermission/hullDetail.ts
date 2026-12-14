@@ -23,6 +23,7 @@ export function hullDetail(ship: Image, fittings: Image) {
   fittings.setVisible(false);
   let pose: Phaser.Textures.Frame | undefined;
   let equipment: Phaser.Textures.Frame | undefined;
+  let tint: number | undefined;
 
   const draw = (frame: Phaser.Textures.Frame, w: number, h: number) => {
     ctx.drawImage(
@@ -37,16 +38,17 @@ export function hullDetail(ship: Image, fittings: Image) {
       h
     );
   };
-  const sync = (equipped: boolean) => {
+  const sync = (equipped: boolean, fade = 0) => {
     const fitting = equipped ? fittings.frame : undefined;
-    if (pose !== ship.frame || equipment !== fitting) {
+    if (pose !== ship.frame || equipment !== fitting || tint !== ship.tintTopLeft) {
       pose = ship.frame;
       equipment = fitting;
+      tint = ship.tintTopLeft;
       ctx.clearRect(0, 0, size, size);
       draw(pose, size, size);
-      if (ship.tintTopLeft !== 0xffffff) {
+      if (tint !== 0xffffff) {
         ctx.globalCompositeOperation = 'multiply';
-        ctx.fillStyle = colorToHexString(ship.tintTopLeft);
+        ctx.fillStyle = colorToHexString(tint);
         ctx.fillRect(0, 0, size, size);
         ctx.globalCompositeOperation = 'destination-in';
         draw(pose, size, size);
@@ -54,8 +56,10 @@ export function hullDetail(ship: Image, fittings: Image) {
       }
       if (fitting) draw(fitting, fittings.displayWidth / ship.scaleX, fittings.displayHeight / ship.scaleY);
     }
+    const opacity = Math.max(0, Math.min(1, ship.alpha * (1 - fade)));
     canvas.style.transform = `translate(${ship.x}px,${ship.y}px) rotate(${ship.rotation}rad) scale(${ship.scaleX},${ship.scaleY}) translate(-50%,-50%)`;
-    canvas.style.opacity = String(ship.alpha);
+    canvas.style.opacity = String(opacity);
+    canvas.style.visibility = opacity > 0 ? 'visible' : 'hidden';
   };
   return { sync, destroy: () => layer.remove() };
 }

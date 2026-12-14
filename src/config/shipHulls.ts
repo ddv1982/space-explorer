@@ -1,7 +1,7 @@
 import { campaignCleared } from './expedition';
 import { fleetCatalog } from './fleetCatalog';
 import { hasHighPersonalBest } from './personalBest';
-import { createStoredPreference, storedRecord } from './storedPreference';
+import { createStoredPreference, storedRecord } from '../storage/storedPreference';
 import type { MainGunId } from './shipSystems';
 import type { FlightParams } from '../systems/flight/flightModel';
 

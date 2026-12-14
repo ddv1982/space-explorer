@@ -1,6 +1,6 @@
 import { surveysFound } from './expedition';
 import type { ShipHullId } from './shipHulls';
-import { createStoredPreference, storedRecord } from './storedPreference';
+import { createStoredPreference, storedRecord } from '../storage/storedPreference';
 
 export const liveries = [
   { name: 'Factory', sectors: 0, tint: 0xffffff },

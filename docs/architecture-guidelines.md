@@ -7,7 +7,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
 - `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
 - `GameScene` starts a fresh session for each sector, retry or checkpoint load. Phaser supplies the frame delta and the shutdown and destroy notifications.
-- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector. Undocking reuses the bay’s ship and scenery. Skip and natural completion share the same sector advance and autosave.
+- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector. Undocking reuses the bay’s ship and scenery. On dense displays (`devicePixelRatio > 1`), `planetIntermission/hullDetail.ts` renders the native-resolution rear hull on a `z-index: 1` canvas between WebGL and `.ui-layer` (`z-index: 2`), syncing its opacity with the undock fade curtain. Skip and natural completion share the same sector advance and autosave.
 - The final crossing goes to `EpilogueScene` for the homecoming and credits, then `VictoryScene` for the run summary.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
 
@@ -105,7 +105,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 ## Structural guardrails
 
 - Keep modules small enough to read in one sitting; split by responsibility, not to satisfy a line count.
-- Run `bun run check:architecture` to check static runtime import cycles and enforce layer boundaries (`config`, `utils`, `entities`, `systems`, and `ui` never import `scenes`; `config` has no runtime imports from `systems`, `entities`, or `ui`; `entities` never import `ui`). Type-only references do not complete runtime cycles, and lazy scene loading stays outside the startup graph.
+- Run `bun run check:architecture` to check static runtime import cycles and enforce layer boundaries (`config`, `storage`, `utils`, `entities`, `systems`, and `ui` never import `scenes`; `storage` is a strict leaf layer with no imports from `config`, `entities`, `systems`, `ui`, or `scenes` and is the sole module allowed to access `localStorage`; `config` has no runtime imports from `systems`, `entities`, or `ui`; `entities` never import `ui`). Type-only references do not complete runtime cycles, and lazy scene loading stays outside the startup graph.
 - TypeScript checks unused locals and parameters in source, scripts and tests. Run `bun run knip` for unused files and exports.
 
 ## Maintainability scorecard

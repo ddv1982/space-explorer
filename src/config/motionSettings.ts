@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from '../utils/device';
-import { createStoredPreference, storedRecord, type PreferenceStorage } from './storedPreference';
+import { createStoredPreference, storedRecord, type PreferenceStorage } from '../storage/storedPreference';
 
 /** Comfort settings for camera motion, remembered between visits. */
 export interface MotionSettings {

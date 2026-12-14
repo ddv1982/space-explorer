@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.1.1] - 2026-12-14
+
+### Storage boundary and undocking layer polish
+
+- Extracted `src/storage/storedPreference.ts` as a strict leaf layer and single browser `localStorage` access point across settings, preferences, mastery, personal bests, and save slots, enforced by `bun run check:architecture`.
+- Hardened high-DPI refit/undocking hull rendering (`hullDetail.ts` and `undock.ts`) so livery tint changes always trigger a repaint, DOM hull opacity stays locked to the undock fade curtain, and fully faded canvases hide their composited layer.
+- Added unit tests covering `hullDetail` repaint/fade behavior, reduced-motion `undock` teardown, and the new `src/storage/` architecture boundary.
+
 ## [14.1.0] - 2026-12-14
 
 ### Hangar detail and undocking

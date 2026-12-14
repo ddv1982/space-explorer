@@ -16,9 +16,11 @@ export interface StoredPreference<T> {
   reload(): T;
 }
 
-function browserStorage(): PreferenceStorage | null {
+/** Single access point for browser localStorage, guarded against SSR and blocked storage access. */
+export function getBrowserStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
   try {
-    return typeof window === 'undefined' ? null : window.localStorage;
+    return 'localStorage' in window ? window.localStorage : null;
   } catch {
     return null;
   }
@@ -42,11 +44,11 @@ export function createStoredPreference<T>(key: string, parse: (stored: unknown) 
   return {
     get(storage) {
       if (storage !== undefined) return read(storage);
-      remembered ??= { value: read(browserStorage()) };
+      remembered ??= { value: read(getBrowserStorage()) };
       return remembered.value;
     },
     reload() {
-      const storage = browserStorage();
+      const storage = getBrowserStorage();
       if (storage) remembered = { value: read(storage) };
       return this.get();
     },
@@ -54,7 +56,7 @@ export function createStoredPreference<T>(key: string, parse: (stored: unknown) 
       const browser = storage === undefined;
       if (browser) remembered = { value };
       try {
-        (browser ? browserStorage() : storage)?.setItem(key, JSON.stringify(value));
+        (browser ? getBrowserStorage() : storage)?.setItem(key, JSON.stringify(value));
       } catch {
         // Private browsing or a full quota: the value still applies for this visit.
       }
