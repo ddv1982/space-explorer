@@ -81,6 +81,12 @@ export class Terrain {
         const radius = lens.displayWidth * 0.34;
         bend(shots, lens, radius, dt, 'gravity', 'friendly');
         bend(incoming, lens, radius, dt, 'gravity', 'incoming');
+        if (this.s.campaign)
+          for (const ship of ships) {
+            if (!ship.active || ship.order?.retreat || ship.order?.yielding || !near(ship, lens, radius)) continue;
+            const pull = Phaser.Math.Clamp((lens.x - ship.x) * 1.6, -95, 95);
+            ship.x = Phaser.Math.Clamp(ship.x + (pull * dt) / 1000, 18, this.s.scene.scale.width - 18);
+          }
       }
       return;
     }
@@ -218,7 +224,9 @@ export class Terrain {
       case 'aurora':
       case 'storm': {
         const slope = Math.tan(obj.rotation);
-        if (player.isAlive && inBelt(player, obj, slope, r)) {
+        const riding = player.isAlive && inBelt(player, obj, slope, r);
+        if (kind === 'storm' && this.s.campaign) enemyPool.masked = riding;
+        if (riding) {
           this.light.setAlpha(0.84);
           if (kind === 'storm') shipSystems.adjustCharge(dt * 0.00028);
           if (kind === 'aurora') {

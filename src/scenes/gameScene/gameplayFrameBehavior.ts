@@ -260,8 +260,10 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
     if (!delegate.levelManager.hasBossSpawned()) {
       delegate.waveManager.update(time, delta, delegate.levelManager.progress, delegate.updateRoute(delta), formation);
-    } else if (delegate.levelManager.getLevelConfig().bossAddWaves && !delegate.getBoss()?.entering) {
-      delegate.waveManager.updateBossAdds(delta);
+    } else if (delegate.levelManager.getLevelConfig().bossAddWaves) {
+      const boss = delegate.getBoss();
+      if (!boss?.entering && (!boss?.batteryLost || (boss.twin?.active && !boss.twin.batteryLost)))
+        delegate.waveManager.updateBossAdds(delta);
     }
 
     const prevComplete = delegate.levelManager.isComplete();

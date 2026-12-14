@@ -37,6 +37,13 @@ const direction: Partial<Record<Line, string>> = {
   film12_6: 'softly',
   reckoning: 'softly',
   guardian: 'gently',
+  counting: 'softly',
+  dinner: 'smiling',
+  respect: 'confused',
+  debt: 'urgent',
+  worried: 'concerned',
+  promise: 'determined',
+  rematch: 'amused',
   dawn: 'joyful',
 };
 const model = 'eleven_v4';

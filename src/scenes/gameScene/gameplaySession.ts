@@ -303,6 +303,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
     },
     events: scene.events,
     findBulletTarget: (x, y) => {
+      const flare = enemyPool.seekerDecoy;
+      if (flare && flare.y < y && Math.abs(x - flare.x) < 145) return flare;
       const target = enemyPool.findNearestEnemyAhead(x, y);
       if (target) target.seekerUntil = gameplayClock.now + 500;
       return target;

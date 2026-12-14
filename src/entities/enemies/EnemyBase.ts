@@ -54,6 +54,8 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   }
 
   takeDamage(amount: number, _impactX?: number): void {
+    // Give shots already in flight a moment to clear the surrender signal.
+    if (this.order?.yielding && this.order.yielding > 1350) return;
     this.hp -= this.order?.protected ? amount * 0.5 : amount;
     this.flashHit();
     if (this.hp <= 0) {
@@ -236,6 +238,10 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
       }
       this.gameplayTime += gameplayDelta;
       const order = this.order;
+      if (order?.yielding) {
+        this.setVelocity(0, -12);
+        return;
+      }
       if (order?.retreat) {
         this.setVelocity(order.side * 115, -225);
         if (this.y < -65 || this.x < -40 || this.x > this.scene.cameras.main.width + 40) this.despawn();

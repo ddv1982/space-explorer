@@ -18,14 +18,17 @@ export function finalReply(state: History): Line | undefined {
     case 'guardian':
       return state.veyra && state.veyra !== 'withdrew' ? 'watch' : undefined;
     case 'home':
+      if (state.veyra === 'rescued' && hasSurvey(state.passages ?? 0, surveyBit(4, 1))) return 'dinner';
+      if (state.korven === 'ally') return 'rematch';
       return rescued(mask, 6) ? 'fleetHome' : undefined;
     case 'signal':
+      if (state.korven === 'ally') return 'rematch';
       return rescued(mask, 9) ? 'broken' : undefined;
     case 'dawn':
       return rescued(mask, 2) ? 'dawnFleet' : undefined;
   }
 }
-type History = Pick<PlayerStateData, 'rescues' | 'passages' | 'freed' | 'truce' | 'veyra'>;
+type History = Pick<PlayerStateData, 'rescues' | 'passages' | 'freed' | 'truce' | 'veyra' | 'korven'>;
 export function allied(rescues: number, truce = false) {
   return surveysFound(rescues) + Number(truce) >= 2;
 }

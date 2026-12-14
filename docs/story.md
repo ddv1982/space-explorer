@@ -38,6 +38,13 @@ The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 a
 | Nacre | The young rays can carry the warning. The keeper asks for release. |
 | Solenne | Break the shell, escape the sails and decide who will keep watch. |
 
+## The people who return
+
+- Fly by the sleeping docks after Gearhaven. ECHO can recognise a detail from Veyra’s story in the eclipse. Help her restart her own engines during Gemini and listen for a personal invitation on the way home.
+- At Bastion Fall, Meridian and the school ferry Lark split up. Fly alongside each for 1.2 seconds. The next sector remembers who answered roll call. Lark can join the final formation. Meridian still provides cover at Aurelia.
+- Find the Bulwark recorder after the battle. Its key can open the drifting bow near Aurelia. If Peregrine towed Veyra, look for the repair dock after Ilyra.
+- A guard can stand down after losing command. Let the pilot escape to earn a future escort. Korven may surrender after a serious hit in sectors 9 and 11. If spared, he screens a lane during the Architect’s third phase. If killed, he stays gone.
+
 ## The last crossing
 
 Each contact takes 1.2 continuous seconds in range. Docking confirms the outcome shown on screen. Keep flying repeats the sweep if you miss a contact. Discovered contacts stay recorded.

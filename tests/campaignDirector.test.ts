@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { CampaignDirector } from '../src/systems/narrative/CampaignDirector';
+import { finalReply } from '../src/systems/narrative/consequences';
+import { CampaignDirector, reply } from '../src/systems/narrative/CampaignDirector';
 import {
   getPlayerState,
   resetPlayerState,
@@ -46,4 +47,57 @@ test('tow and liberation outcomes survive restart without duplicating one-time r
   expect(collectContact(registry, state, 0)).toBe(350);
   expect(collectContact(registry, getPlayerState(registry), 0)).toBe(0);
   expect(getPlayerState(registry).score).toBe(350);
+});
+
+test('the split convoy survives a checkpoint between ships and records either rescue independently', () => {
+  const registry = new Map<string, unknown>();
+  for (const [meridian, ferry, line] of [
+    [true, true, 'rollCall'],
+    [true, false, 'emptySeat'],
+    [false, true, 'emptySeat'],
+    [false, false, 'noReply'],
+  ] as const) {
+    resetPlayerState(registry, 14);
+    updatePlayerState(registry, { level: 6 });
+    const flight = new CampaignDirector(registry);
+    flight.convoy();
+    if (meridian) flight.saveTransport(false);
+    const save = createSaveSlotRecord('slot-1', getPlayerState(registry), getRunSummary(registry));
+    setPlayerState(registry, save.playerState);
+    const resumed = new CampaignDirector(registry);
+    expect(resumed.splitConvoy).toBe(true);
+    resumed.ferry(ferry);
+    resumed.ferry(!ferry);
+    expect(resumed.splitConvoy).toBe(false);
+    expect(reply(updatePlayerState(registry, { level: 7 }))).toBe(line);
+  }
+});
+
+test('a spared ace and a previous flight report stay in the campaign', () => {
+  const registry = new Map<string, unknown>();
+  resetPlayerState(registry, 14);
+  updatePlayerState(registry, { level: 9 });
+  const pilot = new CampaignDirector(registry);
+  pilot.sparePilot(true);
+  pilot.report('edge');
+  updatePlayerState(registry, { level: 11 });
+  const next = new CampaignDirector(registry);
+  expect(next.launchAce()).toBeUndefined();
+  expect(next.pattern).toBe('edge');
+  expect(finalReply(getPlayerState(registry))).toBe('rematch');
+  next.report(undefined);
+  expect(getPlayerState(registry).pattern).toBeUndefined();
+  updatePlayerState(registry, {
+    voyage: { mode: 'daily', leg: 1, seed: 14 },
+    pattern: 'rush',
+    ferry: 'safe',
+    defector: true,
+  });
+  const daily = getPlayerState(registry);
+  expect([daily.korven, daily.ferry, daily.defector, daily.pattern]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
 });

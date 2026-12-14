@@ -1,3 +1,6 @@
+import { SECTOR_PATHS } from '@/config/flightPaths';
+import { EXPEDITION } from '@/config/expedition';
+import { CROSSINGS } from '@/config/crossings';
 import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
 import { LEVELS, campaignUrl } from '@/config/levels/registry';
@@ -25,6 +28,9 @@ export class BootScene extends Phaser.Scene {
       if (
         !Array.isArray(data?.levels) ||
         !data.levels.length ||
+        ![data.paths, data.sites, data.crossings].every(
+          (rows) => Array.isArray(rows) && rows.length === data.levels.length
+        ) ||
         data.story?.chapters?.length !== data.levels.length ||
         !data.story?.opening?.length ||
         !data.story.script ||
@@ -33,6 +39,9 @@ export class BootScene extends Phaser.Scene {
       )
         return showLoadRetry(this, 'Campaign');
       Object.assign(story, data.story);
+      Object.assign(SECTOR_PATHS, data.paths);
+      Object.assign(EXPEDITION, data.sites);
+      Object.assign(CROSSINGS, data.crossings);
       LEVELS.push(...data.levels);
     }
     // Phaser only calls create after this scene's loader has completed, including

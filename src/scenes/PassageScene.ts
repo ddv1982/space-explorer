@@ -1,11 +1,11 @@
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
-import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/config/crossings';
+import { CROSSINGS } from '@/config/crossings';
 import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
-import { ease } from '@/systems/flight/passage';
+import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { startRegisteredScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
@@ -263,7 +263,7 @@ export class PassageScene extends Phaser.Scene {
         nextNote = clock + 1.6 - resonance * 0.85;
       }
       if (secret || elapsed > 34) view.identify('');
-      view.say(clock < messageUntil ? message : caption, prompt);
+      view.say(clock < messageUntil || audioManager.speech.speaking ? message : caption, prompt);
       view.progress(t);
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, step);

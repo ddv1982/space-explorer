@@ -81,6 +81,7 @@ export class Veyra {
   private sparks = 0;
   private driftX = 0;
   private intercept = 0;
+  private covered = false;
   private exhaust = 0;
   private readonly lance: Trace;
   private readonly guard: Trace;
@@ -158,6 +159,15 @@ export class Veyra {
     }
     this.fly(dt, boss.x);
     if (this.age < 700) return;
+    if (!this.covered && this.s.director.loyal && boss.phase >= 2 && incomingThreat(this.s.player, shots)) {
+      this.covered = true;
+      this.s.calls?.post('promise', 7500, true);
+      this.fire(this.guard, this.s.player.x, this.s.player.y);
+      clearShots(shots, this.s.player, 205);
+      this.s.effectsManager.createSurgePulse(this.s.player.x, this.s.player.y);
+      this.attack = 4000;
+      this.intercept = 4000;
+    }
     if ((this.intercept -= dt) <= 0) {
       const threat = incomingThreat(this.s.player, shots);
       if (threat) {

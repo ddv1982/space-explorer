@@ -38,7 +38,8 @@ export class Fighter extends EnemyBase {
     if ((order || this.veteran) && !this.secondRun && this.y > 0) {
       if (
         !this.returning &&
-        this.y > this.scene.cameras.main.height * (this.veteran && this.hp < this.maxHp ? 0.4 : 0.55)
+        this.y >
+          this.scene.cameras.main.height * (order?.rally ? 0.32 : this.veteran && this.hp < this.maxHp ? 0.4 : 0.55)
       )
         this.returning = true;
       if (this.returning && this.y > 85) {

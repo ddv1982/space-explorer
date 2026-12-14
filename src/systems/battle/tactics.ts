@@ -12,6 +12,9 @@ export interface Order {
   retreat?: boolean;
   protected?: boolean;
   korven?: boolean;
+  yielding?: number;
+  rally?: boolean;
+  repaired?: boolean;
 }
 
 interface Wing {

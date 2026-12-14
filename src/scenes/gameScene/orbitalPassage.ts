@@ -112,6 +112,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       : [];
   const sunrise = shine(PARTICLE_ATLAS, -18.27, PARTICLE.glow).setTint(light);
   const corona = track === 'eclipse' ? shine(PARTICLE_ATLAS, -18.94, PARTICLE.glow).setTint(light) : null;
+  // A buried arcology clears the near ring as the camera passes its edge.
+  const spire =
+    track === 'rings' && seed % 2 === 0
+      ? scene.add.image(0, 0, 'frontier', '0').setDepth(-16.1).setTint(0x9caec9)
+      : null;
   const band =
     track === 'rings' && scene.textures.exists('ice-plane') ? shine('ice-plane', -16).setFlipX(mirror) : null;
   const aurora = landmark === 'aurora' && scene.textures.exists('aurora') ? shine('aurora', -16).setFlipX(left) : null;
@@ -236,6 +241,15 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
         .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
         .setTint(reflect(0xb9c9de, light, 0.38 - 0.24 * approach))
         .setAlpha((0.43 + 0.4 * approach) * illumination * (1 - 0.42 * eclipse));
+    }
+    if (spire) {
+      const rise = ease((p - 0.19) / 0.42);
+      const size = Math.min(368, span * (0.25 + rise * 0.28));
+      spire
+        .setPosition(w * 0.5 - side * w * (0.26 - 0.1 * rise), h * (0.69 - 0.45 * rise))
+        .setDisplaySize(size, size * 0.81)
+        .setRotation(side * 0.18)
+        .setAlpha(0.79 * rise * ease((0.88 - p) / 0.28) * illumination);
     }
     drift(p, w, h, span, eclipse);
     shade.setPosition(w * 0.5, h * 0.5).setDisplaySize(w, h);

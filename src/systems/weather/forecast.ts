@@ -1,5 +1,9 @@
-import { electrical, type WeatherProfile } from '@/config/flightPaths';
+import { type WeatherProfile } from '@/config/flightPaths';
 import { createSeededRandom } from '@/utils/seededRandom';
+
+export function electrical(field: WeatherProfile['field']) {
+  return field === 'cyclone' || field === 'bands' || field === 'foundry';
+}
 
 const wave = (x: number) => Math.exp(-x * x);
 

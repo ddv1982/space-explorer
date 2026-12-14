@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { radioSetting, type Line } from '@/config/story/chapters';
+import { storyFlight } from '@/systems/expedition/modes';
 import { story } from '@/config/story/catalog';
-import { crossingPlan, type Crossing } from '@/config/crossings';
+import type { Crossing } from '@/config/crossings';
 import { surveyBit, hasSurvey } from '@/config/expedition';
 import { audioManager } from '@/systems/AudioManager';
 import type { crossingDestination } from '@/systems/expedition/progression';
@@ -8,7 +10,7 @@ import { collectContact, earnedLaunchShield } from '@/systems/expedition/rewards
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { resolution, canBridge } from '@/systems/narrative/consequences';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { ease } from '@/systems/flight/passage';
+import { ease, crossingPlan } from '@/systems/flight/passage';
 import { filmImage } from './vista';
 import type { crossingView } from './view';
 
@@ -35,6 +37,42 @@ export function passageContacts(
   const glint = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setDepth(-3).setBlendMode(Phaser.BlendModes.ADD);
   const labels = [route.signal, route.sight, 'Fold in the starlight'];
   const stories = [route.echo, route.encounter, 'Space falls silent. A star is burning inside the ring.'];
+  const calls: (Line | undefined)[] = [];
+  if (storyFlight(state.voyage)) {
+    if (level === 4) {
+      calls[1] = 'counting';
+      sight.setTexture('frontier', '0');
+    }
+    if (level === 6) {
+      calls[0] = 'wreckLog';
+      labels[0] = 'Bulwark • black box';
+      echo.setTexture('frontier', '1').setAngle(-27);
+      if (state.ferry === 'safe') {
+        labels[1] = 'Lark';
+        stories[1] = 'Small hands wave from the observation deck.';
+        sight.setTexture('transit', '0').setTint(0xffe6a8);
+      }
+    }
+    if (level === 8 && hasSurvey(state.passages ?? 0, surveyBit(4, 1))) {
+      calls[1] = 'lights';
+      sight.setTexture('frontier', '0');
+    }
+    if (level === 9) {
+      calls[0] = 'foundry';
+      labels[0] = 'Abandoned dock';
+      echo.setTexture('frontier', '0');
+    }
+    if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) {
+      labels[0] = 'Bulwark • drifting bow';
+      stories[0] = 'The recorder key still opens the bridge. A map of the evacuation tunnels flickers to life.';
+      echo.setTexture('frontier', '1').setAngle(39);
+    }
+    if (level === 12 && state.veyra === 'towed') {
+      labels[0] = 'Peregrine repair dock';
+      stories[0] = 'A new port engine. Veyra has painted your call sign on it.';
+      echo.setTexture('transit', '1');
+    }
+  }
   const bridge = home && canBridge(state);
   let ending = resolution(state);
   if (home) {
@@ -120,12 +158,17 @@ export function passageContacts(
         audioManager.playSfx('powerUpPickup');
         if (home) ending = resolution(state);
         let message = home ? ending.title + '   ·   ' + ending.line : stories[i] + '   +' + reward + ' CR';
-        if (!home && destination !== 'Victory' && i !== 2 && earnedLaunchShield(state))
-          message += '   ·   +1 launch shield';
+        const line = calls[i];
+        if (line && radioSetting.get() !== 'off') {
+          message = story.script[line][1] + '   +' + reward + ' CR';
+          audioManager.speech.play(line);
+        }
         if (i === 2 && level === 5 && destination === 'PlanetIntermission') {
           message = story.script.relic[1] + '   +750 CR';
           audioManager.speech.play('relic');
         }
+        if (!home && destination !== 'Victory' && i !== 2 && earnedLaunchShield(state))
+          message += '   ·   +1 launch shield';
         onDiscovery(message, i === 2);
       }
       view.identify(label, point.x, point.y + (scale * 0.46) / h);

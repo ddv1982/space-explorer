@@ -1,3 +1,5 @@
+import { EXPEDITION } from '../../src/config/expedition';
+import { CROSSINGS } from '../../src/config/crossings';
 import { test, expect } from '@playwright/test';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,7 +20,7 @@ test('release campaign recovers from a lost download and boots every expedition'
   const campaigns = (await readdir(assets)).filter((name) => /^campaign-.*\.json$/.test(name));
   expect(campaigns).toHaveLength(1);
   expect(JSON.parse(await readFile(join(assets, campaigns[0]), 'utf8'))).toEqual(
-    JSON.parse(JSON.stringify({ levels: LEVELS, story }))
+    JSON.parse(JSON.stringify({ levels: LEVELS, story, paths: SECTOR_PATHS, sites: EXPEDITION, crossings: CROSSINGS }))
   );
   const images = new Set(await readdir(join(assets, 'planets')));
   for (const [i, { paths, weather }] of SECTOR_PATHS.entries()) {

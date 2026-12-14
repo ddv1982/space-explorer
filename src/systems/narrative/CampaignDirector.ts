@@ -27,7 +27,8 @@ export class CampaignDirector {
     this.level = level;
     this.state = state;
     this.story = storyFlight(state.voyage);
-    this.aceAvailable = this.story && [3, 6, 9, 11].includes(level) && state.korven !== 'defeated';
+    this.aceAvailable =
+      this.story && [3, 6, 9, 11].includes(level) && state.korven !== 'defeated' && state.korven !== 'ally';
     this.repairAvailable = this.story && level === 7 && rescued(this.rescues, 2) && !state.halcyonRepaired;
     this.distress = this.story && level === 12 && !state.veyra;
   }
@@ -55,18 +56,60 @@ export class CampaignDirector {
   get meridian() {
     return this.story && this.level === 11 && rescued(this.rescues, 6);
   }
+  get loyal() {
+    return this.level === 14 && this.state.veyra === 'rescued';
+  }
   get orison() {
     return this.story && rescued(this.rescues, 9);
   }
 
+  get pattern() {
+    return this.state.pattern;
+  }
+  report(pattern: PlayerStateData['pattern']) {
+    if (this.story) {
+      if (this.state.ferry === 'searching') this.ferry(false);
+      this.record({ pattern });
+    }
+  }
+  get defector() {
+    return !!this.state.defector;
+  }
+  sparePilot(korven: boolean) {
+    if (korven) {
+      this.record({ korven: 'ally' });
+      this.radio?.post('respect', 7500, true);
+    } else this.record({ defector: true });
+  }
+  get namedCrew() {
+    return rescueCall(this.level, this.rescues);
+  }
+  get splitConvoy() {
+    return (
+      this.story &&
+      this.level === 6 &&
+      (this.state.ferry === 'searching' || (!this.state.ferry && !rescued(this.rescues, 6)))
+    );
+  }
+  ferry(safe: boolean) {
+    if (!this.splitConvoy) return;
+    this.record({ ferry: safe ? 'safe' : 'missing' });
+    if (safe) this.radio?.post('larkSafe', 7000, true);
+  }
   convoy() {
-    const crew = rescueCall(this.level, this.rescues);
+    if (this.splitConvoy) {
+      this.record({ ferry: 'searching' });
+      if (this.namedCrew) this.radio?.post('twoShips', 8000, true);
+      return;
+    }
+    const crew = this.namedCrew;
     if (crew) this.radio?.post(crew, 7000);
   }
   saveTransport(wingman: boolean) {
+    if (this.level === 6) this.radio?.cancel('twoShips');
     const bit = 1 << (this.level - 1);
     if (this.rescues & bit) return;
-    const crew = rescueCall(this.level, this.rescues);
+    const crew = this.namedCrew;
     this.record({ rescues: this.rescues | bit });
     if (crew) {
       this.radio?.cancel(crew);
@@ -117,6 +160,10 @@ export class CampaignDirector {
 }
 
 export function reply(state: PlayerStateData): Line | undefined {
+  if (state.level === 7 && state.ferry) {
+    const meridian = rescued(state.rescues ?? 0, 6);
+    return state.ferry === 'safe' ? (meridian ? 'rollCall' : 'emptySeat') : meridian ? 'emptySeat' : 'noReply';
+  }
   if (state.level === 14) return canBridge(state) ? 'bridge' : 'reckoning';
   if (state.level === 9 && state.systems.late)
     return ({ overdrive: 'hunter', bulwark: 'armour', salvager: 'ghost' } as const)[state.systems.late];
