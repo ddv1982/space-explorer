@@ -52,7 +52,11 @@ export function openFleet(options: FleetOptions) {
     const unlocked = isShipHullUnlocked(hull.id);
     const { count, paint } = mastery(hull.id);
     cards.forEach((card, i) => card.setAttribute('aria-pressed', String(roster[i] === hull)));
+    // Keep the roster frame on screen until this particular preview is ready.
     const sprite = view(hull);
+    const portrait = h('img', { className: 'fleet__ship', alt: '', draggable: false });
+    portrait.onload = () => sprite.replaceWith(portrait);
+    portrait.src = '/' + shipyardAssetUrl('hangar-' + hull.id);
     const bay = h('div', { className: 'fleet__stage' }, sprite, h('span', { className: 'fleet__pulse' }));
     for (let i = 0; i < 6; i++) bay.append(h('i', { 'aria-hidden': 'true' }));
     bay.dataset.hull = hull.id;

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.1.0] - 2026-12-14
+
+### Hangar detail and undocking
+
+- All eight ships have sharper Fleet Hangar previews. Each preview loads when you inspect the ship.
+- High-density displays retain the detail of the docked ship and its fittings without increasing the combat canvas resolution.
+- The ship you prepare now lifts off the pad and flies through the station on its way to the next sector. Pause or skip the departure at any time. Reduced motion, Still and Story Off use a brief fade.
+
 ## [14.0.1] - 2026-12-14
 
 ### Refit bay polish and v14 maintainability cleanup

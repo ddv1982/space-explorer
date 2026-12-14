@@ -1,3 +1,4 @@
+import { measureInGame } from '@/ui/dom';
 import { getShipHull } from '@/config/shipHulls';
 import { fittingFrame } from '@/config/shipSystems';
 import Phaser from 'phaser';
@@ -5,25 +6,30 @@ import type { PlayerStateData } from '@/systems/PlayerState';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createPlanet } from '../shared/orbit';
 import { filmImage } from '@/systems/flight/filmSprites';
-import { filmShip } from '../passage/vista';
+import { approachShip } from '../passage/vista';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { hullDetail } from './hullDetail';
+import { undock } from './undock';
 
 export function createHangar(
   scene: Phaser.Scene,
   state: PlayerStateData,
-  x: number,
-  y: number,
-  d: number,
-  accent: number
+  planetSlot: HTMLElement,
+  accent: number,
+  grid: Phaser.GameObjects.Graphics
 ) {
   const motion = getBackgroundMotion() === 'glide';
-  const unit = Math.max(1, d);
+  const slot = measureInGame(scene, planetSlot);
+  const x = slot.left + slot.width / 2;
+  const y = slot.top + slot.height / 2;
+  const unit = Math.max(1, Math.min(slot.width, slot.height));
   generateEffectsParticleTextures(scene);
-  if (scene.textures.exists('deck'))
-    scene.add
-      .image(x, y, 'deck')
-      .setDisplaySize((unit * 8) / 7, (unit * 8) / 7)
-      .setDepth(2);
+  const deck = scene.textures.exists('deck')
+    ? scene.add
+        .image(x, y, 'deck')
+        .setDisplaySize((unit * 8) / 7, (unit * 8) / 7)
+        .setDepth(2)
+    : null;
   const port = filmImage(scene, 4, 1)
     .setPosition(x, y - 0.07 * unit)
     .setDisplaySize(unit * 1.14, unit * 1.14);
@@ -32,7 +38,8 @@ export function createHangar(
   planet?.(x, y - unit * 0.14, unit * 0.68, 0xadc7df, 1, 0);
   const hull = getShipHull(state.hull);
   const alternate = hull.id !== 'vanguard';
-  const { image: ship, aspect } = filmShip(scene, hull);
+  const pilot = approachShip(scene, hull.id);
+  const ship = pilot.image;
   const ramp = scene.add
     .image(x, y + unit * 0.29, PARTICLE_ATLAS, PARTICLE.glow)
     .setDepth(3)
@@ -40,11 +47,12 @@ export function createHangar(
     .setDisplaySize(unit * 0.74, unit * 0.2)
     .setAlpha(0.46)
     .setBlendMode(Phaser.BlendModes.ADD);
-  ship.setPosition(x, y + unit * 0.115).setDisplaySize(unit * 0.68, unit * 0.68 * aspect);
+  pilot.place(x, y + unit * 0.115, unit * 0.68, 0, 0);
   const fittings = scene.add
     .image(ship.x, ship.y, 'fittings')
     .setDisplaySize(unit * (alternate ? 0.47 : 0.63), unit * (alternate ? 0.28 : 0.51))
     .setDepth(6.5);
+  const detail = pilot.rear ? hullDetail(ship, fittings) : undefined;
   const service = [-1, 1].map((side) => {
     const drone = scene.add
       .image(x + side * unit * 0.34, y + unit * 0.14, 'helper-ship')
@@ -64,18 +72,29 @@ export function createHangar(
   });
   function install() {
     const style = state.systems.late;
-    fittings.setVisible(!!style);
+    fittings.setVisible(!!style && !detail);
     if (style) fittings.setFrame(String(fittingFrame(style)), false, false);
+    detail?.sync(!!style);
     if (motion) scene.tweens.add({ targets: ramp, alpha: { from: 0.88, to: 0.46 }, duration: 600 });
   }
   install();
+  const bay = { x, y, unit, accent, grid, deck, port, planet, pilot, detail, ramp, service, hull, level: state.level };
+  let departure: ReturnType<typeof undock> | undefined;
   return {
     install,
-    update: (delta: number) => planet?.advance(delta),
-    launch() {
-      for (const drone of service) drone.setVisible(false);
+    update(delta: number) {
+      if (departure) departure.update(delta);
+      else planet?.advance(delta);
+    },
+    launch(onComplete: () => void) {
+      scene.tweens.killTweensOf([...service, ramp]);
       fittings.setVisible(false);
-      return ship;
+      detail?.sync(false);
+      departure = undock(scene, bay, onComplete);
+    },
+    destroy() {
+      detail?.destroy();
+      departure?.destroy();
     },
   };
 }

@@ -17,6 +17,7 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Pose changes.** Fighter and dodger sheets have five bank frames. Scouts and swarms have three. The diver, bomber and lancer each have three action poses. Use string frame names for indexed cuts because Phaser treats numeric zero as the default frame, which is the centre of a bank sheet.
 - **Mechanisms.** Six moving fittings and a burnt socket share a sheet. The flight clock drives the turret, armour, shutter, fin, turbine and reactor motions. Only the hull has an Arcade body. The breakup pool reuses these pieces, with at most 18 active across the scene.
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); the contact sheet is generated locally. Run `bun run art:shipyard --passage` for the rear views, docking ring and deck.
+- Run `bun run art:shipyard --hangar` for the Fleet Hangar’s 432 × 528 level poses. Only the inspected ship loads its portrait. The small roster icons still use combat sheets.
 
 ## Presentation rules
 

@@ -7,7 +7,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
 - `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
 - `GameScene` starts a fresh session for each sector, retry or checkpoint load. Phaser supplies the frame delta and the shutdown and destroy notifications.
-- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector.
+- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector. Undocking reuses the bay’s ship and scenery. Skip and natural completion share the same sector advance and autosave.
 - The final crossing goes to `EpilogueScene` for the homecoming and credits, then `VictoryScene` for the run summary.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
 
@@ -29,7 +29,7 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
   - `LastLifeHelperWing` creates one body per save slot. An inactive ship may be waiting to respawn, so its body stays reserved until the sector ends.
   - `EnemyPool` owns pooled enemy, bomb, boss, and enemy-bullet groups, plus shared `kamikaze`, `impact`, and `boss` collision buckets so overlap registration stays flat regardless of roster size.
   - `CollisionManager` owns overlap wiring and emits gameplay events instead of changing scenes directly.
-  - `HUD`, `EffectsManager`, `AudioManager`, `ParallaxBackground`, `WarpTransition`, `InputManager`, and `ScoreManager` should remain presentation or support systems.
+  - `HUD`, `EffectsManager`, `AudioManager`, `ParallaxBackground`, `InputManager`, and `ScoreManager` should remain presentation or support systems.
 - Prefer pushing reusable gameplay rules into systems or shared helpers, but keep scene-only flow decisions inside the scene that owns the transition.
 
 ## Shared Gameplay-Flow Contracts

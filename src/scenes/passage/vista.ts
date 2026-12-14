@@ -29,7 +29,7 @@ export function queueFilm(scene: Phaser.Scene, hull: ShipHullId = 'vanguard') {
   if (hull !== 'vanguard') queue(rearKey(hull));
 }
 
-export function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
+function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
   const key = rearKey(spec.id);
   const rear = scene.textures.exists(key);
   const image = rear
@@ -75,7 +75,7 @@ export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
       Phaser.Math.RotateAround(jets[i], x, y, hull.rotation);
     }
   }
-  return { place };
+  return { place, image: hull, rear };
 }
 
 function panorama(route: Crossing['vista'], i: number): [string, string] {
