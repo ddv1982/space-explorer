@@ -3,7 +3,12 @@ import { starChart } from '@/ui/starChart';
 import { EXPEDITION, surveysFound, surveyBit, hasSurvey } from '@/config/expedition';
 import type { LevelConfig } from '../../config/LevelsConfig';
 import type { UpgradeEvaluation, UpgradeKey } from '../../config/UpgradesConfig';
-import { describePickedShipSystems, type ShipSystems, type ShipSystemSlot } from '../../config/shipSystems';
+import {
+  describePickedShipSystems,
+  getSystemResonance,
+  type ShipSystems,
+  type ShipSystemSlot,
+} from '../../config/shipSystems';
 import { colorToHexString, mixColor } from '../../utils/colorUtils';
 import { h, liveRegion, mountUiLayer, releaseFocus } from '../../ui/dom';
 import { findArrowFocusIndex, findLinearFocusIndex, findNextPurchasableAfter } from './navigation';
@@ -212,10 +217,12 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     })
   );
   // The systems fill the grid's last cell: beside the odd last card on two columns, a row of their own on one.
+  const resonance = h('p', { className: 'refit__resonance', role: 'status', hidden: true });
   const systemsCell = h(
     'div',
     { className: 'refit__systems', role: 'group', 'aria-label': 'Ship systems' },
-    ...systemKeys.map((key) => key.button)
+    ...systemKeys.map((key) => key.button),
+    resonance
   );
   const status = liveRegion(config.summary);
   const continueButton = h(
@@ -322,9 +329,20 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     },
     showSystems(systems) {
       systemKeys.forEach((key) => key.refresh(systems));
+      const active = getSystemResonance(systems);
+      resonance.hidden = !active;
+      if (active) {
+        resonance.textContent = `RESONANCE · ${active.name}`;
+        resonance.title = active.description;
+        resonance.setAttribute('aria-label', `${resonance.textContent}. ${active.description}`);
+      }
       // Appended once there is a pick, so the odd last card keeps spanning the row until then. Only once:
       // moving the cell would drop the focus a closed dialog hands back.
-      if (!systemsCell.isConnected && describePickedShipSystems(systems).length > 0) grid.append(systemsCell);
+      if (!systemsCell.isConnected && describePickedShipSystems(systems).length > 0) {
+        grid.append(systemsCell);
+        // The last upgrade now shares its row, and portrait may switch to compact cards.
+        cards.forEach((card) => card.fit());
+      }
     },
     handleUnfocusedKey(code) {
       if (code !== 'Enter' && code !== 'Space') return moveFocus(code);

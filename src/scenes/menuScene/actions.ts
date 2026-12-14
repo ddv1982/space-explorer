@@ -1,3 +1,4 @@
+import { setSelectedShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { getGameplayDifficultyTier, setGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getVisualQualityTier, setVisualQualityTier } from '@/config/visualQuality';
 import { createArmingAction } from '@/systems/armingAction';
@@ -13,6 +14,7 @@ import type { MenuViewHandlers } from './menuView';
 
 interface Deck {
   click(): void;
+  showHull(hull: ShipHullSpec): void;
   status(message: string, error?: boolean): void;
   launch(): void;
   expedition: MenuViewHandlers['onExpedition'];
@@ -50,6 +52,13 @@ export function menuActions(deck: Deck, io = browser) {
     return false;
   };
   const handlers: MenuViewHandlers = {
+    onSelectHull(hull) {
+      if (pending) return false;
+      deck.click();
+      if (!setSelectedShipHull(hull.id)) return false;
+      deck.showHull(hull);
+      return true;
+    },
     onNewRun: () =>
       start(() => {
         deck.click();

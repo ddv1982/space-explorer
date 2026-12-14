@@ -38,6 +38,12 @@ export class ScoreManager {
     return { chain, multiplier: this.getMultiplierForChain(chain) };
   }
 
+  /** Slipstream resonance: grazing keeps a live chain alive longer without reviving an expired one. */
+  extendChain(time: number, bonusMs: number): void {
+    if (this.chain <= 0 || time - this.lastKillAt > CHAIN_WINDOW_MS) return;
+    this.lastKillAt = Math.min(time, this.lastKillAt + bonusMs);
+  }
+
   onPlayerHit(): void {
     this.chain = Math.floor(this.chain / 2);
   }

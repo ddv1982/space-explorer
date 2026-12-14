@@ -61,7 +61,7 @@ function clampPlayerToViewport(scene: Phaser.Scene, player: Player | null | unde
   (player.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
 }
 
-function createSector(scene: Phaser.Scene) {
+function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());
   const flow = new GameSceneFlowController();
   flow.reset(state.remainingLives);
@@ -96,6 +96,7 @@ function createSector(scene: Phaser.Scene) {
     state,
     mirrored: variation.mirrored,
     isTerminalTransitionActive: () => flow.isTerminalTransitionActive(),
+    getGameplayNow,
   });
   const landscape = createFlightLandscape(
     scene,
@@ -177,7 +178,8 @@ export type GameplaySession = ReturnType<typeof createGameplaySession>;
 
 /** Everything below lives for one entry into a sector, including a retry or a loaded checkpoint. */
 export function createGameplaySession(scene: Phaser.Scene) {
-  const flight = createSector(scene);
+  const gameplayClock = new GameplayClock();
+  const flight = createSector(scene, () => gameplayClock.now);
   const calls = transmissions(flight);
   const sector = { ...flight, calls, director: new CampaignDirector(scene.registry, calls) };
   const {
@@ -197,7 +199,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
     landscape,
     enemyPool,
   } = sector;
-  const gameplayClock = new GameplayClock();
   let boss: Boss | null = null;
   const getBoss = () => boss;
   const stopPlayerMotion = () => {
@@ -310,7 +311,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       hud.update(player.hp, player.maxHp, scoreManager.getScore(), levelManager.progress, flow.getRemainingLives());
       hud.updateChainMeter(scoreManager.getChainState(gameplayClock.now));
       hud.updateSurge(grazeSurge.getGaugeRatio());
-      hud.updateGunCharge(shipSystems.getGun(), shipSystems.getGunCharge());
+      hud.updateGunCharge(shipSystems.getGun(), shipSystems.getGunCharge(), shipSystems.getHomeGun());
       hud.updateShields(player.shields);
     },
     shotDirection: new Phaser.Math.Vector2(),

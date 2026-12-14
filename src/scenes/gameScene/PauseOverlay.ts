@@ -1,7 +1,14 @@
 import type Phaser from 'phaser';
+import { getShipHull, type ShipHullSpec } from '@/config/shipHulls';
+import { getPlayerState } from '@/systems/PlayerState';
 import { getGameplayDifficultyTier } from '../../config/gameplayDifficulty';
 import { getVisualQualityTier } from '../../config/visualQuality';
-import { describePickedShipSystems, NO_SHIP_SYSTEMS, type ShipSystemSlot } from '../../config/shipSystems';
+import {
+  describePickedShipSystems,
+  getSystemResonance,
+  NO_SHIP_SYSTEMS,
+  type ShipSystemSlot,
+} from '../../config/shipSystems';
 import {
   MANUAL_SAVE_SLOT_IDS,
   getSaveSlotName,
@@ -126,6 +133,22 @@ function createSystemRow(slot: ShipSystemSlot, handlers: PauseOverlayHandlers): 
   };
 }
 
+function createResonanceRow(): SystemRow {
+  const name = h('strong');
+  const description = h('span');
+  const element = h('div', { className: 'ui-card pause-resonance', role: 'status' }, name, description);
+  return {
+    element,
+    refresh(state) {
+      const active = getSystemResonance(state.systems);
+      element.hidden = !active;
+      if (!active) return;
+      name.textContent = `RESONANCE · ${active.name}`;
+      description.textContent = active.description;
+    },
+  };
+}
+
 /**
  * The pause panel in HTML over the frozen battlefield: PAUSED, a CHECKPOINTS / SYSTEMS / SETTINGS tab
  * strip (SYSTEMS only once the run has a ship system), the active subview, one status line and
@@ -154,11 +177,11 @@ export class PauseOverlay {
     statusMessage: '',
   };
 
-  static create(_scene: Phaser.Scene, handlers: PauseOverlayHandlers): PauseOverlay {
-    return new PauseOverlay().create(handlers);
+  static create(scene: Phaser.Scene, handlers: PauseOverlayHandlers): PauseOverlay {
+    return new PauseOverlay().create(handlers, getShipHull(getPlayerState(scene.registry).hull));
   }
 
-  create(handlers: PauseOverlayHandlers): this {
+  create(handlers: PauseOverlayHandlers, hull: ShipHullSpec): this {
     this.destroy();
     const layer = mountUiLayer();
     layer.hidden = true;
@@ -166,6 +189,7 @@ export class PauseOverlay {
     // The autosave is loaded from the main menu only; pause saves and loads the player's own slots.
     this.rows = MANUAL_SAVE_SLOT_IDS.map((slotId) => createSlotRow(slotId, handlers));
     this.systemRows = SYSTEM_SLOTS.map((slot) => createSystemRow(slot, handlers));
+    this.systemRows.push(createResonanceRow());
     const settings = createSettingsForm({
       surface: 'pause',
       difficulty: getGameplayDifficultyTier(),
@@ -176,7 +200,12 @@ export class PauseOverlay {
     this.syncSettings = settings.sync;
     const views: Record<PauseSubview, HTMLElement> = {
       checkpoints: h('div', { className: 'pause__slots' }, ...this.rows.map((row) => row.element)),
-      systems: h('div', { className: 'pause__slots' }, ...this.systemRows.map((row) => row.element)),
+      systems: h(
+        'div',
+        { className: 'pause__slots' },
+        h('p', { className: 'pause__hull' }, h('strong', {}, hull.name), ` · ${hull.role}`),
+        ...this.systemRows.map((row) => row.element)
+      ),
       settings: settings.element,
     };
     const tabStrip = h('div', { className: 'ui-tabs', role: 'tablist' });

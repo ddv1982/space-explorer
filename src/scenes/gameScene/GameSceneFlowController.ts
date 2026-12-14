@@ -1,7 +1,8 @@
 import type { PlayerStateRegistry } from '@/systems/PlayerState';
 import type { DamageSource } from '@/systems/PlayerDamage';
 import { audioManager } from '@/systems/AudioManager';
-import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
+import { getShipHull } from '@/config/shipHulls';
+import { getPlayerState, MAX_CURRENT_SHIELDS, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
 import type { Player } from '@/entities/Player';
 import type { CollisionManager } from '@/systems/CollisionManager';
 import type { LevelManager } from '@/systems/LevelManager';
@@ -340,10 +341,14 @@ export class GameSceneFlowController {
   private respawnPlayer(context: GameSceneFlowContext): void {
     context.collisionManager.clearPlayerHazards();
     const respawnPosition = context.getPlayerRespawnPosition();
+    const playerState = getPlayerState(context.registry);
     context.player.spawn(respawnPosition.x, respawnPosition.y, {
       hp: context.player.maxHp,
-      // Purchased shields recharge with every new ship, like the hull does.
-      shields: getPlayerState(context.registry).upgrades.shield,
+      // Purchased shields and any intrinsic hull shield recharge with every new ship.
+      shields: Math.min(
+        MAX_CURRENT_SHIELDS,
+        playerState.upgrades.shield + getShipHull(playerState.hull).startingShields
+      ),
       invulnerabilityDuration: PLAYER_RESPAWN_INVULNERABILITY_MS,
     });
   }

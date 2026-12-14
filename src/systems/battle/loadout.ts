@@ -1,13 +1,16 @@
 import type Phaser from 'phaser';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import { BULLET_SPEED } from '@/config/constants';
 import { fittingFrame } from '@/config/shipSystems';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { shield } from './terrain';
 
+const GHOST_WING_ANGLES = [-12, 0, 12] as const;
+
 /** Equipment rides on the visual hull. The pilot's physics body never changes. */
 export function loadout(s: Sector) {
-  const { scene, player, shipSystems, enemyPool } = s;
+  const { scene, player, shipSystems, enemyPool, bulletPool } = s;
   const gear = scene.add.image(0, 0, 'fittings').setVisible(false).setDepth(5.01);
   let ghost: Phaser.GameObjects.Image | undefined;
   let life = 0,
@@ -17,20 +20,36 @@ export function loadout(s: Sector) {
     ghost?.setVisible(false);
     enemyPool.decoy = null;
   }
+  function deployDecoy(free = false) {
+    const { support, late } = shipSystems.getSystems();
+    if (late !== 'salvager' || !player.isAlive) return;
+    if (!free && (cooldown > 0 || shipSystems.getGunCharge() < 0.2)) return;
+    if (!free) {
+      shipSystems.adjustCharge(-0.1);
+      cooldown = 6800;
+    }
+    life = 1900;
+    const side = player.x > scene.scale.width / 2 ? -1 : 1;
+    const hullKey = player.hull.textureKey;
+    ghost ??= scene.add.image(0, 0, hullKey).setDepth(2.78).setTint(0xb78bff);
+    if (ghost.texture.key !== hullKey) ghost.setTexture(hullKey, player.frame.name);
+    const gx = player.x + side * Math.min(140, scene.scale.width * 0.27);
+    const gy = player.y;
+    ghost.setFrame(player.frame.name).setPosition(gx, gy).setVisible(true);
+    enemyPool.decoy = ghost;
+    // Ghost Wing (Wingman + Spectre): deploying a decoy fires a 3-bolt flanking salvo from it.
+    if (support === 'wingman') {
+      const speed = Math.abs(BULLET_SPEED);
+      for (const deg of GHOST_WING_ANGLES) {
+        const rad = (deg * Math.PI) / 180;
+        bulletPool.fire(gx, gy - 16, Math.sin(rad) * speed, -Math.cos(rad) * speed);
+      }
+    }
+  }
   function graze() {
     const style = shipSystems.getSystems().late;
     if (style === 'overdrive') shipSystems.adjustCharge(0.035);
-    if (style !== 'salvager' || cooldown > 0 || shipSystems.getGunCharge() < 0.2) return;
-    shipSystems.adjustCharge(-0.1);
-    life = 1900;
-    cooldown = 6800;
-    const side = player.x > scene.scale.width / 2 ? -1 : 1;
-    ghost ??= scene.add.image(0, 0, 'player-ship').setDepth(2.78).setTint(0xb78bff);
-    ghost
-      .setFrame(player.frame.name)
-      .setPosition(player.x + side * Math.min(140, scene.scale.width * 0.27), player.y)
-      .setVisible(true);
-    enemyPool.decoy = ghost;
+    if (style === 'salvager') deployDecoy(false);
   }
   function hit() {
     if (
@@ -63,6 +82,7 @@ export function loadout(s: Sector) {
   }
   return {
     graze,
+    deployDecoy,
     hit,
     update,
     clear() {

@@ -37,6 +37,12 @@ export interface RunScoreResult {
   isNewBest: boolean;
 }
 
+/** True when the player has recorded any score on High difficulty in this browser. */
+export function hasHighPersonalBest(storage?: PreferenceStorage | null): boolean {
+  const bests = storage === undefined ? freshestBests() : preference.get(storage);
+  return bests.high > 0;
+}
+
 /**
  * Records a finished run's score and reports how it compares. Safe to call again for the same run (a
  * summary screen is rebuilt when the window resizes): the result stays the same.

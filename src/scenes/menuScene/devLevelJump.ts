@@ -1,4 +1,5 @@
 import { normalizeShipSystems, type ShipSystems } from '../../config/shipSystems';
+import { normalizeShipHull, type ShipHullId } from '../../config/shipHulls';
 import { getGameplayDifficultyTier } from '../../config/gameplayDifficulty';
 import { getTotalLevels } from '../../config/LevelsConfig';
 import {
@@ -11,6 +12,7 @@ import {
 const START_LEVEL_PARAM = 'startLevel';
 const UPGRADES_PARAM = 'upgrades';
 const SYSTEMS_PARAM = 'systems';
+const HULL_PARAM = 'hull';
 const SEED_PARAM = 'seed';
 const UPGRADE_KEYS: UpgradeKey[] = ['hp', 'damage', 'fireRate', 'shield', 'turrets'];
 const FRESH_SHIP_VALUES = new Set(['0', 'none', 'fresh']);
@@ -20,6 +22,7 @@ export interface DevLevelJumpRequest {
   level: number;
   upgrades: PlayerUpgradeLevels;
   systems: ShipSystems;
+  hull?: ShipHullId;
   /** `&seed=123` replays one run's waves and sky; null leaves the game to pick a fresh seed. */
   runSeed: number | null;
 }
@@ -83,11 +86,14 @@ export function resolveDevLevelJump(search: string): DevLevelJumpRequest | null 
   const level = Math.min(getTotalLevels(), Math.max(1, parsed));
   const upgrades = resolveJumpUpgrades(params.get(UPGRADES_PARAM), level);
   const [support, late] = (params.get(SYSTEMS_PARAM) ?? '').split(',').map((part) => part.trim());
+  const rawHull = params.get(HULL_PARAM);
+  const hull = rawHull ? normalizeShipHull(rawHull.trim().toLowerCase()) : undefined;
   const seed = Number.parseInt(params.get(SEED_PARAM) ?? '', 10);
   return {
     level,
     upgrades,
     systems: normalizeShipSystems({ support, late }),
+    ...(hull && hull !== 'vanguard' ? { hull } : {}),
     runSeed: Number.isFinite(seed) && seed > 0 ? seed : null,
   };
 }

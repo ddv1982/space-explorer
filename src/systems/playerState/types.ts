@@ -2,9 +2,12 @@ import type { DamageSource } from '../PlayerDamage';
 import type { PlayerUpgradeLevels } from '@/config/UpgradesConfig';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import type { ShipSystems } from '@/config/shipSystems';
+import type { ShipHullId } from '@/config/shipHulls';
 
 export interface PlayerStateData {
   level: number;
+  /** Selected ship hull; absent on older saves (defaults to Vanguard). */
+  hull?: ShipHullId;
   hotLaunch?: boolean;
   voyage?: import('@/systems/expedition/modes').Voyage;
   /** Points earned this run. It only goes up, so two runs can be compared whatever was bought. */

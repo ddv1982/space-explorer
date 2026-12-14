@@ -48,6 +48,7 @@ export class HUD {
   private currentBossHp: number | null = null;
   private currentBossMaxHp: number | null = null;
   private currentGun: MainGunId | null = null;
+  private homeGun: MainGunId = 'lance';
   private currentGunCharge: number | null = null;
   private swapHint = false;
 
@@ -65,6 +66,7 @@ export class HUD {
     this.currentBossHp = null;
     this.currentBossMaxHp = null;
     this.currentGun = null;
+    this.homeGun = 'lance';
     this.currentGunCharge = null;
     this.swapHint = false;
     this.bossVisible = false;
@@ -110,7 +112,7 @@ export class HUD {
       this.widgets.sprites,
       this.currentGun !== null,
       this.currentGunCharge ?? 1,
-      this.currentGun !== 'lance',
+      this.currentGun !== this.homeGun,
       layout
     );
     updateProgressSprites(this.widgets.sprites, this.currentProgress, this.accentColor, layout);
@@ -224,16 +226,18 @@ export class HUD {
    * The gun row: from sector 3 the current gun's name and the special-gun charge. A sector without one
    * (gun null) keeps the row hidden and the cluster its old size.
    */
-  updateGunCharge(gun: MainGunId | null, charge: number): void {
+  updateGunCharge(gun: MainGunId | null, charge: number, homeGun: MainGunId = 'lance'): void {
     const clampedCharge = Math.max(0, Math.min(1, charge));
-    if (gun !== this.currentGun) {
+    const homeChanged = homeGun !== this.homeGun;
+    this.homeGun = homeGun;
+    if (gun !== this.currentGun || homeChanged) {
       const rowChanged = (gun === null) !== (this.currentGun === null);
       this.currentGun = gun;
       this.currentGunCharge = clampedCharge;
       if (rowChanged) this.relayout();
       else {
         this.syncGunLabel();
-        updateGunChargeSprites(this.widgets.sprites, gun !== null, clampedCharge, gun !== 'lance', this.layout);
+        updateGunChargeSprites(this.widgets.sprites, gun !== null, clampedCharge, gun !== this.homeGun, this.layout);
       }
       return;
     }
@@ -241,7 +245,7 @@ export class HUD {
     const layout = this.layout;
     if (!shouldRenderMeterRatio(this.currentGunCharge, clampedCharge, 1 / layout.gunBarWidth)) return;
     this.currentGunCharge = clampedCharge;
-    updateGunChargeSprites(this.widgets.sprites, true, clampedCharge, gun !== 'lance', layout);
+    updateGunChargeSprites(this.widgets.sprites, true, clampedCharge, gun !== this.homeGun, layout);
   }
 
   /** The keyboard hint beside the gun row; it only shows while the row does. */
@@ -281,7 +285,7 @@ export class HUD {
     gunName.setVisible(gun !== null);
     gunHint.setVisible(this.swapHint && gun !== null);
     if (gun === null) return;
-    gunName.style.color = gun !== 'lance' ? NEON_TEXT.gold : NEON_TEXT.cyan;
+    gunName.style.color = gun !== this.homeGun ? NEON_TEXT.gold : NEON_TEXT.cyan;
     gunName.setText(getMainGunProfile(gun).name);
   }
 

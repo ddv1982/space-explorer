@@ -51,6 +51,7 @@ export class MenuScene extends Phaser.Scene {
         audioManager.playUi();
       },
       status: (message, error) => this.refreshSaveSlots(message, error),
+      showHull: (hull) => this.hero?.setHull(hull),
       launch: () => startFreshRun(this),
       expedition: (mode, seed) => startExpedition(this, mode, seed),
       resume: ({ playerState, runSummary }) => {
@@ -76,6 +77,7 @@ export class MenuScene extends Phaser.Scene {
           const baseState = getPlayerState(this.registry);
           const jumpState: PlayerStateData = {
             ...baseState,
+            ...(jump.hull ? { hull: jump.hull } : {}),
             level: jump.level,
             upgrades: jump.upgrades,
             systems: jump.systems,

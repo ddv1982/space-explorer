@@ -15,6 +15,8 @@ export interface EngineFlameTarget {
   isAlive: boolean;
   hp: number;
   maxHp: number;
+  engineTint?: number;
+  coreTint?: number;
   body?: { velocity: { y: number } } | null;
 }
 
@@ -50,9 +52,11 @@ export class EngineFlame {
     this.breaches = [flame(0xff8238, 0.5), flame(0xff4820, 0.5)];
     this.sideJet = flame(0x7ceaff, 0.18);
     this.brakes = [flame(0x94deff, 0.2), flame(0x94deff, 0.2)];
-    this.halo = flame(0x298dff, 0.42);
-    this.plume = flame(0x2f94ff, 0.2);
-    this.cores = [flame(0xdffbff, 0.25), flame(0xdffbff, 0.25)];
+    const engineTint = target.engineTint ?? 0x2f94ff;
+    const coreTint = target.coreTint ?? 0xdffbff;
+    this.halo = flame(engineTint, 0.42);
+    this.plume = flame(engineTint, 0.2);
+    this.cores = [flame(coreTint, 0.25), flame(coreTint, 0.25)];
     this.reducedMotion = prefersReducedMotion();
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.sync, this);
     this.sync();

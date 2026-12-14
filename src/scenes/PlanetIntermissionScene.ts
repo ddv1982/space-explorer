@@ -176,7 +176,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   private openSystemPick(slot: ShipSystemSlotDef): void {
     const current = this.state.systems[slot.slot];
     this.view?.setInert(true);
-    this.dialog = createSystemPickDialog(slot, current, (id) => {
+    this.dialog = createSystemPickDialog(slot, this.state.systems, (id) => {
       this.closeDialog();
       if (id !== current) {
         this.state.systems = setShipSystem(this.state.systems, slot.slot, id);

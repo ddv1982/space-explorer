@@ -110,7 +110,7 @@ export class EffectsManager {
   /** One player hull lives for the entire sector, including respawns. */
   attachEngine(target: EngineFlameTarget): void {
     this.engine = new EngineFlame(this.scene, target, () => this.lighting?.bloomStrength ?? 0);
-    this.lighting?.follow(target, 0x47c7ff, 74, 0.55, 24);
+    this.lighting?.follow(target, target.engineTint ?? 0x47c7ff, 74, 0.55, 24);
   }
 
   private resolveLightingBudget() {

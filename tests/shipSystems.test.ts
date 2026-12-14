@@ -4,25 +4,58 @@ import {
   getNextMainGun,
   getPendingShipSystemSlot,
   getShipSystemSlot,
+  getSystemResonance,
   NO_SHIP_SYSTEMS,
   normalizeShipSystems,
   selectNextShipSystem,
   setShipSystem,
+  type LateSystemId,
   type ShipSystems,
+  type SupportSystemId,
 } from '../src/config/shipSystems';
+import { getShipHull, listShipHulls, normalizeShipHull } from '../src/config/shipHulls';
 
 describe('ship systems', () => {
   test('nothing is offered during the two gentle opening sectors', () => {
     expect(getPendingShipSystemSlot(1, NO_SHIP_SYSTEMS)).toBeNull();
   });
 
-  test('support is offered after sector 5 and doctrine after 8; the main gun is never a pick', () => {
+  test('support is offered after sector 3 and doctrine after 6; the main gun is never a pick', () => {
     expect(getPendingShipSystemSlot(2, NO_SHIP_SYSTEMS)).toBeNull();
-    expect(getPendingShipSystemSlot(4, NO_SHIP_SYSTEMS)).toBeNull();
-    expect(getPendingShipSystemSlot(5, NO_SHIP_SYSTEMS)?.slot).toBe('support');
+    expect(getPendingShipSystemSlot(3, NO_SHIP_SYSTEMS)?.slot).toBe('support');
     const withSupport = { ...NO_SHIP_SYSTEMS, support: 'magnet' as const };
-    expect(getPendingShipSystemSlot(8, withSupport)?.slot).toBe('late');
-    expect(getPendingShipSystemSlot(9, { ...withSupport, late: 'bulwark' })).toBeNull();
+    expect(getPendingShipSystemSlot(5, withSupport)).toBeNull();
+    expect(getPendingShipSystemSlot(6, withSupport)?.slot).toBe('late');
+    expect(getPendingShipSystemSlot(7, { ...withSupport, late: 'bulwark' })).toBeNull();
+  });
+
+  test('all 9 support x doctrine pairs resolve a unique named resonance', () => {
+    expect(getSystemResonance(NO_SHIP_SYSTEMS)).toBeNull();
+    expect(getSystemResonance({ support: 'magnet', late: null })).toBeNull();
+    const supports: SupportSystemId[] = ['magnet', 'surgeCore', 'wingman'];
+    const doctrines: LateSystemId[] = ['overdrive', 'bulwark', 'salvager'];
+    const names = new Set<string>();
+    for (const support of supports) {
+      for (const late of doctrines) {
+        const resonance = getSystemResonance({ support, late });
+        expect(resonance).not.toBeNull();
+        expect(resonance!.description.length).toBeGreaterThan(10);
+        names.add(resonance!.name);
+      }
+    }
+    expect(names.size).toBe(9);
+  });
+
+  test('ship hulls define distinct handling, home guns, and safe fallback normalization', () => {
+    expect(listShipHulls().map((h) => h.id)).toEqual(['vanguard', 'kestrel', 'bastion']);
+    expect(normalizeShipHull('unknown')).toBe('vanguard');
+    expect(normalizeShipHull('kestrel')).toBe('kestrel');
+    expect(getShipHull('vanguard').homeGun).toBe('lance');
+    expect(getShipHull('kestrel').homeGun).toBe('seekers');
+    expect(getShipHull('bastion').homeGun).toBe('scatter');
+    expect(getShipHull('kestrel').flight.maxSpeed).toBeGreaterThan(getShipHull('vanguard').flight.maxSpeed);
+    expect(getShipHull('bastion').hpDelta).toBe(2);
+    expect(getShipHull('bastion').startingShields).toBe(1);
   });
 
   test('a run that starts late (a loaded save, a level jump) is offered each missed pick in turn', () => {

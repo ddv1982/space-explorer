@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import {
@@ -15,6 +16,7 @@ const BOB_PERIOD_MS = 2600;
 const ORBIT_PERIOD_MS = 9000;
 
 export interface MenuHero {
+  setHull: (hull: ShipHullSpec) => void;
   update: (delta: number) => void;
   destroy: () => void;
 }
@@ -26,9 +28,14 @@ interface HeroLights {
 
 /**
  * Real normal-mapped lighting for the hero: a warm key light orbits the hull so highlights roll across
- * its plates, and a cyan engine light washes the tail.
+ * its plates, and a hull-coloured engine light washes the tail.
  */
-function lightHero(scene: Phaser.Scene, ship: Phaser.GameObjects.Image, shipHeight: number): HeroLights | null {
+function lightHero(
+  scene: Phaser.Scene,
+  ship: Phaser.GameObjects.Image,
+  shipHeight: number,
+  tint: number
+): HeroLights | null {
   // Low tier keeps the baked look, matching gameplay (no normal-map lighting, no dynamic lights).
   if (!getVisualQualityProfile().normalMapLighting || ship.texture.dataSource.length === 0) return null;
   scene.lights.enable();
@@ -36,7 +43,7 @@ function lightHero(scene: Phaser.Scene, ship: Phaser.GameObjects.Image, shipHeig
   ship.setLighting(true);
   const key = scene.lights.addLight(ship.x, ship.y, shipHeight * 2.4, 0xfff0dc, 1.6);
   key.z = shipHeight * 0.9;
-  const engine = scene.lights.addLight(ship.x, ship.y + shipHeight * 0.6, shipHeight * 0.9, 0x5ff2ff, 1.2);
+  const engine = scene.lights.addLight(ship.x, ship.y + shipHeight * 0.6, shipHeight * 0.9, tint, 1.2);
   engine.z = shipHeight * 0.3;
   return { key, engine };
 }
@@ -74,11 +81,11 @@ function glowImage(scene: Phaser.Scene, x: number, y: number, frame: string, tin
   return scene.add.image(x, y, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(10);
 }
 
-/** Twin white-hot flame cores in a blue plume, plus a trickle of exhaust, held to the ship's tail. */
-function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
-  const nozzleOffset = hero.shipHeight * 0.075;
-  const flames = [-1, 1].map(() => glowImage(scene, hero.x, hero.y, PARTICLE.glow, 0xbff6ff).setOrigin(0.5, 0.3));
-  const plume = glowImage(scene, hero.x, hero.y, PARTICLE.glow, 0x2f94ff).setOrigin(0.5, 0.25).setAlpha(0.55);
+/** Twin white-hot flame cores in a coloured plume, plus a trickle of exhaust, held to the ship's tail. */
+function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan, hull: ShipHullSpec) {
+  const nozzleOffset = hero.scale * (hull.id === 'bastion' ? 5 : 3.1);
+  const flames = [-1, 1].map(() => glowImage(scene, hero.x, hero.y, PARTICLE.glow, hull.coreTint).setOrigin(0.5, 0.3));
+  const plume = glowImage(scene, hero.x, hero.y, PARTICLE.glow, hull.engineTint).setOrigin(0.5, 0.25).setAlpha(0.55);
   const exhaust = scene.add
     .particles(hero.x, hero.y, PARTICLE_ATLAS, {
       frame: PARTICLE.glow,
@@ -89,7 +96,7 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
       lifespan: { min: 180, max: 340 },
       frequency: 28,
       blendMode: Phaser.BlendModes.ADD,
-      color: [0xffffff, 0x9fe9ff, 0x2f94ff, 0x0b2a66],
+      color: [hull.coreTint, hull.engineTint, 0x081324],
     })
     .setDepth(10);
   return {
@@ -97,8 +104,8 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
     exhaust,
     /** Places the engines at the ship's tail and returns it. */
     pose(ship: Phaser.GameObjects.Image, flicker: number) {
-      const tailX = ship.x - Math.sin(ship.rotation) * hero.shipHeight * 0.5;
-      const tailY = ship.y + Math.cos(ship.rotation) * hero.shipHeight * 0.5;
+      const tailX = ship.x - Math.sin(ship.rotation) * hero.scale * 19;
+      const tailY = ship.y + Math.cos(ship.rotation) * hero.scale * 19;
       flames.forEach((flame, index) => {
         flame
           .setPosition(
@@ -124,15 +131,16 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan) {
  * Static under reduced motion.
  */
 export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): MenuHero | null {
-  if (!hero || !scene.textures.exists(PLAYER_SPRITE.key)) return null;
+  const hull = getShipHull(getSelectedShipHull());
+  if (!hero || !scene.textures.exists(hull.textureKey)) return null;
   generateEffectsParticleTextures(scene);
 
-  const engines = createHeroEngines(scene, hero);
+  let engines = createHeroEngines(scene, hero, hull);
   const ship = scene.add
-    .image(hero.x, hero.y, PLAYER_SPRITE.key, String(bankToFrame(0, PLAYER_SPRITE.frames)))
+    .image(hero.x, hero.y, hull.textureKey, String(bankToFrame(0, PLAYER_SPRITE.frames)))
     .setScale(hero.scale)
     .setDepth(11);
-  const lights = lightHero(scene, ship, hero.shipHeight);
+  const lights = lightHero(scene, ship, hero.shipHeight, hull.engineTint);
   const reducedMotion = prefersReducedMotion();
   let elapsed = 0;
 
@@ -154,6 +162,15 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
   if (reducedMotion) engines.exhaust.stop();
 
   return {
+    setHull(next) {
+      if (ship.texture.key === next.textureKey || !scene.textures.exists(next.textureKey)) return;
+      ship.setTexture(next.textureKey, ship.frame.name);
+      lights?.engine.setColor(next.engineTint);
+      for (const object of engines.objects) object.destroy();
+      engines = createHeroEngines(scene, hero, next);
+      if (reducedMotion) engines.exhaust.stop();
+      pose();
+    },
     update(delta) {
       if (reducedMotion || !Number.isFinite(delta)) return;
       elapsed += delta;

@@ -4,6 +4,7 @@ import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config
 import { normalizeDeathCause } from './PlayerDamage';
 import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
 import { NO_SHIP_SYSTEMS, normalizeShipSystems } from '@/config/shipSystems';
+import { getShipHull, normalizeShipHull, type ShipHullId } from '@/config/shipHulls';
 import { normalizeAuthoredLevelNumber } from '../config/levels/selectors';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import type { PersistentHelperWingState, PlayerStateData, RunSummaryData } from './playerState/types';
@@ -61,8 +62,8 @@ export function normalizePersistedScore(value: unknown, fallback: number): numbe
   return normalizeBoundedInteger(value, fallback, Number.MAX_SAFE_INTEGER);
 }
 
-function getMaxHpForHullTier(hullTier: number): number {
-  return PLAYER_CONFIG.baseMaxHp + hullTier * PLAYER_CONFIG.hpPerUpgrade;
+function getMaxHpForHullTier(hullTier: number, hull?: ShipHullId): number {
+  return Math.max(1, PLAYER_CONFIG.baseMaxHp + getShipHull(hull).hpDelta + hullTier * PLAYER_CONFIG.hpPerUpgrade);
 }
 
 function getDefaultPlayerState(): PlayerStateData {
@@ -143,14 +144,16 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     shield: normalizeUpgradeLevel('shield', upgradesInput.shield, defaultState.upgrades.shield),
     turrets: normalizeUpgradeLevel('turrets', upgradesInput.turrets, defaultState.upgrades.turrets),
   };
-  const maxHp = getMaxHpForHullTier(upgrades.hp);
-  const maxShields = upgrades.shield;
+  const hull = normalizeShipHull(value.hull);
+  const maxHp = getMaxHpForHullTier(upgrades.hp, hull);
+  const maxShields = upgrades.shield + getShipHull(hull).startingShields;
   const currentShieldsInput = normalizeFiniteNumber(value.currentShields, maxShields);
 
   const score = normalizePersistedScore(value.score, defaultState.score);
   const voyage = readVoyage(value.voyage);
 
   return {
+    ...(hull !== 'vanguard' ? { hull } : {}),
     ...(voyage ? { voyage } : {}),
     ...(value.hotLaunch === true ? { hotLaunch: true } : {}),
     level: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.level, defaultState.level), defaultState.level),
@@ -207,8 +210,17 @@ export function updatePlayerState(registry: PlayerStateRegistry, changes: Partia
 }
 
 /** Starts a clean run. `runSeed` decides its waves and sky; RETRY passes the lost run's seed back in. */
-export function resetPlayerState(registry: PlayerStateRegistry, runSeed = 0): void {
-  registry.set(PLAYER_STATE_KEY, { ...getDefaultPlayerState(), runSeed });
+export function resetPlayerState(registry: PlayerStateRegistry, runSeed = 0, hull: ShipHullId = 'vanguard'): void {
+  const normalizedHull = normalizeShipHull(hull);
+  const spec = getShipHull(normalizedHull);
+  const base = getDefaultPlayerState();
+  registry.set(PLAYER_STATE_KEY, {
+    ...base,
+    ...(normalizedHull !== 'vanguard' ? { hull: normalizedHull } : {}),
+    currentHp: getMaxHpForHullTier(0, normalizedHull),
+    currentShields: spec.startingShields,
+    runSeed,
+  });
 }
 
 export function getRunSummary(registry: PlayerStateRegistry): RunSummaryData {
@@ -248,7 +260,7 @@ export function resetRunSummary(registry: PlayerStateRegistry): void {
 }
 
 export function getPlayerMaxHp(state: PlayerStateData): number {
-  return getMaxHpForHullTier(normalizeUpgradeLevel('hp', state.upgrades.hp));
+  return getMaxHpForHullTier(normalizeUpgradeLevel('hp', state.upgrades.hp), state.hull);
 }
 
 export function getPlayerDamage(state: PlayerStateData): number {
