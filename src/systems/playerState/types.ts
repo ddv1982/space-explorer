@@ -28,7 +28,11 @@ export interface PlayerStateData {
   duels?: number;
   truce?: boolean;
   halcyonRepaired?: true;
-  korven?: 'escaped' | 'wounded' | 'defeated';
+  /** What the last patrol reported. The pilot can change tactics in the next sector. */
+  pattern?: 'edge' | 'weave' | 'rush' | 'range' | 'seekers';
+  defector?: true;
+  ferry?: 'searching' | 'safe' | 'missing';
+  korven?: 'escaped' | 'wounded' | 'defeated' | 'ally';
   veyra?: 'rescued' | 'towed' | 'withdrew';
   /** One flag per liberated calf in the Migration. */
   freed?: number;

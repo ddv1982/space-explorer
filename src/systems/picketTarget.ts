@@ -4,7 +4,7 @@ import type { getViewportBounds } from '@/utils/layout';
 import { PICKET_PREFERRED_TARGET_TYPES } from './picketTurretConfig';
 const TARGET_OFFSCREEN_PADDING = 30;
 function isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getViewportBounds>): boolean {
-  if (!target.active) {
+  if (!target.active || target.order?.yielding) {
     return false;
   }
 

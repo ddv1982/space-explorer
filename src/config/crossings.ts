@@ -1,5 +1,3 @@
-import { createSeededRandom } from '../utils/seededRandom';
-
 export interface Crossing {
   name: string;
   vista: 'aurora' | 'ice' | 'ash' | 'city' | 'reef' | 'wreck' | 'choir' | 'eclipse' | 'fleet' | 'home';
@@ -139,18 +137,3 @@ export const CROSSINGS: readonly Crossing[] = [
     encounter: 'For the first time, no one is following us.',
   },
 ];
-
-export const FLIGHT_SECONDS = 42;
-export const ANOMALY_SECONDS = 18;
-export function crossingPlan(seed: number, level: number) {
-  const random = createSeededRandom(`uncharted-${seed}-${level}`);
-  const side = random() < 0.5 ? 1 : -1;
-  return [
-    { start: 3, x: 0.5 + side * (0.21 + random() * 0.08), y: 0.39 + random() * 0.16 },
-    { start: 16, x: 0.5 - side * (0.21 + random() * 0.08), y: 0.42 + random() * 0.14 },
-    // The fold off the reef is always accessible. Other expeditions can find it early or late.
-    ...(level === 5 || (level > 1 && level < CROSSINGS.length && random() < 0.18)
-      ? [{ start: 28, x: 0.5 + side * 0.26, y: 0.48 }]
-      : []),
-  ];
-}

@@ -1,3 +1,4 @@
+import type { PlayerStateData } from '../PlayerState';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import type { Asteroid } from '@/entities/Asteroid';
 import type Phaser from 'phaser';
@@ -20,15 +21,31 @@ interface Situation {
   age: number;
   casualties: number;
   hard: boolean;
+  pattern?: PlayerStateData['pattern'];
 }
 export function destination(
   { ship, order }: Member,
   command: EnemyBase | null,
   rocks: Phaser.Physics.Arcade.Group,
-  { width, x, vx, habit, age, casualties, hard }: Situation
+  { width, x, vx, habit, age, casualties, hard, pattern }: Situation
 ) {
   if (command && command !== ship && ship.hp < ship.maxHp * 0.55)
     return shelter(ship.x, ship.y, command.x, width, rocks.getChildren() as Asteroid[]);
+  // Only the outside wing changes course. The pilot can bait this committed turn.
+  if (order.role === 'cutoff' || order.role === 'flank' || order.korven) {
+    const reach = Math.min(155, width * 0.21);
+    switch (pattern) {
+      case 'edge':
+        return x < width / 2 ? 40 : width - 40;
+      case 'weave':
+        return Math.max(38, Math.min(width - 38, x - Math.sign(vx) * reach * 0.62));
+      case 'range':
+        return width / 2 + order.side * reach * 1.35;
+      case 'rush':
+        if (command) return Math.max(34, Math.min(width - 34, command.x + order.side * reach * 0.45));
+    }
+  }
+  if (order.korven) return Math.max(32, Math.min(width - 32, x + habit * 100 + vx * 0.25));
   // A surviving leader redirects a guard to close the missing wing's lane.
   const regroup = command && casualties > 0 && order.role === 'guard';
   return lane(regroup ? { ...order, role: 'cutoff' } : order, width, x, vx, command?.x ?? x, age - 950, hard, habit);

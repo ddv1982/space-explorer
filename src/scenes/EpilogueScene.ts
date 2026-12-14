@@ -68,6 +68,14 @@ export class EpilogueScene extends Phaser.Scene {
     const fleet = Array.from({ length: 3 + surveysFound(state.rescues ?? 0) }, (_, i) =>
       this.add.image(0, 0, 'transit', i % 3 ? '1' : '0').setDepth(-5)
     );
+    // The last formation is a portrait of this flight, including anyone who changed sides.
+    const shipmate = (key: string, tint: number, frame: string) =>
+      this.add.image(0, 0, key, frame).setDepth(-2).setTint(tint);
+    const companions = [
+      state.veyra === 'rescued' || state.veyra === 'towed' ? shipmate('player-ship', 0x84ffed, '4') : null,
+      state.korven === 'ally' ? shipmate('fighter-texture', 0xffaf68, '1').setFlipY(true) : null,
+      state.ferry === 'safe' ? shipmate('transit', 0xffe6a8, '0') : null,
+    ];
     const ray = surveysFound(state.freed ?? 0) >= 2 ? filmImage(this, 3, -7) : null;
     const layer = mountUiLayer();
     const credit = h('small'),
@@ -200,6 +208,16 @@ export class EpilogueScene extends Phaser.Scene {
           .setPosition(cx + side * u * (0.11 + z * 0.35), cy + u * (0.05 + z * 0.28 - 0.22 * p))
           .setDisplaySize(scale, scale * 0.83)
           .setAngle(side * 12);
+      });
+      companions.forEach((v, i) => {
+        if (!v) return;
+        const span = u * (i === 2 ? 0.17 : 0.105);
+        v.setVisible(cut === 2 || cut === 6)
+          .setPosition(
+            cx + u * (i === 2 ? 0 : (i === 0 ? -1 : 1) * 0.2),
+            cy - u * (i === 2 ? 0.18 : 0.055) - u * p * 0.15
+          )
+          .setDisplaySize(span, (span * v.height) / v.width);
       });
       const fly = !guardian && (cut === 6 || cut === 1);
       ship.place(

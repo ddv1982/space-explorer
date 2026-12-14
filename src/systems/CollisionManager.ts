@@ -140,6 +140,7 @@ export class CollisionManager {
     }
   }
 
+  onRockShattered?: (x: number, y: number) => void;
   onMineDestroyed?: (x: number, y: number) => void;
 
   hitByEruption() {
@@ -165,10 +166,14 @@ export class CollisionManager {
     if (!shot?.active || !rock?.active || (source !== 'player' && !rock.blocksEnemyProjectiles())) return;
     const { x, y } = shot;
     shot.kill();
+    const shatter = source === 'player' && (rock.blocksEnemyProjectiles() || rock.scaleX >= 1.2);
     rock.takeDamage(source === 'player' ? this.bulletDamage : source === 'bomb' ? 2 : 1);
     if (source === 'bomb') this.effectsManager.createExplosion(x, y, 1.15);
     else this.effectsManager.createSparkBurst(rock.x, rock.y);
-    if (!rock.active) this.effectsManager.createAsteroidDebris(rock.x, rock.y);
+    if (!rock.active) {
+      this.effectsManager.createAsteroidDebris(rock.x, rock.y);
+      if (shatter) this.onRockShattered?.(rock.x, rock.y);
+    }
   }
 
   private handleEnemyBulletPlayerOverlap(a: unknown, b: unknown): void {

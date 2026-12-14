@@ -78,6 +78,37 @@ describe('Boss fight engine', () => {
     expect(summoned).toEqual([]);
   });
 
+  test('a broken drive removes its flank and exposes the centre briefly after the surviving volley', () => {
+    const { boss, fireBullet } = createBoss(
+      createConfig({
+        phases: [
+          {
+            startsAtHull: 1,
+            style: 'bulwark',
+            movement: patrol,
+            attacks: [
+              {
+                cooldownMs: 1000,
+                volley: [{ kind: 'arc', originsX: [-24, 0, 24], originY: 24, shots: 3, arcDegrees: 24, speed: 1 }],
+              },
+            ],
+          },
+        ],
+      })
+    );
+    boss.takeDamage(12, boss.x - 24);
+    boss.preUpdate(1000, 1000);
+    expect(fireBullet).toHaveBeenCalledTimes(6);
+    expect(fireBullet.mock.calls.every(([x]) => x >= boss.x)).toBe(true);
+    expect(boss.venting).toBe(true);
+    boss.takeDamage(4, boss.x);
+    expect(boss.hp).toBeCloseTo(82.6);
+    boss.preUpdate(1650, 650);
+    expect(boss.venting).toBe(false);
+    boss.takeDamage(4, boss.x);
+    expect(boss.hp).toBeCloseTo(78.6);
+  });
+
   test('the whole burst and centre of an aimed fan reach the same off-axis target from the scaled hull', () => {
     const attacks: BossAttackConfig[] = [
       { cooldownMs: 1000, volley: [{ kind: 'aimedBurst', shots: 3, intervalMs: 120, speed: 1, originY: 28 }] },

@@ -1,0 +1,235 @@
+import type Phaser from 'phaser';
+import type { EnemyBullet } from '@/entities/EnemyBullet';
+import type { Sector } from '@/scenes/gameScene/gameplaySession';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { filmImage } from '@/scenes/passage/vista';
+import { createSeededRandom } from '@/utils/seededRandom';
+import { ease } from '../flight/passage';
+import { getPlayerState } from '../PlayerState';
+import { PARTICLE, PARTICLE_ATLAS } from '../effects/particleTextureFactory';
+import { createShipLabel } from '../effects/ephemeralOverlayTweens';
+import { near, clearShots } from './fields';
+import { shield } from './terrain';
+
+type Event = 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
+
+interface Vessel {
+  hull: Phaser.GameObjects.Image;
+  cover: number;
+  saved: number;
+}
+
+// One event replaces a scheduled escort. It never adds a second hostile wave.
+export class Convoy {
+  private readonly vessels: Vessel[] = [];
+  private readonly fleet: Phaser.GameObjects.Image[] = [];
+  private readonly drift = getBackgroundMotion() === 'glide';
+  private readonly random: () => number;
+  private event: Event = 'evacuation';
+  private guest?: Phaser.GameObjects.Image;
+  private sign = 1;
+  private visit = 0;
+  private count = 0;
+  private first = 0;
+  private volley = 0;
+
+  constructor(private s: Sector) {
+    const { runSeed, level } = getPlayerState(s.scene.registry);
+    this.random = createSeededRandom('distress-' + runSeed + '-' + level);
+  }
+
+  private choose(fleet: boolean): Event {
+    const { director, levelManager, campaign } = this.s;
+    if (!campaign) return fleet ? 'skirmish' : 'evacuation';
+    if (director.splitConvoy) return 'ferry';
+    if (director.defector && this.visit === 0 && [5, 9, 11, 13].includes(levelManager.currentLevel)) return 'defection';
+    if (fleet) return 'skirmish';
+    if (levelManager.currentLevel < 3) return 'evacuation';
+    const config = levelManager.getLevelConfig();
+    if (config.migration && this.random() < 0.65) return 'migration';
+    if (this.random() < 0.5) return 'evacuation';
+    return config.terrain === 'vent' || config.terrain === 'sail' || config.terrain === 'storm' ? 'flare' : 'landing';
+  }
+  begin(fleet: boolean, side: number) {
+    const { scene, director, calls, levelManager } = this.s;
+    const event = (this.event = this.choose(fleet));
+    this.visit++;
+    this.sign = side;
+    this.volley = 0;
+    this.count = event === 'ferry' ? 2 : 1;
+    director.convoy();
+    // A checkpoint can already have Meridian safely away while Lark still needs cover.
+    this.first = event === 'ferry' && !director.namedCrew ? 1 : 0;
+    if (event === 'landing' && !director.namedCrew) calls?.post('landing', 7400);
+    if (event === 'defection' && levelManager.currentLevel === 9) calls?.post('defector', 7200);
+    for (let i = 0; i < this.count; i++) {
+      const v = (this.vessels[i] ??= {
+        hull: scene.add.image(0, 0, 'transit', '0').setVisible(false).setDepth(2.4),
+        cover: 0,
+        saved: 0,
+      });
+      v.cover = 0;
+      v.saved = 0;
+      v.hull.setTint(i ? 0xffe6a8 : 0x9bfffa);
+    }
+    if (event === 'skirmish' || event === 'defection') {
+      if (!this.fleet.length)
+        for (let i = 0; i < 16; i++)
+          this.fleet.push(
+            scene.add
+              .image(0, 0, 'helper-ship')
+              .setDepth(0.6)
+              .setVisible(false)
+              .setScale(0.32 + (i % 5) * 0.065)
+              .setTint(i % 2 ? 0xff956b : 0x79dfff)
+          );
+    }
+    if (event === 'migration') this.guest = filmImage(scene, 3, 1.3).setTint(0x84ffde);
+    if (event === 'defection')
+      this.guest = scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.35).setTint(0x74ffef);
+    if (event === 'flare')
+      this.guest = scene.add
+        .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
+        .setDepth(-3)
+        .setTint(0xffbb75)
+        .setBlendMode('ADD');
+    this.guest?.setVisible(false);
+    return event;
+  }
+  get complete() {
+    return (this.first === 1 || !!this.vessels[0].saved) && (this.count === 1 || !!this.vessels[1].saved);
+  }
+  get skirmish() {
+    return this.count > 0 && (this.event === 'skirmish' || this.event === 'defection');
+  }
+
+  private backdrop(t: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
+    const { scene, effectsManager } = this.s;
+    const { width: w, height: h } = scene.scale;
+    const fade = Math.min(1, t, 10.5 - t);
+    const drift = this.drift ? t : 4;
+    if (this.skirmish) {
+      for (const [i, ship] of this.fleet.entries()) {
+        const p = (Math.floor(i / 2) * 0.382 + 0.089 * drift) % 1;
+        const tilt = Math.sin(i + drift) * 0.18;
+        ship
+          .setVisible(true)
+          .setAlpha(0.59 * fade * Math.min(1, p * 8, (1 - p) * 8))
+          .setPosition(
+            w * (i % 2 ? 1 - p : p),
+            h * (0.14 + ((i * 17) % 29) * 0.008 + 0.15 * (i % 2 ? p : 1 - p) + tilt * 0.16)
+          )
+          .setRotation((i % 2 ? -1 : 1) * 1.57 + tilt);
+        if (this.drift && (i + Math.floor(t * 4)) % 7 === 0) {
+          const other = this.fleet[i ^ 1];
+          if (other.visible)
+            ink
+              .lineStyle(1, i % 2 ? 0xff956b : 0x79dfff, 0.22 * ship.alpha)
+              .lineBetween(ship.x, ship.y, ship.x + (other.x - ship.x) * 0.18, ship.y + (other.y - ship.y) * 0.18);
+        }
+      }
+    }
+    const guest = this.guest;
+    if (!guest) return;
+    const p = drift / 10.5;
+    guest.setVisible(true);
+    if (this.event === 'flare') {
+      guest
+        .setPosition(w * 0.5, h * 0.15)
+        .setDisplaySize(w * 1.6, h * (0.09 + 0.3 * ease(t / 4)))
+        .setAlpha(fade * ease(t / 4) * ease((8 - t) / 4) * 0.7);
+      return;
+    }
+    const whale = this.event === 'migration';
+    const span = whale ? Math.min(325, w * 0.4) : 34;
+    const dive = whale || !this.drift ? 1 : ease(t / 1.7);
+    guest
+      .setPosition(
+        w * (0.5 + this.sign * (p - 0.5) * 0.86),
+        h * (whale ? 0.34 + 0.22 * p : 0.23 + 0.37 * Math.sin(p * Math.PI))
+      )
+      .setDisplaySize(span * (0.25 + 0.75 * dive), span * (0.25 + 0.75 * dive))
+      .setAlpha(fade * (whale ? 0.63 : 1))
+      .setFlipY(!whale)
+      .setAngle(this.sign * (whale ? 66 : 125 * (1 - dive)));
+    if (dive < 1) return;
+    if (fade > 0.6 && clearShots(shots, guest, span * 0.34)) effectsManager.createGrazeSpark(guest.x, guest.y);
+    if (!whale && t >= this.volley && t > 1 && t < 10 && this.s.player.isAlive) {
+      this.volley = t + 1.4;
+      this.s.bulletPool.fire(guest.x, guest.y - 16, 0, -580, {}, 'dart');
+    }
+  }
+
+  update(age: number, dt: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
+    const { scene, player, director } = this.s;
+    const { width, height } = scene.scale;
+    const t = Math.min(10.5, age / 1000);
+    this.backdrop(t, ink, shots);
+    for (let i = this.first; i < this.count; i++) {
+      const v = this.vessels[i];
+      const side = i ? -this.sign : this.sign;
+      const lift = v.saved ? Math.min(1, (age - v.saved) / 1350) : 0;
+      const fromBattle = this.s.campaign && this.drift && this.skirmish;
+      const arrive = fromBattle ? ease(t / 2) : 1;
+      const x =
+        width * 0.5 -
+        side * Math.min(width * 0.21, 370) +
+        Math.sin(t * 0.6) * Math.min(55, width * 0.08) +
+        side * lift * lift * width * 0.18;
+      const fall = this.event === 'landing' ? 0.3 + 0.05 * t : 0.78 - 0.048 * t;
+      const y =
+        height *
+        (0.24 +
+          (fall - 0.24) * arrive -
+          lift * lift +
+          (fromBattle || this.event === 'landing' ? 0 : Math.max(0, 1.3 - t) ** 2 * 0.22));
+      const hull = v.hull
+        .setVisible(true)
+        .setPosition(x, y)
+        .setFlipX(side < 0)
+        .setAngle(-side * 32)
+        .setAlpha(Math.min(1, t, 10.5 - t, 1 - lift))
+        .setScale((1.06 - 0.025 * t - lift * 0.45) * (0.2 + 0.8 * arrive) * (i ? 0.76 : 1));
+      if (
+        this.drift &&
+        !v.saved &&
+        (fromBattle || this.event === 'landing') &&
+        Math.floor(age / 180) !== Math.floor((age - dt) / 180)
+      )
+        this.s.effectsManager.trailDamagedHull(x + side * 14, y + 10);
+      if (v.saved || t < 0.7 || t > 10 || arrive < 0.85) continue;
+      const close = player.isAlive && near(player, hull, Math.min(98, width * (this.count === 2 ? 0.18 : 0.23)));
+      if (close) v.cover += dt;
+      for (const shot of shots)
+        if (shot.active && near(shot, hull, 30)) {
+          shot.kill();
+          this.s.effectsManager.createShieldImpact(x, y);
+          if (!close) v.cover = Math.max(0, v.cover - 400);
+        }
+      if (close) {
+        ink.lineStyle(2, 0xaaffed, 0.65).lineBetween(x, y, player.x, player.y);
+        ink.lineStyle(3, 0x93ffdc, 0.95).lineBetween(x - 22, y + 34, x - 22 + (44 * v.cover) / 1200, y + 34);
+      }
+      if (v.cover >= 1200) {
+        v.saved = age;
+        if (i) director.ferry(true);
+        else director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
+        const label = i ? 'LARK • CLEAR' : shield(this.s) ? 'RESCUED • +1 SHIELD' : 'RESCUED';
+        createShipLabel(scene, x, y, label, '#95ffdd');
+      }
+    }
+  }
+  end(age: number) {
+    if (this.count) {
+      this.s.calls?.cancel('landing');
+      this.s.calls?.cancel('twoShips');
+      this.s.calls?.cancel('defector');
+    }
+    if (this.count === 2 && age >= 10000 && !this.vessels[1].saved) this.s.director.ferry(false);
+    this.count = 0;
+    for (const v of this.vessels) v.hull.setVisible(false);
+    for (const ship of this.fleet) ship.setVisible(false);
+    this.guest?.destroy();
+    this.guest = undefined;
+  }
+}

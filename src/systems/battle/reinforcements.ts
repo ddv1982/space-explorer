@@ -3,6 +3,7 @@ import { filmImage } from '@/scenes/passage/vista';
 import type { Sector } from '@/scenes/gameScene/gameplaySession';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
+import { clearShots } from './fields';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { surveysFound } from '@/config/expedition';
 import { getPlayerState } from '../PlayerState';
@@ -12,19 +13,33 @@ import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 // A single fly-through. An escort screens its own lane, the adult breaks a hardpoint.
 export function reinforcements(s: Sector, support: NonNullable<LevelConfig['support']> | 'meridian') {
   const { scene, player, effectsManager } = s;
-  const { freed = 0, rescues = 0, surveys = 0 } = getPlayerState(scene.registry);
+  const { freed = 0, rescues = 0, surveys = 0, korven, ferry } = getPlayerState(scene.registry);
   const glide = getBackgroundMotion() === 'glide';
-  const count = support === 'fleet' ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
+  const lark = support === 'fleet' && ferry === 'safe';
+  const count =
+    support === 'fleet'
+      ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) + Number(lark)
+      : 0;
+  const ace =
+    support === 'fleet' && korven === 'ally'
+      ? scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.4).setTint(0xffaf68).setFlipY(true).setVisible(false)
+      : null;
+  let dash = 0;
   const orison = support === 'fleet' && s.director.orison;
   const meridian =
     support === 'meridian'
       ? scene.add.image(0, 0, 'transit', '0').setDepth(1.3).setVisible(false).setTint(0x9bfffa)
       : null;
   const fleet = Array.from({ length: count }, (_, i) =>
-    (orison && !i ? scene.add.image(0, 0, 'transit', '0').setScale(0.83) : scene.add.image(0, 0, 'helper-ship'))
+    (lark && i === count - 1
+      ? scene.add.image(0, 0, 'transit', '0').setScale(0.65)
+      : orison && !i
+        ? scene.add.image(0, 0, 'transit', '0').setScale(0.83)
+        : scene.add.image(0, 0, 'helper-ship')
+    )
       .setDepth(1.3)
       .setVisible(false)
-      .setTint(0x9fe5ff)
+      .setTint(lark && i === count - 1 ? 0xffe6a8 : 0x9fe5ff)
   );
   const adult = surveysFound(freed) >= 2 ? filmImage(scene, 3, -4).setVisible(false).setTint(0x81ffeb) : null;
   let arrival = 0,
@@ -32,6 +47,20 @@ export function reinforcements(s: Sector, support: NonNullable<LevelConfig['supp
     hit = false;
   return (boss: Boss, dt: number, shots: EnemyBullet[]) => {
     const { width: w, height: h } = scene.scale;
+    if (ace && boss.phase >= 3 && dash < 4800) {
+      if (!dash) {
+        s.calls?.post('debt', 8000, true);
+        createShipLabel(scene, player.x, player.y, 'KORVEN • COVER', '#ffbc82');
+      }
+      const t = (dash += dt) / 4800;
+      const x = glide ? w * (0.5 + 0.36 * Math.sin(2 * Math.PI * t)) : w * 0.5;
+      ace
+        .setVisible(t < 1)
+        .setPosition(x, h * (glide ? 1.06 - t * 1.14 : 0.43))
+        .setAlpha(Math.max(0, Math.min(1, t * 9, 9 * (1 - t))))
+        .setAngle(glide ? 38 * Math.cos(2 * Math.PI * t) : 0);
+      if (t < 1 && clearShots(shots, ace, 88)) effectsManager.createGrazeSpark(ace.x, ace.y);
+    }
     if (meridian) {
       if (boss.phase < 2 || arrival >= 4200) return;
       if (!arrival) {

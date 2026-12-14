@@ -85,11 +85,14 @@ export class Battlefield {
     };
     enemyPool.onDefeat = this.defeat;
     collisionManager.onMineDestroyed = this.blast;
+    if (s.campaign) collisionManager.onRockShattered = this.blast;
     scene.events.on(GAME_SCENE_EVENTS.playerHit, this.hit);
     scene.events.on(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   destroy() {
     this.equipment?.clear();
+    this.s.collisionManager.onRockShattered = undefined;
+    this.s.collisionManager.onMineDestroyed = undefined;
     this.s.shipSystems.onGraze = undefined;
     this.s.shipSystems.onSurgePulse = undefined;
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerHit, this.hit);
@@ -97,6 +100,7 @@ export class Battlefield {
   }
   private playerLost = () => {
     this.hit();
+    this.s.calls?.cancel('worried');
     this.clearInk();
     this.equipment?.clear();
     this.wing?.standDown();
@@ -115,6 +119,8 @@ export class Battlefield {
   }
   private hit = () => {
     this.equipment?.hit();
+    const { player, calls } = this.s;
+    if (this.level >= 7 && player.hp > 0 && player.hp <= player.maxHp * 0.3) calls?.post('worried', 6500, true);
     this.relief = 3800;
     this.formation.clean = false;
   };
@@ -238,7 +244,14 @@ export class Battlefield {
     const previous = this.modules.get(boss) ?? 0;
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
     if (lost !== previous) {
-      const text = lost === 3 ? 'CORE EXPOSED' : lost === 1 ? 'DRIVE DOWN' : 'BATTERY DOWN';
+      const text =
+        lost === 3
+          ? 'CORE EXPOSED'
+          : lost === 1
+            ? 'DRIVE DOWN'
+            : this.config.bossAddWaves || boss.hasHangar
+              ? 'HANGAR DOWN'
+              : 'BATTERY DOWN';
       createShipLabel(scene, boss.x, boss.y + 50 + 40 * k, text, '#ffdfa0');
       this.modules.set(boss, lost);
     }
@@ -311,6 +324,7 @@ export class Battlefield {
     }
   }
   depart() {
+    this.s.director.report(this.observation.pattern);
     this.clearInk();
     this.wing?.depart();
   }

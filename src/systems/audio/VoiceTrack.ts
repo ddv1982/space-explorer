@@ -26,7 +26,7 @@ export class VoiceTrack {
 
   preload(id: Line) {
     const ctx = this.audio.getCtx();
-    if (!ctx || !this.volume || radioSetting.get() !== 'full') return;
+    if (!ctx || !this.volume || radioSetting.get() !== 'full' || !story.recordings[id][0]) return;
     const hit = this.cache.get(id);
     if (hit) return hit;
     const loading = fetch('/assets/voice/' + id + '.mp3?v=' + story.recordings[id][0], { signal: this.request.signal })

@@ -62,7 +62,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 - The absence of `voyage` means a regular campaign, including older saves. Keep the original expedition seed for Retry and use the active run seed for this lap's encounters. Daily records use the UTC date of departure and the easiest difficulty flown.
 - Campaign and New Game+ crossings go to the refit bay or epilogue. Daily and Frontier flights resupply directly in Passage. Only a normal campaign owns the autosave. Only campaign victories unlock New Game+.
-- The Vite release build evaluates the level registry and story catalog once. It emits one content-hashed campaign JSON file with levels, chapter cues, captions, voice profiles and recording metadata. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
+- The Vite release build evaluates the level registry and story catalog once. It emits one content-hashed campaign JSON file with levels, flight paths, flyby sites, crossings, chapter cues, captions, voice profiles and recording metadata. Read authored tables after boot, including when deriving the maximum discovery mask. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
 
 ## Data-Driven Enemy Wiring Expectations
 

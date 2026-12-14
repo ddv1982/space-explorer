@@ -1,4 +1,4 @@
-import { createStoredPreference } from '../storedPreference';
+import { createStoredPreference } from '../storedPreference.ts';
 
 export const radioSetting = createStoredPreference<'full' | 'text' | 'off'>('space-explorer.radio.v1', (value) =>
   value === 'text' || value === 'off' ? value : 'full'
@@ -136,6 +136,24 @@ export const script = {
   fleetHome: ['meridian', 'Control, leave the lights on. We’re bringing friends.'],
   watch: ['veyra', 'I’ll take the next watch. Get some sleep.'],
   broken: ['orison', 'Last transport through. You can close the gate.'],
+  twoShips: ['echo', 'Two distress calls. Meridian to one side, a school ferry to the other.'],
+  larkSafe: ['veyra', 'Lark is clear. I can hear the children cheering.'],
+  counting: ['veyra', 'My daughter used to count those lights. She always missed the one below the dock.'],
+  rollCall: ['meridian', 'Meridian here. We have the school ferry on our wing. Every seat accounted for.'],
+  emptySeat: ['echo', 'I left a space in the convoy for the missing ship. Just in case.'],
+  noReply: ['echo', 'I kept both channels open until we lost the signal.'],
+  worried: ['echo', 'Hull integrity critical. Please be careful.'],
+  lights: ['echo', 'There. Under the dock. The light she missed.'],
+  promise: ['veyra', 'You brought me home once. I have your back. Go!'],
+  dinner: ['veyra', 'My daughter wants to know if you’re coming over for dinner. I said yes.'],
+  standDown: ['echo', 'Hold fire. They’re surrendering.'],
+  defector: ['orison', 'That fighter just broke ranks. They’re clearing a path for us.'],
+  respect: ['korven', 'You had a clean shot. Why did you let me go?'],
+  debt: ['korven', 'Get behind me. Nobody else gets to finish our fight.'],
+  rematch: ['korven', 'Next time we meet, leave the guns cold. I owe you a drink.'],
+  foundry: ['echo', 'That dock was abandoned. Someone just turned on the lights.'],
+  wreckLog: ['echo', 'That’s the Bulwark. The escape pods are gone. They got out.'],
+  landing: ['echo', 'A ship is losing altitude. We can steady them if we fly alongside.'],
   dawnFleet: ['halcyon', 'Both suns are up. The whole ward is watching.'],
 } as const satisfies Record<string, readonly [Voice, string]>;
 export function live(id: Line) {

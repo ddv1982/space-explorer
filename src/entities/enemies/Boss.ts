@@ -64,6 +64,14 @@ export class Boss extends EnemyBase {
   get batteryLost() {
     return this.batteryDamage >= 1;
   }
+  get hasHangar() {
+    return this.config?.phases.some((p) => p.attacks.some((a) => a.volley.some((v) => v.kind === 'summon')));
+  }
+
+  /** A ship running on one drive vents its core briefly after each volley. */
+  get venting() {
+    return this.driveLost && !this.batteryLost && this.getGameplayTime() - this.lastVolleyTime < 650;
+  }
   private config: BossConfig | null = null;
   private schedule = new BossAttackSchedule(0, false);
   private baseY = ARRIVAL_Y;
@@ -115,7 +123,11 @@ export class Boss extends EnemyBase {
       return;
     }
 
-    if (impactX !== undefined) amount = this.armour.hit(amount, (impactX - this.x) / this.hullScale);
+    if (impactX !== undefined) {
+      const offset = (impactX - this.x) / this.hullScale;
+      amount = this.armour.hit(amount, offset);
+      if (this.venting && Math.abs(offset) <= 10) amount *= 1.35;
+    }
     super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }
 
@@ -221,7 +233,7 @@ export class Boss extends EnemyBase {
     this.updatePhaseState(time);
     // A wrecked drive coasts between attacks. Its reserve thrusters pulse during the visible wind-up.
     const thrust = this.tactics.reserveThrust && this.schedule.windup(time) > 0;
-    const step = delta * (this.driveLost ? (thrust ? 1.65 : 0.62) : 1);
+    const step = delta * (this.driveLost ? (thrust ? 1.65 : this.venting ? 0.32 : 0.62) : 1);
     this.movementTime += step;
     this.updateMovement(time, step);
     if (this.attackRuntime.hasBulletGroup()) {
@@ -370,7 +382,6 @@ export class Boss extends EnemyBase {
       moveDir: this.moveDir,
       volley: this.volleysFired,
       tactics: this.tactics,
-      breaker: this.getPhaseConfig().style === 'breaker',
       finalPhase: this.phase === this.config?.phases.length,
     });
     this.lastVolleyTime = time;

@@ -23,7 +23,6 @@ interface VolleyState {
   moveDir: number;
   volley: number;
   tactics: ReturnType<typeof combatTactics>;
-  breaker: boolean;
   finalPhase: boolean;
 }
 
@@ -109,7 +108,7 @@ export class BossAttackRuntime {
     return Phaser.Math.RadToDeg(Phaser.Math.Angle.Between(boss.x, exitY, player.x + lead, player.y));
   }
 
-  fireVolley(attack: BossAttackConfig, { time, moveDir, volley, tactics, breaker, finalPhase }: VolleyState) {
+  fireVolley(attack: BossAttackConfig, { time, moveDir, volley, tactics, finalPhase }: VolleyState) {
     const { boss } = this;
     const viewport = getViewportBounds(this.scene);
     // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
@@ -121,11 +120,15 @@ export class BossAttackRuntime {
       this.crossfire(tactics);
       return;
     }
+    let countered = false;
     for (let pattern of attack.volley) {
-      if (breaker && pattern.kind === 'arc' && pattern.originsX) {
-        const arms = pattern.originsX.filter((x) => (x < 0 ? !boss.driveLost : !boss.batteryLost));
+      if (pattern.kind === 'arc' && pattern.originsX && (boss.driveLost || boss.batteryLost)) {
+        const arms = pattern.originsX.filter((x) => x === 0 || (x < 0 ? !boss.driveLost : !boss.batteryLost));
         if (!arms.length) {
-          if (counter) this.crossfire(tactics);
+          if (counter && !countered) {
+            this.crossfire(tactics);
+            countered = true;
+          }
           continue;
         }
         pattern = { ...pattern, originsX: arms };

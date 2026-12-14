@@ -1,3 +1,6 @@
+import { SECTOR_PATHS } from './src/config/flightPaths.ts';
+import { EXPEDITION } from './src/config/sites.ts';
+import { CROSSINGS } from './src/config/crossings.ts';
 import { defineConfig } from 'vite';
 import path from 'path';
 import { story } from './src/config/story/catalog.ts';
@@ -15,11 +18,21 @@ export default defineConfig({
       apply: 'build',
       load(id) {
         if (id === path.resolve(import.meta.dirname, 'src/config/story/catalog.ts')) return 'export const story = {};';
+        if (id === path.resolve(import.meta.dirname, 'src/config/flightPaths.ts'))
+          return 'export const SECTOR_PATHS = [];';
+        if (id === path.resolve(import.meta.dirname, 'src/config/sites.ts')) return 'export const EXPEDITION = [];';
+        if (id === path.resolve(import.meta.dirname, 'src/config/crossings.ts')) return 'export const CROSSINGS = [];';
         if (id !== path.resolve(import.meta.dirname, 'src/config/levels/registry.ts')) return;
         const ref = this.emitFile({
           type: 'asset',
           name: 'campaign.json',
-          source: JSON.stringify({ levels: LEVELS, story }),
+          source: JSON.stringify({
+            levels: LEVELS,
+            story,
+            paths: SECTOR_PATHS,
+            sites: EXPEDITION,
+            crossings: CROSSINGS,
+          }),
         });
         return `export const LEVELS = []; export const campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
       },

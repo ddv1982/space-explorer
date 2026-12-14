@@ -1,11 +1,11 @@
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
-import { CROSSINGS, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/config/crossings';
+import { CROSSINGS } from '@/config/crossings';
 import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
-import { ease } from '@/systems/flight/passage';
+import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { startRegisteredScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';

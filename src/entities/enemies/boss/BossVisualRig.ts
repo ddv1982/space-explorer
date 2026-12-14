@@ -69,25 +69,27 @@ export class BossVisualRig {
   ) {
     const { x, y, phase, hullScale: size, driveDamage: drive, batteryDamage: battery } = boss;
     const damage = 1 - boss.hp / boss.maxHp;
+    const list = this.steady || drive < 1 ? 0 : -0.085 * (1 - windup);
+    boss.rotation = list;
     const { part, colour } = fittings[style];
     if (style !== this.style) {
       this.style = style;
       this.shield.setTexture(bossTextureKey(style));
-      this.charge.setTint(colour);
       this.wake.setTint(colour);
     }
     const t = this.steady ? 0 : time / 1000;
     const deploy = this.steady ? 1 : Phaser.Math.SmoothStep(deployedMs, 0, 320);
     this.wake
       .setVisible(true)
-      .setPosition(x, y - size * 17)
+      .setPosition(x + (drive >= 1 ? size * 18 : 0), y - size * 17)
       .setDisplaySize(size * (112 - 36 * deploy), size * 58)
       .setAlpha((1 - deploy) * 0.84 + (drive >= 1 ? 0.07 : 0.18));
     const kick = this.steady ? 0 : recoil;
     const open = this.steady ? 0 : windup;
     const spinning = style === 'maelstrom';
     const breach = Phaser.Math.Clamp((damage - 0.25) * 1.5, 0, 1);
-    const glow = 0.36 + 0.64 * windup;
+    const glow = boss.venting ? 0.96 : 0.36 + 0.64 * windup;
+    this.charge.setTint(boss.venting ? 0xfff5ac : colour);
     const coreY = y + (style === 'carrier' ? -6 * size : 0);
     this.shield
       .setVisible(shieldActive)
@@ -102,7 +104,7 @@ export class BossVisualRig {
     this.core
       .setVisible(true)
       .setPosition(x, coreY)
-      .setScale(size * (drive >= 1 && battery >= 1 ? 1.12 : 0.58 + 0.23 * breach + 0.19 * open))
+      .setScale(size * (drive >= 1 && (battery >= 1 || boss.venting) ? 1.12 : 0.58 + 0.23 * breach + 0.19 * open))
       .setRotation(-t * 0.68);
     this.charge
       .setVisible(true)
@@ -161,11 +163,11 @@ export class BossVisualRig {
           break;
       }
       const px = x + side * size * (lost ? 26 : offset - 14 * (1 - deploy)),
-        py = y + size * (lost ? 1 : height);
+        py = y + size * (lost ? 1 : height) + list * (px - x);
       wing
         .setVisible(true)
         .setPosition(px, py)
-        .setRotation(lost ? side * 0.25 : angle)
+        .setRotation((lost ? side * 0.25 : angle) + list)
         .setScale(size * (lost ? 0.88 : scale));
       const heat = this.heat[i];
       const arc = wear * Math.max(0, Math.sin(t * 17 + i) * Math.cos(t * 7));

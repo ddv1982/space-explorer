@@ -4,7 +4,7 @@ A 2.5D arcade space shooter built with [Phaser 4](https://phaser.io), TypeScript
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release history](https://github.com/ddv1982/space-explorer/releases)
 
-[![Space Explorer v11.0.1](https://img.shields.io/badge/game-v11.0.1-38bdb7)](package.json)
+[![Space Explorer v12.0.0](https://img.shields.io/badge/game-v12.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -151,7 +151,7 @@ Kestrel vanished six days ago. Today you receive a weather report in the captain
 
 Eight skippable sequences follow the search. **Settings → Story** offers English voice acting, portraits and captions (**Full**), captions alone (**Text**) or a direct route through the campaign (**Off**). Combat calls wait for a clear corner. New Game+ reveals different transmissions. Daily and Frontier bypass the story. See the [campaign guide](docs/story.md) for the full story and all four endings.
 
-The [14-sector campaign plan](docs/campaign-v10.md) tracks nine voices across the journey. Hear Kestrel’s damaged radio open into a clear live channel at Ilyra. Adjust **Voice Volume** independently of music and effects. The game loads the recordings from its own assets. When the caption would obscure your ship or a hazard, it moves out of the way while the voice continues. Urgent calls play next if they are still timely. No ElevenLabs account is needed to play.
+The [14-sector campaign plan](docs/campaign-v10.md) tracks nine voices across the journey. Hear Kestrel’s damaged radio open into a clear live channel at Ilyra. The 18 new field messages in v12 use timed captions while the original 121 recordings remain voiced. Adjust **Voice Volume** independently of music and effects. The game loads the recordings from its own assets. When the caption would obscure your ship or a hazard, it moves out of the way while the voice continues. Urgent calls play next if they are still timely. No ElevenLabs account is needed to play.
 
 - **Korven** can appear in sectors 3, 6, 9 and 11. A wounded interceptor can break away and return. Defeating Korven ends the pursuit for this run.
 - **Halcyon, Peregrine, Meridian and Orison** can return if you escort their transports. Halcyon can restore one hull point in sector 7, once per run. Saving and loading preserves that repair. Fly close for 1.2 seconds to help Veyra restart her drive during Gemini. Without cover, she needs a tow from Peregrine or must withdraw.
@@ -163,6 +163,12 @@ Watch the eyewall rotate faster than the outer clouds on Mira Shoal. Two cloud d
 
 ### A living battlefield
 
+- **Change your rhythm.** Campaign patrols remember one pattern from your last sector. If you stayed wide, try the middle. If you relied on Seekers, watch for a brief violet decoy. Weaving, close passes and keeping your distance also change the next interception.
+- **Leave a way out.** After a leader falls, a guard may cut its engines. Give it room while the mint strip runs down. A pilot you let go can come back to cover a convoy. A wounded Korven can offer the same choice in sectors 9 and 11.
+- **Listen for two calls at Bastion Fall.** The gold school ferry Lark and the blue transport Meridian need cover on opposite sides. You can save either, both or neither. Stay alongside each for 1.2 seconds. Every rescue and discovery is optional.
+- **Make use of the weather.** Fly into a storm belt or the shadow of a station to break pursuit. At Omega Spire the lens pulls patrols off course. In the campaign, shattering a large asteroid or a rock that blocks shots can catch nearby enemies.
+
+
 - **Break the interception.** Squads watch which side you favour, then commit to their course. Reverse after they turn. Damaged wingmates seek cover and a surviving commander can redirect a guard.
 - **Read the approach.** A ring crossing can bring an ambush, a moon flyby can lead to an escort, and deep space can bring a courier. Rescues remain optional.
 
@@ -172,7 +178,7 @@ Watch the scout with the gold chevron. Stop it before it turns back and a supply
 - **Escort a transport.** Stay beside its blue hull for a total of 1.2 seconds to earn a shield. The short light strip fills as you fly alongside. Save transports in two different sectors to earn Commander Veyra’s help from sector 4 onward. In the campaign you can substitute a truce for one rescue. When the last rival stops firing, fly wide and keep your distance for 1.2 seconds.
 - **[Fly with Veyra](docs/screenshots/veyra.webp).** Listen for three notes as she joins a boss fight. Her cyan beams pick off escorts and help break the boss wing you’re working on. She can intercept one incoming shot every 2.2 seconds. Keep dodging and take the finishing shot yourself.
 - **Read the wing.** A Shepherd shares its shield along blue links. An Architect lays a wall of breakable mines. A Phantom fades in before firing. Reverse across a Parasite’s tether to shake it off. A Lancer’s aim freezes when its rails open.
-- **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. Break both and direct hits through the middle deal 50% more damage. Hits on a burnt-out wing deal half damage. Shift your aim to the other wing or the centre.
+- **Pick a wing on the boss.** The left drive controls speed and shield cycles. The right battery controls escort launches and a third of its shots. With only the drive down, the reactor vents for 650 ms after a volley. Direct hits through its bright centre deal 35% more damage. Break both and direct hits through the middle deal 50% more damage. Hits on a burnt-out wing deal half damage. Shift your aim to the other wing or the centre.
 
 ### Campaign roster
 
@@ -220,7 +226,7 @@ After the final battle, steer through four openings in the collapsing structure 
 
 ### Combine ship systems
 
-After sector 8, choose a doctrine. The campaign fittings change automatically when you swap. Each keeps the same collision body and controls.
+After sector 6, choose a doctrine. The campaign fittings change automatically when you swap. Each keeps the same collision body and controls.
 
 | Build | Benefit | Cost |
 |---|---|---|
@@ -247,7 +253,7 @@ Bought during the planet intermission screen using score as currency:
 - **Shield** — increases hit absorption
 - **AEGIS Picket** — installs and overclocks automatic flank-defense turrets
 - **Lance and special guns** — from sector 3 the ship flies Lance, a piercing gun. Q (or the touch swap button) switches to Scatter or Seekers for as long as a charge meter lasts: a full meter gives 8 seconds, then the gun returns to Lance. On Lance the base meter refills over 40 seconds and a little with every kill, and you need a fifth of it to switch again. The meter starts full every sector and after every respawn or checkpoint load. A short card at the refit bay after sector 2 explains all this
-- **Ship systems** — free picks after sectors 5 and 8 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Interceptor, Dreadnought, Spectre). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
+- **Ship systems** — free picks after sectors 3 and 6 that change how the ship plays: a support system (Magnet, Surge Core, Wingman) and a doctrine (Interceptor, Dreadnought, Spectre). Picks can be changed freely at any later refit bay, and mid-run from the pause panel
 - **A different run every time** — each run has its own sky and may fly sectors mirrored; RETRY replays the same run, NEW RUN starts a fresh one
 
 ### Flying on High

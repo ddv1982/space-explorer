@@ -1,5 +1,5 @@
 import { readVoyage, storyFlight } from '@/systems/expedition/modes';
-import { MAX_SURVEYS, EXPEDITION } from '@/config/expedition';
+import { maxSurveys, EXPEDITION } from '@/config/expedition';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
@@ -166,7 +166,21 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
       ? {
           ...(value.halcyonRepaired === true ? { halcyonRepaired: true as const } : {}),
           ...(value.truce === true ? { truce: true } : {}),
-          ...(value.korven === 'escaped' || value.korven === 'wounded' || value.korven === 'defeated'
+          ...(value.pattern === 'edge' ||
+          value.pattern === 'weave' ||
+          value.pattern === 'rush' ||
+          value.pattern === 'range' ||
+          value.pattern === 'seekers'
+            ? { pattern: value.pattern }
+            : {}),
+          ...(value.ferry === 'searching' || value.ferry === 'safe' || value.ferry === 'missing'
+            ? { ferry: value.ferry }
+            : {}),
+          ...(value.defector === true ? { defector: true as const } : {}),
+          ...(value.korven === 'ally' ||
+          value.korven === 'escaped' ||
+          value.korven === 'wounded' ||
+          value.korven === 'defeated'
             ? { korven: value.korven }
             : {}),
           ...(value.veyra === 'rescued' || value.veyra === 'towed' || value.veyra === 'withdrew'
@@ -175,8 +189,8 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
         }
       : {}),
     ...(value.duels ? { duels: normalizeBoundedInteger(value.duels, 0, 2 ** EXPEDITION.length - 1) } : {}),
-    ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, MAX_SURVEYS) } : {}),
-    ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, MAX_SURVEYS) } : {}),
+    ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, maxSurveys()) } : {}),
+    ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, maxSurveys()) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),
     easiestDifficulty: isDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
     currentHp: normalizeBoundedNumber(value.currentHp, defaultState.currentHp, maxHp),
