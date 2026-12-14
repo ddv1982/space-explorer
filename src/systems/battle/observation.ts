@@ -36,6 +36,7 @@ export class PilotObservation {
     if (this.remaining > 0) return;
     this.remaining = 210;
     const { player, enemyPool, effectsManager } = sector;
+    if (player.phased) return;
     if (this.mirror) {
       this.trail.push(player.x);
       if (this.trail.length > 9) this.trail.shift();

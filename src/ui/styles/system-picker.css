@@ -47,7 +47,7 @@
 }
 
 .pick__detail {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.3;
   letter-spacing: 0.3px;
   text-transform: none;
@@ -96,8 +96,8 @@
 
 .pick__option[aria-pressed='true'] .pick__resonance,
 .pick__option[aria-pressed='true'] .pick__resonance strong {
-  color: #002c34;
-  border-color: #002c3455;
+  color: #b6ffef;
+  border-color: #79eed771;
 }
 
 @container layer (max-height: 390px) and (min-width: 460px) {

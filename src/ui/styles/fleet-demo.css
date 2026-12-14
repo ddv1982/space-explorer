@@ -1,0 +1,174 @@
+.fleet__stage[data-paint='1'] .fleet__ship {
+  filter: sepia(1) saturate(3) hue-rotate(135deg);
+}
+.fleet__stage[data-paint='2'] .fleet__ship {
+  filter: sepia(1) saturate(3);
+}
+.fleet__pulse {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #68ecff;
+  box-shadow:
+    0 0 30px #4ddeff,
+    inset 0 0 25px #4ddeff;
+  opacity: 0;
+}
+.fleet__stage.demo .fleet__pulse {
+  animation: orbit-wave 1.6s ease-out;
+}
+.demo[data-hull='falcon'] .fleet__ship {
+  animation: orbit-dash 1.5s ease;
+}
+.demo[data-hull='spectre'] .fleet__ship {
+  animation: orbit-fade 2s;
+}
+.fleet__stage i {
+  position: absolute;
+  width: 4px;
+  height: 20px;
+  opacity: 0;
+  background: #bdffff;
+  box-shadow: 0 0 8px #3bf;
+  border-radius: 4px;
+  --lane: -2.5;
+}
+.fleet__stage i:nth-of-type(2) {
+  --lane: -1.5;
+}
+.fleet__stage i:nth-of-type(3) {
+  --lane: -0.5;
+}
+.fleet__stage i:nth-of-type(4) {
+  --lane: 0.5;
+}
+.fleet__stage i:nth-of-type(5) {
+  --lane: 1.5;
+}
+.fleet__stage i:nth-of-type(6) {
+  --lane: 2.5;
+}
+.demo:is([data-hull='vanguard'], [data-hull='kestrel'], [data-hull='tempest']) .fleet__ship {
+  animation: none;
+}
+.demo[data-hull='vanguard'] i {
+  animation: fan 0.55s 3 ease-out;
+}
+.demo[data-hull='kestrel'] i {
+  animation: track 1.4s ease-in-out;
+}
+.demo[data-hull='tempest'] i {
+  width: 3px;
+  height: 35%;
+  background: white;
+  animation: arc 0.35s 3;
+}
+.demo[data-hull='leviathan'] i:nth-of-type(-n + 2) {
+  width: 32px;
+  height: 40px;
+  box-shadow: none;
+  background: url('/assets/shipyard/helper.webp') center / contain no-repeat;
+  animation: escort 2s;
+  --side: 1;
+}
+.demo[data-hull='leviathan'] i:first-of-type {
+  --side: -1;
+}
+.demo[data-hull='eclipse'] i {
+  background: #ff997d;
+  box-shadow: 0 0 8px #ff543a;
+  animation: fold 2.4s;
+}
+.demo[data-hull='bastion'] .fleet__pulse {
+  animation: brace 2s;
+}
+@keyframes fan {
+  0% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(calc(var(--lane) * 15deg)) translateY(-180px);
+  }
+}
+@keyframes track {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(calc(var(--lane) * 52px), -42px);
+  }
+  100% {
+    transform: translate(65px, -160px);
+  }
+}
+@keyframes arc {
+  30%,
+  80% {
+    opacity: 1;
+    transform: rotate(calc(var(--lane) * 55deg)) translateY(-100%) skew(12deg);
+  }
+}
+@keyframes escort {
+  20%,
+  80% {
+    opacity: 1;
+    transform: translate(calc(85px * var(--side)), 22px);
+  }
+  100% {
+    transform: translate(calc(90px * var(--side)), -160px);
+  }
+}
+@keyframes fold {
+  0% {
+    transform: translate(calc(var(--lane) * 48px), -180px);
+  }
+  14%,
+  80% {
+    opacity: 1;
+    transform: translate(calc(var(--lane) * 48px), -42px);
+  }
+  100% {
+    transform: translate(calc(var(--lane) * 48px), 180px);
+  }
+}
+@keyframes brace {
+  20%,
+  80% {
+    opacity: 1;
+    background: #7defff45;
+  }
+}
+@keyframes orbit-hull {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orbit-wave {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+@keyframes orbit-dash {
+  40% {
+    transform: translateY(-85%);
+  }
+}
+@keyframes orbit-fade {
+  20%,
+  80% {
+    opacity: 0.13;
+  }
+}
+.fleet[data-still] .fleet__stage * {
+  animation: none;
+}
+.fleet[data-still] .demo .fleet__pulse {
+  opacity: 0.8;
+}

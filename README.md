@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v13.1.0](https://img.shields.io/badge/game-v13.1.0-38bdb7)](package.json)
+[![Space Explorer v14.0.0](https://img.shields.io/badge/game-v14.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -41,8 +41,27 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **A frontier that remembers.** Patrols adapt to how you flew the last sector. Rescue transports like *Halcyon* and *Meridian*, spare surrendering pilots, or earn Commander Veyra's truce—and watch them return when it counts.
 - **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
-- **Three hulls, nine resonances, four modes.** Unlock **Vanguard**, **Kestrel-R**, and **Bastion Mk II**, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
+- **Eight hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
 - **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 139 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+
+## Fleet Command
+
+[![Fleet hangar showing Tempest](docs/screenshots/fleet-hangar.webp)](docs/screenshots/fleet-mobile.webp)
+
+Open **Fleet hangar** before a new run or **Hangar** at a campaign refit. Inspect a silhouette for its unlock goal. In the bay, **Prepare ship** carries your purchased equipment into the next sector. Pick one specialisation for critical hits, another launch shield, faster handling or faster signature charging. Change it at a later refit.
+
+| Ship | Signature | How to earn it |
+|---|---|---|
+| Vanguard | Starburst sends a fan of piercing shots | Available at launch |
+| Falcon | Slipstream dashes in the direction of travel | Clear sector 3 |
+| Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or reach Frontier wave 8 |
+| Spectre | Phase cloak breaks pursuit and lets danger pass through | Destroy a campaign command ship |
+| Kestrel-R | Echo lock sends homing darts after enemies | Reach sector 8 |
+| Tempest | Arc storm chains through up to six targets | Clear sector 9 |
+| Leviathan | Escort wing deploys two drones for eight seconds | Complete the campaign |
+| Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or Nightmare |
+
+Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 
 ## Controls
 
@@ -50,12 +69,13 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 |---|---|
 | `WASD` / Arrows / Touch drag | Momentum flight (tap for fine positioning, drag anywhere on touch) |
 | `Space` / Click | Fire weapons (autofire is toggleable in Settings) |
+| `E` / E button | Activate your ship signature. Kills, grazes and rescues help recharge it. |
 | `Q` / Swap button | Cycle special guns from Sector 3 (`Lance → Scatter → Seekers`) |
 | `Enter` | Launch run, buy focused upgrade, or skip cutscenes / dock |
 | `R` / Keep flying | Make another pass during a crossing |
 | `Esc` / Pause button | Pause, save/load checkpoints, swap ship systems, or adjust settings |
 
-Settings let you tune **Difficulty** (`Low`, `Normal`, `High`), **Story** (`Full`, `Text`, `Off`), **Autofire**, **Screen Shake**, **Background Motion** (`Glide` / `Still`), and **Visual Quality** (`Auto` / `Low`). Systems requesting reduced motion start with `Still` and screen shake off.
+Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare`), **Story** (`Full`, `Text`, `Off`), **Autofire**, **Screen Shake**, **Background Motion** (`Glide` / `Still`), and **Visual Quality** (`Auto` / `Low`). Systems requesting reduced motion start with `Still` and screen shake off.
 
 <details>
 <summary>Campaign roster — 14 sectors & bosses</summary>

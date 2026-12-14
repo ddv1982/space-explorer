@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.0] - 2026-12-14
+
+### Fleet Command
+
+- The hangar puts the roster, ship preview and loadout in separate areas. Menus use consistent selection markers, higher contrast text and responsive spacing.
+
+- Five new ships join Vanguard, Kestrel-R and Bastion Mk II. Preview all eight in the hangar, swap at a refit, choose a specialisation and earn two liveries per ship.
+- Press E or tap the E control for a signature ability. Kills, close passes and successful escorts shorten the wait between uses.
+- Pilot brings in veteran patrols earlier. Veteran adds more coordinated fire. Nightmare limits repairs to two hull points between campaign sectors. Explorer keeps the gentler route.
+- The enemy marks your position before a crossfire. Move after the marker appears. Command ships can join the fight from sector 4. Break their drives to expose the reactor, or break their other wing to stop salvos and fighter launches.
+- Larger bosses bring terrain into later phases. Previous difficulty selections, campaign checkpoints and ship unlocks carry forward.
+
 ## [13.1.0] - 2026-12-14
 
 ### Smoother transitions and tighter render budgets

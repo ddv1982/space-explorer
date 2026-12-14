@@ -1,6 +1,6 @@
 import { normalizeShipSystems, type ShipSystems } from '../../config/shipSystems';
 import { normalizeShipHull, type ShipHullId } from '../../config/shipHulls';
-import { getGameplayDifficultyTier } from '../../config/gameplayDifficulty';
+import { getGameplayDifficultyTier, isVeteran } from '../../config/gameplayDifficulty';
 import { getTotalLevels } from '../../config/LevelsConfig';
 import {
   getUpgradeByKey,
@@ -28,7 +28,7 @@ export interface DevLevelJumpRequest {
 }
 
 function getProgressionMaxUpgrades(level: number): PlayerUpgradeLevels {
-  const high = getGameplayDifficultyTier() === 'high';
+  const high = isVeteran(getGameplayDifficultyTier());
   const upgrades = { ...STOCK_UPGRADES };
   for (const key of UPGRADE_KEYS) upgrades[key] = getUpgradeProgressionLimit(getUpgradeByKey(key), level - 1, high);
   return upgrades;

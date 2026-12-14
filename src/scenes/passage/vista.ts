@@ -1,3 +1,5 @@
+import { getPlayerState } from '@/systems/PlayerState';
+import { hullTint } from '@/config/mastery';
 import { isLastLevel } from '@/config/LevelsConfig';
 import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
 import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
@@ -33,7 +35,7 @@ export function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
   const image = rear
     ? scene.add.image(0, 0, key, '1')
     : scene.add.image(0, 0, spec.textureKey, String(restingFrame(PLAYER_SPRITE)));
-  image.setDepth(6);
+  image.setDepth(6).setTint(hullTint(spec.id, getPlayerState(scene.registry).voyage?.mode === 'plus'));
   // Foreshorten the overhead combat view if the optional rear sheet failed to load.
   return { image, rear, aspect: rear ? 1 : 0.68 };
 }

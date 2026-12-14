@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { noteRunDifficulty } from '@/systems/PlayerState';
 import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { NO_SHIP_SYSTEMS, type ShipSystemSlot } from '@/config/shipSystems';
-import { setGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { difficultyNames, setGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { setVisualQualityTier, type VisualQualityTier } from '@/config/visualQuality';
 import { createArmingAction } from '@/systems/armingAction';
 import { audioManager } from '@/systems/AudioManager';
@@ -243,7 +243,7 @@ export class PauseStateController {
     const ok = setGameplayDifficultyTier(tier);
     if (ok && this.scene) noteRunDifficulty(this.scene.registry, tier);
     this.statusMessage = ok
-      ? `Difficulty set to ${tier.toUpperCase()}.`
+      ? `Difficulty set to ${difficultyNames[tier].toUpperCase()}.`
       : 'Unable to save difficulty in this browser context.';
     this.statusOk = ok;
     this.syncGameplayPauseState();

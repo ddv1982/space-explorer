@@ -7,7 +7,9 @@ import type { PauseOverlayHandlers, PauseOverlayState } from '../src/scenes/game
 mock.module('phaser', () => ({ default: {} }));
 const setGameplayDifficultyTier = mock(() => true);
 const setVisualQualityTier = mock(() => true);
+const difficulty = await import('../src/config/gameplayDifficulty');
 mock.module('../src/config/gameplayDifficulty', () => ({
+  ...difficulty,
   getGameplayDifficultyTier: () => 'normal',
   setGameplayDifficultyTier,
 }));

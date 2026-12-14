@@ -1,0 +1,72 @@
+import type { EnemyType, BossStyle } from '../LevelsConfig';
+import type { MECHANISMS } from '../shipyardSprites';
+export type Mission = 'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet';
+export type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy';
+export type Specialist = 'phantom' | 'shepherd' | 'architect' | 'parasite';
+type Part = (typeof MECHANISMS)[number];
+export const fittings: Record<BossStyle, { part: Part; colour: number; scale: number }> = {
+  barrage: { scale: 1.55, part: 'turret', colour: 0xff6742 },
+  bulwark: { scale: 1.8, part: 'plate', colour: 0x76dcff },
+  carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
+  pursuit: { scale: 1.45, part: 'fin', colour: 0xf473ff },
+  maelstrom: { scale: 1.8, part: 'rotor', colour: 0xff4779 },
+  breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
+  gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
+  harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },
+  architect: { scale: 1.9, part: 'plate', colour: 0xffde81 },
+  pressure: { scale: 1.65, part: 'turret', colour: 0xff803e },
+};
+
+export const commanders = [
+  { name: 'RAEL · DESTROYER', colour: 0xff9f61, hull: 38, interval: 2200 },
+  { name: 'ISKA · CARRIER', colour: 0x84e7ff, hull: 55, interval: 2500 },
+  { name: 'ORYX · DREADNOUGHT', colour: 0xff8eae, hull: 80, interval: 1850 },
+] as const;
+
+interface Wing {
+  type: EnemyType;
+  role: Assignment;
+  special?: Specialist;
+}
+
+const screen: Wing = { type: 'fighter', role: 'guard' };
+const interceptor: Wing = { type: 'fighter', role: 'cutoff' };
+const escort: Wing = { type: 'scout', role: 'flank' };
+const gunship: Wing = { type: 'gunship', role: 'lead' };
+const shepherd: Wing = { type: 'sower', role: 'lead', special: 'shepherd' };
+const architect: Wing = { type: 'gunship', role: 'lead', special: 'architect' };
+const parasite: Wing = { type: 'swarm', role: 'flank', special: 'parasite' };
+const phantom: Wing = { type: 'dodger', role: 'flank', special: 'phantom' };
+
+/** The first hull carries command. A formation replaces ambient contacts while deployed. */
+const wings: Record<Mission, readonly Wing[]> = {
+  scout: [{ type: 'scout', role: 'lead' }],
+  courier: [{ type: 'courier', role: 'lead' }, escort],
+  intercept: [{ type: 'fighter', role: 'lead' }, escort, interceptor],
+  escort: [gunship, interceptor, screen],
+  ambush: [{ type: 'fighter', role: 'lead' }, phantom, screen, escort],
+  hive: [shepherd, screen, interceptor, { type: 'splitter', role: 'heavy' }],
+  siege: [architect, screen, { type: 'bomber', role: 'heavy' }, interceptor],
+  flock: [
+    { type: 'splitter', role: 'lead' },
+    parasite,
+    { type: 'swarm', role: 'cutoff' },
+    { type: 'swarm', role: 'guard' },
+  ],
+  fleet: [gunship, phantom, screen, { type: 'bomber', role: 'heavy' }, interceptor],
+};
+
+// Even a short or crowded run introduces the sector's specialist before the late patrols.
+const pursuers: readonly Wing[][] = [
+  [gunship, phantom, screen],
+  [architect, interceptor, screen],
+  [shepherd, interceptor, screen],
+  [gunship, parasite, screen],
+];
+
+export const patrols = {
+  wings,
+  pursuers,
+  lateIntercept: [gunship, phantom, interceptor, screen],
+  finalFleet: [shepherd, phantom, parasite, screen, interceptor],
+};

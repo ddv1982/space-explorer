@@ -29,8 +29,8 @@ test('buying an upgrade spends credits, not score, and the end screen keeps a pe
   expect(finalScore).toBeGreaterThanOrEqual(8000);
   await expect(summary).toContainText(`NEXT RUN: BEAT ${finalScore}`);
   await page.screenshot({ path: test.info().outputPath('game-over-new-best.png') });
-  expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.personalBest.v1'))).toBe(
-    JSON.stringify({ low: 0, normal: finalScore, high: 0 })
+  expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem('space-explorer.personalBest.v1')!))).toEqual(
+    { low: 0, normal: finalScore, high: 0, nightmare: 0 }
   );
   await page.evaluate(() => window.localStorage.removeItem('space-explorer.personalBest.v1'));
   assertNoBrowserErrors();
@@ -52,8 +52,10 @@ test('switching to a harder difficulty mid-run does not claim the harder best', 
   // Played on NORMAL so far; raise the difficulty from the pause panel just before losing.
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'SETTINGS' }).click();
-  await page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'HIGH', exact: true }).click();
-  await expect(page.getByText('DIFFICULTY: HIGH')).toBeVisible();
+  await page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'VETERAN', exact: true }).click();
+  await expect(
+    page.getByRole('group', { name: 'Difficulty', exact: true }).getByRole('button', { name: 'VETERAN', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'RESUME', exact: true }).click();
 
   await loseTheRun(page);

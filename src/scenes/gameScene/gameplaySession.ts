@@ -1,3 +1,4 @@
+import { signatureControl } from '@/ui/signatureControl';
 import { bindRenderMotion } from '@/systems/flight/renderMotion';
 import { transmissions } from './transmissions';
 import Phaser from 'phaser';
@@ -250,6 +251,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
   showControlsHint(scene, sector.inputManager, {
     mobile: isTouchMobileDevice(),
     gunSwap: shipSystems.getGun() !== null,
+    ability: player.hull.ability,
   });
   effectsManager.attachEngine(player);
 
@@ -263,6 +265,11 @@ export function createGameplaySession(scene: Phaser.Scene) {
   });
   let dueling = false;
 
+  const signature = signatureControl(
+    player.hull.ability,
+    shipSystems.signature,
+    () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive
+  );
   const battle = new Battlefield(sector, getBoss);
   const flowContext: GameSceneFlowContext = {
     ...sector,
@@ -315,7 +322,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     updateTactics: (time, delta, duel) => {
       dueling = duel;
       if (duel || levelManager.hasBossSpawned()) landscape.weather(delta);
-      return battle.update(time, delta, duel);
+      return battle.update(time, delta, duel, signature.consume());
     },
     gunSwapFeedback: {
       swapped: (gun) => {
@@ -353,6 +360,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     update(delta: number) {
       const before = gameplayClock.now;
       runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
+      signature.sync();
       calls?.update(
         gameplayClock.now - before,
         pauseStateController.isGameplayPaused() || flow.isGameplayLocked(),
@@ -362,6 +370,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     destroy() {
       autosaveAlertCleanup?.();
       calls?.destroy();
+      signature.destroy();
       battle.destroy();
       unbindEvents();
       unbindControls();

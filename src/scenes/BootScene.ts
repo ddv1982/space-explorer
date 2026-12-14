@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { PLANET_INTERMISSION_PROFILES } from '@/config/planetProfiles';
 import { shaders } from '@/config/shaders';
 import { SFX } from '@/systems/audio/sfx/recipes';
@@ -36,6 +37,16 @@ export class BootScene extends Phaser.Scene {
         ) ||
         data.story?.chapters?.length !== data.levels.length ||
         !data.story?.opening?.length ||
+        !data.fleetCatalog?.patrols?.wings ||
+        !data.fleetCatalog.fittings?.barrage ||
+        !data.fleetCatalog.guns?.lance ||
+        !data.fleetCatalog.standard ||
+        !data.fleetCatalog.commanders?.length ||
+        !data.fleetCatalog.hulls?.vanguard ||
+        !data.fleetCatalog.upgrades?.length ||
+        !data.fleetCatalog.slots?.length ||
+        !data.fleetCatalog.resonances ||
+        !data.fleetCatalog.echoes?.length ||
         !data.story.script ||
         !data.story.recordings ||
         !data.story.voices ||
@@ -48,6 +59,7 @@ export class BootScene extends Phaser.Scene {
       Object.assign(PLANET_INTERMISSION_PROFILES, data.planets);
       Object.assign(shaders, data.shaders);
       Object.assign(SFX, data.sounds);
+      Object.assign(fleetCatalog, data.fleetCatalog);
       Object.assign(story, data.story);
       Object.assign(SECTOR_PATHS, data.paths);
       Object.assign(EXPEDITION, data.sites);

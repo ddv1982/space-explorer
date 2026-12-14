@@ -1,20 +1,18 @@
 import { createStoredPreference, storedRecord } from '@/config/storedPreference';
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { getGameplayDifficultyTier, isVeteran } from '@/config/gameplayDifficulty';
 import { recordRunScore } from '@/config/personalBest';
 import { unlockShipHull } from '@/config/shipHulls';
-import { surveysFound } from '@/config/expedition';
+import { campaignCleared, surveysFound } from '@/config/expedition';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../SaveSlotStorage';
 import type { PlayerStateData } from '../playerState/types';
-import { savePolicy, type Voyage } from './modes';
-
-export const campaignCleared = createStoredPreference('space-explorer.homecoming.v1', (value) => value === true);
+import { storyFlight, savePolicy, type Voyage } from './modes';
 
 // Keep one entry per mode and tier. Reading other tabs' records must not erase a local
 // improvement when this tab's storage write failed.
 const bests: Record<string, { seed: number; score: number }> = {};
 const records = createStoredPreference('space-explorer.expeditionBests.v1', (value) => {
   for (const [key, item] of Object.entries(storedRecord(value))) {
-    if (!/^(daily|frontier|plus)-(low|normal|high)$/.test(key)) continue;
+    if (!/^(daily|frontier|plus)-(low|normal|high|nightmare)$/.test(key)) continue;
     const { seed, score } = storedRecord(item);
     if (typeof seed !== 'number' || typeof score !== 'number' || !Number.isFinite(score) || score < 0) continue;
     const prior = bests[key];
@@ -45,7 +43,7 @@ export function syncHullUnlocks(
 ) {
   if (victory || state.level >= 8) unlockShipHull('kestrel');
   if (
-    (victory && tier === 'high') ||
+    (victory && isVeteran(tier)) ||
     surveysFound(state.rescues ?? 0) >= 2 ||
     (state.voyage?.mode === 'frontier' && state.voyage.leg >= 8)
   ) {
@@ -56,9 +54,13 @@ export function syncHullUnlocks(
 /** Both terminal scenes can be rebuilt on resize, so recording must be idempotent. */
 export function finishRun(state: PlayerStateData, score: number, victory: boolean) {
   const { voyage, easiestDifficulty } = state;
-  if (victory && voyage?.mode !== 'daily') campaignCleared.set(true);
-  if (savePolicy(voyage) === 'campaign') deleteSaveSlot(AUTOSAVE_SLOT_ID);
   const tier = easiestDifficulty ?? getGameplayDifficultyTier();
+  if (victory && storyFlight(voyage)) {
+    campaignCleared.set(true);
+    unlockShipHull('leviathan');
+    if (isVeteran(tier)) unlockShipHull('eclipse');
+  }
+  if (savePolicy(voyage) === 'campaign') deleteSaveSlot(AUTOSAVE_SLOT_ID);
   syncHullUnlocks(state, victory, tier);
   return voyage ? expeditionBest(voyage, score, tier) : recordRunScore(score, tier);
 }

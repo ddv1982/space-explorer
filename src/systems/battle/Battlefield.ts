@@ -1,3 +1,5 @@
+import { CommandWing, Interception } from './command';
+import { Signature } from './signature';
 import { loadout } from './loadout';
 import { Duel } from './duel';
 import { drawMedicalBeacon, drawWingEdges } from './markers';
@@ -35,6 +37,9 @@ export class Battlefield {
   private readonly bossSupport: BossSupportController;
   private ink: Phaser.GameObjects.Graphics;
   private inkDirty = false;
+  private readonly command: CommandWing;
+  private readonly intercept: Interception;
+  private readonly signature: Signature;
   private readonly equipment: ReturnType<typeof loadout>;
   private readonly level: number;
   private readonly config: LevelConfig;
@@ -59,7 +64,13 @@ export class Battlefield {
     this.level = level;
     this.next = level === 1 ? 9800 : 5100;
     this.equipment = loadout(s);
-    s.shipSystems.onGraze = this.equipment.graze;
+    this.command = new CommandWing(s);
+    this.intercept = new Interception(s);
+    this.signature = new Signature(s);
+    s.shipSystems.onGraze = () => {
+      this.equipment.graze();
+      s.shipSystems.signature.gain(0.045 * s.player.hull.grazeChargeScale);
+    };
     s.shipSystems.onSurgePulse = () => {
       const { support, late } = s.shipSystems.getSystems();
       if (support === 'surgeCore' && late === 'salvager') this.equipment.deployDecoy(true);
@@ -103,6 +114,7 @@ export class Battlefield {
     this.hit();
     this.s.calls?.cancel('worried');
     this.clearInk();
+    this.signature.stop();
     this.equipment.clear();
     this.bossSupport.standDown();
   };
@@ -221,16 +233,26 @@ export class Battlefield {
     this.last = mission;
   }
   depart() {
+    this.command.clear();
     this.s.director.report(this.observation.pattern);
     this.clearInk();
     this.bossSupport.depart();
   }
-  update(time: number, dt: number, duel: boolean) {
+  update(time: number, dt: number, duel: boolean, activate: boolean) {
     const { enemyPool, bulletPool, levelManager } = this.s;
     this.clearInk();
     enemyPool.getAllEnemies(this.ships);
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
+    const meter = this.s.shipSystems.signature;
+    this.signature.update(
+      dt,
+      activate,
+      this.ships,
+      incoming,
+      this.getBoss(),
+      meter.remaining > 0 || activate ? this.drawInk() : this.ink
+    );
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);
     const { player, director } = this.s;
@@ -264,24 +286,33 @@ export class Battlefield {
       audioManager.playDiscoveryNote([0, 7, 3][this.notes++], 0.65);
     this.duelTime = duel || this.notes < 3 ? this.duelTime + dt : 0;
     if (duel || levelManager.hasBossSpawned()) {
+      this.command.clear();
+      this.intercept.cancel();
       this.formation.end();
-      this.terrain.clear();
       if (duel) this.duel.update(dt, this.ships, this.observation, this.drawInk());
       const boss = this.getBoss();
-      if (boss?.active && !boss.entering)
+      if (boss?.active && !boss.entering) {
+        this.terrain.update(dt, this.drawInk(), this.ships, shots, incoming, boss.phase);
         this.bossSupport.update(boss, dt, this.ships, incoming, this.observation.x, () => this.drawInk());
+      } else this.terrain.clear();
 
       return false;
     }
 
     this.relief -= dt;
     this.terrain.update(dt, this.ink, this.ships, shots, incoming);
-    this.direct(time, dt);
+    const held = this.crowded();
+    const command = this.command.update(dt, this.ink, shots, incoming, !!this.formation.mission, held);
+    if (command) this.intercept.cancel();
+    else {
+      this.intercept.update(dt, this.ink, held || levelManager.progress > 0.8);
+      this.direct(time, dt);
+    }
     this.formation.update(dt, this.observation, this.ink, incoming, this.crowded);
     if (this.ink.commandBuffer.length > 0 && !this.inkDirty) {
       this.inkDirty = true;
       this.ink.setVisible(true);
     }
-    return !!this.formation.mission || this.relief > 0;
+    return command || !!this.formation.mission || this.relief > 0;
   }
 }

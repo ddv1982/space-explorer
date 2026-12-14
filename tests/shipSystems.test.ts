@@ -47,7 +47,16 @@ describe('ship systems', () => {
   });
 
   test('ship hulls define distinct handling, home guns, and safe fallback normalization', () => {
-    expect(listShipHulls().map((h) => h.id)).toEqual(['vanguard', 'kestrel', 'bastion']);
+    expect(listShipHulls().map((h) => h.id)).toEqual([
+      'vanguard',
+      'falcon',
+      'bastion',
+      'spectre',
+      'kestrel',
+      'tempest',
+      'leviathan',
+      'eclipse',
+    ]);
     expect(normalizeShipHull('unknown')).toBe('vanguard');
     expect(normalizeShipHull('kestrel')).toBe('kestrel');
     expect(getShipHull('vanguard').homeGun).toBe('lance');

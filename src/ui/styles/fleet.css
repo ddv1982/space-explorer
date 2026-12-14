@@ -1,0 +1,229 @@
+/* One roster, preview and outfitting panel. Reflow the same controls for a short bridge or a phone. */
+.fleet.ui-panel {
+  --room: clamp(16px, 2.4vmin, 28px);
+  --column: clamp(14px, 2vw, 28px);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: var(--room);
+  width: min(1090px, 96vw);
+  max-height: 95dvh;
+  display: grid;
+  grid-template-columns: clamp(196px, 20vw, 212px) minmax(0, 1fr);
+  gap: var(--room) var(--column);
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr);
+  overscroll-behavior: contain;
+  border: none;
+  color: var(--t-primary);
+  background: #030b18;
+  font: 600 16px/1.35 var(--f-label);
+  letter-spacing: 0.025em;
+  touch-action: pan-y;
+}
+.fleet__body {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: var(--room);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--key-edge) #030b18;
+  padding: 5px;
+  margin: -5px;
+  scroll-padding: 6px;
+}
+.fleet::backdrop {
+  background: var(--panel-shade);
+}
+.fleet .ui-frame {
+  --frame-fill: 1;
+  pointer-events: none;
+}
+.fleet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  padding-bottom: calc(var(--room) * 0.72);
+  border-bottom: 1px solid #28465e;
+}
+.fleet .ui-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  --heading-size: clamp(21px, 2.2vw, 28px);
+}
+.fleet .ui-heading::before {
+  content: '';
+  width: 24px;
+  height: 14px;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, var(--t-gold) 0 5px, transparent 5px 9px);
+}
+.fleet .ui-btn {
+  --fs: 14px;
+  letter-spacing: 0.065em;
+  --cut: 7px;
+  min-height: 44px;
+}
+.fleet header .ui-btn {
+  min-width: 84px;
+  --pad-y: 3px;
+}
+.fleet small {
+  font: 14px/1.2 var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--t-secondary);
+}
+.fleet__list {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--control-gap);
+  align-self: stretch;
+}
+.fleet__list .ui-btn {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  padding: 5px 12px;
+  gap: 10px;
+  text-align: left;
+  --sheen: 0;
+}
+.fleet__list .ui-btn[aria-pressed='true']::after {
+  background:
+    linear-gradient(var(--selected-edge), var(--selected-edge)) left center/3px 60% no-repeat,
+    var(--fill);
+}
+.fleet__list small {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--t-gold);
+}
+.fleet__list [data-equipped] small {
+  color: var(--selected-edge);
+}
+.fleet__ship {
+  display: block;
+  width: 32px;
+  aspect-ratio: 36/44;
+  background-size: 900% 100%;
+  background-position: 50% 50%;
+  filter: drop-shadow(0 4px 8px #0eacff57);
+}
+[data-locked] .fleet__ship {
+  filter: brightness(0.18) drop-shadow(0 0 1.5px #85d9ff);
+}
+.fleet__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 1.12fr);
+  gap: var(--column);
+  align-items: center;
+}
+.fleet__preview {
+  display: grid;
+  gap: var(--panel-gap);
+  justify-items: center;
+}
+.fleet__preview .ui-btn {
+  color: var(--c-cyan-bright);
+  padding-inline: 20px;
+}
+.fleet__stage {
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #126a9060 0%, transparent 62%);
+}
+.fleet__stage::before,
+.fleet__stage::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  z-index: -1;
+}
+.fleet__stage::before {
+  border: 1px solid #3c667f;
+  background:
+    radial-gradient(circle, transparent 0 48%, #28516a 48.4% 48.7%, transparent 49%),
+    linear-gradient(#35688866, #35688866) center/100% 1px no-repeat,
+    linear-gradient(#35688866, #35688866) center/1px 100% no-repeat;
+}
+.fleet__stage::after {
+  background: repeating-conic-gradient(#84dcff80 0 0.45deg, transparent 0.6deg 6deg);
+  mask: radial-gradient(circle, transparent 66%, black 66.5% 69%, transparent 69.5%);
+}
+.fleet__stage .fleet__ship {
+  width: auto;
+  height: 66%;
+  position: absolute;
+  animation: orbit-hull 28s linear infinite;
+}
+.fleet__spec {
+  display: grid;
+  gap: clamp(12px, 2.4vh, 20px);
+  min-width: 0;
+  align-content: center;
+}
+.fleet__title h3 {
+  margin: 0 0 7px;
+  font: 800 clamp(23px, 2.4vw, 32px)/1.1 var(--f-display);
+}
+.fleet__title small {
+  color: var(--c-cyan);
+}
+.fleet__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  border-block: 1px solid #31516b;
+  padding: 16px 0;
+}
+.fleet__stats small {
+  font-size: 14px;
+}
+.fleet__stats strong {
+  display: block;
+  font: 700 19px/1.3 var(--f-display);
+  margin-top: 5px;
+}
+.fleet__ability {
+  font-size: 17px;
+  color: var(--t-primary);
+  text-wrap: pretty;
+}
+.fleet__record {
+  color: var(--t-gold);
+  font-size: 16px;
+}
+.fleet__choices {
+  display: flex;
+  gap: var(--control-gap);
+  margin-top: 8px;
+}
+.fleet__choices .ui-btn {
+  flex: 1;
+  padding-inline: 4px;
+  --fs: 13px;
+  letter-spacing: 0.035em;
+}
+.fleet__focus p {
+  color: var(--t-secondary);
+  margin-top: 8px;
+  font-size: 15px;
+}
+.fleet__spec > .ui-btn {
+  height: 48px;
+  --fs: 16px;
+}
+.fleet__detail[data-locked] .fleet__record {
+  padding: 12px 0;
+  border-top: 1px solid #635437;
+}

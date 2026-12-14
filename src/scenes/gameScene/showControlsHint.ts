@@ -24,6 +24,7 @@ type ShowControlsHintOptions = {
   mobile?: boolean;
   /** Sector 3 on: the keyboard card adds the special-gun key (touch has its own button). */
   gunSwap?: boolean;
+  ability: string;
 };
 
 type SceneWithControlsHint = Phaser.Scene & { __controlsHintCleanup?: () => void };
@@ -75,11 +76,7 @@ function drawDragGlyph(graphics: Phaser.GameObjects.Graphics, centerX: number, c
 }
 
 /** Opening control card: a glass panel with an input glyph, shown for the first seconds of a run. */
-export function showControlsHint(
-  scene: Phaser.Scene,
-  controls: InputManager,
-  options: ShowControlsHintOptions = {}
-): void {
+export function showControlsHint(scene: Phaser.Scene, controls: InputManager, options: ShowControlsHintOptions): void {
   const tracked = scene as SceneWithControlsHint;
   tracked.__controlsHintCleanup?.();
 
@@ -100,6 +97,11 @@ export function showControlsHint(
     .setDepth(HINT_DEPTH + 1)
     .setScrollFactor(0);
 
+  const ability = scene.add
+    .text(0, 0, '', neonLabelStyle(14, '#99ffe6', 0.6))
+    .setOrigin(0, 0.5)
+    .setScrollFactor(0)
+    .setDepth(HINT_DEPTH + 1);
   const swapHint = scene.add
     .text(0, 0, KEYBOARD_SWAP_HINT, neonLabelStyle(15, NEON_TEXT.cyan, 1))
     .setOrigin(0, 0.5)
@@ -108,18 +110,21 @@ export function showControlsHint(
 
   const relayout = (): void => {
     const showSwap = options.gunSwap === true && !mobile;
-    const cardHeight = CARD_HEIGHT + (showSwap ? SWAP_LINE_HEIGHT : 0);
+    const cardHeight = CARD_HEIGHT + SWAP_LINE_HEIGHT + (showSwap ? SWAP_LINE_HEIGHT : 0);
     const layout = getViewportLayout(scene);
     const cardX = centerHorizontally(layout, CARD_WIDTH);
     const cardCenterY = layout.centerY + CARD_DROP;
     const cardY = cardCenterY - cardHeight / 2;
-    const textTop = cardCenterY - (showSwap ? SWAP_LINE_HEIGHT / 2 : 0);
+    const textTop = cardCenterY - SWAP_LINE_HEIGHT / 2 - (showSwap ? SWAP_LINE_HEIGHT / 2 : 0);
 
     bg.clear();
     drawNeonFrame(bg, cardX, cardY, CARD_WIDTH, cardHeight, { fillAlpha: 0.78, cornerCut: 14 });
     (mobile ? drawDragGlyph : drawKeyCluster)(bg, cardX + ICON_COLUMN / 2 + 4, cardCenterY);
     title.setPosition(cardX + ICON_COLUMN, textTop - 12);
     fireHint.setPosition(cardX + ICON_COLUMN, textTop + 12);
+    ability
+      .setText((mobile ? 'Tap E' : 'E') + ' / ' + options.ability)
+      .setPosition(cardX + ICON_COLUMN, textTop + 12 + SWAP_LINE_HEIGHT * (showSwap ? 2 : 1));
     swapHint.setPosition(cardX + ICON_COLUMN, textTop + 12 + SWAP_LINE_HEIGHT).setVisible(showSwap);
   };
 
@@ -170,7 +175,7 @@ export function showControlsHint(
     timer.remove();
     scene.events.off(Phaser.Scenes.Events.UPDATE, demonstrated);
     scene.tweens.add({
-      targets: [bg, title, fireHint, swapHint],
+      targets: [bg, title, fireHint, swapHint, ability],
       alpha: { from: 1, to: 0 },
       duration: 350,
       ease: 'Power2',
@@ -180,6 +185,7 @@ export function showControlsHint(
         title.destroy();
         fireHint.destroy();
         swapHint.destroy();
+        ability.destroy();
       },
     });
   }

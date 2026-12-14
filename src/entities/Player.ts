@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { getShipHull, type ShipHullSpec } from '../config/shipHulls';
+import { hullTint } from '@/config/mastery';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
 import type { FlightParams } from '../systems/flight/flightModel';
 import { keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
@@ -74,10 +75,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   thrustY = 0;
   private coastDrag = FLIGHT_CONFIG.drag;
   private bank = 0;
-  private gilded = false;
+  private finishTint = 0xffffff;
   private restoreFinish() {
-    if (this.gilded) {
-      this.setTint(0xffda91);
+    if (this.finishTint && this.finishTint !== 0xffffff) {
+      this.setTint(this.finishTint);
       this.setTintMode(Phaser.TintModes.MULTIPLY);
     } else this.clearTint();
   }
@@ -102,7 +103,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   applyState(state: PlayerStateData): void {
     this.hullSpec = getShipHull(state.hull);
-    this.flight = this.hullSpec.flight;
+    const spec = this.hullSpec.flight;
+    this.flight =
+      state.discipline === 'flight'
+        ? { ...spec, maxSpeed: spec.maxSpeed * 1.12, acceleration: spec.acceleration * 1.12 }
+        : spec;
     if (this.scene?.textures?.exists?.(this.hullSpec.textureKey) && this.texture?.key !== this.hullSpec.textureKey) {
       this.setTexture(this.hullSpec.textureKey, String(bankToFrame(0, PLAYER_BANK_FRAMES)));
     }
@@ -112,9 +117,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.maxHp = getPlayerMaxHp(state);
     this.hp = state.currentHp > 0 ? Math.min(state.currentHp, this.maxHp) : this.maxHp;
     this.damage = getPlayerDamage(state);
-    this.gilded = state.voyage?.mode === 'plus';
+    this.finishTint = hullTint(this.hullSpec.id, state.voyage?.mode === 'plus');
     this.restoreFinish();
-    this.baseFireRate = getPlayerFireRate(state) * (state.hotLaunch ? 0.88 : 1);
+    this.baseFireRate = getPlayerFireRate(state) * this.hullSpec.cadence * (state.hotLaunch ? 0.88 : 1);
     this.rapidFireMs = 0;
     this.counterfireMs = 0;
     this.siphonBurstMs = 0;
@@ -159,8 +164,34 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return out.set(this.x, this.y - distance);
   }
 
+  private cloaked = false;
+  get phased() {
+    return this.cloaked;
+  }
+  set phased(value: boolean) {
+    this.cloaked = value;
+    if (this.isAlive) this.setAlpha(value ? 0.34 : 1);
+  }
+  dash() {
+    const { x, y } = this.body!.velocity;
+    const length = Math.hypot(x, y);
+    const distance = Math.min(210, this.scene.scale.width * 0.36);
+    const dx = length > 20 ? x / length : 0,
+      dy = length > 20 ? y / length : -1;
+    this.body!.reset(
+      Phaser.Math.Clamp(this.x + dx * distance, 18, this.scene.scale.width - 18),
+      Phaser.Math.Clamp(this.y + dy * distance, 22, this.scene.scale.height - 22)
+    );
+    this.dragAnchorGeneration++;
+    this.setInvulnerable(Math.max(this.invulnerableTimer, 420));
+  }
+  brace() {
+    this.setInvulnerable(3000);
+    this.counterfireMs = 3000;
+  }
+
   private shouldIgnoreDamage(): boolean {
-    return this.invulnerable || !this.isAlive || this.deathStarted;
+    return this.cloaked || this.invulnerable || !this.isAlive || this.deathStarted;
   }
 
   private absorbShieldHit(): boolean {
@@ -308,7 +339,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnerableTimer -= delta;
     if (this.invulnerableTimer <= 0) {
       this.invulnerable = false;
-      this.setAlpha(1);
+      this.setAlpha(this.cloaked ? 0.34 : 1);
     }
   }
 

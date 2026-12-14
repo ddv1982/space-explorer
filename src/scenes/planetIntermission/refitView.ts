@@ -168,6 +168,7 @@ interface RefitViewConfig {
   profile: PlanetIntermissionProfile;
   state: PlayerStateData;
   onLog: () => void;
+  onFleet: () => void;
   onTune?: () => void;
   credits: number;
   nextApproach: string;
@@ -234,23 +235,39 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   const { surveys = 0, passages = 0 } = config.state;
   const totalFound = surveysFound(surveys) + surveysFound(passages);
   const recent = flightLog(config.state).find((entry) => entry.level === config.state.level);
-  const log = h('button', { type: 'button', className: 'refit__tool', 'aria-haspopup': 'dialog' }, 'Flight log');
+  const log = h('button', { type: 'button', className: 'ui-btn refit__tool', 'aria-haspopup': 'dialog' }, 'Flight log');
   log.onclick = () => {
     opener = log;
     config.onLog();
   };
-  const tune = config.onTune && h('button', { type: 'button', className: 'refit__tool', 'aria-haspopup': 'dialog' });
+  const tune =
+    config.onTune && h('button', { type: 'button', className: 'ui-btn refit__tool', 'aria-haspopup': 'dialog' });
   if (tune)
     tune.onclick = () => {
       opener = tune;
       config.onTune?.();
     };
+  const hangar = h(
+    'button',
+    {
+      type: 'button',
+      className: 'ui-btn refit__fleet refit__tool',
+      'aria-haspopup': 'dialog',
+      'aria-label': 'Fleet hangar',
+    },
+    'Hangar'
+  );
+  hangar.onclick = () => {
+    opener = hangar;
+    config.onFleet();
+  };
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
     h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`),
-    starChart(config.state.level)
+    starChart(config.state.level),
+    hangar
   );
   const root = h(
     'section',

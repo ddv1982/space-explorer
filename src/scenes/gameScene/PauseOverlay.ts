@@ -288,7 +288,9 @@ export class PauseOverlay {
       );
     }
     this.systemRows.forEach((row) => row.refresh(this.state));
-    this.hint.textContent = this.state.specialGuns ? 'ESC  RESUME      Q  SPECIAL GUN WHILE CHARGED' : 'ESC  RESUME';
+    this.hint.textContent = this.state.specialGuns
+      ? 'ESC  RESUME   ·   Q  SWAP   ·   E  SIGNATURE'
+      : 'ESC  RESUME   ·   E  SIGNATURE';
     for (const [subview, { tab, view }] of this.tabs) {
       const active = subview === this.activeSubview;
       if (subview === 'systems') tab.hidden = describePickedShipSystems(this.state.systems).length === 0;

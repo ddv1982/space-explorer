@@ -1,0 +1,382 @@
+/* Collapse the roster to two rows on portrait phones. Short landscape
+   uses a left rail so the preview and specifications stay side by side. */
+@media (max-width: 980px) {
+  .fleet.ui-panel {
+    --column: 16px;
+    grid-template-columns: 148px minmax(0, 1fr);
+  }
+  .fleet__list .ui-btn {
+    grid-template-columns: 30px 1fr;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .fleet__list .fleet__ship {
+    grid-row: span 2;
+    width: 28px;
+  }
+  .fleet__list small:empty {
+    display: none;
+  }
+  .fleet__list small {
+    font-size: 11px;
+  }
+  .fleet__preview .ui-btn {
+    padding-inline: 8px;
+    --fs: 12px;
+  }
+  .fleet__spec {
+    gap: 12px;
+  }
+}
+@media (max-width: 779px), (max-height: 550px) {
+  .fleet.ui-panel {
+    --room: 14px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .fleet .ui-heading {
+    --heading-size: 20px;
+  }
+  .fleet__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .fleet__list .ui-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 2px;
+    --fs: 12px;
+    letter-spacing: 0.02em;
+  }
+  .fleet__list small {
+    display: none;
+  }
+  .fleet__list .fleet__ship {
+    width: 26px;
+  }
+  .fleet__list [data-locked] small,
+  .fleet__list [data-equipped] small {
+    display: block;
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 7px;
+    height: 7px;
+    font-size: 0;
+    background: var(--selected-edge);
+    border-radius: 50%;
+  }
+  .fleet__list [data-locked] small {
+    background: var(--t-gold);
+    border-radius: 1px;
+    top: 10px;
+  }
+  .fleet__list [data-locked] small::before {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 1px;
+    width: 3px;
+    height: 5px;
+    border: 1px solid var(--t-gold);
+    border-radius: 4px;
+  }
+  .fleet__detail {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1.25fr);
+  }
+  .fleet__spec {
+    gap: 12px;
+  }
+  .fleet__stats {
+    padding: 10px 0;
+  }
+  .fleet__spec small {
+    font-size: 12px;
+  }
+  .fleet__choices .ui-btn {
+    letter-spacing: 0.01em;
+    --fs: 12px;
+  }
+  .fleet__ability,
+  .fleet__record {
+    font-size: 16px;
+  }
+}
+@media (max-width: 599px) {
+  .fleet.ui-panel {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .fleet__detail {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .fleet__preview {
+    grid-template-columns: 1fr 1.2fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .fleet__stage {
+    height: clamp(96px, 15dvh, 154px);
+    width: auto;
+  }
+  .fleet__spec {
+    gap: 10px;
+  }
+  .fleet__title h3 {
+    margin-bottom: 3px;
+  }
+  .fleet__choices {
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .fleet__choices .ui-btn {
+    --fs: 12px;
+  }
+  .fleet__stats strong {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  .fleet__spec > .ui-btn {
+    height: 44px;
+  }
+  .fleet header {
+    padding-bottom: 8px;
+  }
+  .fleet .ui-heading::before {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .fleet.ui-panel {
+    --room: 10px;
+  }
+  .fleet__list .ui-btn {
+    --fs: 11px;
+  }
+  .fleet__preview .ui-btn {
+    white-space: normal;
+    line-height: 1.3;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  .fleet.ui-panel {
+    grid-template-columns: 142px 1fr;
+    --room: 12px;
+    gap: 10px 14px;
+  }
+  .fleet header {
+    padding: 0 0 6px;
+  }
+  .fleet__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .fleet__list .ui-btn {
+    --fs: 11px;
+  }
+  .fleet__detail {
+    grid-template-columns: minmax(0, 1fr) minmax(284px, 1.35fr);
+    grid-template-areas: 'preview title' 'preview stats' 'preview ability' 'preview focus' 'paints action';
+    grid-template-rows: auto auto auto auto auto;
+    align-content: center;
+    gap: 7px 16px;
+  }
+  .fleet__spec {
+    display: contents;
+  }
+  .fleet__preview {
+    grid-area: preview;
+    grid-template-columns: 1fr;
+    align-self: start;
+  }
+  .fleet__title {
+    grid-area: title;
+  }
+  .fleet__stats {
+    grid-area: stats;
+  }
+  .fleet__ability {
+    grid-area: ability;
+  }
+  .fleet__paints {
+    grid-area: paints;
+    align-self: end;
+  }
+  .fleet__paints > small {
+    display: none;
+  }
+  .fleet__spec > .ui-btn {
+    grid-area: action;
+    align-self: end;
+  }
+  .fleet__focus,
+  .fleet__detail[data-locked] .fleet__record {
+    grid-area: focus;
+  }
+  .fleet__detail:not([data-locked]) .fleet__record {
+    grid-row: 4;
+    grid-column: 2;
+  }
+  .fleet__detail:has(.fleet__focus) .fleet__record {
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    font-size: 12px;
+  }
+  .fleet__choices {
+    gap: 4px;
+    margin: 0;
+  }
+  .fleet__choices .ui-btn {
+    padding: 2px;
+    --fs: 11px;
+    min-height: 40px;
+  }
+  .fleet__focus > small {
+    display: none;
+  }
+  .fleet__focus p {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .fleet__title h3 {
+    font-size: 19px;
+  }
+  .fleet__list .ui-btn {
+    padding: 4px 1px;
+  }
+  .fleet__ability {
+    font-size: 15px;
+  }
+
+  .fleet__preview {
+    gap: 5px;
+  }
+  .fleet__stage {
+    max-height: 195px;
+    width: auto;
+    height: clamp(118px, 38dvh, 185px);
+  }
+  .fleet__spec {
+    gap: 8px;
+  }
+  .fleet__stats {
+    padding: 6px 0;
+  }
+  .fleet__stats strong {
+    font-size: 15px;
+    margin-top: 0;
+  }
+  .fleet__spec > .ui-btn {
+    height: 42px;
+  }
+  .fleet__title h3 {
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-height: 550px) and (min-width: 550px) and (max-width: 749px) {
+  .fleet.ui-panel {
+    grid-template-columns: 106px 1fr;
+  }
+  .fleet__list {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .fleet__list .ui-btn {
+    min-height: 36px;
+    flex-direction: row;
+    justify-content: start;
+    padding-left: 4px;
+  }
+  .fleet__list .fleet__ship {
+    width: 17px;
+  }
+  .fleet__list .ui-btn small {
+    display: none;
+  }
+  .fleet__detail {
+    grid-template-columns: minmax(118px, 1fr) minmax(245px, 1.75fr);
+    gap: 6px 10px;
+  }
+  .fleet__paints .fleet__choices {
+    flex-direction: column;
+  }
+  .fleet__paints .ui-btn {
+    min-height: 28px;
+  }
+  .fleet__paints {
+    grid-row: 3/6;
+  }
+  .fleet__preview {
+    grid-row: 1/3;
+    align-self: center;
+  }
+  .fleet__preview .ui-btn {
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .fleet__stage {
+    height: 88px;
+  }
+  .fleet__spec .fleet__record {
+    font-size: 13px;
+  }
+  .fleet__detail:has(.fleet__focus) .fleet__record {
+    grid-row: 6;
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (max-height: 740px) and (max-width: 549px) {
+  .fleet .ui-heading {
+    font-size: 18px;
+  }
+  .fleet__detail {
+    gap: 8px;
+  }
+  .fleet__stage {
+    height: 86px;
+  }
+  .fleet__spec {
+    gap: 8px;
+  }
+  .fleet__list .fleet__ship {
+    width: 20px;
+  }
+  .fleet__list .ui-btn {
+    padding: 4px 1px;
+  }
+  .fleet__title h3 {
+    font-size: 21px;
+  }
+}
+
+@media (min-width: 780px) and (min-height: 551px) and (max-height: 690px) {
+  .fleet.ui-panel {
+    --room: 14px;
+  }
+  .fleet__spec {
+    gap: 9px;
+  }
+  .fleet__stats {
+    padding: 8px 0;
+  }
+  .fleet__choices {
+    margin-top: 4px;
+  }
+  .fleet__focus p {
+    margin-top: 4px;
+  }
+  .fleet__list .ui-btn {
+    padding-block: 2px;
+  }
+  .fleet__stage {
+    max-height: 345px;
+  }
+}

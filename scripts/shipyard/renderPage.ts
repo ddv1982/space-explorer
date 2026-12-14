@@ -18,6 +18,12 @@ export const FRAME_MARGIN = 2;
 const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
   deck: buildDeck,
+  'passage-falcon': (i) => rearView(i, 'falcon'),
+  'passage-spectre': (i) => rearView(i, 'spectre'),
+  'passage-tempest': (i) => rearView(i, 'tempest'),
+  'passage-leviathan': (i) => rearView(i, 'leviathan'),
+  'passage-eclipse': (i) => rearView(i, 'eclipse'),
+
   passage: buildPassage,
   'passage-kestrel': (i) => rearView(i, 'kestrel'),
   'passage-bastion': (i) => rearView(i, 'bastion'),

@@ -1,7 +1,9 @@
+import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getTotalLevels } from '@/config/LevelsConfig';
-import { getShipHull } from '@/config/shipHulls';
+import { earnSector } from '@/config/mastery';
+import { getShipHull, unlockShipHull } from '@/config/shipHulls';
 import { AUTOSAVE_SLOT_ID, createSaveSlotRecord, writeSaveSlot } from '../SaveSlotStorage';
-import { savePolicy } from './modes';
+import { storyFlight, savePolicy } from './modes';
 import { syncHullUnlocks } from './records';
 import {
   MAX_CURRENT_SHIELDS,
@@ -52,6 +54,11 @@ export function crossingDestination(state: PlayerStateData) {
 
 /** Rewards are earned during the crossing, after the next planet was chosen. */
 export function finishCrossing(registry: PlayerStateRegistry, state: PlayerStateData) {
+  if (storyFlight(state.voyage)) {
+    earnSector(state.hull ?? 'vanguard', state.level);
+    if (state.level === 3) unlockShipHull('falcon');
+    if (state.level === 9) unlockShipHull('tempest');
+  }
   syncHullUnlocks(state);
   const destination = crossingDestination(state);
   const changes = { score: state.score, passages: state.passages };
@@ -75,13 +82,18 @@ export function finishCrossing(registry: PlayerStateRegistry, state: PlayerState
 /** The campaign and New Game+ both launch through the refit bay. */
 export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = false) {
   const state = getPlayerState(registry);
+  const hp = getPlayerMaxHp(state);
+  const repaired = getGameplayDifficultyTier() === 'nightmare' ? Math.min(hp, state.currentHp + 2) : hp;
   const next = updatePlayerState(registry, {
     level: state.level + 1,
-    currentHp: getPlayerMaxHp(state) - Number(hotLaunch),
+    currentHp: Math.max(1, repaired - Number(hotLaunch)),
     hotLaunch,
     currentShields: Math.min(
       MAX_CURRENT_SHIELDS,
-      state.upgrades.shield + getShipHull(state.hull).startingShields + Number(earnedLaunchShield(state))
+      state.upgrades.shield +
+        getShipHull(state.hull).startingShields +
+        Number(earnedLaunchShield(state)) +
+        Number(state.discipline === 'guard')
     ),
   });
   syncHullUnlocks(next);

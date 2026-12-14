@@ -6,8 +6,8 @@
   display: grid;
   gap: clamp(8px, 1.8cqh, 16px);
   text-align: left;
-  color: #bad1df;
-  font: 500 16px/1.26 var(--f-label);
+  color: var(--t-secondary);
+  font: 600 16px/1.35 var(--f-label);
   background: linear-gradient(145deg, #102439fa, #040c18fa);
 }
 .flight-board .ui-heading {
@@ -32,8 +32,8 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 16px;
-  border: 1px solid #347790;
+  gap: var(--panel-gap);
+  border: 1px solid var(--key-edge);
   border-left: 3px solid #80d5f6;
   padding: 15px;
   cursor: pointer;

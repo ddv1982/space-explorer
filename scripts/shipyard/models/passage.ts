@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ShipHullId } from '../../../src/config/shipHulls';
+import { fleetModels } from './fleet';
 import { buildBastionShip, buildKestrelShip, buildPlayerShip } from './playerShip';
 import { MATERIALS, box, ellipsoid, podY, slab } from './kit';
 import { bandY, ringZ } from './bossKit';
@@ -163,6 +164,12 @@ function harbour() {
 
 // The rear camera exposes the nozzle petals hidden in the overhead combat view.
 const rearModels = {
+  falcon: { build: fleetModels.falcon, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  spectre: { build: fleetModels.spectre, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  tempest: { build: fleetModels.tempest, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  leviathan: { build: fleetModels.leviathan, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  eclipse: { build: fleetModels.eclipse, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+
   vanguard: { build: interceptor, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
   kestrel: { build: buildKestrelShip, x: 3.05, y: -19.2, z: 1.4, radius: 1.53 },
   bastion: { build: buildBastionShip, x: 5.2, y: -19, z: 1.68, radius: 2.13 },

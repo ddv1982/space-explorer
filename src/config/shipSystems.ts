@@ -1,9 +1,10 @@
+import { fleetCatalog } from './fleetCatalog';
 /**
  * Ship systems: free picks that change how the ship plays, offered at the refit bay. Once picked, a slot
  * can be changed to another of its options: freely at any later refit bay, and mid-run from the pause
  * panel. Nothing needs input, so touch and keyboard stay equal. Stat upgrades are bought separately.
  *
- * The main gun is not a pick: from sector 3 on the ship flies Lance, and the swap key borrows one of the
+ * The main gun is not a pick: from sector 3 the ship uses its home gun, and the swap key borrows one of the
  * two special guns for as long as `SPECIAL_GUN_CHARGE` lasts (see below).
  */
 export type MainGunId = 'lance' | 'scatter' | 'seekers';
@@ -17,27 +18,9 @@ export interface SystemResonance {
   description: string;
 }
 
-const SYSTEM_RESONANCES: Record<SupportSystemId, Record<LateSystemId, SystemResonance>> = {
-  magnet: {
-    overdrive: { name: 'SIPHON DRIVE', description: 'Pickups trigger a 1.5 s rapid-fire burst.' },
-    bulwark: { name: 'SALVAGE PLATE', description: 'Every 4 pulled pickups restores +1 shield.' },
-    salvager: { name: 'SCAVENGER FLUX', description: 'Pulled pickups restore +12% gun charge.' },
-  },
-  surgeCore: {
-    overdrive: { name: 'SLIPSTREAM', description: 'Grazing extends your kill chain and boosts surge charge.' },
-    bulwark: { name: 'AEGIS PULSE', description: 'Shield hits clear a wider radius as surge builds.' },
-    salvager: { name: 'PHASE ECHO', description: 'Surge pulses deploy a free Spectre decoy.' },
-  },
-  wingman: {
-    overdrive: { name: 'SYNC VOLLEY', description: 'At ×3 chain or higher, Wingman fires every volley.' },
-    bulwark: { name: 'AEGIS WING', description: 'Wingman intercepts an incoming shot every 5 s.' },
-    salvager: { name: 'GHOST WING', description: 'Deploying a decoy fires a 3-bolt flanking salvo.' },
-  },
-};
-
 export function getSystemResonance(systems: ShipSystems): SystemResonance | null {
   if (!systems.support || !systems.late) return null;
-  return SYSTEM_RESONANCES[systems.support][systems.late];
+  return fleetCatalog.resonances[systems.support][systems.late];
 }
 
 export interface ShipSystems {
@@ -66,53 +49,12 @@ export function fittingFrame(id: LateSystemId) {
   return id === 'overdrive' ? 1 : id === 'bulwark' ? 4 : 7;
 }
 
-const SHIP_SYSTEM_SLOTS: readonly ShipSystemSlotDef[] = [
-  {
-    slot: 'support',
-    title: 'SUPPORT SYSTEM',
-    shortTitle: 'SUPPORT',
-    offeredAfterLevel: 3,
-    options: [
-      { id: 'magnet', name: 'MAGNET', description: 'Pickups drift toward your ship.' },
-      {
-        id: 'surgeCore',
-        name: 'SURGE CORE',
-        description: 'Close calls charge the surge faster and it reaches further.',
-      },
-      { id: 'wingman', name: 'WINGMAN', description: 'A drone at your side adds a shot to every other volley.' },
-    ],
-  },
-  {
-    slot: 'late',
-    title: 'COMBAT DOCTRINE',
-    shortTitle: 'DOCTRINE',
-    offeredAfterLevel: 6,
-    options: [
-      {
-        id: 'overdrive',
-        name: 'INTERCEPTOR',
-        description: 'Chains speed up fire. Graze to offset slower recharge.',
-      },
-      {
-        id: 'bulwark',
-        name: 'DREADNOUGHT',
-        description: 'Shield bursts clear shots. Rebuild a shield for 50% charge.',
-      },
-      {
-        id: 'salvager',
-        name: 'SPECTRE',
-        description: 'Aces drop twice. Grazing casts a decoy for 10% charge.',
-      },
-    ],
-  },
-];
-
 export const NO_SHIP_SYSTEMS: ShipSystems = { support: null, late: null };
 
 /** A slot's title and options, e.g. to offer them again at the refit bay. */
 export function getShipSystemSlot(slot: ShipSystemSlot): ShipSystemSlotDef {
   // Every slot is authored above, so the lookup cannot miss.
-  return SHIP_SYSTEM_SLOTS.find((def) => def.slot === slot)!;
+  return fleetCatalog.slots.find((def) => def.slot === slot)!;
 }
 
 function optionIds(slot: ShipSystemSlot): readonly ShipSystemId[] {
@@ -129,7 +71,7 @@ export function normalizeShipSystems(value: unknown): ShipSystems {
 
 /** The pick to offer after clearing `level`: the earliest unlocked slot that is still empty. */
 export function getPendingShipSystemSlot(level: number, systems: ShipSystems): ShipSystemSlotDef | null {
-  return SHIP_SYSTEM_SLOTS.find((def) => level >= def.offeredAfterLevel && systems[def.slot] === null) ?? null;
+  return fleetCatalog.slots.find((def) => level >= def.offeredAfterLevel && systems[def.slot] === null) ?? null;
 }
 
 /** Puts `id` in its slot. Usable anywhere a pick changes: the refit bay and the pause panel. */
@@ -155,7 +97,7 @@ interface PickedShipSystem {
 
 /** The run's picks in slot order, for the pause panel and the refit bay; empty slots are left out. */
 export function describePickedShipSystems(systems: ShipSystems): PickedShipSystem[] {
-  return SHIP_SYSTEM_SLOTS.flatMap((def) => {
+  return fleetCatalog.slots.flatMap((def) => {
     const option = def.options.find((candidate) => candidate.id === systems[def.slot]);
     return option ? [{ slot: def.slot, title: def.title, shortTitle: def.shortTitle, option }] : [];
   });
@@ -188,55 +130,10 @@ export interface MainGunProfile {
   seekDegreesPerSecond: number;
 }
 
-const STANDARD_GUN: MainGunProfile = {
-  name: 'STANDARD',
-  look: 'bolt',
-  cooldownScale: 1,
-  spreadDegrees: [0],
-  pierce: false,
-  seekDegreesPerSecond: 0,
-};
-
-/**
- * Lance is the home gun from sector 3 on; Scatter and Seekers are the special guns, used on the charge.
- * Tuned by measurement, not only arithmetic: 40 s of sector 5 with autofire and a sweeping ship scored
- * 72k-132k with the standard gun over four runs, and each of these landed inside that spread.
- */
-const GUN_PROFILES: Record<MainGunId, MainGunProfile> = {
-  // One target: 0.77x the standard gun. Two in a line: 1.54x. Rewards lining ships up.
-  lance: {
-    name: 'LANCE',
-    look: 'lance',
-    cooldownScale: 1.3,
-    spreadDegrees: [0],
-    pierce: true,
-    seekDegreesPerSecond: 0,
-  },
-  // All three hit up close: 1.67x. Only the centre shot at range: 0.56x. Rewards flying in.
-  scatter: {
-    name: 'SCATTER',
-    look: 'pellet',
-    cooldownScale: 1.8,
-    spreadDegrees: [-13, 0, 13],
-    pierce: false,
-    seekDegreesPerSecond: 0,
-  },
-  // Half the shots of the standard gun, but almost every one connects. Rewards dodging over aiming.
-  seekers: {
-    name: 'SEEKERS',
-    look: 'dart',
-    cooldownScale: 2,
-    spreadDegrees: [0],
-    pierce: false,
-    seekDegreesPerSecond: 150,
-  },
-};
-
-/** The order the swap key steps through: Lance -> Scatter -> Seekers -> Lance. */
 const MAIN_GUN_CYCLE: readonly MainGunId[] = ['lance', 'scatter', 'seekers'];
 
 export function getMainGunProfile(gun: MainGunId | null): MainGunProfile {
-  return gun ? GUN_PROFILES[gun] : STANDARD_GUN;
+  return gun ? fleetCatalog.guns[gun] : fleetCatalog.standard;
 }
 
 export function getNextMainGun(gun: MainGunId): MainGunId {

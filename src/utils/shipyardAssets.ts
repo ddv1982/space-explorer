@@ -3,6 +3,7 @@ import { setLogicalFrameSize } from './generatedTexture';
 import { h, mountUiLayer, setStatus } from '../ui/dom';
 import {
   SHIPYARD_SPRITES,
+  isAlternateHull,
   shipyardFor,
   SPRITE_DENSITY,
   restingFrame,
@@ -46,7 +47,9 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
   if (!(scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
   if (scene.textures.exists(COMBAT_ATLAS_KEY)) return;
 
-  const entries = roster.filter((sprite) => !sprite.key.startsWith('boss-') && scene.textures.exists(sprite.key));
+  const entries = roster.filter(
+    (sprite) => !sprite.key.startsWith('boss-') && !isAlternateHull(sprite) && scene.textures.exists(sprite.key)
+  );
   if (entries.length < 2) return;
 
   const sorted = [...entries].sort((a, b) => b.height - a.height || b.width * b.frames - a.width * a.frames);

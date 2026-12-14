@@ -103,7 +103,7 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 4px 8px;
-  background: rgb(1 4 10 / 0.78);
+  background: var(--panel-shade);
   pointer-events: auto;
 }
 
@@ -119,7 +119,7 @@
 
 .ui-sheet .ui-heading {
   flex: none;
-  margin-bottom: 22px;
+  margin-bottom: var(--panel-gap);
 }
 
 .ui-sheet__done.ui-btn {

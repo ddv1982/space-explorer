@@ -66,7 +66,9 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   const enemyPool = new EnemyPool();
   enemyPool.create(scene, state.level);
-  enemyPool.setTargetProvider(() => (player.isAlive && !enemyPool.masked ? (enemyPool.decoy ?? player) : null));
+  enemyPool.setTargetProvider(() =>
+    player.isAlive && !player.phased && !enemyPool.masked ? (enemyPool.decoy ?? player) : null
+  );
   enemyPool.setPlayerDamage(player.damage);
 
   const lastLifeHelperWing = new LastLifeHelperWing({
@@ -95,7 +97,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   const collisionManager = new CollisionManager();
   collisionManager.setup(scene, player, bulletPool, enemyPool, asteroidGroup, hazardBeamSystem);
   collisionManager.setEffectsManager(effectsManager);
-  collisionManager.setBulletDamage(player.damage);
+  collisionManager.setBulletDamage(player.damage, state.discipline === 'assault');
 
   const scoreManager = new ScoreManager();
   scoreManager.addScore(state.score);
@@ -126,6 +128,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
 
   if (storyFlight(state.voyage)) {
     shipSystems.capacitor = hasSurvey(state.passages ?? 0, surveyBit(5, 2));
+    if (state.discipline === 'tech') shipSystems.signature.efficiency = 1.3;
     shipSystems.campaign = true;
   }
   const grazeSurge = new GrazeSurgeSystem(

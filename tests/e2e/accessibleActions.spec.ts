@@ -20,10 +20,10 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await pressControl(page.getByRole('button', { name: 'SETTINGS', exact: true }));
   const sheet = page.getByRole('dialog', { name: 'SETTINGS' });
   await expect(sheet).toBeVisible();
-  const difficultyLow = page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'LOW' });
+  const difficultyLow = page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'EXPLORER' });
   await pressControl(difficultyLow);
   await expect(difficultyLow).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Difficulty set to LOW.')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.getByText('Difficulty set to EXPLORER.')).toHaveAttribute('aria-live', 'polite');
 
   // Sliders answer both the keyboard and a pointer on their track.
   const volume = page.getByRole('slider', { name: 'MUSIC VOLUME' });
@@ -67,10 +67,9 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await pressControl(settings);
   await expect(settings).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Save to SLOT 1' })).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'LOW' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await expect(
+    page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'EXPLORER' })
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Quality applies after restart.')).toBeVisible();
   const pauseVolume = page.getByRole('slider', { name: 'MUSIC VOLUME' });
   await pressControl(pauseVolume, 'ArrowRight');

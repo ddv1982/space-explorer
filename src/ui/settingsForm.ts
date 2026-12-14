@@ -1,5 +1,5 @@
 import { radioSetting } from '@/config/story/chapters';
-import type { GameplayDifficultyTier } from '../config/gameplayDifficulty';
+import { DIFFICULTIES, difficultyNames, type GameplayDifficultyTier } from '../config/gameplayDifficulty';
 import type { VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
@@ -36,17 +36,18 @@ interface TierSelector<T extends string> {
   setValue: (tier: T) => void;
 }
 
-/** `LABEL: VALUE` beside one segment per tier; the selected segment is the solid primary. */
+/** One label per row. The pressed segment carries the current setting. */
 function createTierSelector<T extends string>(config: {
   label: string;
   tiers: readonly T[];
+  names?: Record<T, string>;
   value: T;
   onSelect: (tier: T) => boolean;
 }): TierSelector<T> {
   let value = config.value;
-  const caption = h('span', { 'aria-hidden': 'true' });
+  const caption = h('span', { 'aria-hidden': 'true' }, config.label.toUpperCase());
   const buttons = config.tiers.map((tier) => {
-    const label = tier.toUpperCase();
+    const label = (config.names?.[tier] ?? tier).toUpperCase();
     const button = h('button', { type: 'button', className: 'ui-btn' }, label);
     // Segments share the row in proportion to their label length.
     button.style.flexGrow = String(label.length + 3);
@@ -65,7 +66,6 @@ function createTierSelector<T extends string>(config: {
     ),
     setValue(next) {
       value = next;
-      caption.textContent = `${config.label.toUpperCase()}: ${next.toUpperCase()}`;
       buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(config.tiers[index] === next)));
     },
   };
@@ -86,7 +86,8 @@ export function createSettingsForm(config: {
 }): SettingsForm {
   const difficulty = createTierSelector({
     label: 'Difficulty',
-    tiers: ['low', 'normal', 'high'],
+    tiers: DIFFICULTIES,
+    names: difficultyNames,
     value: config.difficulty,
     onSelect: config.onSelectDifficulty,
   });

@@ -1,3 +1,4 @@
+import { fleetCatalog } from '../../src/config/fleetCatalog';
 import { PLANET_INTERMISSION_PROFILES } from '../../src/config/planetProfiles';
 import { shaders } from '../../src/config/shaders';
 import { SFX } from '../../src/systems/audio/sfx/recipes';
@@ -26,6 +27,7 @@ test('release campaign recovers from a lost download and boots every expedition'
     JSON.parse(
       JSON.stringify({
         levels: LEVELS,
+        fleetCatalog,
         story,
         paths: SECTOR_PATHS,
         sites: EXPEDITION,

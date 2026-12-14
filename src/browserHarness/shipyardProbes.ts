@@ -10,7 +10,9 @@ export function createShipyardProbes(game: Phaser.Game) {
     getShipyardSnapshot: () => {
       const scene = game.scene.getScene('Game');
       const keys = new Set<string>(
-        shipyardFor(gameSession(scene)?.levelManager.getLevelConfig().boss).map((asset) => asset.key)
+        shipyardFor(gameSession(scene)?.levelManager.getLevelConfig().boss, gameSession(scene)?.player.hull.id).map(
+          (asset) => asset.key
+        )
       );
       const sprites = scene.children.list.filter(
         (child): child is Phaser.Physics.Arcade.Sprite =>

@@ -1,3 +1,4 @@
+import { hullTint } from '@/config/mastery';
 import Phaser from 'phaser';
 import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
@@ -16,7 +17,6 @@ const BOB_PERIOD_MS = 2600;
 const ORBIT_PERIOD_MS = 9000;
 
 export interface MenuHero {
-  setHull: (hull: ShipHullSpec) => void;
   update: (delta: number) => void;
   destroy: () => void;
 }
@@ -135,10 +135,11 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
   if (!hero || !scene.textures.exists(hull.textureKey)) return null;
   generateEffectsParticleTextures(scene);
 
-  let engines = createHeroEngines(scene, hero, hull);
+  const engines = createHeroEngines(scene, hero, hull);
   const ship = scene.add
     .image(hero.x, hero.y, hull.textureKey, String(bankToFrame(0, PLAYER_SPRITE.frames)))
     .setScale(hero.scale)
+    .setTint(hullTint(hull.id))
     .setDepth(11);
   const lights = lightHero(scene, ship, hero.shipHeight, hull.engineTint);
   const reducedMotion = prefersReducedMotion();
@@ -162,15 +163,6 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
   if (reducedMotion) engines.exhaust.stop();
 
   return {
-    setHull(next) {
-      if (ship.texture.key === next.textureKey || !scene.textures.exists(next.textureKey)) return;
-      ship.setTexture(next.textureKey, ship.frame.name);
-      lights?.engine.setColor(next.engineTint);
-      for (const object of engines.objects) object.destroy();
-      engines = createHeroEngines(scene, hero, next);
-      if (reducedMotion) engines.exhaust.stop();
-      pose();
-    },
     update(delta) {
       if (reducedMotion || !Number.isFinite(delta)) return;
       elapsed += delta;

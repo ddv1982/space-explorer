@@ -58,6 +58,12 @@ export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   sheet('player-ship', 'player', 36, 44, 9, 35),
   sheet('kestrel-ship', 'kestrel', 36, 44, 9, 38),
   sheet('bastion-ship', 'bastion', 36, 44, 9, 28),
+  sheet('falcon-ship', 'falcon', 36, 44, 9, 40),
+  sheet('spectre-ship', 'spectre', 36, 44, 9, 34),
+  sheet('tempest-ship', 'tempest', 36, 44, 9, 32),
+  sheet('leviathan-ship', 'leviathan', 36, 44, 9, 28),
+  sheet('eclipse-ship', 'eclipse', 36, 44, 9, 37),
+  sheet('command', 'command', 88, 56, 3),
   sheet('fittings', 'fittings', 36, 44, 9),
   sheet('orbital', 'orbital', 92, 88, 3),
   sheet('frontier', 'frontier', 108, 88, 3),
@@ -82,12 +88,16 @@ export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
 ];
 
 // Barrage is the initial frame of a pooled boss. Other hulls are local to the fight.
-export function shipyardFor(boss?: BossConfig | null) {
-  return SHIPYARD_SPRITES.filter(
-    (spec) =>
-      !spec.key.startsWith('boss-') ||
-      spec.key === 'boss-barrage' ||
-      boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
+export function isAlternateHull(spec: ShipyardSpriteSpec) {
+  return spec.key.endsWith('-ship') && spec.file !== 'helper' && spec.file !== 'player';
+}
+export function shipyardFor(boss?: BossConfig | null, hull = 'vanguard') {
+  return SHIPYARD_SPRITES.filter((spec) =>
+    isAlternateHull(spec)
+      ? spec.file === hull
+      : !spec.key.startsWith('boss-') ||
+        spec.key === 'boss-barrage' ||
+        boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
   );
 }
 

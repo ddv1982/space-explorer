@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { getSelectedShipHull } from '@/config/shipHulls';
+import { shipyardFor } from '@/config/shipyardSprites';
+import { queueShipyardAssets, finishShipyardLoading } from '@/utils/shipyardAssets';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { menuActions } from './menuScene/actions';
 import { isSaveStorageAvailable, listSaveSlots } from '@/systems/SaveSlotStorage';
@@ -36,7 +39,14 @@ export class MenuScene extends Phaser.Scene {
     super({ key: 'Menu' });
   }
 
+  private roster = shipyardFor();
+  preload() {
+    this.roster = shipyardFor(null, getSelectedShipHull());
+    queueShipyardAssets(this, this.roster);
+  }
+
   create(): void {
+    if (!finishShipyardLoading(this, this.roster)) return;
     const menuConfig = getLevelConfig(1);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.handleSceneShutdown, context: this });
     this.cameras.main.setBackgroundColor(menuConfig.bgColor);
@@ -53,7 +63,7 @@ export class MenuScene extends Phaser.Scene {
         audioManager.playUi();
       },
       status: (message, error) => this.refreshSaveSlots(message, error),
-      showHull: (hull) => this.hero?.setHull(hull),
+      showHull: () => this.scene.restart(),
       launch: () => startFreshRun(this),
       expedition: (mode, seed) => startExpedition(this, mode, seed),
       resume: ({ playerState, runSummary }) => {
