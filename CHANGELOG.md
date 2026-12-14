@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.1] - 2026-12-14
+
+### Refit bay polish and v14 maintainability cleanup
+
+- Removed the flat 2D shield ellipse and misaligned upgrade tick overlays drawn over the docked ship in the refit bay so every hull stays clean and unobstructed on the landing pad.
+- Added a gzipped application JS guardrail (`<= 185 KiB` gzip, `<= 520 KiB` raw) in `scripts/bundle-report.ts` so bundle checks track real download cost without forcing compressed identifiers in source files.
+- Clarified the new v14 combat and progression modules (`command.ts`, `signature.ts`, `mastery.ts`, `pressure.ts`), stopped non-drawing signature abilities from marking the battlefield graphics overlay dirty every frame, and cleared active command wings on player loss and battlefield teardown.
+- Added unit tests covering `CommandWing` hardpoints and unlocks, `Interception` lock-on/cancel behavior, and `Signature` ability effects across hulls, and removed duplicate responsive rules from `fleet-layout.css`.
+
 ## [14.0.0] - 2026-12-14
 
 ### Fleet Command

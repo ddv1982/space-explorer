@@ -45,11 +45,6 @@ export function createHangar(
     .image(ship.x, ship.y, 'fittings')
     .setDisplaySize(unit * (alternate ? 0.47 : 0.63), unit * (alternate ? 0.28 : 0.51))
     .setDepth(6.5);
-  const hardware = scene.add
-    .graphics()
-    .setPosition(x, y)
-    .setScale(unit / 400)
-    .setDepth(7);
   const service = [-1, 1].map((side) => {
     const drone = scene.add
       .image(x + side * unit * 0.34, y + unit * 0.14, 'helper-ship')
@@ -68,24 +63,9 @@ export function createHangar(
     return drone;
   });
   function install() {
-    const { upgrades } = state;
     const style = state.systems.late;
     fittings.setVisible(!!style);
     if (style) fittings.setFrame(String(fittingFrame(style)), false, false);
-    hardware.clear();
-    for (const side of [-1, 1]) {
-      hardware.fillStyle(0xffb450);
-      for (let i = 0; i < upgrades.hp; i++) hardware.fillRect(side * (27 + i * 5) - 2, 62, 3, 7);
-      hardware.fillStyle(0x84f6ff);
-      for (let i = 0; i < upgrades.damage; i++) hardware.fillRect(side * (67 + i * 5) - 2, 43, 3, 10);
-      hardware.fillStyle(0xffdf9a);
-      for (let i = 0; i < upgrades.turrets; i++) hardware.fillCircle(side * (91 - i * 9), 67, 3);
-      if (upgrades.fireRate) hardware.fillRect(side * 22 - 6, 99, 12, 2 + upgrades.fireRate);
-    }
-    if (upgrades.shield) {
-      hardware.lineStyle(1.5, 0x71ddff, 0.65);
-      hardware.strokeEllipse(0, 51, 248 + upgrades.shield * 5, 122);
-    }
     if (motion) scene.tweens.add({ targets: ramp, alpha: { from: 0.88, to: 0.46 }, duration: 600 });
   }
   install();
@@ -95,7 +75,6 @@ export function createHangar(
     launch() {
       for (const drone of service) drone.setVisible(false);
       fittings.setVisible(false);
-      hardware.setVisible(false);
       return ship;
     },
   };

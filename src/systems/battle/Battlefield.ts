@@ -100,6 +100,9 @@ export class Battlefield {
     scene.events.on(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }
   destroy() {
+    this.command.clear();
+    this.intercept.cancel();
+    this.signature.stop();
     this.equipment.destroy();
     this.s.enemyPool.onDefeat = undefined;
     this.s.enemyPool.rivalStandsDown = undefined;
@@ -114,6 +117,8 @@ export class Battlefield {
     this.hit();
     this.s.calls?.cancel('worried');
     this.clearInk();
+    this.command.clear();
+    this.intercept.cancel();
     this.signature.stop();
     this.equipment.clear();
     this.bossSupport.standDown();
@@ -244,15 +249,7 @@ export class Battlefield {
     enemyPool.getAllEnemies(this.ships);
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
-    const meter = this.s.shipSystems.signature;
-    this.signature.update(
-      dt,
-      activate,
-      this.ships,
-      incoming,
-      this.getBoss(),
-      meter.remaining > 0 || activate ? this.drawInk() : this.ink
-    );
+    this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);
     const { player, director } = this.s;

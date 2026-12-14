@@ -1,15 +1,15 @@
 import type Phaser from 'phaser';
-import type { EnemyBullet } from '@/entities/EnemyBullet';
-import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import type { Boss } from '@/entities/enemies/Boss';
 import type { ShipHullId } from '@/config/shipHulls';
+import type { Boss } from '@/entities/enemies/Boss';
+import type { EnemyBase } from '@/entities/enemies/EnemyBase';
+import type { EnemyBullet } from '@/entities/EnemyBullet';
+import { audioManager } from '../AudioManager';
+import { createShipLabel } from '../effects/ephemeralOverlayTweens';
+import { damageEnemy } from './actions';
 import type { BattlefieldContext } from './contracts';
 import { clearShots } from './fields';
-import { damageEnemy } from './actions';
-import { createShipLabel } from '../effects/ephemeralOverlayTweens';
-import { audioManager } from '../AudioManager';
 
-const duration: Record<ShipHullId, number> = {
+const SIGNATURE_DURATION_MS: Record<ShipHullId, number> = {
   vanguard: 1100,
   falcon: 420,
   bastion: 3000,
@@ -19,114 +19,141 @@ const duration: Record<ShipHullId, number> = {
   leviathan: 8000,
   eclipse: 5000,
 };
-type Context = Pick<BattlefieldContext, 'scene' | 'player' | 'bulletPool' | 'effectsManager' | 'shipSystems'> & {
+
+type SignatureContext = Pick<
+  BattlefieldContext,
+  'scene' | 'player' | 'bulletPool' | 'effectsManager' | 'shipSystems'
+> & {
   enemyPool: Pick<BattlefieldContext['enemyPool'], 'findNearestEnemyAhead'>;
 };
+
 export class Signature {
-  private volley = 0;
+  private volleyCooldownMs = 0;
   private escorts: Phaser.GameObjects.Image[] = [];
-  private arcs: { x: number; y: number }[] = [];
-  private readonly id: ShipHullId;
-  constructor(private readonly s: Context) {
-    this.id = s.player.hull.id;
+  private chainPoints: { x: number; y: number }[] = [];
+  private readonly hullId: ShipHullId;
+
+  constructor(private readonly context: SignatureContext) {
+    this.hullId = context.player.hull.id;
   }
-  stop() {
-    this.s.shipSystems.signature.remaining = 0;
-    if (this.id === 'spectre') this.s.player.phased = false;
-    for (const ship of this.escorts) ship.setVisible(false);
-    this.arcs.length = 0;
+
+  stop(): void {
+    this.context.shipSystems.signature.remaining = 0;
+    if (this.hullId === 'spectre') this.context.player.phased = false;
+    for (const escort of this.escorts) escort.setVisible(false);
+    this.chainPoints.length = 0;
   }
+
   update(
     dt: number,
-    fire: boolean,
+    activate: boolean,
     ships: EnemyBase[],
     shots: EnemyBullet[],
     boss: Boss | null,
-    ink: Phaser.GameObjects.Graphics
-  ) {
-    const { scene, player, shipSystems, bulletPool, effectsManager, enemyPool } = this.s;
+    drawOverlay: () => Phaser.GameObjects.Graphics
+  ): void {
+    const { scene, player, shipSystems, bulletPool, effectsManager, enemyPool } = this.context;
     const meter = shipSystems.signature;
     const wasActive = meter.remaining > 0;
     meter.advance(dt);
-    if (wasActive && !meter.remaining) this.stop();
-    if (fire && meter.trigger(duration[this.id])) {
-      this.volley = 0;
+    if (wasActive && meter.remaining === 0) this.stop();
+
+    if (activate && meter.trigger(SIGNATURE_DURATION_MS[this.hullId])) {
+      this.volleyCooldownMs = 0;
       audioManager.playSfx('gunSwap');
       createShipLabel(scene, player.x, player.y, player.hull.ability.toUpperCase(), '#8effec', 1300);
       effectsManager.createSurgePulse(player.x, player.y);
-      switch (this.id) {
-        case 'falcon':
-          player.dash();
-          break;
-        case 'bastion':
-          player.brace();
-          clearShots(shots, player, 165);
-          break;
-        case 'spectre':
-          player.phased = true;
-          break;
-        case 'tempest': {
-          clearShots(shots, player, 200);
-          this.arcs.push({ x: player.x, y: player.y });
-          const targets = ships.filter(
-            (ship) => ship.active && ship.y > 0 && !ship.standingDown && !ship.order?.retreat
-          );
-          if (boss?.active && boss.vulnerable) targets.push(boss);
-          if (boss?.twin?.active && boss.twin.vulnerable) targets.push(boss.twin);
-          for (let i = 0; i < 6 && targets.length; i++) {
-            const start = this.arcs[i];
-            const distance = (s: EnemyBase) => Math.hypot(s.x - start.x, s.y - start.y);
-            targets.sort((a, b) => distance(b) - distance(a));
-            const target = targets.pop()!;
-            this.arcs.push({ x: target.x, y: target.y });
-            damageEnemy(this.s, target, player.damage * 3);
-          }
-          break;
-        }
+      this.triggerImmediateEffect(ships, shots, boss);
+    }
+
+    const active = meter.remaining > 0;
+    if (this.hullId === 'eclipse' && (active || wasActive)) {
+      for (const shot of shots) {
+        if (shot.active) shot.setFold(active);
       }
     }
-    const active = meter.remaining > 0;
-    if (this.id === 'eclipse' && (active || wasActive)) for (const shot of shots) if (shot.active) shot.setFold(active);
     if (!active) return;
+
     const { x, y } = player;
-    if (this.id === 'bastion' || this.id === 'eclipse')
-      ink.lineStyle(2, player.engineTint, 0.8).strokeCircle(x, y, this.id === 'bastion' ? 32 : 78);
-    for (let i = 1; i < this.arcs.length; i++) {
-      const a = this.arcs[i - 1],
-        b = this.arcs[i];
-      ink.lineStyle(3, 0x68edff, meter.remaining / 450).lineBetween(a.x, a.y, b.x, b.y);
+    if (this.hullId === 'bastion' || this.hullId === 'eclipse') {
+      drawOverlay()
+        .lineStyle(2, player.engineTint, 0.8)
+        .strokeCircle(x, y, this.hullId === 'bastion' ? 32 : 78);
     }
-    this.volley -= dt;
-    switch (this.id) {
+
+    if (this.chainPoints.length > 1) {
+      const overlay = drawOverlay();
+      const alpha = meter.remaining / SIGNATURE_DURATION_MS.tempest;
+      for (let i = 1; i < this.chainPoints.length; i++) {
+        const from = this.chainPoints[i - 1];
+        const to = this.chainPoints[i];
+        overlay.lineStyle(3, 0x68edff, alpha).lineBetween(from.x, from.y, to.x, to.y);
+      }
+    }
+
+    this.volleyCooldownMs -= dt;
+    switch (this.hullId) {
       case 'leviathan':
         for (let i = 0; i < 2; i++) {
-          const ship = (this.escorts[i] ??= scene.add.image(0, 0, 'helper-ship').setDepth(4.5).setTint(0x87ffcc));
-          const sx = Math.max(14, Math.min(scene.scale.width - 14, x + (i ? 56 : -56)));
-          ship.setVisible(true).setPosition(sx, y + 12);
-          if (this.volley <= 0) bulletPool.fire(sx, y - 6, 0, -590, {}, 'dart');
+          const escort = (this.escorts[i] ??= scene.add.image(0, 0, 'helper-ship').setDepth(4.5).setTint(0x87ffcc));
+          const escortX = Math.max(14, Math.min(scene.scale.width - 14, x + (i === 0 ? -56 : 56)));
+          escort.setVisible(true).setPosition(escortX, y + 12);
+          if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, {}, 'dart');
         }
-        if (this.volley <= 0) this.volley = 220;
+        if (this.volleyCooldownMs <= 0) this.volleyCooldownMs = 220;
         break;
       case 'kestrel':
-        if (this.volley <= 0) {
-          for (const side of [-1, 1])
-            bulletPool.fire(
-              x,
-              y - 20,
-              side * 230,
-              -440,
-              { seekDegreesPerSecond: 230, findTarget: (x, y) => enemyPool.findNearestEnemyAhead(x, y) },
-              'dart'
-            );
-          this.volley = 145;
+        if (this.volleyCooldownMs <= 0) {
+          const findTarget = (originX: number, originY: number) => enemyPool.findNearestEnemyAhead(originX, originY);
+          bulletPool.fire(x, y - 20, -230, -440, { seekDegreesPerSecond: 230, findTarget }, 'dart');
+          bulletPool.fire(x, y - 20, 230, -440, { seekDegreesPerSecond: 230, findTarget }, 'dart');
+          this.volleyCooldownMs = 145;
         }
         break;
       case 'vanguard':
-        if (this.volley <= 0) {
-          for (let i = -3; i <= 3; i++) bulletPool.fire(x, y - 20, 95 * i, -660, { pierce: true }, 'lance');
-          this.volley = 235;
+        if (this.volleyCooldownMs <= 0) {
+          for (let offset = -3; offset <= 3; offset++) {
+            bulletPool.fire(x, y - 20, 95 * offset, -660, { pierce: true }, 'lance');
+          }
+          this.volleyCooldownMs = 235;
         }
         break;
+    }
+  }
+
+  private triggerImmediateEffect(ships: EnemyBase[], shots: EnemyBullet[], boss: Boss | null): void {
+    const { player } = this.context;
+    switch (this.hullId) {
+      case 'falcon':
+        player.dash();
+        break;
+      case 'bastion':
+        player.brace();
+        clearShots(shots, player, 165);
+        break;
+      case 'spectre':
+        player.phased = true;
+        break;
+      case 'tempest': {
+        clearShots(shots, player, 200);
+        this.chainPoints.length = 0;
+        this.chainPoints.push({ x: player.x, y: player.y });
+        const candidates = ships.filter(
+          (ship) => ship.active && ship.y > 0 && !ship.standingDown && !ship.order?.retreat
+        );
+        if (boss?.active && boss.vulnerable) candidates.push(boss);
+        if (boss?.twin?.active && boss.twin.vulnerable) candidates.push(boss.twin);
+
+        for (let hop = 0; hop < 6 && candidates.length > 0; hop++) {
+          const origin = this.chainPoints[hop];
+          const distanceToOrigin = (enemy: EnemyBase) => Math.hypot(enemy.x - origin.x, enemy.y - origin.y);
+          candidates.sort((a, b) => distanceToOrigin(b) - distanceToOrigin(a));
+          const nearest = candidates.pop()!;
+          this.chainPoints.push({ x: nearest.x, y: nearest.y });
+          damageEnemy(this.context, nearest, player.damage * 3);
+        }
+        break;
+      }
     }
   }
 }
