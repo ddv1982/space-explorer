@@ -9,7 +9,14 @@ mockPhaserModule();
 const { audioManager } = await import('../src/systems/AudioManager');
 const { applyVolumeSetting } = await import('../src/ui/settingsForm');
 function deck() {
-  const actions = { click: mock(), status: mock(), resume: mock(), launch: mock(), expedition: mock() };
+  const actions = {
+    showHull: mock(),
+    click: mock(),
+    status: mock(),
+    resume: mock(),
+    launch: mock(),
+    expedition: mock(),
+  };
   const registry = new Map<string, unknown>();
   const record = createSaveSlotRecord('slot-1', getPlayerState(registry), getRunSummary(registry));
   const io = {

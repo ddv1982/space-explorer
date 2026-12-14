@@ -56,6 +56,8 @@ export const MECHANISMS = ['turret', 'plate', 'door', 'fin', 'rotor', 'reactor',
 
 export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   sheet('player-ship', 'player', 36, 44, 9, 35),
+  sheet('kestrel-ship', 'kestrel', 36, 44, 9, 38),
+  sheet('bastion-ship', 'bastion', 36, 44, 9, 28),
   sheet('fittings', 'fittings', 36, 44, 9),
   sheet('orbital', 'orbital', 92, 88, 3),
   sheet('frontier', 'frontier', 108, 88, 3),

@@ -240,14 +240,14 @@ export class MobileControls {
    * along its foot: amber and draining while a special gun is out, cyan and refilling on Lance. `hint`
    * pulses a ring around it to point it out.
    */
-  setGunChargeState(gun: MainGunId | null, charge: number, hint: boolean): void {
+  setGunChargeState(gun: MainGunId | null, charge: number, hint: boolean, homeGun: MainGunId = 'lance'): void {
     if (hint !== this.swapHint) {
       this.swapHint = hint;
       this.syncSwapHintPulse();
       this.refreshVisibility();
     }
     const available = gun !== null;
-    const draining = available && gun !== 'lance';
+    const draining = available && gun !== homeGun;
     const steps = Math.max(0, Math.min(1, charge)) * SWAP_CHARGE_STEPS;
     // Rounded down on Lance, so the key never looks ready before the charge allows leaving; up while
     // draining, so a special gun never shows an empty bar.

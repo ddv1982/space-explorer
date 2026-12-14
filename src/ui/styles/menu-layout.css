@@ -84,7 +84,7 @@
   }
 }
 
-/* Short landscape phones: hero over SETTINGS on the left, run selection on the right. */
+/* Short landscape phones: hero over the hull selector and tools on the left, run selection on the right. */
 @container layer (max-height: 539px) and (min-width: 460px) {
   .menu {
     --title-size: 30px;
@@ -104,8 +104,8 @@
     display: grid;
     align-items: stretch;
     grid-template-columns: repeat(2, min(var(--launch-w), (100cqw - 48px) / 2));
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: 'hero run' 'settings run';
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'hero run' 'hulls run' 'settings run';
     justify-content: center;
     column-gap: 16px;
     row-gap: 4px;
@@ -114,6 +114,21 @@
 
   .menu__hero {
     grid-area: hero;
+  }
+
+  .menu-hulls {
+    grid-area: hulls;
+    margin: 0;
+  }
+  .menu-hulls__key.ui-btn {
+    --fs: 12px;
+    gap: 4px;
+    letter-spacing: 0.3px;
+  }
+  .menu-hulls__readout,
+  .menu-hulls__readout[data-locked] {
+    font-size: 12px;
+    letter-spacing: 0;
   }
 
   .menu__run {
@@ -210,11 +225,38 @@
   }
   .menu__hero {
     position: absolute;
-    left: 47%;
+    left: 46%;
     width: 26%;
-    top: 17%;
-    height: 43%;
+    top: 10%;
+    height: 42%;
   }
+  .menu-hulls {
+    position: absolute;
+    top: 51%;
+    right: 7cqw;
+    width: min(440px, 86cqw - var(--launch-w) - min(30cqw, 310px) - 36px);
+    background: radial-gradient(ellipse at center, #020b1eef 30%, transparent 76%);
+  }
+  .menu-hulls__readout {
+    background: linear-gradient(90deg, transparent, #021126dc 16% 84%, transparent);
+  }
+  @container layer (max-width: 1139px) {
+    .menu__hero {
+      left: 49%;
+    }
+    .menu-hulls__key.ui-btn {
+      --fs: 12px;
+      gap: 4px;
+      letter-spacing: 0.4px;
+    }
+  }
+  @container layer (max-height: 659px) {
+    .menu:has(.menu-slot:first-child:not([hidden])) {
+      --slot-h: 60px;
+      --slot-gap: 6px;
+    }
+  }
+
   .menu__run {
     width: 100%;
   }
@@ -281,4 +323,38 @@
 /* The autosave occupies the space normally used by the chart. */
 .menu:has(.menu-slot:first-child:not([hidden])) .menu__chart {
   display: none;
+}
+
+@container layer (max-width: 359px) or ((max-height: 539px) and (max-width: 519px)) {
+  .menu-hulls__key.ui-btn {
+    --fs: 11px;
+    gap: 3px;
+    letter-spacing: 0;
+  }
+}
+
+@container layer (max-height: 350px) and (min-width: 460px) {
+  .menu {
+    --title-size: 24px;
+    --tagline: 10px;
+    --tagline-gap: 2px;
+    --top: 6px;
+    --bottom: 6px;
+    --gap: 4px;
+    --launch-h: 44px;
+    --slot-h: 52px;
+    --hero-max: 112;
+  }
+}
+
+@container layer (max-height: 539px) and (max-width: 639px) {
+  .menu-slot[data-occupied] .menu-slot__load {
+    padding-inline: 10px 56px;
+  }
+  .menu-slot__systems {
+    letter-spacing: 0.3px;
+  }
+  .menu-slot__del.ui-btn {
+    right: 6px;
+  }
 }

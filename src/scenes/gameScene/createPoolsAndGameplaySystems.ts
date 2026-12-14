@@ -12,13 +12,15 @@ import type { EffectsManager } from '@/systems/EffectsManager';
 import { EnemyPool } from '@/systems/EnemyPool';
 import { GrazeSurgeSystem, SURGE_SCORE_PER_BULLET, type GrazeSurgeBullet } from '@/systems/GrazeSurgeSystem';
 import { SURGE_CORE } from '@/config/shipSystems';
+import { getShipHull } from '@/config/shipHulls';
 import { seedWaveRandom } from '@/systems/gameplayRandom';
 import { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { HazardBeamSystem } from '@/systems/HazardBeamSystem';
 import { LastLifeHelperWing } from '@/systems/LastLifeHelperWing';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { PicketTurretSystem } from '@/systems/PicketTurretSystem';
-import type { PlayerStateData } from '@/systems/PlayerState';
+import { collectShield, type PlayerStateData } from '@/systems/PlayerState';
+import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { ScoreManager } from '@/systems/ScoreManager';
 import { WaveManager } from '@/systems/WaveManager';
 
@@ -30,6 +32,7 @@ interface GameplaySetup {
   state: PlayerStateData;
   mirrored: boolean;
   isTerminalTransitionActive: () => boolean;
+  getGameplayNow?: () => number;
 }
 
 function createPowerUpGroup(
@@ -97,13 +100,29 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   const scoreManager = new ScoreManager();
   scoreManager.addScore(state.score);
 
+  const hull = getShipHull(state.hull);
+  let salvagePickups = 0;
   const powerUpGroup = createPowerUpGroup(setup, () => {
     const { support, late } = shipSystems.getSystems();
-    if (support === 'magnet' && late === 'salvager') shipSystems.adjustCharge(0.08);
+    if (support === 'magnet' && late === 'salvager') shipSystems.adjustCharge(0.12);
+    if (support === 'magnet' && late === 'overdrive') player.triggerSiphonBurst(1500);
+    if (support === 'magnet' && late === 'bulwark') {
+      salvagePickups += 1;
+      if (salvagePickups >= 4) {
+        salvagePickups = 0;
+        if (collectShield(player)) createShipLabel(scene, player.x, player.y, 'SALVAGE SHIELD', '#7fe3ff');
+      }
+    }
   });
   waveManager.setPowerUpGroup(powerUpGroup);
 
-  const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level);
+  const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level, hull.homeGun, {
+    getEnemyBullets: () => enemyPool.getEnemyBulletGroup().getChildren() as unknown as GrazeSurgeBullet[],
+    onIntercept: (x, y) => {
+      effectsManager.createGrazeSpark(x, y);
+      audioManager.playSfx('graze', stereoPan(scene, x));
+    },
+  });
 
   if (storyFlight(state.voyage)) {
     shipSystems.capacitor = hasSurvey(state.passages ?? 0, surveyBit(5, 2));
@@ -116,6 +135,10 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
       onGraze: (x, y) => {
         shipSystems.adjustCharge(0.015);
         shipSystems.onGraze?.();
+        const { support, late } = shipSystems.getSystems();
+        if (support === 'surgeCore' && late === 'overdrive' && setup.getGameplayNow) {
+          scoreManager.extendChain(setup.getGameplayNow(), 800);
+        }
         effectsManager.createGrazeSpark(x, y);
         audioManager.playSfx('graze', stereoPan(scene, x));
       },
@@ -123,11 +146,21 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
         if (clearedBullets > 0) {
           scoreManager.addScore(clearedBullets * SURGE_SCORE_PER_BULLET);
         }
+        shipSystems.onSurgePulse?.();
         effectsManager.createSurgePulse(x, y);
         audioManager.playSfx('surgePulse');
       },
     },
-    () => (shipSystems.getSystems().support === 'surgeCore' ? SURGE_CORE : undefined)
+    () => {
+      const { support, late } = shipSystems.getSystems();
+      const hasSurgeCore = support === 'surgeCore';
+      const slipstreamBoost = hasSurgeCore && late === 'overdrive' ? 1.25 : 1;
+      return {
+        grazeValueScale: (hasSurgeCore ? SURGE_CORE.grazeValueScale : 1) * hull.grazeChargeScale * slipstreamBoost,
+        clearRadiusScale: hasSurgeCore ? SURGE_CORE.clearRadiusScale : 1,
+        grazeRadiusScale: hull.grazeRadiusScale,
+      };
+    }
   );
 
   return {

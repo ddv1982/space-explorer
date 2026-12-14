@@ -1,4 +1,54 @@
+import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
+import { getSystemResonance, type SupportSystemId } from '../../src/config/shipSystems';
 import { expect, openMenu, pinQualityTier, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
+
+test('the deck keeps locked hulls out of launch and swaps the hero for unlocked hulls', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await openMenu(page);
+  const selector = page.getByRole('group', { name: 'Ship hull' });
+  await selector.getByRole('button', { name: /BASTION/ }).press('Enter');
+  await expect(selector.getByRole('status')).toContainText('Frontier Wave 8');
+  await expect(selector.getByRole('button', { name: 'VANGUARD' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'space-explorer.hulls.v1',
+      JSON.stringify({ selected: 'vanguard', kestrel: true, bastion: true })
+    )
+  );
+  await page.reload();
+  await waitForScene(page, 'Menu');
+  for (const id of SHIP_HULL_IDS) {
+    const hull = getShipHull(id);
+    const button = selector.getByRole('button', { name: hull.name, exact: true });
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(selector.getByRole('status')).toContainText(hull.role);
+    await expect
+      .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === hull.textureKey))
+      .toBe(true);
+  }
+  await page.reload();
+  await waitForScene(page, 'Menu');
+  await expect(selector.getByRole('button', { name: /BASTION/ })).toHaveAttribute('aria-pressed', 'true');
+  await startNewRun(page);
+  await expect
+    .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'bastion-ship' && o.hasBody))
+    .toBe(true);
+  assertNoBrowserErrors();
+});
+
+async function checkDoctrinePreviews(page: Page, support: SupportSystemId) {
+  const previews = page.locator('.pick__resonance');
+  await expect(previews).toHaveCount(3);
+  for (const [index, late] of (['overdrive', 'bulwark', 'salvager'] as const).entries()) {
+    const resonance = getSystemResonance({ support, late })!;
+    await expect(previews.nth(index)).toContainText(resonance.name);
+    await expect(previews.nth(index)).toContainText(resonance.description);
+  }
+}
 
 /** The pause panel's SYSTEMS card for one slot, e.g. `SUPPORT SYSTEM`. */
 function systemRow(page: Page, slotTitle: string) {
@@ -118,6 +168,10 @@ test('clearing sector 2 explains the special guns once, with nothing to pick; se
   await expect(card).toHaveCount(0);
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(3));
   await waitForScene(page, 'PlanetIntermission');
+  const supportPick = page.getByRole('dialog', { name: 'CHOOSE YOUR SUPPORT SYSTEM' });
+  await expect(supportPick).toBeVisible();
+  await expect(supportPick.locator('.pick__resonance')).toHaveCount(0);
+  await supportPick.getByRole('button', { name: 'MAGNET' }).click();
   await expect(page.getByRole('button', { name: /Continue to/ })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   assertNoBrowserErrors();
@@ -132,7 +186,10 @@ test('a picked system can be kept or swapped for free at a later refit bay, and 
   await startSector(page, 6, 'magnet');
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(6));
   await waitForScene(page, 'PlanetIntermission');
+  await checkDoctrinePreviews(page, 'magnet');
+  await page.getByRole('button', { name: 'DREADNOUGHT' }).click();
   const systems = page.getByRole('group', { name: 'Ship systems' });
+  await expect(systems.getByRole('status')).toContainText('SALVAGE PLATE');
   await expect(systems.getByRole('button', { name: /^Swap main gun/ })).toHaveCount(0);
   const support = systems.getByRole('button', { name: /^Swap support system/ });
   await expect(support).toHaveAccessibleName('Swap support system, now MAGNET');
@@ -160,7 +217,12 @@ test('a picked system can be kept or swapped for free at a later refit bay, and 
   expect((await snapshot(page)).activeScenes).toContain('PlanetIntermission');
 
   await support.click();
+  await expect(dialog.getByRole('button', { name: 'WINGMAN' })).toContainText('AEGIS WING');
   await dialog.getByRole('button', { name: /^WINGMAN/ }).click();
+  await expect(systems.getByRole('status')).toContainText('AEGIS WING');
+  await systems.getByRole('button', { name: /^Swap combat doctrine/ }).click();
+  await checkDoctrinePreviews(page, 'wingman');
+  await page.keyboard.press('Escape');
   await expect(support).toHaveAccessibleName('Swap support system, now WINGMAN');
   await page.getByRole('button', { name: /Continue to/ }).click();
   await waitForScene(page, 'Game');
@@ -169,6 +231,9 @@ test('a picked system can be kept or swapped for free at a later refit bay, and 
   await page.getByRole('tab', { name: 'SYSTEMS' }).click();
   await expect(systemRow(page, 'SUPPORT SYSTEM')).toContainText('WINGMAN');
   await expect(systemRow(page, 'MAIN GUN')).toHaveCount(0);
+  await expect(page.locator('.pause-resonance')).toContainText('AEGIS WING');
+  await systemRow(page, 'COMBAT DOCTRINE').getByRole('button').click();
+  await expect(page.locator('.pause-resonance')).toContainText('GHOST WING');
   await page.screenshot({ path: test.info().outputPath('pause-systems-tab.png') });
   assertNoBrowserErrors();
 });

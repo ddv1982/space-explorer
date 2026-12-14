@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [11.0.0] - 2026-12-14
+
+### Three Hulls, Nine Resonances
+
+- Fly three distinct normal-mapped ship hulls from the command deck: **Vanguard** (balanced Lance interceptor), **Kestrel-R** (high-agility forward-swept Seekers survey dart with a wider graze sensor, unlocked by reaching Sector 8 or clearing the campaign), and **Bastion Mk II** (armored twin-boom Scatter escort gunboat with +2 hull, +1 starting shield and shield-hit counterfire, unlocked by clearing High difficulty, rescuing two transports, or reaching Frontier Wave 8).
+- Choose your Support System after Sector 3 and Combat Doctrine after Sector 6 so your build shapes most of the campaign.
+- All nine Support × Doctrine pairs now activate a named **Resonance** across every mode—including Siphon Drive, Salvage Plate, Scavenger Flux, Slipstream, Aegis Pulse, Phase Echo, Sync Volley, Aegis Wing, and Ghost Wing—shown in the refit bay picker, hangar strip, and pause panel.
+
 ## [10.2.0] - 2026-12-14
 
 ### Flight engine efficiency

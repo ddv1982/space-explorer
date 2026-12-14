@@ -67,8 +67,8 @@ export class GameOverScene extends Phaser.Scene {
       audioManager.playUi();
       retry.disabled = menu.disabled = true;
       // RETRY replays the run that was just lost: same waves, same sky (classic for a pre-seed save).
-      if (action === 'retry' && voyage) startExpedition(this, voyage.mode, voyage.seed);
-      else if (action === 'retry') startFreshRun(this, state.runSeed);
+      if (action === 'retry' && voyage) startExpedition(this, voyage.mode, voyage.seed, state.hull ?? 'vanguard');
+      else if (action === 'retry') startFreshRun(this, state.runSeed, state.hull ?? 'vanguard');
       else this.scene.start('Menu');
     };
     const retry = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' }, 'RETRY');

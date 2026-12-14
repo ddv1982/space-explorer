@@ -1,3 +1,10 @@
+import {
+  getSelectedShipHull,
+  getShipHull,
+  isShipHullUnlocked,
+  listShipHulls,
+  type ShipHullSpec,
+} from '@/config/shipHulls';
 import { expeditions } from './expeditions';
 import type { Mode } from '@/systems/expedition/modes';
 import { getTotalLevels } from '@/config/LevelsConfig';
@@ -16,6 +23,7 @@ import { createSettingsForm } from '../../ui/settingsForm';
 
 export interface MenuViewHandlers {
   onNewRun: () => void;
+  onSelectHull: (hull: ShipHullSpec) => boolean;
   onExpedition: (mode: Mode, seed?: number) => void;
   onLoadSlot: (slotId: SaveSlotId) => void;
   onDeleteSlot: (slotId: SaveSlotId) => void;
@@ -76,6 +84,50 @@ function createSlotCard(slotId: SaveSlotId, handlers: MenuViewHandlers): SlotCar
   };
 }
 
+function hullReadout(hull: ShipHullSpec) {
+  const hp = hull.hpDelta ? ` · ${hull.hpDelta > 0 ? '+' : ''}${hull.hpDelta} hull` : '';
+  const shields = hull.startingShields ? ` · +${hull.startingShields} shield` : '';
+  return `${hull.role} · ${hull.homeGun.toUpperCase()}${hp}${shields}`;
+}
+
+function createHullSelector(select: MenuViewHandlers['onSelectHull']) {
+  const active = getShipHull(getSelectedShipHull());
+  const readout = h('p', { className: 'menu-hulls__readout', role: 'status' }, hullReadout(active));
+  const buttons = listShipHulls().map((hull) => {
+    const locked = !isShipHullUnlocked(hull.id);
+    const button = h(
+      'button',
+      {
+        type: 'button',
+        className: 'ui-btn menu-hulls__key',
+        'data-hull': hull.id,
+        'aria-pressed': hull.id === active.id,
+        'aria-label': locked ? `${hull.name}, locked` : hull.name,
+        title: locked ? hull.unlockHint : hull.summary,
+      },
+      locked && h('span', { className: 'menu-hulls__lock', 'aria-hidden': 'true' }),
+      hull.shortName
+    );
+    button.addEventListener('click', () => {
+      if (!select(hull)) {
+        readout.textContent = hull.unlockHint;
+        readout.dataset.locked = hull.id;
+        return;
+      }
+      for (const key of buttons) key.setAttribute('aria-pressed', String(key === button));
+      delete readout.dataset.locked;
+      readout.textContent = hullReadout(hull);
+    });
+    return button;
+  });
+  return h(
+    'div',
+    { className: 'menu-hulls', role: 'group', 'aria-label': 'Ship hull' },
+    h('div', { className: 'menu-hulls__keys' }, ...buttons),
+    readout
+  );
+}
+
 /**
  * The command deck in HTML: kicker, glowing title and tagline, an empty band where the canvas hero
  * flies, NEW RUN, the save-slot cards, SETTINGS and a status line, plus the settings sheet.
@@ -106,6 +158,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     'div',
     { className: 'menu__deck' },
     heroSlot,
+    createHullSelector(handlers.onSelectHull),
     h(
       'div',
       { className: 'menu__run' },

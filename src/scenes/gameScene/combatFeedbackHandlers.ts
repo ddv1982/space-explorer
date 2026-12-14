@@ -34,6 +34,7 @@ import { shakeCamera } from '@/systems/effects/cameraShake';
 import { HIT_STOP_MS } from '@/systems/HitStop';
 import { BULWARK_CLEAR_RADIUS } from '@/config/shipSystems';
 import { spawnGuaranteedPowerUp, trySpawnRandomPowerUp } from '@/systems/powerUps';
+import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 
 const SALVAGER_SECOND_DROP_OFFSET = 28;
 const BOSS_EXPLOSION_INTENSITY = 3;
@@ -242,11 +243,17 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     playerHit: (result): void => {
       deps.scoreManager.onPlayerHit();
       if (result.outcome !== 'absorbed') deps.hitStop(HIT_STOP_MS.playerHullHit);
-      else if (deps.shipSystems.getSystems().late === 'bulwark') {
-        // Bulwark: the shield that took the hit throws back the shots around the ship.
-        const boost = deps.shipSystems.getSystems().support === 'surgeCore' ? deps.grazeSurge.getGaugeRatio() * 0.5 : 0;
-        deps.grazeSurge.clearBulletsAround(deps.player, BULWARK_CLEAR_RADIUS * (1 + boost));
-        runBestEffort(() => deps.effectsManager.createSurgePulse(deps.player.x, deps.player.y));
+      else {
+        if (deps.player.hull.counterfireMs > 0) {
+          runBestEffort(() => createShipLabel(deps.scene, deps.player.x, deps.player.y, 'COUNTERFIRE', '#ffbe6b'));
+        }
+        if (deps.shipSystems.getSystems().late === 'bulwark') {
+          // Bulwark: the shield that took the hit throws back the shots around the ship.
+          const boost =
+            deps.shipSystems.getSystems().support === 'surgeCore' ? deps.grazeSurge.getGaugeRatio() * 0.5 : 0;
+          deps.grazeSurge.clearBulletsAround(deps.player, BULWARK_CLEAR_RADIUS * (1 + boost));
+          runBestEffort(() => deps.effectsManager.createSurgePulse(deps.player.x, deps.player.y));
+        }
       }
       runBestEffort(() => audioManager.playSfx(result.outcome === 'absorbed' ? 'hitShield' : 'hitHull'));
     },

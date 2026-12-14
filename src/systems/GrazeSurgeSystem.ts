@@ -17,7 +17,7 @@ export interface GrazeSurgeCallbacks {
   onSurgePulse(x: number, y: number, clearedBullets: number): void;
 }
 
-const GRAZE_RADIUS_SQUARED = 26 * 26;
+const GRAZE_RADIUS = 26;
 const SURGE_GAUGE_CAPACITY = 40;
 const SURGE_CLEAR_RADIUS = 220;
 const BOSS_GRAZE_VALUE = 2;
@@ -27,9 +27,10 @@ export const SURGE_SCORE_PER_BULLET = 25;
 interface SurgeTuning {
   grazeValueScale: number;
   clearRadiusScale: number;
+  grazeRadiusScale?: number;
 }
 
-const STANDARD_SURGE: SurgeTuning = { grazeValueScale: 1, clearRadiusScale: 1 };
+const STANDARD_SURGE: SurgeTuning = { grazeValueScale: 1, clearRadiusScale: 1, grazeRadiusScale: 1 };
 
 export class GrazeSurgeSystem {
   private gauge = 0;
@@ -55,6 +56,10 @@ export class GrazeSurgeSystem {
       return;
     }
 
+    const tuning = this.getTuning() ?? STANDARD_SURGE;
+    const radius = GRAZE_RADIUS * (tuning.grazeRadiusScale ?? 1);
+    const grazeRadiusSquared = radius * radius;
+
     for (const bullet of this.callbacks.getEnemyBullets()) {
       if (!bullet.active) {
         this.tracked.delete(bullet);
@@ -65,14 +70,14 @@ export class GrazeSurgeSystem {
         continue;
       }
 
-      if (distanceSquared(bullet, player) > GRAZE_RADIUS_SQUARED) {
+      if (distanceSquared(bullet, player) > grazeRadiusSquared) {
         continue;
       }
 
       this.tracked.add(bullet);
       this.gauge = Math.min(
         SURGE_GAUGE_CAPACITY,
-        this.gauge + (this.bossActive ? BOSS_GRAZE_VALUE : 1) * (this.getTuning() ?? STANDARD_SURGE).grazeValueScale
+        this.gauge + (this.bossActive ? BOSS_GRAZE_VALUE : 1) * tuning.grazeValueScale
       );
       this.callbacks.onGraze(bullet.x, bullet.y);
 

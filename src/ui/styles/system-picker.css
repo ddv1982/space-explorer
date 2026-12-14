@@ -22,6 +22,8 @@
 }
 
 .pick__option.ui-btn {
+  flex: none;
+  white-space: normal;
   --cut: 10px;
   display: flex;
   flex-direction: column;
@@ -68,6 +70,57 @@
 .pick__current {
   font: 12px / 1 var(--f-mono);
   letter-spacing: 1.5px;
+}
+
+.pick__resonance {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  border-top: 1px solid #6be4d03b;
+  margin-top: 4px;
+  padding-top: 7px;
+  color: #caf4ea;
+  font-size: 13px;
+  letter-spacing: 0.25px;
+  text-transform: none;
+  line-height: 1.15;
+}
+
+.pick__resonance strong {
+  color: #85ffdc;
+  font: 13px var(--f-mono);
+  letter-spacing: 0.5px;
+}
+
+.pick__option[aria-pressed='true'] .pick__resonance,
+.pick__option[aria-pressed='true'] .pick__resonance strong {
+  color: #002c34;
+  border-color: #002c3455;
+}
+
+@container layer (max-height: 390px) and (min-width: 460px) {
+  .pick .ui-heading {
+    --heading-size: 17px;
+    margin-bottom: 12px;
+  }
+  .pick__option.ui-btn {
+    padding: 6px 12px;
+    gap: 3px;
+  }
+  .pick__name {
+    font-size: 14px;
+  }
+  .pick__resonance {
+    margin-top: 1px;
+    padding-top: 4px;
+    gap: 3px 8px;
+  }
+  .pick__resonance strong,
+  .pick__resonance {
+    font-size: 12px;
+  }
 }
 
 /* ---------- special gun intro ---------- */

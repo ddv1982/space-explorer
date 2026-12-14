@@ -7,10 +7,38 @@
  * two special guns for as long as `SPECIAL_GUN_CHARGE` lasts (see below).
  */
 export type MainGunId = 'lance' | 'scatter' | 'seekers';
-type SupportSystemId = 'magnet' | 'surgeCore' | 'wingman';
-type LateSystemId = 'overdrive' | 'bulwark' | 'salvager';
+export type SupportSystemId = 'magnet' | 'surgeCore' | 'wingman';
+export type LateSystemId = 'overdrive' | 'bulwark' | 'salvager';
 export type ShipSystemId = SupportSystemId | LateSystemId;
 export type ShipSystemSlot = 'support' | 'late';
+
+export interface SystemResonance {
+  name: string;
+  description: string;
+}
+
+const SYSTEM_RESONANCES: Record<SupportSystemId, Record<LateSystemId, SystemResonance>> = {
+  magnet: {
+    overdrive: { name: 'SIPHON DRIVE', description: 'Pickups trigger a 1.5 s rapid-fire burst.' },
+    bulwark: { name: 'SALVAGE PLATE', description: 'Every 4 pulled pickups restores +1 shield.' },
+    salvager: { name: 'SCAVENGER FLUX', description: 'Pulled pickups restore +12% gun charge.' },
+  },
+  surgeCore: {
+    overdrive: { name: 'SLIPSTREAM', description: 'Grazing extends your kill chain and boosts surge charge.' },
+    bulwark: { name: 'AEGIS PULSE', description: 'Shield hits clear a wider radius as surge builds.' },
+    salvager: { name: 'PHASE ECHO', description: 'Surge pulses deploy a free Spectre decoy.' },
+  },
+  wingman: {
+    overdrive: { name: 'SYNC VOLLEY', description: 'At ×3 chain or higher, Wingman fires every volley.' },
+    bulwark: { name: 'AEGIS WING', description: 'Wingman intercepts an incoming shot every 5 s.' },
+    salvager: { name: 'GHOST WING', description: 'Deploying a decoy fires a 3-bolt flanking salvo.' },
+  },
+};
+
+export function getSystemResonance(systems: ShipSystems): SystemResonance | null {
+  if (!systems.support || !systems.late) return null;
+  return SYSTEM_RESONANCES[systems.support][systems.late];
+}
 
 export interface ShipSystems {
   support: SupportSystemId | null;
@@ -43,7 +71,7 @@ const SHIP_SYSTEM_SLOTS: readonly ShipSystemSlotDef[] = [
     slot: 'support',
     title: 'SUPPORT SYSTEM',
     shortTitle: 'SUPPORT',
-    offeredAfterLevel: 5,
+    offeredAfterLevel: 3,
     options: [
       { id: 'magnet', name: 'MAGNET', description: 'Pickups drift toward your ship.' },
       {
@@ -58,25 +86,22 @@ const SHIP_SYSTEM_SLOTS: readonly ShipSystemSlotDef[] = [
     slot: 'late',
     title: 'COMBAT DOCTRINE',
     shortTitle: 'DOCTRINE',
-    offeredAfterLevel: 8,
+    offeredAfterLevel: 6,
     options: [
       {
         id: 'overdrive',
         name: 'INTERCEPTOR',
         description: 'Chains speed up fire. Graze to offset slower recharge.',
-        expeditionDescription: 'Chains speed up fire. At ×3, Wingman fires every volley.',
       },
       {
         id: 'bulwark',
         name: 'DREADNOUGHT',
         description: 'Shield bursts clear shots. Rebuild a shield for 50% charge.',
-        expeditionDescription: 'Shield hits clear shots. Surge Core extends the radius.',
       },
       {
         id: 'salvager',
         name: 'SPECTRE',
         description: 'Aces drop twice. Grazing casts a decoy for 10% charge.',
-        expeditionDescription: 'Aces drop twice. Magnet turns pickups into gun charge.',
       },
     ],
   },

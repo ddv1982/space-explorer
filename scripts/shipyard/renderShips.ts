@@ -25,7 +25,7 @@ import {
 
 const SOURCE_DIRECTORY = 'assets/source/shipyard';
 const PUBLIC_DIRECTORY = 'public/assets/shipyard';
-const DOWNLOAD_BUDGET_BYTES = 1200 * 1024;
+const DOWNLOAD_BUDGET_BYTES = 1450 * 1024;
 export const PROBE_SPEC: ShipyardSpriteSpec = {
   key: 'probe',
   file: 'probe',
@@ -63,10 +63,10 @@ function decodeDataUrl(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
-function encodeWebp(input: string, output: string, lossless: boolean): void {
+function encodeWebp(input: string, output: string, lossless: boolean, quality = '90'): void {
   const args = lossless
     ? ['cwebp', '-quiet', '-lossless', '-m', '6', '-q', '100', '-exact', input, '-o', output]
-    : ['cwebp', '-quiet', '-m', '6', '-q', '90', '-alpha_q', '100', input, '-o', output];
+    : ['cwebp', '-quiet', '-m', '6', '-q', quality, '-alpha_q', '100', input, '-o', output];
   const result = Bun.spawnSync(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString() || `cwebp failed for ${input}`);
 }
@@ -119,7 +119,9 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       const png = join(SOURCE_DIRECTORY, `${spec.file}${suffix}.png`);
       const webp = join(PUBLIC_DIRECTORY, `${spec.file}${suffix}.webp`);
       writeFileSync(png, decodeDataUrl(dataUrl));
-      encodeWebp(png, webp, lossless);
+      // Spend the alternate hulls' download budget on lossless normal maps.
+      const alternate = spec.file === 'kestrel' || spec.file === 'bastion';
+      encodeWebp(png, webp, lossless, alternate ? '80' : '90');
       const bytes = statSync(webp).size;
       sizes.set(spec, (sizes.get(spec) ?? 0) + bytes);
       process.stdout.write(`${webp}\t${bytes} bytes\n`);
@@ -165,7 +167,13 @@ async function renderProbe(page: Page): Promise<void> {
 
 if (import.meta.main) {
   mkdirSync(SOURCE_DIRECTORY, { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.SHIPYARD_CHANNEL === 'chrome' && process.platform === 'darwin'
+      ? { args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] }
+      : {}),
+    ...(process.env.SHIPYARD_CHANNEL ? { channel: process.env.SHIPYARD_CHANNEL } : {}),
+  });
   try {
     const page = await browser.newPage();
     await openShipyard(page);

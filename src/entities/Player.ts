@@ -2,7 +2,9 @@ import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
+import { getShipHull, type ShipHullSpec } from '../config/shipHulls';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
+import type { FlightParams } from '../systems/flight/flightModel';
 import { keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
 import type { InputManager } from '../systems/InputManager';
 import { PlayerStateData, getPlayerMaxHp, getPlayerFireRate, getPlayerDamage } from '../systems/PlayerState';
@@ -26,13 +28,36 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   damage: number = PLAYER_CONFIG.baseDamage;
   private baseFireRate: number = PLAYER_CONFIG.baseFireRate;
   private rapidFireMs = 0;
+  private counterfireMs = 0;
+  private siphonBurstMs = 0;
+  private hullSpec: ShipHullSpec = getShipHull('vanguard');
+  private flight: FlightParams = FLIGHT_CONFIG;
+
+  get hull(): ShipHullSpec {
+    return this.hullSpec;
+  }
+
+  get engineTint(): number {
+    return this.hullSpec.engineTint;
+  }
+
+  get coreTint(): number {
+    return this.hullSpec.coreTint;
+  }
 
   get fireRate() {
-    return this.rapidFireMs > 0 ? this.baseFireRate * 0.7 : this.baseFireRate;
+    if (this.rapidFireMs > 0) return this.baseFireRate * 0.7;
+    if (this.counterfireMs > 0) return this.baseFireRate * 0.72;
+    if (this.siphonBurstMs > 0) return this.baseFireRate * 0.82;
+    return this.baseFireRate;
   }
 
   boostFireRate() {
     this.rapidFireMs = 8000;
+  }
+
+  triggerSiphonBurst(durationMs = 1500) {
+    this.siphonBurstMs = Math.max(this.siphonBurstMs, durationMs);
   }
 
   shields: number = 0;
@@ -76,6 +101,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   applyState(state: PlayerStateData): void {
+    this.hullSpec = getShipHull(state.hull);
+    this.flight = this.hullSpec.flight;
+    if (this.scene?.textures?.exists?.(this.hullSpec.textureKey) && this.texture?.key !== this.hullSpec.textureKey) {
+      this.setTexture(this.hullSpec.textureKey, String(bankToFrame(0, PLAYER_BANK_FRAMES)));
+    }
+    this.setMaxVelocity(this.flight.maxSpeed);
+    (this.body as Phaser.Physics.Arcade.Body | null)?.setMaxSpeed?.(this.flight.maxSpeed);
+    this.coastDrag = this.flight.drag;
     this.maxHp = getPlayerMaxHp(state);
     this.hp = state.currentHp > 0 ? Math.min(state.currentHp, this.maxHp) : this.maxHp;
     this.damage = getPlayerDamage(state);
@@ -83,6 +116,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.restoreFinish();
     this.baseFireRate = getPlayerFireRate(state) * (state.hotLaunch ? 0.88 : 1);
     this.rapidFireMs = 0;
+    this.counterfireMs = 0;
+    this.siphonBurstMs = 0;
     this.shields = state.currentShields;
   }
 
@@ -134,6 +169,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.shields--;
+    if ((this.hullSpec?.counterfireMs ?? 0) > 0) this.counterfireMs = this.hullSpec.counterfireMs;
     this.setInvulnerable(800);
     this.flashShield();
     return true;
@@ -191,7 +227,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnerable = true;
     this.invulnerableTimer = 0;
     this.isAlive = false;
-    this.coastDrag = FLIGHT_CONFIG.drag;
+    this.coastDrag = this.flight?.drag ?? FLIGHT_CONFIG.drag;
     this.isMovingUp = false;
     this.applyDeathVisualState();
     this.disableBodyForDeath();
@@ -222,6 +258,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.isAlive) return;
 
     if (this.rapidFireMs > 0) this.rapidFireMs -= delta;
+    if (this.counterfireMs > 0) this.counterfireMs -= delta;
+    if (this.siphonBurstMs > 0) this.siphonBurstMs -= delta;
     this.updateInvulnerability(delta);
     const horizontal = (Number(inputManager.isRight()) - Number(inputManager.isLeft())) as -1 | 0 | 1;
     const vertical = (Number(inputManager.isDown()) - Number(inputManager.isUp())) as -1 | 0 | 1;
@@ -231,20 +269,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private updateFlight(inputManager: FlightInput, horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1, delta: number): void {
     const keyboardSteering = horizontal !== 0 || vertical !== 0;
     if (keyboardSteering) this.dragAnchorGeneration += 1;
-    const speed = FLIGHT_CONFIG.maxSpeed;
+    const speed = this.flight.maxSpeed;
     const touch = keyboardSteering
       ? null
       : inputManager.getTouchDesiredVelocity(this.x, this.y, this.dragAnchorGeneration, speed);
     const desired: DesiredVelocity = touch ?? keyboardDesiredVelocity(horizontal, vertical, speed);
-    if (touch) this.coastDrag = FLIGHT_CONFIG.drag;
+    if (touch) this.coastDrag = this.flight.drag;
     // The body is the velocity source of truth so respawns, bounds and push-backs are respected.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const vx = body?.velocity.x ?? 0;
     const vy = body?.velocity.y ?? 0;
-    const next = stepFlight({ vx, vy, bank: this.bank }, desired.vx, desired.vy, delta, FLIGHT_CONFIG, this.coastDrag);
-    if (keyboardSteering) this.coastDrag = keyboardCoastDrag(Math.hypot(next.vx, next.vy), FLIGHT_CONFIG.drag);
+    const next = stepFlight({ vx, vy, bank: this.bank }, desired.vx, desired.vy, delta, this.flight, this.coastDrag);
+    if (keyboardSteering) this.coastDrag = keyboardCoastDrag(Math.hypot(next.vx, next.vy), this.flight.drag);
     const steering = desired.vx !== 0 || desired.vy !== 0;
-    const thrustScale = delta > 0 && steering ? 1000 / (FLIGHT_CONFIG.acceleration * delta) : 0;
+    const thrustScale = delta > 0 && steering ? 1000 / (this.flight.acceleration * delta) : 0;
     this.thrustX = (next.vx - vx) * thrustScale;
     this.thrustY = (next.vy - vy) * thrustScale;
     this.setAcceleration(0, 0);
@@ -300,7 +338,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isMovingUp = false;
     this.deathStarted = false;
     this.rapidFireMs = 0;
-    this.coastDrag = FLIGHT_CONFIG.drag;
+    this.counterfireMs = 0;
+    this.siphonBurstMs = 0;
+    this.coastDrag = this.flight.drag;
     this.bank = 0;
     this.thrustX = this.thrustY = 0;
     this.dragAnchorGeneration += 1;

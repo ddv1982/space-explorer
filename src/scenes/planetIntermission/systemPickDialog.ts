@@ -1,4 +1,11 @@
-import type { ShipSystemId, ShipSystemSlotDef } from '../../config/shipSystems';
+import {
+  getSystemResonance,
+  setShipSystem,
+  type ShipSystems,
+  type SystemResonance,
+  type ShipSystemId,
+  type ShipSystemSlotDef,
+} from '../../config/shipSystems';
 import { h, mountUiLayer } from '../../ui/dom';
 
 export interface SystemPickDialog {
@@ -13,11 +20,15 @@ export interface SystemPickDialog {
  */
 export function createSystemPickDialog(
   slot: ShipSystemSlotDef,
-  current: ShipSystemId | null,
+  systems: ShipSystems,
   onPick: (id: ShipSystemId) => void
 ): SystemPickDialog {
+  const current = systems[slot.slot];
   return choose(
-    slot.options,
+    slot.options.map((option) => ({
+      ...option,
+      resonance: getSystemResonance(setShipSystem(systems, slot.slot, option.id)),
+    })),
     current,
     onPick,
     current ? 'SWAP SHIP SYSTEM  ·  FREE' : 'NEW SHIP SYSTEM  ·  FREE',
@@ -43,7 +54,7 @@ export function offerDrive(onPick: (hot: boolean) => void) {
 }
 
 function choose<T extends string>(
-  choices: readonly { id: T; name: string; description: string }[],
+  choices: readonly { id: T; name: string; description: string; resonance?: SystemResonance | null }[],
   current: T | null,
   onPick: (id: T) => void,
   caption: string,
@@ -51,12 +62,22 @@ function choose<T extends string>(
 ) {
   const options = choices.map((option) => {
     const description = h('span', { className: 'pick__detail', id: `pick-${option.id}-detail` }, option.description);
+    const resonance =
+      option.resonance &&
+      h(
+        'span',
+        { className: 'pick__resonance', id: `pick-${option.id}-resonance` },
+        h('strong', {}, `RESONANCE · ${option.resonance.name}`),
+        ' ',
+        option.resonance.description
+      );
     const button = h(
       'button',
       {
         type: 'button',
         className: 'ui-btn pick__option',
-        'aria-describedby': description.id,
+        'aria-label': option.name,
+        'aria-describedby': resonance ? `${description.id} ${resonance.id}` : description.id,
         'aria-pressed': current ? String(option.id === current) : undefined,
       },
       h(
@@ -65,7 +86,8 @@ function choose<T extends string>(
         option.name,
         option.id === current && h('span', { className: 'pick__current', 'aria-hidden': 'true' }, 'CURRENT')
       ),
-      description
+      description,
+      resonance
     );
     button.addEventListener('click', () => onPick(option.id));
     return button;

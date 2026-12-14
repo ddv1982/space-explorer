@@ -1,4 +1,6 @@
 import { getTotalLevels } from '@/config/LevelsConfig';
+import { getShipHull } from '@/config/shipHulls';
+import { syncHullUnlocks } from './records';
 import {
   MAX_CURRENT_SHIELDS,
   getPlayerState,
@@ -44,6 +46,7 @@ export function crossingDestination(state: PlayerStateData) {
 
 /** Rewards are earned during the crossing, after the next planet was chosen. */
 export function finishCrossing(registry: PlayerStateRegistry, state: PlayerStateData) {
+  syncHullUnlocks(state);
   const destination = crossingDestination(state);
   const changes = { score: state.score, passages: state.passages };
   if (destination.scene === 'Game') {
@@ -66,10 +69,15 @@ export function finishCrossing(registry: PlayerStateRegistry, state: PlayerState
 /** The campaign and New Game+ both launch through the refit bay. */
 export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = false) {
   const state = getPlayerState(registry);
-  return updatePlayerState(registry, {
+  const next = updatePlayerState(registry, {
     level: state.level + 1,
     currentHp: getPlayerMaxHp(state) - Number(hotLaunch),
     hotLaunch,
-    currentShields: state.upgrades.shield + Number(earnedLaunchShield(state)),
+    currentShields: Math.min(
+      MAX_CURRENT_SHIELDS,
+      state.upgrades.shield + getShipHull(state.hull).startingShields + Number(earnedLaunchShield(state))
+    ),
   });
+  syncHullUnlocks(next);
+  return next;
 }

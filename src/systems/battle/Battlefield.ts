@@ -61,10 +61,12 @@ export class Battlefield {
     const { scene, enemyPool, collisionManager } = s;
     const { level, runSeed } = getPlayerState(scene.registry);
     this.level = level;
-    if (s.campaign) {
-      this.equipment = loadout(s);
-      s.shipSystems.onGraze = this.equipment.graze;
-    }
+    this.equipment = loadout(s);
+    s.shipSystems.onGraze = this.equipment.graze;
+    s.shipSystems.onSurgePulse = () => {
+      const { support, late } = s.shipSystems.getSystems();
+      if (support === 'surgeCore' && late === 'salvager') this.equipment?.deployDecoy(true);
+    };
     this.random = createSeededRandom('battle-' + runSeed + '-' + level);
     this.path = SECTOR_PATHS[level - 1].paths[s.parallax.sky.pathIndex];
     this.config = s.levelManager.getLevelConfig();
@@ -89,6 +91,7 @@ export class Battlefield {
   destroy() {
     this.equipment?.clear();
     this.s.shipSystems.onGraze = undefined;
+    this.s.shipSystems.onSurgePulse = undefined;
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerHit, this.hit);
     this.s.scene.events.off(GAME_SCENE_EVENTS.playerDeath, this.playerLost);
   }

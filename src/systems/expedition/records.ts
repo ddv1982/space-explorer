@@ -1,6 +1,8 @@
 import { createStoredPreference, storedRecord } from '@/config/storedPreference';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { recordRunScore } from '@/config/personalBest';
+import { unlockShipHull } from '@/config/shipHulls';
+import { surveysFound } from '@/config/expedition';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../SaveSlotStorage';
 import type { PlayerStateData } from '../playerState/types';
 import { savePolicy, type Voyage } from './modes';
@@ -35,11 +37,28 @@ export function expeditionBest(v: Voyage, score = 0, tier = getGameplayDifficult
   return { best: Math.max(score, previous), isNewBest: score > 0 && score >= previous };
 }
 
+/** Checks and persists any ship-hull unlocks earned during a sector or at run end. */
+export function syncHullUnlocks(
+  state: PlayerStateData,
+  victory = false,
+  tier = state.easiestDifficulty ?? getGameplayDifficultyTier()
+) {
+  if (victory || state.level >= 8) unlockShipHull('kestrel');
+  if (
+    (victory && tier === 'high') ||
+    surveysFound(state.rescues ?? 0) >= 2 ||
+    (state.voyage?.mode === 'frontier' && state.voyage.leg >= 8)
+  ) {
+    unlockShipHull('bastion');
+  }
+}
+
 /** Both terminal scenes can be rebuilt on resize, so recording must be idempotent. */
 export function finishRun(state: PlayerStateData, score: number, victory: boolean) {
   const { voyage, easiestDifficulty } = state;
   if (victory && voyage?.mode !== 'daily') campaignCleared.set(true);
   if (savePolicy(voyage) === 'campaign') deleteSaveSlot(AUTOSAVE_SLOT_ID);
   const tier = easiestDifficulty ?? getGameplayDifficultyTier();
+  syncHullUnlocks(state, victory, tier);
   return voyage ? expeditionBest(voyage, score, tier) : recordRunScore(score, tier);
 }

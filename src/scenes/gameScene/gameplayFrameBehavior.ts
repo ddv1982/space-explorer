@@ -50,7 +50,7 @@ interface FrameSystems {
   shipSystems: Pick<
     ShipSystemsRuntime,
     'getSystems' | 'getGun' | 'getGunCharge' | 'trySwapGun' | 'updateGunCharge' | 'isSwapHintPending' | 'update'
-  >;
+  > & { getHomeGun?: () => MainGunId };
   gunSwapFeedback: {
     swapped(gun: MainGunId): void;
     denied(): void;
@@ -132,11 +132,12 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       if (outcome === 'swapped' && gun) delegate.gunSwapFeedback.swapped(gun);
       else if (outcome === 'low-charge') delegate.gunSwapFeedback.denied();
     }
-    if (shipSystems.updateGunCharge(delta)) delegate.gunSwapFeedback.swapped('lance');
+    const homeGun = shipSystems.getHomeGun?.() ?? 'lance';
+    if (shipSystems.updateGunCharge(delta)) delegate.gunSwapFeedback.swapped(homeGun);
     // Until the first swap of sector 3, pulse the on-screen key and also show Q for keyboard players.
     const hint = shipSystems.isSwapHintPending();
     const touchHint = hint && (delegate.mobileControls?.showsTouchHints() ?? false);
-    delegate.mobileControls?.setGunChargeState(shipSystems.getGun(), shipSystems.getGunCharge(), hint);
+    delegate.mobileControls?.setGunChargeState(shipSystems.getGun(), shipSystems.getGunCharge(), hint, homeGun);
     delegate.hud.setSwapHint(hint && !touchHint);
   };
 
@@ -285,7 +286,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     delegate.effectsManager.updateLighting(delta);
     delegate.lastLifeHelperWing.update(time, delta);
     delegate.picketTurrets.update(time);
-    delegate.shipSystems.update();
+    delegate.shipSystems.update(delta);
     delegate.grazeSurge.update();
 
     updateGunSwap(delta);

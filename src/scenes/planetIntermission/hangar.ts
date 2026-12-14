@@ -1,3 +1,5 @@
+import { getShipHull } from '@/config/shipHulls';
+import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
 import { fittingFrame } from '@/config/shipSystems';
 import Phaser from 'phaser';
 import type { PlayerStateData } from '@/systems/PlayerState';
@@ -28,19 +30,26 @@ export function createHangar(
   port.setTint(0x9eb0c8);
   const planet = createPlanet(scene, state.level, -1, false, undefined, state.runSeed);
   planet?.(x, y - unit * 0.14, unit * 0.68, 0xadc7df, 1, 0);
+  const hull = getShipHull(state.hull);
+  const alternate = hull.id !== 'vanguard' && scene.textures.exists(hull.textureKey);
   const ramp = scene.add
     .image(x, y + unit * 0.29, PARTICLE_ATLAS, PARTICLE.glow)
     .setDepth(3)
-    .setTint(accent)
+    .setTint(alternate ? hull.engineTint : accent)
     .setDisplaySize(unit * 0.74, unit * 0.2)
     .setAlpha(0.46)
     .setBlendMode(Phaser.BlendModes.ADD);
-  const ship = filmImage(scene, 1, 6)
-    .setDisplaySize(unit * 0.68, unit * 0.68)
-    .setPosition(x, y + unit * 0.115);
+  // Foreshorten the alternate flight sprites to sit on the sloping deck beside the service drones.
+  const ship = alternate
+    ? scene.add
+        .image(x, y, hull.textureKey, String(restingFrame(PLAYER_SPRITE)))
+        .setDepth(6)
+        .setDisplaySize(unit * 0.68, unit * 0.46)
+    : filmImage(scene, 1, 6).setDisplaySize(unit * 0.68, unit * 0.68);
+  ship.setPosition(x, y + unit * 0.115);
   const fittings = scene.add
-    .image(ship.x, ship.y, 'fittings')
-    .setDisplaySize(unit * 0.63, unit * 0.51)
+    .image(ship.x, ship.y + (alternate ? unit * 0.05 : 0), 'fittings')
+    .setDisplaySize(unit * (alternate ? 0.47 : 0.63), unit * (alternate ? 0.34 : 0.51))
     .setDepth(6.5);
   const hardware = scene.add
     .graphics()

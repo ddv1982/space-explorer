@@ -285,3 +285,78 @@
   flex: 1.24;
   color: #98eaff;
 }
+
+.menu-hulls {
+  flex: none;
+  width: min(100%, 420px);
+  margin-bottom: 10px;
+  color: #d6ebff;
+  text-shadow: 0 1px 5px #000;
+}
+
+.menu-hulls__keys {
+  display: flex;
+  gap: 6px;
+}
+
+.menu-hulls__key.ui-btn {
+  --fs: 14px;
+  --cut: 7px;
+  --pad-y: 4px;
+  --fill: #041326e8;
+  flex: 1;
+  gap: 7px;
+  letter-spacing: 1px;
+  padding: 0 3px;
+}
+
+.menu-hulls__key[data-hull='kestrel'] {
+  --hull: #62f4d0;
+}
+
+.menu-hulls__key[data-hull='bastion'] {
+  --hull: #ffc474;
+}
+
+.menu-hulls .menu-hulls__key.ui-btn[aria-pressed='true'] {
+  --edge: var(--hull, var(--c-cyan));
+  --fill: linear-gradient(180deg, #041324f5, color-mix(in srgb, var(--edge) 25%, #031123));
+  --glow: drop-shadow(0 0 4px color-mix(in srgb, var(--edge) 32%, transparent));
+  color: var(--edge);
+}
+
+.menu-hulls__lock {
+  width: 9px;
+  height: 7px;
+  border-radius: 1px;
+  margin-top: 3px;
+  background: currentColor;
+  color: #a4b7ca;
+}
+
+.menu-hulls__lock::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  border: 1px solid;
+  border-radius: 3px 3px 0 0;
+  margin: -4px auto 0;
+}
+
+.menu-hulls__readout {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  letter-spacing: 0.6px;
+}
+
+.menu-hulls__readout[data-locked] {
+  color: var(--t-gold);
+  font-size: 13px;
+  letter-spacing: 0.2px;
+}
