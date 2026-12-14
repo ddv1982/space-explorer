@@ -128,29 +128,53 @@ const hullProfile = createStoredPreference<StoredHullProfile>('space-explorer.hu
 /** Separate from `records.ts` to keep config free of circular imports. */
 const homecomingRead = createStoredPreference('space-explorer.homecoming.v1', (value) => value === true);
 
+let unsavedSelection: ShipHullId | null = null;
+let unsavedKestrel = false;
+let unsavedBastion = false;
+
+function freshestHullProfile(): StoredHullProfile {
+  const stored = hullProfile.reload();
+  if (stored.kestrel) unsavedKestrel = false;
+  if (stored.bastion) unsavedBastion = false;
+  if (unsavedSelection && stored.selected === unsavedSelection) unsavedSelection = null;
+  return {
+    selected: unsavedSelection ?? stored.selected,
+    kestrel: stored.kestrel || unsavedKestrel,
+    bastion: stored.bastion || unsavedBastion,
+  };
+}
+
+function saveHullProfile(next: StoredHullProfile): void {
+  hullProfile.set(next);
+  const persisted = hullProfile.reload();
+  unsavedSelection = persisted.selected === next.selected ? null : next.selected;
+  unsavedKestrel = next.kestrel && !persisted.kestrel;
+  unsavedBastion = next.bastion && !persisted.bastion;
+}
+
 export function isShipHullUnlocked(id: ShipHullId): boolean {
   if (id === 'vanguard') return true;
-  const stored = hullProfile.reload();
-  const cleared = homecomingRead.reload();
+  const stored = freshestHullProfile();
+  const cleared = homecomingRead.get() || homecomingRead.reload();
   if (id === 'kestrel') return stored.kestrel || cleared;
   return stored.bastion || (cleared && hasHighPersonalBest());
 }
 
 export function getSelectedShipHull(): ShipHullId {
-  const selected = hullProfile.reload().selected;
+  const selected = freshestHullProfile().selected;
   return isShipHullUnlocked(selected) ? selected : 'vanguard';
 }
 
 export function setSelectedShipHull(id: ShipHullId): boolean {
   if (!isShipHullUnlocked(id)) return false;
-  const current = hullProfile.reload();
-  hullProfile.set({ ...current, selected: id });
+  const current = freshestHullProfile();
+  saveHullProfile({ ...current, selected: id });
   return true;
 }
 
 export function unlockShipHull(id: Exclude<ShipHullId, 'vanguard'>): boolean {
-  const current = hullProfile.reload();
+  const current = freshestHullProfile();
   if (current[id]) return false;
-  hullProfile.set({ ...current, [id]: true });
+  saveHullProfile({ ...current, [id]: true });
   return true;
 }
