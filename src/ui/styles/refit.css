@@ -285,25 +285,12 @@
   }
 }
 
-.refit__tool {
-  border: 1px solid rgb(var(--accent-rgb) / 0.48);
-  color: var(--accent-text);
-  background: rgb(var(--accent-rgb) / 0.09);
+.refit__tool.ui-btn {
+  --fs: clamp(12px, 1.2cqw, 14px);
+  --cut: 7px;
+  min-height: clamp(32px, 5cqh, 40px);
   padding: 0 clamp(5px, 1cqw, 14px);
-  height: clamp(32px, 5cqh, 40px);
-  font: 700 clamp(11px, 1.2cqw, 14px) var(--f-label);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.refit__tool:is(:hover, :focus-visible, [aria-pressed='true']) {
-  color: #041423;
-  background: var(--accent-text);
-}
-.refit__tool:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
+  letter-spacing: 0.05em;
 }
 .refit__status .refit__credits {
   margin-left: auto;
@@ -367,5 +354,22 @@
   .refit__status .refit__credits {
     padding: 5px;
     letter-spacing: 0;
+  }
+}
+.refit__fleet.refit__tool {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  --fill: #031321ed;
+  z-index: 2;
+  min-width: 92px;
+}
+@container layer (max-aspect-ratio:25 / 28) {
+  .refit__fleet.refit__tool {
+    left: calc(50% + 19cqw);
+    bottom: 30%;
+    transform: none;
+    min-width: 74px;
   }
 }

@@ -29,21 +29,19 @@ for (const viewport of [
     await openMenu(page);
     await openMenuSettings(page);
     await expect(page.getByRole('slider', { name: 'VOICE VOLUME' })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('QUALITY: AUTO')).toBeVisible();
-    await expect(page.getByText('DIFFICULTY: NORMAL')).toBeVisible();
+    await expect(tierButton(page, 'Quality', 'AUTO')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tierButton(page, 'Difficulty', 'PILOT')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
     await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['AUTO', 'LOW']);
-    await expect(tierButton(page, 'Difficulty', 'HIGH')).toBeInViewport();
+    await expect(tierButton(page, 'Difficulty', 'VETERAN')).toBeInViewport();
 
-    await tierButton(page, 'Difficulty', 'HIGH').click();
-    await expect(page.getByText('DIFFICULTY: HIGH')).toBeVisible();
-    await expect(tierButton(page, 'Difficulty', 'HIGH')).toHaveAttribute('aria-pressed', 'true');
+    await tierButton(page, 'Difficulty', 'VETERAN').click();
+    await expect(tierButton(page, 'Difficulty', 'VETERAN')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.gameplayDifficulty.v1'))).toBe('high');
 
     await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'LOW').click()]);
     await waitForScene(page, 'Menu');
     await openMenuSettings(page);
-    await expect(page.getByText('QUALITY: LOW')).toBeVisible();
     await expect(tierButton(page, 'Quality', 'LOW')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.visualQuality.v1'))).toBe('low');
     expect(new URL(page.url()).searchParams.has('visualQuality')).toBe(false);
@@ -131,12 +129,12 @@ test('pause settings persist quality without reloading or leaving the active run
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await snapshot(page)).gameSize).toEqual({ width: 390, height: 844 });
   await expect(voice).toHaveValue('84');
-  await expect(page.getByText(/^DIFFICULTY: /)).toBeInViewport();
-  await expect(page.getByText(/^QUALITY: /)).toBeInViewport();
+  await expect(page.getByRole('group', { name: 'Difficulty' })).toBeInViewport();
+  await expect(page.getByRole('group', { name: 'Quality' })).toBeInViewport();
 
   await page.getByRole('group', { name: 'Background' }).getByRole('button', { name: 'STILL' }).click();
   const urlBefore = page.url();
-  await tierButton(page, 'Difficulty', 'LOW').click();
+  await tierButton(page, 'Difficulty', 'EXPLORER').click();
   await expect
     .poll(async () => page.evaluate(() => localStorage.getItem('space-explorer.gameplayDifficulty.v1')))
     .toBe('low');

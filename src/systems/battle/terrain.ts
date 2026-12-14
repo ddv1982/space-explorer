@@ -22,6 +22,7 @@ export class Terrain {
   private clamp?: Phaser.GameObjects.Image;
   private vent?: Phaser.GameObjects.Image;
   private site?: Site;
+  private arenaPhase = 1;
   private bearing = 0;
   private readonly state: TerrainSiteState = {
     pass: 0,
@@ -73,13 +74,27 @@ export class Terrain {
     this.site = undefined;
   }
 
-  update(dt: number, ink: Phaser.GameObjects.Graphics, ships: EnemyBase[], shots: Bullet[], incoming: EnemyBullet[]) {
+  update(
+    dt: number,
+    ink: Phaser.GameObjects.Graphics,
+    ships: EnemyBase[],
+    shots: Bullet[],
+    incoming: EnemyBullet[],
+    phase = 0
+  ) {
     // The lens that bends starlight is the same mass that curves shots. Never spawn a second one.
     if (this.config.terrain === 'lens') {
       applyLensGravity(this.s, dt, ships, shots, incoming);
       return;
     }
-    if (!this.site) this.approach(this.config.terrain);
+    if (phase) {
+      // A boss phase can replay one piece of cover, never a missed rescue or a survey.
+      if (phase > this.arenaPhase && this.config.terrain !== 'calf' && this.config.terrain !== 'shadow') {
+        this.clear();
+        this.arenaPhase = phase;
+        this.enter(this.config.terrain, phase % 2 ? -0.28 : 0.28);
+      }
+    } else if (!this.site) this.approach(this.config.terrain);
     if (!this.site) return;
     const t = (this.state.elapsed += dt) * 0.001;
     if (t >= 10 || (this.state.startled && this.state.elapsed - this.state.startled >= 800)) return this.clear();
@@ -99,37 +114,39 @@ export class Terrain {
     const point = landmarks[this.state.pass];
     if (point && this.s.levelManager.travelSeconds >= point.site.start + (site === 'shadow' ? -2 : 2)) {
       this.state.pass++;
-      this.site = this.state.pass === 2 && this.config.migration ? 'leviathan' : site;
-
-      this.state.absorbed = this.state.detonation = 0;
-      this.state.elapsed = this.state.push = this.state.ride = this.state.velocity = this.state.startled = 0;
-      this.bearing = point.bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
-      const kind = this.site;
-      if (kind === 'aurora' && this.state.pass === 1)
-        createShipLabel(
-          this.s.scene,
-          this.s.scene.scale.width / 2,
-          this.s.scene.scale.height * 0.42,
-          'RIDE THE LIGHTS • +1 SHIELD',
-          '#91ffdd',
-          2000
-        );
-      const [key, frame, color, , hp] = scenery[kind];
-      this.state.pulse = kind === 'mirror' ? 0 : 1900;
-      this.state.hp = hp;
-      if (kind === 'calf' && this.s.director.freed & (1 << (this.state.pass - 1))) this.state.hp = 0;
-      const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
-      const emission = kind === 'aurora' || kind === 'storm';
-      this.object
-        .setVisible(true)
-        .setTexture(fallback ? 'transit' : key, fallback ? '0' : frame)
-        .setRotation(0)
-        .setBlendMode(emission ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
-        .setFlipX(kind === 'leviathan' && this.bearing < 0)
-        .setDepth(emission ? -8 : 1.7)
-        .setTint(kind === 'shadow' || kind === 'prism' ? color : this.s.parallax.sky.tint);
-      this.light.setVisible(true).setTint(color);
+      this.enter(this.state.pass === 2 && this.config.migration ? 'leviathan' : site, point.bearing);
     }
+  }
+
+  private enter(kind: Site, bearing: number) {
+    this.site = kind;
+    this.state.absorbed = this.state.detonation = 0;
+    this.state.elapsed = this.state.push = this.state.ride = this.state.velocity = this.state.startled = 0;
+    this.bearing = bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
+    if (kind === 'aurora' && this.state.pass === 1)
+      createShipLabel(
+        this.s.scene,
+        this.s.scene.scale.width / 2,
+        this.s.scene.scale.height * 0.42,
+        'RIDE THE LIGHTS • +1 SHIELD',
+        '#91ffdd',
+        2000
+      );
+    const [key, frame, color, , hp] = scenery[kind];
+    this.state.pulse = kind === 'mirror' ? 0 : 1900;
+    this.state.hp = hp;
+    if (kind === 'calf' && this.s.director.freed & (1 << (this.state.pass - 1))) this.state.hp = 0;
+    const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
+    const emission = kind === 'aurora' || kind === 'storm';
+    this.object
+      .setVisible(true)
+      .setTexture(fallback ? 'transit' : key, fallback ? '0' : frame)
+      .setRotation(0)
+      .setBlendMode(emission ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
+      .setFlipX(kind === 'leviathan' && this.bearing < 0)
+      .setDepth(emission ? -8 : 1.7)
+      .setTint(kind === 'shadow' || kind === 'prism' ? color : this.s.parallax.sky.tint);
+    this.light.setVisible(true).setTint(color);
   }
 
   private position(kind: Site, t: number) {

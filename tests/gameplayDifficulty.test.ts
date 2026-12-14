@@ -56,9 +56,9 @@ describe('gameplay difficulty profiles', () => {
 
   test('persists and restores every supported tier', () => {
     const storage = new MemoryStorage();
-    const expectedMultipliers = { low: 0.75, normal: 1, high: 1.25 } as const;
+    const expectedMultipliers = { low: 0.75, normal: 1, high: 1.25, nightmare: 1.55 } as const;
 
-    for (const tier of ['low', 'normal', 'high'] as const) {
+    for (const tier of ['low', 'normal', 'high', 'nightmare'] as const) {
       expect(setGameplayDifficultyTier(tier, storage)).toBe(true);
       expect(storage.getItem(GAMEPLAY_DIFFICULTY_STORAGE_KEY)).toBe(tier);
       expect(getGameplayDifficultyTier(storage)).toBe(tier);

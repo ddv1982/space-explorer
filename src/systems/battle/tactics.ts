@@ -1,9 +1,8 @@
 import type { FlightPath } from '@/config/flightPaths';
-import type { EnemyType } from '@/config/LevelsConfig';
+import { fleetCatalog } from '@/config/fleetCatalog';
 
-export type Mission = 'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet';
-type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy';
-type Specialist = 'phantom' | 'shepherd' | 'architect' | 'parasite';
+import type { Mission, Assignment, Specialist } from '@/config/fleet/opposition';
+export type { Mission } from '@/config/fleet/opposition';
 export interface Order {
   role: Assignment;
   side: number;
@@ -17,49 +16,10 @@ export interface Order {
   repaired?: boolean;
 }
 
-interface Wing {
-  type: EnemyType;
-  role: Assignment;
-  special?: Specialist;
-}
-
-const screen: Wing = { type: 'fighter', role: 'guard' };
-const interceptor: Wing = { type: 'fighter', role: 'cutoff' };
-const escort: Wing = { type: 'scout', role: 'flank' };
-const gunship: Wing = { type: 'gunship', role: 'lead' };
-const shepherd: Wing = { type: 'sower', role: 'lead', special: 'shepherd' };
-const architect: Wing = { type: 'gunship', role: 'lead', special: 'architect' };
-const parasite: Wing = { type: 'swarm', role: 'flank', special: 'parasite' };
-const phantom: Wing = { type: 'dodger', role: 'flank', special: 'phantom' };
-
-/** The first hull carries command. A formation replaces ambient contacts while deployed. */
-export const wings: Record<Mission, readonly Wing[]> = {
-  scout: [{ type: 'scout', role: 'lead' }],
-  courier: [{ type: 'courier', role: 'lead' }, escort],
-  intercept: [{ type: 'fighter', role: 'lead' }, escort, interceptor],
-  escort: [gunship, interceptor, screen],
-  ambush: [{ type: 'fighter', role: 'lead' }, phantom, screen, escort],
-  hive: [shepherd, screen, interceptor, { type: 'splitter', role: 'heavy' }],
-  siege: [architect, screen, { type: 'bomber', role: 'heavy' }, interceptor],
-  flock: [
-    { type: 'splitter', role: 'lead' },
-    parasite,
-    { type: 'swarm', role: 'cutoff' },
-    { type: 'swarm', role: 'guard' },
-  ],
-  fleet: [gunship, phantom, screen, { type: 'bomber', role: 'heavy' }, interceptor],
-};
-
-// Even a short or crowded run introduces the sector's specialist before the late patrols.
-const pursuers: readonly Wing[][] = [
-  [gunship, phantom, screen],
-  [architect, interceptor, screen],
-  [shepherd, interceptor, screen],
-  [gunship, parasite, screen],
-];
 export function rosterFor(mission: Mission, level: number) {
-  if (level >= 11 && mission === 'intercept') return [gunship, phantom, interceptor, screen];
-  if (level === 14 && mission === 'fleet') return [shepherd, phantom, parasite, screen, interceptor];
+  const { wings, pursuers, lateIntercept, finalFleet } = fleetCatalog.patrols;
+  if (level >= 11 && mission === 'intercept') return lateIntercept;
+  if (level === 14 && mission === 'fleet') return finalFleet;
   return mission === 'escort' && level >= 3 ? pursuers[(level - 3) % pursuers.length] : wings[mission];
 }
 

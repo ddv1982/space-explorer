@@ -12,7 +12,7 @@ const stock: PlayerUpgradeLevels = { hp: 0, damage: 0, fireRate: 0, shield: 0, t
 function buyAvailable(clearedSector: number, high = false): PlayerUpgradeLevels {
   const upgrades = { ...stock };
   for (;;) {
-    const next = evaluateUpgrades(clearedSector, Number.MAX_SAFE_INTEGER, upgrades, high).find(
+    const next = evaluateUpgrades(clearedSector, Number.MAX_SAFE_INTEGER, upgrades, high ? 'high' : 'normal').find(
       (entry) => entry.canPurchase
     );
     if (!next) return upgrades;
@@ -55,7 +55,7 @@ describe('defensive campaign pacing', () => {
     for (const high of [false, true])
       for (let cleared = 0; cleared < getTotalLevels(); cleared++) {
         const ship = buyAvailable(cleared, high);
-        for (const { upgrade } of evaluateUpgrades(cleared, 0, stock, high)) {
+        for (const { upgrade } of evaluateUpgrades(cleared, 0, stock, high ? 'high' : 'normal')) {
           expect(ship[upgrade.key]).toBe(getUpgradeProgressionLimit(upgrade, cleared, high));
           expect(upgrade.standard.length).toBe(upgrade.high.length);
         }
@@ -72,7 +72,7 @@ describe('defensive campaign pacing', () => {
     }
     expect(buyAvailable(10, true)).toEqual({ hp: 4, damage: 4, fireRate: 3, shield: 2, turrets: 2 });
     expect(buyAvailable(13, true)).toEqual(buyAvailable(9));
-    const offers = evaluateUpgrades(1, 500, stock, true);
+    const offers = evaluateUpgrades(1, 500, stock, 'high');
     expect(offers.filter((o) => o.canPurchase).map((o) => o.upgrade.key)).toEqual(['hp']);
   });
 

@@ -1,3 +1,4 @@
+import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
 import { shaders } from './src/config/shaders.ts';
 import { SFX } from './src/systems/audio/sfx/recipes.ts';
@@ -15,6 +16,7 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 // Keep the runtime exports stable for all consumers. Boot fills these containers
 // from one content-hashed request before any scene builds shaders or audio.
 const dataModules = new Map([
+  ['config/fleetCatalog', 'export const fleetCatalog = {};'],
   ['config/story/catalog', 'export const story = {};'],
   ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
   ['config/sites', 'export const EXPEDITION = [];'],
@@ -41,6 +43,7 @@ export default defineConfig({
           name: 'campaign.json',
           source: JSON.stringify({
             levels: LEVELS,
+            fleetCatalog,
             story,
             paths: SECTOR_PATHS,
             sites: EXPEDITION,

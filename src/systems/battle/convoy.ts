@@ -222,6 +222,7 @@ export class Convoy {
       }
       if (v.cover >= 1200) {
         v.saved = age;
+        this.s.shipSystems.signature.gain(0.35);
         const crew = director.namedCrew;
         if (i) {
           director.ferry(true);

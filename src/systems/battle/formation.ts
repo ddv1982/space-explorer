@@ -194,7 +194,7 @@ export class Formation {
     const { player, shipSystems, scene } = this.s;
     const { ship, order } = m;
     const vx = player.body!.velocity.x;
-    if (!this.tether && player.y > 105 && ship.y > 0 && near(ship, player, 110)) {
+    if (!player.phased && !this.tether && player.y > 105 && ship.y > 0 && near(ship, player, 110)) {
       this.tether = Math.abs(vx) > 35 ? Math.sign(vx) : ship.x > player.x ? 1 : -1;
       this.attachedAt = this.age;
       createShipLabel(scene, player.x, player.y, this.tether > 0 ? 'BREAK LEFT' : 'BREAK RIGHT', '#ffd091');
@@ -203,6 +203,7 @@ export class Formation {
     if (
       vx * this.tether < -70 ||
       this.age - this.attachedAt > 1650 ||
+      player.phased ||
       player.y < 95 ||
       !player.isAlive ||
       this.broken

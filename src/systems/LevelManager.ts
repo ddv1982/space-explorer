@@ -1,3 +1,4 @@
+import { tuneSector } from '../config/pressure';
 import { expeditionLevel } from './expedition/encounters';
 import type { Voyage } from './expedition/modes';
 import { LEVEL_DISTANCE, SCROLL_SPEED } from '../config/constants';
@@ -18,7 +19,7 @@ export class LevelManager {
 
   init(levelNumber: number, voyage?: Voyage): void {
     this.currentLevel = levelNumber;
-    this.levelConfig = expeditionLevel(getLevelConfig(levelNumber), voyage);
+    this.levelConfig = tuneSector(expeditionLevel(getLevelConfig(levelNumber), voyage), levelNumber);
     this.levelDistance = this.levelConfig.levelDistance;
     this.distance = 0;
     this.progress = 0;

@@ -1,5 +1,5 @@
 import { setSelectedShipHull, type ShipHullSpec } from '@/config/shipHulls';
-import { getGameplayDifficultyTier, setGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { difficultyNames, getGameplayDifficultyTier, setGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getVisualQualityTier, setVisualQualityTier } from '@/config/visualQuality';
 import { createArmingAction } from '@/systems/armingAction';
 import {
@@ -87,7 +87,9 @@ export function menuActions(deck: Deck, io = browser) {
         deck.click();
         const saved = io.saveDifficulty(tier);
         deck.status(
-          saved ? `Difficulty set to ${tier.toUpperCase()}.` : 'Unable to save difficulty in this browser context.',
+          saved
+            ? `Difficulty set to ${difficultyNames[tier].toUpperCase()}.`
+            : 'Unable to save difficulty in this browser context.',
           !saved
         );
         return saved;

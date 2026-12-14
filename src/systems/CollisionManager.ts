@@ -118,7 +118,10 @@ export class CollisionManager {
     this.effectsManager = effectsManager;
   }
 
-  setBulletDamage(damage: number): void {
+  private criticalEvery = 0;
+  private strikes = 0;
+  setBulletDamage(damage: number, assault = false): void {
+    this.criticalEvery = assault ? 6 : 0;
     this.bulletDamage = damage;
   }
 
@@ -154,7 +157,10 @@ export class CollisionManager {
 
     if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
       const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
-      enemy.takeDamage(this.bulletDamage, bullet.x);
+      const critical =
+        this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
+      enemy.takeDamage(this.bulletDamage * (critical ? 2 : 1), bullet.x);
+      if (critical) this.effectsManager.createSparkBurst(bullet.x, bullet.y);
       if (!enemy.active) {
         this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 1);
       } else if (!enemy.standingDown) {
@@ -284,7 +290,14 @@ export class CollisionManager {
 
   private canProcessPlayerCollision(): boolean {
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;
-    return !this.terminalTransitionActive && !this.respawnInProgress && this.player.isAlive && !!body && body.enable;
+    return (
+      !this.terminalTransitionActive &&
+      !this.respawnInProgress &&
+      !this.player.phased &&
+      this.player.isAlive &&
+      !!body &&
+      body.enable
+    );
   }
 
   private processAcceptedPlayerDamage(options: {

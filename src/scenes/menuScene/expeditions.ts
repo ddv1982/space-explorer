@@ -1,7 +1,8 @@
-import { campaignCleared, expeditionBest } from '@/systems/expedition/records';
+import { campaignCleared } from '@/config/expedition';
+import { expeditionBest } from '@/systems/expedition/records';
 import { dailyStart, modeNames, utcDay, type Mode } from '@/systems/expedition/modes';
 import { getLevelConfig } from '@/config/LevelsConfig';
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { difficultyNames, getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { h } from '@/ui/dom';
 
 export function expeditions(onLaunch: (mode: Mode, seed?: number) => void, close: () => void) {
@@ -44,7 +45,11 @@ export function expeditions(onLaunch: (mode: Mode, seed?: number) => void, close
       className: 'ui-panel flight-board',
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-    h('p', { className: 'flight-board__rank' }, `FLIGHT LOG    /    ${getGameplayDifficultyTier().toUpperCase()}`),
+    h(
+      'p',
+      { className: 'flight-board__rank' },
+      `FLIGHT LOG    /    ${difficultyNames[getGameplayDifficultyTier()].toUpperCase()}`
+    ),
     h('h2', { className: 'ui-heading' }, 'Expeditions'),
     flight('daily', '01', '', 'Three sectors. Same ship and route for everyone. Changes at midnight UTC.'),
     flight(

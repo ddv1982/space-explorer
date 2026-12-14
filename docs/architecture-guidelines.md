@@ -124,7 +124,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. It is active only when the player selects Auto quality.
 - Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom and the dynamic light budget. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
 - Pressure changes use sampled windows and asymmetric recovery hysteresis. Do not react to isolated slow frames, tab restoration deltas, pauses, or debugger stalls.
-- Auto starts with up to eight lights on desktop and four on touch devices. It reduces bloom first, then lights. Low uses baked lighting. Low, Normal and High in the difficulty menu control gameplay separately.
+- Auto starts with up to eight lights on desktop and four on touch devices. It reduces bloom first, then lights. Low uses baked lighting. Explorer, Pilot, Veteran and Nightmare in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 
@@ -149,6 +149,13 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 - `config/flightPaths.ts` assigns a field, tint and speed to each world. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
 - `systems/weather/forecast.ts` uses an independent seeded clock. Its renderer projects the tiles between the disc and the front rings, in the same orientation as the sun. The active flight owns one atlas. Its crossing and refit reuse that texture. Missing weather leaves the original planet visible.
 - Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
+
+## Fleet Command
+
+- `config/fleetCatalog.ts` gathers authored flight, equipment and opposition data into the existing campaign download. Keep its values serializable. Only read them after Boot populates the catalog in production.
+- `shipyardFor` always retains the Vanguard for rivals. Load the selected alternate separately from the permanent atlas so it can be replaced without disposing shared texture sources.
+- `ShipSystemsRuntime` owns the signature meter. The control only buffers input. `Battlefield` advances the effect on the gameplay clock and cancels it on death. Command ships use the same encounter pressure checks, bullet pools and tactical overlay as formations.
+- Hull selection on the menu sets the next run's default. Refit changes use the active run registry. Unlock flags and per-hull cosmetics are local preferences, independent of the run's save slot.
 
 ## Campaign story
 

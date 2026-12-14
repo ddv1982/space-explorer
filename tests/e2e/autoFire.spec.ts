@@ -24,11 +24,11 @@ test('keyboard autofire is off by default and fires on its own once enabled', as
   const keysGroup = isMobile ? 'Keys autofire' : 'Autofire';
   if (isMobile) {
     // Without a keyboard, touch flight autofires; the row says so and can be turned off.
-    await expect(page.getByText('TOUCH AUTOFIRE: ON')).toBeVisible();
+    await expect(toggle(page, 'Touch autofire', 'ON')).toHaveAttribute('aria-pressed', 'true');
     await expect(toggle(page, 'Touch autofire', 'OFF')).toBeInViewport();
-    await expect(page.getByText('KEYS AUTOFIRE: OFF')).toBeVisible();
+    await expect(toggle(page, 'Keys autofire', 'OFF')).toHaveAttribute('aria-pressed', 'true');
   } else {
-    await expect(page.getByText('AUTOFIRE: OFF')).toBeVisible();
+    await expect(toggle(page, 'Autofire', 'OFF')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('group', { name: 'Touch autofire' })).toHaveCount(0);
   }
   await expect(toggle(page, keysGroup, 'ON')).toBeInViewport();
@@ -46,7 +46,7 @@ test('keyboard autofire is off by default and fires on its own once enabled', as
   await openMenu(page);
   await openMenuSettings(page);
   await toggle(page, keysGroup, 'ON').click();
-  await expect(page.getByText(`${keysGroup.toUpperCase()}: ON`)).toBeVisible();
+  await expect(toggle(page, keysGroup, 'ON')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.autoFire.v1'))).toBe(
     JSON.stringify({ touch: true, keyboard: true })
   );
@@ -72,7 +72,7 @@ test('touch autofire can be turned off so the gun fires only while touching', as
   await openMenu(page);
   await openMenuSettings(page);
   await toggle(page, 'Touch autofire', 'OFF').click();
-  await expect(page.getByText('TOUCH AUTOFIRE: OFF')).toBeVisible();
+  await expect(toggle(page, 'Touch autofire', 'OFF')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'DONE', exact: true }).click();
   await startNewRun(page);
   await expect.poll(() => hintShown(page, 'Guns fire while you touch')).toBe(true);

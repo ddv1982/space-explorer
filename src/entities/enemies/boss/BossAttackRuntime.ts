@@ -94,10 +94,12 @@ export class BossAttackRuntime {
   }
 
   getPlayer(): Player | null {
-    if (this.player?.scene === this.scene && this.player.active) return this.player;
-    const match = this.scene.children.list.find((child) => child instanceof Player && child.active);
-    this.player = (match as Player | undefined) ?? null;
-    return this.player;
+    if (this.player?.scene !== this.scene || !this.player.active) {
+      this.player =
+        this.scene.children.list.find((child): child is Player => child instanceof Player && child.active) ?? null;
+    }
+    // Keep the cached hull so the cloak never forces a per-frame scene scan.
+    return this.player?.phased ? null : this.player;
   }
 
   private getPlayerAimAngle(exitY: number, leadSeconds = 0): number {

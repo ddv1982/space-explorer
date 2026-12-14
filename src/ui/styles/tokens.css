@@ -11,7 +11,15 @@
   --t-title: #f4fdff;
   --t-primary: #f6feff;
   --t-secondary: #b9d7f2;
-  --t-muted: #6f92b8;
+  --t-muted: #a4bfd6;
+  --key-fill: #0c2036;
+  --key-hover: #153350;
+  --key-edge: #446683;
+  --selected-fill: #103f50;
+  --selected-edge: #66f4de;
+  --panel-shade: rgb(1 6 14 / 0.86);
+  --panel-gap: clamp(12px, 2vmin, 20px);
+  --control-gap: 8px;
   --t-danger: #ff9b8f;
   --t-gold: #ffd27a;
   --f-display: 'Orbitron', 'Arial Black', Impact, sans-serif;

@@ -39,7 +39,7 @@ export function createSystemPickDialog(
 export function offerDrive(onPick: (hot: boolean) => void, hot = false, trial = false) {
   return choose(
     [
-      { id: 'standard', name: 'STANDARD', description: 'Keep the full launch repair.' },
+      { id: 'standard', name: 'STANDARD', description: 'Keep your entire launch repair.' },
       {
         id: 'hot',
         name: 'HOT LAUNCH',

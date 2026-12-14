@@ -1,10 +1,16 @@
 import { readVoyage, storyFlight } from '@/systems/expedition/modes';
 import { maxSurveys, EXPEDITION } from '@/config/expedition';
-import { getGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import {
+  DIFFICULTIES,
+  isGameplayDifficultyTier,
+  isVeteran,
+  getGameplayDifficultyTier,
+  type GameplayDifficultyTier,
+} from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
 import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
 import { NO_SHIP_SYSTEMS, normalizeShipSystems } from '@/config/shipSystems';
-import { getShipHull, normalizeShipHull, type ShipHullId } from '@/config/shipHulls';
+import { isDiscipline, getShipHull, normalizeShipHull, type ShipHullId } from '@/config/shipHulls';
 import { normalizeAuthoredLevelNumber } from '../config/levels/selectors';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import type { PersistentHelperWingState, PlayerStateData, RunSummaryData } from './playerState/types';
@@ -34,7 +40,9 @@ export const MAX_CURRENT_SHIELDS = 8;
 
 /** Changing difficulty or loading a legacy ship never strips banked charges. */
 export function collectShield(player: { shields: number }): boolean {
-  if (player.shields >= (getGameplayDifficultyTier() === 'high' ? 4 : MAX_CURRENT_SHIELDS)) return false;
+  const tier = getGameplayDifficultyTier();
+  if (player.shields >= (tier === 'nightmare' ? 2 : isVeteran(tier) ? 4 : tier === 'normal' ? 5 : MAX_CURRENT_SHIELDS))
+    return false;
   player.shields++;
   return true;
 }
@@ -156,6 +164,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
   return {
     ...(hull !== 'vanguard' ? { hull } : {}),
     ...(voyage ? { voyage } : {}),
+    ...(isDiscipline(value.discipline) ? { discipline: value.discipline } : {}),
     ...(value.hotLaunch === true ? { hotLaunch: true } : {}),
     level: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.level, defaultState.level), defaultState.level),
     score,
@@ -193,7 +202,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     ...(value.passages ? { passages: normalizeBoundedInteger(value.passages, 0, maxSurveys()) } : {}),
     ...(value.surveys ? { surveys: normalizeBoundedInteger(value.surveys, 0, maxSurveys()) } : {}),
     runSeed: normalizeBoundedInteger(value.runSeed, 0, 0xffffffff),
-    easiestDifficulty: isDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
+    easiestDifficulty: isGameplayDifficultyTier(value.easiestDifficulty) ? value.easiestDifficulty : null,
     currentHp: normalizeBoundedNumber(value.currentHp, defaultState.currentHp, maxHp),
     currentShields: Math.max(0, Math.min(Math.floor(currentShieldsInput), MAX_CURRENT_SHIELDS)),
     remainingLives: normalizeBoundedInteger(
@@ -300,12 +309,6 @@ export function getPlayerFireRate(state: PlayerStateData): number {
   return PLAYER_CONFIG.baseFireRate - state.upgrades.fireRate * 15;
 }
 
-const DIFFICULTY_ORDER: readonly GameplayDifficultyTier[] = ['low', 'normal', 'high'];
-
-function isDifficultyTier(value: unknown): value is GameplayDifficultyTier {
-  return DIFFICULTY_ORDER.includes(value as GameplayDifficultyTier);
-}
-
 /**
  * Notes the difficulty the run is being played on. A run that was ever on an easier setting stays in
  * that setting's records, so switching up just before the end cannot claim a harder best.
@@ -313,8 +316,7 @@ function isDifficultyTier(value: unknown): value is GameplayDifficultyTier {
 export function noteRunDifficulty(registry: PlayerStateRegistry, tier: GameplayDifficultyTier): PlayerStateData {
   const state = getPlayerState(registry);
   const easiest =
-    state.easiestDifficulty === null ||
-    DIFFICULTY_ORDER.indexOf(tier) < DIFFICULTY_ORDER.indexOf(state.easiestDifficulty)
+    state.easiestDifficulty === null || DIFFICULTIES.indexOf(tier) < DIFFICULTIES.indexOf(state.easiestDifficulty)
       ? tier
       : state.easiestDifficulty;
   if (easiest === state.easiestDifficulty) return state;

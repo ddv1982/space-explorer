@@ -1,3 +1,4 @@
+import { SignatureMeter } from './SignatureMeter';
 import type Phaser from 'phaser';
 import {
   getNextMainGun,
@@ -52,6 +53,7 @@ export class ShipSystemsRuntime {
   private readonly homeGun: MainGunId;
   private gunCharge = 1;
   private aegisCooldownMs = 0;
+  signature = new SignatureMeter();
   capacitor = false;
   campaign = false;
   onGraze?: () => void;
@@ -137,6 +139,7 @@ export class ShipSystemsRuntime {
 
   /** An enemy destroyed tops the meter up, but only while on the home gun. */
   recordKill(): void {
+    this.signature.gain(0.018);
     if (this.gun === this.homeGun) this.adjustCharge(SPECIAL_GUN_CHARGE.perKill);
   }
 

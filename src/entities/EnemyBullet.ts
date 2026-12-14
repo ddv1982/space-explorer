@@ -26,12 +26,22 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
   }
 
   fire(x: number, y: number, look: EnemyShotLook = 'shard', vx = 0, vy = ENEMY_BULLET_SPEED): void {
+    this.folded = false;
     this.setFrame(look);
     this.setRotation(Math.atan2(-vx, vy));
     spawnEntity(this, x, y);
     this.lastTrailTime = 0;
     audioManager.playSfx('enemyShot', stereoPan(this.scene, x));
     this.setVelocity(vx, vy);
+  }
+
+  private folded = false;
+  setFold(active: boolean) {
+    if (active === this.folded) return;
+    const v = this.body!.velocity;
+    const factor = active ? 0.4 : 2.5;
+    this.setVelocity(v.x * factor, v.y * factor);
+    this.folded = active;
   }
 
   fireAimed(x: number, y: number, targetX: number, targetY: number, speed: number = LANCER_BOLT_SPEED): void {

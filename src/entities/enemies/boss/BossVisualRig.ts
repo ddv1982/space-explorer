@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import type { Boss } from '../Boss';
 import Phaser from 'phaser';
 import type { BossStyle } from '@/config/LevelsConfig';
@@ -5,23 +6,9 @@ import { MECHANISMS, bossTextureKey } from '@/config/shipyardSprites';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { prefersReducedMotion } from '@/utils/device';
 
-type Part = (typeof MECHANISMS)[number];
-const fittings: Record<BossStyle, { part: Part; colour: number; scale: number }> = {
-  barrage: { scale: 1.55, part: 'turret', colour: 0xff6742 },
-  bulwark: { scale: 1.8, part: 'plate', colour: 0x76dcff },
-  carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
-  pursuit: { scale: 1.45, part: 'fin', colour: 0xf473ff },
-  maelstrom: { scale: 1.8, part: 'rotor', colour: 0xff4779 },
-  breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
-  gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
-  harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },
-  architect: { scale: 1.9, part: 'plate', colour: 0xffde81 },
-  pressure: { scale: 1.65, part: 'turret', colour: 0xff803e },
-};
-
 export function capitalScale(style: BossStyle, width: number, height: number) {
-  const span = style === 'gemini' ? 0.27 : 0.36;
-  return Math.max(1, Math.min(fittings[style].scale, (width * span) / 88, height / 275));
+  const span = style === 'gemini' ? 0.28 : 0.42;
+  return Math.max(1, Math.min(fleetCatalog.fittings[style].scale * 1.16, (width * span) / 88, height / 245));
 }
 
 /** Independent hardware above the hull and below bullets. All poses follow the fight clock. */
@@ -38,7 +25,7 @@ export class BossVisualRig {
   private style?: BossStyle;
 
   constructor(scene: Phaser.Scene) {
-    const machine = (part: Part, depth: number) =>
+    const machine = (part: (typeof MECHANISMS)[number], depth: number) =>
       scene.add.image(0, 0, 'mechanisms', String(MECHANISMS.indexOf(part))).setDepth(depth);
     const light = (frame: string) =>
       scene.add.image(0, 0, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setDepth(3.18);
@@ -71,7 +58,7 @@ export class BossVisualRig {
     const damage = 1 - boss.hp / boss.maxHp;
     const list = this.steady || drive < 1 ? 0 : -0.085 * (1 - windup);
     boss.rotation = list;
-    const { part, colour } = fittings[style];
+    const { part, colour } = fleetCatalog.fittings[style];
     if (style !== this.style) {
       this.style = style;
       this.shield.setTexture(bossTextureKey(style));

@@ -58,7 +58,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   await Promise.all([page.waitForEvent('load'), pressControl(tierButton(page, 'Quality', 'LOW'))]);
   await waitForScene(page, 'Menu');
   await openMenuSettings(page);
-  await pressControl(tierButton(page, 'Difficulty', 'LOW'));
+  await pressControl(tierButton(page, 'Difficulty', 'EXPLORER'));
   await pressControl(page.getByRole('slider', { name: 'SFX VOLUME' }), 'ArrowLeft');
   await activate(page, 'DONE');
   const storedBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
@@ -107,14 +107,14 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
     Object.fromEntries(Object.entries(localStorage))
   );
   expect(storedAfter).toEqual(storedBefore);
-  expect(JSON.parse(personalBest)).toEqual({ low: 9500, normal: 0, high: 0 });
+  expect(JSON.parse(personalBest)).toEqual({ low: 9500, normal: 0, high: 0, nightmare: 0 });
   await gameOver(page);
   await expect(gameOverRegion(page).getByRole('status')).toContainText('Final score 0. Reached level 1.');
   await activate(page, 'MENU');
   await waitForScene(page, 'Menu');
   await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toBeEnabled();
   await openMenuSettings(page);
-  await expect(tierButton(page, 'Difficulty', 'LOW')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tierButton(page, 'Difficulty', 'EXPLORER')).toHaveAttribute('aria-pressed', 'true');
   await expect(tierButton(page, 'Quality', 'LOW')).toHaveAttribute('aria-pressed', 'true');
   assertNoBrowserErrors();
 });

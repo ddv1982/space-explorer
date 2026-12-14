@@ -103,7 +103,7 @@ export interface ConvoyContext {
   >;
   readonly calls?: BattleRadioPort;
   readonly levelManager: Pick<LevelManager, 'currentLevel' | 'getLevelConfig'>;
-  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems'>;
+  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'signature'>;
   readonly scoreManager: Pick<ScoreManager, 'addScore'>;
   readonly effectsManager: Pick<
     EffectsManager,
@@ -144,7 +144,7 @@ export type FormationContext = ConvoyContext & {
   readonly levelManager: Pick<LevelManager, 'currentLevel' | 'getLevelConfig' | 'progress'>;
   readonly enemyPool: Pick<EnemyPool, 'spawnEnemy' | 'seekerDecoy' | 'getMineGroup'>;
   readonly asteroidGroup: Phaser.Physics.Arcade.Group;
-  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'adjustCharge'>;
+  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'adjustCharge' | 'signature'>;
   readonly effectsManager: ConvoyContext['effectsManager'] &
     Pick<EffectsManager, 'createSpawnWarning' | 'createSparkBurst'>;
   readonly director: ConvoyContext['director'] &
@@ -165,6 +165,7 @@ export type BattlefieldContext = LoadoutContext &
       | 'rivalStandsDown'
       | 'onDefeat'
       | 'spawnEnemy'
+      | 'findNearestEnemyAhead'
       | 'getAllEnemies'
       | 'getEnemyBulletGroup'
       | 'getBombGroup'

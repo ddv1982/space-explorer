@@ -1,6 +1,8 @@
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { test, expect } from 'bun:test';
-import { chooseMission, lane, wings, rosterFor, shelter } from '../src/systems/battle/tactics';
+import { fleetCatalog } from '../src/config/fleetCatalog';
+const { wings } = fleetCatalog.patrols;
+import { chooseMission, lane, rosterFor, shelter } from '../src/systems/battle/tactics';
 
 const pass = { level: 6, pass: 1, alert: true, wind: 0.25, chain: 0, crowded: false, hurt: false };
 

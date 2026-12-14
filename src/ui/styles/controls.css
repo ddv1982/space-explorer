@@ -5,8 +5,8 @@
 .ui-frame {
   --cut: 10px;
   --pad-y: 0px;
-  --edge: rgb(111 180 224 / 0.55);
-  --fill: rgb(10 28 54 / 0.62);
+  --edge: var(--key-edge);
+  --fill: var(--key-fill);
   --sheen: 0.025;
 }
 
@@ -46,9 +46,7 @@
 .ui-btn::after,
 .ui-card::after {
   z-index: -2;
-  background:
-    linear-gradient(rgb(255 255 255 / var(--sheen)) 0 26%, transparent 26%),
-    linear-gradient(rgb(255 255 255 / var(--sheen)) 0 50%, transparent 50%), var(--fill);
+  background: linear-gradient(180deg, rgb(255 255 255 / var(--sheen)), transparent), var(--fill);
 }
 
 /* ---------- buttons ---------- */
@@ -77,13 +75,25 @@
   filter: var(--glow, none);
 }
 
-.ui-btn--primary,
-.ui-btn[aria-pressed='true'] {
+.ui-btn--primary {
   --edge: rgb(191 246 255 / 0.9);
   --fill: rgb(91 216 255 / 0.94);
   --sheen: 0.1;
   --glow: drop-shadow(0 0 3px rgb(191 246 255 / calc(0.45 * var(--ui-glow))));
   color: var(--c-ink);
+}
+
+.ui-btn[aria-pressed='true'],
+.ui-btn[aria-pressed='true']:enabled:hover {
+  --edge: var(--selected-edge);
+  --fill: var(--selected-fill);
+  --sheen: 0;
+  color: var(--t-primary);
+}
+.ui-btn[aria-pressed='true']::after {
+  background:
+    linear-gradient(var(--selected-edge), var(--selected-edge)) center bottom / 54% 3px no-repeat,
+    var(--fill);
 }
 
 .ui-btn--danger {
@@ -97,19 +107,18 @@
   --fill: rgb(10 16 26 / 0.5);
   --sheen: 0;
   --glow: none;
-  color: #7f8c9b;
+  color: var(--t-muted);
   cursor: default;
 }
 
 @media (hover: hover) {
   .ui-btn:enabled:hover {
     --edge: var(--c-cyan-bright);
-    --fill: rgb(20 54 95 / 0.9);
+    --fill: var(--key-hover);
     --glow: drop-shadow(0 0 3px rgb(111 180 224 / calc(0.6 * var(--ui-glow))));
   }
 
-  .ui-btn--primary:enabled:hover,
-  .ui-btn[aria-pressed='true']:enabled:hover {
+  .ui-btn--primary:enabled:hover {
     --edge: #fff;
     --fill: var(--c-cyan-bright);
     --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));

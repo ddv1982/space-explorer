@@ -4,7 +4,8 @@ import {
   setShipSystem,
   type ShipSystemSlotDef,
 } from '../config/shipSystems';
-import { getShipHull } from '@/config/shipHulls';
+import { openFleet } from '@/ui/fleet';
+import { getShipHull, isShipHullUnlocked } from '@/config/shipHulls';
 import { recoveredDrive } from '@/systems/expedition/rewards';
 import { advanceToNextLevel, persistCampaignAutosave } from '@/systems/expedition/progression';
 import { createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
@@ -100,6 +101,25 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       levelConfig,
       profile,
       state: this.state,
+      onFleet: () => {
+        this.view?.setInert(true);
+        this.dialog = openFleet({
+          active: getShipHull(this.state.hull),
+          refit: this.state,
+          equip: (ship, discipline) => {
+            if (!isShipHullUnlocked(ship.id)) return false;
+            if (this.state.level === 2 && ship.id !== getShipHull(this.state.hull).id)
+              this.specialGunIntroClosed = false;
+            setPlayerState(this.registry, { ...this.state, hull: ship.id, discipline });
+            this.scene.restart();
+            return true;
+          },
+          close: () => {
+            this.closeDialog();
+            this.view?.setInert(false);
+          },
+        });
+      },
       onLog: () => {
         this.view?.setInert(true);
         this.dialog = openFlightLog(this.state, () => {
@@ -210,7 +230,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       this.state.level,
       getAvailableCredits(this.state),
       this.state.upgrades,
-      getGameplayDifficultyTier() === 'high'
+      getGameplayDifficultyTier()
     );
   }
 

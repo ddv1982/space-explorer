@@ -1,4 +1,10 @@
-export type GameplayDifficultyTier = 'low' | 'normal' | 'high';
+// Preserve old checkpoint and personal-best keys.
+export const DIFFICULTIES = ['low', 'normal', 'high', 'nightmare'] as const;
+export type GameplayDifficultyTier = (typeof DIFFICULTIES)[number];
+export const difficultyNames = { low: 'Explorer', normal: 'Pilot', high: 'Veteran', nightmare: 'Nightmare' } as const;
+export function isVeteran(tier: GameplayDifficultyTier) {
+  return tier === 'high' || tier === 'nightmare';
+}
 
 export interface GameplayDifficultyProfile {
   tier: GameplayDifficultyTier;
@@ -18,14 +24,15 @@ const PROFILES: Record<GameplayDifficultyTier, GameplayDifficultyProfile> = {
     tier: 'normal',
     hullDamageMultiplier: 1,
   },
+  nightmare: { tier: 'nightmare', hullDamageMultiplier: 1.55 },
   high: {
     tier: 'high',
     hullDamageMultiplier: 1.25,
   },
 };
 
-function isGameplayDifficultyTier(value: unknown): value is GameplayDifficultyTier {
-  return value === 'low' || value === 'normal' || value === 'high';
+export function isGameplayDifficultyTier(value: unknown): value is GameplayDifficultyTier {
+  return DIFFICULTIES.includes(value as GameplayDifficultyTier);
 }
 
 function getGameplayDifficultyStorage(): GameplayDifficultyStorage | null {
@@ -75,14 +82,15 @@ export function getGameplayDifficultyProfile(
 
 /** Capture tactics on deployment. A settings change must never retarget an attack in progress. */
 export function combatTactics(sector: number, tier = getGameplayDifficultyTier()) {
-  const high = tier === 'high' ? sector : 0;
+  // The same manoeuvres debut earlier on harder routes. No mid-volley retargeting.
+  const rank = tier === 'low' ? 0 : tier === 'normal' ? sector : tier === 'high' ? sector + 3 : sector + 6;
   return {
-    leadSeconds: high >= 4 ? 0.16 : 0,
-    reserveThrust: high >= 5,
-    crossfireShots: high < 5 ? 0 : high < 11 ? 3 : 4,
-    flank: high >= 6,
-    veteranSpacing: high < 6 ? 0 : high < 10 ? 2 : 1,
-    reserves: high >= 8,
-    finalSweep: high === 14,
+    leadSeconds: rank >= 3 ? Math.min(0.28, 0.06 + rank * 0.014) : 0,
+    reserveThrust: rank >= 6,
+    crossfireShots: rank < 4 ? 0 : rank < 8 ? 2 : rank < 13 ? 3 : 4,
+    flank: rank >= 5,
+    veteranSpacing: rank < 3 ? 0 : rank < 6 ? 4 : rank < 10 ? 2 : 1,
+    reserves: rank >= 7,
+    finalSweep: isVeteran(tier) && sector === 14,
   } as const;
 }

@@ -2,8 +2,10 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
+import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { LEVELS } from '../../src/config/levels/registry';
 import {
+  isAlternateHull,
   shipyardFor,
   SHIPYARD_SPRITES,
   SPRITE_DENSITY,
@@ -120,7 +122,7 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       const webp = join(PUBLIC_DIRECTORY, `${spec.file}${suffix}.webp`);
       writeFileSync(png, decodeDataUrl(dataUrl));
       // Spend the alternate hulls' download budget on lossless normal maps.
-      const alternate = spec.file === 'kestrel' || spec.file === 'bastion';
+      const alternate = isAlternateHull(spec);
       encodeWebp(png, webp, lossless, alternate ? '80' : '90');
       const bytes = statSync(webp).size;
       sizes.set(spec, (sizes.get(spec) ?? 0) + bytes);
@@ -132,7 +134,7 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
     specs.reduce((sum, spec) => sum + (sizes.get(spec) ?? 0), 0);
   const totalBytes = only
     ? bytesFor(SHIPYARD_SPRITES)
-    : Math.max(...LEVELS.map((level) => bytesFor(shipyardFor(level.boss))));
+    : Math.max(...LEVELS.flatMap((level) => SHIP_HULL_IDS.map((id) => bytesFor(shipyardFor(level.boss, id)))));
   if (!only && totalBytes > DOWNLOAD_BUDGET_BYTES) {
     throw new Error(`Shipyard download exceeds ${DOWNLOAD_BUDGET_BYTES / 1024} KiB: ${totalBytes} bytes`);
   }
@@ -182,6 +184,12 @@ if (import.meta.main) {
     if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [
         ['passage', 40, 4],
+        ['passage-falcon', 40, 3],
+        ['passage-spectre', 40, 3],
+        ['passage-tempest', 40, 3],
+        ['passage-leviathan', 40, 3],
+        ['passage-eclipse', 40, 3],
+
         ['passage-kestrel', 40, 3],
         ['passage-bastion', 40, 3],
         ['harbour', 32, 1],

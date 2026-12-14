@@ -30,7 +30,7 @@ See the [campaign plan](campaign-v10.md) for named crews and optional radio enco
 - **Run variation.** The seed determines ambient wave choices, mirrored lanes, the sky and the bearing of each station. Retry keeps the seed and New Run draws a fresh one. Enemies, rocks and wormholes use independent streams. Combat timing and the sequence of authored waves stay fixed.
 - **Marked Aces** are sparse authored variants of existing enemies. Gold signals double base durability, quadruple score and a guaranteed power-up. A veteran ace uses the larger of the two hull values.
 - **Boss arrivals.** The alert and music start at the sector trigger. During the first 2,700 ms of the boss clock, the hull is a background image. The combat body stays disabled, reinforcements wait, and the pilot retains control. A planet pass starts behind the projected limb. A debris pass opens a gap through ice, wrecks or rocks. The twins use separate paths and the same clock. Still and reduced motion use a stationary fade. When the hull joins combat, the health bar appears and the attack schedule holds for the full wind-up.
-- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Each wing breaks after taking 11.5% of maximum hull, rounded up. On Low and Normal, losing the drive cuts movement speed by 38% and disables future shield cycles. Losing the battery stops summons and skips every third shot. A shot hitting a broken wing transfers half damage. Breaking both opens the core to 1.5× damage on centred player shots. For hit selection, convert the impact to model space first. The central 20 pixels belong to the core. Shots without an impact position still hit the hull directly.
+- **Boss volleys are telegraphed.** For up to 400 ms before each volley the boss's core swells and its hardpoints flash white. Each wing breaks after taking 11.5% of maximum hull, rounded up. Losing the drive slows the ship and disables future shield cycles. Advanced bosses can pulse reserve thrust while charging. Losing the battery stops summons and skips every third shot. A shot hitting a broken wing transfers half damage. Breaking both opens the core to 1.5× damage on centred player shots. For hit selection, convert the impact to model space first. The central 20 pixels belong to the core. Shots without an impact position still hit the hull directly.
 - **Boss fights are authored rotations.** A boss's whole fight lives in its level file (`BossConfig`): phases start at hull thresholds (any number of them), and each phase steps through an ordered list of attacks, each with its own cooldown, never picked at random. An attack can send the boss to an anchor first (`x` a share of the screen width, `y` pixels from the top) and holds the volley until it arrives, so a safe spot does not stay safe. Shared building blocks live in `entities/enemies/boss/volleys.ts`: arcs, aimed arcs, spirals, escort summons, a wall with one gap, an aimed burst, and a beam that reuses the hazard beam and its telegraph. A shielded attack keeps the hull closed from the previous volley until it fires, and only then.
 - **Boss hull and par time.** Each boss has fixed hull and a target time. Use `bun run balance:bosses` to measure fights with representative upgrades. A fast kill pays 200 points per whole second under par. After par, bosses from sector 4 onward shorten cooldowns over 30 seconds. Pause and hit-stop do not advance the fight clock.
 - **Max-chain Overdrive** reduces the main-gun cooldown by 15% while the existing chain multiplier remains at x5. It adds no input and ends immediately when the chain falls.
@@ -115,11 +115,11 @@ The [campaign roster](../README.md#campaign-roster) lists the fourteen sectors a
 
 ### Defensive upgrade pacing
 
-One score point buys one credit. Each hull tier adds one HP, from 5 to 10. Hull and purchased shields refill on arrival and respawn. A shield absorbs one full hit. Low, Normal and High multiply unshielded damage by 0.75, 1 and 1.25 respectively. Low and Normal keep the original shop and eight-charge ceiling. High stops awarding shields at four, including transport and terrain rewards. Loading an older ship keeps its existing charges and purchases.
+One score point buys one credit. Each armour upgrade adds one hull point. Explorer, Pilot, Veteran and Nightmare scale hull damage by 0.75, 1, 1.25 and 1.55 respectively. Pickup caps are 8, 5, 4 and 2 shields. Purchased gear and earned launch bonuses still apply. Nightmare repairs up to two hull points at the bay. The other tiers repair the full hull. Pilot keeps the first bay prices and later splits the difference between Explorer and Veteran prices, rounded to the nearest hundred.
 
 Each number below is the sector to **clear** before a tier opens. The last purchase is available before First Light.
 
-| Upgrade | Low and Normal | High |
+| Upgrade | Explorer and Pilot | Veteran and Nightmare |
 | --- | --- | --- |
 | Hull | 1, 2, 4, 6, 8 | 1, 2, 5, 8, 11 |
 | Weapons | 1, 3, 5, 7 | 1, 3, 6, 10 |
@@ -127,12 +127,16 @@ Each number below is the sector to **clear** before a tier opens. The last purch
 | Shield | 3, 6, 9 | 3, 7, 12 |
 | Pickets | 4, 6 | 4, 9 |
 
-The High price curve spends 5,500 credits to buy everything at the first stop and 858,500 across all thirteen. The first hull always costs 500. On all settings rapid fire multiplies the purchased interval by 0.7 for eight gameplay seconds. Repeated pickups refresh the same timer. A respawn or checkpoint resets it.
+The Veteran price curve spends 5,500 credits to buy everything at the first stop and 858,500 across all thirteen. The first hull always costs 500. On all settings rapid fire multiplies the purchased interval by 0.7 for eight gameplay seconds. Repeated pickups refresh the same timer. A respawn or checkpoint resets it.
 
-### High tactics
+### Fleet Command tactics
 
-Bosses lead the opening shot of an aimed attack from sector 4. From sector 5, the damaged drive can pulse during the charge and the disabled battery can trade a cancelled launch for crossfire. From sector 6, a damaged pursuit boss can flank. Preserve wall gaps, beam warnings and the Gemini rotations. The Architect crosses the arena before its final-phase spirals. Hull thresholds and the exposed core bonus stay fixed.
+The stored keys `low`, `normal` and `high` still refer to the first three tiers. `nightmare` has its own bests. Difficulty is recorded at the easiest tier flown. Sector entry captures the authored wave and boss tuning. Changing the setting affects new attacks and deployments without moving existing warnings.
 
-From sector 6 veteran fighters dodge early and return for another pass. Heavy gunships cover nearby guards. Veteran lancers track a short projection of the pilot’s motion before locking their aim for the full 800 ms. From sector 8 a veteran commander can call a single fighter between 4.8 and 6.2 seconds into the formation. A defeat, recent hit, active beam or crowded lane can prevent the call.
+- Explorer omits flank crossfire. On Pilot a patrol can mark your location after the opening lesson. The warning locks once. Repeating the same position shortens the interval. Veteran and Nightmare add earlier crossfire, lead and veteran formations.
+- In the middle of a sector, a command wing can replace ambient spawns when the field is clear. Rael flies a destroyer, Iska launches fighters from a carrier, and Oryx flies a dreadnought. Sectors 10 and 14 can bring two ships together. They withdraw after 19 seconds. The blue drive slows a ship when broken and doubles damage to the central reactor. The amber module controls extra fire or the carrier deck.
+- Boss phase changes can bring back the local terrain. The lens continues bending projectiles. Shadow cover and calf encounters stay in the approach. Existing wall gaps and beam warnings survive the difficulty pass.
+- Each signature starts ready. Recharge takes 44 gameplay seconds before credits from kills, grazes, rescues and command ships. A signature cannot recharge while active. Specialisations apply to the next campaign launch and persist until changed in the bay.
+- The hangar records mastery as a mask of cleared campaign sectors for each hull. A checkpoint replay cannot add a second mark. The daily expedition still supplies a fixed ship.
 
-Use `bun run balance:bosses --hard --sectors 11,12,13,14 --guns lance` to test the strongest available refits with Wingman and Interceptor. These isolated fights skip pickups, crossing rewards and rescues from previous sectors.
+Use `bun run balance:bosses --hard --sectors 11,12,13,14 --guns lance` to test Veteran refits. Isolated fights skip pickups, crossing rewards and rescues from previous sectors.

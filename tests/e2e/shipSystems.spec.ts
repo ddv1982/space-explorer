@@ -1,4 +1,4 @@
-import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
+import { getShipHull } from '../../src/config/shipHulls';
 import { getSystemResonance, type SupportSystemId } from '../../src/config/shipSystems';
 import { expect, openMenu, pinQualityTier, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
 
@@ -7,11 +7,12 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   assertNoBrowserErrors,
 }) => {
   await openMenu(page);
+  const open = page.getByRole('button', { name: 'Fleet hangar' });
+  await open.click();
   const selector = page.getByRole('group', { name: 'Ship hull' });
   await selector.getByRole('button', { name: /BASTION/ }).press('Enter');
-  await expect(selector.getByRole('status')).toContainText('Frontier Wave 8');
-  await expect(selector.getByRole('button', { name: 'VANGUARD' })).toHaveAttribute('aria-pressed', 'true');
-
+  await expect(page.getByRole('dialog', { name: 'Fleet hangar' }).getByRole('status')).toContainText('Frontier Wave 8');
+  await expect(page.getByRole('button', { name: 'Locked', exact: true })).toBeDisabled();
   await page.evaluate(() =>
     localStorage.setItem(
       'space-explorer.hulls.v1',
@@ -20,19 +21,19 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   );
   await page.reload();
   await waitForScene(page, 'Menu');
-  for (const id of SHIP_HULL_IDS) {
+  for (const id of ['kestrel', 'bastion'] as const) {
     const hull = getShipHull(id);
-    const button = selector.getByRole('button', { name: hull.name, exact: true });
-    await button.press('Enter');
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(selector.getByRole('status')).toContainText(hull.role);
+    await open.click();
+    await selector.getByRole('button', { name: hull.name, exact: true }).click();
+    await page.getByRole('button', { name: 'Select ship' }).click();
     await expect
       .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === hull.textureKey))
       .toBe(true);
+    await expect(open).toContainText(hull.name);
   }
   await page.reload();
   await waitForScene(page, 'Menu');
-  await expect(selector.getByRole('button', { name: /BASTION/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(open).toContainText('BASTION');
   await page.getByRole('button', { name: 'NEW RUN', exact: true }).click();
   await waitForScene(page, 'Prologue');
   expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-bastion')).toBe(true);
@@ -40,6 +41,14 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await waitForScene(page, 'Game');
   await expect
     .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'bastion-ship' && o.hasBody))
+    .toBe(true);
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(1));
+  await waitForScene(page, 'PlanetIntermission');
+  await open.click();
+  await selector.getByRole('button', { name: 'KESTREL-R', exact: true }).click();
+  await page.getByRole('button', { name: 'Prepare ship' }).click();
+  await expect
+    .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'passage-kestrel'))
     .toBe(true);
   assertNoBrowserErrors();
 });

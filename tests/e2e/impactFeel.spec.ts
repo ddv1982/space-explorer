@@ -94,11 +94,13 @@ test('shots hold still during a hit-stop and resume without a catch-up jump', as
 test('screen shake can be turned off and the choice survives a reload', async ({ page, assertNoBrowserErrors }) => {
   await openMenu(page);
   await openMenuSettings(page);
-  await expect(page.getByText('SCREEN SHAKE: ON')).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Screen shake', exact: true }).getByRole('button', { name: 'ON', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
   const off = page.getByRole('group', { name: 'Screen shake' }).getByRole('button', { name: 'OFF', exact: true });
   await expect(off).toBeInViewport();
   await off.click();
-  await expect(page.getByText('SCREEN SHAKE: OFF')).toBeVisible();
+  await expect(off).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('group', { name: 'Background' }).getByRole('button', { name: 'STILL' }).click();
   expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.motion.v1'))).toBe(
     JSON.stringify({ screenShake: false })
@@ -107,7 +109,9 @@ test('screen shake can be turned off and the choice survives a reload', async ({
 
   await page.reload();
   await openMenuSettings(page);
-  await expect(page.getByText('SCREEN SHAKE: OFF')).toBeVisible();
-  await expect(page.getByText('BACKGROUND: STILL')).toBeVisible();
+  await expect(off).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('group', { name: 'Background', exact: true }).getByRole('button', { name: 'STILL', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
   assertNoBrowserErrors();
 });

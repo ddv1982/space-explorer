@@ -4,7 +4,7 @@
   container: settings / inline-size;
   --tier-h: 36px;
   --tier-gap: 10px;
-  --tier-label: 152px;
+  --tier-label: 136px;
   --tier-fs: 13px;
   --tier-label-fs: 13px;
   --section-gap: 14px;
@@ -34,7 +34,7 @@
   display: grid;
   grid-template-columns: var(--tier-label) minmax(0, 1fr);
   align-items: center;
-  width: min(100%, 560px);
+  width: 100%;
   height: var(--tier-h);
   font-size: var(--tier-label-fs);
   letter-spacing: 1px;
@@ -47,7 +47,8 @@
 
 .ui-tier__options .ui-btn {
   --cut: 8px;
-  --pad-y: max(0px, (44px - var(--tier-h)) / 2);
+  --pad-y: max(0px, min((var(--tier-gap) - 2px) / 2, (44px - var(--tier-h)) / 2));
+  min-height: calc(var(--tier-h) + 2 * var(--pad-y));
   --fs: var(--tier-fs);
   flex-basis: 0;
   margin: calc(var(--pad-y) * -1) 0;
@@ -74,7 +75,7 @@
 
 .ui-slider {
   display: grid;
-  grid-template-columns: clamp(96px, 34%, 128px) minmax(30px, 1fr) 46px;
+  grid-template-columns: clamp(110px, 34%, 128px) minmax(30px, 1fr) 46px;
   grid-template-areas: 'label track value';
   align-items: center;
   height: var(--slider-height, 52px);
@@ -172,8 +173,8 @@
 @container layer (max-width: 799px) or (max-height: 719px) {
   .ui-settings--menu {
     --tier-h: 34px;
-    --tier-label: 128px;
-    --tier-fs: 11px;
+    --tier-label: 112px;
+    --tier-fs: 12px;
     --tier-label-fs: 12px;
     --slider-gap: 6px;
   }
@@ -203,21 +204,18 @@
 .ui-settings--pause {
   align-self: center;
   align-items: center;
-  --tier-h: 28px;
-  --tier-gap: 12px;
+  --tier-h: 34px;
+  --tier-gap: 10px;
   --section-gap: 16px;
   --slider-col-gap: 16px;
-}
-.ui-settings--pause .ui-tier {
-  width: min(100%, 330px);
 }
 .ui-settings--pause .ui-sliders {
   align-self: stretch;
 }
 @container layer (max-width: 519px) or (max-height: 520px) {
   .ui-settings--pause {
-    --tier-label: 128px;
-    --tier-fs: 11px;
+    --tier-label: 112px;
+    --tier-fs: 12px;
     --tier-label-fs: 12px;
   }
 }
@@ -245,7 +243,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px 16px;
     --tier-label: clamp(105px, 18cqw, 128px);
-    --tier-label-fs: 11px;
+    --tier-label-fs: 12px;
     --tier-gap: 0px;
     --section-gap: 0px;
     --slider-height: 38px;
@@ -257,5 +255,27 @@
   }
   .ui-sliders {
     grid-column: 1/-1;
+  }
+}
+
+/* The difficulty row uses the whole width when its four names need the label column. */
+.ui-tier[aria-label='Difficulty'] .ui-btn {
+  letter-spacing: 0.02em;
+  --fs: clamp(12px, 2.5cqw, 14px);
+}
+@container layer (max-width: 579px) or (max-height:539px) {
+  .ui-tier[aria-label='Difficulty'] {
+    grid-template-columns: 1fr;
+  }
+  .ui-tier[aria-label='Difficulty'] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container layer ((max-height:619px) and (min-height:540px)) or ((max-height:539px) and (max-width:549px)) {
+  .ui-settings--menu .ui-tier + .ui-caption + .ui-tier {
+    margin-top: var(--tier-gap);
   }
 }

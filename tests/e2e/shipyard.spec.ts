@@ -26,7 +26,7 @@ test('shipyard ships retain their logical geometry during real combat', async ({
   const evidence = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot());
   for (const [key, [width, height, bodyWidth, bodyHeight]] of Object.entries(dimensions)) {
     const sprite = evidence.sprites.find((candidate) => candidate.key === key && candidate.active);
-    const scale = key === 'boss-barrage' ? 1.55 : 1;
+    const scale = key === 'boss-barrage' ? 1.55 * 1.16 : 1;
     expect(sprite, key).toMatchObject({
       width,
       height,

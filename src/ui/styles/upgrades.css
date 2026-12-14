@@ -34,7 +34,7 @@
   background:
     linear-gradient(rgb(var(--accent-rgb) / var(--rail)), rgb(var(--accent-rgb) / var(--rail))) 0 var(--cut) / 3px 100%
       no-repeat,
-    linear-gradient(rgb(var(--accent-rgb) / var(--tint)) 0 46%, transparent 46%),
+    linear-gradient(110deg, rgb(var(--accent-rgb) / var(--tint)), transparent 78%),
     var(--fill);
 }
 
@@ -64,10 +64,10 @@
 
 .card[data-state='locked'] {
   --accent-rgb: 92 111 136;
-  --status-rgb: 125 140 163;
+  --status-rgb: 173 193 215;
   --fill: rgb(8 12 20 / 0.8);
-  --detail: #8496ad;
-  color: #93a1b3;
+  --detail: #a3bdd5;
+  color: #b7cde0;
 }
 
 @media (hover: hover) {
