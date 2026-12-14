@@ -4,7 +4,7 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 
 ## Guardrails
 
-- `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 55 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
+- `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 38 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
 - `RuntimePerformanceBudget` (on the Auto quality tier) steps effects down (fewer particles and trails, reduced bloom) when at least 12% of a 120-frame window exceed 132% of the estimated refresh interval, capped at 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
 - The canvas renders at 1× CSS pixels on every screen. A phone with a 3× display fills a 390×844 canvas, not 1170×2532, so fill rate stays low without a separate resolution setting.
 
@@ -64,3 +64,7 @@ Headless Chrome on Apple M4 with ANGLE Metal used a 2560 × 1080 backbuffer. A o
 A separate replay requested 360 frames per encounter at 120 Hz with full Auto effects. Each timed step included a one-pixel WebGL readback to wait for submitted work. The 95th-percentile costs were 5.1 ms for the split rescue, 5.6 ms for the defector, 5.5 ms for the fleet and 5.2 ms for the Architect. Six of 1,440 steps exceeded 8.33 ms. These are short, simulated workload measurements. They exclude screen presentation, and a 100 Hz display can only show 100 distinct frames per second.
 
 A sector 14 transition trace caught a stage cue and a boss cue starting in one frame. Starting only the boss cue and preparing a fresh mix during browser idle time reduced the longest arrival gap in the repeat run from 44.4 ms to 21.4 ms. A crossing transition still reached 31.5 ms. The earlier isolated 124.6 ms uncapped gap did not recur in this trace, so its cause remains unconfirmed.
+
+## Transition warm-up and callout pooling (v13.1.0, 2026-12-14, Apple M4, Chrome)
+
+Pre-warming shared procedural textures (`effects-particles`, player bullet, and power-up sheets) in `PreloadScene`, pre-registering upcoming lazy scenes (`Prologue`/`Game` while idle on the production `Menu`, `Game` during `Prologue`, and the crossing destination during `Passage`), and pooling `createShipLabel` `Text` overlays inside `OverlayPool` reduced `Menu → Prologue → Game` transition stutter on a 4× CPU-throttled 390×844 (3× DPR) production build from 5–7 frames over 20 ms (`[116.7, 83.3, 50, 50, 50]` ms on v13.0.1) to 2 frames (`[133.4, 33.3]` ms, eliminating the 83 ms and triple-50 ms chunk-evaluation stalls while leaving only the first-frame WebP horizon/weather texture GPU upload) without materially growing the initial `index` chunk (`28.38 kB` gzip). In steady play, Sector 5 peaked at 32 draw calls and Sector 9 peaked at 29 draw calls with zero mid-play shader compiles, allowing `tests/e2e/renderBudget.spec.ts` to tighten its draw-call guardrail from 55 to 38. Physical mid-range mobile GPU testing remains recommended before further shader or overdraw tuning.

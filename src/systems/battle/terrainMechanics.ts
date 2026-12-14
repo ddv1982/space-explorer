@@ -225,7 +225,13 @@ function updateCoverHazard(
   if (kind === 'nest' && state.elapsed >= state.pulse) {
     state.pulse += 2300;
     // Only hatch above the pilot, leaving time to dodge.
-    if (player.y > y + 160 && ships.filter((a) => a.active).length < 8) enemyPool.spawnEnemy('swarmling', x, y);
+    if (player.y > y + 160) {
+      let activeCount = 0;
+      for (const ship of ships) {
+        if (ship.active && ++activeCount >= 8) break;
+      }
+      if (activeCount < 8) enemyPool.spawnEnemy('swarmling', x, y);
+    }
   }
 
   for (const b of shots) {

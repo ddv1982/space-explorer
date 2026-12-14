@@ -14,6 +14,7 @@ import {
 } from '../systems/PlayerState';
 import { audioManager } from '../systems/AudioManager';
 import { startFreshRun, startPreparedRun, startExpedition } from './shared/startRun';
+import { ensureSceneRegistered } from './sceneRegistry';
 import { createRunSeed } from '../systems/runVariation';
 import { rebindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
@@ -29,6 +30,7 @@ export class MenuScene extends Phaser.Scene {
   private hero: MenuHero | null = null;
   private vista: MenuVista | null = null;
   private devLevelJumpConsumed = false;
+  private cancelIdleWarmup?: () => void;
 
   constructor() {
     super({ key: 'Menu' });
@@ -67,6 +69,7 @@ export class MenuScene extends Phaser.Scene {
     this.refreshSaveSlots('');
     this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));
     this.input.keyboard?.on('keydown-ESC', this.closeSettingsSheet, this);
+    if (!import.meta.env.DEV) this.scheduleSceneWarmup();
     if (import.meta.env.DEV && !this.devLevelJumpConsumed) {
       const jump = resolveDevLevelJump(window.location.search);
       if (jump)
@@ -113,7 +116,28 @@ export class MenuScene extends Phaser.Scene {
     this.view?.setStatus(message, isError);
   }
 
+  /** Pre-registers Prologue and Game while idle on the production menu so launch never stalls on chunk evaluation. */
+  private scheduleSceneWarmup(): void {
+    this.cancelIdleWarmup?.();
+    const warm = () => {
+      this.cancelIdleWarmup = undefined;
+      void ensureSceneRegistered(this, 'Prologue').catch(() => {});
+      void ensureSceneRegistered(this, 'Game').catch(() => {});
+    };
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 600 });
+      this.cancelIdleWarmup = () => window.cancelIdleCallback(id);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      const id = window.setTimeout(warm, 150);
+      this.cancelIdleWarmup = () => window.clearTimeout(id);
+    }
+  }
+
   private handleSceneShutdown(): void {
+    this.cancelIdleWarmup?.();
+    this.cancelIdleWarmup = undefined;
     this.input.keyboard?.off('keydown-ESC', this.closeSettingsSheet, this);
     this.view?.destroy();
     this.view = null;

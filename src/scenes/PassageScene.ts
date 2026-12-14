@@ -7,7 +7,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
-import { startRegisteredScene } from './sceneRegistry';
+import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
@@ -42,6 +42,8 @@ export class PassageScene extends Phaser.Scene {
     const dailyEnd = destination.scene === 'Victory';
     const home = destination.scene === 'Epilogue';
     const next = destination.scene === 'Game';
+    const nextSceneKey = home && radioSetting.get() === 'off' ? 'Victory' : destination.scene;
+    void ensureSceneRegistered(this, nextSceneKey).catch(() => {});
     const sky = 'nebula-' + destination.planet;
     if (!dailyEnd && !home && !this.textures.exists(sky)) {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
