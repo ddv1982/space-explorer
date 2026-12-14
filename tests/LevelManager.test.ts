@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { LevelManager } from '../src/systems/LevelManager';
-import { SCROLL_SPEED } from '../src/utils/constants';
+import { SCROLL_SPEED } from '../src/config/constants';
 
 describe('LevelManager frame delta', () => {
   test('preserves one nominal frame of campaign distance at 60fps', () => {

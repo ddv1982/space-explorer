@@ -7,7 +7,7 @@ import {
   DODGER_SPEED,
   DODGER_STRAFE_FLIP_MS,
   DODGER_STRAFE_SPEED,
-} from '../../utils/constants';
+} from '../../config/constants';
 import { EnemyBullet } from '../EnemyBullet';
 
 export class Dodger extends EnemyBase {

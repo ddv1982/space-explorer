@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { COURIER_HP, COURIER_SCORE, COURIER_SPEED, COURIER_WEAVE_SPEED, COURIER_TINT } from '../../utils/constants';
+import { COURIER_HP, COURIER_SCORE, COURIER_SPEED, COURIER_WEAVE_SPEED, COURIER_TINT } from '../../config/constants';
 
 const EDGE_MARGIN = 36;
 

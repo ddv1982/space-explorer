@@ -46,7 +46,7 @@ export function escortFixture(persistentState?: PersistentHelperWingState) {
     enemyPool: {
       getEnemyBulletGroup: () => group,
       getBombGroup: () => group,
-      getEnemyGroupRegistry: () => [{ group, key: 'scout', playerCollisionBehavior: 'impact' }],
+      getEnemyGroupRegistry: () => [{ group, key: 'impact', playerCollisionBehavior: 'impact' }],
     },
   } satisfies Context;
   return { context, ships, create, overlaps, emit, clear, destroy };

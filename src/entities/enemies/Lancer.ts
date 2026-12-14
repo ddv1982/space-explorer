@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_SPEED, LANCER_TELEGRAPH_MS } from '../../utils/constants';
+import { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_SPEED, LANCER_TELEGRAPH_MS } from '../../config/constants';
 import { EnemyBullet } from '../EnemyBullet';
 
 type LancerPhase = 'descend' | 'idle' | 'telegraph';

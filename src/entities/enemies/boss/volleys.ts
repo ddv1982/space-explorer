@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { BossShotPattern, EnemyType } from '@/config/LevelsConfig';
-import { ENEMY_BULLET_SPEED } from '@/utils/constants';
+import { ENEMY_BULLET_SPEED } from '@/config/constants';
 
 export interface BossBeamShot {
   x: number;

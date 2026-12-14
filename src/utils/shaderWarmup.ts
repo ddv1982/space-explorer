@@ -1,4 +1,4 @@
-import { installHullLighting } from '@/systems/lighting/hullShader';
+import { installHullLighting } from '@/systems/lighting/LightingRig';
 import { atmosphere } from '@/systems/weather/atmosphere';
 import Phaser from 'phaser';
 import { withCanvasTexture } from './generatedTexture';

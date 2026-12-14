@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Bullet, type BulletBehaviour } from '../entities/Bullet';
 import type { PlayerShotLook } from '../config/shipSystems';
-import { BULLET_POOL_SIZE } from '../utils/constants';
+import { BULLET_POOL_SIZE } from '../config/constants';
 import { ensurePlayerBulletTexture } from '../utils/SpriteFactory';
 
 export class BulletPool {

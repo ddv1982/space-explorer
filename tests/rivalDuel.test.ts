@@ -17,7 +17,7 @@ const {
   RIVAL_FIRE_RATE,
   RIVAL_HITS_TO_DEFEAT,
   RIVAL_MAX_SPEED,
-} = await import('../src/utils/constants');
+} = await import('../src/config/constants');
 
 type Stub = Record<string, unknown> & {
   updateBehavior: (time: number, delta: number) => void;

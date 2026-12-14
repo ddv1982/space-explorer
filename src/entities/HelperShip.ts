@@ -2,7 +2,7 @@ import { getFrameDampingAlpha } from '../utils/frameDamping';
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
-import { BULLET_SPEED } from '../utils/constants';
+import { BULLET_SPEED } from '../config/constants';
 import type { BulletPool } from '../systems/BulletPool';
 import type { EffectsManager } from '../systems/EffectsManager';
 import type { Player } from './Player';

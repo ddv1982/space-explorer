@@ -20,10 +20,14 @@ uniform vec4 uCell;    // azimuth, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
 uniform vec4 uAir;     // high-cloud colour, atmospheric shear
+uniform vec4 uRot;     // cos(lat), sin(lat), cos(-cell), sin(-cell)
 
 mat2 rotateBy(float a){
  float c=cos(a),s=sin(a);
  return mat2(c,s,-s,c);
+}
+vec2 rotateCS(vec2 cs,vec2 v){
+ return vec2(cs.x*v.x-cs.y*v.y,cs.y*v.x+cs.x*v.y);
 }
 // The power-of-two wind map wraps in hardware. fract() here would invalidate
 // derivatives at every tile boundary, drawing seams in the mipmapped clouds.
@@ -51,13 +55,13 @@ void main(){
  float t=uTime.x;
  vec4 layer=vec4(0.);
  // Two pressure levels travel at different speeds on a curved surface.
- vec2 q=rotateBy(uWorld.w)*p;
- vec2 map=vec2(q.x/(.66+z),asin(clamp(q.y,-1.,1.)))*.55;
- vec2 low=map*vec2(1.,uAir.w);
- low.x+=t*.006+.033*sin(t*.097+q.y*11.);
- vec2 curl=wind(low*.63+vec2(.001*t,0.)).gb-.5;
- low+=curl*vec2(.106,.06);
  if(uSun.w>0. && edge>0.){
+   vec2 q=rotateCS(uRot.xy,p);
+   vec2 map=vec2(q.x/(.66+z),asin(clamp(q.y,-1.,1.)))*.55;
+   vec2 low=map*vec2(1.,uAir.w);
+   low.x+=t*.006+.033*sin(t*.097+q.y*11.);
+   vec2 curl=wind(low*.63+vec2(.001*t,0.)).gb-.5;
+   low+=curl*vec2(.106,.06);
    vec3 deck=wind(low);
    vec3 high=wind(map*vec2(1.62,2.1)+curl*.12+vec2(.011*t,.002*t));
    float density=deck.r*.79+high.r*.38+.15*(deck.g-.5);
@@ -71,30 +75,32 @@ void main(){
  }
  // Tangent frame at the centre of a weather system. Differential rotation
  // winds the eyewall faster than the outer rain bands.
- vec2 local=rotateBy(-uCell.x)*p+vec2(uCell.y,0.);
- vec2 uv=vec2(-local.y,local.x/uCell.w)/uCell.z;
- float radius=length(uv);
- if(uTint.w>0. && radius<1.){
-   vec2 flow=wind(.37*uv+vec2(t*.012,-.006*t)).rg-.5;
-   if(field==1.){
-     float turn=-uTime.y-.76*sin(t*.31+radius*5.)*radius-.22*sin(t*.7)*exp(-9.*radius*radius);
-     uv=rotateBy(turn)*uv*(1.+.037*sin(radius*13.-t*.52))+flow*.092*radius;
-   }else{
-     uv+=flow*vec2(.095,.12)+vec2(.047*sin(t*.28+uv.y*5.),.025*cos(t*.46+uv.x*4.));
+ if(uTint.w>0.){
+   vec2 local=rotateCS(uRot.zw,p)+vec2(uCell.y,0.);
+   vec2 uv=vec2(-local.y,local.x/uCell.w)/uCell.z;
+   float radius=length(uv);
+   if(radius<1.){
+     vec2 flow=wind(.37*uv+vec2(t*.012,-.006*t)).rg-.5;
+     if(field==1.){
+       float turn=-uTime.y-.76*sin(t*.31+radius*5.)*radius-.22*sin(t*.7)*exp(-9.*radius*radius);
+       uv=rotateBy(turn)*uv*(1.+.037*sin(radius*13.-t*.52))+flow*.092*radius;
+     }else{
+       uv+=flow*vec2(.095,.12)+vec2(.047*sin(t*.28+uv.y*5.),.025*cos(t*.46+uv.x*4.));
+     }
+     vec2 tile=clamp(.5+.5*uv,.002,.998);
+     vec4 base=texture2D(uRegion,tile*vec2(.5,1.));
+     vec4 glow=texture2D(uRegion,vec2(.5+.5*tile.x,tile.y));
+     float a=(1.-smoothstep(.84,1.,radius))*uTint.w*uTime.z;
+     if(field!=4.)a*=edge;
+     bool luminous=field>=2.;
+     vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
+     layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
    }
-   vec2 tile=clamp(.5+.5*uv,.002,.998);
-   vec4 base=texture2D(uRegion,tile*vec2(.5,1.));
-   vec4 glow=texture2D(uRegion,vec2(.5+.5*tile.x,tile.y));
-   float a=(1.-smoothstep(.84,1.,radius))*uTint.w*uTime.z;
-   if(field!=4.)a*=edge;
-   bool luminous=field>=2.;
-   vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
-   layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
  }
  // Discharges light only the cloud underneath them. A different ridge is
  // selected for each cell, with thin offshoots on either side of the main bolt.
  if(uStrike.z>0. && edge>0.){
-   vec2 cell=rotateBy(-uCell.x)*(p-uStrike.xy);
+   vec2 cell=rotateCS(uRot.zw,p-uStrike.xy);
    vec2 d=vec2(-cell.y,cell.x*1.4);
    float fog=exp(-dot(d,d)*48.);
    vec3 spark=wind(d*1.34+uStrike.w);
@@ -106,7 +112,11 @@ void main(){
  gl_FragColor=layer*uWorld.y;
 }`;
 
-const shader = { name: 'OrbitalAtmosphere', fragmentSource, initialUniforms: { uWind: 0, uRegion: 1 } };
+const shader = {
+  name: 'OrbitalAtmosphere',
+  fragmentSource,
+  initialUniforms: { uWind: 0, uRegion: 1, uRot: [1, 0, 1, 0] },
+};
 export function atmosphere(scene: Phaser.Scene, regionalKey: string, wind = 'atmosphere') {
   return scene.add.shader(shader, 0, 0, 1, 1, [wind, regionalKey]);
 }

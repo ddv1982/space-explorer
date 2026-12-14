@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { MusicArrangementConfig } from '../src/config/LevelsConfig';
-import { resolveArrangementForBar } from '../src/systems/audio/procedural/arrangement';
+import { resolveArrangementForBar } from '../src/systems/audio/procedural/musicIntent';
 
 const ARRANGEMENT: MusicArrangementConfig = {
   loop: true,

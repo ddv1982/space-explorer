@@ -3,7 +3,7 @@ import { mockPhaserModule } from './helpers/phaserMock';
 
 mockPhaserModule();
 
-const { updateHazardOverlay } = await import('../src/systems/parallax/hazardOverlayRuntime');
+const { updateHazardOverlay } = await import('../src/systems/parallax/hazardOverlay');
 
 function createOverlay(visible: boolean) {
   const overlay = {

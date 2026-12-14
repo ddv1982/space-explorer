@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BULLET_SPEED } from '../utils/constants';
+import { BULLET_SPEED } from '../config/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import { ensurePlayerBulletTexture } from '../utils/SpriteFactory';

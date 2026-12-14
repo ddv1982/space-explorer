@@ -23,7 +23,7 @@ import { runBestEffort } from '@/utils/runBestEffort';
 import { startRegisteredScene } from '../sceneRegistry';
 import { NEON_TEXT } from '../shared/neonUiTheme';
 import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneFlowController';
-import { createCombatHandlers } from './combatFeedbackHandlers';
+import { bindSceneEvents, createCombatHandlers } from './combatFeedbackHandlers';
 import { createPauseController } from './createPauseController';
 import { createPoolsAndGameplaySystems } from './createPoolsAndGameplaySystems';
 import { createFlightLandscape } from './flightLandscape';
@@ -31,10 +31,35 @@ import { CampaignDirector } from '@/systems/narrative/CampaignDirector';
 import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
 import { resolveRespawnFrameProbeEnabled } from './respawnFrameProbe';
-import { bindSceneEvents } from './sceneEvents';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
-import { clampPlayerToViewport, getPlayerSpawnPoint, syncSceneViewport } from './viewport';
+import { getViewportBounds } from '@/utils/layout';
+
+function getPlayerSpawnPoint(scene: Phaser.Scene): { x: number; y: number } {
+  const viewport = getViewportBounds(scene);
+  return { x: viewport.centerX, y: viewport.bottom - 80 };
+}
+
+function syncSceneViewport(scene: Phaser.Scene): ReturnType<typeof getViewportBounds> {
+  const viewport = getViewportBounds(scene);
+  scene.cameras.main.setViewport(0, 0, viewport.width, viewport.height);
+  scene.cameras.main.setSize(viewport.width, viewport.height);
+  scene.cameras.main.setBounds(0, 0, viewport.width, viewport.height);
+  scene.physics.world.setBounds(0, 0, viewport.width, viewport.height);
+  return viewport;
+}
+
+function clampPlayerToViewport(scene: Phaser.Scene, player: Player | null | undefined): void {
+  if (!player?.body) return;
+  const viewport = getViewportBounds(scene);
+  const halfWidth = player.displayWidth / 2;
+  const halfHeight = player.displayHeight / 2;
+  player.setPosition(
+    Phaser.Math.Clamp(player.x, viewport.left + halfWidth, viewport.right - halfWidth),
+    Phaser.Math.Clamp(player.y, viewport.top + halfHeight, viewport.bottom - halfHeight)
+  );
+  (player.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+}
 
 function createSector(scene: Phaser.Scene) {
   const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());

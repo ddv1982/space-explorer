@@ -1,7 +1,13 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { EnemyBullet } from '../EnemyBullet';
-import { ENEMY_BULLET_SPEED, GUNSHIP_FIRE_RATE, GUNSHIP_HP, GUNSHIP_SCORE, GUNSHIP_SPEED } from '../../utils/constants';
+import {
+  ENEMY_BULLET_SPEED,
+  GUNSHIP_FIRE_RATE,
+  GUNSHIP_HP,
+  GUNSHIP_SCORE,
+  GUNSHIP_SPEED,
+} from '../../config/constants';
 
 export class Gunship extends EnemyBase {
   private aim = 0;

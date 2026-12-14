@@ -25,6 +25,8 @@ import type { Asteroid } from '@/entities/Asteroid';
 import { reinforcements } from './reinforcements';
 import { Formation } from './formation';
 
+const SIDES = [-1, 1] as const;
+
 /** One director per sector. Only the gameplay clock advances orders, support and hazards. */
 export class Battlefield {
   private ships: EnemyBase[] = [];
@@ -32,6 +34,7 @@ export class Battlefield {
   private terrain: Terrain;
   private formation: Formation;
   private ink: Phaser.GameObjects.Graphics;
+  private inkDirty = false;
   private equipment?: ReturnType<typeof loadout>;
   private wing?: Veyra;
   private readonly level: number;
@@ -68,7 +71,7 @@ export class Battlefield {
     this.terrain = new Terrain(s, this.config);
     this.formation = new Formation(s);
     this.observation = new PilotObservation(s.player.x, this.config.terrain === 'mirror');
-    this.ink = scene.add.graphics().setDepth(2.85);
+    this.ink = scene.add.graphics().setDepth(2.85).setVisible(false);
     // Stop both halves of a friendly pincer before either can start a duel.
     enemyPool.rivalStandsDown = () => {
       if (!s.director.allied) return false;
@@ -91,10 +94,22 @@ export class Battlefield {
   }
   private playerLost = () => {
     this.hit();
-    this.ink.clear();
+    this.clearInk();
     this.equipment?.clear();
     this.wing?.standDown();
   };
+  private clearInk() {
+    if (!this.inkDirty) return;
+    this.ink.clear().setVisible(false);
+    this.inkDirty = false;
+  }
+  private drawInk() {
+    if (!this.inkDirty) {
+      this.inkDirty = true;
+      this.ink.setVisible(true);
+    }
+    return this.ink;
+  }
   private hit = () => {
     this.equipment?.hit();
     this.relief = 3800;
@@ -127,8 +142,11 @@ export class Battlefield {
     for (let i = 0; i < count; i++) {
       const at = this.blasts.shift()!;
       effectsManager.createSparkBurst(at.x, at.y);
-      for (const group of [enemyPool.getBombGroup(), enemyPool.getMineGroup()]) {
-        for (const mine of group.getChildren() as (Mine | BomberBomb)[]) {
+      const bombChildren = enemyPool.getBombGroup().getChildren() as (Mine | BomberBomb)[];
+      const mineChildren = enemyPool.getMineGroup().getChildren() as (Mine | BomberBomb)[];
+      for (let g = 0; g < 2; g++) {
+        const list = g === 0 ? bombChildren : mineChildren;
+        for (const mine of list) {
           if (!mine.active || !near(mine, at, 130)) continue;
           mine.kill();
           this.blast(mine.x, mine.y);
@@ -194,7 +212,9 @@ export class Battlefield {
       if (director.priorDuel) {
         ship.order.destination =
           this.observation.x + Math.min(74, Math.max(-74, this.observation.drift * 0.21 + this.observation.habit * 48));
-        this.ink.lineStyle(2, 0xff9756, 0.98).lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
+        this.drawInk()
+          .lineStyle(2, 0xff9756, 0.98)
+          .lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
       }
     }
     if (!last || count !== 1 || !director.canSpare || last.hp > last.maxHp * 0.35 || this.offerTime >= 4800) return;
@@ -219,11 +239,11 @@ export class Battlefield {
       createShipLabel(scene, boss.x, boss.y + 50 + 40 * k, text, '#ffdfa0');
       this.modules.set(boss, lost);
     }
-    for (const side of [-1, 1]) {
+    for (const side of SIDES) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
       if ((lost ^ previous) & (side < 0 ? 1 : 2)) effectsManager.createExplosion(boss.x + side * 26 * k, boss.y, 1.05);
       if (health > 0)
-        this.ink
+        this.drawInk()
           .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
           .lineBetween(
             boss.x + side * 17 * k,
@@ -249,17 +269,19 @@ export class Battlefield {
           boss.batteryLost
         )
           continue;
-        this.ink.lineStyle(2, 0x6fffbe, 0.8).lineBetween(ship.x, ship.y, boss.x + 25 * boss.hullScale, boss.y);
+        this.drawInk()
+          .lineStyle(2, 0x6fffbe, 0.8)
+          .lineBetween(ship.x, ship.y, boss.x + 25 * boss.hullScale, boss.y);
         linked = true;
       }
       boss.siphoning = linked;
     }
     if (this.config.bossAbility === 'rockLaunch' && boss.vulnerable && (this.launchIn -= dt) < 600) {
-      for (const side of [-1, 1]) {
+      for (const side of SIDES) {
         if (side < 0 ? boss.driveLost : boss.batteryLost) continue;
         const x = boss.x + side * 30 * boss.hullScale;
         if (this.launchIn > 0) {
-          this.ink
+          this.drawInk()
             .fillStyle(0xffb03f, 0.87)
             .fillRect(x - 6, boss.y + 22 * boss.hullScale, 12 * (1 - this.launchIn / 600), 3);
           continue;
@@ -286,12 +308,12 @@ export class Battlefield {
     }
   }
   depart() {
-    this.ink.clear();
+    this.clearInk();
     this.wing?.depart();
   }
   update(time: number, dt: number, duel: boolean) {
     const { enemyPool, bulletPool, levelManager } = this.s;
-    this.ink.clear();
+    this.clearInk();
     enemyPool.getAllEnemies(this.ships);
     const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
     const shots = bulletPool.getGroup().getChildren() as Bullet[];
@@ -306,7 +328,10 @@ export class Battlefield {
     for (const ship of this.ships) {
       if (ship.active && ship.enemyType === 'lancer') {
         const lock = (ship as Lancer).lock;
-        if (lock) this.ink.lineStyle(1.5, 0xffbf6c, 0.72).lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
+        if (lock)
+          this.drawInk()
+            .lineStyle(1.5, 0xffbf6c, 0.72)
+            .lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
       }
     }
     if (duel && !this.duelTime) {
@@ -330,6 +355,10 @@ export class Battlefield {
     this.terrain.update(dt, this.ships, shots, incoming);
     this.direct(time, dt);
     this.formation.update(dt, this.observation, this.ink, incoming, this.crowded);
+    if (this.ink.commandBuffer.length > 0 && !this.inkDirty) {
+      this.inkDirty = true;
+      this.ink.setVisible(true);
+    }
     return !!this.formation.mission || this.relief > 0;
   }
 }

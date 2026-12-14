@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { SOWER_HP, SOWER_MINE_COOLDOWN, SOWER_SCORE, SOWER_SPEED } from '../../utils/constants';
+import { SOWER_HP, SOWER_MINE_COOLDOWN, SOWER_SCORE, SOWER_SPEED } from '../../config/constants';
 import { Mine } from '../Mine';
 
 export class Sower extends EnemyBase {

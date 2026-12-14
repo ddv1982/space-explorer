@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MINE_DRIFT_SPEED } from '../utils/constants';
+import { MINE_DRIFT_SPEED } from '../config/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { MINE_DEPTH } from '../utils/drawOrder';
 

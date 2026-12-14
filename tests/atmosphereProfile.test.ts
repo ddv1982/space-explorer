@@ -10,7 +10,7 @@ mock.module('phaser', () => ({
   },
 }));
 
-const { resolveSectionAtmosphereTargets } = await import('../src/systems/parallax/atmosphereProfile');
+const { resolveSectionAtmosphereTargets } = await import('../src/systems/ParallaxBackground');
 type SectionAtmosphereTargets = ReturnType<typeof resolveSectionAtmosphereTargets>;
 
 function createSection(overrides?: Partial<LevelSectionConfig>): LevelSectionConfig {

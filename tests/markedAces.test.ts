@@ -9,7 +9,7 @@ const { ACE_ELIGIBLE_TYPES, ACE_MAX_PER_LEVEL, ACE_MAX_PER_WAVE, ACE_MIN_LEVEL, 
 const { LEVELS } = await import('../src/config/levels/registry');
 const { EnemyBase } = await import('../src/entities/enemies/EnemyBase');
 const { Lancer } = await import('../src/entities/enemies/Lancer');
-const { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_TELEGRAPH_MS } = await import('../src/utils/constants');
+const { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_TELEGRAPH_MS } = await import('../src/config/constants');
 
 type EnemyStub = Record<string, unknown> & {
   hp: number;
@@ -25,6 +25,7 @@ type EnemyStub = Record<string, unknown> & {
   despawn(): void;
   die(): void;
   takeDamage(amount: number): void;
+  preUpdate(time: number, delta: number): void;
   updateBehavior(time: number, delta: number): void;
 };
 
@@ -46,6 +47,8 @@ function stubEnemy(prototype: object = EnemyBase.prototype): {
   Object.assign(enemy, { texture: { frameTotal: 2 }, frame: { name: '0' }, setFrame: mock() });
   enemy.scene = {
     events: { emit },
+    cameras: { main: { width: 800, height: 600 } },
+    physics: { world: { isPaused: false } },
     time: {
       delayedCall: (_delay: number, callback: (token: number) => void, args: [number], scope: unknown) => {
         scheduled.push({ callback, args, scope });
@@ -61,11 +64,14 @@ function stubEnemy(prototype: object = EnemyBase.prototype): {
   enemy.clearTint = clearTint;
   enemy.body = null;
   enemy.active = true;
-  enemy.visualFlashToken = 0;
+  enemy.y = 100;
+  enemy.hitFlashMs = 0;
+  enemy.gameplayTime = 0;
   enemy.defeatCount = 0;
   enemy.aceMarked = false;
   enemy.baseMaxHp = null;
   enemy.baseScoreValue = null;
+  if (prototype === EnemyBase.prototype) enemy.updateBehavior = () => {};
 
   return { enemy, emit, setTint, setTintMode, clearTint, scheduled };
 }
@@ -252,7 +258,7 @@ describe('EnemyBase Marked Ace state', () => {
   });
 
   test('a hit flash on an ace restores the gilded tint instead of clearing it', () => {
-    const { enemy, setTint, setTintMode, clearTint, scheduled } = stubEnemy();
+    const { enemy, setTint, setTintMode, clearTint } = stubEnemy();
     enemy.maxHp = 4;
     enemy.hp = 4;
     enemy.scoreValue = 300;
@@ -265,18 +271,18 @@ describe('EnemyBase Marked Ace state', () => {
     expect(setTint).toHaveBeenCalledWith(0xffffff);
     expect(setTintMode).toHaveBeenCalledWith(1);
 
-    scheduled[0].callback.apply(scheduled[0].scope, scheduled[0].args);
+    enemy.preUpdate(100, 100);
 
     expect(setTint).toHaveBeenCalledWith(ACE_TINT);
     expect(clearTint).not.toHaveBeenCalled();
   });
 
   test('a hit flash on a plain enemy still clears the tint', () => {
-    const { enemy, setTintMode, clearTint, scheduled } = stubEnemy();
+    const { enemy, setTintMode, clearTint } = stubEnemy();
     enemy.hp = 4;
 
     enemy.takeDamage(1);
-    scheduled[0].callback.apply(scheduled[0].scope, scheduled[0].args);
+    enemy.preUpdate(100, 100);
 
     expect(setTintMode).toHaveBeenCalledWith(1);
     expect(clearTint).toHaveBeenCalledTimes(1);
@@ -285,7 +291,7 @@ describe('EnemyBase Marked Ace state', () => {
 
 describe('Lancer warnings', () => {
   test('extended rails keep warning after a hit clears the tint with reduced motion', () => {
-    const { enemy, scheduled, clearTint } = stubEnemy(Lancer.prototype);
+    const { enemy, clearTint } = stubEnemy(Lancer.prototype);
     const frame = { name: '0' };
     Object.assign(enemy, {
       frame,
@@ -301,9 +307,7 @@ describe('Lancer warnings', () => {
     const start = LANCER_FIRE_RATE + 1;
     enemy.updateBehavior(start, 16);
     enemy.takeDamage(1);
-    const flash = scheduled[0];
-    flash.callback.apply(flash.scope, flash.args);
-    enemy.updateBehavior(start + 100, 16);
+    enemy.preUpdate(start + 100, 100);
     expect(clearTint).toHaveBeenCalled();
     expect(frame.name).toBe('2');
     enemy.updateBehavior(start + LANCER_TELEGRAPH_MS + 1, 16);

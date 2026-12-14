@@ -172,7 +172,8 @@ export class Starfield {
     offsets: ReadonlyArray<readonly [number, number]> = []
   ) {
     withCanvasTexture(scene, 'starfield-far', FAR_SIZE, FAR_SIZE, paintFarLayer);
-    this.farSprite = scene.add.tileSprite(0, 0, 1, 1, 'starfield-far').setDepth(depth);
+    // Sit behind additive mist (-21.5) and nebula (-21) so all additive sky layers draw consecutively.
+    this.farSprite = scene.add.tileSprite(0, 0, 1, 1, 'starfield-far').setDepth(depth - 2);
     const [farOffX, farOffY] = offsets[0] ?? [0, 0];
     this.farSprite.setTilePosition(farOffX * FAR_SIZE, farOffY * FAR_SIZE);
 
@@ -251,27 +252,45 @@ export class Starfield {
     const lens = optics?.lens;
     const wave = optics?.wave;
     const radius = (lens?.displayWidth ?? 0) * 0.26;
-    for (let i = 0; i < this.bobs.length; i += 1) {
-      const entry = this.bobs[i]!;
-      const scrollY = entry.isNear ? this.nearScrollY : this.midScrollY;
+    const hasLens = Boolean(lens && radius > 0);
+    const hasWave = Boolean(wave && wave.age < 1);
+    const bobs = this.bobs;
+    const midY = this.midScrollY;
+    const nearY = this.nearScrollY;
+
+    if (!hasLens && !hasWave) {
+      for (let i = 0; i < bobs.length; i += 1) {
+        const entry = bobs[i]!;
+        const y = wrapCoord(entry.baseY - (entry.isNear ? nearY : midY), entry.wrapH);
+        entry.bob.x = entry.baseX;
+        entry.bob.y = y - entry.halfCell;
+      }
+      return;
+    }
+
+    const invRadiusSq = hasLens ? 1 / (radius * radius) : 0;
+    const waveRadius = hasWave ? wave!.size * (1 - (1 - wave!.age) ** 3) : 0;
+    const waveScale = hasWave ? (1 - wave!.age) * 9 : 0;
+    for (let i = 0; i < bobs.length; i += 1) {
+      const entry = bobs[i]!;
       let x = entry.baseX + entry.halfCell;
-      let y = wrapCoord(entry.baseY - scrollY, entry.wrapH);
-      if (lens && radius > 0) {
-        const dx = x - lens.x,
-          dy = y - lens.y;
-        const r2 = (dx * dx + dy * dy) / (radius * radius);
+      let y = wrapCoord(entry.baseY - (entry.isNear ? nearY : midY), entry.wrapH);
+      if (hasLens) {
+        const dx = x - lens!.x;
+        const dy = y - lens!.y;
+        const r2 = (dx * dx + dy * dy) * invRadiusSq;
         if (r2 < 1) {
           const bend = (0.12 * (1 - r2) ** 2) / (0.16 + r2);
           x += dx * bend;
           y += dy * bend;
         }
       }
-      if (wave && wave.age < 1) {
-        const dx = x - wave.x,
-          dy = y - wave.y;
+      if (hasWave) {
+        const dx = x - wave!.x;
+        const dy = y - wave!.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
-        const band = Math.max(0, 1 - Math.abs(distance - wave.size * (1 - (1 - wave.age) ** 3)) / 30);
-        const bend = (band * band * (1 - wave.age) * 9) / Math.max(1, distance);
+        const band = Math.max(0, 1 - Math.abs(distance - waveRadius) / 30);
+        const bend = (band * band * waveScale) / Math.max(1, distance);
         x += dx * bend;
         y += dy * bend;
       }

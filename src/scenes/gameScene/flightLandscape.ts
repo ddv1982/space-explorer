@@ -41,7 +41,7 @@ export function createFlightLandscape(
     const lamp = scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(-11)
+      .setDepth(-6.5)
       .setTint(echo && index === 1 ? 0xffcc79 : config.planetPalette[1]);
     return { point, body, lamp };
   });

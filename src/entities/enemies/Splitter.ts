@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { SPLITTER_HP, SPLITTER_SCORE, SPLITTER_SPEED } from '../../utils/constants';
+import { SPLITTER_HP, SPLITTER_SCORE, SPLITTER_SPEED } from '../../config/constants';
 
 type SplitHandler = (x: number, y: number) => void;
 

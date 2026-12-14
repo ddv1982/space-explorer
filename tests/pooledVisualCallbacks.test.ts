@@ -18,7 +18,7 @@ function flashScene() {
 
 describe('pooled visual callback guards', () => {
   test('reusing a fighter invalidates a hit flash, but a fresh hit still clears', () => {
-    const { scene, finishFlash } = flashScene();
+    const { scene } = flashScene();
     const enemy = new Fighter(scene, 0, 0);
     enemy.spawn(0, 0);
     enemy.takeDamage(1);
@@ -28,10 +28,10 @@ describe('pooled visual callback guards', () => {
     enemy.spawn(10, 20);
     const clear = mock();
     Object.assign(enemy, { clearTint: clear });
-    finishFlash();
+    enemy.preUpdate(100, 100);
     expect(clear).not.toHaveBeenCalled();
     enemy.takeDamage(1);
-    finishFlash();
+    enemy.preUpdate(200, 100);
     expect(clear).toHaveBeenCalledTimes(1);
   });
   test('an old collision flash cannot replace a reused asteroid’s tint', () => {

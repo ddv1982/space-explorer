@@ -1,7 +1,7 @@
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
-import { ENEMY_BULLET_SPEED, LANCER_BOLT_SPEED } from '../utils/constants';
+import { ENEMY_BULLET_SPEED, LANCER_BOLT_SPEED } from '../config/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { GAME_SCENE_EVENTS } from '../systems/GameSceneEvents';
 import { ensureEnemyBulletTexture, type EnemyShotLook } from '../utils/SpriteFactory';

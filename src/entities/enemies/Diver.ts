@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { DIVER_DIVE_SPEED, DIVER_HP, DIVER_SCORE, DIVER_SPEED } from '../../utils/constants';
+import { DIVER_DIVE_SPEED, DIVER_HP, DIVER_SCORE, DIVER_SPEED } from '../../config/constants';
 
 type DiverPhase = 'enter' | 'dive';
 

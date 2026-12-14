@@ -5,24 +5,27 @@ import { getMainGunProfile, type MainGunId } from '../config/shipSystems';
 import { NEON_TEXT } from '../scenes/shared/neonUiTheme';
 import type { ChainState } from './ScoreManager';
 import { HudAnnouncementTweens } from './hud/announcementTweens';
-import { resolveChainReadout } from './hud/chainReadout';
-import {
-  renderBossBar,
-  renderChainBadge,
-  renderGunChargeBar,
-  renderHullCells,
-  renderProgressBar,
-  renderReserveIcons,
-  renderShieldPips,
-  renderSurgeBar,
-} from './hud/meterRenderers';
-import { getLayoutMetrics, shouldRenderMeterRatio, type HudLayoutMetrics } from './hud/statusBarLayout';
 import {
   ANNOUNCEMENT_GLOW_PADDING,
   createHudWidgets,
   relayoutHudWidgets,
+  updateBossBarSprites,
+  updateChainSprites,
+  updateGunChargeSprites,
+  updateHullSprites,
+  updateProgressSprites,
+  updateReserveSprites,
+  updateScoreDigits,
+  updateShieldSprites,
+  updateSurgeSprites,
   type HudWidgets,
-} from './hud/bootstrapRelayout';
+} from './hud/hudSprites';
+import {
+  getLayoutMetrics,
+  resolveChainReadout,
+  shouldRenderMeterRatio,
+  type HudLayoutMetrics,
+} from './hud/statusBarLayout';
 
 const DEFAULT_ACCENT = 0x54dcff;
 
@@ -84,7 +87,6 @@ export class HUD {
       getLayoutMetrics: () => this.layout,
     });
 
-    for (const widget of Object.values(this.widgets)) widget.setScrollFactor(0);
     this.relayout();
   }
 
@@ -96,17 +98,24 @@ export class HUD {
     // Only viewport changes and the gun row appearing or disappearing alter the layout.
     const layout = getLayoutMetrics(this.scene, this.currentGun !== null);
     this.layout = layout;
-    relayoutHudWidgets(this.widgets, layout, this.accentColor);
+    relayoutHudWidgets(this.widgets, layout, this.accentColor, this.currentGun !== null);
     this.announcementTweens.relayout(layout);
-
-    renderHullCells(this.widgets.hullCells, this.currentHp, this.currentMaxHp, layout);
-    renderReserveIcons(this.widgets.reserveIcons, this.currentLives ?? 0, layout);
-    renderShieldPips(this.widgets.shieldPips, this.currentShields ?? 0, layout);
-    renderSurgeBar(this.widgets.surgeFill, this.currentSurgeRatio, layout);
-    this.renderGunCharge(layout);
-    renderProgressBar(this.widgets.progressFill, this.currentProgress, this.accentColor, layout);
-    this.renderChainBadge();
-    this.renderBossBar();
+    this.syncGunLabel();
+    updateScoreDigits(this.widgets.sprites, this.currentScore ?? 0);
+    updateHullSprites(this.widgets.sprites, this.currentHp, this.currentMaxHp, layout);
+    updateReserveSprites(this.widgets.sprites, this.currentLives ?? 0, layout);
+    updateShieldSprites(this.widgets.sprites, this.currentShields ?? 0, layout);
+    updateSurgeSprites(this.widgets.sprites, this.currentSurgeRatio, layout);
+    updateGunChargeSprites(
+      this.widgets.sprites,
+      this.currentGun !== null,
+      this.currentGunCharge ?? 1,
+      this.currentGun !== 'lance',
+      layout
+    );
+    updateProgressSprites(this.widgets.sprites, this.currentProgress, this.accentColor, layout);
+    this.syncChainBadge();
+    updateBossBarSprites(this.widgets.sprites, this.bossVisible, this.currentBossHp, this.currentBossMaxHp, layout);
   }
 
   showLevelAnnouncement(levelName: string, levelNumber: number): void {
@@ -119,29 +128,25 @@ export class HUD {
     }
 
     this.currentShields = shields;
-    renderShieldPips(this.widgets.shieldPips, shields, this.layout);
+    updateShieldSprites(this.widgets.sprites, shields, this.layout);
   }
 
   showBossBar(name: string = 'BOSS'): void {
     if (this.bossVisible) return;
 
     this.bossVisible = true;
-    this.widgets.bossBarBg.setVisible(true);
-    this.widgets.bossBarFill.setVisible(true);
     this.widgets.bossNameText.setVisible(true);
     this.widgets.bossNameText.setText(name.toUpperCase());
-    this.renderBossBar();
+    updateBossBarSprites(this.widgets.sprites, true, this.currentBossHp, this.currentBossMaxHp, this.layout);
   }
 
   hideBossBar(): void {
+    if (!this.bossVisible) return;
     this.bossVisible = false;
     this.currentBossHp = null;
     this.currentBossMaxHp = null;
-    this.widgets.bossBarBg.clear();
-    this.widgets.bossBarFill.clear();
-    this.widgets.bossBarBg.setVisible(false);
-    this.widgets.bossBarFill.setVisible(false);
     this.widgets.bossNameText.setVisible(false);
+    updateBossBarSprites(this.widgets.sprites, false, null, null, this.layout);
   }
 
   updateBossHp(hp: number, maxHp: number): void {
@@ -153,7 +158,7 @@ export class HUD {
 
     this.currentBossHp = hp;
     this.currentBossMaxHp = maxHp;
-    this.renderBossBar();
+    updateBossBarSprites(this.widgets.sprites, true, hp, maxHp, this.layout);
   }
 
   update(hp: number, maxHp: number, score: number, progress: number, lives: number): void {
@@ -161,16 +166,16 @@ export class HUD {
       this.currentHp = hp;
       this.currentMaxHp = maxHp;
       this.widgets.hpText.setText(`${hp}/${maxHp}`);
-      renderHullCells(this.widgets.hullCells, hp, maxHp, this.layout);
+      updateHullSprites(this.widgets.sprites, hp, maxHp, this.layout);
     }
 
     if (this.currentLives !== lives) {
       this.currentLives = lives;
-      renderReserveIcons(this.widgets.reserveIcons, lives, this.layout);
+      updateReserveSprites(this.widgets.sprites, lives, this.layout);
     }
 
     if (this.currentScore !== score) {
-      this.widgets.scoreText.setText(score.toString().padStart(8, '0'));
+      updateScoreDigits(this.widgets.sprites, score);
       this.currentScore = score;
     }
 
@@ -183,7 +188,7 @@ export class HUD {
       clampedProgress === 1
     ) {
       this.currentProgress = clampedProgress;
-      renderProgressBar(this.widgets.progressFill, clampedProgress, this.accentColor, layout);
+      updateProgressSprites(this.widgets.sprites, clampedProgress, this.accentColor, layout);
     }
   }
 
@@ -200,7 +205,7 @@ export class HUD {
     this.widgets.chainText.style.color = readout.color;
     this.widgets.chainText.setText(readout.label);
     this.widgets.chainText.setVisible(readout.label !== '');
-    this.renderChainBadge();
+    this.syncChainBadge();
   }
 
   updateSurge(ratio: number): void {
@@ -212,7 +217,7 @@ export class HUD {
     }
 
     this.currentSurgeRatio = clampedRatio;
-    renderSurgeBar(this.widgets.surgeFill, clampedRatio, layout);
+    updateSurgeSprites(this.widgets.sprites, clampedRatio, layout);
   }
 
   /**
@@ -226,14 +231,17 @@ export class HUD {
       this.currentGun = gun;
       this.currentGunCharge = clampedCharge;
       if (rowChanged) this.relayout();
-      else this.renderGunCharge(this.layout);
+      else {
+        this.syncGunLabel();
+        updateGunChargeSprites(this.widgets.sprites, gun !== null, clampedCharge, gun !== 'lance', this.layout);
+      }
       return;
     }
     if (gun === null) return;
     const layout = this.layout;
     if (!shouldRenderMeterRatio(this.currentGunCharge, clampedCharge, 1 / layout.gunBarWidth)) return;
     this.currentGunCharge = clampedCharge;
-    renderGunChargeBar(this.widgets.gunChargeFill, clampedCharge, gun !== 'lance', layout);
+    updateGunChargeSprites(this.widgets.sprites, true, clampedCharge, gun !== 'lance', layout);
   }
 
   /** The keyboard hint beside the gun row; it only shows while the row does. */
@@ -267,37 +275,21 @@ export class HUD {
     this.announcementTweens.showHelperWingDepletedAnnouncement();
   }
 
-  private renderGunCharge(layout: HudLayoutMetrics): void {
-    const { gunName, gunChargeTrack, gunChargeFill } = this.widgets;
+  private syncGunLabel(): void {
+    const { gunName, gunHint } = this.widgets;
     const gun = this.currentGun;
-    for (const widget of [gunName, gunChargeTrack, gunChargeFill]) widget.setVisible(gun !== null);
-    this.widgets.gunHint.setVisible(this.swapHint && gun !== null);
+    gunName.setVisible(gun !== null);
+    gunHint.setVisible(this.swapHint && gun !== null);
     if (gun === null) return;
-    const draining = gun !== 'lance';
-    gunName.style.color = draining ? NEON_TEXT.gold : NEON_TEXT.cyan;
+    gunName.style.color = gun !== 'lance' ? NEON_TEXT.gold : NEON_TEXT.cyan;
     gunName.setText(getMainGunProfile(gun).name);
-    renderGunChargeBar(gunChargeFill, this.currentGunCharge ?? 1, draining, layout);
   }
 
-  private renderChainBadge(): void {
-    const { chainBadge, chainText } = this.widgets;
-    renderChainBadge(
-      chainBadge,
-      this.currentChainLabel ? chainText.getBounds() : null,
+  private syncChainBadge(): void {
+    updateChainSprites(
+      this.widgets.sprites,
+      this.currentChainLabel ? this.widgets.chainText.getBounds() : null,
       Phaser.Display.Color.HexStringToColor(this.currentChainColor || '#ffffff').color
-    );
-  }
-
-  private renderBossBar(): void {
-    renderBossBar(
-      this.widgets.bossBarBg,
-      this.widgets.bossBarFill,
-      {
-        visible: this.bossVisible,
-        hp: this.currentBossHp,
-        maxHp: this.currentBossMaxHp,
-      },
-      this.layout
     );
   }
 }

@@ -34,6 +34,7 @@ export class EngineFlame {
   private readonly breaches: Phaser.GameObjects.Image[];
   private readonly plume: Phaser.GameObjects.Image;
   private readonly reducedMotion: boolean;
+  private lastDepth = Number.NaN;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -76,7 +77,17 @@ export class EngineFlame {
     const tailX = target.x - sin * nozzleY;
     const tailY = target.y + cos * nozzleY;
     const visible = target.isAlive && target.visible && target.alpha > 0.05;
-    const depth = target.depth - 0.01;
+    if (target.depth !== this.lastDepth) {
+      this.lastDepth = target.depth;
+      const below = target.depth - 0.01;
+      const above = target.depth + 0.01;
+      this.sideJet.setDepth(below);
+      for (const jet of this.brakes) jet.setDepth(below);
+      this.halo.setDepth(below);
+      this.plume.setDepth(below);
+      for (const core of this.cores) core.setDepth(below);
+      for (const breach of this.breaches) breach.setDepth(above);
+    }
 
     // A lateral jet fires opposite the applied thrust. On a reversal it switches wings
     // while the hull is still banking in the original direction.
@@ -105,7 +116,6 @@ export class EngineFlame {
       this.breaches[i]
         .setVisible(visible && damage > 0.38 + i * 0.28)
         .setPosition(target.x + offset * cos - 9 * sin, target.y + offset * sin + 9 * cos)
-        .setDepth(target.depth + 0.01)
         .setDisplaySize(9, 8 + 14 * damage * flicker)
         .setRotation(target.rotation)
         .setAlpha(0.88 * target.alpha);
@@ -117,26 +127,22 @@ export class EngineFlame {
         .setPosition(tailX, tailY)
         .setDisplaySize(36 + 18 * bloom, 34 + 20 * length)
         .setRotation(target.rotation)
-        .setAlpha(bloom * (0.39 + 0.21 * boost) * target.alpha)
-        .setDepth(depth);
+        .setAlpha(bloom * (0.39 + 0.21 * boost) * target.alpha);
     }
     this.plume
       .setPosition(tailX, tailY)
       .setDisplaySize(17, 43 * length)
       .setRotation(exhaustAngle)
       .setAlpha(0.5 * target.alpha)
-      .setVisible(visible)
-      .setDepth(depth);
-    this.cores.forEach((core, index) => {
+      .setVisible(visible);
+    for (let index = 0; index < this.cores.length; index += 1) {
       const side = index === 0 ? -1 : 1;
-      core
-        .setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
+      this.cores[index]!.setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
         .setDisplaySize(4.4, 22 * length)
         .setRotation(exhaustAngle)
         .setAlpha(target.alpha)
-        .setVisible(visible)
-        .setDepth(depth);
-    });
+        .setVisible(visible);
+    }
   }
 
   destroy(): void {

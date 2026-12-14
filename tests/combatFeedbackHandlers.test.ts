@@ -2,7 +2,6 @@ import { getLevelConfig } from '../src/config/LevelsConfig';
 import { mockPhaserModule } from './helpers/phaserMock';
 import type { PlayerDeathFlowOutcome } from '../src/scenes/gameScene/GameSceneFlowController';
 import { EventEmitter } from 'node:events';
-import { bindSceneEvents } from '../src/scenes/gameScene/sceneEvents';
 import { GAME_SCENE_EVENTS } from '../src/systems/GameSceneEvents';
 import { describe, expect, mock, test } from 'bun:test';
 
@@ -25,7 +24,7 @@ mockPhaserModule();
 const { default: Phaser } = await import('phaser');
 const { arcadeScene } = await import('./helpers/arcadeScene');
 const { Player } = await import('../src/entities/Player');
-const { createCombatHandlers } = await import('../src/scenes/gameScene/combatFeedbackHandlers');
+const { bindSceneEvents, createCombatHandlers } = await import('../src/scenes/gameScene/combatFeedbackHandlers');
 const { runBestEffort } = await import('../src/utils/runBestEffort');
 const { HIT_STOP_MS } = await import('../src/systems/HitStop');
 

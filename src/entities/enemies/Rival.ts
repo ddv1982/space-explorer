@@ -11,7 +11,7 @@ import {
   RIVAL_MAX_SPEED,
   RIVAL_SCORE,
   RIVAL_TINT,
-} from '../../utils/constants';
+} from '../../config/constants';
 import { EnemyBullet } from '../EnemyBullet';
 
 type RivalPhase = 'enter' | 'attack' | 'evade';

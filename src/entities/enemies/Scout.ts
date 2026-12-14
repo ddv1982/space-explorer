@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
-import { SCOUT_SPEED, SCOUT_HP } from '../../utils/constants';
+import { SCOUT_SPEED, SCOUT_HP } from '../../config/constants';
 
 export class Scout extends EnemyBase {
   constructor(scene: Phaser.Scene, x: number, y: number) {

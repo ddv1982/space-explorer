@@ -1,6 +1,6 @@
 import { expeditionLevel } from './expedition/encounters';
 import type { Voyage } from './expedition/modes';
-import { LEVEL_DISTANCE, SCROLL_SPEED } from '../utils/constants';
+import { LEVEL_DISTANCE, SCROLL_SPEED } from '../config/constants';
 import { getLevelConfig } from '../config/LevelsConfig';
 import type { LevelConfig } from '../config/LevelsConfig';
 

@@ -29,15 +29,15 @@ function pickFromPalette(palette: readonly number[]): number {
  * `maxAlive` caps extreme chain blasts so overlapping explosions stay crisp without spiking fill-rate.
  */
 const EMITTERS = {
-  smoke: { frame: PARTICLE.smoke, depth: 5, reserve: 48, maxAlive: 48 },
+  smoke: { frame: PARTICLE.smoke, depth: 3.35, reserve: 48, maxAlive: 48 },
   fire: { frame: PARTICLE.fire, depth: 6, reserve: 84, maxAlive: 84 },
   ember: { frame: PARTICLE.glow, depth: 6, reserve: 84, maxAlive: 84 },
   spark: { frame: PARTICLE.spark, depth: 7, reserve: 96, maxAlive: 112 },
-  debris: { frame: PARTICLE.debris, depth: 5, reserve: 48, maxAlive: 48 },
+  debris: { frame: PARTICLE.debris, depth: 3.35, reserve: 48, maxAlive: 48 },
   muzzle: { frame: PARTICLE.flare, depth: 6, reserve: 16, maxAlive: 16 },
-  exhaust: { frame: PARTICLE.glow, depth: 3, reserve: 64, maxAlive: 64 },
-  trail: { frame: PARTICLE.glow, depth: 3, reserve: 96, maxAlive: 96 },
-  enemyTrail: { frame: PARTICLE.glow, depth: 3, reserve: 64, maxAlive: 64 },
+  exhaust: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
+  trail: { frame: PARTICLE.glow, depth: 3.9, reserve: 96, maxAlive: 96 },
+  enemyTrail: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
   burst: { frame: PARTICLE.glow, depth: 8, reserve: 32, maxAlive: 32 },
 } as const satisfies Record<string, { frame: ParticleFrame; depth: number; reserve: number; maxAlive: number }>;
 
