@@ -1,4 +1,4 @@
-import { createStoredPreference } from '../storedPreference.ts';
+import { createStoredPreference } from '../../storage/storedPreference.ts';
 
 export const radioSetting = createStoredPreference<'full' | 'text' | 'off'>('space-explorer.radio.v1', (value) =>
   value === 'text' || value === 'off' ? value : 'full'

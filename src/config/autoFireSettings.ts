@@ -1,4 +1,4 @@
-import { createStoredPreference, storedRecord, type PreferenceStorage } from './storedPreference';
+import { createStoredPreference, storedRecord, type PreferenceStorage } from '../storage/storedPreference';
 
 /**
  * Autofire preferences, remembered between visits. Touch flight autofires by default (there is no

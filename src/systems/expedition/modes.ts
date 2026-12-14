@@ -1,4 +1,4 @@
-import { storedRecord } from '@/config/storedPreference';
+import { storedRecord } from '@/storage/storedPreference';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { PlayerStateData } from '../playerState/types';
 

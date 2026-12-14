@@ -1,3 +1,5 @@
+import { getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
+
 /**
  * Player-facing visual quality. Auto is the full look and adapts at runtime (RuntimePerformanceBudget
  * and the lighting budget shed cost under pressure); Low is the baked look with no dynamic lighting.
@@ -18,8 +20,6 @@ export interface VisualQualityProfile {
 }
 
 export const VISUAL_QUALITY_STORAGE_KEY = 'space-explorer.visualQuality.v1';
-
-type VisualQualityStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 const PROFILES: Record<VisualQualityTier, VisualQualityProfile> = {
   auto: {
@@ -49,19 +49,7 @@ function parseStoredTier(value: string | null | undefined): VisualQualityTier {
   return value === 'low' ? 'low' : 'auto';
 }
 
-function getVisualQualityStorage(): VisualQualityStorage | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function readTier(storage: VisualQualityStorage | null): VisualQualityTier {
+function readTier(storage: PreferenceStorage | null): VisualQualityTier {
   try {
     return parseStoredTier(storage?.getItem(VISUAL_QUALITY_STORAGE_KEY));
   } catch {
@@ -77,10 +65,10 @@ let rememberedTier: VisualQualityTier | null = null;
  * browser, so the browser's own storage is read once and remembered. An explicit `storage` is always
  * read directly.
  */
-export function getVisualQualityTier(storage?: VisualQualityStorage | null): VisualQualityTier {
+export function getVisualQualityTier(storage?: PreferenceStorage | null): VisualQualityTier {
   if (storage !== undefined) return readTier(storage);
   if (rememberedTier) return rememberedTier;
-  const browserStorage = getVisualQualityStorage();
+  const browserStorage = getBrowserStorage();
   const tier = readTier(browserStorage);
   if (browserStorage) rememberedTier = tier;
   return tier;
@@ -88,7 +76,7 @@ export function getVisualQualityTier(storage?: VisualQualityStorage | null): Vis
 
 export function setVisualQualityTier(
   tier: VisualQualityTier,
-  storage: VisualQualityStorage | null = getVisualQualityStorage()
+  storage: PreferenceStorage | null = getBrowserStorage()
 ): boolean {
   if (!storage) {
     return false;
@@ -103,6 +91,6 @@ export function setVisualQualityTier(
   }
 }
 
-export function getVisualQualityProfile(storage?: VisualQualityStorage | null): VisualQualityProfile {
+export function getVisualQualityProfile(storage?: PreferenceStorage | null): VisualQualityProfile {
   return PROFILES[getVisualQualityTier(storage)];
 }

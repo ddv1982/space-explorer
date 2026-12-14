@@ -97,7 +97,6 @@ function departureShot(scene: Phaser.Scene, bay: Bay) {
       lift * (0.42 + 0.65 * fly),
       1 - ease((t - 0.89) / 0.11)
     );
-    bay.detail?.sync(false);
   };
 }
 
@@ -141,9 +140,9 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
         view.progress(t);
       } else {
         bay.pilot.image.setAlpha(1 - ease(t));
-        bay.detail?.sync(false);
       }
       const fade = short ? ease(t) : ease((t - 0.9) / 0.1);
+      bay.detail?.sync(false, fade);
       if (fade > 0) shade.clear().fillStyle(0x010514, fade).fillRect(0, 0, scene.scale.width, scene.scale.height);
       if (t >= 1) finish();
     },

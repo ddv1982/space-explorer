@@ -1,5 +1,5 @@
 import { DIFFICULTIES, type GameplayDifficultyTier } from './gameplayDifficulty';
-import { createStoredPreference, storedRecord, type PreferenceStorage } from './storedPreference';
+import { createStoredPreference, storedRecord, type PreferenceStorage } from '../storage/storedPreference';
 
 /** The best final score per difficulty. Kept in this browser only; it is never sent anywhere. */
 type PersonalBests = Record<GameplayDifficultyTier, number>;

@@ -1,3 +1,5 @@
+import { getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
+
 // Preserve old checkpoint and personal-best keys.
 export const DIFFICULTIES = ['low', 'normal', 'high', 'nightmare'] as const;
 export type GameplayDifficultyTier = (typeof DIFFICULTIES)[number];
@@ -12,8 +14,6 @@ export interface GameplayDifficultyProfile {
 }
 
 export const GAMEPLAY_DIFFICULTY_STORAGE_KEY = 'space-explorer.gameplayDifficulty.v1';
-
-type GameplayDifficultyStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 const PROFILES: Record<GameplayDifficultyTier, GameplayDifficultyProfile> = {
   low: {
@@ -35,20 +35,8 @@ export function isGameplayDifficultyTier(value: unknown): value is GameplayDiffi
   return DIFFICULTIES.includes(value as GameplayDifficultyTier);
 }
 
-function getGameplayDifficultyStorage(): GameplayDifficultyStorage | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export function getGameplayDifficultyTier(
-  storage: GameplayDifficultyStorage | null = getGameplayDifficultyStorage()
+  storage: PreferenceStorage | null = getBrowserStorage()
 ): GameplayDifficultyTier {
   try {
     const stored = storage?.getItem(GAMEPLAY_DIFFICULTY_STORAGE_KEY);
@@ -60,7 +48,7 @@ export function getGameplayDifficultyTier(
 
 export function setGameplayDifficultyTier(
   tier: GameplayDifficultyTier,
-  storage: GameplayDifficultyStorage | null = getGameplayDifficultyStorage()
+  storage: PreferenceStorage | null = getBrowserStorage()
 ): boolean {
   if (!storage) {
     return false;
@@ -75,7 +63,7 @@ export function setGameplayDifficultyTier(
 }
 
 export function getGameplayDifficultyProfile(
-  storage: GameplayDifficultyStorage | null = getGameplayDifficultyStorage()
+  storage: PreferenceStorage | null = getBrowserStorage()
 ): GameplayDifficultyProfile {
   return PROFILES[getGameplayDifficultyTier(storage)];
 }
