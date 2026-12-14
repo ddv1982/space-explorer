@@ -76,9 +76,10 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
   preload(): void {
     // Usually cached from flight. Direct starts and failed downloads need a fresh request.
-    queueFilm(this);
+    const { level, hull } = getPlayerState(this.registry);
+    queueFilm(this, hull);
     if (!this.textures.exists('deck')) this.load.image('deck', '/assets/planets/deck.webp');
-    queuePlanetPortrait(this, getPlayerState(this.registry).level);
+    queuePlanetPortrait(this, level);
   }
 
   create(): void {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
 import { CROSSINGS } from '@/config/crossings';
+import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
 import { ease } from '@/systems/flight/passage';
 import { startRegisteredScene } from './sceneRegistry';
@@ -13,11 +14,11 @@ export class PrologueScene extends Phaser.Scene {
     super('Prologue');
   }
   preload() {
-    queueFilm(this);
+    queueFilm(this, getPlayerState(this.registry).hull);
   }
   create() {
     const vista = createVista(this, 1, CROSSINGS[0], 0);
-    const ship = approachShip(this);
+    const ship = approachShip(this, getPlayerState(this.registry).hull);
     const fold = filmImage(this, 4, 0);
     let stopped = false,
       done = false;

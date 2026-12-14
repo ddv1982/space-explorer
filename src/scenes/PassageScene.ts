@@ -27,7 +27,7 @@ export class PassageScene extends Phaser.Scene {
   preload() {
     const state = getPlayerState(this.registry);
     const { level } = state;
-    queueFilm(this);
+    queueFilm(this, state.hull);
     queuePlanetPortrait(this, level);
     queuePlanetPortrait(this, crossingDestination(state).planet);
   }
@@ -48,7 +48,7 @@ export class PassageScene extends Phaser.Scene {
     }
     const vista = createVista(this, level, route, runSeed, destination.planet);
     const pilot = createPilot(this);
-    const ship = approachShip(this);
+    const ship = approachShip(this, state.hull);
     const station = filmImage(this, 4, -2);
     station.setVisible(false);
     const contacts = passageContacts(this, state, route, destination.scene, vista.motion);

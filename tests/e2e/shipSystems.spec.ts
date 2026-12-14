@@ -33,7 +33,11 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await page.reload();
   await waitForScene(page, 'Menu');
   await expect(selector.getByRole('button', { name: /BASTION/ })).toHaveAttribute('aria-pressed', 'true');
-  await startNewRun(page);
+  await page.getByRole('button', { name: 'NEW RUN', exact: true }).click();
+  await waitForScene(page, 'Prologue');
+  expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-bastion')).toBe(true);
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await waitForScene(page, 'Game');
   await expect
     .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'bastion-ship' && o.hasBody))
     .toBe(true);

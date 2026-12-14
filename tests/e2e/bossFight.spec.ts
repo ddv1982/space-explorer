@@ -6,7 +6,7 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
 }) => {
   test.setTimeout(process.env.CI ? 240_000 : 90_000);
   await pinQualityTier(page, 'low');
-  await page.goto('/?browserHarness=1&startLevel=6&seed=1');
+  await page.goto('/?browserHarness=1&startLevel=6&seed=1&hull=kestrel');
   await waitForScene(page, 'Game');
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.startBossFight({ invulnerable: true }));
 
@@ -48,8 +48,7 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
   // The actual boss completion path must lead through optional free flight exactly once.
   await waitForScene(page, 'Passage');
   // The focused pause button receives keyup. A stale right arrow would cancel the next left turn.
-  const shipX = async () =>
-    (await snapshot(page)).objects.find((o) => o.textureKey === 'passage' && o.frameName !== '3')?.x;
+  const shipX = async () => (await snapshot(page)).objects.find((o) => o.textureKey === 'passage-kestrel')?.x;
   const edge = page.viewportSize()!.width * 0.9;
   await page.keyboard.down('ArrowRight');
   await expect.poll(shipX).toBeGreaterThan(edge);
@@ -61,6 +60,7 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
   await page.keyboard.up('ArrowLeft');
   await page.getByRole('button', { name: 'Dock now' }).click();
   await waitForScene(page, 'PlanetIntermission');
+  expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-kestrel')).toBe(true);
   await expect(page.locator('.crossing')).toHaveCount(0);
   assertNoBrowserErrors();
 });

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [11.0.1] - 2026-12-14
+
+### Your ship throughout the journey
+
+- Kestrel-R and Bastion Mk II now keep their silhouettes, banking poses and engine colours from the opening transmission through crossings, docking and the finale. Resumed flights use the ship from the save.
+
 ## [11.0.0] - 2026-12-14
 
 ### Three Hulls, Nine Resonances

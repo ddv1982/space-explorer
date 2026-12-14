@@ -63,7 +63,7 @@ export class EpilogueScene extends Phaser.Scene {
     const earth = createPlanet(this, 1, -17);
     const dawn = createSunlight(this, 0xffdb9c, false);
     const gate = filmImage(this, 4, -9);
-    const ship = approachShip(this);
+    const ship = approachShip(this, state.hull);
     const light = this.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(Phaser.BlendModes.ADD).setDepth(-6);
     const fleet = Array.from({ length: 3 + surveysFound(state.rescues ?? 0) }, (_, i) =>
       this.add.image(0, 0, 'transit', i % 3 ? '1' : '0').setDepth(-5)

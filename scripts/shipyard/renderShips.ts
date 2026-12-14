@@ -180,20 +180,25 @@ if (import.meta.main) {
     const onlyIndex = process.argv.indexOf('--only');
     const only = onlyIndex >= 0 ? new Set((process.argv[onlyIndex + 1] ?? '').split(',').filter(Boolean)) : null;
     if (process.argv.includes('--passage')) {
-      for (const file of ['passage', 'harbour', 'deck']) {
-        const film = file === 'passage';
-        const size = film ? 40 : file === 'deck' ? 64 : 32;
+      for (const [file, size, frames] of [
+        ['passage', 40, 4],
+        ['passage-kestrel', 40, 3],
+        ['passage-bastion', 40, 3],
+        ['harbour', 32, 1],
+        ['deck', 64, 1],
+      ] as const) {
+        if (only && !only.has(file)) continue;
         const result = await page.evaluate((request) => window.renderShipSheet(request), {
           spec: {
             key: file,
             file,
             width: size,
             height: size,
-            frames: film ? 4 : 1,
+            frames,
             pose: 'variant' as const,
             maxBankDeg: 0,
           },
-          density: (film ? 512 : 1024) / size,
+          density: (frames > 1 ? 512 : 1024) / size,
         });
         if (!result.borderClear) throw new Error('Passage art touches frame border');
         const png = join(SOURCE_DIRECTORY, file + '.png');
