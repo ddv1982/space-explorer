@@ -20,7 +20,7 @@ function drawBackgroundStars(
   }
 }
 
-export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: LevelConfig, level: number): void {
+export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: LevelConfig, level: number) {
   const viewport = getViewportLayout(scene);
   if (scene.textures.exists('stellar-dust')) {
     const size = Math.max(viewport.width, viewport.height * 1.5) * (1 + (level % 5) * 0.065);
@@ -58,4 +58,5 @@ export function createIntermissionBackdrop(scene: Phaser.Scene, levelConfig: Lev
   for (let x = viewport.left + horizontalSpacing; x < viewport.right; x += horizontalSpacing) {
     frame.lineBetween(x, viewport.top, x, viewport.bottom);
   }
+  return frame;
 }

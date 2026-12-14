@@ -437,7 +437,7 @@ export const SFX = {
     jitter: 0,
     maxVoices: 1,
   },
-  warpJump: {
+  undock: {
     layers: [
       // The drive spools up...
       { source: 'sine', freq: [90, 760], attack: 0.55, decay: 0.3, gain: 0.5, fm: { ratio: 0.5, index: 2.5 } },

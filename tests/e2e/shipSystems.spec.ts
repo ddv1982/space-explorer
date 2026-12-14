@@ -6,6 +6,8 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   page,
   assertNoBrowserErrors,
 }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openMenu(page);
   const open = page.getByRole('button', { name: 'Fleet hangar' });
   await open.click();
@@ -13,6 +15,11 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await selector.getByRole('button', { name: /BASTION/ }).press('Enter');
   await expect(page.getByRole('dialog', { name: 'Fleet hangar' }).getByRole('status')).toContainText('Frontier Wave 8');
   await expect(page.getByRole('button', { name: 'Locked', exact: true })).toBeDisabled();
+  const portrait = page.locator('.fleet__stage img');
+  await expect(portrait).toHaveAttribute('src', /hangar-bastion\.webp$/);
+  await expect
+    .poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalHeight))
+    .toBeGreaterThanOrEqual(512);
   await page.evaluate(() =>
     localStorage.setItem(
       'space-explorer.hulls.v1',
@@ -50,6 +57,11 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await expect
     .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'passage-kestrel'))
     .toBe(true);
+  await page.getByRole('button', { name: /Continue to/ }).click();
+  await expect(page.getByText('KESTREL-R / UNDOCKING')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip undocking' }).click();
+  await waitForScene(page, 'Game');
+  expect((await snapshot(page)).objects.some((o) => o.textureKey === 'kestrel-ship' && o.hasBody)).toBe(true);
   assertNoBrowserErrors();
 });
 

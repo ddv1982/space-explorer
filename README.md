@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v14.0.1](https://img.shields.io/badge/game-v14.0.1-38bdb7)](package.json)
+[![Space Explorer v14.1.0](https://img.shields.io/badge/game-v14.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -49,6 +49,8 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 [![Fleet hangar showing Tempest](docs/screenshots/fleet-hangar.webp)](docs/screenshots/fleet-mobile.webp)
 
 Open **Fleet hangar** before a new run or **Hangar** at a campaign refit. Inspect a silhouette for its unlock goal. In the bay, **Prepare ship** carries your purchased equipment into the next sector. Pick one specialisation for critical hits, another launch shield, faster handling or faster signature charging. Change it at a later refit.
+
+On departure, watch [your selected ship lift off and bank past the station](docs/screenshots/undocking.webp). Press **Enter** or tap **Skip undocking** to fly immediately. **Esc** pauses the sequence. Reduced motion, Still or Story Off replaces the flight with a short fade.
 
 | Ship | Signature | How to earn it |
 |---|---|---|

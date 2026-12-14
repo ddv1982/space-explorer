@@ -2,7 +2,7 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
-import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
+import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { LEVELS } from '../../src/config/levels/registry';
 import {
   isAlternateHull,
@@ -19,9 +19,10 @@ import {
  *   bun run art:shipyard                 render every SHIPYARD_SPRITES sheet
  *   bun run art:shipyard --only a,b      render only the named sheet files (no budget check)
  *   bun run art:shipyard --passage      render rear views, rays, docking ring and flight deck
+ *   bun run art:shipyard --hangar       render one high-resolution level pose per playable hull
  *   bun run art:shipyard --probe         render the normal-convention probe and record sample pixels
  *
- * Every run also writes `_preview.png` (or `_preview-<files>.png` with --only): the rendered albedo
+ * Combat runs also write `_preview.png` (or `_preview-<files>.png` with --only): the rendered albedo
  * frames at 2× on a dark backdrop.
  */
 
@@ -141,6 +142,26 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
   process.stdout.write(`Shipyard download (largest sector): ${totalBytes} bytes\n`);
 }
 
+async function renderHangar(page: Page, only: Set<string> | null) {
+  mkdirSync(PUBLIC_DIRECTORY, { recursive: true });
+  for (const id of SHIP_HULL_IDS) {
+    const file = 'hangar-' + id;
+    if (only && !only.has(file)) continue;
+    const hull = getShipHull(id);
+    const sprite = SHIPYARD_SPRITES.find((spec) => spec.key === hull.textureKey);
+    if (!sprite) throw new Error('Missing shipyard model for ' + id);
+    // Keep the 36:44 framing and triple the combat resolution for a 2× desktop preview.
+    const result = await page.evaluate((request) => window.renderShipSheet(request), {
+      spec: { ...sprite, frames: 1 },
+      density: 12,
+    });
+    if (!result.borderClear) throw new Error(file + ' touches the frame border');
+    const png = join(SOURCE_DIRECTORY, file + '.png');
+    writeFileSync(png, decodeDataUrl(result.albedo));
+    encodeWebp(png, join(PUBLIC_DIRECTORY, file + '.webp'), false);
+  }
+}
+
 /** Samples the hemisphere probe so tests can pin the normal-map convention Phaser expects. */
 async function renderProbe(page: Page): Promise<void> {
   const result = await page.evaluate((request) => window.renderShipSheet(request), {
@@ -213,7 +234,8 @@ if (import.meta.main) {
         writeFileSync(png, decodeDataUrl(result.albedo));
         encodeWebp(png, 'public/assets/planets/' + file + '.webp', false);
       }
-    } else if (process.argv.includes('--probe')) await renderProbe(page);
+    } else if (process.argv.includes('--hangar')) await renderHangar(page, only);
+    else if (process.argv.includes('--probe')) await renderProbe(page);
     else await renderShips(page, only);
   } finally {
     await browser.close();

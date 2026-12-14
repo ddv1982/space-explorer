@@ -194,7 +194,7 @@ export interface RefitView {
    * comes back, focus returns to the system key that opened the dialog.
    */
   setInert: (inert: boolean) => void;
-  /** Fades the UI out under the warp. */
+  /** Fades the controls as the ship undocks. */
   leave: () => void;
   destroy: () => void;
 }

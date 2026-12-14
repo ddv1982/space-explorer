@@ -19,8 +19,6 @@ import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
 import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, setPlayerState, getAvailableCredits, type PlayerStateData } from '@/systems/PlayerState';
-import { WarpTransition } from '@/systems/WarpTransition';
-import { measureInGame } from '@/ui/dom';
 import { isTouchMobileDevice } from '@/utils/device';
 import { isHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
@@ -51,7 +49,6 @@ const NON_PROCEED_KEYS = new Set([
 export class PlanetIntermissionScene extends Phaser.Scene {
   private state!: PlayerStateData;
   private hangar?: ReturnType<typeof createHangar>;
-  private warpTransition!: WarpTransition;
   private view?: RefitView;
   /** The pick dialog or the special-gun card, whichever is open over the bay. */
   private dialog?: { destroy: () => void };
@@ -141,16 +138,8 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       onContinue: () => this.continueToNextLevel(),
     });
 
-    // The bay shares the same reserved space in portrait and landscape.
-    const slot = measureInGame(this, this.view.planetSlot);
-    createIntermissionBackdrop(this, levelConfig, level);
-    const x = slot.left + slot.width / 2,
-      y = slot.top + slot.height / 2,
-      d = Math.min(slot.width, slot.height);
-    this.hangar = createHangar(this, this.state, x, y, d, profile.light);
-    this.warpTransition = new WarpTransition();
-    this.warpTransition.create(this);
-    this.warpTransition.setAccentColor(profile.light);
+    const grid = createIntermissionBackdrop(this, levelConfig, level);
+    this.hangar = createHangar(this, this.state, this.view.planetSlot, profile.light, grid);
     this.bindContinueInputs();
     this.offerSpecialGunIntro();
   }
@@ -257,6 +246,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.closeDialog();
     this.view?.destroy();
     this.view = undefined;
+    this.hangar?.destroy();
     this.hangar = undefined;
     if (this.pointerdownHandler) this.input.off('pointerdown', this.pointerdownHandler);
     if (this.keydownHandler) this.input.keyboard?.off('keydown', this.keydownHandler);
@@ -283,17 +273,17 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   }
 
   private continueToNextLevel(): void {
-    if (this.transitioning || this.dialog) return;
+    if (this.transitioning || this.dialog || !this.hangar) return;
     this.transitioning = true;
     this.specialGunIntroClosed = false;
     audioManager.playUi();
     this.view?.leave();
 
-    this.warpTransition.play(() => {
+    this.hangar.launch(() => {
       const next = advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
       persistCampaignAutosave(this.registry, next);
       startRegisteredScene(this, 'Game');
-    }, this.hangar?.launch());
+    });
   }
 }

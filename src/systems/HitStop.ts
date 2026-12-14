@@ -23,7 +23,7 @@ export interface HitStopPhysics {
  *
  * It never takes physics from another owner: a stop is ignored while the world is already paused, and
  * when it ends while the pause menu or the respawn pause holds physics it leaves resuming to that
- * owner. Locks that keep physics running (level complete, warp) do not delay the resume.
+ * owner. Locks that keep physics running (level complete, undocking) do not delay the resume.
  */
 export class HitStop {
   private remainingMs = 0;

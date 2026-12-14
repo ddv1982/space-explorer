@@ -7,7 +7,8 @@ export function crossingView(
   action: string,
   skip: () => void,
   pause: (active: boolean) => void,
-  repeat?: () => void
+  repeat?: () => void,
+  log = 'KESTREL   /   FLIGHT LOG'
 ) {
   const radio = receiver();
   const layer = mountUiLayer();
@@ -26,7 +27,7 @@ export function crossingView(
   const root = h(
     'section',
     { className: 'crossing', 'aria-label': title },
-    h('header', {}, h('div', {}, h('small', {}, 'KESTREL   /   FLIGHT LOG'), heading), freeze),
+    h('header', {}, h('div', {}, h('small', {}, log), heading), freeze),
     label,
     h('footer', {}, radio.node, caption, h('div', { className: 'crossing__controls' }, hint, stay, advance)),
     gauge
