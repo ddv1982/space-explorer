@@ -1,4 +1,4 @@
-import { combatWidth, flightInset, flightX } from '../src/utils/flightFrame';
+import { combatWidth, encounterWidth, flightInset, flightX } from '../src/utils/flightFrame';
 import { expect, test } from 'bun:test';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
@@ -67,10 +67,17 @@ test('the high resolution hemisphere covers every visible horizon pixel in eithe
 test('scenery can grow beyond combat without moving flight bearings apart', () => {
   const full = { width: 3440, height: 1440 };
   const half = { width: 1720, height: 1440 };
-  expect(combatWidth(full)).toBe(2560);
-  expect(combatWidth({ width: 2560, height: 1080 })).toBe(1920);
+  expect(combatWidth(full)).toBe(1280);
+  expect(encounterWidth(full)).toBe(1280);
+  expect(combatWidth({ width: 2560, height: 1080 })).toBe(1280);
   expect(combatWidth({ width: 1920, height: 1080 })).toBe(1920);
-  expect(combatWidth({ width: 1280, height: 720 })).toBe(1280);
+  // Halfway between 16:9 and 21:9 the change is gradual, including during a live resize.
+  expect(combatWidth({ width: 2220, height: 1080 })).toBe(1600);
+  expect(combatWidth({ width: 2520, height: 1080 })).toBe(1280);
+  for (const height of [600, 720, 1080, 1440]) {
+    expect(combatWidth({ width: 1280, height })).toBe(1280);
+    expect(flightInset({ width: 1280, height })).toBe(0);
+  }
   expect(combatWidth(half)).toBe(half.width);
   for (const size of [
     full,

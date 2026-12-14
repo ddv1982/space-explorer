@@ -167,7 +167,8 @@ The receiver presents one line at a time. Combat gates new calls, while the capt
 
 ## Flight coordinates
 
-- `utils/flightFrame.ts` sets the combat width at up to 16:9, with full width on compact windows. Ordinary formations use a narrower central span from `encounterWidth`. Walls and pincers use the whole combat width. Keep gameplay in zero-based world coordinates. Use `getCombatBounds` for waves, physics and targeting. Use `getHudBounds` for fixed controls, which include the screen inset.
+- `utils/flightFrame.ts` uses the full width through 16:9 and for all windows up to 1280 px wide. Wider aspect ratios transition to a centred 1280 px field at 21:9. Ordinary formations use a central span from `encounterWidth`. Walls and pincers use the whole combat width. Keep gameplay in zero-based world coordinates. Use `getCombatBounds` for waves, physics and targeting. Use `getHudBounds` for fixed controls, which include the screen inset.
+- Only inset combat areas use lateral braking. `flightModel.ts` limits outward momentum and input using the same edge pressure that drives the glow. Steering back and flying along the edge remain available. Arcade world bounds catch exceptional movement such as large frame steps.
 - `gameScene/flightViewport.ts` sets one full-canvas camera over the centred world. The scenery extends into negative x on the left. Include the camera origin in sky projections, culling and star optics. In crossings, the pilot moves in screen space. Use `flightX` for signal and escape bearings so objectives stay within reach.
 - `shared/panorama.ts` draws distant traffic from existing textures. It has no bodies and uses a separate seed. Freeze travel with Still and shed secondary traffic under pressure. Keep the gravity lens and its forces in the same coordinate system.
 

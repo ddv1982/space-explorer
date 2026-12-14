@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.2.3] - 2026-12-15
+
+### Softer flight limits
+
+- Combat uses a centred 1280-pixel area on 21:9 and wider displays. Standard 16:9 windows and windows up to 1280 pixels wide keep their full width.
+- A soft glow builds as the ship slows near the edges of panoramic combat. You can steer along the edge or turn back immediately. Peaceful crossings still use the full sky.
+
 ## [14.2.2] - 2026-12-15
 
 ### More room to fly

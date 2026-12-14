@@ -72,10 +72,9 @@ export function createFlightLandscape(
     resonant = false;
   function weather(delta: number) {
     const width = combatWidth(scene.scale);
-    const clearance = Math.min(player.x, width - player.x);
-    const atEdge = player.isAlive && width < scene.scale.width && clearance < 74;
-    wash.setVisible(atEdge);
-    if (atEdge) wash.setPosition(player.x < width / 2 ? 0 : width, player.y).setAlpha(0.48 * (1 - clearance / 74));
+    const pressure = player.isAlive ? player.edgePressure : 0;
+    wash.setVisible(pressure !== 0);
+    if (pressure) wash.setPosition(pressure < 0 ? 0 : width, player.y).setAlpha(0.65 * Math.abs(pressure));
     const pulse = orbit.updateWeather(delta);
     if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) {
       audioManager.playDiscoveryNote(-12, 0.18);

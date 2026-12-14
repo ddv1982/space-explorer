@@ -1,3 +1,5 @@
+import { FLIGHT_EDGE_MARGIN } from '@/utils/flightFrame';
+
 export interface FlightState {
   vx: number;
   vy: number;
@@ -14,6 +16,23 @@ export interface FlightParams {
   /** Lateral speed that shows the full bank frame. */
   bankFullSpeed: number;
   bankResponseMs: number;
+}
+
+const EDGE_BRAKING_DISTANCE = 140;
+
+/** Signed braking strength: -1 at the left limit, +1 at the right, zero in open space. */
+export function edgePressure(x: number, width: number): number {
+  const room = Math.min(x, width - x) - FLIGHT_EDGE_MARGIN;
+  if (room >= EDGE_BRAKING_DISTANCE) return 0;
+  const side = x < width / 2 ? -1 : 1;
+  // Settle at subpixel distance instead of creeping forever under held input.
+  return room <= 0.5 ? side : side * (1 - room / EDGE_BRAKING_DISTANCE) ** 2;
+}
+
+function limitOutward(vx: number, pressure: number, maxSpeed: number): number {
+  if (vx * pressure <= 0) return vx;
+  const limit = maxSpeed * (1 - Math.abs(pressure));
+  return Math.sign(vx) * Math.min(Math.abs(vx), limit);
 }
 
 function approach(current: number, target: number, dtMs: number, tauMs: number): number {
@@ -34,14 +53,18 @@ export function stepFlight(
   desiredVy: number,
   dtMs: number,
   params: FlightParams,
-  coastDrag = params.drag
+  coastDrag = params.drag,
+  pressure = 0
 ): FlightState {
   if (!Number.isFinite(dtMs) || dtMs <= 0) {
     return { ...state };
   }
 
   const seconds = dtMs / 1000;
-  const errorX = desiredVx - state.vx;
+  // Limit both momentum and demand so steering along the edge keeps its thrust.
+  const currentVx = limitOutward(state.vx, pressure, params.maxSpeed);
+  desiredVx = limitOutward(desiredVx, pressure, params.maxSpeed);
+  const errorX = desiredVx - currentVx;
   const errorY = desiredVy - state.vy;
   const error = Math.hypot(errorX, errorY);
   const maxChange = (desiredVx || desiredVy ? params.acceleration : coastDrag) * seconds;
@@ -49,7 +72,7 @@ export function stepFlight(
   let vx = desiredVx;
   let vy = desiredVy;
   if (error > maxChange) {
-    vx = state.vx + (errorX / error) * maxChange;
+    vx = currentVx + (errorX / error) * maxChange;
     vy = state.vy + (errorY / error) * maxChange;
   }
   const speed = Math.hypot(vx, vy);
