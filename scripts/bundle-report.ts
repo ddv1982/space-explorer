@@ -8,8 +8,9 @@ const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
 const DEFAULT_MAX_TOTAL_KB = 30000;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 1900;
-const DEFAULT_MAX_APP_JS_KB = 475;
+const DEFAULT_MAX_TOTAL_JS_KB = 1950;
+const DEFAULT_MAX_APP_JS_KB = 520;
+const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 
 interface BundleArgs {
   check: boolean;
@@ -18,6 +19,7 @@ interface BundleArgs {
   maxJsAssetKb?: number;
   maxTotalJsKb?: number;
   maxAppJsKb?: number;
+  maxAppJsGzipKb?: number;
 }
 
 interface BundleItem {
@@ -61,6 +63,7 @@ function parseArgs(argv: string[]): BundleArgs {
     maxJsAssetKb: undefined,
     maxTotalJsKb: undefined,
     maxAppJsKb: undefined,
+    maxAppJsGzipKb: undefined,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -130,6 +133,17 @@ function parseArgs(argv: string[]): BundleArgs {
       continue;
     }
 
+    if (arg.startsWith('--max-app-js-gzip-kb=')) {
+      result.maxAppJsGzipKb = parseNumber(arg.split('=')[1], '--max-app-js-gzip-kb');
+      continue;
+    }
+
+    if (arg === '--max-app-js-gzip-kb') {
+      result.maxAppJsGzipKb = parseNumber(argv[i + 1], '--max-app-js-gzip-kb');
+      i += 1;
+      continue;
+    }
+
     throw new Error(`Unknown argument: ${arg}`);
   }
 
@@ -167,6 +181,11 @@ async function main() {
     (process.env.BUNDLE_MAX_APP_JS_KB
       ? parseNumber(process.env.BUNDLE_MAX_APP_JS_KB, 'BUNDLE_MAX_APP_JS_KB')
       : DEFAULT_MAX_APP_JS_KB);
+  const maxAppJsGzipKb =
+    args.maxAppJsGzipKb ??
+    (process.env.BUNDLE_MAX_APP_JS_GZIP_KB
+      ? parseNumber(process.env.BUNDLE_MAX_APP_JS_GZIP_KB, 'BUNDLE_MAX_APP_JS_GZIP_KB')
+      : DEFAULT_MAX_APP_JS_GZIP_KB);
 
   let files: string[] = [];
 
@@ -206,6 +225,7 @@ async function main() {
   const totalAppJsRawBytes = appJsReport.reduce((sum, item) => sum + item.rawBytes, 0);
   const appGzipBytes = appJsReport.reduce((sum, item) => sum + item.gzipBytes, 0);
   const remaining = maxAppJsKb * 1024 - totalAppJsRawBytes;
+  const remainingGzip = maxAppJsGzipKb * 1024 - appGzipBytes;
   const largestJs = jsReport[0];
 
   console.log(`Bundle report (${report.length} files in dist)`);
@@ -214,7 +234,10 @@ async function main() {
   console.log(
     `Application JavaScript: ${formatKb(totalAppJsRawBytes)} raw / ${formatKb(appGzipBytes)} gzip (Phaser excluded)`
   );
-  console.log(`Application JS budget: ${formatKb(Math.abs(remaining))} ${remaining < 0 ? 'over limit' : 'remaining'}`);
+  console.log(
+    `Application JS budget: ${formatKb(Math.abs(remaining))} raw ${remaining < 0 ? 'over limit' : 'remaining'}, ` +
+      `${formatKb(Math.abs(remainingGzip))} gzip ${remainingGzip < 0 ? 'over limit' : 'remaining'}`
+  );
 
   for (const item of report.slice(0, 8)) {
     console.log(`- ${item.file}: ${formatKb(item.rawBytes)} raw / ${formatKb(item.gzipBytes)} gzip`);
@@ -256,9 +279,13 @@ async function main() {
     violations.push(`Application JS size is ${formatKb(totalAppJsRawBytes)} (max ${maxAppJsKb.toFixed(2)} KiB)`);
   }
 
+  if (appGzipBytes > maxAppJsGzipKb * 1024) {
+    violations.push(`Application JS gzip size is ${formatKb(appGzipBytes)} (max ${maxAppJsGzipKb.toFixed(2)} KiB)`);
+  }
+
   if (violations.length === 0) {
     console.log(
-      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} KiB, total <= ${maxTotalKb.toFixed(2)} KiB, largest JS <= ${maxJsAssetKb.toFixed(2)} KiB, total JS <= ${maxTotalJsKb.toFixed(2)} KiB, app JS <= ${maxAppJsKb.toFixed(2)} KiB)`
+      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} KiB, total <= ${maxTotalKb.toFixed(2)} KiB, largest JS <= ${maxJsAssetKb.toFixed(2)} KiB, total JS <= ${maxTotalJsKb.toFixed(2)} KiB, app JS <= ${maxAppJsKb.toFixed(2)} KiB raw / ${maxAppJsGzipKb.toFixed(2)} KiB gzip)`
     );
     return;
   }

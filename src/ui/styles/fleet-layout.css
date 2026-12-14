@@ -132,9 +132,6 @@
     gap: 5px;
     margin-top: 5px;
   }
-  .fleet__choices .ui-btn {
-    --fs: 12px;
-  }
   .fleet__stats strong {
     font-size: 16px;
     margin-top: 2px;
@@ -176,6 +173,7 @@
   }
   .fleet__list .ui-btn {
     --fs: 11px;
+    padding: 4px 1px;
   }
   .fleet__detail {
     grid-template-columns: minmax(0, 1fr) minmax(284px, 1.35fr);
@@ -191,26 +189,43 @@
     grid-area: preview;
     grid-template-columns: 1fr;
     align-self: start;
+    gap: 5px;
+  }
+  .fleet__stage {
+    width: auto;
+    height: clamp(118px, 38dvh, 185px);
   }
   .fleet__title {
     grid-area: title;
   }
+  .fleet__title h3 {
+    font-size: 19px;
+    margin-bottom: 2px;
+  }
   .fleet__stats {
     grid-area: stats;
+    padding: 6px 0;
+  }
+  .fleet__stats strong {
+    font-size: 15px;
+    margin-top: 0;
   }
   .fleet__ability {
     grid-area: ability;
+    font-size: 15px;
   }
   .fleet__paints {
     grid-area: paints;
     align-self: end;
   }
-  .fleet__paints > small {
+  .fleet__paints > small,
+  .fleet__focus > small {
     display: none;
   }
   .fleet__spec > .ui-btn {
     grid-area: action;
     align-self: end;
+    height: 42px;
   }
   .fleet__focus,
   .fleet__detail[data-locked] .fleet__record {
@@ -235,46 +250,9 @@
     --fs: 11px;
     min-height: 40px;
   }
-  .fleet__focus > small {
-    display: none;
-  }
   .fleet__focus p {
     font-size: 14px;
     margin-top: 4px;
-  }
-  .fleet__title h3 {
-    font-size: 19px;
-  }
-  .fleet__list .ui-btn {
-    padding: 4px 1px;
-  }
-  .fleet__ability {
-    font-size: 15px;
-  }
-
-  .fleet__preview {
-    gap: 5px;
-  }
-  .fleet__stage {
-    max-height: 195px;
-    width: auto;
-    height: clamp(118px, 38dvh, 185px);
-  }
-  .fleet__spec {
-    gap: 8px;
-  }
-  .fleet__stats {
-    padding: 6px 0;
-  }
-  .fleet__stats strong {
-    font-size: 15px;
-    margin-top: 0;
-  }
-  .fleet__spec > .ui-btn {
-    height: 42px;
-  }
-  .fleet__title h3 {
-    margin-bottom: 2px;
   }
 }
 
