@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.0.0] - 2026-12-14
+
+### Flight records
+
+- Follow three lights to Kestrel’s transmissions. Read earned clues and crew reports in the refit bay, and look for the second engine trail at Lumen Gate.
+- The first campaign transport rescue in each sector earns 1,250 points. Enemy contact and crashing into debris no longer award kills. Close shots still count.
+- Try a reversible Hot Launch for the trip to Mira Shoal on Normal. The special gun tutorial now follows your selected ship.
+- Shield and armour impacts have distinct sounds. Watch the escort strip, the aurora shield indicator and Veyra’s truce countdown. Pyre Herald labels its wings and Bastion Bulwark now has a 50-second par.
+- The crossing gives rescued crews an earlier chance to answer. The final record remembers your choices.
+- The optional opening benchmark uses synthetic pilots in disposable browser sessions. It collects no player information.
+
 ## [12.1.0] - 2026-12-14
 
 ### Fluid Flight

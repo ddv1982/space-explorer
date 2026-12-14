@@ -52,6 +52,8 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 
 ## Expedition state
 
+The refit log reconstructs survey and rescue entries from the active run. `systems/narrative/flightLog.ts` supplies the records shared by the crossing, hangar and victory screens. Keep presentation out of storage. The opening simulation runs only through the development browser harness.
+
 The modules in `src/systems/expedition/` own the rules shared by gameplay and menus.
 
 - `modes.ts` validates voyage data and defines starting equipment, UTC routes and checkpoint eligibility.

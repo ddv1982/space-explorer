@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test';
+import { flightLog } from '../src/systems/narrative/flightLog';
+import { surveyBit } from '../src/config/expedition';
 import { finalReply } from '../src/systems/narrative/consequences';
 import { CampaignDirector, reply } from '../src/systems/narrative/CampaignDirector';
 import {
@@ -100,4 +102,23 @@ test('a spared ace and a previous flight report stay in the campaign', () => {
     undefined,
     undefined,
   ]);
+});
+
+test('resuming a sector keeps earned clues and crew, without paying twice or inventing a rescue', () => {
+  const registry = new Map<string, unknown>();
+  resetPlayerState(registry, 1);
+  updatePlayerState(registry, { level: 2, surveys: surveyBit(1, 2), passages: surveyBit(1, 0) });
+  expect(new CampaignDirector(registry).saveTransport(false)).toBe(true);
+  const saved = createSaveSlotRecord('slot-1', getPlayerState(registry), getRunSummary(registry));
+  setPlayerState(registry, saved.playerState);
+  expect(new CampaignDirector(registry).saveTransport(false)).toBe(false);
+  const state = updatePlayerState(registry, {
+    level: 13,
+    ferry: 'missing',
+    surveys: surveyBit(1, 2) + surveyBit(13, 0),
+  });
+  const records = flightLog(state);
+  expect(records.map((entry) => entry.title)).toEqual(['Feeding ground', 'Halcyon', 'Survey launch', 'Kestrel wake']);
+  expect(records[3]?.detail).toContain('second ship');
+  expect(records[2]?.detail).toContain('Two engine trails');
 });

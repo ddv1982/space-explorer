@@ -108,13 +108,14 @@ export class CampaignDirector {
   saveTransport(wingman: boolean) {
     if (this.level === 6) this.radio?.cancel('twoShips');
     const bit = 1 << (this.level - 1);
-    if (this.rescues & bit) return;
+    if (this.rescues & bit) return false;
     const crew = this.namedCrew;
     this.record({ rescues: this.rescues | bit });
     if (crew) {
       this.radio?.cancel(crew);
       this.radio?.post(crew === 'meridian' && wingman ? 'meridianWing' : `${crew}Safe`, 8500, true);
     }
+    return true;
   }
   claimRepair() {
     if (!this.repairAvailable) return false;

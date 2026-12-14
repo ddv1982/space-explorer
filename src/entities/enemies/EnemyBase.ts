@@ -7,9 +7,11 @@ import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../../utils/entityUtils';
 import { ENEMY_DEPTH, textureGroupedDepth } from '../../utils/drawOrder';
 
+export type DefeatCause = 'combat' | 'contact';
+
 export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   order?: Order;
-  onDefeat?: (ship: EnemyBase) => void;
+  onDefeat?: (ship: EnemyBase, cause: DefeatCause) => void;
   /** A snapshot of incoming fire, refreshed by the director rather than scanning every frame. */
   evadeX = 0;
   veteran = false;
@@ -53,13 +55,17 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(textureGroupedDepth(ENEMY_DEPTH, textureKey));
   }
 
-  takeDamage(amount: number, _impactX?: number): void {
+  get standingDown() {
+    return !!this.order?.yielding;
+  }
+
+  takeDamage(amount: number, _impactX?: number, cause: DefeatCause = 'combat'): void {
     // Give shots already in flight a moment to clear the surrender signal.
     if (this.order?.yielding && this.order.yielding > 1350) return;
     this.hp -= this.order?.protected ? amount * 0.5 : amount;
     this.flashHit();
     if (this.hp <= 0) {
-      this.die();
+      this.die(cause);
     }
   }
 
@@ -136,12 +142,13 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.hitFlashMs = 0;
   }
 
-  die(): void {
-    this.defeatCount += 1;
-    this.onDefeat?.(this);
+  die(cause: DefeatCause = 'combat'): void {
+    // Contact still breaks the formation, but cannot complete a timed kill wave.
+    if (cause === 'combat') this.defeatCount += 1;
+    this.onDefeat?.(this, cause);
     this.scene.events.emit(
       GAME_SCENE_EVENTS.enemyDeath,
-      this.scoreValue,
+      cause === 'contact' ? 0 : this.scoreValue,
       this.x,
       this.y,
       this.aceMarked || this.alwaysDropsPowerUp()
@@ -155,7 +162,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Monotonic marker used by encounter systems to distinguish a combat defeat
+   * Monotonic marker used by encounter systems to distinguish a credited combat defeat
    * from ordinary pooling/despawning, even if this instance is reused immediately.
    */
   getDefeatCount(): number {

@@ -223,6 +223,20 @@ describe('createCombatHandlers', () => {
     expect(harness.recordGunChargeKill).toHaveBeenCalledTimes(1);
   });
 
+  test('uncredited impacts cannot grow a chain or recharge guns, but preserve guaranteed drops', () => {
+    const harness = createCombatFeedbackHarness();
+    trySpawnRandomPowerUp.mockClear();
+    spawnGuaranteedPowerUp.mockClear();
+    harness.handlers.enemyDeath(0, 20, 40, false);
+    harness.handlers.enemyDeath(0, 20, 50, true);
+    expect(harness.registerKill).not.toHaveBeenCalled();
+    expect(harness.recordGunChargeKill).not.toHaveBeenCalled();
+    expect(harness.createScorePopup).not.toHaveBeenCalled();
+    expect(trySpawnRandomPowerUp).not.toHaveBeenCalled();
+    expect(spawnGuaranteedPowerUp).toHaveBeenCalledTimes(1);
+    expect(spawnGuaranteedPowerUp).toHaveBeenCalledWith(harness.powerUpGroup, 20, 50);
+  });
+
   test('handleEnemyDeath grants a marked ace exactly one guaranteed drop and skips the random roll', () => {
     trySpawnRandomPowerUp.mockClear();
     spawnGuaranteedPowerUp.mockClear();

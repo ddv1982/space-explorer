@@ -16,7 +16,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   let age = 0,
     gap = 0,
     index = 0,
-    next = 6;
+    next = levelManager.currentLevel === 1 ? 4 : 6;
   type Call = { line: Line; latestStart: number; urgent: boolean };
   let pending: Call | undefined;
   let active: Call | undefined;
@@ -102,6 +102,9 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   }
   return {
     update,
+    get introducing() {
+      return active?.line === intro || pending?.line === intro;
+    },
     post,
     cancel,
     destroy() {

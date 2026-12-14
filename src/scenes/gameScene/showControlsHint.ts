@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { InputManager } from '@/systems/InputManager';
 import { centerHorizontally, getViewportLayout } from '@/utils/layout';
 import { drawAngledRectPath, drawNeonFrame, NEON, NEON_TEXT, neonLabelStyle } from '@/scenes/shared/neonUiTheme';
 import { getAutoFireSettings } from '@/config/autoFireSettings';
@@ -73,7 +74,11 @@ function drawDragGlyph(graphics: Phaser.GameObjects.Graphics, centerX: number, c
 }
 
 /** Opening control card: a glass panel with an input glyph, shown for the first seconds of a run. */
-export function showControlsHint(scene: Phaser.Scene, options: ShowControlsHintOptions = {}): void {
+export function showControlsHint(
+  scene: Phaser.Scene,
+  controls: InputManager,
+  options: ShowControlsHintOptions = {}
+): void {
   const tracked = scene as SceneWithControlsHint;
   tracked.__controlsHintCleanup?.();
 
@@ -128,7 +133,21 @@ export function showControlsHint(scene: Phaser.Scene, options: ShowControlsHintO
     relayout();
   });
 
+  // Let pilots who have already steered and fired see the whole flight lane.
+  let steered = false,
+    fired = false;
+  const demonstrated = () => {
+    steered ||=
+      controls.isLeft() ||
+      controls.isRight() ||
+      controls.isUp() ||
+      controls.isDown() ||
+      (mobile && scene.input.activePointer.isDown && scene.input.activePointer.getDistance() > 12);
+    fired ||= controls.isFiring();
+    if (steered && fired) fade();
+  };
   const cleanup = (): void => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, demonstrated);
     stopKeyboardWatch();
     scene.scale.off(Phaser.Scale.Events.RESIZE, relayout);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
@@ -144,18 +163,23 @@ export function showControlsHint(scene: Phaser.Scene, options: ShowControlsHintO
   scene.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
   relayout();
 
-  scene.tweens.add({
-    targets: [bg, title, fireHint, swapHint],
-    alpha: { from: 1, to: 0 },
-    duration: 1000,
-    delay: 4000,
-    ease: 'Power2',
-    onComplete: () => {
-      cleanup();
-      bg.destroy();
-      title.destroy();
-      fireHint.destroy();
-      swapHint.destroy();
-    },
-  });
+  const timer = scene.time.delayedCall(3500, fade);
+  scene.events.on(Phaser.Scenes.Events.UPDATE, demonstrated);
+  function fade() {
+    timer.remove();
+    scene.events.off(Phaser.Scenes.Events.UPDATE, demonstrated);
+    scene.tweens.add({
+      targets: [bg, title, fireHint, swapHint],
+      alpha: { from: 1, to: 0 },
+      duration: 350,
+      ease: 'Power2',
+      onComplete: () => {
+        cleanup();
+        bg.destroy();
+        title.destroy();
+        fireHint.destroy();
+        swapHint.destroy();
+      },
+    });
+  }
 }

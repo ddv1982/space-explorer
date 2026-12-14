@@ -182,17 +182,22 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
   };
 
   return {
+    enemyStrike: (x, shielded) => {
+      runBestEffort(() => audioManager.playSfx(shielded ? 'shieldStrike' : 'armourStrike', stereoPan(deps.scene, x)));
+    },
     enemyDeath: (score, x, y, isAce): void => {
-      const awarded = deps.scoreManager.registerKill(score, deps.getGameplayNow());
-      deps.shipSystems.recordKill();
-      deps.effectsManager.createScorePopup(x, y, awarded);
+      if (score > 0) {
+        const awarded = deps.scoreManager.registerKill(score, deps.getGameplayNow());
+        deps.shipSystems.recordKill();
+        deps.effectsManager.createScorePopup(x, y, awarded);
+      }
       runBestEffort(() => audioManager.playSfx('explosionSmall', stereoPan(deps.scene, x)));
       if (isAce) {
         deps.hitStop(HIT_STOP_MS.aceKill);
         spawnGuaranteedPowerUp(deps.powerUpGroup, x, y);
         if (deps.shipSystems.getSystems().late === 'salvager')
           spawnGuaranteedPowerUp(deps.powerUpGroup, x + SALVAGER_SECOND_DROP_OFFSET, y);
-      } else {
+      } else if (score > 0) {
         trySpawnRandomPowerUp(deps.powerUpGroup, x, y);
       }
     },

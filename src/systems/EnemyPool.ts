@@ -76,7 +76,7 @@ export class EnemyPool {
   private collisionBuckets: Partial<Record<'kamikaze' | 'impact', Phaser.Physics.Arcade.Group>> = {};
   private bucketed = new WeakSet<object>();
   rivalStandsDown?: () => boolean;
-  onDefeat?: (ship: EnemyBase) => void;
+  onDefeat?: EnemyBase['onDefeat'];
   decoy: { x: number; y: number } | null = null;
   masked = false;
   seekerDecoy?: { x: number; y: number };
@@ -323,7 +323,7 @@ export class EnemyPool {
     for (const group of this.seekGroups) {
       for (const child of group.getChildren()) {
         const enemy = child as EnemyBase;
-        if (!enemy.active || enemy.order?.yielding || enemy.y > y || enemy.y < 0) continue;
+        if (!enemy.active || enemy.standingDown || enemy.y > y || enemy.y < 0) continue;
         const distance = (enemy.x - x) ** 2 + (enemy.y - y) ** 2;
         if (distance < nearestDistance) {
           nearestDistance = distance;

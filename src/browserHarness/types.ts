@@ -1,3 +1,4 @@
+import type { Pilot, simulateOpening } from './openingProbe';
 import type { createGameFeelProbes } from './gameFeelProbes';
 import type { createRenderStatsProbe } from './renderStatsProbe';
 
@@ -11,6 +12,7 @@ export interface BrowserHarnessApi
     ReturnType<typeof createShipyardProbes>,
     ReturnType<typeof createProceduralBackgroundProbes>,
     ReturnType<typeof createBossFightProbes> {
+  simulateOpening: (pilot: Pilot) => ReturnType<typeof simulateOpening>;
   gameFeel: ReturnType<typeof createGameFeelProbes>;
   renderStats: ReturnType<typeof createRenderStatsProbe>;
   destroyGame: () => void;

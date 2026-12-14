@@ -1,3 +1,4 @@
+import { simulateOpening } from './browserHarness/openingProbe';
 import Phaser from 'phaser';
 import { createGameFeelProbes } from './browserHarness/gameFeelProbes';
 import { createShipyardProbes } from './browserHarness/shipyardProbes';
@@ -32,6 +33,7 @@ function createBrowserHarnessApi(game: Phaser.Game): BrowserHarnessApi {
   const gameplayProbes = createBrowserHarnessGameplayProbes(game);
 
   const api: BrowserHarnessApi = {
+    simulateOpening: (pilot) => simulateOpening(game, pilot),
     gameFeel: createGameFeelProbes(game),
     renderStats: createRenderStatsProbe(game),
     destroyGame: () => game.destroy(true),

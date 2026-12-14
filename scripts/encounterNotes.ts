@@ -1,6 +1,6 @@
 // Authoring notes for the rhythm report, keyed by section ID. Never sent to the game.
 export const encounterNotes: Record<string, string> = {
-  'slipstream-entry': 'Two scout wings part around the dock. A fighter tracks your first turn.',
+  'slipstream-entry': 'A single crescent clears the lane before the scout and the silent dock.',
   'slipstream-debris-ribbon': 'Cross a falling staircase of scouts while the first divers commit to your course.',
   'slipstream-prism-cross': 'Flankers shadow the pilot through the aurora before a wide central seam opens.',
   'slipstream-canyon-lite': 'A stream of divers cuts across the rings. A courier slips out behind them.',

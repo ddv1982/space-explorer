@@ -82,7 +82,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
 
   onPlayerCollision(): void {
     if (this.destroyOnPlayerImpact) {
-      this.die();
+      this.deactivate();
       return;
     }
 

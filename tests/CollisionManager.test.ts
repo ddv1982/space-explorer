@@ -429,7 +429,8 @@ describe('CollisionManager player damage dedupe regression coverage', () => {
 
     const kamikazeEnemy = createInstance(EnemyBase, {
       active: true,
-      die: () => {
+      die: (cause: string) => {
+        expect(cause).toBe('contact');
         harness.callLog.push('enemy.kamikaze.die');
       },
       takeDamage: (_amount: number) => {
@@ -442,7 +443,8 @@ describe('CollisionManager player damage dedupe regression coverage', () => {
       die: () => {
         harness.callLog.push('enemy.impact.die');
       },
-      takeDamage: (amount: number) => {
+      takeDamage: (amount: number, _x: number | undefined, cause: string) => {
+        expect(cause).toBe('contact');
         harness.callLog.push(`enemy.impact.takeDamage:${amount}`);
       },
     });

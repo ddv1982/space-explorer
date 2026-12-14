@@ -1,5 +1,6 @@
 import { loadout } from './loadout';
-import type { Rival } from '@/entities/enemies/Rival';
+import { Duel } from './duel';
+import { drawMedicalBeacon, drawWingEdges } from './markers';
 import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { LevelConfig } from '@/config/LevelsConfig';
@@ -18,7 +19,7 @@ import { audioManager } from '../AudioManager';
 import { GAME_SCENE_EVENTS } from '../GameSceneEvents';
 import { getPlayerState } from '../PlayerState';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
-import { chooseMission, type Mission } from './tactics';
+import { chooseMission, escortDelay, type Mission } from './tactics';
 import { damage, Terrain } from './terrain';
 import { Veyra } from './Veyra';
 import type { Asteroid } from '@/entities/Asteroid';
@@ -39,11 +40,10 @@ export class Battlefield {
   private wing?: Veyra;
   private readonly level: number;
   private readonly config: LevelConfig;
-  private offerTime = 0;
-  private clearTime = 0;
+  private readonly duel: Duel;
   private random: () => number;
   private last?: Mission;
-  private next = 5100;
+  private next: number;
   private pass = 0;
   private alert = true;
   private relief = 0;
@@ -54,6 +54,7 @@ export class Battlefield {
   private modules = new WeakMap<Boss, number>();
   private help?: ReturnType<typeof reinforcements>;
   private launchIn = 2800;
+  private repairGlow = 0;
   constructor(
     private s: Sector,
     private getBoss: () => Boss | null
@@ -61,6 +62,7 @@ export class Battlefield {
     const { scene, enemyPool, collisionManager } = s;
     const { level, runSeed } = getPlayerState(scene.registry);
     this.level = level;
+    this.next = level === 1 ? 9800 : 5100;
     this.equipment = loadout(s);
     s.shipSystems.onGraze = this.equipment.graze;
     s.shipSystems.onSurgePulse = () => {
@@ -72,6 +74,7 @@ export class Battlefield {
     this.config = s.levelManager.getLevelConfig();
     this.terrain = new Terrain(s, this.config);
     this.formation = new Formation(s);
+    this.duel = new Duel(s);
     this.observation = new PilotObservation(s.player.x, this.config.terrain === 'mirror');
     this.ink = scene.add.graphics().setDepth(2.85).setVisible(false);
     // Stop both halves of a friendly pincer before either can start a duel.
@@ -91,6 +94,8 @@ export class Battlefield {
   }
   destroy() {
     this.equipment.destroy();
+    this.s.enemyPool.onDefeat = undefined;
+    this.s.enemyPool.rivalStandsDown = undefined;
     this.s.collisionManager.onRockShattered = undefined;
     this.s.collisionManager.onMineDestroyed = undefined;
     this.s.shipSystems.onGraze = undefined;
@@ -127,17 +132,19 @@ export class Battlefield {
   private blast = (x: number, y: number) => {
     if (this.blasts.length < 12) this.blasts.push({ x, y });
   };
-  private defeat = (ship: EnemyBase) => {
+  private defeat: NonNullable<EnemyBase['onDefeat']> = (ship, cause) => {
     const { player, scoreManager, shipSystems, effectsManager, scene } = this.s;
     if (ship.enemyType === 'rival') {
       this.s.director.defeatRival();
     }
-    if (ship.enemyType === 'bomber' || ship.enemyType === 'gunship') this.blast(ship.x, ship.y);
     if (ship.order?.role === 'lead' && this.formation.mission === 'scout') {
       this.alert = false;
       createShipLabel(scene, ship.x, ship.y, 'REPORT STOPPED', '#94ffdd');
     }
+    if (cause === 'contact') this.formation.clean = false;
     this.formation.defeat(ship);
+    if (cause === 'contact') return;
+    if (ship.enemyType === 'bomber' || ship.enemyType === 'gunship') this.blast(ship.x, ship.y);
     if (player.isAlive && near(player, ship, 105)) {
       scoreManager.addScore(75);
       shipSystems.adjustCharge(0.04);
@@ -184,6 +191,7 @@ export class Battlefield {
     const { player, scoreManager, scene } = this.s;
     this.next -= dt;
     if (this.next > 0 || this.formation.mission || this.relief > 0) return;
+    if (this.level === 1 && this.pass === 0 && this.s.calls?.introducing) return;
     const mission = chooseMission({
       level: this.level,
       pass: this.pass,
@@ -205,55 +213,36 @@ export class Battlefield {
     this.formation.begin(mission, side);
     if (mission === 'intercept' && this.last === 'scout')
       createShipLabel(scene, player.x, player.y, 'SCOUT REPORTED', '#ffc5a4');
-    this.next = (this.pass === 0 ? 9100 : 12800) + this.random() * 1700;
+    const interval = this.pass === 0 ? 9100 : this.pass === 1 && this.level >= 4 ? escortDelay(this.path.track) : 12800;
+    this.next = interval + this.random() * 1700;
     this.pass++;
     this.last = mission;
-  }
-  private duel(dt: number) {
-    const { scene, player, director } = this.s;
-    let last: Rival | undefined;
-    let count = 0;
-    for (const ship of this.ships) {
-      if (!ship.active || ship.enemyType !== 'rival') continue;
-      count++;
-      last = ship as Rival;
-      ship.order ??= { role: 'lead', side: 1 };
-      if (director.priorDuel) {
-        ship.order.destination =
-          this.observation.x + Math.min(74, Math.max(-74, this.observation.drift * 0.21 + this.observation.habit * 48));
-        this.drawInk()
-          .lineStyle(2, 0xff9756, 0.98)
-          .lineBetween(ship.x + 7, ship.y - 11, ship.x + 15, ship.y + 2);
-      }
-    }
-    if (!last || count !== 1 || !director.canSpare || last.hp > last.maxHp * 0.35 || this.offerTime >= 4800) return;
-    if (!this.offerTime) createShipLabel(scene, scene.scale.width * 0.5, 144, 'FLY WIDE TO SPARE VEYRA', '#ffdfab');
-    this.offerTime += dt;
-    last.offeringTruce = this.offerTime < 4800;
-    this.clearTime =
-      player.isAlive && Math.abs(player.x - last.x) > Math.min(190, scene.scale.width * 0.24) ? this.clearTime + dt : 0;
-    if (this.clearTime >= 1200) {
-      director.spareRival();
-      createShipLabel(scene, last.x, last.y, 'TRUCE • I WILL REMEMBER', '#97ffe7');
-      last.despawn();
-    }
   }
   private hardpoints(boss: Boss) {
     const { scene, effectsManager } = this.s;
     const k = boss.hullScale;
     const previous = this.modules.get(boss) ?? 0;
     const lost = Number(boss.driveLost) + Number(boss.batteryLost) * 2;
+    if (this.level === 3 && !this.modules.has(boss)) {
+      this.modules.set(boss, 0);
+      createShipLabel(scene, scene.scale.width / 2, boss.y + 126, '← DRIVE     •     BATTERY →', '#fff3c6', 3200);
+    }
     if (lost !== previous) {
       const text =
         lost === 3
           ? 'CORE EXPOSED'
           : lost === 1
-            ? 'DRIVE DOWN'
+            ? 'DRIVE DOWN • AIM FOR THE GLOW'
             : this.config.bossAddWaves || boss.hasHangar
               ? 'HANGAR DOWN'
               : 'BATTERY DOWN';
       createShipLabel(scene, boss.x, boss.y + 50 + 40 * k, text, '#ffdfa0');
       this.modules.set(boss, lost);
+    }
+    if (boss.venting) {
+      this.drawInk()
+        .lineStyle(3, 0xfff5ac, 1)
+        .lineBetween(boss.x - 10 * k, boss.y + 30 * k, boss.x + 10 * k, boss.y + 30 * k);
     }
     for (const side of SIDES) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
@@ -339,11 +328,19 @@ export class Battlefield {
     const { player, director } = this.s;
     if (player.isAlive && player.hp < player.maxHp && director.claimRepair()) {
       player.hp = Math.min(player.maxHp, player.hp + 1);
-      createShipLabel(this.s.scene, player.x, player.y, 'HALCYON • +1 HULL', '#a1ffc6');
+      this.repairGlow = 1450;
+      createShipLabel(this.s.scene, player.x, player.y, 'HALCYON • +1 HULL', '#a1ffc6', 1600);
+    }
+    if (this.repairGlow > 0) {
+      this.repairGlow -= dt;
+      if (player.isAlive) drawMedicalBeacon(this.drawInk(), player.x, player.y + 22);
     }
     this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {
-      if (ship.active && ship.enemyType === 'lancer') {
+      if (!ship.active) continue;
+      if ((ship.enemyType === 'fighter' || ship.enemyType === 'diver') && !ship.standingDown && !ship.order?.retreat)
+        drawWingEdges(this.drawInk(), ship);
+      if (ship.enemyType === 'lancer') {
         const lock = (ship as Lancer).lock;
         if (lock)
           this.drawInk()
@@ -351,9 +348,9 @@ export class Battlefield {
             .lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
       }
     }
+    if (!duel && this.duelTime) this.duel.reset();
     if (duel && !this.duelTime) {
       this.notes = 0;
-      this.offerTime = this.clearTime = 0;
     }
     if (this.notes < 3 && this.duelTime >= this.notes * 190)
       audioManager.playDiscoveryNote([0, 7, 3][this.notes++], 0.65);
@@ -361,7 +358,7 @@ export class Battlefield {
     if (duel || levelManager.hasBossSpawned()) {
       this.formation.end();
       this.terrain.clear();
-      if (duel) this.duel(dt);
+      if (duel) this.duel.update(dt, this.ships, this.observation, this.drawInk());
       const boss = this.getBoss();
       if (boss?.active && !boss.entering) this.boss(boss, dt, incoming);
 
@@ -369,7 +366,7 @@ export class Battlefield {
     }
 
     this.relief -= dt;
-    this.terrain.update(dt, this.ships, shots, incoming);
+    this.terrain.update(dt, this.ink, this.ships, shots, incoming);
     this.direct(time, dt);
     this.formation.update(dt, this.observation, this.ink, incoming, this.crowded);
     if (this.ink.commandBuffer.length > 0 && !this.inkDirty) {

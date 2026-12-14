@@ -11,6 +11,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 
 ## Development and QA
 
+- [Gameplay roadmap](./gameplay-roadmap.md) covers the v12.1.0 playtest findings, proposed changes and how to evaluate them.
 - [`../README.md`](../README.md#development) lists the local commands and what CI runs.
 
 ## Common change paths

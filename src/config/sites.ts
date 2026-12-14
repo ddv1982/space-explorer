@@ -16,7 +16,7 @@ export const EXPEDITION = [
   {
     log: 'A distress call from the lost survey ship Kestrel. Its wake leads to Mira Shoal.',
     sites: [
-      flyby(6, 'Silent dock', 'The distress call is six days old.'),
+      flyby(11, 'Silent dock', 'The distress call is six days old.'),
       flyby(23, 'Ice trail', 'Drive plasma is trapped inside the ice.', ['scout', 'column', 5, 3]),
       flyby(64, 'Kestrel wake', 'A second ship followed Kestrel out.'),
     ],

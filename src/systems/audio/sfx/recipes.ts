@@ -145,6 +145,22 @@ export const SFX = {
     maxVoices: 3,
     minIntervalMs: 90,
   },
+  armourStrike: {
+    layers: [burst(0, 0.06, 0.58, 3200, 750), bell(390, 0, 0.07, 0.38, 2.7, 1.3)],
+    gain: 0.095,
+    variants: 3,
+    jitter: 1.2,
+    maxVoices: 2,
+    minIntervalMs: 95,
+  },
+  shieldStrike: {
+    layers: [bell(1046, 0, 0.14, 0.65, 1.5, 1.2), note(1568, 0.015, 0.09, 0.32)],
+    gain: 0.105,
+    variants: 2,
+    jitter: 0.5,
+    maxVoices: 2,
+    minIntervalMs: 130,
+  },
   explosionSmall: {
     layers: [puff(0, 0.2, 0.9, 1500, 320), puff(0.01, 0.32, 0.6, 560, 130)],
     gain: 0.14,

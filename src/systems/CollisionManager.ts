@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Player } from '../entities/Player';
 import { Bullet } from '../entities/Bullet';
 import { EnemyBullet } from '../entities/EnemyBullet';
+import type { Boss } from '../entities/enemies/Boss';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { Asteroid } from '../entities/Asteroid';
 import { resolveCollisionTarget } from '../utils/resolveCollisionTarget';
@@ -152,9 +153,15 @@ export class CollisionManager {
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
     if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
-      if (enemy.enemyType === 'boss') enemy.takeDamage(this.bulletDamage, bullet.x);
-      else enemy.takeDamage(this.bulletDamage);
-      this.onEnemyHit(enemy);
+      const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
+      enemy.takeDamage(this.bulletDamage, bullet.x);
+      if (!enemy.active) {
+        this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 1);
+      } else if (!enemy.standingDown) {
+        this.scene.events.emit(GAME_SCENE_EVENTS.enemyStrike, enemy.x, shielded);
+        if (shielded) this.effectsManager.createShieldImpact(bullet.x, bullet.y);
+        else this.effectsManager.createHitSplash(bullet.x, bullet.y);
+      }
     }
   }
 
@@ -255,11 +262,11 @@ export class CollisionManager {
 
   private applyEnemyContactOutcome(enemy: EnemyBase, playerCollisionBehavior: 'kamikaze' | 'impact'): void {
     if (playerCollisionBehavior === 'kamikaze') {
-      enemy.die();
-      return;
+      enemy.die('contact');
+    } else {
+      enemy.takeDamage(1, undefined, 'contact');
     }
-
-    enemy.takeDamage(1);
+    if (!enemy.active) this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 1);
   }
 
   private handleAsteroidPlayerOverlap(a: unknown, b: unknown): void {
@@ -273,15 +280,6 @@ export class CollisionManager {
       source: 'asteroid',
       afterDamage: () => asteroid.onPlayerCollision(),
     });
-  }
-
-  private onEnemyHit(enemy: EnemyBase): void {
-    if (!enemy.active) {
-      this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 1.0);
-    } else {
-      this.effectsManager.createSparkBurst(enemy.x, enemy.y);
-      this.effectsManager.createHitSplash(enemy.x, enemy.y);
-    }
   }
 
   private canProcessPlayerCollision(): boolean {

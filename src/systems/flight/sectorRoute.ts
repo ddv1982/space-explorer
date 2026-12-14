@@ -12,6 +12,9 @@ export function createSectorRoute(level: number, surveys: number, random: Random
     x: 0,
     y: 0,
     visible: false,
+    get surveyed() {
+      return hasSurvey(surveys, this.bit);
+    },
   }));
   let size = 0;
 
@@ -28,7 +31,7 @@ export function createSectorRoute(level: number, surveys: number, random: Random
   function discover(player: { x: number; y: number; isAlive: boolean }) {
     if (!player.isAlive) return;
     for (const point of landmarks) {
-      if (!point.visible || hasSurvey(surveys, point.bit)) continue;
+      if (!point.visible || point.surveyed) continue;
       if (Math.hypot(point.x - player.x, point.y - player.y) > size * 0.55) continue;
       surveys += point.bit;
       return { surveys, points: 250, point };

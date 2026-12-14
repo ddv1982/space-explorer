@@ -1,3 +1,4 @@
+import { homecoming } from '@/systems/narrative/flightLog';
 import { finishRun } from '@/systems/expedition/records';
 import { resolution } from '@/systems/narrative/consequences';
 import { surveysFound } from '@/config/expedition';
@@ -152,14 +153,14 @@ export class VictoryScene extends Phaser.Scene {
         h(
           'p',
           { className: 'summary__line' },
-          `${daily ? 'DAILY ROUTE CLEARED' : 'KESTREL RECOVERED'}  ·  DISCOVERIES  ${String(discoveries).padStart(2, '0')}`
+          `${daily ? 'DAILY ROUTE CLEARED' : homecoming(state)}  ·  DISCOVERIES  ${String(discoveries).padStart(2, '0')}`
         ),
         h('div', { className: 'summary__cells' }, score.element),
         pips,
         h(
           'p',
           { className: 'summary__line summary__pip-label' },
-          `${totalLevels} / ${totalLevels} SECTORS${daily ? '' : '  ·  NEW GAME+ UNLOCKED'}`
+          `${totalLevels} / ${totalLevels} SECTORS${daily ? '  ·  Try Endless Frontier' : state.voyage ? '  ·  Try the Daily Expedition' : '  ·  New Game+ opens alternate Kestrel logs'}`
         ),
         prompt,
         liveRegion(`All ${totalLevels} sectors cleared. Final score ${finalScore}.`)

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { EnemyBase } from './EnemyBase';
+import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
 import {
   RIVAL_ACCELERATION,
@@ -16,6 +16,7 @@ import { EnemyBullet } from '../EnemyBullet';
 
 type RivalPhase = 'enter' | 'attack' | 'evade';
 
+export const TRUCE_WINDOW = 4800;
 const ENTER_SPEED = 150;
 /** The rival only shoots when it has the player roughly in its sights. */
 const AIM_WINDOW = 70;
@@ -32,7 +33,16 @@ export class Rival extends EnemyBase {
   private phaseStart = 0;
   private lastFireTime = 0;
   private evadeSide = 1;
-  offeringTruce = false;
+  truceRemaining = 0;
+  override get standingDown() {
+    return this.truceRemaining > 0;
+  }
+
+  override takeDamage(amount: number, impactX?: number, cause?: DefeatCause) {
+    // Let the last volley already in flight pass before an autofiring pilot can break the truce.
+    if (this.truceRemaining > TRUCE_WINDOW - 1250) return;
+    super.takeDamage(amount, impactX, cause);
+  }
   private velocityX = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -60,7 +70,7 @@ export class Rival extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
-    this.offeringTruce = false;
+    this.truceRemaining = 0;
     this.phase = 'enter';
     this.phaseStart = 0;
     this.lastFireTime = 0;
@@ -87,7 +97,7 @@ export class Rival extends EnemyBase {
       this.startPhase('attack', time);
     }
 
-    if (this.offeringTruce) {
+    if (this.standingDown) {
       this.steerToward(this.x, delta);
       return;
     }
