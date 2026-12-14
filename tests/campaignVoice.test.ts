@@ -7,45 +7,20 @@ import { surveyBit } from '../src/config/expedition';
 import { getPlayerState, resetPlayerState, updatePlayerState } from '../src/systems/PlayerState';
 import { loadAudioVolumes } from '../src/config/audioSettings';
 
-test('campaign dialogue has portraits and audio for every voiced line, with explicit caption-only cues', async () => {
+test('both campaigns, chapter cuts and conditional calls ship with real audio and portraits', async () => {
   expect(chapters).toHaveLength(getTotalLevels());
   const story = [...opening, ...chapters.flatMap((c) => [c.call, c.reprise, ...(c.film?.lines ?? [])])];
   expect(new Set(story).size).toBe(story.length);
-  const captions: Line[] = [];
   for (const id of Object.keys(script) as Line[]) {
     const [speaker] = script[id];
-    const [take, ms] = recordings[id];
+    const [, ms] = recordings[id];
     expect(ms).toBeGreaterThan(400);
-    expect(await Bun.file('public/assets/radio/' + speaker + '.svg').exists()).toBe(true);
-    if (take === null) {
-      captions.push(id);
-      continue;
-    }
     const asset = Bun.file('public/assets/voice/' + id + '.mp3');
     expect(await asset.exists()).toBe(true);
     // All approved dialogue masters are mono 80 kbps. A truncated track can still decode.
     expect(Math.abs(asset.size - ms * 10)).toBeLessThan(1600);
+    expect(await Bun.file('public/assets/radio/' + speaker + '.svg').exists()).toBe(true);
   }
-  expect(captions.sort()).toEqual([
-    'counting',
-    'debt',
-    'defector',
-    'dinner',
-    'emptySeat',
-    'foundry',
-    'landing',
-    'larkSafe',
-    'lights',
-    'noReply',
-    'promise',
-    'rematch',
-    'respect',
-    'rollCall',
-    'standDown',
-    'twoShips',
-    'worried',
-    'wreckLog',
-  ]);
 });
 
 test('older volume settings retain their mix and an explicit voice mute survives reload', () => {

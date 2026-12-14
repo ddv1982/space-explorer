@@ -83,9 +83,7 @@ const duration = (file: string) =>
     Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString()) *
       1000
   );
-const bank: Record<string, readonly [string | null, number]> = Object.fromEntries(
-  ids.map((id) => [id, recordings[id]])
-);
+const bank: Record<string, readonly [string, number]> = Object.fromEntries(ids.map((id) => [id, recordings[id]]));
 for (const { id, actor, text, file, key } of updated) {
   if (!existsSync(file)) {
     const sound = run('elevenlabs', [

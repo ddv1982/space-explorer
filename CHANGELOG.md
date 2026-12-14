@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - Follow transports out of distant battles, cover emergency descents and look for the school ferry beside Meridian. Both rescues are possible.
 - Give a surrendering pilot room to escape. Korven can change sides and Veyra can risk her own cover to protect you.
 - Damage a capital ship’s drive to expose the reactor after each volley. Breaking the hangar stops reinforcements.
+- Hear 18 new performances from the existing cast, including the convoy roll call and Korven’s response to mercy.
 - Discover connected stories in the crossings. Your choices change who flies home with you and who answers the last call.
 
 ## [11.0.1] - 2026-12-14

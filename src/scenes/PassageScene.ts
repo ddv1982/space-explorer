@@ -263,7 +263,7 @@ export class PassageScene extends Phaser.Scene {
         nextNote = clock + 1.6 - resonance * 0.85;
       }
       if (secret || elapsed > 34) view.identify('');
-      view.say(clock < messageUntil ? message : caption, prompt);
+      view.say(clock < messageUntil || audioManager.speech.speaking ? message : caption, prompt);
       view.progress(t);
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, step);
