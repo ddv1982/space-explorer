@@ -1,4 +1,3 @@
-import { flightX } from '../../src/utils/flightFrame';
 import { expect, pinQualityTier, snapshot, test, waitForScene } from './fixtures';
 
 test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus', async ({
@@ -50,7 +49,12 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
   await waitForScene(page, 'Passage');
   // The focused pause button receives keyup. A stale right arrow would cancel the next left turn.
   const shipX = async () => (await snapshot(page)).objects.find((o) => o.textureKey === 'passage-kestrel')?.x;
-  const edge = flightX(page.viewportSize()!, 0.9);
+  // A peaceful crossing lets the ship fly beyond the combat area.
+  if (!test.info().project.name.includes('mobile')) {
+    await page.setViewportSize({ width: 1720, height: 720 });
+    await expect.poll(async () => (await snapshot(page)).gameSize.width).toBe(1720);
+  }
+  const edge = page.viewportSize()!.width * 0.9;
   await page.keyboard.down('ArrowRight');
   await expect.poll(shipX).toBeGreaterThan(edge);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();

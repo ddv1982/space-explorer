@@ -41,7 +41,7 @@ function createDeps(viewportWidth = 800) {
     emitEliteWave: () => {
       eliteCount += 1;
     },
-    getViewportWidth: () => viewportWidth,
+    getArena: () => ({ width: viewportWidth, height: 600 }),
   };
 
   return {
@@ -106,6 +106,19 @@ describe('resolveFormationPositions', () => {
 });
 
 describe('WaveChoreographer', () => {
+  test('ordinary waves stay focused on wide displays while pincers can flank the pilot', () => {
+    const harness = createDeps(2560);
+    harness.deps.getArena = () => ({ width: 2560, height: 1440 });
+    const waves = new WaveChoreographer(harness.deps);
+    waves.setSection([createWave({ formation: 'crescent', count: 3 }), createWave({ formation: 'pincer', count: 2 })]);
+    waves.update(300);
+    const [left, centre, right, flankLeft, flankRight] = harness.warnings;
+    expect(centre).toBe(1280);
+    expect(left).toBeCloseTo(1280 - 1728 * 0.38);
+    expect(right).toBeCloseTo(1280 + 1728 * 0.38);
+    expect(flankLeft).toBeLessThan(left);
+    expect(flankRight).toBeGreaterThan(right);
+  });
   test('fires a wave at its authored gameplay-time offset with one warning per distinct lane x', () => {
     const harness = createDeps();
     const choreographer = new WaveChoreographer(harness.deps);
@@ -208,9 +221,10 @@ describe('WaveChoreographer', () => {
     expect(harness.spawns).toEqual([]);
     expect(harness.warnings).toEqual([]);
 
+    harness.deps.getArena = () => ({ width: 1600, height: 900 });
     choreographer.update(600);
-    expect(harness.spawns).toHaveLength(3);
-    expect(harness.warnings).toEqual([344, 400, 456]);
+    expect(harness.spawns.map((member) => member.x)).toEqual([688, 800, 912]);
+    expect(harness.warnings).toEqual([688, 800, 912]);
   });
 
   test('clamps wormhole telegraph flares into the viewport for off-screen formation rows', () => {

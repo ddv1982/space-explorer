@@ -67,7 +67,10 @@ test('the high resolution hemisphere covers every visible horizon pixel in eithe
 test('scenery can grow beyond combat without moving flight bearings apart', () => {
   const full = { width: 3440, height: 1440 };
   const half = { width: 1720, height: 1440 };
-  expect(combatWidth(full)).toBe(1728);
+  expect(combatWidth(full)).toBe(2560);
+  expect(combatWidth({ width: 2560, height: 1080 })).toBe(1920);
+  expect(combatWidth({ width: 1920, height: 1080 })).toBe(1920);
+  expect(combatWidth({ width: 1280, height: 720 })).toBe(1280);
   expect(combatWidth(half)).toBe(half.width);
   for (const size of [
     full,

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.2.2] - 2026-12-15
+
+### More room to fly
+
+- Combat now fills standard 16:9 windows and expands to 2560 pixels on a 3440 × 1440 display. The panorama still reaches both edges.
+- Most waves keep their previous spacing near the centre, leaving room to dodge. Pincers, walls and hazards can still reach the flanks.
+- Peaceful crossings use the whole view, with room for the ship’s wings at the edges.
+
 ## [14.2.1] - 2026-12-14
 
 ### Panorama traffic visibility polish
