@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { scenery, type Site } from './scenery';
 import Phaser from 'phaser';
@@ -126,7 +127,7 @@ export class Terrain {
     if (kind === 'aurora' && this.state.pass === 1)
       createShipLabel(
         this.s.scene,
-        this.s.scene.scale.width / 2,
+        combatWidth(this.s.scene.scale) / 2,
         this.s.scene.scale.height * 0.42,
         'RIDE THE LIGHTS • +1 SHIELD',
         '#91ffdd',
@@ -151,7 +152,8 @@ export class Terrain {
 
   private position(kind: Site, t: number) {
     const [, , , radius] = scenery[kind];
-    const { width, height } = this.s.scene.scale;
+    const width = combatWidth(this.s.scene.scale);
+    const { height } = this.s.scene.scale;
     const progress = t * 0.1;
     const side = Math.sign(this.bearing);
     const air = kind === 'aurora' || kind === 'storm';

@@ -1,3 +1,4 @@
+import { ambientTraffic } from '../shared/panorama';
 import { measureInGame } from '@/ui/dom';
 import { getShipHull } from '@/config/shipHulls';
 import { fittingFrame } from '@/config/shipSystems';
@@ -18,6 +19,7 @@ export function createHangar(
   accent: number,
   grid: Phaser.GameObjects.Graphics
 ) {
+  const traffic = ambientTraffic(scene, state.level, 1);
   const motion = getBackgroundMotion() === 'glide';
   const slot = measureInGame(scene, planetSlot);
   const x = slot.left + slot.width / 2;
@@ -84,7 +86,10 @@ export function createHangar(
     install,
     update(delta: number) {
       if (departure) departure.update(delta);
-      else planet?.advance(delta);
+      else {
+        planet?.advance(delta);
+        traffic(delta);
+      }
     },
     launch(onComplete: () => void) {
       scene.tweens.killTweensOf([...service, ramp]);

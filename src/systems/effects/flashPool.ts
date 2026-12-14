@@ -205,6 +205,12 @@ export class FlashPool {
       .setActive(true);
   }
 
+  reframe(scaleX: number, scaleY: number) {
+    for (const { active, image } of this.slots) {
+      if (active) image.setPosition(image.x * scaleX, image.y * scaleY);
+    }
+  }
+
   update(delta: number): void {
     if (!Number.isFinite(delta) || delta <= 0) return;
     for (let i = 0; i < this.slots.length; i += 1) {

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { LoadoutContext } from './contracts';
 import { grantBattleShield } from './actions';
@@ -29,11 +30,12 @@ export function loadout(s: LoadoutContext) {
       cooldown = 6800;
     }
     life = 1900;
-    const side = player.x > scene.scale.width / 2 ? -1 : 1;
+    const width = combatWidth(scene.scale);
+    const side = player.x > width / 2 ? -1 : 1;
     const hullKey = player.hull.textureKey;
     ghost ??= scene.add.image(0, 0, hullKey).setDepth(2.78).setTint(0xb78bff);
     if (ghost.texture.key !== hullKey) ghost.setTexture(hullKey, player.frame.name);
-    const gx = player.x + side * Math.min(140, scene.scale.width * 0.27);
+    const gx = player.x + side * Math.min(140, width * 0.27);
     const gy = player.y;
     ghost.setFrame(player.frame.name).setPosition(gx, gy).setVisible(true);
     enemyPool.decoy = ghost;

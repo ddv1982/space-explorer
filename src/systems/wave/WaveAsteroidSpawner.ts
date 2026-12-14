@@ -2,7 +2,7 @@ import { asteroidRandom } from '../gameplayRandom';
 import Phaser from 'phaser';
 import type { Asteroid, AsteroidSpawnConfig } from '../../entities/Asteroid';
 import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig } from '../../config/LevelsConfig';
-import { getViewportBounds } from '../../utils/layout';
+import { getCombatBounds } from '../../utils/layout';
 
 const ASTEROID_SPAWN_Y = -50;
 /** Ambient rocks reach right up to the screen edges, so hugging a wall is not a safe spot. */
@@ -49,7 +49,7 @@ export class WaveAsteroidSpawner {
     const leftX = asteroidRandom.between(min, Math.min(max, min + 80));
     const rightX = this.clampX(this.getViewportWidth() - leftX, 70);
     const centerX = this.getViewportCenterX();
-    const fallDistance = getViewportBounds(this.scene).height * CROSSFIRE_MEET_HEIGHT - ASTEROID_SPAWN_Y;
+    const fallDistance = getCombatBounds(this.scene).height * CROSSFIRE_MEET_HEIGHT - ASTEROID_SPAWN_Y;
 
     this.spawnSingleAsteroid(leftX, leftSpeed, { velocityX: ((centerX - leftX) * leftSpeed) / fallDistance });
     this.spawnSingleAsteroid(rightX, rightSpeed, { velocityX: ((centerX - rightX) * rightSpeed) / fallDistance });
@@ -86,7 +86,7 @@ export class WaveAsteroidSpawner {
     };
 
     // Each wall runs from the corridor edge all the way to the screen edge.
-    const viewportLeft = getViewportBounds(this.scene).left;
+    const viewportLeft = getCombatBounds(this.scene).left;
     const viewportRight = viewportLeft + viewportWidth;
     const leftCount = Math.max(laneCount, Math.ceil((leftEdge - viewportLeft) / CORRIDOR_ROCK_SPACING));
     const rightCount = Math.max(laneCount, Math.ceil((viewportRight - rightEdge) / CORRIDOR_ROCK_SPACING));
@@ -126,11 +126,11 @@ export class WaveAsteroidSpawner {
   }
 
   private getViewportWidth(): number {
-    return getViewportBounds(this.scene).width;
+    return getCombatBounds(this.scene).width;
   }
 
   private getViewportCenterX(): number {
-    return getViewportBounds(this.scene).centerX;
+    return getCombatBounds(this.scene).centerX;
   }
 
   private getRandomX(padding: number): number {

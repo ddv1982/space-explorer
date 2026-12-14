@@ -17,7 +17,7 @@ import { bindProceedOnInput } from './shared/bindProceedOnInput';
 import { NEON } from '@/ui/neonTheme';
 import { getBackgroundMotion } from '../config/motionSettings';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
-import { addDriftingMotes, addEdgeVignette } from './shared/runSummaryPresentation';
+import { addDriftingMotes, addEdgeVignette, summaryOrbit } from './shared/runSummaryPresentation';
 
 const RAYS_KEY = 'victory-rays';
 const RAYS_SIZE = 512;
@@ -63,6 +63,7 @@ export class VictoryScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#02081c');
     this.parallax = new ParallaxBackground();
     this.parallax.create(this, getTotalLevels());
+    summaryOrbit(this, getTotalLevels());
 
     let left = false;
     const continueToMenu = (): void => {

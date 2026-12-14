@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Order } from '@/systems/battle/tactics';
 import { bankToFrame } from '@/config/shipyardSprites';
@@ -205,7 +206,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     const margin = this.displayWidth / 2;
     const aim = Math.max(
       margin,
-      Math.min(this.scene.cameras.main.width - margin, (this.order?.destination ?? target.x) + offset)
+      Math.min(combatWidth(this.scene.cameras.main) - margin, (this.order?.destination ?? target.x) + offset)
     );
     const dx = aim - this.x;
     return speed * Math.tanh(dx / 135);
@@ -221,6 +222,11 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     const nextSineTime = sineTime + delta;
     this.x = startX + Math.sin(nextSineTime * frequency) * amplitude;
     return nextSineTime;
+  }
+
+  /** Keep persistent targets in the same lane as their owner after a resize. */
+  reframe(scaleX: number, _scaleY: number) {
+    if (this.order?.destination !== undefined) this.order.destination *= scaleX;
   }
 
   protected getGameplayTime(): number {
@@ -254,7 +260,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
       }
       if (order?.retreat) {
         this.setVelocity(order.side * 115, -225);
-        if (this.y < -65 || this.x < -40 || this.x > this.scene.cameras.main.width + 40) this.despawn();
+        if (this.y < -65 || this.x < -40 || this.x > combatWidth(this.scene.cameras.main) + 40) this.despawn();
         return;
       }
       this.updateBehavior(this.gameplayTime, gameplayDelta);

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { BomberBomb } from '../BomberBomb';
@@ -52,7 +53,7 @@ export class Bomber extends EnemyBase {
       if (this.order?.role === 'heavy') {
         for (const offset of [-56, 56]) {
           const x = this.x + offset;
-          if (x < 16 || x > this.scene.cameras.main.width - 16) continue;
+          if (x < 16 || x > combatWidth(this.scene.cameras.main) - 16) continue;
           const extra = this.bombGroup.getFirstDead(false) ?? this.bombGroup.get(x, this.y);
           extra?.drop(x, this.y + 14);
         }

@@ -14,7 +14,7 @@ import {
   getSectionProgress,
 } from '@/config/LevelsConfig';
 import { Asteroid } from '@/entities/Asteroid';
-import { getViewportBounds } from '@/utils/layout';
+import { getCombatBounds } from '@/utils/layout';
 
 import type { EnemyPool } from './EnemyPool';
 import type { HazardBeamSystem } from './HazardBeamSystem';
@@ -99,7 +99,7 @@ export class WaveManager {
       emitWarning: (x) => this.emitSpawnWarning(x),
       emitWormhole: (x, y) => this.scene.events.emit(GAME_SCENE_EVENTS.wormholeTelegraph, x, y),
       emitEliteWave: () => this.scene.events.emit(GAME_SCENE_EVENTS.eliteWave),
-      getViewportWidth: () => getViewportBounds(this.scene).width,
+      getViewportWidth: () => getCombatBounds(this.scene).width,
       isMirrored: () => this.mirrored,
     });
   }
@@ -125,7 +125,7 @@ export class WaveManager {
       this.lastAsteroidSpawn = time;
       if (site !== this.flyby && site?.patrol) {
         const [type, formation, lane, count] = site.patrol;
-        const width = getViewportBounds(this.scene).width;
+        const width = getCombatBounds(this.scene).width;
         const positions = resolveFormationPositions(formation, count, getLaneCenterX(lane, width), width);
         for (const pos of positions) {
           const x = this.mirrored ? width - pos.x : pos.x;
@@ -152,7 +152,7 @@ export class WaveManager {
 
     this.lastBossAddSpawn = time;
 
-    const viewportWidth = getViewportBounds(this.scene).width;
+    const viewportWidth = getCombatBounds(this.scene).width;
     const anchorX = getLaneCenterX(waveRandom.between(0, CHOREO_LANE_COUNT - 1), viewportWidth);
     const positions = resolveFormationPositions('line', 3, anchorX, viewportWidth, -50, 52);
 
@@ -342,8 +342,12 @@ export class WaveManager {
     });
   }
 
+  reframePendingSpawns(scaleX: number, scaleY: number) {
+    this.wormholePacks.reframe(scaleX, scaleY);
+  }
+
   private spawnWormholePack(hazard: ScriptedHazardConfig): void {
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     this.wormholePacks.schedule(hazard, viewport, (x, y) => {
       this.scene.events.emit(GAME_SCENE_EVENTS.wormholeTelegraph, x, y);
     });
@@ -355,13 +359,16 @@ export class WaveManager {
     const intensity = hazard.intensity ?? 0.5;
     const spawnCount = Phaser.Math.Clamp(2 + Math.round(intensity * 2), 2, 4);
 
+    // A portal near the edge of a narrow screen has less room for its outer members.
+    const width = getCombatBounds(this.scene).width;
+    const spacing = Math.max(0, Math.min(30, (2 * (Math.min(x, width - x) - 14)) / (spawnCount - 1)));
     for (let index = 0; index < spawnCount; index++) {
       const type = allowedTypes[index % Math.max(allowedTypes.length, 1)] ?? this.spawnTable.pick();
       if (!type) {
         continue;
       }
 
-      const offset = (index - (spawnCount - 1) / 2) * 30;
+      const offset = (index - (spawnCount - 1) / 2) * spacing;
       this.enemyPool.spawnEnemy(type, x + offset, y);
     }
   };
@@ -382,15 +389,15 @@ export class WaveManager {
   }
 
   private clampEncounterX(x: number, padding: number): number {
-    return clampWaveEncounterX(getViewportBounds(this.scene).width, x, padding);
+    return clampWaveEncounterX(getCombatBounds(this.scene).width, x, padding);
   }
 
   private getLaneAnchorX(lane: AuthoredLaneAnchor, padding: number): number {
     const resolved = this.mirrored ? mirrorLaneAnchor(lane) : lane;
-    return getWaveLaneAnchorX(getViewportBounds(this.scene).width, resolved, padding);
+    return getWaveLaneAnchorX(getCombatBounds(this.scene).width, resolved, padding);
   }
 
   private getEncounterHorizontalRange(padding: number): { min: number; max: number } {
-    return getEncounterHorizontalRange(getViewportBounds(this.scene).width, padding);
+    return getEncounterHorizontalRange(getCombatBounds(this.scene).width, padding);
   }
 }

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { COURIER_HP, COURIER_SCORE, COURIER_SPEED, COURIER_WEAVE_SPEED, COURIER_TINT } from '../../config/constants';
@@ -25,7 +26,7 @@ export class Courier extends EnemyBase {
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
-    const towardCentre = x < this.scene.cameras.main.width / 2 ? 1 : -1;
+    const towardCentre = x < combatWidth(this.scene.cameras.main) / 2 ? 1 : -1;
     this.setVelocity(towardCentre * COURIER_WEAVE_SPEED, this.speed);
     this.restoreBaseTint();
   }
@@ -36,7 +37,7 @@ export class Courier extends EnemyBase {
   }
 
   updateBehavior(): void {
-    const width = this.scene.cameras.main.width;
+    const width = combatWidth(this.scene.cameras.main);
     if (this.evadeX) this.setVelocityX(this.evadeX * COURIER_WEAVE_SPEED);
     if (this.x < EDGE_MARGIN) this.setVelocityX(COURIER_WEAVE_SPEED);
     else if (this.x > width - EDGE_MARGIN) this.setVelocityX(-COURIER_WEAVE_SPEED);

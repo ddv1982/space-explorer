@@ -1,3 +1,4 @@
+import { flightX, combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { audioManager } from '@/systems/AudioManager';
 import { ease } from '@/systems/flight/passage';
@@ -20,13 +21,14 @@ export function collapsingSails(scene: Phaser.Scene, glide: boolean) {
       return false;
     }
     const lane = [0.35, 0.61, 0.41, 0.68][i];
-    const { width: w, height: h } = scene.scale;
+    const w = combatWidth(scene.scale),
+      h = scene.scale.height;
     const span = Math.min(w, h);
     const gap = Math.max(0.12 * w, 0.2 * span);
     const cy = h * (glide ? 1.55 * p - 0.24 : 0.6);
     sails.forEach((v, j) =>
       v
-        .setPosition(lane * w + (gap + 0.46 * span) * (j ? 1 : -1), cy)
+        .setPosition(flightX(scene.scale, lane) + (gap + 0.46 * span) * (j ? 1 : -1), cy)
         .setDisplaySize(span, span * 0.42)
         .setAngle(glide ? (j ? 1 : -1) * (p - 0.5) * 25 : 0)
         .setAlpha(ease(6 * p) * ease(6 * (1 - p)))

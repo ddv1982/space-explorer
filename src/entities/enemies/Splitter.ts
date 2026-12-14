@@ -36,6 +36,11 @@ export class Splitter extends EnemyBase {
     super.die(cause);
   }
 
+  override reframe(scaleX: number, scaleY: number) {
+    super.reframe(scaleX, scaleY);
+    this.startX += this.x * (scaleX - 1);
+  }
+
   updateBehavior(_time: number, delta: number): void {
     this.sineTime = this.updateHorizontalSine(delta, this.startX, this.sineTime, 70, 0.003);
     if (this.order) this.startX += (this.pursuit(76) * delta) / 1000;

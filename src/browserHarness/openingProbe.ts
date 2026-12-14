@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import { getAvailableCredits, getPlayerState } from '@/systems/PlayerState';
@@ -65,14 +66,14 @@ export function simulateOpening(game: Phaser.Game, pilot: Pilot) {
       const vessel = transport?.visible ? transport : null;
       if (vessel && !following) attempts++;
       following = !!vessel;
-      x = steer((vessel?.x ?? scene.scale.width / 2) - player.x, player.body!.velocity.x);
+      x = steer((vessel?.x ?? combatWidth(scene.scale) / 2) - player.x, player.body!.velocity.x);
       y = steer((vessel?.y ?? scene.scale.height - 80) - player.y, player.body!.velocity.y);
     }
     if (pilot === 'dodge' && n % 10 === 0) {
       const threat = (enemyPool.getEnemyBulletGroup().getChildren() as Phaser.Physics.Arcade.Sprite[]).some(
         (b) => b.active && b.y < player.y && player.y - b.y < 190 && Math.abs(b.x - player.x) < 44
       );
-      x = threat ? (player.x < scene.scale.width / 2 ? 1 : -1) : 0;
+      x = threat ? (player.x < combatWidth(scene.scale) / 2 ? 1 : -1) : 0;
     }
     clock.now += dt;
     clock.rawDelta = dt;

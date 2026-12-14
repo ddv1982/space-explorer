@@ -1,3 +1,4 @@
+import { combatWidth } from '../src/utils/flightFrame';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 import { flareGap, latticeGap, proveBeamRoute } from './helpers/beamRouteProof';
@@ -58,7 +59,9 @@ describe('HazardBeamSystem', () => {
     [390, 844],
     [844, 390],
     [1280, 720],
+    [3440, 1440],
   ])('the lattice curtain has no ship-sized hole outside its gap at %ix%i', (width: number, height: number) => {
+    const arena = combatWidth({ width, height });
     for (const intensity of [0, 0.5, 1]) {
       const harness = createHarness(width, height);
       harness.system.spawnLaserLattice(intensity);
@@ -73,7 +76,7 @@ describe('HazardBeamSystem', () => {
       expect(openings).toBe(1);
       expect(gap.right - gap.left).toBeGreaterThan(24 + 24);
       expect(curtain[0]!.x - (curtain[0]!.width * BEAM_HIT_FRACTION) / 2).toBeLessThan(24);
-      expect(curtain.at(-1)!.x + (curtain.at(-1)!.width * BEAM_HIT_FRACTION) / 2).toBeGreaterThan(width - 24);
+      expect(curtain.at(-1)!.x + (curtain.at(-1)!.width * BEAM_HIT_FRACTION) / 2).toBeGreaterThan(arena - 24);
     }
   });
 
@@ -81,14 +84,16 @@ describe('HazardBeamSystem', () => {
     [390, 844],
     [844, 390],
     [1280, 720],
+    [3440, 1440],
   ])('an inertial ship reaches the lattice gap from either edge at %ix%i', (width: number, height: number) => {
+    const arena = combatWidth({ width, height });
     for (const pick of ['min', 'max'] as const) {
       for (const intensity of [0, 1]) {
         const harness = createHarness(width, height, pick);
         harness.system.spawnLaserLattice(intensity);
         // Hugging either wall (the ship's body is 24 px wide) or the middle of the screen.
-        for (const x of [13, width / 2, width - 13]) {
-          const result = proveBeamRoute({ width, height, x, y: height * 0.8, beams: harness.launches });
+        for (const x of [13, arena / 2, arena - 13]) {
+          const result = proveBeamRoute({ width: arena, height, x, y: height * 0.8, beams: harness.launches });
           expect(result.safe).toBe(true);
         }
       }
@@ -180,7 +185,7 @@ describe('HazardBeamSystem', () => {
     harness.system.spawnLaserLattice(0.55);
     const second = latticeGap(harness.launches, 1440)!;
     const centre = (gap: { left: number; right: number }) => (gap.left + gap.right) / 2;
-    expect(centre(first)).toBeCloseTo(1920, 0);
+    expect(centre(first)).toBeCloseTo(1728 * 0.75, 0);
     expect(centre(first) - centre(second)).toBeCloseTo(200, 0);
   });
 

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
@@ -56,9 +57,9 @@ export function createPlanet(
     const margin = d * (rings.length ? RING.span * 0.55 : 0.51);
     const visible =
       alpha > 0.002 &&
-      x + margin > 0 &&
+      x + margin > scene.cameras.main.scrollX &&
       y + margin > 0 &&
-      x - margin < scene.scale.width &&
+      x - margin < scene.cameras.main.scrollX + scene.scale.width &&
       y - margin < scene.scale.height;
     body.setVisible(visible);
     for (const ring of rings) ring.setVisible(visible);
@@ -117,7 +118,8 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
     sun.x = sx;
     sun.y = sy;
     // Keep a bright limb at the edges but roll off the flare stack in the flight lane.
-    const { width, height } = scene.scale;
+    const { height } = scene.scale;
+    const width = combatWidth(scene.scale);
     const glare = combat ? 1 - 0.54 * ease(Math.min(sx, width - sx) / (width * 0.26)) * ease(sy / (height * 0.25)) : 1;
     brightness *= glare;
     halo

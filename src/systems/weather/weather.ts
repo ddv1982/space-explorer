@@ -72,8 +72,8 @@ export function createWeather(
     const visible =
       d > 0 &&
       exposure > 0 &&
-      x + reach > 0 &&
-      x - reach < scene.scale.width &&
+      x + reach > scene.cameras.main.scrollX &&
+      x - reach < scene.cameras.main.scrollX + scene.scale.width &&
       y + reach > 0 &&
       y - reach < scene.scale.height;
     if (layer.visible !== visible) layer.setVisible(visible);

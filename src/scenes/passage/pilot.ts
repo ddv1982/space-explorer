@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '@/config/flightConfig';
 import { bindFlightKeys } from '@/systems/InputManager';
@@ -12,7 +13,8 @@ export function createPilot(scene: Phaser.Scene) {
   let drag: DragState | undefined;
   let coast = FLIGHT_CONFIG.drag;
   function move(delta: number) {
-    const { width: w, height: h } = scene.scale;
+    const w = combatWidth(scene.scale),
+      h = scene.scale.height;
     const px = u * w,
       py = v * h;
     const x = Number(keys.isRight()) - Number(keys.isLeft()),

@@ -1,3 +1,4 @@
+import { flightX } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { surveySignal } from '../shared/surveySignal';
 import { contactRecords } from '@/systems/narrative/flightLog';
@@ -85,7 +86,7 @@ export function passageContacts(
       // After choosing to stay, a second sweep can only add the bridge.
       if (home && i === 0 && ending.id === 'guardian' && !bridge) continue;
       if (age < 0 || age >= duration || hasSurvey(state.passages ?? 0, bit)) continue;
-      const sx = w * point.x,
+      const sx = flightX(scene.scale, point.x),
         sy = h * point.y;
       const close = Math.hypot((px - sx) / unit, (py - sy) / unit);
       const entrance = ease(age / 1.35) * ease((duration - age) / 1.35);
@@ -159,7 +160,7 @@ export function passageContacts(
           message += '   ·   +1 launch shield';
         onDiscovery(message, i === 2);
       }
-      view.identify(label, point.x, point.y + (scale * 0.46) / h);
+      view.identify(label, sx / w, point.y + (scale * 0.46) / h);
       return { caption, prompt, resonance };
     }
     view.identify('');

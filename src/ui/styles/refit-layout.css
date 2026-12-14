@@ -2,8 +2,12 @@
 @container layer (min-width: 900px) and (min-height: 560px) {
   .refit {
     --s: min(1px, 100cqh / 720);
-    --art: 44cqw;
-    --d: min(430px, var(--art) * 0.78, 58cqh);
+    margin: auto;
+    max-width: 1540px;
+    max-height: 880px;
+    --art: min(44cqw, 678px);
+    --py: min(43cqh, 378px);
+    --d: min(510px, var(--art) * 0.78, 58cqh);
     --px: calc(var(--art) * 0.55);
     --eyebrow: 14px;
     --name: 44px;
@@ -42,7 +46,7 @@
 
   .refit__content {
     left: calc(var(--art) - 2px);
-    right: calc(max(36px, 3.5cqw) - 24px);
+    right: clamp(12px, 3.5cqw - 24px, 36px);
     top: 26px;
     padding: var(--m-top) 24px calc(21 * var(--s));
   }

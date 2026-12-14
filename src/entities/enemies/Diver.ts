@@ -30,6 +30,11 @@ export class Diver extends EnemyBase {
     this.setVelocityX(0);
   }
 
+  override reframe(scaleX: number, scaleY: number) {
+    super.reframe(scaleX, scaleY);
+    this.startX += this.x * (scaleX - 1);
+  }
+
   updateBehavior(time: number, delta: number): void {
     if (this.phase === 'enter') {
       this.sineTime = this.updateHorizontalSine(delta, this.startX, this.sineTime, 90, 0.004);

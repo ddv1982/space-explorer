@@ -1,3 +1,4 @@
+import { ambientTraffic } from '../shared/panorama';
 import Phaser from 'phaser';
 import { PARTICLE, PARTICLE_ATLAS } from '../../systems/effects/particleTextureFactory';
 import { createMenuOrbit } from '../shared/orbit';
@@ -44,6 +45,7 @@ export function createMenuVista(scene: Phaser.Scene): MenuVista {
   const width = Number(scene.scale.width);
   const height = Number(scene.scale.height);
   const update = createMenuOrbit(scene);
+  const traffic = ambientTraffic(scene, 1, -1);
 
   let meteorTimer: Phaser.Time.TimerEvent | null = null;
   const scheduleMeteor = (): void => {
@@ -55,7 +57,10 @@ export function createMenuVista(scene: Phaser.Scene): MenuVista {
   scheduleMeteor();
 
   return {
-    update,
+    update(delta) {
+      update(delta);
+      traffic(delta);
+    },
     destroy() {
       meteorTimer?.remove();
     },

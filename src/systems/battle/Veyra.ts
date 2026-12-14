@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { bankToFrame, PLAYER_SPRITE } from '@/config/shipyardSprites';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
@@ -144,8 +145,8 @@ export class Veyra {
         this.engine = 'failing';
         this.remaining = 8500;
         const { player, scene } = this.s;
-        const distance = Math.min(170, scene.scale.width * 0.36);
-        this.driftX = player.x + (player.x < scene.scale.width / 2 ? distance : -distance);
+        const distance = Math.min(170, combatWidth(scene.scale) * 0.36);
+        this.driftX = player.x + (player.x < combatWidth(scene.scale) / 2 ? distance : -distance);
         this.s.calls?.post('drive', 8000, true);
         this.clearTraces();
         this.s.effectsManager.createSparkBurst(this.hull.x, this.hull.y);
@@ -192,7 +193,7 @@ export class Veyra {
         enemy.y < 0 ||
         enemy.y > scene.scale.height ||
         enemy.x < 0 ||
-        enemy.x > scene.scale.width
+        enemy.x > combatWidth(scene.scale)
       )
         continue;
       const d = (enemy.x - player.x) ** 2 + (enemy.y - player.y) ** 2;
@@ -219,7 +220,8 @@ export class Veyra {
   private distress(dt: number, shots: EnemyBullet[]) {
     const { scene, player, effectsManager } = this.s;
     const ship = this.hull;
-    const { width, height } = scene.scale;
+    const width = combatWidth(scene.scale);
+    const { height } = scene.scale;
     if (this.remaining > 7650) ship.x += (this.driftX - ship.x) * (1 - Math.exp(-dt / 190));
     ship
       .setVisible(true)
@@ -288,7 +290,8 @@ export class Veyra {
 
   private fly(dt: number, bossX: number) {
     const { player, scene, effectsManager } = this.s;
-    const { width, height } = scene.scale;
+    const width = combatWidth(scene.scale);
+    const { height } = scene.scale;
     const ship = this.hull;
     const first = this.age === 0;
     this.age += dt;

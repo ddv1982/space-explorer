@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { filmImage } from '../flight/filmSprites';
 import type { ReinforcementsContext } from './contracts';
@@ -46,7 +47,8 @@ export function reinforcements(s: ReinforcementsContext, support: NonNullable<Le
     song = 0,
     hit = false;
   return (boss: Boss, dt: number, shots: EnemyBullet[]) => {
-    const { width: w, height: h } = scene.scale;
+    const w = combatWidth(scene.scale);
+    const { height: h } = scene.scale;
     if (ace && boss.phase >= 3 && dash < 4800) {
       if (!dash) {
         s.calls?.post('debt', 8000, true);

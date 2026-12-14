@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { surveySignal } from '../shared/surveySignal';
 import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
@@ -46,6 +47,14 @@ export function createFlightLandscape(
       .setTint(echo && index === 1 ? 0xffcc79 : config.planetPalette[1]);
     return { point, body, lamp };
   });
+  // Local engine wash only when reaching the flight limit. No rails across the panorama.
+  const wash = scene.add
+    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+    .setDepth(-6.5)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setTint(0x64dfff)
+    .setDisplaySize(78, 180)
+    .setVisible(false);
   const signal = surveySignal(scene, -2);
   const hint = scene.add
     .text(0, 0, 'FLY CLOSE TO SCAN', neonLabelStyle(13, '#afffe9', 0.5))
@@ -62,12 +71,17 @@ export function createFlightLandscape(
   let lastPulse = 0,
     resonant = false;
   function weather(delta: number) {
+    const width = combatWidth(scene.scale);
+    const clearance = Math.min(player.x, width - player.x);
+    const atEdge = player.isAlive && width < scene.scale.width && clearance < 74;
+    wash.setVisible(atEdge);
+    if (atEdge) wash.setPosition(player.x < width / 2 ? 0 : width, player.y).setAlpha(0.48 * (1 - clearance / 74));
     const pulse = orbit.updateWeather(delta);
     if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) {
       audioManager.playDiscoveryNote(-12, 0.18);
       audioManager.playDiscoveryNote(-5, 0.1, 0.24, 'triangle');
     }
-    const close = orbit.pose().diameter > Math.min(scene.scale.width, scene.scale.height) * 1.8;
+    const close = orbit.pose().diameter > Math.min(width, scene.scale.height) * 1.8;
     if (close && !resonant) audioManager.playDiscoveryNote(-29, 0.34);
     resonant = close;
     lastPulse = pulse;
@@ -77,7 +91,7 @@ export function createFlightLandscape(
   // During the fight the route clock no longer drives scenery. Leave the planet on the horizon.
   const approach = config.boss ? config.bossTriggerProgress : 1;
   const layout = (delta = 0) => {
-    const width = Number(scene.scale.width),
+    const width = combatWidth(scene.scale),
       height = Number(scene.scale.height);
     const seconds = level.travelSeconds;
     const progress = Math.min(1, level.progress / approach);
@@ -149,7 +163,7 @@ export function createFlightLandscape(
       log
         .setText(rare ? echo + '  +750' : point.site.discovery + '  +' + points)
         .setVisible(true)
-        .setScale(Math.min(1, (Number(scene.scale.width) - 24) / log.width));
+        .setScale(Math.min(1, (combatWidth(scene.scale) - 24) / log.width));
       noticeUntil = seconds + 3.4;
     }
     log.setAlpha(Phaser.Math.Clamp((noticeUntil - seconds) * 2, 0, 1));

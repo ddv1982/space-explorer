@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { ConvoyContext } from './contracts';
@@ -110,7 +111,8 @@ export class Convoy {
 
   private backdrop(t: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
     const { scene, effectsManager } = this.s;
-    const { width: w, height: h } = scene.scale;
+    const w = combatWidth(scene.scale);
+    const { height: h } = scene.scale;
     const fade = Math.min(1, t, 10.5 - t);
     const drift = this.drift ? t : 4;
     if (this.skirmish) {
@@ -167,7 +169,8 @@ export class Convoy {
 
   update(age: number, dt: number, ink: Phaser.GameObjects.Graphics, shots: EnemyBullet[]) {
     const { scene, player, director } = this.s;
-    const { width, height } = scene.scale;
+    const width = combatWidth(scene.scale);
+    const { height } = scene.scale;
     const t = Math.min(10.5, age / 1000);
     this.backdrop(t, ink, shots);
     for (let i = this.first; i < this.count; i++) {

@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { combatTactics } from '@/config/gameplayDifficulty';
 import Phaser from 'phaser';
 import { Scout } from '../entities/enemies/Scout';
@@ -270,7 +271,7 @@ export class EnemyPool {
     const boss = this.acquireFromGroup<Boss>(bossGroup, x, y);
     if (boss) {
       const tactics = combatTactics(this.sector);
-      const offset = config.twin ? this.scene.scale.width * 0.21 : 0;
+      const offset = config.twin ? combatWidth(this.scene.scale) * 0.21 : 0;
       boss.spawn(x - offset, y, config, tactics);
       this.configureBoss(boss);
       if (config.twin) {

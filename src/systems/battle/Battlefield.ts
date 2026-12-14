@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { CommandWing, Interception } from './command';
 import { Signature } from './signature';
 import { loadout } from './loadout';
@@ -89,7 +90,7 @@ export class Battlefield {
       if (!s.director.allied) return false;
       if (this.notes === 3) {
         this.notes = 0;
-        createShipLabel(scene, scene.scale.width / 2, 150, 'VEYRA • I OWE YOU ONE', '#8afae4');
+        createShipLabel(scene, combatWidth(scene.scale) / 2, 150, 'VEYRA • I OWE YOU ONE', '#8afae4');
       }
       return true;
     };

@@ -155,6 +155,13 @@ export class WormholePackController {
     }
   }
 
+  reframe(scaleX: number, scaleY: number) {
+    for (const entry of this.pending) {
+      entry.x *= scaleX;
+      entry.y *= scaleY;
+    }
+  }
+
   update(delta: number, materialize: (hazard: ScriptedHazardConfig, x: number, y: number) => void): void {
     if (this.pending.length === 0) return;
     const elapsed = Math.max(0, delta);

@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
-import type { getViewportBounds } from '@/utils/layout';
+import type { getCombatBounds } from '@/utils/layout';
 import { PICKET_PREFERRED_TARGET_TYPES } from './picketTurretConfig';
 const TARGET_OFFSCREEN_PADDING = 30;
-function isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getViewportBounds>): boolean {
+function isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getCombatBounds>): boolean {
   if (!target.active || target.standingDown) {
     return false;
   }
@@ -18,7 +18,7 @@ function isTargetValid(target: EnemyBase, viewport: ReturnType<typeof getViewpor
 
 export function picketTarget(
   groups: readonly Phaser.Physics.Arcade.Group[],
-  viewport: ReturnType<typeof getViewportBounds>,
+  viewport: ReturnType<typeof getCombatBounds>,
   mount: { side: number; sprite: { x: number; y: number } },
   time: number
 ) {

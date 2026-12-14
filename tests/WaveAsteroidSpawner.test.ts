@@ -21,7 +21,7 @@ mock.module('phaser', () => {
 
 mock.module('../src/utils/layout', () => {
   return {
-    getViewportBounds: () => ({ left: 0, width: 800, centerX: 400, height: 600 }),
+    getCombatBounds: () => ({ left: 0, width: 800, centerX: 400, height: 600 }),
     getViewportLayout: () => ({ left: 0, width: 800, centerX: 400 }),
     getGameplayBounds: () => ({
       width: 1280,

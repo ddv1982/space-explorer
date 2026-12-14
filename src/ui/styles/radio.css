@@ -89,7 +89,7 @@
   display: flex;
   align-items: flex-end;
   bottom: 3%;
-  left: 2%;
+  left: calc(2% + var(--flight-inset, 0px));
   width: min(38cqw, 420px);
   height: 155px;
 }

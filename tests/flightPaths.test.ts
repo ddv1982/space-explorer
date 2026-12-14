@@ -1,3 +1,4 @@
+import { combatWidth, flightInset, flightX } from '../src/utils/flightFrame';
 import { expect, test } from 'bun:test';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
@@ -61,4 +62,26 @@ test('the high resolution hemisphere covers every visible horizon pixel in eithe
       expect(projectPassage(path, frame / 100, false, w, h).x).toBeGreaterThanOrEqual(w);
       expect(projectPassage(path, frame / 100, true, w, h).x).toBeLessThanOrEqual(0);
     }
+});
+
+test('scenery can grow beyond combat without moving flight bearings apart', () => {
+  const full = { width: 3440, height: 1440 };
+  const half = { width: 1720, height: 1440 };
+  expect(combatWidth(full)).toBe(1728);
+  expect(combatWidth(half)).toBe(half.width);
+  for (const size of [
+    full,
+    half,
+    { width: 5120, height: 1440 },
+    { width: 1920, height: 1080 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ]) {
+    const inset = flightInset(size);
+    expect(flightX(size, 0)).toBe(inset);
+    expect(flightX(size, 0.5)).toBe(size.width / 2);
+    expect(flightX(size, 1)).toBe(size.width - inset);
+    if (size.width <= 1024) expect(inset).toBe(0);
+  }
+  expect(flightX({ width: 5120, height: 1440 }, 0.71) - 2560).toBeCloseTo(flightX(full, 0.71) - 1720);
 });

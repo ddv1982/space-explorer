@@ -1,23 +1,7 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { combatWidth, flightInset } from './flightFrame';
 
-interface ViewportLayout {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  right: number;
-  bottom: number;
-  centerX: number;
-  centerY: number;
-}
-
-export function getViewportBounds(scene: Phaser.Scene): ViewportLayout {
-  const viewport = scene.scale.getViewPort();
-  const left = viewport.x;
-  const top = viewport.y;
-  const width = viewport.width;
-  const height = viewport.height;
-
+function bounds(left: number, top: number, width: number, height: number) {
   return {
     left,
     top,
@@ -30,17 +14,28 @@ export function getViewportBounds(scene: Phaser.Scene): ViewportLayout {
   };
 }
 
-/** Stereo position for a world x: -0.7 at the left edge to 0.7 at the right, so nothing pans hard. */
+export function getViewportLayout(scene: Phaser.Scene) {
+  const view = scene.scale.getViewPort();
+  return bounds(view.x, view.y, view.width, view.height);
+}
+
+/** Zero-based world coordinates, independent of how much sky the camera reveals. */
+export function getCombatBounds(scene: Phaser.Scene) {
+  const view = scene.scale.getViewPort();
+  return bounds(0, 0, combatWidth(view), view.height);
+}
+
+/** Fixed UI and pointer hit areas are in screen coordinates. */
+export function getHudBounds(scene: Phaser.Scene) {
+  const view = scene.scale.getViewPort();
+  return bounds(view.x + flightInset(view), view.y, combatWidth(view), view.height);
+}
+
 export function stereoPan(scene: Phaser.Scene, x: number): number {
-  const viewport = scene.scale.getViewPort();
-  if (!(viewport.width > 0)) return 0;
-  return Math.min(1, Math.max(-1, ((x - viewport.x) / viewport.width) * 2 - 1)) * 0.7;
+  const width = combatWidth(scene.scale.getViewPort());
+  return width > 0 ? Math.min(1, Math.max(-1, (x / width) * 2 - 1)) * 0.7 : 0;
 }
 
-export function getViewportLayout(scene: Phaser.Scene): ViewportLayout {
-  return getViewportBounds(scene);
-}
-
-export function centerHorizontally(layout: Pick<ViewportLayout, 'left' | 'width'>, width: number): number {
+export function centerHorizontally(layout: Pick<ReturnType<typeof bounds>, 'left' | 'width'>, width: number): number {
   return layout.left + (layout.width - width) / 2;
 }

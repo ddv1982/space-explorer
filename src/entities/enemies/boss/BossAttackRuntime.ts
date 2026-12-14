@@ -5,7 +5,7 @@ import type { combatTactics } from '@/config/gameplayDifficulty';
 import type { BossAttackConfig, BossShotPattern, EnemyType } from '@/config/LevelsConfig';
 import { EnemyBullet } from '@/entities/EnemyBullet';
 import { Player } from '@/entities/Player';
-import { getViewportBounds } from '@/utils/layout';
+import { getCombatBounds } from '@/utils/layout';
 import { fireAt, fireBossPattern, type BossBeamShot } from './volleys';
 
 export type BossSummonHandler = (type: EnemyType, x: number, y: number) => void;
@@ -82,7 +82,7 @@ export class BossAttackRuntime {
   private summonEscorts(types: readonly EnemyType[]): void {
     if (!this.summonHandler) return;
     const { boss } = this;
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     const padding = Math.min(50, viewport.width / 2);
     const minX = viewport.left + padding;
     const maxX = Math.max(minX, viewport.right - padding);
@@ -112,7 +112,7 @@ export class BossAttackRuntime {
 
   fireVolley(attack: BossAttackConfig, { time, moveDir, volley, tactics, finalPhase }: VolleyState) {
     const { boss } = this;
-    const viewport = getViewportBounds(this.scene);
+    const viewport = getCombatBounds(this.scene);
     // Replace a scheduled attack only. Keep the warning, wall openings and twin rotations intact.
     const counter = tactics.crossfireShots > 0 && boss.batteryLost;
     const exposed = boss.driveLost && finalPhase;

@@ -323,6 +323,11 @@ export class EffectsManager {
     this.burst('ember', 1, x, y);
   }
 
+  reframeWarnings(scaleX: number, scaleY: number): void {
+    this.overlayPool?.reframe(scaleX);
+    this.flashPool?.reframe(scaleX, scaleY);
+  }
+
   createSpawnWarning(x: number): void {
     this.overlayPool?.spawnWarning(x);
   }

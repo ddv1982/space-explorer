@@ -17,7 +17,7 @@ const trySpawnRandomPowerUp = mock();
 const spawnGuaranteedPowerUp = mock();
 mock.module('../src/systems/powerUps', () => ({ trySpawnRandomPowerUp, spawnGuaranteedPowerUp }));
 mock.module('../src/utils/layout', () => ({
-  getViewportBounds: () => ({ centerX: 400 }),
+  getCombatBounds: () => ({ centerX: 400 }),
   stereoPan: () => 0,
 }));
 mockPhaserModule();

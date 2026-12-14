@@ -52,7 +52,9 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   spawn(x: number, y: number, type: PowerUpType): void {
     this.powerUpType = type;
     this.setTexture(`powerup-${type}`);
-    spawnEntity(this, x, y);
+    // A ship can break up just beyond the playable area while leaving the formation.
+    const edge = POWER_UP_BODY_SIZE / 2 + 5;
+    spawnEntity(this, Phaser.Math.Clamp(x, edge, this.scene.physics.world.bounds.width - edge), y);
     this.setVelocityY(60);
     this.bobTime = 0;
     this.setAlpha(1);

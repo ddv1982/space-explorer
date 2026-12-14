@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import { electrical } from '../weather/forecast';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { near } from './fields';
@@ -75,7 +76,8 @@ export class Formation {
     this.clearedAt = 0;
     this.launched = this.broken = false;
     this.clean = true;
-    const { width, height } = this.s.scene.scale;
+    const width = combatWidth(this.s.scene.scale);
+    const { height } = this.s.scene.scale;
     this.center = 0.5 + side * 0.21;
     let label = calls[mission];
     if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
@@ -85,7 +87,7 @@ export class Formation {
   }
   private launch() {
     const { enemyPool, scene } = this.s;
-    const { width } = scene.scale;
+    const width = combatWidth(scene.scale);
     this.launched = true;
     const roster = rosterFor(this.mission!, this.s.levelManager.currentLevel);
     for (let i = 0; i < roster.length; i++) {
@@ -133,10 +135,10 @@ export class Formation {
       if (response === 'surrender') this.offer(member);
       else if (response === 'rally') {
         order.rally = true;
-        order.destination = scene.scale.width * (0.5 + order.side * 0.23);
+        order.destination = combatWidth(scene.scale) * (0.5 + order.side * 0.23);
       } else {
         order.retreat = response === 'retreat';
-        order.destination = order.side > 0 ? scene.scale.width : 0;
+        order.destination = order.side > 0 ? combatWidth(scene.scale) : 0;
       }
     }
     if (this.mission !== 'scout' && this.mission !== 'courier')
@@ -164,14 +166,15 @@ export class Formation {
       return;
     }
     const t = (this.age - 2600) / 1500;
-    const reach = 28 + Math.min(135, scene.scale.width * 0.31) * t;
+    const width = combatWidth(scene.scale);
+    const reach = 28 + Math.min(135, width * 0.31) * t;
     const x = command.x;
-    if (!enemyPool.seekerDecoy) this.flareSide = command.x < scene.scale.width / 2 ? 1 : -1;
+    if (!enemyPool.seekerDecoy) this.flareSide = command.x < width / 2 ? 1 : -1;
     this.flare ??= scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.42).setTint(0xdf86ff);
     enemyPool.seekerDecoy = this.flare
       .setVisible(true)
       .setAlpha(Math.min(0.58, 4 * t, 4 * (1 - t)))
-      .setPosition(Math.max(20, Math.min(scene.scale.width - 20, x + this.flareSide * reach)), command.y + 25);
+      .setPosition(Math.max(20, Math.min(width - 20, x + this.flareSide * reach)), command.y + 25);
   }
 
   /** A surviving commander can call one flanker. A quick kill cancels the call. */
@@ -292,7 +295,7 @@ export class Formation {
     }
     this.age += dt;
     const { scene, enemyPool } = this.s;
-    const { width } = scene.scale;
+    const width = combatWidth(scene.scale);
     this.drawCarrier(width);
     const convoy = this.mission === 'escort' || this.mission === 'fleet';
     if (convoy) {

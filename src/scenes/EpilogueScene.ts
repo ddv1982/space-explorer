@@ -1,3 +1,4 @@
+import { createPanorama } from './shared/panorama';
 import { story } from '@/config/story/catalog';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
@@ -62,6 +63,7 @@ export class EpilogueScene extends Phaser.Scene {
     const shell = createPlanet(this, state.level, -18, false, undefined, state.runSeed);
     const twin = joined ? createPlanet(this, 1, -17.5, true) : null;
     const earth = createPlanet(this, 1, -17);
+    const traffic = createPanorama(this, 1, state.runSeed, -1);
     const dawn = createSunlight(this, 0xffdb9c, false);
     const gate = filmImage(this, 4, -9);
     const ship = approachShip(this, state.hull);
@@ -183,6 +185,7 @@ export class EpilogueScene extends Phaser.Scene {
       shell?.(x, y, d, 0xffebce, cut < 2 ? 1 : 0, paused ? 0 : delta);
       earth?.(x, y, d, 0xc0deff, cut < 2 ? 0 : 1, paused ? 0 : delta);
       twin?.(cx - u * 0.29, cy - u * 0.19, u * (0.32 + 0.17 * p), 0xd6faff, cut < 2 ? 0.98 : 0, paused ? 0 : delta);
+      traffic(p, cut < 2 ? 0 : 0.62 * fade);
       dawn.update(x, y, d, 0.98);
       light
         .setPosition(x - d * 0.432, y - d * 0.25)

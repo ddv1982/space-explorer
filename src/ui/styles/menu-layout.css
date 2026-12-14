@@ -170,17 +170,18 @@
 
 @container layer (min-width: 900px) and (min-height: 560px) {
   .menu {
+    --deck-inset: max(7cqw, 50cqw - 870px);
     --hero-max: 166;
     --launch-h: clamp(50px, 7.6cqh, 68px);
     --launch-w: clamp(210px, 21cqw, 320px);
     --gap: 2cqh;
     --slot-h: clamp(76px, 9cqh, 78px);
-    padding: 0 7cqw 3.5cqh;
+    padding: 0 var(--deck-inset) 3.5cqh;
     background: linear-gradient(90deg, #010819ad, transparent 62%), linear-gradient(transparent 62%, #020815f7);
   }
   .menu__lockup {
     position: absolute;
-    left: 7cqw;
+    left: var(--deck-inset);
     bottom: 53%;
     text-align: left;
     align-items: flex-start;
@@ -199,7 +200,7 @@
     display: none;
   }
   .menu__title {
-    font-size: min(7.5cqw, 12cqh);
+    font-size: min(7.5cqw, 12cqh, 136px);
     line-height: 1;
     margin: 0;
     filter: drop-shadow(0 4px 8px #000613);
@@ -232,7 +233,7 @@
   .menu-hulls {
     position: absolute;
     top: 52%;
-    right: 7cqw;
+    right: var(--deck-inset);
     width: min(440px, 86cqw - var(--launch-w) - min(30cqw, 310px) - 36px);
     background: radial-gradient(ellipse at center, #020b1eef 30%, transparent 76%);
   }
@@ -265,7 +266,7 @@
   }
   .menu__launch {
     position: absolute;
-    left: 7cqw;
+    left: var(--deck-inset);
     top: 52%;
   }
   .menu__tools {
@@ -273,14 +274,14 @@
     width: min(30cqw, 310px);
     top: 52%;
     height: var(--launch-h);
-    left: calc(7cqw + var(--launch-w) + 16px);
+    left: calc(var(--deck-inset) + var(--launch-w) + 16px);
     margin: 0;
     --fill: #09192ad9;
   }
   .menu__chart {
     position: absolute;
     top: 67%;
-    left: 7cqw;
+    left: var(--deck-inset);
     width: min(45cqw, 600px);
     display: block;
   }

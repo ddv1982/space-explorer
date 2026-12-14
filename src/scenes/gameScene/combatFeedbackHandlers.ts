@@ -28,7 +28,7 @@ import type { LevelManager } from '@/systems/LevelManager';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { DamageSource } from '@/systems/PlayerDamage';
 import type { PlayerDeathFlowOutcome } from './GameSceneFlowController';
-import { getViewportBounds, stereoPan } from '@/utils/layout';
+import { getCombatBounds, stereoPan } from '@/utils/layout';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { shakeCamera } from '@/systems/effects/cameraShake';
 import { HIT_STOP_MS } from '@/systems/HitStop';
@@ -119,7 +119,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
   };
 
   const spawnBoss = (): void => {
-    const viewport = getViewportBounds(deps.scene);
+    const viewport = getCombatBounds(deps.scene);
     const config = deps.levelManager.getLevelConfig().boss;
     const boss = config ? deps.enemyPool.spawnBoss(viewport.centerX, -60, config) : null;
 

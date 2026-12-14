@@ -1,3 +1,4 @@
+import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
@@ -75,7 +76,7 @@ export class Rival extends EnemyBase {
     this.phaseStart = 0;
     this.lastFireTime = 0;
     this.velocityX = 0;
-    this.evadeSide = x < this.scene.cameras.main.width / 2 ? 1 : -1;
+    this.evadeSide = x < combatWidth(this.scene.cameras.main) / 2 ? 1 : -1;
     this.setVelocity(0, ENTER_SPEED);
     this.restoreBaseTint();
   }
@@ -90,7 +91,8 @@ export class Rival extends EnemyBase {
   }
 
   updateBehavior(time: number, delta: number): void {
-    const { width, height } = this.scene.cameras.main;
+    const width = combatWidth(this.scene.cameras.main);
+    const { height } = this.scene.cameras.main;
     if (this.phase === 'enter') {
       if (this.y < Math.max(110, height * 0.18)) return;
       this.setVelocityY(0);

@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v14.1.1](https://img.shields.io/badge/game-v14.1.1-38bdb7)](package.json)
+[![Space Explorer v14.2.0](https://img.shields.io/badge/game-v14.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -43,6 +43,12 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
 - **Eight hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
 - **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 139 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+
+## Panoramic flight
+
+[![Lumen Gate in panoramic flight](docs/screenshots/panoramic-flight.webp)](docs/screenshots/panoramic-flight.webp)
+
+The sky fills your window. On wider screens, the flight controls, incoming waves and scan targets stay together in the centre. Maximise a 3440 × 1440 window for a 1728-pixel flight area with a wider view of the same orbit. On phones the action uses the full width. **Background Motion → Still** freezes the scenery without interrupting flight.
 
 ## Fleet Command
 
