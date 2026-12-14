@@ -12,7 +12,7 @@ import type { Mine } from '@/entities/Mine';
 import { Convoy } from './convoy';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { rosterFor, type Mission, type Order } from './tactics';
-import { destination, protectedByLeader, deployed, type Member } from './orders';
+import { resolveBreakaway, destination, protectedByLeader, deployed, repairAtGunship, type Member } from './orders';
 
 const calls: Record<Mission, string> = {
   scout: 'STOP THE SCOUT',
@@ -27,10 +27,10 @@ const calls: Record<Mission, string> = {
 };
 
 export class Formation {
-  private convoy: Convoy;
-  private flareEvent = false;
-  private carrier: Phaser.GameObjects.Image;
-  private orders: Member[] = [];
+  private readonly convoy: Convoy;
+  private interference?: 'flare' | 'ion';
+  private readonly carrier: Phaser.GameObjects.Image;
+  private readonly orders: Member[] = [];
   private age = 0;
   private center = 0;
   private sign = 1;
@@ -40,7 +40,6 @@ export class Formation {
   private attachedAt = 0;
   private launched = false;
   private commitAt = 0;
-  private ionFront = false;
   private reserves = false;
   private flareSide = 1;
   private flare?: Phaser.GameObjects.Image;
@@ -59,14 +58,14 @@ export class Formation {
     this.mission = mission;
     const event =
       mission === 'escort' || mission === 'fleet' ? this.convoy.begin(mission === 'fleet', side) : undefined;
-    this.flareEvent = event === 'flare';
     this.sign = side;
     const tactics = combatTactics(this.s.levelManager.currentLevel);
     const mode = this.s.voyage;
-    this.ionFront =
+    const ionFront =
       this.s.campaign &&
       electrical(SECTOR_PATHS[this.s.levelManager.currentLevel - 1].weather.field) &&
       (mission === 'hive' || mission === 'intercept' || mission === 'fleet');
+    this.interference = event === 'flare' ? 'flare' : ionFront ? 'ion' : undefined;
     const elite = mode?.mode === 'plus' || (mode?.mode === 'frontier' && mode.leg >= 4);
     this.hard = tactics.flank || elite;
     this.reserves = tactics.reserves || elite;
@@ -78,19 +77,10 @@ export class Formation {
     this.clean = true;
     const { width, height } = this.s.scene.scale;
     this.center = 0.5 + side * 0.21;
-    createShipLabel(
-      this.s.scene,
-      width / 2,
-      height * 0.32,
-      event === 'ferry'
-        ? this.s.director.namedCrew
-          ? 'TWO SHIPS • SCREEN BOTH'
-          : 'SCREEN LARK'
-        : event === 'landing'
-          ? 'DESCENT • FLY ALONGSIDE'
-          : calls[mission],
-      '#ffe5ae'
-    );
+    let label = calls[mission];
+    if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
+    if (event === 'landing') label = 'DESCENT • FLY ALONGSIDE';
+    createShipLabel(this.s.scene, width / 2, height * 0.32, label, '#ffe5ae');
     this.s.effectsManager.createSpawnWarning(width * this.center);
   }
   private launch() {
@@ -127,37 +117,30 @@ export class Formation {
     if (!this.mission || !ship.order || !this.orders.some((m) => m.order === ship.order)) return;
     if (ship.order.yielding) this.s.calls?.cancel('standDown');
     this.casualties++;
-    if (ship.order.role === 'lead') {
-      this.broken = true;
-      for (const m of this.orders) {
-        if (!deployed(m) || m.ship === ship) continue;
-        m.order.protected = false;
-        if (m.order.yielding) continue;
-        if (
-          this.s.campaign &&
-          !this.s.director.defector &&
-          this.s.levelManager.currentLevel >= 3 &&
-          m.order.role === 'guard' &&
-          m.ship.enemyType === 'fighter' &&
-          !m.order.korven &&
-          m.ship.y > 62 &&
-          this.age < 7900
-        ) {
-          this.offer(m);
-          continue;
-        }
-        // A veteran wing can regroup after losing command, but only for the remaining pass.
-        if (m.ship.veteran && !m.order.korven && m.ship.enemyType === 'fighter' && this.s.campaign) {
-          m.order.rally = true;
-          m.order.destination = this.s.scene.scale.width * (0.5 + m.order.side * 0.23);
-          continue;
-        }
-        m.order.retreat = m.order.role === 'guard' || m.order.special === 'parasite';
-        m.order.destination = m.order.side > 0 ? this.s.scene.scale.width : 0;
+    if (ship.order.role !== 'lead') return;
+    this.broken = true;
+    const { director, campaign, scene, levelManager } = this.s;
+    for (const member of this.orders) {
+      if (!deployed(member) || member.ship === ship) continue;
+      const { order } = member;
+      order.protected = false;
+      if (order.yielding) continue;
+      const response = resolveBreakaway(
+        member,
+        campaign,
+        !director.defector && levelManager.currentLevel >= 3 && this.age < 7900
+      );
+      if (response === 'surrender') this.offer(member);
+      else if (response === 'rally') {
+        order.rally = true;
+        order.destination = scene.scale.width * (0.5 + order.side * 0.23);
+      } else {
+        order.retreat = response === 'retreat';
+        order.destination = order.side > 0 ? scene.scale.width : 0;
       }
-      if (this.mission !== 'scout' && this.mission !== 'courier')
-        createShipLabel(this.s.scene, ship.x, ship.y, 'FORMATION BROKEN', '#ffe5ae');
     }
+    if (this.mission !== 'scout' && this.mission !== 'courier')
+      createShipLabel(scene, ship.x, ship.y, 'FORMATION BROKEN', '#ffe5ae');
   }
   private offer({ ship, order }: Member) {
     order.protected = false;
@@ -181,21 +164,14 @@ export class Formation {
       return;
     }
     const t = (this.age - 2600) / 1500;
+    const reach = 28 + Math.min(135, scene.scale.width * 0.31) * t;
+    const x = command.x;
     if (!enemyPool.seekerDecoy) this.flareSide = command.x < scene.scale.width / 2 ? 1 : -1;
     this.flare ??= scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.42).setTint(0xdf86ff);
     enemyPool.seekerDecoy = this.flare
       .setVisible(true)
       .setAlpha(Math.min(0.58, 4 * t, 4 * (1 - t)))
-      .setPosition(
-        Math.max(
-          20,
-          Math.min(
-            scene.scale.width - 20,
-            command.x + this.flareSide * (28 + Math.min(135, scene.scale.width * 0.31) * t)
-          )
-        ),
-        command.y + 25
-      );
+      .setPosition(Math.max(20, Math.min(scene.scale.width - 20, x + this.flareSide * reach)), command.y + 25);
   }
 
   /** A surviving commander can call one flanker. A quick kill cancels the call. */
@@ -240,24 +216,7 @@ export class Formation {
     shipSystems.adjustCharge(-dt * 0.00021);
     ink.lineStyle(2, 0xf997ff, 0.85).lineBetween(ship.x, ship.y, player.x, player.y);
   }
-  update(
-    dt: number,
-    { x, drift: vx, habit }: PilotObservation,
-    ink: Phaser.GameObjects.Graphics,
-    shots: EnemyBullet[],
-    crowded: () => boolean
-  ) {
-    if (!this.mission) return;
-    // A contact can destroy the last guard before the same collision reports a shield hit.
-    if (this.orders.length >= 3 && this.casualties === this.orders.length && this.clean) {
-      this.clean = false;
-      this.s.scoreManager.addScore(500);
-      this.s.shipSystems.adjustCharge(0.25);
-      createShipLabel(this.s.scene, this.s.player.x, this.s.player.y, 'CLEAN SWEEP +500', '#84ffcf');
-    }
-    this.age += dt;
-    const { scene, enemyPool } = this.s;
-    const { width } = scene.scale;
+  private drawCarrier(width: number) {
     if (this.convoy.skirmish && this.s.campaign) {
       // The tender starts in the distant battle and stays behind the rescue.
       const t = this.age / 10500;
@@ -279,6 +238,61 @@ export class Formation {
         .setScale(0.72 + this.age * 0.00023)
         .setAlpha(0.62 * Math.sin((this.age * Math.PI) / 2000));
     } else this.carrier.setVisible(false);
+  }
+
+  private breakingOff(member: Member, dt: number, ink: Phaser.GameObjects.Graphics) {
+    const { ship, order } = member;
+    const { scene } = this.s;
+    if (order.yielding) {
+      order.yielding -= dt;
+      ink
+        .lineStyle(2, 0x88ffe0, 1)
+        .lineBetween(ship.x - 12, ship.y + 20, ship.x - 12 + (24 * order.yielding) / 1900, ship.y + 20);
+      if (order.yielding <= 0) {
+        this.s.calls?.cancel('standDown');
+        this.s.director.sparePilot(!!order.korven);
+        this.s.effectsManager.createSparkBurst(ship.x, ship.y);
+        createShipLabel(scene, ship.x, ship.y, 'JUMP CLEAR', '#95ffdd');
+        ship.despawn();
+      }
+      return true;
+    }
+    if (order.korven) {
+      if (ship.hp <= ship.maxHp * 0.4) {
+        if (this.s.levelManager.currentLevel >= 9 && this.age < 7900 && ship.y > 62) this.offer(member);
+        else {
+          order.retreat = true;
+          order.protected = false;
+          this.s.director.aceOutcome('wounded');
+          createShipLabel(scene, ship.x, ship.y, 'KORVEN • BREAKING OFF', '#ffbc82');
+        }
+        return true;
+      }
+      ink.lineStyle(2, 0xff963a, 1).lineBetween(ship.x - 11, ship.y - 5, ship.x - 6, ship.y + 6);
+      if (this.scarred) ink.lineStyle(3, 0x45323c, 1).lineBetween(ship.x + 4, ship.y + 7, ship.x + 12, ship.y - 3);
+    }
+    return false;
+  }
+
+  update(
+    dt: number,
+    { x, drift: vx, habit }: PilotObservation,
+    ink: Phaser.GameObjects.Graphics,
+    shots: EnemyBullet[],
+    crowded: () => boolean
+  ) {
+    if (!this.mission) return;
+    // A contact can destroy the last guard before the same collision reports a shield hit.
+    if (this.orders.length >= 3 && this.casualties === this.orders.length && this.clean) {
+      this.clean = false;
+      this.s.scoreManager.addScore(500);
+      this.s.shipSystems.adjustCharge(0.25);
+      createShipLabel(this.s.scene, this.s.player.x, this.s.player.y, 'CLEAN SWEEP +500', '#84ffcf');
+    }
+    this.age += dt;
+    const { scene, enemyPool } = this.s;
+    const { width } = scene.scale;
+    this.drawCarrier(width);
     const convoy = this.mission === 'escort' || this.mission === 'fleet';
     if (convoy) {
       this.convoy.update(this.age, dt, ink, shots);
@@ -287,15 +301,15 @@ export class Formation {
     if (this.age < 950) return;
     if (!this.launched) this.launch();
     // Interference breaks live shield links and leaves the wing steering to stale coordinates.
-    if ((this.ionFront || this.flareEvent) && this.age >= 2200 && this.age - dt < 2200)
+    if (this.interference && this.age >= 2200 && this.age - dt < 2200)
       createShipLabel(
         scene,
         width / 2,
         125,
-        this.flareEvent ? 'SOLAR FLARE • LOCK LOST' : 'ION FRONT • WING COMMS FAILING',
+        this.interference === 'flare' ? 'SOLAR FLARE • LOCK LOST' : 'ION FRONT • WING COMMS FAILING',
         '#aafaff'
       );
-    const disrupted = (this.ionFront || this.flareEvent) && this.age >= 4000 && this.age < 7200;
+    const disrupted = !!this.interference && this.age >= 4000 && this.age < 7200;
     if (disrupted && this.age - dt < 4000 && this.orders.some((m) => deployed(m) && m.order.protected))
       this.s.calls?.post('grid', 3200, true);
     const lead = this.orders[0];
@@ -311,34 +325,7 @@ export class Formation {
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;
-      if (order.yielding) {
-        order.yielding -= dt;
-        ink
-          .lineStyle(2, 0x88ffe0, 1)
-          .lineBetween(ship.x - 12, ship.y + 20, ship.x - 12 + (24 * order.yielding) / 1900, ship.y + 20);
-        if (order.yielding <= 0) {
-          this.s.calls?.cancel('standDown');
-          this.s.director.sparePilot(!!order.korven);
-          this.s.effectsManager.createSparkBurst(ship.x, ship.y);
-          createShipLabel(scene, ship.x, ship.y, 'JUMP CLEAR', '#95ffdd');
-          ship.despawn();
-        }
-        continue;
-      }
-      if (order.korven) {
-        if (ship.hp <= ship.maxHp * 0.4) {
-          if (this.s.levelManager.currentLevel >= 9 && this.age < 7900 && ship.y > 62) this.offer(m);
-          else {
-            order.retreat = true;
-            order.protected = false;
-            this.s.director.aceOutcome('wounded');
-            createShipLabel(scene, ship.x, ship.y, 'KORVEN • BREAKING OFF', '#ffbc82');
-          }
-          continue;
-        }
-        ink.lineStyle(2, 0xff963a, 1).lineBetween(ship.x - 11, ship.y - 5, ship.x - 6, ship.y + 6);
-        if (this.scarred) ink.lineStyle(3, 0x45323c, 1).lineBetween(ship.x + 4, ship.y + 7, ship.x + 12, ship.y - 3);
-      }
+      if (this.breakingOff(m, dt, ink)) continue;
       if (
         (!this.broken || order.korven) &&
         (!disrupted || ship === command) &&
@@ -356,18 +343,7 @@ export class Formation {
         });
       }
       order.protected = !disrupted && protectedByLeader(m, command);
-      if (
-        this.s.campaign &&
-        !disrupted &&
-        command &&
-        command !== ship &&
-        command.enemyType === 'gunship' &&
-        ship.hp < ship.maxHp * 0.55 &&
-        !order.repaired &&
-        near(ship, command, 72)
-      ) {
-        order.repaired = true;
-        ship.hp = Math.min(ship.maxHp, ship.hp + 1);
+      if (this.s.campaign && !disrupted && repairAtGunship(m, command)) {
         this.s.effectsManager.createSparkBurst(ship.x, ship.y);
         createShipLabel(scene, ship.x, ship.y, 'FIELD REPAIR', '#ffca97');
       }

@@ -62,7 +62,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 - The absence of `voyage` means a regular campaign, including older saves. Keep the original expedition seed for Retry and use the active run seed for this lap's encounters. Daily records use the UTC date of departure and the easiest difficulty flown.
 - Campaign and New Game+ crossings go to the refit bay or epilogue. Daily and Frontier flights resupply directly in Passage. Only a normal campaign owns the autosave. Only campaign victories unlock New Game+.
-- The Vite release build evaluates the level registry and story catalog once. It emits one content-hashed campaign JSON file with levels, flight paths, flyby sites, crossings, chapter cues, captions, voice profiles and recording metadata. Read authored tables after boot, including when deriving the maximum discovery mask. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
+- The Vite release build evaluates the level registry and story catalog once. It emits one content-hashed campaign JSON file with levels, flight paths, flyby sites, crossings, planet profiles, shader sources, sound recipes, chapter cues, captions, voice profiles and recording metadata. Read authored tables after boot, including when deriving the maximum discovery mask. Boot loads it before Preload queues portraits. Development and unit tests resolve the same definitions directly. Use a named wall cycle for gaps shared across phases because JSON does not retain object identity.
 
 ## Data-Driven Enemy Wiring Expectations
 
@@ -113,6 +113,9 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - Extract a module only when it separates a domain responsibility, reduces dependencies, or enables a materially simpler test.
 
 ## Runtime performance adaptation
+
+- The gameplay session binds render interpolation before it creates attachments. Arcade motion stays authoritative. The scene applies visual offsets in PRE_RENDER and restores positions in RENDER. Keep aiming, damage and saves outside this window.
+- The game still targets ES2020. TypeScript emits field assignments to avoid a property-definition helper on every field. Avoid defining instance fields that shadow an inherited accessor.
 
 - `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. It is active only when the player selects Auto quality.
 - Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom and the dynamic light budget. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.

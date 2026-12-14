@@ -1,10 +1,8 @@
+import { PLANET_INTERMISSION_PROFILES } from '../src/config/planetProfiles';
 import { describe, expect, test } from 'bun:test';
 
 import { getTotalLevels } from '../src/config/LevelsConfig';
-import {
-  getPlanetIntermissionProfile,
-  PLANET_INTERMISSION_PROFILES,
-} from '../src/scenes/planetIntermission/planetProfiles';
+import { getPlanetIntermissionProfile } from '../src/scenes/planetIntermission/planetProfiles';
 
 describe('planet intermission profiles', () => {
   test('authors a matching visual identity for every campaign level', () => {

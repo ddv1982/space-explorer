@@ -201,22 +201,15 @@ function floatLabel(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  value: string | Phaser.Textures.Texture,
+  value: string,
   look: FloatingLabelLook,
   rowOffset = 0
 ): void {
   const viewport = getViewportBounds(scene);
-  const startX = Math.min(Math.max(x, viewport.left + EDGE_MARGIN), viewport.right - EDGE_MARGIN);
   const startY = Math.max(y, viewport.top + HUD_CLEARANCE) + rowOffset;
-  const text =
-    typeof value === 'string'
-      ? scene.add.text(startX, startY, value, labelStyle(look))
-      : scene.add.image(startX, startY, value);
-  text.setOrigin(0.5).setDepth(FLOAT_DEPTH);
-  if (typeof value === 'string') {
-    const half = Math.min(viewport.width / 2, text.width / 2 + 6);
-    text.x = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
-  }
+  const text = scene.add.text(x, startY, value, labelStyle(look)).setOrigin(0.5).setDepth(FLOAT_DEPTH);
+  const half = Math.min(viewport.width / 2, text.width / 2 + 6);
+  text.x = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
 
   if (!prefersReducedMotion()) {
     text.setScale(0.55);

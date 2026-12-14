@@ -5,16 +5,16 @@ export interface RuntimePerformanceSnapshot {
   pressureLevel: number;
   particleScale: number;
   trailIntervalScale: number;
-  glowEnabled: boolean;
   sampleCount: number;
+  frameBudgetMs: number;
   droppedFrameRatio: number;
 }
 
 const LEVELS = [
-  { particleScale: 1, trailIntervalScale: 1, glowEnabled: true },
-  { particleScale: 0.78, trailIntervalScale: 1.35, glowEnabled: false },
-  { particleScale: 0.58, trailIntervalScale: 1.75, glowEnabled: false },
-  { particleScale: 0.42, trailIntervalScale: 2.25, glowEnabled: false },
+  { particleScale: 1, trailIntervalScale: 1 },
+  { particleScale: 0.78, trailIntervalScale: 1.35 },
+  { particleScale: 0.58, trailIntervalScale: 1.75 },
+  { particleScale: 0.42, trailIntervalScale: 2.25 },
 ] as const;
 
 const SAMPLE_WINDOW = 120;
@@ -24,15 +24,14 @@ const RECOVERY_WINDOWS = 4;
 
 export class RuntimePerformanceBudget {
   private pressureLevel = 0;
-  private samples: boolean[] = [];
+  private readonly intervals = new Float32Array(SAMPLE_WINDOW);
+  private count = 0;
+  private frameBudgetMs = 1000 / 60;
   private recoveryWindows = 0;
   private droppedFrameRatio = 0;
-  private cachedSnapshot: RuntimePerformanceSnapshot;
   private listeners = new Set<(snapshot: RuntimePerformanceSnapshot) => void>();
 
-  constructor(private readonly enabledResolver: () => boolean = () => getVisualQualityTier() === 'auto') {
-    this.cachedSnapshot = this.buildSnapshot();
-  }
+  constructor(private readonly enabledResolver: () => boolean = () => getVisualQualityTier() === 'auto') {}
 
   isEnabled(): boolean {
     return this.enabledResolver();
@@ -40,15 +39,20 @@ export class RuntimePerformanceBudget {
 
   sampleFrame(deltaMs: number): void {
     if (!this.isEnabled() || !Number.isFinite(deltaMs) || deltaMs <= 0 || deltaMs > 250) return;
-    this.samples.push(deltaMs > 22);
-    if (this.samples.length < SAMPLE_WINDOW) {
-      this.cachedSnapshot = this.buildSnapshot();
-      return;
-    }
+    this.intervals[this.count++] = deltaMs;
+    if (this.count < SAMPLE_WINDOW) return;
+    this.count = 0;
 
-    const dropped = this.samples.filter(Boolean).length;
-    this.droppedFrameRatio = dropped / this.samples.length;
-    this.samples = [];
+    // The faster quartile estimates the display cadence without trusting a
+    // single early frame. Keep the last faster cadence for one window when
+    // the whole display slows down, then adapt if the change persists.
+    this.intervals.sort();
+    const interval = Math.max(1000 / 144, Math.min(1000 / 60, this.intervals[SAMPLE_WINDOW / 4]));
+    const threshold = Math.min(22, Math.min(interval, this.frameBudgetMs) * 1.32);
+    this.frameBudgetMs = interval;
+    let dropped = 0;
+    for (let i = SAMPLE_WINDOW - 1; i >= 0 && this.intervals[i] > threshold; i--) dropped++;
+    this.droppedFrameRatio = dropped / SAMPLE_WINDOW;
 
     if (this.droppedFrameRatio >= DEGRADE_RATIO && this.pressureLevel < LEVELS.length - 1) {
       this.pressureLevel += 1;
@@ -67,35 +71,33 @@ export class RuntimePerformanceBudget {
     } else {
       this.recoveryWindows = 0;
     }
-
-    this.cachedSnapshot = this.buildSnapshot();
   }
 
   reset(): void {
     const changed = this.pressureLevel !== 0;
     this.pressureLevel = 0;
-    this.samples = [];
+    this.count = 0;
+    this.frameBudgetMs = 1000 / 60;
     this.recoveryWindows = 0;
     this.droppedFrameRatio = 0;
     if (changed) this.emit();
-    else this.cachedSnapshot = this.buildSnapshot();
   }
 
+  get pressure() {
+    return this.isEnabled() ? this.pressureLevel : 0;
+  }
+
+  // Gameplay reads the constant profile directly. Only diagnostics and
+  // subscribers need an immutable copy of the counters.
   getSnapshot(): RuntimePerformanceSnapshot {
-    if (this.cachedSnapshot.enabled !== this.isEnabled()) {
-      this.cachedSnapshot = this.buildSnapshot();
-    }
-    return this.cachedSnapshot;
-  }
-
-  private buildSnapshot(): RuntimePerformanceSnapshot {
     const enabled = this.isEnabled();
     const level = enabled ? LEVELS[this.pressureLevel] : LEVELS[0];
     return Object.freeze({
       enabled,
       pressureLevel: enabled ? this.pressureLevel : 0,
       ...level,
-      sampleCount: this.samples.length,
+      sampleCount: this.count,
+      frameBudgetMs: this.frameBudgetMs,
       droppedFrameRatio: this.droppedFrameRatio,
     });
   }
@@ -106,7 +108,7 @@ export class RuntimePerformanceBudget {
   }
 
   primeForEnvironment(options: { backingPixelCount: number; reducedMotion: boolean }): void {
-    if (!this.isEnabled() || this.pressureLevel !== 0 || this.samples.length > 0) return;
+    if (!this.isEnabled() || this.pressureLevel !== 0 || this.count > 0) return;
     if (options.reducedMotion || options.backingPixelCount > 2_000_000) {
       this.pressureLevel = 1;
       this.emit();
@@ -114,8 +116,7 @@ export class RuntimePerformanceBudget {
   }
 
   private emit(): void {
-    this.cachedSnapshot = this.buildSnapshot();
-    const snapshot = this.cachedSnapshot;
+    const snapshot = this.getSnapshot();
     this.listeners.forEach((listener) => listener(snapshot));
   }
 }
@@ -123,13 +124,13 @@ export class RuntimePerformanceBudget {
 export const runtimePerformanceBudget = new RuntimePerformanceBudget();
 
 export function scaleRuntimeParticleQuantity(quantity: number): number {
-  return Math.max(1, Math.round(quantity * runtimePerformanceBudget.getSnapshot().particleScale));
+  return Math.max(1, Math.round(quantity * LEVELS[runtimePerformanceBudget.pressure].particleScale));
 }
 
 export function getRuntimeTrailInterval(baseIntervalMs: number): number {
-  return baseIntervalMs * runtimePerformanceBudget.getSnapshot().trailIntervalScale;
+  return baseIntervalMs * LEVELS[runtimePerformanceBudget.pressure].trailIntervalScale;
 }
 
 export function shouldRenderRuntimeSecondaryEffects(): boolean {
-  return runtimePerformanceBudget.getSnapshot().pressureLevel < 2;
+  return runtimePerformanceBudget.pressure < 2;
 }

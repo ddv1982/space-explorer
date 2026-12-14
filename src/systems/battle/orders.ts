@@ -60,3 +60,26 @@ export function protectedByLeader({ ship, order }: Member, command: EnemyBase | 
     near(ship, command, 235)
   );
 }
+
+/** A veteran may regroup for the rest of the pass. A surrender takes priority. */
+export function resolveBreakaway({ ship, order }: Member, campaign: boolean, canSpare: boolean) {
+  if (campaign && ship.enemyType === 'fighter' && !order.korven) {
+    if (canSpare && order.role === 'guard' && ship.y > 62) return 'surrender';
+    if (ship.veteran) return 'rally';
+  }
+  return order.role === 'guard' || order.special === 'parasite' ? 'retreat' : 'scatter';
+}
+
+export function repairAtGunship({ ship, order }: Member, command: EnemyBase | null) {
+  if (
+    order.repaired ||
+    command?.enemyType !== 'gunship' ||
+    command === ship ||
+    ship.hp >= ship.maxHp * 0.55 ||
+    !near(ship, command, 72)
+  )
+    return false;
+  order.repaired = true;
+  ship.hp = Math.min(ship.maxHp, ship.hp + 1);
+  return true;
+}

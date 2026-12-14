@@ -152,6 +152,7 @@ describe('rival duel hold', () => {
         update: noop,
         getSystems: () => ({}),
         getGun: () => null,
+        getHomeGun: () => 'lance',
         updateGunCharge: () => false,
         isSwapHintPending: () => false,
       },

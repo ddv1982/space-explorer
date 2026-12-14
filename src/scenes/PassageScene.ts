@@ -64,7 +64,7 @@ export class PassageScene extends Phaser.Scene {
       nextNote = 0,
       note = 0,
       clock = 0;
-    audioManager.startMusic('ambient');
+    audioManager.startMusic(escaping ? getLevelConfig(1).music.stage : 'ambient');
     const finish = () => {
       if (stopped || done) return;
       done = true;
@@ -132,7 +132,6 @@ export class PassageScene extends Phaser.Scene {
       }
     );
     const underWay = 'Steer with WASD, arrows or drag   ·   Enter to dock';
-    if (escaping) audioManager.startMusic(getLevelConfig(1).music.stage);
     const landing =
       level === 10
         ? 'Kestrel   /   “We can still reach them.”'

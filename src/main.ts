@@ -78,8 +78,9 @@ if (game && typeof window !== 'undefined') {
   const recoveryTimeouts = new Set<number>();
   const visualViewport = window.visualViewport;
   const gameRoot = document.getElementById('game-root');
-  const sampleRuntimePerformance = (_time: number, delta: number): void => {
-    if (!document.hidden) runtimePerformanceBudget.sampleFrame(delta);
+  const sampleRuntimePerformance = (): void => {
+    // Phaser smooths simulation delta. Only the raw clock shows missed refreshes.
+    if (!document.hidden) runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
   };
   game.events.on(Phaser.Core.Events.STEP, sampleRuntimePerformance);
   let lastViewportWidth = 0;

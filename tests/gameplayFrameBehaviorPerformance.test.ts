@@ -68,7 +68,6 @@ function createHarness(level = 1): {
     },
     flow: {
       isGameplayLocked: () => locked,
-      sampleRespawnTransitionFrame: () => {},
       isTerminalTransitionActive: () => false,
     },
     parallax: {
@@ -90,6 +89,7 @@ function createHarness(level = 1): {
     shipSystems: {
       getSystems: () => ({ support: null, late: null }),
       getGun: () => null,
+      getHomeGun: () => 'lance',
       getGunCharge: () => 0,
       trySwapGun: () => 'unavailable',
       updateGunCharge: () => false,

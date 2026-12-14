@@ -1,3 +1,4 @@
+import { bindRenderMotion } from '@/systems/flight/renderMotion';
 import { transmissions } from './transmissions';
 import Phaser from 'phaser';
 import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
@@ -20,7 +21,7 @@ import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection'
 import { createRunVariation } from '@/systems/runVariation';
 import { isTouchMobileDevice } from '@/utils/device';
 import { runBestEffort } from '@/utils/runBestEffort';
-import { startRegisteredScene } from '../sceneRegistry';
+import { ensureSceneRegistered, startRegisteredScene } from '../sceneRegistry';
 import { NEON_TEXT } from '../shared/neonUiTheme';
 import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneFlowController';
 import { bindSceneEvents, createCombatHandlers } from './combatFeedbackHandlers';
@@ -30,7 +31,6 @@ import { createFlightLandscape } from './flightLandscape';
 import { CampaignDirector } from '@/systems/narrative/CampaignDirector';
 import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
-import { resolveRespawnFrameProbeEnabled } from './respawnFrameProbe';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
 import { getViewportBounds } from '@/utils/layout';
@@ -65,7 +65,6 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());
   const flow = new GameSceneFlowController();
   flow.reset(state.remainingLives);
-  flow.setRespawnFrameProbeEnabled(resolveRespawnFrameProbeEnabled());
   const levelManager = new LevelManager();
   levelManager.init(state.level, state.voyage);
   const levelConfig = levelManager.getLevelConfig();
@@ -179,6 +178,7 @@ export type GameplaySession = ReturnType<typeof createGameplaySession>;
 /** Everything below lives for one entry into a sector, including a retry or a loaded checkpoint. */
 export function createGameplaySession(scene: Phaser.Scene) {
   const gameplayClock = new GameplayClock();
+  const unbindMotion = bindRenderMotion(scene);
   const flight = createSector(scene, () => gameplayClock.now);
   const calls = transmissions(flight);
   const sector = { ...flight, calls, director: new CampaignDirector(scene.registry, calls) };
@@ -257,6 +257,9 @@ export function createGameplaySession(scene: Phaser.Scene) {
       battle.depart();
       collisionManager.clearPlayerHazards();
       audioManager.startMusic('ambient');
+      // Use the existing departure fade to load the crossing. The normal start
+      // path retries a failed import and owns the error banner.
+      void ensureSceneRegistered(scene, 'Passage').catch(() => {});
       scene.time.delayedCall(740, () => scene.cameras.main.fadeOut(480, 0, 0, 12));
       scene.time.delayedCall(1220, complete);
     },
@@ -341,6 +344,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       battle.destroy();
       unbindEvents();
       unbindControls();
+      unbindMotion();
       pauseStateController.destroy();
       mobileControls.destroy();
       persistHelperWingState();

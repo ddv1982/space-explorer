@@ -29,10 +29,7 @@ interface FrameSystems {
   updateRoute(delta: number): Flyby | undefined;
   inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
   pauseStateController: Pick<PauseStateController, 'togglePauseRequest' | 'isGameplayPaused'> | null;
-  flow: Pick<
-    GameSceneFlowController,
-    'isGameplayLocked' | 'sampleRespawnTransitionFrame' | 'isTerminalTransitionActive'
-  >;
+  flow: Pick<GameSceneFlowController, 'isGameplayLocked' | 'isTerminalTransitionActive'>;
   parallax: Pick<ParallaxBackground, 'update' | 'setSectionAtmosphere'>;
   player: {
     isAlive: boolean;
@@ -49,8 +46,15 @@ interface FrameSystems {
   };
   shipSystems: Pick<
     ShipSystemsRuntime,
-    'getSystems' | 'getGun' | 'getGunCharge' | 'trySwapGun' | 'updateGunCharge' | 'isSwapHintPending' | 'update'
-  > & { getHomeGun?: () => MainGunId };
+    | 'getSystems'
+    | 'getGun'
+    | 'getHomeGun'
+    | 'getGunCharge'
+    | 'trySwapGun'
+    | 'updateGunCharge'
+    | 'isSwapHintPending'
+    | 'update'
+  >;
   gunSwapFeedback: {
     swapped(gun: MainGunId): void;
     denied(): void;
@@ -120,7 +124,6 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   const updatePausedFrame = (delta: number, hitStopFreezing = false): void => {
     // A hit-stop alone keeps brief taps buffered.
     if (isPausedOrLockedFrame()) delegate.inputManager.consumeGunSwapRequest();
-    delegate.flow.sampleRespawnTransitionFrame(delta);
     updateLockedFramePresentation(delegate, delta, hitStopFreezing);
   };
 
@@ -132,7 +135,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       if (outcome === 'swapped' && gun) delegate.gunSwapFeedback.swapped(gun);
       else if (outcome === 'low-charge') delegate.gunSwapFeedback.denied();
     }
-    const homeGun = shipSystems.getHomeGun?.() ?? 'lance';
+    const homeGun = shipSystems.getHomeGun();
     if (shipSystems.updateGunCharge(delta)) delegate.gunSwapFeedback.swapped(homeGun);
     // Until the first swap of sector 3, pulse the on-screen key and also show Q for keyboard players.
     const hint = shipSystems.isSwapHintPending();
@@ -269,8 +272,10 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     const prevComplete = delegate.levelManager.isComplete();
     delegate.levelManager.update(delta);
 
-    syncSectionPresentation();
+    // A boss can supersede the stage cue on this frame. Resolve that first so
+    // we never construct and immediately discard a second music bus.
     emitProgressionEvents(prevComplete);
+    syncSectionPresentation();
   };
 
   const updateBossHudIfNeeded = (): void => {

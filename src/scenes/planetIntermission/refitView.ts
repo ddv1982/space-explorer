@@ -12,7 +12,7 @@ import {
 import { colorToHexString, mixColor } from '../../utils/colorUtils';
 import { h, liveRegion, mountUiLayer, releaseFocus } from '../../ui/dom';
 import { findArrowFocusIndex, findLinearFocusIndex, findNextPurchasableAfter } from './navigation';
-import type { PlanetIntermissionProfile } from './planetProfiles';
+import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 
 const UPGRADE_COLORS: Record<UpgradeKey, number> = {
   hp: 0x65f6c1,

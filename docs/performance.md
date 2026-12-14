@@ -5,8 +5,10 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 ## Guardrails
 
 - `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 55 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
-- `RuntimePerformanceBudget` (on the Auto quality tier) steps effects down (fewer particles and trails, no glow) when at least 12% of the frames in a 120-frame window take longer than 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
+- `RuntimePerformanceBudget` (on the Auto quality tier) steps effects down (fewer particles and trails, reduced bloom) when at least 12% of a 120-frame window exceed 132% of the estimated refresh interval, capped at 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
 - The canvas renders at 1× CSS pixels on every screen. A phone with a 3× display fills a 390×844 canvas, not 1170×2532, so fill rate stays low without a separate resolution setting.
+
+The budget uses the faster quartile of the raw browser intervals, bounded to 60–144 Hz. One window retains the previous faster cadence when delivery slows. A sustained change of display then settles on its new rate. The physics simulation stays at 60 Hz. At higher refresh rates the camera draws between completed positions, which can add up to one physics tick of visual delay.
 
 ## Measuring
 
@@ -54,3 +56,11 @@ In v7.0.0 the shared shipyard download is 1,039,256 bytes. Barrage stays residen
 At 2560 × 1080 on a 100 Hz display, short headed samples covered a route in every sector, eight boss fights, a destruction sequence and nine crossings. The 5,756 frames peaked at 36 draws with no mid-sample shader compiles. The slowest sample averaged 99.85 FPS. The longest gap was 16.8 ms. The worst sample’s 95th-percentile GPU time was 2.14 ms. These measurements exclude loading and do not establish phone GPU performance.
 
 A lit quad averages four bilinear colour and surface samples before evaluating the lights once. Without standard derivatives it uses a single bilinear sample. Power-of-two textures can use hardware mipmaps. Filter targets do not regenerate them each frame. Keep the WebGL backbuffer single-sampled.
+
+## Fluid Flight verification (2026-12-14)
+
+Headless Chrome on Apple M4 with ANGLE Metal used a 2560 × 1080 backbuffer. A one-second keyboard replay counted positions during the camera draw and checked the simulation coordinates again after rendering. At 100, 120 and 144 simulated frames, the ship, fighter and projectile each changed position 99, 118 and 142 times respectively. Previously each changed position 59 times. All runs retained 60 physics steps and the same final positions at each tested rate.
+
+A separate replay requested 360 frames per encounter at 120 Hz with full Auto effects. Each timed step included a one-pixel WebGL readback to wait for submitted work. The 95th-percentile costs were 5.1 ms for the split rescue, 5.6 ms for the defector, 5.5 ms for the fleet and 5.2 ms for the Architect. Six of 1,440 steps exceeded 8.33 ms. These are short, simulated workload measurements. They exclude screen presentation, and a 100 Hz display can only show 100 distinct frames per second.
+
+A sector 14 transition trace caught a stage cue and a boss cue starting in one frame. Starting only the boss cue and preparing a fresh mix during browser idle time reduced the longest arrival gap in the repeat run from 44.4 ms to 21.4 ms. A crossing transition still reached 31.5 ms. The earlier isolated 124.6 ms uncapped gap did not recur in this trace, so its cause remains unconfirmed.
