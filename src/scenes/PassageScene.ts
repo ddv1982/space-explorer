@@ -1,4 +1,3 @@
-import { flightX } from '@/utils/flightFrame';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
 import { CROSSINGS } from '@/config/crossings';
@@ -181,7 +180,7 @@ export class PassageScene extends Phaser.Scene {
           .setVisible(true)
           .setAlpha(ease(t * 6));
         ship.place(
-          Phaser.Math.Linear(flightX(this.scale, pilot.x), w * 0.5, t),
+          Phaser.Math.Linear(pilot.x * w, w * 0.5, t),
           h * Phaser.Math.Linear(pilot.y, 0.43, t),
           sail * (1 - 0.82 * t),
           0,
@@ -202,13 +201,13 @@ export class PassageScene extends Phaser.Scene {
         return;
       }
       pilot.move(dt);
-      const px = flightX(this.scale, pilot.x);
+      const px = pilot.x * w;
       if (escaping && escape) {
         elapsed += dt / 1000;
         if (elapsed >= 12) return enterOrbit();
         vista.draw(dt, 0, false, false, state.passages);
         ship.place(px, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
-        if (escape(elapsed, pilot.x, pilot.y)) {
+        if (escape(elapsed, px, pilot.y * h)) {
           state.score += 250;
           message = 'Clear passage   +250';
           messageUntil = clock + 1;

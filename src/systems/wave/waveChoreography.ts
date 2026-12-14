@@ -1,3 +1,4 @@
+import { encounterWidth } from '@/utils/flightFrame';
 import type { ChoreographedWaveConfig, EnemyType, WaveFormation } from '@/config/LevelsConfig';
 
 export const CHOREO_LANE_COUNT = 7;
@@ -150,6 +151,24 @@ export function resolveFormationPositions(
   }
 }
 
+/** Lay out a wave once in its own lanes, then translate and mirror into combat space.
+ * Walls and pincers deliberately reach the flanks. Warnings use the same positions. */
+export function planWave(
+  arena: { width: number; height: number },
+  wave: Pick<ChoreographedWaveConfig, 'formation' | 'count' | 'lane' | 'spacing'>,
+  mirrored = false,
+  startY = DEFAULT_WAVE_START_Y
+) {
+  const { formation, count, lane = Math.floor(CHOREO_LANE_COUNT / 2), spacing } = wave;
+  const width = formation === 'wall' || formation === 'pincer' ? arena.width : encounterWidth(arena);
+  const left = (arena.width - width) / 2;
+  const anchor = getLaneCenterX(lane, width);
+  const positions = resolveFormationPositions(formation, count, anchor, width, startY, spacing);
+  const project = (x: number) => left + (mirrored ? width - x : x);
+  for (const point of positions) point.x = project(point.x);
+  return { positions, anchorX: project(anchor) };
+}
+
 interface ChoreographedSpawnedMember {
   active: boolean;
   getDefeatCount(): number;
@@ -175,7 +194,7 @@ export interface WaveChoreographerDeps {
   emitWarning: (x: number) => void;
   emitWormhole: (x: number, y: number) => void;
   emitEliteWave: () => void;
-  getViewportWidth: () => number;
+  getArena: () => { width: number; height: number };
   /** True when this run flips the sector left to right: authored lanes are counted from the other edge. */
   isMirrored?: () => boolean;
 }
@@ -184,7 +203,7 @@ interface WaveRuntime {
   config: ChoreographedWaveConfig;
   fireAt: number;
   telegraphAt: number;
-  telegraphed: boolean;
+  telegraph?: { width: number; positions: FormationPosition[] };
   fired: boolean;
   firedAt: number;
   members: TrackedWaveMember[];
@@ -207,7 +226,6 @@ export class WaveChoreographer {
         config,
         fireAt,
         telegraphAt: fireAt - telegraphLead,
-        telegraphed: false,
         fired: false,
         firedAt: 0,
         members: [],
@@ -240,12 +258,14 @@ export class WaveChoreographer {
   }
 
   private maybeTelegraph(wave: WaveRuntime, time: number): void {
-    if (wave.config.telegraph !== 'wormhole' || wave.telegraphed || time < wave.telegraphAt) {
+    if (wave.config.telegraph !== 'wormhole' || wave.telegraph || time < wave.telegraphAt) {
       return;
     }
 
-    wave.telegraphed = true;
-    for (const position of this.getPositions(wave.config)) {
+    const arena = this.deps.getArena();
+    const { positions } = planWave(arena, wave.config, this.deps.isMirrored?.());
+    wave.telegraph = { width: arena.width, positions };
+    for (const position of positions) {
       this.deps.emitWormhole(position.x, Math.max(position.y, MIN_WORMHOLE_TELEGRAPH_Y));
     }
   }
@@ -256,15 +276,16 @@ export class WaveChoreographer {
 
     const aceCount = Math.max(0, wave.config.aceCount ?? 0);
     const warned = new Set<number>();
-    const positions = this.getPositions(wave.config);
+    // A portal is already visible. Follow its projected position even when a resize
+    // would lay out a new formation with different spacing.
+    const arena = this.deps.getArena();
+    const positions = wave.telegraph?.positions ?? planWave(arena, wave.config, this.deps.isMirrored?.()).positions;
+    const scale = wave.telegraph ? arena.width / wave.telegraph.width : 1;
+    wave.telegraph = undefined;
     for (const [index, position] of positions.entries()) {
+      const x = position.x * scale;
       // Lead members carry the authored ace marks.
-      const member = this.deps.spawn(
-        wave.config.type,
-        position.x,
-        position.y,
-        index < aceCount ? { ace: true } : undefined
-      );
+      const member = this.deps.spawn(wave.config.type, x, position.y, index < aceCount ? { ace: true } : undefined);
       if (!member) {
         continue;
       }
@@ -273,9 +294,9 @@ export class WaveChoreographer {
         member,
         defeatCountAtSpawn: member.getDefeatCount(),
       });
-      if (!warned.has(position.x)) {
-        warned.add(position.x);
-        this.deps.emitWarning(position.x);
+      if (!warned.has(x)) {
+        warned.add(x);
+        this.deps.emitWarning(x);
       }
     }
 
@@ -299,16 +320,11 @@ export class WaveChoreographer {
       return;
     }
 
-    const anchorX = this.getAnchorX(wave.config);
-    const positions = this.reflect(
-      resolveFormationPositions(
-        'line',
-        bonus.count,
-        anchorX,
-        this.deps.getViewportWidth(),
-        BONUS_WAVE_START_Y,
-        BONUS_WAVE_SPACING
-      )
+    const { anchorX, positions } = planWave(
+      this.deps.getArena(),
+      { formation: 'line', count: bonus.count, lane: wave.config.lane, spacing: BONUS_WAVE_SPACING },
+      this.deps.isMirrored?.(),
+      BONUS_WAVE_START_Y
     );
 
     let spawnedAny = false;
@@ -319,38 +335,7 @@ export class WaveChoreographer {
     }
 
     if (spawnedAny) {
-      this.deps.emitWarning(this.reflectX(anchorX));
+      this.deps.emitWarning(anchorX);
     }
-  }
-
-  private getPositions(config: ChoreographedWaveConfig): FormationPosition[] {
-    return this.reflect(
-      resolveFormationPositions(
-        config.formation,
-        config.count,
-        this.getAnchorX(config),
-        this.deps.getViewportWidth(),
-        DEFAULT_WAVE_START_Y,
-        config.spacing ?? DEFAULT_WAVE_SPACING
-      )
-    );
-  }
-
-  private getAnchorX(config: ChoreographedWaveConfig): number {
-    return getLaneCenterX(config.lane ?? Math.floor(CHOREO_LANE_COUNT / 2), this.deps.getViewportWidth());
-  }
-
-  /**
-   * In a mirrored sector every member is reflected across the screen's centre, in its authored
-   * order, so the formation (walls, pincers, aces) is a true mirror image and exactly as hard.
-   */
-  private reflect(positions: FormationPosition[]): FormationPosition[] {
-    if (!this.deps.isMirrored?.()) return positions;
-    const width = this.deps.getViewportWidth();
-    return positions.map((position) => ({ x: width - position.x, y: position.y }));
-  }
-
-  private reflectX(x: number): number {
-    return this.deps.isMirrored?.() ? this.deps.getViewportWidth() - x : x;
   }
 }

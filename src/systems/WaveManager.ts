@@ -1,3 +1,4 @@
+import { encounterWidth } from '@/utils/flightFrame';
 import type { Flyby } from '@/config/expedition';
 import { asteroidRandom, waveRandom } from './gameplayRandom';
 import Phaser from 'phaser';
@@ -30,12 +31,7 @@ import {
   mirrorLaneAnchor,
 } from './wave/EnemySpawnTable';
 import { AuthoredSectionCoordinator } from './wave/AuthoredEventTracker';
-import {
-  CHOREO_LANE_COUNT,
-  getLaneCenterX,
-  resolveFormationPositions,
-  WaveChoreographer,
-} from './wave/waveChoreography';
+import { CHOREO_LANE_COUNT, planWave, WaveChoreographer } from './wave/waveChoreography';
 import {
   HazardCadenceController,
   WormholePackController,
@@ -99,7 +95,7 @@ export class WaveManager {
       emitWarning: (x) => this.emitSpawnWarning(x),
       emitWormhole: (x, y) => this.scene.events.emit(GAME_SCENE_EVENTS.wormholeTelegraph, x, y),
       emitEliteWave: () => this.scene.events.emit(GAME_SCENE_EVENTS.eliteWave),
-      getViewportWidth: () => getCombatBounds(this.scene).width,
+      getArena: () => getCombatBounds(this.scene),
       isMirrored: () => this.mirrored,
     });
   }
@@ -125,11 +121,9 @@ export class WaveManager {
       this.lastAsteroidSpawn = time;
       if (site !== this.flyby && site?.patrol) {
         const [type, formation, lane, count] = site.patrol;
-        const width = getCombatBounds(this.scene).width;
-        const positions = resolveFormationPositions(formation, count, getLaneCenterX(lane, width), width);
-        for (const pos of positions) {
-          const x = this.mirrored ? width - pos.x : pos.x;
-          if (this.enemyPool.spawnEnemy(type, x, pos.y)) this.emitSpawnWarning(x);
+        const { positions } = planWave(getCombatBounds(this.scene), { formation, count, lane }, this.mirrored);
+        for (const { x, y } of positions) {
+          if (this.enemyPool.spawnEnemy(type, x, y)) this.emitSpawnWarning(x);
         }
       }
     } else {
@@ -152,9 +146,17 @@ export class WaveManager {
 
     this.lastBossAddSpawn = time;
 
-    const viewportWidth = getCombatBounds(this.scene).width;
-    const anchorX = getLaneCenterX(waveRandom.between(0, CHOREO_LANE_COUNT - 1), viewportWidth);
-    const positions = resolveFormationPositions('line', 3, anchorX, viewportWidth, -50, 52);
+    const { anchorX, positions } = planWave(
+      getCombatBounds(this.scene),
+      {
+        formation: 'line',
+        count: 3,
+        lane: waveRandom.between(0, CHOREO_LANE_COUNT - 1),
+        spacing: 52,
+      },
+      false,
+      -50
+    );
 
     let spawnedAny = false;
     for (const position of positions) {
@@ -384,8 +386,10 @@ export class WaveManager {
   }
 
   private getEncounterRandomX(padding: number): number {
-    const { min, max } = this.getEncounterHorizontalRange(padding);
-    return waveRandom.between(min, max);
+    const arena = getCombatBounds(this.scene);
+    const width = encounterWidth(arena);
+    const { min, max } = getEncounterHorizontalRange(width, padding);
+    return (arena.width - width) / 2 + waveRandom.between(min, max);
   }
 
   private clampEncounterX(x: number, padding: number): number {
@@ -395,9 +399,5 @@ export class WaveManager {
   private getLaneAnchorX(lane: AuthoredLaneAnchor, padding: number): number {
     const resolved = this.mirrored ? mirrorLaneAnchor(lane) : lane;
     return getWaveLaneAnchorX(getCombatBounds(this.scene).width, resolved, padding);
-  }
-
-  private getEncounterHorizontalRange(padding: number): { min: number; max: number } {
-    return getEncounterHorizontalRange(getCombatBounds(this.scene).width, padding);
   }
 }

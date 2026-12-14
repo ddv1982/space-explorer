@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v14.2.1](https://img.shields.io/badge/game-v14.2.1-38bdb7)](package.json)
+[![Space Explorer v14.2.2](https://img.shields.io/badge/game-v14.2.2-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -48,7 +48,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [![Lumen Gate in panoramic flight](docs/screenshots/panoramic-flight.webp)](docs/screenshots/panoramic-flight.webp)
 
-The sky fills your window. On wider screens, the flight controls, incoming waves and scan targets stay together in the centre. Maximise a 3440 × 1440 window for a 1728-pixel flight area with a wider view of the same orbit. On phones the action uses the full width. **Background Motion → Still** freezes the scenery without interrupting flight.
+Combat fills a standard 16:9 window. On a 3440 × 1440 display you can fly across the central 2560 pixels, with scenery stretching to both edges. Most enemies arrive near the centre, leaving space to flank them. Between sectors you can explore the full width of the sky. **Background Motion → Still** freezes the scenery without interrupting flight.
 
 ## Fleet Command
 

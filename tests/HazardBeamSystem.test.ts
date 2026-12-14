@@ -185,7 +185,7 @@ describe('HazardBeamSystem', () => {
     harness.system.spawnLaserLattice(0.55);
     const second = latticeGap(harness.launches, 1440)!;
     const centre = (gap: { left: number; right: number }) => (gap.left + gap.right) / 2;
-    expect(centre(first)).toBeCloseTo(1728 * 0.75, 0);
+    expect(centre(first)).toBeCloseTo(2560 * 0.75, 0);
     expect(centre(first) - centre(second)).toBeCloseTo(200, 0);
   });
 

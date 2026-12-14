@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { combatWidth, encounterWidth } from '@/utils/flightFrame';
 import { electrical } from '../weather/forecast';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { near } from './fields';
@@ -78,7 +78,8 @@ export class Formation {
     this.clean = true;
     const width = combatWidth(this.s.scene.scale);
     const { height } = this.s.scene.scale;
-    this.center = 0.5 + side * 0.21;
+    // Keep the announced bearing through resizes between the warning and launch.
+    this.center = 0.5 + (side * 0.21 * encounterWidth(this.s.scene.scale)) / width;
     let label = calls[mission];
     if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
     if (event === 'landing') label = 'DESCENT • FLY ALONGSIDE';
