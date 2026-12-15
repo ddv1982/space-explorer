@@ -4,7 +4,6 @@ import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { NO_SHIP_SYSTEMS, type ShipSystemSlot } from '@/config/shipSystems';
 import { difficultyNames, setGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { qualityNames, setVisualQualityTier, type VisualQualityTier } from '@/config/visualQuality';
-import { createArmingAction } from '@/systems/armingAction';
 import { audioManager } from '@/systems/AudioManager';
 import type { SaveSlotId, SaveSlotViewModel } from '@/systems/SaveSlotStorage';
 import { PauseOverlay } from './PauseOverlay';
@@ -65,10 +64,6 @@ export class PauseStateController {
   private gameplayPaused = false;
   private statusMessage = '';
   private statusOk = true;
-  private readonly deleteArm = createArmingAction<SaveSlotId>((slotId) => {
-    this.completeDeleteSlot(slotId);
-  });
-
   static create(config: PauseStateControllerConfig): PauseStateController {
     return new PauseStateController().create(config);
   }
@@ -89,7 +84,6 @@ export class PauseStateController {
     this.gameplayPaused = false;
     this.statusMessage = '';
     this.statusOk = true;
-    this.deleteArm.cancel();
 
     const createOverlay =
       config.createOverlay ??
@@ -97,9 +91,9 @@ export class PauseStateController {
     this.pauseOverlay = createOverlay(config.scene, {
       onResume: () => this.handlePauseResumeRequested(),
       onMainMenu: () => this.handleMainMenuRequested(),
-      onSaveSlot: (slotId) => this.handleSaveSlotRequested(slotId),
-      onLoadSlot: (slotId) => this.handleLoadSlotRequested(slotId),
-      onDeleteSlot: (slotId) => this.handleDeleteSlotRequested(slotId),
+      onSaveSlot: (id, savedAt) => this.checkpoint('save', id, savedAt),
+      onLoadSlot: (id, savedAt) => this.checkpoint('load', id, savedAt),
+      onDeleteSlot: (id, savedAt) => this.checkpoint('delete', id, savedAt),
       onSelectDifficulty: (tier) => this.handleDifficultyRequested(tier),
       onSelectQuality: (tier) => this.handleQualityRequested(tier),
       onCycleSystem: (slot) => this.handleCycleSystemRequested(slot),
@@ -129,7 +123,6 @@ export class PauseStateController {
     this.gameplayPaused = false;
     this.statusMessage = '';
     this.statusOk = true;
-    this.deleteArm.cancel();
   }
 
   isGameplayPaused(): boolean {
@@ -166,67 +159,22 @@ export class PauseStateController {
     this.onReturnToMenu?.();
   }
 
-  private handleSaveSlotRequested(slotId: SaveSlotId): void {
+  private checkpoint(action: 'save' | 'load' | 'delete', id: SaveSlotId, savedAt: string | null): void {
+    if (!this.manualPauseRequested) return;
     this.playClick?.();
-
-    if (!this.saveSlotAdapter.isAvailable()) {
+    const adapter = this.saveSlotAdapter;
+    this.statusOk = false;
+    if (!adapter.isAvailable()) {
       this.statusMessage = 'Checkpoint storage unavailable.';
-      this.statusOk = false;
-      this.syncGameplayPauseState();
-      return;
-    }
-
-    if (!this.saveSlotAdapter.canSave()) {
+    } else if (action === 'save' && !adapter.canSave()) {
       this.statusMessage = 'Cannot save during transitions or while the ship is offline.';
-      this.statusOk = false;
-      this.syncGameplayPauseState();
-      return;
+    } else if (adapter.list().find((slot) => slot.id === id)?.savedAt !== savedAt) {
+      this.statusMessage = 'Checkpoint changed. Select it again.';
+    } else {
+      const result = adapter[action](id);
+      this.statusMessage = result.message;
+      this.statusOk = result.ok;
     }
-
-    const result = this.saveSlotAdapter.save(slotId);
-    this.statusMessage = result.message;
-    this.statusOk = result.ok;
-    this.syncGameplayPauseState();
-  }
-
-  private handleLoadSlotRequested(slotId: SaveSlotId): void {
-    this.playClick?.();
-
-    if (!this.saveSlotAdapter.isAvailable()) {
-      this.statusMessage = 'Checkpoint storage unavailable.';
-      this.statusOk = false;
-      this.syncGameplayPauseState();
-      return;
-    }
-
-    const result = this.saveSlotAdapter.load(slotId);
-    this.statusMessage = result.message;
-    this.statusOk = result.ok;
-    this.syncGameplayPauseState();
-  }
-
-  private handleDeleteSlotRequested(slotId: SaveSlotId): void {
-    this.playClick?.();
-
-    if (!this.saveSlotAdapter.isAvailable()) {
-      this.deleteArm.cancel();
-      this.statusMessage = 'Checkpoint storage unavailable.';
-      this.statusOk = false;
-      this.syncGameplayPauseState();
-      return;
-    }
-
-    if (!this.deleteArm.trigger(slotId)) {
-      this.statusMessage = `Tap DEL again to confirm slot ${slotId.slice(-1)}.`;
-      this.statusOk = true;
-      this.syncGameplayPauseState();
-    }
-  }
-
-  private completeDeleteSlot(slotId: SaveSlotId): void {
-    const result = this.saveSlotAdapter.delete(slotId);
-    this.statusMessage = result.message;
-    this.statusOk = result.ok;
     this.syncGameplayPauseState();
   }
 
@@ -268,12 +216,13 @@ export class PauseStateController {
       this.statusOk = true;
     }
 
+    const storageAvailable = shouldPause && this.saveSlotAdapter.isAvailable();
     const overlayState: PauseOverlayState = {
       visible: shouldPause,
       canResume: this.manualPauseRequested,
-      canSave: this.saveSlotAdapter.isAvailable() && this.saveSlotAdapter.canSave(),
-      storageAvailable: this.saveSlotAdapter.isAvailable(),
-      saveSlots: this.saveSlotAdapter.list(),
+      canSave: storageAvailable && this.saveSlotAdapter.canSave(),
+      storageAvailable,
+      saveSlots: shouldPause ? this.saveSlotAdapter.list() : [],
       campaign: this.shipSystems?.campaign ?? true,
       systems: this.shipSystems?.getSystems() ?? NO_SHIP_SYSTEMS,
       specialGuns: Boolean(this.shipSystems?.getGun()),

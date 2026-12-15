@@ -40,14 +40,23 @@ type PauseHarness = {
 };
 
 function createSlotViewModel(index: number, occupied = false): SaveSlotViewModel {
-  return {
-    id: `slot-${index}` as SaveSlotId,
-    occupied,
-    title: `SLOT ${index}`,
-    subtitle: occupied ? `LVL ${index} • SCORE ${index * 1000} • 3 LIVES` : 'EMPTY',
-    systemsLabel: '',
-    savedAtLabel: occupied ? '2026-04-27 10:00' : '',
-  };
+  const id = `slot-${index}` as SaveSlotId;
+  return occupied
+    ? {
+        id,
+        occupied,
+        level: index,
+        levelName: 'Test',
+        score: 0,
+        remainingLives: 3,
+        hull: 'VANGUARD',
+        plus: false,
+        systemsLabel: '',
+        savedAt: 'saved',
+        when: 'Today',
+        date: 'Today',
+      }
+    : { id, occupied, savedAt: null };
 }
 
 function createOverlayState(overrides: Partial<PauseOverlayState>): PauseOverlayState {
@@ -215,7 +224,7 @@ describe('PauseStateController regression coverage', () => {
     });
 
     harness.controller.togglePauseRequest(false);
-    harness.handlers.onSaveSlot('slot-1');
+    harness.handlers.onSaveSlot('slot-1', null);
 
     expect(String(savedSlot)).toBe('slot-1');
     expect(harness.playClickCalls).toBe(2);
@@ -233,7 +242,7 @@ describe('PauseStateController regression coverage', () => {
 
   test('load slot action reports adapter status without resuming physics', () => {
     let loadedSlot: SaveSlotId | null = null;
-    const slots = [createSlotViewModel(1), createSlotViewModel(2), createSlotViewModel(3)];
+    const slots = [createSlotViewModel(1, true), createSlotViewModel(2), createSlotViewModel(3)];
     const harness = createPauseHarness({
       isAvailable: () => true,
       canSave: () => true,
@@ -245,7 +254,7 @@ describe('PauseStateController regression coverage', () => {
     });
 
     harness.controller.togglePauseRequest(false);
-    harness.handlers.onLoadSlot('slot-1');
+    harness.handlers.onLoadSlot('slot-1', 'saved');
 
     expect(String(loadedSlot)).toBe('slot-1');
     expect(harness.controller.isGameplayPaused()).toBe(true);
@@ -271,11 +280,9 @@ describe('PauseStateController regression coverage', () => {
     });
 
     harness.controller.togglePauseRequest(false);
-    harness.handlers.onDeleteSlot('slot-1');
+    harness.handlers.onDeleteSlot('slot-1', 'stale');
     expect(deletedSlot).toBeNull();
-    expect(harness.overlayStates.at(-1)?.statusMessage).toBe('Tap DEL again to confirm slot 1.');
-
-    harness.handlers.onDeleteSlot('slot-1');
+    harness.handlers.onDeleteSlot('slot-1', 'saved');
 
     expect(String(deletedSlot)).toBe('slot-1');
     expect(harness.overlayStates.at(-1)).toEqual(
@@ -303,7 +310,7 @@ describe('PauseStateController regression coverage', () => {
     });
 
     harness.controller.togglePauseRequest(false);
-    harness.handlers.onSaveSlot('slot-1');
+    harness.handlers.onSaveSlot('slot-1', null);
 
     expect(saveCalls).toBe(0);
     expect(harness.overlayStates.at(-1)).toMatchObject({

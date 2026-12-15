@@ -3,93 +3,42 @@ import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/sh
 import { expeditions } from './expeditions';
 import type { Mode } from '@/systems/expedition/modes';
 import { getTotalLevels } from '@/config/LevelsConfig';
-import { starChart } from '@/ui/starChart';
-import {
-  AUTOSAVE_SLOT_ID,
-  SAVE_SLOT_IDS,
-  getSaveSlotName,
-  type SaveSlotId,
-  type SaveSlotViewModel,
-} from '../../systems/SaveSlotStorage';
+import { starChart, chartPlanet } from '@/ui/starChart';
+import { confirmCheckpoint, showCheckpoints, sectorLabel, type FlightActions } from '@/ui/checkpoints';
+import { getSaveSlotName, latestFlight, type SavedFlight, type SaveSlotViewModel } from '@/systems/saveSlots/viewModel';
 import { getAutoFireSettings } from '../../config/autoFireSettings';
 import { isTouchMobileDevice } from '../../utils/device';
 import { h, mountUiLayer, releaseFocus, setStatus } from '../../ui/dom';
 import { createSettingsForm } from '../../ui/settingsForm';
 
-export interface MenuViewHandlers {
-  onNewRun: () => void;
+export interface MenuViewHandlers extends FlightActions {
+  onNewRun: (autosave: string | null) => void;
   onSelectHull: (hull: ShipHullSpec) => boolean;
   onExpedition: (mode: Mode, seed?: number) => void;
-  onLoadSlot: (slotId: SaveSlotId) => void;
-  onDeleteSlot: (slotId: SaveSlotId) => void;
-  /** Opening or closing the settings sheet (plays the menu click). */
-  onToggleSettings: () => void;
+  /** Opening or closing a menu sheet (plays the menu click). */
+  onTogglePanel: () => void;
   settings: Omit<Parameters<typeof createSettingsForm>[0], 'surface'>;
 }
 
 export interface MenuView {
   /** The empty band the canvas hero ship flies in. */
   heroSlot: HTMLElement;
-  refreshSlots: (slots: SaveSlotViewModel[], storageAvailable: boolean) => void;
+  /** True when the secondary buttons changed the space available for the hero. */
+  refreshSlots: (slots: SaveSlotViewModel[]) => boolean;
   setStatus: (message: string, isError?: boolean) => void;
-  closeSettings: () => void;
+  closePanel: () => void;
   destroy: () => void;
 }
 
-interface SlotCard {
-  id: SaveSlotId;
-  element: HTMLElement;
-  refresh: (model: SaveSlotViewModel | undefined, storageAvailable: boolean) => void;
-}
-
-/**
- * A save slot as a glass card: tap to resume, DEL to clear; dim and inert when empty. The autosave
- * card shows only while it holds a run, since it is not a slot the player chose.
- */
-function createSlotCard(slotId: SaveSlotId, handlers: MenuViewHandlers): SlotCard {
-  const title = h('span', { className: 'menu-slot__title ui-ellipsis' });
-  const detail = h('span', { className: 'menu-slot__detail ui-ellipsis' });
-  const systems = h('span', { className: 'menu-slot__systems ui-ellipsis' });
-  const savedAt = h('span', { className: 'menu-slot__time ui-ellipsis' });
-  const load = h('button', { type: 'button', className: 'ui-btn menu-slot__load' }, title, detail, systems, savedAt);
-  const del = h('button', { type: 'button', className: 'ui-btn ui-btn--danger menu-slot__del' }, 'DEL');
-  load.addEventListener('click', () => handlers.onLoadSlot(slotId));
-  del.addEventListener('click', () => handlers.onDeleteSlot(slotId));
-  const element = h('div', { className: 'menu-slot' }, load, del);
-
-  return {
-    id: slotId,
-    element,
-    refresh(model, storageAvailable) {
-      const occupied = Boolean(model?.occupied);
-      const name = model?.title || getSaveSlotName(slotId);
-      element.toggleAttribute('data-occupied', occupied);
-      element.hidden = slotId === AUTOSAVE_SLOT_ID && !occupied;
-      title.textContent = name;
-      detail.textContent = model?.subtitle || 'EMPTY';
-      systems.textContent = model?.systemsLabel ?? '';
-      systems.hidden = !systems.textContent;
-      savedAt.textContent = occupied ? (model?.savedAtLabel ?? '') : '';
-      savedAt.hidden = !occupied;
-      load.disabled = !occupied || !storageAvailable;
-      load.setAttribute('aria-label', `Load ${name}`);
-      del.setAttribute('aria-label', `Delete ${name}`);
-      del.hidden = !occupied;
-    },
-  };
-}
-
-/**
- * The command deck in HTML: kicker, glowing title and tagline, an empty band where the canvas hero
- * flies, NEW RUN, the save-slot cards, SETTINGS and a status line, plus the settings sheet.
- */
 export function createMenuView(handlers: MenuViewHandlers): MenuView {
+  let latest: SavedFlight | undefined;
+  let records: SavedFlight[] = [];
   // Read when shown, so the fire part follows an autofire change made in the settings sheet.
   const idleHint = (): string => {
     const autoFire = getAutoFireSettings();
     return isTouchMobileDevice()
       ? `DRAG TO FLY  ·  ${autoFire.touch ? 'GUNS FIRE AUTOMATICALLY' : 'TOUCH TO FIRE'}`
-      : `ENTER TO START  ·  WASD / ARROWS  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
+      : `ENTER TO ${latest ? 'CONTINUE' : 'START'}  ·  WASD / ARROWS  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
   };
 
   const active = getShipHull(getSelectedShipHull());
@@ -112,14 +61,11 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     });
   };
   const heroSlot = h('div', { className: 'menu__hero' });
-  const launch = h(
-    'button',
-    { type: 'button', className: 'ui-btn ui-btn--primary' },
-    h('span', { className: 'menu__chevron', 'aria-hidden': 'true' }),
-    'NEW RUN'
-  );
-  launch.addEventListener('click', handlers.onNewRun);
-  const cards = SAVE_SLOT_IDS.map((slotId) => createSlotCard(slotId, handlers));
+  const launch = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' });
+  const saved = h('button', { type: 'button', className: 'ui-btn', 'aria-haspopup': 'dialog' }, 'Saved flights');
+  const fresh = h('button', { type: 'button', className: 'ui-btn' }, 'NEW RUN');
+  const options = h('div', { className: 'menu__options' }, fresh, saved);
+  const chart = h('div', { className: 'menu__chart' });
   const settingsButton = h('button', { type: 'button', className: 'ui-btn menu__settings' }, 'SETTINGS');
   const flights = h('button', { type: 'button', className: 'ui-btn menu__flights' }, 'EXPEDITIONS');
   const status = h('p', { className: 'ui-status menu__status' });
@@ -134,14 +80,9 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       hangar,
       h('p', { className: 'menu-hulls__readout' }, active.role + '  ·  ' + active.ability)
     ),
-    h(
-      'div',
-      { className: 'menu__run' },
-      h('div', { className: 'menu__launch' }, launch),
-      h('div', { className: 'menu__slots' }, ...cards.map((card) => card.element))
-    ),
+    h('div', { className: 'menu__run' }, h('div', { className: 'menu__launch' }, launch), options),
     h('div', { className: 'menu__tools' }, settingsButton, flights),
-    h('div', { className: 'menu__chart' }, h('p', {}, '01   /   LUMEN GATE'), starChart(0))
+    chart
   );
   const lockup = h(
     'header',
@@ -167,36 +108,87 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     settings.element,
     done
   );
-  const modal = h('div', { className: 'ui-modal', hidden: true }, sheet);
+  const modal = h('div', { className: 'ui-modal', hidden: true });
 
+  const list = h('div', { className: 'checkpoints' });
+  const notice = h('p', { className: 'ui-status' });
+  const close = h('button', { type: 'button', className: 'ui-btn' }, 'Close');
+  const board = h(
+    'section',
+    {
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': 'Saved flights',
+      tabIndex: -1,
+      className: 'ui-panel ui-sheet saved-flights',
+    },
+    h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
+    h('div', { className: 'saved-flights__header' }, h('h2', { className: 'ui-heading' }, 'Saved flights'), close),
+    list,
+    notice
+  );
   let opener = settingsButton;
-  const setOpen = (open: boolean, source = settingsButton): void => {
-    if (open === !modal.hidden) return;
-    handlers.onToggleSettings();
-    if (!open) releaseFocus(modal);
-    modal.hidden = !open;
-    lockup.inert = open;
-    home.inert = open;
-    if (open) {
-      opener = source;
-      const panel = source === flights ? expeditions(handlers.onExpedition, () => setOpen(false)) : sheet;
-      modal.replaceChildren(panel);
-      if (panel === sheet) settings.sync();
-      panel.focus({ preventScroll: true });
-    } else {
-      opener.focus({ preventScroll: true });
-      // An idle footer re-reads the controls line, which may now say the guns fire automatically.
-      if (status.dataset.tone === 'idle') setStatus(status, idleHint(), 'idle');
-    }
+  function showPanel(source: HTMLButtonElement, panel: HTMLElement) {
+    handlers.onTogglePanel();
+    opener = source;
+    lockup.inert = home.inert = true;
+    modal.replaceChildren(panel);
+    modal.hidden = false;
+    panel.focus({ preventScroll: true });
+  }
+  function dismiss() {
+    if (modal.hidden) return;
+    handlers.onTogglePanel();
+    releaseFocus(modal);
+    modal.hidden = true;
+    modal.replaceChildren();
+    lockup.inert = home.inert = false;
+    (options.hidden && opener === saved ? launch : opener).focus({ preventScroll: true });
+    if (status.dataset.tone === 'idle') setStatus(status, idleHint(), 'idle');
+  }
+
+  launch.onclick = () => (latest ? handlers.onLoadSlot(latest.id, latest.savedAt) : handlers.onNewRun(null));
+  fresh.onclick = () => {
+    const auto = records.find((slot) => slot.id === 'autosave');
+    if (!auto) return handlers.onNewRun(null);
+    const title = 'Start a new run?';
+    const prompt = confirmCheckpoint(
+      title,
+      `The autosave at ${auto.levelName} will be cleared. Manual saves stay on this device.`,
+      'Start new run',
+      () => {
+        dismiss();
+        handlers.onNewRun(auto.savedAt);
+      },
+      dismiss
+    );
+    showPanel(
+      fresh,
+      h(
+        'section',
+        { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1, className: 'ui-panel ui-sheet' },
+        h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
+        prompt.element
+      )
+    );
+    prompt.back.focus();
   };
-  flights.onclick = () => setOpen(true, flights);
-  settingsButton.addEventListener('click', () => setOpen(true));
-  done.addEventListener('click', () => setOpen(false));
+  saved.onclick = () => {
+    notice.textContent = '';
+    showCheckpoints(list, records, handlers);
+    showPanel(saved, board);
+  };
+  flights.onclick = () => showPanel(flights, expeditions(handlers.onExpedition, dismiss));
+  settingsButton.onclick = () => {
+    showPanel(settingsButton, sheet);
+    settings.sync();
+  };
+  close.onclick = done.onclick = dismiss;
 
   const startWithKeyboard = (event: KeyboardEvent) => {
     if (fleet || !modal.hidden || event.repeat || event.code !== 'Enter' || event.target !== document.body) return;
     event.preventDefault();
-    handlers.onNewRun();
+    launch.click();
   };
   document.addEventListener('keydown', startWithKeyboard);
   const layer = mountUiLayer();
@@ -204,18 +196,40 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
 
   return {
     heroSlot,
-    refreshSlots(slots, storageAvailable) {
-      for (const card of cards) {
-        card.refresh(
-          slots.find((slot) => slot.id === card.id),
-          storageAvailable
+    refreshSlots(slots) {
+      const hadFlight = Boolean(latest);
+      records = slots.filter((slot) => slot.occupied);
+      latest = latestFlight(slots);
+      options.hidden = !latest;
+      if (latest) {
+        launch.replaceChildren(
+          chartPlanet(latest.level),
+          h('span', {}, 'Continue', h('small', {}, sectorLabel(latest)))
         );
+        launch.setAttribute(
+          'aria-label',
+          `Continue ${getSaveSlotName(latest.id)}, ${latest.levelName}, ${sectorLabel(latest)}`
+        );
+      } else {
+        launch.replaceChildren(h('span', { className: 'menu__chevron', 'aria-hidden': 'true' }), 'NEW RUN');
+        launch.removeAttribute('aria-label');
       }
+      const level = latest?.level ?? 1;
+      chart.replaceChildren(
+        h('p', {}, String(level).padStart(2, '0') + '   /   ' + (latest?.levelName.toUpperCase() ?? 'LUMEN GATE')),
+        starChart(level - 1)
+      );
+      if (!modal.hidden && opener === saved) {
+        if (latest) showCheckpoints(list, records, handlers);
+        else dismiss();
+      }
+      return hadFlight !== Boolean(latest);
     },
     setStatus(message, isError = false) {
+      if (!modal.hidden && opener === saved) setStatus(notice, message, isError ? 'error' : 'info');
       setStatus(status, message || idleHint(), isError ? 'error' : message ? 'info' : 'idle');
     },
-    closeSettings: () => setOpen(false),
+    closePanel: dismiss,
     destroy: () => {
       fleet?.destroy();
       document.removeEventListener('keydown', startWithKeyboard);

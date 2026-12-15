@@ -62,7 +62,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   await pressControl(page.getByRole('slider', { name: 'SFX VOLUME' }), 'ArrowLeft');
   await activate(page, 'DONE');
   const storedBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
-  await pressControl(page.getByRole('button', { name: 'Load SLOT 1' }));
+  await pressControl(page.getByRole('button', { name: /^Continue SLOT 1/ }));
   await waitForScene(page, 'Game');
   // The loaded run is on its last life. Its second helper activates during scene creation,
   // so combat feedback has to be listening before the first gameplay frame.
@@ -112,7 +112,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   await expect(gameOverRegion(page).getByRole('status')).toContainText('Final score 0. Reached level 1.');
   await activate(page, 'MENU');
   await waitForScene(page, 'Menu');
-  await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /^Continue SLOT 1/ })).toBeEnabled();
   await openMenuSettings(page);
   await expect(tierButton(page, 'Difficulty', 'EXPLORER')).toHaveAttribute('aria-pressed', 'true');
   await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toHaveAttribute('aria-pressed', 'true');

@@ -81,3 +81,9 @@ Both crops show the same 96 × 80 area from a single stopped frame in Chrome, wi
 | 1× rendering | 3× rendering |
 | --- | --- |
 | ![Vanguard and rings at 1×](screenshots/flight-1x.webp) | ![Vanguard and rings at 3×](screenshots/flight-3x.webp) |
+
+## Saved flights (v15.2.0)
+
+Opening Pause previously issued three storage probe writes. A production run with four sample saves recorded zero probe writes on opening the redesigned panel. Single-slot reads now check the selected key first. Listing slots shares one legacy read if needed. The planet thumbnails reuse the chart sprite sheet. Application JavaScript grew from 174.93 to 175.32 KiB gzipped, excluding Phaser. The complete distribution is 29,882.21 KiB, leaving 117.79 KiB under the 30,000 KiB limit.
+
+An earlier 30-second sample had one 97.9 ms frame gap. Two fresh 30-second sector 9 boss runs used seed 18, a 390 × 844 viewport at 3×, Auto and a 1.4-second warmup on Chrome with Apple M4 Metal. Both delivered 1,800 frames and peaked at 29 draws with zero shader compiles or storage writes during the sample. The 95th percentile from pre-step to post-render was 2.5 ms in both runs. The longest frame gaps were 27.3 and 26.6 ms. Both runs stepped up from 2× to 3×. The earlier gap did not recur, so its cause remains undetermined. These timings exclude physical mobile hardware and sustained thermal load.

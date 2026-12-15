@@ -11,6 +11,7 @@
   --row-gap: var(--control-gap);
   display: grid;
   place-items: safe center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: 4px 12px;
   background: var(--panel-shade);
   pointer-events: auto;
@@ -19,7 +20,8 @@
 .pause__panel {
   display: flex;
   flex-direction: column;
-  width: min(680px, max(256px, 100%));
+  width: min(680px, 100%);
+  max-height: 100%;
   padding: 18px var(--pad) 14px;
   outline: none;
 }
@@ -46,19 +48,23 @@
   min-width: 0;
 }
 
-/* Both subviews share one cell so switching tabs never resizes the panel. */
+/* Keep the actions in reach when a short screen needs to scroll the active tab. */
 .pause__body {
-  display: grid;
+  min-height: 0;
+  overflow-y: auto;
   margin-top: 16px;
   container: slots / inline-size;
 }
 
-.pause__body > * {
-  grid-area: 1 / 1;
+.pause__body > .checkpoints {
+  min-height: min(250px, 40cqh);
+}
+.pause__body > .ui-settings {
+  padding: 5px 3px;
 }
 
 .pause__body > [data-inactive] {
-  visibility: hidden;
+  display: none;
 }
 
 .pause__slots {
@@ -68,83 +74,37 @@
   gap: var(--row-gap);
 }
 
-.pause-slot {
+.pause-system {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'title time actions' 'sub sub actions' 'systems systems actions';
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title actions' 'sub actions';
   align-content: center;
   column-gap: 10px;
   position: relative;
   isolation: isolate;
   height: var(--row-h);
   padding: 0 10px 0 14px;
-  --edge: rgb(111 180 224 / 0.2);
-  --fill: rgb(10 28 54 / 0.34);
   --sheen: 0;
-}
-
-.pause-slot[data-occupied] {
   --edge: rgb(var(--c-cyan-rgb) / 0.6);
   --fill: rgb(13 42 74 / 0.78);
 }
-
-.pause-slot[data-occupied]::after {
-  background:
-    linear-gradient(var(--c-cyan-bright), var(--c-cyan-bright)) 0 var(--cut) / 2px 100% no-repeat,
-    var(--fill);
-}
-
-.pause-slot__title {
+.pause-system__title {
   grid-area: title;
   font-size: 15px;
-  color: var(--t-secondary);
-}
-
-.pause-slot[data-occupied] .pause-slot__title {
   color: var(--t-primary);
 }
-
-.pause-slot__sub {
+.pause-system__sub {
   grid-area: sub;
   margin-top: 4px;
   font-size: 13px;
-  color: var(--t-muted);
-}
-
-.pause-slot[data-occupied] .pause-slot__sub {
   color: var(--c-cyan);
 }
-
-.pause-slot__systems {
-  grid-area: systems;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--t-secondary);
-}
-
-.pause-slot__time {
-  grid-area: time;
-  align-self: center;
-  font: 12px / 1 var(--f-mono);
-  color: var(--t-muted);
-}
-
-.pause-slot__actions {
+.pause-system__actions {
   grid-area: actions;
-  display: flex;
-  align-items: center;
-  gap: var(--control-gap);
-  margin: -7px 0;
+  align-self: center;
 }
-
-.pause-slot__actions .ui-btn {
+.pause-system__actions .ui-btn {
   width: 68px;
-}
-
-@container slots (max-width: 531px) {
-  .pause-slot__time {
-    display: none;
-  }
 }
 
 /* The slot name rides ahead of the system's name, quieter, like a checkpoint's timestamp. */
@@ -157,7 +117,7 @@
 .pause__status {
   display: grid;
   place-items: center;
-  height: 36px;
+  min-height: 36px;
   font-size: 14px;
   letter-spacing: 0.8px;
   --status-info: var(--c-cyan);
@@ -203,55 +163,17 @@
 }
 
 @container layer (max-width: 355px) {
-  .pause__actions {
-    flex-direction: column;
-    align-items: center;
+  .pause__actions .ui-btn {
+    --fs: 15px;
+    padding: 0 6px;
+    width: auto;
+    flex: 1;
   }
 }
 
-/* Narrow panels stack each checkpoint card: text over the buttons. */
 @container layer (max-width: 519px) and (min-height: 640px) {
   .pause {
     --row-h: 100px;
-  }
-
-  .pause-slot {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas: 'title title' 'sub time' 'systems systems' 'actions actions';
-    align-content: stretch;
-    padding: 9px 10px 10px 14px;
-  }
-
-  .pause-slot__actions {
-    align-self: end;
-    justify-self: end;
-  }
-
-  @container slots (min-width: 306px) {
-    .pause-slot__time {
-      display: block;
-    }
-  }
-
-  /* System cards keep SWAP beside the text. */
-  .pause-slot.pause-system {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: none;
-    grid-template-areas: 'title actions' 'sub actions';
-    align-content: center;
-  }
-
-  .pause-system .pause-slot__sub {
-    display: -webkit-box;
-    white-space: normal;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-height: 1.3;
-  }
-
-  .pause-system .pause-slot__actions {
-    align-self: center;
   }
 }
 
@@ -278,15 +200,14 @@
   }
 
   .pause__status {
-    height: 24px;
+    min-height: 24px;
   }
 
   .pause__actions {
     gap: 6px 16px;
   }
 
-  .pause__hint,
-  .pause-slot__systems {
+  .pause__hint {
     display: none;
   }
 
@@ -315,7 +236,7 @@
 }
 
 @container layer (max-height: 281px) {
-  .pause-slot__sub {
+  .pause-system__sub {
     display: none;
   }
 }
@@ -354,11 +275,11 @@
 }
 
 @container slots (max-width: 545px) {
-  .pause-system .pause-slot__title {
+  .pause-system__title {
     white-space: normal;
     line-height: 1.2;
   }
-  .pause-system .pause-slot__sub {
+  .pause-system__sub {
     white-space: normal;
     letter-spacing: 0.35px;
     line-height: 1.15;
@@ -367,8 +288,6 @@
 
 @container layer (max-height: 390px) {
   .pause-system {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'title actions' 'sub actions';
     height: max(44px, var(--row-h) - 6px);
   }
   .pause-resonance {

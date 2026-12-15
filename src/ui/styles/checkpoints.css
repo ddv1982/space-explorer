@@ -1,0 +1,249 @@
+/* A row identifies the flight. Its actions replace the list only while selected. */
+.saved-flights.ui-sheet {
+  width: min(100%, 600px);
+  --sheet-pad: clamp(14px, 3cqw, 26px);
+}
+
+.saved-flights__header,
+.checkpoint__head,
+.checkpoint__keys,
+.checkpoint__flight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.saved-flights__header {
+  margin-bottom: 12px;
+}
+.saved-flights__header .ui-heading {
+  margin: 0;
+  font-size: clamp(18px, 4cqw, 24px);
+}
+.saved-flights__header .ui-btn,
+.checkpoint__keys .ui-btn,
+.checkpoint__back.ui-btn {
+  --fs: 14px;
+  padding-inline: 10px;
+  letter-spacing: 0.6px;
+}
+.saved-flights .ui-status:empty {
+  display: none;
+}
+.saved-flights .ui-status {
+  margin-top: 12px;
+}
+.checkpoints {
+  container: checkpoint-list / inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-width: 0;
+  overflow: auto;
+  gap: 0;
+  padding: 3px;
+  --orb: 46px;
+}
+.checkpoint {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 76px;
+  flex: none;
+  padding: 10px 8px;
+  gap: 16px;
+  font: 700 16px/1.2 var(--f-label);
+  letter-spacing: 0.4px;
+  text-align: left;
+  color: var(--t-primary);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #264259;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.checkpoint:first-child {
+  border-top: 1px solid #264259;
+}
+.checkpoint:enabled::after {
+  content: '›';
+  font: 22px var(--f-mono);
+  color: var(--c-cyan-bright);
+}
+.checkpoint:disabled {
+  cursor: default;
+  color: var(--t-muted);
+}
+@media (hover: hover) {
+  .checkpoint:enabled:hover {
+    background: #12304c;
+  }
+}
+.checkpoint:focus-visible {
+  background: #12304c;
+  outline-offset: -2px;
+}
+.checkpoint__number,
+.checkpoint__time,
+.checkpoint__head {
+  color: var(--c-cyan-bright);
+  font: 14px/1.2 var(--f-mono);
+  letter-spacing: 0.7px;
+}
+.checkpoint__number {
+  width: 4ch;
+  text-align: center;
+}
+.checkpoint__time {
+  color: var(--t-muted);
+  font-size: 13px;
+}
+.checkpoint__copy {
+  flex: 1;
+  min-width: 0;
+}
+.checkpoint__copy strong {
+  display: block;
+  font-size: 19px;
+}
+.checkpoint__copy small {
+  display: block;
+  color: var(--t-secondary);
+  font: 14px/1.25 var(--f-mono);
+  margin-top: 4px;
+}
+.checkpoint__empty {
+  flex: 0 0 var(--orb);
+  height: var(--orb);
+  border-radius: 50%;
+  border: 1px dashed #6092ab;
+  display: grid;
+  place-items: center;
+  font: 24px var(--f-mono);
+  color: var(--t-secondary);
+}
+.checkpoint__detail,
+.checkpoint__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.45px;
+  color: var(--t-secondary);
+  font-size: 15px;
+}
+.checkpoint__flight {
+  padding: 10px 0;
+  border-block: 1px solid #264259;
+  color: var(--t-primary);
+}
+.checkpoint__keys {
+  gap: 8px;
+  margin-top: 8px;
+}
+.checkpoint__keys .ui-btn {
+  flex: 1;
+  white-space: normal;
+}
+.checkpoint__confirm {
+  text-align: center;
+  gap: 16px;
+  white-space: pre-line;
+}
+.checkpoint__confirm h3 {
+  margin: 0;
+  color: var(--t-primary);
+  font: 700 19px/1.35 var(--f-display);
+}
+@container checkpoint-list (max-width:400px) {
+  .checkpoint,
+  .checkpoint__flight {
+    --orb: 36px;
+    gap: 8px;
+    padding-inline: 0;
+  }
+  .checkpoint__copy strong {
+    font-size: 17px;
+  }
+  .checkpoint__copy small,
+  .checkpoint__number,
+  .checkpoint__time {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .checkpoint__keys .ui-btn {
+    padding-inline: 3px;
+  }
+}
+@container checkpoint-list (max-width:315px) {
+  .checkpoint {
+    display: grid;
+    grid-template-columns: 4ch var(--orb) minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .checkpoint__time {
+    grid-area: 2/3;
+  }
+  .checkpoint:enabled::after {
+    grid-area: 1/4;
+  }
+  .checkpoint__number,
+  .checkpoint__empty,
+  .checkpoint .chart-planet {
+    grid-row: 1/3;
+  }
+}
+@container layer (max-height:539px) {
+  .checkpoints {
+    --orb: 36px;
+  }
+  .checkpoint {
+    min-height: 50px;
+    padding-block: 5px;
+  }
+  .checkpoint__copy small {
+    margin-top: 1px;
+  }
+  .checkpoint__detail {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .checkpoint__flight {
+    padding: 4px 0;
+  }
+  .checkpoint__keys {
+    margin-top: 2px;
+  }
+  .saved-flights__header {
+    margin-bottom: 4px;
+  }
+}
+
+@container layer (max-height: 355px) and (min-width:460px) {
+  .checkpoint__detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .checkpoint__head,
+  .checkpoint__keys {
+    grid-column: 1/-1;
+  }
+  .checkpoint__flight {
+    grid-row: span 2;
+    border-block: 0;
+  }
+  .checkpoint__detail p {
+    font-size: 13px;
+  }
+  .checkpoint__detail .checkpoint__copy strong {
+    font-size: 16px;
+  }
+  .checkpoint__detail .checkpoint__copy small {
+    font-size: 12px;
+  }
+  .checkpoint__confirm {
+    gap: 8px;
+  }
+}

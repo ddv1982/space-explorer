@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [15.2.0] - 2026-12-15
+
+### Saved flights
+
+- Continue the latest flight from the command deck. Open Saved flights to see the other checkpoints with their planets, ships and save times.
+- Select a checkpoint in Pause to see the score, remaining lives and equipment. Confirm before replacing or deleting it. Leaving the screen cancels the confirmation.
+- Keep loading readable checkpoints when storage is full. Existing saves work without migration.
+
 ## [15.1.0] - 2026-12-15
 
 ### Adaptive Retina rendering

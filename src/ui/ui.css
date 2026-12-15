@@ -5,6 +5,7 @@
 @import './styles/panels.css';
 @import './styles/settings.css';
 @import './styles/star-chart.css';
+@import './styles/checkpoints.css';
 @import './styles/radio.css';
 
 /* Screen styles. Layout overrides follow their screen. */

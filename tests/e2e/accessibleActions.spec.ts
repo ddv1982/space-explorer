@@ -14,7 +14,7 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await expect(page.locator('#game-root canvas')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.getByRole('heading', { name: 'SPACE EXPLORER' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'NEW RUN', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Saved flights/i })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete SLOT 1' })).toHaveCount(0);
 
   await pressControl(page.getByRole('button', { name: 'SETTINGS', exact: true }));
@@ -62,7 +62,7 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   const settings = page.getByRole('tab', { name: 'SETTINGS' });
   await expect(checkpoints).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Save to SLOT 1' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toHaveCount(0);
 
   await pressControl(settings);
   await expect(settings).toHaveAttribute('aria-selected', 'true');
@@ -193,5 +193,40 @@ test('native intermission buttons purchase only their named upgrade and continue
     upgrades: { hp: 1, damage: 1, fireRate: 0 },
   });
   await expect(page.getByRole('region', { name: 'Planet intermission' })).toHaveCount(0);
+  assertNoBrowserErrors();
+});
+
+test('checkpoint replacement and deletion require fresh confirmation after resume', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?browserHarness=1&startLevel=1&seed=18');
+  await waitForScene(page, 'Game');
+  const pause = async () => {
+    await page.mouse.click(276, 106);
+    await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  };
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  const checkpoint = button(/^SLOT 1, Aurora Threshold/);
+  const saved = () => page.evaluate(() => localStorage.getItem('space-explorer.saveSlot.v2.slot-1'));
+  await pause();
+  await pressControl(button(/^Save to SLOT 1/));
+  const original = await saved();
+  expect(original).toBeTruthy();
+  await expect(checkpoint).toBeInViewport({ ratio: 1 });
+  await pressControl(checkpoint);
+  await pressControl(button(/^replace$/i));
+  expect(await saved()).toBe(original);
+  await pressControl(button(/^cancel$/i));
+  await pressControl(button(/^delete$/i));
+  await pressControl(button(/^resume$/i));
+  await pause();
+  await pressControl(checkpoint);
+  await pressControl(button(/^delete$/i));
+  expect(await saved()).toBe(original);
+  await pressControl(button(/^delete slot 1$/i));
+  await expect(button(/^Save to SLOT 1/)).toBeEnabled();
+  expect((await snapshot(page)).physicsPaused).toBe(true);
   assertNoBrowserErrors();
 });

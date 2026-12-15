@@ -1,65 +1,60 @@
-import { describeShipSystems } from '../../config/shipSystems';
+import { getShipHull } from '@/config/shipHulls';
+import { describeShipSystems } from '@/config/shipSystems';
 import type { SaveSlotId, SaveSlotLabel, SaveSlotRecordV1 } from '../SaveSlotStorage';
 
-export interface SaveSlotViewModel {
+export interface SavedFlight extends SaveSlotLabel {
   id: SaveSlotId;
-  occupied: boolean;
-  title: string;
-  subtitle: string;
-  /** The picked ship systems, e.g. `SYSTEMS: LANCE · MAGNET`; empty when there are none. */
+  occupied: true;
+  hull: string;
+  plus: boolean;
   systemsLabel: string;
-  savedAtLabel: string;
+  savedAt: string;
+  when: string;
+  date: string;
 }
 
-function formatLivesLabel(remainingLives: number): string {
-  return `${remainingLives} ${remainingLives === 1 ? 'LIFE' : 'LIVES'}`;
-}
+export type SaveSlotViewModel = SavedFlight | { id: SaveSlotId; occupied: false; savedAt: null };
 
-function formatSavedAtLabel(savedAt: string): string {
-  const parsed = new Date(savedAt);
-  if (Number.isNaN(parsed.getTime())) {
-    return 'UNKNOWN DATE';
-  }
-
-  const year = parsed.getFullYear();
-  const month = `${parsed.getMonth() + 1}`.padStart(2, '0');
-  const day = `${parsed.getDate()}`.padStart(2, '0');
-  const hour = `${parsed.getHours()}`.padStart(2, '0');
-  const minute = `${parsed.getMinutes()}`.padStart(2, '0');
-
-  return `${year}-${month}-${day} ${hour}:${minute}`;
-}
-
-/** What the player calls a slot: `SLOT 1` or `AUTOSAVE`. */
 export function getSaveSlotName(id: SaveSlotId): string {
   return id === 'autosave' ? 'AUTOSAVE' : `SLOT ${id.slice(-1)}`;
+}
+
+function timestamp(savedAt: string, today: Date) {
+  const saved = new Date(savedAt);
+  if (!Number.isFinite(saved.getTime()) || saved.getTime() === 0) return { when: 'Unknown', date: 'Unknown date' };
+  const time = saved.toTimeString().slice(0, 5);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const day = saved.toDateString();
+  const short = saved.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const when = day === today.toDateString() ? time : day === yesterday.toDateString() ? 'Yesterday' : short;
+  return { when, date: `${short} ${saved.getFullYear()} · ${time}` };
 }
 
 export function formatSaveSlotViewModel(
   id: SaveSlotId,
   record: SaveSlotRecordV1 | null,
-  resolveLabel: (record: SaveSlotRecordV1) => SaveSlotLabel
+  today: Date
 ): SaveSlotViewModel {
-  const name = getSaveSlotName(id);
-  if (!record) {
-    return {
-      id,
-      occupied: false,
-      title: name,
-      subtitle: 'EMPTY',
-      systemsLabel: '',
-      savedAtLabel: '',
-    };
-  }
-
-  const label = resolveLabel(record);
-
+  if (!record) return { id, occupied: false, savedAt: null };
   return {
     id,
     occupied: true,
-    title: `${name} — ${label.levelName.toUpperCase()}`,
-    subtitle: `LVL ${label.level} • SCORE ${label.score} • ${formatLivesLabel(label.remainingLives)}`,
+    ...record.label,
+    hull: getShipHull(record.playerState.hull).shortName,
+    plus: record.playerState.voyage?.mode === 'plus',
     systemsLabel: describeShipSystems(record.playerState.systems),
-    savedAtLabel: formatSavedAtLabel(record.savedAt),
+    savedAt: record.savedAt,
+    ...timestamp(record.savedAt, today),
   };
+}
+
+/** Autosave comes first in storage order and wins ties, including undated legacy saves. */
+export function latestFlight(slots: SaveSlotViewModel[]): SavedFlight | undefined {
+  let latest: SavedFlight | undefined;
+  for (const slot of slots) {
+    if (slot.occupied && (!latest || (Date.parse(slot.savedAt) || 0) > (Date.parse(latest.savedAt) || 0)))
+      latest = slot;
+  }
+  return latest;
 }

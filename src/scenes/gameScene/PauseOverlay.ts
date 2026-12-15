@@ -9,12 +9,8 @@ import {
   NO_SHIP_SYSTEMS,
   type ShipSystemSlot,
 } from '../../config/shipSystems';
-import {
-  MANUAL_SAVE_SLOT_IDS,
-  getSaveSlotName,
-  type SaveSlotId,
-  type SaveSlotViewModel,
-} from '../../systems/SaveSlotStorage';
+import { AUTOSAVE_SLOT_ID } from '@/systems/SaveSlotStorage';
+import { showCheckpoints } from '@/ui/checkpoints';
 import { h, mountUiLayer, releaseFocus, setStatus } from '../../ui/dom';
 import { createSettingsForm } from '../../ui/settingsForm';
 import type { PauseOverlayHandlers, PauseOverlayState, PauseSubview } from './pauseOverlay/types';
@@ -40,62 +36,6 @@ export function describePauseStatus(
   return { message: state.statusMessage || note, tone };
 }
 
-interface SlotRow {
-  id: SaveSlotId;
-  element: HTMLElement;
-  refresh: (model: SaveSlotViewModel | undefined, state: PauseOverlayState) => void;
-}
-
-/** A checkpoint card with ghost SAVE / LOAD and a danger DEL; RESUME stays the panel's one solid key. */
-function createSlotRow(slotId: SaveSlotId, handlers: PauseOverlayHandlers): SlotRow {
-  const title = h('span', { className: 'pause-slot__title ui-ellipsis' });
-  const subtitle = h('span', { className: 'pause-slot__sub ui-ellipsis' });
-  const systems = h('span', { className: 'pause-slot__systems ui-ellipsis' });
-  const savedAt = h('span', { className: 'pause-slot__time' });
-  const action = (label: string, onClick: (id: SaveSlotId) => void, danger = false): HTMLButtonElement => {
-    const button = h(
-      'button',
-      { type: 'button', className: `ui-btn ui-btn--slim${danger ? ' ui-btn--danger' : ''}` },
-      label
-    );
-    button.addEventListener('click', () => onClick(slotId));
-    return button;
-  };
-  const save = action('SAVE', handlers.onSaveSlot);
-  const load = action('LOAD', handlers.onLoadSlot);
-  const del = action('DEL', handlers.onDeleteSlot, true);
-  const element = h(
-    'div',
-    { className: 'ui-card pause-slot' },
-    title,
-    subtitle,
-    systems,
-    savedAt,
-    h('div', { className: 'pause-slot__actions' }, save, load, del)
-  );
-
-  return {
-    id: slotId,
-    element,
-    refresh(model, state) {
-      const occupied = Boolean(model?.occupied);
-      const name = model?.title || getSaveSlotName(slotId);
-      element.toggleAttribute('data-occupied', occupied);
-      title.textContent = name;
-      subtitle.textContent = model?.subtitle || 'EMPTY';
-      systems.textContent = model?.systemsLabel ?? '';
-      // Left out when there is nothing to name, so the row's text stays centred.
-      systems.hidden = !systems.textContent;
-      savedAt.textContent = occupied ? (model?.savedAtLabel ?? '') : '';
-      save.disabled = !state.storageAvailable || !state.canSave;
-      load.disabled = del.disabled = !state.storageAvailable || !occupied;
-      save.setAttribute('aria-label', `Save to ${name}`);
-      load.setAttribute('aria-label', `Load ${name}`);
-      del.setAttribute('aria-label', `Delete ${name}`);
-    },
-  };
-}
-
 interface SystemRow {
   element: HTMLElement;
   refresh: (state: PauseOverlayState) => void;
@@ -105,15 +45,15 @@ interface SystemRow {
 function createSystemRow(slot: ShipSystemSlot, handlers: PauseOverlayHandlers): SystemRow {
   const kicker = h('span', { className: 'pause-system__slot' });
   const name = h('span');
-  const description = h('span', { className: 'pause-slot__sub ui-ellipsis' });
+  const description = h('span', { className: 'pause-system__sub ui-ellipsis' });
   const swap = h('button', { type: 'button', className: 'ui-btn ui-btn--slim' }, 'SWAP');
   swap.addEventListener('click', () => handlers.onCycleSystem(slot));
   const element = h(
     'div',
-    { className: 'ui-card pause-slot pause-system', 'data-occupied': '' },
-    h('span', { className: 'pause-slot__title ui-ellipsis' }, kicker, name),
+    { className: 'ui-card pause-system' },
+    h('span', { className: 'pause-system__title ui-ellipsis' }, kicker, name),
     description,
-    h('div', { className: 'pause-slot__actions' }, swap)
+    h('div', { className: 'pause-system__actions' }, swap)
   );
 
   return {
@@ -160,7 +100,7 @@ export class PauseOverlay {
   private status: HTMLElement | null = null;
   private resume: HTMLButtonElement | null = null;
   private hint: HTMLElement | null = null;
-  private rows: SlotRow[] = [];
+  private refreshCheckpoints?: () => void;
   private systemRows: SystemRow[] = [];
   private tabs = new Map<PauseSubview, { tab: HTMLButtonElement; view: HTMLElement }>();
   private syncSettings: (() => void) | null = null;
@@ -187,7 +127,19 @@ export class PauseOverlay {
     layer.hidden = true;
 
     // The autosave is loaded from the main menu only; pause saves and loads the player's own slots.
-    this.rows = MANUAL_SAVE_SLOT_IDS.map((slotId) => createSlotRow(slotId, handlers));
+    const checkpoints = h('div', { className: 'checkpoints' });
+    this.refreshCheckpoints = () => {
+      if (!this.state.visible || this.activeSubview !== 'checkpoints') {
+        checkpoints.replaceChildren();
+        return;
+      }
+      showCheckpoints(
+        checkpoints,
+        this.state.saveSlots.filter((slot) => slot.id !== AUTOSAVE_SLOT_ID),
+        handlers,
+        this.state.canSave
+      );
+    };
     this.systemRows = SYSTEM_SLOTS.map((slot) => createSystemRow(slot, handlers));
     this.systemRows.push(createResonanceRow());
     const settings = createSettingsForm({
@@ -199,7 +151,7 @@ export class PauseOverlay {
     });
     this.syncSettings = settings.sync;
     const views: Record<PauseSubview, HTMLElement> = {
-      checkpoints: h('div', { className: 'pause__slots' }, ...this.rows.map((row) => row.element)),
+      checkpoints,
       systems: h(
         'div',
         { className: 'pause__slots' },
@@ -265,7 +217,7 @@ export class PauseOverlay {
   destroy(): void {
     this.layer?.remove();
     this.layer = this.panel = this.status = this.resume = this.hint = this.syncSettings = null;
-    this.rows = [];
+    this.refreshCheckpoints = undefined;
     this.systemRows = [];
     this.tabs.clear();
   }
@@ -281,12 +233,7 @@ export class PauseOverlay {
     if (!this.state.visible) releaseFocus(this.layer);
     this.layer.hidden = !this.state.visible;
     this.resume.disabled = !this.state.canResume;
-    for (const row of this.rows) {
-      row.refresh(
-        this.state.saveSlots.find((slot) => slot.id === row.id),
-        this.state
-      );
-    }
+    this.refreshCheckpoints?.();
     this.systemRows.forEach((row) => row.refresh(this.state));
     this.hint.textContent = this.state.specialGuns
       ? 'ESC  RESUME   ·   Q  SWAP   ·   E  SIGNATURE'

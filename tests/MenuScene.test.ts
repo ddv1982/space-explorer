@@ -64,9 +64,9 @@ describe('Command deck', () => {
   });
   test('a checkpoint, a new run and an expedition cannot launch over one another', () => {
     const { actions, handlers, record, canRestart } = deck();
-    handlers.onLoadSlot('slot-1');
-    handlers.onLoadSlot('slot-1');
-    handlers.onNewRun();
+    handlers.onLoadSlot('slot-1', record.savedAt);
+    handlers.onLoadSlot('slot-1', record.savedAt);
+    handlers.onNewRun(null);
     handlers.onExpedition('daily', 20261213);
     expect(actions.resume).toHaveBeenCalledTimes(1);
     expect(actions.resume).toHaveBeenCalledWith(record);
@@ -74,20 +74,18 @@ describe('Command deck', () => {
     expect(actions.expedition).not.toHaveBeenCalled();
     expect(canRestart()).toBe(false);
   });
-  test('unavailable storage blocks checkpoint reads and cancels pending deletion', () => {
-    const { actions, handlers, io, canRestart } = deck();
-    handlers.onDeleteSlot('slot-2');
-    io.available.mockReturnValue(false);
-    handlers.onLoadSlot('slot-2');
-    expect(actions.status).toHaveBeenCalledWith('Save slots unavailable in this browser context.', true);
-    expect(io.read).not.toHaveBeenCalled();
-    expect(canRestart()).toBe(true);
-    io.available.mockReturnValue(true);
-    handlers.onDeleteSlot('slot-2');
+  test('stale or unavailable checkpoints cannot be deleted from the board', () => {
+    const { actions, handlers, io, record } = deck();
+    handlers.onDeleteSlot('slot-1', 'older');
     expect(io.remove).not.toHaveBeenCalled();
-    handlers.onDeleteSlot('slot-2');
-    expect(io.remove).toHaveBeenCalledWith('slot-2');
-    expect(actions.status).toHaveBeenCalledWith('SLOT 2 cleared.');
+    io.available.mockReturnValue(false);
+    handlers.onDeleteSlot('slot-1', record.savedAt);
+    expect(io.remove).not.toHaveBeenCalled();
+    expect(actions.status).toHaveBeenCalledWith('Save slots unavailable in this browser context.', true);
+    io.available.mockReturnValue(true);
+    handlers.onDeleteSlot('slot-1', record.savedAt);
+    expect(io.remove).toHaveBeenCalledWith('slot-1');
+    expect(actions.status).toHaveBeenCalledWith('SLOT 1 cleared.');
   });
 
   test('resumes audio in the trusted volume input before changing its value', () => {

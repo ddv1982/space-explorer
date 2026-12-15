@@ -2,13 +2,12 @@ import type { SaveSlotId, SaveSlotViewModel } from '@/systems/SaveSlotStorage';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import type { VisualQualityTier } from '@/config/visualQuality';
 import type { ShipSystems, ShipSystemSlot } from '@/config/shipSystems';
+import type { FlightActions } from '@/ui/checkpoints';
 
-export interface PauseOverlayHandlers {
+export interface PauseOverlayHandlers extends FlightActions {
   onResume: () => void;
   onMainMenu: () => void;
-  onSaveSlot: (slotId: SaveSlotId) => void;
-  onLoadSlot: (slotId: SaveSlotId) => void;
-  onDeleteSlot: (slotId: SaveSlotId) => void;
+  onSaveSlot: (slotId: SaveSlotId, savedAt: string | null) => void;
   onSelectDifficulty: (tier: GameplayDifficultyTier) => boolean;
   onSelectQuality: (tier: VisualQualityTier) => boolean;
   onCycleSystem: (slot: ShipSystemSlot) => void;

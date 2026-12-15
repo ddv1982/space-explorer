@@ -1,8 +1,8 @@
 import { setSelectedShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { difficultyNames, getGameplayDifficultyTier, setGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getVisualQualityTier, setVisualQualityTier } from '@/config/visualQuality';
-import { createArmingAction } from '@/systems/armingAction';
 import {
+  AUTOSAVE_SLOT_ID,
   getSaveSlotName,
   readSaveSlot,
   deleteSaveSlot,
@@ -32,7 +32,7 @@ const browser = {
   remove: deleteSaveSlot,
 };
 
-/** All launch buttons share one latch until the scene closes. Delete confirmation belongs to this visit. */
+/** All launch buttons share one latch until the scene closes. */
 export function menuActions(deck: Deck, io = browser) {
   let pending = false;
   const start = (run: () => void) => {
@@ -40,17 +40,16 @@ export function menuActions(deck: Deck, io = browser) {
     pending = true;
     run();
   };
-  const confirm = createArmingAction<SaveSlotId>((id) => {
-    if (io.remove(id)) deck.status(`${getSaveSlotName(id)} cleared.`);
-    else deck.status('Failed to delete slot. Check browser storage permissions.', true);
-  });
-  const available = () => {
+  function selected(id: SaveSlotId, savedAt: string) {
     deck.click();
-    if (io.available()) return true;
-    confirm.cancel();
-    deck.status('Save slots unavailable in this browser context.', true);
-    return false;
-  };
+    if (!io.available()) {
+      deck.status('Save slots unavailable in this browser context.', true);
+      return;
+    }
+    const record = io.read(id);
+    if (record?.savedAt === savedAt) return record;
+    deck.status('Checkpoint changed. Select it again.', true);
+  }
   const handlers: MenuViewHandlers = {
     onSelectHull(hull) {
       if (pending) return false;
@@ -59,25 +58,30 @@ export function menuActions(deck: Deck, io = browser) {
       deck.showHull(hull);
       return true;
     },
-    onNewRun: () =>
+    onNewRun(savedAt) {
+      if ((io.read(AUTOSAVE_SLOT_ID)?.savedAt ?? null) !== savedAt) {
+        deck.status('Autosave changed. Select New Run again.', true);
+        return;
+      }
       start(() => {
         deck.click();
         deck.launch();
-      }),
+      });
+    },
     onExpedition: (mode, seed) =>
       start(() => {
         deck.click();
         deck.expedition(mode, seed);
       }),
-    onToggleSettings: deck.click,
-    onLoadSlot(id) {
-      if (!available()) return;
-      const record = io.read(id);
-      if (!record) return deck.status(`${getSaveSlotName(id)} is empty.`, true);
-      start(() => deck.resume(record));
+    onTogglePanel: deck.click,
+    onLoadSlot(id, savedAt) {
+      const record = selected(id, savedAt);
+      if (record) start(() => deck.resume(record));
     },
-    onDeleteSlot(id) {
-      if (available() && !confirm.trigger(id)) deck.status(`Tap DEL again to confirm ${getSaveSlotName(id)}.`);
+    onDeleteSlot(id, savedAt) {
+      if (!selected(id, savedAt)) return;
+      if (io.remove(id)) deck.status(`${getSaveSlotName(id)} cleared.`);
+      else deck.status('Delete failed. Check browser storage.', true);
     },
     settings: {
       difficulty: io.difficulty(),
