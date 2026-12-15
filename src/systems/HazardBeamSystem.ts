@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HazardBeam } from '../entities/HazardBeam';
 import { BEAM_HIT_FRACTION, LATTICE_CORE_SPACING } from '../entities/hazardBeamGeometry';
-import { getCombatBounds } from '../utils/layout';
+import { getMovementBounds } from '../utils/layout';
 import type { BossBeamShot } from '../entities/enemies/boss/volleys';
 
 const SOLAR_FLARE_TINT = 0xffb066;
@@ -23,11 +23,11 @@ const LASER_LATTICE_ACTIVE_MS = 2200;
 export class HazardBeamSystem {
   private scene!: Phaser.Scene;
   private group!: Phaser.Physics.Arcade.Group;
-  /** Gap centre of the last lattice, so a quick follow-up curtain keeps its gap within reach. */
-  private lastLatticeGapCenter: number | null = null;
+  /** Keep the previous opening aligned with the live curtain even after a resize. */
+  private lastGapFraction: number | null = null;
 
   create(scene: Phaser.Scene): void {
-    this.lastLatticeGapCenter = null;
+    this.lastGapFraction = null;
     this.scene = scene;
     this.group = scene.physics.add.group({
       // Uncapped: a wide-screen lattice curtain alone can need 60+ beams, and two can overlap.
@@ -47,7 +47,7 @@ export class HazardBeamSystem {
    * bullets. It spans the full height (no flying under it) with one telegraphed gap to thread.
    */
   spawnSolarFlare(intensity: number): void {
-    const viewport = getCombatBounds(this.scene);
+    const viewport = getMovementBounds(this.scene);
     const fromLeft = Phaser.Math.Between(0, 1) === 0;
     const thickness = 26 + intensity * 14;
     const speed = 150 + intensity * 110;
@@ -92,7 +92,7 @@ export class HazardBeamSystem {
    * enough for an inertial ship to reach the gap from the far edge.
    */
   spawnLaserLattice(intensity: number): void {
-    const viewport = getCombatBounds(this.scene);
+    const viewport = getMovementBounds(this.scene);
     const thickness = 22 + intensity * 10;
     const gapWidth = Phaser.Math.Clamp(130 - intensity * 40, 80, 130);
     // Back-to-back lattices (Terminus fires one every 3.4 s) leave ~1.2 s between the previous
@@ -100,13 +100,11 @@ export class HazardBeamSystem {
     // Keeping the new gap within LATTICE_FOLLOW_UP_REACH of the last one keeps that reachable.
     const fullMin = viewport.left + viewport.width * 0.25;
     const fullMax = viewport.right - viewport.width * 0.25;
-    // After a resize the last gap can sit outside the new range; anchor on its nearest valid point.
-    const anchor =
-      this.lastLatticeGapCenter === null ? null : Phaser.Math.Clamp(this.lastLatticeGapCenter, fullMin, fullMax);
+    const anchor = this.lastGapFraction === null ? null : viewport.left + this.lastGapFraction * viewport.width;
     const minCenter = anchor === null ? fullMin : Math.max(fullMin, anchor - LATTICE_FOLLOW_UP_REACH);
     const maxCenter = anchor === null ? fullMax : Math.min(fullMax, anchor + LATTICE_FOLLOW_UP_REACH);
     const gapCenter = Phaser.Math.Between(Math.round(minCenter), Math.round(maxCenter));
-    this.lastLatticeGapCenter = gapCenter;
+    this.lastGapFraction = (gapCenter - viewport.left) / viewport.width;
     const farthest = Math.max(gapCenter - viewport.left, viewport.right - gapCenter);
     const telegraphMs = Math.round(LATTICE_TELEGRAPH_BASE_MS + LATTICE_TELEGRAPH_REACH_MS * Math.sqrt(farthest));
     const beam = {
@@ -143,7 +141,7 @@ export class HazardBeamSystem {
 
   /** A boss's beam: straight down from under its hull to below the screen, after its own telegraph. */
   launchBossBeam(shot: BossBeamShot): void {
-    const bottom = getCombatBounds(this.scene).bottom + 30;
+    const bottom = getMovementBounds(this.scene).bottom + 30;
     this.launchBeam({
       x: shot.x,
       y: (shot.top + bottom) / 2,

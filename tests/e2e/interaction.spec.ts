@@ -77,8 +77,21 @@ test('panoramic flight keeps controls, ship and physics together across a live r
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await current())?.playerX).toBeGreaterThan(1250);
   await page.setViewportSize({ width: 2048, height: 864 });
-  await expect.poll(async () => (await current())?.playerX).toBeGreaterThan(1640);
-  expect((await current())!.playerX).toBeLessThan(1664);
+  await expect.poll(async () => (await current())?.playerX).toBeGreaterThan(1724);
+  expect((await current())!.playerX).toBeLessThanOrEqual(1727);
+  // A shot fired beyond the 1280 px field must survive long enough to travel up the flank.
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () =>
+      (await snapshot(page)).objects.some(
+        (o) => o.active && o.textureKey === 'player-bullet' && o.x > 1280 && o.y < 600
+      )
+    )
+    .toBe(true);
+  await page.keyboard.up('Space');
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect.poll(async () => (await current())?.playerX).toBeLessThanOrEqual(1268);
+  expect((await current())!.playerX).toBeGreaterThan(1250);
   await page.keyboard.up('ArrowRight');
   assertNoBrowserErrors();
 });

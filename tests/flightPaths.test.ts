@@ -1,4 +1,4 @@
-import { combatWidth, encounterWidth, flightInset, flightX } from '../src/utils/flightFrame';
+import { combatWidth, encounterWidth, flightInset, flightX, movementBuffer } from '../src/utils/flightFrame';
 import { expect, test } from 'bun:test';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
@@ -67,6 +67,9 @@ test('the high resolution hemisphere covers every visible horizon pixel in eithe
 test('scenery can grow beyond combat without moving flight bearings apart', () => {
   const full = { width: 3440, height: 1440 };
   const half = { width: 1720, height: 1440 };
+  expect(movementBuffer(full)).toBe(80);
+  expect(movementBuffer({ width: 1320, height: 600 })).toBe(20);
+  expect(movementBuffer({ width: 1920, height: 1080 })).toBe(0);
   expect(combatWidth(full)).toBe(1280);
   expect(encounterWidth(full)).toBe(1280);
   expect(combatWidth({ width: 2560, height: 1080 })).toBe(1280);
@@ -76,6 +79,7 @@ test('scenery can grow beyond combat without moving flight bearings apart', () =
   expect(combatWidth({ width: 2520, height: 1080 })).toBe(1280);
   for (const height of [600, 720, 1080, 1440]) {
     expect(combatWidth({ width: 1280, height })).toBe(1280);
+    expect(movementBuffer({ width: 1280, height })).toBe(0);
     expect(flightInset({ width: 1280, height })).toBe(0);
   }
   expect(combatWidth(half)).toBe(half.width);

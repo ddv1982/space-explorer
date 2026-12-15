@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { outsideFlightArea } from '@/utils/flightFrame';
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
@@ -71,15 +71,7 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
       );
     }
 
-    const { main } = this.scene.cameras;
-    const padding = 20;
-
-    if (
-      this.x < -padding ||
-      this.x > combatWidth(main) + padding ||
-      this.y > main.height + padding ||
-      this.y < -padding
-    ) {
+    if (outsideFlightArea(this.scene.cameras.main, this.x, this.y)) {
       this.kill();
     }
   }

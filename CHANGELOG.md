@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.2.4] - 2026-12-15
+
+### More room to dodge
+
+- On panoramic screens you can fly up to 80 pixels beyond each side of the fight. Braking starts later and the glow follows the new limit. Formations, objectives and controls stay in place.
+- Shots, laser curtains, solar flares and asteroid walls reach the extra space. Split windows and standard displays keep their full play area.
+
 ## [14.2.3] - 2026-12-15
 
 ### Softer flight limits

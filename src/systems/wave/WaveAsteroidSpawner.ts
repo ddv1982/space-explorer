@@ -2,7 +2,7 @@ import { asteroidRandom } from '../gameplayRandom';
 import Phaser from 'phaser';
 import type { Asteroid, AsteroidSpawnConfig } from '../../entities/Asteroid';
 import type { LevelConfig, LevelSectionConfig, ScriptedHazardConfig } from '../../config/LevelsConfig';
-import { getCombatBounds } from '../../utils/layout';
+import { getCombatBounds, getMovementBounds } from '../../utils/layout';
 
 const ASTEROID_SPAWN_Y = -50;
 /** Ambient rocks reach right up to the screen edges, so hugging a wall is not a safe spot. */
@@ -19,7 +19,7 @@ export class WaveAsteroidSpawner {
     private readonly scene: Phaser.Scene,
     private readonly asteroidGroup: Phaser.Physics.Arcade.Group
   ) {
-    this.corridorGapCenter = this.getViewportCenterX();
+    this.corridorGapCenter = getCombatBounds(scene).centerX;
   }
 
   spawnAsteroids(
@@ -47,9 +47,9 @@ export class WaveAsteroidSpawner {
   spawnMirroredAsteroids(leftSpeed: number, rightSpeed: number): void {
     const { min, max } = this.getHorizontalRange(70);
     const leftX = asteroidRandom.between(min, Math.min(max, min + 80));
-    const rightX = this.clampX(this.getViewportWidth() - leftX, 70);
-    const centerX = this.getViewportCenterX();
-    const fallDistance = getCombatBounds(this.scene).height * CROSSFIRE_MEET_HEIGHT - ASTEROID_SPAWN_Y;
+    const { centerX, height } = getCombatBounds(this.scene);
+    const rightX = 2 * centerX - leftX;
+    const fallDistance = height * CROSSFIRE_MEET_HEIGHT - ASTEROID_SPAWN_Y;
 
     this.spawnSingleAsteroid(leftX, leftSpeed, { velocityX: ((centerX - leftX) * leftSpeed) / fallDistance });
     this.spawnSingleAsteroid(rightX, rightSpeed, { velocityX: ((centerX - rightX) * rightSpeed) / fallDistance });
@@ -58,8 +58,7 @@ export class WaveAsteroidSpawner {
   spawnEdgeAsteroids(hazard: ScriptedHazardConfig): void {
     const corridorWidth = Phaser.Math.Clamp(hazard.corridorWidth ?? 190, 150, 240);
     const laneCount = Phaser.Math.Clamp(hazard.laneCount ?? 2, 1, 3);
-    const viewportWidth = this.getViewportWidth();
-    const viewportCenterX = this.getViewportCenterX();
+    const { width: viewportWidth, centerX: viewportCenterX } = getCombatBounds(this.scene);
     const sidePadding = Math.min(170, viewportWidth / 2);
 
     this.corridorGapCenter = Phaser.Math.Clamp(
@@ -86,8 +85,7 @@ export class WaveAsteroidSpawner {
     };
 
     // Each wall runs from the corridor edge all the way to the screen edge.
-    const viewportLeft = getCombatBounds(this.scene).left;
-    const viewportRight = viewportLeft + viewportWidth;
+    const { left: viewportLeft, right: viewportRight } = getMovementBounds(this.scene);
     const leftCount = Math.max(laneCount, Math.ceil((leftEdge - viewportLeft) / CORRIDOR_ROCK_SPACING));
     const rightCount = Math.max(laneCount, Math.ceil((viewportRight - rightEdge) / CORRIDOR_ROCK_SPACING));
 
@@ -125,31 +123,14 @@ export class WaveAsteroidSpawner {
     return this.asteroidGroup.get(x, y) as Asteroid | null;
   }
 
-  private getViewportWidth(): number {
-    return getCombatBounds(this.scene).width;
-  }
-
-  private getViewportCenterX(): number {
-    return getCombatBounds(this.scene).centerX;
-  }
-
   private getRandomX(padding: number): number {
     const { min, max } = this.getHorizontalRange(padding);
     return asteroidRandom.between(min, max);
   }
 
-  private clampX(x: number, padding: number): number {
-    const { min, max } = this.getHorizontalRange(padding);
-    return Phaser.Math.Clamp(x, min, max);
-  }
-
   private getHorizontalRange(padding: number): { min: number; max: number } {
-    const viewportWidth = this.getViewportWidth();
-    const effectivePadding = Math.min(padding, viewportWidth / 2);
-
-    return {
-      min: effectivePadding,
-      max: Math.max(effectivePadding, viewportWidth - effectivePadding),
-    };
+    const { left, right, width } = getMovementBounds(this.scene);
+    const effectivePadding = Math.min(padding, width / 2);
+    return { min: left + effectivePadding, max: right - effectivePadding };
   }
 }

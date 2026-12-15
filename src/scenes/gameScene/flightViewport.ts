@@ -1,20 +1,27 @@
 import Phaser from 'phaser';
 import { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { HazardBeam } from '@/entities/HazardBeam';
+import { PowerUp } from '@/entities/PowerUp';
 import type { Player } from '@/entities/Player';
-import { getCombatBounds, getViewportLayout } from '@/utils/layout';
+import { getCombatBounds, getMovementBounds, getViewportLayout } from '@/utils/layout';
 import { flightInset } from '@/utils/flightFrame';
 
 // A switch between monitors can leave an entire wave outside the new lane.
 // Move live bodies, including warning beams with disabled collisions, without respawning them.
-function reframeBodies(scene: Phaser.Scene, scaleX: number, scaleY: number) {
-  if (scaleX === 1 && scaleY === 1) return;
+function reframeBodies(scene: Phaser.Scene, player: Player, scaleX: number, scaleY: number) {
+  const previous = (player.body as Phaser.Physics.Arcade.Body).customBoundsRectangle;
+  const next = getMovementBounds(scene);
+  const flightScale = next.width / previous.width;
+  const offset = next.left - previous.left * flightScale;
+  if (scaleX === 1 && scaleY === 1 && flightScale === 1) return;
   for (const body of scene.physics.world.bodies) {
     const sprite = body.gameObject;
     if (!(sprite instanceof Phaser.Physics.Arcade.Sprite) || !sprite.active) continue;
     if (sprite instanceof EnemyBase) sprite.reframe(scaleX, scaleY);
-    sprite.setPosition(sprite.x * scaleX, sprite.y * scaleY);
-    if (sprite instanceof HazardBeam) sprite.reframe(scaleX, scaleY);
+    // Formations and drops stay in the combat field. Ships' fire and hazards follow the pilot's limits.
+    const inField = sprite instanceof EnemyBase || sprite instanceof PowerUp;
+    sprite.setPosition(inField ? sprite.x * scaleX : sprite.x * flightScale + offset, sprite.y * scaleY);
+    if (sprite instanceof HazardBeam) sprite.reframe(flightScale, scaleY);
     body.updateFromGameObject();
   }
 }
@@ -27,8 +34,8 @@ export function syncSceneViewport(scene: Phaser.Scene, player?: Player) {
   const scaleX = previous.width > 0 ? field.width / previous.width : 1;
   const scaleY = previous.height > 0 ? field.height / previous.height : 1;
   if (player) {
-    reframeBodies(scene, scaleX, scaleY);
-    clampPlayerToViewport(scene, player);
+    reframeBodies(scene, player, scaleX, scaleY);
+    syncPlayerBounds(player);
   }
   // World x=0 stays at the left of the fight. A single camera sees scenery on both sides.
   scene.cameras.main
@@ -40,14 +47,15 @@ export function syncSceneViewport(scene: Phaser.Scene, player?: Player) {
   return { ...viewport, inset, scaleX, scaleY };
 }
 
-function clampPlayerToViewport(scene: Phaser.Scene, player: Player): void {
-  if (!player.body) return;
-  const viewport = getCombatBounds(scene);
+export function syncPlayerBounds(player: Player): void {
+  const viewport = getMovementBounds(player.scene);
+  const body = player.body as Phaser.Physics.Arcade.Body;
+  body.setBoundsRectangle(new Phaser.Geom.Rectangle(viewport.left, 0, viewport.width, viewport.height));
   const halfWidth = player.displayWidth / 2;
   const halfHeight = player.displayHeight / 2;
   player.setPosition(
     Phaser.Math.Clamp(player.x, viewport.left + halfWidth, viewport.right - halfWidth),
     Phaser.Math.Clamp(player.y, viewport.top + halfHeight, viewport.bottom - halfHeight)
   );
-  (player.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+  body.updateFromGameObject();
 }

@@ -84,9 +84,12 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     if (config.gapX) {
       // Project from the launch pose: keep the marked opening wide enough on shrink
       // and widen the visible cores on growth so the ordinary spaces never exceed 16 px.
+      // The sprite has already moved with the new left edge. Undo the scaled gap adjustment
+      // from the last resize before applying the new one.
+      this.x -= config.gapX * Math.max(0, 1 - this.latticeScale) * scaleX;
       this.latticeScale *= scaleX;
       const ratio = this.latticeScale;
-      this.x = config.x * ratio + config.gapX * Math.max(0, 1 - ratio);
+      this.x += config.gapX * Math.max(0, 1 - ratio);
       const extraCore = Math.max(0, ratio - 1) * LATTICE_CORE_SPACING;
       width = config.width * ratio + extraCore / BEAM_HIT_FRACTION;
     }

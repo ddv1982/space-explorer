@@ -18,15 +18,17 @@ export interface FlightParams {
   bankResponseMs: number;
 }
 
-const EDGE_BRAKING_DISTANCE = 140;
+const BRAKING_INSIDE_FIELD = 40;
 
 /** Signed braking strength: -1 at the left limit, +1 at the right, zero in open space. */
-export function edgePressure(x: number, width: number): number {
-  const room = Math.min(x, width - x) - FLIGHT_EDGE_MARGIN;
-  if (room >= EDGE_BRAKING_DISTANCE) return 0;
+export function edgePressure(x: number, width: number, buffer: number): number {
+  if (!buffer) return 0;
+  const distance = BRAKING_INSIDE_FIELD + buffer;
+  const room = Math.min(x, width - x) + buffer - FLIGHT_EDGE_MARGIN;
+  if (room >= distance) return 0;
   const side = x < width / 2 ? -1 : 1;
   // Settle at subpixel distance instead of creeping forever under held input.
-  return room <= 0.5 ? side : side * (1 - room / EDGE_BRAKING_DISTANCE) ** 2;
+  return room <= 0.5 ? side : side * (1 - room / distance) ** 2;
 }
 
 function limitOutward(vx: number, pressure: number, maxSpeed: number): number {

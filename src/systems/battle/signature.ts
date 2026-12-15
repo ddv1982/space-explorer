@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { clampFlightX } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { ShipHullId } from '@/config/shipHulls';
 import type { Boss } from '@/entities/enemies/Boss';
@@ -97,7 +97,7 @@ export class Signature {
       case 'leviathan':
         for (let i = 0; i < 2; i++) {
           const escort = (this.escorts[i] ??= scene.add.image(0, 0, 'helper-ship').setDepth(4.5).setTint(0x87ffcc));
-          const escortX = Math.max(14, Math.min(combatWidth(scene.scale) - 14, x + (i === 0 ? -56 : 56)));
+          const escortX = clampFlightX(scene.scale, x + (i === 0 ? -56 : 56), 14);
           escort.setVisible(true).setPosition(escortX, y + 12);
           if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, {}, 'dart');
         }

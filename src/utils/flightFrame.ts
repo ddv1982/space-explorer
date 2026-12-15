@@ -6,6 +6,7 @@ interface Size {
 /** Half the logical hull width, shared by touch steering, dash and automatic braking. */
 export const FLIGHT_EDGE_MARGIN = 18;
 
+const MAX_FLIGHT_BUFFER = 80;
 const PANORAMIC_WIDTH = 1280;
 const MIN_ENCOUNTER_WIDTH = 1024;
 
@@ -19,6 +20,37 @@ export function combatWidth({ width, height }: Size): number {
   if (width >= ultrawide || standard <= PANORAMIC_WIDTH) return PANORAMIC_WIDTH;
   const blend = (width - standard) / (ultrawide - standard);
   return Math.round(standard + (PANORAMIC_WIDTH - standard) * blend);
+}
+
+/** Use only the visible sky outside combat. Keep the centre and all formation bearings fixed. */
+export function movementBuffer(size: Size, width = combatWidth(size)): number {
+  return Math.min(MAX_FLIGHT_BUFFER, (size.width - width) / 2);
+}
+
+/** Store an aim point relative to the pilot's range so it survives a change of window shape. */
+export function movementFraction(size: Size, x: number): number {
+  const width = combatWidth(size);
+  const buffer = movementBuffer(size, width);
+  return (x + buffer) / (width + 2 * buffer);
+}
+
+export function movementX(size: Size, fraction: number): number {
+  const width = combatWidth(size);
+  const buffer = movementBuffer(size, width);
+  return fraction * (width + 2 * buffer) - buffer;
+}
+
+export function clampFlightX(size: Size, x: number, margin = 0): number {
+  const width = combatWidth(size);
+  const inset = margin - movementBuffer(size, width);
+  return Math.max(inset, Math.min(width - inset, x));
+}
+
+/** Projectiles are culled every frame, without allocating a bounds object per shot. */
+export function outsideFlightArea(size: Size, x: number, y: number, padding = 20): boolean {
+  const width = combatWidth(size);
+  const reach = movementBuffer(size, width) + padding;
+  return x < -reach || x > width + reach || y < -padding || y > size.height + padding;
 }
 
 /** Ordinary waves keep their previous spacing, leaving the shoulders open for manoeuvres. */

@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { outsideFlightArea } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { BULLET_SPEED } from '../config/constants';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
@@ -115,9 +115,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
       );
     }
 
-    const width = combatWidth(this.scene.cameras.main);
-    const { height } = this.scene.cameras.main;
-    if (this.x < -20 || this.x > width + 20 || this.y < -20 || this.y > height + 20) {
+    if (outsideFlightArea(this.scene.cameras.main, this.x, this.y)) {
       this.kill();
     }
   }

@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { combatWidth, movementBuffer } from '@/utils/flightFrame';
 import { surveySignal } from '../shared/surveySignal';
 import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
@@ -74,7 +74,10 @@ export function createFlightLandscape(
     const width = combatWidth(scene.scale);
     const pressure = player.isAlive ? player.edgePressure : 0;
     wash.setVisible(pressure !== 0);
-    if (pressure) wash.setPosition(pressure < 0 ? 0 : width, player.y).setAlpha(0.65 * Math.abs(pressure));
+    if (pressure) {
+      const buffer = movementBuffer(scene.scale, width);
+      wash.setPosition(pressure < 0 ? -buffer : width + buffer, player.y).setAlpha(0.65 * Math.abs(pressure));
+    }
     const pulse = orbit.updateWeather(delta);
     if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) {
       audioManager.playDiscoveryNote(-12, 0.18);

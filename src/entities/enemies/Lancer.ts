@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { clampFlightX, movementFraction, movementX } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase } from './EnemyBase';
 import { LANCER_FIRE_RATE, LANCER_HP, LANCER_SCORE, LANCER_SPEED, LANCER_TELEGRAPH_MS } from '../../config/constants';
@@ -8,7 +8,7 @@ type LancerPhase = 'descend' | 'idle' | 'telegraph';
 
 export class Lancer extends EnemyBase {
   private bulletGroup: Phaser.Physics.Arcade.Group | null = null;
-  lock: { x: number; y: number } | null = null;
+  lock: { x: number; y: number; normX: number | null } | null = null;
   private phase: LancerPhase = 'descend';
   private holdY: number = 130;
   private cycleStart: number = 0;
@@ -42,7 +42,8 @@ export class Lancer extends EnemyBase {
   override reframe(scaleX: number, scaleY: number) {
     super.reframe(scaleX, scaleY);
     if (this.lock) {
-      this.lock.x *= scaleX;
+      // An untargeted bolt fires straight down from the enemy's combat lane.
+      this.lock.x = this.lock.normX === null ? this.lock.x * scaleX : movementX(this.scene.scale, this.lock.normX);
       this.lock.y *= scaleY;
     }
   }
@@ -62,11 +63,9 @@ export class Lancer extends EnemyBase {
         this.phase = 'telegraph';
         this.telegraphStart = time;
         const target = this.flightTarget?.();
-        const x =
-          target && this.aimLead
-            ? Phaser.Math.Clamp(target.x + this.aimLead, 0, combatWidth(this.scene.cameras.main))
-            : target?.x;
-        this.lock = { x: x ?? this.x, y: target?.y ?? this.y + 400 };
+        const view = this.scene.scale;
+        const x = target && this.aimLead ? clampFlightX(view, target.x + this.aimLead) : (target?.x ?? this.x);
+        this.lock = { x, normX: target ? movementFraction(view, x) : null, y: target?.y ?? this.y + 400 };
         // A hit can clear the tint, so keep a static warning when blinking is disabled.
         if (this.steady) this.pose(2);
         this.setTint(0xffd27a);
