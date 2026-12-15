@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [17.1.2] - 2026-12-16
+
+### Tire tracks
+
+- The Nomad buggy and Atlas crawler now leave tracks across the full width of the terrain you drive over. Tracks stay in place when you turn around or resize the window and clear when you leave the planet.
+
 ## [17.1.1] - 2026-12-15
 
 ### Surface performance
