@@ -169,6 +169,7 @@ interface RefitViewConfig {
   state: PlayerStateData;
   onLog: () => void;
   onFleet: () => void;
+  onLand: () => void;
   onTune?: () => void;
   credits: number;
   nextApproach: string;
@@ -261,13 +262,24 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     opener = hangar;
     config.onFleet();
   };
+  const land = h(
+    'button',
+    {
+      type: 'button',
+      className: 'ui-btn refit__land refit__tool',
+      'aria-label': 'Land on ' + config.levelConfig.planetName,
+    },
+    'Land'
+  );
+  land.onclick = config.onLand;
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
     h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`),
     starChart(config.state.level),
-    hangar
+    hangar,
+    land
   );
   const root = h(
     'section',

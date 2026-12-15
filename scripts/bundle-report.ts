@@ -11,6 +11,10 @@ const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 1950;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
+// The optional expedition game loads only after Land or Atlas. Keep the existing
+// campaign budgets, and count both games against the unchanged total JS limit.
+const SURFACE_GZIP_KB = 18;
+const SURFACE_RAW_KB = 42;
 
 interface BundleArgs {
   check: boolean;
@@ -224,8 +228,13 @@ async function main() {
   const appJsReport = jsReport.filter((item) => !/\/phaser-[^/]+\.js$/.test(item.file));
   const totalAppJsRawBytes = appJsReport.reduce((sum, item) => sum + item.rawBytes, 0);
   const appGzipBytes = appJsReport.reduce((sum, item) => sum + item.gzipBytes, 0);
-  const remaining = maxAppJsKb * 1024 - totalAppJsRawBytes;
-  const remainingGzip = maxAppJsGzipKb * 1024 - appGzipBytes;
+  const surface = appJsReport.filter((item) => /\/SurfaceScene-[^/]+\.js$/.test(item.file));
+  const surfaceRaw = surface.reduce((size, item) => size + item.rawBytes, 0);
+  const surfaceGzip = surface.reduce((size, item) => size + item.gzipBytes, 0);
+  const coreRaw = totalAppJsRawBytes - surfaceRaw;
+  const coreGzip = appGzipBytes - surfaceGzip;
+  const remaining = maxAppJsKb * 1024 - coreRaw;
+  const remainingGzip = maxAppJsGzipKb * 1024 - coreGzip;
   const largestJs = jsReport[0];
 
   console.log(`Bundle report (${report.length} files in dist)`);
@@ -235,7 +244,10 @@ async function main() {
     `Application JavaScript: ${formatKb(totalAppJsRawBytes)} raw / ${formatKb(appGzipBytes)} gzip (Phaser excluded)`
   );
   console.log(
-    `Application JS budget: ${formatKb(Math.abs(remaining))} raw ${remaining < 0 ? 'over limit' : 'remaining'}, ` +
+    `Optional surface JS: ${formatKb(surfaceRaw)} raw / ${formatKb(surfaceGzip)} gzip (limit ${SURFACE_RAW_KB} / ${SURFACE_GZIP_KB} KiB)`
+  );
+  console.log(
+    `Core JS budget: ${formatKb(Math.abs(remaining))} raw ${remaining < 0 ? 'over limit' : 'remaining'}, ` +
       `${formatKb(Math.abs(remainingGzip))} gzip ${remainingGzip < 0 ? 'over limit' : 'remaining'}`
   );
 
@@ -275,17 +287,19 @@ async function main() {
     violations.push(`Total JS size is ${formatKb(totalJsRawBytes)} (max ${maxTotalJsKb.toFixed(2)} KiB)`);
   }
 
-  if (totalAppJsRawBytes > maxAppJsKb * 1024) {
-    violations.push(`Application JS size is ${formatKb(totalAppJsRawBytes)} (max ${maxAppJsKb.toFixed(2)} KiB)`);
+  if (surfaceRaw > SURFACE_RAW_KB * 1024 || surfaceGzip > SURFACE_GZIP_KB * 1024)
+    violations.push('Surface scene exceeds its lazy JS budget');
+  if (coreRaw > maxAppJsKb * 1024) {
+    violations.push(`Core JS size is ${formatKb(coreRaw)} (max ${maxAppJsKb.toFixed(2)} KiB)`);
   }
 
-  if (appGzipBytes > maxAppJsGzipKb * 1024) {
-    violations.push(`Application JS gzip size is ${formatKb(appGzipBytes)} (max ${maxAppJsGzipKb.toFixed(2)} KiB)`);
+  if (coreGzip > maxAppJsGzipKb * 1024) {
+    violations.push(`Core JS gzip size is ${formatKb(coreGzip)} (max ${maxAppJsGzipKb.toFixed(2)} KiB)`);
   }
 
   if (violations.length === 0) {
     console.log(
-      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} KiB, total <= ${maxTotalKb.toFixed(2)} KiB, largest JS <= ${maxJsAssetKb.toFixed(2)} KiB, total JS <= ${maxTotalJsKb.toFixed(2)} KiB, app JS <= ${maxAppJsKb.toFixed(2)} KiB raw / ${maxAppJsGzipKb.toFixed(2)} KiB gzip)`
+      `CHECK PASSED (largest <= ${maxAssetKb.toFixed(2)} KiB, total <= ${maxTotalKb.toFixed(2)} KiB, largest JS <= ${maxJsAssetKb.toFixed(2)} KiB, total JS <= ${maxTotalJsKb.toFixed(2)} KiB, core JS <= ${maxAppJsKb.toFixed(2)} KiB raw / ${maxAppJsGzipKb.toFixed(2)} KiB gzip)`
     );
     return;
   }

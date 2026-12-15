@@ -1,0 +1,422 @@
+.field {
+  pointer-events: auto;
+  touch-action: none;
+  --pad: clamp(12px, 3cqmin, 36px);
+  --glass: linear-gradient(115deg, #051326f5, #061728d9);
+  font-size: 16px;
+  line-height: 1.28;
+  letter-spacing: 0.45px;
+}
+.field .ui-btn {
+  --fs: 14px;
+  letter-spacing: 1px;
+}
+.field__loading,
+.field__title,
+.field__note,
+.field .radio {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.field__loading,
+.field__title {
+  top: 12%;
+  text-align: center;
+  text-shadow:
+    0 2px 6px #000b1d,
+    0 0 20px #000b1d;
+  color: white;
+  width: 94%;
+}
+.field__title h1,
+.atlas h1,
+.atlas h2 {
+  font: 700 clamp(21px, 3.8cqw, 50px)/1.2 var(--f-display);
+  color: white;
+  margin-top: 6px;
+}
+.field__title small,
+.atlas small,
+.field__top small {
+  font: 14px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--c-cyan-bright);
+}
+.field__skip {
+  position: absolute;
+  bottom: var(--pad);
+  right: var(--pad);
+}
+.field .radio {
+  top: 14%;
+  font-size: clamp(16px, 1.8cqw, 22px);
+  width: min(90%, 620px);
+  pointer-events: none;
+}
+.field__hud {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#010817a8, transparent 23%, transparent 71%, #02091cb8);
+}
+.field__top,
+.field__bottom,
+.field__drive,
+.field__tones,
+.atlas header,
+.atlas__actions,
+.atlas__samples {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.field__top,
+.field__bottom {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  justify-content: space-between;
+}
+.field__top {
+  top: var(--pad);
+}
+.field__top div {
+  margin-right: auto;
+  display: grid;
+  text-shadow: 0 2px 4px #000;
+}
+.field__top strong {
+  font: 700 clamp(18px, 2.1cqw, 30px) var(--f-display);
+  color: white;
+}
+.field__bottom {
+  bottom: calc(var(--pad) + 22px);
+}
+.field__bearing,
+.field__note {
+  background: var(--glass);
+  padding: 10px 16px;
+  border-left: 2px solid var(--c-cyan);
+  font: 15px/1.35 var(--f-mono);
+  color: var(--t-primary);
+}
+.field__drive .ui-btn {
+  min-width: 55px;
+  min-height: 52px;
+  touch-action: none;
+  user-select: none;
+}
+.field__drive .ui-btn:active {
+  --fill: #84edff;
+  color: var(--c-ink);
+}
+.field__drive .ui-btn--primary {
+  min-width: 96px;
+}
+.field__note {
+  top: 17%;
+  width: min(90%, 480px);
+  font: 600 17px/1.35 var(--f-label);
+  pointer-events: none;
+}
+.field__note:empty {
+  display: none;
+}
+.field__note strong {
+  display: block;
+  color: var(--c-cyan-bright);
+  margin-bottom: 3px;
+}
+.field__help {
+  position: absolute;
+  bottom: var(--pad);
+  right: var(--pad);
+  font: 12px var(--f-mono);
+  white-space: pre;
+  color: #d4e6f4;
+}
+.field__panel {
+  gap: 12px;
+  max-width: 470px;
+  line-height: 1.45;
+  overflow-y: auto;
+}
+.field__panel .ui-heading {
+  margin-bottom: 0;
+}
+.field__tones .ui-btn {
+  flex: 1;
+}
+@media (pointer: coarse) {
+  .field__help {
+    display: none;
+  }
+  .field__bottom {
+    bottom: var(--pad);
+  }
+}
+@container layer (max-width:890px) {
+  .field__bottom {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+    bottom: 12px;
+  }
+  .field__drive {
+    justify-content: center;
+    gap: 5px;
+  }
+  .field__drive .ui-btn {
+    min-width: 0;
+    flex: 1;
+    max-width: 82px;
+    padding-inline: 0;
+    --fs: 13px;
+  }
+  .field__drive .ui-btn--primary {
+    flex: 1.55;
+    max-width: 110px;
+  }
+  .field__bearing {
+    align-self: center;
+    font-size: 13px;
+    padding: 5px 8px;
+    letter-spacing: 0;
+  }
+  .field__help {
+    display: none;
+  }
+}
+@container layer (max-width:620px) {
+  .field__top {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .field__top div {
+    flex-basis: 100%;
+    margin-bottom: 5px;
+  }
+  .field__top .ui-btn {
+    --fs: 12px;
+    padding: 0 4px;
+    flex: 1;
+    letter-spacing: 0.3px;
+  }
+  .field__top .ui-btn:first-of-type {
+    flex: 1.6;
+  }
+  .field__note,
+  .field .radio {
+    top: 130px;
+  }
+  .field__drive .ui-btn {
+    letter-spacing: 0.3px;
+  }
+}
+@container layer (max-height:479px) {
+  .field__top {
+    flex-wrap: nowrap;
+  }
+  .field__top div {
+    flex-basis: auto;
+    margin: 0 auto 0 0;
+  }
+  .field__top small {
+    display: none;
+  }
+  .field__top strong {
+    font-size: 15px;
+  }
+  .field__top .ui-btn {
+    --fs: 12px;
+    padding: 0 6px;
+  }
+  .field__note,
+  .field .radio {
+    top: 62px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .field__drive .ui-btn {
+    min-height: 44px;
+  }
+  .field__bottom {
+    bottom: 6px;
+  }
+  .field__panel {
+    gap: 7px;
+    --sheet-pad: 14px;
+  }
+}
+.atlas {
+  height: 100%;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: clamp(14px, 3cqw, 44px) max(16px, 50cqw - 580px);
+  background: radial-gradient(ellipse at 30% 0, #173854, transparent 62%), #030b19;
+}
+.atlas header {
+  justify-content: space-between;
+}
+.atlas h1 {
+  font-size: clamp(21px, 3cqw, 36px);
+}
+.atlas h2 {
+  font-size: clamp(22px, 3cqw, 34px);
+}
+.atlas__strip {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+  margin: clamp(14px, 3cqh, 32px) 0;
+}
+.atlas__world.ui-btn {
+  --orb: clamp(28px, 4cqw, 49px);
+  padding: 9px 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.atlas__world small {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.atlas__world[data-locked] .chart-planet {
+  filter: saturate(0.2);
+  opacity: 0.48;
+}
+.atlas__detail {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  border: 1px solid #335571;
+  background: #041022df;
+}
+.atlas__photo {
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  --orb: 116px;
+  background: center/cover;
+  overflow: hidden;
+}
+.atlas__photo .chart-planet {
+  box-shadow:
+    0 0 26px #a0eaff55,
+    0 0 0 1px #effaff55;
+  justify-self: start;
+  align-self: start;
+  margin: 28px;
+}
+.atlas[data-moving] .atlas__photo .chart-planet {
+  animation: atlas-turn 80s linear infinite;
+}
+@keyframes atlas-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.atlas__entry {
+  padding: clamp(14px, 2.3cqw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.atlas__entry .radio {
+  position: static;
+  transform: none;
+  width: 100%;
+  font-size: 16px;
+}
+.atlas p {
+  font-size: 17px;
+}
+.atlas summary {
+  padding-block: 11px;
+  cursor: pointer;
+  color: var(--t-primary);
+}
+.atlas__log details {
+  border-block-start: 1px solid #29425a;
+}
+.atlas__log p {
+  padding-bottom: 10px;
+}
+.atlas__actions {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.atlas__samples {
+  gap: 18px;
+  color: var(--t-gold);
+}
+.atlas__cargo {
+  margin-top: 14px;
+  color: var(--t-secondary);
+}
+.atlas__cargo p {
+  padding: 3px 0;
+}
+@container layer (max-width:720px) {
+  .atlas__strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .atlas__world.ui-btn {
+    --orb: 26px;
+    padding: 5px 0;
+  }
+  .atlas__detail {
+    grid-template-columns: 1fr;
+  }
+  .atlas__photo {
+    min-height: clamp(92px, 17cqh, 165px);
+    --orb: 64px;
+  }
+  .atlas__photo .chart-planet {
+    margin: 14px;
+  }
+  .atlas__entry {
+    gap: 7px;
+  }
+  .atlas small {
+    font-size: 12px;
+  }
+  .atlas__entry p {
+    font-size: 15px;
+  }
+  .atlas summary {
+    padding-block: 9px;
+  }
+}
+.field__instrument {
+  display: grid;
+  gap: 12px;
+}
+.field__tones .ui-btn {
+  padding-inline: 3px;
+  letter-spacing: 0.3px;
+  white-space: normal;
+}
+.field__panel:has(.field__instrument) {
+  width: min(96%, 480px);
+}
+@container layer (max-height:380px) {
+  .field__instrument {
+    gap: 5px;
+  }
+  .field__panel .ui-heading {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+.atlas__cargo .atlas__actions {
+  margin-block: 8px;
+}
+.atlas__cargo .ui-btn {
+  min-width: 94px;
+}
+
+.atlas__actions a {
+  text-decoration: none;
+}

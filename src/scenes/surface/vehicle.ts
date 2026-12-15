@@ -1,0 +1,177 @@
+import Phaser from 'phaser';
+import type { Light } from './light';
+import { withCanvasTexture } from '@/utils/generatedTexture';
+import type { Rover } from '@/systems/exploration/rover';
+import { terrain } from '@/systems/exploration/rover';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+
+function tire(scene: Phaser.Scene) {
+  return withCanvasTexture(scene, 'surface-wheel', 64, 64, (ctx) => {
+    ctx.translate(32, 32);
+    for (const [r, fill] of [
+      [31, '#080c19'],
+      [25, '#36364a'],
+      [21, '#101523'],
+      [15, '#8797ad'],
+      [11, '#172335'],
+      [6, '#65eeff'],
+    ] as const) {
+      ctx.beginPath();
+      ctx.fillStyle = fill;
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 18; i++) {
+      ctx.rotate(Math.PI / 9);
+      ctx.fillStyle = '#414651';
+      ctx.fillRect(-3, -31, 6, 6);
+      if (i % 3 === 0) {
+        ctx.fillStyle = '#bfdbec';
+        ctx.fillRect(-2, -18, 4, 8);
+      }
+    }
+  });
+}
+
+export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
+  const { world, spec } = rover;
+  const rgb = Phaser.Display.Color.IntegerToRGB(paint);
+  const crawler = world.vehicle === 'Atlas';
+  const body = scene.add.image(0, 0, 'surface-rovers', spec.frame).setDepth(7).setTint(paint);
+  const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
+  const gear = scene.add.graphics().setDepth(6.9);
+  const light = (tint: number) =>
+    scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(8);
+  const lamp = light(0xffdd94),
+    jet = light(0x43deff),
+    pool = light(world.colour);
+  const wake = Array.from({ length: 30 }, () =>
+    scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
+  );
+  const marks = Array.from({ length: 64 }, () => ({
+    x: 0,
+    ink: scene.add.rectangle(0, 0, 6, 2, 0x04101e, 0.8).setDepth(3).setVisible(false),
+  }));
+  // The Omega relay shows a projected trail ahead of the actual tyres.
+  const forecast =
+    world.event === 'gravity'
+      ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
+      : [];
+  let last = 0,
+    cursor = 0;
+  const reflection = scene.add
+    .image(0, 0, 'surface-rovers', spec.frame)
+    .setDepth(3)
+    .setFlipY(true)
+    .setOrigin(0.5, 0.32)
+    .setTint(world.colour);
+  const rim = light(0xffc582);
+  const beam = scene.add.graphics().setDepth(6.7);
+  const shadow = scene.add.ellipse(0, 0, 1, 1, 0x000414, 0.62).setDepth(4);
+  return (left: number, base: number, z: number, time: number, deploy: number, boost: boolean, lighting: Light) => {
+    const { x, y, direction, tilt, speed } = rover;
+    const deploying = (1 - deploy) * 165;
+    const px = (x - left - deploying) * z,
+      py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
+    const floor = terrain(world, x);
+    const angle = -tilt;
+    const rise = spec.lift ? 0 : crawler ? 11 : 13;
+    body
+      .setPosition(px, py - rise * z)
+      .setOrigin(0.5, [0.68, 0.7, 0.62, 0.65][spec.frame])
+      .setFlipX(direction < 0)
+      .setRotation(angle)
+      .setDisplaySize(126 * z, 126 * z)
+      .setAlpha(Math.min(1, deploy * 3));
+    const { sun, day, dusk } = lighting;
+    const side = sun > 0.5 ? 1 : -1;
+    const shade = Phaser.Display.Color.GetColor(
+      rgb.r * (0.53 + 0.47 * day),
+      rgb.g * (0.65 + day * (0.35 - 0.1 * dusk)),
+      rgb.b
+    );
+    const highlight = Phaser.Display.Color.GetColor(rgb.r, rgb.g * (1 - 0.18 * dusk), rgb.b * (1 - 0.35 * dusk));
+    body.setTint(direction === side ? shade : highlight, direction === side ? highlight : shade, shade, shade);
+    rim
+      .setPosition(px + side * 22 * z, py - (rise + 31) * z)
+      .setDisplaySize(78 * z, 14 * z)
+      .setAlpha(deploy * day * (0.12 + 0.6 * dusk));
+    reflection.setVisible(!!spec.lift && lighting.reflections && world.vehicle === 'Glider');
+    if (reflection.visible)
+      reflection
+        .setPosition(px, base + (y - 2 * floor) * z)
+        .setFlipX(direction < 0)
+        .setDisplaySize(126 * z * deploy, 84 * z * deploy)
+        .setRotation(-angle)
+        .setAlpha(0.28);
+    const bx = px + 54 * z * direction,
+      by = py - (rise + 13 + direction * tilt * 52) * z;
+    beam.clear().fillGradientStyle(0xfff9cd, 0xfff9cd, 0xffe6a1, 0xffe6a1, 0.28 * deploy, 0.02, 0.02, 0.02);
+    const reach = px + direction * 164 * z;
+    beam.fillTriangle(bx, by, reach, by + 9 * z, reach, by + (65 + rise) * z);
+    lamp
+      .setPosition(bx, by)
+      .setDisplaySize(50 * z, 22 * z)
+      .setAlpha(deploy);
+    pool
+      .setPosition(px + direction * 73 * z, base - (floor + 3) * z)
+      .setDisplaySize(138 * z, 24 * z)
+      .setAlpha((0.9 - 0.48 * day) * deploy)
+      .setRotation(angle);
+    jet
+      .setPosition(px - 55 * z * direction, py - (rise + 10) * z)
+      .setDisplaySize((boost ? 95 : 47) * z, 24 * z)
+      .setAlpha(deploy * (spec.lift || boost ? 0.93 : 0.22));
+    shadow
+      .setPosition(px - (sun - 0.5) * 100 * z, base - (floor - 2) * z)
+      .setDisplaySize((120 + dusk * 95) * z, 13 * z)
+      .setRotation(angle)
+      .setAlpha(deploy * 0.65);
+    gear.clear();
+    if (deploy > 0) {
+      gear.lineStyle((crawler ? 24 : 7) * z, 0x101522);
+      const wheelY = (i: number) =>
+        base -
+        ((deploy === 1
+          ? Math.max(rover.wheels[i], y + tilt * rover.axles[i] - 6)
+          : terrain(world, x - deploying + rover.axles[i])) +
+          11) *
+          z;
+      wheels.forEach((wheel, i) => {
+        const wx = px + rover.axles[i] * z;
+        const wy = wheelY(i);
+        if (crawler && i > 0) gear.lineBetween(wx - 32 * z, wheelY(i - 1), wx, wy);
+        gear.lineBetween(wx, wy, px + rover.axles[i] * 0.7 * z, py - 22 * z);
+        wheel
+          .setPosition(wx, wy)
+          .setDisplaySize(25 * z, 25 * z)
+          .setRotation(x / 12.5);
+      });
+      if (wheels.length && Math.abs(last - x) > 7 && y - floor < 7) {
+        last = x;
+        const mark = marks[cursor++ % marks.length];
+        mark.x = x;
+        mark.ink.setVisible(true).setRotation(angle);
+      }
+    }
+    for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
+    for (const m of marks)
+      if (m.ink.visible) m.ink.setPosition((m.x - left) * z, base - (terrain(world, m.x) - 3) * z).setScale(z);
+    forecast.forEach((dash, i) => {
+      const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
+      dash
+        .setPosition((projected - left) * z, base - (terrain(world, projected) + 4) * z)
+        .setDisplaySize(9 * z, 2 * z)
+        .setAlpha(deploy * (0.8 - i / 32));
+    });
+    const amount = Math.min(1, Math.abs(speed) / 100) * deploy;
+    wake.forEach((cloud, i) => {
+      const t = (time * 1.35 + i * 0.618) % 1;
+      const size = (5 + t * (22 + i)) * z;
+      cloud
+        .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
+        .setDisplaySize(size, size)
+        .setAlpha(amount * 0.24 * (1 - t));
+    });
+  };
+}

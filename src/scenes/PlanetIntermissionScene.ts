@@ -98,6 +98,12 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       levelConfig,
       profile,
       state: this.state,
+      onLand: () => {
+        if (this.transitioning || this.dialog) return;
+        this.transitioning = true;
+        audioManager.playUi();
+        startRegisteredScene(this, 'Surface', undefined, { bay: true });
+      },
       onFleet: () => {
         this.view?.setInert(true);
         this.dialog = openFleet({

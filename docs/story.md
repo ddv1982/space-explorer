@@ -71,3 +71,9 @@ Hold near a signal for 1.2 continuous seconds. With Full or Text enabled, **Choo
 ## A second flight
 
 Campaign and New Game+ victories replace one local record of the ending, Lark’s fate and whether Korven joined you. A new Plus flight takes a copy so loading an older slot keeps its own memories. These change the radio at Lumen Gate, the first encounter with Korven in sector 3 and the approach to Bastion Fall. They grant no rescues, trust or upgrades. Daily and Endless runs have no access to these decisions.
+
+## The First Explorers
+
+Each optional landing follows a local record of the original survey. The first two stations reveal field notes. The third instrument restores a voice from the fleet, and the world answers. On Vesper Nine the first explorers hear a child in the stone. On Aurelia the pilot finds the same small handprint on every packet of seeds.
+
+Completing all 70 discoveries unlocks *The first lamp* in the Atlas. The Architect remembers the ferry pilot who built the lighthouse and the child who kept its lamp lit. Solenne can only be visited after the campaign, so this discovery never interrupts the final crossing or changes a route choice.

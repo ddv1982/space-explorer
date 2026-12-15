@@ -356,20 +356,30 @@
     letter-spacing: 0;
   }
 }
+.refit__land.refit__tool,
 .refit__fleet.refit__tool {
   position: absolute;
-  left: 50%;
   bottom: 3%;
-  transform: translateX(-50%);
+  min-width: min(84px, 45%);
   --fill: #031321ed;
   z-index: 2;
-  min-width: 92px;
 }
-@container layer (max-aspect-ratio:25 / 28) {
+.refit__land {
+  right: 52%;
+  color: #b0fbe0;
+}
+.refit__fleet {
+  left: 52%;
+}
+@container layer (max-width:699px) and (max-aspect-ratio:25 / 28) {
+  .refit__land.refit__tool {
+    right: calc(50% + 19cqw);
+    bottom: 30%;
+    min-width: 68px;
+  }
   .refit__fleet.refit__tool {
     left: calc(50% + 19cqw);
     bottom: 30%;
-    transform: none;
-    min-width: 74px;
+    min-width: 68px;
   }
 }

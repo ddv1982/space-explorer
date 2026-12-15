@@ -12,6 +12,7 @@ import { h, mountUiLayer, releaseFocus, setStatus } from '../../ui/dom';
 import { createSettingsForm } from '../../ui/settingsForm';
 
 export interface MenuViewHandlers extends FlightActions {
+  onAtlas: () => void;
   onNewRun: (autosave: string | null) => void;
   onSelectHull: (hull: ShipHullSpec) => boolean;
   onExpedition: (mode: Mode, seed?: number) => void;
@@ -68,6 +69,12 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   const chart = h('div', { className: 'menu__chart' });
   const settingsButton = h('button', { type: 'button', className: 'ui-btn menu__settings' }, 'SETTINGS');
   const flights = h('button', { type: 'button', className: 'ui-btn menu__flights' }, 'EXPEDITIONS');
+  const atlas = h(
+    'button',
+    { type: 'button', className: 'ui-btn menu__atlas', 'aria-label': 'Planetary Atlas' },
+    'Atlas'
+  );
+  atlas.onclick = handlers.onAtlas;
   const status = h('p', { className: 'ui-status menu__status' });
 
   const home = h(
@@ -81,7 +88,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       h('p', { className: 'menu-hulls__readout' }, active.role + '  ·  ' + active.ability)
     ),
     h('div', { className: 'menu__run' }, h('div', { className: 'menu__launch' }, launch), options),
-    h('div', { className: 'menu__tools' }, settingsButton, flights),
+    h('div', { className: 'menu__tools' }, settingsButton, flights, atlas),
     chart
   );
   const lockup = h(

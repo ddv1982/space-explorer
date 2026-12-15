@@ -117,6 +117,13 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - Tests prefer typed scenario harnesses and observable outcomes over direct private-state mutation.
 - Extract a module only when it separates a domain responsibility, reduces dependencies, or enables a materially simpler test.
 
+## Surface exploration
+
+- The command deck and refit bay load `SurfaceScene` on demand. Atlas launches use the hangar hull. Bay visits use the active campaign hull, including its livery, and return to the same refit without spending credits or advancing the run. Only departure from the bay advances the campaign.
+- `config/surfaces.ts` defines each location’s palette, vehicle, gravity, recording and field notes. `systems/exploration` owns the deterministic routes, elevation, suspension and resources. The scene projects these into the current viewport. Resize never resets a route.
+- The Atlas uses one five-bit mask per world. Bits 0–2 mark landmarks and bits 3–4 mark resources. Derive upgrades from the masks so collecting the same sample twice never stacks a bonus. Keep masks and rover paint outside campaign saves. The PNG camera exports locally without storing photos in browser preferences.
+- Surface renderers own their temporary textures. Remove them at shutdown, preserving any ship artwork already resident on arrival. The sun uses a precomputed terrain horizon, directional shading and a sky reflection on ice. It never needs a second camera or hardware ray tracing.
+
 ## Runtime performance adaptation
 
 - The gameplay session binds render interpolation before it creates attachments. Arcade motion stays authoritative. The scene applies visual offsets in PRE_RENDER and restores positions in RENDER. Keep aiming, damage and saves outside this window.

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [16.0.0] - 2026-12-15
+
+### Beyond the Horizon
+
+- Land on 14 worlds in the ship you chose. Take out a Nomad buggy, Atlas crawler, Glider or Manta and explore at your own pace.
+- Watch the light move across the terrain, switch between dawn, day, dusk and night, or hide the controls to take photos.
+- Visit the Planetary Atlas for return trips, field notes, rover colours and postcards. Recover 42 landmarks and 28 samples to reveal a new story about the first lighthouse.
+- Hear 18 new voice performances. Progress stays local and existing campaign checkpoints and endings remain intact.
+
 ## [15.3.0] - 2026-12-15
 
 ### Story portraits

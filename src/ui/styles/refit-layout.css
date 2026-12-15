@@ -66,8 +66,8 @@
   }
 }
 
-/* Portrait phones: planet on top, the content centred under it in a glass panel. */
-@container layer (max-width: 699px) and (max-aspect-ratio: 25 / 28) {
+/* Portrait phones and tablets: planet on top, the content centred under it in a glass panel. */
+@container layer (max-aspect-ratio: 25 / 28) {
   .refit {
     --d: min(42cqw, 18cqh);
     --py: min(14cqh, 130px);
@@ -254,5 +254,46 @@
     --m-top: 5px;
     --m-cards: 4px;
     --m-rule: 3px;
+  }
+}
+
+@container layer (min-width: 700px) and (max-aspect-ratio: 25 / 28) {
+  .refit {
+    --d: min(32cqw, 26cqh);
+    --py: 18cqh;
+    --cta-w: 440px;
+    --cta-h: 46px;
+    --cta-fs: 17px;
+    --card-title: 14px;
+    --card-cost: 14px;
+    --card-h: min(60px, 6.4cqh);
+    --show-note: block;
+    --frame: block;
+    max-height: none;
+  }
+  .refit__content {
+    width: min(86cqw, 580px);
+    left: auto;
+    right: auto;
+  }
+  .refit__sheet {
+    padding: 16px;
+  }
+  .refit__land.refit__tool {
+    right: calc(50% + 19cqw);
+    bottom: 30%;
+    min-width: 96px;
+  }
+  .refit__fleet.refit__tool {
+    left: calc(50% + 19cqw);
+    bottom: 30%;
+    min-width: 96px;
+  }
+}
+@container layer (min-width:700px) and (max-aspect-ratio:25 / 28) and (max-height:999px) {
+  .refit {
+    --cols: 2;
+    --card-title: 12px;
+    --card-h: 62px;
   }
 }
