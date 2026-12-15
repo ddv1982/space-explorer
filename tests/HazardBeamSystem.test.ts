@@ -1,4 +1,4 @@
-import { combatWidth } from '../src/utils/flightFrame';
+import { combatWidth, movementBuffer } from '../src/utils/flightFrame';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 import { flareGap, latticeGap, proveBeamRoute } from './helpers/beamRouteProof';
@@ -27,6 +27,7 @@ function createHarness(width = 800, height = 600, pick: 'min' | 'max' = 'min') {
   const launches: LaunchConfig[] = [];
   const groupConfigs: unknown[] = [];
 
+  const view = { x: 0, y: 0, width, height };
   const scene = {
     physics: {
       add: {
@@ -44,14 +45,14 @@ function createHarness(width = 800, height = 600, pick: 'min' | 'max' = 'min') {
       },
     },
     scale: {
-      getViewPort: () => ({ x: 0, y: 0, width, height }),
+      getViewPort: () => view,
     },
   };
 
   const system = new HazardBeamSystem();
   system.create(scene as never);
 
-  return { system, launches, groupConfigs };
+  return { system, launches, groupConfigs, view };
 }
 
 describe('HazardBeamSystem', () => {
@@ -61,7 +62,8 @@ describe('HazardBeamSystem', () => {
     [1280, 720],
     [3440, 1440],
   ])('the lattice curtain has no ship-sized hole outside its gap at %ix%i', (width: number, height: number) => {
-    const arena = combatWidth({ width, height });
+    const buffer = movementBuffer({ width, height });
+    const arena = combatWidth({ width, height }) + buffer * 2;
     for (const intensity of [0, 0.5, 1]) {
       const harness = createHarness(width, height);
       harness.system.spawnLaserLattice(intensity);
@@ -75,8 +77,8 @@ describe('HazardBeamSystem', () => {
       }
       expect(openings).toBe(1);
       expect(gap.right - gap.left).toBeGreaterThan(24 + 24);
-      expect(curtain[0]!.x - (curtain[0]!.width * BEAM_HIT_FRACTION) / 2).toBeLessThan(24);
-      expect(curtain.at(-1)!.x + (curtain.at(-1)!.width * BEAM_HIT_FRACTION) / 2).toBeGreaterThan(arena - 24);
+      expect(curtain[0]!.x - (curtain[0]!.width * BEAM_HIT_FRACTION) / 2).toBeLessThan(24 - buffer);
+      expect(curtain.at(-1)!.x + (curtain.at(-1)!.width * BEAM_HIT_FRACTION) / 2).toBeGreaterThan(arena - buffer - 24);
     }
   });
 
@@ -86,14 +88,16 @@ describe('HazardBeamSystem', () => {
     [1280, 720],
     [3440, 1440],
   ])('an inertial ship reaches the lattice gap from either edge at %ix%i', (width: number, height: number) => {
-    const arena = combatWidth({ width, height });
+    const buffer = movementBuffer({ width, height });
+    const arena = combatWidth({ width, height }) + buffer * 2;
     for (const pick of ['min', 'max'] as const) {
       for (const intensity of [0, 1]) {
         const harness = createHarness(width, height, pick);
         harness.system.spawnLaserLattice(intensity);
+        const beams = harness.launches.map((beam) => ({ ...beam, x: beam.x + buffer }));
         // Hugging either wall (the ship's body is 24 px wide) or the middle of the screen.
         for (const x of [13, arena / 2, arena - 13]) {
-          const result = proveBeamRoute({ width: arena, height, x, y: height * 0.8, beams: harness.launches });
+          const result = proveBeamRoute({ width: arena, height, x, y: height * 0.8, beams });
           expect(result.safe).toBe(true);
         }
       }
@@ -176,17 +180,18 @@ describe('HazardBeamSystem', () => {
     expect(result.safe).toBe(false);
   });
 
-  test('a follow-up lattice keeps its gap within 200 px of the last one on wide screens', () => {
-    const harness = createHarness(2560, 1440, 'max');
+  test('a follow-up lattice stays within 200 px of the previous opening after resizing', () => {
+    const harness = createHarness(3440, 1440, 'max');
     harness.system.spawnLaserLattice(0.55);
     const first = latticeGap(harness.launches, 1440)!;
     harness.launches.length = 0;
+    harness.view.width = 2560;
     randomPick = 'min';
     harness.system.spawnLaserLattice(0.55);
     const second = latticeGap(harness.launches, 1440)!;
     const centre = (gap: { left: number; right: number }) => (gap.left + gap.right) / 2;
-    expect(centre(first)).toBeCloseTo(2560 * 0.75, 0);
-    expect(centre(first) - centre(second)).toBeCloseTo(200, 0);
+    expect(centre(first)).toBeCloseTo(-80 + 1440 * 0.75, 0);
+    expect(2560 * 0.75 - centre(second)).toBeCloseTo(200, 0);
   });
 
   test('higher intensity narrows the lattice safe gap', () => {

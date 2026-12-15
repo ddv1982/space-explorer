@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
-import { getCombatBounds } from '../utils/layout';
+import { outsideFlightArea } from '@/utils/flightFrame';
 import { ensurePicketBoltTexture } from '../utils/SpriteFactory';
 
 /**
@@ -39,14 +39,7 @@ export class PicketBolt extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    const viewport = getCombatBounds(this.scene);
-    const padding = 24;
-    if (
-      this.x < viewport.left - padding ||
-      this.x > viewport.right + padding ||
-      this.y < viewport.top - padding ||
-      this.y > viewport.bottom + padding
-    ) {
+    if (outsideFlightArea(this.scene.cameras.main, this.x, this.y, 24)) {
       this.kill();
     }
   }

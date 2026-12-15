@@ -34,7 +34,7 @@ import { Battlefield } from '@/systems/battle/Battlefield';
 import { createGameplayFrame } from './gameplayFrameBehavior';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
-import { syncSceneViewport } from './flightViewport';
+import { syncPlayerBounds, syncSceneViewport } from './flightViewport';
 import { getCombatBounds } from '@/utils/layout';
 
 function getPlayerSpawnPoint(scene: Phaser.Scene): { x: number; y: number } {
@@ -68,6 +68,7 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   inputManager.create(scene, mobileControls);
   const player = new Player(scene, spawn.x, spawn.y);
   player.applyState(state);
+  syncPlayerBounds(player);
   const systems = createPoolsAndGameplaySystems({
     scene,
     player,

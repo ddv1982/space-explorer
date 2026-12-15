@@ -111,9 +111,9 @@ describe('flightModel (inertial handling)', () => {
         const dt = 1000 / hz;
         let x = direction > 0 ? 1100 : 180;
         let state = { vx: direction * MAX, vy: 0, bank: direction };
-        expect(edgePressure(x, 1280)).toBe(0);
+        expect(edgePressure(x, 1280, 80)).toBe(0);
         const steer = (vx: number) =>
-          stepFlight(state, vx, 0, dt, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, edgePressure(x, 1280));
+          stepFlight(state, vx, 0, dt, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, edgePressure(x, 1280, 80));
         let slowingFrames = 0;
         for (let frame = 0; frame < hz; frame++) {
           const next = steer(direction * MAX);
@@ -125,8 +125,8 @@ describe('flightModel (inertial handling)', () => {
         expect(slowingFrames).toBeGreaterThan(5);
         expect(Math.abs(state.vx)).toBe(0);
         expect(Math.abs(state.bank)).toBeLessThan(0.01);
-        expect(Math.min(x, 1280 - x)).toBeGreaterThanOrEqual(18);
-        expect(Math.min(x, 1280 - x)).toBeLessThan(19);
+        expect(Math.min(x, 1280 - x) + 80).toBeGreaterThanOrEqual(18);
+        expect(Math.min(x, 1280 - x) + 80).toBeLessThan(19);
         const reverse = steer(-direction * MAX);
         expect(reverse.vx).toBeCloseTo((-direction * FLIGHT_CONFIG.acceleration) / hz);
       }
@@ -134,7 +134,10 @@ describe('flightModel (inertial handling)', () => {
   });
 
   test('edge braking limits outward coast and preserves vertical steering', () => {
-    const pressure = edgePressure(1262, 1280);
+    expect(edgePressure(1262, 1280, 0)).toBe(0);
+    expect(edgePressure(1222, 1280, 80)).toBe(0);
+    expect(edgePressure(1262, 1280, 80)).toBeCloseTo(1 / 9);
+    const pressure = edgePressure(1342, 1280, 80);
     const coast = stepFlight({ vx: MAX, vy: 0, bank: 1 }, 0, 0, 16, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, pressure);
     expect(coast.vx).toBe(0);
     const diagonal = stepFlight(REST, 500, -500, 16, FLIGHT_CONFIG, FLIGHT_CONFIG.drag, pressure);

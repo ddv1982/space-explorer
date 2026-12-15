@@ -1,4 +1,4 @@
-import { combatWidth, FLIGHT_EDGE_MARGIN } from '@/utils/flightFrame';
+import { clampFlightX, combatWidth, FLIGHT_EDGE_MARGIN, movementBuffer } from '@/utils/flightFrame';
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
@@ -42,7 +42,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   get edgePressure(): number {
     const width = combatWidth(this.scene.scale);
     // Arcade updates the body before copying its position to the sprite in POST_UPDATE.
-    return width < this.scene.scale.width ? edgePressure(this.body?.center.x ?? this.x, width) : 0;
+    return edgePressure(this.body?.center?.x ?? this.x, width, movementBuffer(this.scene.scale, width));
   }
 
   get engineTint(): number {
@@ -187,7 +187,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dx = length > 20 ? x / length : 0,
       dy = length > 20 ? y / length : -1;
     this.body!.reset(
-      Phaser.Math.Clamp(this.x + dx * distance, FLIGHT_EDGE_MARGIN, width - FLIGHT_EDGE_MARGIN),
+      clampFlightX(this.scene.scale, this.x + dx * distance, FLIGHT_EDGE_MARGIN),
       Phaser.Math.Clamp(this.y + dy * distance, 22, this.scene.scale.height - 22)
     );
     this.dragAnchorGeneration++;

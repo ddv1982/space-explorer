@@ -26,6 +26,7 @@ const {
 type EntityStub = Record<string, unknown> & {
   spawn: (x: number, y: number) => void;
   despawn: () => void;
+  reframe: (scaleX: number, scaleY: number) => void;
   updateBehavior: (time: number, delta: number) => void;
   preUpdate: (time: number, delta: number) => void;
   die: () => void;
@@ -36,7 +37,7 @@ type EntityStub = Record<string, unknown> & {
 function stubEntity(prototype: object): EntityStub {
   const entity = Object.create(prototype) as EntityStub;
   Object.assign(entity, {
-    scene: { cameras: { main: { width: 800 } } },
+    scene: { cameras: { main: { width: 800 } }, scale: { width: 800, height: 600 } },
     texture: { frameTotal: 4, firstFrame: '0' },
     frame: { name: '0' },
     setFrame: mock(),
@@ -227,12 +228,29 @@ describe('Lancer', () => {
       setTintMode: mock(),
     });
     lancer.updateBehavior(1700, 16);
-    expect(lancer.lock).toEqual({ x: 280, y: 500 });
+    expect(lancer.lock).toMatchObject({ x: 280, y: 500 });
     lancer.aimLead = -80;
     lancer.updateBehavior(1700 + LANCER_TELEGRAPH_MS - 1, 16);
     expect(fireAimed).not.toHaveBeenCalled();
     lancer.updateBehavior(1700 + LANCER_TELEGRAPH_MS + 1, 16);
     expect(fireAimed).toHaveBeenCalledWith(80, 138, 280, 500);
+  });
+
+  test('a warning aimed into the flank stays on screen when the buffer disappears', () => {
+    const lancer = stubEntity(Lancer.prototype);
+    const scale = { width: 3440, height: 1440 };
+    Object.assign(lancer, {
+      scene: { scale },
+      phase: 'idle',
+      cycleStart: 0,
+      aimLead: -10,
+      flightTarget: () => ({ x: -25, y: 500 }),
+    });
+    lancer.updateBehavior(LANCER_FIRE_RATE + 1, 16);
+    expect(lancer.lock).toMatchObject({ x: -35, y: 500 });
+    scale.width = 1280;
+    lancer.reframe(1, 1);
+    expect(lancer.lock).toMatchObject({ x: 40, y: 500 });
   });
 
   test('telegraphs after the fire cycle and clears the telegraph after firing', () => {

@@ -19,35 +19,6 @@ mock.module('phaser', () => {
   };
 });
 
-mock.module('../src/utils/layout', () => {
-  return {
-    getCombatBounds: () => ({ left: 0, width: 800, centerX: 400, height: 600 }),
-    getViewportLayout: () => ({ left: 0, width: 800, centerX: 400 }),
-    getGameplayBounds: () => ({
-      width: 1280,
-      centerX: 640,
-      left: 0,
-      top: 0,
-      height: 720,
-      right: 1280,
-      bottom: 720,
-      centerY: 360,
-    }),
-    getActiveGameplayBounds: () => ({
-      width: 1280,
-      centerX: 640,
-      left: 0,
-      top: 0,
-      height: 720,
-      right: 1280,
-      bottom: 720,
-      centerY: 360,
-    }),
-    centerHorizontally: (layout: { left: number; width: number }, width: number) =>
-      layout.left + (layout.width - width) / 2,
-  };
-});
-
 const { WaveAsteroidSpawner } = await import('../src/systems/wave/WaveAsteroidSpawner');
 
 type SpawnCall = {
@@ -57,7 +28,7 @@ type SpawnCall = {
   config: Record<string, unknown>;
 };
 
-function createHarness() {
+function createHarness(width = 800, height = 600) {
   const spawnCalls: SpawnCall[] = [];
   const pooledAsteroid = {
     spawn: (x: number, y: number, speed: number, config: Record<string, unknown>) => {
@@ -70,7 +41,8 @@ function createHarness() {
     get: (): null => null,
   };
 
-  const helper = new WaveAsteroidSpawner({} as never, group as never);
+  const scene = { scale: { getViewPort: () => ({ x: 0, y: 0, width, height }) } };
+  const helper = new WaveAsteroidSpawner(scene as never, group as never);
 
   return {
     helper,
@@ -96,6 +68,15 @@ describe('WaveAsteroidSpawner', () => {
       speed: 60,
       config: {},
     });
+  });
+
+  test('corridor walls cover both panoramic flanks while the opening stays in combat', () => {
+    const { helper, spawnCalls } = createHarness(3440, 1440);
+    helper.spawnEdgeAsteroids({ type: 'rock-corridor', corridorWidth: 190 });
+    const xs = spawnCalls.map(({ x }) => x);
+    expect(Math.min(...xs)).toBeLessThan(-40);
+    expect(Math.max(...xs)).toBeGreaterThan(1320);
+    expect(xs.every((x) => Math.abs(x - 640) > 90)).toBe(true);
   });
 
   test('spawnEdgeAsteroids applies corridor asteroid config', () => {

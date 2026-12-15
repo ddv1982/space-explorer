@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { combatWidth, movementFraction, movementX } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -80,16 +80,17 @@ export class Interception {
       }
 
       const playerCamped =
-        Math.abs(this.lockedNormX * width - player.x) < 48 && Math.abs(this.lockedNormY * height - player.y) < 48;
+        Math.abs(movementX(scene.scale, this.lockedNormX) - player.x) < 48 &&
+        Math.abs(this.lockedNormY * height - player.y) < 48;
       const baseCooldownMs = tier === 'nightmare' ? 3300 : tier === 'high' ? 4100 : 4900;
       this.cooldownMs = Math.max(2100, baseCooldownMs - level * 115 - (playerCamped ? 1700 : 0));
       this.warningRemainingMs = tier === 'nightmare' ? 660 : 920;
-      this.lockedNormX = player.x / width;
+      this.lockedNormX = movementFraction(scene.scale, player.x);
       this.lockedNormY = player.y / height;
       this.originSide = this.originSide === 1 ? -1 : 1;
     }
 
-    const targetX = width * this.lockedNormX;
+    const targetX = movementX(scene.scale, this.lockedNormX);
     const targetY = height * this.lockedNormY;
     const originX =
       targetX < width * 0.25 ? width - 12 : targetX > width * 0.75 ? 12 : this.originSide > 0 ? 12 : width - 12;
@@ -177,7 +178,7 @@ class Flagship {
 
     if (this.processPlayerShots(x, y, scale, shots, incoming)) return;
     this.drawStatusOverlay(overlay, x, y, scale);
-    this.updateWeaponCycle(dt, overlay, x, y + scale * 25, scale, width, height, held);
+    this.updateWeaponCycle(dt, overlay, x, y + scale * 25, scale, height, held);
   }
 
   private processPlayerShots(x: number, y: number, scale: number, shots: Bullet[], incoming: EnemyBullet[]): boolean {
@@ -262,21 +263,20 @@ class Flagship {
     x: number,
     muzzleY: number,
     scale: number,
-    width: number,
     height: number,
     held: boolean
   ): void {
-    const { player, enemyPool } = this.context;
+    const { player, enemyPool, scene } = this.context;
     this.fireCooldownMs -= dt;
     if (this.fireCooldownMs > COMMANDER_TELEGRAPH_MS) return;
 
     if (!this.lockedAim) {
       if (held || enemyPool.masked || player.phased) return;
-      this.lockedAim = { normX: player.x / width, normY: player.y / height };
+      this.lockedAim = { normX: movementFraction(scene.scale, player.x), normY: player.y / height };
       this.fireCooldownMs = COMMANDER_TELEGRAPH_MS;
     }
 
-    const targetX = this.lockedAim.normX * width;
+    const targetX = movementX(scene.scale, this.lockedAim.normX);
     const targetY = this.lockedAim.normY * height;
     overlay.lineStyle(1.5, 0xff8751, 0.7).lineBetween(x, muzzleY, targetX, targetY);
     if (this.fireCooldownMs > 0) return;

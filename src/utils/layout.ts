@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { combatWidth, flightInset } from './flightFrame';
+import { combatWidth, flightInset, movementBuffer } from './flightFrame';
 
 function bounds(left: number, top: number, width: number, height: number) {
   return {
@@ -23,6 +23,14 @@ export function getViewportLayout(scene: Phaser.Scene) {
 export function getCombatBounds(scene: Phaser.Scene) {
   const view = scene.scale.getViewPort();
   return bounds(0, 0, combatWidth(view), view.height);
+}
+
+/** World space for piloting and hazards. On panoramic displays the left limit can be negative. */
+export function getMovementBounds(scene: Phaser.Scene) {
+  const view = scene.scale.getViewPort();
+  const width = combatWidth(view);
+  const buffer = movementBuffer(view, width);
+  return bounds(-buffer, 0, width + 2 * buffer, view.height);
 }
 
 /** Fixed UI and pointer hit areas are in screen coordinates. */

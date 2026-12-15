@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
 import { isHardwareKeyboardDetected } from './hardwareKeyboardDetection';
-import { getCombatBounds, getHudBounds } from '../utils/layout';
+import { getMovementBounds, getHudBounds } from '../utils/layout';
 import {
   PAUSE_BUTTON_SIZE,
   createControlKey,
@@ -262,7 +262,7 @@ export class MobileControls {
       return null;
     }
 
-    return this.drag.getDesiredVelocity(shipX, shipY, anchorGeneration, maxSpeed, getCombatBounds(this.scene));
+    return this.drag.getDesiredVelocity(shipX, shipY, anchorGeneration, maxSpeed, getMovementBounds(this.scene));
   }
 
   private handlePauseButtonDown(pointer: Phaser.Input.Pointer): void {
