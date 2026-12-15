@@ -5,20 +5,30 @@ import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
+import { front, west, east, queueOuter } from './surface/plates';
 import { queueFilm } from './passage/vista';
 import { key } from './surface/key';
 import { planetaryAtlas } from './surface/atlas';
+import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
+import { queueWeather } from '@/systems/weather/weather';
+import { SECTOR_PATHS } from '@/config/flightPaths';
+import type { Region } from '@/config/regions';
+import { navigation, type Weather } from './surface/navigation';
 import { expedition } from './surface/expedition';
 import './surface/surface.css';
 
 interface Entry {
   bay?: boolean;
+  orbit?: boolean;
+  initial?: Region;
+  region?: Region;
+  weather?: Weather;
   level?: number;
   focus?: number;
   origin?: boolean;
 }
 const assets = [
-  'surface-sky',
+  front,
   'surface-relics',
   'surface-vehicle',
   'surface-scenery',
@@ -34,6 +44,8 @@ export class SurfaceScene extends Phaser.Scene {
   private closeAtlas?: () => void;
   private hull!: ShipHullId;
   private level = 0;
+  private remote = false;
+  private choosing = false;
   private release: string[] = [];
   constructor() {
     super({ key: 'Surface' });
@@ -41,22 +53,37 @@ export class SurfaceScene extends Phaser.Scene {
 
   init(entry: Entry) {
     const state = getPlayerState(this.registry);
-    this.level = entry.bay ? state.level : (entry.level ?? 0);
-    this.hull = entry.bay ? (state.hull ?? 'vanguard') : getSelectedShipHull();
+    const run = entry.bay || entry.orbit;
+    this.level = run ? state.level : (entry.level ?? 0);
+    this.remote = entry.region === 2;
+    this.choosing = !!this.level && !entry.origin && entry.region === undefined;
+    this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
     this.layer.classList.add('field');
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {
     if (!this.level) return;
+    if (this.choosing) {
+      if (queuePlanetPortrait(this, this.level)) this.release.push(getPlanetPortraitKey(this.level));
+      const key = 'weather-' + SECTOR_PATHS[this.level - 1].weather.field;
+      if (!this.textures.exists(key)) {
+        this.release.push(key);
+        queueWeather(this, this.level);
+      }
+      audioManager.flight.prepare('descent');
+      return;
+    }
     const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
     this.layer?.append(loading);
     this.release = [...assets, 'surface-ground', 'surface-wheel', 'passage', 'harbour', 'passage-' + this.hull].filter(
       (key) => !this.textures.exists(key)
     );
     queueFilm(this, this.hull);
+    this.release.push(east, west);
+    this.load.image(front, '/assets/regions/' + this.level + '-1.webp');
+    queueOuter(this, this.level, this.remote);
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
-    this.load.image('surface-sky', `/assets/surfaces/${this.level}.webp`);
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
@@ -81,8 +108,29 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    const exit = () => (entry.bay ? this.scene.start('PlanetIntermission') : this.scene.restart({ focus: this.level }));
-    if (assets.some((key) => !this.textures.exists(key))) {
+    const exit = () => {
+      if (entry.orbit) {
+        this.scene.wake('Passage');
+        this.scene.stop();
+      } else if (entry.bay) this.scene.start('PlanetIntermission');
+      else this.scene.restart({ focus: this.level });
+    };
+    const run = !!(entry.bay || entry.orbit);
+    if (this.choosing) {
+      this.cameras.main.setBackgroundColor('#030c19');
+      this.trip = navigation(
+        this,
+        layer,
+        this.level,
+        run ? getPlayerState(this.registry) : undefined,
+        entry.weather,
+        (region, weather) => this.scene.restart({ ...entry, region, weather }),
+        exit,
+        entry.initial
+      );
+      return;
+    }
+    if ([...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))) {
       layer.append(
         h(
           'div',
@@ -98,7 +146,9 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    this.trip = expedition(this, layer, this.level, this.hull, !!entry.origin, !!entry.bay, exit);
+    const destination =
+      entry.weather && entry.region !== undefined ? { region: entry.region, weather: entry.weather } : null;
+    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination);
   }
   update(_time: number, delta: number) {
     this.trip?.update(Math.min(100, delta) / 1000);

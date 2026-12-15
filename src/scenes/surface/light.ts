@@ -1,3 +1,4 @@
+import { coastline, front } from './plates';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
@@ -13,13 +14,30 @@ precision mediump float;
 varying vec2 outTexCoord;
 uniform sampler2D uSky;
 uniform sampler2D uFlow;
+uniform sampler2D uFront;
+uniform sampler2D uRefuge;
+uniform vec3 uRegion;
+vec3 plate(vec2 p,float a,float b){
+ if(a<=0.)return texture2D(uSky,p).rgb;
+ if(b>=1.)return texture2D(uRefuge,p).rgb;
+ vec3 middle=texture2D(uFront,p).rgb;
+ if(a<1.)return mix(texture2D(uSky,p).rgb,middle,a);
+ if(b>0.)return mix(middle,texture2D(uRefuge,p).rgb,b);
+ return middle;
+}
 uniform vec2 uMotion;
 uniform vec4 uLight;
 uniform vec4 uView;
 void main(){
   vec2 uv=outTexCoord;
   vec2 p=uv*uView.xy+uView.zw;
+  float a=smoothstep(.0,1.,uRegion.x+uv.x*.62);
+  float b=smoothstep(.0,1.,uRegion.y+uv.x*.62);
   vec3 flow=(texture2D(uFlow,p).rgb*255.-128.)/126.;
+  vec2 at=vec2(p.x,1.-p.y);
+  float air=1.-smoothstep(.06,.32,abs(at.y-.18));
+  float tide=smoothstep(.58,.68,at.y)*uRegion.z;
+  flow=mix(flow,vec3(.39*air,.04*air,.21*air-tide),a);
   float t=uMotion.x;
   vec2 q=vec2(p.x,1.-p.y);
   float water=max(-flow.z,0.);
@@ -30,11 +48,11 @@ void main(){
   // Crossfade two half-cycle offsets so flowing features never snap back.
   vec2 velocity=flow.xy*vec2(.013,-.033);
   float phase=fract(t*.77+q.x*2.);
-  vec3 c=texture2D(uSky,sampleAt).rgb;
+  vec3 c=plate(sampleAt,a,b);
   if(uMotion.y>.5 && dot(flow.xy,flow.xy)>.0002){
-    vec3 a=texture2D(uSky,sampleAt-velocity*(phase-.5)).rgb;
-    vec3 b=texture2D(uSky,sampleAt-velocity*(fract(phase+.5)-.5)).rgb;
-    c=mix(c,mix(a,b,abs(phase*2.-1.)),.75);
+    vec3 first=plate(sampleAt-velocity*(phase-.5),a,b);
+    vec3 second=plate(sampleAt-velocity*(fract(phase+.5)-.5),a,b);
+    c=mix(c,mix(first,second,abs(phase*2.-1.)),.75);
   }
   float current=sin(q.y*205.-t*9.+streaks*1.35);
   float pulse=sin(q.x*61.+q.y*13.-t*1.72);
@@ -58,17 +76,22 @@ void main(){
   gl_FragColor=vec4(sky,1.);
 }`;
 
-export function daylight(scene: Phaser.Scene) {
+export function daylight(scene: Phaser.Scene, water = false, level = 0) {
   const sky = scene.add
-    .shader({ name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1 } }, 0, 0, 1, 1, [
-      'surface-sky',
-      'surface-flow',
-    ])
+    .shader(
+      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uRefuge: 3 } },
+      0,
+      0,
+      1,
+      1,
+      [front, 'surface-flow', front, front]
+    )
     .setDepth(-5);
-  const texture = scene.textures.getFrame('surface-sky');
+  const stream = coastline(scene, level, sky);
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
-  const motion = [0, 0];
+  const motion = [0, 0],
+    regions = [0, 0, Number(water)];
   const auto = getVisualQualityProfile().tier !== 'low';
   return (hour: number, travel: number, zoom: number, time: number) => {
     const { width: w, height: h } = scene.scale;
@@ -76,10 +99,13 @@ export function daylight(scene: Phaser.Scene) {
     const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
-    const cover = Math.max(w / texture.width, h / texture.height) * zoom;
-    view[0] = w / (cover * texture.width);
-    view[1] = h / (cover * texture.height);
-    view[2] = (1 - view[0]) * (0.5 + 0.29 * Math.sin(travel / 3400));
+    stream(travel);
+    const cover = Math.max(w * 0.5, h) * zoom;
+    view[0] = w / (cover * 2);
+    view[1] = h / cover;
+    view[2] = (1 - view[0]) * (0.15 + 0.7 * Phaser.Math.Clamp((travel + 3000) / 19800, 0, 1));
+    regions[0] = (travel - 4800) / 1230;
+    regions[1] = (travel - 10400) / 1330;
     view[3] = (1 - view[1]) * 0.5;
     light[0] = day;
     light[1] = dusk;
@@ -90,6 +116,7 @@ export function daylight(scene: Phaser.Scene) {
     motion[1] = Number(detail && time > 0);
     sky
       .setUniform('uMotion', motion)
+      .setUniform('uRegion', regions)
       .setPosition(w / 2, h / 2)
       .setScale(w, h)
       .setUniform('uLight', light)
@@ -102,6 +129,7 @@ export function daylight(scene: Phaser.Scene) {
       angle: Math.max(0, Math.sin(angle)),
       detail,
       time,
+      reflection: sky.textures[travel < 5300 ? 0 : travel < 10900 ? 2 : 3],
     };
   };
 }

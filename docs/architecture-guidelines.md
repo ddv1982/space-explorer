@@ -119,11 +119,12 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 ## Surface exploration
 
-- The command deck and refit bay load `SurfaceScene` on demand. Atlas launches use the hangar hull. Bay visits use the active campaign hull, including its livery, and return to the same refit without spending credits or advancing the run. Only departure from the bay advances the campaign.
-- `config/surfaces.ts` defines each location’s palette, vehicle, gravity, recording and field notes. `systems/exploration` owns the deterministic routes, elevation, suspension and resources. The scene projects these into the current viewport. Resize never resets a route.
-- The Atlas uses one five-bit mask per world. Bits 0–2 mark landmarks and bits 3–4 mark resources. Derive upgrades from the masks so collecting the same sample twice never stacks a bonus. Keep masks and rover paint outside campaign saves. The PNG camera exports locally without storing photos in browser preferences.
-- The surface clock drives daylight, the flow shader, distant activity and relay events. Project fixed features through the same view as the background. Keep ambient motion separate from discovery triggers. Reduced motion stops automatic movement and the local clock while manual time selection remains available.
-- Surface renderers own their temporary textures. Remove them at shutdown, preserving any ship artwork already resident on arrival. The sun uses a precomputed terrain horizon, directional shading and a sky reflection on ice. It never needs a second camera or hardware ray tracing.
+- The crossing sleeps while `SurfaceScene` owns the landing map and visit. Recall wakes the same crossing, including Solenne before the finale. Bay visits return to refit. Only leaving the bay advances a campaign sector.
+- `config/regions.ts` defines the three regions, local weather and hidden log for each world. The planet and descent share the same forecast. Still mode keeps manual time selection. The surface owns its temporary textures, with one central painting and one outer painting streamed as the pilot travels.
+- `systems/exploration/terrain.ts` supplies elevation to vehicles, scenery, foundations, the Phaser World3D renderer and the 2D fallback. Rendering quality must never alter placement, score or handling.
+- The Atlas preserves the original five discovery bits per world. Weather and hidden finds use two more bits stored separately. Permanent discoveries unlock visuals, paints and equipment. Run-specific claims in player state control score and credits independently. Checkpoint restoration must preserve both claims and the selected one-sector kit.
+- `systems/exploration/rewards.ts` owns the score schedule and credit adjustment. `config/pressure.ts` applies the capped loadout response once per sector. Keep Daily, Endless, Explorer, opening sectors, warning durations and hazard relief unchanged.
+- `FlightAudio` plays local clips through the shared effects bus. Stop the cinematic channel when leaving or skipping a scene. Audio loading never delays progression.
 
 ## Runtime performance adaptation
 
@@ -171,7 +172,7 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 Each sector creates a `CampaignDirector` from its checkpoint. It handles crew trust, the Halcyon repair, Korven, Veyra and calf rescues. Combat reports events and applies their immediate effects. The director writes only changed fields through `updatePlayerState`. A new run resets these decisions. An older save with no repair flag is eligible once if it rescued Halcyon.
 
-`systems/narrative/dialogue.ts` selects the takes for a crossing before computing its timing. `systems/narrative/epilogue.ts` orders the shots and crew replies. The scene handles staging and playback. The last two signals unlock routes, while `decision` records the confirmed route without rewriting discoveries. Only a story victory replaces `space-explorer.lastFlight.v1` in browser storage. A New Game+ voyage freezes that small record at departure.
+`systems/narrative/dialogue.ts` selects the takes for a crossing before computing its timing. `systems/narrative/epilogue.ts` orders the shots and crew replies. The scene handles staging and playback. The finale, victory summary and next voyage share `resolution` in `systems/narrative/consequences.ts`. It reads only this run’s story flags and restored worlds. The last two signals give optional crew updates and points. Only a story victory replaces `space-explorer.lastFlight.v1` in browser storage. A New Game+ voyage freezes that small record at departure.
 
 The receiver presents one line at a time. Combat gates new calls, while the caption can yield its corner independently of playing speech. The shared audio context handles pause and visibility. Chapter films own the cast and use the same timed dialogue player as the prologue. Skip returns focus to steering.
 

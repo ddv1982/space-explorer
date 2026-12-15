@@ -31,7 +31,8 @@ export function createPlanet(
   depth: number,
   flip = false,
   track?: FlightPath['track'],
-  seed?: number
+  seed?: number,
+  shared?: ReturnType<typeof import('@/systems/weather/forecast').forecast>
 ) {
   const close = track === 'horizon' && scene.textures.exists(horizonKey(level));
   const key = close ? horizonKey(level) : getPlanetPortraitKey(level);
@@ -39,7 +40,7 @@ export function createPlanet(
   const body = scene.add.image(0, 0, key).setDepth(depth).setFlipX(flip);
   const rings = track !== 'rings' ? createIceRings(scene, getPlanetIntermissionProfile(level), depth) : [];
   if (flip) for (const ring of rings) ring.setAngle(-ring.angle);
-  const weather = createWeather(scene, level, seed ?? 0, depth, flip, track === 'rings', seed !== undefined);
+  const weather = createWeather(scene, level, seed ?? 0, depth, flip, track === 'rings', seed !== undefined, shared);
   // The route can stop moving during a duel. Keep each atmosphere on its
   // last projection while its own clock continues.
   let cx = 0,
@@ -77,7 +78,7 @@ export function createPlanet(
         .setTint(tint)
         .setAlpha(0.82 * alpha);
   };
-  return Object.assign(place, { advance });
+  return Object.assign(place, { advance, forecast: weather?.forecast });
 }
 
 export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, combat = false) {

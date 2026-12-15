@@ -2,7 +2,7 @@ import { createStoredPreference, storedRecord } from '@/storage/storedPreference
 
 export type Ending = 'home' | 'signal' | 'guardian' | 'dawn';
 
-export function isEnding(value: unknown): value is Ending {
+function isEnding(value: unknown): value is Ending {
   return value === 'home' || value === 'signal' || value === 'guardian' || value === 'dawn';
 }
 

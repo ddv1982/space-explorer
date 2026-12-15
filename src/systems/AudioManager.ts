@@ -1,3 +1,4 @@
+import { FlightAudio } from './audio/FlightAudio';
 import { VoiceTrack } from './audio/VoiceTrack';
 import { loadAudioVolumes, saveAudioVolumes, type AudioVolumes } from '../config/audioSettings';
 import { AudioContextManager } from './audio/AudioContextManager';
@@ -9,6 +10,7 @@ export type AudioPauseReason = 'gameplay' | 'visibility';
 
 export class AudioManager {
   private contextManager = new AudioContextManager();
+  readonly flight = new FlightAudio(this.contextManager);
   readonly speech = new VoiceTrack(this.contextManager);
   private sfxPlayer = new SfxPlayer(this.contextManager);
   private musicManager = new MusicManager(this.contextManager);
@@ -123,6 +125,7 @@ export class AudioManager {
   }
 
   destroy(): void {
+    this.flight.clear();
     this.speech.clear();
     this.pauseReasons.clear();
     this.musicManager.resetNodes();

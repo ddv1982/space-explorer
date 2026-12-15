@@ -118,6 +118,9 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
   const starfield = new Starfield(scene, route.colour, -20);
   const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
   const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
+  let planetX = 0,
+    planetY = 0,
+    radius = 0;
   const world = createPlanet(scene, level, -16, false, undefined, seed);
   const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, true);
   const light = createSunlight(scene, route.colour, false);
@@ -180,6 +183,9 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
     const x = w * 0.86 + d * 0.14 - Math.max(0, w - h * 1.8) * 0.09,
       y = h * 0.42 + d * 0.08;
     dust.setTint(secret ? 0xa881ff : 0xffffff);
+    planetX = x;
+    planetY = y;
+    radius = d * 0.5;
     world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
     next?.(
@@ -265,5 +271,22 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
         .setScale(0.56 + i * 0.12)
     );
   }
-  return { draw, motion };
+  return {
+    draw,
+    motion,
+    forecast: world?.forecast,
+    region(x: number, y: number) {
+      if (!radius || Math.hypot(x - planetX, y - planetY) > radius) return;
+      const f = world?.forecast;
+      if (
+        f &&
+        Math.hypot(
+          (x - planetX) / radius + f.radius * Math.cos(f.angle),
+          (y - planetY) / radius + f.radius * Math.sin(f.angle)
+        ) < f.span
+      )
+        return 1;
+      return y > planetY + radius * 0.26 ? 2 : 0;
+    },
+  };
 }

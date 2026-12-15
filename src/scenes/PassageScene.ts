@@ -1,11 +1,10 @@
-import { lastCrossing } from './passage/lastCrossing';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
 import { CROSSINGS } from '@/config/crossings';
 import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
-import { getPlayerState } from '@/systems/PlayerState';
+import { getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
@@ -40,6 +39,7 @@ export class PassageScene extends Phaser.Scene {
     const route = CROSSINGS[level - 1];
     // Warm the next sky during free flight. Game still requests it on a cache miss.
     const destination = crossingDestination(state);
+    audioManager.flight.prepare('dock');
     const dailyEnd = destination.scene === 'Victory';
     const home = destination.scene === 'Epilogue';
     const next = destination.scene === 'Game';
@@ -75,7 +75,7 @@ export class PassageScene extends Phaser.Scene {
       const target = finishCrossing(this.registry, state);
       startRegisteredScene(this, target === 'Epilogue' && radioSetting.get() === 'off' ? 'Victory' : target);
     };
-    const homeAction = radioSetting.get() === 'off' ? 'Return home' : 'Choose route';
+    const homeAction = 'Finish crossing';
     const enterOrbit = () => {
       this.input.keyboard?.resetKeys();
       escaping = false;
@@ -85,16 +85,16 @@ export class PassageScene extends Phaser.Scene {
       view.action(homeAction);
       audioManager.startMusic('ambient');
     };
-    let dismiss: (() => void) | undefined;
     const repeat = () => {
       elapsed = 0;
       contacts.reset();
-      message = home ? 'Another sweep. Your routes are still open.' : 'Another sweep. You can dock at any time.';
+      message = home ? 'One more pass. The convoy will wait.' : 'Another sweep. You can dock at any time.';
       messageUntil = clock + 3;
     };
     let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
+    let visiting = false;
     const dock = () => {
-      if (done || stopped || dismiss) return;
+      if (done || stopped || visiting) return;
       if (film) {
         film.finish();
         film = undefined;
@@ -105,18 +105,6 @@ export class PassageScene extends Phaser.Scene {
       }
       if (escaping) return enterOrbit();
       audioManager.speech.stop();
-      if (home && !state.decision && radioSetting.get() !== 'off') {
-        this.input.keyboard?.resetKeys();
-        dismiss = lastCrossing(state, (decision) => {
-          dismiss?.();
-          dismiss = undefined;
-          this.input.keyboard?.resetKeys();
-          if (!decision) return repeat();
-          state.decision = decision;
-          dock();
-        });
-        return;
-      }
       if (docking > 0 || !vista.motion) {
         finish();
         return;
@@ -124,9 +112,9 @@ export class PassageScene extends Phaser.Scene {
       docking = 0.001;
       view.extend(false);
       view.identify('');
-      view.title(home ? contacts.ending.title : 'Docking approach');
+      view.title(home ? 'The last crossing' : 'Docking approach');
       view.action('Skip');
-      audioManager.playDiscoveryNote(7, 0.85);
+      audioManager.flight.play('dock');
     };
     const view = crossingView(
       film?.title ?? (escaping ? 'Escape the cradle' : route.name),
@@ -150,6 +138,47 @@ export class PassageScene extends Phaser.Scene {
       },
       repeat
     );
+    const story = !dailyEnd && !next;
+    const canLand = () => story && !escaping && !film && !secret && !docking && !done && !stopped && !visiting;
+    const explore = (initial = 0) => {
+      if (!canLand()) return;
+      visiting = true;
+      this.input.keyboard?.resetKeys();
+      audioManager.speech.stop();
+      view.suspend(true);
+      void ensureSceneRegistered(this, 'Surface')
+        .then(() => {
+          if (!this.scene.isActive()) return;
+          updatePlayerState(this.registry, { score: state.score, passages: state.passages });
+          this.events.once(Phaser.Scenes.Events.WAKE, () => {
+            visiting = false;
+            view.suspend(false);
+            this.input.keyboard?.resetKeys();
+            state.score = getPlayerState(this.registry).score;
+            audioManager.startMusic('ambient');
+            if (elapsed > 34) elapsed = 34;
+          });
+          this.scene.launch('Surface', { orbit: true, weather: vista.forecast, initial });
+          this.scene.sleep();
+        })
+        .catch(() => {
+          visiting = false;
+          view.suspend(false);
+          message = 'Unable to open the planet. Try again.';
+          messageUntil = clock + 4;
+        });
+    };
+    let hovering: number | undefined,
+      hoverSince = 0;
+    this.input.keyboard?.on('keydown-E', (event: KeyboardEvent) => {
+      if (!event.repeat) explore(hovering);
+    });
+    const name = getLevelConfig(level).planetName;
+    const labels = [name + ' · Calm landing', name + ' · Weather signal', name + ' · Remote landing'];
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const site = vista.region(pointer.x, pointer.y);
+      if (pointer.getDistance() < 9 && site !== undefined) explore(site);
+    });
     const underWay = 'Steer with WASD, arrows or drag   ·   Enter to dock';
     const landing =
       level === 10
@@ -166,7 +195,7 @@ export class PassageScene extends Phaser.Scene {
       view.title('The Silent Expanse');
     }
     const step = (_time: number, delta: number) => {
-      if (stopped || done || dismiss) return;
+      if (stopped || done || visiting) return;
       const dt = Math.min(100, delta);
       const { width: w, height: h } = this.scale,
         unit = Math.min(w, h);
@@ -205,7 +234,7 @@ export class PassageScene extends Phaser.Scene {
         );
         view.say(
           home
-            ? contacts.ending.line
+            ? 'Kestrel is clear of the gate.'
             : dailyEnd
               ? 'Daily route complete.'
               : next
@@ -258,8 +287,8 @@ export class PassageScene extends Phaser.Scene {
         .setDisplaySize(unit * 0.36, unit * 0.288);
       contacts.hide();
       view.extend(elapsed > 34);
-      let caption = home ? 'Kestrel is clear. Who will keep the gate open?' : landing;
-      let prompt = home ? 'Approach the signals to open new routes' : underWay;
+      let caption = home ? 'Kestrel is clear. The convoy is checking in.' : landing;
+      let prompt = home ? 'Listen for the fleet or explore Solenne' : underWay;
       let resonance = 0;
 
       if (secret > 0) {
@@ -268,9 +297,7 @@ export class PassageScene extends Phaser.Scene {
         resonance = 0.7;
       } else if (elapsed > 34) {
         caption = home
-          ? radioSetting.get() === 'off'
-            ? contacts.ending.line
-            : 'Your crew is waiting for your decision.'
+          ? 'The last transport is through.'
           : next || dailyEnd
             ? 'The crossing is clear.'
             : 'The hangar is open. Your crew is waiting.';
@@ -283,14 +310,27 @@ export class PassageScene extends Phaser.Scene {
         audioManager.playDiscoveryNote(theme[note++ % theme.length] + (secret ? 12 : 0), resonance);
         nextNote = clock + 1.6 - resonance * 0.85;
       }
+      if (story) {
+        const pointer = this.input.activePointer;
+        const site =
+          canLand() && !pointer.isDown && !pointer.wasTouch && this.input.isOver
+            ? vista.region(pointer.x, pointer.y)
+            : undefined;
+        if (site !== hovering) {
+          hovering = site;
+          hoverSince = clock;
+        }
+        if (site !== undefined && clock - hoverSince > 0.36 && elapsed <= 34 && !resonance)
+          prompt = labels[site] + '   ·   Click to explore';
+      }
       if (secret || elapsed > 34) view.identify('');
       view.say(clock < messageUntil || audioManager.speech.speaking ? message : caption, prompt);
       view.progress(t);
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, step);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      audioManager.flight.stop();
       this.events.off(Phaser.Scenes.Events.UPDATE, step);
-      dismiss?.();
       view.destroy();
       if (stopped) audioManager.setPaused('gameplay', false);
     });

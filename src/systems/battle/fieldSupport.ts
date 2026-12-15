@@ -1,0 +1,47 @@
+import { activeKit } from '../exploration/rewards';
+import type { PlayerStateData } from '../PlayerState';
+import type { BattlefieldContext } from './contracts';
+import { grantBattleShield } from './actions';
+import { createShipLabel } from '../effects/ephemeralOverlayTweens';
+
+export function fieldSupport(s: BattlefieldContext, state: PlayerStateData) {
+  const item = activeKit(state);
+  const { player, scene } = s;
+  let left = 12000;
+  let shields = player.shields;
+  const escort =
+    item === 'Escort'
+      ? scene.add.image(player.x, player.y, 'helper-ship').setScale(0.7).setTint(0x9bffe8).setDepth(5)
+      : undefined;
+  if (!escort && item !== 'Titanium' && item !== 'Cryonite') return;
+  let used = false,
+    fire = 0;
+  return (dt: number) => {
+    escort?.setVisible(player.isAlive);
+    if (used || !player.isAlive) return;
+    if (escort) {
+      escort.setPosition(player.x - 46, player.y + 13);
+      if ((fire -= dt) <= 0) {
+        s.bulletPool.fire(escort.x, escort.y, 0, -670);
+        fire = 890;
+      }
+      return;
+    }
+    if (item === 'Titanium' && player.hp > 0 && player.hp < player.maxHp) {
+      player.hp = Math.min(player.maxHp, player.hp + 1);
+      used = true;
+    }
+    if (item === 'Cryonite') {
+      shields = Math.max(shields, player.shields);
+      if (player.shields < shields && (left -= dt) <= 0) used = grantBattleShield(s);
+    }
+    if (used)
+      createShipLabel(
+        scene,
+        player.x,
+        player.y,
+        item === 'Titanium' ? 'TITANIUM  +1 HULL' : 'CRYONITE  +1 SHIELD',
+        '#99ffdc'
+      );
+  };
+}

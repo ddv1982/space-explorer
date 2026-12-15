@@ -1,4 +1,5 @@
-import { atlas, surveyTotal, roverPaint, finishes, choosePaint } from '@/config/atlas';
+import { atlas, regionalBook, surveyTotal, roverPaint, finishes, choosePaint } from '@/config/atlas';
+import { regions } from '@/config/regions';
 import { getShipHull, getSelectedShipHull } from '@/config/shipHulls';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { campaignCleared, surveysFound } from '@/config/expedition';
@@ -22,11 +23,12 @@ export function planetaryAtlas(
   exit: () => void
 ) {
   const book = atlas(),
+    all = regionalBook(book),
     total = surveyTotal(book),
     kit = cargo(book);
   const completed = campaignCleared.get() || campaignCleared.reload();
   const prior = listSaveSlots().reduce((level, s) => (s.occupied ? Math.max(level, s.level - 1) : level), 1);
-  const visited = book.reduce((mask, found, i) => (found ? mask | (1 << i) : mask), 0);
+  const visited = all.reduce((mask, found, i) => (found ? mask | (1 << i) : mask), 0);
   // Solenne opens after the ending, never from a saved approach to the last boss.
   const final = 1 << (surfaces.length - 1);
   const open = completed ? final * 2 - 1 : (visited | exploredSectors() | (2 ** prior - 1)) & (final - 1);
@@ -70,6 +72,13 @@ export function planetaryAtlas(
         )
       );
     });
+    const visitedRegions = all[index];
+    const plan = regions[world.event];
+    if (visitedRegions & 32)
+      journal.append(
+        h('details', {}, h('summary', {}, plan[3]), h('p', {}, 'Weather station restored. The local front has eased.'))
+      );
+    if (visitedRegions & 64) journal.append(h('details', {}, h('summary', {}, plan[4]), h('p', {}, plan[5])));
     const text = h(
       'div',
       { className: 'atlas__entry' },
@@ -107,7 +116,7 @@ export function planetaryAtlas(
   surfaces.forEach((_, i) => {
     const name = getLevelConfig(i + 1).planetName;
     const button = key('', () => select(i), 'atlas__world');
-    button.append(chartPlanet(i + 1), h('small', {}, open & (1 << i) ? surveysFound(book[i]) + '/5' : '—'));
+    button.append(chartPlanet(i + 1), h('small', {}, open & (1 << i) ? surveysFound(all[i]) + '/7' : '—'));
     button.setAttribute('aria-label', name + (open & (1 << i) ? '' : ' locked'));
     button.toggleAttribute('data-locked', !(open & (1 << i)));
     strip.append(button);
@@ -140,7 +149,7 @@ export function planetaryAtlas(
       {},
       count === 14
         ? 'Aurora hull paint unlocked in Fleet hangar'
-        : 'Recover all 14 recordings for Aurora hull paint. Complete all 70 discoveries for the first lighthouse film.'
+        : 'Recover all 14 recordings for Aurora hull paint. Complete the original 70 landmarks and samples for the first lighthouse film.'
     )
   );
   const panel = h(
@@ -149,7 +158,7 @@ export function planetaryAtlas(
     h(
       'header',
       {},
-      h('div', {}, h('small', {}, 'THE FIRST EXPLORERS   /   ' + total + ' OF 70'), h('h1', {}, 'Planetary Atlas')),
+      h('div', {}, h('small', {}, 'DISCOVERIES   /   ' + surveyTotal(all) + ' OF 98'), h('h1', {}, 'Planetary Atlas')),
       key('Menu', exit)
     ),
     strip,

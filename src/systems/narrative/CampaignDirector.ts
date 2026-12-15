@@ -1,7 +1,7 @@
 import type { Line } from '@/config/story/chapters';
 import { getPlayerState, updatePlayerState, type PlayerStateRegistry, type PlayerStateData } from '../PlayerState';
 import { storyFlight } from '../expedition/modes';
-import { allied, canBridge, rescued, rescueCall } from './consequences';
+import { allied, resolution, rescued, rescueCall } from './consequences';
 
 interface Radio {
   post(line: Line, ttl?: number, urgent?: boolean): void;
@@ -169,7 +169,7 @@ export function reply(state: PlayerStateData): Line | undefined {
     const meridian = rescued(state.rescues ?? 0, 6);
     return state.ferry === 'safe' ? (meridian ? 'rollCall' : 'emptySeat') : meridian ? 'emptySeat' : 'noReply';
   }
-  if (state.level === 14) return canBridge(state) ? 'bridge' : 'reckoning';
+  if (state.level === 14) return resolution(state).id === 'dawn' ? 'bridge' : 'reckoning';
   if (state.level === 9 && state.systems.late)
     return ({ overdrive: 'hunter', bulwark: 'armour', salvager: 'ghost' } as const)[state.systems.late];
   if (state.level === 2) return 'repeat';

@@ -1,7 +1,7 @@
 .field {
   pointer-events: auto;
   touch-action: none;
-  --pad: clamp(12px, 3cqmin, 36px);
+  --pad: clamp(15px, 3cqmin, 36px);
   --glass: linear-gradient(115deg, #051326f5, #061728d9);
   font-size: 16px;
   line-height: 1.28;
@@ -58,7 +58,7 @@
 .field__hud {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#010817a8, transparent 23%, transparent 71%, #02091cb8);
+  background: linear-gradient(#010817ea, transparent 26%, transparent 71%, #02091cb8);
 }
 .field__top,
 .field__bottom,
@@ -81,14 +81,57 @@
 .field__top {
   top: var(--pad);
 }
-.field__top div {
-  margin-right: auto;
-  display: grid;
-  text-shadow: 0 2px 4px #000;
+.field__telemetry,
+.field__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.field__top strong {
-  font: 700 clamp(18px, 2.1cqw, 30px) var(--f-display);
+.field__telemetry {
+  min-width: 0;
+  gap: clamp(16px, 3cqw, 42px);
+  text-shadow: 0 2px 6px #000;
+}
+.field__identity,
+.field__score {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field__identity strong {
+  font: 700 clamp(19px, 2.1cqw, 30px)/1.1 var(--f-display);
   color: white;
+}
+.field__identity small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.065em;
+  font-size: 13px;
+}
+.field__score {
+  border-left: 1px solid #91bfc55c;
+  padding-left: clamp(15px, 2cqw, 30px);
+  flex: none;
+}
+.field__score strong {
+  font: 700 17px/1.1 var(--f-label);
+  color: #ffdc95;
+  letter-spacing: 0.075em;
+}
+.field__score small {
+  color: #c3d6e8;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+}
+.field__actions .ui-btn {
+  min-width: 74px;
+  padding: 0 14px;
+  min-height: 46px;
+  --fill: #071c32ea;
+}
+.field__actions .ui-btn:first-child {
+  min-width: 118px;
 }
 .field__bottom {
   bottom: calc(var(--pad) + 22px);
@@ -188,53 +231,107 @@
     display: none;
   }
 }
-@container layer (max-width:620px) {
+
+@container layer (max-width:840px) and (min-height:480px) {
   .field__top {
-    flex-wrap: wrap;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
   }
-  .field__top div {
-    flex-basis: 100%;
-    margin-bottom: 5px;
+  .field__telemetry {
+    justify-content: space-between;
   }
-  .field__top .ui-btn {
-    --fs: 12px;
-    padding: 0 4px;
-    flex: 1;
-    letter-spacing: 0.3px;
+  .field__score {
+    border: 0;
+    text-align: right;
+    padding-left: 0;
   }
-  .field__top .ui-btn:first-of-type {
-    flex: 1.6;
+  .field__actions {
+    display: grid;
+    grid-template-columns: 1.55fr repeat(3, 1fr);
+    gap: 10px;
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    min-width: 0;
+    --fs: 14px;
+    letter-spacing: 0.6px;
+    padding: 0 5px;
   }
   .field__note,
   .field .radio {
-    top: 130px;
+    top: calc(var(--pad) + 122px);
+  }
+  .field__identity small {
+    font-size: 12px;
+  }
+  .field__drive {
+    gap: 7px;
   }
   .field__drive .ui-btn {
     letter-spacing: 0.3px;
+    min-width: 44px;
+  }
+}
+@container layer (max-width: 370px) {
+  .field__actions {
+    gap: 7px;
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    --fs: 12px;
+    letter-spacing: 0.28px;
+    padding: 0 1px;
+  }
+  .field__drive {
+    gap: 4px;
+  }
+  .field__drive .ui-btn--primary {
+    flex: 1;
+  }
+  .field__identity small {
+    font-size: 11px;
+  }
+  .field__score strong {
+    font-size: 15px;
+  }
+  .field__note {
+    font-size: 15px;
   }
 }
 @container layer (max-height:479px) {
   .field__top {
-    flex-wrap: nowrap;
+    top: 10px;
   }
-  .field__top div {
-    flex-basis: auto;
-    margin: 0 auto 0 0;
-  }
-  .field__top small {
+  .field__identity small {
     display: none;
+  }
+  .field__score {
+    padding-left: 12px;
+  }
+  .field__telemetry {
+    gap: 12px;
   }
   .field__top strong {
     font-size: 15px;
   }
-  .field__top .ui-btn {
-    --fs: 12px;
-    padding: 0 6px;
+  .field__score small {
+    font-size: 10px;
+  }
+  .field__actions {
+    gap: 8px;
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    min-width: 0;
+    padding: 0 10px;
+    --fs: 13px;
+    letter-spacing: 0.5px;
+    min-height: 44px;
   }
   .field__note,
   .field .radio {
-    top: 62px;
+    top: 66px;
     padding: 6px 12px;
     font-size: 14px;
   }
@@ -242,11 +339,27 @@
     min-height: 44px;
   }
   .field__bottom {
-    bottom: 6px;
+    bottom: 8px;
   }
   .field__panel {
     gap: 7px;
     --sheet-pad: 14px;
+  }
+}
+@container layer (max-height:479px) and (max-width:590px) {
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    padding: 0 7px;
+    --fs: 12px;
+  }
+  .field__score small {
+    display: none;
+  }
+  .field__identity strong {
+    font-size: 13px;
+  }
+  .field__score strong {
+    font-size: 12px;
   }
 }
 .atlas {
@@ -419,4 +532,35 @@
 
 .atlas__actions a {
   text-decoration: none;
+}
+.field__panel .ui-btn {
+  white-space: normal;
+  line-height: 1.2;
+  flex: none;
+  padding-block: 9px;
+}
+.field__panel .field__kit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 15px;
+}
+.field__kit strong {
+  color: var(--c-cyan-bright);
+}
+.field__kit span {
+  font: 600 16px/1.18 var(--f-label);
+  text-transform: none;
+  letter-spacing: 0.25px;
+}
+@container layer (max-width:440px) {
+  .field__panel {
+    --sheet-pad: 15px;
+    gap: 8px;
+    font-size: 15px;
+  }
+  .field__kit span {
+    font-size: 15px;
+  }
 }

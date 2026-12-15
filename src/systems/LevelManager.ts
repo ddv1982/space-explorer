@@ -1,6 +1,8 @@
-import { tuneSector } from '../config/pressure';
+import { activeKit } from './exploration/rewards';
+import type { PlayerStateData } from './PlayerState';
+import { loadoutPressure, tuneSector } from '../config/pressure';
 import { expeditionLevel } from './expedition/encounters';
-import type { Voyage } from './expedition/modes';
+import { storyFlight, type Voyage } from './expedition/modes';
 import { LEVEL_DISTANCE, SCROLL_SPEED } from '../config/constants';
 import { getLevelConfig } from '../config/LevelsConfig';
 import type { LevelConfig } from '../config/LevelsConfig';
@@ -17,9 +19,11 @@ export class LevelManager {
   private bossSpawned: boolean = false;
   private bossDefeated: boolean = false;
 
-  init(levelNumber: number, voyage?: Voyage): void {
+  init(levelNumber: number, voyage?: Voyage, loadout?: PlayerStateData): void {
     this.currentLevel = levelNumber;
-    this.levelConfig = tuneSector(expeditionLevel(getLevelConfig(levelNumber), voyage), levelNumber);
+    const extra =
+      loadout && storyFlight(voyage) ? loadoutPressure(levelNumber, loadout.upgrades, !!activeKit(loadout)) : 0;
+    this.levelConfig = tuneSector(expeditionLevel(getLevelConfig(levelNumber), voyage), levelNumber, undefined, extra);
     this.levelDistance = this.levelConfig.levelDistance;
     this.distance = 0;
     this.progress = 0;

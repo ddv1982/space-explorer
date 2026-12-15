@@ -55,6 +55,8 @@ export class ShipSystemsRuntime {
   private aegisCooldownMs = 0;
   signature = new SignatureMeter();
   capacitor = false;
+  resonance = false;
+  circuits = false;
   campaign = false;
   onGraze?: () => void;
   onSurgePulse?: () => void;
@@ -123,7 +125,8 @@ export class ShipSystemsRuntime {
         this.gunCharge +
           (deltaMs / SPECIAL_GUN_CHARGE.refillMs) *
             (this.systems.late === 'overdrive' ? 0.7 : 1) *
-            (this.capacitor ? 1.18 : 1)
+            (this.capacitor ? 1.18 : 1) *
+            (this.circuits ? 1.25 : 1)
       );
       return false;
     }
@@ -173,7 +176,7 @@ export class ShipSystemsRuntime {
         this.interceptForAegisWing();
       }
     }
-    if (this.systems.support === 'magnet') this.pullPickups();
+    if (this.systems.support === 'magnet' || this.resonance) this.pullPickups();
   }
 
   private interceptForAegisWing(): void {
@@ -204,13 +207,18 @@ export class ShipSystemsRuntime {
   }
 
   private pullPickups(): void {
+    const radius = this.resonance
+      ? this.systems.support === 'magnet'
+        ? MAGNET.radius * 1.25
+        : MAGNET.radius * 0.62
+      : MAGNET.radius;
     for (const child of this.pickups.getChildren()) {
       const pickup = child as Pickup;
       if (!pickup.active) continue;
       const dx = this.ship.x - pickup.x;
       const dy = this.ship.y - pickup.y;
       const distance = Math.hypot(dx, dy);
-      if (!this.ship.isAlive || distance > MAGNET.radius || distance < 1) {
+      if (!this.ship.isAlive || distance > radius || distance < 1) {
         pickup.setVelocity(0, PICKUP_FALL_SPEED);
       } else {
         pickup.setVelocity((dx / distance) * MAGNET.pullSpeed, (dy / distance) * MAGNET.pullSpeed);

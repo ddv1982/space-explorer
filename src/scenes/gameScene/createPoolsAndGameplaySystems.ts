@@ -11,6 +11,7 @@ import { CollisionManager } from '@/systems/CollisionManager';
 import type { EffectsManager } from '@/systems/EffectsManager';
 import { EnemyPool } from '@/systems/EnemyPool';
 import { GrazeSurgeSystem, SURGE_SCORE_PER_BULLET, type GrazeSurgeBullet } from '@/systems/GrazeSurgeSystem';
+import { activeKit } from '@/systems/exploration/rewards';
 import { SURGE_CORE } from '@/config/shipSystems';
 import { getShipHull } from '@/config/shipHulls';
 import { seedWaveRandom } from '@/systems/gameplayRandom';
@@ -129,6 +130,10 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   if (storyFlight(state.voyage)) {
     shipSystems.capacitor = hasSurvey(state.passages ?? 0, surveyBit(5, 2));
     if (state.discipline === 'tech') shipSystems.signature.efficiency = 1.3;
+    const kit = activeKit(state);
+    shipSystems.resonance = kit === 'Resonance';
+    shipSystems.circuits = kit === 'Circuits';
+    if (kit === 'Solarite') shipSystems.signature.efficiency *= 1.2;
     shipSystems.campaign = true;
   }
   const grazeSurge = new GrazeSurgeSystem(

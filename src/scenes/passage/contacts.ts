@@ -11,7 +11,6 @@ import { audioManager } from '@/systems/AudioManager';
 import type { crossingDestination } from '@/systems/expedition/progression';
 import { collectContact, earnedLaunchShield } from '@/systems/expedition/rewards';
 import type { PlayerStateData } from '@/systems/PlayerState';
-import { resolution, canBridge } from '@/systems/narrative/consequences';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { ease, crossingPlan } from '@/systems/flight/passage';
 import { filmImage } from '@/systems/flight/filmSprites';
@@ -53,12 +52,6 @@ export function passageContacts(
     }
     if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) echo.setTexture('frontier', '1').setAngle(39);
     if (level === 12 && state.veyra === 'towed') echo.setTexture('transit', '1');
-  }
-  const bridge = home && canBridge(state);
-  let ending = resolution(state);
-  if (home) {
-    labels[0] = 'Cut the link';
-    labels[1] = 'Stand watch';
   }
   let dwell = 0,
     approaching = -1;
@@ -119,23 +112,15 @@ export function passageContacts(
       let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate   ·   Enter to dock';
       const near = close < 0.145 && age > 0.55;
       if (home) {
-        const unite = bridge && ending.id !== 'home';
-        if (unite) label = 'Join the skies';
         if (approaching !== i) {
           approaching = i;
           dwell = 0;
         }
         dwell = near ? dwell + dt : 0;
-        caption = unite
-          ? 'The fleet and the rays can keep both skies open.'
-          : i === 0
-            ? 'Sever the network after Kestrel escapes.'
-            : 'Stay behind as the next keeper.';
-        prompt =
-          (near ? 'Hold position   ' + Math.min(100, Math.floor(dwell / 12)) + '%' : 'Fly close for 1.2 s') +
-          '   ·   ' +
-          ending.title +
-          ' available';
+        caption = stories[i];
+        prompt = near
+          ? 'Hold position   ' + Math.min(100, Math.floor(dwell / 12)) + '%'
+          : 'Fly close to listen  ·  1.2 s';
       }
       if (near && (!home || dwell >= 1200)) {
         dwell = 0;
@@ -143,11 +128,8 @@ export function passageContacts(
         label = '';
         const reward = collectContact(scene.registry, state, i);
         audioManager.playSfx('powerUpPickup');
-        if (home) {
-          ending = resolution(state);
-          prompt = 'Route available   ·   ' + ending.title;
-        }
-        let message = home ? 'Signal received   ·   ' + labelName : stories[i] + '   +' + reward + ' CR';
+        if (home) prompt = 'Message received';
+        let message = home ? labelName + '   +' + reward + ' CR' : stories[i] + '   +' + reward + ' CR';
         const line = calls[i];
         if (line && radioSetting.get() !== 'off') {
           message = story.script[line][1] + '   +' + reward + ' CR';
@@ -169,9 +151,6 @@ export function passageContacts(
   return {
     hide,
     update,
-    get ending() {
-      return state.decision ? resolution(state) : ending;
-    },
     reset() {
       dwell = 0;
     },

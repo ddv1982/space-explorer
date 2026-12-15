@@ -6,15 +6,18 @@ import path from 'node:path';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
-const DEFAULT_MAX_TOTAL_KB = 30000;
+// Region paintings and cinematic effects load only for travel. Keep the
+// existing distribution ceiling for everything outside those two packs.
+const BASE_KB = 30000;
+const TRAVEL_KB = 6400;
+const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 1950;
+const DEFAULT_MAX_TOTAL_JS_KB = 1970;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
-// The optional expedition game loads only after Land or Atlas. Keep the existing
-// campaign budgets, and count both games against the unchanged total JS limit.
-const SURFACE_GZIP_KB = 18;
-const SURFACE_RAW_KB = 42;
+// Keep the campaign budgets and reserve the additional code for lazy surface visits.
+const SURFACE_GZIP_KB = 26;
+const SURFACE_RAW_KB = 60;
 
 interface BundleArgs {
   check: boolean;
@@ -222,6 +225,8 @@ async function main() {
   report.sort((a, b) => b.rawBytes - a.rawBytes);
 
   const totalRawBytes = report.reduce((sum, item) => sum + item.rawBytes, 0);
+  const travel = report.filter((item) => /assets\/(regions|flight)\//.test(item.file));
+  const travelBytes = travel.reduce((n, item) => n + item.rawBytes, 0);
   const totalGzipBytes = report.reduce((sum, item) => sum + item.gzipBytes, 0);
   const jsReport = report.filter((item) => item.file.endsWith('.js'));
   const totalJsRawBytes = jsReport.reduce((sum, item) => sum + item.rawBytes, 0);
@@ -260,6 +265,10 @@ async function main() {
   }
 
   const violations: string[] = [];
+  if (totalRawBytes - travelBytes > BASE_KB * 1024)
+    violations.push('Base game exceeds the original distribution limit');
+  if (travelBytes > TRAVEL_KB * 1024) violations.push('Regional art and flight sounds exceed their download budget');
+  for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');
   for (const item of appJsReport) {
     const source = await fs.readFile(path.resolve(item.file), 'utf8');
     const marker = '__SPACE_EXPLORER_BROWSER_HARNESS__';

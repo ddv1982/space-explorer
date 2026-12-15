@@ -1,5 +1,6 @@
+import { refreshDashboard } from './dashboard';
 import Phaser from 'phaser';
-import { atlas, recordDiscovery, roverPaint } from '@/config/atlas';
+import { atlas, roverPaint } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getShipHull, type ShipHullId } from '@/config/shipHulls';
@@ -7,6 +8,9 @@ import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import { minerals, surfaces } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
+import { regions, landings, regionAt, type Region } from '@/config/regions';
+import { fieldLog } from './fieldLog';
+import type { Weather } from './navigation';
 import { Rover } from '@/systems/exploration/rover';
 import { cargo, route, siteName, target } from '@/systems/exploration/survey';
 import { h } from '@/ui/dom';
@@ -17,17 +21,19 @@ import { controls } from './controls';
 import { surfaceScore } from './music';
 import { firstLamp } from './firstLamp';
 import { surfaceVista } from './vista';
-import { instrument, hours, phase } from './instruments';
+import { instrument } from './instruments';
 
 export function expedition(
   scene: Phaser.Scene,
   layer: HTMLElement,
   level: number,
   hull: ShipHullId,
-  origin: boolean,
-  bay: boolean,
-  exit: () => void
+  run: boolean,
+  exit: () => void,
+  destination: { region: Region; weather: Weather } | null
 ) {
+  const origin = !destination;
+  const region = destination?.region ?? 0;
   const world = surfaces[level - 1];
   const config = getLevelConfig(level);
   const still = prefersReducedMotion() || getBackgroundMotion() === 'still';
@@ -50,7 +56,7 @@ export function expedition(
       return;
     }
     if (mode !== 'drive') return;
-    if (action === 'recall') leave();
+    if (action === 'recall') recall();
     if (action === 'photo') photo();
     if (action === 'scan') scan();
     if (action === 'clock') {
@@ -62,7 +68,7 @@ export function expedition(
     'div',
     { className: 'field__title' },
     h('small', {}, origin ? 'THE FIRST EXPLORERS' : config.planetName),
-    h('h1', {}, origin ? 'The first lamp' : world.title)
+    h('h1', {}, origin ? 'The first lamp' : regions[world.event][region])
   );
   layer.append(title);
 
@@ -82,7 +88,7 @@ export function expedition(
   audioManager.init();
   audioManager.startMusic(music);
   audioManager.setMusicIntensity(0.35);
-  hud.hud.hidden = true;
+  hud.bar.hidden = true;
   hud.skip.textContent = origin ? 'Skip film' : 'Skip landing';
   const finish = () => {
     if (!done) {
@@ -91,35 +97,61 @@ export function expedition(
     }
   };
   function destroy() {
+    audioManager.flight.stop();
     hud.destroy();
     audioManager.setPaused('gameplay', false);
   }
-  if (origin) {
+  if (!destination) {
     const movie = firstLamp(scene, hull, layer, still, finish);
     return { update: (dt: number) => movie(dt, title), destroy };
   }
   const points = route(level);
   const book = atlas();
-  let mask = book[level - 1];
-  const rover = new Rover(world, cargo(book));
+  const log = fieldLog(scene, level, run);
+  hud.telemetry.append(log.score);
+  const rover = new Rover(world, cargo(book), landings[region]);
+  if (!still) {
+    audioManager.flight.play('descent');
+    if (!rover.spec.lift) audioManager.flight.prepare('touchdown');
+  }
+  audioManager.flight.prepare('recall');
   const radio = receiver();
   layer.append(radio.node);
-  const draw = surfaceVista(scene, rover, points, hull, roverPaint(book).colour, bay);
+  const draw = surfaceVista(scene, rover, points, hull, roverPaint(book).colour, run, destination.weather);
   function land() {
+    if (arrival < 1) audioManager.flight.stop();
     arrival = 1;
     title.hidden = hud.skip.hidden = true;
-    hud.hud.hidden = false;
+    hud.bar.hidden = false;
     mode = 'drive';
-    note(world.title, 'Follow the bearing. Scan near a signal to investigate.', 5);
+    refreshDashboard(hud, rover, points, nearby(), nextSite(), log.mask, hour);
+    note(
+      regions[world.event][region],
+      region === 1
+        ? 'Follow the weather signal. Scan the front to calm it.'
+        : 'Follow the bearing. Scan near a signal to investigate.',
+      5
+    );
+  }
+  function recall() {
+    const choices = log.choices(leave);
+    if (!choices.length) return leave();
+    panel(
+      'Next sector',
+      h('p', {}, 'Equip one bonus for the next mission.'),
+      ...choices,
+      key('Recall without changing', leave),
+      key('Keep exploring', restore)
+    );
   }
   function leave() {
     restore();
     mode = 'recall';
-    hud.note.hidden = hud.hud.hidden = radio.node.hidden = true;
+    hud.note.hidden = hud.bar.hidden = radio.node.hidden = true;
     hud.skip.hidden = false;
     hud.skip.textContent = 'Skip departure';
     audioManager.speech.stop();
-    audioManager.playSfx('undock');
+    if (!still) audioManager.flight.play('recall');
   }
   function note(name: string, body: string, duration = 6) {
     if (!radio.node.hidden) {
@@ -133,7 +165,7 @@ export function expedition(
   function panel(name: string, ...parts: HTMLElement[]) {
     hud.clear();
     mode = 'panel';
-    hud.hud.inert = true;
+    hud.bar.inert = true;
     hud.modal.hidden = false;
     const card = h(
       'section',
@@ -155,7 +187,7 @@ export function expedition(
     hud.clear();
     hud.modal.hidden = true;
     hud.modal.replaceChildren();
-    hud.hud.inert = hud.hud.hidden = false;
+    hud.bar.inert = hud.bar.hidden = false;
     layer.onclick = null;
     mode = 'drive';
     audioManager.setPaused('gameplay', false);
@@ -172,7 +204,7 @@ export function expedition(
           'T changes time. P opens the camera.'
       ),
       key('Resume', restore, 'ui-btn--primary'),
-      key('Recall ship', leave)
+      key('Recall ship', recall)
     );
   }
   function photo() {
@@ -194,7 +226,7 @@ export function expedition(
         'ui-btn--primary'
       ),
       key('Hide controls', () => {
-        hud.modal.hidden = hud.hud.hidden = hud.note.hidden = radio.node.hidden = true;
+        hud.modal.hidden = hud.bar.hidden = hud.note.hidden = radio.node.hidden = true;
         mode = 'hidden';
         layer.onclick = (event) => {
           if (event.target === layer) restore();
@@ -204,12 +236,9 @@ export function expedition(
     );
   }
   function find(index: number) {
-    const fresh = !(mask & (1 << index));
-    if (fresh) {
-      const updated = recordDiscovery(level, index);
-      mask = updated[level - 1];
-      rover.kit = cargo(updated);
-    }
+    const fresh = !(log.mask & (1 << index));
+    const award = log.recover(index);
+    if (index === 3 || index === 4) rover.kit = cargo(atlas());
     if (index === 2) {
       eventTime = 0;
       audioManager.setMusicIntensity(0.75);
@@ -221,8 +250,15 @@ export function expedition(
       }
     }
     const label = siteName(world, index);
-    const detail = index < 3 ? world.log[index] : minerals[world.samples[index - 3]];
-    note((fresh ? 'Recovered · ' : '') + label, detail);
+    const detail =
+      index === 6
+        ? regions[world.event][5]
+        : index === 5
+          ? 'Station restored. Local weather easing.'
+          : index < 3
+            ? world.log[index]
+            : minerals[world.samples[index - 3]];
+    note((fresh ? 'Recovered · ' : '') + label + (award ? '  /  ' + award : ''), detail);
   }
   function tune() {
     const device = instrument(
@@ -231,7 +267,7 @@ export function expedition(
       hour,
       (newHour) => {
         hour = newHour;
-        draw(time, hour, eventTime, 2, mask, arrival, false, false);
+        draw(time, hour, eventTime, 2, log.journal, arrival, false, false);
       },
       () => {
         restore();
@@ -239,6 +275,10 @@ export function expedition(
       }
     );
     panel(world.task, device, key('Keep exploring', restore));
+  }
+  function nextSite() {
+    if (regionAt(rover.x) === 1 && !(log.mask & 32)) return 5;
+    return target(points, rover.x, log.mask);
   }
   function nearby() {
     return points.findIndex((x) => Math.abs(rover.x - x) < 155 + rover.kit.Resonance * 14);
@@ -248,15 +288,15 @@ export function expedition(
     scanTime = 0;
     audioManager.playDiscoveryNote(world.chord[Math.max(0, index) % 3], 0.65);
     if (index < 0) {
-      const next = target(points, rover.x, mask);
+      const next = nextSite();
       if (next < 0) note('Survey complete', 'Return to the relay to repeat the event, or recall your ship.');
       else note(siteName(world, next), points[next] > rover.x ? 'Signal to the right ›' : '‹ Signal to the left', 3);
       return;
     }
     rover.speed = 0;
     refresh = 0;
-    if (index === 2 && !(mask & 4)) {
-      if ((mask & 3) !== 3) note('Two links required', 'Scan both earlier landmarks to power this relay.');
+    if (index === 2 && !(log.mask & 4)) {
+      if ((log.mask & 3) !== 3) note('Two links required', 'Scan both earlier landmarks to power this relay.');
       else tune();
     } else find(index);
   }
@@ -265,7 +305,9 @@ export function expedition(
     if (!still) time += dt;
     let boost = false;
     if (mode === 'landing') {
+      const before = arrival;
       arrival += still ? 1 : dt / 3.6;
+      if (!still && !rover.spec.lift && before < 0.695 && arrival >= 0.695) audioManager.flight.play('touchdown');
       if (arrival >= 1) land();
     } else if (mode === 'recall') {
       arrival -= still ? 1 : dt / 3;
@@ -281,29 +323,7 @@ export function expedition(
       refresh -= dt;
       if (refresh <= 0) {
         refresh = 0.08;
-        const index = nearby();
-        const next = target(points, rover.x, mask);
-        const inRange = index >= 0 && !(mask & (1 << index));
-        const n = inRange ? index : next;
-        const hint =
-          n < 0
-            ? 'All signals found'
-            : siteName(world, n) +
-              (inRange
-                ? '  ·  In range'
-                : '   ' + (points[n] < rover.x ? '◀ ' : '▶ ') + Math.round(Math.abs(rover.x - points[n]) / 10) + ' m');
-        const label = hint + '   /   ' + Array.from({ length: 5 }, (_, i) => (mask & (1 << i) ? '◆' : '◇')).join('');
-        if (hud.nav.textContent !== label) hud.nav.textContent = label;
-        const clock =
-          hours[phase(hour)] +
-          ' ' +
-          String(Math.floor(hour)).padStart(2, '0') +
-          ':' +
-          String(Math.floor((hour % 1) * 60)).padStart(2, '0');
-        if (hud.time.textContent !== clock) hud.time.textContent = clock;
-        const verb =
-          index < 0 ? 'Scan' : index === 2 ? 'Relay' : mask & (1 << index) ? 'Review' : index < 3 ? 'Read' : 'Collect';
-        if (hud.scan.textContent !== verb) hud.scan.textContent = verb;
+        refreshDashboard(hud, rover, points, nearby(), nextSite(), log.mask, hour);
       }
     }
     eventTime += dt;
@@ -318,7 +338,7 @@ export function expedition(
       hour,
       still && eventTime < 14 ? 7 : eventTime,
       still ? 2 : scanTime,
-      mask,
+      log.journal,
       arrival,
       mode === 'recall',
       boost

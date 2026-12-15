@@ -1,4 +1,4 @@
-import { isEnding } from '@/config/story/memory';
+import { readFieldwork, scoreOnly } from './exploration/rewards';
 import { readVoyage, storyFlight } from '@/systems/expedition/modes';
 import { maxSurveys, EXPEDITION } from '@/config/expedition';
 import {
@@ -161,10 +161,12 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
 
   const score = normalizePersistedScore(value.score, defaultState.score);
   const voyage = readVoyage(value.voyage);
+  const fieldwork = storyFlight(voyage) ? readFieldwork(value.fieldwork, EXPEDITION.length) : undefined;
 
   return {
     ...(hull !== 'vanguard' ? { hull } : {}),
     ...(voyage ? { voyage } : {}),
+    ...(fieldwork ? { fieldwork } : {}),
     ...(isDiscipline(value.discipline) ? { discipline: value.discipline } : {}),
     ...(value.hotLaunch === true ? { hotLaunch: true } : {}),
     level: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.level, defaultState.level), defaultState.level),
@@ -175,7 +177,6 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(storyFlight(voyage)
       ? {
-          ...(value.level === EXPEDITION.length && isEnding(value.decision) ? { decision: value.decision } : {}),
           ...(value.halcyonRepaired === true ? { halcyonRepaired: true as const } : {}),
           ...(value.truce === true ? { truce: true } : {}),
           ...(value.pattern === 'edge' ||
@@ -328,6 +329,6 @@ export function noteRunDifficulty(registry: PlayerStateRegistry, tier: GameplayD
 }
 
 /** Credits left to spend on upgrades. */
-export function getAvailableCredits(state: Pick<PlayerStateData, 'score' | 'creditsSpent'>): number {
-  return Math.max(0, state.score - state.creditsSpent);
+export function getAvailableCredits(state: Pick<PlayerStateData, 'score' | 'creditsSpent' | 'fieldwork'>): number {
+  return Math.max(0, state.score - state.creditsSpent - scoreOnly(state.fieldwork));
 }

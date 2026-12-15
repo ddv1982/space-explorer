@@ -1,0 +1,217 @@
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { prefersReducedMotion } from '@/utils/device';
+import { ease } from '@/systems/flight/passage';
+import { Starfield } from '@/systems/parallax/Starfield';
+import type Phaser from 'phaser';
+import { regionalMask } from '@/config/atlas';
+import { getLevelConfig } from '@/config/LevelsConfig';
+import { SECTOR_PATHS } from '@/config/flightPaths';
+import { regions, type Region } from '@/config/regions';
+import { surfaces } from '@/config/surfaces';
+import { forecast } from '@/systems/weather/forecast';
+import { surfacePoints } from '@/systems/exploration/rewards';
+import type { PlayerStateData } from '@/systems/PlayerState';
+import { h, measureInGame } from '@/ui/dom';
+import { createPlanet } from '../shared/orbit';
+import { key } from './key';
+import './navigation.css';
+
+export type Weather = ReturnType<typeof forecast>;
+export function navigation(
+  scene: Phaser.Scene,
+  layer: HTMLElement,
+  level: number,
+  state: PlayerStateData | undefined,
+  weather: Weather | undefined,
+  visit: (r: Region, f: Weather) => void,
+  exit: () => void,
+  initial: Region = 0
+) {
+  const world = surfaces[level - 1],
+    plan = regions[world.event];
+  const profile = SECTOR_PATHS[level - 1].weather;
+  const seed = state?.runSeed ?? 0;
+  const model = weather ?? forecast(profile, seed, level, false, state?.voyage?.mode === 'plus');
+  const stars = new Starfield(scene, world.colour, -4);
+  const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
+  const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : regionalMask(level);
+  const title = getLevelConfig(level).planetName;
+  const map = h('div', { className: 'approach__map', 'aria-label': 'Select a region on ' + title, role: 'group' });
+  const options = h('div', { className: 'approach__options' });
+  let progress = 0,
+    done = false;
+  function arrive() {
+    if (done) return;
+    done = true;
+    visit(chosen, model);
+  }
+  function fly() {
+    if (progress || getBackgroundMotion() === 'still' || prefersReducedMotion()) {
+      arrive();
+      return;
+    }
+    progress = 0.001;
+    root.style.visibility = 'hidden';
+    layer.append(key('Skip approach', arrive, 'field__skip'));
+  }
+  const button = key('', fly, 'ui-btn--primary');
+  const summary = h('p', { className: 'approach__summary', role: 'status' });
+  const rows = [0, 1, 2] as const;
+  const preview = h('div', { className: 'approach__preview', 'aria-hidden': 'true' });
+  const caption = h('span', {});
+  preview.append(caption);
+  let chosen: Region = initial;
+  let shown = -1;
+  function show(i: Region) {
+    if (i === shown) return;
+    shown = i;
+    const url = i === 0 ? '/assets/surfaces/' + level + '.webp' : '/assets/regions/' + level + '-' + i + '.webp';
+    preview.style.backgroundImage = 'linear-gradient(0deg,#020b19e8,transparent 70%),url(' + url + ')';
+    caption.textContent = plan[i];
+    markers.forEach(({ item, marker }, n) => {
+      marker.toggleAttribute('data-preview', i === n);
+      item.toggleAttribute('data-preview', i === n);
+    });
+  }
+  const markers = rows.map((i) => {
+    const name = plan[i],
+      label = ['Calm approach', plan[3], 'Remote outpost'][i];
+    const marker = key(String(i + 1), () => select(i), 'approach__pin');
+    marker.setAttribute('aria-label', 'Select ' + name);
+    map.append(marker);
+    const item = key('', () => select(i), 'approach__row');
+    item.append(h('small', {}, '0' + (i + 1)), h('div', {}, h('strong', {}, name), h('span', {}, label)));
+    for (const element of [item, marker]) {
+      element.onpointerenter = (e) => {
+        if (e.pointerType === 'mouse') show(i);
+      };
+      element.onpointerleave = () => show(chosen);
+      element.onfocus = () => show(i);
+      element.onblur = () => show(chosen);
+    }
+    options.append(item);
+    return { item, marker };
+  });
+  const target = [
+    [0.66, 0.35],
+    [0.2, 0.35],
+    [0.46, 0.75],
+  ];
+  function select(i: Region) {
+    chosen = i;
+    show(i);
+    markers.forEach(({ item, marker }, n) => {
+      for (const element of [item, marker]) element.setAttribute('aria-pressed', String(i === n));
+    });
+    button.textContent = 'Fly to ' + plan[i];
+    const goal = [world.names[0], plan[3], world.names[2]][i];
+    const bit = [1, 32, 4][i];
+    summary.textContent =
+      (mask & bit ? '✓ ' : '') +
+      goal +
+      '  ·  ' +
+      (mask & bit
+        ? 'Surveyed'
+        : i === 2 && (mask & 3) !== 3
+          ? 'Needs two links'
+          : state
+            ? '+' + [200, 500, 400][i] + ' points'
+            : 'Atlas discovery');
+  }
+  function place(i: number) {
+    const el = markers[i].marker;
+    el.style.left = target[i][0] * 100 + '%';
+    el.style.top = target[i][1] * 100 + '%';
+  }
+  select(initial);
+  place(0);
+  place(2);
+  function nearest(e: MouseEvent) {
+    const rect = map.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width,
+      y = (e.clientY - rect.top) / rect.height;
+    const distance = (i: Region) => Math.hypot(target[i][0] - x, target[i][1] - y);
+    return rows.reduce((best, n) => (distance(n) < distance(best) ? n : best), chosen);
+  }
+  map.onpointermove = (e) => {
+    if (e.target === map && e.pointerType === 'mouse') show(nearest(e));
+  };
+  map.onpointerleave = () => show(chosen);
+  map.onclick = (e) => {
+    if (e.target === map) select(nearest(e));
+  };
+  const root = h(
+    'section',
+    { className: 'approach', 'aria-label': 'Landing sites' },
+    h('div', { className: 'approach__globe' }, map, preview),
+    h(
+      'section',
+      { className: 'approach__panel' },
+      h(
+        'small',
+        {},
+        state ? 'SURFACE SCORE   ·   ' + surfacePoints(mask).toLocaleString('en-US') : 'ATLAS   /   FREE EXPLORATION'
+      ),
+      h('h1', {}, title),
+      options,
+      summary,
+      button,
+      key('Back', exit)
+    )
+  );
+  layer.append(root);
+  const press = (e: KeyboardEvent) => {
+    if (e.repeat) return;
+    if (progress) {
+      if (e.code === 'Escape' || e.code === 'Enter') arrive();
+      return;
+    }
+    if (e.code === 'Escape') exit();
+    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') select(rows[(chosen + 2) % 3]);
+    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(rows[(chosen + 1) % 3]);
+    if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) fly();
+  };
+  window.addEventListener('keydown', press);
+  let starWidth = 0,
+    starHeight = 0;
+  let box = measureInGame(scene, map);
+  const observer = new ResizeObserver(() => {
+    box = measureInGame(scene, map);
+  });
+  root.addEventListener('scroll', () => {
+    box = measureInGame(scene, map);
+  });
+  observer.observe(map);
+  observer.observe(layer);
+  return {
+    update(dt: number) {
+      if (done) return;
+      const { width: w, height: h } = scene.scale;
+      if (starWidth !== w || starHeight !== h) {
+        stars.resize(w, h);
+        starWidth = w;
+        starHeight = h;
+      }
+      if (progress) progress = Math.min(1, progress + dt / 1.1);
+      const t = ease(progress),
+        diameter = box.width + t * Math.max(w, h) * 2.65;
+      const [u, v] = target[chosen];
+      const x = (box.left + box.width * 0.5) * (1 - t) + (w * 0.5 + (0.5 - u) * diameter) * t;
+      const y = (box.top + box.height * 0.5) * (1 - t) + (h * 0.5 + (0.5 - v) * diameter) * t;
+      planet?.(x, y, diameter, 0xffffff, 1, dt * 1000);
+      if (t === 1) {
+        arrive();
+        return;
+      }
+      if (progress) return;
+      const r = Math.min(0.415, model.radius * 0.5);
+      target[1][0] = 0.5 - Math.cos(model.angle) * r;
+      target[1][1] = 0.5 - Math.sin(model.angle) * r;
+      place(1);
+    },
+    destroy() {
+      observer.disconnect();
+      window.removeEventListener('keydown', press);
+    },
+  };
+}

@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v16.1.0](https://img.shields.io/badge/game-v16.1.0-38bdb7)](package.json)
+[![Space Explorer v17.0.0](https://img.shields.io/badge/game-v17.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -42,24 +42,28 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
 - **Eight hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
-- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 201 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 207 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
 
-## Living landscapes
+## Living Worlds
 
-Choose **Atlas** on the command deck to visit Lumen Gate immediately. **Land** in a campaign or New Game+ refit bay to take that ship down to the surface. Each world you clear becomes available for return trips. Solenne opens after your first campaign victory. Daily and Endless runs stay in orbit.
+After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
-| Flying over Aurelia | Moonlight on Lumen Gate |
+| Select a region on Mira Shoal | Fly through the cyclone |
 |---|---|
-| ![Tempest crossing the hanging gardens](docs/screenshots/surface-day.webp) | ![The Nomad under the aurora](docs/screenshots/surface-night.webp) |
+| ![Mira Shoal’s landing map](docs/screenshots/landing-map.webp) | ![Spectre investigating the cyclone](docs/screenshots/surface-day.webp) |
 
-Park beneath the aurora and watch the waterfalls, or follow a pod of rays across the clouds. Use your selected ship on six flight and skimming routes. On the other eight worlds, deploy the Nomad moon buggy or Atlas crawler.
+[Waterfall City on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp)
 
-Follow the bearing in either direction. Scan two landmarks, then solve the relay to hear a recording and see a local event. Two samples per world improve the exploration vehicles. All discoveries stay in this browser. You can recall your ship at any time without losing a discovery or advancing the campaign.
-
+- **Explore** 42 regions on 14 continuous routes. Select a calm landing, a weather front or a remote outpost. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
-- **Scan** with E or F. Match the visible notes, align the local clock or light all three switches. There is no timer, damage or fuel limit.
-- **Time and photos** use T to change the light or P to hide the controls and save a PNG. Tap the view or press Esc to bring the controls back. R recalls the ship.
-- **Rewards** include rover colours at 20, 40 and 60 discoveries, a downloadable postcard for each complete survey, Aurora hull paint at 14 recordings and a bonus film at 70 discoveries. The four campaign endings are independent of these rewards.
+- **Scan** with E or F. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
+- **Time and photos** use T to change the light or P to hide the controls and save a PNG. Tap the view or press Esc to bring the controls back.
+- **Recall** with R to return to the same crossing or bay. Choose one recovered bonus for the next sector. A complete survey adds 2,350 points per world, including 200 spendable credits. Each reward pays once per run.
+- **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. The extra 28 regional discoveries are optional.
+
+Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
+
+From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
 
 ## Panoramic flight
 
