@@ -11,7 +11,7 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Surface finish.** The offline bake anchors staggered plating and wear to each mesh. The docking bay uses a separate 1024 px flight deck with twin reflected engine lights. The bay loads it on demand, and the ring and ship can render independently if the deck is unavailable.
 - **Factions by material.** The player and helper wear pale ceramic over titanium with cyan / teal emissives. Hostiles are dark gunmetal with armour panels and glowing accents in their family colour (scout red, fighter orange, diver magenta, dodger cyan, gunship blue, sower violet, bomber amber, lancer steel, splitter orange, swarm yellow, swarmling pink). Bosses are capital ships in their attack style's colour.
 - **Silhouette first.** Hulls display at roughly 14–167 px, so readable outlines and plate value contrast beat micro-detail. The shipyard renders a separate emission mask so bright armour stays sharp.
-- **Asteroids** are neutral grey stone so level MULTIPLY tints recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
+- **Asteroids** are neutral grey stone so encounter-specific MULTIPLY tints (corridor walls, boss-launched rocks) can recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
 - **Orbital reflections.** The shipyard generates a linear HDR panorama with a warm star and a cool planetary limb. Each pose uses filtered shadows and a depth prepass for ambient occlusion. Brushed roughness stays in model space. ACES filmic tone mapping applies to the colour sheet only. Keep the matching surface maps linear.
 - **Surface maps.** The lossless `_n.webp` sheets store view-space normal X and Y in red and green. Blue encodes the response to light from roughness and metalness up to 0.65, with 1 reserved for emission. Alpha stores coverage. `hullShader.ts` removes premultiplication, reconstructs positive Z and evaluates the highlight and rim against Phaser’s existing lights. Performance uses the baked colour alone.
 - **Pose changes.** Fighter and dodger sheets have five bank frames. Scouts and swarms have three. The diver, bomber and lancer each have three action poses. Use string frame names for indexed cuts because Phaser treats numeric zero as the default frame, which is the centre of a bank sheet.
@@ -62,7 +62,7 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 | Swarm | yellow `#ffff5d` | weak, numerous |
 | Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire |
 | Bosses | per-attack-style accent (existing palette, neon-ized) | set piece |
-| Asteroids | cool grey-violet wireframe | neutral hazard |
+| Asteroids | neutral grey 3D stone, with encounter-specific tints | neutral hazard |
 | Power-ups | green health / blue shield / gold rapidfire, white halo | pickup |
 
 ## Shape Language
@@ -87,7 +87,7 @@ The menu loads full portraits for worlds 1 and 6. The menu and refit charts use 
 - Explosions (`EffectsManager.detonate`): white-hot lens flare and glow → billowing fireball cooling white → yellow → orange → red → expanding shockwave ring → sparks and drifting embers in the hull's accent → lingering smoke, plus debris for heavy hulls, and a dynamic light pulse. Styles per family live in `effects/explosionStyles.ts`; quantities scale with quality tier and runtime pressure.
 - Bolts: player plasma lances (white core in a cyan sheath, additive), turret bolts amber, hostile shots crimson with a dark rim for contrast. Dashed beam warnings become solid at activation. Muzzle flash: lens flare. Exhaust and trails: soft glow motes.
 - Hit splash: flare plus sparks. Power-up burst: glow motes in pickup color.
-- The jump animation draws a gate, streaks and a tunnel around a vanishing point. Reduced motion uses a fade.
+- Departure from the refit bay plays a 4.8-second undocking sequence (`planetIntermission/undock.ts`) following the selected ship and livery through the station mouth into orbit. Reduced motion, Still, and Story Off use a short fade.
 
 ## UI
 
@@ -102,7 +102,7 @@ Canvas styling lives in `scenes/shared/neonUiTheme.ts`. HTML controls share the 
 
 Screens:
 
-- **Main menu.** The ship banks above Lumen Gate. The star chart, save slots and settings controls adapt to the viewport. The autosave appears only when a run is available.
+- **Main menu.** The ship banks above Lumen Gate. When checkpoints exist, **Continue** launches the most recent flight alongside **New Run** and **Saved flights**; the star chart, hangar, and settings adapt to the viewport.
 - **HUD**: two floating corner clusters and a flight-vector rail, no bar. Left: hull as one slanted cell per hull point (cyan → amber → red), surge bar, shield pips, reserve-ship icons. Right: score readout under a gold label, chain badge. The rail sits top-centre with the sector and level name on wide viewports and runs edge to edge above the clusters on phones. Meters redraw only when their value changes (`hud/meterRenderers.ts`).
 - **Announcements**: title cards in the display face with a glow in the event colour and a fading rule.
 - **Pause.** Checkpoints and Settings are always available. Systems appears after a system has been picked.
