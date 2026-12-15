@@ -60,6 +60,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   );
   const marks = Array.from({ length: spec.lift ? 0 : 64 }, () => ({
     x: 0,
+    y: 0,
     ink: scene.add.rectangle(0, 0, 6, 2, 0x04101e, 0.8).setDepth(3).setVisible(false),
   }));
   // The Omega relay shows a projected trail ahead of the actual tyres.
@@ -165,12 +166,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         last = x;
         const mark = marks[cursor++ % marks.length];
         mark.x = x;
+        mark.y = floor - 3;
         mark.ink.setVisible(true).setRotation(angle);
       }
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
-    for (const m of marks)
-      if (m.ink.visible) m.ink.setPosition((m.x - left) * z, base - (terrain(world, m.x) - 3) * z).setScale(z);
+    for (const m of marks) if (m.ink.visible) m.ink.setPosition((m.x - left) * z, base - m.y * z).setScale(z);
     forecast.forEach((dash, i) => {
       const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
       dash
@@ -179,7 +180,10 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setAlpha(deploy * (0.8 - i / 32));
     });
     const amount = Math.min(1, Math.abs(speed) / 100) * deploy;
+    const showWake = amount > 0.01;
     wake.forEach((cloud, i) => {
+      cloud.setVisible(showWake);
+      if (!showWake) return;
       const t = (time * 1.35 + i * 0.618) % 1;
       const size = (5 + t * (22 + i)) * z;
       cloud

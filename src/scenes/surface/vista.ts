@@ -88,6 +88,8 @@ export function surfaceVista(
         .setPosition(w * 0.46, base - rover.y * z)
         .setDisplaySize(scanTime * 850 * z, scanTime * 850 * z)
         .setAlpha(1 - scanTime);
-    veil.setDisplaySize(w, h).setAlpha(1 - ease(arrival * 4));
+    const veilAlpha = 1 - ease(arrival * 4);
+    veil.setVisible(veilAlpha > 0.001);
+    if (veil.visible) veil.setDisplaySize(w, h).setAlpha(veilAlpha);
   };
 }

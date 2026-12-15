@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [17.1.1] - 2026-12-15
+
+### Surface performance
+
+- Enabled `World3D` spatial culling and trimmed redundant terrain mesh density on planetary visits, cutting per-frame GPU triangles by ~91% (`~571k → ~51k`) and speeding up surface landings without changing visuals.
+- Reduced per-pixel texture reads and skipped idle glow/flow trig in the living-horizon fragment shader while preserving high-DPI background sharpness.
+- Skipped invisible full-screen storm/fade overlays, idle wake sprites and redundant tire-mark height queries during surface exploration.
+
 ## [17.1.0] - 2026-12-15
 
 ### Living horizons

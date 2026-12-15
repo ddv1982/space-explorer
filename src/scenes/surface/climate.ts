@@ -38,30 +38,41 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setDepth(i % 3 ? 5 : 9),
   }));
   const conditions: Conditions = { detail: false, storm: 0, flash: 0 };
-  let lastTime = 0;
+  let lastTime = 0,
+    boltDrawn = false;
   return (x: number, time: number, restored: boolean, arrival: number) => {
     const { width: w, height: h } = scene.scale;
     forecast.advance((time - lastTime) * 1000);
     lastTime = time;
     const band = Phaser.Math.SmoothStep(x, 4700, 6200) * (1 - Phaser.Math.SmoothStep(x, 9500, 11200));
     const power = band * forecast.activity * (restored ? 0.42 : 1);
-    cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
+    const active = power > 0.001;
+    cloud.setVisible(active);
+    if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
     const detail = surfaceDetail();
     const flash = detail && time > 0 ? forecast.echo : 0;
-    bolt.clear();
-    if (power * flash > 0.16) {
-      let x = w * (0.26 + forecast.fork * 0.52);
+    const strike = power * flash > 0.16;
+    if (strike || boltDrawn) {
+      bolt.clear();
+      boltDrawn = strike;
+    }
+    if (strike) {
+      let bx = w * (0.26 + forecast.fork * 0.52);
       const step = h * 0.038;
       for (let i = 0; i < 8; i++) {
-        const next = x + step * Math.sin(i * 17 + forecast.fork * 72);
-        bolt.lineStyle(2, 0xecfcff, Math.min(0.78, flash * power)).lineBetween(x, (i + 2) * step, next, (i + 3) * step);
-        x = next;
+        const next = bx + step * Math.sin(i * 17 + forecast.fork * 72);
+        bolt
+          .lineStyle(2, 0xecfcff, Math.min(0.78, flash * power))
+          .lineBetween(bx, (i + 2) * step, next, (i + 3) * step);
+        bx = next;
       }
     }
-    charge
-      .setPosition(w * (0.26 + forecast.fork * 0.52), h * 0.27)
-      .setDisplaySize(w * 0.95, h * 0.91)
-      .setAlpha(power * (0.21 + flash * 0.57));
+    charge.setVisible(active);
+    if (active)
+      charge
+        .setPosition(w * (0.26 + forecast.fork * 0.52), h * 0.27)
+        .setDisplaySize(w * 0.95, h * 0.91)
+        .setAlpha(power * (0.21 + flash * 0.57));
     for (let i = 0; i < particles.length; i++) {
       const { x: u, y: v, phase, speed, sprite } = particles[i];
       sprite.setVisible(power > 0.01 && (detail || i < 36));

@@ -28,7 +28,6 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
   float water = max(-flow.z,0.);
   float glow = max(flow.z,0.);
   float surge = uRegion.z;
-  float pulse = sin(q.x*61.+q.y*13.-t*1.72);
   float wave = 0.;
   vec2 uv = p;
   if (water > .0) {
@@ -44,7 +43,8 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
     uv.x += .0012*heat*sin(q.y*123.+4.7*t+sin(q.x*79.-t));
   }
   vec3 c = texture2D(art,uv).rgb;
-  if (uMotion.y>.5 && dot(flow.xy,flow.xy)>.0002) {
+  float flowSq = dot(flow.xy,flow.xy);
+  if (uMotion.y>.5 && flowSq>.0002) {
     // Two half-cycle offsets avoid a jump when a cloud rolls over.
     vec2 velocity=flow.xy*vec2(.019,-.041);
     float phase=fract(t*.61+q.x*2.);
@@ -52,14 +52,13 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
     vec3 second=texture2D(art,uv-velocity*(fract(phase+.5)-.5)).rgb;
     c=mix(c,mix(first,second,abs(phase*2.-1.)),.58);
   } else if (uMotion.z>0. && water<.1) {
-    vec2 dx=vec2(1./1774.,0.),dy=vec2(0.,1./887.);
-    vec3 mean=(texture2D(art,uv+dx).rgb+texture2D(art,uv-dx).rgb+
-               texture2D(art,uv+dy).rgb+texture2D(art,uv-dy).rgb)*.25;
+    vec2 d=vec2(1./1774.,1./887.);
+    vec3 mean=(texture2D(art,uv+d).rgb+texture2D(art,uv-d).rgb)*.5;
     c+=clamp(c-mean,-.07,.07)*uMotion.z;
   }
 
   // The cheap tier keeps moving highlights even without the extra texture taps.
-  c *= 1. + dot(flow.xy,flow.xy)*(.066+.065*storm)*sin(q.x*45.+q.y*26.-t*1.24);
+  if (flowSq>.0002) c *= 1. + flowSq*(.066+.065*storm)*sin(q.x*45.+q.y*26.-t*1.24);
   float value=dot(c,vec3(.27,.58,.15));
   float lit=smoothstep(.66,1.,value);
   vec3 night=vec3(.19,.32,.61)*c+lit*c*vec3(.32,.43,.58);
@@ -70,9 +69,12 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
   sky+=lit*sky*.11;
   // Night lights retain their painted colour. Travelling bands pick out
   // separate windows, crystal facets and auroral curtains at different times.
-  float beacon = .5+.5*sin(q.x*28.-t*1.34+.87*sin(q.y*29.+t));
   sky+=uWeather.x*c*vec3(.17,.22,.29);
-  sky+=glow*c*(.09+.13*pulse+.24*beacon+.35*(1.-day)+surge*.52)*(.42+lit);
+  if (glow>0.) {
+    float pulse = sin(q.x*61.+q.y*13.-t*1.72);
+    float beacon = .5+.5*sin(q.x*28.-t*1.34+.87*sin(q.y*29.+t));
+    sky+=glow*c*(.09+.13*pulse+.24*beacon+.35*(1.-day)+surge*.52)*(.42+lit);
+  }
   if (water>0.) {
     sky*=1.+water*wave*.095;
     sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*water*

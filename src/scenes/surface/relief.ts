@@ -72,21 +72,29 @@ function terrainPalette(surface: Surface) {
   };
 }
 
+const CHUNK_SPAN = 2048;
+const CHUNK_STEP = 16;
+const DEPTHS = [
+  -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496,
+];
+
 function strip(world: World, surface: Surface, start: number, tint: ReturnType<typeof terrainPalette>) {
   const v = [],
     uv = [],
     tri = [],
     color = [];
-  const columns = 512;
+  const columns = CHUNK_SPAN / CHUNK_STEP;
+  const half = CHUNK_SPAN * 0.5;
   const rng = createSeededRandom('cliff' + start);
-  for (let row = 0; row <= 38; row++) {
-    const d = row > 32 ? 268 + (row - 32) * 38 : -180 + row * 14;
+  for (let row = 0; row < DEPTHS.length; row++) {
+    const d = DEPTHS[row];
     for (let i = 0; i <= columns; i++) {
-      const x = start + i * 8,
+      const local = i * CHUNK_STEP;
+      const x = start + local,
         y = terrain(surface, x, d);
       const verge = Math.abs(d);
       const grit = (rng() - 0.5) * 8;
-      v.push((x - start) * 0.01, y * 0.01, d * 0.01);
+      v.push((local - half) * 0.01, y * 0.01, d * 0.01);
       // Stretch the texels along the receding road to compensate for the
       // shallow camera angle. Increase detail down the near cliff.
       uv.push(x / 1000, d / 1940 - y / 475);
@@ -97,7 +105,7 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
     }
   }
   const geo = world.createGeometry('coast' + start, v, uv, tri, undefined, color);
-  return world.addMesh(start * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
+  return world.addMesh((start + half) * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
 }
 export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; size: number }[], pads: number[]) {
   const surface = rover.world;
@@ -105,21 +113,17 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   const height = (x: number, d: number) => terrain(surface, x, d);
   const world = scene.add.world3D(0, 0, 960, 540).setOrigin(0).setDepth(1);
   world.setShadows(13, 1024, 0.69);
+  world.setCulling(10);
   const target = (world.shadowTarget = new Phaser.Math.Vector3());
   const lamp = world.addLight(0, 0, 0, 1.48, 0xffd692, 1.6);
   const geometry = stoneGeometry(world);
   const rand = createSeededRandom(surface.title + ' rim');
   const tint = terrainPalette(surface);
-  const chunks: { x: number; mesh: Phaser.GameObjects.Mesh3D }[] = [];
-  for (let x = -5120; x < 19456; x += 4096) chunks.push({ x, mesh: strip(world, surface, x, tint) });
-  const objects: Phaser.GameObjects.Mesh3D[] = [];
-  const add = (m: Phaser.GameObjects.Mesh3D) => {
-    objects.push(m);
-    return m;
-  };
+  for (let x = -5120; x < 19456; x += CHUNK_SPAN) strip(world, surface, x, tint);
   function rock(x: number, d: number, size: number) {
     const y = Math.min(height(x, d), height(x - size * 0.55, d), height(x + size * 0.55, d));
-    return add(world.addMesh(x * 0.01, (y - 2) * 0.01, d * 0.01, geometry, 'surface-basalt'))
+    return world
+      .addMesh(x * 0.01, (y - 2) * 0.01, d * 0.01, geometry, 'surface-basalt')
       .setScale(size * 0.013, size * 0.009 * (0.65 + rand() * 0.75), size * 0.01)
       .setRotation(0, rand() * 6.28, rand() * 0.51 - 0.255);
   }
@@ -133,9 +137,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   for (const { x, size } of plants) {
     const d = -39;
     const y = terrain(surface, x, d);
-    add(
-      world.addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
-    ).setDoubleSided(true);
+    world
+      .addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
+      .setDoubleSided(true);
     for (let i = 0; i < 6; i++) rock(x + (rand() - 0.5) * size * 0.78, d + 7 + rand() * 24, rand() * 17 + 5);
   }
   const beacons = pads
@@ -143,8 +147,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     .map((x) => world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1));
   const q = new Phaser.Math.Vector3();
   let lastWidth = 0,
-    lastHeight = 0,
-    cell = Infinity;
+    lastHeight = 0;
   return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return { left, base, z };
@@ -159,7 +162,6 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       world.setDisplaySize(w, h);
       lastWidth = w;
       lastHeight = h;
-      cell = Infinity;
     }
     const x = rover.x * 0.01,
       y = height(rover.x, 0) * 0.01;
@@ -174,13 +176,6 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       .setPosition(dx, center + distance * Math.sin(elevation), distance * Math.cos(elevation))
       .lookAt(dx, center, 0)
       .update();
-    const c = Math.floor(x * 2);
-    if (c !== cell) {
-      cell = c;
-      const reach = (w / (z * 100)) * 0.65 + 2.7;
-      for (const m of objects) m.setVisible(Math.abs(m.x - dx) < reach);
-      for (const chunk of chunks) chunk.mesh.setVisible(Math.abs((chunk.x + 2048) * 0.01 - dx) < reach + 20.48);
-    }
     const { day, dusk, sun } = lighting;
     const rgb = Phaser.Display.Color.GetColor;
     world.setFog(day > 0.6 ? surface.colour : 0x233555, distance + 1.6, distance + 7.7);
