@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [16.1.0] - 2026-12-15
+
+### Living landscapes
+
+- Watch waterfalls feed the shallows on Lumen Gate, lava pour down Cinderreach and rain sweep across Aurelia. All 14 worlds have moving scenery, local weather or passing wildlife and traffic between discoveries.
+- Fly the ship and paint you chose over the ice and cloud routes. The Nomad buggy and Atlas crawler still deploy on solid ground.
+- Keep your discoveries, checkpoints and controls. Still mode and reduced motion freeze the scenery, and you can still change the local time by hand.
+
 ## [16.0.0] - 2026-12-15
 
 ### Beyond the Horizon

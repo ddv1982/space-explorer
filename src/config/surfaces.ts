@@ -1,10 +1,10 @@
 import type { Line } from './story/chapters';
 
 export const vehicles = {
-  Nomad: { speed: 144, lift: 0, acceleration: 330, frame: 0, perk: 'Lunar suspension' },
-  Glider: { speed: 184, lift: 19, acceleration: 245, frame: 1, perk: 'Ice skids' },
-  Manta: { speed: 168, lift: 50, acceleration: 285, frame: 2, perk: 'Variable altitude' },
-  Atlas: { speed: 123, lift: 0, acceleration: 455, frame: 3, perk: 'Crawler tracks' },
+  Nomad: { speed: 144, lift: 0, acceleration: 330, perk: 'Lunar suspension' },
+  Skimming: { speed: 184, lift: 19, acceleration: 245, perk: 'Low pass' },
+  Flight: { speed: 168, lift: 50, acceleration: 285, perk: 'Variable altitude' },
+  Atlas: { speed: 123, lift: 0, acceleration: 455, perk: 'Crawler tracks' },
 };
 
 export const minerals = {
@@ -73,7 +73,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Through the blue',
-    vehicle: 'Glider',
+    vehicle: 'Skimming',
     colour: 0x89eaff,
     rock: 0x184477,
     gravity: 245,
@@ -130,7 +130,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'A garden of wings',
-    vehicle: 'Glider',
+    vehicle: 'Skimming',
     colour: 0x67ffe0,
     rock: 0x103554,
     gravity: 260,
@@ -244,7 +244,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Rain above the ruins',
-    vehicle: 'Manta',
+    vehicle: 'Flight',
     colour: 0xffdf96,
     rock: 0x244444,
     gravity: 230,
@@ -263,7 +263,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'The second sunset',
-    vehicle: 'Glider',
+    vehicle: 'Skimming',
     colour: 0xffc7e6,
     rock: 0x263967,
     gravity: 215,
@@ -282,7 +282,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Cradle in the clouds',
-    vehicle: 'Manta',
+    vehicle: 'Flight',
     colour: 0x89ffe6,
     rock: 0x144451,
     gravity: 152,
@@ -301,7 +301,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'First morning',
-    vehicle: 'Manta',
+    vehicle: 'Flight',
     colour: 0xffdc92,
     rock: 0x483448,
     gravity: 205,

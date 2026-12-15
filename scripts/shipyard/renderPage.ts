@@ -1,3 +1,4 @@
+import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { buildDeck } from './models/deck';
 import { buildPassage, rearView } from './models/passage';
 import * as THREE from 'three';
@@ -25,6 +26,11 @@ const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   'passage-eclipse': (i) => rearView(i, 'eclipse'),
 
   passage: buildPassage,
+  profiles: (frame) => {
+    const ship = rearView(1, SHIP_HULL_IDS[frame]);
+    ship.rotation.set(-1.07, 0, -Math.PI / 2);
+    return ship;
+  },
   'passage-kestrel': (i) => rearView(i, 'kestrel'),
   'passage-bastion': (i) => rearView(i, 'bastion'),
   harbour: () => buildPassage(4),

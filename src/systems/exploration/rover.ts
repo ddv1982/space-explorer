@@ -5,7 +5,7 @@ export const tileWidth = 2048;
 export function terrain(world: Surface, x: number) {
   const phase = (x * Math.PI * 2) / tileWidth;
   return (
-    (world.vehicle === 'Glider' ? 0.28 : 1) *
+    (world.vehicle === 'Skimming' ? 0.28 : 1) *
     world.relief *
     (48 * Math.sin(phase * 2) + 18 * Math.sin(phase * 5 + world.gravity) + 5 * Math.cos(phase * 11))
   );
@@ -59,7 +59,7 @@ export class Rover {
       }
       const floor = this.floor();
       const slope = Math.atan2(this.wheels[2] - this.wheels[0], 64);
-      if (this.world.vehicle === 'Manta')
+      if (this.world.vehicle === 'Flight')
         this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * h * 98));
       const hover = spec.lift + this.altitude + (float ? 85 : 0);
       if (hover) {

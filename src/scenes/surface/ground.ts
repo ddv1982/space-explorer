@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Surface } from '@/config/surfaces';
+import { surfaces, type Surface } from '@/config/surfaces';
 import { terrain, tileWidth, type Rover } from '@/systems/exploration/rover';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -39,6 +39,7 @@ uniform sampler2D uProfile;
 uniform sampler2D uStone;
 uniform sampler2D uSky;
 uniform vec4 uPatch;
+uniform float uTime;
 uniform vec4 uLamp;
 uniform vec4 uDay;
 uniform vec4 uRock;
@@ -61,6 +62,7 @@ void main(){
   c+=sun*direct*(grain*.43*edge+spec*1.3);
   if(uRock.w>0.){
     vec2 sampleUV=vec2(outTexCoord.x,1.-uLamp.z+depth*.0017+grain*.021);
+    sampleUV.y+=.004*sin(depth*.45+grain*5.+uTime*2.5);
     vec3 bounced=texture2D(uSky,clamp(sampleUV*uView.xy+uView.zw,0.,1.)).rgb;
     c=mix(c,bounced*(.2+.65*uDay.z)*sun,.64);
     c+=sun*spec*direct*1.2;
@@ -73,7 +75,7 @@ void main(){
 export function ground(scene: Phaser.Scene, rover: Rover) {
   const { world } = rover;
   const rand = createSeededRandom(world.title);
-  const ice = world.vehicle === 'Glider';
+  const ice = world.vehicle === 'Skimming';
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const floor = scene.add
     .shader({ name: 'SurfaceRock', fragmentSource, initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 } }, 0, 0, 1, 1, [
@@ -82,15 +84,17 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
       'surface-sky',
     ])
     .setDepth(2);
+  const tile = surfaces.indexOf(world);
   const props = Array.from({ length: 36 }, (_, i) => {
     const far = i < 24;
-    const frame = world.event === 'garden' ? 5 : world.event === 'choir' || ice ? 3 : 4;
+    // The first fourteen cells follow campaign order. The last two are ruins and stone.
+    const frame = far ? (i % 5 ? tile : 14) : 15;
     const sprite = scene.add
-      .image(0, 0, 'surface-relics', frame)
+      .image(0, 0, 'surface-scenery', frame)
       .setOrigin(0.5, 0.91)
       .setDepth(far ? 0 : 10);
-    sprite.setTint(far ? world.rock : 0x101324).setAlpha(far ? 0.78 : 0.93);
-    return { sprite, far, offset: rand() * 300 + i * 183, size: 36 + rand() ** 2 * 155 };
+    sprite.setTint(far ? 0xb7cbe3 : 0x151d35);
+    return { sprite, far, offset: rand() * 300 + i * 183, size: 54 + rand() ** 2 * 156 };
   });
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
@@ -104,7 +108,7 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
     day[1] = light.angle;
     day[2] = light.day;
     day[3] = light.dusk;
-    rock[3] = Number(ice && light.reflections);
+    rock[3] = Number(ice && light.detail);
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = base / h;
@@ -119,6 +123,7 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
         .setPosition(w / 2, (h + top) / 2)
         .setScale(w, h - top)
         .setUniform('uPatch', patch)
+        .setUniform('uTime', light.time)
         .setUniform('uDay', day)
         .setUniform('uRock', rock)
         .setUniform('uLamp', lamp)
@@ -129,6 +134,7 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
       sprite.setVisible(x <= span + 210);
       if (!sprite.visible) return;
       const y = far ? Math.min(terrain(world, left + x) - 2, -15) : -180 + size * 0.1;
+      if (far) sprite.setAlpha((0.36 + 0.46 * light.day) * Phaser.Math.SmoothStep(Math.abs(x - span * 0.46), 32, 153));
       sprite.setPosition(x * z, base - y * z).setDisplaySize(size * z, size * z * (far ? 1 : 0.72));
     });
   };

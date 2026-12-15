@@ -1,16 +1,23 @@
-import type { Vehicle } from '@/config/surfaces';
+import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h } from '@/ui/dom';
 import { key } from './key';
 
 type Action = 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
-export function controls(layer: HTMLElement, name: string, vehicle: Vehicle, act: (action: Action) => void) {
+export function controls(
+  layer: HTMLElement,
+  name: string,
+  vehicle: Vehicle,
+  hull: string,
+  act: (action: Action) => void
+) {
+  const flying = vehicles[vehicle].lift > 0;
   const held = new Set<string>();
   const time = key('', () => act('clock'));
   time.setAttribute('aria-label', 'Change local time');
   const top = h(
     'div',
     { className: 'field__top' },
-    h('div', {}, h('small', {}, vehicle + '   /   SURFACE'), h('strong', {}, name)),
+    h('div', {}, h('small', {}, (flying ? hull : vehicle) + '   /   SURFACE'), h('strong', {}, name)),
     time,
     key('Photo', () => act('photo')),
     key('Pause', () => act('pause')),
@@ -39,10 +46,10 @@ export function controls(layer: HTMLElement, name: string, vehicle: Vehicle, act
   const moving = h(
     'div',
     { className: 'field__drive' },
-    hold('◀', 'Left', 'Drive left'),
-    hold('▶', 'Right', 'Drive right'),
+    hold('◀', 'Left', flying ? 'Fly left' : 'Drive left'),
+    hold('▶', 'Right', flying ? 'Fly right' : 'Drive right'),
     hold('Ⅱ', 'Brake', 'Brake'),
-    vehicle === 'Manta' && hold('↑', 'Lift', 'Climb'),
+    vehicle === 'Flight' && hold('↑', 'Lift', 'Climb'),
     hold('Boost', 'Boost', 'Boost'),
     scan
   );
@@ -51,7 +58,8 @@ export function controls(layer: HTMLElement, name: string, vehicle: Vehicle, act
   const help = h(
     'p',
     { className: 'field__help' },
-    'A D   DRIVE    ·    S   BRAKE    ·    SPACE   BOOST    ·    E   SCAN    ·    R   RECALL'
+    (flying ? 'A D   FLY' : 'A D   DRIVE') +
+      '    ·    S   BRAKE    ·    SPACE   BOOST    ·    E   SCAN    ·    R   RECALL'
   );
   const hud = h('div', { className: 'field__hud' }, top, bottom, help);
   const note = h('div', { className: 'field__note', role: 'status' });

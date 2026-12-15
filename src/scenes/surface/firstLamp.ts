@@ -35,7 +35,7 @@ export function firstLamp(
     if (title.hidden) voice.update(dt);
     const t = voice.progress;
     const departure = still ? 0 : ease((t - 0.69) / 0.31);
-    sky(still ? 8 : 4 + 5 * t, 0, still ? 1 : 1 + 0.16 * departure);
+    sky(still ? 8 : 4 + 5 * t, 0, still ? 1 : 1 + 0.16 * departure, still ? 0 : elapsed);
     const size = Math.min(w, h);
     ship.place(
       w * (0.5 - 0.16 * (1 - departure)),

@@ -55,11 +55,18 @@ function encodeArgs(name: string): string[] {
   return ['-m', '6', ...alpha, '-q', quality];
 }
 
-export function writeWebP(name: string, width: number, height: number, pixels: Uint8Array, options: string[] = []) {
+export function writeWebP(
+  name: string,
+  width: number,
+  height: number,
+  pixels: Uint8Array,
+  options: string[] = [],
+  directory: 'surfaces' | 'planets' = 'planets'
+) {
   const header = Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`);
   const result = spawnSync(
     'cwebp',
-    ['-quiet', ...options, ...encodeArgs(name), '-o', `public/assets/planets/${name}.webp`, '--', '-'],
+    ['-quiet', ...options, ...encodeArgs(name), '-o', `public/assets/${directory}/${name}.webp`, '--', '-'],
     {
       input: Buffer.concat([header, pixels]),
     }

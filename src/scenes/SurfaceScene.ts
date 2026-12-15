@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
+import { surfaces, vehicles } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
@@ -16,7 +17,15 @@ interface Entry {
   focus?: number;
   origin?: boolean;
 }
-const assets = ['surface-sky', 'surface-relics', 'surface-rovers', 'surface-basalt', 'surface-monuments'];
+const assets = [
+  'surface-sky',
+  'surface-relics',
+  'surface-vehicle',
+  'surface-scenery',
+  'surface-flow',
+  'surface-basalt',
+  'surface-monuments',
+];
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
 export class SurfaceScene extends Phaser.Scene {
@@ -50,7 +59,14 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image('surface-sky', `/assets/surfaces/${this.level}.webp`);
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
-    this.load.spritesheet('surface-rovers', '/assets/surfaces/rovers.webp', { frameWidth: 400, frameHeight: 400 });
+    const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
+    this.load.image('surface-flow', '/assets/surfaces/flow-' + this.level + '.webp');
+    this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
+    this.load.spritesheet(
+      'surface-vehicle',
+      air ? '/assets/surfaces/profiles.webp' : '/assets/surfaces/rovers.webp',
+      air ? { frameWidth: 256, frameHeight: 160 } : { frameWidth: 400, frameHeight: 400 }
+    );
   }
   create(entry: Entry) {
     const layer = this.layer!;
