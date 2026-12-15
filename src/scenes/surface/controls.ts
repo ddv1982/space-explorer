@@ -25,6 +25,11 @@ export function controls(
       h('small', {}, (flying ? hull : vehicle) + ' / ', location)
     )
   );
+  function shortcut(button: HTMLButtonElement, key: string) {
+    button.setAttribute('aria-keyshortcuts', key);
+    button.append(h('kbd', { 'aria-hidden': 'true' }, key));
+    return button;
+  }
   const top = h(
     'div',
     { className: 'field__top' },
@@ -35,12 +40,17 @@ export function controls(
       time,
       key('Photo', () => act('photo')),
       key('Pause', () => act('pause')),
-      key('Recall', () => act('recall'))
+      shortcut(
+        key('Recall', () => act('recall')),
+        'R'
+      )
     )
   );
   const nav = h('span', { className: 'field__bearing' });
-  const scan = key('Scan', () => act('scan'), 'ui-btn--primary');
-  function hold(text: string, code: string, label: string) {
+  const scan = h('span', {}, 'Scan');
+  const action = key('', () => act('scan'), 'ui-btn--primary');
+  action.append(scan);
+  function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
     button.setAttribute('aria-label', label);
     button.onpointerdown = (e) => {
@@ -56,27 +66,21 @@ export function controls(
       if (event.code === 'Space' || event.code === 'Enter') held.delete(code);
     };
     button.onblur = () => held.delete(code);
-    return button;
+    return shortcut(button, hotkey);
   }
   const moving = h(
     'div',
     { className: 'field__drive' },
-    hold('◀', 'Left', flying ? 'Fly left' : 'Drive left'),
-    hold('▶', 'Right', flying ? 'Fly right' : 'Drive right'),
-    hold('Ⅱ', 'Brake', 'Brake'),
-    vehicle === 'Flight' && hold('↑', 'Lift', 'Climb'),
-    hold('Boost', 'Boost', 'Boost'),
-    scan
+    hold('◀', 'Left', flying ? 'Fly left' : 'Drive left', 'A'),
+    hold('▶', 'Right', flying ? 'Fly right' : 'Drive right', 'D'),
+    hold('Brake', 'Brake', 'Brake', 'S'),
+    vehicle === 'Flight' && hold('↑', 'Lift', 'Climb', 'W'),
+    hold('Boost', 'Boost', 'Boost', 'Space'),
+    shortcut(action, 'E')
   );
   const bottom = h('div', { className: 'field__bottom' }, nav, moving);
   const skip = key('Skip landing', () => act('skip'), 'field__skip');
-  const help = h(
-    'p',
-    { className: 'field__help' },
-    (flying ? 'A D   FLY' : 'A D   DRIVE') +
-      '    ·    S   BRAKE    ·    SPACE   BOOST    ·    E   SCAN    ·    R   RECALL'
-  );
-  const hud = h('div', { className: 'field__hud' }, top, bottom, help);
+  const hud = h('div', { className: 'field__hud' }, top, bottom);
   const note = h('div', { className: 'field__note', role: 'status' });
   const modal = h('div', { className: 'ui-modal', hidden: true });
   layer.append(hud, note, skip, modal);

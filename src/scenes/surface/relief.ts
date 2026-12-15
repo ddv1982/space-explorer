@@ -47,7 +47,32 @@ function stoneGeometry(world: World) {
     }
   return world.createGeometry('salt', v, uv, tri, undefined, c);
 }
-function strip(world: World, surface: Surface, start: number) {
+function terrainPalette(surface: Surface) {
+  // Blend the local bedrock with the mineral colour once per visit.
+  const blend = (a: number, b: number, t: number) => {
+    const channel = (shift: number) => Math.round(Phaser.Math.Linear((a >> shift) & 255, (b >> shift) & 255, t));
+    return Phaser.Display.Color.GetColor(channel(16), channel(8), channel(0));
+  };
+  const accent =
+    surface.event === 'shoal' || surface.event === 'garden' ? 0x7f9d65 : blend(surface.rock, surface.colour, 0.51);
+  const track = blend(0xe4d8c6, accent, 0.37),
+    shoulder = blend(track, accent, 0.63);
+  const rim = blend(accent, surface.rock, 0.09),
+    bank = blend(accent, surface.rock, 0.36);
+  const cliff = blend(accent, surface.rock, 0.56),
+    stone = blend(cliff, 0x101c27, 0.4),
+    deep = blend(stone, 0x02091b, 0.62);
+  return (verge: number, grit: number, depth: number) => {
+    if (verge < 24) return track;
+    if (verge < 35 + grit) return shoulder;
+    if (verge < 68 + grit) return rim;
+    if (verge < 95) return bank;
+    if (depth > 241) return deep;
+    return depth > 145 ? stone : cliff;
+  };
+}
+
+function strip(world: World, surface: Surface, start: number, tint: ReturnType<typeof terrainPalette>) {
   const v = [],
     uv = [],
     tri = [],
@@ -61,41 +86,18 @@ function strip(world: World, surface: Surface, start: number) {
         y = terrain(surface, x, d);
       const verge = Math.abs(d);
       const grit = (rng() - 0.5) * 8;
-      const tone =
-        verge < 24
-          ? 0xdfd5b9
-          : verge < 35 + grit
-            ? 0xb7b198
-            : verge < 68 + grit
-              ? 0x84a281
-              : verge < 95
-                ? 0x688377
-                : d > 241
-                  ? 0x111f2a
-                  : d > 145
-                    ? 0x304353
-                    : d > 100
-                      ? 0x456372
-                      : 0x668483;
       v.push((x - start) * 0.01, y * 0.01, d * 0.01);
-      uv.push(x / 390 + Math.sin(d * 0.016) * 0.06, d / 168 - y / 220);
-      color.push(tone);
+      // Stretch the texels along the receding road to compensate for the
+      // shallow camera angle. Increase detail down the near cliff.
+      uv.push(x / 1000, d / 1940 - y / 475);
+      color.push(tint(verge, grit, d));
       const a = v.length / 3 - 1,
         b = a - columns - 1;
       if (row && i) tri.push(b - 1, a - 1, b, b, a - 1, a);
     }
   }
   const geo = world.createGeometry('coast' + start, v, uv, tri, undefined, color);
-  return world
-    .addMesh(start * 0.01, 0, 0, geo, 'surface-basalt')
-    .setTextureRepeat(1.001, 1)
-    .setTint(
-      Phaser.Display.Color.GetColor(
-        140 + (surface.colour >> 16) * 0.45,
-        140 + ((surface.colour >> 8) & 255) * 0.45,
-        140 + (surface.colour & 255) * 0.45
-      )
-    );
+  return world.addMesh(start * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
 }
 export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; size: number }[], pads: number[]) {
   const surface = rover.world;
@@ -107,8 +109,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   const lamp = world.addLight(0, 0, 0, 1.48, 0xffd692, 1.6);
   const geometry = stoneGeometry(world);
   const rand = createSeededRandom(surface.title + ' rim');
+  const tint = terrainPalette(surface);
   const chunks: { x: number; mesh: Phaser.GameObjects.Mesh3D }[] = [];
-  for (let x = -5120; x < 19456; x += 4096) chunks.push({ x, mesh: strip(world, surface, x) });
+  for (let x = -5120; x < 19456; x += 4096) chunks.push({ x, mesh: strip(world, surface, x, tint) });
   const objects: Phaser.GameObjects.Mesh3D[] = [];
   const add = (m: Phaser.GameObjects.Mesh3D) => {
     objects.push(m);
@@ -151,11 +154,11 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     );
     const tw = Math.round(w * ratio),
       th = Math.round(h * ratio);
-    if (lastWidth !== tw || lastHeight !== th) {
+    if (lastWidth !== w || lastHeight !== h || world.width !== tw || world.height !== th) {
       world.resize(tw, th);
       world.setDisplaySize(w, h);
-      lastWidth = tw;
-      lastHeight = th;
+      lastWidth = w;
+      lastHeight = h;
       cell = Infinity;
     }
     const x = rover.x * 0.01,

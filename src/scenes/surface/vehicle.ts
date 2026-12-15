@@ -6,6 +6,13 @@ import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 
+export interface Headlight {
+  x: number;
+  y: number;
+  direction: number;
+  power: number;
+}
+
 function tire(scene: Phaser.Scene) {
   return withCanvasTexture(scene, 'surface-wheel', 64, 64, (ctx) => {
     ctx.translate(32, 32);
@@ -47,7 +54,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(8);
   const lamp = light(0xffdd94),
     jet = light(spec.lift ? getShipHull(hull).engineTint : 0x43deff),
-    pool = light(world.colour);
+    pool = light(0xffdb9c);
   const wake = Array.from({ length: 30 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
@@ -60,6 +67,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     world.event === 'gravity'
       ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
       : [];
+  const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
   let last = 0,
     cursor = 0;
   const reflection = scene.add
@@ -69,7 +77,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setOrigin(0.5, 0.32)
     .setTint(world.colour);
   const rim = light(0xffc582);
-  const beam = scene.add.graphics().setDepth(6.7);
+  const beam = light(0xffdfaa).setDepth(6.7);
   const shadow = scene.add.ellipse(0, 0, 1, 1, 0x000414, 0.62).setDepth(4);
   return (left: number, base: number, z: number, time: number, deploy: number, boost: boolean, lighting: Light) => {
     const { x, y, direction, tilt, speed } = rover;
@@ -109,9 +117,11 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setAlpha(0.28);
     const bx = px + 54 * z * direction,
       by = py - (rise + 13 - direction * angle * 52) * z;
-    beam.clear().fillGradientStyle(0xfff9cd, 0xfff9cd, 0xffe6a1, 0xffe6a1, 0.28 * deploy, 0.02, 0.02, 0.02);
-    const reach = px + direction * 164 * z;
-    beam.fillTriangle(bx, by, reach, by + 9 * z, reach, by + (65 + rise) * z);
+    beam
+      .setPosition(bx + direction * 50 * z, by + 6 * z)
+      .setRotation(0.11 * direction)
+      .setDisplaySize(174 * z, 42 * z)
+      .setAlpha((0.38 - 0.26 * day) * deploy);
     lamp
       .setPosition(bx, by)
       .setDisplaySize(50 * z, 22 * z)
@@ -119,7 +129,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     pool
       .setPosition(px + direction * 73 * z, base - (floor + 3) * z)
       .setDisplaySize(138 * z, 24 * z)
-      .setAlpha((0.9 - 0.48 * day) * deploy)
+      .setAlpha((0.54 - 0.38 * day) * deploy)
       .setRotation(angle);
     jet
       .setPosition(px - 55 * z * direction, py - (rise + 10 + direction * angle * 55) * z)
@@ -177,5 +187,10 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setDisplaySize(size, size)
         .setAlpha(amount * 0.24 * (1 - t));
     });
+    headlight.x = bx;
+    headlight.y = by;
+    headlight.direction = direction;
+    headlight.power = deploy;
+    return headlight;
   };
 }
