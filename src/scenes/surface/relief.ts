@@ -184,7 +184,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     const { day, dusk, sun } = lighting;
     const rgb = Phaser.Display.Color.GetColor;
     world.setFog(day > 0.6 ? surface.colour : 0x233555, distance + 1.6, distance + 7.7);
-    world.setAmbientColor(rgb(40 + day * 86, 54 + day * 111, 93 + day * 97));
+    world.setAmbientColor(
+      rgb(40 + day * 86 + lighting.heat * 84, 54 + day * 111 + lighting.heat * 17, 93 + day * 97 + lighting.flash * 48)
+    );
     world.setDirectionalLight(
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,

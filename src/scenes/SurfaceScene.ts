@@ -79,6 +79,8 @@ export class SurfaceScene extends Phaser.Scene {
     this.release = [...assets, 'surface-ground', 'surface-wheel', 'passage', 'harbour', 'passage-' + this.hull].filter(
       (key) => !this.textures.exists(key)
     );
+    if (!this.cache.text.exists('landscape'))
+      this.load.text('landscape', new URL('./surface/landscape.frag', import.meta.url).href);
     queueFilm(this, this.hull);
     this.release.push(east, west);
     this.load.image(front, '/assets/regions/' + this.level + '-1.webp');
@@ -87,7 +89,7 @@ export class SurfaceScene extends Phaser.Scene {
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
-    this.load.image('surface-flow', '/assets/surfaces/flow-' + this.level + '.webp');
+    this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet(
       'surface-vehicle',
@@ -130,7 +132,10 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    if ([...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))) {
+    if (
+      !this.cache.text.exists('landscape') ||
+      [...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))
+    ) {
       layer.append(
         h(
           'div',

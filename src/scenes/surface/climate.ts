@@ -3,6 +3,18 @@ import { type Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { Weather } from './navigation';
+import { getVisualQualityProfile } from '@/config/visualQuality';
+import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
+
+export function surfaceDetail() {
+  return getVisualQualityProfile().tier !== 'low' && shouldRenderRuntimeSecondaryEffects();
+}
+
+export interface Conditions {
+  detail: boolean;
+  storm: number;
+  flash: number;
+}
 
 // The selected front occupies the middle corridor. The landing beach and
 // remote shelter stay clear. Activity follows the orbital weather clock.
@@ -25,14 +37,16 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setTint(event === 'leviathan' ? 0xdff6ff : colour)
       .setDepth(i % 3 ? 5 : 9),
   }));
+  const conditions: Conditions = { detail: false, storm: 0, flash: 0 };
   let lastTime = 0;
-  return (x: number, time: number, detail: boolean, restored: boolean, arrival: number) => {
+  return (x: number, time: number, restored: boolean, arrival: number) => {
     const { width: w, height: h } = scene.scale;
     forecast.advance((time - lastTime) * 1000);
     lastTime = time;
     const band = Phaser.Math.SmoothStep(x, 4700, 6200) * (1 - Phaser.Math.SmoothStep(x, 9500, 11200));
     const power = band * forecast.activity * (restored ? 0.42 : 1);
     cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
+    const detail = surfaceDetail();
     const flash = detail && time > 0 ? forecast.echo : 0;
     bolt.clear();
     if (power * flash > 0.16) {
@@ -63,5 +77,9 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
         .setDisplaySize(size, rain ? speed * 55 : size)
         .setAlpha(power * (dust ? 0.28 : 0.68) * (0.7 + 0.3 * Math.sin(time + phase * 6)));
     }
+    conditions.detail = detail;
+    conditions.storm = power;
+    conditions.flash = power * flash;
+    return conditions;
   };
 }

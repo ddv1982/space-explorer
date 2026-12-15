@@ -61,7 +61,7 @@ export function writeWebP(
   height: number,
   pixels: Uint8Array,
   options: string[] = [],
-  directory: 'surfaces' | 'planets' = 'planets'
+  directory: 'regions' | 'planets' = 'planets'
 ) {
   const header = Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`);
   const result = spawnSync(

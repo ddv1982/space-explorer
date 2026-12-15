@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [17.1.0] - 2026-12-15
+
+### Living horizons
+
+- Watch waterfalls break into spray, storms churn the sea and auroras move over the ice. All 42 landing regions now have motion mapped to their own scenery.
+- Follow molten rock down Cinderreach’s cliffs and see the glow reach your vehicle. Gearhaven’s machinery stays aligned with its towers as you travel.
+- Weather and time of day change the lighting. Still mode and reduced motion keep the scenery fixed.
+
 ## [17.0.1] - 2026-12-15
 
 ### Planetary surfaces

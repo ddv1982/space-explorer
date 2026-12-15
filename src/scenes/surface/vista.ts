@@ -58,11 +58,11 @@ export function surfaceVista(
     let left = rover.x - (w * 0.46) / z;
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
-    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time);
+    const conditions = weatherLayer(rover.x, time, !!(mask & 32), arrival);
+    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time, conditions);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
-    weatherLayer(rover.x, time, light.detail, !!(mask & 32), arrival);
-    life(time, light, rover.x * z, eventTime < 14 || time === 0);
-    skyEvent(time, eventTime, rover.x * z);
+    const resonance = skyEvent(time, eventTime, rover.x * z);
+    life(light, rover.x * z, resonance);
     const lamp = drive(left, base, z, time, deploy, boost, light);
     sites(left, base, z, light, lamp, mask);
     // The carrier meets the pilot wherever recall was requested.

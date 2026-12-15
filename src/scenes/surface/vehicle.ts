@@ -97,16 +97,16 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     const { sun, day, dusk } = lighting;
     const side = sun > 0.5 ? 1 : -1;
     const shade = Phaser.Display.Color.GetColor(
-      rgb.r * (0.53 + 0.47 * day),
-      rgb.g * (0.65 + day * (0.35 - 0.1 * dusk)),
-      rgb.b
+      rgb.r * (0.53 + 0.47 * day + lighting.heat * 0.46 * (1 - day)),
+      rgb.g * (0.65 + day * (0.35 - 0.1 * dusk) + lighting.heat * 0.09 * (1 - day)),
+      rgb.b * (1 - lighting.heat * 0.38)
     );
     const highlight = Phaser.Display.Color.GetColor(rgb.r, rgb.g * (1 - 0.18 * dusk), rgb.b * (1 - 0.35 * dusk));
     body.setTint(direction === side ? shade : highlight, direction === side ? highlight : shade, shade, shade);
     rim
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)
-      .setAlpha(deploy * day * (0.12 + 0.6 * dusk));
+      .setAlpha(deploy * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.32));
     reflection.setVisible(lighting.detail && world.vehicle === 'Skimming');
     if (reflection.visible)
       reflection
