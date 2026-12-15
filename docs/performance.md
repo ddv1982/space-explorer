@@ -22,43 +22,7 @@ The profiler starts its own dev server and plays the sector with autofire on. Pe
 
 The dev server compiles modules on first use, so the first 5 seconds of a profile include hitches that a production build does not have.
 
-## Results (2026-11-12, Apple M4, Chrome)
-
-| Profile | Sector | Frames over 20 ms | Over 33 ms | Effects step |
-| --- | --- | --- | --- | --- |
-| Desktop 1280×720 | 9 | 1 of 1,500 (0.07%) | 0 | 0 |
-| Phone, CPU ×4 | 1 | 8 of 2,983 (0.27%), all in the first 5 s | 4 | 0 |
-| Phone, CPU ×4 | 9 | 12 of 2,979 (0.40%), all in the first 10 s | 5 | 0 |
-| Phone, CPU ×10 | 9 | 63 of 1,906 (3.3%) | 11, all in the first 5 s | 0 |
-| Production build, phone, CPU ×4 | 1 (40 s from NEW RUN) | 2 of 4,001 | 1 | n/a |
-
-On the production build the only slow frame is the one that creates the game scene after NEW RUN (89 ms at CPU ×4, 30 ms unthrottled), while the screen changes scenes. At CPU ×10 the profiler's effects column stayed at 0 in every 5-second window, so no 120-frame window reached the 12% threshold.
-
-Not measured yet: a real phone GPU. Run the game on a mid-range Android phone through Chrome remote debugging (`chrome://inspect`) and compare with the table above before tuning for phones.
-
-## Orbital lighting check (v1.39.0, Apple M4, Chromium)
-
-The shipyard computes HDR reflections, ambient occlusion, soft shadows and emissive spill when it exports the art. The game uses local additive halos for moving sources. No camera blur or runtime depth pass is needed.
-
-In a fixed replay of sectors 1, 4, 5 and 9, peak draws fell by 9, 8, 7 and 8 respectively. The replay used seed 17, fixed clocks and random streams, and 720 simulation steps at 60 Hz with autofire. It rendered every 24th step and the final frame. The sector 9 sample peaked at 39 draws. The continuous browser gate still checks every frame against the limit of 55.
-
-In separate 30-second sector 9 profiles, desktop delivered 3,000 frames with one over 20 ms. The 4× CPU-throttled phone layout delivered 2,974 frames with 22 over 20 ms, up from 19 in the previous build. Both runs stayed at full effects with zero shader compiles. These short runs show similar frame pacing on the M4. A physical phone GPU still needs separate measurement.
-
-## Living Fleet (v3.0.0, Apple M4, Chromium)
-
-A headed Chromium run at 2560 × 1080 on a 100 Hz display sampled every route with a fixed seed, autofire, Wingman and Overdrive. Each of the 30 approach samples lasted 2.1 seconds after a 1.35 second warm-up. Eight boss samples lasted 3.05 seconds each. One additional 1.35 second sample covered player destruction and respawn effects. These are short samples from the development build, not sustained playthroughs or physical phone measurements.
-
-Across 8,870 frames the slowest sample averaged 98.95 FPS. The largest frame gap was 48.1 ms in the sector 6 boss fight. The destruction sample peaked at 13.4 ms between frames. The maximum draw count was 38, and no new shader compiled during the samples. Chromium task time averaged about 2 ms per frame. WebGL timer queries every fifth frame gave a worst per-sample 95th percentile of 2.22 ms. Those timers measure the rendering commands and exclude display presentation.
-
-In v7.0.0 the shared shipyard download is 1,039,256 bytes. Barrage stays resident as the initial frame of a pooled boss. Sector-specific hulls load on approach and leave when no longer needed. The 1,200 KiB limit covers the largest sector including all shared assets, currently Eventide at 1,152,480 bytes. The surface response shares the normal map texture. Local lensing moves the existing star sprites, and the 18-slot breakup pool reuses hull parts. Neither requires a camera-sized intermediate texture.
-
-## Uncharted (v4.0.0, Apple M4, Chromium)
-
-At 2560 × 1080 on a 100 Hz display, short headed samples covered a route in every sector, eight boss fights, a destruction sequence and nine crossings. The 5,756 frames peaked at 36 draws with no mid-sample shader compiles. The slowest sample averaged 99.85 FPS. The longest gap was 16.8 ms. The worst sample’s 95th-percentile GPU time was 2.14 ms. These measurements exclude loading and do not establish phone GPU performance.
-
-A lit quad averages four bilinear colour and surface samples before evaluating the lights once. Without standard derivatives it uses a single bilinear sample. Power-of-two textures can use hardware mipmaps. Filter targets do not regenerate them each frame. Keep the WebGL backbuffer single-sampled.
-
-## Fluid Flight verification (2026-12-14)
+## Fluid Flight verification (v12.1.0, 2026-12-14)
 
 Headless Chrome on Apple M4 with ANGLE Metal used a 2560 × 1080 backbuffer. A one-second keyboard replay counted positions during the camera draw and checked the simulation coordinates again after rendering. At 100, 120 and 144 simulated frames, the ship, fighter and projectile each changed position 99, 118 and 142 times respectively. Previously each changed position 59 times. All runs retained 60 physics steps and the same final positions at each tested rate.
 

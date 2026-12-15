@@ -1,6 +1,6 @@
 # Shipyard roster
 
-Date: 2026-11-09. Status: implemented in v1.23.0. Supersedes [ADR 0003](0003-cinematic-frontier-pilot.md).
+Date: 2026-11-09. Status: implemented in v1.23.0. Supersedes ADR 0003 (retired from `docs/adr/`).
 
 ## Decision
 

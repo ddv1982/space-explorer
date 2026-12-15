@@ -1,30 +1,29 @@
 # Documentation Map
 
-Start here when changing the game. Release history lives in [`CHANGELOG.md`](../CHANGELOG.md); older plans and research notes are in git history.
+Start here when changing the game. Release history lives in [`CHANGELOG.md`](../CHANGELOG.md); retired plans and earlier ADRs remain in git history.
 
-## Current architecture
+## Current docs
 
-- [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, and performance boundaries.
-- [`procedural-music-system.md`](./procedural-music-system.md) — music runtime and authoring contract.
-- [`level-design.md`](./level-design.md) — campaign and encounter vocabulary.
-- [`art-direction.md`](./art-direction.md) — current shipyard, planet rendering and interface conventions.
-
-## Development and QA
-
-- [Gameplay roadmap](./gameplay-roadmap.md) covers the v12.1.0 playtest findings, proposed changes and how to evaluate them.
-- [`../README.md`](../README.md#development) lists the local commands and what CI runs.
+- [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, storage, and rendering boundaries.
+- [`art-direction.md`](./art-direction.md) — shipyard hulls, planet rendering, lighting, VFX, and UI conventions.
+- [`level-design.md`](./level-design.md) — campaign pacing, enemy/boss mechanics, upgrades, and Fleet Command tactics.
+- [`performance.md`](./performance.md) — draw-call/resolution guardrails, profiling commands, and current measurements.
+- [`story.md`](./story.md) — *Echoes of the Lost* campaign timeline, cast, forecasts, and all four endings.
+- [`procedural-music-system.md`](./procedural-music-system.md) — Web Audio soundtrack, cues, and the 183 local voice performances.
+- [`adr/`](./adr/) — active architecture decision records.
+- [`../README.md`](../README.md#development) — quick start, local commands, and CI quality gates.
 
 ## Common change paths
 
-- **Tune an encounter:** level definition → `LevelsConfig` selectors → `WaveManager`.
-- **Add an enemy:** enemy type/config → `EnemyPool` registry → wave spawn handler → collision registry.
-- For gameplay flow, follow `gameplaySession` → `GameSceneFlowController` → `PlayerState`.
-- For the full voiced campaign and optional rescues, see [A Universe That Remembers](campaign-v10.md).
-- For the campaign mystery, characters and ending conditions, see [Echoes of the Lost](story.md).
-- For the opening, see `PrologueScene`. For crossings, follow `PassageScene` → `passage/contacts.ts` → `config/crossings.ts`. The intermission hangar owns the docked ship.
-- For discoveries, follow `expedition` → `sectorRoute` → `flightLandscape`.
-- **Change intermission UI:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts` or `planetIntermission/planetVisuals.ts`.
-- **Add a visual effect:** `EffectsManager` or parallax layer → visual-quality profile → runtime performance budget.
+- **Tune an encounter:** `src/config/levels/definitions/` → `LevelsConfig` selectors → `WaveManager`.
+- **Add an enemy:** `EnemyType` & config → `EnemyPool` registry → `WaveManager` spawn handler → `CollisionManager`.
+- **Gameplay flow:** `gameplaySession` → `GameSceneFlowController` → `PlayerState`.
+- **Fleet, hulls & signatures:** `src/config/fleet/` & `config/shipHulls.ts` → `ui/fleet.ts` → `systems/battle/signature.ts` & `systems/battle/command.ts`.
+- **Panoramic framing & Retina scaling:** `utils/flightFrame.ts` → `scenes/gameScene/flightViewport.ts` → `systems/renderResolution.ts`.
+- **Checkpoints & browser storage:** `src/storage/storedPreference.ts` → `systems/SaveSlotStorage.ts` → `systems/saveSlots/viewModel.ts` → `ui/checkpoints.ts`.
+- **Story, crossings & discoveries:** `PrologueScene` / `PassageScene` → `passage/contacts.ts` & `config/crossings.ts`; discoveries follow `expedition` → `sectorRoute` → `flightLandscape`.
+- **Intermission & undocking:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts`, `hangar.ts`, `undock.ts`, or `planetVisuals.ts`.
+- **Visual effects & budgets:** `EffectsManager` or parallax layer → `config/visualQuality.ts` → `RuntimePerformanceBudget`.
 
 ## Runtime map
 
@@ -37,14 +36,6 @@ main
         → createGameplayFrame (simulation and presentation)
         → GameSceneFlowController (respawn and transitions)
 ```
-
-## Design history
-
-- [Original background concepts](./background-art-bible.md) preserve the earlier layered-art proposal. The active renderer is described in the art direction guide.
-
-## Decisions
-
-- [`adr/`](./adr/) records the architecture decisions that still shape the code.
 
 ## Vocabulary
 
