@@ -7,7 +7,7 @@ This document describes the scene boundaries, system contracts, and coding rules
 - `BootScene` and `PreloadScene` are thin startup scenes. Keep them focused on bootstrapping and startup handoff.
 - `scenes/shared/startRun.ts` resets run state, clears the previous autosave and starts gameplay. `MenuScene` and `GameOverScene` invoke it with their own one-shot action guards.
 - `GameScene` starts a fresh session for each sector, retry or checkpoint load. Phaser supplies the frame delta and the shutdown and destroy notifications.
-- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector. Undocking reuses the bay’s ship and scenery. On dense displays (`devicePixelRatio > 1`), `planetIntermission/hullDetail.ts` renders the native-resolution rear hull on a `z-index: 1` canvas between WebGL and `.ui-layer` (`z-index: 2`), syncing its opacity with the undock fade curtain. Skip and natural completion share the same sector advance and autosave.
+- `PassageScene` owns the escape, free flight and docking after each sector. It hands ordinary crossings to `PlanetIntermissionScene` for refitting and launch into the next sector. Undocking reuses the bay’s ship and scenery. The hull and fittings use the shared WebGL camera through launch and fade. Skip and natural completion share the same sector advance and autosave.
 - The final crossing goes to `EpilogueScene` for the homecoming and credits, then `VictoryScene` for the run summary.
 - `GameOverScene` and `VictoryScene` are terminal presentation scenes. They read the stored run summary and should not reconstruct gameplay state themselves.
 
@@ -121,10 +121,11 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - The gameplay session binds render interpolation before it creates attachments. Arcade motion stays authoritative. The scene applies visual offsets in PRE_RENDER and restores positions in RENDER. Keep aiming, damage and saves outside this window.
 - The game still targets ES2020. TypeScript emits field assignments to avoid a property-definition helper on every field. Avoid defining instance fields that shadow an inherited accessor.
 
-- `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. It is active only when the player selects Auto quality.
-- Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom and the dynamic light budget. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
+- `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. Auto and Ultra use the same frame windows. Performance keeps the baked profile.
+- Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom, the dynamic light budget and WebGL resolution. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
 - Pressure changes use sampled windows and asymmetric recovery hysteresis. Do not react to isolated slow frames, tab restoration deltas, pauses, or debugger stalls.
-- Auto starts with up to eight lights on desktop and four on touch devices. It reduces bloom first, then lights. Low uses baked lighting. Explorer, Pilot, Veteran and Nightmare in the difficulty menu control gameplay separately.
+- `renderResolution.ts` owns the WebGL target and projects the camera only during drawing. Keep camera scroll, layout, HUD hit areas and physics in logical pixels. Select detailed ring and horizon textures using backing dimensions when loading the scene.
+- Auto and Ultra allow up to eight lights regardless of input method. Both reduce bloom before lights. Explorer, Pilot, Veteran and Nightmare in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 
@@ -148,7 +149,7 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 - `config/flightPaths.ts` assigns a field, tint and speed to each world. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
 - `systems/weather/forecast.ts` uses an independent seeded clock. Its renderer projects the tiles between the disc and the front rings, in the same orientation as the sun. The active flight owns one atlas. Its crossing and refit reuse that texture. Missing weather leaves the original planet visible.
-- Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
+- Keep effects off the combat plane. Performance mode, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
 
 ## Fleet Command
 

@@ -79,7 +79,6 @@ export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
   return {
     place,
     image: hull,
-    rear,
     destroy() {
       hull.destroy();
       for (const jet of jets) jet.destroy();

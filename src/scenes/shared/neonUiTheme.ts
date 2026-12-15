@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../../config/visualQuality';
-import { NEON, NEON_FONT, NEON_TEXT } from '../../ui/neonTheme';
+import { NEON, NEON_FONT, NEON_TEXT, textResolution } from '../../ui/neonTheme';
 import { scaleUiGlowAlpha } from '../../utils/renderingCompat';
 import { colorToHexString, mixColor } from '../../utils/colorUtils';
 
@@ -146,6 +146,7 @@ export function fitNeonTitleFontSize(
     .text(0, 0, text, {
       fontSize: `${desiredFontSize}px`,
       fontStyle: 'bold',
+      resolution: textResolution(),
       fontFamily: NEON_FONT.display,
     })
     .setVisible(false);
@@ -177,6 +178,7 @@ export function addNeonTitle(
       fontSize: `${fontSize}px`,
       color: NEON_TEXT.title,
       fontStyle: 'bold',
+      resolution: textResolution(),
       fontFamily: NEON_FONT.display,
       padding: { x: blur, y: blur },
       shadow: { offsetX: 0, offsetY: 0, color: glow, blur, fill: true },

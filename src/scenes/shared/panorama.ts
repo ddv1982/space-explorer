@@ -1,7 +1,7 @@
 import { SECTOR_PATHS, type SkyObject } from '@/config/flightPaths';
 import Phaser from 'phaser';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { ease } from '@/systems/flight/passage';
@@ -26,7 +26,7 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
   generateEffectsParticleTextures(scene);
   const [lead, companion, colour] = SECTOR_PATHS[level - 1].traffic;
   const random = createSeededRandom('outbound-' + level + '-' + seed);
-  const sparse = getVisualQualityTier() === 'low';
+  const sparse = getVisualQualityProfile().tier === 'low';
   const formation = Array.from({ length: sparse ? 3 : 6 }, (_, i) => {
     const kind = i ? companion : lead;
     const [texture, frame] = craft[kind];

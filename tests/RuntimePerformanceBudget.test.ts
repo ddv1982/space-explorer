@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { renderScale } from '../src/config/visualQuality';
 import { RuntimePerformanceBudget } from '../src/systems/RuntimePerformanceBudget';
 
 function sampleWindow(budget: RuntimePerformanceBudget, delta: number): void {
@@ -51,6 +52,22 @@ describe('RuntimePerformanceBudget', () => {
     for (let i = 0; i < 5; i++) sampleWindow(budget, 1000 / 60);
     expect(budget.pressure).toBe(0);
     expect(budget.getSnapshot().frameBudgetMs).toBeCloseTo(1000 / 60);
+  });
+
+  test('dense displays earn native detail, shed effects before pixels and recover gradually', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    const scale = () => renderScale({ width: 390, height: 844 }, 3, 'auto', budget.getSnapshot(), 4096);
+    expect(scale()).toBe(2);
+    for (let i = 0; i < 4; i++) sampleWindow(budget, 16);
+    expect(scale()).toBe(3);
+    for (const expected of [3, 1.5, 1]) {
+      sampleWindow(budget, 30);
+      expect(scale()).toBe(expected);
+    }
+    for (const expected of [1.5, 2, 2, 3]) {
+      for (let i = 0; i < 4; i++) sampleWindow(budget, 16);
+      expect(scale()).toBe(expected);
+    }
   });
 
   test('ignores invalid, paused, and debugger-sized deltas', () => {

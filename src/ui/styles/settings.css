@@ -258,16 +258,16 @@
   }
 }
 
-/* The difficulty row uses the whole width when its four names need the label column. */
-.ui-tier[aria-label='Difficulty'] .ui-btn {
+/* Long segment names share the label column on narrow panels. */
+:is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) .ui-btn {
   letter-spacing: 0.02em;
   --fs: clamp(12px, 2.5cqw, 14px);
 }
 @container layer (max-width: 579px) or (max-height:539px) {
-  .ui-tier[aria-label='Difficulty'] {
+  :is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) {
     grid-template-columns: 1fr;
   }
-  .ui-tier[aria-label='Difficulty'] > span {
+  :is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) > span {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -9,7 +9,6 @@ import { createPlanet } from '../shared/orbit';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { approachShip } from '../passage/vista';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
-import { hullDetail } from './hullDetail';
 import { undock } from './undock';
 
 export function createHangar(
@@ -54,7 +53,6 @@ export function createHangar(
     .image(ship.x, ship.y, 'fittings')
     .setDisplaySize(unit * (alternate ? 0.47 : 0.63), unit * (alternate ? 0.28 : 0.51))
     .setDepth(6.5);
-  const detail = pilot.rear ? hullDetail(ship, fittings) : undefined;
   const service = [-1, 1].map((side) => {
     const drone = scene.add
       .image(x + side * unit * 0.34, y + unit * 0.14, 'helper-ship')
@@ -74,13 +72,12 @@ export function createHangar(
   });
   function install() {
     const style = state.systems.late;
-    fittings.setVisible(!!style && !detail);
+    fittings.setVisible(!!style);
     if (style) fittings.setFrame(String(fittingFrame(style)), false, false);
-    detail?.sync(!!style);
     if (motion) scene.tweens.add({ targets: ramp, alpha: { from: 0.88, to: 0.46 }, duration: 600 });
   }
   install();
-  const bay = { x, y, unit, accent, grid, deck, port, planet, pilot, detail, ramp, service, hull, level: state.level };
+  const bay = { x, y, unit, accent, grid, deck, port, planet, pilot, ramp, service, hull, level: state.level };
   let departure: ReturnType<typeof undock> | undefined;
   return {
     install,
@@ -94,11 +91,9 @@ export function createHangar(
     launch(onComplete: () => void) {
       scene.tweens.killTweensOf([...service, ramp]);
       fittings.setVisible(false);
-      detail?.sync(false);
       departure = undock(scene, bay, onComplete);
     },
     destroy() {
-      detail?.destroy();
       departure?.destroy();
     },
   };

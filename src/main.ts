@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import './ui/ui.css';
+import { installRenderResolution } from './systems/renderResolution';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -9,6 +10,7 @@ import { runtimePerformanceBudget } from './systems/RuntimePerformanceBudget';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.WEBGL,
+  callbacks: { postBoot: installRenderResolution },
   parent: 'game-root',
   width: 1280,
   height: 720,

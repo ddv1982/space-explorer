@@ -6,7 +6,7 @@ import { queueFilm } from './passage/vista';
 import { getPlayerState } from '@/systems/PlayerState';
 import { createRunVariation } from '@/systems/runVariation';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { horizonKey, needsHorizon } from '@/systems/flight/passage';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
@@ -33,9 +33,9 @@ export class GameScene extends Phaser.Scene {
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
     queueFlightPortraits(this, level, path);
     queueWeather(this, level);
-    const { width, height } = this.scale;
+    const { width, height } = this.game.canvas;
     const key =
-      getVisualQualityTier() === 'auto' &&
+      getVisualQualityProfile().tier !== 'low' &&
       this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
       needsHorizon(path, width, height, this.renderer.getMaxTextureSize())
         ? horizonKey(level)

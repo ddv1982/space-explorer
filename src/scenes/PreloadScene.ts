@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { finishShipyardLoading, queueShipyardAssets } from '../utils/shipyardAssets';
 import { getViewportLayout } from '../utils/layout';
 import {
@@ -103,8 +103,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('stellar-dust', '/assets/planets/dust.webp');
     for (const layer of ['aurora', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
     const hd =
-      getVisualQualityTier() === 'auto' &&
-      Math.min(this.scale.width, this.scale.height) > 512 &&
+      getVisualQualityProfile().tier !== 'low' &&
+      Math.min(this.game.canvas.width, this.game.canvas.height) > 512 &&
       this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
       this.renderer.getMaxTextureSize() >= 3072;
     for (const key of ['ring-arc', 'ice-plane']) this.load.image(key, `/assets/planets/${key}${hd ? '-hd' : ''}.webp`);

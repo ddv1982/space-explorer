@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { NEON, NEON_FONT, NEON_TEXT, neonLabelStyle, neonReadoutStyle } from '../../ui/neonTheme';
+import { NEON, NEON_FONT, NEON_TEXT, textResolution, neonLabelStyle, neonReadoutStyle } from '../../ui/neonTheme';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
 import { mixColor } from '../../utils/colorUtils';
@@ -416,6 +416,7 @@ export function createHudWidgets({
     .text(0, 0, 'BOSS', {
       fontSize: '13px',
       color: '#ffb1ac',
+      resolution: textResolution(),
       fontFamily: NEON_FONT.display,
       fontStyle: 'bold',
       letterSpacing: 3,
@@ -432,6 +433,7 @@ export function createHudWidgets({
     .text(0, 0, '', {
       fontSize: '30px',
       color: NEON_TEXT.title,
+      resolution: textResolution(),
       fontFamily: NEON_FONT.display,
       fontStyle: 'bold',
       letterSpacing: 2,
@@ -449,6 +451,7 @@ export function createHudWidgets({
     .text(0, 0, '', {
       fontSize: '12px',
       color: NEON_TEXT.gold,
+      resolution: textResolution(),
       fontFamily: NEON_FONT.display,
       fontStyle: 'bold',
       letterSpacing: 1,
