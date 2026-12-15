@@ -76,7 +76,15 @@ export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
       Phaser.Math.RotateAround(jets[i], x, y, hull.rotation);
     }
   }
-  return { place, image: hull, rear };
+  return {
+    place,
+    image: hull,
+    rear,
+    destroy() {
+      hull.destroy();
+      for (const jet of jets) jet.destroy();
+    },
+  };
 }
 
 function panorama(route: Crossing['vista'], i: number): [string, string] {

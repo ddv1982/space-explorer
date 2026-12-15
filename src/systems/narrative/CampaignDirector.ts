@@ -151,7 +151,11 @@ export class CampaignDirector {
     this.aceAvailable = false;
     const prior = this.state.korven;
     this.record({ korven: 'escaped' });
-    this.radio?.post(prior === 'wounded' ? 'vengeance' : prior ? 'shadow' : 'contact', 5400);
+    const remembers = this.level === 3 && this.state.voyage?.memory?.korven;
+    this.radio?.post(
+      remembers ? 'againKorven' : prior === 'wounded' ? 'vengeance' : prior ? 'shadow' : 'contact',
+      7500
+    );
     return prior === 'wounded' ? 'repaired' : 'ready';
   }
   aceOutcome(korven: 'wounded' | 'defeated') {
@@ -169,6 +173,8 @@ export function reply(state: PlayerStateData): Line | undefined {
   if (state.level === 9 && state.systems.late)
     return ({ overdrive: 'hunter', bulwark: 'armour', salvager: 'ghost' } as const)[state.systems.late];
   if (state.level === 2) return 'repeat';
+  if (state.level === 3 && state.rescues) return 'detour';
+  if (state.level === 5) return state.rescues ? 'instinct' : 'empty';
   if (state.level === 13) return 'calves';
   if (state.level === 4) {
     if (state.truce) return 'trust';

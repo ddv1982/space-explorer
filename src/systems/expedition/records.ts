@@ -1,3 +1,5 @@
+import { lastFlight } from '@/config/story/memory';
+import { resolution } from '../narrative/consequences';
 import { createStoredPreference, storedRecord } from '@/storage/storedPreference';
 import { getGameplayDifficultyTier, isVeteran } from '@/config/gameplayDifficulty';
 import { recordRunScore } from '@/config/personalBest';
@@ -57,6 +59,11 @@ export function finishRun(state: PlayerStateData, score: number, victory: boolea
   const tier = easiestDifficulty ?? getGameplayDifficultyTier();
   if (victory && storyFlight(voyage)) {
     campaignCleared.set(true);
+    lastFlight.set({
+      ending: resolution(state).id,
+      ferry: state.ferry === 'searching' ? undefined : state.ferry,
+      korven: state.korven === 'ally',
+    });
     unlockShipHull('leviathan');
     if (isVeteran(tier)) unlockShipHull('eclipse');
   }

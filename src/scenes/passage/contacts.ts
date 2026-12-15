@@ -48,6 +48,7 @@ export function passageContacts(
     if (level === 4 || calls[1] === 'lights') sight.setTexture('frontier', '0');
     if (level === 6) {
       echo.setTexture('frontier', '1').setAngle(-27);
+      if (state.ferry === 'missing') sight.setTexture('frontier', '0').setTint(0x88785d);
       if (state.ferry === 'safe') sight.setTexture('transit', '0').setTint(0xffe6a8);
     }
     if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) echo.setTexture('frontier', '1').setAngle(39);
@@ -83,8 +84,6 @@ export function passageContacts(
         age = elapsed - point.start;
       const bit = surveyBit(level, i);
       const duration = i === 2 ? 6 : 11;
-      // After choosing to stay, a second sweep can only add the bridge.
-      if (home && i === 0 && ending.id === 'guardian' && !bridge) continue;
       if (age < 0 || age >= duration || hasSurvey(state.passages ?? 0, bit)) continue;
       const sx = flightX(scene.scale, point.x),
         sy = h * point.y;
@@ -134,19 +133,21 @@ export function passageContacts(
             : 'Stay behind as the next keeper.';
         prompt =
           (near ? 'Hold position   ' + Math.min(100, Math.floor(dwell / 12)) + '%' : 'Fly close for 1.2 s') +
-          '   ·   Dock for ' +
-          ending.title;
+          '   ·   ' +
+          ending.title +
+          ' available';
       }
       if (near && (!home || dwell >= 1200)) {
         dwell = 0;
+        const labelName = label;
         label = '';
         const reward = collectContact(scene.registry, state, i);
         audioManager.playSfx('powerUpPickup');
         if (home) {
           ending = resolution(state);
-          prompt = 'Return home for ' + ending.title;
+          prompt = 'Route available   ·   ' + ending.title;
         }
-        let message = home ? ending.title + '   ·   ' + ending.line : stories[i] + '   +' + reward + ' CR';
+        let message = home ? 'Signal received   ·   ' + labelName : stories[i] + '   +' + reward + ' CR';
         const line = calls[i];
         if (line && radioSetting.get() !== 'off') {
           message = story.script[line][1] + '   +' + reward + ' CR';
@@ -169,7 +170,7 @@ export function passageContacts(
     hide,
     update,
     get ending() {
-      return ending;
+      return state.decision ? resolution(state) : ending;
     },
     reset() {
       dwell = 0;

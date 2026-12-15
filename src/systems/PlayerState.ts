@@ -1,3 +1,4 @@
+import { isEnding } from '@/config/story/memory';
 import { readVoyage, storyFlight } from '@/systems/expedition/modes';
 import { maxSurveys, EXPEDITION } from '@/config/expedition';
 import {
@@ -174,6 +175,7 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(storyFlight(voyage)
       ? {
+          ...(value.level === EXPEDITION.length && isEnding(value.decision) ? { decision: value.decision } : {}),
           ...(value.halcyonRepaired === true ? { halcyonRepaired: true as const } : {}),
           ...(value.truce === true ? { truce: true } : {}),
           ...(value.pattern === 'edge' ||

@@ -17,8 +17,14 @@ test('both campaigns, chapter cuts and conditional calls ship with real audio an
     expect(ms).toBeGreaterThan(400);
     const asset = Bun.file('public/assets/voice/' + id + '.mp3');
     expect(await asset.exists()).toBe(true);
-    // All approved dialogue masters are mono 80 kbps. A truncated track can still decode.
-    expect(Math.abs(asset.size - ms * 10)).toBeLessThan(1600);
+    // MPEG-1 Layer III. Read the actual constant bitrate after the optional ID3 header
+    // so a truncated legacy 80 kbps take cannot pass as a complete 64 kbps mix.
+    const bytes = new Uint8Array(await asset.slice(0, 512).arrayBuffer());
+    const start = bytes[0] === 73 ? 10 + bytes.slice(6, 10).reduce((n, b) => n * 128 + b, 0) : 0;
+    expect(bytes[start]).toBe(255);
+    const rate = bytes[start + 2] >> 4;
+    expect([5, 6]).toContain(rate);
+    expect(Math.abs(asset.size - ms * (rate === 5 ? 8 : 10))).toBeLessThan(1600);
     expect(await Bun.file('public/assets/radio/' + speaker + '.svg').exists()).toBe(true);
   }
 });

@@ -7,6 +7,7 @@ import { recordings } from '../src/config/story/recordings';
 import { live, script, type Voice, type Line } from '../src/config/story/chapters';
 
 const cast: Record<Voice, string> = {
+  pilot: 'cgSgspJ2msm6clMCkdW9',
   echo: 'Xb7hH8MSUJpSbSDYk0k2',
   elara: 'EXAVITQu4vr4xnSDxMaL',
   veyra: 'XrExE9yKIg1WjnnlVkGX',
@@ -18,6 +19,18 @@ const cast: Record<Voice, string> = {
   orison: 'cjVigY5qzO86Huf0OWal',
 };
 const direction: Partial<Record<Line, string>> = {
+  keeperSong: 'flatly',
+  mornings: 'weary',
+  stay: 'softly',
+  future: 'puzzled',
+  ward: 'amused',
+  silence: 'softly',
+  film12_5: 'quietly',
+  missingMemory: 'quietly',
+  larkMemory: 'smiling',
+  film7_5: 'shaken',
+  film4_4: 'quietly',
+  handoff: 'relieved',
   launch1: 'concerned',
   launch2: 'confused',
   launch4: 'awed',
@@ -105,7 +118,7 @@ for (const { id, actor, text, file, key } of updated) {
   }
   const seconds = duration(file) / 1000;
   const remote = actor === 'elara' && !live(id);
-  const radio = actor !== 'echo' && actor !== 'architect' && (actor !== 'elara' || remote);
+  const radio = id === 'firstEcho' || (actor !== 'echo' && actor !== 'architect' && (actor !== 'elara' || remote));
   const treatment =
     actor === 'architect'
       ? 'asetrate=41000,aresample=44100,aecho=0.9:0.68:65|160:0.27|0.13'
@@ -140,7 +153,8 @@ for (const { id, actor, text, file, key } of updated) {
     '-codec:a',
     'libmp3lame',
     '-b:a',
-    '80k',
+    // Mono speech mixes. Keep existing approved 80 kbps takes until their next revision.
+    '64k',
     target,
   ]);
   const ms = duration(target);

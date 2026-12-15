@@ -1,4 +1,6 @@
-# A Universe That Remembers · campaign plan
+# A Universe That Remembers · original campaign plan
+
+See the [current campaign and endings](story.md) for the revised timeline, forecasts and final crossing.
 
 One continuous English campaign, including the prologue, six chapter films, all fourteen approaches, reactive radio, the four endings and the second pass in New Game+. The pilot answers by flying. Each sector retains three seeded approaches and an optional crossing.
 

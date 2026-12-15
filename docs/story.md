@@ -8,11 +8,19 @@ A civilisation that lived beside Solenne learned to send light six days into the
 
 Kestrel was surveying a storm that held its position for 312 years. Captain Elara recognised her voice in the lightning. She flew through the opening, found an evacuation underway and stayed with the families still waiting for a ship. A recording could travel back through the cloud layer. A ship would have to come the long way.
 
-At launch, six days have passed since Kestrel disappeared. The forecast that just reached Control carries tomorrow’s date. Follow the intervals between flashes. ECHO is a small enough copy of Kestrel’s flight computer to fit in those gaps. On a second campaign, ECHO can recognise traces of the first one.
+Kestrel disappeared six days before launch. Tomorrow, Elara sends a weather report. The gate delivers it six days early, five days before launch. Ice traps the message at Mira Shoal until the relay thaws on launch day. At Omega Spire a fresh warning comes straight through, giving the fleet all six days before the star collapses.
+
+Only information travels backwards. A forecast shows what happens along the current route. Change the route and a different warning can arrive. Veyra followed one of two contradictory warnings and lost 37 ships. When the choir shows the pilot arriving too late, she has to decide whether to bury that message too.
+
+## Who is fighting
+
+- Frontier Command seals the route after the convoy disaster. Veyra can call off her own pursuit if you earn her trust.
+- The Wardens guard the gates and identify the pilot as a threat. Their order to protect the shell outlives the keeper’s wish to stand down.
+- The Harvesters drain the young rays to power the network. The keeper ordered it. At Nacre, Elara demands a different way to keep the lights on.
 
 ## Voices
 
-- **ECHO** measures first and draws conclusions later. Listen for an open fifth and a ninth. The serial number on Mira Shoal is its own.
+- **ECHO** measures first and draws conclusions later. Listen for an open fifth and a ninth. The serial number on Mira Shoal is its own. Kestrel’s original computer shares its voice, but only the travelling copy knows who the pilot stopped for.
 - **Captain Elara** speaks in physical details. Children draw ships on the glass. Ash stays warm inside the hull. Her four notes return to the first light theme.
 - **Commander Veyra** once led the search. Then a gate repeated her daughter’s voice. She fears that each transmission puts another convoy at risk. Give her room to withdraw and she can help you.
 - **The Architect** speaks in the language of maintenance. The structure fought in the final battle is its protective shell. Breaking it lets the fleet fly free. The harpoons on Nacre hint at the cost of keeping that machinery alive.
@@ -29,14 +37,18 @@ The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 a
 | Gearhaven | Veyra reveals why she sealed the channel. |
 | Korra Vale | A fold offers a glimpse of the light on the other side and a drive refit. |
 | Bastion Fall | The fleet evacuated before impact. |
-| Vesper Nine | Timing the aurora reveals the gate network. ECHO remembers the ship. |
+| Vesper Nine | The lights reveal a map and a forecast of your own ship arriving too late. |
 | Umbral Rook | Windows light up in the eclipse. The city is occupied. |
 | Hive Lathe | The foundries are making evacuation sails. |
 | Omega Spire | Kestrel’s warning is travelling back through the gate. |
 | Aurelia | The fractures trace the tunnels used to evacuate the capital. |
-| Ilyra | Two images of Kestrel converge. Elara explains how ECHO crossed. |
-| Nacre | The young rays can carry the warning. The keeper asks for release. |
+| Ilyra | The two flight computers meet. ECHO chooses a memory to share. |
+| Nacre | The keeper admits ordering the harvest and asks for release. |
 | Solenne | Break the shell, escape the sails and decide who will keep watch. |
+
+## Changing a forecast
+
+On the scheduled escort approach in sectors 6 and 9, look for brackets marking where Lark or Orison will come within reach. The bearing holds while other traffic clears. Fly alongside the ship to change the forecast. Miss Lark and her berth stays empty on the way home.
 
 ## The people who return
 
@@ -47,11 +59,15 @@ The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 a
 
 ## The last crossing
 
-Each contact takes 1.2 continuous seconds in range. Docking confirms the outcome shown on screen. Keep flying repeats the sweep if you miss a contact. Discovered contacts stay recorded.
+Hold near a signal for 1.2 continuous seconds. With Full or Text enabled, **Choose route** opens the routes earned so far. The countdown opens the same choice and waits. Keep flying or Escape starts another sweep with all contacts intact. With Story Off the game goes straight to the score screen using the strongest route reached, with Stand watch taking precedence over Cut the link.
 
-- **Homecoming** follows a direct return. Your ship leads Kestrel home.
-- **The Last Signal** follows the first contact. Cut the network once the last ship clears the gate.
-- **The Guardian** follows the second contact. You stay behind to protect the crossing. This choice supersedes cutting the link unless the fleet can bridge the skies.
-- **Eternal Dawn** requires both contacts, a previous fold, two freed calves and Veyra’s help. Earn that help by rescuing two transports in different sectors, or by sparing Veyra and saving one transport. The fleet and the rays maintain both sides of the network.
+- **Homecoming** is always available. Lead Kestrel home and leave the watch unresolved. Lark’s landing or the unanswered berth reflects the rescue.
+- **The Last Signal** opens at Cut the link. Sever the network and lose all future warnings.
+- **The Guardian** opens at Stand watch. You and ECHO stay. Six years later another pilot receives tomorrow’s weather.
+- **Eternal Dawn** requires both signals, a previous fold, two freed calves and Veyra’s trust. Rescue transports in two different sectors, or spare Veyra and rescue one transport. The fleet and the rays share the watch and the keeper can finally sleep.
 
-The same ending rules apply to New Game+. Daily Expedition and Endless Frontier follow their own routes.
+[The final crossing on desktop](screenshots/final-crossing.webp) · [The Guardian](screenshots/keeping-watch.webp)
+
+## A second flight
+
+Campaign and New Game+ victories replace one local record of the ending, Lark’s fate and whether Korven joined you. A new Plus flight takes a copy so loading an older slot keeps its own memories. These change the radio at Lumen Gate, the first encounter with Korven in sector 3 and the approach to Bastion Fall. They grant no rescues, trust or upgrades. Daily and Endless runs have no access to these decisions.

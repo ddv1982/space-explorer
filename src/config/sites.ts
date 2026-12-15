@@ -14,18 +14,23 @@ export type Flyby = ReturnType<typeof flyby>;
 
 export const EXPEDITION = [
   {
-    log: 'A distress call from the lost survey ship Kestrel. Its wake leads to Mira Shoal.',
+    log: 'Six days since Kestrel vanished. Her forecast is dated tomorrow. Frontier Command has closed the route to Mira Shoal.',
     sites: [
-      flyby(11, 'Silent dock', 'The distress call is six days old.'),
+      flyby(11, 'Silent dock', 'Six days ago the dock logged a departure. Today it logged the same ship coming in.'),
       flyby(23, 'Ice trail', 'Drive plasma is trapped inside the ice.', ['scout', 'column', 5, 3]),
-      flyby(64, 'Kestrel wake', 'A second ship followed Kestrel out.'),
+      flyby(64, 'Kestrel wake', 'Two sets of exhaust prints. One carries Veyra’s command code.'),
     ],
   },
   {
-    log: 'The call repeats in the tides. One echo carries ash from Cinderreach.',
+    log: 'The gate sent the forecast back six days. The ice held it for five. Ash in the relay points to Cinderreach.',
     sites: [
       flyby(5, 'Tide gauge', 'The tide rises whenever the gate opens.', ['scout', 'pincer', 3, 4]),
-      flyby(24, 'Mirror pool', 'A reflected ship has no crew aboard.', ['dodger', 'line', 1, 3]),
+      flyby(24, 'Mirror pool', 'Under the ice, a brass plate reads “KEEPER • WEATHER RELAY 01”.', [
+        'dodger',
+        'line',
+        1,
+        3,
+      ]),
       flyby(40, 'Ash plume', 'These grains match Cinderreach basalt.', ['scout', 'column', 3, 4]),
     ],
   },
@@ -38,17 +43,22 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'Kestrel opened a gate here. Coral dust on the teeth came from Korra Vale.',
+    log: 'Veyra lost 37 ships following a warning. Her blockade keeps the rest away from the gate. Red coral on the gears leads to Korra Vale.',
     sites: [
       flyby(9, 'Pendulum', 'The moon loses a second every orbit.'),
       flyby(26, 'Dead gear', 'There is coral inside the gearbox.', ['lancer', 'column', 1, 2]),
-      flyby(56, 'Lock teeth', 'The gate last opened for a rescue fleet.', ['fighter', 'echelon', 6, 4]),
+      flyby(56, 'Lock teeth', 'Forty departure stamps. Three arrivals. A child has drawn the others in pencil.', [
+        'fighter',
+        'echelon',
+        6,
+        4,
+      ]),
     ],
   },
   {
     log: 'The reef grew around a courier drone. Its last delivery was to Bastion Fall.',
     sites: [
-      flyby(7, 'Coral gate', 'The reef is growing toward the stars.'),
+      flyby(7, 'Coral gate', 'A cable leads from the nursery to a socket marked KEEPER.'),
       flyby(28, 'Brood spiral', 'The spiral is a nursery, warm at its core.', ['splitter', 'column', 5, 2]),
       flyby(54, 'Drone husk', 'The drone carried medicine to Bastion.', ['swarm', 'ring', 2, 5]),
     ],
@@ -62,7 +72,7 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'The choir is a map sung in three parts. The last note falls in Umbral Rook’s shadow.',
+    log: 'ECHO used to fly aboard Kestrel. Now the choir shows our ship arriving too late. Its last note points to Umbral Rook.',
     sites: [
       flyby(7, 'First voice', 'The low note is a distance.', ['scout', 'pincer', 3, 4]),
       flyby(31, 'Counterpoint', 'The harmony gives a bearing.', ['lancer', 'line', 5, 2]),
@@ -73,14 +83,18 @@ export const EXPEDITION = [
     log: 'The convoy slipped through the eclipse. Its transponders are inside Hive Lathe.',
     sites: [
       flyby(9, 'Shadow line', 'The missing convoy is in the moon’s shadow.', ['fighter', 'column', 6, 3]),
-      flyby(29, 'Convoy wake', 'The ships cut their drives together.'),
+      flyby(29, 'Convoy wake', 'A Warden scans each engine flare. The convoy cut its drives and drifted past.'),
       flyby(53, 'Transponder', 'The same ID is moving on two frequencies.'),
     ],
   },
   {
     log: 'The hive copied every ship’s call but one. Kestrel is still transmitting from Omega Spire.',
     sites: [
-      flyby(10, 'Outer cell', 'The hive stores voices in the walls.'),
+      flyby(
+        10,
+        'Outer cell',
+        'The walls repeat the keeper’s order. The Harvesters are making tethers as well as sails.'
+      ),
       flyby(31, 'Empty shell', 'Our own call comes back a second early.', ['swarm', 'wall', 3, 18]),
       flyby(53, 'Foundry', 'Only the signal from Omega Spire is live.'),
     ],
@@ -94,15 +108,15 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'The capital broke apart to seal a breach. Two suns still shine through it.',
+    log: 'The capital broke apart to seal a breach. A request for relief repeats from the other side. Nobody has signed the watch book in years.',
     sites: [
-      flyby(8, 'Falling library', 'The last book is a map of the sea.'),
+      flyby(8, 'Falling library', 'The last entry reads “Shell defence override denied”. The page is worn through.'),
       flyby(36, 'Crown mint', 'These coins show two suns.', ['gunship', 'pincer', 2, 2]),
       flyby(71, 'Palace keel', 'A distress call is coming from the mirror.'),
     ],
   },
   {
-    log: 'Our reflection led us to a nursery. The ships ahead are carrying harpoons.',
+    log: 'Kestrel kept the original ECHO. My copy crossed in the gaps between flashes. Our logs diverge at Lumen Gate.',
     sites: [
       flyby(6, 'The second dawn', 'The second sun rises eight seconds late.'),
       flyby(32, 'Empty cabin', 'It is our cockpit, down to the scratches.', ['dodger', 'braid', 3, 4]),
@@ -110,7 +124,7 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'The migration follows an old current. At its source, someone has caged a star.',
+    log: 'The keeper ordered the harvest to keep the warning network alive. The Wardens still defend its shell. We have to break it.',
     sites: [
       flyby(7, 'Feeding ground', 'The youngest rays follow the blue plankton.'),
       flyby(39, 'Rusting barb', 'The harpoons bear the mark of the Architect.'),
@@ -118,10 +132,15 @@ export const EXPEDITION = [
     ],
   },
   {
-    log: 'The Architect opens the last gate. Kestrel is clear of the star.',
+    log: 'The shell is open. Kestrel has a way home. The rest depends on who takes the watch.',
     sites: [
       flyby(8, 'Sun sail', 'The sails were folded against the light.'),
-      flyby(38, 'Flight recorder', 'The machine learned to fly by watching us.', ['fighter', 'pincer', 3, 4]),
+      flyby(38, 'Flight recorder', 'One entry repeats every morning. “Request permission to stand down.”', [
+        'fighter',
+        'pincer',
+        3,
+        4,
+      ]),
       flyby(77, 'The first window', 'Kestrel is waiting on the other side.'),
     ],
   },

@@ -1,3 +1,4 @@
+import { lastCrossing } from './passage/lastCrossing';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
 import { CROSSINGS } from '@/config/crossings';
@@ -74,18 +75,26 @@ export class PassageScene extends Phaser.Scene {
       const target = finishCrossing(this.registry, state);
       startRegisteredScene(this, target === 'Epilogue' && radioSetting.get() === 'off' ? 'Victory' : target);
     };
+    const homeAction = radioSetting.get() === 'off' ? 'Return home' : 'Choose route';
     const enterOrbit = () => {
       this.input.keyboard?.resetKeys();
       escaping = false;
       elapsed = 0;
       escape?.(12, 0, 0);
       view.title(route.name);
-      view.action('Return home');
+      view.action(homeAction);
       audioManager.startMusic('ambient');
+    };
+    let dismiss: (() => void) | undefined;
+    const repeat = () => {
+      elapsed = 0;
+      contacts.reset();
+      message = home ? 'Another sweep. Your routes are still open.' : 'Another sweep. You can dock at any time.';
+      messageUntil = clock + 3;
     };
     let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
     const dock = () => {
-      if (done || stopped) return;
+      if (done || stopped || dismiss) return;
       if (film) {
         film.finish();
         film = undefined;
@@ -96,6 +105,18 @@ export class PassageScene extends Phaser.Scene {
       }
       if (escaping) return enterOrbit();
       audioManager.speech.stop();
+      if (home && !state.decision && radioSetting.get() !== 'off') {
+        this.input.keyboard?.resetKeys();
+        dismiss = lastCrossing(state, (decision) => {
+          dismiss?.();
+          dismiss = undefined;
+          this.input.keyboard?.resetKeys();
+          if (!decision) return repeat();
+          state.decision = decision;
+          dock();
+        });
+        return;
+      }
       if (docking > 0 || !vista.motion) {
         finish();
         return;
@@ -103,7 +124,7 @@ export class PassageScene extends Phaser.Scene {
       docking = 0.001;
       view.extend(false);
       view.identify('');
-      view.title(home ? 'Homeward' : 'Docking approach');
+      view.title(home ? contacts.ending.title : 'Docking approach');
       view.action('Skip');
       audioManager.playDiscoveryNote(7, 0.85);
     };
@@ -114,7 +135,7 @@ export class PassageScene extends Phaser.Scene {
         : escaping
           ? 'Skip escape'
           : home
-            ? 'Return home'
+            ? homeAction
             : dailyEnd
               ? 'Finish daily'
               : next
@@ -127,12 +148,7 @@ export class PassageScene extends Phaser.Scene {
         stopped = paused;
         audioManager.setPaused('gameplay', paused);
       },
-      () => {
-        elapsed = 0;
-        contacts.reset();
-        message = 'Another sweep. You can dock at any time.';
-        messageUntil = clock + 3;
-      }
+      repeat
     );
     const underWay = 'Steer with WASD, arrows or drag   ·   Enter to dock';
     const landing =
@@ -150,7 +166,7 @@ export class PassageScene extends Phaser.Scene {
       view.title('The Silent Expanse');
     }
     const step = (_time: number, delta: number) => {
-      if (stopped || done) return;
+      if (stopped || done || dismiss) return;
       const dt = Math.min(100, delta);
       const { width: w, height: h } = this.scale,
         unit = Math.min(w, h);
@@ -242,8 +258,8 @@ export class PassageScene extends Phaser.Scene {
         .setDisplaySize(unit * 0.36, unit * 0.288);
       contacts.hide();
       view.extend(elapsed > 34);
-      let caption = home ? contacts.ending.line : landing;
-      let prompt = home ? 'Dock for ' + contacts.ending.title + '   ·   Fly on to choose' : underWay;
+      let caption = home ? 'Kestrel is clear. Who will keep the gate open?' : landing;
+      let prompt = home ? 'Approach the signals to open new routes' : underWay;
       let resonance = 0;
 
       if (secret > 0) {
@@ -252,14 +268,13 @@ export class PassageScene extends Phaser.Scene {
         resonance = 0.7;
       } else if (elapsed > 34) {
         caption = home
-          ? contacts.ending.line
+          ? radioSetting.get() === 'off'
+            ? contacts.ending.line
+            : 'Your crew is waiting for your decision.'
           : next || dailyEnd
             ? 'The crossing is clear.'
             : 'The hangar is open. Your crew is waiting.';
-        prompt =
-          (home ? contacts.ending.title + ' in ' : 'Dock in ') +
-          Math.ceil(FLIGHT_SECONDS - elapsed) +
-          ' s   ·   R to stay';
+        prompt = (home ? homeAction + ' in ' : 'Dock in ') + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s   ·   R to stay';
       } else {
         const active = contacts.update(elapsed, dt, px, py, view, discover);
         if (active) ({ caption, prompt, resonance } = active);
@@ -275,6 +290,7 @@ export class PassageScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.UPDATE, step);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.UPDATE, step);
+      dismiss?.();
       view.destroy();
       if (stopped) audioManager.setPaused('gameplay', false);
     });

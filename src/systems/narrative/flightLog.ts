@@ -27,6 +27,9 @@ export function contactRecords(state: PlayerStateData, level: number) {
       if (state.ferry === 'safe') {
         labels[1] = 'Lark';
         stories[1] = 'Small hands wave from the observation deck.';
+      } else if (state.ferry === 'missing') {
+        labels[1] = 'Lark • empty berth';
+        stories[1] = 'A yellow mooring light still blinks. No answer on the school frequency.';
       }
     }
     if (level === 8 && hasSurvey(state.passages ?? 0, surveyBit(4, 1))) {
@@ -34,6 +37,7 @@ export function contactRecords(state: PlayerStateData, level: number) {
     }
     if (level === 9) {
       calls[0] = 'foundry';
+      calls[1] = 'foundryOrder';
       labels[0] = 'Abandoned dock';
     }
     if (level === 11 && hasSurvey(state.passages ?? 0, surveyBit(6, 0))) {
@@ -56,6 +60,8 @@ export function flightLog(state: PlayerStateData) {
     if (state.rescues && state.rescues & (1 << (level - 1))) {
       add(crew ? story.voices[crew].name : 'Civilian transport', 'Escorted to safety.');
     }
+    if (level === 6 && state.ferry === 'missing')
+      add('Lark • missing', 'No reply. ECHO has kept a space in the convoy.');
     if (level === 6 && state.ferry === 'safe') add('Lark', 'The school ferry made it out of Bastion Fall.');
     if (level === 7 && state.halcyonRepaired) add('Halcyon', 'The crew you escorted at Mira Shoal repaired your hull.');
     if (level === 12 && state.veyra === 'rescued') add('Veyra', 'Your cover gave her time to restart the port drive.');

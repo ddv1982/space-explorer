@@ -161,6 +161,8 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 Each sector creates a `CampaignDirector` from its checkpoint. It handles crew trust, the Halcyon repair, Korven, Veyra and calf rescues. Combat reports events and applies their immediate effects. The director writes only changed fields through `updatePlayerState`. A new run resets these decisions. An older save with no repair flag is eligible once if it rescued Halcyon.
 
+`systems/narrative/dialogue.ts` selects the takes for a crossing before computing its timing. `systems/narrative/epilogue.ts` orders the shots and crew replies. The scene handles staging and playback. The last two signals unlock routes, while `decision` records the confirmed route without rewriting discoveries. Only a story victory replaces `space-explorer.lastFlight.v1` in browser storage. A New Game+ voyage freezes that small record at departure.
+
 The receiver presents one line at a time. Combat gates new calls, while the caption can yield its corner independently of playing speech. The shared audio context handles pause and visibility. Chapter films own the cast and use the same timed dialogue player as the prologue. Skip returns focus to steering.
 
 `PassageScene` coordinates escape, flight and docking. The contact layer owns approach geometry and dwell time. A single reward function records each discovery. The crossing, epilogue and victory screen read the same resolution in `systems/narrative/consequences.ts`.

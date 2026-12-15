@@ -15,6 +15,14 @@ import { grantBattleShield } from './actions';
 
 type Event = 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
 
+function convoyX(width: number, side: number, t: number) {
+  return width * 0.5 - side * Math.min(width * 0.21, 370) + Math.sin(t * 0.6) * Math.min(55, width * 0.08);
+}
+
+function convoyY(event: Event, t: number) {
+  return event === 'landing' ? 0.3 + 0.05 * t : 0.78 - 0.048 * t;
+}
+
 interface Vessel {
   hull: Phaser.GameObjects.Image;
   cover: number;
@@ -28,6 +36,7 @@ export class Convoy {
   private readonly drift = getBackgroundMotion() === 'glide';
   private readonly random: () => number;
   private event: Event = 'evacuation';
+  private reserved?: Event;
   private guest?: Phaser.GameObjects.Image;
   private sign = 1;
   private visit = 0;
@@ -52,9 +61,31 @@ export class Convoy {
     if (this.random() < 0.5) return 'evacuation';
     return config.terrain === 'vent' || config.terrain === 'sail' || config.terrain === 'storm' ? 'flare' : 'landing';
   }
+  /** Pick the seeded event once, even when the approach is held up by traffic. */
+  drawForecast(ink: Phaser.GameObjects.Graphics, side: number) {
+    const event = (this.reserved ??= this.choose(false));
+    const { scale } = this.s.scene;
+    // A defector flies in from the background. Mark the end of that dive.
+    const t = event === 'defection' ? 2 : 1.3;
+    const split = event === 'ferry';
+    const y = scale.height * convoyY(event, t);
+    const x = convoyX(combatWidth(scale), split ? -side : side, t);
+    const colour = split ? 0xffd679 : 0x93ffdc;
+    ink.lineStyle(2, colour, 0.84);
+    for (const sign of [-1, 1]) {
+      const edge = x + sign * 24;
+      ink
+        .lineBetween(edge, y - 12, edge, y + 12)
+        .lineBetween(edge, y - 12, edge - sign * 8, y - 12)
+        .lineBetween(edge, y + 12, edge - sign * 8, y + 12);
+    }
+    ink.fillStyle(colour, 0.42).fillTriangle(x, y - 10, x - 7, y + 6, x + 7, y + 6);
+  }
+
   begin(fleet: boolean, side: number) {
     const { scene, director, calls, levelManager } = this.s;
-    const event = (this.event = this.choose(fleet));
+    const event = (this.event = this.reserved ?? this.choose(fleet));
+    this.reserved = undefined;
     this.visit++;
     this.sign = side;
     this.volley = 0;
@@ -179,12 +210,8 @@ export class Convoy {
       const lift = v.saved ? Math.min(1, (age - v.saved) / 1350) : 0;
       const fromBattle = this.s.campaign && this.drift && this.skirmish;
       const arrive = fromBattle ? ease(t / 2) : 1;
-      const x =
-        width * 0.5 -
-        side * Math.min(width * 0.21, 370) +
-        Math.sin(t * 0.6) * Math.min(55, width * 0.08) +
-        side * lift * lift * width * 0.18;
-      const fall = this.event === 'landing' ? 0.3 + 0.05 * t : 0.78 - 0.048 * t;
+      const x = convoyX(width, side, t) + side * lift * lift * width * 0.18;
+      const fall = convoyY(this.event, t);
       const y =
         height *
         (0.24 +
@@ -229,10 +256,10 @@ export class Convoy {
         const crew = director.namedCrew;
         if (i) {
           director.ferry(true);
-          createShipLabel(scene, x, y, 'LARK • CLEAR', '#ffe6a8', 1600);
+          createShipLabel(scene, x, y, 'LARK • FORECAST CHANGED', '#ffe6a8', 1600);
         } else {
           const first = director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
-          const name = crew ? crew.toUpperCase() : 'RESCUED';
+          const name = crew === 'orison' ? 'ORISON • FORECAST CHANGED' : crew ? crew.toUpperCase() : 'RESCUED';
           const label = name + (grantBattleShield(this.s) ? ' • +1 SHIELD' : '');
           createShipLabel(scene, x, y, label, '#95ffdd', 1600);
           if (first && this.s.campaign) {

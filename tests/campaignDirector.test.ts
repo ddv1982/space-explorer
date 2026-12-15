@@ -118,7 +118,14 @@ test('resuming a sector keeps earned clues and crew, without paying twice or inv
     surveys: surveyBit(1, 2) + surveyBit(13, 0),
   });
   const records = flightLog(state);
-  expect(records.map((entry) => entry.title)).toEqual(['Feeding ground', 'Halcyon', 'Survey launch', 'Kestrel wake']);
-  expect(records[3]?.detail).toContain('second ship');
-  expect(records[2]?.detail).toContain('Two engine trails');
+  expect(records.map((entry) => entry.title)).toEqual([
+    'Feeding ground',
+    'Lark • missing',
+    'Halcyon',
+    'Survey launch',
+    'Kestrel wake',
+  ]);
+  expect(records[1]?.detail).toContain('No reply');
+  expect(records[4]?.detail).toContain('Veyra');
+  expect(records[3]?.detail).toContain('Two engine trails');
 });
