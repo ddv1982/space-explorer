@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [17.0.1] - 2026-12-15
+
+### Planetary surfaces
+
+- Landmarks sit on the terrain and catch the light as you drive past. The pale strips beneath structures are gone.
+- Ground textures shimmer less in motion, distant scenery stays sharper and Cinderreach’s lava keeps its glow at night.
+- Keyboard shortcuts appear beside their actions. All six flight controls fit on narrow phones.
+
 ## [17.0.0] - 2026-12-15
 
 ### Living Worlds

@@ -1,5 +1,6 @@
 import { coastline, front } from './plates';
 import Phaser from 'phaser';
+import { surfaces, type Surface } from '@/config/surfaces';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
@@ -16,7 +17,7 @@ uniform sampler2D uSky;
 uniform sampler2D uFlow;
 uniform sampler2D uFront;
 uniform sampler2D uRefuge;
-uniform vec3 uRegion;
+uniform vec4 uRegion;
 vec3 plate(vec2 p,float a,float b){
  if(a<=0.)return texture2D(uSky,p).rgb;
  if(b>=1.)return texture2D(uRefuge,p).rgb;
@@ -25,19 +26,19 @@ vec3 plate(vec2 p,float a,float b){
  if(b>0.)return mix(middle,texture2D(uRefuge,p).rgb,b);
  return middle;
 }
-uniform vec2 uMotion;
+uniform vec3 uMotion;
 uniform vec4 uLight;
 uniform vec4 uView;
 void main(){
   vec2 uv=outTexCoord;
   vec2 p=uv*uView.xy+uView.zw;
-  float a=smoothstep(.0,1.,uRegion.x+uv.x*.62);
-  float b=smoothstep(.0,1.,uRegion.y+uv.x*.62);
+  float a=smoothstep(.28,.72,uRegion.x+uv.x*.62);
+  float b=smoothstep(.28,.72,uRegion.y+uv.x*.62);
   vec3 flow=(texture2D(uFlow,p).rgb*255.-128.)/126.;
   vec2 at=vec2(p.x,1.-p.y);
-  float air=1.-smoothstep(.06,.32,abs(at.y-.18));
+  float air=1.-smoothstep(.06,.23,at.y);
   float tide=smoothstep(.58,.68,at.y)*uRegion.z;
-  flow=mix(flow,vec3(.39*air,.04*air,.21*air-tide),a);
+  flow=mix(flow,vec3(0.,0.,.21*air-tide),a);
   float t=uMotion.x;
   vec2 q=vec2(p.x,1.-p.y);
   float water=max(-flow.z,0.);
@@ -52,7 +53,11 @@ void main(){
   if(uMotion.y>.5 && dot(flow.xy,flow.xy)>.0002){
     vec3 first=plate(sampleAt-velocity*(phase-.5),a,b);
     vec3 second=plate(sampleAt-velocity*(fract(phase+.5)-.5),a,b);
-    c=mix(c,mix(first,second,abs(phase*2.-1.)),.75);
+    c=mix(c,mix(first,second,abs(phase*2.-1.)),.48);
+  }else if(uMotion.z>0.){
+    vec2 dx=vec2(1./1774.,0.),dy=vec2(0.,1./887.);
+    vec3 mean=(plate(p+dx,a,b)+plate(p-dx,a,b)+plate(p+dy,a,b)+plate(p-dy,a,b))*.25;
+    c+=clamp(c-mean,-.07,.07)*uMotion.z*(1.-water);
   }
   float current=sin(q.y*205.-t*9.+streaks*1.35);
   float pulse=sin(q.x*61.+q.y*13.-t*1.72);
@@ -62,6 +67,8 @@ void main(){
   float value=dot(c,vec3(.27,.58,.15));
   float lit=smoothstep(.66,1.,value);
   vec3 night=vec3(.19,.32,.61)*c+lit*c*vec3(.32,.43,.58);
+  float heat=uRegion.w*smoothstep(.22,.62,c.r-c.b)*smoothstep(.62,1.,c.r);
+  night=mix(night,c*vec3(1.,.72,.5),heat*.85);
   vec3 warm=c*vec3(1.16,.71,.67)+vec3(.14,.035,.02)*value;
   vec3 sky=mix(night,mix(c,warm,dusk),day);
   float glare=1./(1.+dot(d,d)*52.);
@@ -76,7 +83,9 @@ void main(){
   gl_FragColor=vec4(sky,1.);
 }`;
 
-export function daylight(scene: Phaser.Scene, water = false, level = 0) {
+export function daylight(scene: Phaser.Scene, world?: Surface) {
+  const level = world ? surfaces.indexOf(world) + 1 : 0;
+  const water = world?.vehicle === 'Skimming' || world?.event === 'shoal' || world?.event === 'garden';
   const sky = scene.add
     .shader(
       { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uRefuge: 3 } },
@@ -90,8 +99,8 @@ export function daylight(scene: Phaser.Scene, water = false, level = 0) {
   const stream = coastline(scene, level, sky);
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
-  const motion = [0, 0],
-    regions = [0, 0, Number(water)];
+  const motion = [0, 0, 0],
+    regions = [0, 0, Number(water), Number(world?.event === 'embers')];
   const auto = getVisualQualityProfile().tier !== 'low';
   return (hour: number, travel: number, zoom: number, time: number) => {
     const { width: w, height: h } = scene.scale;
@@ -114,6 +123,8 @@ export function daylight(scene: Phaser.Scene, water = false, level = 0) {
     const detail = auto && shouldRenderRuntimeSecondaryEffects();
     motion[0] = time;
     motion[1] = Number(detail && time > 0);
+    // Only recover contrast when the backing buffer magnifies the paintings.
+    motion[2] = detail ? Phaser.Math.Clamp(scene.game.canvas.height / (887 * view[1]) - 1, 0, 0.72) : 0;
     sky
       .setUniform('uMotion', motion)
       .setUniform('uRegion', regions)

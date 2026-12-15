@@ -508,8 +508,11 @@ test('landing uses the campaign hull and returns to the same refit before advanc
 
 test('Atlas flight keeps the selected hull after descent and switches back to wheels on land', async ({
   page,
+  isMobile,
   assertNoBrowserErrors,
 }) => {
+  // Flight adds a sixth control. Both ends of the row must still fit a narrow phone.
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await pinQualityTier(page, 'low');
   await page.addInitScript(() => {
     localStorage.setItem('space-explorer.homecoming.v1', 'true');
@@ -528,6 +531,9 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     await click('Skip landing');
     const vehicle = (await snapshot(page)).objects.find((o) => o.textureKey === 'surface-vehicle');
     expect(vehicle?.frameName).toBe(String(frame));
+    const controls = page.locator('.field__drive button');
+    await expect(controls.first()).toBeInViewport({ ratio: 1 });
+    await expect(controls.last()).toBeInViewport({ ratio: 1 });
     await click('Recall');
     await click('Skip departure');
   }
