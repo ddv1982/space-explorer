@@ -2,6 +2,7 @@ import { flightInset } from '@/utils/flightFrame';
 import { story } from '@/config/story/catalog';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting, type Line } from '@/config/story/chapters';
+import { openingCall } from '@/systems/narrative/dialogue';
 import { reply } from '@/systems/narrative/CampaignDirector';
 import { getPlayerState } from '@/systems/PlayerState';
 import { flightReceiver } from '../cinematics/radio';
@@ -11,7 +12,7 @@ import type { Flight } from './gameplaySession';
 export function transmissions({ scene, voyage, campaign, levelManager, enemyPool, hazardBeamSystem }: Flight) {
   if (!campaign) return;
   const chapter = story.chapters[levelManager.currentLevel - 1];
-  const intro = voyage ? chapter.reprise : chapter.call;
+  const intro = openingCall(levelManager.currentLevel, chapter, voyage);
   void audioManager.speech.preload(intro);
   const used = new Set<Line>();
   let age = 0,

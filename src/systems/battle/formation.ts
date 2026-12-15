@@ -23,7 +23,7 @@ const calls: Record<Mission, string> = {
   fleet: 'FLEET • ESCORT THE TRANSPORT',
   hive: 'SHEPHERD • BREAK THE LINK',
   flock: 'PARASITE • REVERSE TO SHAKE',
-  siege: 'ARCHITECT • MINE WALL',
+  siege: 'MINE WALL',
   ambush: 'PHANTOM WING',
 };
 
@@ -55,6 +55,9 @@ export class Formation {
     this.convoy = new Convoy(s);
     this.carrier = scene.add.image(0, 0, 'transit', '1').setVisible(false).setDepth(0.8).setAlpha(0.68);
   }
+  drawForecast(ink: Phaser.GameObjects.Graphics, side: number) {
+    this.convoy.drawForecast(ink, side);
+  }
   begin(mission: Mission, side: number) {
     this.mission = mission;
     const event =
@@ -81,6 +84,11 @@ export class Formation {
     // Keep the announced bearing through resizes between the warning and launch.
     this.center = 0.5 + (side * 0.21 * encounterWidth(this.s.scene.scale)) / width;
     let label = calls[mission];
+    if (this.s.campaign && (mission === 'intercept' || mission === 'siege')) {
+      const level = this.s.levelManager.currentLevel;
+      const faction = level === 13 ? 'HARVESTERS' : level >= 8 ? 'WARDENS' : 'FRONTIER';
+      label = faction + ' • ' + label;
+    }
     if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
     if (event === 'landing') label = 'DESCENT • FLY ALONGSIDE';
     createShipLabel(this.s.scene, width / 2, Math.max(130, height * 0.32), label, '#ffe5ae', event ? 2100 : 1100);

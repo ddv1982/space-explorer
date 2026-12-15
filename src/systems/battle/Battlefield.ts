@@ -49,6 +49,7 @@ export class Battlefield {
   private last?: Mission;
   private next: number;
   private pass = 0;
+  private forecastSide = 0;
   private alert = true;
   private relief = 0;
   private readonly observation: PilotObservation;
@@ -210,6 +211,29 @@ export class Battlefield {
   private direct(time: number, dt: number) {
     const { player, scoreManager, scene } = this.s;
     this.next -= dt;
+    // Reserve a bearing for the scheduled escort. Congestion may delay it, never add a wave.
+    const { director, campaign, calls } = this.s;
+    if (
+      campaign &&
+      this.pass === 2 &&
+      this.formation.mission !== 'escort' &&
+      this.next <= 6000 &&
+      (director.splitConvoy || director.namedCrew === 'orison')
+    ) {
+      if (!this.forecastSide) {
+        this.forecastSide = player.x < combatWidth(scene.scale) / 2 ? 1 : -1;
+        calls?.post('forecast', 6000, true);
+        createShipLabel(
+          scene,
+          combatWidth(scene.scale) / 2,
+          scene.scale.height * 0.49,
+          director.splitConvoy ? 'FORECAST • COVER LARK' : 'FORECAST • COVER ORISON',
+          '#ffdf9a',
+          2500
+        );
+      }
+      this.formation.drawForecast(this.ink, this.forecastSide);
+    }
     if (this.next > 0 || this.formation.mission || this.relief > 0) return;
     if (this.level === 1 && this.pass === 0 && this.s.calls?.introducing) return;
     const mission = chooseMission({
@@ -219,7 +243,7 @@ export class Battlefield {
       last: this.last,
       wind: this.random(),
       track: this.path.track,
-      hurt: !player.shields && player.hp <= player.maxHp * 0.25,
+      hurt: !this.forecastSide && !player.shields && player.hp <= player.maxHp * 0.25,
       chain: scoreManager.getChainState(time).chain,
       crowded: this.crowded(),
     });
@@ -230,7 +254,8 @@ export class Battlefield {
     }
     const side =
       Math.abs(this.observation.drift) > 100 ? Math.sign(this.observation.drift) : this.random() < 0.5 ? 1 : -1;
-    this.formation.begin(mission, side);
+    this.formation.begin(mission, this.forecastSide || side);
+    this.forecastSide = 0;
     if (mission === 'intercept' && this.last === 'scout')
       createShipLabel(scene, player.x, player.y, 'SCOUT REPORTED', '#ffc5a4');
     const interval = this.pass === 0 ? 9100 : this.pass === 1 && this.level >= 4 ? escortDelay(this.path.track) : 12800;

@@ -61,7 +61,7 @@ export function finishCrossing(registry: PlayerStateRegistry, state: PlayerState
   }
   syncHullUnlocks(state);
   const destination = crossingDestination(state);
-  const changes = { score: state.score, passages: state.passages };
+  const changes = { score: state.score, passages: state.passages, decision: state.decision };
   if (destination.scene === 'Game') {
     const hp = getPlayerMaxHp(state);
     const { next } = destination;

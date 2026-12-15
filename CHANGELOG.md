@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [15.0.0] - 2026-12-15
+
+### Echoes of the Lost
+
+- Discover why Veyra sealed the frontier, what ECHO remembers from Kestrel and who paid for the warning network. The six chapter films now respond to the people you helped along the way.
+- Look for early distress forecasts at Bastion Fall and Hive Lathe. Cover the marked position to meet the incoming ship. Follow the surviving crews on the radio and in the flight log.
+- Approach both signals at Solenne to open new routes. With Story enabled, you can weigh the consequences and choose any route you unlocked. Each of the four endings has its own final sequence.
+- New Game+ remembers your last ending, the school ferry and Korven on this device. Existing checkpoints still work.
+- Hear 70 new or revised voice clips. Text and Off remain available.
+
 ## [14.2.4] - 2026-12-15
 
 ### More room to dodge

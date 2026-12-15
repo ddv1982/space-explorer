@@ -1,12 +1,13 @@
 import { story } from '@/config/story/catalog';
+import { chapterLines } from '@/systems/narrative/dialogue';
 import { storyFlight } from '@/systems/expedition/modes';
 import type Phaser from 'phaser';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
 import { filmImage } from '@/systems/flight/filmSprites';
-import { type approachShip, type createVista } from '../passage/vista';
-import { dialogue } from './radio';
+import { approachShip, type createVista } from '../passage/vista';
+import { dialogue, signature } from './radio';
 
 /** A replay of the same voyage goes straight to the crossing. */
 let lastSeed: number | undefined;
@@ -27,8 +28,15 @@ export function chapterFilm(
     lastSeed = runSeed;
   }
   if (seen.has(level)) return;
-  const { title, feature, seconds, lines } = film;
-  const script = dialogue(lines, seconds, say);
+  const { title, feature, seconds } = film;
+  const lines = chapterLines(film.lines, state);
+  const script = dialogue(lines, seconds, (line) => {
+    say(line);
+    if (line === 'mineToo' && radioSetting.get() === 'full') signature('echo', 0.19);
+  });
+  const loss = lines.indexOf('film7_5');
+  const forecast = loss >= 0 ? approachShip(scene, state.hull) : undefined;
+  forecast?.image.setTint(0x82e9ff);
   const vessel = (i: number) => {
     switch (feature) {
       case 'contact':
@@ -63,6 +71,9 @@ export function chapterFilm(
     scene.cameras.main.setAlpha(0.12 + 0.88 * cut);
     vista.draw(dt, p, false, !close);
 
+    // The future arrives in the same hull the pilot brought here.
+    const blackout = forecast ? ease((beat - loss) * 0.72) * ease((loss + 2.1 - beat) * 4) : 0;
+    forecast?.place(w * 0.5, h * 0.56, u * (vista.motion ? 0.37 - blackout * 0.16 : 0.29), 0, 0.32, 0.78 * blackout);
     for (const [i, image] of cast.entries()) {
       const z = (i + 0.5) / count;
       const side = i % 2 ? 1 : -1;
@@ -94,7 +105,7 @@ export function chapterFilm(
           x = (z - 0.5) * 0.81;
           y = Math.sin(z * 7 + p) * 0.135 - 0.05;
           size = 0.08 + 0.039 * Math.cos(i * 13);
-          alpha *= ease((t - z * 0.52) * 8);
+          alpha *= ease((t - z * 0.52) * 8) * (1 - 0.97 * ease((blackout - z * 0.42) * 2));
           break;
         case 'veil':
           x = -0.09 + 0.085 * i;
@@ -143,6 +154,7 @@ export function chapterFilm(
     finish() {
       scene.cameras.main.setAlpha(1);
       seen.add(level);
+      forecast?.destroy();
       for (const image of cast) image.destroy();
     },
   };

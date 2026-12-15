@@ -6,6 +6,8 @@ import type { ShipHullId, Discipline } from '@/config/shipHulls';
 
 export interface PlayerStateData {
   level: number;
+  /** Confirmed only at the last crossing. Survey flags remain intact. */
+  decision?: import('@/config/story/memory').Ending;
   /** Selected ship hull; absent on older saves (defaults to Vanguard). */
   hull?: ShipHullId;
   discipline?: Discipline;

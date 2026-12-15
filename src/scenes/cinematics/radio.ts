@@ -48,9 +48,14 @@ export function receiver() {
     const [id, message] = story.script[line];
     audioManager.speech.play(line, startWindowMs);
     const speaker = story.voices[id];
-    channel.textContent = id === 'elara' && live(line) ? 'Kestrel · open channel' : speaker.channel;
+    channel.textContent =
+      line === 'firstEcho'
+        ? 'Kestrel · original computer'
+        : id === 'elara' && live(line)
+          ? 'Kestrel · open channel'
+          : speaker.channel;
+    name.textContent = line === 'firstEcho' ? 'ECHO  /  Kestrel' : speaker.name;
     if (id !== previous) {
-      name.textContent = speaker.name;
       node.style.setProperty('--signal', speaker.colour);
       if (radioSetting.get() === 'full') signature(id);
       previous = id;
