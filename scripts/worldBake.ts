@@ -42,21 +42,24 @@ export function bake(name: string, width: number, height: number, shade: (x: num
   return pixels;
 }
 
+function encodeArgs(name: string): string[] {
+  const alpha = name.startsWith('weather-') || name.startsWith('ring-arc') ? ['-alpha_q', '70'] : [];
+  const quality =
+    name === 'dust'
+      ? '86'
+      : name === 'atmosphere' || name === 'chart'
+        ? '83'
+        : name.startsWith('planet-')
+          ? '78'
+          : '75';
+  return ['-m', '6', ...alpha, '-q', quality];
+}
+
 export function writeWebP(name: string, width: number, height: number, pixels: Uint8Array, options: string[] = []) {
   const header = Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`);
   const result = spawnSync(
     'cwebp',
-    [
-      '-quiet',
-      ...options,
-      ...(name.startsWith('weather-') ? ['-alpha_q', '72'] : []),
-      '-q',
-      name === 'dust' ? '89' : '83',
-      '-o',
-      `public/assets/planets/${name}.webp`,
-      '--',
-      '-',
-    ],
+    ['-quiet', ...options, ...encodeArgs(name), '-o', `public/assets/planets/${name}.webp`, '--', '-'],
     {
       input: Buffer.concat([header, pixels]),
     }
