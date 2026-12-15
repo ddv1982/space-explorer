@@ -15,6 +15,7 @@ function deck() {
     status: mock(),
     resume: mock(),
     launch: mock(),
+    atlas: mock(),
     expedition: mock(),
   };
   const registry = new Map<string, unknown>();

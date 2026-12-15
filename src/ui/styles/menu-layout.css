@@ -322,3 +322,23 @@
     padding-inline: 6px;
   }
 }
+
+/* The Atlas sits beside Expeditions even on a split tablet. */
+.menu__tools .menu__atlas {
+  color: #b0fbe0;
+  flex: 0.72;
+}
+.menu__tools {
+  gap: 6px;
+}
+.menu__tools .ui-btn {
+  letter-spacing: 0.04em;
+  padding-inline: 2px;
+  --fs: clamp(12px, 1.1cqw, 15px);
+}
+@container layer (max-height:539px) and (max-width:579px) {
+  .menu__tools .ui-btn {
+    --fs: 11px;
+    letter-spacing: 0;
+  }
+}

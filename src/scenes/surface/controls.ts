@@ -1,0 +1,142 @@
+import type { Vehicle } from '@/config/surfaces';
+import { h } from '@/ui/dom';
+import { key } from './key';
+
+type Action = 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+export function controls(layer: HTMLElement, name: string, vehicle: Vehicle, act: (action: Action) => void) {
+  const held = new Set<string>();
+  const time = key('', () => act('clock'));
+  time.setAttribute('aria-label', 'Change local time');
+  const top = h(
+    'div',
+    { className: 'field__top' },
+    h('div', {}, h('small', {}, vehicle + '   /   SURFACE'), h('strong', {}, name)),
+    time,
+    key('Photo', () => act('photo')),
+    key('Pause', () => act('pause')),
+    key('Recall', () => act('recall'))
+  );
+  const nav = h('span', { className: 'field__bearing' });
+  const scan = key('Scan', () => act('scan'), 'ui-btn--primary');
+  function hold(text: string, code: string, label: string) {
+    const button = h('button', { className: 'ui-btn', type: 'button' }, text);
+    button.setAttribute('aria-label', label);
+    button.onpointerdown = (e) => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      held.add(code);
+    };
+    button.onlostpointercapture = () => held.delete(code);
+    button.onkeydown = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') held.add(code);
+    };
+    button.onkeyup = (event) => {
+      if (event.code === 'Space' || event.code === 'Enter') held.delete(code);
+    };
+    button.onblur = () => held.delete(code);
+    return button;
+  }
+  const moving = h(
+    'div',
+    { className: 'field__drive' },
+    hold('◀', 'Left', 'Drive left'),
+    hold('▶', 'Right', 'Drive right'),
+    hold('Ⅱ', 'Brake', 'Brake'),
+    vehicle === 'Manta' && hold('↑', 'Lift', 'Climb'),
+    hold('Boost', 'Boost', 'Boost'),
+    scan
+  );
+  const bottom = h('div', { className: 'field__bottom' }, nav, moving);
+  const skip = key('Skip landing', () => act('skip'), 'field__skip');
+  const help = h(
+    'p',
+    { className: 'field__help' },
+    'A D   DRIVE    ·    S   BRAKE    ·    SPACE   BOOST    ·    E   SCAN    ·    R   RECALL'
+  );
+  const hud = h('div', { className: 'field__hud' }, top, bottom, help);
+  const note = h('div', { className: 'field__note', role: 'status' });
+  const modal = h('div', { className: 'ui-modal', hidden: true });
+  layer.append(hud, note, skip, modal);
+  const codes: Record<string, string> = {
+    ArrowLeft: 'Left',
+    KeyA: 'Left',
+    ArrowRight: 'Right',
+    KeyD: 'Right',
+    KeyS: 'Brake',
+    ArrowDown: 'Brake',
+    KeyW: 'Lift',
+    ArrowUp: 'Lift',
+    Space: 'Boost',
+  };
+  function down(event: KeyboardEvent) {
+    if (event.code === 'Escape') {
+      if (!event.repeat) act('pause');
+      return;
+    }
+    if (!modal.hidden || event.altKey || event.metaKey || event.ctrlKey) return;
+    const code = codes[event.code];
+    if (code) {
+      if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))
+        return;
+      event.preventDefault();
+      held.add(event.code);
+    } else if (!event.repeat) {
+      if (event.code === 'KeyE' || event.code === 'KeyF') act('scan');
+      if (event.code === 'KeyR') act('recall');
+      if (event.code === 'KeyP') act('photo');
+      if (event.code === 'KeyT') act('clock');
+      if (event.code === 'Enter' && !skip.hidden) act('skip');
+    }
+  }
+  function up(event: KeyboardEvent) {
+    held.delete(event.code);
+  }
+  const clear = () => held.clear();
+  window.addEventListener('blur', clear);
+  window.addEventListener('keydown', down, true);
+  window.addEventListener('keyup', up, true);
+  const input = { drive: 0, brake: false, boost: false, lift: 0 };
+  return {
+    time,
+    nav,
+    scan,
+    hud,
+    skip,
+    note,
+    modal,
+    clear,
+    read() {
+      let left = false,
+        right = false;
+      input.brake = input.boost = false;
+      input.lift = 0;
+      for (const token of held) {
+        switch (codes[token] ?? token) {
+          case 'Left':
+            left = true;
+            break;
+          case 'Right':
+            right = true;
+            break;
+          case 'Brake':
+            input.brake = true;
+            break;
+          case 'Boost':
+            input.boost = true;
+            break;
+          case 'Lift':
+            input.lift = 1;
+            break;
+        }
+      }
+      input.drive = Number(right) - Number(left);
+      if (input.brake) input.lift = -1;
+      return input;
+    },
+    destroy() {
+      window.removeEventListener('blur', clear);
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
+    },
+  };
+}

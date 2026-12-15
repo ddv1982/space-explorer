@@ -1,5 +1,5 @@
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
-import { liveries, mastery, paintHull } from '@/config/mastery';
+import { liveries, mastery, paintHull, paintAvailable } from '@/config/mastery';
 import { PLAYER_CONFIG } from '@/config/playerConfig';
 import { shipyardAssetUrl } from '@/config/shipyardSprites';
 import { h, mountUiLayer } from './dom';
@@ -87,8 +87,12 @@ export function openFleet(options: FleetOptions) {
         scheme = i;
         repaint();
       });
-      key.disabled = count < item.sectors;
-      key.title = item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
+      key.disabled = !paintAvailable(i, count);
+      key.title =
+        i === 3
+          ? 'Recover all 14 surface recordings'
+          : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
+      key.hidden = i === 3 && key.disabled;
       return key;
     });
     function repaint() {

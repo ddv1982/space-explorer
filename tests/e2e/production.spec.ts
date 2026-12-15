@@ -65,6 +65,13 @@ test('release campaign recovers from a lost download and boots every expedition'
     await page.unroute('**/campaign-*.json');
     await page.getByRole('button', { name: 'Retry campaign' }).click();
     await expect(page.getByRole('button', { name: 'NEW RUN' })).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((entry) => entry.name.includes('/SurfaceScene-') || entry.name.includes('/surfaces/'))
+      )
+    ).toBe(false);
     await test.step('The opening call has a caption and a decodable voice track', async () => {
       const [voice] = await Promise.all([
         page.waitForResponse((response) => new URL(response.url()).pathname === '/assets/voice/launch1.mp3'),

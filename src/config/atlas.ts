@@ -1,0 +1,46 @@
+import { createStoredPreference } from '@/storage/storedPreference';
+import { surveysFound } from './expedition';
+
+// One five-bit field per world. Bits 0–2 are the landmarks, bits 3–4 are samples.
+// A found lighthouse (bit 2) also owns that world's voice recording.
+const journal = createStoredPreference('space-explorer.atlas.v1', (value) =>
+  Array.from({ length: 14 }, (_, i) => {
+    const n: unknown = Array.isArray(value) ? value[i] : 0;
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 31 ? n : 0;
+  })
+);
+
+export function atlas() {
+  const local = journal.get();
+  const saved = journal.reload();
+  for (let i = 0; i < saved.length; i++) saved[i] |= local[i];
+  return saved;
+}
+
+export function recordDiscovery(level: number, index: number) {
+  const book = atlas();
+  book[level - 1] |= 1 << index;
+  journal.set(book);
+  return book;
+}
+
+export function surveyTotal(book: number[]) {
+  return book.reduce((sum, mask) => sum + surveysFound(mask), 0);
+}
+
+export const finishes = [
+  { name: 'Polar', colour: 0xffffff, required: 0 },
+  { name: 'Lagoon', colour: 0x88eaff, required: 20 },
+  { name: 'Ember', colour: 0xffac78, required: 40 },
+  { name: 'Iris', colour: 0xd7acff, required: 60 },
+];
+const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
+  typeof v === 'number' && Number.isInteger(v) && finishes[v] ? v : 0
+);
+export function roverPaint(book: number[]) {
+  const chosen = finishes[paint.get()];
+  return chosen.required <= surveyTotal(book) ? chosen : finishes[0];
+}
+export function choosePaint(i: number) {
+  if (finishes[i]?.required <= surveyTotal(atlas())) paint.set(i);
+}

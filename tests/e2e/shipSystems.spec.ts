@@ -477,3 +477,30 @@ test('on-screen pause and unlocked gun swap work without a keyboard', async ({
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();
   assertNoBrowserErrors();
 });
+
+test('landing uses the campaign hull and returns to the same refit before advancing', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  test.setTimeout(120000);
+  await pinQualityTier(page, 'low');
+  await page.goto('/?browserHarness=1&startLevel=7&systems=magnet,overdrive&hull=spectre');
+  await waitForScene(page, 'Game');
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(7));
+  const land = page.getByRole('button', { name: 'Land on Vesper Nine' });
+  await land.click();
+  await waitForScene(page, 'Surface');
+  await page.getByRole('button', { name: 'Skip landing' }).click();
+  expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-spectre')).toBe(true);
+  await page.getByRole('button', { name: 'Recall', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip departure' }).click();
+  await expect(land).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('space-explorer.saveSlot.v2.autosave'))).toBeNull();
+  await page.getByRole('button', { name: /Continue to/ }).click();
+  await waitForScene(page, 'Game');
+  const next = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('space-explorer.saveSlot.v2.autosave')!).record.playerState
+  );
+  expect(next).toMatchObject({ level: 8, hull: 'spectre', systems: { support: 'magnet', late: 'overdrive' } });
+  assertNoBrowserErrors();
+});

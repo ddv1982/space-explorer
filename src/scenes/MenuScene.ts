@@ -17,7 +17,7 @@ import {
 } from '../systems/PlayerState';
 import { audioManager } from '../systems/AudioManager';
 import { startFreshRun, startPreparedRun, startExpedition } from './shared/startRun';
-import { ensureSceneRegistered } from './sceneRegistry';
+import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
 import { createRunSeed } from '../systems/runVariation';
 import { rebindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
@@ -65,6 +65,7 @@ export class MenuScene extends Phaser.Scene {
       status: (message, error) => this.refreshSaveSlots(message, error),
       showHull: () => this.scene.restart(),
       launch: () => startFreshRun(this),
+      atlas: () => startRegisteredScene(this, 'Surface', undefined, {}),
       expedition: (mode, seed) => startExpedition(this, mode, seed),
       resume: ({ playerState, runSummary }) => {
         setPlayerState(this.registry, playerState);

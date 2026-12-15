@@ -5,6 +5,7 @@ type SceneLoader = () => Promise<SceneConstructor>;
 type SceneLoaderMap = Readonly<Record<string, SceneLoader>>;
 
 const lazySceneLoaders: SceneLoaderMap = {
+  Surface: async () => (await import('./SurfaceScene')).SurfaceScene,
   Prologue: async () => (await import('./PrologueScene')).PrologueScene,
   Passage: async () => (await import('./PassageScene')).PassageScene,
   Game: async () => (await import('./GameScene')).GameScene,
@@ -89,7 +90,8 @@ export const ensureSceneRegistered = async (
 export const startRegisteredScene = (
   scene: Phaser.Scene,
   key: string,
-  sceneLoaders: SceneLoaderMap = lazySceneLoaders
+  sceneLoaders: SceneLoaderMap = lazySceneLoaders,
+  data?: object
 ): void => {
   const manager = scene.scene?.manager;
   if (!manager || isManagerDestroyed(manager)) {
@@ -120,7 +122,7 @@ export const startRegisteredScene = (
         return;
       }
 
-      scene.scene.start(key);
+      scene.scene.start(key, data);
     })
     .catch((error) => {
       cleanupCancellation();

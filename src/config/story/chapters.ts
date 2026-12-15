@@ -17,6 +17,27 @@ export const voices = {
 } as const;
 export type Voice = keyof typeof voices;
 export const script = {
+  shore1: ['echo', 'A survey log. The first explorers named this beach after the sound the sand makes. Listen.'],
+  shore2: ['elara', 'I can hear a heartbeat under the ice. Three flashes, then a pause. A whole city breathing.'],
+  shore3: ['peregrine', 'That black glass was a window. Someone melted it down to keep a stranger warm.'],
+  shore4: ['echo', 'This clock is six days fast. Someone scratched a word on the back. Tomorrow.'],
+  shore5: ['halcyon', 'The little ones follow light. See how they wait for the slowest one to catch up?'],
+  shore6: ['orison', 'I’ve got their beacon. A voice on the other end wants to know if we have room for a dog.'],
+  shore7: ['echo', 'That isn’t a navigation signal. I think they were singing to each other.'],
+  shore8: ['veyra', 'We used to count those windows from orbit. I never knew who lit them.'],
+  shore9: ['peregrine', 'A blueprint for a sail. You could stitch one out of the blankets in a rescue pod.'],
+  shore10: ['pilot', 'Those are my tyre tracks. They stop just where I was going to turn.'],
+  shore11: ['meridian', 'That orchard fed the whole lower city. I can smell the rain from here.'],
+  shore12: ['echo', 'I remember this water. I also remember never having been here.'],
+  shore13: ['elara', 'Watch the space beneath her wing. There. That’s where the calf sleeps.'],
+  shore14: ['architect', 'First light, recorded by fourteen keepers. Would you like to hear their names?'],
+  origin1: ['echo', 'I put the fourteen recordings together. There’s a second voice on every one.'],
+  origin2: [
+    'architect',
+    'The first lighthouse was built by a ferry pilot. Her little girl kept the lamp lit from shore.',
+  ],
+  origin3: ['architect', 'On foggy mornings the child would sing. One day the lamp sang back, six days early.'],
+  origin4: ['pilot', 'Then let’s leave the light on. Someone’s still on their way home.'],
   firstEcho: ['echo', 'Kestrel flight computer. I recognise my own voice. Who’s the pilot?'],
   lift: ['meridian', 'Halcyon, that boy with the splint? He’s up front flying with me.'],
   ward: ['halcyon', 'Tell him to keep both hands on the controls this time.'],

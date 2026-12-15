@@ -17,6 +17,7 @@ interface Deck {
   showHull(hull: ShipHullSpec): void;
   status(message: string, error?: boolean): void;
   launch(): void;
+  atlas(): void;
   expedition: MenuViewHandlers['onExpedition'];
   resume(record: SaveSlotRecordV1): void;
 }
@@ -58,6 +59,11 @@ export function menuActions(deck: Deck, io = browser) {
       deck.showHull(hull);
       return true;
     },
+    onAtlas: () =>
+      start(() => {
+        deck.click();
+        deck.atlas();
+      }),
     onNewRun(savedAt) {
       if ((io.read(AUTOSAVE_SLOT_ID)?.savedAt ?? null) !== savedAt) {
         deck.status('Autosave changed. Select New Run again.', true);
