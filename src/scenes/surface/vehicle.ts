@@ -1,6 +1,7 @@
 import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
+import { tireTracks } from './tireTracks';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
@@ -58,19 +59,13 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const wake = Array.from({ length: 30 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
-  const marks = Array.from({ length: spec.lift ? 0 : 64 }, () => ({
-    x: 0,
-    y: 0,
-    ink: scene.add.rectangle(0, 0, 6, 2, 0x04101e, 0.8).setDepth(3).setVisible(false),
-  }));
+  const tracks = spec.lift ? undefined : tireTracks(scene, rover);
   // The Omega relay shows a projected trail ahead of the actual tyres.
   const forecast =
     world.event === 'gravity'
       ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
       : [];
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
-  let last = 0,
-    cursor = 0;
   const reflection = scene.add
     .image(0, 0, 'surface-vehicle', frame)
     .setDepth(3)
@@ -162,16 +157,9 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
           .setDisplaySize(25 * z, 25 * z)
           .setRotation(x / 12.5);
       });
-      if (wheels.length && Math.abs(last - x) > 7 && y - floor < 7) {
-        last = x;
-        const mark = marks[cursor++ % marks.length];
-        mark.x = x;
-        mark.y = floor - 3;
-        mark.ink.setVisible(true).setRotation(angle);
-      }
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
-    for (const m of marks) if (m.ink.visible) m.ink.setPosition((m.x - left) * z, base - m.y * z).setScale(z);
+    tracks?.(left, base, z, deploy === 1 && y - floor < 7);
     forecast.forEach((dash, i) => {
       const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
       dash
