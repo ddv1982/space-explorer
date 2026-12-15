@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { getVisualQualityProfile } from '../config/visualQuality';
 import { UI_FONT_DISPLAY, UI_FONT_LABEL, UI_FONT_MONO } from '../utils/uiFonts';
 
 export const NEON = {
@@ -33,13 +34,26 @@ export const NEON_FONT = {
   mono: UI_FONT_MONO,
 } as const;
 
+/** Rasterize small glyphs once at display density, independent of temporary pressure drops. */
+export function textResolution() {
+  if (typeof window === 'undefined' || getVisualQualityProfile().tier === 'low') return 1;
+  return Math.min(3, Math.ceil(window.devicePixelRatio || 1));
+}
+
 /** Uppercase label / body copy in the UI sans face, tracked out so it reads as instrumentation. */
 export function neonLabelStyle(
   fontSize: number,
   color: string = NEON_TEXT.secondary,
   letterSpacing = Math.max(0.5, fontSize * 0.09)
 ): Phaser.Types.GameObjects.Text.TextStyle {
-  return { fontSize: `${fontSize}px`, color, fontFamily: NEON_FONT.label, fontStyle: 'bold', letterSpacing };
+  return {
+    resolution: textResolution(),
+    fontSize: `${fontSize}px`,
+    color,
+    fontFamily: NEON_FONT.label,
+    fontStyle: 'bold',
+    letterSpacing,
+  };
 }
 
 /** Tabular numeric readout. */
@@ -47,5 +61,5 @@ export function neonReadoutStyle(
   fontSize: number,
   color: string = NEON_TEXT.primary
 ): Phaser.Types.GameObjects.Text.TextStyle {
-  return { fontSize: `${fontSize}px`, color, fontFamily: NEON_FONT.mono };
+  return { resolution: textResolution(), fontSize: `${fontSize}px`, color, fontFamily: NEON_FONT.mono };
 }

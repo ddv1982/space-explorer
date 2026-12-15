@@ -1,6 +1,6 @@
 import { radioSetting } from '@/config/story/chapters';
 import { DIFFICULTIES, difficultyNames, type GameplayDifficultyTier } from '../config/gameplayDifficulty';
-import type { VisualQualityTier } from '../config/visualQuality';
+import { qualityNames, type VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
 import { getBackgroundMotion, setBackgroundMotion, getMotionSettings, setScreenShake } from '../config/motionSettings';
@@ -93,7 +93,8 @@ export function createSettingsForm(config: {
   });
   const quality = createTierSelector({
     label: 'Quality',
-    tiers: ['auto', 'low'],
+    tiers: ['low', 'auto', 'ultra'],
+    names: qualityNames,
     value: config.quality,
     onSelect: config.onSelectQuality,
   });

@@ -3,7 +3,7 @@ import { noteRunDifficulty } from '@/systems/PlayerState';
 import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
 import { NO_SHIP_SYSTEMS, type ShipSystemSlot } from '@/config/shipSystems';
 import { difficultyNames, setGameplayDifficultyTier, type GameplayDifficultyTier } from '@/config/gameplayDifficulty';
-import { setVisualQualityTier, type VisualQualityTier } from '@/config/visualQuality';
+import { qualityNames, setVisualQualityTier, type VisualQualityTier } from '@/config/visualQuality';
 import { createArmingAction } from '@/systems/armingAction';
 import { audioManager } from '@/systems/AudioManager';
 import type { SaveSlotId, SaveSlotViewModel } from '@/systems/SaveSlotStorage';
@@ -254,7 +254,7 @@ export class PauseStateController {
     this.playClick?.();
     const ok = setVisualQualityTier(tier);
     this.statusMessage = ok
-      ? `Quality: ${tier.toUpperCase()}. Restart required.`
+      ? `Quality: ${qualityNames[tier].toUpperCase()}. Restart required.`
       : 'Unable to save visual quality in this browser context.';
     this.statusOk = ok;
     this.syncGameplayPauseState();

@@ -14,7 +14,7 @@ import {
   shouldRenderRuntimeSecondaryEffects,
 } from './RuntimePerformanceBudget';
 import { LightingRig, resolveLightingBudget } from './lighting/LightingRig';
-import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
+import { prefersReducedMotion } from '../utils/device';
 
 const GRAZE_PALETTE = [0x9fe9ff, 0xdffbff] as const;
 const HIT_SPLASH_PALETTE = [0xffffff, 0xffcc44, 0xff8800] as const;
@@ -77,7 +77,7 @@ export class EffectsManager {
     this.emitters = createPooledEmitters(scene, this.burstState);
     this.flashPool = new FlashPool(scene);
     this.overlayPool = new OverlayPool(scene);
-    if (!prefersReducedMotion() && getVisualQualityProfile().tier === 'auto') this.fragments = new HullFragments(scene);
+    if (!prefersReducedMotion() && getVisualQualityProfile().tier !== 'low') this.fragments = new HullFragments(scene);
     this.lighting = new LightingRig(scene, this.resolveLightingBudget());
     this.unsubscribeLightingBudget = runtimePerformanceBudget.subscribe(() =>
       this.lighting?.setBudget(this.resolveLightingBudget())
@@ -115,7 +115,6 @@ export class EffectsManager {
 
   private resolveLightingBudget() {
     return resolveLightingBudget(getVisualQualityProfile(), {
-      touchDevice: isTouchMobileDevice(),
       pressureLevel: runtimePerformanceBudget.pressure,
       reducedMotion: prefersReducedMotion(),
     });

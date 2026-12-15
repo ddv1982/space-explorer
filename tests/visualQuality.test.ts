@@ -67,10 +67,10 @@ describe('visual quality profiles', () => {
     });
   });
 
-  test('persists and restores both tiers', () => {
+  test('persists and restores all tiers', () => {
     const storage = new MemoryStorage();
 
-    for (const tier of ['low', 'auto'] as const) {
+    for (const tier of ['low', 'auto', 'ultra'] as const) {
       expect(setVisualQualityTier(tier, storage)).toBe(true);
       expect(storage.getItem(VISUAL_QUALITY_STORAGE_KEY)).toBe(tier);
       expect(getVisualQualityTier(storage)).toBe(tier);
@@ -90,7 +90,7 @@ describe('visual quality profiles', () => {
   test('ignores malformed and unsupported stored values', () => {
     const storage = new MemoryStorage();
 
-    for (const value of ['', 'ultra', '{"tier":"low"}', '?visualQuality=low']) {
+    for (const value of ['', 'maximum', '{"tier":"low"}', '?visualQuality=low']) {
       storage.setItem(VISUAL_QUALITY_STORAGE_KEY, value);
       expect(getVisualQualityTier(storage)).toBe('auto');
     }
@@ -124,7 +124,7 @@ describe('visual quality profiles', () => {
     }
   });
 
-  test("remembers the browser's stored tier between reads and refreshes it when the tier is set", () => {
+  test('keeps the active profile stable while pause changes the next boot preference', () => {
     const storage = new MemoryStorage();
     let reads = 0;
     const getItem = storage.getItem.bind(storage);
@@ -137,13 +137,13 @@ describe('visual quality profiles', () => {
 
     try {
       setVisualQualityTier('low');
-      expect(getVisualQualityTier()).toBe('low');
       expect(getVisualQualityProfile().tier).toBe('low');
       // Effects read the tier many times per frame; only the first read may touch storage.
       expect(reads).toBe(1);
 
       setVisualQualityTier('auto');
       expect(getVisualQualityTier()).toBe('auto');
+      expect(getVisualQualityProfile().tier).toBe('low');
       expect(reads).toBe(2);
     } finally {
       setVisualQualityTier('auto');

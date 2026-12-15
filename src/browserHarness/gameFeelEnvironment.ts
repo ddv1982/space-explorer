@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getPlayerState } from '@/systems/PlayerState';
 import type { GameFeelEnvironment } from './gameFeelRecording';
@@ -14,7 +14,7 @@ export function captureGameFeelEnvironment(game: Phaser.Game): GameFeelEnvironme
     hardwareConcurrency: navigator.hardwareConcurrency,
     viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio },
     gameSize: { width: game.scale.width, height: game.scale.height },
-    quality: getVisualQualityTier(),
+    quality: getVisualQualityProfile().tier,
     difficulty: getGameplayDifficultyTier(),
     startingPersistedPlayerState: getPlayerState(game.registry),
   };

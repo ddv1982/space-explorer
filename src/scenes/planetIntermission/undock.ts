@@ -10,7 +10,6 @@ import { prefersReducedMotion } from '@/utils/device';
 import { crossingView } from '../passage/view';
 import type { approachShip } from '../passage/vista';
 import { createSunlight, type createPlanet } from '../shared/orbit';
-import type { hullDetail } from './hullDetail';
 
 type Image = Phaser.GameObjects.Image;
 interface Bay {
@@ -27,7 +26,6 @@ interface Bay {
   service: Image[];
   planet: ReturnType<typeof createPlanet>;
   pilot: ReturnType<typeof approachShip>;
-  detail: ReturnType<typeof hullDetail>;
 }
 
 const DURATION_MS = 4800;
@@ -142,7 +140,6 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
         bay.pilot.image.setAlpha(1 - ease(t));
       }
       const fade = short ? ease(t) : ease((t - 0.9) / 0.1);
-      bay.detail?.sync(false, fade);
       if (fade > 0) shade.clear().fillStyle(0x010514, fade).fillRect(0, 0, scene.scale.width, scene.scale.height);
       if (t >= 1) finish();
     },

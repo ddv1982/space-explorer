@@ -65,11 +65,10 @@ function createScene(children: unknown[] = []) {
 }
 
 const storage = (tier: string) => ({ getItem: () => tier, setItem: () => {} });
-const desktop = { touchDevice: false, pressureLevel: 0, reducedMotion: false };
-const budgetFor = (tier: string, environment = desktop) =>
+const healthy = { pressureLevel: 0, reducedMotion: false };
+const budgetFor = (tier: string, environment = healthy) =>
   resolveLightingBudget(getVisualQualityProfile(storage(tier)), environment);
-/** Auto on a phone: the four-light internal budget. */
-const touchBudget = () => budgetFor('auto', { ...desktop, touchDevice: true });
+const fourLights = () => budgetFor('auto', { ...healthy, pressureLevel: 2 });
 
 describe('lighting budget', () => {
   test('tier values', () => {
@@ -80,19 +79,15 @@ describe('lighting budget', () => {
     expect(budgetFor('high')).toEqual(budgetFor('auto'));
   });
 
-  test('auto starts phones on the touch budget and sheds bloom, then lights, under pressure', () => {
-    expect(touchBudget()).toEqual({
-      lights: 4,
-      normalMapLighting: true,
-      bloom: 'soft',
-    });
-    expect(budgetFor('auto', { ...desktop, pressureLevel: 1 }).bloom).toBe('soft');
-    expect(budgetFor('auto', { ...desktop, pressureLevel: 2 })).toMatchObject({ lights: 4, bloom: 'off' });
-    expect(budgetFor('auto', { ...desktop, pressureLevel: 3 }).lights).toBe(0);
+  test('both adaptive tiers shed bloom before lights under pressure', () => {
+    expect(budgetFor('ultra')).toEqual(budgetFor('auto'));
+    expect(budgetFor('ultra', { ...healthy, pressureLevel: 1 }).bloom).toBe('soft');
+    expect(budgetFor('auto', { ...healthy, pressureLevel: 2 })).toMatchObject({ lights: 4, bloom: 'off' });
+    expect(budgetFor('auto', { ...healthy, pressureLevel: 3 }).lights).toBe(0);
   });
 
   test('reduced motion keeps lights but drops bloom', () => {
-    expect(budgetFor('auto', { ...desktop, reducedMotion: true })).toEqual({
+    expect(budgetFor('auto', { ...healthy, reducedMotion: true })).toEqual({
       lights: 8,
       normalMapLighting: true,
       bloom: 'off',
@@ -116,7 +111,7 @@ describe('LightingRig', () => {
     const existing = litSprite(true);
     const flat = litSprite(false);
     const { scene, handlers } = createScene([existing, flat]);
-    new LightingRig(scene, touchBudget());
+    new LightingRig(scene, fourLights());
     const later = litSprite(true);
     handlers.get('addedtoscene')!(later);
     expect(existing.setLighting).toHaveBeenCalledWith(true);
@@ -126,7 +121,7 @@ describe('LightingRig', () => {
 
   test('a pulse reuses the oldest pulse when the pool is full, never the engine follower', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene, touchBudget());
+    const rig = new LightingRig(scene, fourLights());
     const ship = { x: 50, y: 60, visible: true };
     rig.follow(ship, 0x5ff2ff, 70, 0.8);
     for (let index = 0; index < 4; index += 1) rig.pulse(index * 100, 0, 0xffb066, 140, 2, 400);
@@ -138,7 +133,7 @@ describe('LightingRig', () => {
 
   test('pulses fade by gameplay delta and freeze at delta 0', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene, touchBudget());
+    const rig = new LightingRig(scene, fourLights());
     rig.pulse(0, 0, 0xffb066, 140, 2, 400);
     rig.update(200);
     const halfway = lights[0]!.intensity;
@@ -151,7 +146,7 @@ describe('LightingRig', () => {
 
   test('the engine light follows its ship and goes dark while the ship is hidden', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene, touchBudget());
+    const rig = new LightingRig(scene, fourLights());
     const ship = { x: 10, y: 20, visible: true };
     const release = rig.follow(ship, 0x5ff2ff, 70, 0.8);
     ship.x = 30;
@@ -168,7 +163,7 @@ describe('LightingRig', () => {
 
   test('the engine light returns after Auto pressure drops the light budget to zero and recovers', () => {
     const { scene, lights } = createScene();
-    const rig = new LightingRig(scene, touchBudget());
+    const rig = new LightingRig(scene, fourLights());
     const ship = { x: 10, y: 20, visible: true };
     rig.follow(ship, 0x5ff2ff, 70, 0.8, 5);
     rig.pulse(0, 0, 0xffb066, 140, 2, 400);
@@ -177,7 +172,7 @@ describe('LightingRig', () => {
     expect(lights).toHaveLength(1);
     rig.setBudget({ lights: 0, normalMapLighting: true, bloom: 'off' });
     expect(lights).toHaveLength(0);
-    rig.setBudget(touchBudget());
+    rig.setBudget(fourLights());
     rig.update(16);
     expect(lights).toHaveLength(1);
     expect(lights[0]).toMatchObject({ x: 10, y: 25, intensity: 0.8 });

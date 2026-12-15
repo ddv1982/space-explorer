@@ -5,8 +5,9 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 ## Guardrails
 
 - `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 38 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
-- `RuntimePerformanceBudget` (on the Auto quality tier) steps effects down (fewer particles and trails, reduced bloom) when at least 12% of a 120-frame window exceed 132% of the estimated refresh interval, capped at 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
-- The canvas renders at 1× CSS pixels on every screen. A phone with a 3× display fills a 390×844 canvas, not 1170×2532, so fill rate stays low without a separate resolution setting.
+- `RuntimePerformanceBudget` (Auto and Ultra) steps effects down (fewer particles and trails, reduced bloom) when at least 12% of a 120-frame window exceed 132% of the estimated refresh interval, capped at 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
+- Performance draws at 1×. Auto starts at up to 2× and can reach 3× after four healthy windows at full effects. Ultra starts at up to 3×. Extra pixels are limited by the display density, a 4096-pixel edge or lower GPU limit and a 3.2 megapixel budget (5 megapixels on Ultra). Round the scale down in 0.25 steps, keeping at least 1× even on large desktops.
+- At pressure 1, keep resolution and reduce effects. At pressure 2, limit Auto to 1.5× and Ultra to 2×. At pressure 3, both return to 1×. These changes resize the drawing buffer without triggering a gameplay resize or reallocating the HUD's glyph textures.
 
 The budget uses the faster quartile of the raw browser intervals, bounded to 60–144 Hz. One window retains the previous faster cadence when delivery slows. A sustained change of display then settles on its new rate. The physics simulation stays at 60 Hz. At higher refresh rates the camera draws between completed positions, which can add up to one physics tick of visual delay.
 
@@ -68,3 +69,15 @@ A sector 14 transition trace caught a stage cue and a boss cue starting in one f
 ## Transition warm-up and callout pooling (v13.1.0, 2026-12-14, Apple M4, Chrome)
 
 Pre-warming shared procedural textures (`effects-particles`, player bullet, and power-up sheets) in `PreloadScene`, pre-registering upcoming lazy scenes (`Prologue`/`Game` while idle on the production `Menu`, `Game` during `Prologue`, and the crossing destination during `Passage`), and pooling `createShipLabel` `Text` overlays inside `OverlayPool` reduced `Menu → Prologue → Game` transition stutter on a 4× CPU-throttled 390×844 (3× DPR) production build from 5–7 frames over 20 ms (`[116.7, 83.3, 50, 50, 50]` ms on v13.0.1) to 2 frames (`[133.4, 33.3]` ms, eliminating the 83 ms and triple-50 ms chunk-evaluation stalls while leaving only the first-frame WebP horizon/weather texture GPU upload) without materially growing the initial `index` chunk (`28.38 kB` gzip). In steady play, Sector 5 peaked at 32 draw calls and Sector 9 peaked at 29 draw calls with zero mid-play shader compiles, allowing `tests/e2e/renderBudget.spec.ts` to tighten its draw-call guardrail from 55 to 38. Physical mid-range mobile GPU testing remains recommended before further shader or overdraw tuning.
+
+## Adaptive Retina rendering (v15.1.0)
+
+Headless Chrome on Apple M4 with ANGLE Metal ran the sector 9 boss at seed 18 for 10.5 seconds per layout and setting after 1.4 seconds of warmup. The phone viewport (390 × 844 at 3×) started Auto at 780 × 1688 and reached 1170 × 2532. The tablet viewport (1194 × 834 at 2×) drew 2090 × 1460 on Auto and 2388 × 1668 on Ultra. The 1× desktop kept its original dimensions.
+
+Each sample delivered 630–631 frames with at most 24 draws per frame, no shader compiles and no gaps over 33 ms. These are desktop GPU measurements with emulated viewports. Test sustained frame pacing and thermal behaviour on physical phones and tablets separately.
+
+Both crops show the same 96 × 80 area from a single stopped frame in Chrome, with three visible lights and identical camera and ship positions. The 1× sample is enlarged to the same display size.
+
+| 1× rendering | 3× rendering |
+| --- | --- |
+| ![Vanguard and rings at 1×](screenshots/flight-1x.webp) | ![Vanguard and rings at 3×](screenshots/flight-3x.webp) |

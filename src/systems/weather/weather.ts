@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { worlds } from '@/config/worlds';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { prefersReducedMotion } from '@/utils/device';
 import { getPlanetIntermissionProfile, RING } from '@/config/planetSelectors';
 import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
@@ -57,7 +57,7 @@ export function createWeather(
   layer.setUniform('uRing', [-Math.sin(tilt), Math.cos(tilt), -slope, orbit.rings ? incidence : 0]);
   layer.setUniform('uTint', [...rgb(profile.tint), Number(detail)]);
   layer.setUniform('uAir', [...rgb(gas ? high : surface === 'volcanic' ? 0xce9179 : 0xe9f7ff), gas ? 3.7 : 1.04]);
-  const speedTier = getVisualQualityTier() === 'low';
+  const speedTier = getVisualQualityProfile().tier === 'low';
   const reduce = prefersReducedMotion();
   const latTilt = (((level - 1) % 3) - 1) * 0.26 + 0.09;
   const world = [flip ? -1 : 1, 0, f.kind, latTilt];

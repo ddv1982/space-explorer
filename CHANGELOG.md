@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [15.1.0] - 2026-12-15
+
+### Adaptive Retina rendering
+
+- See sharper ships, cockpit instruments, planets and cutscenes on high-density screens. Flight space, touch targets and collision sizes stay the same.
+- Auto adjusts detail to frame timing. Phones and tablets now have the same lighting options as desktops.
+- Choose Ultra for more detail or Performance for lower power use. Existing Low preferences carry over to Performance.
+
 ## [15.0.0] - 2026-12-15
 
 ### Echoes of the Lost

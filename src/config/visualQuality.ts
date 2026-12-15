@@ -1,10 +1,8 @@
 import { getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
 
-/**
- * Player-facing visual quality. Auto is the full look and adapts at runtime (RuntimePerformanceBudget
- * and the lighting budget shed cost under pressure); Low is the baked look with no dynamic lighting.
- */
-export type VisualQualityTier = 'auto' | 'low';
+// Preserve the original storage value for players who chose the battery-saving profile.
+export const qualityNames = { low: 'Performance', auto: 'Auto', ultra: 'Ultra' };
+export type VisualQualityTier = keyof typeof qualityNames;
 
 export interface VisualQualityProfile {
   tier: VisualQualityTier;
@@ -21,17 +19,20 @@ export interface VisualQualityProfile {
 
 export const VISUAL_QUALITY_STORAGE_KEY = 'space-explorer.visualQuality.v1';
 
+const full: VisualQualityProfile = {
+  tier: 'auto',
+  uiGlowStrength: 1,
+  particleBurstScale: 1.15,
+  particleQuantityScale: 1,
+  menuAtmosphere: 3,
+  dynamicLights: 8,
+  normalMapLighting: true,
+  bloom: 'full',
+};
+
 const PROFILES: Record<VisualQualityTier, VisualQualityProfile> = {
-  auto: {
-    tier: 'auto',
-    uiGlowStrength: 1,
-    particleBurstScale: 1.15,
-    particleQuantityScale: 1,
-    menuAtmosphere: 3,
-    dynamicLights: 8,
-    normalMapLighting: true,
-    bloom: 'full',
-  },
+  auto: full,
+  ultra: { ...full, tier: 'ultra' },
   low: {
     tier: 'low',
     uiGlowStrength: 0.4,
@@ -44,34 +45,17 @@ const PROFILES: Record<VisualQualityTier, VisualQualityProfile> = {
   },
 };
 
-/** Low stays Low; everything else, including the retired Standard and High tiers, reads as Auto. */
+/** Retired Standard and High preferences still read as Auto. */
 function parseStoredTier(value: string | null | undefined): VisualQualityTier {
-  return value === 'low' ? 'low' : 'auto';
+  return value === 'low' || value === 'ultra' ? value : 'auto';
 }
 
-function readTier(storage: PreferenceStorage | null): VisualQualityTier {
+export function getVisualQualityTier(storage: PreferenceStorage | null = getBrowserStorage()): VisualQualityTier {
   try {
     return parseStoredTier(storage?.getItem(VISUAL_QUALITY_STORAGE_KEY));
   } catch {
     return 'auto';
   }
-}
-
-/** The browser's stored tier, remembered between reads; `setVisualQualityTier` refreshes it. */
-let rememberedTier: VisualQualityTier | null = null;
-
-/**
- * Effects ask for the tier many times per frame and `localStorage` is a synchronous call into the
- * browser, so the browser's own storage is read once and remembered. An explicit `storage` is always
- * read directly.
- */
-export function getVisualQualityTier(storage?: PreferenceStorage | null): VisualQualityTier {
-  if (storage !== undefined) return readTier(storage);
-  if (rememberedTier) return rememberedTier;
-  const browserStorage = getBrowserStorage();
-  const tier = readTier(browserStorage);
-  if (browserStorage) rememberedTier = tier;
-  return tier;
 }
 
 export function setVisualQualityTier(
@@ -84,13 +68,33 @@ export function setVisualQualityTier(
 
   try {
     storage.setItem(VISUAL_QUALITY_STORAGE_KEY, tier);
-    rememberedTier = null;
     return true;
   } catch {
     return false;
   }
 }
 
+// Pause saves the next boot's choice. Keep the active renderer, lights and frame controller
+// on a single profile until reload, with no synchronous storage reads during play.
+let activeProfile: VisualQualityProfile | undefined;
+
 export function getVisualQualityProfile(storage?: PreferenceStorage | null): VisualQualityProfile {
-  return PROFILES[getVisualQualityTier(storage)];
+  if (storage !== undefined) return PROFILES[getVisualQualityTier(storage)];
+  return (activeProfile ??= PROFILES[getVisualQualityTier()]);
+}
+
+/** Bound the extra samples on large displays. A 1x desktop always keeps its full viewport. */
+export function renderScale(
+  { width, height }: { width: number; height: number },
+  dpr: number,
+  tier: VisualQualityTier,
+  { pressureLevel: pressure, headroom }: { pressureLevel: number; headroom: boolean },
+  maxEdge: number
+): number {
+  if (tier === 'low' || pressure >= 3 || dpr <= 1) return 1;
+  const ultra = tier === 'ultra';
+  const pixels = ultra ? 5_000_000 : 3_200_000;
+  const ceiling = pressure >= 2 ? (ultra ? 2 : 1.5) : ultra || headroom ? 3 : 2;
+  const limit = Math.min(dpr, ceiling, Math.sqrt(pixels / (width * height)), maxEdge / Math.max(width, height));
+  return Math.max(1, Math.floor(limit * 4) / 4);
 }

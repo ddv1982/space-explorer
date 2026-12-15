@@ -31,18 +31,22 @@ for (const viewport of [
     await expect(page.getByRole('slider', { name: 'VOICE VOLUME' })).toBeInViewport({ ratio: 1 });
     await expect(tierButton(page, 'Quality', 'AUTO')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Difficulty', 'PILOT')).toHaveAttribute('aria-pressed', 'true');
-    await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
-    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['AUTO', 'LOW']);
+    await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toBeInViewport();
+    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText([
+      'PERFORMANCE',
+      'AUTO',
+      'ULTRA',
+    ]);
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toBeInViewport();
 
     await tierButton(page, 'Difficulty', 'VETERAN').click();
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.gameplayDifficulty.v1'))).toBe('high');
 
-    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'LOW').click()]);
+    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'PERFORMANCE').click()]);
     await waitForScene(page, 'Menu');
     await openMenuSettings(page);
-    await expect(tierButton(page, 'Quality', 'LOW')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.visualQuality.v1'))).toBe('low');
     expect(new URL(page.url()).searchParams.has('visualQuality')).toBe(false);
 
@@ -53,6 +57,32 @@ for (const viewport of [
     assertNoBrowserErrors();
   });
 }
+
+test.describe('dense screens', () => {
+  test.use({ deviceScaleFactor: 3, hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('rotation keeps the flight area and touch targets in logical pixels @desktop-only', async ({
+    page,
+    assertNoBrowserErrors,
+  }) => {
+    await page.goto('/?browserHarness=1&startLevel=1&seed=18');
+    await waitForScene(page, 'Game');
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect.poll(async () => (await snapshot(page)).gameSize).toEqual(viewport);
+      const { canvas, flight } = await snapshot(page);
+      expect(canvas.backingWidth).toBeGreaterThanOrEqual(2 * viewport.width);
+      expect(canvas.backingHeight).toBeGreaterThanOrEqual(2 * viewport.height);
+      expect(flight).toMatchObject({ width: viewport.width, playerX: viewport.width / 2 });
+    }
+    await page.touchscreen.tap(844 - 44, 106);
+    await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+    assertNoBrowserErrors();
+  });
+});
 
 test('panoramic flight keeps controls, ship and physics together across a live resize @desktop-only', async ({
   page,
@@ -180,7 +210,7 @@ test('pause settings persist quality without reloading or leaving the active run
   await expect
     .poll(async () => page.evaluate(() => localStorage.getItem('space-explorer.gameplayDifficulty.v1')))
     .toBe('low');
-  await tierButton(page, 'Quality', 'LOW').click();
+  await tierButton(page, 'Quality', 'PERFORMANCE').click();
   await expect
     .poll(async () => page.evaluate(() => localStorage.getItem('space-explorer.visualQuality.v1')))
     .toBe('low');

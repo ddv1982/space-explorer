@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v15.0.0](https://img.shields.io/badge/game-v15.0.0-38bdb7)](package.json)
+[![Space Explorer v15.1.0](https://img.shields.io/badge/game-v15.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -83,7 +83,9 @@ Clear three distinct campaign sectors with one hull for **Pathfinder** and its G
 | `R` / Keep flying | Make another pass during a crossing |
 | `Esc` / Pause button | Pause, save/load checkpoints, swap ship systems, or adjust settings |
 
-Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare`), **Story** (`Full`, `Text`, `Off`), **Autofire**, **Screen Shake**, **Background Motion** (`Glide` / `Still`), and **Visual Quality** (`Auto` / `Low`). Systems requesting reduced motion start with `Still` and screen shake off.
+Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare`), **Story** (`Full`, `Text`, `Off`), **Autofire**, **Screen Shake**, **Background Motion** (`Glide` / `Still`), and **Visual Quality** (`Performance` / `Auto` / `Ultra`). Systems requesting reduced motion start with `Still` and screen shake off.
+
+**Auto** sharpens ships, scenery and instruments on high-density screens as frame timing allows. **Ultra** starts at the highest supported detail within a larger pixel budget. Both reduce effects before dropping resolution when the device struggles. **Performance** keeps the original 1× rendering and baked lighting for lower power use. Settings stay on this device. Changing quality in flight takes effect after a reload.
 
 <details>
 <summary>Campaign roster — 14 sectors & bosses</summary>

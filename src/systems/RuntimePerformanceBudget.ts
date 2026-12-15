@@ -1,7 +1,8 @@
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 
 export interface RuntimePerformanceSnapshot {
   enabled: boolean;
+  headroom: boolean;
   pressureLevel: number;
   particleScale: number;
   trailIntervalScale: number;
@@ -24,6 +25,7 @@ const RECOVERY_WINDOWS = 4;
 
 export class RuntimePerformanceBudget {
   private pressureLevel = 0;
+  private headroom = false;
   private readonly intervals = new Float32Array(SAMPLE_WINDOW);
   private count = 0;
   private frameBudgetMs = 1000 / 60;
@@ -31,7 +33,7 @@ export class RuntimePerformanceBudget {
   private droppedFrameRatio = 0;
   private listeners = new Set<(snapshot: RuntimePerformanceSnapshot) => void>();
 
-  constructor(private readonly enabledResolver: () => boolean = () => getVisualQualityTier() === 'auto') {}
+  constructor(private readonly enabledResolver: () => boolean = () => getVisualQualityProfile().tier !== 'low') {}
 
   isEnabled(): boolean {
     return this.enabledResolver();
@@ -56,15 +58,18 @@ export class RuntimePerformanceBudget {
 
     if (this.droppedFrameRatio >= DEGRADE_RATIO && this.pressureLevel < LEVELS.length - 1) {
       this.pressureLevel += 1;
+      if (this.pressureLevel >= 2) this.headroom = false;
       this.recoveryWindows = 0;
       this.emit();
       return;
     }
 
-    if (this.droppedFrameRatio <= RECOVER_RATIO && this.pressureLevel > 0) {
+    if (this.droppedFrameRatio <= RECOVER_RATIO && (this.pressureLevel > 0 || !this.headroom)) {
       this.recoveryWindows += 1;
       if (this.recoveryWindows >= RECOVERY_WINDOWS) {
-        this.pressureLevel -= 1;
+        // Only promote beyond the initial density after sustained clean delivery at full effects.
+        if (this.pressureLevel > 0) this.pressureLevel -= 1;
+        else this.headroom = true;
         this.recoveryWindows = 0;
         this.emit();
       }
@@ -74,7 +79,8 @@ export class RuntimePerformanceBudget {
   }
 
   reset(): void {
-    const changed = this.pressureLevel !== 0;
+    const changed = this.pressureLevel !== 0 || this.headroom;
+    this.headroom = false;
     this.pressureLevel = 0;
     this.count = 0;
     this.frameBudgetMs = 1000 / 60;
@@ -94,6 +100,7 @@ export class RuntimePerformanceBudget {
     const level = enabled ? LEVELS[this.pressureLevel] : LEVELS[0];
     return Object.freeze({
       enabled,
+      headroom: enabled && this.headroom,
       pressureLevel: enabled ? this.pressureLevel : 0,
       ...level,
       sampleCount: this.count,

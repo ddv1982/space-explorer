@@ -15,6 +15,7 @@ mock.module('../src/config/gameplayDifficulty', () => ({
 }));
 mock.module('../src/config/visualQuality', () => ({
   getVisualQualityTier: () => 'auto',
+  qualityNames: { low: 'Performance' },
   setVisualQualityTier,
   getVisualQualityProfile: () => ({
     tier: 'auto',
