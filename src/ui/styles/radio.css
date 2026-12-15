@@ -14,9 +14,46 @@
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.55em), calc(100% - 0.55em) 100%, 0 100%);
 }
 
-.radio img {
+.radio__portrait {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
   width: 4.1em;
   height: 4.1em;
+  overflow: hidden;
+  background: #051126;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.52em), calc(100% - 0.52em) 100%, 0 100%);
+}
+.radio__portrait[hidden] {
+  display: none;
+}
+.radio__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.radio__portrait::before,
+.radio__portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.radio__portrait::before {
+  background: repeating-linear-gradient(180deg, rgb(186 252 255 / 0.08) 0 1px, transparent 1px 4px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--signal) 42%, transparent),
+    inset 0 0 12px rgb(2 8 22 / 0.55);
+}
+.radio__portrait::after {
+  background:
+    linear-gradient(var(--signal), var(--signal)) 0 0 / 0.65em 2px no-repeat,
+    linear-gradient(var(--signal), var(--signal)) 0 0 / 2px 0.65em no-repeat,
+    linear-gradient(135deg, transparent calc(100% - 0.48em), var(--signal) calc(100% - 0.44em));
+}
+.radio__body {
+  min-width: 0;
 }
 .radio p {
   margin: 0.2em 0 0;
@@ -33,7 +70,7 @@
   font: 700 0.7em var(--f-display);
   letter-spacing: 0.12em;
 }
-.radio span {
+.radio__id span {
   font: 400 max(10px, 0.52em) var(--f-mono);
   letter-spacing: 0.08em;
 }
@@ -99,22 +136,53 @@
   font-size: clamp(14px, 1.3cqw, 19px);
   pointer-events: none;
 }
+.radio--flight .radio__portrait {
+  width: 3.7em;
+  height: 3.7em;
+}
 @container layer (width < 700px) {
-  .radio span {
+  .radio__id span {
     display: none;
+  }
+  .radio {
+    gap: 0.65em;
+    padding: 0.38em 0.9em 0.38em 0.48em;
   }
   .radio-lane {
     width: 41cqw;
     bottom: 2%;
   }
   .radio--flight {
-    padding: 0.42em 0.55em;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.45em;
+    row-gap: 0.28em;
+    font-size: 13px;
+    padding: 0.38em 0.55em 0.42em 0.45em;
   }
-  .radio--flight img {
-    display: none;
+  .radio--flight:has(.radio__portrait[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .radio--flight .radio__body {
+    display: contents;
+  }
+  .radio--flight .radio__portrait {
+    width: 2.5em;
+    height: 2.5em;
+  }
+  .radio--flight .radio__id {
+    gap: 0.35em;
+    min-width: 0;
   }
   .radio--flight .radio__wave {
-    width: 1.6em;
+    width: 1.4em;
+    flex-shrink: 0;
+  }
+  .radio--flight p {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 }
 @container layer (height < 460px) {
@@ -123,13 +191,19 @@
   }
   .radio {
     font-size: 14px;
-    padding-block: 0.2em;
+    padding-block: 0.24em;
   }
 }
 
 @container layer (width < 700px) or (height < 460px) {
-  .radio img {
-    width: 3em;
-    height: 3em;
+  .radio__portrait {
+    width: 3.2em;
+    height: 3.2em;
+  }
+}
+@container layer (height < 460px) {
+  .radio--flight .radio__portrait {
+    width: 2.7em;
+    height: 2.7em;
   }
 }

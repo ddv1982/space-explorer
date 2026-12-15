@@ -25,7 +25,7 @@ test('both campaigns, chapter cuts and conditional calls ship with real audio an
     const rate = bytes[start + 2] >> 4;
     expect([5, 6]).toContain(rate);
     expect(Math.abs(asset.size - ms * (rate === 5 ? 8 : 10))).toBeLessThan(1600);
-    expect(await Bun.file('public/assets/radio/' + speaker + '.svg').exists()).toBe(true);
+    expect(await Bun.file('public/assets/radio/' + speaker + '.webp').exists()).toBe(true);
   }
 });
 

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="foil" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#ffcc82"/><stop offset=".47" stop-color="#ffcc82" stop-opacity=".62"/><stop offset="1" stop-color="#ffcc82"/></linearGradient>
-<pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#bafcff" opacity=".14" d="M0 0h4"/></pattern></defs>
-<path fill="#102238" d="M0 0h128v116l-12 12H0z"/>
-<path fill="#ffcc82" fill-opacity=".09" stroke="#ffcc82" stroke-opacity=".4" d="M64 5 119 27 112 90 64 122 16 90 9 27Z"/>
-<path fill="url(#foil)" d="M10 28 51 39 64 58 77 39 118 28 101 52 82 60 75 84 64 103 53 84 46 60 27 52Z M20 55 42 64 49 83 30 74Z M108 55 86 64 79 83 98 74Z"/><path fill="url(#grid)" d="M0 0h128v128H0z"/>
-<path stroke="#ffcc82" fill="none" stroke-width="2" d="M0 18V1h16m96 126h4l11-11v-8"/>
-</svg>

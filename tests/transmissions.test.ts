@@ -10,6 +10,7 @@ const speak = mock(show);
 const speech = { preload() {}, speaking: false, stop: mock(() => {}), clear() {} };
 mock.module('../src/scenes/cinematics/radio', () => ({
   flightReceiver: () => ({ node, bounds: () => ({ right: 400, top: 600 }), speak, show, destroy() {} }),
+  preloadPortrait() {},
 }));
 mock.module('../src/systems/AudioManager', () => ({ audioManager: { speech } }));
 const { transmissions } = await import('../src/scenes/gameScene/transmissions');

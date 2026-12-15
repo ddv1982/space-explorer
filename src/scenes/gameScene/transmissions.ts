@@ -5,7 +5,7 @@ import { radioSetting, type Line } from '@/config/story/chapters';
 import { openingCall } from '@/systems/narrative/dialogue';
 import { reply } from '@/systems/narrative/CampaignDirector';
 import { getPlayerState } from '@/systems/PlayerState';
-import { flightReceiver } from '../cinematics/radio';
+import { flightReceiver, preloadPortrait } from '../cinematics/radio';
 import type { Flight } from './gameplaySession';
 
 // Reserve a quiet corner only while clear. Never immobilise the pilot for a transmission.
@@ -14,6 +14,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   const chapter = story.chapters[levelManager.currentLevel - 1];
   const intro = openingCall(levelManager.currentLevel, chapter, voyage);
   void audioManager.speech.preload(intro);
+  preloadPortrait(story.script[intro][0]);
   const used = new Set<Line>();
   let age = 0,
     gap = 0,
@@ -32,6 +33,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     if (radioSetting.get() === 'off' || used.has(line) || (pending?.urgent && !urgent)) return;
     pending = { line, latestStart: age + ttl - story.recordings[line][1], urgent };
     void audioManager.speech.preload(line);
+    preloadPortrait(story.script[line][0]);
   }
   function finish() {
     if (radio) radio.node.hidden = true;
