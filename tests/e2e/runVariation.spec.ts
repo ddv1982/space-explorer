@@ -84,7 +84,7 @@ test('Daily retry keeps its seed and leaves the campaign autosave intact', async
   expect(await readRunSeed(page)).toBe(seed);
   await page.reload();
   await waitForScene(page, 'Menu');
-  await page.getByRole('button', { name: /^Load AUTOSAVE/ }).click();
+  await page.getByRole('button', { name: /^Continue AUTOSAVE/ }).click();
   await waitForScene(page, 'Game');
   expect(await readRunSeed(page)).toBe(42);
   assertNoBrowserErrors();

@@ -40,7 +40,8 @@ Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene
 - Optional cleanup and feedback that should not block scene completion should stay wrapped in best-effort helpers, matching the existing `runBestEffort` usage in gameplay and collision code.
 - Collision handlers supply a typed damage source before `Player.takeDamage` resolves the hit. The synchronous `player-death` event carries the fatal result and remains the authoritative flow transition. Shield and hull feedback share attribution without changing shield absorption or difficulty scaling.
 - `systems/combatRewards.ts` is the single policy module for enemy defeat rewards (`combat` vs `contact` attribution, kill credits, close-range bonuses, secondary blasts, and guaranteed vs random drops).
-- `SaveSlotStorage.ts` owns localStorage persistence and validation; slot display formatting lives in `systems/saveSlots/viewModel.ts`. Campaign autosave on departure runs through `persistCampaignAutosave` and surfaces a one-shot warning when browser storage rejects the write.
+- `SaveSlotStorage.ts` validates per-slot entries and falls back to the legacy envelope only for missing or invalid entries. A tombstone prevents older data from reappearing. Reads never require a test write. Campaign departure still reports failed autosaves through `persistCampaignAutosave`.
+- `systems/saveSlots/viewModel.ts` derives display data and chooses the most recent checkpoint. `ui/checkpoints.ts` renders the shared list and owns confirmation controls. Scene handlers recheck the selected timestamp before acting. Leaving a tab or panel discards pending confirmations.
 - `RunSummaryData.deathCause` is nullable for legacy or nonfatal summaries. GameOver formats the stored source and never guesses a cause from nearby objects.
 
 ## Shared Player State and Run Summary Contracts

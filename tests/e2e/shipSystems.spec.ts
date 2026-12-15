@@ -396,7 +396,7 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   test.setTimeout(120_000);
   await pinQualityTier(page, 'low');
   await openMenu(page);
-  await expect(page.getByRole('button', { name: /^Load AUTOSAVE/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Continue AUTOSAVE/ })).toHaveCount(0);
   await startNewRun(page);
 
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(5));
@@ -407,13 +407,16 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   await page.getByRole('button', { name: /Continue to/ }).click();
   await waitForScene(page, 'Game');
 
-  // Closing the tab mid-sector keeps the run: the menu offers it as its own entry beside the slots.
+  // Closing the tab mid-sector keeps the run: Continue offers the autosave and the board shows its equipment.
   await page.reload();
   await waitForScene(page, 'Menu');
-  const autosave = page.getByRole('button', { name: /^Load AUTOSAVE/ });
+  const autosave = page.getByRole('button', { name: /^Continue AUTOSAVE/ });
   await expect(autosave).toBeVisible();
-  await expect(autosave).toContainText('LVL 6');
-  await expect(autosave).toContainText('SYSTEMS: MAGNET');
+  await expect(autosave).toContainText('Sector 6');
+  await page.getByRole('button', { name: /Saved flights/i }).click();
+  await page.getByRole('button', { name: /^AUTOSAVE,/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Saved flights' })).toContainText('SYSTEMS: MAGNET');
+  await page.getByRole('button', { name: /^close$/i }).click();
   await page.screenshot({ path: test.info().outputPath('menu-autosave.png') });
 
   await autosave.click();
@@ -429,7 +432,7 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   await waitForScene(page, 'GameOver');
   await page.reload();
   await waitForScene(page, 'Menu');
-  await expect(page.getByRole('button', { name: /^Load AUTOSAVE/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Continue AUTOSAVE/ })).toHaveCount(0);
   assertNoBrowserErrors();
 });
 

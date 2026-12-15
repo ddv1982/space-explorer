@@ -139,7 +139,7 @@
   outline-offset: 2px;
 }
 
-/** Slot actions: a small key with a full 44px touch target. */
+/** A small key with a full 44px touch target. */
 .ui-btn--slim {
   --cut: 7px;
   --fs: 13px;

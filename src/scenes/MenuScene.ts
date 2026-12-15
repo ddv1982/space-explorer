@@ -4,7 +4,7 @@ import { shipyardFor } from '@/config/shipyardSprites';
 import { queueShipyardAssets, finishShipyardLoading } from '@/utils/shipyardAssets';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { menuActions } from './menuScene/actions';
-import { isSaveStorageAvailable, listSaveSlots } from '@/systems/SaveSlotStorage';
+import { listSaveSlots } from '@/systems/SaveSlotStorage';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 import {
   getPlayerMaxHp,
@@ -75,10 +75,10 @@ export class MenuScene extends Phaser.Scene {
     registerRestartOnResize(this, deck.canRestart);
     this.vista = createMenuVista(this);
     this.view = createMenuView(deck.handlers);
-    // Before the hero is measured: an empty autosave card is hidden here, which changes the band's size.
-    this.refreshSaveSlots('');
+    this.view.refreshSlots(listSaveSlots());
+    this.view.setStatus('');
     this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));
-    this.input.keyboard?.on('keydown-ESC', this.closeSettingsSheet, this);
+    this.input.keyboard?.on('keydown-ESC', this.closePanel, this);
     if (!import.meta.env.DEV) this.scheduleSceneWarmup();
     if (import.meta.env.DEV && !this.devLevelJumpConsumed) {
       const jump = resolveDevLevelJump(window.location.search);
@@ -105,14 +105,14 @@ export class MenuScene extends Phaser.Scene {
     }
   }
 
-  /** The hero ship flies in the band the HTML layout leaves empty between the title and NEW RUN. */
+  /** The hero ship flies in the band the HTML layout leaves empty between the title and the launch controls. */
   private measureHeroBand(slot: HTMLElement) {
     const maxShipHeight = Number(getComputedStyle(slot).getPropertyValue('--hero-max')) || 230;
     return placeMenuHero(measureInGame(this, slot), maxShipHeight);
   }
 
-  private closeSettingsSheet(): void {
-    this.view?.closeSettings();
+  private closePanel(): void {
+    this.view?.closePanel();
   }
 
   update(_time: number, delta: number): void {
@@ -122,7 +122,10 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private refreshSaveSlots(message: string, isError = false) {
-    this.view?.refreshSlots(listSaveSlots(), isSaveStorageAvailable());
+    if (this.view?.refreshSlots(listSaveSlots())) {
+      this.hero?.destroy();
+      this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));
+    }
     this.view?.setStatus(message, isError);
   }
 
@@ -148,7 +151,7 @@ export class MenuScene extends Phaser.Scene {
   private handleSceneShutdown(): void {
     this.cancelIdleWarmup?.();
     this.cancelIdleWarmup = undefined;
-    this.input.keyboard?.off('keydown-ESC', this.closeSettingsSheet, this);
+    this.input.keyboard?.off('keydown-ESC', this.closePanel, this);
     this.view?.destroy();
     this.view = null;
     this.parallax?.destroy();

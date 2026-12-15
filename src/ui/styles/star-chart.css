@@ -14,7 +14,9 @@
 .star-chart li:last-child {
   flex: 0 0 var(--orb);
 }
-.star-chart span {
+.chart-planet {
+  display: block;
+  width: var(--orb);
   flex: 0 0 var(--orb);
   height: var(--orb);
   background: url('/assets/planets/chart.webp') 0 0 / 100% auto no-repeat;

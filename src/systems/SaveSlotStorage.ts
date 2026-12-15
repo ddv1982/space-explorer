@@ -15,11 +15,11 @@ export { getSaveSlotName, type SaveSlotViewModel };
 export const SAVE_SLOT_STORAGE_KEY = 'space-explorer.saveSlots.v1';
 export const SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX = 'space-explorer.saveSlot.v2.';
 /** The slots the player saves to from the pause panel. */
-export const MANUAL_SAVE_SLOT_IDS = ['slot-1', 'slot-2', 'slot-3'] as const;
+const MANUAL_SAVE_SLOT_IDS = ['slot-1', 'slot-2', 'slot-3'] as const;
 /** Written on leaving the refit bay and cleared when the run ends, so it never offers a dead run. */
 export const AUTOSAVE_SLOT_ID = 'autosave';
-/** Every stored slot in menu order: the autosave holds the latest progress, so it leads. */
-export const SAVE_SLOT_IDS = [AUTOSAVE_SLOT_ID, ...MANUAL_SAVE_SLOT_IDS] as const;
+/** The board always lists autosave first, followed by manual slot number. */
+const SAVE_SLOT_IDS = [AUTOSAVE_SLOT_ID, ...MANUAL_SAVE_SLOT_IDS] as const;
 
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
 
@@ -39,11 +39,6 @@ export interface SaveSlotRecordV1 {
   label: SaveSlotLabel;
 }
 
-interface SaveSlotsEnvelopeV1 {
-  version: 1;
-  slots: Partial<Record<SaveSlotId, SaveSlotRecordV1>>;
-}
-
 interface SaveSlotEntryV2 {
   version: 2;
   id: SaveSlotId;
@@ -52,13 +47,6 @@ interface SaveSlotEntryV2 {
 }
 
 const SAVE_SLOTS_VERSION = 1 as const;
-
-function getDefaultEnvelope(): SaveSlotsEnvelopeV1 {
-  return {
-    version: SAVE_SLOTS_VERSION,
-    slots: {},
-  };
-}
 
 function isSaveSlotId(value: unknown): value is SaveSlotId {
   return typeof value === 'string' && SAVE_SLOT_IDS.includes(value as SaveSlotId);
@@ -146,69 +134,33 @@ function normalizeSaveSlotRecord(value: unknown, expectedId: SaveSlotId): SaveSl
   };
 }
 
-function normalizeEnvelope(value: unknown): SaveSlotsEnvelopeV1 {
-  if (!isObjectRecord(value) || value.version !== SAVE_SLOTS_VERSION) {
-    return getDefaultEnvelope();
-  }
-
-  const slots: Partial<Record<SaveSlotId, SaveSlotRecordV1>> = {};
-  const rawSlots = isObjectRecord(value.slots) ? value.slots : {};
-
-  for (const slotId of SAVE_SLOT_IDS) {
-    try {
-      const normalizedRecord = normalizeSaveSlotRecord(rawSlots[slotId], slotId);
-      if (normalizedRecord) {
-        slots[slotId] = normalizedRecord;
-      }
-    } catch {
-      // Ignore only the bad slot; other slots should remain visible/loadable.
-    }
-  }
-
-  return {
-    version: SAVE_SLOTS_VERSION,
-    slots,
-  };
-}
-
-const STORAGE_PROBE_KEY = 'space-explorer.storageProbe';
-
-function getStorage(): Storage | null {
-  const storage = getBrowserStorage();
-  if (!storage) return null;
-
+function readLegacySlots(storage: Storage): Record<string, unknown> {
   try {
-    storage.setItem(STORAGE_PROBE_KEY, '1');
-    storage.removeItem(STORAGE_PROBE_KEY);
-    return storage;
-  } catch {
-    return null;
-  }
-}
-
-function readEnvelope(): SaveSlotsEnvelopeV1 {
-  const storage = getStorage();
-  if (!storage) {
-    return getDefaultEnvelope();
-  }
-
-  let envelope = getDefaultEnvelope();
-  try {
-    const rawValue = storage.getItem(SAVE_SLOT_STORAGE_KEY);
-    if (rawValue) envelope = normalizeEnvelope(JSON.parse(rawValue));
+    const raw = storage.getItem(SAVE_SLOT_STORAGE_KEY);
+    const value: unknown = raw && JSON.parse(raw);
+    if (isObjectRecord(value) && value.version === SAVE_SLOTS_VERSION && isObjectRecord(value.slots))
+      return value.slots;
   } catch {
     // A corrupt legacy envelope must not hide valid per-slot entries.
   }
+  return {};
+}
 
-  for (const slotId of SAVE_SLOT_IDS) {
-    const override = readSlotEntry(storage, slotId);
-    if (override === null) {
-      delete envelope.slots[slotId];
-    } else if (override) {
-      envelope.slots[slotId] = override;
+/** One read operation shares the legacy envelope. A v2 deletion is final, even if v1 still has data. */
+function slotReader() {
+  const storage = getBrowserStorage();
+  let legacy: Record<string, unknown> | undefined;
+  return (id: SaveSlotId) => {
+    if (!storage) return null;
+    const entry = readSlotEntry(storage, id);
+    if (entry !== undefined) return entry;
+    legacy ??= readLegacySlots(storage);
+    try {
+      return normalizeSaveSlotRecord(legacy[id], id);
+    } catch {
+      return null;
     }
-  }
-  return envelope;
+  };
 }
 
 function readSlotEntry(storage: Storage, id: SaveSlotId): SaveSlotRecordV1 | null | undefined {
@@ -228,7 +180,7 @@ function readSlotEntry(storage: Storage, id: SaveSlotId): SaveSlotRecordV1 | nul
 }
 
 function writeSlotEntry(entry: SaveSlotEntryV2): boolean {
-  const storage = getStorage();
+  const storage = getBrowserStorage();
   if (!storage) return false;
 
   try {
@@ -251,19 +203,25 @@ function clonePlayerState(playerState: PlayerStateData): PlayerStateData {
 }
 
 export function isSaveStorageAvailable(): boolean {
-  return getStorage() !== null;
+  // Storage can be full and still contain readable flights. Only real writes test quota.
+  const storage = getBrowserStorage();
+  if (!storage) return false;
+  try {
+    storage.getItem(SAVE_SLOT_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function listSaveSlots(): SaveSlotViewModel[] {
-  const envelope = readEnvelope();
-  return SAVE_SLOT_IDS.map((id) =>
-    formatSaveSlotViewModel(id, envelope.slots[id] ?? null, (record) => createSaveSlotLabel(record.playerState))
-  );
+  const read = slotReader();
+  const today = new Date();
+  return SAVE_SLOT_IDS.map((id) => formatSaveSlotViewModel(id, read(id), today));
 }
 
 export function readSaveSlot(id: SaveSlotId): SaveSlotRecordV1 | null {
-  const envelope = readEnvelope();
-  return envelope.slots[id] ?? null;
+  return slotReader()(id);
 }
 
 export function writeSaveSlot(record: SaveSlotRecordV1): SaveSlotRecordV1 | null {

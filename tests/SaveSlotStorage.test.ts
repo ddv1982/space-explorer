@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
+import { latestFlight } from '../src/systems/saveSlots/viewModel';
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
 import { consumeAutosaveWarning, resetPlayerState, type PlayerStateRegistry } from '../src/systems/PlayerState';
 import { AUTOSAVE_FAILED_MESSAGE, persistCampaignAutosave } from '../src/systems/expedition/progression';
@@ -122,9 +123,25 @@ describe('SaveSlotStorage', () => {
     expect(listSaveSlots().map((slot) => slot.occupied)).toEqual([false, false, false, false]);
   });
 
-  test('reports unavailable when a write probe throws', () => {
-    installWindow(new ThrowingStorage());
-    expect(isSaveStorageAvailable()).toBe(false);
+  test('a full store still offers the existing flight even when a replacement fails', () => {
+    const storage = storeRaw({ 'slot-1': record({ level: 4 }) });
+    storage.setItem = () => {
+      throw new Error('quota exceeded');
+    };
+    expect(isSaveStorageAvailable()).toBe(true);
+    expect(writeSaveSlot(record({ level: 8 }))).toBeNull();
+    expect(latestFlight(listSaveSlots())?.level).toBe(4);
+    expect(readSaveSlot('slot-1')?.playerState.level).toBe(4);
+  });
+
+  test('Continue follows the newest flight even when a manual checkpoint is newer than autosave', () => {
+    storeRaw({
+      autosave: record({ level: 4 }, {}, 'autosave'),
+      'slot-2': { ...record({ level: 5, hull: 'tempest' }, {}, 'slot-2'), savedAt: '2026-04-28T11:00:00Z' },
+    });
+    expect(latestFlight(listSaveSlots())).toMatchObject({ id: 'slot-2', hull: 'TEMPEST', level: 5 });
+    deleteSaveSlot('slot-2');
+    expect(latestFlight(listSaveSlots())?.id).toBe('autosave');
   });
 
   test('writes, reads, lists, and deletes save slots using localStorage', () => {
@@ -147,11 +164,13 @@ describe('SaveSlotStorage', () => {
     expect(readSaveSlot('slot-1')?.playerState.currentShields).toBe(1);
 
     const slot = slotView('slot-1');
-    expect(slot.occupied).toBe(true);
-    expect(slot.title).toContain('SLOT 1');
-    expect(slot.subtitle).toContain('LVL 3');
-    expect(slot.systemsLabel).toBe('');
-    expect(slot.savedAtLabel).toMatch(/^2026-04-27/);
+    expect(slot).toMatchObject({
+      occupied: true,
+      id: 'slot-1',
+      level: 3,
+      systemsLabel: '',
+      savedAt: SAVED_AT.toISOString(),
+    });
     expect(slotView('slot-2').occupied).toBe(false);
 
     expect(deleteSaveSlot('slot-1')).toBe(true);
@@ -165,7 +184,7 @@ describe('SaveSlotStorage', () => {
     expect(writeSaveSlot(record({ level: 9, systems }, {}, 'slot-2'))).not.toBeNull();
 
     expect(readSaveSlot('slot-2')?.playerState.systems).toEqual(systems);
-    expect(slotView('slot-2').systemsLabel).toBe('SYSTEMS: SURGE CORE · INTERCEPTOR');
+    expect(slotView('slot-2')).toMatchObject({ systemsLabel: 'SYSTEMS: SURGE CORE · INTERCEPTOR' });
   });
 
   test('keeps the autosave apart from the manual slots until the run ends', () => {
@@ -175,7 +194,7 @@ describe('SaveSlotStorage', () => {
     expect(writeSaveSlot(record({ level: 6, score: 4200 }, {}, AUTOSAVE_SLOT_ID))).not.toBeNull();
     expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.score).toBe(4200);
     expect(readSaveSlot('slot-1')?.playerState.score).toBe(900);
-    expect(slotView(AUTOSAVE_SLOT_ID).title).toBe(`AUTOSAVE — ${getLevelConfig(6).name.toUpperCase()}`);
+    expect(slotView(AUTOSAVE_SLOT_ID)).toMatchObject({ levelName: getLevelConfig(6).name });
 
     expect(deleteSaveSlot(AUTOSAVE_SLOT_ID)).toBe(true);
     expect(readSaveSlot(AUTOSAVE_SLOT_ID)).toBeNull();
@@ -230,7 +249,7 @@ describe('SaveSlotStorage', () => {
     installWindow(new MemoryStorage());
 
     expect(writeSaveSlot(record({ level: Number.NaN }, { levelReached: 1 }))?.playerState.level).toBe(1);
-    expect(slotView('slot-1').subtitle).toContain('LVL 1');
+    expect(slotView('slot-1')).toMatchObject({ level: 1 });
   });
 
   test('clamps corrupt saved levels to the configured campaign range before loading', () => {
@@ -251,8 +270,8 @@ describe('SaveSlotStorage', () => {
     expect(loadedRecord?.runSummary.levelReached).toBe(totalLevels);
     expect(loadedRecord?.label.level).toBe(totalLevels);
     expect(loadedRecord?.label.levelName).toBe(getLevelConfig(totalLevels).name);
-    expect(slotView('slot-1').title).toContain(getLevelConfig(totalLevels).name.toUpperCase());
-    expect(slotView('slot-1').subtitle).toContain(`LVL ${totalLevels}`);
+    expect(slotView('slot-1')).toMatchObject({ levelName: getLevelConfig(totalLevels).name });
+    expect(slotView('slot-1')).toMatchObject({ level: totalLevels });
   });
 
   test('replaces stale saved label metadata with canonical player state values', () => {
@@ -268,15 +287,14 @@ describe('SaveSlotStorage', () => {
     expect(readSaveSlot('slot-1')?.label.levelName).toBe(getLevelConfig(2).name);
     expect(readSaveSlot('slot-1')?.label.score).toBe(100);
     expect(readSaveSlot('slot-1')?.label.remainingLives).toBe(3);
-    expect(slotView('slot-1').title).toContain(getLevelConfig(2).name.toUpperCase());
-    expect(slotView('slot-1').subtitle).toContain('SCORE 100');
-    expect(slotView('slot-1').subtitle).toContain('3 LIVES');
+    expect(slotView('slot-1')).toMatchObject({ levelName: getLevelConfig(2).name });
+    expect(slotView('slot-1')).toMatchObject({ score: 100, remainingLives: 3 });
   });
 
   test('renders legacy save labels that are missing level names', () => {
     storeRaw({ 'slot-1': { ...record({ level: 2 }), label: { level: 2, score: 100, remainingLives: 3 } } });
 
-    expect(slotView('slot-1').title).toContain(getLevelConfig(2).name.toUpperCase());
+    expect(slotView('slot-1')).toMatchObject({ levelName: getLevelConfig(2).name });
   });
 
   test('normalizes corrupt saved levels below the first mission to level one', () => {
@@ -284,7 +302,7 @@ describe('SaveSlotStorage', () => {
 
     expect(writeSaveSlot(record({ level: -5 }))?.playerState.level).toBe(1);
     expect(readSaveSlot('slot-1')?.runSummary.levelReached).toBe(1);
-    expect(slotView('slot-1').subtitle).toContain('LVL 1');
+    expect(slotView('slot-1')).toMatchObject({ level: 1 });
   });
 
   test('caps corrupt helper-wing granted slots during slot normalization', () => {

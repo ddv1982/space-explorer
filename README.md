@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v15.1.0](https://img.shields.io/badge/game-v15.1.0-38bdb7)](package.json)
+[![Space Explorer v15.2.0](https://img.shields.io/badge/game-v15.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -71,6 +71,12 @@ On departure, watch [your selected ship lift off and bank past the station](docs
 
 Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 
+## Checkpoints
+
+**Continue** launches your most recent checkpoint with its saved ship and equipment. Open [Saved flights](docs/screenshots/saved-flights.webp) to review another flight, load it or remove it. Starting a new campaign asks before clearing an autosave. Your manual saves stay in place.
+
+During a campaign or New Game+, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save to one of three slots. Pick an occupied slot for details and actions. Replace and Delete each require confirmation. Only the regular campaign autosaves on departure. Saves stay in this browser.
+
 ## Controls
 
 | Input | Action |
@@ -79,7 +85,7 @@ Clear three distinct campaign sectors with one hull for **Pathfinder** and its G
 | `Space` / Click | Fire weapons (autofire is toggleable in Settings) |
 | `E` / E button | Activate your ship signature. Kills, grazes and rescues help recharge it. |
 | `Q` / Swap button | Cycle special guns from Sector 3 (`Lance → Scatter → Seekers`) |
-| `Enter` | Launch run, buy focused upgrade, or skip cutscenes / dock |
+| `Enter` | Continue the latest flight or start a first run, buy focused upgrade, or skip cutscenes / dock |
 | `R` / Keep flying | Make another pass during a crossing |
 | `Esc` / Pause button | Pause, save/load checkpoints, swap ship systems, or adjust settings |
 
