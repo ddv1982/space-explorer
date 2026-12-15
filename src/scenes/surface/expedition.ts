@@ -102,7 +102,7 @@ export function expedition(
     audioManager.setPaused('gameplay', false);
   }
   if (!destination) {
-    const movie = firstLamp(scene, hull, layer, still, finish);
+    const movie = firstLamp(scene, world, hull, layer, still, finish);
     return { update: (dt: number) => movie(dt, title), destroy };
   }
   const points = route(level);

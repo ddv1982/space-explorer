@@ -109,7 +109,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
-    rock = [rgb.r / 255, rgb.g / 255, rgb.b / 255, 0];
+    rock = [0, rgb.g / 255, rgb.b / 255, 0];
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     const { width: w, height: h } = scene.scale;
     const top = base - 128 * z;
@@ -119,6 +119,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     day[2] = light.day;
     day[3] = light.dusk;
     if (ice) floor.textures[2] = light.reflection;
+    rock[0] = rgb.r / 255 + light.heat * 0.22;
     rock[3] = Number(ice && light.detail);
     lamp[0] = rover.x;
     lamp[1] = rover.direction;

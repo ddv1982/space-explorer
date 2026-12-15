@@ -19,7 +19,7 @@ export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameOb
   let loading = false,
     failed = false;
   return (x: number) => {
-    if (!level || failed || loading || (remote ? x > 7320 : x < 8270)) return;
+    if (failed || loading || (remote ? x > 7320 : x < 8270)) return remote;
     loading = true;
     queueOuter(scene, level, !remote);
     scene.load.once('complete', () => {
@@ -34,5 +34,6 @@ export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameOb
       scene.textures.remove(old);
     });
     scene.load.start();
+    return remote;
   };
 }

@@ -134,6 +134,8 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 
 ## Living Worlds
 
-Keep the painted worlds in campaign order. Run `bun scripts/renderSurfaceMotion.ts` to bake one lossless 512 × 256 motion map for each 2:1 painting. Red and green encode velocity around 128. Blue below 128 adds surface ripples and above 128 adds light. Author falling water, wind and emissions in the painting's reference space. Leave architecture and silhouettes neutral.
+Author each region in `scripts/surfaceMotion/landscapes.ts` in 500 × 250 painting coordinates. Follow the three landing sites in order. Use `falls` for ledges, `channel` for winding paths, and `mist`, `sea`, `vortex`, `wind` and `glow` for local effects. Keep architecture and cliff edges still. Match machinery and vent positions in `surface/ambient.ts` to the same coordinates.
+
+Run `bun scripts/renderSurfaceMotion.ts` to rebuild the lossless 1024 × 768 WebP atlas for each world in `public/assets/regions/`. Each row has two 512 × 256 panels. On the left, red and green encode velocity around 128 and blue encodes ripples below 128 or light above it. On the right, red marks channel coverage, green stores distance along the path multiplied by coverage, and blue marks spray. Check close-ups at midday and night, including a portrait crop and both approach directions.
 
 The scenery atlas uses one cell per world. Each planet’s original scene is followed by two additional wide paintings in `public/assets/regions/`. Region 1 contains the weather event and region 2 contains the remote site. A central strip of scenery links both approaches. Keep landing pads and named stations clear of decorative structures. The ground vehicle sheet contains Nomad and Atlas. Run `bun run art:shipyard --profiles` to regenerate the eight side views from the same hulls used for the passage films. Keep their order aligned with `SHIP_HULL_IDS`.

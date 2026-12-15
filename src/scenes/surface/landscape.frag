@@ -1,0 +1,132 @@
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform sampler2D uSky;
+uniform sampler2D uFlow;
+uniform sampler2D uFront;
+uniform sampler2D uRefuge;
+uniform vec4 uRegion; // west and east transitions, eruption intensity, volcanic world
+uniform vec2 uWeather; // lightning reflected in clouds, refraction in waterfall mist
+uniform vec4 uMotion; // clock, detail tier, sharpening, local weather strength
+uniform vec4 uLight;  // daylight, twilight, sun position, aspect
+uniform vec4 uView;
+
+// Sample in painting space, including during descent and camera crops. Clamp
+// half a texel inside each panel to keep linear filtering out of its neighbours.
+vec3 landscape(sampler2D art, float row, vec2 p) {
+  vec2 q = vec2(p.x, 1. - p.y);
+  vec2 tile = clamp(p, vec2(.5/512.,.5/256.), 1. - vec2(.5/512.,.5/256.));
+  tile = vec2(tile.x*.5, (tile.y + 2. - row)/3.);
+  vec3 flow = (texture2D(uFlow,tile).rgb*255.-128.)/126.;
+  vec3 stream = texture2D(uFlow,tile+vec2(.5,0.)).rgb;
+  float t = uMotion.x, storm = uMotion.w;
+  float day = uLight.x, dusk = uLight.y;
+  float lava = uRegion.w;
+  float water = max(-flow.z,0.);
+  float glow = max(flow.z,0.);
+  float surge = uRegion.z;
+  float pulse = sin(q.x*61.+q.y*13.-t*1.72);
+  float wave = 0.;
+  vec2 uv = p;
+  if (water > .0) {
+    float chop = sin(q.x*97.+q.y*42.-t)+.45*sin(q.x*217.+q.y*103.+t);
+    wave = sin(q.y*302.+2.6*t+sin(q.x*38.+t)+chop)+.46*sin(q.y*583.-3.3*t+q.x*84.);
+    wave *= .73+.24*sin(49.*q.x-33.*q.y+t);
+    wave *= 1.+.64*storm;
+    uv += water*vec2(.0016,.004)*wave;
+  }
+  if (lava>.5 && uMotion.y>.5) {
+    // Refraction falls off quickly above the hot channels.
+    float heat = (glow + stream.b) * (1.-.8*stream.r);
+    uv.x += .0012*heat*sin(q.y*123.+4.7*t+sin(q.x*79.-t));
+  }
+  vec3 c = texture2D(art,uv).rgb;
+  if (uMotion.y>.5 && dot(flow.xy,flow.xy)>.0002) {
+    // Two half-cycle offsets avoid a jump when a cloud rolls over.
+    vec2 velocity=flow.xy*vec2(.019,-.041);
+    float phase=fract(t*.61+q.x*2.);
+    vec3 first=texture2D(art,uv-velocity*(phase-.5)).rgb;
+    vec3 second=texture2D(art,uv-velocity*(fract(phase+.5)-.5)).rgb;
+    c=mix(c,mix(first,second,abs(phase*2.-1.)),.58);
+  } else if (uMotion.z>0. && water<.1) {
+    vec2 dx=vec2(1./1774.,0.),dy=vec2(0.,1./887.);
+    vec3 mean=(texture2D(art,uv+dx).rgb+texture2D(art,uv-dx).rgb+
+               texture2D(art,uv+dy).rgb+texture2D(art,uv-dy).rgb)*.25;
+    c+=clamp(c-mean,-.07,.07)*uMotion.z;
+  }
+
+  // The cheap tier keeps moving highlights even without the extra texture taps.
+  c *= 1. + dot(flow.xy,flow.xy)*(.066+.065*storm)*sin(q.x*45.+q.y*26.-t*1.24);
+  float value=dot(c,vec3(.27,.58,.15));
+  float lit=smoothstep(.66,1.,value);
+  vec3 night=vec3(.19,.32,.61)*c+lit*c*vec3(.32,.43,.58);
+  float heat=lava*smoothstep(.22,.62,c.r-c.b)*smoothstep(.62,1.,c.r);
+  night=mix(night,c*vec3(1.,.72,.5),heat*.85);
+  vec3 warm=c*vec3(1.16,.71,.67)+vec3(.14,.035,.02)*value;
+  vec3 sky=mix(night,mix(c,warm,dusk),day);
+  sky+=lit*sky*.11;
+  // Night lights retain their painted colour. Travelling bands pick out
+  // separate windows, crystal facets and auroral curtains at different times.
+  float beacon = .5+.5*sin(q.x*28.-t*1.34+.87*sin(q.y*29.+t));
+  sky+=uWeather.x*c*vec3(.17,.22,.29);
+  sky+=glow*c*(.09+.13*pulse+.24*beacon+.35*(1.-day)+surge*.52)*(.42+lit);
+  if (water>0.) {
+    sky*=1.+water*wave*.095;
+    sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*water*
+         smoothstep(.88,1.44,wave)*(.046+lit*.31)*(.22+.78*day);
+    sky+=vec3(.09,.13,.18)*water*lit*(1.-day);
+  }
+  if (stream.r+stream.b>0.) {
+    // G follows arc length, including bends in the rivers. Thin strands
+    // overtake each other. A slower independent plume rises at the impact.
+    float fibre = floor(q.x * 1150.);
+    float seed = fract(sin(mod(fibre, 137.) * 7.18) * 91.21);
+    float path = stream.g * 255. / max(.05,stream.r);
+    float speed = mix(12.,3.7,lava) * (1. + .24 * seed);
+    float phase = path*.49 - t*speed + seed*6.28;
+    float current = sin(phase) + .43*sin(phase*1.69 + seed*9.);
+    float streak = smoothstep(.0,1.31,current);
+    float spray = .55+.23*sin(88.*q.x+109.*q.y+2.6*t)+.18*sin(137.*q.x-1.6*t);
+    float power = (stream.r*(.1+.5*streak)+stream.b*spray*.44)*(1.+.45*storm);
+    if(lava>.5) {
+      sky+=vec3(1.,.39,.06)*power*(.56+.31*surge)*(.35+.65*heat);
+    } else {
+      vec3 foam=mix(vec3(.81,.95,1.),vec3(1.,.79,.65),dusk)*(.32+.68*day);
+      sky=mix(sky,foam,power*.85);
+      if (uWeather.y>.5 && stream.b>0.) {
+        float arc=length((q-vec2(.5,.83))*vec2(2.,1.))-.26;
+        vec3 prism=1.-smoothstep(vec3(.002),vec3(.022),abs(arc-vec3(.012,0.,-.012)));
+        sky+=prism*stream.b*day*(1.-storm)*.28;
+      }
+      sky*=1.-stream.r*.14*(1.-streak);
+    }
+  }
+  return sky;
+}
+
+void main(){
+  vec2 uv=outTexCoord;
+  vec2 p=uv*uView.xy+uView.zw;
+  float a=smoothstep(.28,.72,uRegion.x+uv.x*.62);
+  float b=smoothstep(.28,.72,uRegion.y+uv.x*.62);
+  // Only the transition strip needs to shade two paintings. Never apply
+  // one region's motion to another region's architecture.
+  vec3 sky;
+  if(a<=0.) sky=landscape(uSky,0.,p);
+  else if(b>=1.) sky=landscape(uRefuge,2.,p);
+  else {
+    sky=landscape(uFront,1.,p);
+    if(a<1.) sky=mix(landscape(uSky,0.,p),sky,a);
+    else if(b>0.) sky=mix(sky,landscape(uRefuge,2.,p),b);
+  }
+  float day=uLight.x, dusk=uLight.y;
+  vec2 d=(vec2(uv.x,1.-uv.y)-vec2(uLight.z,0.27+0.27*dusk))*vec2(uLight.w,1.);
+  float haze=(.14+.66*dusk)*day/(1.+dot(d,d)*52.);
+  float streak=1./(1.+d.y*d.y*26000.+d.x*d.x*16.);
+  sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*
+       (haze*(.45+dot(sky,vec3(.27,.58,.15)))+day*streak*.32);
+  gl_FragColor=vec4(sky,1.);
+}

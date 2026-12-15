@@ -20,7 +20,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   }));
   const rays =
     event === 'migration' ? 2 : event === 'leviathan' ? 1 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
-  const count = rays || (event === 'suns' ? 2 : event === 'clock' ? 3 : 42);
+  const count = rays || (event === 'suns' ? 2 : event === 'clock' ? 0 : 42);
   const lights = Array.from({ length: count }, (_, i) => {
     const image = rays
       ? filmImage(scene, 3, -2)
@@ -28,16 +28,9 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         ? scene.add.image(0, 0, 'surface-relics', 4)
         : event === 'sails'
           ? scene.add.image(0, 0, 'surface-monuments', 3)
-          : mote(
-              event === 'clock'
-                ? PARTICLE.ring
-                : event === 'choir' || event === 'beacon' || event === 'dawn'
-                  ? PARTICLE.flare
-                  : PARTICLE.glow
-            );
+          : mote(event === 'choir' || event === 'beacon' || event === 'dawn' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
-  const wheel = event === 'clock' ? scene.add.graphics().setDepth(-1) : undefined;
   return (time: number, elapsed: number, travel: number) => {
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
@@ -84,13 +77,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
               0.049 * Math.sin(i + 6 * t));
           image.setAngle(-72 + 9 * Math.sin(5 * t + i)).setTint(colour);
           alpha *= event === 'leviathan' ? 0.62 : 1;
-          break;
-        }
-        case 'clock': {
-          x = w * 0.5;
-          y = h * 0.38;
-          size = span * (0.32 + i * 0.12);
-          image.setAngle(elapsed * 13 * (i % 2 ? 1 : -1));
           break;
         }
         case 'gravity':
@@ -155,14 +141,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         .setDisplaySize(size * ratio, size)
         .setAlpha(alpha);
     });
-    if (wheel) {
-      wheel.clear().lineStyle(2, colour, k * 0.85);
-      for (let i = 0; i < 60; i++) {
-        const angle = (i * Math.PI) / 30 + elapsed * 0.19;
-        const x = span * Math.cos(angle),
-          y = span * Math.sin(angle);
-        wheel.lineBetween(w * 0.5 + 0.22 * x, h * 0.38 + 0.22 * y, w * 0.5 + 0.27 * x, h * 0.38 + 0.27 * y);
-      }
-    }
+    return k;
   };
 }

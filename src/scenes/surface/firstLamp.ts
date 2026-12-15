@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { Surface } from '@/config/surfaces';
 import type { ShipHullId } from '@/config/shipHulls';
 import { hullTint } from '@/config/mastery';
 import { ease } from '@/systems/flight/passage';
@@ -11,13 +12,14 @@ import { audioManager } from '@/systems/AudioManager';
 /** The fourteen beacons answer one another, then the pilot flies through the first gate. */
 export function firstLamp(
   scene: Phaser.Scene,
+  world: Surface,
   hull: ShipHullId,
   layer: HTMLElement,
   still: boolean,
   finish: () => void
 ) {
   generateEffectsParticleTextures(scene);
-  const sky = daylight(scene);
+  const sky = daylight(scene, world);
   const ship = approachShip(scene, hull);
   ship.image.setTint(hullTint(hull));
   const radio = receiver();
