@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [15.3.0] - 2026-12-15
+
+### Story portraits
+
+- Replaced the vector radio emblems with ten painted character portraits for Elara, Veyra, ECHO, the Architect, Korven, Meridian, Orison, Peregrine, Halcyon and the survey pilot.
+- Framed each portrait inside an angled comms viewport with signal-coloured corner brackets and subtle scanlines across desktop, tablet and phone layouts, including compact portraits during mobile flight calls.
+- Preload upcoming speaker portraits alongside voice tracks so chapter cuts and flight transmissions appear without pop-in.
+
 ## [15.2.0] - 2026-12-15
 
 ### Saved flights

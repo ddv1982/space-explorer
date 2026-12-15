@@ -16,11 +16,29 @@ export function signature(id: Voice, level = 0.34) {
   );
 }
 
+const preloadedPortraits = new Set<Voice>();
+
+function portraitUrl(id: Voice) {
+  return '/assets/radio/' + id + '.webp';
+}
+
+export function preloadPortrait(id: Voice) {
+  if (radioSetting.get() !== 'full' || preloadedPortraits.has(id) || typeof Image === 'undefined') return;
+  preloadedPortraits.add(id);
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = portraitUrl(id);
+}
+
 /** Only cue the music when the speaker changes. The text always carries the complete message. */
 export function receiver() {
-  const portrait = h('img', { alt: '' });
+  const portrait = h('img', { alt: '', decoding: 'async' });
+  const frame = h('span', { className: 'radio__portrait', 'aria-hidden': 'true', hidden: true }, portrait);
+  let previous: Voice | undefined;
+  let broken: Voice | undefined;
   portrait.onerror = () => {
-    portrait.hidden = true;
+    broken = previous;
+    frame.hidden = true;
   };
   const name = h('strong');
   const channel = h('span');
@@ -28,19 +46,23 @@ export function receiver() {
   const node = h(
     'div',
     { className: 'radio', 'aria-live': 'polite', hidden: true },
-    portrait,
+    frame,
     h(
       'div',
-      {},
+      { className: 'radio__body' },
       h('div', { className: 'radio__id' }, name, channel, h('i', { className: 'radio__wave', 'aria-hidden': 'true' })),
       text
     )
   );
-  let previous: Voice | undefined;
   function show() {
     const full = radioSetting.get() === 'full';
-    portrait.hidden = !full;
-    if (full && previous) portrait.src = '/assets/radio/' + previous + '.svg';
+    if (full && previous) {
+      const nextSrc = portraitUrl(previous);
+      if (portrait.getAttribute('src') !== nextSrc) portrait.src = nextSrc;
+      frame.hidden = broken === previous;
+    } else {
+      frame.hidden = true;
+    }
     node.toggleAttribute('data-moving', full && getBackgroundMotion() === 'glide');
     node.hidden = false;
   }
@@ -58,6 +80,7 @@ export function receiver() {
     if (id !== previous) {
       node.style.setProperty('--signal', speaker.colour);
       if (radioSetting.get() === 'full') signature(id);
+      if (broken === id) broken = undefined;
       previous = id;
       show();
     } else if (node.hidden) show();
@@ -106,9 +129,13 @@ export function dialogue(lines: readonly Line[], seconds: number, say: (line: Li
   function startLine() {
     say(lines[index]);
     const next = lines[index + 1];
-    if (next) void audioManager.speech.preload(next);
+    if (next) {
+      void audioManager.speech.preload(next);
+      preloadPortrait(story.script[next][0]);
+    }
   }
   void audioManager.speech.preload(lines[0]);
+  preloadPortrait(story.script[lines[0]][0]);
   return {
     get progress() {
       return Math.min(1, elapsed / duration);
