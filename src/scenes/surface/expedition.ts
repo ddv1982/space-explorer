@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { atlas, recordDiscovery, roverPaint } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import type { ShipHullId } from '@/config/shipHulls';
+import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import { minerals, surfaces } from '@/config/surfaces';
@@ -32,7 +32,7 @@ export function expedition(
   const config = getLevelConfig(level);
   const still = prefersReducedMotion() || getBackgroundMotion() === 'still';
 
-  const hud = controls(layer, config.planetName, world.vehicle, (action) => {
+  const hud = controls(layer, config.planetName, world.vehicle, getShipHull(hull).name, (action) => {
     if (mode === 'film' || mode === 'landing' || mode === 'recall') {
       if (action === 'skip' || action === 'pause') {
         if (mode === 'landing') land();
@@ -167,8 +167,8 @@ export function expedition(
       h(
         'p',
         {},
-        'Drive with A/D or arrows. Hold S to brake, Space to boost, E to scan. ' +
-          (world.vehicle === 'Manta' ? 'W climbs and S descends. ' : '') +
+        'Move with A/D or arrows. Hold S to brake, Space to boost, E to scan. ' +
+          (world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
           'T changes time. P opens the camera.'
       ),
       key('Resume', restore, 'ui-btn--primary'),

@@ -5,6 +5,7 @@ import { ease } from '@/systems/flight/passage';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 import { terrain, type Rover } from '@/systems/exploration/rover';
 import { approachShip } from '../passage/vista';
+import { ambient } from './ambient';
 import { phenomena } from './phenomena';
 import { ground } from './ground';
 import { daylight } from './light';
@@ -24,7 +25,8 @@ export function surfaceVista(
   const land = ground(scene, rover);
   const pilot = approachShip(scene, hull);
   if (!bay) pilot.image.setTint(hullTint(hull));
-  const drive = vehicle(scene, rover, paint);
+  const drive = vehicle(scene, rover, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
+  const life = ambient(scene, world);
   const skyEvent = phenomena(scene, world);
   const relics = {
     shoal: [1, 5, 0],
@@ -74,8 +76,9 @@ export function surfaceVista(
     const left = rover.x - (w * 0.46) / z;
     const hill = terrain(world, rover.x);
     const base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
-    const light = sky(hour, rover.x, 1.12 - 0.1 * descent);
+    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time);
     land(left, base, z, light, deploy);
+    life(time, light, rover.x * z, eventTime < 14 || time === 0);
     skyEvent(time, eventTime, rover.x * z);
     sites.forEach(({ art, glow, x, y, size }, i) => {
       const px = (x - left) * z;
@@ -96,10 +99,11 @@ export function surfaceVista(
         .setAlpha(done ? 0.28 : 0.65 + 0.25 * Math.sin(time * 2.8));
     });
     // The carrier meets the pilot wherever recall was requested.
+    const flying = !!rover.spec.lift;
     const site = (leaving ? rover.x : 0) - 165;
     const shipX = (site - left) * z;
     const shipSize = (250 - 65 * descent) * z;
-    const shipY = base - terrain(world, site) * z - shipSize * 0.23;
+    const shipY = base - (terrain(world, site) + rover.spec.lift) * z - shipSize * (flying ? 0.07 : 0.23);
     const distance = Math.abs(rover.x) * z;
     const visible =
       leaving && distance > w * 0.25 ? ease((1 - arrival) * 7) : 1 - ease((distance - w * 0.25) / (w * 0.25));
@@ -109,7 +113,7 @@ export function surfaceVista(
       shipSize,
       0.72 * (1 - descent),
       0.86 * (1 - descent),
-      visible
+      flying ? 1 - Math.min(1, deploy * 3) : visible
     );
     drive(left, base, z, time, deploy, boost, light);
     pulse.setVisible(scanTime < 1);

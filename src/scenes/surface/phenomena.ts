@@ -45,13 +45,18 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
     dust.forEach(({ light, x, y, size }, i) => {
       light.setVisible(extra || i < 24);
       if (!light.visible) return;
-      const rise = event === 'garden' ? -1 : 1;
+      const rain = event === 'garden';
+      const rise = rain ? -10 : event === 'leviathan' ? -2 : event === 'beacon' ? 0.18 : 1;
       light
         .setPosition(
-          Phaser.Math.Wrap(x * w - travel * ((i % 4) + 1) * 0.14 + time * size, -15, w + 15),
+          Phaser.Math.Wrap(
+            x * w - travel * ((i % 4) + 1) * 0.14 + time * size * (event === 'beacon' ? 8 : 1),
+            -15,
+            w + 15
+          ),
           Phaser.Math.Wrap(y * h - time * size * rise, -12, h + 12)
         )
-        .setDisplaySize(size, size)
+        .setDisplaySize(rain ? 2 : size, rain ? size * 2 : size)
         .setAlpha(0.38 + 0.26 * Math.sin(i + time));
     });
     const k = Phaser.Math.Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1);

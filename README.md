@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v16.0.0](https://img.shields.io/badge/game-v16.0.0-38bdb7)](package.json)
+[![Space Explorer v16.1.0](https://img.shields.io/badge/game-v16.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -44,17 +44,19 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **Eight hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
 - **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 201 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
 
-## Beyond the Horizon
+## Living landscapes
 
 Choose **Atlas** on the command deck to visit Lumen Gate immediately. **Land** in a campaign or New Game+ refit bay to take that ship down to the surface. Each world you clear becomes available for return trips. Solenne opens after your first campaign victory. Daily and Endless runs stay in orbit.
 
-| Vesper Nine at midday | The same ridge at midnight |
+| Flying over Aurelia | Moonlight on Lumen Gate |
 |---|---|
-| ![Spectre and the Nomad on the singing moon](docs/screenshots/surface-day.webp) | ![Headlights on the moon at night](docs/screenshots/surface-night.webp) |
+| ![Tempest crossing the hanging gardens](docs/screenshots/surface-day.webp) | ![The Nomad under the aurora](docs/screenshots/surface-night.webp) |
+
+Park beneath the aurora and watch the waterfalls, or follow a pod of rays across the clouds. Use your selected ship on six flight and skimming routes. On the other eight worlds, deploy the Nomad moon buggy or Atlas crawler.
 
 Follow the bearing in either direction. Scan two landmarks, then solve the relay to hear a recording and see a local event. Two samples per world improve the exploration vehicles. All discoveries stay in this browser. You can recall your ship at any time without losing a discovery or advancing the campaign.
 
-- **Drive** with A/D or the arrows. S brakes, Space boosts and W/S changes altitude on the Manta. Hold the corresponding controls on touchscreens.
+- **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
 - **Scan** with E or F. Match the visible notes, align the local clock or light all three switches. There is no timer, damage or fuel limit.
 - **Time and photos** use T to change the light or P to hide the controls and save a PNG. Tap the view or press Esc to bring the controls back. R recalls the ship.
 - **Rewards** include rover colours at 20, 40 and 60 discoveries, a downloadable postcard for each complete survey, Aurora hull paint at 14 recordings and a bonus film at 70 discoveries. The four campaign endings are independent of these rewards.

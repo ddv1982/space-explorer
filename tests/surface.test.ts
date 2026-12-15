@@ -13,6 +13,7 @@ describe('surface exploration', () => {
     for (const [i, world] of surfaces.entries()) {
       const level = i + 1;
       expect(await Bun.file('public/assets/surfaces/' + level + '.webp').exists()).toBe(true);
+      expect(await Bun.file('public/assets/surfaces/flow-' + level + '.webp').exists()).toBe(true);
       expect(String(world.line)).toBe('shore' + level);
       const points = route(level);
       expect(sequence(level).slice(0, 3).sort()).toEqual([0, 1, 2]);

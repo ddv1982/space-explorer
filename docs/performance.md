@@ -52,10 +52,17 @@ Opening Pause previously issued three storage probe writes. A production run wit
 
 An earlier 30-second sample had one 97.9 ms frame gap. Two fresh 30-second sector 9 boss runs used seed 18, a 390 × 844 viewport at 3×, Auto and a 1.4-second warmup on Chrome with Apple M4 Metal. Both delivered 1,800 frames and peaked at 29 draws with zero shader compiles or storage writes during the sample. The 95th percentile from pre-step to post-render was 2.5 ms in both runs. The longest frame gaps were 27.3 and 26.6 ms. Both runs stepped up from 2× to 3×. The earlier gap did not recur, so its cause remains undetermined. These timings exclude physical mobile hardware and sustained thermal load.
 
-## Beyond the Horizon (v16.0.0)
+## Living landscapes (v16.1.0)
 
-The release test checks that opening the command deck fetches neither the Surface scene nor surface artwork. The 520 KiB raw and 185 KiB gzip limits now cover core application JS. The separately loaded Surface chunk has its own 42 KiB raw and 18 KiB gzip limits. Both count toward the existing 1,950 KiB total JS limit including Phaser and 30,000 KiB distribution limit. All application chunks are checked for development code.
+The command deck loads no surface artwork or expedition code. Core application JS keeps its 520 KiB raw and 185 KiB gzip limits. The lazy Surface scene has 42 KiB raw and 18 KiB gzip budgets within 1,950 KiB total JS including Phaser and 30,000 KiB total distribution.
 
-A 390 × 844 phone layout on Vesper Nine, 1194 × 834 tablet layout on Mira Shoal, 3440 × 1440 ultrawide on Nacre and 1280 × 720 desktop on Cinderreach each ran for 11.5 seconds of boosted driving after 1.4 seconds of warmup. Chrome on Apple M4 with Metal delivered 690–691 frames per run at peak draw counts of 13, 12, 12 and 14 respectively. No shader compiled during those samples. The phone reached 3× and the tablet 1.75× in Auto. These measurements cover an emulated display on a desktop GPU. They do not predict sustained thermal performance on mobile hardware.
+The daylight shader shares one crop between the painting and its velocity map. Performance mode and sustained pressure drop the second flow samples, ice reflections and some passing sprites. The existing terrain horizon texture still drives ground lighting. No extra renderer or render target is needed.
 
-Surface lighting uses the same elevation function for tyre contacts and a 2048 × 1 horizon texture. Each pixel looks up the slope toward the sun instead of tracing through geometry. Under sustained frame pressure the game trims airborne particles and skips the ice reflection before returning to 1×.
+After a 1.6 second warm-up, each boosted 8.5 second traverse delivered 511 frames at about 60 fps in Chrome on Apple M4 with Metal. No shaders compiled during the samples. One phone-layout frame exceeded 20 ms and none exceeded 33 ms. These are emulated display sizes on a desktop GPU. They do not measure sustained mobile thermal performance.
+
+| Surface | CSS viewport | Peak draws |
+| --- | --- | ---: |
+| Vesper Nine | 390 × 844 | 14 |
+| Mira Shoal | 1194 × 834 | 12 |
+| Cinderreach | 1280 × 720 | 15 |
+| Nacre | 3440 × 1440 | 11 |

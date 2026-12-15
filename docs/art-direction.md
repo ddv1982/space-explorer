@@ -131,3 +131,9 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 - Additive glow is expensive: cap simultaneous ADD-blend layers, keep halos inside texture canvases, prefer texture-baked glow over runtime filters for pooled objects.
 - The camera colour filter is reserved for brief combat pulses. Bosses reuse their mechanical parts, charge lights and shield across phases. The core brightens and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
 - Generated textures are power-of-two where practical and reused via stable keys.
+
+## Living landscapes
+
+Keep the painted worlds in campaign order. Run `bun scripts/renderSurfaceMotion.ts` to bake one lossless 512 × 256 motion map for each 2:1 painting. Red and green encode velocity around 128. Blue below 128 adds surface ripples and above 128 adds light. Author falling water, wind and emissions in the painting's reference space. Leave architecture and silhouettes neutral.
+
+The scenery atlas uses one cell per world followed by ruins and stone. The ground vehicle sheet contains Nomad and Atlas. Run `bun run art:shipyard --profiles` to regenerate the eight side views from the same hulls used for the passage films. Keep their order aligned with `SHIP_HULL_IDS`.

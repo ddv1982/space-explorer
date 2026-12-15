@@ -1,4 +1,5 @@
 import { atlas, surveyTotal, roverPaint, finishes, choosePaint } from '@/config/atlas';
+import { getShipHull, getSelectedShipHull } from '@/config/shipHulls';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { campaignCleared, surveysFound } from '@/config/expedition';
 import { exploredSectors } from '@/config/mastery';
@@ -74,7 +75,15 @@ export function planetaryAtlas(
       { className: 'atlas__entry' },
       h('small', {}, String(level).padStart(2, '0') + '   /   ' + getLevelConfig(level).name),
       h('h2', {}, name),
-      h('p', {}, world.title + ' · ' + world.vehicle + ' / ' + vehicles[world.vehicle].perk),
+      h(
+        'p',
+        {},
+        world.title +
+          ' · ' +
+          (vehicles[world.vehicle].lift ? getShipHull(getSelectedShipHull()).name : world.vehicle) +
+          ' / ' +
+          vehicles[world.vehicle].perk
+      ),
       available
         ? journal
         : h(

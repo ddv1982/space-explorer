@@ -1,5 +1,5 @@
 import { flightX } from '../../src/utils/flightFrame';
-import { getShipHull } from '../../src/config/shipHulls';
+import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { getSystemResonance, type SupportSystemId } from '../../src/config/shipSystems';
 import { expect, openMenu, pinQualityTier, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
 
@@ -502,5 +502,32 @@ test('landing uses the campaign hull and returns to the same refit before advanc
     () => JSON.parse(localStorage.getItem('space-explorer.saveSlot.v2.autosave')!).record.playerState
   );
   expect(next).toMatchObject({ level: 8, hull: 'spectre', systems: { support: 'magnet', late: 'overdrive' } });
+  assertNoBrowserErrors();
+});
+
+test('Atlas flight keeps the selected hull after descent and switches back to wheels on land', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await pinQualityTier(page, 'low');
+  await page.addInitScript(() => {
+    localStorage.setItem('space-explorer.homecoming.v1', 'true');
+    localStorage.setItem('space-explorer.hulls.v1', JSON.stringify({ selected: 'tempest', tempest: true }));
+  });
+  await openMenu(page);
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await click('Planetary Atlas');
+  for (const [planet, frame] of [
+    ['Aurelia', SHIP_HULL_IDS.indexOf('tempest')],
+    ['Lumen Gate', 0],
+  ] as const) {
+    await click(planet);
+    await click('Land on ' + planet);
+    await click('Skip landing');
+    const vehicle = (await snapshot(page)).objects.find((o) => o.textureKey === 'surface-vehicle');
+    expect(vehicle?.frameName).toBe(String(frame));
+    await click('Recall');
+    await click('Skip departure');
+  }
   assertNoBrowserErrors();
 });

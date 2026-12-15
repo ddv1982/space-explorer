@@ -19,6 +19,7 @@ import {
  *   bun run art:shipyard                 render every SHIPYARD_SPRITES sheet
  *   bun run art:shipyard --only a,b      render only the named sheet files (no budget check)
  *   bun run art:shipyard --passage      render rear views, rays, docking ring and flight deck
+ *   bun run art:shipyard --profiles     render side views for surface flight
  *   bun run art:shipyard --hangar       render one high-resolution level pose per playable hull
  *   bun run art:shipyard --probe         render the normal-convention probe and record sample pixels
  *
@@ -202,7 +203,24 @@ if (import.meta.main) {
     await openShipyard(page);
     const onlyIndex = process.argv.indexOf('--only');
     const only = onlyIndex >= 0 ? new Set((process.argv[onlyIndex + 1] ?? '').split(',').filter(Boolean)) : null;
-    if (process.argv.includes('--passage')) {
+    if (process.argv.includes('--profiles')) {
+      const result = await page.evaluate((request) => window.renderShipSheet(request), {
+        spec: {
+          key: 'profiles',
+          file: 'profiles',
+          width: 40,
+          height: 25,
+          frames: SHIP_HULL_IDS.length,
+          pose: 'variant' as const,
+          maxBankDeg: 0,
+        },
+        density: 6.4,
+      });
+      if (!result.borderClear) throw new Error('Surface flight art touches frame border');
+      const png = join(SOURCE_DIRECTORY, '_preview-profiles.png');
+      writeFileSync(png, decodeDataUrl(result.albedo));
+      encodeWebp(png, 'public/assets/surfaces/profiles.webp', false, '94');
+    } else if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [
         ['passage', 40, 4],
         ['passage-falcon', 40, 3],

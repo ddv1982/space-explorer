@@ -1,3 +1,4 @@
+import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
 import { withCanvasTexture } from '@/utils/generatedTexture';
@@ -33,22 +34,24 @@ function tire(scene: Phaser.Scene) {
   });
 }
 
-export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
+export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, paint: number) {
   const { world, spec } = rover;
   const rgb = Phaser.Display.Color.IntegerToRGB(paint);
   const crawler = world.vehicle === 'Atlas';
-  const body = scene.add.image(0, 0, 'surface-rovers', spec.frame).setDepth(7).setTint(paint);
+  const frame = spec.lift ? SHIP_HULL_IDS.indexOf(hull) : crawler ? 1 : 0;
+  const body = scene.add.image(0, 0, 'surface-vehicle', frame).setDepth(7);
+  const height = (126 * body.frame.realHeight) / body.frame.realWidth;
   const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
   const gear = scene.add.graphics().setDepth(6.9);
   const light = (tint: number) =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(8);
   const lamp = light(0xffdd94),
-    jet = light(0x43deff),
+    jet = light(spec.lift ? getShipHull(hull).engineTint : 0x43deff),
     pool = light(world.colour);
   const wake = Array.from({ length: 30 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
-  const marks = Array.from({ length: 64 }, () => ({
+  const marks = Array.from({ length: spec.lift ? 0 : 64 }, () => ({
     x: 0,
     ink: scene.add.rectangle(0, 0, 6, 2, 0x04101e, 0.8).setDepth(3).setVisible(false),
   }));
@@ -60,7 +63,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
   let last = 0,
     cursor = 0;
   const reflection = scene.add
-    .image(0, 0, 'surface-rovers', spec.frame)
+    .image(0, 0, 'surface-vehicle', frame)
     .setDepth(3)
     .setFlipY(true)
     .setOrigin(0.5, 0.32)
@@ -74,14 +77,14 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
     const px = (x - left - deploying) * z,
       py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
     const floor = terrain(world, x);
-    const angle = -tilt;
+    const angle = spec.lift ? -tilt * direction : -tilt;
     const rise = spec.lift ? 0 : crawler ? 11 : 13;
     body
       .setPosition(px, py - rise * z)
-      .setOrigin(0.5, [0.68, 0.7, 0.62, 0.65][spec.frame])
+      .setOrigin(0.5, spec.lift ? 0.63 : crawler ? 0.65 : 0.68)
       .setFlipX(direction < 0)
       .setRotation(angle)
-      .setDisplaySize(126 * z, 126 * z)
+      .setDisplaySize(126 * z, height * z)
       .setAlpha(Math.min(1, deploy * 3));
     const { sun, day, dusk } = lighting;
     const side = sun > 0.5 ? 1 : -1;
@@ -96,16 +99,16 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)
       .setAlpha(deploy * day * (0.12 + 0.6 * dusk));
-    reflection.setVisible(!!spec.lift && lighting.reflections && world.vehicle === 'Glider');
+    reflection.setVisible(lighting.detail && world.vehicle === 'Skimming');
     if (reflection.visible)
       reflection
         .setPosition(px, base + (y - 2 * floor) * z)
         .setFlipX(direction < 0)
-        .setDisplaySize(126 * z * deploy, 84 * z * deploy)
+        .setDisplaySize(126 * z * deploy, height * 0.67 * z * deploy)
         .setRotation(-angle)
         .setAlpha(0.28);
     const bx = px + 54 * z * direction,
-      by = py - (rise + 13 + direction * tilt * 52) * z;
+      by = py - (rise + 13 - direction * angle * 52) * z;
     beam.clear().fillGradientStyle(0xfff9cd, 0xfff9cd, 0xffe6a1, 0xffe6a1, 0.28 * deploy, 0.02, 0.02, 0.02);
     const reach = px + direction * 164 * z;
     beam.fillTriangle(bx, by, reach, by + 9 * z, reach, by + (65 + rise) * z);
@@ -119,7 +122,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, paint: number) {
       .setAlpha((0.9 - 0.48 * day) * deploy)
       .setRotation(angle);
     jet
-      .setPosition(px - 55 * z * direction, py - (rise + 10) * z)
+      .setPosition(px - 55 * z * direction, py - (rise + 10 + direction * angle * 55) * z)
+      .setRotation(angle)
       .setDisplaySize((boost ? 95 : 47) * z, 24 * z)
       .setAlpha(deploy * (spec.lift || boost ? 0.93 : 0.22));
     shadow
