@@ -123,7 +123,10 @@ export class VictoryScene extends Phaser.Scene {
   private createSummary(onContinue: () => void): HTMLElement {
     const finalScore = getRunSummary(this.registry).finalScore;
     const state = getPlayerState(this.registry);
-    const discoveries = surveysFound(state.surveys ?? 0) + surveysFound(state.passages ?? 0);
+    const discoveries =
+      surveysFound(state.surveys ?? 0) +
+      surveysFound(state.passages ?? 0) +
+      (state.fieldwork?.claims.reduce((n, m) => n + surveysFound(m), 0) ?? 0);
     const daily = state.voyage?.mode === 'daily';
     const totalLevels = daily ? 3 : getTotalLevels();
     const { best, isNewBest } = finishRun(state, finalScore, true);

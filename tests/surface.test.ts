@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { surfaces, vehicles } from '../src/config/surfaces';
-import { Rover, terrain, tileWidth } from '../src/systems/exploration/rover';
+import { terrain, siteSizes } from '../src/systems/exploration/terrain';
+import { Rover } from '../src/systems/exploration/rover';
 import { cargo, route, sequence, target } from '../src/systems/exploration/survey';
 import { recordDiscovery, atlas, surveyTotal } from '../src/config/atlas';
 import { getTotalLevels } from '../src/config/LevelsConfig';
@@ -19,7 +20,7 @@ describe('surface exploration', () => {
       expect(sequence(level).slice(0, 3).sort()).toEqual([0, 1, 2]);
       const rover = new Rover(world, cargo([]));
       let mask = 0;
-      for (let step = 0; step < 5; step++) {
+      for (let step = 0; step < points.length; step++) {
         const index = target(points, rover.x, mask);
         expect(index).toBeGreaterThanOrEqual(0);
         if (index === 2) expect(mask & 3).toBe(3);
@@ -32,7 +33,13 @@ describe('surface exploration', () => {
         mask |= 1 << index;
       }
       expect(target(points, rover.x, mask)).toBe(-1);
-      expect(terrain(world, -125)).toBeCloseTo(terrain(world, tileWidth - 125));
+      for (const region of [1, 2])
+        expect(await Bun.file('public/assets/regions/' + level + '-' + region + '.webp').exists()).toBe(true);
+      points.forEach((point, i) => {
+        const half = siteSizes[i] * 0.5;
+        expect(terrain(world, point - half)).toBe(terrain(world, point));
+        expect(terrain(world, point + half)).toBe(terrain(world, point));
+      });
     }
   });
   test('landing twice gives the same permanent sample once, even without storage', () => {

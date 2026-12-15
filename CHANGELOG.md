@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [17.0.0] - 2026-12-15
+
+### Living Worlds
+
+- Select a landing site on the planet after a mission or from the refit bay. Each world has three regions, with connected terrain, local weather and a hidden discovery.
+- Trace a storm to restore its station. Earn campaign points, a limited number of credits and a choice of one bonus for the next sector. Free exploration in the Atlas preserves discoveries without changing scores.
+- Fly in your selected hull or drive over level foundations and textured Phaser terrain. The redesigned surface controls keep your score and location separate from the actions on small screens.
+- Hear new ElevenLabs sounds for descent, touchdown, recall, docking and launch.
+- Stronger builds add modest encounter pressure after the opening sectors on Pilot and higher. Existing saves and original Atlas rewards carry over.
+- The fleet now responds to your choices throughout the campaign. Nine new or revised voice performances lead into four outcomes without a final choice menu.
+
 ## [16.1.0] - 2026-12-15
 
 ### Living landscapes

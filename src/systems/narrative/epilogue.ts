@@ -11,15 +11,16 @@ export interface Shot {
   voice?: Line;
 }
 
-/** Give each decision its own last image. A personal reply never replaces that ending. */
+/** Open with a consequence from this flight. A personal reply never replaces that ending. */
 export function closingShots(state: PlayerStateData): Shot[] {
   const ending = resolution(state);
   const response = finalReply(state);
-  const shots: Shot[] = [{ view: 'cradle', label: ending.title, text: ending.line }];
+  const shots: Shot[] = [];
   function say(view: View, voice: Line, label?: string) {
     const [speaker, text] = story.script[voice];
     shots.push({ view, voice, label: label ?? story.voices[speaker].name, text });
   }
+  say('cradle', ending.call, ending.title);
   say('departure', ending.reply, 'Kestrel   /   Open channel');
   switch (ending.id) {
     case 'guardian':

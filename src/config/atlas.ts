@@ -44,3 +44,29 @@ export function roverPaint(book: number[]) {
 export function choosePaint(i: number) {
   if (finishes[i]?.required <= surveyTotal(atlas())) paint.set(i);
 }
+
+// Keep the original journal and its 70-discovery rewards readable by older versions.
+const extras = createStoredPreference('space-explorer.regional.v1', (value) =>
+  Array.from({ length: 14 }, (_, i) => {
+    const mask = Array.isArray(value) ? value[i] : 0;
+    return Number.isInteger(mask) && mask >= 0 && mask <= 3 ? Number(mask) : 0;
+  })
+);
+export function regionalBook(book = atlas()) {
+  const local = extras.get(),
+    saved = extras.reload();
+  return book.map((mask, i) => mask | ((local[i] | saved[i]) << 5));
+}
+export function regionalMask(level: number) {
+  return regionalBook()[level - 1];
+}
+export function logRegion(level: number, index: number) {
+  if (index < 5) recordDiscovery(level, index);
+  else {
+    const local = extras.get(),
+      saved = extras.reload();
+    saved[level - 1] |= 1 << (index - 5);
+    extras.set(saved.map((mask, i) => mask | local[i]));
+  }
+  return regionalMask(level);
+}

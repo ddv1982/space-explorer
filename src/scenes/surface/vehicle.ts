@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import type { Light } from './light';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Rover } from '@/systems/exploration/rover';
-import { terrain } from '@/systems/exploration/rover';
+import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 
 function tire(scene: Phaser.Scene) {

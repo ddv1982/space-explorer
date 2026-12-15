@@ -6,8 +6,6 @@ import type { ShipHullId, Discipline } from '@/config/shipHulls';
 
 export interface PlayerStateData {
   level: number;
-  /** Confirmed only at the last crossing. Survey flags remain intact. */
-  decision?: import('@/config/story/memory').Ending;
   /** Selected ship hull; absent on older saves (defaults to Vanguard). */
   hull?: ShipHullId;
   discipline?: Discipline;
@@ -15,7 +13,8 @@ export interface PlayerStateData {
   voyage?: import('@/systems/expedition/modes').Voyage;
   /** Points earned this run. It only goes up, so two runs can be compared whatever was bought. */
   score: number;
-  /** Credits spent on upgrades. Credits are earned one per point, so the balance is `score - creditsSpent`. */
+  fieldwork?: import('../exploration/rewards').Fieldwork;
+  /** Shop spending is independent of non-spendable survey points. */
   creditsSpent: number;
   /**
    * Seeds this run's waves and sky. RETRY keeps it, so a lost run can be replayed as it was; a new run

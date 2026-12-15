@@ -1,0 +1,121 @@
+import type { Surface } from './surfaces';
+
+// Entries follow the three landing corridors, then the weather signal and hidden location.
+type RegionPlan = [coast: string, front: string, refuge: string, weather: string, secret: string, discovery: string];
+export const regions: Record<Surface['event'], RegionPlan> = {
+  shoal: [
+    'Waterfall coast',
+    'Tidal fjords',
+    'Crystal beach',
+    'Aurora rain',
+    'Ferryman’s bell',
+    'Each pulse of the curtain rings a tiny bell beneath the sand.',
+  ],
+  leviathan: [
+    'Frozen observatory',
+    'Cyclone eye',
+    'Subglacial sanctuary',
+    'Whiteout',
+    'Icebound nursery',
+    'The youngest leviathans huddle in a warm current below the shelf.',
+  ],
+  embers: [
+    'Lava fields',
+    'Crater rim',
+    'Abandoned foundry',
+    'Ashfall',
+    'Kiln ledger',
+    'A baker recorded the safest escape route on the back of a recipe.',
+  ],
+  clock: [
+    'Clockwork city',
+    'Generator banks',
+    'Floating docks',
+    'Electrical front',
+    'Station zero',
+    'A stopped watch marks the minute the first ship came home.',
+  ],
+  nursery: [
+    'Lantern forest',
+    'Coral gardens',
+    'Nesting grounds',
+    'Spore bloom',
+    'Hatching pool',
+    'The coral opens into a sheltered passage for newborn rays.',
+  ],
+  beacon: [
+    'Ship graveyard',
+    'Buried settlement',
+    'Sandstone canyon',
+    'Dust wall',
+    'School shelter',
+    'There is one hand-drawn star for every child the ferry rescued.',
+  ],
+  choir: [
+    'Crystal valley',
+    'Singing caves',
+    'Lunar ridge',
+    'Meteor shower',
+    'Echo chamber',
+    'A fifteenth note answers from deep inside the ridge.',
+  ],
+  windows: [
+    'Eclipse city',
+    'Hidden harbour',
+    'Cathedral',
+    'Shadow fog',
+    'Lantern stair',
+    'Each household left one lamp burning for the night ferries.',
+  ],
+  sails: [
+    'Solar factory',
+    'Energy collectors',
+    'Industrial ruins',
+    'Plasma storm',
+    'Last loom',
+    'A sail of hammered gold still bears the names of its makers.',
+  ],
+  gravity: [
+    'Gravity valley',
+    'Floating islands',
+    'Inverted ruins',
+    'Gravity shear',
+    'Anchor well',
+    'A thread of dust points straight to the old navigation core.',
+  ],
+  garden: [
+    'Hanging gardens',
+    'Waterfall city',
+    'Flooded sanctuary',
+    'Cloudburst',
+    'Seed library',
+    'Every tree in the valley grew from a single packet of seeds.',
+  ],
+  suns: [
+    'Mirror ocean',
+    'Crystal islands',
+    'Twin-sun coast',
+    'Solar frost',
+    'Prism chamber',
+    'Light from one sun arrives here a heartbeat after the other.',
+  ],
+  migration: [
+    'Cloud nursery',
+    'Migration route',
+    'Sky sanctuary',
+    'Thunderhead',
+    'Quiet slipstream',
+    'The calves sing softly as the air goes still.',
+  ],
+  dawn: [
+    'First lighthouse',
+    'Solar temple',
+    'Dawn valley',
+    'Solar flare',
+    'Keeper’s window',
+    'Fourteen worlds shine in the glass. The keeper left the lamp for you.',
+  ],
+};
+export const landings = [0, 6100, 11800] as const;
+export type Region = 0 | 1 | 2;
+export const regionAt = (x: number): Region => (x < 5100 ? 0 : x < 10800 ? 1 : 2);

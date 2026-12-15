@@ -30,7 +30,8 @@ export function createWeather(
   depth: number,
   flip = false,
   rings = false,
-  regional = true
+  regional = true,
+  shared?: ReturnType<typeof forecast>
 ) {
   if (!scene.textures.exists('atmosphere')) return;
   const [surface, , high, phase] = worlds[level - 1];
@@ -42,7 +43,7 @@ export function createWeather(
   if (!detail && !clouds) return;
   const profile = SECTOR_PATHS[level - 1].weather;
   const ionized = detail && getPlayerState(scene.registry).voyage?.mode === 'plus';
-  const f = forecast(profile, seed, level, rings, ionized);
+  const f = shared ?? forecast(profile, seed, level, rings, ionized);
   const layer = atmosphere(scene, detail ? key : 'atmosphere')
     .setDepth(depth + 0.05)
     .setVisible(false);
@@ -65,7 +66,7 @@ export function createWeather(
   const time = [0, 0, 0, 0],
     cell = [0, f.radius, f.span, f.aspect],
     strike = [0, 0, 0, 0];
-  return (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0) => {
+  const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
     if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
     const reach = d * 0.58;
@@ -101,4 +102,5 @@ export function createWeather(
       .setUniform('uStrike', strike);
     return strike[2] * exposure;
   };
+  return Object.assign(draw, { forecast: f });
 }

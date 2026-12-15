@@ -1,0 +1,67 @@
+import Phaser from 'phaser';
+import { type Surface } from '@/config/surfaces';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { createSeededRandom } from '@/utils/seededRandom';
+import type { Weather } from './navigation';
+
+// The selected front occupies the middle corridor. The landing beach and
+// remote shelter stay clear. Activity follows the orbital weather clock.
+export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) {
+  const random = createSeededRandom(world.title);
+  const { event, colour } = world;
+  const rain = event === 'garden' || event === 'shoal' || event === 'migration';
+  const dust = event === 'beacon' || event === 'windows';
+  const rising = event === 'gravity' || event === 'embers' || event === 'sails' || event === 'dawn';
+  const bolt = scene.add.graphics().setDepth(-3);
+  const cloud = scene.add.rectangle(0, 0, 1, 1, 0x10213e).setOrigin(0).setDepth(-4);
+  const charge = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setTint(colour).setDepth(-3);
+  const particles = Array.from({ length: 104 }, (_, i) => ({
+    x: random(),
+    y: random(),
+    phase: random(),
+    speed: 0.56 + random() * 0.72,
+    sprite: scene.add
+      .image(0, 0, PARTICLE_ATLAS, dust ? PARTICLE.smoke : rain ? PARTICLE.flare : PARTICLE.glow)
+      .setTint(event === 'leviathan' ? 0xdff6ff : colour)
+      .setDepth(i % 3 ? 5 : 9),
+  }));
+  let lastTime = 0;
+  return (x: number, time: number, detail: boolean, restored: boolean, arrival: number) => {
+    const { width: w, height: h } = scene.scale;
+    forecast.advance((time - lastTime) * 1000);
+    lastTime = time;
+    const band = Phaser.Math.SmoothStep(x, 4700, 6200) * (1 - Phaser.Math.SmoothStep(x, 9500, 11200));
+    const power = band * forecast.activity * (restored ? 0.42 : 1);
+    cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
+    const flash = detail && time > 0 ? forecast.echo : 0;
+    bolt.clear();
+    if (power * flash > 0.16) {
+      let x = w * (0.26 + forecast.fork * 0.52);
+      const step = h * 0.038;
+      for (let i = 0; i < 8; i++) {
+        const next = x + step * Math.sin(i * 17 + forecast.fork * 72);
+        bolt.lineStyle(2, 0xecfcff, Math.min(0.78, flash * power)).lineBetween(x, (i + 2) * step, next, (i + 3) * step);
+        x = next;
+      }
+    }
+    charge
+      .setPosition(w * (0.26 + forecast.fork * 0.52), h * 0.27)
+      .setDisplaySize(w * 0.95, h * 0.91)
+      .setAlpha(power * (0.21 + flash * 0.57));
+    for (let i = 0; i < particles.length; i++) {
+      const { x: u, y: v, phase, speed, sprite } = particles[i];
+      sprite.setVisible(power > 0.01 && (detail || i < 36));
+      if (!sprite.visible) continue;
+      const wind = forecast.wind * speed;
+      const swirl = event === 'leviathan' || event === 'gravity';
+      const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
+      const px = Phaser.Math.Wrap(u * w + wind * (dust ? 140 : 48), -size, w + size);
+      const py = Phaser.Math.Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
+      sprite
+        .setPosition(px + (swirl ? Math.sin(phase * 6 + time * 2) * 44 : 0), py)
+        .setRotation(rain ? -0.28 : wind * 0.26)
+        .setDisplaySize(size, rain ? speed * 55 : size)
+        .setAlpha(power * (dust ? 0.28 : 0.68) * (0.7 + 0.3 * Math.sin(time + phase * 6)));
+    }
+  };
+}

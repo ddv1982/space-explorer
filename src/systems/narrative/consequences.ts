@@ -29,64 +29,72 @@ export function finalReply(state: History): Line | undefined {
       return rescued(mask, 2) ? 'dawnFleet' : undefined;
   }
 }
-type History = Pick<PlayerStateData, 'rescues' | 'passages' | 'freed' | 'truce' | 'veyra' | 'korven' | 'decision'>;
+type History = Pick<
+  PlayerStateData,
+  'rescues' | 'passages' | 'freed' | 'truce' | 'veyra' | 'korven' | 'ferry' | 'fieldwork'
+>;
 export function allied(rescues: number, truce = false) {
   return surveysFound(rescues) + Number(truce) >= 2;
 }
-export function bridgeRequirements(state: History) {
-  const folded = Array.from({ length: getTotalLevels() }, (_, i) => surveyBit(i + 1, 2)).some((bit) =>
-    hasSurvey(state.passages ?? 0, bit)
-  );
-  return { folded, allies: allied(state.rescues ?? 0, state.truce), family: surveysFound(state.freed ?? 0) >= 2 };
+// Only this flight's repairs count. A relay and a weather station on the
+// same planet still give the fleet a single point on the network.
+function routeHistory(state: History) {
+  const stations = state.fieldwork?.claims.filter((mask) => mask & (4 | 32)).length ?? 0;
+  let fold = false;
+  for (let sector = 1; sector < getTotalLevels(); sector++) {
+    if (hasSurvey(state.passages ?? 0, surveyBit(sector, 2))) {
+      fold = true;
+      break;
+    }
+  }
+  const fleet =
+    surveysFound(state.rescues ?? 0) +
+    Number(!!state.truce) +
+    Number(state.korven === 'ally') +
+    Number(state.ferry === 'safe');
+  return { network: stations >= 3, fold, fleet, family: surveysFound(state.freed ?? 0) >= 2 };
 }
-export function canBridge(state: History) {
-  const { folded, allies, family } = bridgeRequirements(state);
-  return folded && allies && family;
-}
-export const finales = {
+
+const finales = {
   home: {
     title: 'Homecoming',
-    line: 'Kestrel follows your lights home.',
-    choice: 'Lead Kestrel home. Leave the gate unattended.',
     reply: 'home',
     last: 'Every window in the harbour lights up.',
   },
   guardian: {
     title: 'The Guardian',
-    line: 'You stay to keep the crossing open.',
-    choice: 'Send the fleet home. Stay to tend the light.',
     reply: 'guardian',
     last: 'The next lost ship hears your voice.',
   },
   signal: {
     title: 'The Last Signal',
-    line: 'Kestrel clears the gate. You sever the link.',
-    choice: 'Close the gate for good. No more warnings.',
     reply: 'signal',
     last: 'For the first time, tomorrow is quiet.',
   },
   dawn: {
     title: 'Eternal Dawn',
-    line: 'The fleet and the rays carry the signal together.',
-    choice: 'Share the watch with the fleet and the rays.',
     reply: 'dawn',
     last: 'Two worlds wake under the same dawn.',
   },
 } as const;
-/** Contacts unlock routes. Only a deliberate departure commits one. */
-export function routes(state: History): Ending[] {
-  const log = state.passages ?? 0;
-  const cut = hasSurvey(log, surveyBit(getTotalLevels(), 0));
-  const stay = hasSurvey(log, surveyBit(getTotalLevels(), 1));
-  const available: Ending[] = ['home'];
-  if (cut) available.push('signal');
-  if (stay) available.push('guardian');
-  if (cut && stay && canBridge(state)) available.push('dawn');
-  return available;
-}
 
+// Final contacts provide memories and points. No last-minute signal or
+// menu overrides the network, family and crew the pilot brought here.
 export function resolution(state: History) {
-  const available = routes(state);
-  const id = state.decision && available.includes(state.decision) ? state.decision : available[available.length - 1];
-  return { id, ...finales[id] };
+  const { network, fold, fleet, family } = routeHistory(state);
+  let id: Ending = 'home';
+  let call: Line = 'harbourCall';
+  if (family) {
+    if (fleet >= 2 && (network || fold)) {
+      id = 'dawn';
+      call = network ? 'lightCall' : 'chorusCall';
+    } else {
+      id = 'signal';
+      call = 'releaseCall';
+    }
+  } else if (network || (fold && (state.veyra === 'rescued' || state.veyra === 'towed'))) {
+    id = 'guardian';
+    call = network ? 'stationCall' : 'keeperCall';
+  }
+  return { id, call, ...finales[id] };
 }

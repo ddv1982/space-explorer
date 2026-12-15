@@ -44,7 +44,7 @@ export function crossingView(
   freeze.onclick = toggle;
   advance.onclick = skip;
   function key(e: KeyboardEvent) {
-    if (e.repeat) return;
+    if (e.repeat || layer.hidden) return;
     if (e.code === 'KeyR' && !stay.hidden) stay.click();
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -58,6 +58,9 @@ export function crossingView(
   window.addEventListener('keydown', key);
   return {
     speak: radio.speak,
+    suspend(hidden: boolean) {
+      layer.hidden = hidden;
+    },
     say(message: string, instruction: string) {
       if (caption.textContent !== message) caption.textContent = message;
       if (hint.textContent !== instruction) hint.textContent = instruction;

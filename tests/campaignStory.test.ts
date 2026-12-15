@@ -3,7 +3,7 @@ import { surveyBit } from '../src/config/expedition';
 import { chapters } from '../src/config/story/chapters';
 import { chapterLines, openingCall } from '../src/systems/narrative/dialogue';
 import { closingShots } from '../src/systems/narrative/epilogue';
-import { routes, resolution } from '../src/systems/narrative/consequences';
+import { resolution } from '../src/systems/narrative/consequences';
 import {
   getPlayerState,
   getRunSummary,
@@ -37,10 +37,8 @@ test('crew calls depend on who made it out, including the memory ECHO shares wit
 });
 
 const passages = surveyBit(14, 0) + surveyBit(14, 1) + surveyBit(5, 2);
-test('confirming an earlier route keeps both discoveries and the personal reply before the last image', () => {
-  const { registry, state } = flight({ level: 14, passages, rescues: 34, freed: 3, veyra: 'rescued' });
-  expect(routes(state)).toEqual(['home', 'signal', 'guardian', 'dawn']);
-  state.decision = 'guardian';
+test('keeping watch follows Veyra’s rescue and the earlier fold, with her reply before the last image', () => {
+  const { registry, state } = flight({ level: 14, passages, rescues: 34, freed: 1, veyra: 'rescued' });
   expect(finishCrossing(registry, state)).toBe('Epilogue');
   const end = getPlayerState(registry);
   expect(end.passages).toBe(passages);
@@ -49,17 +47,16 @@ test('confirming an earlier route keeps both discoveries and the personal reply 
     closingShots(end)
       .map((shot) => shot.voice)
       .filter(Boolean)
-  ).toEqual(['guardian', 'stay', 'watch', 'future']);
-  expect(resolution({ ...end, decision: 'dawn', freed: 0 }).id).toBe('guardian');
+  ).toEqual(['keeperCall', 'guardian', 'stay', 'watch', 'future']);
 });
 
 test('New Game+ remembers one victory, freezes that memory in a slot and keeps it out of other modes', () => {
-  const { state } = flight({ level: 14, passages, decision: 'signal', ferry: 'missing', korven: 'ally' });
+  const { state } = flight({ level: 14, passages, freed: 3, ferry: 'missing', korven: 'ally' });
   finishRun(state, 8000, true);
-  finishRun({ ...state, decision: 'home' }, 200, false);
+  finishRun({ ...state, freed: 0 }, 200, false);
   const plus = flight(departure('plus', 19));
   const saved = createSaveSlotRecord('slot-1', plus.state, getRunSummary(plus.registry));
-  finishRun({ ...state, decision: 'home' }, 9000, true);
+  finishRun({ ...state, freed: 0 }, 9000, true);
   const v = readVoyage(saved.playerState.voyage);
   expect(v?.memory).toEqual({ ending: 'signal', ferry: 'missing', korven: true });
   expect(openingCall(1, chapters[0], v)).toBe('againCut');

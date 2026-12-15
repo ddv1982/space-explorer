@@ -47,7 +47,7 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   const flow = new GameSceneFlowController();
   flow.reset(state.remainingLives);
   const levelManager = new LevelManager();
-  levelManager.init(state.level, state.voyage);
+  levelManager.init(state.level, state.voyage, state);
   const levelConfig = levelManager.getLevelConfig();
   const variation = createRunVariation(state.runSeed, state.level);
   const section = getActiveSection(levelConfig, 0);

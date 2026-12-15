@@ -1,24 +1,35 @@
 import Phaser from 'phaser';
+import { front } from './plates';
 import { surfaces, type Surface } from '@/config/surfaces';
-import { terrain, tileWidth, type Rover } from '@/systems/exploration/rover';
+import type { Rover } from '@/systems/exploration/rover';
+import { extent } from '@/systems/exploration/survey';
+import { scenery, terrain } from '@/systems/exploration/terrain';
+import { landings } from '@/config/regions';
+import { relief } from './relief';
+import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
+import { getVisualQualityTier } from '@/config/visualQuality';
 import { withCanvasTexture } from '@/utils/generatedTexture';
-import { createSeededRandom } from '@/utils/seededRandom';
 import type { Light } from './light';
 
+// Twelve units per sample cover the entire route, including the western spur.
+const tileWidth = 2048;
+const spacing = 12;
 // Pack height and the steepest angle to the horizon on either side into a strip.
 // A shadow query at any hour then costs one lookup, including on mobile.
 function skyline(scene: Phaser.Scene, world: Surface) {
   return withCanvasTexture(scene, 'surface-ground', tileWidth, 1, (ctx) => {
     const row = ctx.createImageData(tileWidth, 1);
-    const heights = Float32Array.from({ length: tileWidth }, (_, i) => terrain(world, i));
+    const heights = Float32Array.from({ length: tileWidth }, (_, i) =>
+      terrain(world, (i > (extent + 2100) / spacing ? i - tileWidth : i) * spacing)
+    );
     for (let i = 0; i < tileWidth; i++) {
       const y = heights[i];
       row.data[i * 4] = 128 + y;
       for (const side of [-1, 1]) {
         let slope = 0;
-        for (let distance = 6; distance < 820; distance += 8) {
+        for (let distance = 1; distance * spacing < 820; distance++) {
           const x = (i + side * distance + tileWidth) % tileWidth;
-          slope = Math.max(slope, (heights[x] - y) / distance);
+          slope = Math.max(slope, (heights[x] - y) / (distance * spacing));
         }
         row.data[i * 4 + (side < 0 ? 1 : 2)] = slope * 255;
       }
@@ -46,13 +57,14 @@ uniform vec4 uRock;
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
-  vec3 row=texture2D(uProfile,vec2(fract((p.x+.5)/2048.),.5)).rgb;
+  vec3 row=texture2D(uProfile,vec2(fract((p.x+6.)/24576.),.5)).rgb;
   float depth=p.y+row.r*255.-128.;
   if(depth<0.) discard;
   float horizon=mix(row.g,row.b,step(.5,uDay.x));
   float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z;
-  vec2 uv=vec2(p.x*.00059,depth*.0012+p.y*.00062);
+  vec2 uv=vec2(p.x*.00052+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*.012)*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
+  grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.72,1.51)+.38)*2.-1.)).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
@@ -72,29 +84,27 @@ void main(){
   gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
 }`;
 
-export function ground(scene: Phaser.Scene, rover: Rover) {
+export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const { world } = rover;
-  const rand = createSeededRandom(world.title);
   const ice = world.vehicle === 'Skimming';
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
+  const pads = [...sites, ...landings];
+  const plants = scenery(world);
+  if (!ice && getVisualQualityTier() !== 'low' && runtimePerformanceBudget.pressure < 3) {
+    return relief(scene, rover, plants, pads);
+  }
   const floor = scene.add
     .shader({ name: 'SurfaceRock', fragmentSource, initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 } }, 0, 0, 1, 1, [
       skyline(scene, world),
       'surface-basalt',
-      'surface-sky',
+      front,
     ])
     .setDepth(2);
   const tile = surfaces.indexOf(world);
-  const props = Array.from({ length: 36 }, (_, i) => {
-    const far = i < 24;
-    // The first fourteen cells follow campaign order. The last two are ruins and stone.
-    const frame = far ? (i % 5 ? tile : 14) : 15;
-    const sprite = scene.add
-      .image(0, 0, 'surface-scenery', frame)
-      .setOrigin(0.5, 0.91)
-      .setDepth(far ? 0 : 10);
-    sprite.setTint(far ? 0xb7cbe3 : 0x151d35);
-    return { sprite, far, offset: rand() * 300 + i * 183, size: 54 + rand() ** 2 * 156 };
+  const props = plants.map(({ x, size }) => {
+    const support = terrain(world, x);
+    const sprite = scene.add.image(0, 0, 'surface-scenery', tile).setOrigin(0.5, 0.91).setDepth(0).setTint(0xb7cbe3);
+    return { sprite, x, y: support, size };
   });
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
@@ -108,6 +118,7 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
     day[1] = light.angle;
     day[2] = light.day;
     day[3] = light.dusk;
+    if (ice) floor.textures[2] = light.reflection;
     rock[3] = Number(ice && light.detail);
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
@@ -128,14 +139,15 @@ export function ground(scene: Phaser.Scene, rover: Rover) {
         .setUniform('uRock', rock)
         .setUniform('uLamp', lamp)
         .setUniform('uView', light.view);
-    props.forEach(({ sprite, offset, size, far }) => {
-      const scroll = left * (far ? 0.58 : 1.55);
-      const x = Phaser.Math.Wrap(offset - scroll, -220, 4180);
-      sprite.setVisible(x <= span + 210);
-      if (!sprite.visible) return;
-      const y = far ? Math.min(terrain(world, left + x) - 2, -15) : -180 + size * 0.1;
-      if (far) sprite.setAlpha((0.36 + 0.46 * light.day) * Phaser.Math.SmoothStep(Math.abs(x - span * 0.46), 32, 153));
-      sprite.setPosition(x * z, base - y * z).setDisplaySize(size * z, size * z * (far ? 1 : 0.72));
-    });
+    for (const { sprite, x, y, size } of props) {
+      const offset = x - left;
+      sprite.setVisible(offset >= -size && offset <= span + size);
+      if (sprite.visible)
+        sprite
+          .setAlpha((0.38 + 0.44 * light.day) * Phaser.Math.SmoothStep(Math.abs(x - rover.x), 28, 150))
+          .setPosition(offset * z, base - y * z)
+          .setDisplaySize(size * z, size * z);
+    }
+    return { left, base, z };
   };
 }

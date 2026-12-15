@@ -490,6 +490,7 @@ test('landing uses the campaign hull and returns to the same refit before advanc
   const land = page.getByRole('button', { name: 'Land on Vesper Nine' });
   await land.click();
   await waitForScene(page, 'Surface');
+  await page.getByRole('button', { name: /Fly to / }).click();
   await page.getByRole('button', { name: 'Skip landing' }).click();
   expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-spectre')).toBe(true);
   await page.getByRole('button', { name: 'Recall', exact: true }).click();
@@ -523,6 +524,7 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
   ] as const) {
     await click(planet);
     await click('Land on ' + planet);
+    await page.getByRole('button', { name: /Fly to / }).click();
     await click('Skip landing');
     const vehicle = (await snapshot(page)).objects.find((o) => o.textureKey === 'surface-vehicle');
     expect(vehicle?.frameName).toBe(String(frame));

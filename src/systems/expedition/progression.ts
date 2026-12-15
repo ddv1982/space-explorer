@@ -61,7 +61,7 @@ export function finishCrossing(registry: PlayerStateRegistry, state: PlayerState
   }
   syncHullUnlocks(state);
   const destination = crossingDestination(state);
-  const changes = { score: state.score, passages: state.passages, decision: state.decision };
+  const changes = { score: state.score, passages: state.passages };
   if (destination.scene === 'Game') {
     const hp = getPlayerMaxHp(state);
     const { next } = destination;
@@ -93,7 +93,8 @@ export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = fa
       state.upgrades.shield +
         getShipHull(state.hull).startingShields +
         Number(earnedLaunchShield(state)) +
-        Number(state.discipline === 'guard')
+        Number(state.discipline === 'guard') +
+        Number(state.fieldwork?.kit?.sector === state.level + 1 && state.fieldwork.kit.item === 'Barrier')
     ),
   });
   syncHullUnlocks(next);

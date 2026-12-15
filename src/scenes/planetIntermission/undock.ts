@@ -83,7 +83,7 @@ function departureShot(scene: Phaser.Scene, bay: Bay) {
     }
     if (t >= 0.24 && !ignited) {
       ignited = true;
-      audioManager.playSfx('undock');
+      audioManager.flight.play('launch');
     }
     const bank = -Math.sin(climb * Math.PI);
     const shipWidth = lerp(unit * 0.68, Math.min(span * 0.52, 405), track);
@@ -109,6 +109,7 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
   function finish() {
     if (done || paused) return;
     done = true;
+    audioManager.flight.stop();
     view?.destroy();
     view = undefined;
     onComplete();
@@ -132,7 +133,6 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
             undefined,
             bay.hull.name + '   /   UNDOCKING'
           );
-          audioManager.playDiscoveryNote(5, 0.6);
         }
         draw(t, step);
         view.progress(t);
@@ -144,6 +144,7 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
       if (t >= 1) finish();
     },
     destroy() {
+      audioManager.flight.stop();
       view?.destroy();
       if (paused) audioManager.setPaused('gameplay', false);
     },

@@ -1,3 +1,4 @@
+import { fieldSupport } from './fieldSupport';
 import { combatWidth } from '@/utils/flightFrame';
 import { CommandWing, Interception } from './command';
 import { Signature } from './signature';
@@ -56,13 +57,16 @@ export class Battlefield {
   private readonly path: FlightPath;
   private notes = 3;
   private duelTime = 0;
+  private readonly support: ReturnType<typeof fieldSupport>;
   private repairGlow = 0;
   constructor(
     private s: BattlefieldContext,
     private getBoss: () => Boss | null
   ) {
     const { scene, enemyPool, collisionManager } = s;
-    const { level, runSeed } = getPlayerState(scene.registry);
+    const state = getPlayerState(scene.registry);
+    const { level, runSeed } = state;
+    this.support = fieldSupport(s, state);
     this.level = level;
     this.next = level === 1 ? 9800 : 5100;
     this.equipment = loadout(s);
@@ -278,6 +282,7 @@ export class Battlefield {
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);
+    this.support?.(dt);
     const { player, director } = this.s;
     if (player.isAlive && player.hp < player.maxHp && director.claimRepair()) {
       player.hp = Math.min(player.maxHp, player.hp + 1);

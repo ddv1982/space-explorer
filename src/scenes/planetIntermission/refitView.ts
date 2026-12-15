@@ -234,7 +234,11 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   continueButton.addEventListener('click', config.onContinue);
 
   const { surveys = 0, passages = 0 } = config.state;
-  const totalFound = surveysFound(surveys) + surveysFound(passages);
+  const totalFound =
+    surveysFound(surveys) +
+    surveysFound(passages) +
+    (config.state.fieldwork?.claims.reduce((n, m) => n + surveysFound(m), 0) ?? 0);
+  const kit = config.state.fieldwork?.kit;
   const recent = flightLog(config.state).find((entry) => entry.level === config.state.level);
   const log = h('button', { type: 'button', className: 'ui-btn refit__tool', 'aria-haspopup': 'dialog' }, 'Flight log');
   log.onclick = () => {
@@ -276,7 +280,13 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     'div',
     { className: 'refit__planet' },
     h('p', { className: 'refit__class' }, config.profile.classification),
-    h('p', { className: 'refit__orbit' }, `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`),
+    h(
+      'p',
+      { className: 'refit__orbit' },
+      kit?.sector === config.state.level + 1
+        ? 'NEXT  ·  ' + kit.item.toUpperCase()
+        : `DISCOVERIES   ·   ${String(totalFound).padStart(2, '0')}`
+    ),
     starChart(config.state.level),
     hangar,
     land

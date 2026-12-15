@@ -437,45 +437,6 @@ export const SFX = {
     jitter: 0,
     maxVoices: 1,
   },
-  undock: {
-    layers: [
-      // The drive spools up...
-      { source: 'sine', freq: [90, 760], attack: 0.55, decay: 0.3, gain: 0.5, fm: { ratio: 0.5, index: 2.5 } },
-      { source: 'noise', filter: { type: 'bandpass', freq: [260, 5200], q: 2 }, attack: 0.7, decay: 0.12, gain: 0.4 },
-      // ...and the ship punches through.
-      puff(0.8, 0.7, 0.7, 2600, 320),
-      puff(0.8, 1.2, 0.9, 400, 60),
-      {
-        source: 'noise',
-        filter: { type: 'highpass', freq: [5200, 1400] },
-        attack: 0.02,
-        decay: 1.1,
-        gain: 0.3,
-        at: 0.8,
-      },
-    ],
-    gain: 0.5,
-    variants: 1,
-    jitter: 0,
-    maxVoices: 1,
-    duck: { depth: 0.5, seconds: 1.8 },
-  },
-  levelComplete: {
-    layers: [
-      note(523.3, 0, 0.3, 0.4, 'triangle'),
-      note(659.3, 0.11, 0.3, 0.4, 'triangle'),
-      note(784, 0.22, 0.3, 0.4, 'triangle'),
-      note(1046.5, 0.33, 0.9, 0.45, 'triangle'),
-      note(784, 0.33, 0.9, 0.25),
-      note(523.3, 0.33, 0.9, 0.25),
-      bell(2093, 0.33, 0.7, 0.14, 2, 0.6),
-    ],
-    gain: 0.42,
-    variants: 1,
-    jitter: 0,
-    maxVoices: 1,
-    duck: { depth: 0.45, seconds: 1 },
-  },
   victory: {
     layers: [
       note(392, 0, 0.3, 0.4, 'triangle'),

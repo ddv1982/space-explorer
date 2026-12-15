@@ -39,14 +39,13 @@ test('older volume settings retain their mix and an explicit voice mute survives
 });
 
 test('only crews who made it through the campaign can call after Kestrel', () => {
-  const cut = surveyBit(14, 0),
-    watch = surveyBit(14, 1);
+  const fold = surveyBit(5, 2);
   expect(finalReply({})).toBeUndefined();
   expect(finalReply({ rescues: 32 })).toBe('fleetHome');
-  expect(finalReply({ passages: cut, rescues: 256 })).toBe('broken');
-  expect(finalReply({ passages: watch, veyra: 'withdrew' })).toBeUndefined();
-  expect(finalReply({ passages: watch, veyra: 'towed' })).toBe('watch');
-  expect(finalReply({ passages: cut + watch + surveyBit(5, 2), rescues: 34, freed: 3 })).toBe('dawnFleet');
+  expect(finalReply({ freed: 3, rescues: 256 })).toBe('broken');
+  expect(finalReply({ passages: fold, veyra: 'withdrew' })).toBeUndefined();
+  expect(finalReply({ passages: fold, veyra: 'towed' })).toBe('watch');
+  expect(finalReply({ passages: fold, rescues: 34, freed: 3 })).toBe('dawnFleet');
 });
 
 test('an ace and a tow survive campaign checkpoints without leaking into other modes', () => {

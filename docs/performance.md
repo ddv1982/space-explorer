@@ -52,17 +52,18 @@ Opening Pause previously issued three storage probe writes. A production run wit
 
 An earlier 30-second sample had one 97.9 ms frame gap. Two fresh 30-second sector 9 boss runs used seed 18, a 390 × 844 viewport at 3×, Auto and a 1.4-second warmup on Chrome with Apple M4 Metal. Both delivered 1,800 frames and peaked at 29 draws with zero shader compiles or storage writes during the sample. The 95th percentile from pre-step to post-render was 2.5 ms in both runs. The longest frame gaps were 27.3 and 26.6 ms. Both runs stepped up from 2× to 3×. The earlier gap did not recur, so its cause remains undetermined. These timings exclude physical mobile hardware and sustained thermal load.
 
-## Living landscapes (v16.1.0)
+## Living Worlds (v17.0.0)
 
-The command deck loads no surface artwork or expedition code. Core application JS keeps its 520 KiB raw and 185 KiB gzip limits. The lazy Surface scene has 42 KiB raw and 18 KiB gzip budgets within 1,950 KiB total JS including Phaser and 30,000 KiB total distribution.
+The command deck loads no surface or regional art, expedition code or cinematic effects. Core application JS keeps its 520 KiB raw and 185 KiB gzip limits. The lazy Surface scene has 60 KiB raw and 26 KiB gzip budgets within 1,970 KiB total JS including Phaser. The base distribution keeps its 30,000 KiB limit. A separate 6,400 KiB allowance covers all 28 regional paintings and five sound effects, capped at 300 KiB per asset.
 
-The daylight shader shares one crop between the painting and its velocity map. Performance mode and sustained pressure drop the second flow samples, ice reflections and some passing sprites. The existing terrain horizon texture still drives ground lighting. No extra renderer or render target is needed.
+World3D draws the near terrain and casts shadows on Auto and Ultra. The renderer follows canvas density within a 3.2 megapixel budget and scales back under pressure. Reflective skimming routes, Performance mode and visits starting at maximum pressure use the same height profile in a shader.
 
-After a 1.6 second warm-up, each boosted 8.5 second traverse delivered 511 frames at about 60 fps in Chrome on Apple M4 with Metal. No shaders compiled during the samples. One phone-layout frame exceeded 20 ms and none exceeded 33 ms. These are emulated display sizes on a desktop GPU. They do not measure sustained mobile thermal performance.
+Five boosted 8.5-second traverses in Chrome on Apple M4 with Metal each delivered 511 frames at about 60 fps. No shaders compiled during the samples. Three frames exceeded 20 ms, none exceeded 33 ms. The mobile measurements use emulated viewports and do not establish thermal performance on physical devices.
 
-| Surface | CSS viewport | Peak draws |
+| Region | CSS viewport | Peak draws |
 | --- | --- | ---: |
-| Vesper Nine | 390 × 844 | 14 |
-| Mira Shoal | 1194 × 834 | 12 |
-| Cinderreach | 1280 × 720 | 15 |
-| Nacre | 3440 × 1440 | 11 |
+| Singing caves | 390 × 844 | 30 |
+| Waterfall city | 1194 × 834 | 30 |
+| Crater rim | 1280 × 720 | 31 |
+| Migration route | 3440 × 1440 | 30 |
+| Cyclone eye | 390 × 844 | 18 |

@@ -15,6 +15,22 @@ export function contactRecords(state: PlayerStateData, level: number) {
   const calls: (Line | undefined)[] = [];
   const wake = storyFlight(state.voyage) && level === 1 && hasSurvey(state.surveys ?? 0, surveyBit(1, 2));
   if (storyFlight(state.voyage)) {
+    if (level === CROSSINGS.length) {
+      if (state.ferry === 'safe') {
+        labels[0] = 'Lark • open channel';
+        stories[0] = 'A child on Lark is counting every ship that comes through.';
+      } else if (state.ferry === 'missing') {
+        labels[0] = 'School frequency';
+        stories[0] = 'Meridian leaves a gap in the roll call. Nobody talks over it.';
+      }
+      if (state.korven === 'ally') {
+        labels[1] = 'Korven • rear guard';
+        stories[1] = 'The pilot you spared is flying behind the slowest transport.';
+      } else if (state.veyra === 'rescued' || state.veyra === 'towed') {
+        labels[1] = 'Veyra • port engine';
+        stories[1] = 'Her port engine skips a beat. Then it catches.';
+      }
+    }
     if (wake) {
       stories[0] = 'Two engine trails. The second turns away from the gate.';
     }

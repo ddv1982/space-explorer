@@ -14,14 +14,29 @@ export function controls(
   const held = new Set<string>();
   const time = key('', () => act('clock'));
   time.setAttribute('aria-label', 'Change local time');
+  const location = h('span');
+  const telemetry = h(
+    'div',
+    { className: 'field__telemetry' },
+    h(
+      'div',
+      { className: 'field__identity' },
+      h('strong', {}, name),
+      h('small', {}, (flying ? hull : vehicle) + ' / ', location)
+    )
+  );
   const top = h(
     'div',
     { className: 'field__top' },
-    h('div', {}, h('small', {}, (flying ? hull : vehicle) + '   /   SURFACE'), h('strong', {}, name)),
-    time,
-    key('Photo', () => act('photo')),
-    key('Pause', () => act('pause')),
-    key('Recall', () => act('recall'))
+    telemetry,
+    h(
+      'div',
+      { className: 'field__actions' },
+      time,
+      key('Photo', () => act('photo')),
+      key('Pause', () => act('pause')),
+      key('Recall', () => act('recall'))
+    )
   );
   const nav = h('span', { className: 'field__bearing' });
   const scan = key('Scan', () => act('scan'), 'ui-btn--primary');
@@ -106,9 +121,11 @@ export function controls(
   const input = { drive: 0, brake: false, boost: false, lift: 0 };
   return {
     time,
+    location,
+    telemetry,
     nav,
     scan,
-    hud,
+    bar: hud,
     skip,
     note,
     modal,

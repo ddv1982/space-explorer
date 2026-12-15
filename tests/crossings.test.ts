@@ -67,16 +67,20 @@ test('late discoveries survive a checkpoint alongside all original flags without
   advanceToNextLevel(registry);
   expect(getPlayerState(registry).currentShields).toBe(0);
 });
-test('final decisions retain high bits and only bridge both skies with a fold, allies and a family', () => {
-  const cut = surveyBit(14, 0),
-    watch = surveyBit(14, 1),
-    fold = surveyBit(12, 2);
-  expect(resolution({ passages: fold }).id).toBe('home');
-  expect(resolution({ passages: fold + cut }).id).toBe('signal');
-  expect(resolution({ passages: watch }).id).toBe('guardian');
-  const history = { rescues: 1, truce: true, freed: 5, passages: cut + watch + fold };
-  expect(resolution(history).id).toBe('dawn');
-  expect(resolution({ ...history, truce: false, rescues: 3 }).id).toBe('dawn');
-  for (const change of [{ freed: 4 }, { truce: false }, { passages: cut + watch }])
-    expect(resolution({ ...history, ...change }).id).toBe('guardian');
+test('the final two contacts cannot override earlier choices or substitute for an earlier fold', () => {
+  const last = surveyBit(14, 0) + surveyBit(14, 1) + surveyBit(14, 2);
+  const family = { freed: 5, rescues: 2, korven: 'ally' as const };
+  for (const passages of [0, last]) {
+    expect(resolution({ passages }).id).toBe('home');
+    expect(resolution({ ...family, passages }).id).toBe('signal');
+    expect(resolution({ ...family, passages: passages + surveyBit(12, 2) }).id).toBe('dawn');
+  }
+});
+test('repairs across three worlds can support the watch with or without a fold', () => {
+  const fieldwork = { claims: [4, 32, 36] };
+  expect(resolution({ fieldwork }).id).toBe('guardian');
+  expect(resolution({ fieldwork: { claims: [36, 36] } }).id).toBe('home');
+  const rescued = { fieldwork, freed: 3, truce: true };
+  expect(resolution(rescued).id).toBe('signal');
+  expect(resolution({ ...rescued, ferry: 'safe' }).id).toBe('dawn');
 });

@@ -1,15 +1,7 @@
 import { vehicles, type Surface } from '@/config/surfaces';
 import { extent, type cargo } from './survey';
 
-export const tileWidth = 2048;
-export function terrain(world: Surface, x: number) {
-  const phase = (x * Math.PI * 2) / tileWidth;
-  return (
-    (world.vehicle === 'Skimming' ? 0.28 : 1) *
-    world.relief *
-    (48 * Math.sin(phase * 2) + 18 * Math.sin(phase * 5 + world.gravity) + 5 * Math.cos(phase * 11))
-  );
-}
+import { terrain } from './terrain';
 
 export interface Steering {
   drive: number;
@@ -33,8 +25,10 @@ export class Rover {
   readonly wheels = [0, 0, 0];
   constructor(
     readonly world: Surface,
-    public kit: ReturnType<typeof cargo>
+    public kit: ReturnType<typeof cargo>,
+    readonly landing = 0
   ) {
+    this.x = landing;
     this.spec = vehicles[world.vehicle];
     this.y = this.floor() + this.spec.lift;
   }

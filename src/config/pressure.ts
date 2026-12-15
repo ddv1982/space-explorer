@@ -1,9 +1,19 @@
+import type { PlayerUpgradeLevels } from './UpgradesConfig';
 import type { BossConfig, BossShotPattern, LevelConfig } from './LevelsConfig';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from './gameplayDifficulty';
 
+// Measured once on launch. Concentrate the extra pressure on active sections,
+// without changing damage, enemy health, reaction windows or attack patterns.
+export function loadoutPressure(level: number, upgrades: PlayerUpgradeLevels, fieldKit: boolean) {
+  if (level < 3) return 0;
+  const { damage, fireRate, turrets, hp, shield } = upgrades;
+  const power = damage + fireRate + turrets + (hp + shield) * 0.5 + (fieldKit ? 1 : 0);
+  return Math.min(0.08, (level - 2) * 0.018, Math.max(0, power - 3) * 0.008);
+}
+
 // Keep authored wind-ups, first attacks and quiet sections. Later phases add one
 // answer to a familiar pattern instead of multiplying the entire projectile field.
-function reinforceBoss(boss: BossConfig, pressure: number): BossConfig {
+function reinforceBoss(boss: BossConfig, pressure: number, extra: number): BossConfig {
   const hasSummonVolley = boss.phases.some((phase) =>
     phase.attacks.some((attack) => attack.volley.some((pattern) => pattern.kind === 'summon'))
   );
@@ -11,7 +21,7 @@ function reinforceBoss(boss: BossConfig, pressure: number): BossConfig {
   const phases = boss.phases.map((phase, phaseIndex) => {
     const isFinalPhase = phaseIndex === boss.phases.length - 1;
     const phaseScale = isFinalPhase ? 1 : phaseIndex > 0 ? 0.76 : 0.45;
-    const pace = pressure * phaseScale;
+    const pace = pressure * phaseScale + (isFinalPhase ? extra * 0.45 : 0);
 
     const attacks = phase.attacks.map((attack, attackIndex) => {
       const cooldownMs = Math.min(attack.cooldownMs, Math.max(680, Math.round(attack.cooldownMs * (1 - pace))));
@@ -53,13 +63,14 @@ function reinforceBoss(boss: BossConfig, pressure: number): BossConfig {
     return { ...phase, attacks };
   });
 
-  return { ...boss, phases, ...(boss.twin ? { twin: reinforceBoss(boss.twin, pressure) } : {}) };
+  return { ...boss, phases, ...(boss.twin ? { twin: reinforceBoss(boss.twin, pressure, extra) } : {}) };
 }
 
 export function tuneSector(
   config: LevelConfig,
   level: number,
-  tier: GameplayDifficultyTier = getGameplayDifficultyTier()
+  tier: GameplayDifficultyTier = getGameplayDifficultyTier(),
+  extra = 0
 ): LevelConfig {
   if (tier === 'low') return config;
 
@@ -83,8 +94,15 @@ export function tuneSector(
       return wave;
     });
 
-    return { ...section, spawnRateMultiplier: baseRate * (1 + intensity), waves };
+    return {
+      ...section,
+      spawnRateMultiplier:
+        baseRate * (1 + intensity) * (section.phase === 'build' || section.phase === 'climax' ? 1 + extra : 1),
+      waves,
+    };
   });
 
-  return config.boss ? { ...config, sections, boss: reinforceBoss(config.boss, intensity) } : { ...config, sections };
+  return config.boss
+    ? { ...config, sections, boss: reinforceBoss(config.boss, intensity, extra) }
+    : { ...config, sections };
 }

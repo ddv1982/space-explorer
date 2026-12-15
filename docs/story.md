@@ -44,7 +44,7 @@ The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 a
 | Aurelia | The fractures trace the tunnels used to evacuate the capital. |
 | Ilyra | The two flight computers meet. ECHO chooses a memory to share. |
 | Nacre | The keeper admits ordering the harvest and asks for release. |
-| Solenne | Break the shell, escape the sails and decide who will keep watch. |
+| Solenne | Break the shell, escape the sails and hear who answers the last call. |
 
 ## Changing a forecast
 
@@ -59,12 +59,12 @@ On the scheduled escort approach in sectors 6 and 9, look for brackets marking w
 
 ## The last crossing
 
-Hold near a signal for 1.2 continuous seconds. With Full or Text enabled, **Choose route** opens the routes earned so far. The countdown opens the same choice and waits. Keep flying or Escape starts another sweep with all contacts intact. With Story Off the game goes straight to the score screen using the strongest route reached, with Stand watch taking precedence over Cut the link.
+You can listen to the last transmissions, visit Solenne, keep flying or finish the crossing. The signals themselves earn points. The people and infrastructure you brought through the campaign determine the ending, even with Story Off. Only this run counts.
 
-- **Homecoming** is always available. Lead Kestrel home and leave the watch unresolved. Lark’s landing or the unanswered berth reflects the rescue.
-- **The Last Signal** opens at Cut the link. Sever the network and lose all future warnings.
-- **The Guardian** opens at Stand watch. You and ECHO stay. Six years later another pilot receives tomorrow’s weather.
-- **Eternal Dawn** requires both signals, a previous fold, two freed calves and Veyra’s trust. Rescue transports in two different sectors, or spare Veyra and rescue one transport. The fleet and the rays share the watch and the keeper can finally sleep.
+- **Eternal Dawn** needs two freed calves, two allies and a way to carry the song. Each rescued convoy, a truce, Korven joining you and Lark reaching safety count toward the fleet. Find a fold before Solenne or restore the relay or weather station on three different worlds.
+- **The Last Signal** follows when you free at least two calves but the fleet lacks the allies or links needed to carry the warning. The convoy gets through and the channel goes quiet.
+- **The Guardian** follows when the family cannot carry the song and you restored three worlds, or when Veyra made it out under her own power or under tow and you found an earlier fold. You and ECHO stay on watch.
+- **Homecoming** follows the remaining flights home. Listen for Lark’s reply, an empty berth, or a call from an old rival.
 
 [The final crossing on desktop](screenshots/final-crossing.webp) · [The Guardian](screenshots/keeping-watch.webp)
 
@@ -76,4 +76,4 @@ Campaign and New Game+ victories replace one local record of the ending, Lark’
 
 Each optional landing follows a local record of the original survey. The first two stations reveal field notes. The third instrument restores a voice from the fleet, and the world answers. On Vesper Nine the first explorers hear a child in the stone. On Aurelia the pilot finds the same small handprint on every packet of seeds.
 
-Completing all 70 discoveries unlocks *The first lamp* in the Atlas. The Architect remembers the ferry pilot who built the lighthouse and the child who kept its lamp lit. Solenne can only be visited after the campaign, so this discovery never interrupts the final crossing or changes a route choice.
+Completing the original 70 landmarks and samples unlocks *The first lamp* in the Atlas. The Architect remembers the ferry pilot who built the lighthouse and the child who kept its lamp lit. Solenne can be surveyed after the final escape, before finishing the crossing. It becomes available for Atlas return trips after victory. The Atlas itself never changes a campaign outcome.

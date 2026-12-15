@@ -1,4 +1,5 @@
 import { type Mineral, type Surface, surfaces } from '@/config/surfaces';
+import { regions } from '@/config/regions';
 import { createSeededRandom } from '@/utils/seededRandom';
 
 export const extent = 16800;
@@ -8,10 +9,12 @@ export function route(level: number) {
   const west = -1650 - Math.round(random() * 1050);
   return [
     720 + Math.round(random() * 430),
-    6250 + Math.round(random() * 1650),
+    6900 + Math.round(random() * 810),
     12200 + Math.round(random() * 1550),
     west,
     3100 + Math.round(random() * 1500),
+    8450 + Math.round(random() * 560),
+    14900 + Math.round(random() * 740),
   ];
 }
 
@@ -26,6 +29,7 @@ export function cargo(book: number[]) {
 }
 
 export function siteName(world: Surface, i: number) {
+  if (i >= 5) return regions[world.event][i - 2];
   return i < 3 ? world.names[i] : world.samples[i - 3];
 }
 
