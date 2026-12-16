@@ -20,6 +20,7 @@ export function refreshDashboard(hud: ReturnType<typeof controls>, journey: Jour
       ':' +
       String(minute % 60).padStart(2, '0')
   );
+  if (hud.exitTrail.hidden === journey.onTrail) hud.exitTrail.hidden = !journey.onTrail;
   caption(hud.scan, guide.label);
   caption(hud.nav, guide.hint);
 }

@@ -5,7 +5,8 @@ import type { Rover } from './rover';
 export const hours = ['Dawn', 'Day', 'Dusk', 'Night'];
 export const phase = (hour: number) => Math.floor((hour + 3) / 6 + 3) % 4;
 
-export const nextHour = (hour: number) => ((phase(hour) + 2) * 6) % 24;
+export const hourForPhase = (index: number) => ((index + 1) * 6) % 24;
+export const nextHour = (hour: number) => hourForPhase(phase(hour) + 1);
 
 function ready(action: Observation, rover: Rover, hour: number) {
   const speed = Math.abs(rover.speed);

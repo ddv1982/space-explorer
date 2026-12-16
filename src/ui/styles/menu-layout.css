@@ -51,6 +51,7 @@
     --title-size: 30px;
     --tagline: 12px;
     --launch-w: 380px;
+    --menu-key-size: 12px;
     --launch-h: 48px;
     --gap: var(--control-gap);
     --top: 10px;
@@ -67,7 +68,7 @@
     grid-template-areas: 'hero run' 'hulls run' 'settings run';
     justify-content: center;
     column-gap: 16px;
-    row-gap: 4px;
+    row-gap: var(--control-gap);
     margin-top: var(--gap);
   }
 
@@ -80,9 +81,7 @@
     margin: 0;
   }
   .menu-hulls__key.ui-btn {
-    --fs: 12px;
-    gap: 4px;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.03em;
   }
   .menu-hulls__readout {
     font-size: 12px;
@@ -92,7 +91,7 @@
   .menu__run {
     grid-area: run;
     justify-content: center;
-    gap: 10px;
+    gap: var(--control-gap);
   }
 
   .menu__launch {
@@ -102,9 +101,9 @@
   .menu__options {
     width: 100%;
   }
-  .menu__options .ui-btn {
-    --fs: 12px;
-    letter-spacing: 0.4px;
+  .menu__options .ui-btn,
+  .menu__tools .ui-btn {
+    letter-spacing: 0.03em;
   }
 
   .menu__tools {
@@ -132,6 +131,7 @@
     --hero-max: 166;
     --launch-h: clamp(50px, 7.6cqh, 68px);
     --launch-w: clamp(210px, 21cqw, 320px);
+    --menu-key-size: clamp(12px, 1.14cqw, 15px);
     --gap: 2cqh;
     padding: 0 var(--deck-inset) 3.5cqh;
     background: linear-gradient(90deg, #010819ad, transparent 62%), linear-gradient(transparent 62%, #020815f7);
@@ -178,10 +178,13 @@
     letter-spacing: 0.22em;
   }
   .menu__deck {
-    --deck-top: 52cqh;
-    --hangar-w: min(440px, 86cqw - var(--launch-w) - min(30cqw, 310px) - 36px);
-    align-items: flex-end;
-    padding-top: var(--deck-top);
+    display: grid;
+    grid-template-columns: var(--launch-w) min(30cqw, 340px) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    align-items: start;
+    gap: clamp(16px, 2.4cqh, 26px) 16px;
+    padding-top: 52cqh;
   }
   .menu__hero {
     position: absolute;
@@ -191,17 +194,18 @@
     height: 42%;
   }
   .menu-hulls {
-    width: var(--hangar-w);
-    margin-bottom: var(--stack-gap);
+    grid-area: 1 / 3;
+    justify-self: end;
+    width: min(100%, 440px);
+    margin: 0;
     background: radial-gradient(ellipse at center, #020b1eef 30%, transparent 76%);
   }
   .menu-hulls__key.ui-btn {
     height: var(--launch-h);
-    --pad-y: 0;
   }
   .menu-hulls__readout {
     height: auto;
-    min-height: 28px;
+    min-height: 30px;
     background: linear-gradient(90deg, transparent, #021126dc 16% 84%, transparent);
   }
   @container layer (max-width: 1139px) {
@@ -215,48 +219,35 @@
     }
   }
   .menu__run {
-    display: contents;
-  }
-  .menu__launch {
-    position: absolute;
-    left: var(--deck-inset);
-    top: var(--deck-top);
+    grid-area: 1 / 1 / span 2;
+    gap: var(--control-gap);
   }
   .menu__tools {
-    position: absolute;
-    width: min(30cqw, 310px);
-    top: var(--deck-top);
+    grid-area: 1 / 2;
+    width: 100%;
     height: var(--launch-h);
-    left: calc(var(--deck-inset) + var(--launch-w) + 16px);
     margin: 0;
-    --fill: #09192ad9;
-  }
-  .menu__options {
-    position: absolute;
-    top: calc(var(--deck-top) + var(--launch-h) + var(--stack-gap));
-    left: var(--deck-inset);
-    width: var(--launch-w);
   }
   .menu__chart {
-    position: absolute;
-    top: 67%;
-    left: var(--deck-inset);
-    width: min(45cqw, 600px);
+    grid-area: 2 / 1 / auto / span 2;
     display: block;
-  }
-  /* Saved flights occupy the left column. Let the chart flow below the hull readout. */
-  .menu__deck:has(.menu__options:not([hidden])) .menu__chart {
-    position: static;
-    width: var(--hangar-w);
-    text-align: center;
+    width: min(100%, 600px);
     container-type: inline-size;
   }
-  .menu__deck:has(.menu__options:not([hidden])) .star-chart {
-    --orb: 5cqw;
+  .menu__chart .star-chart {
+    --orb: min(5cqw, 28px);
+  }
+  /* Saved flights occupy the left column. Keep the chart under the hull readout. */
+  .menu__deck:has(.menu__options:not([hidden])) .menu__chart {
+    grid-column: 3;
+    width: min(100%, 440px);
+    justify-self: end;
+    text-align: center;
   }
   .menu__chart p {
-    margin-bottom: 1.6cqh;
+    margin-bottom: var(--stack-gap);
     color: var(--t-gold);
+    background: radial-gradient(ellipse at center, #010915b0, transparent 74%);
     font: 14px var(--f-mono);
     text-shadow:
       0 1px 3px #000,
@@ -317,17 +308,6 @@
   }
 }
 
-@container layer (max-width:899px) and (min-height:540px) {
-  .menu__tools {
-    width: min(100%, var(--launch-w));
-  }
-  .menu__options .ui-btn,
-  .menu__tools .ui-btn {
-    flex: 1;
-    --fs: 14px;
-    letter-spacing: 1px;
-  }
-}
 @container layer (max-height:539px) and (min-width:460px) and (max-width:580px) {
   .menu__launch small {
     letter-spacing: 0;
@@ -339,22 +319,11 @@
   }
 }
 
-/* The Atlas sits beside Expeditions even on a split tablet. */
-.menu__tools .menu__atlas {
-  color: var(--t-success-light);
-  flex: 0.72;
-}
-.menu__tools {
-  gap: 6px;
-}
-.menu__tools .ui-btn {
-  letter-spacing: 0.04em;
-  padding-inline: 2px;
-  --fs: clamp(12px, 1.1cqw, 15px);
-}
-@container layer (max-height:539px) and (max-width:579px) {
-  .menu__tools .ui-btn {
-    --fs: 11px;
+@container layer (max-width: 380px) or ((max-height:539px) and (max-width:579px)) {
+  .menu__tools .ui-btn,
+  .menu__options .ui-btn {
+    --fs: 12px;
+    padding-inline: 1px;
     letter-spacing: 0;
   }
 }

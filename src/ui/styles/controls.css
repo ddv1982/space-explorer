@@ -1,14 +1,15 @@
-/* ---------- shapes: borderless keys and cards follow the panel silhouette ---------- */
+/* ---------- shapes: keys and panels share a cut edge, cards share the silhouette ---------- */
 
 .ui-btn,
 .ui-card,
 .ui-frame {
-  --cut: 10px;
+  --cut: var(--key-cut);
   --pad-y: 0px;
   --fill: var(--key-fill);
-  --sheen: 0.025;
+  --sheen: 0.045;
 }
 
+.ui-btn::before,
 .ui-btn::after,
 .ui-card::after,
 .ui-frame::before,
@@ -25,14 +26,18 @@
  * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
  * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
  */
+.ui-btn::before,
 .ui-frame::before {
+  --stroke: 1px;
+  --diagonal: calc(50% + var(--stroke) + 0.15px);
+  pointer-events: none;
   z-index: -1;
   box-sizing: border-box;
-  border: 1px solid var(--edge);
+  border: var(--stroke) solid var(--edge);
   background:
-    linear-gradient(to bottom right, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 0 0 / var(--cut)
+    linear-gradient(to bottom right, var(--edge) var(--diagonal), transparent var(--diagonal)) 0 0 / var(--cut)
       var(--cut) no-repeat,
-    linear-gradient(to top left, var(--edge) calc(50% + 1.15px), transparent calc(50% + 1.15px)) 100% 100% / var(--cut)
+    linear-gradient(to top left, var(--edge) var(--diagonal), transparent var(--diagonal)) 100% 100% / var(--cut)
       var(--cut) no-repeat;
   background-origin: border-box;
   background-clip: padding-box;
@@ -47,6 +52,7 @@
 /* ---------- buttons ---------- */
 
 .ui-btn {
+  --edge: var(--key-edge);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -60,8 +66,9 @@
   background: none;
   color: var(--t-key);
   font: 700 var(--fs, 16px) / 1 var(--f-label);
-  letter-spacing: 1.5px;
+  letter-spacing: var(--key-tracking);
   text-transform: uppercase;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
@@ -70,63 +77,68 @@
 }
 
 .ui-btn--primary {
+  --edge: var(--c-cyan-bright);
   --fill: rgb(91 216 255 / 0.94);
   --sheen: 0.1;
   color: var(--c-ink);
 }
 
-.ui-btn[aria-pressed='true'],
-.ui-btn[aria-pressed='true']:enabled:hover {
-  --fill: var(--selected-fill);
-  --sheen: 0;
-  color: var(--selected-edge);
-}
 .ui-btn--danger {
-  --fill: rgb(44 15 25 / 0.7);
+  --edge: #9c545b;
+  --fill: rgb(44 15 25 / 0.85);
   color: #ffe1dc;
 }
 
 .ui-btn:disabled {
-  --fill: rgb(10 16 26 / 0.5);
+  --edge: var(--key-edge-muted);
+  --fill: rgb(7 17 30 / 0.88);
   --sheen: 0;
   color: var(--t-muted);
   cursor: default;
 }
 
 @media (hover: hover) {
-  .ui-btn:enabled:hover {
+  .ui-btn:not(:disabled):hover {
+    --edge: var(--key-edge-hover);
     --fill: var(--key-hover);
+    filter: drop-shadow(0 0 3px rgb(var(--c-cyan-rgb) / calc(0.35 * var(--ui-glow))));
   }
 
   .ui-btn--primary:enabled:hover {
+    --edge: white;
     --fill: var(--c-cyan-bright);
   }
 
   .ui-btn--danger:enabled:hover {
+    --edge: var(--t-danger);
     --fill: rgb(90 31 42 / 0.92);
   }
 }
 
-/* Keyboard focus remains visible on both bright and dark fills. */
-.ui-layer button:focus-visible,
-.ui-layer a.ui-btn:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 2px;
+.ui-btn[aria-pressed='true']:not(:disabled) {
+  --edge: var(--selected-edge);
+  --fill: var(--selected-fill);
+  --sheen: 0;
+  color: var(--selected-edge);
 }
-.ui-btn:focus-visible:not(.ui-btn--primary) {
+
+/* Keyboard focus follows the same silhouette and stays distinct from hover and selection. */
+.ui-btn:focus-visible {
+  outline: none;
+}
+.ui-btn:focus-visible::before {
+  --edge: white;
+  --stroke: 2px;
+}
+.ui-btn--primary:focus-visible::before {
+  --edge: var(--c-ink);
+  box-shadow: inset 0 0 0 2px white;
+}
+.ui-btn:focus-visible:not(.ui-btn--primary, .ui-btn--danger, [aria-pressed='true']) {
   --fill: var(--key-focus);
 }
-.ui-btn--primary:focus-visible {
-  --fill: var(--c-cyan-bright);
-}
-@media (forced-colors: active) {
-  .ui-layer button:focus-visible,
-  .ui-layer a.ui-btn:focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
+
+.ui-layer button:not(.ui-btn):focus-visible,
 .ui-slider input:focus-visible {
   outline: 2px solid var(--c-cyan-bright);
   outline-offset: 2px;
@@ -138,4 +150,11 @@
   --fs: 13px;
   --pad-y: 7px;
   padding: 0 8px;
+}
+
+@media (forced-colors: active) {
+  .ui-layer button:focus-visible,
+  .ui-layer a.ui-btn:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }

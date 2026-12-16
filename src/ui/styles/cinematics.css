@@ -36,22 +36,8 @@
   margin: 0 0 0.45em;
 }
 .crossing__action {
-  pointer-events: auto;
-  cursor: pointer;
-  color: var(--t-primary);
-  border: 1px solid #93d8f780;
-  background: #051224dd;
-  padding: 0 18px;
-  min-height: var(--control-size);
-  font: 700 15px var(--f-label);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-}
-.crossing__action:hover,
-.crossing__action:focus-visible {
-  color: #021520;
-  background: #a9efff;
+  --fs: 15px;
+  padding-inline: 18px;
 }
 .crossing__action:disabled {
   visibility: hidden;

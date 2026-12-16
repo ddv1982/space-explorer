@@ -9,7 +9,6 @@
 }
 .field .ui-btn {
   --fs: 14px;
-  letter-spacing: 1px;
 }
 .field__loading,
 .field__title,
@@ -74,6 +73,7 @@
 }
 .field__top,
 .field__bottom,
+.field__course,
 .field__drive,
 .field__tones,
 .atlas header,
@@ -148,13 +148,20 @@
   min-width: 74px;
   padding: 0 14px;
   min-height: 46px;
-  --fill: #071c32ea;
 }
 .field__actions .ui-btn:first-child {
   min-width: 118px;
 }
 .field__bottom {
   bottom: var(--pad);
+}
+.field__course {
+  min-width: 0;
+  justify-content: center;
+}
+.field__course .ui-btn,
+.field__drive {
+  flex: none;
 }
 .field__bearing {
   min-width: 0;
@@ -171,6 +178,7 @@
 .field__drive .ui-btn {
   min-width: 44px;
   min-height: 46px;
+  --cut: 7px;
   touch-action: none;
   user-select: none;
 }
@@ -179,21 +187,6 @@
 }
 @media (hover: hover) and (pointer: fine) {
   @container layer (min-width: 1000px) {
-    .field__drive {
-      gap: 2px;
-      background: var(--glass);
-      border-radius: 6px;
-    }
-    .field__drive .ui-btn:where(:not(.ui-btn--primary)) {
-      --cut: 0px;
-
-      --fill: transparent;
-      --sheen: 0;
-    }
-    .field__drive .ui-btn:where(:not(.ui-btn--primary)):is(:hover, :focus-visible) {
-      --fill: #16405b;
-      color: white;
-    }
     .field__hud kbd {
       display: inline-grid;
       place-items: center;
@@ -255,6 +248,10 @@
     gap: 6px;
     bottom: 12px;
   }
+  .field__course .ui-btn {
+    --fs: 13px;
+    padding-inline: 10px;
+  }
   .field__drive {
     justify-content: center;
     gap: clamp(4px, 1.55cqw, 9px);
@@ -266,6 +263,7 @@
     --fs: 13px;
   }
   .field__drive .ui-btn--primary {
+    white-space: normal;
     flex: 1.55;
     max-width: 110px;
   }
@@ -294,7 +292,7 @@
   .field__actions {
     display: grid;
     grid-template-columns: 1.55fr repeat(3, 1fr);
-    gap: 10px;
+    gap: var(--control-gap);
   }
   .field__actions .ui-btn,
   .field__actions .ui-btn:first-child {
@@ -566,9 +564,6 @@
   min-width: 94px;
 }
 
-.atlas__actions a {
-  text-decoration: none;
-}
 .field__panel .ui-btn {
   white-space: normal;
   line-height: 1.2;
@@ -581,9 +576,6 @@
   gap: 4px;
   text-align: left;
   padding: 10px 15px;
-}
-.field__kit strong {
-  color: var(--c-cyan-bright);
 }
 .field__kit span {
   font: 600 16px/1.18 var(--f-label);

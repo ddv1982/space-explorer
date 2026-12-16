@@ -6,7 +6,7 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
   const status = h('span');
   const key = h(
     'button',
-    { className: 'signature', type: 'button', title: name + ' (E)', 'aria-label': 'Activate ' + name },
+    { className: 'ui-btn signature', type: 'button', title: name + ' (E)', 'aria-label': 'Activate ' + name },
     h('strong', {}, 'E'),
     status
   );

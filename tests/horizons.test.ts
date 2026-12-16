@@ -114,7 +114,11 @@ test('a nearby fork takes priority over an unrelated mineral, including after pa
     hint: 'Veil of glass  ◀ 30 m',
   });
   rover.relocate(2000);
-  expect(guidance({ journey, points, mask: flags.first, hour: 12, trip }).action).toBe('enter');
+  const guide = () => guidance({ journey, points, mask: flags.first, hour: 12, trip });
+  expect(guide()).toMatchObject({ action: 'enter', label: 'Enter trail' });
+  journey.enter();
+  expect(guide()).toMatchObject({ action: 'hint', label: 'Scan' });
+  expect(guide().hint).toContain('1/2');
 });
 test('legacy landings, new Atlas entries and campaign claims remain independent after reload', () => {
   expect(charted(0)).toBe(1);

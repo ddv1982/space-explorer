@@ -9,6 +9,7 @@
   --launch-w: 320px;
   --launch-h: 64px;
   --gap: 18px;
+  --menu-key-size: 14px;
   --top: 30px;
   --bottom: 22px;
   --kicker-gap: 10px;
@@ -124,11 +125,19 @@
   text-align: left;
   gap: 10px;
   padding-inline: 6px;
-  --cut: 10px;
+  --edge: #ffdf9a;
+  --fill: linear-gradient(110deg, #ffdf96, #ffa54e);
+  --sheen: 0;
   --fs: calc(var(--launch-h) * 0.36);
   width: 100%;
   height: 100%;
   letter-spacing: 1.5px;
+}
+@media (hover: hover) {
+  .menu__launch .ui-btn:enabled:hover {
+    --fill: linear-gradient(110deg, #ffefbd, #ffba68);
+    filter: drop-shadow(0 0 4px rgb(255 172 72 / calc(0.45 * var(--ui-glow))));
+  }
 }
 
 .menu__chevron {
@@ -138,16 +147,27 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-.menu__options {
+.menu__options,
+.menu__tools {
   display: flex;
-  gap: 10px;
+  gap: var(--control-gap);
   width: min(100%, var(--launch-w));
 }
-.menu__options .ui-btn {
+.menu__options .ui-btn,
+.menu__tools .ui-btn {
   flex: 1;
-  --fs: 14px;
-  letter-spacing: 1px;
-  padding-inline: 4px;
+  padding-inline: 3px;
+  --fs: var(--menu-key-size);
+}
+.menu__tools .menu__flights {
+  flex: 1.24;
+}
+.menu__tools .menu__atlas {
+  flex: 0.8;
+}
+.menu__tools {
+  flex: none;
+  margin-top: var(--gap);
 }
 
 .menu__launch small {
@@ -155,14 +175,6 @@
   font: 12px/1.1 var(--f-mono);
   letter-spacing: 0.3px;
   margin-top: 3px;
-}
-
-.menu__tools {
-  display: flex;
-  gap: 10px;
-  width: min(100%, 320px);
-  flex: none;
-  margin-top: var(--gap);
 }
 
 .menu__status {
@@ -176,23 +188,8 @@
 .menu__chart {
   display: none;
 }
-.menu__launch .ui-btn {
-  --fill: linear-gradient(110deg, #ffdf96, #ffa54e);
-  --sheen: 0;
-}
 .menu__status[data-tone='idle'] {
   color: var(--t-muted);
-}
-
-.menu__tools .ui-btn {
-  --fs: clamp(12px, 1.26cqw, 16px);
-  min-width: 0;
-  flex: 1;
-  padding-inline: 5px;
-}
-.menu__tools .menu__flights {
-  flex: 1.24;
-  color: var(--t-signal);
 }
 
 .menu-hulls {
@@ -204,14 +201,9 @@
 }
 
 .menu-hulls__key.ui-btn {
-  --fs: 14px;
-  --cut: 7px;
-  --pad-y: 4px;
-  --fill: #041326e8;
-  color: var(--t-signal);
+  --fs: var(--menu-key-size);
   width: 100%;
-  letter-spacing: 1px;
-  padding: 0 3px;
+  padding-inline: 4px;
 }
 .menu-hulls__readout {
   display: grid;

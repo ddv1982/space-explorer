@@ -61,6 +61,9 @@ export class Journey {
     const [a, b] = this.plan.forks;
     return this.onTrail ? Math.max(0, Math.min(1, (this.rover.x - a) / 480, (b - this.rover.x) / 480)) : 0;
   }
+  get stepsDone() {
+    return this.stage;
+  }
   get completed() {
     return this.stage === this.plan.steps.length;
   }

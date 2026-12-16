@@ -64,7 +64,6 @@
 }
 .fleet .ui-btn {
   --fs: 14px;
-  letter-spacing: 0.065em;
   --cut: 7px;
   min-height: var(--control-size);
 }
@@ -91,10 +90,6 @@
   gap: 10px;
   text-align: left;
   --sheen: 0;
-}
-.fleet__list .ui-btn:focus-visible {
-  --fill: color-mix(in srgb, var(--key-focus), var(--c-cyan) 16%);
-  text-decoration: none;
 }
 .fleet__list small {
   font-size: 13px;
@@ -127,7 +122,6 @@
   justify-items: center;
 }
 .fleet__preview .ui-btn {
-  color: var(--c-cyan-bright);
   padding-inline: 20px;
 }
 .fleet__stage {

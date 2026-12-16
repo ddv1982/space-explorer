@@ -12,6 +12,8 @@ export const NEON = {
   gold: 0xffd27a,
   /** Unlit glass: the body of every panel and ghost button. */
   glass: 0x0a1c36,
+  keyEdge: 0x476a85,
+  keyLabel: 0xd9eeff,
   /** Text and icons that sit on a solid accent fill. */
   ink: 0x021020,
 } as const;

@@ -36,11 +36,11 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
   float wave = 0.;
   vec2 uv = p;
   if (water > .0) {
-    float chop = sin(q.x*97.+q.y*42.-t)+.45*sin(q.x*217.+q.y*103.+t);
-    wave = sin(q.y*302.+2.6*t+sin(q.x*38.+t)+chop)+.46*sin(q.y*583.-3.3*t+q.x*84.);
-    wave *= .73+.24*sin(49.*q.x-33.*q.y+t);
-    wave *= 1.+.64*storm;
-    uv += water*vec2(.0016,.004)*wave;
+    // Broad swells carry finer ripples. Keep long, thin reflections intact.
+    float swell=sin(q.x*41.+q.y*72.-t*.8)+.54*sin(q.x*91.-q.y*35.+t*.67);
+    wave=sin(q.y*356.+swell*2.+t*1.63)+.5*sin(q.y*671.-q.x*74.-t*2.35+swell);
+    wave*=(.73+.22*swell)*(1.+.46*storm);
+    uv+=water*vec2(.00085*swell,.00235*wave);
   }
   if (lava>.5 && uMotion.y>.5) {
     // Refraction falls off quickly above the hot channels.
@@ -81,9 +81,14 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
     sky+=glow*c*(.09+.13*pulse+.24*beacon+.35*(1.-day)+surge*.52)*(.42+lit);
   }
   if (water>0.) {
-    sky*=1.+water*wave*.095;
-    sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*water*
-         smoothstep(.88,1.44,wave)*(.046+lit*.31)*(.22+.78*day);
+    float moonlight=(1.-day)*(1.-.7*dusk)*(1.-lava);
+    float reflected=dot(sky,vec3(.27,.58,.15));
+    vec3 blue=vec3(.008,.018,.05)+reflected*vec3(.52,.83,1.38);
+    sky=mix(sky,blue,water*moonlight*.86);
+    sky*=1.+water*wave*.075;
+    vec3 sun=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk);
+    vec3 glint=mix(sun,vec3(.62,.79,1.),moonlight);
+    sky+=glint*water*smoothstep(.72,1.36,wave)*(.024+.28*lit+.064*value)*(.52+.48*day);
     sky+=vec3(.09,.13,.18)*water*lit*(1.-day);
   }
   if (stream.r+stream.b>0.) {
@@ -101,7 +106,7 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
     if(lava>.5) {
       sky+=vec3(1.,.39,.06)*power*(.56+.31*surge)*(.35+.65*heat);
     } else {
-      vec3 foam=mix(vec3(.81,.95,1.),vec3(1.,.79,.65),dusk)*(.32+.68*day);
+      vec3 foam=mix(vec3(.38,.57,.91),mix(vec3(.81,.95,1.),vec3(1.,.79,.65),dusk),day)*(.37+.63*day);
       sky=mix(sky,foam,power*.85);
       if (uWeather.y>.5 && stream.b>0.) {
         float arc=length((q-vec2(.5,.83))*vec2(2.,1.))-.26;
@@ -162,7 +167,7 @@ void main(){
       float x=(uv.x-.5)*uLight.w;
       float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
       float spray=texture2D(uStone,vec2(at.x*2.7,uv.y*.19+t*.12)).r;
-      c=mix(c,vec3(.5,.91,1.)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
+      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
     }
     if(uCave>.5){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
@@ -186,7 +191,7 @@ void main(){
     if(world==6.) c=mix(c,vec3(.94,.56,.27),(.29+.27*grain)*(1.-awake));
     if(world==5.||world==13.||world==14.){
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
-      c+=vec3(.12,.48,.38)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
+      c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }
     sky=mix(sky,c,uTrail.x);
   }

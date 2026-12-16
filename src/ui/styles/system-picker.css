@@ -24,7 +24,6 @@
 .pick__option.ui-btn {
   flex: none;
   white-space: normal;
-  --cut: 10px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -37,7 +36,7 @@
 .pick__name {
   font: 700 17px / 1 var(--f-display);
   letter-spacing: 1px;
-  color: var(--t-title);
+  color: var(--t-key);
 }
 
 .pick__detail {

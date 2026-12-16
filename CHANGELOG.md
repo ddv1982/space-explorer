@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.2.0] - 2026-12-16
+
+- Restored fine cut-corner edges and consistent secondary labels across the Command Deck, hangar, flight and planet controls. Keyboard focus follows the button shape.
+- Side trails show their name, direction and numbered clues. Set the opening time at the gate and use **Exit trail** or X to return. Scanning keeps you on the trail.
+- Water reflects cooler night light. Moving ripples and glints break up the reflections on lakes and skimming routes.
+
 ## [20.1.2] - 2026-12-16
 
 - On short screens, Omega Spire’s finale keeps the buggy visible between the title and the recovered fragment, whichever direction you take through the inverted trail.

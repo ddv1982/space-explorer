@@ -365,7 +365,6 @@
 }
 .refit__land {
   right: 52%;
-  color: var(--t-success-light);
 }
 .refit__fleet {
   left: 52%;
