@@ -1,0 +1,97 @@
+.field__panel {
+  gap: var(--stack-gap);
+  max-width: 470px;
+  line-height: 1.45;
+  overflow-y: auto;
+}
+.field__panel .ui-heading {
+  margin-bottom: 0;
+}
+.field__instrument {
+  display: grid;
+  gap: var(--stack-gap);
+}
+.field__tones .ui-btn {
+  padding-inline: 3px;
+  letter-spacing: 0.3px;
+}
+.field__panel:has(.field__instrument) {
+  width: min(96%, 480px);
+}
+.field__panel .ui-btn {
+  white-space: normal;
+  line-height: 1.2;
+  flex: none;
+  padding-block: 9px;
+}
+.field__panel .field__kit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 15px;
+}
+.field__kit span {
+  font: 600 16px/1.18 var(--f-label);
+  text-transform: none;
+  letter-spacing: 0.25px;
+}
+@container layer (max-height: 479px) {
+  .field__panel {
+    gap: 7px;
+    --sheet-pad: 14px;
+  }
+}
+@container layer (max-height: 380px) {
+  .field__instrument {
+    gap: 5px;
+  }
+  .field__panel .ui-heading {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+@container layer (max-width: 440px) {
+  .field__panel {
+    --sheet-pad: 15px;
+    gap: var(--control-gap);
+    font-size: 15px;
+  }
+  .field__kit span {
+    font-size: 15px;
+  }
+}
+/* Keep the viewfinder live. All controls sit below the horizon. */
+.field__postcard.ui-modal {
+  place-items: end center;
+  background: linear-gradient(transparent 68%, #030a18b5);
+  padding-bottom: var(--pad);
+}
+.field__postcard .field__panel {
+  width: min(100%, 550px);
+  max-width: none;
+  padding: 0;
+  background: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.field__postcard .ui-frame {
+  display: none;
+}
+.field__postcard .ui-heading {
+  width: 100%;
+  text-align: center;
+  text-shadow: 0 2px 6px black;
+  font-size: clamp(16px, 3cqh, 24px);
+}
+.field__postcard .ui-btn {
+  flex: 1;
+  padding-inline: 5px;
+  --fs: 14px;
+}
+@container layer (max-height: 420px) {
+  .field__postcard .ui-heading {
+    display: none;
+  }
+}

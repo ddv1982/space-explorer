@@ -4,7 +4,7 @@ import { key } from './key';
 
 const sweepMs = 420;
 
-type Action = 'exitTrail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+export type Action = 'exitTrail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
   name: string,

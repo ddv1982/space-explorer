@@ -59,7 +59,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
-    rock = [0, rgb.g / 255, rgb.b / 255, 0];
+    rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
+    water = [0, 0];
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
     if (ceiling === 0) {
       floor.setVisible(false);
@@ -75,8 +76,10 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     rock[0] = rgb.r / 255 + light.heat * 0.22;
     // The smoothed steering response leaves a fading wake after braking.
     // Only the trailing side carries foam when the pilot reverses.
-    const wake = skimming && light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
-    rock[3] = skimming ? light.swell : 0;
+    if (skimming) {
+      water[0] = light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
+      water[1] = light.swell;
+    }
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = (h - top) / h;
@@ -93,7 +96,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
         .setUniform('uPatch', patch)
         .setUniform('uTime', light.time)
         .setUniform('uShade', light.shade)
-        .setUniform('uWake', wake)
+        .setUniform('uWater', water)
         .setUniform('uDay', day)
         .setUniform('uRock', rock)
         .setUniform('uLamp', lamp)

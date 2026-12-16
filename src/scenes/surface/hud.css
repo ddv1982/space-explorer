@@ -1,0 +1,265 @@
+.field .radio {
+  top: 14%;
+  font-size: clamp(16px, 1.8cqw, 22px);
+  width: min(90%, 620px);
+  pointer-events: none;
+}
+.field__hud {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#010817ea, transparent 26%, transparent 71%, #02091cb8);
+}
+.field__hud[data-idle] {
+  opacity: 0;
+  pointer-events: none;
+}
+.field__hud[data-idle] button {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field__hud[data-idle] {
+    transition: opacity 1.1s ease;
+  }
+}
+.field__top,
+.field__bottom {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  justify-content: space-between;
+}
+.field__top {
+  top: var(--pad);
+}
+.field__telemetry,
+.field__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--stack-gap);
+}
+.field__telemetry {
+  min-width: 0;
+  gap: clamp(16px, 3cqw, 42px);
+  text-shadow: 0 2px 6px #000;
+}
+.field__identity,
+.field__score {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field__identity strong {
+  font: 700 clamp(19px, 2.1cqw, 30px)/1.1 var(--f-display);
+  color: white;
+}
+.field__identity small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.065em;
+  font-size: 13px;
+}
+.field__score {
+  color: var(--t-primary);
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  border: 0;
+  min-height: var(--control-size);
+  text-align: left;
+  align-content: center;
+  font-family: inherit;
+  padding: 0;
+  flex: none;
+}
+.field__score strong {
+  font: 700 17px/1.1 var(--f-label);
+  color: var(--t-gold);
+  letter-spacing: 0.075em;
+}
+.field__score small {
+  color: var(--t-secondary);
+  font-size: 12px;
+  letter-spacing: 0.07em;
+}
+.field__actions .ui-btn {
+  min-width: 74px;
+  padding: 0 14px;
+  min-height: 46px;
+}
+.field__actions .ui-btn:first-child {
+  min-width: 118px;
+}
+.field__hud kbd {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .field__hud kbd {
+    display: inline-grid;
+    place-items: center;
+    padding: 3px 5px;
+    min-width: 20px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    border-radius: 4px;
+    opacity: 0.8;
+    font: 12px/1 var(--f-mono);
+    letter-spacing: 0;
+  }
+  @container layer (max-width: 999px) {
+    .field__hud .ui-btn:not(.ui-btn--primary) kbd,
+    .field__score kbd {
+      display: none;
+    }
+  }
+  @container layer (max-width: 590px) {
+    .field__drive .ui-btn--primary {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .field__drive .ui-btn--primary kbd {
+      padding: 0;
+      background: none;
+    }
+  }
+}
+.field__hud .ui-btn {
+  gap: var(--control-gap);
+}
+.field__note {
+  top: 17%;
+  width: min(90%, 480px);
+  font: 600 17px/1.35 var(--f-label);
+  pointer-events: none;
+}
+.field__note:empty {
+  display: none;
+}
+/* On the inverted road the rover occupies the usual notice area. */
+.field[data-inverted] .field__note {
+  top: auto;
+  bottom: max(110px, 17cqh);
+}
+.field__note strong {
+  display: block;
+  color: var(--c-cyan-bright);
+  margin-bottom: 3px;
+}
+.field__score kbd {
+  margin-left: 6px;
+}
+.field__score:hover strong,
+.field__score:focus-visible strong {
+  color: var(--c-cyan-bright);
+}
+
+.field__hud[data-immersive] .field__bottom {
+  justify-content: flex-end;
+}
+.field__hud[data-immersive] .field__identity small {
+  visibility: hidden;
+}
+@container layer (max-width: 840px) and (min-height:480px) {
+  .field__top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .field__telemetry {
+    justify-content: space-between;
+  }
+  .field__score {
+    text-align: right;
+  }
+  .field__actions {
+    display: grid;
+    grid-template-columns: 1.55fr repeat(3, 1fr);
+    gap: var(--control-gap);
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    min-width: 0;
+    --fs: 14px;
+    letter-spacing: 0.6px;
+    padding: 0 5px;
+  }
+  .field__note,
+  .field .radio {
+    top: calc(var(--pad) + 122px);
+  }
+  .field__identity small {
+    font-size: 12px;
+  }
+}
+@container layer (max-width: 370px) {
+  .field__actions {
+    gap: 7px;
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    --fs: 12px;
+    letter-spacing: 0.28px;
+    padding: 0 1px;
+  }
+  .field__identity small {
+    font-size: 11px;
+  }
+  .field__score strong {
+    font-size: 15px;
+  }
+  .field__note {
+    font-size: 15px;
+  }
+}
+@container layer (max-height: 479px) {
+  .field__top {
+    top: 10px;
+  }
+  .field__identity small {
+    display: none;
+  }
+  .field__score {
+    padding-left: 12px;
+  }
+  .field__telemetry {
+    gap: var(--stack-gap);
+  }
+  .field__top strong {
+    font-size: 15px;
+  }
+  .field__score small {
+    font-size: 10px;
+  }
+  .field__actions {
+    gap: var(--control-gap);
+  }
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    min-width: 0;
+    padding: 0 10px;
+    --fs: 13px;
+    letter-spacing: 0.5px;
+    min-height: var(--control-size);
+  }
+  .field__note,
+  .field .radio {
+    top: 66px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .field__telemetry .field__score strong {
+    font-size: 13px;
+  }
+}
+@container layer (max-height: 479px) and (max-width:590px) {
+  .field__actions .ui-btn,
+  .field__actions .ui-btn:first-child {
+    padding: 0 7px;
+    --fs: 12px;
+  }
+  .field__score small {
+    display: none;
+  }
+  .field__identity strong {
+    font-size: 13px;
+  }
+}

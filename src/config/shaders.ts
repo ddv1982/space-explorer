@@ -1,3 +1,4 @@
+import { shaderSource } from './shaderSource.ts';
 import { RING } from './planetSelectors.ts';
 
 // The shipyard packs the camera-facing normal in RG. Blue runs from matte to
@@ -156,4 +157,4 @@ void main(){
  gl_FragColor=layer*uWorld.y;
 }`;
 
-export const shaders = { hullLighting, atmosphere };
+export const shaders = { hullLighting: shaderSource(hullLighting), atmosphere: shaderSource(atmosphere) };

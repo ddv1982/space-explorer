@@ -33,7 +33,7 @@ void main(){
   if (uTunnel>0.) {
     // Layered basalt follows the vehicle, independent of the ambient clock.
     vec2 wall=vec2(uv.x*uLight.w,uv.y);
-    vec3 gleam=mix(vec3(.21,.83,1.),vec3(1.,.43,.12),float(uTrail.y==3.));
+    vec3 gleam=mix(vec3(.21,.83,1.),vec3(1.,.43,.12),float(uTrail.y==WORLD_EMBERS));
     sky*=.47;
     for(int i=0;i<3;i++){
       float layer=float(i);
@@ -57,7 +57,7 @@ void main(){
     vec2 at=vec2(uv.x*uLight.w+uTrail.w*.00054,uv.y);
     float grain=air(at*.73).r;
     vec3 c=sky;
-    if(world==1. || world==11.){
+    if(world==WORLD_SHOAL || world==WORLD_GARDEN){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
       float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
@@ -66,23 +66,23 @@ void main(){
     }
     if(uCave>.5){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
-      vec3 mineral=world==3.?vec3(1.,.28,.04):vec3(.25,.87,1.);
+      vec3 mineral=world==WORLD_EMBERS?vec3(1.,.28,.04):vec3(.25,.87,1.);
       c*=.43+.32*awake;
       c=mix(c,vec3(.025,.046,.09)+mineral*grain*.18,smoothstep(lip-.025,lip,uv.y));
       c+=mineral*(grain+.24)*exp(-25.*abs(uv.y-lip));
-      if(world==3.)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
+      if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
-    if(world==8.) {
+    if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
       c*=.23+.6*awake;
       c+=vec3(.62,.54,.88)*windows*(.12+awake*.48);
     }
-    if(world==12.) {
+    if(world==WORLD_SUNS) {
       float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
       c+=vec3(.63,.24,.065)*gold*dusk;
     }
-    if(world==6.) c=mix(c,vec3(.94,.56,.27),(.29+.27*grain)*(1.-awake));
-    if(world==5.||world==13.||world==14.){
+    if(world==WORLD_BEACON) c=mix(c,vec3(.94,.56,.27),(.29+.27*grain)*(1.-awake));
+    if(world==WORLD_NURSERY||world==WORLD_MIGRATION||world==WORLD_DAWN){
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }

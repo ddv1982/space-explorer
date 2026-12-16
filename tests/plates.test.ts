@@ -5,7 +5,9 @@ import { crossings, landings, longitude } from '../src/systems/exploration/surve
 function loader(initial: number) {
   const resident = new Set([plates[initial]]);
   const queued: string[] = [];
+  const time = { now: 0 };
   const scene = {
+    time,
     textures: { exists: (key: string) => resident.has(key), remove: (key: string) => resident.delete(key) },
     load: {
       image: (key: string) => queued.push(key),
@@ -24,6 +26,7 @@ function loader(initial: number) {
     initial
   );
   return {
+    time,
     stream,
     queued,
     resident,
@@ -68,4 +71,30 @@ test('a late response keeps the current shore and a failed transfer can be retri
   expect(resident).toContain(plates[2]);
   stream(3450);
   expect([...resident].sort()).toEqual([plates[0], plates[1]].sort());
+});
+
+test('a missed painting recovers without turning back and persistent failures stop retrying', () => {
+  const { stream, time, deliver, queued, resident } = loader(0);
+  stream(4900);
+  for (const delay of [1000, 3000, 9000]) {
+    deliver(false);
+    stream(6100);
+    time.now += delay - 1;
+    stream(6100);
+    expect(queued).toHaveLength(0);
+    time.now++;
+    stream(6100);
+    expect(queued).toEqual([plates[1]]);
+  }
+  deliver(false);
+  stream(6100);
+  time.now += 60000;
+  stream(6100);
+  expect(queued).toHaveLength(0);
+  expect(resident).toContain(plates[0]);
+  stream.reconnect();
+  stream(6100);
+  deliver();
+  expect(stream(6100).blend).toBeGreaterThan(0.72);
+  expect(resident).toContain(plates[1]);
 });

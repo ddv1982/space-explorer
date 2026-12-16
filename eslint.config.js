@@ -5,7 +5,7 @@ import tseslint from './scripts/lint/index.js';
 
 export default defineConfig([
   {
-    ignores: ['dist/**', 'node_modules/**'],
+    ignores: ['dist/**', 'node_modules/**', 'output/**', 'test-results/**', 'playwright-report/**'],
   },
   {
     files: ['eslint.config.js', 'scripts/lint/index.js'],

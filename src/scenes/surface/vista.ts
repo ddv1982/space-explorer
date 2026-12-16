@@ -20,7 +20,7 @@ import { phenomena } from './phenomena';
 import { ground } from './ground';
 import { fieldSignal } from './fieldSignal';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
-import { daylight } from './light';
+import { daylight, type LandscapeState } from './light';
 import { vehicle } from './vehicle';
 
 export function surfaceVista(
@@ -43,6 +43,8 @@ export function surfaceVista(
   const scanner = surveyLights(scene, tools, points);
   const sky = daylight(scene, world, ports);
   const weatherLayer = climate(scene, world, weather);
+  // This state travels from the simulation to the two shader passes every frame.
+  const landscape: LandscapeState = {};
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
   if (!bay) pilot.image.setTint(hullTint(hull));
@@ -76,21 +78,15 @@ export function surfaceVista(
     let left = rover.x - (w * (0.46 - lead)) / z;
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
-    const repaired = !!(tools.sights.recorded & 2);
-    const conditions = weatherLayer(rover.x, time, repaired || !!(mask & flags.station), arrival);
-    const light = sky(
-      hour,
-      rover.x,
-      1.12 - 0.1 * descent,
-      time,
-      conditions,
-      Math.max(trip.progress, Number(!!(mask & flags.station))),
-      1 - descent,
-      inside,
-      journey.inside,
-      journey.completed || !!(mask & flags.wonder),
-      repaired
-    );
+    const station = !!(mask & flags.station);
+    landscape.repaired = !!(tools.sights.recorded & 2);
+    landscape.conditions = weatherLayer(rover.x, time, landscape.repaired || station, arrival);
+    landscape.restore = station ? 1 : trip.progress;
+    landscape.entry = 1 - descent;
+    landscape.inside = inside;
+    landscape.branch = journey.inside;
+    landscape.awakened = journey.completed || !!(mask & flags.wonder);
+    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time, landscape);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);

@@ -2,6 +2,7 @@ import type { AtlasFeature } from './surface/features';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
+import { waterMotion } from '@/config/water';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { surfaces, vehicles, minerals, surfaceUrl } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
@@ -22,6 +23,11 @@ import { regions, type Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
 import { expedition } from './surface/expedition';
 import './surface/surface.css';
+import './surface/hud.css';
+import './surface/driving.css';
+import './surface/atlas.css';
+import './surface/panels.css';
+import './surface/cinematics.css';
 
 // Like the campaign catalogue, populate the runtime exports only after the
 // complete versioned file is available. A failed transfer leaves nothing to undo.
@@ -29,6 +35,7 @@ function populate(
   data:
     | {
         surfaceShaders: typeof surfaceShaders;
+        waterMotion: typeof waterMotion;
         surfaces: typeof surfaces;
         regions: typeof regions;
         sights: typeof sights;
@@ -43,11 +50,13 @@ function populate(
     !Array.isArray(data?.surfaces) ||
     !data.surfaceShaders?.ground ||
     !data.surfaceShaders.landmark ||
+    !data.surfaceShaders.worldIds ||
     data.surfaces.length !== SECTOR_PATHS.length ||
     !data.surfaces.every(
       (world: (typeof surfaces)[number]) =>
         world &&
         data.regions?.[world.event] &&
+        data.waterMotion?.[world.event]?.length === 4 &&
         data.sights?.[world.event]?.length === 3 &&
         data.trips?.[world.event]?.steps?.length &&
         data.trails?.[world.event]?.steps?.length &&
@@ -61,6 +70,7 @@ function populate(
   )
     return false;
   Object.assign(surfaceShaders, data.surfaceShaders);
+  Object.assign(waterMotion, data.waterMotion);
   Object.assign(regions, data.regions);
   Object.assign(sights, data.sights);
   Object.assign(trips, data.trips);
