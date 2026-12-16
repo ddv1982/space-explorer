@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [19.1.1] - 2026-12-16
+
+### Surface controls
+
+- After clicking a trail entrance or the clock, Space boosts your vehicle without triggering the button again. Keyboard navigation still works with Tab and Space.
+
 ## [19.1.0] - 2026-12-16
 
 ### Roads and signals

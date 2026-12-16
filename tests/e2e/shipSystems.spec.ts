@@ -537,6 +537,17 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     const controls = page.locator('.field__drive button');
     await expect(controls.first()).toBeInViewport({ ratio: 1 });
     await expect(controls.last()).toBeInViewport({ ratio: 1 });
+    if (planet === 'Lumen Gate') {
+      const clock = page.getByRole('button', { name: 'Change local time' });
+      await clock.click();
+      await expect(clock).toHaveText(/^Dusk/);
+      await page.keyboard.press('d');
+      await page.keyboard.press('Space');
+      await expect(clock).not.toBeFocused();
+      await expect(clock).toHaveText(/^Dusk/);
+      await clock.press('Space');
+      await expect(clock).toHaveText(/^Night/);
+    }
     await click('Recall');
     await click('Skip departure');
   }
