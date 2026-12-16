@@ -203,6 +203,8 @@ test('checkpoint replacement and deletion require fresh confirmation after resum
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/?browserHarness=1&startLevel=1&seed=18');
   await waitForScene(page, 'Game');
+  // Phaser registers the pause hit area on the first input update after scene creation.
+  await expect.poll(async () => (await snapshot(page)).levelProgress ?? 0).toBeGreaterThan(0);
   const pause = async () => {
     await page.mouse.click(276, 106);
     await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
