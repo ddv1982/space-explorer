@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [23.2.0] - 2026-12-16
+
+- A landscape that fails to load during travel can recover while you stay in the region. The previous view remains visible until the new one arrives.
+- Static surface menus stop drawing the world behind them. Photo capture, framing and interactive lighting previews stay available.
+- Skimmers keep their water surface even at zero swell. Pickup attraction, formation cover and secondary explosions reuse the existing combat groups.
+
 ## [23.1.0] - 2026-12-16
 
 - Waterfalls flow more slowly, with drifting spray and ripples at the foot of the falls. Lake reflections settle in calm weather, skimmer wakes fade after braking and rain rings follow the local weather.

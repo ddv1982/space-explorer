@@ -131,7 +131,7 @@ export function shelter(
   y: number,
   leaderX: number,
   width: number,
-  rocks: readonly { x: number; y: number; active: boolean; blocksEnemyProjectiles(): boolean }[]
+  rocks: Iterable<{ x: number; y: number; active: boolean; blocksEnemyProjectiles(): boolean }>
 ) {
   let target = leaderX,
     best = Math.min(width * 0.24, 172);

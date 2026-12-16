@@ -184,11 +184,10 @@ export class Battlefield {
     for (let i = 0; i < count; i++) {
       const at = this.blasts.shift()!;
       effectsManager.createSparkBurst(at.x, at.y);
-      const bombChildren = enemyPool.getBombGroup().getChildren() as (Mine | BomberBomb)[];
-      const mineChildren = enemyPool.getMineGroup().getChildren() as (Mine | BomberBomb)[];
+      // Despawning a pooled hazard leaves group membership unchanged.
       for (let g = 0; g < 2; g++) {
-        const list = g === 0 ? bombChildren : mineChildren;
-        for (const mine of list) {
+        const group = g === 0 ? enemyPool.getBombGroup() : enemyPool.getMineGroup();
+        for (const mine of group.children as Set<Mine | BomberBomb>) {
           if (!mine.active || !near(mine, at, 130)) continue;
           mine.kill();
           this.blast(mine.x, mine.y);

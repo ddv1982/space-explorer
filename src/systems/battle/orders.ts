@@ -30,7 +30,7 @@ export function destination(
   { width, x, vx, habit, age, casualties, hard, pattern }: Situation
 ) {
   if (command && command !== ship && ship.hp < ship.maxHp * 0.55)
-    return shelter(ship.x, ship.y, command.x, width, rocks.getChildren() as Asteroid[]);
+    return shelter(ship.x, ship.y, command.x, width, rocks.children as Set<Asteroid>);
   // Only the outside wing changes course. The pilot can bait this committed turn.
   if (order.role === 'cutoff' || order.role === 'flank' || order.korven) {
     const reach = Math.min(155, width * 0.21);

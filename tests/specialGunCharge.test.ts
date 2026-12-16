@@ -67,7 +67,7 @@ function createRuntime(level: number, systems: Partial<ShipSystems> = {}) {
   const runtime = new ShipSystemsRuntime(
     scene as never,
     ship,
-    { getChildren: () => [pickup] } as never,
+    { children: new Set([pickup]) } as never,
     { ...NO_SHIP_SYSTEMS, ...systems },
     level
   );

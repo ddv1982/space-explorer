@@ -218,7 +218,7 @@ export class Terrain {
     let opacity = air ? 0.6 : 0.96;
     if (kind === 'calf' || kind === 'leviathan') {
       opacity = 0.8;
-      for (const pickup of this.s.powerUpGroup.getChildren() as Phaser.Physics.Arcade.Sprite[]) {
+      for (const pickup of this.s.powerUpGroup.children as Set<Phaser.Physics.Arcade.Sprite>) {
         if (pickup.active)
           opacity = Math.min(opacity, Phaser.Math.Clamp(Math.hypot(pickup.x - x, pickup.y - y) / span, 0.42, 0.8));
       }

@@ -102,3 +102,9 @@ Desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto quality
 ## Living waters (v23.1)
 
 The existing sky and ground passes share regional swell. No new render targets or texture requests are needed. In 120-frame night samples parked and boosting on Lumen Gate, Aurelia and Mira Shoal, desktop Chrome with Metal at 390 × 844, 2× and Auto measured 17.6–17.9 ms p95 frame intervals against 17.5–18.2 ms on v23.0. Draw counts matched in each sample, as did WebGL texture, buffer and framebuffer counts on return to the Atlas. These are short emulated viewport measurements.
+
+## Expedition rendering (v23.2)
+
+Desktop Chrome on Apple M4 with Metal, Auto quality and a 390 × 844 viewport at 2× drew 18 calls per frame behind Pause on Lumen Gate and 14 on Ilyra before this change. Both now measured zero over 60 animation frames after settling. Resizing redraws the background once. The camera, framing and instruments can still render previews.
+
+Parked and boosting at night on the same worlds, 120-frame samples measured 17.7–18.0 ms p95 frame intervals. A 20-second sector 9 replay at 1280 × 720 with weather and seed 1 recorded 1,201 frames, 23 peak draw calls, no in-play shader compiles and no frames over 33 ms. These measurements do not establish battery savings on a physical phone.

@@ -1,3 +1,10 @@
+import { shaderSource } from './shaderSource.ts';
+import { surfaces } from './surfaces.ts';
+
+// Generate the same identifiers for both passes from the atlas row order.
+// All planets share one shader program per pass, including during crossings.
+const worldIds = surfaces.map(({ event }, i) => `#define WORLD_${event.toUpperCase()} ${i + 1}.0\n`).join('');
+
 // The production build ships these sources in the lazy destinations catalogue.
 const ground = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -13,10 +20,10 @@ uniform vec4 uPatch;
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
 uniform float uShade;
-uniform float uWake;
+uniform vec2 uWater; // wake, swell
 uniform vec4 uLamp;
 uniform vec4 uDay;
-uniform vec4 uRock; // bedrock colour and skimmer swell
+uniform vec4 uRock; // bedrock colour and water material flag
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
@@ -40,12 +47,12 @@ void main(){
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
     float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.064+uTime*.36);
     float ripple=sin(p.y*.45+grain*3.-uTime*.82+swell*1.4);
-    float crest=smoothstep(.72,1.,ripple)*(.55+.45*swell)*uRock.w;
+    float crest=smoothstep(.72,1.,ripple)*(.55+.45*swell)*uWater.y;
     // At the waterline both passes sample the same point. Increase the
     // refraction with depth so there is no hard join under the vehicle.
     float near=smoothstep(0.,54.,depth);
     vec2 sampleUV=outTexCoord*vec2(1.,uLamp.z);
-    sampleUV+=near*uRock.w*vec2(.0013*ripple,.004*ripple+.004*swell+.006*(grain-.5));
+    sampleUV+=near*uWater.y*vec2(.0013*ripple,.004*ripple+.004*swell+.006*(grain-.5));
     float y=sampleUV.y*uView.y+uView.w;
     vec3 dome=texture2D(uDome,clamp(vec2(sampleUV.x,y),0.,1.)).rgb;
     float light=dot(dome,vec3(.27,.58,.15));
@@ -54,11 +61,11 @@ void main(){
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     // Break the specular headlight path into travelling crests.
     c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
-    if(uWake>.005 && d<0.){
+    if(uWater.x>.005 && d<0.){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
       foam*=.77+.23*sin(.16*d+grain*6.+uTime*2.7);
-      c+=vec3(.47,.81,1.)*foam*uWake*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
+      c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
   }
   c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;
@@ -113,4 +120,4 @@ void main(){
   gl_FragColor=base+surface*(1.-base.a);
 }`;
 
-export const surfaceShaders = { ground, landmark };
+export const surfaceShaders = { ground: shaderSource(ground), landmark: shaderSource(landmark), worldIds };

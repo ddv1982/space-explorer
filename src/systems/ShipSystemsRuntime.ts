@@ -212,7 +212,7 @@ export class ShipSystemsRuntime {
         ? MAGNET.radius * 1.25
         : MAGNET.radius * 0.62
       : MAGNET.radius;
-    for (const child of this.pickups.getChildren()) {
+    for (const child of this.pickups.children) {
       const pickup = child as Pickup;
       if (!pickup.active) continue;
       const dx = this.ship.x - pickup.x;
@@ -227,7 +227,7 @@ export class ShipSystemsRuntime {
   }
 
   private releasePickups(): void {
-    for (const child of this.pickups.getChildren()) {
+    for (const child of this.pickups.children) {
       const pickup = child as Pickup;
       if (pickup.active) pickup.setVelocity(0, PICKUP_FALL_SPEED);
     }

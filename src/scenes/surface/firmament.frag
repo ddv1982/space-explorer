@@ -40,10 +40,10 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
     vec2 vein=air(vec2(q.x*5.,phase*1.7)).rg;
     float curl=.5+.5*sin(phase*96.+vein.r*4.+q.x*117.);
     float flux=.55*vein.r+.32*vein.g+.28*curl;
-    if(w==3. || w==4. || w==9. || w==10. || w==14.){
-      vec3 heat=w==10.||w==4.?vec3(.57,.74,1.):vec3(1.,.51,.12);
-      float power=w==3.?(1.+uEffects.y)*(1.-.84*uEffects.z):.73+.37*uEffects.z;
-      if(w==3.){
+    if(w==WORLD_EMBERS || w==WORLD_CLOCK || w==WORLD_SAILS || w==WORLD_GRAVITY || w==WORLD_DAWN){
+      vec3 heat=w==WORLD_GRAVITY||w==WORLD_CLOCK?vec3(.57,.74,1.):vec3(1.,.51,.12);
+      float power=w==WORLD_EMBERS?(1.+uEffects.y)*(1.-.84*uEffects.z):.73+.37*uEffects.z;
+      if(w==WORLD_EMBERS){
         // A darker crust breaks up the incandescent centre of the flow.
         c*=1.-.26*stream.r*(1.-vein.g);
         power*=.52+.58*stream.r;
@@ -63,7 +63,7 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
     float gust=.025*t+.06*storm*sin(.43*t+q.x*8.);
     vec2 spray=air(vec2(q.x*3.1-gust,q.y*3.8+.075*t)).rg;
     float drift=smoothstep(.23,.86,spray.r+.33*spray.g);
-    vec3 vapour=w==3.?vec3(1.,.32,.08):w==6.?vec3(.88,.52,.24):mist;
+    vec3 vapour=w==WORLD_EMBERS?vec3(1.,.32,.08):w==WORLD_BEACON?vec3(.88,.52,.24):mist;
     vapour*=mix(vec3(1.),vec3(1.18,.88,.69),uSun.y*day);
     c=mix(c,vapour,stream.b*drift*(.24+.17*storm));
   }
@@ -97,12 +97,12 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     wave=swell*(.34+.66*reach)*(.57*ripple+.75*roll+waves.r-.5);
     crest=smoothstep(.56,.92,waves.g+.22*ripple)*swell;
     uv+=sea*vec2(.00085*roll*swell,.0025*wave);
-    if(w!=3.){
+    if(w!=WORLD_EMBERS){
       float wash=sin(398.*depth-3.1*t+waves.g*5.);
       foam=(stream.b+.12)*(1.-smoothstep(.012,.065,depth))*smoothstep(-.2,.96,wash);
     }
   }
-  if(w==3.)uv.x+=.0014*(glow+stream.b)*sin(143.*q.y+weather.g*7.-4.7*t);
+  if(w==WORLD_EMBERS)uv.x+=.0014*(glow+stream.b)*sin(143.*q.y+weather.g*7.-4.7*t);
   vec3 base=paint(art,uv);
   float brightness=dot(base,vec3(.27,.58,.15));
 
@@ -112,11 +112,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 lit=base*mix(vec3(1.),sunset,dusk*.69);
   vec3 moon=vec3(.009,.021,.062)+brightness*vec3(.18,.34,.63);
   float emissive=glow*.69+sky*.25;
-  if(w==3.)emissive+=smoothstep(.26,.65,base.r-base.b);
-  if(w==4. || w==8. || w==9.)emissive+=smoothstep(.43,.88,brightness)*.66;
-  if(w==1.)emissive+=sky*smoothstep(.08,.39,base.g-base.r)*.6;
+  if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
+  if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
+  if(w==WORLD_SHOAL)emissive+=sky*smoothstep(.08,.39,base.g-base.r)*.6;
   vec3 night=moon+base*min(.89,emissive);
-  if(w==12.){
+  if(w==WORLD_SUNS){
     // Fade Ilyra's solar discs into the cloud deck after sunset. The
     // adjacent prism tower and island lights remain luminous all night.
     float solar=row==0.?smoothstep(.38,.47,q.x):row==1.?smoothstep(.55,.61,q.x):smoothstep(.028,.062,abs(q.x-.51));
@@ -136,7 +136,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c=mix(c,airlight,sky*cloud*(.13+.48*storm));
     float stars=air(q+vec2(uClimate.y,w*.18)).b;
     c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
-    if(w==1. || (w==7. && row==2.)){
+    if(w==WORLD_SHOAL || (w==WORLD_CHOIR && row==2.)){
       float ray=air(vec2(q.x*4.-t*.033,.2*q.y+.031*sin(7.*q.x+t*.46))).g;
       c+=base*sky*max(.0,base.g+base.b-base.r)*(.042+.39*sq(ray))*(1.-.44*day);
     }
@@ -155,7 +155,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float pulse=mass.r+.31*mass.g-.66;
     c+=length(field.xy)*pulse*(.51*c+.15*sun*(.19+.81*day));
   }
-  if(w==3. && row<2.){
+  if(w==WORLD_EMBERS && row<2.){
     vec2 vent=row==0.?vec2(.502,.376):vec2(.492,.296);
     float rise=vent.y-q.y;
     float dx=q.x-vent.x-.36*rise;
@@ -164,7 +164,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c=mix(c,vec3(.108,.065,.09)+vec3(1.,.27,.04)*exp(-11.*max(0.,rise))*(.4+uEffects.y),plume*smoke*.72);
     c+=vec3(1.,.39,.082)*uEffects.y*exp(-19.*abs(rise)-30.*abs(dx));
   }
-  if(w==1. && row==0.){
+  if(w==WORLD_SHOAL && row==0.){
     vec2 d=q-vec2(.568,.336);
     float sweep=sin(.72*t);
     float along=d.x*sweep-d.y*.24;
@@ -173,21 +173,21 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float glint=.5+.5*sin(1.7*t-q.x*19.+weather.g*2.);
   float power=.12+.48*glint+.38*uEffects.z+.21*uClimate.w;
   c+=base*glow*power*(1.-.55*base);
-  if(uEffects.z>.0 && (w==6. || w==10. || w==13.)){
+  if(uEffects.z>.0 && (w==WORLD_BEACON || w==WORLD_GRAVITY || w==WORLD_MIGRATION)){
     // The survey repairs reveal shelter lights, crystal seams and warm
     // updrafts even in still mode, where the weather clock stays at zero.
     float seam=exp(-48.*abs(weather.g-.55));
-    vec3 signal=w==6.?vec3(1.,.51,.18):w==10.?vec3(.56,.36,1.):vec3(.22,.93,.67);
+    vec3 signal=w==WORLD_BEACON?vec3(1.,.51,.18):w==WORLD_GRAVITY?vec3(.56,.36,1.):vec3(.22,.93,.67);
     c+=signal*(.21*seam+.24)*max(stream.b,abs(field.x));
   }
   if(sea>.0){
-    if(w==3.){
+    if(w==WORLD_EMBERS){
       c+=sea*crest*vec3(.29,.066,.01)*(.5+uEffects.y);
     }else{
       vec3 shine=mix(vec3(.58,.75,1.),sun,day);
       float path=horizon.b*(.18+.28*dusk);
       c+=sea*shine*(crest*(.039+.15*brightness+path)+foam*(.16+.2*storm));
-      if(w==5.)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
+      if(w==WORLD_NURSERY)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
       if(uWorld.w>.5){
         vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);
         vec3 reflection=paint(art,mirror);

@@ -582,6 +582,14 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
         await page.keyboard.press('Escape');
         const resume = page.getByRole('button', { name: 'Resume', exact: true });
         await expect(resume).toBeFocused();
+        // A stopped rover alone cannot prove that the GPU has gone idle.
+        const pausedFrames = await page.evaluate(async () => {
+          const stats = window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats;
+          stats.reset();
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return stats.read().frames;
+        });
+        expect(pausedFrames).toBe(0);
         await page.keyboard.press('Enter');
         await expect(resume).toBeHidden();
       }

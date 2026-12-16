@@ -4,6 +4,7 @@ import { circumference, landings, offsetTo, regionAt } from '@/systems/explorati
 import { backdrop, coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
+import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
 import { hasRain, surfaceDetail, type Conditions } from './climate';
 
@@ -11,13 +12,24 @@ export function hasFoliage(world: Surface) {
   return world.event === 'garden' || world.event === 'shoal' || world.event === 'nursery';
 }
 
+export interface LandscapeState {
+  conditions?: Conditions;
+  restore?: number;
+  entry?: number;
+  inside?: boolean;
+  branch?: number;
+  awakened?: boolean;
+  repaired?: boolean;
+}
+const calmSky: LandscapeState = {};
+
 export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const level = surfaces.indexOf(world) + 1;
   const foliage = hasFoliage(world);
   const viewpoint = sights[world.event][0][0];
   const subject = world.event === 'shoal' ? 0.21 : world.event === 'suns' ? 0.527 : 0.5;
   const lava = world.event === 'embers';
-  const fragmentSource: string = scene.cache.text.get('landscape');
+  const shader = (key: string) => surfaceShaders.worldIds + scene.cache.text.get(key);
 
   // One bounded sky pass feeds the view and all water. Phaser owns the
   // render texture and destroys it with its shader on scene shutdown.
@@ -29,7 +41,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .shader(
       {
         name: 'SurfaceFirmament',
-        fragmentSource: scene.cache.text.get('firmament'),
+        fragmentSource: shader('firmament'),
         initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3 },
       },
       0,
@@ -41,6 +53,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
   const stream = coastline(scene, level, dome, landing);
+  window.addEventListener('online', stream.reconnect);
+  dome.once(Phaser.GameObjects.Events.DESTROY, () => window.removeEventListener('online', stream.reconnect));
   const motion = waterMotion[world.event];
   const water = [0, 0, motion[3], Number(hasRain(world.event))];
   const effects = [0, 0, 0, 0];
@@ -51,7 +65,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .shader(
       {
         name: 'SurfaceDay',
-        fragmentSource,
+        fragmentSource: shader('landscape'),
         initialUniforms: { uAir: 0, uDome: 1 },
       },
       0,
@@ -107,13 +121,15 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     travel: number,
     zoom: number,
     time: number,
-    conditions?: Conditions,
-    restore = 0,
-    entry = 0,
-    inside = false,
-    branch = 0,
-    awakened = false,
-    repaired = false
+    {
+      conditions,
+      restore = 0,
+      entry = 0,
+      inside = false,
+      branch = 0,
+      awakened = false,
+      repaired = false,
+    }: LandscapeState = calmSky
   ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();

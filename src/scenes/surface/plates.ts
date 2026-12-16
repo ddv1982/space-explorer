@@ -20,16 +20,29 @@ export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameOb
   let previous: number | undefined;
   let incoming = -1;
   let failed = -1;
+  let attempts = 0;
+  let retryAt = 0;
+  function resetRetry() {
+    failed = -1;
+    attempts = 0;
+    retryAt = 0;
+  }
   const state = { pair: first, blend: -1 };
 
-  return (x: number) => {
+  function stream(x: number) {
     const motion = previous === undefined ? 0 : offsetTo(previous, x);
     previous = x;
     const here = regionAt(x);
     // Swap only on the next live frame so a paused shader never samples an evicted texture.
     if (incoming >= 0 && !scene.load.isLoading()) {
-      if (!scene.textures.exists(plates[incoming])) failed = incoming;
-      else {
+      if (!scene.textures.exists(plates[incoming])) {
+        failed = incoming;
+        // Space out retries while the same painting is needed. No timers
+        // or loader callbacks can outlive the visit or swap a paused view.
+        retryAt = attempts < 3 ? scene.time.now + 1000 * 3 ** attempts : Infinity;
+        attempts++;
+      } else {
+        resetRetry();
         const keep = here === first ? first : last;
         const before = (keep + 1) % 3 === incoming;
         first = before ? keep : incoming;
@@ -51,14 +64,16 @@ export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameOb
           : ahead < 950 || (motion > 0 && ahead < 2500)
             ? (here + 1) % 3
             : -1;
-    if (next !== failed) failed = -1;
-    if (incoming < 0 && next >= 0 && next !== failed && next !== first && next !== last) {
+    if (failed >= 0 && next !== failed) resetRetry();
+    if (incoming < 0 && next >= 0 && next !== first && next !== last && scene.time.now >= retryAt) {
       incoming = next;
-      scene.load.image(plates[next], plateUrl(level, next));
+      scene.load.image(plates[next], plateUrl(level, next), { responseType: 'blob', maxRetries: 0 });
       scene.load.start();
     }
     state.pair = first;
     state.blend = first === last ? -1 : 0.19 + offsetTo(crossings[first], x) / 1240;
     return state;
-  };
+  }
+  stream.reconnect = resetRetry;
+  return stream;
 }
