@@ -6,8 +6,7 @@ import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance } from '@/systems/exploration/guidance';
-import { destination, prerequisite } from '@/systems/exploration/journal';
-import { cargo, offsetTo, regionAt, siteName } from '@/systems/exploration/survey';
+import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
@@ -49,7 +48,7 @@ export function fieldSurvey(
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
   function guide(hour: number) {
-    return guidance(journey, points, log.mask, hour, trip, pass, log.journal, tools);
+    return guidance({ journey, points, mask: log.mask, hour, trip, pass, journal: log.journal, tools });
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
@@ -154,12 +153,8 @@ export function fieldSurvey(
     sweep(hour: number) {
       if (pass) return;
       tools.pulse();
-      const at = journey.onTrail
-        ? journey.goal
-        : tools.pin !== undefined
-          ? destination(prerequisite(tools.pin, log.mask), journey, points, trip)
-          : journey.habitat;
-      const direction = offsetTo(rover.x, at);
+      const focus = guide(hour);
+      const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,
         0.35,
@@ -168,7 +163,7 @@ export function fieldSurvey(
         Math.max(-1, Math.min(1, direction / tools.range))
       );
       if (journey.onTrail && journey.inRange && journey.current?.[1] === 'sweep') report(journey.advance(chime));
-      else note('Survey sweep', guide(hour).hint, 3);
+      else note('Survey sweep', focus.hint, 3);
     },
     interact,
     takePass,

@@ -49,7 +49,7 @@
 .fleet__stage i:nth-of-type(6) {
   --lane: 2.5;
 }
-.demo:is([data-hull='vanguard'], [data-hull='kestrel'], [data-hull='tempest']) .fleet__ship {
+.demo:is([data-hull='vanguard'], [data-hull='kestrel'], [data-hull='tempest'], [data-hull='oriole']) .fleet__ship {
   animation: none;
 }
 .fleet__stage[data-paint='4'] .fleet__ship {

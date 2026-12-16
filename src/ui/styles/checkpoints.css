@@ -81,7 +81,6 @@
 }
 .checkpoint:focus-visible {
   background: #12304c;
-  outline-offset: -2px;
 }
 .checkpoint__number,
 .checkpoint__time,
@@ -138,7 +137,7 @@
   color: var(--t-primary);
 }
 .checkpoint__keys {
-  gap: 8px;
+  gap: var(--control-gap);
   margin-top: 8px;
 }
 .checkpoint__keys .ui-btn {
@@ -159,7 +158,7 @@
   .checkpoint,
   .checkpoint__flight {
     --orb: 36px;
-    gap: 8px;
+    gap: var(--control-gap);
     padding-inline: 0;
   }
   .checkpoint__copy strong {
@@ -224,7 +223,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 12px;
+    column-gap: var(--stack-gap);
   }
   .checkpoint__head,
   .checkpoint__keys {
@@ -244,6 +243,6 @@
     font-size: 12px;
   }
   .checkpoint__confirm {
-    gap: 8px;
+    gap: var(--control-gap);
   }
 }

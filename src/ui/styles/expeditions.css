@@ -12,7 +12,7 @@
 }
 .flight-board .ui-heading {
   margin: 0;
-  color: #eafdff;
+  color: var(--t-primary);
   font-size: clamp(20px, 4.7cqw, 32px);
 }
 .flight-board p {
@@ -22,7 +22,7 @@
 .flight-option__index,
 .flight-option__score {
   font: 14px var(--f-mono);
-  color: #ffda8c;
+  color: var(--t-gold);
   letter-spacing: 0.08em;
 }
 .flight-option {
@@ -33,21 +33,17 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--panel-gap);
-  border: 1px solid var(--key-edge);
-  border-left: 3px solid #80d5f6;
+  border: 0;
   padding: 15px;
   cursor: pointer;
   font: inherit;
 }
 .flight-option:enabled:is(:hover, :focus-visible) {
   background: #153952;
-  outline: 2px solid #9defff;
-  outline-offset: 1px;
 }
 .flight-option:disabled {
   filter: saturate(0.4);
   cursor: default;
-  border-color: #485664;
 }
 .flight-option strong,
 .flight-option small {
@@ -55,11 +51,11 @@
 }
 .flight-option strong {
   font: 700 clamp(15px, 3.8cqw, 19px) var(--f-display);
-  color: #eafaff;
+  color: var(--t-primary);
 }
 .flight-option small {
   font: 14px var(--f-mono);
-  color: #91def4;
+  color: var(--t-signal);
   margin: 5px 0;
 }
 .flight-board .ui-btn {

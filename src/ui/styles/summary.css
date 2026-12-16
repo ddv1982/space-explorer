@@ -2,7 +2,7 @@
 
 .summary {
   --w: 760px;
-  --gap: 12px;
+  --gap: var(--stack-gap);
   --title-size: 54px;
   --title-em: 7;
   --cell-h: 72px;
@@ -82,7 +82,7 @@
 .summary__actions {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: var(--stack-gap);
   width: var(--w);
   margin-bottom: var(--gap);
 }
@@ -96,7 +96,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   align-items: end;
-  column-gap: 12px;
+  column-gap: var(--stack-gap);
   width: var(--cell-w);
   height: var(--cell-h);
   padding: calc(var(--pad) * 0.75) var(--pad) calc(var(--pad) * 0.3);
@@ -180,7 +180,7 @@
 .summary--victory .summary__line:not(.summary__pip-label) {
   font-size: 18px;
   line-height: 20px;
-  color: #58f0d8;
+  color: var(--t-success);
 }
 
 /** Text-only, blinking: the whole screen is the control, this names it for keyboards and screen readers. */
@@ -266,7 +266,7 @@
 
 @container layer (max-height: 359px) {
   .summary {
-    --gap: 8px;
+    --gap: var(--control-gap);
     --title-size: 44px;
     --cell-h: 62px;
   }

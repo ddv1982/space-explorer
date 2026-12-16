@@ -142,7 +142,7 @@ export class VictoryScene extends Phaser.Scene {
     }
     const prompt = h(
       'button',
-      { type: 'button', className: 'summary__prompt ui-focus', 'aria-label': 'Continue to command deck' },
+      { type: 'button', className: 'summary__prompt', 'aria-label': 'Continue to command deck' },
       'CLICK, TAP, OR PRESS ANY KEY'
     );
     prompt.addEventListener('click', onContinue);

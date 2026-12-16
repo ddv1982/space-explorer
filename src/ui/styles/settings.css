@@ -2,13 +2,12 @@
 
 .ui-settings {
   container: settings / inline-size;
-  --tier-h: 36px;
-  --tier-gap: 10px;
+  --tier-gap: 4px;
   --tier-label: 136px;
   --tier-fs: 13px;
   --tier-label-fs: 13px;
   --section-gap: 14px;
-  --slider-gap: 8px;
+  --slider-gap: var(--control-gap);
   --slider-col-gap: 28px;
   display: flex;
   flex-direction: column;
@@ -35,7 +34,7 @@
   grid-template-columns: var(--tier-label) minmax(0, 1fr);
   align-items: center;
   width: 100%;
-  height: var(--tier-h);
+  min-height: var(--control-size);
   font-size: var(--tier-label-fs);
   letter-spacing: 1px;
 }
@@ -47,11 +46,9 @@
 
 .ui-tier__options .ui-btn {
   --cut: 8px;
-  --pad-y: max(0px, min((var(--tier-gap) - 2px) / 2, (44px - var(--tier-h)) / 2));
-  min-height: calc(var(--tier-h) + 2 * var(--pad-y));
+  --pad-y: 3px;
   --fs: var(--tier-fs);
   flex-basis: 0;
-  margin: calc(var(--pad-y) * -1) 0;
   padding: 0;
 }
 
@@ -78,7 +75,7 @@
   grid-template-columns: clamp(110px, 34%, 128px) minmax(30px, 1fr) 46px;
   grid-template-areas: 'label track value';
   align-items: center;
-  height: var(--slider-height, 52px);
+  height: max(var(--control-size), var(--slider-height, 52px));
   font-size: 14px;
   pointer-events: auto;
 }
@@ -172,7 +169,6 @@
 }
 @container layer (max-width: 799px) or (max-height: 719px) {
   .ui-settings--menu {
-    --tier-h: 34px;
     --tier-label: 112px;
     --tier-fs: 12px;
     --tier-label-fs: 12px;
@@ -181,16 +177,13 @@
 }
 @container layer (max-width: 459px) {
   .ui-settings--menu {
-    --tier-h: 32px;
-    --slider-col-gap: 12px;
+    --slider-col-gap: var(--stack-gap);
   }
 }
 @container layer (max-height: 660px) {
   .ui-settings--menu {
-    --tier-h: 30px;
-    --tier-gap: 10px;
     --section-gap: 11px;
-    --slider-height: 41px;
+    --slider-height: var(--control-size);
     --slider-gap: 0px;
   }
 }
@@ -204,8 +197,7 @@
 .ui-settings--pause {
   align-self: center;
   align-items: center;
-  --tier-h: 34px;
-  --tier-gap: 10px;
+  --tier-gap: 4px;
   --section-gap: 16px;
   --slider-col-gap: 16px;
 }
@@ -221,19 +213,18 @@
 }
 @container layer (max-height: 520px) or ((max-width: 519px) and (max-height: 639px)) {
   .ui-settings--pause {
-    --tier-h: 24px;
-    --tier-gap: 8px;
+    --tier-gap: 3px;
     --section-gap: 10px;
     --slider-gap: 4px;
-    --slider-col-gap: 12px;
+    --slider-col-gap: var(--stack-gap);
   }
 }
 @container layer (max-width: 469px) {
   .ui-settings--pause {
-    --tier-gap: 8px;
-    --section-gap: 8px;
+    --tier-gap: 3px;
+    --section-gap: var(--control-gap);
     --slider-gap: 0px;
-    --slider-height: 41px;
+    --slider-height: var(--control-size);
   }
 }
 /* Compact landscape uses one grid in either host. */
@@ -241,17 +232,16 @@
   .ui-settings {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px 16px;
+    gap: 4px 16px;
     --tier-label: clamp(105px, 18cqw, 128px);
     --tier-label-fs: 12px;
     --tier-gap: 0px;
     --section-gap: 0px;
-    --slider-height: 38px;
-    --slider-col-gap: 12px;
+    --slider-height: var(--control-size);
+    --slider-col-gap: var(--stack-gap);
   }
   .ui-settings--menu {
     padding-top: 7px;
-    --tier-h: clamp(26px, 8cqh, 32px);
   }
   .ui-sliders {
     grid-column: 1/-1;

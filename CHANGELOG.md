@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.1.0] - 2026-12-16
+
+### Polish and Precision
+
+- Follow regional clues, scan for nearby details or ask for an exact bearing. Marker selection, relay prerequisites, trail clues, scanner audio and the return to your ship now agree.
+- Changing to night keeps nocturnal nests in reach. Closing the Journal no longer drops the first movement input, and hidden HUD controls ignore taps.
+- Fly through memories of Lumen Gate, Vesper Nine and Solenne in *The missing day*. Steer toward each signal at your own pace. Enter now activates the focused control during films.
+- Replay a planet’s finale with its own fragment. Only a new completion announces a global reward.
+- Use borderless controls, clearer selection and keyboard focus, larger touch targets and a shared Journal and Pause display mode. Reading the Journal on a planet pauses rendering.
+
 ## [20.0.0] - 2026-12-16
 
 ### The Explorer’s Journal

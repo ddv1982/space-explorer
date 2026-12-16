@@ -9,6 +9,9 @@ export class Journey {
   private start = 0;
   private measuring = true;
   private leftHome = false;
+  get departed() {
+    return this.leftHome;
+  }
   private entered = 0;
   private held = 0;
   private stage = 0;
@@ -27,6 +30,8 @@ export class Journey {
     this.habitat = this.refuge(hour);
   }
   private refuge(hour: number) {
+    // The pilot is prompted to switch time while parked beside a nocturnal nest.
+    if (this.plan.encounter === 'nocturnal') return this.plan.habitat;
     return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
   }
   get circuitProgress() {

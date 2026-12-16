@@ -1,3 +1,4 @@
+import { journalGoals } from './discoveries';
 import { readAtlas } from './atlas';
 import { campaignCleared } from './expedition';
 import { fleetCatalog } from './fleetCatalog';
@@ -83,7 +84,7 @@ function fleet() {
 }
 export function isShipHullUnlocked(id: ShipHullId) {
   if (fleet()[id]) return true;
-  if (id === 'oriole') return readAtlas().completed === 14;
+  if (id === 'oriole') return readAtlas().completed >= journalGoals.oriole;
   if (!campaignCleared.get() && !campaignCleared.reload()) return false;
   return (
     id === 'kestrel' ||

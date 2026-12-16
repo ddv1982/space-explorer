@@ -1,3 +1,4 @@
+import { journalGoals } from './discoveries';
 import { atlas, readAtlas } from './atlas';
 import { surveysFound } from './expedition';
 import { SHIP_HULL_IDS, type ShipHullId } from './shipHulls';
@@ -46,7 +47,7 @@ export function exploredSectors() {
 }
 
 export function paintAvailable(index: number, count: number) {
-  if (index === 4) return readAtlas().completed >= 7;
+  if (index === 4) return readAtlas().completed >= journalGoals.dawn;
   return index === 3 ? atlas().every((mask) => mask & 4) : count >= liveries[index].sectors;
 }
 

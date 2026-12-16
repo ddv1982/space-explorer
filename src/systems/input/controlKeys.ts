@@ -1,17 +1,15 @@
 import type Phaser from 'phaser';
 import { NEON } from '../../ui/neonTheme';
-import { scaleUiGlowAlpha } from '../../utils/renderingCompat';
-import { withCanvasFrameStrip, withCanvasTexture } from '../../utils/generatedTexture';
+import { withCanvasFrameStrip } from '../../utils/generatedTexture';
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
 
 const CONTROLS_DEPTH = 1000;
 export const PAUSE_BUTTON_SIZE = 44;
-const SWAP_HINT_RING_OUTSET = 6;
 const KEY_CELL = 56;
 const KEYS_TEXTURE = 'control-keys';
-const HINT_RING_TEXTURE = 'control-swap-hint-ring';
 
-type KeyFrame = 'pause' | 'pauseActive' | 'swap' | 'swapActive' | 'swapDim' | 'swapDrain' | 'swapDrainActive' | 'bar';
+type KeyFrame =
+  'pause' | 'pauseActive' | 'swap' | 'swapActive' | 'swapDim' | 'swapDrain' | 'swapDrainActive' | 'bar' | 'hint';
 
 export interface ControlKey {
   sprite: Phaser.GameObjects.Image;
@@ -38,20 +36,11 @@ function traceAngledRect(ctx: CanvasRenderingContext2D, x: number, y: number, w:
   ctx.closePath();
 }
 
-function paintKeyFrame(ctx: CanvasRenderingContext2D, active: boolean, alpha: number, edge: number = NEON.cyan): void {
-  const cx = KEY_CELL / 2;
-  const half = PAUSE_BUTTON_SIZE / 2;
-  traceAngledRect(ctx, cx - half - 2, cx - half - 2, PAUSE_BUTTON_SIZE + 4, PAUSE_BUTTON_SIZE + 4, 12);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = rgba(edge, scaleUiGlowAlpha(active ? 0.3 : 0.1) * alpha);
-  ctx.stroke();
-
-  traceAngledRect(ctx, cx - half, cx - half, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE, 11);
-  ctx.fillStyle = rgba(active ? NEON.cyan : NEON.panel, active ? 0.95 : 0.7);
+function paintKeyFrame(ctx: CanvasRenderingContext2D, active: boolean, draining = false) {
+  const inset = (KEY_CELL - PAUSE_BUTTON_SIZE) / 2;
+  traceAngledRect(ctx, inset, inset, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE, 11);
+  ctx.fillStyle = rgba(active ? (draining ? NEON.amber : NEON.cyan) : NEON.glass, 0.95);
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = rgba(active ? NEON.cyanBright : edge, (active ? 1 : 0.75) * alpha);
-  ctx.stroke();
 }
 
 function paintPauseGlyph(ctx: CanvasRenderingContext2D, active: boolean): void {
@@ -88,57 +77,47 @@ function ensureKeyTextures(scene: Phaser.Scene): void {
     KEY_CELL,
     {
       pause: (ctx) => {
-        paintKeyFrame(ctx, false, 1);
+        paintKeyFrame(ctx, false);
         paintPauseGlyph(ctx, false);
       },
       pauseActive: (ctx) => {
-        paintKeyFrame(ctx, true, 1);
+        paintKeyFrame(ctx, true);
         paintPauseGlyph(ctx, true);
       },
       swap: (ctx) => {
-        paintKeyFrame(ctx, false, 1, NEON.cyan);
+        paintKeyFrame(ctx, false);
         paintSwapGlyph(ctx, false, true);
       },
       swapActive: (ctx) => {
-        paintKeyFrame(ctx, true, 1, NEON.cyan);
+        paintKeyFrame(ctx, true);
         paintSwapGlyph(ctx, true, true);
       },
       swapDim: (ctx) => {
-        paintKeyFrame(ctx, false, 0.55, NEON.cyan);
+        paintKeyFrame(ctx, false);
         paintSwapGlyph(ctx, false, false);
       },
       swapDrain: (ctx) => {
-        paintKeyFrame(ctx, false, 1, NEON.amber);
+        paintKeyFrame(ctx, false, true);
         paintSwapGlyph(ctx, false, true);
       },
       swapDrainActive: (ctx) => {
-        paintKeyFrame(ctx, true, 1, NEON.amber);
+        paintKeyFrame(ctx, true, true);
         paintSwapGlyph(ctx, true, true);
+      },
+      hint: (ctx) => {
+        const c = KEY_CELL / 2;
+        ctx.fillStyle = rgba(NEON.cyanBright, 1);
+        ctx.beginPath();
+        ctx.moveTo(c - 4, c - 6);
+        ctx.lineTo(c + 3, c);
+        ctx.lineTo(c - 4, c + 6);
+        ctx.closePath();
+        ctx.fill();
       },
       bar: (ctx) => {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, KEY_CELL, KEY_CELL);
       },
-    },
-    2
-  );
-  const ringSize = PAUSE_BUTTON_SIZE + SWAP_HINT_RING_OUTSET * 2 + 12;
-  withCanvasTexture(
-    scene,
-    HINT_RING_TEXTURE,
-    ringSize,
-    ringSize,
-    (ctx, w, h) => {
-      const size = PAUSE_BUTTON_SIZE + SWAP_HINT_RING_OUTSET * 2;
-      const left = (w - size) / 2;
-      const top = (h - size) / 2;
-      traceAngledRect(ctx, left, top, size, size, 14);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = rgba(NEON.cyan, scaleUiGlowAlpha(0.3));
-      ctx.stroke();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = rgba(NEON.cyanBright, 0.95);
-      ctx.stroke();
     },
     2
   );
@@ -167,9 +146,9 @@ export function createSwapControlKey(scene: Phaser.Scene): SwapControlKey {
   };
 }
 
-export function createSwapHintRing(scene: Phaser.Scene): Phaser.GameObjects.Image {
+export function createSwapHintArrow(scene: Phaser.Scene): Phaser.GameObjects.Image {
   ensureKeyTextures(scene);
-  return scene.add.image(0, 0, HINT_RING_TEXTURE).setDepth(CONTROLS_DEPTH).setScrollFactor(0);
+  return scene.add.image(0, 0, KEYS_TEXTURE, 'hint').setDepth(CONTROLS_DEPTH).setScrollFactor(0);
 }
 
 export function drawPause(key: ControlKey, x: number, y: number, active: boolean): void {

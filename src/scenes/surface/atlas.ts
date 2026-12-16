@@ -1,7 +1,7 @@
 import { openJournal } from './journal';
 import type { AtlasFeature } from './features';
 import { trails } from '@/config/trails';
-import { flags, original, discoveryCount, allDiscoveries } from '@/config/discoveries';
+import { flags, original, discoveryCount, allDiscoveries, journalGoals, site } from '@/config/discoveries';
 import { readAtlas, surveyTotal, roverPaint, finishes, paintUnlocked, choosePaint } from '@/config/atlas';
 import { regions } from '@/config/regions';
 import { getShipHull, getSelectedShipHull } from '@/config/shipHulls';
@@ -38,6 +38,7 @@ export function planetaryAtlas(
   const detail = h('div', { className: 'atlas__detail' });
   const radio = receiver();
   const strip = h('div', { className: 'atlas__strip', role: 'group', 'aria-label': 'Select a world' });
+  const originalTotal = site.station * surfaces.length;
   const count = book.filter((mask) => mask & flags.relay).length;
   function select(index: number) {
     audioManager.speech.stop();
@@ -76,9 +77,11 @@ export function planetaryAtlas(
     }
     if (available) actions.append(key('Journal · ' + surveysFound(bits) + '/' + discoveryCount, openBook));
 
-    if (all.every((m) => m & flags.circuit)) actions.append(key('The long way home', () => visit(14, 'home')));
-    if (total === 70) actions.append(key('The first lamp', () => visit(14, 'origin')));
-    if (snapshot.completed === 14) actions.append(key('The missing day', () => visit(14, 'echo'), 'ui-btn--primary'));
+    if (all.every((m) => m & flags.circuit))
+      actions.append(key('The long way home', () => visit(surfaces.length, 'home')));
+    if (total === originalTotal) actions.append(key('The first lamp', () => visit(surfaces.length, 'origin')));
+    if (snapshot.completed >= journalGoals.oriole)
+      actions.append(key('The missing day', () => visit(surfaces.length, 'echo')));
     journal.append(
       h('small', {}, 'Landings · ' + surveysFound(ports) + '/3'),
       h(
@@ -89,7 +92,7 @@ export function planetaryAtlas(
           .filter((_, i) => ports & (1 << i))
           .join('  ·  ')
       ),
-      h('p', {}, complete ? plan.fragment : 'Open the journal for a route map, clues and missing discoveries.')
+      h('p', {}, complete ? plan.fragment : 'Open the Journal for a route map, clues and missing discoveries.')
     );
     const text = h(
       'div',
@@ -136,10 +139,15 @@ export function planetaryAtlas(
     button.toggleAttribute('data-locked', !(open & (1 << i)));
     strip.append(button);
   });
+  const worldsSampleCount = surfaces.reduce((n, w) => n + w.samples.length, 0);
   const inventory = h(
     'details',
     { className: 'atlas__cargo' },
-    h('summary', {}, 'Survey equipment  ·  ' + Object.values(kit).reduce((a, b) => a + b, 0) + '/28 samples')
+    h(
+      'summary',
+      {},
+      'Survey equipment  ·  ' + Object.values(kit).reduce((a, b) => a + b, 0) + '/' + worldsSampleCount + ' samples'
+    )
   );
   for (const sample of Object.keys(kit) as Mineral[])
     inventory.append(h('p', {}, sample + ' × ' + kit[sample] + '  ·  ' + minerals[sample]));
@@ -161,7 +169,11 @@ export function planetaryAtlas(
     h(
       'p',
       {},
-      'The long way home  ·  ' + all.filter((m) => m & flags.circuit).length + '/14 circuits for the final film.'
+      'The long way home  ·  ' +
+        all.filter((m) => m & flags.circuit).length +
+        '/' +
+        surfaces.length +
+        ' circuits for the final film.'
     )
   );
   inventory.append(
@@ -172,9 +184,13 @@ export function planetaryAtlas(
     h(
       'p',
       {},
-      count === 14
+      count === surfaces.length
         ? 'Aurora hull paint unlocked in Fleet hangar'
-        : 'Recover all 14 recordings for Aurora hull paint. Complete the original 70 landmarks and samples for the first lighthouse film.'
+        : 'Recover all ' +
+            surfaces.length +
+            ' recordings for Aurora hull paint. Complete the original ' +
+            originalTotal +
+            ' landmarks and samples for the first lighthouse film.'
     )
   );
   const panel = h(

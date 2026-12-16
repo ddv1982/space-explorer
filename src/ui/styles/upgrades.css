@@ -3,13 +3,10 @@
 .card.ui-btn {
   --accent-rgb: var(--key-rgb);
   --cut: var(--card-cut);
-  --edge: rgb(var(--accent-rgb) / 0.8);
   --fill: rgb(10 28 54 / 0.92);
-  --glow: drop-shadow(0 0 2.5px rgb(var(--accent-rgb) / calc(0.4 * var(--ui-glow))));
   --status-rgb: 255 210 122;
   --detail: #b4cbdb;
   --tint: 0.1;
-  --rail: 0.95;
   --dim: 1;
   display: grid;
   grid-template-columns: var(--icon) minmax(0, 1fr) var(--chip-w);
@@ -20,7 +17,7 @@
   row-gap: var(--card-rows);
   height: var(--card-h);
   padding: 0 var(--chip-inset) 0 11px;
-  color: #f4fbff;
+  color: var(--t-primary);
   text-align: left;
   text-transform: none;
   letter-spacing: 0;
@@ -31,22 +28,16 @@
 }
 
 .card.ui-btn::after {
-  background:
-    linear-gradient(rgb(var(--accent-rgb) / var(--rail)), rgb(var(--accent-rgb) / var(--rail))) 0 var(--cut) / 3px 100%
-      no-repeat,
-    linear-gradient(110deg, rgb(var(--accent-rgb) / var(--tint)), transparent 78%),
-    var(--fill);
+  background: linear-gradient(110deg, rgb(var(--accent-rgb) / var(--tint)), transparent 78%), var(--fill);
 }
 
 .card:disabled {
-  --edge: rgb(var(--accent-rgb) / 0.36);
   --fill: rgb(3 10 24 / 0.86);
   --status-rgb: 255 130 146;
   --detail: #93a8ba;
   --tint: 0.035;
-  --rail: 0.45;
   --dim: 0.6;
-  color: #c9d6e2;
+  color: var(--t-secondary);
   cursor: not-allowed;
 }
 
@@ -59,7 +50,7 @@
   --status-rgb: 101 246 161;
   --fill: rgb(7 21 15 / 0.9);
   --detail: #8fc7a6;
-  color: #d9f7e4;
+  color: var(--t-success-light);
 }
 
 .card[data-state='locked'] {
@@ -67,20 +58,13 @@
   --status-rgb: 173 193 215;
   --fill: rgb(8 12 20 / 0.8);
   --detail: #a3bdd5;
-  color: #b7cde0;
+  color: var(--t-muted);
 }
 
 @media (hover: hover) {
   .card.ui-btn:enabled:hover {
-    --edge: var(--c-cyan-bright);
     --fill: rgb(30 48 72 / 0.94);
   }
-}
-
-.card.ui-btn:focus-visible {
-  outline: none;
-  --edge: var(--c-cyan-bright);
-  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
 }
 
 .card[data-flash] {
@@ -139,7 +123,6 @@
 
 .card__cost.ui-card {
   --cut: 5px;
-  --edge: rgb(var(--status-rgb) / 0.7);
   --fill: rgb(var(--status-rgb) / 0.16);
   --sheen: 0;
   position: relative;
@@ -153,7 +136,6 @@
 }
 
 .card:disabled .card__cost {
-  --edge: rgb(var(--status-rgb) / 0.32);
   --fill: rgb(var(--status-rgb) / 0.07);
 }
 
@@ -182,9 +164,7 @@
 
 .refit-system.ui-btn {
   --cut: var(--card-cut);
-  --edge: rgb(var(--c-cyan-rgb) / 0.8);
   --fill: rgb(10 28 54 / 0.92);
-  --glow: drop-shadow(0 0 2.5px rgb(var(--c-cyan-rgb) / calc(0.4 * var(--ui-glow))));
   container-type: inline-size;
   flex: 1 1 0;
   flex-direction: column;
@@ -192,24 +172,15 @@
   gap: calc(var(--card-rows) - 4px);
   height: var(--card-h);
   padding: 0 6px 0 12px;
-  color: #f4fbff;
+  color: var(--t-primary);
   text-align: left;
   text-transform: none;
   letter-spacing: 0;
 }
 
-/* The upgrade cards' lit rail and top tint, in the systems' cyan. */
+/* Distinguish the system slots with a cyan wash. */
 .refit-system.ui-btn::after {
-  background:
-    linear-gradient(rgb(var(--c-cyan-rgb) / 0.95), rgb(var(--c-cyan-rgb) / 0.95)) 0 var(--cut) / 3px 100% no-repeat,
-    linear-gradient(rgb(var(--c-cyan-rgb) / 0.1) 0 46%, transparent 46%),
-    var(--fill);
-}
-
-.refit-system.ui-btn:focus-visible {
-  outline: none;
-  --edge: var(--c-cyan-bright);
-  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
+  background: linear-gradient(rgb(var(--c-cyan-rgb) / 0.1) 0 46%, transparent 46%), var(--fill);
 }
 
 .refit-system__slot {
@@ -225,7 +196,7 @@
   font-size: calc(var(--card-detail) - 1px);
   line-height: 1;
   letter-spacing: 0.03em;
-  color: #b4cbdb;
+  color: var(--t-muted);
 }
 
 /* Two or three keys share the cell: no description, the dialog has it. */

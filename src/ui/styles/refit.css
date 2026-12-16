@@ -88,7 +88,7 @@
 .refit__orbit {
   top: 126%;
   left: 50%;
-  color: #86a8be;
+  color: var(--t-muted);
   transform: translate(-50%, -50%);
 }
 
@@ -133,7 +133,7 @@
   font-size: calc(var(--body) + 1px);
   line-height: 1.25;
   letter-spacing: 0.03em;
-  color: #e6f4ff;
+  color: var(--t-primary);
 }
 
 .refit__note {
@@ -152,7 +152,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--stack-gap);
   margin-top: var(--m-status);
   padding-top: var(--m-rule);
   border-top: 1px solid rgb(var(--accent-rgb) / 0.3);
@@ -160,7 +160,6 @@
 
 .refit__credits.ui-card {
   --cut: 6px;
-  --edge: rgb(255 210 122 / 0.55);
   --fill: rgb(255 210 122 / 0.1);
   --sheen: 0;
   position: relative;
@@ -182,7 +181,7 @@
   padding: 0;
   font-size: var(--eyebrow);
   letter-spacing: var(--track);
-  color: #8fb0c6;
+  color: var(--t-muted);
 }
 
 .refit__caption::after {
@@ -236,7 +235,7 @@
   height: 19px;
   font: 12px / 1 var(--f-mono);
   letter-spacing: 0.45px;
-  color: #85ffdc;
+  color: var(--t-success);
   background: linear-gradient(90deg, transparent, #093537e6 12% 88%, transparent);
 }
 
@@ -288,7 +287,7 @@
 .refit__tool.ui-btn {
   --fs: clamp(12px, 1.2cqw, 14px);
   --cut: 7px;
-  min-height: clamp(32px, 5cqh, 40px);
+  min-height: var(--control-size);
   padding: 0 clamp(5px, 1cqw, 14px);
   letter-spacing: 0.05em;
 }
@@ -303,7 +302,7 @@
   width: min(94vw, 564px);
   height: min(84dvh, 590px);
   border: 0;
-  color: #f0f7ff;
+  color: var(--t-primary);
   background: transparent;
   text-align: left;
 }
@@ -311,7 +310,7 @@
   background: rgb(0 5 15 / 0.8);
 }
 .journal__lead {
-  color: #b4d2ec;
+  color: var(--t-secondary);
   line-height: 1.35;
 }
 .journal__pages {
@@ -366,7 +365,7 @@
 }
 .refit__land {
   right: 52%;
-  color: #b0fbe0;
+  color: var(--t-success-light);
 }
 .refit__fleet {
   left: 52%;

@@ -54,7 +54,7 @@ An earlier 30-second sample had one 97.9 ms frame gap. Two fresh 30-second secto
 
 ## Living Worlds (v17.0.0)
 
-The command deck loads no surface or regional art, expedition code or cinematic effects. Core application JS keeps its 520 KiB raw and 185 KiB gzip limits. The lazy Surface scene has 98 KiB raw and 42 KiB gzip budgets within 2,008 KiB total JS including Phaser. The base distribution keeps its 30,000 KiB limit. A separate 6,400 KiB allowance covers regional paintings, flight effects, optional Oriole art and Journal voice lines, capped at 300 KiB per asset.
+The command deck loads no surface or regional art, expedition code or cinematic effects. Core application JS keeps its 520 KiB raw and 185 KiB gzip limits. The lazy Surface scene has 60 KiB raw and 26 KiB gzip budgets within 1,970 KiB total JS including Phaser. The base distribution keeps its 30,000 KiB limit. A separate 6,400 KiB allowance covers all 28 regional paintings and five sound effects, capped at 300 KiB per asset.
 
 World3D draws the near terrain and casts shadows on Auto and Ultra. The renderer follows canvas density within a 3.2 megapixel budget and scales back under pressure. Reflective skimming routes, Performance mode and visits starting at maximum pressure use the same height profile in a shader.
 
@@ -71,6 +71,12 @@ Five boosted 8.5-second traverses in Chrome on Apple M4 with Metal each delivere
 
 ## Living Horizons (v19.0.0)
 
-The Journal redraws its map only on selection and resize. Terrain sweeps reuse local lights and the landscape shader. Trail descriptions travel with the destinations catalogue. Wildlife textures are drawn once per landing and released on exit.
+The optional surface scene has 76 KiB raw and 33 KiB gzip limits. Total JavaScript is capped at 1,986 KiB. Core application, art and overall distribution budgets are unchanged. Trail descriptions travel with the destinations catalogue. Wildlife textures are drawn once per landing and released on exit.
 
 A 3440 × 1440 Chromium run on Apple M4 completed a full boosted Lumen Gate circuit, boarded and reopened all three landings. Across 5,601 frames, the 95th percentile frame interval was 17.6 ms and two intervals exceeded 25 ms. Two paintings were resident at sampling time and the terrain used at most four lights. These are desktop measurements.
+
+## Explorer’s Journal (v20.0–20.1)
+
+The optional Surface scene has a 98 KiB raw and 42 KiB gzip limit within 2,008 KiB of JavaScript. Core JS retains its 520 KiB raw and 185 KiB gzip limits. Regional paintings, flight effects, optional Oriole art and Journal voice lines share the existing 6,400 KiB travel allowance.
+
+On the surface the native Journal pauses Phaser while it is open. In a desktop Chrome test at 1280 × 720, a steady 800 ms reading interval submitted zero WebGL draws. Rendering resumed after a resize and Escape. The map redraws on selection and resize. Mineral sweeps reuse local lights and precomputed vein coordinates.

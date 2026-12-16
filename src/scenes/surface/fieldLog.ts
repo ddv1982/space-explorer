@@ -32,7 +32,12 @@ export function fieldLog(
   });
   function display() {
     score.replaceChildren(
-      h('strong', {}, 'Journal · ' + surveysFound(journal) + '/' + discoveryCount),
+      h(
+        'strong',
+        {},
+        'Journal · ' + surveysFound(journal) + '/' + discoveryCount + ' ›',
+        h('kbd', { 'aria-hidden': 'true' }, 'J')
+      ),
       h('small', {}, run ? getPlayerState(registry).score.toLocaleString('en-US') + ' pts' : 'Free flight')
     );
   }

@@ -1,5 +1,5 @@
 import { createStoredPreference } from '@/storage/storedPreference';
-import type { Journey } from '@/systems/exploration/journey';
+import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { regionAt } from '@/systems/exploration/survey';
 import Phaser from 'phaser';
 import { h } from '@/ui/dom';
@@ -37,23 +37,44 @@ export function postcard(scene: Phaser.Scene, planet: string, light: () => void,
   ];
 }
 
-export const bearings = createStoredPreference('space-explorer.bearings.v1', (value) => value !== false);
+// Migrate the original bearing preference when the pilot first sets the HUD mode.
+const legacy = createStoredPreference('space-explorer.bearings.v1', (v) => v !== false);
+const immersive = createStoredPreference('space-explorer.immersive.v1', (v) => v === true || !legacy.get());
+export const touchControls = () => window.matchMedia('(pointer:coarse)').matches;
+export function isImmersive() {
+  return immersive.get();
+}
+export function setImmersive(value: boolean) {
+  if (!legacy.get()) legacy.set(true);
+  immersive.set(value);
+}
+export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools) {
+  // A pin reveals guidance only until cleared or recovered.
+  const hidden = isImmersive() && tools.pin === undefined;
+  if (hud.nav.hidden !== hidden) {
+    hud.nav.hidden = hidden;
+    hud.bar.toggleAttribute('data-immersive', hidden);
+  }
+}
 export function pauseOptions(
   hud: ReturnType<typeof controls>,
-  journey: Journey,
+  tools: SurveyTools,
   restored: boolean,
   inPass: boolean,
   restore: () => void,
   takePass: () => void
 ) {
+  const { journey } = tools;
   const { rover } = journey;
   return [
     h(
       'p',
       {},
-      'A/D or arrows to move, S to brake, Space to boost, E to scan. ' +
-        (rover.world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
-        'T changes time, P opens the camera. Rest to hide controls, tap to wake.'
+      touchControls()
+        ? 'Hold the arrows to move. Tap the action to interact or hold to sweep. Tap the clock to change time.'
+        : 'A/D or arrows move, S brakes, Space boosts. Tap E to interact or hold to sweep. J opens the Journal. ' +
+            (rover.world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
+            'T changes time, P opens the camera. Rest to hide controls, tap to wake.'
     ),
     h(
       'p',
@@ -70,9 +91,10 @@ export function pauseOptions(
       journey.wideView = !journey.wideView;
       restore();
     }),
-    key(hud.nav.hidden ? 'Show bearings' : 'Hide bearings', () => {
-      bearings.set(!!hud.nav.hidden);
-      hud.nav.hidden = !hud.nav.hidden;
+    key(tools.pin !== undefined ? 'Clear bearing' : hud.nav.hidden ? 'Show bearings' : 'Hide bearings', () => {
+      if (tools.pin !== undefined) pin(tools.level);
+      else setImmersive(!hud.nav.hidden);
+      syncHud(hud, tools);
       restore();
     }),
     ...(!journey.onTrail && restored

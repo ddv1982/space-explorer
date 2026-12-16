@@ -24,3 +24,15 @@ export const original = flags.station - 1;
 export const fullSurvey = flags.wonder - 1;
 export const discoveryCount = Object.keys(site).length;
 export const allDiscoveries = (1 << discoveryCount) - 1;
+
+export const worlds = 14;
+// The Atlas and fleet read these thresholds before the optional surfaces load.
+export const journalGoals = {
+  explorer: 1,
+  scanner: 3,
+  recording: 5,
+  dawn: 7,
+  navigation: 10,
+  coordinates: 13,
+  oriole: worlds,
+} as const;

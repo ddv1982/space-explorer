@@ -34,12 +34,6 @@
   text-align: left;
 }
 
-.pick__option.ui-btn:focus-visible {
-  outline: none;
-  --edge: var(--c-cyan-bright);
-  --glow: drop-shadow(0 0 1.5px var(--c-cyan-bright)) drop-shadow(0 0 5px rgb(var(--c-cyan-rgb) / 0.7));
-}
-
 .pick__name {
   font: 700 17px / 1 var(--f-display);
   letter-spacing: 1px;
@@ -64,7 +58,7 @@
   justify-content: space-between;
   align-items: center;
   align-self: stretch;
-  gap: 12px;
+  gap: var(--stack-gap);
 }
 
 .pick__current {
@@ -81,7 +75,7 @@
   border-top: 1px solid #6be4d03b;
   margin-top: 4px;
   padding-top: 7px;
-  color: #caf4ea;
+  color: var(--t-success-light);
   font-size: 13px;
   letter-spacing: 0.25px;
   text-transform: none;
@@ -89,14 +83,14 @@
 }
 
 .pick__resonance strong {
-  color: #85ffdc;
+  color: var(--t-success);
   font: 13px var(--f-mono);
   letter-spacing: 0.5px;
 }
 
 .pick__option[aria-pressed='true'] .pick__resonance,
 .pick__option[aria-pressed='true'] .pick__resonance strong {
-  color: #b6ffef;
+  color: var(--t-success-light);
   border-color: #79eed771;
 }
 
@@ -147,11 +141,4 @@
 
 .gun-intro .ui-sheet__done.ui-btn {
   --done-gap: 22px;
-}
-
-.gun-intro .ui-sheet__done.ui-btn:focus-visible {
-  outline: none;
-  --edge: #fff;
-  --fill: var(--c-cyan-bright);
-  --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
 }

@@ -1,19 +1,13 @@
-import { createStoredPreference } from '@/storage/storedPreference';
+import { planetJournal } from '@/config/atlas';
 import { circumference, longitude, offsetTo, westEdge } from './survey';
-import { site, type Site } from '@/config/discoveries';
+import { site, type Site, journalGoals } from '@/config/discoveries';
 import { surfaces } from '@/config/surfaces';
 import { phase } from './fieldTrip';
 import type { Journey } from './journey';
 
-export const immersive = createStoredPreference('space-explorer.immersive.v1', (v) => v === true);
 export const sectors = 30;
 export const cell = (x: number) => Math.floor(((longitude(x) - westEdge) * sectors) / circumference);
-const maps = createStoredPreference('space-explorer.routes.v1', (v) =>
-  surfaces.map((_, i) => {
-    const n = Array.isArray(v) ? v[i] : 0;
-    return Number.isInteger(n) && n >= 0 && n < 1 << sectors ? Number(n) : 0;
-  })
-);
+const maps = planetJournal('routes', (1 << sectors) - 1);
 const bearings = new Map<number, Site>();
 export function pin(level: number, id?: Site) {
   if (id === undefined) bearings.delete(level);
@@ -23,13 +17,13 @@ export function pinned(level: number) {
   return bearings.get(level);
 }
 export function explored(level: number) {
-  return maps.get()[level - 1] | maps.reload()[level - 1];
+  return maps.read()[level - 1];
 }
 
 export class SurveyTools {
   private dirty = false;
   private calm = 0;
-  private speed = 0;
+  private matchingSeconds = 0;
   private answer = false;
   sweep = 0;
   mapped: number;
@@ -42,7 +36,7 @@ export class SurveyTools {
     this.mapped = explored(this.level);
   }
   get range() {
-    return (this.completed >= 3 ? 1250 : 720) + this.journey.rover.kit.Resonance * 45;
+    return (this.completed >= journalGoals.scanner ? 1250 : 720) + this.journey.rover.kit.Resonance * 45;
   }
   get pin() {
     return pinned(this.level);
@@ -62,7 +56,7 @@ export class SurveyTools {
         return this.answer;
       case 'playful':
       case 'migratory':
-        return this.speed >= 0.28;
+        return this.matchingSeconds >= 0.28;
       case 'nocturnal':
         return this.night;
     }
@@ -88,19 +82,16 @@ export class SurveyTools {
     const nearby = this.close && !this.journey.onTrail;
     this.calm = nearby && speed < 10 ? this.calm + dt : 0;
     if (!nearby) {
-      this.speed = 0;
+      this.matchingSeconds = 0;
       this.answer = false;
     } else if (
       plan.encounter === 'playful' ? speed > rover.cruiseSpeed * 1.12 : speed > 20 && speed <= rover.cruiseSpeed * 1.1
     )
-      this.speed += dt;
+      this.matchingSeconds += dt;
   }
   save() {
     if (!this.dirty) return;
-    const local = maps.get(),
-      stored = maps.reload();
-    stored[this.level - 1] |= this.mapped;
-    maps.set(stored.map((bits, i) => bits | local[i]));
+    maps.add(this.level, this.mapped);
     this.dirty = false;
   }
   recover(id: number) {
