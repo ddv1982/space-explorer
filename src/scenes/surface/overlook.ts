@@ -11,6 +11,7 @@ import type { Light } from './light';
 export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
   const { rover } = tools.journey;
   const { sights } = tools;
+  const heights = sights.places.map(([x]) => terrain(rover.world, x));
   const pool = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const shards = Array.from({ length: 14 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4)
@@ -20,11 +21,12 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const [at, when] = sights.places[region];
     const x = offsetTo(left, at) * z;
     const visible = !hidden && x > -130 * z && x < scene.scale.width + 130 * z;
+    if (!visible && !pool.visible) return;
     pool.setVisible(visible);
     const found = !!(sights.recorded & (1 << region));
     const awake = found || phase(light.hour) === when;
     const tint = found ? 0x71ffd6 : awake ? 0xffde86 : 0xa5ccff;
-    const y = base - (terrain(rover.world, at) + rover.spec.lift + 10) * z;
+    const y = base - (heights[region] + rover.spec.lift + 10) * z;
     const t = light.time;
     if (visible)
       pool

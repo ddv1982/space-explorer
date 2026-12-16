@@ -42,6 +42,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setTint(event === 'leviathan' ? 0xdff6ff : colour)
       .setDepth(i % 3 ? 5 : 9),
   }));
+  let shown = particles.length;
   const conditions: Conditions = { detail: false, storm: 0, flash: 0, rainbow: 0 };
   let clearing = 0;
   let lastTime = 0,
@@ -85,10 +86,12 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
         .setPosition(w * (0.26 + forecast.fork * 0.52), h * 0.27)
         .setDisplaySize(w * 0.95, h * 0.91)
         .setAlpha(power * (0.21 + flash * 0.57));
-    for (let i = 0; i < particles.length; i++) {
+    const count = power <= 0.01 ? 0 : detail ? particles.length : 36;
+    for (let i = count; i < shown; i++) particles[i].sprite.setVisible(false);
+    for (let i = shown; i < count; i++) particles[i].sprite.setVisible(true);
+    shown = count;
+    for (let i = 0; i < count; i++) {
       const { x: u, y: v, phase, speed, sprite } = particles[i];
-      sprite.setVisible(power > 0.01 && (detail || i < 36));
-      if (!sprite.visible) continue;
       const wind = forecast.wind * speed;
       const swirl = event === 'leviathan' || event === 'gravity';
       const size = dust ? 260 : rain ? 5 : 7 + phase * 12;

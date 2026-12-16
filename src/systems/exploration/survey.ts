@@ -1,6 +1,5 @@
 import { type Mineral, type Surface, surfaces } from '@/config/surfaces';
 import { regions, type Region } from '@/config/regions';
-import { site, links } from '@/config/discoveries';
 import { createSeededRandom } from '@/utils/seededRandom';
 
 export const landings = [0, 6100, 11800] as const;
@@ -21,7 +20,7 @@ export function offsetTo(from: number, to: number) {
 
 export function route(level: number) {
   const random = createSeededRandom('expedition-' + level);
-  // Landing, two survey stations and a final instrument. Samples lie off the direct route.
+  // Three histories, two mineral seams, the weather front and a hidden place.
   const west = -1650 - Math.round(random() * 1050);
   return [
     720 + Math.round(random() * 430),
@@ -49,11 +48,11 @@ export function siteName(world: Surface, i: number) {
   return i < 3 ? world.names[i] : world.samples[i - 3];
 }
 
-/** Select the closest unvisited point. The relay needs the other two observations. */
+/** Optional sweeps point to the nearest unvisited place in either direction. */
 export function target(points: number[], x: number, mask: number) {
   let nearest = -1;
   for (let i = 0; i < points.length; i++) {
-    if (mask & (1 << i) || (i === site.relay && (mask & links) !== links)) continue;
+    if (mask & (1 << i)) continue;
     if (nearest < 0 || Math.abs(offsetTo(x, points[i])) < Math.abs(offsetTo(x, points[nearest]))) nearest = i;
   }
   return nearest;

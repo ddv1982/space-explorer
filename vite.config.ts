@@ -4,7 +4,6 @@ import { surfaces, vehicles, minerals } from './src/config/surfaces.ts';
 import { sights } from './src/config/sights.ts';
 import { regions } from './src/config/regions.ts';
 import { trails } from './src/config/trails.ts';
-import { trips } from './src/config/fieldTrips.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
 import { shaders } from './src/config/shaders.ts';
@@ -28,7 +27,6 @@ const dataModules = new Map([
   ['config/sights', 'export const sights = {};'],
   ['config/regions', 'export const regions = {};'],
   ['config/trails', 'export const trails = {};'],
-  ['config/fieldTrips', 'export const trips = {};'],
   ['config/fleetCatalog', 'export const fleetCatalog = {};'],
   ['config/story/catalog', 'export const story = {};'],
   ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
@@ -59,7 +57,6 @@ export default defineConfig({
               vehicles,
               minerals,
               regions,
-              trips,
               trails,
               sights,
               waterMotion,

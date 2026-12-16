@@ -1,15 +1,13 @@
 import { surveysFound } from '@/config/expedition';
-import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
+import { flags, site, journalGoals, type Site } from '@/config/discoveries';
 import { trails } from '@/config/trails';
 import { regions } from '@/config/regions';
-import { trips } from '@/config/fieldTrips';
 import { minerals, type Surface } from '@/config/surfaces';
 import { offsetTo, siteName, regionAt } from './survey';
 import type { Journey } from './journey';
-import type { FieldTripState } from './fieldTrip';
 
 export const groups = [
-  { name: 'Landmarks & resources', items: [site.first, site.second, site.relay, site.sampleA, site.sampleB] },
+  { name: 'Field notes', items: [site.first, site.second, site.relay, site.sampleA, site.sampleB] },
   { name: 'Wonders & secrets', items: [site.station, site.secret, site.wonder, site.wildlife] },
   { name: 'Achievements', items: [site.circuit, site.homecoming] },
 ] as const;
@@ -27,7 +25,7 @@ export function title(world: Surface, id: Site) {
   const plan = trails[world.event];
   switch (id) {
     case site.station:
-      return trips[world.event].name;
+      return world.front.name;
     case site.wonder:
       return plan.name;
     case site.wildlife:
@@ -48,20 +46,15 @@ export function studyNote(world: Surface) {
 function entryText(world: Surface, id: Site, mask: number) {
   const plan = trails[world.event],
     region = regions[world.event],
-    trip = trips[world.event];
+    trip = world.front;
   const done = mask & (1 << id);
   switch (id) {
     case site.first:
     case site.second:
-      return done
-        ? world.log[id]
-        : 'Read the signal in ' + region[id] + '. Look for light around the base of the structure.';
     case site.relay:
       return done
-        ? world.log[2]
-        : (mask & links) === links
-          ? 'Tune the relay in ' + region[2] + '. Repeat the pattern at your own pace.'
-          : 'Read ' + world.names[0] + ' and ' + world.names[1] + ' before tuning this relay.';
+        ? world.log[id]
+        : 'Pass through ' + region[id] + ' on the main road. Your crew records the story as you go.';
     case site.sampleA:
     case site.sampleB:
       return done
@@ -71,7 +64,9 @@ function entryText(world: Surface, id: Site, mask: number) {
               ? 'Travel west from the first landing.'
               : 'Search east of the first landing on the main road. Leave any side trail first.');
     case site.station:
-      return done ? trip.result : region[1] + ' · Trace all three signals. ' + trip.steps[0][2];
+      return done
+        ? trip.result
+        : 'Travel through the heart of ' + region[1] + ' to quiet the weather and open a hidden pass.';
     case site.secret:
       return done ? region[5] : plan.secret + ' Search past the remote landing or take the restored station’s pass.';
     case site.wonder:
@@ -109,10 +104,9 @@ interface RouteContext {
   points: number[];
   mask: number;
   journey?: Journey;
-  trip?: FieldTripState;
 }
 
-// Markers describe places. Navigation can lead to a prerequisite or a moving signal instead.
+// Markers describe places. A moving habitat follows the local clock.
 export function markerAt(x: number, { world, points, journey }: RouteContext) {
   const plan = trails[world.event];
   const places = [...points, ...plan.forks, journey?.habitat ?? plan.habitat, journey?.rover.landing ?? 0];
@@ -129,8 +123,7 @@ export function markerAt(x: number, { world, points, journey }: RouteContext) {
         : site.homecoming;
 }
 
-export function navigate(entry: Site, { world, points, mask, journey: j, trip }: RouteContext) {
-  const id = entry === site.relay && (mask & links) !== links ? (mask & flags.first ? site.second : site.first) : entry;
+export function navigate(id: Site, { world, points, journey: j }: RouteContext) {
   const plan = trails[world.event],
     from = j?.rover.x ?? 0;
   let at = points[id] ?? j?.rover.landing ?? 0;
@@ -139,15 +132,13 @@ export function navigate(entry: Site, { world, points, mask, journey: j, trip }:
     const [a, b] = plan.forks;
     at = j?.onTrail ? j.goal : Math.abs(offsetTo(from, a)) <= Math.abs(offsetTo(from, b)) ? a : b;
   }
-  if (id === site.station && trip) at = trip.x;
   const landing = id === site.circuit || id === site.homecoming;
   const region = regions[world.event][regionAt(at)];
   return { id, at, distance: offsetTo(from, at), region, landing };
 }
 
 export function clue(id: Site, ctx: RouteContext) {
-  const { journey: j, trip } = ctx;
-  if (id === site.station && trip && trip.progress < 1) return trip.clue;
+  const { journey: j } = ctx;
   if (id === site.wonder && j?.onTrail && !j.completed) return j.current[2];
   if (id === site.circuit && j?.restarting) return 'Cross your landing to restart the circuit.';
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)

@@ -4,12 +4,19 @@ import type { Journey } from '@/systems/exploration/journey';
 import type { Guidance } from '@/systems/exploration/guidance';
 import { hours, phase } from '@/systems/exploration/fieldTrip';
 import { touchControls } from './panels';
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { controls } from './controls';
 
 function caption(element: HTMLElement, value: string) {
   if (element.textContent !== value) element.textContent = value;
 }
-export function refreshDashboard(hud: ReturnType<typeof controls>, journey: Journey, guide: Guidance, hour: number) {
+export function refreshDashboard(
+  hud: ReturnType<typeof controls>,
+  journey: Journey,
+  guide: Guidance,
+  hour: number,
+  tools: SurveyTools
+) {
   const { x, world } = journey.rover;
   caption(hud.location, journey.onTrail ? journey.plan.name : regions[world.event][regionAt(x)]);
   const minute = Math.floor(hour * 60);
@@ -26,5 +33,12 @@ export function refreshDashboard(hud: ReturnType<typeof controls>, journey: Jour
   if (visible) caption(hud.trailLabel, journey.onTrail ? 'Exit trail' : 'Side trail');
   caption(hud.scan, guide.hold && touchControls() ? 'Hold scan' : guide.label);
   caption(hud.actionKey, guide.hold ? 'Hold E' : 'Tap E');
-  caption(hud.nav, guide.hint);
+  const exploring =
+    !journey.onTrail &&
+    guide.action === 'hint' &&
+    guide.distance !== undefined &&
+    tools.pin === undefined &&
+    tools.sights.tracked === undefined &&
+    !tools.sweep;
+  caption(hud.nav, exploring ? '' : guide.hint);
 }

@@ -11,6 +11,7 @@ import { audioManager } from '@/systems/AudioManager';
 export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripState) {
   const { world } = rover;
   const { event, colour } = world;
+  const height = terrain(world, trip.x);
   const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(3.2).setBlendMode(1).setTint(colour);
   const shaft = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setDepth(3.1).setBlendMode(1);
   const living = event === 'nursery' || event === 'migration';
@@ -28,9 +29,6 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     : [];
   const launch = event === 'sails' || event === 'windows' || event === 'embers';
   const transport = launch ? scene.add.image(0, 0, 'transit', event === 'sails' ? '1' : '0').setDepth(-3) : undefined;
-  const rays = ['shoal', 'suns', 'choir', 'dawn', 'leviathan'].includes(event);
-  const light = rays ? scene.add.graphics().setDepth(3.1) : undefined;
-  const prism = [0xff875c, 0xffcf6c, 0x6afab1, 0x87dfff, 0xc0adff];
   let note = 0,
     activated = 0;
   return (left: number, base: number, z: number, time: number, detail: boolean, inside: boolean) => {
@@ -45,10 +43,8 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     guest?.setVisible(show);
     for (const cloud of mist) cloud.setVisible(show && detail && !done);
     if (done && !activated) activated = time;
-    light?.setVisible(show);
     transport?.setVisible(show && done);
     if (!show) return;
-    const height = terrain(world, at);
     const y = base - (height + rover.spec.lift + 18) * z;
     if (done && transport) {
       const progress = time ? Math.min(1, (time - activated) / 9) : 0.62;
@@ -57,19 +53,6 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
         .setAngle(-12)
         .setDisplaySize(78 * z, 65 * z)
         .setAlpha(0.82 - 0.56 * progress);
-    }
-    if (light) {
-      light.clear();
-      for (let i = 0; i < 5; i++) {
-        const spread = (i - 2) * z;
-        const beam = event === 'shoal' || event === 'suns' ? prism[i] : colour;
-        light.lineStyle(2 * z, beam, 0.32 + 0.18 * Math.sin(i + time * 2));
-        if (event === 'leviathan' || event === 'shoal') {
-          light.lineBetween(x - 30 * z, y + spread * 4, x + 30 * z, y + spread * 4);
-        } else {
-          light.lineBetween(x + spread * 6, y, x + spread * 16, y - z * (57 + 23 * Math.sin(time * 1.6 + i)));
-        }
-      }
     }
     const proximity = Math.max(0, 1 - Math.abs(dx) / 400);
     const shimmer = 0.8 + 0.2 * Math.sin(time * 4);
@@ -104,7 +87,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
       });
     if (!done && proximity > 0 && time >= note) {
       audioManager.playDiscoveryNote(
-        world.chord[Math.round(trip.progress * 3)],
+        world.chord[Math.round(trip.progress * 2)],
         0.08 + 0.22 * proximity,
         0,
         'sine',

@@ -10,7 +10,8 @@ const DEFAULT_MAX_ASSET_KB = 3500;
 const BASE_KB = 30000;
 const TRAVEL_KB = 6300;
 const WILDLIFE_KB = 700;
-const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB;
+const REPLIES_KB = 512;
+const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB + REPLIES_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 2026;
 const DEFAULT_MAX_APP_JS_KB = 520;
@@ -228,6 +229,8 @@ async function main() {
   const travel = report.filter((item) =>
     /assets\/(?:(regions|flight)\/|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(item.file)
   );
+  const replies = report.filter((item) => /assets\/voice\/reply\d+\.mp3$/.test(item.file));
+  const replyBytes = replies.reduce((n, item) => n + item.rawBytes, 0);
   const wildlife = report.filter((item) => item.file.includes('assets/wildlife/'));
   const wildlifeBytes = wildlife.reduce((n, item) => n + item.rawBytes, 0);
   const travelBytes = travel.reduce((n, item) => n + item.rawBytes, 0);
@@ -248,6 +251,7 @@ async function main() {
 
   console.log(`Bundle report (${report.length} files in dist)`);
   console.log(`Total: ${formatKb(totalRawBytes)} raw / ${formatKb(totalGzipBytes)} gzip`);
+  console.log(`Optional replies: ${formatKb(replyBytes)} across ${replies.length} voices`);
   console.log(`Optional wildlife: ${formatKb(wildlifeBytes)} across ${wildlife.length} sheets`);
   console.log(`JavaScript total: ${formatKb(totalJsRawBytes)} raw`);
   console.log(
@@ -272,7 +276,9 @@ async function main() {
   const violations: string[] = [];
   if (wildlifeBytes > WILDLIFE_KB * 1024 || wildlife.some((item) => item.rawBytes > 70 * 1024))
     violations.push('Wildlife sheets exceed their download budget');
-  if (totalRawBytes - travelBytes - wildlifeBytes > BASE_KB * 1024)
+  if (replyBytes > REPLIES_KB * 1024 || replies.some((item) => item.rawBytes > 48 * 1024))
+    violations.push('Surface replies exceed the voice budget');
+  if (totalRawBytes - travelBytes - wildlifeBytes - replyBytes > BASE_KB * 1024)
     violations.push('Base game exceeds the original distribution limit');
   if (travelBytes > TRAVEL_KB * 1024) violations.push('Travel assets exceed their download budget');
   for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');

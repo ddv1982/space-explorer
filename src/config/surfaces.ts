@@ -48,7 +48,8 @@ export interface Surface {
   names: [string, string, string];
   samples: [Mineral, Mineral];
   log: [string, string, string];
-  task: string;
+  reply: Line;
+  front: { name: string; result: string };
 }
 
 // The survey follows the first lighthouse crew. Each stop can be read independently.
@@ -61,11 +62,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 365,
     relief: 0.6,
     event: 'shoal',
+    front: {
+      name: 'The drowned lamp',
+      result: 'The lighthouse shines up through the shallows. Every ferry on the coast turns towards it.',
+    },
     line: 'shore1',
+    reply: 'reply1',
     chord: [0, 7, 14],
     names: ['Salt antenna', 'Tidal station', 'North light'],
     samples: ['Circuits', 'Resonance'],
-    task: 'Call the tide home',
     log: [
       'A shell is wired into the antenna. Even on a still day it hums.',
       'Survey One left fourteen empty spaces in its logbook. The first is full of sand.',
@@ -80,11 +85,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 245,
     relief: 0.48,
     event: 'leviathan',
+    front: {
+      name: 'Below the white ice',
+      result: 'A rescue lane opens in the ice. There are lights moving underneath us.',
+    },
     line: 'shore2',
+    reply: 'reply2',
     chord: [-5, 2, 10],
     names: ['Listening hole', 'Frozen observatory', 'Glass organ'],
     samples: ['Cryonite', 'Resonance'],
-    task: 'Thaw the receiver',
     log: [
       'A drill bit bends away from the water. Something below pushed back.',
       'Elara left a listening cup against the glass. It is still warm.',
@@ -99,11 +108,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 540,
     relief: 1.28,
     event: 'embers',
+    front: {
+      name: 'The glass tunnel',
+      result: 'The lava sets into a black glass tunnel. Above you, a foundry lights its first furnace.',
+    },
     line: 'shore3',
+    reply: 'reply3',
     chord: [-7, 0, 5],
     names: ['Ash gauge', 'Glassworks', 'Cooling tower'],
     samples: ['Titanium', 'Solarite'],
-    task: 'Open the heat vents',
     log: [
       'The crew measured each eruption in loaves of bread baked.',
       'Every porthole on Survey One has been replaced with a blanket.',
@@ -118,11 +131,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 440,
     relief: 0.72,
     event: 'clock',
+    front: {
+      name: 'Borrowed noon',
+      result: 'For the first time in six days the docks strike together. A berth opens.',
+    },
     line: 'shore4',
+    reply: 'reply4',
     chord: [-2, 5, 12],
     names: ['Counterweight', 'Dock nine', 'Tomorrow clock'],
     samples: ['Circuits', 'Titanium'],
-    task: 'Synchronise the gears',
     log: [
       'A counterweight hangs above the clouds, heavier by exactly one passenger.',
       'A berth was booked here before its builder was born.',
@@ -137,11 +154,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 260,
     relief: 0.88,
     event: 'nursery',
+    front: {
+      name: 'The slowest light',
+      result: 'A little light winds back through the reef. The slowest hatchling leads the way.',
+    },
     line: 'shore5',
+    reply: 'reply5',
     chord: [2, 9, 16],
     names: ['Spore well', 'Coral hatchery', 'Reef lantern'],
     samples: ['Cryonite', 'Solarite'],
-    task: 'Guide the hatchlings',
     log: [
       'Each seed carries a tiny piece of sky in its shell.',
       'Someone threaded lights through the coral to teach the calves a safe route.',
@@ -156,11 +177,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 455,
     relief: 1.05,
     event: 'beacon',
+    front: {
+      name: 'The school frequency',
+      result: 'A child has drawn a star for every bunk in the shelter.',
+    },
     line: 'shore6',
+    reply: 'reply6',
     chord: [-9, -2, 7],
     names: ['Torn airlock', 'Shelter six', 'Rescue mast'],
     samples: ['Titanium', 'Circuits'],
-    task: 'Route a distress call',
     log: [
       'A row of small boots points towards the ridge.',
       'A paw print in the dust. Beside it, a fresh bowl of water.',
@@ -175,11 +200,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 105,
     relief: 1.24,
     event: 'choir',
+    front: {
+      name: 'A fifteenth voice',
+      result: 'The two ridges sing together. A hidden observatory answers in the rest between notes.',
+    },
     line: 'shore7',
+    reply: 'reply7',
     chord: [0, 7, 16],
     names: ['Tuning fork', 'Quiet chamber', 'Choir relay'],
     samples: ['Resonance', 'Cryonite'],
-    task: 'Answer the choir',
     log: [
       'A vibration travels through the wheels. The next crystal answers a fifth above.',
       'The explorers turned their engines off here. In the silence, a third note.',
@@ -194,11 +223,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 315,
     relief: 1.1,
     event: 'windows',
+    front: {
+      name: 'The night shift',
+      result: 'Windows light up street by street. A ferry crosses the harbour.',
+    },
     line: 'shore8',
+    reply: 'reply8',
     chord: [-4, 3, 8],
     names: ['Night gate', 'Shutter house', 'Secret quay'],
     samples: ['Solarite', 'Circuits'],
-    task: 'Uncover the harbour',
     log: [
       'The gate has no sign. Its hinges are polished from use.',
       'A family has written the name of every ship on the shutters.',
@@ -213,11 +246,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 490,
     relief: 0.66,
     event: 'sails',
+    front: {
+      name: 'A sail for the fleet',
+      result: 'A gold sail unfolds over the factory. One more ship will make the crossing.',
+    },
     line: 'shore9',
+    reply: 'reply9',
     chord: [-2, 2, 9],
     names: ['Thread counter', 'Sail loft', 'Launch gantry'],
     samples: ['Titanium', 'Solarite'],
-    task: 'Unfurl the sails',
     log: [
       'A spool holds a kilometre of sunlight-thin wire.',
       'The first sail pattern was drawn on the back of a passenger manifest.',
@@ -232,11 +269,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 168,
     relief: 1.3,
     event: 'gravity',
+    front: {
+      name: 'The loose arch',
+      result: 'The arch hangs together. A second shadow passes through it six days early.',
+    },
     line: 'shore10',
+    reply: 'reply10',
     chord: [-12, -5, 2],
     names: ['Pendulum', 'Future track', 'Gravity engine'],
     samples: ['Circuits', 'Resonance'],
-    task: 'Release the gravity locks',
     log: [
       'A plumb line points up. The surveyors used it to find the safest path.',
       'A projection of your trail arrives ahead of you. No dust has actually moved.',
@@ -251,11 +292,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 230,
     relief: 1.34,
     event: 'garden',
+    front: {
+      name: 'Behind the falls',
+      result: 'The curtain parts. Houses cling to the back of the waterfall, their shutters opening to the sun.',
+    },
     line: 'shore11',
+    reply: 'reply11',
     chord: [4, 11, 18],
     names: ['Rain collector', 'Orchard vault', 'High aqueduct'],
     samples: ['Cryonite', 'Titanium'],
-    task: 'Restore the orchard',
     log: [
       'A bronze bowl catches rain even as the city falls away beneath it.',
       'Fourteen packets of seeds. Each bears the same small handprint.',
@@ -270,11 +315,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 215,
     relief: 0.38,
     event: 'suns',
+    front: {
+      name: 'Reflected voices',
+      result: 'Two voices finish the same sentence. Only the one beside you remembers the journey.',
+    },
     line: 'shore12',
+    reply: 'reply12',
     chord: [0, 4, 11],
     names: ['Twin sundial', 'Silver laboratory', 'Memory prism'],
     samples: ['Resonance', 'Solarite'],
-    task: 'Align the two reflections',
     log: [
       'The shadows on the dial belong to different days.',
       'Two computers signed the same log. One has crossed out the word “copy”.',
@@ -289,11 +338,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 152,
     relief: 1.46,
     event: 'migration',
+    front: {
+      name: 'Slipstream',
+      result: 'The adult rolls to reveal a sheltered route through the clouds.',
+    },
     line: 'shore13',
+    reply: 'reply13',
     chord: [-5, 2, 11],
     names: ['Cloud anchor', 'Windbreak', 'Sanctuary'],
     samples: ['Cryonite', 'Resonance'],
-    task: 'Open the migration path',
     log: [
       'A feather of shell, longer than the rover, floats on a column of warm air.',
       'Survey One spent a winter following a mother and her calf.',
@@ -308,11 +361,15 @@ export const surfaces: readonly Surface[] = [
     gravity: 205,
     relief: 0.74,
     event: 'dawn',
+    front: {
+      name: 'The first answer',
+      result: 'Light runs all the way back to Lumen Gate.',
+    },
     line: 'shore14',
+    reply: 'reply14',
     chord: [0, 7, 12],
     names: ['East window', 'Watch book', 'First lighthouse'],
     samples: ['Circuits', 'Titanium'],
-    task: 'Relight the first lamp',
     log: [
       'The glass is scratched at the height of a child’s eyes.',
       'The last page holds a diagram of fourteen lamps, each facing the next.',

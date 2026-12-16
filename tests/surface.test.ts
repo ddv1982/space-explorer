@@ -17,7 +17,8 @@ describe('surface exploration', () => {
       const level = i + 1;
       expect(await Bun.file('public/assets/regions/flow-' + level + '.webp').exists()).toBe(true);
       for (const row of [0, 1, 2]) expect(await Bun.file('public' + plateUrl(level, row)).exists()).toBe(true);
-      expect(String(world.line)).toBe('shore' + level);
+      for (const line of [world.line, world.reply])
+        expect(await Bun.file('public/assets/voice/' + line + '.mp3').exists()).toBe(true);
       const points = route(level);
       expect(sequence(level).slice(0, 3).sort()).toEqual([0, 1, 2]);
       const rover = new Rover(world, cargo([]));
@@ -25,7 +26,6 @@ describe('surface exploration', () => {
       for (let step = 0; step < points.length; step++) {
         const index = target(points, rover.x, mask);
         expect(index).toBeGreaterThanOrEqual(0);
-        if (index === 2) expect(mask & 3).toBe(3);
         const goal = points[index];
         const drive = Math.sign(goal - rover.x);
         for (let n = 0; n < 2000 && Math.abs(goal - rover.x) > 12; n++) {

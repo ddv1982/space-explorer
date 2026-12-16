@@ -47,7 +47,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       journey.plan.encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
     startled += ((alarm ? 1 : 0) - startled) * Math.min(1, dt * 2);
     const farewell = studied && journey.canBoard && !journey.onTrail;
-    const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / 640);
+    const following = studied && !journey.onTrail && !farewell && Math.abs(speed) > 20;
+    const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / (following ? 1350 : 640));
     const bond = studied || tools.friendly;
     const guide = !journey.onTrail && !light.inside && tools.companion;
     const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
@@ -84,7 +85,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           ? ice
             ? Math.min(115, Math.abs(speed) * 0.48) * rover.direction
             : 0
-          : distance * (bond ? 0.26 : 0.79);
+          : following
+            ? -rover.direction * (66 + 32 * Math.sin(p * 0.7))
+            : distance * (bond ? 0.26 : 0.79);
       const turn = Math.cos(p);
       const response =
         journey.plan.encounter === 'musical'
@@ -123,7 +126,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       actor
         .setPosition(sx, sy)
         .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
-        .setFlipX(escort ? rover.direction < 0 : turn < 0)
+        .setFlipX(escort || following ? rover.direction < 0 : turn < 0)
         .setDisplaySize(width, size * 0.625)
         .setTint(tint, tint, 0xacc5e7, 0xacc5e7)
         .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));

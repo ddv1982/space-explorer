@@ -29,6 +29,7 @@ export function preloadPortrait(id: Voice) {
   const img = new Image();
   img.decoding = 'async';
   img.src = portraitUrl(id);
+  void img.decode().catch(() => preloadedPortraits.delete(id));
 }
 
 /** Only cue the music when the speaker changes. The text always carries the complete message. */

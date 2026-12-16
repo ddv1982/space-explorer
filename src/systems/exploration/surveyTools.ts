@@ -119,7 +119,7 @@ export class SurveyTools {
     this.dirty = false;
   }
   recover(id: number) {
-    this.flight = undefined;
+    if (this.pin === undefined || this.pin === id) this.flight = undefined;
     if (this.pin === id) pin(this.level);
     if (id === site.circuit) {
       this.dirty = true;

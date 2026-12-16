@@ -56,6 +56,7 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
       const px = offsetTo(left, x) * z,
         py = base - y * z,
         span = size * z;
+      const mineral = i === site.sampleA || i === site.sampleB;
       const visible = !inside && px > -span * 0.5 && px < width + span * 0.5;
       art.setVisible(visible);
       glow.setVisible(visible);
@@ -76,9 +77,9 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
         .setUniform('uLamp', beam);
       glow
         .setPosition(px, py - span * 0.43)
-        .setTint(done ? 0x64ffb7 : world.colour)
+        .setTint(mineral ? 0xffc478 : world.colour)
         .setDisplaySize(span * 0.5, span * 0.5)
-        .setAlpha(done ? 0.44 : 0.24 + 0.12 * Math.sin(sky.time * 2.8));
+        .setAlpha(mineral ? (done ? 0 : 0.38) : (done ? 0.3 : 0.1) * (1 - sky.day * 0.75));
     });
   };
 }

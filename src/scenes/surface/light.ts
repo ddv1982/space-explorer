@@ -20,6 +20,7 @@ export interface LandscapeState {
   branch?: number;
   progress?: number;
   repaired?: boolean;
+  moment?: number;
 }
 const calmSky: LandscapeState = {};
 
@@ -129,6 +130,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       branch = 0,
       progress = 0,
       repaired = false,
+      moment = 1,
     }: LandscapeState = calmSky
   ) => {
     const { width: w, height: h } = scene.scale;
@@ -154,8 +156,11 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const focus = Phaser.Math.Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
     const approach = Phaser.Math.SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
+    const peak = moment < 1 ? Math.sin(moment * Math.PI) ** 2 : 0;
     const surge =
-      lava && time > 0 ? Math.max((0.5 - 0.5 * Math.cos(time * 0.51)) ** 8, branch * 4 * progress * (1 - progress)) : 0;
+      lava && time > 0
+        ? Math.max(peak, (0.5 - 0.5 * Math.cos(time * 0.51)) ** 8, branch * 4 * progress * (1 - progress))
+        : 0;
     view[3] = (1 - view[1]) * 0.5;
     light[0] = day;
     light[1] = dusk;
@@ -197,6 +202,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.swell = Phaser.Math.Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
     dome
       .setUniform('uWater', water)
+      .setUniform('uMoment', moment)
       .setUniform('uEffects', effects)
       .setUniform('uSun', solar)
       .setUniform('uClimate', climate)

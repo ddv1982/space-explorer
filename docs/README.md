@@ -9,7 +9,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - [`level-design.md`](./level-design.md) — campaign pacing, enemy/boss mechanics, upgrades, and Fleet Command tactics.
 - [`performance.md`](./performance.md) — draw-call/resolution guardrails, profiling commands, and current measurements.
 - [`story.md`](./story.md) — *Echoes of the Lost* campaign timeline, cast, forecasts, and all four endings.
-- [`procedural-music-system.md`](./procedural-music-system.md) — Web Audio soundtrack, cues, and the 219 local voice performances.
+- [`procedural-music-system.md`](./procedural-music-system.md) — Web Audio soundtrack, cues, and the 233 local voice performances.
 - [`adr/`](./adr/) — active architecture decision records.
 - [`../README.md`](../README.md#development) — quick start, local commands, and CI quality gates.
 

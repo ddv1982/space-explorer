@@ -206,9 +206,7 @@ dialog.folio {
     grid-template-columns: 1fr 1fr;
     gap: 0;
   }
-  .folio__tabs .ui-tab:last-child {
-    grid-column: span 2;
-  }
+
   .folio__tabs .ui-tab {
     font-size: 13px;
     border-top: 1px solid var(--rule);
@@ -330,4 +328,84 @@ dialog.folio {
   .folio[data-sights] .folio__copy p {
     line-height: 1.16;
   }
+}
+
+.folio__tabs {
+  margin: var(--stack-gap) 0;
+}
+.folio__memories {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(14px, 2.4vw, 30px);
+  padding: 0 0 var(--stack-gap);
+}
+.folio__album {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--stack-gap);
+  align-content: start;
+}
+.folio__album figure {
+  margin: 0;
+}
+.folio__album figure:first-child {
+  grid-column: span 2;
+}
+.folio__album img {
+  width: 100%;
+  display: block;
+  max-height: 22vh;
+  object-fit: cover;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.folio__album figcaption,
+.folio__story p {
+  color: var(--t-secondary);
+  margin: 8px 0;
+}
+.folio__album strong,
+.folio__story strong {
+  display: block;
+  color: var(--t-primary);
+  margin-bottom: 4px;
+}
+.folio__story p {
+  margin-block: var(--stack-gap);
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+.folio__story .ui-btn {
+  display: flex;
+  margin-bottom: 6px;
+  color: var(--t-signal);
+}
+@media (max-width: 720px) {
+  .folio__memories {
+    grid-template-columns: 1fr;
+  }
+  .folio__tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .folio__tabs .ui-tab {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .folio__story {
+    grid-row: 1;
+  }
+}
+@media (forced-colors: none) {
+  .ui-layer .folio .ui-tab:focus-visible {
+    outline: none;
+    background: var(--key-focus);
+    color: var(--t-primary);
+  }
+}
+.folio__album figure:not(:first-child) img {
+  max-height: 12vh;
+}
+
+.folio__album img[src^='data:'] {
+  object-fit: contain;
+  background: var(--sheet-bg);
+  max-height: 34vh;
 }

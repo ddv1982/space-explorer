@@ -2,35 +2,23 @@ import { expect, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
 import { fieldTrip, nextHour, phase } from '../src/systems/exploration/fieldTrip';
 import { hiddenPass } from '../src/systems/exploration/pass';
-import { cargo, extent, route } from '../src/systems/exploration/survey';
-import { Rover } from '../src/systems/exploration/rover';
+import { extent, route } from '../src/systems/exploration/survey';
 import { returnFlight } from '../src/systems/narrative/returnFlight';
 import { normalizePersistedPlayerState } from '../src/systems/PlayerState';
 
-test('each field route is reachable with starter equipment and manual time, including the return pass', () => {
+test('weather fronts open once from either direction and a hidden pass always leads back', () => {
   for (const [i, world] of surfaces.entries()) {
     const points = route(i + 1);
-    const trail = fieldTrip(world, points[5], false);
-    const rover = new Rover(world, cargo([]));
-    let hour = 12;
-    for (const [stage, [, action]] of trail.plan.steps.entries()) {
-      expect(trail.observe(rover, hour)).toBe('retry');
-      const start = trail.x;
-      rover.relocate(start);
-      if (action === 'climb' || action === 'descend' || action === 'boost' || action === 'glide') {
-        const lift = action === 'climb' ? 1 : action === 'descend' ? -1 : 0;
-        for (let j = 0; j < 35; j++)
-          rover.step(1 / 60, { drive: lift ? 0 : 1, brake: false, boost: action === 'boost', lift });
-      }
-      let outcome = trail.observe(rover, hour);
-      for (let n = 0; n < 3 && outcome === 'retry'; n++) {
-        hour = nextHour(hour);
-        outcome = trail.observe(rover, hour);
-      }
-      expect(outcome).toBe(stage === trail.plan.steps.length - 1 ? 'restored' : 'next');
+    for (const direction of [-1, 1]) {
+      const front = fieldTrip(world, points[5], false);
+      expect(front.approach(front.x + 700 * direction)).toBe(false);
+      expect(front.progress).toBe(0);
+      expect(front.approach(front.x + 375 * direction)).toBe(false);
+      expect(front.progress).toBe(0.5);
+      expect(front.approach(front.x + 150 * direction)).toBe(true);
+      expect(front.approach(front.x)).toBe(false);
+      expect(fieldTrip(world, points[5], true).approach(front.x)).toBe(false);
     }
-    expect(trail.progress).toBe(1);
-    expect(fieldTrip(world, points[5], true).observe(rover, hour)).toBe('retry');
     const pass = hiddenPass(points[5], points);
     const back = hiddenPass(pass.destination, points);
     expect(Math.abs(points[6] - pass.destination)).toBeLessThan(155);

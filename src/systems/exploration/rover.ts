@@ -97,7 +97,10 @@ export class Rover {
       const downhill = spec.lift ? 0 : Math.min(0.19, Math.max(0, -input.drive * gradient * 0.36));
       const limit = this.cruiseSpeed * ((input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
       const airborne = !spec.lift && this.y > this.wheels[1] + 8;
-      const traction = input.brake ? 1 : this.grip * (this.coasting ? 0.48 : airborne ? 0.62 : 1);
+      // Coasting carries more momentum on ice. Braking and reversing
+      // retain their full response, and an airborne wheel cannot push harder.
+      const rolling = this.coasting ? (this.world.event === 'leviathan' ? 0.26 : 0.48) : 1;
+      const traction = input.brake ? 1 : this.grip * rolling * (airborne ? 0.62 : 1);
       const accel =
         spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
@@ -138,7 +141,10 @@ export class Rover {
           this.slip = Math.max(-82, this.vertical * 0.38);
         }
         this.y = floor;
-        this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope));
+        // Preserve the vertical speed gained on a ramp when the front
+        // wheels leave the lip under boost. Never launch from level ground.
+        const launch = input.boost && !input.brake && !this.bridge ? 1.09 : 1;
+        this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope) * launch);
       }
       const target = hover
         ? this.vertical * 0.0014 + (delta / h) * (spec.lift ? this.direction : 1) * 0.00023

@@ -87,7 +87,7 @@ export function planetaryAtlas(
           .filter((_, i) => ports & (1 << i))
           .join('  ·  ')
       ),
-      h('p', {}, complete ? plan.fragment : 'Open the Journal for a route map, clues and missing discoveries.')
+      h('p', {}, complete ? plan.fragment : 'Open the Journal for memories, field notes and a route map.')
     );
     const text = h(
       'div',

@@ -60,6 +60,8 @@ export function surfaceVista(
     ? null
     : scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setDepth(5.5);
   const veil = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12);
+  let panorama = 0,
+    previousTime = 0;
   return (
     time: number,
     hour: number,
@@ -69,20 +71,27 @@ export function surfaceVista(
     arrival: number,
     leaving: boolean,
     boost: boolean,
-    inside = false
+    inside = false,
+    idle = false
   ) => {
     const { width: w, height: h } = scene.scale;
     const descent = ease(arrival / 0.76);
     const deploy = ease((arrival - 0.71) / 0.29);
     const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
-    const lens = (journey.wideView ? 0.75 : 1) * (1 - 0.095 * speed);
+    const dt = Math.min(0.1, time - previousTime);
+    previousTime = time;
+    const target = idle ? 1 : 0;
+    panorama += (target - panorama) * (1 - Math.exp(-dt * (target ? 0.8 : 3.5)));
+    if (Math.abs(target - panorama) < 0.001) panorama = target;
+    const lens = (journey.wideView ? 0.75 : 1 - 0.19 * panorama) * (1 - 0.095 * speed);
     let z = Math.max(w / 3900, Math.min(w / 560, h / 640) * lens) * (0.78 + 0.22 * descent);
     const lead = time ? rover.lookAhead * 0.091 : 0;
     let left = rover.x - (w * (0.46 - lead)) / z;
-    const hill = terrain(world, rover.x);
+    const hill = rover.bridge ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
     if (time) base += z * (rover.impact * 5 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
     const station = !!(mask & flags.station);
+    landscape.moment = Math.max(0, Math.min(1, eventTime / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
     landscape.conditions = weatherLayer(rover.x, time, landscape.repaired || station, arrival);
     landscape.restore = station ? 1 : trip.progress;
@@ -90,7 +99,7 @@ export function surfaceVista(
     landscape.inside = inside;
     landscape.branch = journey.inside;
     landscape.progress = mask & flags.wonder ? 1 : journey.stepsDone / journey.plan.steps.length;
-    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time, landscape);
+    const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
