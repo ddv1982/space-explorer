@@ -53,7 +53,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const body = scene.add.image(0, 0, 'surface-vehicle', frame).setDepth(7);
   const height = (126 * body.frame.realHeight) / body.frame.realWidth;
   const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
-  const gear = scene.add.graphics().setDepth(6.9);
+  const gear = wheels.length ? scene.add.graphics().setDepth(6.9) : undefined;
   let lastX = NaN,
     lastY = NaN,
     lastAngle = NaN,
@@ -68,6 +68,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const wake = Array.from({ length: 30 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
+  let wakeVisible = true,
+    lastWet = false;
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
   let previousTime = 0;
   let underpass: ReturnType<typeof tireTracks> | undefined;
@@ -78,12 +80,15 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
       : [];
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
-  const reflection = scene.add
-    .image(0, 0, 'surface-vehicle', frame)
-    .setDepth(3)
-    .setFlipY(true)
-    .setOrigin(0.5, 0.32)
-    .setTint(0xa2c8ff);
+  const reflection =
+    world.vehicle !== 'Skimming'
+      ? undefined
+      : scene.add
+          .image(0, 0, 'surface-vehicle', frame)
+          .setDepth(3)
+          .setFlipY(true)
+          .setOrigin(0.5, 0.32)
+          .setTint(0xa2c8ff);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
   const pulse = scene.add
@@ -92,11 +97,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setBlendMode(Phaser.BlendModes.ADD)
     .setTint(world.colour);
   const ridge = trails[world.event].path === 'inversion' ? rockFace(scene, rover) : undefined;
-  const carriage = ridge
-    ? scene.add
-        .container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
-        .setDepth(7)
-    : undefined;
+  const carriage =
+    ridge && gear
+      ? scene.add
+          .container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
+          .setDepth(7)
+      : undefined;
   const shadow = castShadow(scene, rover, body);
   return (
     left: number,
@@ -143,8 +149,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)
       .setAlpha(deploy * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.32));
-    reflection.setVisible(lighting.detail && world.vehicle === 'Skimming');
-    if (reflection.visible)
+    reflection?.setVisible(lighting.detail);
+    if (reflection?.visible)
       reflection
         .setPosition(px, base + (y - 2 * floor) * z)
         .setFlipX(direction < 0)
@@ -190,8 +196,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       lastBase !== base ||
       lastRise !== rise ||
       speed !== 0;
-    if (dirty) gear.clear();
-    if (deploy > 0 && dirty && wheels.length) {
+    if (dirty) gear?.clear();
+    if (deploy > 0 && dirty && gear) {
       lastX = px;
       lastY = py;
       lastAngle = angle;
@@ -236,31 +242,35 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setAlpha(deploy * (0.8 - i / 32));
     });
     const amount = Math.max(rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
-    const wet = world.vehicle === 'Skimming' || (world.event === 'shoal' && lighting.storm > 0.06);
+    const wet =
+      world.vehicle === 'Skimming' ||
+      (world.event === 'shoal' && !lighting.inside && !branch && (lighting.storm > 0.06 || floor < -8));
 
     const showWake = amount > 0.01 && time > 0 && (spec.lift > 0 || y - floor < 8);
-    wake.forEach((cloud, i) => {
-      cloud.setVisible(showWake);
-      if (!showWake) return;
-      const t = (time * 1.35 + i * 0.618) % 1;
-      const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * 0.8);
-      if (wet) {
+    if (wakeVisible !== showWake || wet !== lastWet) {
+      for (const cloud of wake) cloud.setVisible(showWake).setTint(wet ? 0xbdeeff : world.colour);
+      wakeVisible = showWake;
+      lastWet = wet;
+    }
+    if (showWake)
+      wake.forEach((cloud, i) => {
+        const t = (time * 1.35 + i * 0.618) % 1;
+        const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * 0.8);
+        if (wet) {
+          cloud
+            .setPosition(
+              px - (40 + t * speed * direction * 0.55) * z * direction,
+              base - floor * z - t * (1 - t) * (24 + i * 3) * z
+            )
+            .setDisplaySize(size * (boost ? 2.8 : 2), size)
+            .setAlpha(amount * (spec.lift ? 0.84 : 0.67) * (1 - t));
+          return;
+        }
         cloud
-          .setTint(0xbdeeff)
-          .setPosition(
-            px - (40 + t * speed * direction * 0.55) * z * direction,
-            base - floor * z - t * (1 - t) * (24 + i * 3) * z
-          )
-          .setDisplaySize(size * 2, size)
-          .setAlpha(amount * (spec.lift ? 0.84 : 0.67) * (1 - t));
-        return;
-      }
-      cloud.setTint(world.colour);
-      cloud
-        .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
-        .setDisplaySize(size, size)
-        .setAlpha(amount * (0.24 + 0.24 * rover.impact) * (1 - t));
-    });
+          .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
+          .setDisplaySize(size, size)
+          .setAlpha(amount * (0.24 + 0.24 * rover.impact) * (1 - t));
+      });
     if (ridge && carriage) {
       // Keep every wheel, spring and light in the same local space while
       // the vehicle crosses the gravity seam. Controls remain world-relative.

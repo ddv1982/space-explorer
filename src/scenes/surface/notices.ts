@@ -15,9 +15,6 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
   }
   return {
     clear,
-    get speaking() {
-      return !radio.node.hidden;
-    },
     get quiet() {
       return !!panel.hidden && !!radio.node.hidden;
     },

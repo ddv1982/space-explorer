@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '@/utils/device';
 import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import type Phaser from 'phaser';
-import { site, links } from '@/config/discoveries';
+import { site } from '@/config/discoveries';
 import { readAtlas, charted } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
@@ -15,7 +15,6 @@ import type { PlayerStateData } from '@/systems/PlayerState';
 import { h, measureInGame } from '@/ui/dom';
 import { createPlanet } from '../shared/orbit';
 import { approachShip } from '../passage/vista';
-import { trips } from '@/config/fieldTrips';
 import type { ShipHullId } from '@/config/shipHulls';
 import { plateUrl } from './plates';
 import { key } from './key';
@@ -118,20 +117,14 @@ export function navigation(
       for (const element of [item, marker]) element.setAttribute('aria-pressed', String(i === n));
     });
     button.textContent = 'Fly to ' + plan[i];
-    const goal = [world.names[0], trips[world.event].name, world.names[2]][i];
+    const goal = [world.names[0], world.front.name, world.names[2]][i];
     const id = [site.first, site.station, site.relay] as const;
     const bit = 1 << id[i];
     summary.textContent =
       (mask & bit ? '✓ ' : '') +
       goal +
       '  ·  ' +
-      (mask & bit
-        ? 'Surveyed'
-        : i === 2 && (mask & links) !== links
-          ? 'Needs two links'
-          : state
-            ? '+' + pointsFor[id[i]] + ' points'
-            : 'Atlas discovery');
+      (mask & bit ? 'Surveyed' : state ? '+' + pointsFor[id[i]] + ' points' : 'Atlas discovery');
   }
   function place(i: number) {
     const el = markers.find((m) => m.n === i)?.marker;

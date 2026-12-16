@@ -4,7 +4,7 @@ import { site, flags, allDiscoveries } from '../src/config/discoveries';
 import { charted, chartRegion, logRegion, readAtlas, paintUnlocked, finishes } from '../src/config/atlas';
 import { SurveyTools, pin, cell, explored } from '../src/systems/exploration/surveyTools';
 import { groups, markerAt, navigate, clue } from '../src/systems/exploration/journal';
-import { guidance } from '../src/systems/exploration/guidance';
+import { guidance, automaticDiscovery } from '../src/systems/exploration/guidance';
 import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
 import { Rover } from '../src/systems/exploration/rover';
@@ -146,7 +146,7 @@ test('legacy landings, new Atlas entries and campaign claims remain independent 
   expect(getAvailableCredits(state)).toBe(credits + 200);
 });
 
-test('the journal covers every flag and guides a pinned relay through both prerequisites', () => {
+test('the journal covers every flag and a remote landing can hear its own story first', () => {
   expect(groups.flatMap((g) => [...g.items]).sort((a, b) => a - b)).toEqual(Object.values(site));
   const rover = new Rover(surfaces[0], cargo([])),
     j = new Journey(rover);
@@ -155,17 +155,13 @@ test('the journal covers every flag and guides a pinned relay through both prere
     trip = fieldTrip(rover.world, points[site.station], false);
   const context = { world: rover.world, journey: j, mask: 0, points, trip };
   expect(markerAt(points[site.relay], context)).toBe(site.relay);
-  expect(navigate(site.relay, context).at).toBe(points[site.first]);
+  expect(navigate(site.relay, context).at).toBe(points[site.relay]);
   for (const fork of j.plan.forks) expect(markerAt(fork, context)).toBe(site.wonder);
   pin(1, site.relay);
-  for (const id of [site.first, site.second, site.relay]) {
-    const mask = (1 << id) - 1;
-    rover.relocate(0);
-    expect(guidance({ journey: j, points, mask, hour: 12, trip, tools }).hint).toContain(rover.world.names[id]);
-    rover.relocate(points[id]);
-    expect(guidance({ journey: j, points, mask, hour: 12, trip, tools })).toMatchObject({ action: 'site', index: id });
-    tools.recover(id);
-  }
+  expect(guidance({ journey: j, points, mask: 0, hour: 12, trip, tools }).hint).toContain(rover.world.names[2]);
+  rover.relocate(points[site.relay]);
+  expect(automaticDiscovery(rover, points, 0)).toBe(site.relay);
+  tools.recover(site.relay);
   expect(tools.pin).toBeUndefined();
   tools.update(0.1, 12);
   tools.save();

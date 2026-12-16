@@ -103,3 +103,6 @@
     bottom: 8px;
   }
 }
+.field__bearing:empty {
+  display: none;
+}

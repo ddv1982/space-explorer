@@ -15,7 +15,6 @@ import { regions, type Region } from '@/config/regions';
 import { hours } from '@/systems/exploration/fieldTrip';
 import { activities, recordedSights } from '@/systems/exploration/sights';
 import { route, offsetTo, landings, longitude, circumference, westEdge } from '@/systems/exploration/survey';
-import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
@@ -23,16 +22,16 @@ import { landmarkFrame } from './landmarks';
 import { speciesUrl } from './wildlife';
 import { routeMap } from './routeMap';
 import { isImmersive, setImmersive, touchControls } from './panels';
+import { memoryPage } from './memories';
 import './journal.css';
 
 interface BookOptions {
   level: number;
   atlas: Atlas;
   close?: () => void;
-  visit?: { hull: ShipHullId; tools: SurveyTools; trip: FieldTripState; mask: number; storm: number };
+  visit?: { hull: ShipHullId; tools: SurveyTools; mask: number; storm: number };
   replay?: () => void;
 }
-const entries = groups.flatMap((g) => [...g.items]);
 function illustration(level: number, id: Site, known: boolean, hull: ShipHullId) {
   const world = surfaces[level - 1];
   const art = h('div', { className: 'folio__art', 'aria-hidden': 'true' });
@@ -83,7 +82,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   const routeStart = j?.rover.landing ?? 0;
   const visited = visit?.tools.mapped ?? explored(level);
-  const context = { world, points, mask: visit?.mask ?? mask, journey: j, trip: visit?.trip };
+  const context = { world, points, mask: visit?.mask ?? mask, journey: j };
   const full = atlas.completed >= journalGoals.navigation;
   const exact = (id: Site) =>
     full ||
@@ -95,6 +94,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const count = surveysFound(mask);
   let viewpoint: number | undefined;
   const drawMap = () =>
+    !panorama.hidden &&
     routeMap(map, {
       world,
       mask,
@@ -142,18 +142,30 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       })
     );
   const frame = h('div', { className: 'ui-frame', 'aria-hidden': 'true' });
-  const scroll = h('div', { className: 'folio__scroll' }, panorama, nav, tabs, view, notes);
+  const albumPage = h('div', { hidden: true });
+  const scroll = h('div', { className: 'folio__scroll' }, tabs, albumPage, panorama, nav, view, notes);
+  function page(memory = false) {
+    audioManager.speech.stop();
+    albumPage.hidden = !memory;
+    panorama.hidden = nav.hidden = memory;
+    if (memory) {
+      notes.hidden = view.hidden = true;
+      albumPage.replaceChildren(memoryPage(level, mask, atlas.ports[level - 1]));
+      Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === 0)));
+    }
+  }
   dialog.append(frame, header, scroll, footer);
   let groupIndex = -1;
-  let current: Site = pinned(level) ?? entries.find((id) => !(mask & (1 << id))) ?? site.first;
+  let current: Site = pinned(level) ?? site.first;
   function select(id: Site) {
+    page();
     dialog.removeAttribute('data-sights');
     viewpoint = undefined;
     current = id;
     const known = !!(mask & (1 << id)),
       tracked = pinned(level) === id;
     const category = groups.findIndex((group) => group.items.some((n) => n === id));
-    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(category === i)));
+    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(category + 1 === i)));
     notes.hidden = true;
     view.hidden = false;
     if (dialog.open) drawMap();
@@ -205,12 +217,13 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     );
   }
   function archive() {
+    page();
     viewpoint = undefined;
     if (dialog.open) drawMap();
     dialog.removeAttribute('data-sights');
     notes.hidden = false;
     view.hidden = true;
-    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === groups.length)));
+    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === groups.length + 1)));
     const total = atlas.completed;
     const rewards = h('div', {}, h('h2', {}, 'Survey rewards'));
     for (const [needed, reward] of milestones)
@@ -248,6 +261,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   function tab(label: string, onclick: () => void) {
     tabs.append(h('button', { type: 'button', className: 'ui-tab', onclick }, label));
   }
+  tab('Memories', () => page(true));
   for (const group of groups) {
     const n = group.items.filter((i) => mask & (1 << i)).length;
     tab(group.name + '  ' + n + '/' + group.items.length, () =>
@@ -257,6 +271,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   tab('Transmission', archive);
   const album = recordedSights(level);
   function showSight(i: number) {
+    page();
     dialog.setAttribute('data-sights', '');
     const refocus = list.contains(document.activeElement);
     const following = visit?.tools.sights.tracked === i;
@@ -325,8 +340,11 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   };
   layer.append(dialog);
   if (visit?.tools.sights.tracked !== undefined) showSight(visit.tools.sights.tracked);
-  else select(current);
+  else if (pinned(level) !== undefined) select(current);
+  else page(true);
   dialog.showModal();
-  (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
+  ((albumPage.hidden ? list : tabs).querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({
+    preventScroll: true,
+  });
   observer.observe(map);
 }

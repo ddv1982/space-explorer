@@ -181,7 +181,6 @@ export function expedition(
     },
     board: () => recall(true),
     sight: menus.sight,
-    tune: menus.tune,
     junction: () => {
       rover.speed = 0;
       panel(
@@ -207,7 +206,7 @@ export function expedition(
     openJournal(layer, {
       level,
       atlas: snapshot,
-      visit: { hull, tools: kit, trip, mask: log.mask, storm: destination?.weather.activity ?? 0 },
+      visit: { hull, tools: kit, mask: log.mask, storm: destination?.weather.activity ?? 0 },
       close: () => {
         restore();
         dashboard();
@@ -234,7 +233,7 @@ export function expedition(
     // The chassis flips before it clears the lower notice area on short screens.
     if (journey.plan.path === 'inversion') layer.toggleAttribute('data-inverted', journey.inside > 0.62);
     syncHud(hud, kit);
-    refreshDashboard(hud, journey, survey.guide(visit.hour), visit.hour);
+    refreshDashboard(hud, journey, survey.guide(visit.hour), visit.hour, kit);
   }
   function takePass() {
     restore();
@@ -257,12 +256,10 @@ export function expedition(
     dashboard();
     note(
       regions[world.event][regionAt(rover.x)],
-      regionAt(rover.x) === 1 && trip.progress < 1
-        ? trip.plan.name + ' · ' + trip.clue
-        : touchControls()
-          ? 'Explore freely or tap Side trail for ' + journey.plan.name + '.'
-          : 'X starts ' + journey.plan.name + ' · Tap E to interact, hold to sweep · J for Journal.',
-      5
+      touchControls()
+        ? 'Explore freely or tap Side trail for ' + journey.plan.name + '.'
+        : 'Take either road. Your crew keeps the Journal as you travel.',
+      3.5
     );
   }
   function recall(boarding = false) {
@@ -302,7 +299,8 @@ export function expedition(
       arrival,
       visit.mode === 'recall',
       boost,
-      !!survey.pass
+      !!survey.pass,
+      hud.idle && visit.mode === 'drive'
     );
     if (visit.mode === 'drive') ambience?.update(light);
   }
@@ -348,7 +346,7 @@ export function expedition(
           (survey.eventTime < 12 ||
             (trip.progress > 0 && trip.progress < 1 && Math.abs(points[site.station] - rover.x) < 520))
       );
-      hud.rest(dt, Math.abs(rover.speed) < 1 && !input.lift && messages.quiet);
+      hud.rest(dt, Math.abs(rover.speed) < 1 && !input.lift && !journey.onTrail && !survey.pass);
       survey.drive(dt, visit.hour);
       if (!still) visit.hour = (visit.hour + dt / 15) % 24;
       refresh -= dt;

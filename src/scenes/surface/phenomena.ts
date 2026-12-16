@@ -20,8 +20,9 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
     size: 3 + random() ** 3 * 16,
   }));
   const rays =
-    event === 'migration' ? 2 : event === 'leviathan' ? 1 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
-  const count = rays || (event === 'suns' ? 2 : event === 'clock' ? 0 : 42);
+    event === 'migration' ? 8 : event === 'leviathan' ? 2 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
+  const count =
+    rays || (event === 'suns' ? 2 : event === 'clock' || event === 'windows' ? 0 : event === 'dawn' ? 14 : 42);
   const lights = Array.from({ length: count }, (_, i) => {
     const image = rays
       ? creature(scene, -2).setFlipX(true)
@@ -32,6 +33,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           : mote(event === 'choir' || event === 'beacon' || event === 'dawn' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
+  let visible = false;
   return (time: number, elapsed: number, travel: number, branch = 0) => {
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
@@ -54,10 +56,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         .setAlpha(0.38 + 0.26 * Math.sin(i + time));
     });
     const k = Phaser.Math.Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1);
+    if (visible !== k > 0) {
+      visible = k > 0;
+      for (const { image } of lights) image.setVisible(visible);
+    }
+    if (!visible) return 0;
+    const t = elapsed / 14;
     lights.forEach(({ image, a, b, offset }, i) => {
-      image.setVisible(k > 0);
-      if (!k) return;
-      const t = elapsed / 14;
       let x = a * w,
         y = b * h * 0.65,
         size = 12,
@@ -69,13 +74,14 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         case 'nursery':
         case 'shoal': {
           const large = event === 'migration' || event === 'leviathan';
-          size = span * (large ? (i ? 0.23 : 0.77) : event === 'shoal' ? 0.067 : 0.18);
-          x = w * (1.3 - 1.6 * t + (large ? i * 0.12 : offset * 0.32));
+          size = span * (large ? (i > 1 ? 0.07 + 0.12 * a : i ? 0.23 : 0.68) : event === 'shoal' ? 0.067 : 0.18);
+          x = w * (1.3 - 1.6 * t + (large ? (i > 1 ? a * 0.48 - 0.24 : i * 0.14) : offset * 0.32));
           y =
             h *
-            ((event === 'leviathan' ? 0.49 : event === 'shoal' ? 0.58 : 0.26) +
-              (large ? i * 0.14 : b * 0.18) +
+            ((event === 'leviathan' ? 0.46 : event === 'shoal' ? 0.4 : 0.26) +
+              (large ? (i > 1 ? b * 0.4 - 0.17 : i * 0.14) : b * 0.18) +
               0.049 * Math.sin(i + 6 * t));
+          if (event === 'nursery' && i === lights.length - 1) x += w * 0.13 * Math.sin(t * Math.PI * 2);
           animateWing(image, time * trails[event].beat + offset);
           image.setAngle(9 * Math.sin(5 * t + i));
           alpha *= (event === 'leviathan' ? 0.62 : 1) * (1 - branch);
@@ -92,8 +98,8 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           image.setAngle(22).setTint(0xffefb4);
           break;
         case 'beacon':
-          x = w * (0.5 + 0.32 * Math.sin(i));
-          y = h * (0.68 - ((t * 2 + offset) % 1) * 0.65);
+          x = w * (0.5 + 0.43 * Math.sin(i) + 0.012 * Math.sin(elapsed + i));
+          y = h * (0.65 - t * 0.49 - b * 0.17);
           size = 42;
           ratio = 0.34;
           break;
@@ -102,13 +108,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           y = h * (0.24 + 0.32 * t);
           size = span * 0.43;
           image.setTint(i ? 0xffbe94 : 0xff7cba);
-          break;
-        case 'windows':
-          x = w * (0.08 + (i % 14) * 0.064);
-          y = h * (0.45 + 0.054 * Math.floor(i / 14));
-          size = 27;
-          alpha *= Math.min(1, Math.max(0, elapsed - offset * 6));
-          image.setTint(0xffdd85);
           break;
         case 'choir':
           x = w * offset;
@@ -124,18 +123,20 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           image.setTint(i % 2 ? 0xffa4cc : 0x78ffaf);
           break;
         case 'embers':
-          y = h * (0.78 - ((b + t * 2) % 1) * 0.82);
+          x += Math.sin(t * 8 + i) * span * 0.11;
+          y = h * (0.78 - ((b + t * 0.88) % 1) * 0.82);
           size = 42;
           ratio = 0.32;
           image.setAngle(25);
           break;
         case 'dawn':
-          x = w * 0.5;
-          y = h * 0.44;
-          size = span * (0.8 + b);
-          ratio = 0.06;
-          image.setAngle((i * 180) / count + elapsed * 2);
-          alpha *= 0.5;
+          // Each keeper answers from a different bearing, in sequence.
+          x = w * (0.065 + 0.87 * offset);
+          y = h * (0.46 + 0.12 * b);
+          size = span * (0.19 + 0.29 * a);
+          ratio = 0.065;
+          image.setAngle((offset - 0.5) * 34);
+          alpha *= Phaser.Math.SmoothStep(t - offset * 0.55, 0, 0.15) * 0.8;
           break;
       }
       image

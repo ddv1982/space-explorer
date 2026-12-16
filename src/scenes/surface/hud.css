@@ -263,3 +263,8 @@
     font-size: 13px;
   }
 }
+/* A suspended game should not animate a transmission behind a static panel. */
+.field:has(.ui-modal:not([hidden])) > .radio {
+  visibility: hidden;
+  --carrier-state: paused;
+}

@@ -8,6 +8,7 @@ uniform sampler2D uAir;
 uniform sampler2D uSky;
 uniform sampler2D uNext;
 uniform sampler2D uFlow;
+uniform float uMoment;
 uniform vec4 uEffects; // incident light, eruption, repair, lightning
 uniform vec4 uSun; // daylight, twilight, sun x, altitude
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
@@ -203,6 +204,31 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
         c+=shine*sea*storm*(1.-age)*(1.-smoothstep(.01,.055,drop))*.43;
       }
     }
+  }
+  // The travelling response uses the painted emissive masks and shoreline
+  // of this region. It cannot light the sky or drift off the artwork.
+  if(uMoment<1.){
+    float strength=smoothstep(.0,.32,uMoment)*(1.-smoothstep(.72,1.,uMoment));
+    float sweep=smoothstep(.0,.21,1.3*uMoment-q.x);
+    vec3 lamp=vec3(1.,.61,.21);
+    float source=glow;
+    if(w==WORLD_WINDOWS || w==WORLD_BEACON || w==WORLD_CLOCK || w==WORLD_EMBERS){
+      source+=smoothstep(.56,.96,brightness)*(1.-sky)*(1.-sea)*.68;
+    }else if(w==WORLD_SHOAL || w==WORLD_LEVIATHAN){
+      float beat=.5+.5*cos(q.x*19.-uMoment*28.);
+      source+=sea*(.06+.33*crest)*beat;
+      lamp=w==WORLD_SHOAL?vec3(.69,.94,1.):vec3(.17,.79,1.);
+    }else if(w==WORLD_CHOIR || w==WORLD_GRAVITY){
+      sweep=.5+.5*cos(22.*q.x-34.*uMoment);
+      lamp=vec3(.8,.52,1.);
+    }else if(w==WORLD_NURSERY || w==WORLD_GARDEN || w==WORLD_MIGRATION){
+      source+=stream.b*.52;
+      lamp=vec3(.35,1.,.72);
+    }else if(w==WORLD_SUNS || w==WORLD_SAILS){
+      source+=sea*(.12+crest*.2)+abs(field.x)*.15;
+      lamp=vec3(1.,.54,.33);
+    }
+    c+=lamp*strength*sweep*source*(1.-clamp(c,0.,1.));
   }
   c=current(c,q,stream,t,day,storm);
   return c+uEffects.w*.38;

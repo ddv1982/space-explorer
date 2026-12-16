@@ -1,10 +1,9 @@
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
-import { surveysFound } from '@/config/expedition';
 import type Phaser from 'phaser';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
 import { claim, equipment, type Equipment } from '@/systems/exploration/rewards';
 import { isLastLevel } from '@/config/LevelsConfig';
-import { site, allDiscoveries, discoveryCount } from '@/config/discoveries';
+import { site, allDiscoveries } from '@/config/discoveries';
 import { charted, chartRegion, logRegion, type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { key } from './key';
@@ -32,12 +31,7 @@ export function fieldLog(
   });
   function display() {
     score.replaceChildren(
-      h(
-        'strong',
-        {},
-        'Journal · ' + surveysFound(journal) + '/' + discoveryCount + ' ›',
-        h('kbd', { 'aria-hidden': 'true' }, 'J')
-      ),
+      h('strong', {}, 'Journal ›', h('kbd', { 'aria-hidden': 'true' }, 'J')),
       h('small', {}, run ? getPlayerState(registry).score.toLocaleString('en-US') + ' pts' : 'Free flight')
     );
   }
@@ -57,11 +51,10 @@ export function fieldLog(
       return journal;
     },
     visit(region: number) {
-      if (ports & (1 << region)) return false;
+      if (ports & (1 << region)) return;
       ports |= 1 << region;
       snapshot.ports[level - 1] = ports;
       chartRegion(level, region);
-      return true;
     },
     recover(index: number) {
       tools.recover(index);
@@ -73,7 +66,6 @@ export function fieldLog(
           completed = true;
           tools.completed = ++snapshot.completed;
         }
-        if (!run) display();
         if (index < site.station) snapshot.book[level - 1] |= 1 << index;
       }
       if (!run) {

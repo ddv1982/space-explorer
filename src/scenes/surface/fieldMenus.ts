@@ -57,6 +57,7 @@ export function createFieldMenus(
   }
 
   function photo(planet: string) {
+    actions.clearNotice();
     preview(
       'Photo mode',
       ...postcard(
@@ -68,7 +69,7 @@ export function createFieldMenus(
         },
         () => {
           hud.modal.hidden = hud.bar.hidden = true;
-          actions.clearNotice();
+
           visit.mode = 'hidden';
           layer.onclick = (event) => {
             if (event.target === layer) restore();
@@ -80,7 +81,7 @@ export function createFieldMenus(
   }
 
   const world = tools.journey.rover.world;
-  function tune(complete: () => void, task = world.task) {
+  function tune(complete: () => void, task: string) {
     const device = instrument(
       world,
       tools.level,
@@ -123,5 +124,5 @@ export function createFieldMenus(
       })
     );
   }
-  return { exitTrail, suspend, panel, restore, photo, tune, sight, destroy };
+  return { exitTrail, suspend, panel, restore, photo, sight, destroy };
 }

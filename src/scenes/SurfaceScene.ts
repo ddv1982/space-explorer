@@ -18,7 +18,6 @@ import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { trails } from '@/config/trails';
-import { trips } from '@/config/fieldTrips';
 import { sights } from '@/config/sights';
 import { regions, type Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
@@ -40,7 +39,6 @@ function populate(
         surfaces: typeof surfaces;
         regions: typeof regions;
         sights: typeof sights;
-        trips: typeof trips;
         trails: typeof trails;
         vehicles: typeof vehicles;
         minerals: typeof minerals;
@@ -60,7 +58,8 @@ function populate(
         data.regions?.[world.event] &&
         data.waterMotion?.[world.event]?.length === 4 &&
         data.sights?.[world.event]?.length === 3 &&
-        data.trips?.[world.event]?.steps?.length &&
+        world.front?.result &&
+        world.reply &&
         data.trails?.[world.event]?.steps?.length &&
         Array.isArray(data.trails[world.event].crests) &&
         data.trails[world.event].forks?.length === 2 &&
@@ -76,7 +75,6 @@ function populate(
   Object.assign(waterMotion, data.waterMotion);
   Object.assign(regions, data.regions);
   Object.assign(sights, data.sights);
-  Object.assign(trips, data.trips);
   Object.assign(trails, data.trails);
   Object.assign(vehicles, data.vehicles);
   Object.assign(minerals, data.minerals);
@@ -94,15 +92,9 @@ interface Entry {
   focus?: number;
   feature?: AtlasFeature;
 }
-const assets = [
-  'surface-relics',
-  'surface-vehicle',
-  'surface-scenery',
-  'surface-air',
-  'surface-flow',
-  'surface-basalt',
-  'surface-monuments',
-];
+const skyAssets = ['surface-air', 'surface-flow'];
+const relicAssets = [...skyAssets, 'surface-relics', 'surface-monuments'];
+const drivingAssets = [...relicAssets, 'surface-vehicle', 'surface-scenery', 'surface-basalt'];
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
 export class SurfaceScene extends Phaser.Scene {
@@ -114,6 +106,10 @@ export class SurfaceScene extends Phaser.Scene {
   private landing: Region = 0;
   private choosing = false;
   private feature?: AtlasFeature;
+  private get assets() {
+    if (!this.feature) return drivingAssets;
+    return this.feature === 'origin' || this.feature === 'home' ? skyAssets : relicAssets;
+  }
   private release: string[] = [];
   private carry: string[] = [];
   constructor() {
@@ -155,7 +151,7 @@ export class SurfaceScene extends Phaser.Scene {
     const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
     this.layer?.append(loading);
     this.release = [
-      ...assets,
+      ...this.assets,
       'surface-species',
       'surface-viaduct',
       'surface-ground',
@@ -177,19 +173,21 @@ export class SurfaceScene extends Phaser.Scene {
     }
     this.release.push(...plates);
     this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
-    this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
-    if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
-      this.release.push('surface-normal');
-      this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
-    }
+    this.load.image('surface-air', '/assets/regions/atmosphere.webp');
+    this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
+    if (this.assets === skyAssets) return;
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const world = surfaces[this.level - 1];
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), { frameWidth: 256, frameHeight: 160 });
+    if (this.feature) return;
+    this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
+    if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
+      this.release.push('surface-normal');
+      this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
+    }
     const air = vehicles[world.vehicle].lift > 0;
-    this.load.image('surface-air', '/assets/regions/atmosphere.webp');
-    this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet(
       'surface-vehicle',
@@ -264,7 +262,7 @@ export class SurfaceScene extends Phaser.Scene {
       !this.cache.text.exists('landscape') ||
       !this.cache.text.exists('firmament') ||
       !this.textures.exists(plates[this.landing]) ||
-      assets.some((key) => !this.textures.exists(key))
+      this.assets.some((key) => !this.textures.exists(key))
     ) {
       return unavailable();
     }

@@ -1,30 +1,26 @@
 import type { Rover } from './rover';
 import type { SurveyTools } from './surveyTools';
 import { navigate, encounters, title } from './journal';
-import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
+import { flags, site, journalGoals, type Site } from '@/config/discoveries';
 import { hours, hourForPhase, type FieldTripState } from './fieldTrip';
 import type { Journey } from './journey';
 import type { HiddenPass } from './pass';
-import { offsetTo, regionAt, siteName, target } from './survey';
+import { offsetTo, target } from './survey';
 
-export const roadside: readonly number[] = [site.first, site.second, site.sampleA, site.sampleB];
-
-// Stops use the same reach as the action prompt. Mineral deposits require contact.
+// The main road is continuous. Only a mineral seam requires contact.
 export function automaticDiscovery(rover: Rover, points: number[], mask: number) {
-  for (const index of roadside) {
-    if (mask & (1 << index)) continue;
-    const distance = Math.abs(offsetTo(rover.x, points[index]));
-    if (index < site.relay ? Math.abs(rover.speed) <= 20 && distance < rover.scanRange : distance <= 68) return index;
+  for (let i = 0; i < points.length; i++) {
+    if (i === site.station || mask & (1 << i)) continue;
+    const reach = i === site.sampleA || i === site.sampleB ? 68 : rover.scanRange;
+    if (Math.abs(offsetTo(rover.x, points[i])) <= reach) return i;
   }
 }
 
-const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open'];
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
 export type Guidance = { label: string; hold?: boolean; hint: string; distance?: number; guideDistance?: number } & (
   | NonNullable<ReturnType<SurveyTools['sights']['cue']>>
   | { action: 'clock'; hour: number }
-  | { action: 'site'; index: number }
   | {
       action: 'hint' | 'enter' | 'study' | 'board' | 'exit' | 'listen' | 'pass';
     }
@@ -91,31 +87,10 @@ export function guidance({
   if (Math.abs(animal) < 185 && !(sweeping && mask & flags.wildlife)) {
     if (tools && !(mask & flags.wildlife) && !tools.friendly)
       return { action: 'hint', label: 'Scan', hint: encounters[plan.encounter] };
-    return { action: 'study', label: mask & flags.wildlife ? 'Review' : 'Study', hint: plan.species + ' · In sight' };
+    return { action: 'study', label: 'Review', hint: plan.species + ' · In sight' };
   }
-  const index = trip.inRange(x)
-    ? site.station
-    : points.findIndex(
-        (at, i) => (i !== site.station || trip.progress === 1) && Math.abs(offsetTo(x, at)) < rover.scanRange
-      );
-  if (index >= 0) {
-    const review = !!(mask & (1 << index)) && index !== site.relay;
-    const hint =
-      index === site.station && trip.progress < 1
-        ? trip.clue
-        : index === site.relay && (mask & links) !== links
-          ? 'Two links required · Read both earlier landmarks'
-          : siteName(world, index) +
-            (review
-              ? ' · Logged'
-              : index < site.relay
-                ? ' · Stop here to read'
-                : index === site.sampleA || index === site.sampleB
-                  ? ' · Drive through to collect'
-                  : ' · In range');
-    return { action: 'site', label: review ? 'Review' : actions[index], index, hint };
-  }
-
+  if (trip.progress === 1 && Math.abs(trip.x - x) < rover.scanRange)
+    return { action: 'pass', label: 'Pass', hint: trip.plan.name + ' · Take the hidden pass' };
   const sight = tools?.sights.cue(x, hour);
   if (sight) return sight;
   if (tools && tools.sights.tracked !== undefined) {
@@ -130,7 +105,7 @@ export function guidance({
     };
   }
 
-  const next = regionAt(x) === 1 && !(mask & flags.station) ? site.station : target(points, x, mask);
+  const next = target(points, x, mask);
   const fork = Math.min(Math.abs(offsetTo(x, plan.forks[0])), Math.abs(offsetTo(x, plan.forks[1])));
   const entry =
     tools?.pin ??
@@ -143,7 +118,7 @@ export function guidance({
           : mask & flags.circuit
             ? site.homecoming
             : site.circuit);
-  const { id, distance, region, landing } = navigate(entry, { world, journey: j, points, mask, trip });
+  const { id, distance, region, landing } = navigate(entry, { world, journey: j, points, mask });
   if (id === site.homecoming && mask & flags.homecoming)
     return { action: 'hint', label: 'Scan', hint: 'Landing site  ' + bearing(distance), distance };
   const precise =
@@ -163,5 +138,5 @@ export function guidance({
   // A studied species can lead a sweep toward the same destination as
   // the bearing. Circuit and boarding advice are not directions to follow.
   const guideDistance = !landing && (journal & flags.wildlife) !== 0 ? distance : 0;
-  return { action: 'hint', label: 'Scan', hint, distance, guideDistance };
+  return { action: 'hint', label: 'Guide', hint, distance, guideDistance };
 }

@@ -122,3 +122,11 @@ A separate synthetic replay used 120 Hz steps in sectors 4, 9, 13 and 14. After 
 On the same desktop GPU, 480-frame boosted trail samples with shadows measured 17.6–17.9 ms p95 at 3440 × 1440 on Gearhaven and Nacre, and 17.7–17.8 ms at 390 × 844 (2×) on Lumen Gate and Gearhaven. Regional paintings decode asynchronously and bind on a live frame. Uploads can still hitch. One initial Gearhaven transition reached 33.2 ms. No new particle program was created during the drives. Pause and Journal submitted zero draws after settling.
 
 Wildlife has a separate 700 KiB distribution allowance, at most 70 KiB per world. The 14 sheets total 652.17 KiB. Only the relevant sheet is requested for a visit. The base, travel and JavaScript limits are unchanged.
+
+## Echoes of the Worlds (v25)
+
+Terrain lookup uses 32 bands. Each includes the full blending skirt of any foundation crossing its boundary, in the original evaluation order. Comparing 1,400,014 samples on the 14 planets, including wrapped coordinates, produced identical heights. Four local Bun runs on Apple M4 took 42–47 ms per batch, down from 95–102 ms. This measures the sampler in isolation.
+
+In headless Chrome with Metal at 1280 × 720, a 940-frame boosted drive from Lumen Gate measured 17.8 ms p95, compared with 17.7 ms before. The new drive included the crew encounter. One regional upload coincided with a 32.8 ms gap. Neither run compiled a program during the drive. Pause and Journal settled at zero WebGL draws. This sample does not establish sustained phone or 120 Hz performance.
+
+The 14 replies are loaded on demand, with a 48 KiB per-file limit and 512 KiB total. They use 491.95 KiB together. The distribution ceiling is 37,512 KiB. Core, travel, wildlife and JavaScript budgets are unchanged. The optional surface code remains under 120 KiB raw and 50 KiB gzip.

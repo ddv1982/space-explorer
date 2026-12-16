@@ -1,7 +1,7 @@
 import { trails } from '@/config/trails';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { surfaces, type Surface } from '@/config/surfaces';
-import { circumference, landings, longitude, offsetTo, route } from './survey';
+import { westEdge, circumference, landings, longitude, offsetTo, route } from './survey';
 
 export const siteSizes = [150, 183, 220, 82, 80, 113, 102];
 const profiles = new WeakMap<Surface, ReturnType<typeof profile>>();
@@ -43,9 +43,16 @@ function profile(world: Surface) {
       pads.push({ x, r: size * 0.43, y: natural(x) });
     }
   }
+  // Include the complete blend skirt in every overlapping band, even
+  // across the date line. Preserve pad order for overlapping foundations.
+  const span = circumference / 32;
+  const bands = Array.from({ length: 32 }, (_, i) => {
+    const centre = westEdge + (i + 0.5) * span;
+    return pads.filter((p) => Math.abs(offsetTo(centre, p.x)) < span / 2 + p.r + 175);
+  });
   function sample(x: number) {
     let y = natural(x);
-    for (const p of pads) {
+    for (const p of bands[Math.floor((x - westEdge) / span)]) {
       const t = (Math.abs(offsetTo(x, p.x)) - p.r) / 175;
       if (t <= 0) return p.y;
       if (t < 1) y = p.y + (y - p.y) * t * t * (3 - 2 * t);

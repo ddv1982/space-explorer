@@ -234,9 +234,12 @@ export function controls(
         (hud.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))
       )
         return wake();
-      if (idle < 8 && (idle += dt) >= 8) hud.setAttribute('data-idle', '');
+      if (idle < 4 && (idle += dt) >= 4) hud.setAttribute('data-idle', '');
     },
     wake,
+    get idle() {
+      return idle >= 4;
+    },
     read() {
       let left = false,
         right = false;

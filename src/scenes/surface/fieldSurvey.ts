@@ -2,14 +2,14 @@ import { stationReply } from '@/systems/narrative/consequences';
 import { activities } from '@/systems/exploration/sights';
 import { touchControls } from './panels';
 import { studyNote } from '@/systems/exploration/journal';
-import { flags, links, site } from '@/config/discoveries';
+import { flags, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { regions, type Region } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
-import { radioSetting } from '@/config/story/chapters';
+import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
-import { guidance, roadside, automaticDiscovery } from '@/systems/exploration/guidance';
+import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
@@ -21,7 +21,6 @@ interface SurveyActions {
   setHour(hour: number): void;
   trailStep(): void;
   board(): void;
-  tune(done: () => void): void;
   junction(): void;
   sight(region: Region, complete: () => void): void;
   resetTrack(): void;
@@ -40,17 +39,9 @@ export function fieldSurvey(
   const { rover, plan } = journey;
   const { world } = rover;
   const { note } = messages;
-  const shelter =
-    world.event !== 'beacon'
-      ? undefined
-      : history?.ferry === 'safe'
-        ? 'Lark answers. The children have painted your ship on the shelter wall.'
-        : history?.ferry === 'missing'
-          ? 'A count stops halfway through. The mooring light stays on.'
-          : undefined;
   let pass: HiddenPass | undefined;
-  let eventTime = 99,
-    scanTime = 2;
+  const story = encounter(tools, messages, history?.ferry);
+  let scanTime = 2;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
@@ -59,11 +50,7 @@ export function fieldSurvey(
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.station || index === site.relay || index === site.wonder) {
-      eventTime = 0;
-      audioManager.setMusicIntensity(0.75);
-    }
-    if (index === site.relay && radioSetting.get() !== 'off') return messages.speak(world.line);
+    if (index === site.wonder) story.reveal();
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function endPass(back: boolean) {
@@ -80,7 +67,7 @@ export function fieldSurvey(
         ? 'Back on the main route.'
         : home
           ? 'Your ship is waiting. Board when you’re ready.'
-          : 'The passage opens. Scan to investigate.'
+          : 'The passage opens onto the far side of the world.'
     );
   }
   function takePass(home = false) {
@@ -131,17 +118,22 @@ export function fieldSurvey(
     enterTrail();
     note(plan.name, (rover.direction > 0 ? 'Head right. ' : 'Head left. ') + journey.current[2], 4);
   }
-  function collect(index: number, automatic = false) {
+  function discover(index: number) {
+    const award = log.recover(index);
+    const mineral = index === site.sampleA || index === site.sampleB;
+    if (mineral) rover.kit = cargo(log.book);
     chime(index);
-    // Keep radio captions during automatic pickups. Explicit taps show the requested log.
-    if (automatic && messages.speaking) log.recover(index);
-    else
-      recover(
-        index,
-        siteName(world, index),
-        index < site.sampleA ? world.log[index] : minerals[world.samples[index - site.sampleA]]
-      );
-    if (index >= site.sampleA) rover.kit = cargo(log.book);
+    // Keep recording while the crew talks. Reading a road sign never stops the vehicle.
+    if (!messages.quiet) return;
+    const name = index === site.station ? trip.plan.name : siteName(world, index);
+    const text = mineral
+      ? minerals[world.samples[index - site.sampleA]]
+      : index === site.station
+        ? trip.plan.result + ' ' + stationReply(history?.rescues)
+        : index === site.secret
+          ? regions[world.event][5]
+          : world.log[index];
+    note(name + (award ? '  ·  ' + award : ''), text, mineral ? 2.5 : 5);
   }
   function interact(hour: number) {
     const focus = guide(hour);
@@ -162,10 +154,10 @@ export function fieldSurvey(
           );
           return;
         }
-        if (region === 0) eventTime = 0;
+        if (region === 0) story.reveal();
         actions.sight(region, () => {
           if (region !== 2) tools.sights.record(region);
-          if (region !== 0) eventTime = 0;
+          if (region !== 0) story.reveal();
           chime(region);
           if (region === 2) takePass(true);
           else note(title, region === 0 ? 'View recorded in your Journal.' : detail);
@@ -187,42 +179,13 @@ export function fieldSurvey(
         return enterTrail();
       case 'study':
         chime(1);
-        return recover(site.wildlife, plan.species, studyNote(world));
+        return note(plan.species, studyNote(world));
       case 'listen':
         return report(journey.advance(chime));
       case 'hint':
         chime(0);
         return note('Bearing', focus.hint, 4);
-      case 'site':
-        break;
     }
-    const index = focus.index;
-    if (roadside.includes(index)) {
-      rover.speed = 0;
-      return collect(index);
-    }
-    audioManager.playDiscoveryNote(world.chord[index % 3], 0.65);
-    if (index === site.station) {
-      if (trip.progress === 1) {
-        rover.speed = 0;
-        return actions.junction();
-      }
-      const result = trip.observe(rover, hour);
-      if (result !== 'restored') return note(trip.plan.name, result === 'retry' ? trip.clue : guide(hour).hint);
-    }
-    rover.speed = 0;
-    const name = siteName(world, index);
-    if (index === site.relay && !(log.mask & flags.relay)) {
-      if ((log.mask & links) !== links) return note(name, focus.hint);
-      return actions.tune(() => recover(index, name, world.log[index]));
-    }
-    const detail =
-      index === site.secret
-        ? (shelter ?? regions[world.event][5])
-        : index === site.station
-          ? (shelter ?? trip.plan.result + ' ' + stationReply(history?.rescues))
-          : world.log[index];
-    recover(index, name, detail);
   }
   return {
     guide,
@@ -251,7 +214,7 @@ export function fieldSurvey(
       return pass;
     },
     get eventTime() {
-      return eventTime;
+      return story.elapsed;
     },
     get scanTime() {
       return scanTime;
@@ -265,21 +228,23 @@ export function fieldSurvey(
       const event = journey.step(dt, hour, chime);
       tools.update(dt, hour);
       const here = regionAt(rover.x);
-      if (!journey.onTrail && log.visit(here) && messages.quiet)
-        note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);
-      if (!event && !journey.onTrail) {
-        const pickup = automaticDiscovery(rover, points, log.mask);
-        if (pickup !== undefined) {
-          scanTime = 0;
-          collect(pickup, true);
+      if (!journey.onTrail) {
+        log.visit(here);
+        story.step(dt, here);
+        if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
+          const award = log.recover(site.wildlife);
+          chime(1);
+          if (messages.quiet) note(plan.species + (award ? ' · ' + award : ''), studyNote(world));
         }
+        if (trip.approach(rover.x)) discover(site.station);
+        const pickup = automaticDiscovery(rover, points, log.mask);
+        if (pickup !== undefined) discover(pickup);
       }
       report(event);
     },
     tick(dt: number) {
-      eventTime += dt;
+      story.tick(dt);
       scanTime += dt;
-      if (eventTime >= 14 && eventTime - dt < 14) audioManager.setMusicIntensity(0.35);
     },
   };
 }

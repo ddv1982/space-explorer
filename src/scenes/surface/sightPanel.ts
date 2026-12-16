@@ -3,6 +3,7 @@ import type { Region } from '@/config/regions';
 import type { Sights } from '@/systems/exploration/sights';
 import { h } from '@/ui/dom';
 import { capture } from './panels';
+import { rememberView } from './memories';
 import { key } from './key';
 
 export function sightPanel(
@@ -22,7 +23,14 @@ export function sightPanel(
   const options: HTMLElement[] = region === 0 ? [] : [h('p', {}, detail)];
   if (region === 0) {
     options.push(
-      key('Remember view', finish, 'ui-btn--primary'),
+      key(
+        'Remember view',
+        () => {
+          rememberView(scene, sights.level);
+          finish();
+        },
+        'ui-btn--primary'
+      ),
       capture(scene, name, '', () => sights.record(region))
     );
   } else if (region === 1) {

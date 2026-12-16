@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [25.0.0] - 2026-12-17
+
+### Echoes of the Worlds
+
+- Take the main road or linger after landing. Each of the fourteen worlds has a live scene and a conversation between crew members, with fourteen new recorded replies.
+- Drive through landmarks, mineral seams and weather fronts in either direction. Your crew keeps the log while you move. Optional trails, sights, repairs and sweeps remain available.
+- Read the new Memories page, listen to the crew and keep a small photograph from each world's viewpoint. All discoveries, scores and unlocks carry over.
+- Coast further across ice, jump from ridges under boost and watch wildlife follow the vehicle. Stop to let the view widen.
+- Read larger radio portraits and captions during flight. Reduce work for terrain sampling, hidden effects and Atlas films.
+
 ## [24.1.0] - 2026-12-16
 
 - Discover fourteen animated species and review their portraits in the Journal.

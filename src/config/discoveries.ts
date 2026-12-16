@@ -18,7 +18,6 @@ export const flags = Object.fromEntries(Object.entries(site).map(([key, index]) 
   keyof typeof site,
   number
 >;
-export const links = flags.first | flags.second;
 export const network = flags.relay | flags.station;
 export const original = flags.station - 1;
 export const fullSurvey = flags.wonder - 1;

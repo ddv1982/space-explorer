@@ -19,6 +19,7 @@ export function soundscape(tools: SurveyTools) {
   const sources: AudioScheduledSourceNode[] = [];
   const out = ctx.createGain();
   out.gain.value = 0;
+  out.gain.setTargetAtTime(1, ctx.currentTime, 0.15);
   out.connect(bus);
   const delay = ctx.createDelay(0.4);
   const echo = ctx.createGain();
@@ -41,7 +42,10 @@ export function soundscape(tools: SurveyTools) {
     pan.connect(delay);
     source.start();
     sources.push(source);
+    let silent = true;
     return (level: number, pitch: number, left = 0) => {
+      if (!level && silent) return;
+      silent = !level;
       const now = ctx.currentTime;
       gain.gain.setTargetAtTime(level, now, 0.09);
       pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, left)), now, 0.13);
@@ -70,7 +74,6 @@ export function soundscape(tools: SurveyTools) {
       const proximity = Math.max(0, 1 - Math.abs(dx));
       const wildlife = offsetTo(rover.x, journey.habitat) / 820;
       const air = 0.42 + 0.39 * light.storm + 0.12 * Math.sin(now * 0.55);
-      out.gain.setTargetAtTime(1, now, 0.15);
       echo.gain.setTargetAtTime(pass ? 0.58 : 0.035, now, 0.17);
       wind(pass ? 0.045 : 0.13 * air, 235 + 1250 * air + 440 * speed, Math.sin(now * 0.25) * 0.21);
       local(
