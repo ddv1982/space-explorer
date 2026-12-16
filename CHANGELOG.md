@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [23.0.0] - 2026-12-16
+
+- Explore 42 painted landscapes with moving falls, glowing lava channels, drifting cloud shadows and reflections that change with the local clock.
+- The Atlas and approach show the actual destination. The camera centres the landing and eases toward photo subjects on narrow screens.
+- Neighbouring scenery loads as you travel. The ship, survey records, repairs and campaign rewards carry over.
+
 ## [22.0.0] - 2026-12-16
 
 - All 42 regions now build their scenery from code. The rendered sky and landmarks reflect in the water. Watch the weather change, follow a migrating pod or catch Ilyra’s twin suns at sunset.

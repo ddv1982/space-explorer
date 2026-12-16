@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v22.0.0](https://img.shields.io/badge/game-v22.0.0-38bdb7)](package.json)
+[![Space Explorer v23.0.0](https://img.shields.io/badge/game-v23.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -58,7 +58,7 @@ After a Campaign or New Game+ mission, tap the planet during free flight or pres
 
 [Cinderreach’s hidden pass](docs/screenshots/glass-tunnel.webp) · [A Mist swallow guiding the rover on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Framing the twin sunset](docs/screenshots/twin-sunset.webp)
 
-- **Explore** 42 regions on 14 continuous circuits. The game generates each skyline, lights its landmarks and reflects the moving scene in the water. The original illustrations remain available as collectible postcards. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
+- **Explore** 42 regions on 14 continuous circuits. Each region has its own painted landscape. Watch spray drift across the fjords, magma run down the caldera and the twin suns shimmer on the mirror ocean. Collect a postcard from each world. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
 - **[Explorer’s Journal](docs/screenshots/explorers-journal.webp)** opens from the Atlas, Pause or J on the ground. Select a region clue, hold Scan for a closer reading or set an exact bearing whenever you like. Immersive HUD shows directions only while a bearing is pinned.
 - **Scan** with a tap of E, F or the action button. Hold to light up veins, signal wildlife or answer a trail clue. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.

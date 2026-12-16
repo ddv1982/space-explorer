@@ -6,9 +6,9 @@ import path from 'node:path';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
-// Travel includes generated noise, flight audio and optional Journal rewards.
+// Travel includes the regional WebPs and motion maps, flight audio and optional Journal rewards.
 const BASE_KB = 30000;
-const TRAVEL_KB = 900;
+const TRAVEL_KB = 6300;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 2026;

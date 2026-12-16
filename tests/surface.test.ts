@@ -1,3 +1,4 @@
+import { plateUrl } from '../src/scenes/surface/plates';
 import { describe, expect, test } from 'bun:test';
 import { surfaces, vehicles } from '../src/config/surfaces';
 import { terrain, siteSizes } from '../src/systems/exploration/terrain';
@@ -8,13 +9,14 @@ import { getTotalLevels } from '../src/config/LevelsConfig';
 
 describe('surface exploration', () => {
   test('every world has reachable, separated discoveries and its own recorded event', async () => {
-    expect(await Bun.file('public/assets/regions/turbulence.webp').exists()).toBe(true);
+    expect(await Bun.file('public/assets/regions/atmosphere.webp').exists()).toBe(true);
     expect(surfaces).toHaveLength(getTotalLevels());
     expect(new Set(surfaces.map((s) => s.event)).size).toBe(14);
     expect(new Set(surfaces.map((s) => s.vehicle)).size).toBe(Object.keys(vehicles).length);
     for (const [i, world] of surfaces.entries()) {
       const level = i + 1;
-      expect(await Bun.file('public/assets/surfaces/' + level + '.webp').exists()).toBe(true);
+      expect(await Bun.file('public/assets/regions/flow-' + level + '.webp').exists()).toBe(true);
+      for (const row of [0, 1, 2]) expect(await Bun.file('public' + plateUrl(level, row)).exists()).toBe(true);
       expect(String(world.line)).toBe('shore' + level);
       const points = route(level);
       expect(sequence(level).slice(0, 3).sort()).toEqual([0, 1, 2]);

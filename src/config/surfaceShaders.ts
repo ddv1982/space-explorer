@@ -41,17 +41,17 @@ void main(){
     float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.083+uTime*.76);
     float ripple=sin(p.y*.59+grain*4.+uTime*1.7+swell*2.);
     float crest=smoothstep(.72,1.,ripple)*(.55+.45*swell);
-    vec3 reflection=uRock.rgb*(.18+.34*uDay.z+.13*grain+.04*ripple);
-    if(uRock.w>.75){
-      vec2 sampleUV=vec2(outTexCoord.x+.003*ripple,1.-uLamp.z+depth*.0011+grain*.018+.012*ripple+.006*swell);
-      float y=clamp(sampleUV.y*uView.y+uView.w,0.,1.);
-      vec3 dome=texture2D(uDome,clamp(vec2(sampleUV.x,(y-.25)/.75),0.,1.)).rgb;
-      reflection=mix(reflection,dome,.54+.15*crest);
-    }
-    float light=dot(reflection,vec3(.27,.58,.15));
-    vec3 moon=vec3(.008,.025,.066)+light*vec3(.34,.72,1.42);
-    c=mix(reflection,moon,night);
-    c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.045+.53*light)*(.52+edge);
+    // At the waterline both passes sample the same point. Increase the
+    // refraction with depth so there is no hard join under the vehicle.
+    float near=smoothstep(0.,54.,depth);
+    vec2 sampleUV=outTexCoord*vec2(1.,uLamp.z);
+    sampleUV+=near*vec2(.002*ripple,.009*ripple+.006*swell+.011*(grain-.5));
+    float y=sampleUV.y*uView.y+uView.w;
+    vec3 dome=texture2D(uDome,clamp(vec2(sampleUV.x,y),0.,1.)).rgb;
+    float light=dot(dome,vec3(.27,.58,.15));
+    vec3 deep=mix(uRock.rgb*(.18+.34*uDay.z),vec3(.008,.025,.066),night);
+    c=mix(dome,deep,near*.31);
+    c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     // Break the specular headlight path into travelling crests.
     c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
     if(uWake>0. && d<0.){
@@ -59,11 +59,9 @@ void main(){
       float ridge=depth+.14*d+3.*ripple;
       c+=vec3(.47,.81,1.)*foam*uWake*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
-    grain=.35+.17*ripple;
   }
   c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;
-  vec3 rim=mix(uRock.rgb,vec3(.09,.23,.48),step(.25,uRock.w)*(1.-uDay.z));
-  c+=rim*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
+  if(uRock.w==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
   gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
 }`;
 

@@ -9,6 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
+import { plateUrl, plates } from './surface/plates';
 import { key } from './surface/key';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
@@ -85,6 +86,7 @@ const assets = [
   'surface-vehicle',
   'surface-scenery',
   'surface-air',
+  'surface-flow',
   'surface-basalt',
   'surface-monuments',
 ];
@@ -96,6 +98,7 @@ export class SurfaceScene extends Phaser.Scene {
   private closeAtlas?: () => void;
   private hull!: ShipHullId;
   private level = 0;
+  private landing: Region = 0;
   private choosing = false;
   private echo = false;
   private release: string[] = [];
@@ -109,6 +112,7 @@ export class SurfaceScene extends Phaser.Scene {
     const run = entry.bay || entry.orbit;
     this.level = run ? state.level : (entry.level ?? 0);
     this.echo = entry.feature === 'echo';
+    this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.feature && entry.region === undefined;
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
@@ -158,7 +162,8 @@ export class SurfaceScene extends Phaser.Scene {
       if (!this.textures.exists('passage-oriole')) this.release.push('passage-oriole');
       queueFilm(this, 'oriole');
     }
-    this.release.push('surface-landforms');
+    this.release.push(...plates);
+    this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');
@@ -167,7 +172,8 @@ export class SurfaceScene extends Phaser.Scene {
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
-    this.load.image('surface-air', '/assets/regions/turbulence.webp');
+    this.load.image('surface-air', '/assets/regions/atmosphere.webp');
+    this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet(
       'surface-vehicle',
@@ -241,6 +247,7 @@ export class SurfaceScene extends Phaser.Scene {
     if (
       !this.cache.text.exists('landscape') ||
       !this.cache.text.exists('firmament') ||
+      !this.textures.exists(plates[this.landing]) ||
       assets.some((key) => !this.textures.exists(key))
     ) {
       return unavailable();

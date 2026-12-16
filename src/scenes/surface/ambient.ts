@@ -11,11 +11,11 @@ const vents = [
 ];
 
 // Keep passing silhouettes behind the survey route. Fixed features (the vent,
-// wheel and falling rock) stay in the generated skyline's coordinates.
+// wheel and falling rock) stay in the painting's coordinates.
 export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
   const flock = event === 'nursery' || event === 'shoal';
   const traffic = event === 'dawn' || event === 'garden';
-  // Normalized against the same 2:1 frame as the material strips.
+  // Normalized against the same 2:1 frame as the motion atlas.
   const wheels =
     event === 'clock'
       ? [
