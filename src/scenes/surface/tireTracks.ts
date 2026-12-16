@@ -1,3 +1,4 @@
+import { longitude, offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
@@ -9,37 +10,54 @@ const sectionWidth = 512;
 // One stroke per visited patch of ground. Revisiting a section never adds
 // duplicate ink, and only sections intersecting the camera need rendering.
 export function tireTracks(scene: Phaser.Scene, rover: Rover) {
-  const sections = new Map<number, Phaser.GameObjects.Graphics>();
+  const sections = new Map<number, { ink: Phaser.GameObjects.Graphics; age: number }>();
   const printed = new Set<number>();
   let previous: number | undefined;
 
   function stamp(x: number) {
+    x = longitude(x);
+
+    const start = Math.floor(x / sectionWidth) * sectionWidth;
+    let section = sections.get(start);
+    if (!section) {
+      const ink = scene.add.graphics().setDepth(3).lineStyle(2, 0x04101e, 0.8);
+      section = { ink, age: 0 };
+      sections.set(start, section);
+    }
+    section.age = 0;
     if (printed.has(x)) return;
     printed.add(x);
-    const start = Math.floor(x / sectionWidth) * sectionWidth;
-    let ink = sections.get(start);
-    if (!ink) {
-      ink = scene.add.graphics().setDepth(3).lineStyle(2, 0x04101e, 0.8);
-      sections.set(start, ink);
-    }
     const a = x - halfTread;
     const b = x + halfTread;
-    ink.lineBetween(a - start, 3 - terrain(rover.world, a), b - start, 3 - terrain(rover.world, b));
+    section.ink.lineBetween(a - start, 3 - terrain(rover.world, a), b - start, 3 - terrain(rover.world, b));
   }
 
-  return (left: number, base: number, zoom: number, grounded: boolean, visible: boolean) => {
+  return (left: number, base: number, zoom: number, grounded: boolean, visible: boolean, erosion: number) => {
     // Keep the tread pitch constant through boost and break the trail on jumps.
     const cell = visible && grounded ? Math.floor(rover.x / spacing) : undefined;
     if (cell !== undefined && previous !== undefined && cell !== previous) {
-      const last = Math.max(previous, cell);
-      for (let i = Math.min(previous, cell) + 1; i <= last; i++) stamp(i * spacing);
+      const end = previous + offsetTo(previous * spacing, cell * spacing) / spacing;
+      if (Math.abs(end - previous) < 16)
+        for (let i = Math.min(previous, end) + 1; i <= Math.max(previous, end); i++) stamp(i * spacing);
     }
     previous = cell;
 
-    const right = left + scene.scale.width / zoom;
-    for (const [start, ink] of sections) {
-      ink.setVisible(visible && start + sectionWidth > left && start - halfTread < right);
-      if (ink.visible) ink.setPosition((start - left) * zoom, base).setScale(zoom);
+    const width = scene.scale.width / zoom;
+    for (const [start, section] of sections) {
+      const offset = offsetTo(left, start);
+      const { ink } = section;
+      section.age = Math.min(1, section.age + erosion);
+      ink.setVisible(visible && section.age < 1 && offset + sectionWidth > 0 && offset - halfTread < width);
+      if (ink.visible)
+        ink
+          .setPosition(offset * zoom, base)
+          .setScale(zoom)
+          .setAlpha(1 - section.age);
+      if (section.age === 1) {
+        ink.destroy();
+        sections.delete(start);
+        for (let x = start; x < start + sectionWidth; x += spacing) printed.delete(x);
+      }
     }
   };
 }

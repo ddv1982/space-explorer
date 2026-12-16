@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v18.0.1](https://img.shields.io/badge/game-v18.0.1-38bdb7)](package.json)
+[![Space Explorer v19.0.0](https://img.shields.io/badge/game-v19.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -48,23 +48,25 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 A call from tomorrow marks a shuttle in the first sector. Follow its forked engine trail and stay beside it to change the forecast. At Bastion Fall the shadow of a breaking station intercepts incoming shots. Watch for two separate ships. The convoy you meet at Solenne reflects who made it through and how many worlds you restored.
 
-## Living Worlds
+## Living Horizons
 
 After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
-| Choose a landing on Lumen Gate | Fly through the cyclone |
+| Your first landing on Lumen Gate | Fly through the cyclone |
 |---|---|
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Spectre investigating the cyclone](docs/screenshots/surface-day.webp) |
 
 [Cinderreach’s hidden pass](docs/screenshots/glass-tunnel.webp) · [Waterfall City on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp)
 
-- **Explore** 42 regions on 14 continuous routes. Select a calm landing, a weather front or a remote outpost. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
+- **Explore** 42 regions on 14 continuous circuits. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
 - **Scan** with E or F. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
+- **Side trails** start at twin lamps. Choose Enter and follow the local clues by driving, stopping, boosting, changing the hour or flying at the right altitude. Either end rejoins the main route. Look for wildlife west of the first landing and choose Study to add an illustration to the Atlas.
 - **Weather expeditions** begin in the middle region. Follow the local light and scan at each of three bearings. Some steps need you to brake, keep moving, boost, change altitude or set a particular time. A missed scan costs nothing. Restore the station to calm the weather and open a hidden pass. Pick it in Pause or revisit the station. Drive or fly through to the far side, or use Exit to turn back.
-- **Time and photos** use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause can hide the direction and distance readout. Scan still gives a clue.
-- **Recall** with R to return to the same crossing or bay. Choose one recovered bonus for the next sector. A complete survey adds 2,350 points per world, including 200 spendable credits. Each reward pays once per run.
-- **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. The extra 28 regional discoveries are optional.
+- **Time and photos** use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings. Rest for eight quiet seconds to hide the controls, then tap or press a key to wake them. Scan still gives a clue.
+- **Return** to the lights at your starting point to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
+- **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
+- **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. Chart all three landings on one planet for Horizon gold paint. Completing all 14 circuits unlocks *The long way home*. All 154 discoveries are optional.
 
 Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
 

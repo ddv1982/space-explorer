@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
-import { front } from './plates';
 import { surfaces, type Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
-import { extent, landings } from '@/systems/exploration/survey';
+import { circumference, landings, offsetTo } from '@/systems/exploration/survey';
 import { scenery, terrain } from '@/systems/exploration/terrain';
 import { relief } from './relief';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
@@ -10,25 +9,23 @@ import { getVisualQualityProfile } from '@/config/visualQuality';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Light } from './light';
 
-// Twelve units per sample cover the entire route, including the western spur.
+// One periodic height texture covers the whole world.
 const tileWidth = 2048;
-const spacing = 12;
+const spacing = circumference / tileWidth;
 // Pack height and the steepest angle to the horizon on either side into a strip.
 // A shadow query at any hour then costs one lookup, including on mobile.
 function skyline(scene: Phaser.Scene, world: Surface) {
   return withCanvasTexture(scene, 'surface-ground', tileWidth, 1, (ctx) => {
     const row = ctx.createImageData(tileWidth, 1);
-    const heights = Float32Array.from({ length: tileWidth }, (_, i) =>
-      terrain(world, (i > (extent + 2100) / spacing ? i - tileWidth : i) * spacing)
-    );
+    const heights = Float32Array.from({ length: tileWidth }, (_, i) => terrain(world, i * spacing));
     for (let i = 0; i < tileWidth; i++) {
       const y = heights[i];
       row.data[i * 4] = 128 + y;
       for (const side of [-1, 1]) {
         let slope = 0;
-        for (let distance = 1; distance * spacing < 820; distance++) {
-          const x = (i + side * distance + tileWidth) % tileWidth;
-          slope = Math.max(slope, (heights[x] - y) / (distance * spacing));
+        for (let distance = spacing; distance < 820; distance += spacing) {
+          const x = (i + (side * distance) / spacing + tileWidth) % tileWidth;
+          slope = Math.max(slope, (heights[x] - y) / distance);
         }
         row.data[i * 4 + (side < 0 ? 1 : 2)] = slope * 255;
       }
@@ -56,14 +53,14 @@ uniform vec4 uRock;
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
-  vec3 row=texture2D(uProfile,vec2(fract((p.x+6.)/24576.),.5)).rgb;
+  vec3 row=texture2D(uProfile,vec2(fract((p.x+${spacing / 2}.)/${circumference}.),.5)).rgb;
   float depth=p.y+row.r*255.-128.;
   if(depth<0.) discard;
   float horizon=mix(row.g,row.b,step(.5,uDay.x));
   float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z;
-  vec2 uv=vec2(p.x*.00052+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*.012)*.045);
+  vec2 uv=vec2(p.x*(10./${circumference}.)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/${circumference}.))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
-  grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.72,1.51)+.38)*2.-1.)).r;
+  grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.8,1.51)+.38)*2.-1.)).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
@@ -83,33 +80,27 @@ void main(){
   gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
 }`;
 
-export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
+// The inversion route projects the same height field above the pilot.
+export function rockFace(scene: Phaser.Scene, rover: Rover) {
   const { world } = rover;
-  const ice = world.vehicle === 'Skimming';
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
-  const pads = [...sites, ...landings];
-  const plants = scenery(world);
-  if (!ice && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
-    return relief(scene, rover, plants, pads);
-  }
+  const ice = world.vehicle === 'Skimming';
   const floor = scene.add
     .shader({ name: 'SurfaceRock', fragmentSource, initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 } }, 0, 0, 1, 1, [
       skyline(scene, world),
       'surface-basalt',
-      front,
+      'surface-basalt',
     ])
     .setDepth(2);
-  const tile = surfaces.indexOf(world);
-  const props = plants.map(({ x, size }) => {
-    const support = terrain(world, x);
-    const sprite = scene.add.image(0, 0, 'surface-scenery', tile).setOrigin(0.5, 0.91).setDepth(0).setTint(0xb7cbe3);
-    return { sprite, x, y: support, size };
-  });
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, 0];
-  return (left: number, base: number, z: number, light: Light, deploy: number) => {
+  return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
+    if (ceiling === 0) {
+      floor.setVisible(false);
+      return;
+    }
     const { width: w, height: h } = scene.scale;
     const top = base - 128 * z;
     const span = w / z;
@@ -131,20 +122,41 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     floor.setVisible(top < h);
     if (top < h)
       floor
-        .setPosition(w / 2, (h + top) / 2)
-        .setScale(w, h - top)
+        .setPosition(w / 2, ceiling ? (h - top) / 2 - (1 - ceiling) * h : (h + top) / 2)
+        .setScale(w, ceiling ? top - h : h - top)
         .setUniform('uPatch', patch)
         .setUniform('uTime', light.time)
         .setUniform('uDay', day)
         .setUniform('uRock', rock)
         .setUniform('uLamp', lamp)
         .setUniform('uView', light.view);
+  };
+}
+export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
+  const { world } = rover;
+  const ice = world.vehicle === 'Skimming';
+
+  const pads = [...sites, ...landings];
+  const plants = scenery(world);
+  if (!ice && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
+    return relief(scene, rover, plants, pads);
+  }
+  const draw = rockFace(scene, rover);
+  const tile = surfaces.indexOf(world);
+  const props = plants.map(({ x, size }) => {
+    const support = terrain(world, x);
+    const sprite = scene.add.image(0, 0, 'surface-scenery', tile).setOrigin(0.5, 0.91).setDepth(0).setTint(0xb7cbe3);
+    return { sprite, x, y: support, size };
+  });
+  return (left: number, base: number, z: number, light: Light, deploy: number) => {
+    draw(left, base, z, light, deploy);
+    const span = scene.scale.width / z;
     for (const { sprite, x, y, size } of props) {
-      const offset = x - left;
+      const offset = offsetTo(left, x);
       sprite.setVisible(offset >= -size && offset <= span + size);
       if (sprite.visible)
         sprite
-          .setAlpha((0.38 + 0.44 * light.day) * Phaser.Math.SmoothStep(Math.abs(x - rover.x), 28, 150))
+          .setAlpha((0.38 + 0.44 * light.day) * Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, x)), 28, 150))
           .setPosition(offset * z, base - y * z)
           .setDisplaySize(size * z, size * z);
     }

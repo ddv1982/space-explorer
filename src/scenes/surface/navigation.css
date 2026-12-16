@@ -196,20 +196,20 @@
   display: none;
 }
 .approach__map .approach__pin {
-  background: radial-gradient(ellipse at center, #010915ce, transparent 71%);
+  background: radial-gradient(ellipse at center, #fff 1px, #85eeff 2px, #45cfff66 4px, transparent 10px);
   border: 0;
   box-shadow: none;
-  color: #e4f9ff;
-  font: 700 18px var(--f-label);
-  text-shadow:
-    0 2px 3px #010613,
-    0 0 6px #010613;
 }
 .approach__map .approach__pin[data-preview] {
-  background: linear-gradient(90deg, transparent, #081827dd, transparent) center/100% 62% no-repeat;
-  color: #ffdf97;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background:
+    radial-gradient(ellipse 20px 4px, white, #ffdb86 16%, transparent),
+    radial-gradient(ellipse 4px 15px, white, #ffdc9999 15%, transparent);
+}
+.approach__hint {
+  max-width: 36ch;
+  font: 600 16px/1.3 var(--f-label);
+  margin: 0;
+  color: #bcd6e9;
 }
 .approach__map .approach__pin:focus-visible {
   outline: 2px solid white;

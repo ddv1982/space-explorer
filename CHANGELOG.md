@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [19.0.0] - 2026-12-16
+
+### Living Horizons
+
+- Travel all the way around every planet. Find your landing lights and board your chosen ship again, or recall from anywhere. Chart new landing sites as you explore.
+- Follow twin lamps onto fourteen side trails. Part a waterfall, wake the machinery of Gearhaven or ride upside down on Omega Spire. Study wildlife to illustrate your local Atlas.
+- Return to a changed landscape and see your survey crews join the final flight. Earn Prism equipment, Horizon gold paint and a new film for completing every circuit.
+- Try the wide camera in Pause, or stop and let the controls fade. Existing campaigns, checkpoints and Atlas records carry over.
+
 ## [18.0.1] - 2026-12-16
 
 ### Clearer radio calls and smoother flight

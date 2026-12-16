@@ -1,3 +1,4 @@
+import { rockFace } from './ground';
 import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
@@ -60,7 +61,9 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
+  let previousTime = 0;
   let underpass: ReturnType<typeof tireTracks> | undefined;
+  let trailTracks: ReturnType<typeof tireTracks> | undefined;
   // The Omega relay shows a projected trail ahead of the actual tyres.
   const forecast =
     world.event === 'gravity'
@@ -75,15 +78,29 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setTint(world.colour);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
+  const ridge = world.event === 'gravity' ? rockFace(scene, rover) : undefined;
+  const carriage = ridge
+    ? scene.add.container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim]).setDepth(7)
+    : undefined;
   const shadow = scene.add.ellipse(0, 0, 1, 1, 0x000414, 0.62).setDepth(4);
-  return (left: number, base: number, z: number, time: number, deploy: number, boost: boolean, lighting: Light) => {
+  return (
+    left: number,
+    base: number,
+    z: number,
+    time: number,
+    deploy: number,
+    boost: boolean,
+    lighting: Light,
+    branch: number
+  ) => {
     const { x, y, direction, tilt, speed } = rover;
+    const inverted = !!ridge && branch > 0.5;
     const deploying = (1 - deploy) * 165;
     const px = (x - left - deploying) * z,
       py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
     const floor = terrain(world, x);
     const angle = spec.lift ? -tilt * direction : -tilt;
-    const rise = spec.lift ? 0 : crawler ? 11 : 13;
+    const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body
       .setPosition(px, py - rise * z)
       .setOrigin(0.5, spec.lift ? 0.63 : crawler ? 0.65 : 0.68)
@@ -156,15 +173,19 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         wheel
           .setPosition(wx, wy)
           .setDisplaySize(25 * z, 25 * z)
-          .setRotation(x / 12.5);
+          .setRotation(rover.rotation);
       });
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
     if (tracks) {
       if (lighting.inside) underpass ??= tireTracks(scene, rover);
-      const grounded = deploy === 1 && y - floor < 7;
-      tracks(left, base, z, grounded, !lighting.inside);
-      underpass?.(left, base, z, grounded, lighting.inside);
+      if (branch) trailTracks ??= tireTracks(scene, rover);
+      const grounded = deploy === 1 && y - floor < 7 && !inverted;
+      const erosion = ((time - previousTime) * lighting.storm) / 55;
+      previousTime = time;
+      tracks(left, base, z, grounded, !lighting.inside && !branch, erosion);
+      underpass?.(left, base, z, grounded, lighting.inside, 0);
+      trailTracks?.(left, base, z, grounded, !!branch && !inverted, erosion);
     }
     forecast.forEach((dash, i) => {
       const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
@@ -185,6 +206,16 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setDisplaySize(size, size)
         .setAlpha(amount * 0.24 * (1 - t));
     });
+    if (ridge && carriage) {
+      // Keep every wheel, spring and light in the same local space while
+      // the vehicle crosses the gravity seam. Controls remain world-relative.
+      const turn = Phaser.Math.SmoothStep(branch, 0.28, 0.84);
+      const axis = scene.scale.height;
+      ridge(left, base, z, lighting, deploy, branch);
+      shadow.setVisible(!branch);
+      carriage.setScale(1, inverted ? -1 : 1);
+      carriage.y = inverted ? 2 * py + (axis - 2 * py) * turn : (axis - 2 * py) * turn;
+    }
     headlight.x = bx;
     headlight.y = by;
     headlight.direction = direction;

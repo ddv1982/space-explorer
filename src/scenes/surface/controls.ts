@@ -12,6 +12,11 @@ export function controls(
 ) {
   const flying = vehicles[vehicle].lift > 0;
   const held = new Set<string>();
+  let idle = 0;
+  function wake() {
+    idle = 0;
+    if (hud.hasAttribute('data-idle')) hud.removeAttribute('data-idle');
+  }
   const time = key('', () => act('clock'));
   time.setAttribute('aria-label', 'Change local time');
   const location = h('span');
@@ -119,6 +124,10 @@ export function controls(
     held.delete(event.code);
   }
   const clear = () => held.clear();
+  hud.addEventListener('focusin', wake);
+  layer.addEventListener('pointerdown', wake, true);
+  layer.addEventListener('pointermove', wake);
+  window.addEventListener('keydown', wake, true);
   window.addEventListener('blur', clear);
   window.addEventListener('keydown', down, true);
   window.addEventListener('keyup', up, true);
@@ -134,6 +143,16 @@ export function controls(
     note,
     modal,
     clear,
+    rest(dt: number, quiet: boolean) {
+      if (
+        !quiet ||
+        held.size ||
+        (hud.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))
+      )
+        return wake();
+      if (idle < 8 && (idle += dt) >= 8) hud.setAttribute('data-idle', '');
+    },
+    wake,
     read() {
       let left = false,
         right = false;
@@ -163,6 +182,10 @@ export function controls(
       return input;
     },
     destroy() {
+      hud.removeEventListener('focusin', wake);
+      layer.removeEventListener('pointerdown', wake, true);
+      layer.removeEventListener('pointermove', wake);
+      window.removeEventListener('keydown', wake, true);
       window.removeEventListener('blur', clear);
       window.removeEventListener('keydown', down, true);
       window.removeEventListener('keyup', up, true);

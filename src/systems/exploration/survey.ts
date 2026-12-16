@@ -5,7 +5,18 @@ import { createSeededRandom } from '@/utils/seededRandom';
 export const landings = [0, 6100, 11800] as const;
 export const regionAt = (x: number): Region => (x < 5100 ? 0 : x < 10800 ? 1 : 2);
 
-export const extent = 16800;
+// Ten terrain strips close the route. Positions stay bounded even on long drives.
+export const circumference = 20480;
+export const westEdge = -3072;
+export const extent = westEdge + circumference;
+export function longitude(x: number) {
+  return x - circumference * Math.floor((x - westEdge) / circumference);
+}
+export function offsetTo(from: number, to: number) {
+  const d = to - from;
+  return d - circumference * Math.round(d / circumference);
+}
+
 export function route(level: number) {
   const random = createSeededRandom('expedition-' + level);
   // Landing, two survey stations and a final instrument. Samples lie off the direct route.
@@ -41,7 +52,7 @@ export function target(points: number[], x: number, mask: number) {
   let nearest = -1;
   for (let i = 0; i < points.length; i++) {
     if (mask & (1 << i) || (i === 2 && (mask & 3) !== 3)) continue;
-    if (nearest < 0 || Math.abs(x - points[i]) < Math.abs(x - points[nearest])) nearest = i;
+    if (nearest < 0 || Math.abs(offsetTo(x, points[i])) < Math.abs(offsetTo(x, points[nearest]))) nearest = i;
   }
   return nearest;
 }

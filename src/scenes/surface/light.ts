@@ -1,3 +1,4 @@
+import { circumference } from '@/systems/exploration/survey';
 import { coastline, front } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
@@ -9,15 +10,16 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
   const fragmentSource: string = scene.cache.text.get('landscape');
   const sky = scene.add
     .shader(
-      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uRefuge: 3, uStone: 4 } },
+      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uStone: 3 } },
       0,
       0,
       1,
       1,
-      [front, 'surface-flow', front, front, 'surface-basalt']
+      [front, 'surface-flow', front, 'surface-basalt']
     )
     .setDepth(-5);
   const stream = coastline(scene, level, sky);
+  const trail = [0, level, 0, 0];
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
   const weather = [0, Number(world.event === 'garden' || world.event === 'shoal'), 0, 0];
@@ -27,8 +29,7 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
   function weight(region: number, x: number) {
     const u = Phaser.Math.Clamp((x - view[2]) / view[0], 0, 1) * 0.62;
     const a = Phaser.Math.SmoothStep(regions[0] + u, 0.28, 0.72);
-    const b = Phaser.Math.SmoothStep(regions[1] + u, 0.28, 0.72);
-    return region === 0 ? 1 - a : region === 1 ? a - b : b;
+    return region === regions[1] ? 1 - a : region === (regions[1] + 1) % 3 ? a : 0;
   }
   return (
     hour: number,
@@ -38,7 +39,9 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     conditions?: Conditions,
     restore = 0,
     entry = 0,
-    inside = false
+    inside = false,
+    branch = 0,
+    awakened = false
   ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();
@@ -47,14 +50,13 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
-    const remote = stream(travel);
+    const { pair, blend } = stream(travel);
     const cover = Math.max(w * 0.5, h) * zoom;
     view[0] = w / (cover * 2);
     view[1] = h / cover;
-    view[2] = (1 - view[0]) * (0.15 + 0.7 * Phaser.Math.Clamp((travel + 3000) / 19800, 0, 1));
-    // If streaming is late or fails, keep the middle painting and its own maps.
-    regions[0] = remote ? 1 : (travel - 4800) / 1230;
-    regions[1] = remote ? (travel - 10400) / 1330 : -1;
+    view[2] = (1 - view[0]) * (0.5 - 0.35 * Math.cos((travel * 2 * Math.PI) / circumference));
+    regions[0] = blend;
+    regions[1] = pair;
     const surge = lava && time > 0 ? (0.5 - 0.5 * Math.cos(time * 0.51)) ** 8 : 0;
     regions[2] = surge;
     view[3] = (1 - view[1]) * 0.5;
@@ -70,7 +72,11 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     weather[0] = flash;
     weather[2] = restore;
     weather[3] = entry;
+    trail[0] = branch;
+    trail[2] = Number(awakened);
+    trail[3] = travel;
     sky
+      .setUniform('uTrail', trail)
       .setUniform('uTunnel', inside ? travel : 0)
       .setUniform('uWeather', weather)
       .setUniform('uMotion', motion)
@@ -89,10 +95,11 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
       time,
       inside,
       weight,
+      storm: motion[3],
       surge,
       flash,
       heat: lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0,
-      reflection: sky.textures[travel < 5300 ? 0 : travel < 10900 ? 2 : 3],
+      reflection: sky.textures[blend < 0.19 ? 0 : 2],
     };
   };
 }

@@ -12,12 +12,12 @@ const BASE_KB = 30000;
 const TRAVEL_KB = 6400;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 1970;
+const DEFAULT_MAX_TOTAL_JS_KB = 1986;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 26;
-const SURFACE_RAW_KB = 60;
+const SURFACE_GZIP_KB = 33;
+const SURFACE_RAW_KB = 76;
 
 interface BundleArgs {
   check: boolean;

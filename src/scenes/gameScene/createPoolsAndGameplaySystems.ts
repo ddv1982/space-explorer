@@ -132,7 +132,8 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
     shipSystems.capacitor = hasSurvey(state.passages ?? 0, surveyBit(5, 2));
     if (state.discipline === 'tech') shipSystems.signature.efficiency = 1.3;
     const kit = activeKit(state);
-    shipSystems.resonance = kit === 'Resonance';
+    shipSystems.resonance = kit === 'Resonance' || kit === 'Prism';
+    if (kit === 'Prism') shipSystems.signature.efficiency *= 1.1;
     shipSystems.circuits = kit === 'Circuits';
     if (kit === 'Solarite') shipSystems.signature.efficiency *= 1.2;
     shipSystems.campaign = true;

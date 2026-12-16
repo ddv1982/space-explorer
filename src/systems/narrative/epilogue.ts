@@ -1,3 +1,4 @@
+import { circuit, wonder } from '@/config/horizons';
 import { story } from '@/config/story/catalog';
 import type { Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '../playerState/types';
@@ -22,6 +23,19 @@ export function closingShots(state: PlayerStateData): Shot[] {
   }
   say('cradle', ending.call, ending.title);
   say('departure', ending.reply, 'Kestrel   /   Open channel');
+  const trails = state.fieldwork?.claims ?? [];
+  if (trails.length === 14 && trails.every((m) => m & (1 << circuit)))
+    shots.push({
+      view: 'harbour',
+      label: 'The long way home',
+      text: 'Fourteen complete charts. The next ships can find their way home without a forecast.',
+    });
+  else if (trails.filter((m) => m & (1 << wonder)).length >= 3)
+    shots.push({
+      view: 'harbour',
+      label: 'The survey crews',
+      text: 'The first lights to answer belong to the pilots who followed your trails.',
+    });
   switch (ending.id) {
     case 'guardian':
       say('watch', 'stay');

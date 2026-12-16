@@ -3,6 +3,7 @@ import { prefersReducedMotion } from '@/utils/device';
 import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import type Phaser from 'phaser';
+import { charted } from '@/config/horizons';
 import { regionalMask } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
@@ -41,7 +42,9 @@ export function navigation(
   craft.place(0, 0, 0, 0, 0, 0);
   const curtain = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12).setVisible(false);
   const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
-  const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : regionalMask(level);
+  const journal = regionalMask(level);
+  const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : journal;
+  const ports = charted(level, journal | mask);
   const title = getLevelConfig(level).planetName;
   const map = h('div', { className: 'approach__map', 'aria-label': 'Select a region on ' + title, role: 'group' });
   const options = h('div', { className: 'approach__options' });
@@ -63,11 +66,11 @@ export function navigation(
   }
   const button = key('', fly, 'ui-btn--primary');
   const summary = h('p', { className: 'approach__summary', role: 'status' });
-  const rows = [0, 1, 2] as const;
+  const rows = ([0, 1, 2] as const).filter((i) => ports & (1 << i));
   const preview = h('div', { className: 'approach__preview', 'aria-hidden': 'true' });
   const caption = h('span', {});
   preview.append(caption);
-  let chosen: Region = initial;
+  let chosen: Region = rows.includes(initial) ? initial : 0;
   let shown = -1;
   function show(i: Region) {
     if (i === shown) return;
@@ -75,7 +78,7 @@ export function navigation(
     const url = i === 0 ? '/assets/surfaces/' + level + '.webp' : '/assets/regions/' + level + '-' + i + '.webp';
     preview.style.backgroundImage = 'linear-gradient(0deg,#020b19e8,transparent 70%),url(' + url + ')';
     caption.textContent = plan[i];
-    markers.forEach(({ item, marker }, n) => {
+    markers.forEach(({ item, marker, n }) => {
       marker.toggleAttribute('data-preview', i === n);
       item.toggleAttribute('data-preview', i === n);
     });
@@ -83,11 +86,11 @@ export function navigation(
   const markers = rows.map((i) => {
     const name = plan[i],
       label = ['Calm approach', plan[3], 'Remote outpost'][i];
-    const marker = key(String(i + 1), () => select(i), 'approach__pin');
+    const marker = key('', () => select(i), 'approach__pin');
     marker.setAttribute('aria-label', 'Select ' + name);
     map.append(marker);
     const item = key('', () => select(i), 'approach__row');
-    item.append(h('small', {}, '0' + (i + 1)), h('div', {}, h('strong', {}, name), h('span', {}, label)));
+    item.append(h('div', {}, h('strong', {}, name), h('span', {}, label)));
     for (const element of [item, marker]) {
       element.onpointerenter = (e) => {
         if (e.pointerType === 'mouse') show(i);
@@ -97,7 +100,7 @@ export function navigation(
       element.onblur = () => show(chosen);
     }
     options.append(item);
-    return { item, marker };
+    return { item, marker, n: i };
   });
   const target = [
     [0.66, 0.35],
@@ -107,7 +110,7 @@ export function navigation(
   function select(i: Region) {
     chosen = i;
     show(i);
-    markers.forEach(({ item, marker }, n) => {
+    markers.forEach(({ item, marker, n }) => {
       for (const element of [item, marker]) element.setAttribute('aria-pressed', String(i === n));
     });
     button.textContent = 'Fly to ' + plan[i];
@@ -126,11 +129,12 @@ export function navigation(
             : 'Atlas discovery');
   }
   function place(i: number) {
-    const el = markers[i].marker;
+    const el = markers.find((m) => m.n === i)?.marker;
+    if (!el) return;
     const [x, y] = target[i];
     el.style.translate = `${x * 100}cqw ${y * 100}cqw`;
   }
-  select(initial);
+  select(chosen);
   rows.forEach(place);
   function nearest(e: MouseEvent) {
     const rect = map.getBoundingClientRect();
@@ -160,6 +164,14 @@ export function navigation(
       ),
       h('h1', {}, title),
       options,
+      rows.length < 3 &&
+        h(
+          'p',
+          { className: 'approach__hint' },
+          rows.length === 1
+            ? 'One continuous world. Explore either way to chart two more landings.'
+            : 'Explore the last region to chart its landing.'
+        ),
       summary,
       button,
       key('Back', exit)
@@ -173,8 +185,9 @@ export function navigation(
       return;
     }
     if (e.code === 'Escape') exit();
-    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') select(rows[(chosen + 2) % 3]);
-    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(rows[(chosen + 1) % 3]);
+    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft')
+      select(rows[(rows.indexOf(chosen) + rows.length - 1) % rows.length]);
+    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(rows[(rows.indexOf(chosen) + 1) % rows.length]);
     if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) fly();
   };
   window.addEventListener('keydown', press);
@@ -219,6 +232,7 @@ export function navigation(
         );
         return;
       }
+      if (!(ports & 2)) return;
       const r = Math.min(0.415, model.radius * 0.5);
       // A thousandth of the map is less than a pixel even at its largest size.
       const px = Math.round((0.5 - Math.cos(model.angle) * r) * 1000) / 1000;
