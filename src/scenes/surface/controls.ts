@@ -1,5 +1,5 @@
 import { vehicles, type Vehicle } from '@/config/surfaces';
-import { h } from '@/ui/dom';
+import { h, releaseFocus } from '@/ui/dom';
 import { key } from './key';
 
 type Action = 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
@@ -86,6 +86,11 @@ export function controls(
   const bottom = h('div', { className: 'field__bottom' }, nav, moving);
   const skip = key('Skip landing', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
+  // A pointer click can turn Enter into Leave. Never let the next boost
+  // activate that button again. Keyboard activation keeps native focus.
+  hud.onclick = (event) => {
+    if (event.detail > 0) releaseFocus(hud);
+  };
   const note = h('div', { className: 'field__note', role: 'status' });
   const modal = h('div', { className: 'ui-modal', hidden: true });
   layer.append(hud, note, skip, modal);
