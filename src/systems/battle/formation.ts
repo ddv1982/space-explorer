@@ -1,3 +1,6 @@
+import { loadoutPressure } from '@/config/pressure';
+import { activeKit } from '../exploration/rewards';
+import { getPlayerState } from '../PlayerState';
 import { combatWidth, encounterWidth } from '@/utils/flightFrame';
 import { electrical } from '../weather/forecast';
 import { SECTOR_PATHS } from '@/config/flightPaths';
@@ -46,12 +49,15 @@ export class Formation {
   private flare?: Phaser.GameObjects.Image;
   private scarred = false;
   private hard = false;
+  private readonly pressure: number;
   private clearedAt = 0;
   private broken = false;
   clean = true;
   mission?: Mission;
   constructor(private s: FormationContext) {
     const { scene } = s;
+    const state = getPlayerState(scene.registry);
+    this.pressure = s.campaign ? loadoutPressure(state.level, state.upgrades, !!activeKit(state)) : 0;
     this.convoy = new Convoy(s);
     this.carrier = scene.add.image(0, 0, 'transit', '1').setVisible(false).setDepth(0.8).setAlpha(0.68);
   }
@@ -334,7 +340,7 @@ export class Formation {
     if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
       this.reinforce(command, width);
     const commit = this.age >= this.commitAt;
-    if (commit) this.commitAt = this.age + (this.hard ? 1200 : 1550);
+    if (commit) this.commitAt = this.age + (this.hard ? 1200 * (1 - this.pressure) : 1550);
     for (const m of this.orders) {
       if (!deployed(m) || m.order.retreat) continue;
       const { ship, order } = m;

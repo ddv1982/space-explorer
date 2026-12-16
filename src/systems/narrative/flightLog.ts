@@ -73,6 +73,8 @@ export function flightLog(state: PlayerStateData) {
   for (let level = state.level; level >= 1; level--) {
     const add = (title: string, detail: string) => entries.push({ level, title, detail });
     const crew = rescueCall(level, 0);
+    if ((state.fieldwork?.claims[level - 1] ?? 0) & 32)
+      add(CROSSINGS[level - 1].name, 'Weather station restored. The port is guiding ships home.');
     if (state.rescues && state.rescues & (1 << (level - 1))) {
       add(crew ? story.voices[crew].name : 'Civilian transport', 'Escorted to safety.');
     }

@@ -222,16 +222,18 @@ export class Battlefield {
       this.pass === 2 &&
       this.formation.mission !== 'escort' &&
       this.next <= 6000 &&
-      (director.splitConvoy || director.namedCrew === 'orison')
+      (this.level === 1 || director.splitConvoy || director.namedCrew === 'orison')
     ) {
       if (!this.forecastSide) {
         this.forecastSide = player.x < combatWidth(scene.scale) / 2 ? 1 : -1;
-        calls?.post('forecast', 6000, true);
+        const early = this.level === 1;
+        const memory = this.s.voyage?.memory;
+        calls?.post(early ? (memory ? 'againLight' : 'ahead') : 'forecast', 6000, true);
         createShipLabel(
           scene,
           combatWidth(scene.scale) / 2,
           scene.scale.height * 0.49,
-          director.splitConvoy ? 'FORECAST • COVER LARK' : 'FORECAST • COVER ORISON',
+          early ? 'FLY BESIDE THE SHUTTLE' : director.splitConvoy ? 'FORECAST • COVER LARK' : 'FORECAST • COVER ORISON',
           '#ffdf9a',
           2500
         );

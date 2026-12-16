@@ -28,20 +28,27 @@ export class Rover {
     public kit: ReturnType<typeof cargo>,
     readonly landing = 0
   ) {
-    this.x = landing;
     this.spec = vehicles[world.vehicle];
+    this.relocate(landing);
+  }
+  relocate(x: number) {
+    this.x = x;
+    this.speed = this.vertical = this.altitude = this.tilt = 0;
     this.y = this.floor() + this.spec.lift;
   }
   private floor() {
     for (let i = 0; i < 3; i++) this.wheels[i] = terrain(this.world, this.x + this.axles[i]);
     return (this.wheels[0] + 2 * this.wheels[1] + this.wheels[2]) / 4;
   }
+  get cruiseSpeed() {
+    return this.spec.speed * (1 + 0.035 * this.kit.Circuits);
+  }
   step(dt: number, input: Steering, float = false) {
     // Limit acceleration steps on slow frames, including a return from a hidden tab.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
       const { spec, kit } = this;
-      const limit = spec.speed * (1 + 0.035 * kit.Circuits) * (input.boost ? 1.52 + kit.Solarite * 0.06 : 1);
+      const limit = this.cruiseSpeed * (input.boost ? 1.52 + kit.Solarite * 0.06 : 1);
       const accel = spec.acceleration * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
       this.speed += Math.max(-accel * h, Math.min(accel * h, change));

@@ -17,8 +17,6 @@
   cursor: crosshair;
   border-radius: 50%;
   box-shadow: 0 0 70px #3489bc33;
-  outline: 1px solid #85def447;
-  outline-offset: 7px;
 }
 .approach__panel {
   position: relative;
@@ -77,8 +75,8 @@
 .approach__map .approach__pin {
   position: absolute;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
   padding: 0;
+  clip-path: none;
   min-width: 44px;
   width: 44px;
   height: 44px;
@@ -196,23 +194,20 @@
   display: none;
 }
 .approach__map .approach__pin {
-  background: radial-gradient(circle, #051128f5 42%, #9cf2ff 44%, #9cf2ff 46%, #0b2c4799 49%, transparent 68%);
+  background: radial-gradient(ellipse at center, #010915ce, transparent 71%);
   border: 0;
   box-shadow: none;
-  color: white;
-  text-shadow: 0 1px 2px #00162d;
+  color: #e4f9ff;
+  font: 700 18px var(--f-label);
+  text-shadow:
+    0 2px 3px #010613,
+    0 0 6px #010613;
 }
 .approach__map .approach__pin[data-preview] {
-  background: radial-gradient(circle, #adfff0 46%, #071927 49%, #071927 56%, #9bfff1 60%, transparent 65%);
-  outline: 0;
-  box-shadow: 0 0 23px #65ffdfa8;
-  color: #001a23;
-  text-shadow: none;
-}
-.approach__map .approach__pin:nth-child(2) {
-  box-shadow:
-    0 0 0 1px #ffe0aa85,
-    0 0 26px #ffd668;
+  background: linear-gradient(90deg, transparent, #081827dd, transparent) center/100% 62% no-repeat;
+  color: #ffdf97;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .approach__map .approach__pin:focus-visible {
   outline: 2px solid white;

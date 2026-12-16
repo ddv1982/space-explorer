@@ -189,6 +189,12 @@
 .fleet__stats small {
   font-size: 14px;
 }
+.fleet__delta {
+  margin-left: 0.4em;
+  font: 600 clamp(12px, 1.4cqw, 15px) var(--f-label);
+  letter-spacing: 0;
+  color: var(--c-cyan-bright);
+}
 .fleet__stats strong {
   display: block;
   font: 700 19px/1.3 var(--f-display);

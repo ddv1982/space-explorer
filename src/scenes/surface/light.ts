@@ -9,18 +9,18 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
   const fragmentSource: string = scene.cache.text.get('landscape');
   const sky = scene.add
     .shader(
-      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uRefuge: 3 } },
+      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uRefuge: 3, uStone: 4 } },
       0,
       0,
       1,
       1,
-      [front, 'surface-flow', front, front]
+      [front, 'surface-flow', front, front, 'surface-basalt']
     )
     .setDepth(-5);
   const stream = coastline(scene, level, sky);
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
-  const weather = [0, Number(world.event === 'garden')];
+  const weather = [0, Number(world.event === 'garden' || world.event === 'shoal'), 0, 0];
   const motion = [0, 0, 0, 0],
     regions = [0, 0, 0, Number(lava)];
   // Use the same screen-space transition as the shader for moving silhouettes.
@@ -30,7 +30,16 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     const b = Phaser.Math.SmoothStep(regions[1] + u, 0.28, 0.72);
     return region === 0 ? 1 - a : region === 1 ? a - b : b;
   }
-  return (hour: number, travel: number, zoom: number, time: number, conditions?: Conditions) => {
+  return (
+    hour: number,
+    travel: number,
+    zoom: number,
+    time: number,
+    conditions?: Conditions,
+    restore = 0,
+    entry = 0,
+    inside = false
+  ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();
     const flash = conditions?.flash ?? 0;
@@ -59,7 +68,10 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     motion[2] = detail ? Phaser.Math.Clamp(scene.game.canvas.height / (887 * view[1]) - 1, 0, 0.72) : 0;
     motion[3] = conditions?.storm ?? 0;
     weather[0] = flash;
+    weather[2] = restore;
+    weather[3] = entry;
     sky
+      .setUniform('uTunnel', inside ? travel : 0)
       .setUniform('uWeather', weather)
       .setUniform('uMotion', motion)
       .setUniform('uRegion', regions)
@@ -69,12 +81,13 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
       .setUniform('uView', view);
     return {
       sun,
-      day,
+      day: inside ? 0.17 : day,
       dusk,
       view,
       angle: Math.max(0, Math.sin(angle)),
       detail,
       time,
+      inside,
       weight,
       surge,
       flash,

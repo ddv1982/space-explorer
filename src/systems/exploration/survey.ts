@@ -1,6 +1,9 @@
 import { type Mineral, type Surface, surfaces } from '@/config/surfaces';
-import { regions } from '@/config/regions';
+import { regions, type Region } from '@/config/regions';
 import { createSeededRandom } from '@/utils/seededRandom';
+
+export const landings = [0, 6100, 11800] as const;
+export const regionAt = (x: number): Region => (x < 5100 ? 0 : x < 10800 ? 1 : 2);
 
 export const extent = 16800;
 export function route(level: number) {

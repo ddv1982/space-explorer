@@ -41,6 +41,12 @@ export function destination(
         return Math.max(38, Math.min(width - 38, x - Math.sign(vx) * reach * 0.62));
       case 'range':
         return width / 2 + order.side * reach * 1.35;
+      case 'seekers':
+        // Split a lock-heavy pilot's targets on a committed turn. Destroying
+        // the command ship breaks the pincer, even on the hardest routes.
+        if (hard && command && command !== ship)
+          return Math.max(38, Math.min(width - 38, command.x + order.side * reach * 1.65));
+        break;
       case 'rush':
         if (command) return Math.max(34, Math.min(width - 34, command.x + order.side * reach * 0.45));
     }

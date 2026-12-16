@@ -67,13 +67,34 @@ export function openFleet(options: FleetOptions) {
       bay.classList.add('demo');
     });
     const stats = h('div', { className: 'fleet__stats' });
-    for (const [label, value] of [
-      ['Hull', PLAYER_CONFIG.baseMaxHp + hull.hpDelta],
-      ['Shield', hull.startingShields],
-      ['Speed', hull.flight.maxSpeed],
-      ['Shots/s', (1000 / (PLAYER_CONFIG.baseFireRate * hull.cadence)).toFixed(1)],
-    ])
-      stats.append(h('div', {}, h('small', {}, String(label)), h('strong', {}, String(value))));
+    const active = options.active;
+    const rate = (spec: ShipHullSpec) => Number((1000 / (PLAYER_CONFIG.baseFireRate * spec.cadence)).toFixed(1));
+    for (const [label, value, baseline] of [
+      ['Hull', PLAYER_CONFIG.baseMaxHp + hull.hpDelta, PLAYER_CONFIG.baseMaxHp + active.hpDelta],
+      ['Shield', hull.startingShields, active.startingShields],
+      ['Speed', hull.flight.maxSpeed, active.flight.maxSpeed],
+      ['Shots/s', rate(hull), rate(active)],
+    ] as const) {
+      const diff = Number((value - baseline).toFixed(1));
+      const change = diff
+        ? h(
+            'span',
+            {
+              className: 'fleet__delta',
+              'aria-label': (diff > 0 ? 'plus ' : 'minus ') + Math.abs(diff) + ' versus ' + active.name,
+            },
+            (diff > 0 ? '+' : '') + diff
+          )
+        : null;
+      stats.append(
+        h(
+          'div',
+          {},
+          h('small', {}, label),
+          h('strong', {}, label === 'Shots/s' ? value.toFixed(1) : String(value), change)
+        )
+      );
+    }
     const record = h(
       'p',
       { className: 'fleet__record', role: 'status' },

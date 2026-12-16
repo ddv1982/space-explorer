@@ -1,6 +1,7 @@
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
-import { surfaces, vehicles } from '@/config/surfaces';
+import { surfaces, vehicles, minerals, surfaceUrl } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
@@ -12,10 +13,45 @@ import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import type { Region } from '@/config/regions';
+import { trips } from '@/config/fieldTrips';
+import { regions, type Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
 import { expedition } from './surface/expedition';
 import './surface/surface.css';
+
+// Like the campaign catalogue, populate the runtime exports only after the
+// complete versioned file is available. A failed transfer leaves nothing to undo.
+function populate(
+  data:
+    | {
+        surfaces: typeof surfaces;
+        regions: typeof regions;
+        trips: typeof trips;
+        vehicles: typeof vehicles;
+        minerals: typeof minerals;
+      }
+    | undefined
+) {
+  if (
+    !Array.isArray(data?.surfaces) ||
+    data.surfaces.length !== SECTOR_PATHS.length ||
+    !data.surfaces.every(
+      (world: (typeof surfaces)[number]) =>
+        world &&
+        data.regions?.[world.event] &&
+        data.trips?.[world.event]?.steps?.length &&
+        data.vehicles?.[world.vehicle] &&
+        world.samples?.every((k) => data.minerals?.[k])
+    )
+  )
+    return false;
+  Object.assign(regions, data.regions);
+  Object.assign(trips, data.trips);
+  Object.assign(vehicles, data.vehicles);
+  Object.assign(minerals, data.minerals);
+  Object.assign(surfaces, data.surfaces);
+  return true;
+}
 
 interface Entry {
   bay?: boolean;
@@ -47,6 +83,7 @@ export class SurfaceScene extends Phaser.Scene {
   private remote = false;
   private choosing = false;
   private release: string[] = [];
+  private carry: string[] = [];
   constructor() {
     super({ key: 'Surface' });
   }
@@ -63,8 +100,16 @@ export class SurfaceScene extends Phaser.Scene {
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {
+    if (surfaceUrl && !surfaces.length) {
+      this.layer?.append(h('p', { className: 'field__loading', role: 'status' }, 'Charting the route…'));
+      this.load.json('destinations', surfaceUrl);
+      return;
+    }
     if (!this.level) return;
     if (this.choosing) {
+      for (const key of ['passage', 'harbour', 'passage-' + this.hull])
+        if (!this.textures.exists(key)) this.release.push(key);
+      queueFilm(this, this.hull);
       if (queuePlanetPortrait(this, this.level)) this.release.push(getPlanetPortraitKey(this.level));
       const key = 'weather-' + SECTOR_PATHS[this.level - 1].weather.field;
       if (!this.textures.exists(key)) {
@@ -81,11 +126,17 @@ export class SurfaceScene extends Phaser.Scene {
     );
     if (!this.cache.text.exists('landscape'))
       this.load.text('landscape', new URL('./surface/landscape.frag', import.meta.url).href);
+    this.release.push(...this.carry);
+    this.carry = [];
     queueFilm(this, this.hull);
     this.release.push(east, west);
     this.load.image(front, '/assets/regions/' + this.level + '-1.webp');
     queueOuter(this, this.level, this.remote);
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
+    if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
+      this.release.push('surface-normal');
+      this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
+    }
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
@@ -100,42 +151,15 @@ export class SurfaceScene extends Phaser.Scene {
   create(entry: Entry) {
     const layer = this.layer!;
     layer.replaceChildren();
-    if (!this.level) {
-      audioManager.startMusic('ambient');
-      this.closeAtlas = planetaryAtlas(
-        layer,
-        entry.focus ?? 1,
-        (level, origin) => this.scene.restart({ level, origin }),
-        () => this.scene.start('Menu')
-      );
-      return;
-    }
     const exit = () => {
       if (entry.orbit) {
         this.scene.wake('Passage');
         this.scene.stop();
       } else if (entry.bay) this.scene.start('PlanetIntermission');
-      else this.scene.restart({ focus: this.level });
+      else if (this.level) this.scene.restart({ focus: this.level });
+      else this.scene.start('Menu');
     };
-    const run = !!(entry.bay || entry.orbit);
-    if (this.choosing) {
-      this.cameras.main.setBackgroundColor('#030c19');
-      this.trip = navigation(
-        this,
-        layer,
-        this.level,
-        run ? getPlayerState(this.registry) : undefined,
-        entry.weather,
-        (region, weather) => this.scene.restart({ ...entry, region, weather }),
-        exit,
-        entry.initial
-      );
-      return;
-    }
-    if (
-      !this.cache.text.exists('landscape') ||
-      [...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))
-    ) {
+    const unavailable = () => {
       layer.append(
         h(
           'div',
@@ -149,7 +173,54 @@ export class SurfaceScene extends Phaser.Scene {
           )
         )
       );
+    };
+    if (surfaceUrl && !surfaces.length) {
+      const data = this.cache.json.get('destinations');
+      this.cache.json.remove('destinations');
+      if (!populate(data)) return unavailable();
+      return this.scene.restart(entry);
+    }
+    if (!this.level) {
+      audioManager.startMusic('ambient');
+      this.closeAtlas = planetaryAtlas(
+        layer,
+        entry.focus ?? 1,
+        (level, origin) => this.scene.restart({ level, origin }),
+        () => this.scene.start('Menu')
+      );
       return;
+    }
+    const run = !!(entry.bay || entry.orbit);
+    if (this.choosing) {
+      this.cameras.main.setBackgroundColor('#030c19');
+      this.trip = navigation(
+        this,
+        layer,
+        this.level,
+        run ? getPlayerState(this.registry) : undefined,
+        entry.weather,
+        (region, weather) => {
+          // Keep the selected hull alive across the camera cut and release it on departure.
+          this.carry = this.release.filter((key) => key.startsWith('passage') || key === 'harbour');
+          this.release = this.release.filter((key) => !this.carry.includes(key));
+          this.scene.restart({ ...entry, region, weather });
+        },
+        exit,
+        entry.initial,
+        this.hull
+      );
+      return;
+    }
+    if (
+      !this.cache.text.exists('landscape') ||
+      [...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))
+    ) {
+      return unavailable();
+    }
+    if (this.textures.exists('surface-normal')) {
+      const normal = this.textures.get('surface-normal');
+      this.textures.get('surface-basalt').setDataSource(normal.getSourceImage() as HTMLImageElement);
+      this.textures.remove('surface-normal');
     }
     const destination =
       entry.weather && entry.region !== undefined ? { region: entry.region, weather: entry.weather } : null;

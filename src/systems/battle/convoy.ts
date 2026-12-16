@@ -2,6 +2,7 @@ import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { ConvoyContext } from './contracts';
+import { prefersReducedMotion } from '@/utils/device';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { filmImage } from '../flight/filmSprites';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -33,7 +34,9 @@ interface Vessel {
 export class Convoy {
   private readonly vessels: Vessel[] = [];
   private readonly fleet: Phaser.GameObjects.Image[] = [];
-  private readonly drift = getBackgroundMotion() === 'glide';
+  private readonly drift = getBackgroundMotion() === 'glide' && !prefersReducedMotion();
+  private predicted = false;
+  private readonly wreck: Phaser.GameObjects.Image[] = [];
   private readonly random: () => number;
   private event: Event = 'evacuation';
   private reserved?: Event;
@@ -71,21 +74,29 @@ export class Convoy {
     const y = scale.height * convoyY(event, t);
     const x = convoyX(combatWidth(scale), split ? -side : side, t);
     const colour = split ? 0xffd679 : 0x93ffdc;
-    ink.lineStyle(2, colour, 0.84);
-    for (const sign of [-1, 1]) {
-      const edge = x + sign * 24;
-      ink
-        .lineBetween(edge, y - 12, edge, y + 12)
-        .lineBetween(edge, y - 12, edge - sign * 8, y - 12)
-        .lineBetween(edge, y + 12, edge - sign * 8, y + 12);
+    // A fork in the engine wake, anchored to the actual reserved flight path.
+    for (let i = 0; i < 10; i++) {
+      const at = t + i * 0.21;
+      const px = convoyX(combatWidth(scale), split ? -side : side, at);
+      const py = scale.height * convoyY(event, at);
+      ink.lineStyle(3, colour, 0.85 - i * 0.08).lineBetween(px - 6, py, px + 6, py);
+      if (i)
+        ink
+          .lineStyle(2, 0xffbb79, 0.62 - i * 0.06)
+          .lineBetween(px + i * side * 4, py + 5, px + i * side * 4 + 4, py + 5);
     }
-    ink.fillStyle(colour, 0.42).fillTriangle(x, y - 10, x - 7, y + 6, x + 7, y + 6);
+    ink.fillStyle(colour, 0.85).fillTriangle(x, y - 9, x - 7, y + 6, x + 7, y + 6);
   }
 
   begin(fleet: boolean, side: number) {
     const { scene, director, calls, levelManager } = this.s;
     const event = (this.event = this.reserved ?? this.choose(fleet));
+    this.predicted = !!this.reserved;
     this.reserved = undefined;
+    if (event === 'ferry' && !this.wreck.length) {
+      for (let i = 0; i < 3; i++)
+        this.wreck.push(scene.add.image(0, 0, 'frontier', '1').setDepth(-3).setVisible(false).setTint(0x887483));
+    }
     this.visit++;
     this.sign = side;
     this.volley = 0;
@@ -146,6 +157,30 @@ export class Convoy {
     const { height: h } = scene.scale;
     const fade = Math.min(1, t, 10.5 - t);
     const drift = this.drift ? t : 4;
+    if (this.event === 'ferry') {
+      // The broken station sweeps across the convoy. Its intact segments
+      // block incoming fire, with exactly the same geometry used for the shadow.
+      const size = Math.min(w * 0.16, 112);
+      const split = ease((drift - 3) / 4);
+      this.wreck.forEach((piece, i) => {
+        const side = i - 1;
+        const x = w * (0.5 + this.sign * (0.5 - drift / 10.5) * 0.8) + side * size * (0.76 + split * 0.78);
+        const y = h * (0.36 + drift * 0.019) + side * size * (0.13 + split * 0.37);
+        piece
+          .setVisible(true)
+          .setPosition(x, y)
+          .setAngle(side * split * 42)
+          .setDisplaySize(size, size * 0.8)
+          .setAlpha(0.74 * fade);
+        if (fade < 0.5) return;
+        ink.fillStyle(0x081421, 0.17).fillRect(x - size * 0.32, y, size * 0.64, size * 0.88);
+        for (const shot of shots)
+          if (shot.active && Math.abs(shot.x - x) < size * 0.32 && shot.y >= y && shot.y < y + size * 0.88) {
+            effectsManager.createGrazeSpark(shot.x, shot.y);
+            shot.kill();
+          }
+      });
+    }
     if (this.skirmish) {
       for (const [i, ship] of this.fleet.entries()) {
         const p = (Math.floor(i / 2) * 0.382 + 0.089 * drift) % 1;
@@ -259,7 +294,15 @@ export class Convoy {
           createShipLabel(scene, x, y, 'LARK • FORECAST CHANGED', '#ffe6a8', 1600);
         } else {
           const first = director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
-          const name = crew === 'orison' ? 'ORISON • FORECAST CHANGED' : crew ? crew.toUpperCase() : 'RESCUED';
+          const firstCall = first && this.predicted && this.s.campaign && this.s.levelManager.currentLevel === 1;
+          if (firstCall) this.s.calls?.post('unsent', 8000, true);
+          const name = firstCall
+            ? 'FORECAST CHANGED'
+            : crew === 'orison'
+              ? 'ORISON • FORECAST CHANGED'
+              : crew
+                ? crew.toUpperCase()
+                : 'RESCUED';
           const label = name + (grantBattleShield(this.s) ? ' • +1 SHIELD' : '');
           createShipLabel(scene, x, y, label, '#95ffdd', 1600);
           if (first && this.s.campaign) {
@@ -280,6 +323,7 @@ export class Convoy {
     this.count = 0;
     for (const v of this.vessels) v.hull.setVisible(false);
     for (const ship of this.fleet) ship.setVisible(false);
+    for (const piece of this.wreck) piece.setVisible(false);
     this.guest?.destroy();
     this.guest = undefined;
   }

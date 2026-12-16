@@ -15,6 +15,7 @@ import { approachShip } from './passage/vista';
 import { createPlanet, createSunlight } from './shared/orbit';
 import { startRegisteredScene } from './sceneRegistry';
 
+import { returnFlight } from '@/systems/narrative/returnFlight';
 import { closingShots } from '@/systems/narrative/epilogue';
 import { resolution } from '@/systems/narrative/consequences';
 import { signature } from './cinematics/radio';
@@ -37,6 +38,7 @@ export class EpilogueScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const ending = resolution(state);
     const shots = closingShots(state);
+    const history = returnFlight(state);
     const guardian = ending.id === 'guardian',
       signal = ending.id === 'signal',
       joined = ending.id === 'dawn';
@@ -68,11 +70,11 @@ export class EpilogueScene extends Phaser.Scene {
     const shipmate = (key: string, tint: number, frame: string) =>
       this.add.image(0, 0, key, frame).setDepth(-2).setTint(tint);
     const companions = [
-      state.veyra === 'rescued' || state.veyra === 'towed' ? shipmate('player-ship', 0x84ffed, '4') : null,
-      state.korven === 'ally' ? shipmate('fighter-texture', 0xffaf68, '1').setFlipY(true) : null,
-      state.ferry === 'safe' ? shipmate('transit', 0xffe6a8, '0') : null,
+      history.veyra ? shipmate('player-ship', 0x84ffed, '4') : null,
+      history.korven ? shipmate('fighter-texture', 0xffaf68, '1').setFlipY(true) : null,
+      history.ferry ? shipmate('transit', 0xffe6a8, '0') : null,
     ];
-    const ray = surveysFound(state.freed ?? 0) >= 2 ? filmImage(this, 3, -7) : null;
+    const ray = history.family ? filmImage(this, 3, -7) : null;
     const newcomer = guardian ? filmImage(this, 1, -2).setTint(0x9fe5ff).setVisible(false) : null;
     const berth = state.ferry === 'missing' ? this.add.graphics().setDepth(-2) : null;
     const layer = mountUiLayer();

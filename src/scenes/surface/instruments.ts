@@ -4,8 +4,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { h } from '@/ui/dom';
 import { key } from './key';
 
-export const hours = ['Dawn', 'Day', 'Dusk', 'Night'];
-export const phase = (hour: number) => Math.floor((hour + 3) / 6 + 3) % 4;
+import { hours, phase } from '@/systems/exploration/fieldTrip';
 
 const sundials = {
   leviathan: ['The listening dish catches the first crack of thaw.', 'Dawn'],

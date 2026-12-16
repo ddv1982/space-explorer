@@ -12,6 +12,8 @@ import { approachShip } from '../passage/vista';
 import { ambient } from './ambient';
 import { phenomena } from './phenomena';
 import { ground } from './ground';
+import { fieldSignal } from './fieldSignal';
+import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { daylight } from './light';
 import { vehicle } from './vehicle';
 
@@ -22,7 +24,8 @@ export function surfaceVista(
   hull: ShipHullId,
   paint: number,
   bay: boolean,
-  weather: Weather
+  weather: Weather,
+  trip: FieldTripState
 ) {
   generateEffectsParticleTextures(scene);
   const { world } = rover;
@@ -35,8 +38,9 @@ export function surfaceVista(
   const life = ambient(scene, world);
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
+  const beacon = fieldSignal(scene, rover, trip);
   const pulse = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.ring)
+    .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
     .setDepth(9)
     .setBlendMode(Phaser.BlendModes.ADD)
     .setTint(world.colour);
@@ -49,7 +53,8 @@ export function surfaceVista(
     mask: number,
     arrival: number,
     leaving: boolean,
-    boost: boolean
+    boost: boolean,
+    inside = false
   ) => {
     const { width: w, height: h } = scene.scale;
     const descent = ease(arrival / 0.76);
@@ -59,12 +64,22 @@ export function surfaceVista(
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
     const conditions = weatherLayer(rover.x, time, !!(mask & 32), arrival);
-    const light = sky(hour, rover.x, 1.12 - 0.1 * descent, time, conditions);
+    const light = sky(
+      hour,
+      rover.x,
+      1.12 - 0.1 * descent,
+      time,
+      conditions,
+      Math.max(trip.progress, Number(!!(mask & 32))),
+      1 - descent,
+      inside
+    );
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const resonance = skyEvent(time, eventTime, rover.x * z);
-    life(light, rover.x * z, resonance);
+    life(light, rover.x * z, resonance, inside);
     const lamp = drive(left, base, z, time, deploy, boost, light);
-    sites(left, base, z, light, lamp, mask);
+    sites(left, base, z, light, lamp, mask, inside);
+    beacon(left, base, z, time, deploy === 1 && light.detail, inside);
     // The carrier meets the pilot wherever recall was requested.
     const flying = !!rover.spec.lift;
     const site = (leaving ? rover.x : rover.landing) - 165;
@@ -80,15 +95,15 @@ export function surfaceVista(
       shipSize,
       0.72 * (1 - descent),
       0.86 * (1 - descent),
-      flying ? 1 - Math.min(1, deploy * 3) : visible
+      inside ? 0 : flying ? 1 - Math.min(1, deploy * 3) : visible
     );
     pulse.setVisible(scanTime < 1);
     if (pulse.visible)
       pulse
         .setPosition(w * 0.46, base - rover.y * z)
-        .setDisplaySize(scanTime * 850 * z, scanTime * 850 * z)
+        .setDisplaySize((90 + scanTime * 640) * z, 32 * z)
         .setAlpha(1 - scanTime);
-    const veilAlpha = 1 - ease(arrival * 4);
+    const veilAlpha = 1 - ease(arrival * 5);
     veil.setVisible(veilAlpha > 0.001);
     if (veil.visible) veil.setDisplaySize(w, h).setAlpha(veilAlpha);
   };
