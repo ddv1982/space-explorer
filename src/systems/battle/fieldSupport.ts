@@ -1,3 +1,4 @@
+import { companionX } from '@/utils/flightFrame';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import { near } from './fields';
 import { activeKit } from '../exploration/rewards';
@@ -23,7 +24,9 @@ export function fieldSupport(s: BattlefieldContext, state: PlayerStateData) {
     escort?.setVisible(player.isAlive);
     if (used || !player.isAlive) return;
     if (escort) {
-      escort.setPosition(player.x - 46, player.y + 13);
+      const x = companionX(scene.scale, player.x, -46);
+      const tuck = Math.max(0, 27 - Math.abs(x - player.x));
+      escort.setPosition(x, Math.min(scene.scale.height - 14, player.y + 13 + tuck));
       if ((cover -= dt) <= 0) {
         for (const shot of incoming) {
           if (!shot.active || !near(shot, escort, 56)) continue;

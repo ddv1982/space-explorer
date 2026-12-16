@@ -6,9 +6,9 @@ import { type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 
-import { allDiscoveries, discoveryCount, flags, journalGoals, site, type Site } from '@/config/discoveries';
+import { allDiscoveries, discoveryCount, journalGoals, site, type Site } from '@/config/discoveries';
 import { surveysFound } from '@/config/expedition';
-import { clue, title, groups, milestones, markerAt, navigate } from '@/systems/exploration/journal';
+import { routeLegend, clue, title, groups, milestones, markerAt, navigate } from '@/systems/exploration/journal';
 import { pin, pinned, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { sights } from '@/config/sights';
 import { regions, type Region } from '@/config/regions';
@@ -20,7 +20,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import { landmarkFrame } from './landmarks';
-import { paintSpecies } from './wildlife';
+import { speciesUrl } from './wildlife';
 import { routeMap } from './routeMap';
 import { isImmersive, setImmersive, touchControls } from './panels';
 import './journal.css';
@@ -37,10 +37,9 @@ function illustration(level: number, id: Site, known: boolean, hull: ShipHullId)
   const world = surfaces[level - 1];
   const art = h('div', { className: 'folio__art', 'aria-hidden': 'true' });
   if (id === site.wildlife) {
-    const canvas = h('canvas', { width: 320, height: 144 });
-    const ctx = canvas.getContext('2d');
-    if (ctx) paintSpecies(ctx, world);
-    art.append(canvas);
+    const portrait = h('div', { className: 'folio__species' });
+    portrait.style.backgroundImage = 'url(' + speciesUrl(world) + ')';
+    art.append(portrait);
   } else if (id === site.homecoming || id === site.circuit) {
     art.style.backgroundImage =
       id === site.homecoming
@@ -157,26 +156,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(category === i)));
     notes.hidden = true;
     view.hidden = false;
-    const { distance: d, region } = navigate(id, context);
     if (dialog.open) drawMap();
 
-    const circuit = j
-      ? Math.round(j.circuitProgress * 100) + '% of this lap'
-      : 'Landing sites ' + surveysFound(atlas.ports[level - 1]) + '/3';
-    nav.textContent =
-      (exact(id) ? (j ? '▼ Target   ▲ You' : '▼ Target') : 'Search') +
-      '   ·   ' +
-      (!exact(id)
-        ? region
-        : id === site.homecoming && !(context.mask & flags.homecoming) && j && !j.departed
-          ? 'Travel 50 m out'
-          : id === site.circuit && !j?.restarting
-            ? 'Either direction'
-            : Math.abs(d) < 10
-              ? 'At target'
-              : (d < 0 ? 'West' : 'East') + ' ' + Math.round(Math.abs(d) / 10) + ' m') +
-      '   ·   ' +
-      circuit;
+    nav.textContent = routeLegend(id, context, exact(id), atlas.ports[level - 1]);
     const rows = groups[category].items;
     if (groupIndex !== category) {
       groupIndex = category;

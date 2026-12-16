@@ -62,7 +62,11 @@ export function expedition(
     restore: () => menus.restore(),
     photo: () => menus.photo(config.planetName),
     trail() {
-      if (journey.onTrail) exitTrail();
+      if (journey.onTrail)
+        menus.exitTrail(() => {
+          survey.leaveTrail();
+          dashboard();
+        });
       else if (journey.atLaunch && !survey.pass) {
         hud.clear();
         survey.launchTrail(visit.hour);
@@ -237,21 +241,6 @@ export function expedition(
     survey.takePass();
     dashboard();
   }
-  function exitTrail() {
-    function returnToRoad() {
-      if (visit.mode === 'panel') restore();
-      else hud.clear();
-      survey.leaveTrail();
-      dashboard();
-    }
-    if (journey.completed || !journey.stepsDone) return returnToRoad();
-    panel(
-      'Exit ' + journey.plan.name + '?',
-      h('p', {}, 'Leaving now resets your progress on this trail. Your discoveries are safe.'),
-      key('Stay on trail', restore, 'ui-btn--primary'),
-      key('Return to main route', returnToRoad)
-    );
-  }
   function scan() {
     const onTrail = journey.onTrail;
     survey.interact(visit.hour);
@@ -300,9 +289,7 @@ export function expedition(
     audioManager.setPaused('gameplay', true);
     panel(
       world.title,
-      ...pauseOptions(hud, kit, trip.progress === 1, !!survey.pass, restore, takePass),
-      key('Explorer’s Journal', journal),
-      key('Recall ship', () => recall())
+      ...pauseOptions(hud, kit, trip.progress === 1, !!survey.pass, restore, takePass, journal, () => recall())
     );
   }
   function render(boost = false) {

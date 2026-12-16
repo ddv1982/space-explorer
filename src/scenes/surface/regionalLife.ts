@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { animateWing, creature } from './wildlife';
+import { trails } from '@/config/trails';
 import { filmImage } from '@/systems/flight/filmSprites';
 import type { Light } from './light';
 
@@ -16,8 +18,8 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
   const count = drifting ? 3 : city ? 8 : stones ? 10 : 24;
   const particles = Array.from({ length: count }, (_, i) => {
     if (drifting)
-      return filmImage(scene, 3, -2)
-        .setAngle(-84)
+      return creature(scene, -2)
+        .setFlipX(true)
         .setTint(event === 'leviathan' ? 0x082746 : 0xb6fff2);
     if (city)
       return filmImage(scene, 1, -2)
@@ -55,11 +57,12 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         ratio = 1,
         opacity = envelope;
       if (drifting) {
+        animateWing(s, t * trails[event].beat + seed);
         x = 1 - p;
         y = (event === 'leviathan' ? 0.61 : 0.3) + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
         size = (i ? 0.15 : 0.37) * (1 + 0.1 * Math.sin(t * 0.81));
         opacity *= event === 'leviathan' ? 0.49 : 0.72;
-        ratio = 0.64 + Math.sin(t * 1.6 + i) * 0.15;
+        ratio = 0.625;
       } else if (city) {
         x = (i % 2 ? 0.27 : 0.76) + 0.09 * Math.sin(i * 17);
         y = 0.63 - 0.48 * p;

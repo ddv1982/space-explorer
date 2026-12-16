@@ -1,3 +1,4 @@
+import { pausedCanvas } from '../shared/pausedCanvas';
 import Phaser from 'phaser';
 import { PauseStateController, type PauseSaveSlotAdapter, type PauseShipSystemsPort } from './PauseStateController';
 import { audioManager } from '@/systems/AudioManager';
@@ -22,7 +23,7 @@ interface PauseContext {
   shipSystems: PauseShipSystemsPort;
 }
 
-function createPauseSaveSlotAdapter(context: PauseContext): PauseSaveSlotAdapter {
+function createPauseSaveSlotAdapter(context: PauseContext, wake: () => void): PauseSaveSlotAdapter {
   let gameTransitionQueued = false;
 
   return {
@@ -54,6 +55,7 @@ function createPauseSaveSlotAdapter(context: PauseContext): PauseSaveSlotAdapter
       }
 
       gameTransitionQueued = true;
+      wake();
       context.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         setPlayerState(context.scene.registry, record.playerState);
         setRunSummary(context.scene.registry, record.runSummary);
@@ -72,15 +74,40 @@ function createPauseSaveSlotAdapter(context: PauseContext): PauseSaveSlotAdapter
 }
 
 export function createPauseController(context: PauseContext): PauseStateController {
-  return PauseStateController.create({
+  const { scene } = context;
+  const canvas = pausedCanvas(scene);
+  // Phaser stops polling input when the canvas sleeps. Consume only the
+  // resume key here so the same keypress cannot pause the next frame.
+  function resumeKey(event: KeyboardEvent) {
+    if (event.code !== 'Escape') return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    if (!event.repeat) controller.togglePauseRequest(false);
+  }
+  function wake() {
+    window.removeEventListener('keydown', resumeKey, true);
+    scene.input.keyboard?.resetKeys();
+    canvas.resume();
+  }
+  const controller = PauseStateController.create({
+    cleanup: canvas.destroy,
+    onPauseChange(paused) {
+      audioManager.setPaused('gameplay', paused);
+      if (!paused) return wake();
+      window.addEventListener('keydown', resumeKey, true);
+      // A touch event can arrive between frames. Finish hiding the HUD first.
+      canvas.pause(true);
+    },
     scene: context.scene,
     stopPlayerMotion: context.stopPlayerMotion,
     setMobileControlsBlocked: (blocked) => context.mobileControls.setBlocked(blocked),
     onReturnToMenu: () => {
+      wake();
       audioManager.stopMusic();
       context.scene.scene.start('Menu');
     },
-    saveSlotAdapter: createPauseSaveSlotAdapter(context),
+    saveSlotAdapter: createPauseSaveSlotAdapter(context, wake),
     shipSystems: context.shipSystems,
   });
+  return controller;
 }

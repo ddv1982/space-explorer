@@ -2,6 +2,7 @@ import type { AtlasFeature } from './surface/features';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
+import { speciesUrl } from './surface/wildlife';
 import { waterMotion } from '@/config/water';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { surfaces, vehicles, minerals, surfaceUrl } from '@/config/surfaces';
@@ -50,6 +51,7 @@ function populate(
     !Array.isArray(data?.surfaces) ||
     !data.surfaceShaders?.ground ||
     !data.surfaceShaders.landmark ||
+    !data.surfaceShaders.shadow ||
     !data.surfaceShaders.worldIds ||
     data.surfaces.length !== SECTOR_PATHS.length ||
     !data.surfaces.every(
@@ -62,7 +64,7 @@ function populate(
         data.trails?.[world.event]?.steps?.length &&
         Array.isArray(data.trails[world.event].crests) &&
         data.trails[world.event].forks?.length === 2 &&
-        data.trails[world.event].wings?.length === 3 &&
+        data.trails[world.event].beat > 0 &&
         data.trails[world.event].props?.length &&
         data.trails[world.event].relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
@@ -111,7 +113,7 @@ export class SurfaceScene extends Phaser.Scene {
   private level = 0;
   private landing: Region = 0;
   private choosing = false;
-  private echo = false;
+  private feature?: AtlasFeature;
   private release: string[] = [];
   private carry: string[] = [];
   constructor() {
@@ -122,7 +124,7 @@ export class SurfaceScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const run = entry.bay || entry.orbit;
     this.level = run ? state.level : (entry.level ?? 0);
-    this.echo = entry.feature === 'echo';
+    this.feature = entry.feature;
     this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.feature && entry.region === undefined;
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
@@ -169,7 +171,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.release.push(...this.carry);
     this.carry = [];
     queueFilm(this, this.hull);
-    if (this.echo && this.hull !== 'oriole') {
+    if (this.feature === 'echo' && this.hull !== 'oriole') {
       if (!this.textures.exists('passage-oriole')) this.release.push('passage-oriole');
       queueFilm(this, 'oriole');
     }
@@ -182,7 +184,10 @@ export class SurfaceScene extends Phaser.Scene {
     }
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
-    const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
+    const world = surfaces[this.level - 1];
+    if (!this.feature || this.feature === 'replay')
+      this.load.spritesheet('surface-species', speciesUrl(world), { frameWidth: 256, frameHeight: 160 });
+    const air = vehicles[world.vehicle].lift > 0;
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });

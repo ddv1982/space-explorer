@@ -148,8 +148,10 @@ dialog.folio {
   align-items: center;
   filter: drop-shadow(0 6px 12px #0007);
 }
-.folio__art canvas {
+.folio__species {
   width: 100%;
+  aspect-ratio: 8/5;
+  background-size: 400% 300%;
 }
 .folio__art[data-unknown] {
   filter: brightness(0.13) saturate(0.4) drop-shadow(0 0 8px #80c4ec77);

@@ -3,7 +3,8 @@ import type { Rover } from '@/systems/exploration/rover';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { filmImage } from '@/systems/flight/filmSprites';
+import { animateWing, creature } from './wildlife';
+import { trails } from '@/config/trails';
 import { audioManager } from '@/systems/AudioManager';
 
 // Small sources live in the scene. The landscape shader handles the distant response.
@@ -15,7 +16,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
   const living = event === 'nursery' || event === 'migration';
   const stone = event === 'gravity';
   const guest = living
-    ? filmImage(scene, 3, 3.3)
+    ? creature(scene, 3.3)
     : stone
       ? scene.add.image(0, 0, 'surface-relics', 4).setDepth(3.3)
       : undefined;
@@ -83,11 +84,12 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
       .setDisplaySize(74 * z, 13 * z)
       .setAlpha(gain);
     if (guest) {
+      if (living) animateWing(guest, time * trails[event].beat);
       const u = trip.progress;
       const size = (living ? 98 : 54) * z;
       guest
         .setPosition(x + Math.sin(time) * z * 17, y - (21 + u * 52 + 8 * Math.sin(time * 2)) * z)
-        .setDisplaySize(size, size)
+        .setDisplaySize(size, living ? size * 0.625 : size)
         .setRotation(stone ? time * 0.46 : 0.32 * Math.sin(time))
         .setAlpha(0.86);
     }

@@ -173,6 +173,12 @@ interface HazardOverlayRuntimeUpdateInput {
   activeHazards: ScriptedHazardConfig[];
 }
 
+// Each section owns an immutable hazard list. Keep static drawing commands
+// until its bounds or palette change. Pulsing storms and wells still animate.
+const staticArt = new WeakMap<
+  Phaser.GameObjects.Graphics,
+  Pick<HazardOverlayRuntimeUpdateInput, 'width' | 'height' | 'activeHazards' | 'accentColor' | 'overlayAlpha'>
+>();
 export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): number {
   const { overlay, width, height, time, delta, accentColor, overlayAlpha, targetOverlayAlpha, activeHazards } = input;
 
@@ -182,6 +188,21 @@ export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): num
 
   const nextOverlayAlpha = Phaser.Math.Linear(overlayAlpha, targetOverlayAlpha, getFrameDampingAlpha(0.12, delta));
 
+  const previous = staticArt.get(overlay);
+  if (
+    previous &&
+    overlay.visible &&
+    nextOverlayAlpha > 0.005 &&
+    nextOverlayAlpha <= previous.overlayAlpha &&
+    previous.activeHazards === activeHazards &&
+    previous.width === width &&
+    previous.height === height &&
+    previous.accentColor === accentColor
+  ) {
+    overlay.setAlpha(nextOverlayAlpha / previous.overlayAlpha);
+    return nextOverlayAlpha;
+  }
+  if (previous) staticArt.delete(overlay);
   const intensities = nextOverlayAlpha > 0.005 ? getHazardIntensities(activeHazards) : null;
   if (!intensities) {
     if (overlay.visible) {
@@ -191,6 +212,11 @@ export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): num
     return nextOverlayAlpha;
   }
 
+  const fixed = !intensities.energyStorm && !intensities.gravityWell;
+  // Use the maximum overlay alpha so every component stays below 1.0.
+  const opacity = fixed ? Math.max(0.25, nextOverlayAlpha) : nextOverlayAlpha;
+  if (fixed) staticArt.set(overlay, { width, height, accentColor, activeHazards, overlayAlpha: opacity });
+  overlay.setAlpha(nextOverlayAlpha / opacity);
   overlay.setVisible(true);
   overlay.clear();
 
@@ -199,7 +225,7 @@ export function updateHazardOverlay(input: HazardOverlayRuntimeUpdateInput): num
     height,
     time,
     accentColor,
-    overlayAlpha: nextOverlayAlpha,
+    overlayAlpha: opacity,
     ...intensities,
   });
 

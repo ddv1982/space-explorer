@@ -130,9 +130,13 @@
   --edge: white;
   --stroke: 2px;
 }
+/* Draw one clipped edge. A rectangular inset shadow breaks the chamfers. */
+.ui-btn--primary:focus-visible {
+  --fill: var(--c-cyan-bright);
+  --sheen: 0;
+}
 .ui-btn--primary:focus-visible::before {
   --edge: var(--c-ink);
-  box-shadow: inset 0 0 0 2px white;
 }
 .ui-btn:focus-visible:not(.ui-btn--primary, .ui-btn--danger, [aria-pressed='true']) {
   --fill: var(--key-focus);

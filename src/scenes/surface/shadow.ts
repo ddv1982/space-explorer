@@ -1,0 +1,73 @@
+import type Phaser from 'phaser';
+import type { Rover } from '@/systems/exploration/rover';
+import type { Light } from './light';
+import { surfaceShaders } from '@/config/surfaceShaders';
+
+// Project the current atlas cell onto a short strip of the same road the
+// wheels run on. No new texture, canvas readback or full-screen filter.
+export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameObjects.Image, parked = false) {
+  const cast = scene.add
+    .shader(
+      {
+        name: 'VehicleShadow',
+        fragmentSource: surfaceShaders.shadow,
+        initialUniforms: { uHull: 0 },
+      },
+      0,
+      0,
+      1,
+      1,
+      [body.texture.key]
+    )
+    .setDepth(2.9)
+    .setVisible(false);
+  const cell = [0, 0, 0, 0],
+    pose = [0, 0, 0, 0],
+    sun = [0, 0, 0, 0],
+    west = [0, 0, 0, 0],
+    east = [0, 0, 0, 0];
+  const wheels = !parked && !rover.spec.lift;
+  let previous = NaN,
+    bridge = false;
+  return (base: number, z: number, light: Light, at: number, rise: number, altitude: number, ceiling = 0) => {
+    const strength = body.alpha * (1 - 4 * ceiling * (1 - ceiling));
+    cast.setVisible(strength > 0.01 && body.x > -220 * z && body.x < scene.scale.width + 220 * z);
+    if (!cast.visible) return;
+    const frame = body.frame;
+    cell[0] = frame.cutX / frame.source.width;
+    cell[1] = 1 - (frame.cutY + frame.cutHeight) / frame.source.height;
+    cell[2] = frame.cutWidth / frame.source.width;
+    cell[3] = frame.cutHeight / frame.source.height;
+    pose[0] = (body.displayWidth / z) * (body.flipX ? -1 : 1);
+    pose[1] = body.displayHeight / z;
+    pose[2] = body.originY;
+    pose[3] = body.rotation;
+    const clearance = Math.max(0, altitude);
+    const slope = (0.5 - light.sun) * 2.1;
+    const centre = at + clearance * slope;
+    const floor = rover.surface(centre);
+    if (centre !== previous || bridge !== rover.bridge || rover.movingDeck) {
+      for (let i = 0; i < 4; i++) {
+        west[i] = floor - rover.surface(centre - (i + 1) * 32);
+        east[i] = floor - rover.surface(centre + (i + 1) * 32);
+      }
+      previous = centre;
+      bridge = rover.bridge;
+    }
+    sun[0] = slope;
+    sun[1] = clearance;
+    sun[2] = strength * (0.21 + 0.53 * light.day * light.shade) * (light.inside ? 0.52 : 1);
+    sun[3] = rise;
+    const inverted = ceiling > 0.5;
+    const y = base - floor * z + 24 * z;
+    cast
+      .setScale(256 * z, (inverted ? -1 : 1) * 176 * z)
+      .setPosition(body.x + clearance * slope * z, inverted ? scene.scale.height * ceiling - y : y)
+      .setUniform('uCell', cell)
+      .setUniform('uPose', pose)
+      .setUniform('uSun', sun)
+      .setUniform('uWest', west)
+      .setUniform('uEast', east)
+      .setUniform('uWheels', Number(wheels));
+  };
+}

@@ -8,7 +8,7 @@ export function arcadeScene() {
   const world = { isPaused: false };
   Object.assign(scene, {
     events: { emit },
-    scale: { getViewPort: () => ({ x: 0, y: 0, width: 800, height: 600 }) },
+    scale: { width: 800, height: 600, getViewPort: () => ({ x: 0, y: 0, width: 800, height: 600 }) },
     children: { list: [] },
     cameras: { main: { shake: mock() } },
     textures: { exists: () => true },

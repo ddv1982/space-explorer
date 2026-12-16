@@ -15,6 +15,8 @@ import { createServer } from 'vite';
 import type { RenderStats } from '../../src/browserHarness';
 
 interface Options {
+  chrome: boolean;
+  hz: number;
   level: number;
   seed: number;
   weather: boolean;
@@ -34,6 +36,8 @@ function parseOptions(argv: readonly string[]): Options {
     return parsed;
   };
   return {
+    chrome: argv.includes('--chrome'),
+    hz: value('--hz', 60),
     level: value('--level', 1),
     seed: value('--seed', 1),
     weather: !argv.includes('--no-weather'),
@@ -59,7 +63,10 @@ async function main(): Promise<void> {
   const address = server.httpServer?.address();
   if (!address || typeof address === 'string') throw new Error('Dev server did not report a port');
 
-  const browser = await chromium.launch({ headless: options.headless });
+  const browser = await chromium.launch({
+    headless: options.headless,
+    channel: options.chrome ? 'chrome' : undefined,
+  });
   try {
     // The phone profile matches the e2e mobile project: 390x844 CSS pixels at 3x density, touch.
     const context = await browser.newContext(
@@ -68,8 +75,8 @@ async function main(): Promise<void> {
         : { viewport: { width: 1280, height: 720 } }
     );
     const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
     if (options.throttle > 1) {
-      const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: options.throttle });
     }
     await page.addInitScript(() =>
@@ -84,17 +91,18 @@ async function main(): Promise<void> {
     // A touch device autofires only while touch is the active input; tap once to hand it control.
     if (options.phone) await page.touchscreen.tap(195, 700);
 
-    const windows: Array<RenderStats & { quality: number }> = [];
+    const windows: Array<RenderStats & { quality: number; heap: number }> = [];
     for (let elapsed = 0; elapsed < options.seconds * 1000; elapsed += WINDOW_MS) {
-      await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats.reset());
+      await page.evaluate((hz) => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats.reset(hz), options.hz);
       await page.waitForTimeout(WINDOW_MS);
-      windows.push(
-        await page.evaluate(() => {
+      windows.push({
+        ...(await page.evaluate(() => {
           const harness = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;
           // 0 is full effects; each step thins particles and trails (RuntimePerformanceBudget).
           return { ...harness.renderStats.read(), quality: harness.snapshot().runtimePerformance.pressureLevel };
-        })
-      );
+        })),
+        heap: Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1024 / 1024),
+      });
     }
 
     const total = windows.reduce(
@@ -106,7 +114,7 @@ async function main(): Promise<void> {
       }),
       { frames: 0, slow: 0, verySlow: 0, compiles: 0 }
     );
-    const profile = `${options.phone ? 'phone 390x844@3x' : 'desktop 1280x720'}, CPU x${options.throttle}`;
+    const profile = `${options.chrome ? 'Chrome' : 'Chromium'}, ${options.phone ? 'phone 390x844@3x' : 'desktop 1280x720'}, CPU x${options.throttle}`;
     console.log(
       `Sector ${options.level}, seed ${options.seed}, weather ${options.weather ? 'on' : 'off'}, ${options.seconds} s, ${profile}${options.headless ? ', headless' : ''}`
     );
@@ -114,6 +122,14 @@ async function main(): Promise<void> {
       windows.map((window, index) => ({
         window: `${index * 5}-${index * 5 + 5} s`,
         fps: Math.round(window.frames / (WINDOW_MS / 1000)),
+        'mean ms': window.meanMs,
+        'p95 ms': window.p95Ms,
+        'p99 ms': window.p99Ms,
+        [`missed @${options.hz}`]: window.missed,
+        'CPU p95': window.cpuP95Ms,
+        'GPU p95': window.gpuP95Ms ?? 'n/a',
+        uploads: window.uploads,
+        'heap MiB': window.heap,
         'over 20 ms': window.slowFrames,
         'over 33 ms': window.verySlowFrames,
         'max ms': window.maxFrameMs,

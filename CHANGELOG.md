@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [24.1.0] - 2026-12-16
+
+- Discover fourteen animated species and review their portraits in the Journal.
+- Follow the light across the terrain with vehicle-shaped shadows, visible wheel contact and a soft glow beneath parked ships. Removed the upright landing markers.
+- Read incoming crossfire from a travelling light and directional chime. Escorts stay in formation near the flight limits.
+- Find controls in the new planetary pause guide. Keyboard focus follows the angled controls.
+- Improve high-refresh motion, terrain rendering and resource use behind Pause.
+
 ## [24.0.0] - 2026-12-16
 
 - Start any world’s side trail from your landing lights with X or Side trail. Driving to either entrance still works. The shortcut resets lap progress, and no adventure is required to continue the campaign.

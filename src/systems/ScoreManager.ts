@@ -3,11 +3,12 @@ const CHAIN_TIER_KILLS = 8;
 export const CHAIN_MAX_MULTIPLIER = 5;
 
 export interface ChainState {
-  chain: number;
-  multiplier: number;
+  readonly chain: number;
+  readonly multiplier: number;
 }
 
 export class ScoreManager {
+  private snapshot: ChainState = { chain: 0, multiplier: 1 };
   private score: number = 0;
   private chain: number = 0;
   private lastKillAt: number = Number.NEGATIVE_INFINITY;
@@ -35,7 +36,8 @@ export class ScoreManager {
 
   getChainState(time: number): ChainState {
     const chain = time - this.lastKillAt > CHAIN_WINDOW_MS ? 0 : this.chain;
-    return { chain, multiplier: this.getMultiplierForChain(chain) };
+    if (chain !== this.snapshot.chain) this.snapshot = { chain, multiplier: this.getMultiplierForChain(chain) };
+    return this.snapshot;
   }
 
   /** Slipstream resonance: grazing keeps a live chain alive longer without reviving an expired one. */

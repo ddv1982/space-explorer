@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
-import { filmImage } from '@/systems/flight/filmSprites';
+import { animateWing, creature } from './wildlife';
+import { trails } from '@/config/trails';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
@@ -23,7 +24,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   const count = rays || (event === 'suns' ? 2 : event === 'clock' ? 0 : 42);
   const lights = Array.from({ length: count }, (_, i) => {
     const image = rays
-      ? filmImage(scene, 3, -2)
+      ? creature(scene, -2).setFlipX(true)
       : event === 'gravity'
         ? scene.add.image(0, 0, 'surface-relics', 4)
         : event === 'sails'
@@ -31,7 +32,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           : mote(event === 'choir' || event === 'beacon' || event === 'dawn' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
-  return (time: number, elapsed: number, travel: number) => {
+  return (time: number, elapsed: number, travel: number, branch = 0) => {
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
     const extra = shouldRenderRuntimeSecondaryEffects();
@@ -75,8 +76,9 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
             ((event === 'leviathan' ? 0.49 : event === 'shoal' ? 0.58 : 0.26) +
               (large ? i * 0.14 : b * 0.18) +
               0.049 * Math.sin(i + 6 * t));
-          image.setAngle(-72 + 9 * Math.sin(5 * t + i)).setTint(colour);
-          alpha *= event === 'leviathan' ? 0.62 : 1;
+          animateWing(image, time * trails[event].beat + offset);
+          image.setAngle(9 * Math.sin(5 * t + i));
+          alpha *= (event === 'leviathan' ? 0.62 : 1) * (1 - branch);
           break;
         }
         case 'gravity':
@@ -138,7 +140,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       }
       image
         .setPosition(x, y)
-        .setDisplaySize(size * ratio, size)
+        .setDisplaySize(size * ratio, rays ? size * 0.625 : size)
         .setAlpha(alpha);
     });
     return k;

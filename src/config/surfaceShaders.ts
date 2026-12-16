@@ -120,4 +120,54 @@ void main(){
   gl_FragColor=base+surface*(1.-base.a);
 }`;
 
-export const surfaceShaders = { ground: shaderSource(ground), landmark: shaderSource(landmark), worldIds };
+// Local coordinates are in road units. Invert the projected light ray at
+// each fragment, then rotate back into the hull's current sprite frame.
+const shadow = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 outTexCoord;
+uniform sampler2D uHull;
+uniform vec4 uCell;
+uniform vec4 uPose;
+uniform vec4 uSun;
+uniform vec4 uWest;
+uniform vec4 uEast;
+uniform float uWheels;
+float maskAt(vec2 uv){
+  return texture2D(uHull,uCell.xy+clamp(uv,.004,.996)*uCell.zw).a;
+}
+void main(){
+  vec2 p=vec2(outTexCoord.x-.5,.5-outTexCoord.y)*vec2(256.,176.);
+  vec4 road=p.x<0.?uWest:uEast;
+  float floorY=dot(road-vec4(0.,road.xyz),clamp(abs(p.x)/32.-vec4(0.,1.,2.,3.),0.,1.));
+  float d=p.y+24.-floorY;
+  if(d<0.) discard;
+  float height=(d-uSun.y*.13)/.52;
+  float x=p.x-uSun.x*height;
+  float cosine=cos(uPose.w),sine=sin(uPose.w);
+  vec2 q=mat2(cosine,-sine,sine,cosine)*vec2(x,uSun.w-height);
+  vec2 uv=vec2(.5,1.-uPose.z)+q/vec2(uPose.x,-uPose.y);
+  float softness=1.1+min(5.,uSun.y*.045);
+  vec2 delta=softness/abs(uPose.xy);
+  float ink=maskAt(uv)*.36+.16*(maskAt(uv+delta)+maskAt(uv-delta)+maskAt(uv+vec2(delta.x,-delta.y))+maskAt(uv+vec2(-delta.x,delta.y)));
+  if(uWheels>.5){
+    float axle=x-32.*clamp(floor(x/32.+.5),-1.,1.);
+    float wheel=length(vec2(axle,height-11.));
+    ink=max(ink,1.-smoothstep(11.-softness,13.+softness,wheel));
+    ink=max(ink,(1.-smoothstep(37.,42.,abs(x)))*(1.-smoothstep(3.,6.,abs(height-15.))));
+  }
+  float contact=exp(-d*.26)*(1.-smoothstep(23.,57.,abs(p.x)))*.46;
+  float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
+  a*=smoothstep(-softness,softness,height)*(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
+  gl_FragColor=vec4(vec3(.006,.014,.045)*a,a);
+}`;
+
+export const surfaceShaders = {
+  shadow: shaderSource(shadow),
+  ground: shaderSource(ground),
+  landmark: shaderSource(landmark),
+  worldIds,
+};

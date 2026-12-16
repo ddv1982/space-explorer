@@ -16,6 +16,7 @@ function volley(gun: MainGunId | null, systems: Partial<ShipSystems> = {}, volle
     volleyIndex,
     chainMultiplier,
     origin: { x: 100, y: 500 },
+    wingman: systems.support === 'wingman' ? { x: 127, y: 505 } : null,
     direction: { x: 0, y: -1 },
     speed: 600,
     findTarget: () => null,
@@ -53,7 +54,7 @@ describe('main gun', () => {
     expect(volley('lance', { support: 'wingman' }, 1)).toHaveLength(1);
     const shots = volley('lance', { support: 'wingman' }, 2);
     expect(shots).toHaveLength(2);
-    expect(shots[1][0]).toBeGreaterThan(100);
+    expect(shots[1].slice(0, 2)).toEqual([127, 495]);
     expect(shots[1][4]).toBeUndefined();
   });
 

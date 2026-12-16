@@ -4,7 +4,7 @@ import { getPlayerState } from '../PlayerState';
 import { combatWidth, encounterWidth } from '@/utils/flightFrame';
 import { electrical } from '../weather/forecast';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import { near } from './fields';
+import { WingSpecialists } from './WingSpecialists';
 import { getActiveSection } from '@/config/LevelsConfig';
 import type { combatTactics } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
@@ -12,7 +12,6 @@ import type { PilotObservation } from './observation';
 import type { FormationContext } from './contracts';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
-import type { Mine } from '@/entities/Mine';
 import { Convoy } from './convoy';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { rosterFor, type Mission, type Order } from './tactics';
@@ -32,6 +31,7 @@ const calls: Record<Mission, string> = {
 };
 
 export class Formation {
+  private readonly specialists: WingSpecialists;
   private readonly convoy: Convoy;
   private interference?: 'flare' | 'ion';
   private readonly carrier: Phaser.GameObjects.Image;
@@ -40,14 +40,9 @@ export class Formation {
   private center = 0;
   private sign = 1;
   private casualties = 0;
-  private minesAt = 0;
-  private tether = 0;
-  private attachedAt = 0;
   private launched = false;
   private commitAt = 0;
   private reserves = false;
-  private flareSide = 1;
-  private flare?: Phaser.GameObjects.Image;
   private scarred = false;
   private hard = false;
   private readonly pressure: number;
@@ -59,6 +54,7 @@ export class Formation {
     const { scene } = s;
     const state = getPlayerState(scene.registry);
     this.pressure = s.campaign ? loadoutPressure(state.level, state.upgrades, !!activeKit(state)) : 0;
+    this.specialists = new WingSpecialists(s);
     this.convoy = new Convoy(s);
     this.carrier = scene.add.image(0, 0, 'transit', '1').setVisible(false).setDepth(0.8).setAlpha(0.68);
   }
@@ -80,8 +76,8 @@ export class Formation {
     this.hard = tactics.flank || elite;
     this.reserves = tactics.reserves || elite;
     this.commitAt = 0;
-    this.age = this.casualties = this.tether = 0;
-    this.minesAt = 2100;
+    this.age = this.casualties = 0;
+    this.specialists.reset();
     this.clearedAt = 0;
     this.launched = this.broken = false;
     this.clean = true;
@@ -166,32 +162,6 @@ export class Formation {
     createShipLabel(this.s.scene, ship.x, ship.y, 'FLY WIDE TO SPARE', '#95ffdd');
   }
 
-  private countermeasures(command: EnemyBase | null, disrupted: boolean) {
-    const { director, scene, enemyPool } = this.s;
-    if (
-      !command ||
-      command.y < 0 ||
-      disrupted ||
-      director.pattern !== 'seekers' ||
-      this.age < 2600 ||
-      this.age >= 4100
-    ) {
-      this.flare?.setVisible(false);
-      enemyPool.seekerDecoy = undefined;
-      return;
-    }
-    const t = (this.age - 2600) / 1500;
-    const width = combatWidth(scene.scale);
-    const reach = 28 + Math.min(135, width * 0.31) * t;
-    const x = command.x;
-    if (!enemyPool.seekerDecoy) this.flareSide = command.x < width / 2 ? 1 : -1;
-    this.flare ??= scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.42).setTint(0xdf86ff);
-    enemyPool.seekerDecoy = this.flare
-      .setVisible(true)
-      .setAlpha(Math.min(0.58, 4 * t, 4 * (1 - t)))
-      .setPosition(Math.max(20, Math.min(width - 20, x + this.flareSide * reach)), command.y + 25);
-  }
-
   /** A surviving commander can call one flanker. A quick kill cancels the call. */
   private reinforce(command: EnemyBase, width: number) {
     this.reserves = false;
@@ -208,33 +178,6 @@ export class Formation {
     this.orders.push({ ship, order });
   }
 
-  private parasite(m: Member, dt: number, ink: Phaser.GameObjects.Graphics) {
-    const { player, shipSystems, scene } = this.s;
-    const { ship, order } = m;
-    const vx = player.body!.velocity.x;
-    if (!player.phased && !this.tether && player.y > 105 && ship.y > 0 && near(ship, player, 110)) {
-      this.tether = Math.abs(vx) > 35 ? Math.sign(vx) : ship.x > player.x ? 1 : -1;
-      this.attachedAt = this.age;
-      createShipLabel(scene, player.x, player.y, this.tether > 0 ? 'BREAK LEFT' : 'BREAK RIGHT', '#ffd091');
-    }
-    if (!this.tether) return;
-    if (
-      vx * this.tether < -70 ||
-      this.age - this.attachedAt > 1650 ||
-      player.phased ||
-      player.y < 95 ||
-      !player.isAlive ||
-      this.broken
-    ) {
-      order.retreat = true;
-      this.tether = 0;
-      return;
-    }
-    // Hold off the wing. The parasite remains shootable and outside the collision body.
-    ship.body!.reset(player.x, player.y - 76);
-    shipSystems.adjustCharge(-dt * 0.00021);
-    ink.lineStyle(2, 0xf997ff, 0.85).lineBetween(ship.x, ship.y, player.x, player.y);
-  }
   private drawCarrier(width: number) {
     if (this.convoy.skirmish && this.s.campaign) {
       // The tender starts in the distant battle and stays behind the rescue.
@@ -309,7 +252,7 @@ export class Formation {
       createShipLabel(this.s.scene, this.s.player.x, this.s.player.y, 'CLEAN SWEEP +500', '#84ffcf');
     }
     this.age += dt;
-    const { scene, enemyPool } = this.s;
+    const { scene } = this.s;
     const width = combatWidth(scene.scale);
     this.drawCarrier(width);
     const convoy = this.mission === 'escort' || this.mission === 'fleet';
@@ -336,7 +279,7 @@ export class Formation {
       lead && deployed(lead) && !lead.order.retreat && !lead.order.yielding && lead.order.role === 'lead'
         ? lead.ship
         : null;
-    this.countermeasures(command, disrupted);
+    this.specialists.countermeasures(this.age, command, disrupted);
     if (this.reserves && command?.veteran && this.age >= 4800 && this.age < 6200 && !crowded())
       this.reinforce(command, width);
     const commit = this.age >= this.commitAt;
@@ -369,17 +312,7 @@ export class Formation {
       if (order.protected && command) {
         ink.lineStyle(2, 0x88e9ff, 0.6).lineBetween(command.x, command.y, ship.x, ship.y);
       }
-      if (order.special === 'architect' && this.age >= this.minesAt) {
-        this.minesAt += 3200;
-        const group = enemyPool.getMineGroup();
-        for (const offset of [-64, 0, 64]) {
-          const mx = ship.x + offset;
-          if (mx < 20 || mx > width - 20 || group.countActive(true) >= 6) continue;
-          const mine = group.get(mx, ship.y) as Mine | null;
-          mine?.launch(mx, ship.y + 24);
-        }
-      }
-      if (order.special === 'parasite') this.parasite(m, dt, ink);
+      if (order.special) this.specialists.update(m, this.age, dt, width, this.broken, ink);
       if (order.role === 'lead' && ship.y > 0) {
         const y = ship.y - ship.displayHeight * 0.5 - 7;
         ink
@@ -403,7 +336,7 @@ export class Formation {
         m.order.protected = false;
       }
     this.s.calls?.cancel('standDown');
-    this.countermeasures(null, false);
+    this.specialists.countermeasures(this.age, null, false);
     this.orders.length = 0;
     this.mission = undefined;
     this.convoy.end(this.age);

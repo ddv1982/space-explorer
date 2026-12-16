@@ -13,7 +13,6 @@ const vents = [
 // Keep passing silhouettes behind the survey route. Fixed features (the vent,
 // wheel and falling rock) stay in the painting's coordinates.
 export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
-  const flock = event === 'nursery' || event === 'shoal';
   const traffic = event === 'dawn' || event === 'garden';
   // Normalized against the same 2:1 frame as the motion atlas.
   const wheels =
@@ -47,10 +46,9 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       : [];
 
   const dust = event === 'beacon';
-  const count = event === 'embers' ? 45 : dust ? 19 : flock ? 5 : traffic || event === 'gravity' ? 3 : 0;
+  const count = event === 'embers' ? 45 : dust ? 19 : traffic || event === 'gravity' ? 3 : 0;
   const actors = Array.from({ length: count }, (_, i) => {
     if (dust) return scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(-3).setTint(0xffcb98);
-    if (flock) return filmImage(scene, 3, -3).setTint(colour);
     if (traffic) return filmImage(scene, 1, -3).setAngle(i % 2 ? -87 : 87);
     if (event === 'gravity') return scene.add.image(0, 0, 'surface-relics', 4).setDepth(-3);
     return scene.add
@@ -59,7 +57,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       .setTint(colour)
       .setDepth(-3);
   });
-  return (lighting: Light, travel: number, resonance: number, inside: boolean) => {
+  return (lighting: Light, resonance: number, inside: boolean) => {
     const { time } = lighting;
     const quiet = inside || resonance > 0 || time === 0;
     const { width: w, height: h } = scene.scale;
@@ -88,18 +86,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       if (!sprite.visible) return;
       const seed = i * 0.618;
       let x: number, y: number, size: number;
-      if (flock) {
-        const bank = Math.sin(0.72 * time + seed * 1.5);
-        const shelter = lighting.storm * 0.12;
-        x = Phaser.Math.Wrap(
-          w * (1.12 - time * 0.037 + bank * 0.027) + i * span * 0.073 - travel * 0.095,
-          -span * 0.16,
-          w + span * 0.16
-        );
-        y = (0.34 + shelter - oy) * height + span * (0.039 * Math.sin(0.63 * time + i) + i * 0.012);
-        size = (span * 0.056) / (1 + i * 0.36);
-        sprite.setAngle(-82 + 13 * bank).setAlpha(0.69 * (1 - 0.48 * lighting.storm));
-      } else if (dust) {
+      if (dust) {
         // A narrow moving foot widening into a wind-blown plume.
         const rise = (time * 0.24 + seed) % 1;
         const base = (time * 0.026) % 1;

@@ -65,54 +65,56 @@ export function pauseOptions(
   restored: boolean,
   inPass: boolean,
   restore: () => void,
-  takePass: () => void
+  takePass: () => void,
+  journal: () => void,
+  recall: () => void
 ) {
   const { journey } = tools;
   const { rover } = journey;
+  const touch = touchControls();
+  const vehicle = rover.world.vehicle;
+  const flying = vehicle === 'Flight';
+  const bearing = journey.home;
+  const guide = journey.onTrail
+    ? 'Return to the main route with Exit trail.'
+    : journey.atLaunch
+      ? 'Side trail takes you to ' + journey.plan.name + '. Cross your landing again to start a lap.'
+      : 'Enter ' + journey.plan.name + ' at the twin lamps.';
   return [
     h(
-      'p',
-      {},
-      touchControls()
-        ? 'Hold the arrows to move. Tap the action to interact or hold to sweep. Tap the clock to change time.'
-        : 'A/D or arrows move, S brakes, Space boosts. Tap E for the shown action. Hold E to sweep. In menus, Tab selects and Enter confirms. J opens the Journal. ' +
-            (rover.world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
-            'T changes time, P opens the camera. Rest to hide controls, tap to wake.'
-    ),
-    h(
-      'p',
-      {},
-      'Landing lights  ' +
-        (journey.home < 0 ? '◀ ' : '▶ ') +
-        Math.round(Math.abs(journey.home) / 10) +
-        (journey.onTrail
-          ? ' m · Exit trail' + (touchControls() ? '' : ' (X)') + ' returns to the main route.'
-          : journey.atLaunch
-            ? ' m · Side trail' +
-              (touchControls() ? '' : ' (X)') +
-              ' goes straight to ' +
-              journey.plan.name +
-              '. Return to your ship to start a full lap.'
-            : ' m · Choose Enter trail at the twin lamps for ' + journey.plan.name + '.')
+      'div',
+      { className: 'field__position' },
+      h('span', {}, inPass ? 'Hidden pass' : journey.onTrail ? journey.plan.name : hud.location.textContent),
+      h(
+        'span',
+        {},
+        Math.abs(bearing) < 5
+          ? 'At landing'
+          : 'Ship ' + (bearing < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(bearing) / 10) + ' m'
+      )
     ),
     key('Resume', restore, 'ui-btn--primary'),
-    key(journey.wideView ? 'Standard camera' : 'Wide camera', () => {
-      journey.wideView = !journey.wideView;
-      restore();
-    }),
-    key(
-      tools.pin !== undefined || tools.sights.tracked !== undefined
-        ? 'Clear bearing'
-        : hud.nav.hidden
-          ? 'Show bearings'
-          : 'Hide bearings',
-      () => {
-        if (tools.sights.tracked !== undefined) tools.sights.tracked = undefined;
-        else if (tools.pin !== undefined) pin(tools.level);
-        else setImmersive(!hud.nav.hidden);
-        syncHud(hud, tools);
+    h(
+      'div',
+      { className: 'field__views' },
+      key(journey.wideView ? 'Standard camera' : 'Wide camera', () => {
+        journey.wideView = !journey.wideView;
         restore();
-      }
+      }),
+      key(
+        tools.pin !== undefined || tools.sights.tracked !== undefined
+          ? 'Clear bearing'
+          : hud.nav.hidden
+            ? 'Show bearings'
+            : 'Hide bearings',
+        () => {
+          if (tools.sights.tracked !== undefined) tools.sights.tracked = undefined;
+          else if (tools.pin !== undefined) pin(tools.level);
+          else setImmersive(!hud.nav.hidden);
+          syncHud(hud, tools);
+          restore();
+        }
+      )
     ),
     ...(!journey.onTrail && restored
       ? [
@@ -122,6 +124,27 @@ export function pauseOptions(
           ),
         ]
       : []),
+    key('Explorer’s Journal', journal),
+    h(
+      'details',
+      { className: 'field__guide' },
+      h('summary', {}, 'Controls', h('span', {}, vehicle === 'Skimming' ? 'Skimmer' : vehicle)),
+      h(
+        'p',
+        {},
+        touch ? 'Hold the arrows to move and Boost for speed.' : 'A / D or arrows to move · Space to boost · S to brake'
+      ),
+      flying && h('p', {}, touch ? 'Hold ↑ to climb and Brake to descend.' : 'W to climb · S to descend'),
+      h(
+        'p',
+        {},
+        touch
+          ? 'Tap the action to interact. Hold to sweep. Tap the clock to change time.'
+          : 'Tap E to interact · Hold E to sweep · T for time · P for photo · J for Journal · X for trail'
+      ),
+      h('p', {}, inPass ? 'Follow the lights or turn back with Exit.' : guide)
+    ),
+    key('Recall ship', recall, 'field__recall'),
   ];
 }
 

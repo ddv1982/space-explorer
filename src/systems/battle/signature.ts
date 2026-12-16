@@ -90,9 +90,12 @@ export class Signature {
         .lineBetween(x + 9, y, this.dashFromX + 9, this.dashFromY);
     }
     if (this.hullId === 'bastion' || this.hullId === 'eclipse') {
-      drawOverlay()
-        .lineStyle(2, player.engineTint, 0.8)
-        .strokeCircle(x, y, this.hullId === 'bastion' ? 32 : 78);
+      const width = this.hullId === 'bastion' ? 32 : 78;
+      const ink = drawOverlay().lineStyle(2, player.engineTint, 0.8);
+      for (let side = -1; side <= 1; side += 2) {
+        const edge = x + width * side;
+        ink.lineBetween(edge - 6 * side, y - 17, edge, y - 9).lineBetween(edge, y - 9, edge, y + 11);
+      }
     }
 
     if (this.chainPoints.length > 1) {
@@ -110,12 +113,9 @@ export class Signature {
       case 'leviathan':
         for (let i = 0; i < 2; i++) {
           const escort = (this.escorts[i] ??= scene.add.image(0, 0, 'helper-ship').setDepth(4.5).setTint(0x87ffcc));
-          const escortX = clampFlightX(
-            scene.scale,
-            x + (i === 0 ? -1 : 1) * (60 + 22 * Math.sin(meter.remaining * 0.002)),
-            14
-          );
-          escort.setVisible(true).setPosition(escortX, y + 12);
+          const spread = 60 + 22 * Math.sin(meter.remaining * 0.002);
+          const escortX = clampFlightX(scene.scale, x, 14 + spread) + (i === 0 ? -spread : spread);
+          escort.setVisible(true).setPosition(escortX, Math.min(scene.scale.height - 14, y + 12));
           if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, {}, 'dart');
         }
         if (this.volleyCooldownMs <= 0) this.volleyCooldownMs = 220;

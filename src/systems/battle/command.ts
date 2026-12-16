@@ -54,6 +54,7 @@ function fireAimedBolt(
 /** A crossfire locks on a position once. The pilot has the whole warning to move. */
 export class Interception {
   private warningRemainingMs = 0;
+  private warningMs = 0;
   private lockedNormX = 0;
   private lockedNormY = 0;
   private cooldownMs: number;
@@ -68,7 +69,8 @@ export class Interception {
     const width = combatWidth(scene.scale);
     const { height } = scene.scale;
 
-    if (this.warningRemainingMs <= 0) {
+    const locking = this.warningRemainingMs <= 0;
+    if (locking) {
       this.cooldownMs -= dt;
       if (this.cooldownMs > 0 || held || enemyPool.masked || player.phased || !player.isAlive) return;
 
@@ -84,7 +86,7 @@ export class Interception {
         Math.abs(this.lockedNormY * height - player.y) < 48;
       const baseCooldownMs = tier === 'nightmare' ? 3300 : tier === 'high' ? 4100 : 4900;
       this.cooldownMs = Math.max(2100, baseCooldownMs - level * 115 - (playerCamped ? 1700 : 0));
-      this.warningRemainingMs = tier === 'nightmare' ? 660 : 920;
+      this.warningRemainingMs = this.warningMs = tier === 'nightmare' ? 660 : 920;
       this.lockedNormX = movementFraction(scene.scale, player.x);
       this.lockedNormY = player.y / height;
       this.originSide = this.originSide === 1 ? -1 : 1;
@@ -96,19 +98,27 @@ export class Interception {
       targetX < width * 0.25 ? width - 12 : targetX > width * 0.75 ? 12 : this.originSide > 0 ? 12 : width - 12;
     const originY = height * (this.lockedNormY > 0.5 ? 0.31 : 0.76);
 
+    if (locking) audioManager.playSfx('approach', originX < targetX ? -0.75 : 0.75);
     this.warningRemainingMs -= dt;
+    // Keep the hull clear. Light travels along the incoming lane to the locked point.
+    const dx = targetX - originX,
+      dy = targetY - originY;
+    const length = Math.hypot(dx, dy);
+    const stop = Math.max(0, 1 - 24 / length);
+    const front = (1 - Math.max(0, this.warningRemainingMs) / this.warningMs) * stop;
+    const back = Math.max(0, front - 65 / length);
     overlay
-      .lineStyle(1.5, 0xff784d, 0.5)
-      .lineBetween(originX, originY, targetX, targetY)
-      .lineStyle(2, 0xff9966, 1)
-      .strokeCircle(targetX, targetY, 13 + Math.max(0, this.warningRemainingMs) * 0.025)
-      .fillStyle(0xff793f, 1)
-      .fillTriangle(originX, originY - 8, originX, originY + 8, originX + (originX > targetX ? -12 : 12), originY);
+      .lineStyle(1, 0xff985b, 0.42)
+      .lineBetween(originX, originY, originX + dx * stop, originY + dy * stop)
+      .lineStyle(2, 0xffdd97, 0.95)
+      .lineBetween(originX + dx * back, originY + dy * back, originX + dx * front, originY + dy * front)
+      .fillStyle(0xff9951, 1)
+      .fillTriangle(originX, originY - 6, originX, originY + 6, originX + (dx > 0 ? 14 : -14), originY);
 
     if (this.warningRemainingMs > 0 || player.phased || enemyPool.masked) return;
 
     const group = enemyPool.getEnemyBulletGroup();
-    const speed = Math.min(750, Math.max(345, Math.hypot(targetX - originX, targetY - originY) * 0.95));
+    const speed = Math.min(750, Math.max(345, length * 0.95));
     fireAimedBolt(group, originX, originY, targetX, targetY, speed);
     if (levelManager.currentLevel >= 3) {
       fireAimedBolt(group, originX, originY, targetX, targetY - 80, speed);

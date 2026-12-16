@@ -1,75 +1,36 @@
 import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
-import { withCanvasTexture } from '@/utils/generatedTexture';
+import { filmImage } from '@/systems/flight/filmSprites';
 import { trails } from '@/config/trails';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Light } from './light';
 
-// A single illuminated profile serves both the field guide and the flock.
-// Wingtip, trailing edge and tail length distinguish the local species.
-export function paintSpecies(ctx: CanvasRenderingContext2D, world: Surface) {
-  const [x, y, tail] = trails[world.event].wings;
-  const tint = '#' + world.colour.toString(16).padStart(6, '0');
-  const ocean = world.event === 'migration' || world.event === 'garden' || world.event === 'leviathan';
-  ctx.lineJoin = 'round';
-  function plate(d: string, top: number, bottom: number) {
-    const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-    gradient.addColorStop(0, '#fffada');
-    gradient.addColorStop(0.24, tint);
-    gradient.addColorStop(0.58, '#275278');
-    gradient.addColorStop(1, '#08132f');
-    const path = new Path2D(d);
-    ctx.fillStyle = gradient;
-    ctx.fill(path);
-    ctx.strokeStyle = tint;
-    ctx.lineWidth = 1.6;
-    ctx.stroke(path);
-  }
-  const belly = ocean ? 118 : 87;
-  plate(`M215 66 Q244 16 269 ${y + 15} Q236 58 239 70Z`, y, 70);
-  plate(
-    `M296 72 Q271 51 228 57 Q161 70 87 69 Q53 64 12 41 Q30 61 47 71 L9 92 Q52 80 101 78 Q${tail} 72 201 ${belly} Q262 ${belly} 296 72Z`,
-    54,
-    belly
-  );
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(0, 72);
-    ctx.scale(1, side);
-    ctx.translate(0, -72);
-    plate(
-      `M230 68 Q190 19 ${x} ${y} Q${x + 24} 36 ${tail} 38 L${tail + 22} 43 L${tail - 21} 53 Q143 56 160 71 Q197 83 230 68Z`,
-      y,
-      76
-    );
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 6; i++) {
-      ctx.strokeStyle = i === 0 ? '#fff' : tint + 'a0';
-      ctx.beginPath();
-      ctx.moveTo(217 - i * 7, 67);
-      ctx.quadraticCurveTo(174 - i * 4, 32 + i * 5, x + 20 + i * 3, y + 8 + i * 7);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.fillStyle = '#feffce';
-  ctx.shadowColor = tint;
-  ctx.shadowBlur = 6;
-  for (let i = 0; i < 8; i++) {
-    ctx.beginPath();
-    ctx.arc(271 - i * 9, 70 + Math.sin(i * 0.72) * 4, i ? 1.5 : 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
+export function speciesUrl(world: Surface) {
+  return '/assets/wildlife/' + world.event + '.webp';
+}
+
+// A missing optional sheet must never block a landing or hide a survey target.
+export function creature(scene: Phaser.Scene, depth: number) {
+  return (
+    scene.textures.exists('surface-species')
+      ? scene.add.image(0, 0, 'surface-species', 0).setDepth(depth)
+      : filmImage(scene, 3, depth)
+  ).setVisible(false);
+}
+
+export function animateWing(actor: Phaser.GameObjects.Image, cycles: number) {
+  const frame = Math.floor(cycles * 12) % 12;
+  if (actor.texture.key === 'surface-species' && Number(actor.frame.name) !== frame) actor.setFrame(frame);
 }
 
 export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { journey } = tools;
   const { rover } = journey;
-  const texture = withCanvasTexture(scene, 'surface-species', 320, 144, (ctx) => paintSpecies(ctx, rover.world));
-  const sprite = (depth: number) => scene.add.image(0, 0, texture).setDepth(depth).setVisible(false);
-  const creatures = Array.from({ length: 6 }, (_, i) => sprite(i ? 0.2 : 4.5));
-  const reflection = rover.world.vehicle === 'Skimming' ? sprite(3).setFlipY(true).setTint(0xa2c8ff) : undefined;
+  const creatures = Array.from({ length: 6 }, (_, i) => creature(scene, i ? 0.2 : 4.5));
+  const reflection =
+    rover.world.vehicle === 'Skimming' ? creature(scene, 3).setFlipY(true).setTint(0x82accd) : undefined;
+  const rate = trails[rover.world.event].beat;
   let visible = false;
   let startled = 0,
     previous = 0;
@@ -99,19 +60,23 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const actor = creatures[i],
         lead = i === 0;
 
+      const beat = time * rate * (1 + i * 0.047) + i * 0.27;
       if (lead && guide) {
+        animateWing(actor, beat);
         const ahead = Math.min(scene.scale.width * 0.31, (142 + Math.sin(time * 1.6) * 17) * z);
         actor
           .setVisible(true)
           .setPosition(centre + guide * ahead, base - (rover.y + 98 + Math.sin(time * 2.7) * 11) * z)
-          .setDisplaySize(78 * z, (28 + 6 * Math.sin(time * 6)) * z)
+          .setDisplaySize(92 * z, 57.5 * z)
+          .setTint(0xffffff)
           .setFlipX(guide < 0)
           .setAngle(guide * 7 * Math.cos(time * 2.7))
           .setAlpha(0.92);
         continue;
       }
-      actor.setVisible(active && (i < 3 || light.detail));
+      actor.setVisible(active && (escort && ice ? i < 2 : i < 3 || light.detail));
       if (!actor.visible) continue;
+      animateWing(actor, beat);
       const p = time * (journey.plan.encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const fly = farewell
         ? -88 + 92 * Math.sin(p * 0.43)
@@ -129,10 +94,13 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
             : bond
               ? -22
               : 0;
-      const sx = centre + (fly + Math.sin(p) * (lead ? 95 : 52) + (i % 2 ? 1 : -1) * i * 42 - speed * 0.12 * i) * z;
+      // Stagger lanes in pairs. A narrow turn never compresses the whole sprite.
+      const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+      const spacing = escort && (migration || ice) ? span * (ice ? 0.35 : 0.29) : 120 * z;
+      const sx = centre + (fly + Math.sin(p) * (lead ? 42 : 19)) * z + lane * spacing;
       let sy =
         escort && ice
-          ? base + span * 0.12
+          ? base + span * (lead ? 0.085 : 0.05)
           : base -
             z *
               (120 +
@@ -142,15 +110,25 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
                 Math.cos(p * 1.6) * 26 +
                 startled * (90 + i * 15) -
                 storm * 45);
-      const size = escort && (ice || migration) && lead ? span * (ice ? 0.76 : 0.55) : z * (lead ? 112 : 64 - i * 5);
-      if (escort && migration) sy = Math.min(sy, base - (rover.y + 52) * z - size * 0.29);
+      const size =
+        escort && (ice || migration) && lead
+          ? span * (ice ? 0.46 : 0.5)
+          : escort && ice
+            ? span * 0.19
+            : z * (lead ? 112 : 68 - i * 5);
+      if (!ice || !escort) sy = Math.min(sy, base - (rover.y + 56) * z - size * 0.32);
+
+      const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
+      const width = size * (escort ? 1 : 0.8 + 0.2 * Math.abs(turn));
       actor
         .setPosition(sx, sy)
         .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
         .setFlipX(escort ? rover.direction < 0 : turn < 0)
-        .setDisplaySize(size * (escort ? 1 : 0.28 + 0.72 * Math.abs(turn)), size * (0.4 + 0.06 * Math.sin(p * 4)))
-        .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 1 : 0.72));
+        .setDisplaySize(width, size * 0.625)
+        .setTint(tint, tint, 0xacc5e7, 0xacc5e7)
+        .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
       if (lead && reflection && light.detail && !escort) {
+        animateWing(reflection, beat);
         reflection
           .setVisible(true)
           .setPosition(sx, base + (base - sy) * 0.41)

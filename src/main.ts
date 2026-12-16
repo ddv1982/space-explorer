@@ -14,6 +14,8 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game-root',
   width: 1280,
   height: 720,
+  // Follow browser refresh. Avoid dragging a stalled frame through ten input samples.
+  fps: { deltaHistory: 2, limit: 0 },
   transparent: false,
   backgroundColor: '#000011',
   // Smooth lines analytically and downsample power-of-two artwork with trilinear filtering.

@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
 import type { Light } from './light';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { filmImage } from '@/systems/flight/filmSprites';
 
 // Local effects share the field clock and atlas. The landscape pass handles
 // the far response. Only the active trail owns these sprites.
@@ -19,9 +18,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         .image(0, 0, dust ? 'surface-scenery' : 'transit', dust ? 5 : '0')
         .setDepth(-0.6)
         .setAngle(dust ? 9 : 31)
-    : ice || event === 'migration'
-      ? filmImage(scene, 3, -0.6)
-      : undefined;
+    : undefined;
   const cracks = ice ? scene.add.graphics().setDepth(3.2) : undefined;
   if (cracks) {
     // Pre-bake the fissures in local coordinates. Only the opacity pulses.
@@ -103,22 +100,12 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     if (!power) return;
     const mid = (heart - left) * z;
     if (vessel) {
-      if (buried) {
-        const lift = awake ? 1 : stage ? 0.68 : 0;
-        vessel
-          .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)
-          .setDisplaySize((dust ? 488 : 320) * z, (dust ? 405 : 265) * z)
-          .setTint(dust ? 0xffd5a5 : 0xffe6ac)
-          .setAlpha(power * (0.47 + 0.4 * lift));
-      } else {
-        const glide = Math.sin(t * 0.56);
-        vessel
-          .setPosition(mid + glide * 410 * z, base - (ice ? 55 : 262) * z + 26 * z * Math.sin(t * 1.1))
-          .setAngle(glide * 16 - 83)
-          .setDisplaySize(355 * z, 116 * z)
-          .setAlpha(power * (awake ? 0.78 : 0.4))
-          .setTint(colour);
-      }
+      const lift = awake ? 1 : stage ? 0.68 : 0;
+      vessel
+        .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)
+        .setDisplaySize((dust ? 488 : 320) * z, (dust ? 405 : 265) * z)
+        .setTint(dust ? 0xffd5a5 : 0xffe6ac)
+        .setAlpha(power * (0.47 + 0.4 * lift));
     }
   };
 }

@@ -1,18 +1,18 @@
 import { expect, test } from 'bun:test';
-import { coastline, plates } from '../src/scenes/surface/plates';
+import { coastline, plates, plateUrl } from '../src/scenes/surface/plates';
 import { crossings, landings, longitude } from '../src/systems/exploration/survey';
 
 function loader(initial: number) {
   const resident = new Set([plates[initial]]);
   const queued: string[] = [];
   const time = { now: 0 };
+  let send: (image: HTMLImageElement | null) => void;
   const scene = {
     time,
-    textures: { exists: (key: string) => resident.has(key), remove: (key: string) => resident.delete(key) },
-    load: {
-      image: (key: string) => queued.push(key),
-      isLoading: () => queued.length > 0,
-      start() {},
+    textures: {
+      addImage: (key: string) => resident.add(key),
+      exists: (key: string) => resident.has(key),
+      remove: (key: string) => resident.delete(key),
     },
   };
   const stream = coastline(
@@ -23,7 +23,11 @@ function loader(initial: number) {
         expect(resident.has(keys[0]) && resident.has(keys[2])).toBe(true);
       },
     } as never,
-    initial
+    initial,
+    (url, ready) => {
+      queued.push(plates[plates.findIndex((_, i) => plateUrl(1, i) === url)]);
+      send = ready;
+    }
   );
   return {
     time,
@@ -31,8 +35,8 @@ function loader(initial: number) {
     queued,
     resident,
     deliver(success = true) {
-      const key = queued.shift()!;
-      if (success) resident.add(key);
+      queued.shift();
+      send(success ? ({} as HTMLImageElement) : null);
     },
   };
 }

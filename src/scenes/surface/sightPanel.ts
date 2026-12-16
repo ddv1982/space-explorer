@@ -30,7 +30,7 @@ export function sightPanel(
     else options.push(h('p', {}, 'Restored · The change lasts between visits.'));
   } else {
     options.push(
-      h('p', {}, 'Travel to your landing lights. This shortcut restarts an unfinished circuit.'),
+      h('p', {}, 'Travel to your landing site. This shortcut restarts an unfinished circuit.'),
       key('Take shortcut', finish, 'ui-btn--primary')
     );
   }

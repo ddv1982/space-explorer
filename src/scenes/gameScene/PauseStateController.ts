@@ -37,7 +37,8 @@ interface PauseStateControllerConfig {
   shipSystems?: PauseShipSystemsPort;
   createOverlay?: (scene: Phaser.Scene, handlers: PauseOverlayHandlers) => PauseOverlayPort;
   playClick?: () => void;
-  setAudioPaused?: (paused: boolean) => void;
+  cleanup?: () => void;
+  onPauseChange?: (paused: boolean) => void;
 }
 
 const createUnavailableSaveSlotAdapter = (): PauseSaveSlotAdapter => ({
@@ -58,7 +59,8 @@ export class PauseStateController {
   private saveSlotAdapter: PauseSaveSlotAdapter = createUnavailableSaveSlotAdapter();
   private shipSystems: PauseShipSystemsPort | null = null;
   private playClick: (() => void) | null = null;
-  private setAudioPaused: ((paused: boolean) => void) | null = null;
+  private cleanup?: () => void;
+  private onPauseChange: ((paused: boolean) => void) | null = null;
 
   private manualPauseRequested = false;
   private gameplayPaused = false;
@@ -78,7 +80,8 @@ export class PauseStateController {
     this.saveSlotAdapter = config.saveSlotAdapter ?? createUnavailableSaveSlotAdapter();
     this.shipSystems = config.shipSystems ?? null;
     this.playClick = config.playClick ?? (() => audioManager.playUi());
-    this.setAudioPaused = config.setAudioPaused ?? ((paused) => audioManager.setPaused('gameplay', paused));
+    this.cleanup = config.cleanup;
+    this.onPauseChange = config.onPauseChange ?? ((paused) => audioManager.setPaused('gameplay', paused));
 
     this.manualPauseRequested = false;
     this.gameplayPaused = false;
@@ -106,8 +109,10 @@ export class PauseStateController {
 
   destroy(): void {
     if (this.gameplayPaused) {
-      this.setAudioPaused?.(false);
+      this.onPauseChange?.(false);
     }
+    this.cleanup?.();
+    this.cleanup = undefined;
     this.pauseOverlay?.destroy();
 
     this.pauseOverlay = null;
@@ -118,7 +123,7 @@ export class PauseStateController {
     this.saveSlotAdapter = createUnavailableSaveSlotAdapter();
     this.shipSystems = null;
     this.playClick = null;
-    this.setAudioPaused = null;
+    this.onPauseChange = null;
     this.manualPauseRequested = false;
     this.gameplayPaused = false;
     this.statusMessage = '';
@@ -232,7 +237,7 @@ export class PauseStateController {
 
     if (this.gameplayPaused !== shouldPause) {
       this.gameplayPaused = shouldPause;
-      this.setAudioPaused?.(shouldPause);
+      this.onPauseChange?.(shouldPause);
 
       if (shouldPause) {
         this.stopPlayerMotion?.();

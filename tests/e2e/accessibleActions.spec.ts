@@ -40,12 +40,16 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await expect(sheet).toBeHidden();
 
   await pressControl(page.getByRole('button', { name: 'NEW RUN', exact: true }));
-  await pressControl(page.getByRole('button', { name: 'Skip intro' }));
+  const skip = page.getByRole('button', { name: 'Skip intro' });
+  await expect(skip).toBeVisible();
+  const cinema = await page
+    .locator('.crossing__action:visible')
+    .evaluateAll((buttons) => buttons.map((b) => [b.clientWidth, b.clientHeight]));
+  expect(cinema).toHaveLength(2);
+  expect(cinema[0]).toEqual(cinema[1]);
+  await pressControl(skip);
   await waitForScene(page, 'Game');
 
-  // Phaser JustDown only sees Escape if it is still held on a game frame.
-  // A Playwright press() is down+up between frames, so the toggle never
-  // fires. Mobile pause is the HUD tap, same as the other browser specs.
   const mobile = test.info().project.name.includes('mobile');
   if (mobile) {
     const viewport = page.viewportSize();

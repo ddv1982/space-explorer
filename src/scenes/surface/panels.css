@@ -95,3 +95,90 @@
     display: none;
   }
 }
+
+.field__position,
+.field__guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--control-gap);
+}
+.field__position {
+  font: 14px/1.2 var(--f-mono);
+  color: var(--t-gold);
+  margin-bottom: var(--control-gap);
+}
+.field__position span:last-child {
+  white-space: nowrap;
+  color: var(--t-secondary);
+}
+.field__views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--control-gap);
+}
+.field__guide {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.field__guide summary {
+  min-height: var(--control-size);
+  color: var(--t-key);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: var(--key-tracking);
+  cursor: pointer;
+}
+.field__guide summary::-webkit-details-marker {
+  display: none;
+}
+.field__guide summary span {
+  margin-left: auto;
+  color: var(--t-secondary);
+  font: 14px var(--f-mono);
+}
+.field__guide summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+  margin-inline: 5px;
+}
+.field__guide[open] summary::after {
+  transform: rotate(225deg);
+}
+.field__guide summary:focus-visible {
+  outline: 2px solid var(--c-cyan-bright);
+}
+.field__guide p {
+  margin-block: var(--control-gap);
+}
+.field__recall.ui-btn {
+  margin-top: var(--control-gap);
+  --fill: rgb(7 20 34 / 94%);
+}
+
+/* Keep Recall in the first view on landscape phones. The expanded guide
+   can scroll inside the panel, without shrinking any touch targets. */
+@container layer (height < 460px) and (width >= 460px) {
+  .field__panel:has(.field__views) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+  }
+  .field__views {
+    display: contents;
+  }
+  .field__panel:has(.field__views) > :is(.ui-heading, .field__position, .ui-btn--primary, details[open]),
+  .field__views + button:has(+ details),
+  .field__guide[open] + .field__recall {
+    grid-column: 1 / -1;
+  }
+  .field__position,
+  .field__recall.ui-btn {
+    margin: 0;
+  }
+}

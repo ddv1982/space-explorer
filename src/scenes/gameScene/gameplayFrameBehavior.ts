@@ -46,6 +46,7 @@ interface FrameSystems {
   };
   shipSystems: Pick<
     ShipSystemsRuntime,
+    | 'wingman'
     | 'getSystems'
     | 'getGun'
     | 'getHomeGun'
@@ -172,6 +173,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       volleyIndex,
       chainMultiplier,
       origin: shotOrigin,
+      wingman: shipSystems.wingman,
       direction: shotDirection,
       speed: shotSpeed,
       findTarget: delegate.findBulletTarget,
