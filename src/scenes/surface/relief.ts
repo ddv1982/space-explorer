@@ -203,21 +203,61 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     light: world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1),
   }));
   let sector = -1;
+  const projection = { left: 0, base: 0, z: 0 };
+  // Reuse the existing colour target for the slow daylight cycle when
+  // parked. Weather, sky and wildlife continue at the display cadence.
+  const stillFrame = scene.add.image(0, 0, world.texture).setDepth(1).setOrigin(0).setVisible(false);
+  let quiet = 0,
+    lastX = NaN,
+    lastY = NaN,
+    lastScale = NaN,
+    lastMask = -1,
+    lastSun = 0,
+    held = 0;
+
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
     lastHeight = viewHeight;
-  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
+  return (_left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
-    if (!w || !h) return { left, base, z };
+    if (!w || !h) return projection;
     const ratio = renderRatio(w, h);
     const tw = Math.round(w * ratio),
       th = Math.round(h * ratio);
     if (lastWidth !== w || lastHeight !== h || world.width !== tw || world.height !== th) {
       if (world.width !== tw || world.height !== th) world.resize(tw, th);
       world.setDisplaySize(w, h);
+      quiet = 0;
       lastWidth = w;
       lastHeight = h;
     }
+    const settled =
+      lastX === rover.x &&
+      lastY === rover.y &&
+      lastScale === z &&
+      deploy === 1 &&
+      lastMask === mask &&
+      lighting.flash < 0.001 &&
+      Math.abs(lastSun - lighting.sun) < 0.002;
+    quiet = settled ? quiet + 1 : 0;
+    if (quiet > 150 && held < 3) {
+      held++;
+      if (!stillFrame.visible) {
+        world.setVisible(false);
+        stillFrame.setDisplaySize(w, h).setVisible(true);
+      }
+      return projection;
+    }
+    held = 0;
+    if (stillFrame.visible) {
+      stillFrame.setVisible(false);
+      world.setVisible(true);
+    }
+    lastX = rover.x;
+    lastY = rover.y;
+    lastScale = z;
+    lastMask = mask;
+    lastSun = lighting.sun;
     const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);
     if (index !== sector) {
       sector = index;
@@ -292,6 +332,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     cam.project(x, y, 0, q);
     const zoom = (z * distance) / q.z;
 
-    return { base: (q.y * h) / th + y * 100 * zoom, left: rover.x - (q.x * w) / tw / zoom, z: zoom };
+    projection.base = (q.y * h) / th + y * 100 * zoom;
+    projection.left = rover.x - (q.x * w) / tw / zoom;
+    projection.z = zoom;
+    return projection;
   };
 }

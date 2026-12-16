@@ -1,5 +1,5 @@
 import { trailArt } from './trailArt';
-import { wonder } from '@/config/horizons';
+import { flags } from '@/config/discoveries';
 import type { Journey } from '@/systems/exploration/journey';
 import Phaser from 'phaser';
 import { hullTint } from '@/config/mastery';
@@ -73,18 +73,18 @@ export function surfaceVista(
     let left = rover.x - (w * 0.46) / z;
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
-    const conditions = weatherLayer(rover.x, time, !!(mask & 32), arrival);
+    const conditions = weatherLayer(rover.x, time, !!(mask & flags.station), arrival);
     const light = sky(
       hour,
       rover.x,
       1.12 - 0.1 * descent,
       time,
       conditions,
-      Math.max(trip.progress, Number(!!(mask & 32))),
+      Math.max(trip.progress, Number(!!(mask & flags.station))),
       1 - descent,
       inside,
       journey.inside,
-      journey.completed || !!(mask & (1 << wonder))
+      journey.completed || !!(mask & flags.wonder)
     );
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);

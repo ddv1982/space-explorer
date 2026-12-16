@@ -1,37 +1,31 @@
-import { trails } from '@/config/trails';
-import { circuit, wonder, wildlife, homecoming } from '@/config/horizons';
+import { flags, network, site } from '@/config/discoveries';
+import { fieldSurvey } from './fieldSurvey';
+import { notices } from './notices';
 import { Journey } from '@/systems/exploration/journey';
 import { refreshDashboard } from './dashboard';
 import type Phaser from 'phaser';
-import { atlas, roverPaint, regionalBook } from '@/config/atlas';
+import { readAtlas, roverPaint } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getShipHull, type ShipHullId } from '@/config/shipHulls';
-import { radioSetting } from '@/config/story/chapters';
-import { captionMs } from '@/systems/narrative/dialogue';
-import { minerals, surfaces } from '@/config/surfaces';
+import { surfaces } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { regions, type Region } from '@/config/regions';
 import { fieldLog } from './fieldLog';
 import type { Weather } from './navigation';
 import { Rover } from '@/systems/exploration/rover';
-import { offsetTo, cargo, route, siteName, target, landings, regionAt } from '@/systems/exploration/survey';
+import { cargo, route, landings, regionAt } from '@/systems/exploration/survey';
 import { h } from '@/ui/dom';
 import { prefersReducedMotion } from '@/utils/device';
-import { receiver } from '../cinematics/radio';
 import { key } from './key';
 import { controls } from './controls';
 import { surfaceScore } from './music';
 import { firstLamp } from './firstLamp';
 import { surfaceVista } from './vista';
 import { instrument } from './instruments';
-import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
-import { postcard, showPanel } from './panels';
+import { bearings, pauseOptions, postcard, showPanel } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
-import { createStoredPreference } from '@/storage/storedPreference';
-
-const bearings = createStoredPreference('space-explorer.bearings.v1', (value) => value !== false);
 
 export function expedition(
   scene: Phaser.Scene,
@@ -87,14 +81,10 @@ export function expedition(
   let mode: Mode = origin ? 'film' : 'landing';
   let hour = 10 + (level % 5);
   let time = 0,
-    arrival = 0,
-    eventTime = 99,
-    scanTime = 2,
-    noteTime = 0;
+    arrival = 0;
   let done = false;
 
   let refresh = 0;
-  let pass: HiddenPass | undefined;
 
   const music = surfaceScore(config.music.stage, world);
   audioManager.init();
@@ -118,83 +108,67 @@ export function expedition(
     return { update: (dt: number) => movie(dt, title), destroy };
   }
   const points = route(level);
-  const book = atlas();
-  const log = fieldLog(scene, level, run);
+  const snapshot = readAtlas();
+  const log = fieldLog(scene, level, run, snapshot);
   hud.telemetry.append(log.score);
-  const rover = new Rover(world, cargo(book), landings[region]);
-  const journey = new Journey(rover);
-  const trail = trails[world.event];
+  const rover = new Rover(world, cargo(snapshot.book), landings[region]);
+  const journey = new Journey(rover, hour);
+  hud.nav.hidden = !bearings.get();
+
   if (!still) {
     audioManager.flight.play('descent');
     if (!rover.spec.lift) audioManager.flight.prepare('touchdown');
   }
   audioManager.flight.prepare('recall');
-  const radio = receiver();
-  layer.append(radio.node);
-  const trip = fieldTrip(world, points[5], !!(log.mask & 32));
+  const messages = notices(layer, hud.note);
+  const { note } = messages;
+  const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const history = run ? getPlayerState(scene.registry) : undefined;
   const draw = surfaceVista(
     scene,
     rover,
     points,
     hull,
-    roverPaint(book).colour,
+    roverPaint(snapshot).colour,
     run,
     destination.weather,
     trip,
     journey,
     world.event === 'dawn'
-      ? (history ? (history.fieldwork?.claims ?? []) : regionalBook(book)).filter((m) => m & (4 | 32)).length
+      ? (history ? (history.fieldwork?.claims ?? []) : snapshot.all).filter((m) => m & network).length
       : 0
   );
-  const shelter =
-    history?.ferry === 'safe'
-      ? 'Lark answers. The children have painted your ship on the shelter wall.'
-      : history?.ferry === 'missing'
-        ? 'A count stops halfway through. The mooring light stays on.'
-        : undefined;
-  hud.nav.hidden = !bearings.get();
+  const survey = fieldSurvey(journey, points, trip, log, messages, history, {
+    board: () => recall(true),
+    tune,
+    junction: () => {
+      rover.speed = 0;
+      panel(
+        trip.plan.name,
+        h('p', {}, trip.plan.result),
+        key('Take the hidden pass', takePass, 'ui-btn--primary'),
+        key('Keep exploring', restore)
+      );
+    },
+    resetTrack: () => {
+      hud.clear();
+      audioManager.playDiscoveryNote(world.chord[0] - 12, 0.44);
+      refresh = 0;
+    },
+  });
   function dashboard() {
-    refreshDashboard(hud, rover, points, nearby(), nextSite(), log.mask, hour, trip, journey);
-    if (pass) {
-      hud.nav.textContent =
-        'Hidden pass  ' + (pass.direction > 0 ? '▶' : '◀') + ' ' + Math.round(pass.remaining(rover.x) / 10) + ' m';
-      hud.scan.textContent = 'Exit';
-    }
-  }
-  function changeTrack(x: number) {
-    rover.relocate(x);
-    hud.clear();
-    refresh = 0;
-    audioManager.playDiscoveryNote(world.chord[0] - 12, 0.44);
-    // Keep the new ground separate from the tracks on the old road.
-    draw(time, hour, eventTime, 2, log.journal, 0, false, false);
-  }
-  function exitPass(back: boolean) {
-    if (!pass) return;
-    const goal = back ? pass.from : pass.destination;
-    pass = undefined;
-    changeTrack(goal);
-    dashboard();
-    note(
-      regions[world.event][regionAt(goal)],
-      back ? 'Back on the main route.' : 'The passage opens. Scan to investigate.'
-    );
+    refreshDashboard(hud, journey, survey.guide(hour), log.mask, hour);
   }
   function takePass() {
     restore();
-    if (pass) return exitPass(true);
-    journey.shortcut();
-    pass = hiddenPass(rover.x, points);
-    changeTrack(pass.mouth);
-    rover.direction = pass.direction;
+    survey.takePass();
     dashboard();
-    note(
-      trip.plan.name,
-      pass.direction > 0
-        ? 'Follow the light east. Exit returns to the main route.'
-        : 'Follow the light west. Exit returns to the main route.'
-    );
+  }
+  function scan() {
+    const onTrail = journey.onTrail;
+    survey.interact(hour);
+    if (!onTrail && journey.onTrail) hud.clear();
+    refresh = 0;
   }
   function land() {
     if (arrival < 1) audioManager.flight.stop();
@@ -207,7 +181,7 @@ export function expedition(
       regions[world.event][regionAt(rover.x)],
       regionAt(rover.x) === 1 && trip.progress < 1
         ? trip.plan.name + ' · ' + trip.clue
-        : 'Travel either way and circle back to your landing lights. Recall is always available.',
+        : 'Circle back to your landing lights or recall anywhere.',
       5
     );
   }
@@ -224,34 +198,25 @@ export function expedition(
     );
   }
   function leave(boarding: boolean) {
-    if (pass) exitPass(true);
+    if (survey.pass) survey.endPass(true);
     restore();
     journey.leave();
     mode = 'recall';
-    hud.note.hidden = hud.bar.hidden = radio.node.hidden = true;
+    hud.bar.hidden = true;
+    messages.clear();
     hud.skip.hidden = false;
     hud.skip.textContent = 'Skip departure';
-    audioManager.speech.stop();
     if (boarding) {
       rover.relocate(rover.landing);
-      const award = log.recover(homecoming);
+      const award = log.recover(site.homecoming);
       note(
         getShipHull(hull).name + ' · Welcome back',
         (journey.lapped ? 'Full circuit logged. ' : '') + 'Survey data aboard.' + (award ? '  ' + award : ''),
         2.6
       );
-      chime(0);
+      audioManager.playDiscoveryNote(world.chord[0], 0.42);
     }
     if (!still) audioManager.flight.play('recall');
-  }
-  function note(name: string, body: string, duration = 6) {
-    if (!radio.node.hidden) {
-      audioManager.speech.stop();
-      radio.node.hidden = true;
-    }
-    hud.note.replaceChildren(h('strong', {}, name), h('span', {}, body));
-    hud.note.hidden = false;
-    noteTime = duration;
   }
   function panel(name: string, ...parts: HTMLElement[]) {
     mode = 'panel';
@@ -271,41 +236,7 @@ export function expedition(
     audioManager.setPaused('gameplay', true);
     panel(
       world.title,
-      h(
-        'p',
-        {},
-        'Move with A/D or arrows. Hold S to brake, Space to boost, E to scan. ' +
-          (world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
-          'T changes time. P opens the camera. Stop to hide the controls. Tap to wake them.'
-      ),
-      h(
-        'p',
-        {},
-        'Landing lights  ' +
-          (journey.home < 0 ? '◀ ' : '▶ ') +
-          Math.round(Math.abs(journey.home) / 10) +
-          ' m · Watch for twin lamps to enter ' +
-          trail.name +
-          '.'
-      ),
-      key('Resume', restore, 'ui-btn--primary'),
-      key(journey.wideView ? 'Standard camera' : 'Wide camera', () => {
-        journey.wideView = !journey.wideView;
-        restore();
-      }),
-      key(hud.nav.hidden ? 'Show bearings' : 'Hide bearings', () => {
-        bearings.set(!!hud.nav.hidden);
-        hud.nav.hidden = !hud.nav.hidden;
-        restore();
-      }),
-      ...(!journey.onTrail && trip.progress === 1
-        ? [
-            key(
-              pass ? 'Leave pass' : regionAt(rover.x) === 2 ? 'Return through the pass' : 'Take the hidden pass',
-              takePass
-            ),
-          ]
-        : []),
+      ...pauseOptions(hud, journey, trip.progress === 1, !!survey.pass, restore, takePass),
       key('Recall ship', () => recall())
     );
   }
@@ -317,11 +248,12 @@ export function expedition(
         config.planetName,
         () => {
           hour = nextHour(hour);
-          draw(time, hour, eventTime, 2, log.journal, arrival, false, false, !!pass);
+          render();
           dashboard();
         },
         () => {
-          hud.modal.hidden = hud.bar.hidden = hud.note.hidden = radio.node.hidden = true;
+          hud.modal.hidden = hud.bar.hidden = true;
+          messages.clear();
           mode = 'hidden';
           layer.onclick = (event) => {
             if (event.target === layer) restore();
@@ -331,125 +263,34 @@ export function expedition(
       )
     );
   }
-  function find(index: number) {
-    const fresh = !(log.mask & (1 << index));
-    const award = log.recover(index);
-    if (index === 3 || index === 4) rover.kit = cargo(atlas());
-    if (index === 2 || index === 5) {
-      eventTime = 0;
-      audioManager.setMusicIntensity(0.75);
-      if (index === 2 && radioSetting.get() !== 'off') {
-        radio.speak(world.line);
-        hud.note.hidden = true;
-        noteTime = captionMs(world.line) / 1000;
-        return;
-      }
-    }
-    const label = siteName(world, index);
-    const detail =
-      index === 6
-        ? (world.event === 'beacon' && shelter) || regions[world.event][5]
-        : index === 5
-          ? (world.event === 'beacon' && shelter) || trip.plan.result + ' Hidden pass open in Pause.'
-          : index < 3
-            ? world.log[index]
-            : minerals[world.samples[index - 3]];
-    note((fresh ? 'Recovered · ' : '') + label + (award ? '  /  ' + award : ''), detail);
-  }
-  function tune() {
+  function tune(complete: () => void) {
     const device = instrument(
       world,
       level,
       hour,
       (newHour) => {
         hour = newHour;
-        draw(time, hour, eventTime, 2, log.journal, arrival, false, false);
+        render();
       },
       () => {
         restore();
-        find(2);
+        complete();
       }
     );
     panel(world.task, device, key('Keep exploring', restore));
   }
-  function nextSite() {
-    if (regionAt(rover.x) === 1 && !(log.mask & 32)) return 5;
-    return target(points, rover.x, log.mask);
-  }
-  function nearby() {
-    if (trip.inRange(rover.x)) return 5;
-    return points.findIndex(
-      (x, i) => (i !== 5 || trip.progress === 1) && Math.abs(rover.x - x) < 155 + rover.kit.Resonance * 14
+  function render(boost = false) {
+    draw(
+      time,
+      hour,
+      still && survey.eventTime < 14 ? 7 : survey.eventTime,
+      still ? 2 : survey.scanTime,
+      log.journal,
+      arrival,
+      mode === 'recall',
+      boost,
+      !!survey.pass
     );
-  }
-  function chime(i: number) {
-    audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
-  }
-  function discover(index: number, name: string, text: string) {
-    const award = log.recover(index);
-    note(name + (award ? '  /  ' + award : ''), text);
-    chime(1);
-    refresh = 0;
-  }
-  function scan() {
-    if (pass) return exitPass(true);
-    refresh = 0;
-    if (journey.onTrail) {
-      journey.leave();
-      note('Main route', 'Follow the coast back to your ship or continue your survey.', 3);
-      return;
-    }
-    if (journey.canBoard) return recall(true);
-    if (journey.fork >= 0) {
-      journey.enter();
-      hud.clear();
-      note(trail.name, trail.clue);
-      chime(0);
-      return;
-    }
-    if (journey.guest) return discover(wildlife, trail.species, trail.behaviour);
-    const index = nearby();
-    scanTime = 0;
-    audioManager.playDiscoveryNote(world.chord[Math.max(0, index) % 3], 0.65);
-    if (index < 0) {
-      const next = nextSite();
-      if (next < 0)
-        note(
-          'Main survey complete',
-          'Look for twin lamps on a side trail or study the wildlife west of the first landing.'
-        );
-      else if (next === 5) note(trip.plan.name, (offsetTo(rover.x, trip.x) < 0 ? 'West · ' : 'East · ') + trip.clue);
-      else
-        note(
-          siteName(world, next),
-          offsetTo(rover.x, points[next]) > 0 ? 'Signal to the right ›' : '‹ Signal to the left',
-          3
-        );
-      return;
-    }
-    if (index === 5 && trip.progress === 1) {
-      rover.speed = 0;
-      panel(
-        trip.plan.name,
-        h('p', {}, trip.plan.result),
-        key('Take the hidden pass', takePass, 'ui-btn--primary'),
-        key('Keep exploring', restore)
-      );
-      return;
-    }
-    if (index === 5) {
-      const result = trip.observe(rover, hour);
-      if (result !== 'restored') {
-        const direction = trip.x < rover.x ? 'West' : 'East';
-        note(trip.plan.name, (result === 'retry' ? '' : direction + ' · ') + trip.clue);
-        return;
-      }
-    }
-    rover.speed = 0;
-    if (index === 2 && !(log.mask & 4)) {
-      if ((log.mask & 3) !== 3) note('Two links required', 'Scan both earlier landmarks to power this relay.');
-      else tune();
-    } else find(index);
   }
   function update(dt: number) {
     if (done || mode === 'panel') return;
@@ -474,26 +315,11 @@ export function expedition(
         input,
         world.event === 'gravity' &&
           !journey.onTrail &&
-          (eventTime < 12 || (trip.progress > 0 && trip.progress < 1 && Math.abs(points[5] - rover.x) < 520))
+          (survey.eventTime < 12 ||
+            (trip.progress > 0 && trip.progress < 1 && Math.abs(points[site.station] - rover.x) < 520))
       );
-      hud.rest(dt, Math.abs(rover.speed) < 1 && !input.lift && !!radio.node.hidden && !!hud.note.hidden);
-      if (pass) {
-        const left = pass.remaining(rover.x);
-        if (left <= 0 || left > 695) exitPass(left > 695);
-      } else {
-        const event = journey.step(dt, hour, chime);
-        const here = regionAt(rover.x);
-        if (!journey.onTrail && log.visit(here) && radio.node.hidden)
-          note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);
-        if (event === 'circuit')
-          discover(circuit, 'Full circuit', 'Your landing lights are ahead. Board here or keep exploring.');
-        if (event === 'wonder') {
-          discover(wonder, trail.name, trail.memory);
-          eventTime = 0;
-          audioManager.setMusicIntensity(0.75);
-        }
-        if (event === 'exit' && hud.note.hidden) note('Main route', regions[world.event][here], 2);
-      }
+      hud.rest(dt, Math.abs(rover.speed) < 1 && !input.lift && messages.quiet);
+      survey.drive(dt, hour);
       if (!still) hour = (hour + dt / 15) % 24;
       refresh -= dt;
       if (refresh <= 0) {
@@ -501,24 +327,9 @@ export function expedition(
         dashboard();
       }
     }
-    eventTime += dt;
-    scanTime += dt;
-    noteTime -= dt;
-    if (noteTime <= 0 && !audioManager.speech.speaking) {
-      radio.node.hidden = hud.note.hidden = true;
-    }
-    if (eventTime >= 14 && eventTime - dt < 14) audioManager.setMusicIntensity(0.35);
-    draw(
-      time,
-      hour,
-      still && eventTime < 14 ? 7 : eventTime,
-      still ? 2 : scanTime,
-      log.journal,
-      arrival,
-      mode === 'recall',
-      boost,
-      !!pass
-    );
+    survey.tick(dt);
+    messages.tick(dt);
+    render(boost);
   }
   return { update, destroy };
 }

@@ -1,14 +1,16 @@
 import { type Mineral, type Surface, surfaces } from '@/config/surfaces';
 import { regions, type Region } from '@/config/regions';
+import { site, links } from '@/config/discoveries';
 import { createSeededRandom } from '@/utils/seededRandom';
 
 export const landings = [0, 6100, 11800] as const;
-export const regionAt = (x: number): Region => (x < 5100 ? 0 : x < 10800 ? 1 : 2);
 
 // Ten terrain strips close the route. Positions stay bounded even on long drives.
 export const circumference = 20480;
 export const westEdge = -3072;
 export const extent = westEdge + circumference;
+export const crossings = [5100, 10800, extent] as const;
+export const regionAt = (x: number): Region => (x < crossings[0] ? 0 : x < crossings[1] ? 1 : 2);
 export function longitude(x: number) {
   return x - circumference * Math.floor((x - westEdge) / circumference);
 }
@@ -51,7 +53,7 @@ export function siteName(world: Surface, i: number) {
 export function target(points: number[], x: number, mask: number) {
   let nearest = -1;
   for (let i = 0; i < points.length; i++) {
-    if (mask & (1 << i) || (i === 2 && (mask & 3) !== 3)) continue;
+    if (mask & (1 << i) || (i === site.relay && (mask & links) !== links)) continue;
     if (nearest < 0 || Math.abs(offsetTo(x, points[i])) < Math.abs(offsetTo(x, points[nearest]))) nearest = i;
   }
   return nearest;

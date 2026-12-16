@@ -1,0 +1,180 @@
+import { flags, links, site } from '@/config/discoveries';
+import { regions } from '@/config/regions';
+import { minerals } from '@/config/surfaces';
+import { radioSetting } from '@/config/story/chapters';
+import { audioManager } from '@/systems/AudioManager';
+import type { Journey } from '@/systems/exploration/journey';
+import { guidance } from '@/systems/exploration/guidance';
+import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
+import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
+import type { FieldTripState } from '@/systems/exploration/fieldTrip';
+import type { PlayerStateData } from '@/systems/PlayerState';
+import type { fieldLog } from './fieldLog';
+import type { notices } from './notices';
+
+interface SurveyActions {
+  board(): void;
+  tune(done: () => void): void;
+  junction(): void;
+  resetTrack(): void;
+}
+
+export function fieldSurvey(
+  journey: Journey,
+  points: number[],
+  trip: FieldTripState,
+  log: ReturnType<typeof fieldLog>,
+  messages: ReturnType<typeof notices>,
+  history: PlayerStateData | undefined,
+  actions: SurveyActions
+) {
+  const { rover, plan } = journey;
+  const { world } = rover;
+  const { note } = messages;
+  const shelter =
+    world.event !== 'beacon'
+      ? undefined
+      : history?.ferry === 'safe'
+        ? 'Lark answers. The children have painted your ship on the shelter wall.'
+        : history?.ferry === 'missing'
+          ? 'A count stops halfway through. The mooring light stays on.'
+          : undefined;
+  let pass: HiddenPass | undefined;
+  let eventTime = 99,
+    scanTime = 2;
+  function chime(i: number) {
+    audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
+  }
+  function guide(hour: number) {
+    return guidance(journey, points, log.mask, hour, trip, pass, log.journal);
+  }
+  function recover(index: number, name: string, text: string) {
+    const award = log.recover(index);
+    if (index === site.station || index === site.relay || index === site.wonder) {
+      eventTime = 0;
+      audioManager.setMusicIntensity(0.75);
+    }
+    if (index === site.relay && radioSetting.get() !== 'off') return messages.speak(world.line);
+    note(name + (award ? '  /  ' + award : ''), text);
+  }
+  function endPass(back: boolean) {
+    if (!pass) return;
+    const goal = back ? pass.from : pass.destination;
+    pass = undefined;
+    rover.relocate(goal);
+    actions.resetTrack();
+    note(
+      regions[world.event][regionAt(goal)],
+      back ? 'Back on the main route.' : 'The passage opens. Scan to investigate.'
+    );
+  }
+  function takePass() {
+    if (pass) return endPass(true);
+    journey.shortcut();
+    pass = hiddenPass(rover.x, points);
+    rover.relocate(pass.mouth);
+    rover.direction = pass.direction;
+    actions.resetTrack();
+    note(trip.plan.name, 'Follow the light ' + (pass.direction > 0 ? 'east' : 'west') + '. Exit turns back.');
+  }
+  function report(event: ReturnType<Journey['step']>) {
+    if (event === 'next') note(plan.name, journey.current[2], 4);
+    if (event === 'wonder') recover(site.wonder, plan.name, plan.memory);
+    if (event === 'circuit')
+      recover(site.circuit, 'Full circuit', 'Your landing lights are ahead. Board here or keep exploring.');
+    if (event === 'exit' && messages.quiet) note('Main route', regions[world.event][regionAt(rover.x)], 2);
+  }
+  function interact(hour: number) {
+    const focus = guide(hour);
+    scanTime = 0;
+    switch (focus.action) {
+      case 'exit':
+        return endPass(true);
+      case 'board':
+        return actions.board();
+      case 'pass':
+        return actions.junction();
+      case 'leave':
+        journey.leave();
+        return note('Main route', 'Follow your bearings or return to the ship.', 3);
+      case 'enter': {
+        journey.enter();
+        note(plan.name, journey.current[2]);
+        if (journey.current[1] === 'note')
+          plan.steps.forEach(([offset], i) =>
+            audioManager.playDiscoveryNote(world.chord[Math.sign(offset) + 1], 0.45, i * 0.55)
+          );
+        else chime(0);
+        return;
+      }
+      case 'study':
+        chime(1);
+        return recover(site.wildlife, plan.species, plan.behaviour);
+      case 'listen':
+        return report(journey.advance(chime));
+      case 'hint':
+        chime(0);
+        return note('Bearing', focus.hint, 4);
+      case 'site':
+        break;
+    }
+    const index = focus.index;
+    audioManager.playDiscoveryNote(world.chord[index % 3], 0.65);
+    if (index === site.station) {
+      if (trip.progress === 1) {
+        rover.speed = 0;
+        return actions.junction();
+      }
+      const result = trip.observe(rover, hour);
+      if (result !== 'restored') return note(trip.plan.name, result === 'retry' ? trip.clue : guide(hour).hint);
+    }
+    rover.speed = 0;
+    const name = siteName(world, index);
+    if (index === site.relay && !(log.mask & flags.relay)) {
+      if ((log.mask & links) !== links) return note(name, focus.hint);
+      return actions.tune(() => recover(index, name, world.log[index]));
+    }
+    const detail =
+      index === site.secret
+        ? (shelter ?? regions[world.event][5])
+        : index === site.station
+          ? (shelter ?? trip.plan.result + ' Hidden pass open in Pause.')
+          : index < site.sampleA
+            ? world.log[index]
+            : minerals[world.samples[index - site.sampleA]];
+    recover(index, name, detail);
+    if (index === site.sampleA || index === site.sampleB) rover.kit = cargo(log.book);
+  }
+  return {
+    guide,
+    interact,
+    takePass,
+    endPass,
+    get pass() {
+      return pass;
+    },
+    get eventTime() {
+      return eventTime;
+    },
+    get scanTime() {
+      return scanTime;
+    },
+    drive(dt: number, hour: number) {
+      if (pass) {
+        const left = pass.remaining(rover.x);
+        if (left <= 0 || left > 695) endPass(left > 695);
+        return;
+      }
+      const event = journey.step(dt, hour, chime);
+      const here = regionAt(rover.x);
+      if (!journey.onTrail && log.visit(here) && messages.quiet)
+        note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);
+      report(event);
+    },
+    tick(dt: number) {
+      eventTime += dt;
+      scanTime += dt;
+      if (eventTime >= 14 && eventTime - dt < 14) audioManager.setMusicIntensity(0.35);
+    },
+  };
+}

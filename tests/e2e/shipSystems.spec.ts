@@ -529,8 +529,11 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     await click('Land on ' + planet);
     await page.getByRole('button', { name: /Fly to / }).click();
     await click('Skip landing');
-    const vehicle = (await snapshot(page)).objects.find((o) => o.textureKey === 'surface-vehicle');
+    const { objects } = await snapshot(page);
+    const vehicle = objects.find((o) => o.textureKey === 'surface-vehicle');
     expect(vehicle?.frameName).toBe(String(frame));
+    // Both pads are outside the habitat. Newly pooled sprites must not flash at the canvas origin.
+    expect(objects.some((o) => o.textureKey === 'surface-species' && o.visible)).toBe(false);
     const controls = page.locator('.field__drive button');
     await expect(controls.first()).toBeInViewport({ ratio: 1 });
     await expect(controls.last()).toBeInViewport({ ratio: 1 });

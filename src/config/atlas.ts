@@ -1,32 +1,62 @@
 import { createStoredPreference } from '@/storage/storedPreference';
-import { chartedWorld, discoveries, updateChart, wonder } from './horizons';
+import { flags, original, site, allDiscoveries } from './discoveries';
 import { surveysFound } from './expedition';
 
-// One five-bit field per world. Bits 0–2 are the landmarks, bits 3–4 are samples.
-// A found lighthouse (bit 2) also owns that world's voice recording.
-const journal = createStoredPreference('space-explorer.atlas.v1', (value) =>
-  Array.from({ length: 14 }, (_, i) => {
-    const n: unknown = Array.isArray(value) ? value[i] : 0;
-    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 31 ? n : 0;
-  })
-);
-
-export function atlas() {
-  const local = journal.get();
-  const saved = journal.reload();
-  for (let i = 0; i < saved.length; i++) saved[i] |= local[i];
-  return saved;
+// Three generations of journals retain their exact localStorage layouts.
+// Read once per view, and merge concurrent changes before writing a single key.
+function journal(key: string, limit: number) {
+  const store = createStoredPreference('space-explorer.' + key + '.v1', (value) =>
+    Array.from({ length: 14 }, (_, i) => {
+      const bits: unknown = Array.isArray(value) ? value[i] : 0;
+      return typeof bits === 'number' && Number.isInteger(bits) && bits >= 0 && bits <= limit ? bits : 0;
+    })
+  );
+  function read() {
+    const local = store.get(),
+      saved = store.reload();
+    for (let i = 0; i < saved.length; i++) saved[i] |= local[i];
+    return saved;
+  }
+  return {
+    read,
+    add(level: number, bits: number) {
+      const book = read();
+      book[level - 1] |= bits;
+      store.set(book);
+    },
+  };
 }
-
-export function recordDiscovery(level: number, index: number) {
-  const book = atlas();
-  book[level - 1] |= 1 << index;
-  journal.set(book);
-  return book;
-}
+const landmarks = journal('atlas', original);
+const regions = journal('regional', 3);
+const horizons = journal('horizons', 63);
+export const atlas = landmarks.read;
 
 export function surveyTotal(book: number[]) {
   return book.reduce((sum, mask) => sum + surveysFound(mask), 0);
+}
+export function charted(prior: number, chart = 0) {
+  return (
+    1 | (chart << 1) | (prior & (flags.second | flags.station) ? 2 : 0) | (prior & (flags.relay | flags.secret) ? 4 : 0)
+  );
+}
+export function readAtlas() {
+  const book = atlas(),
+    regional = regions.read(),
+    extra = horizons.read();
+  const all = book.map(
+    (mask, i) => mask | (regional[i] << site.station) | ((extra[i] << site.wonder) & allDiscoveries)
+  );
+  const ports = all.map((mask, i) => charted(mask, extra[i] >> 4));
+  return { book, all, ports, total: surveyTotal(book) };
+}
+export type Atlas = ReturnType<typeof readAtlas>;
+export function chartRegion(level: number, region: number) {
+  if (region) horizons.add(level, 1 << (region + 3));
+}
+export function logRegion(level: number, index: number) {
+  if (index < site.station) landmarks.add(level, 1 << index);
+  else if (index < site.wonder) regions.add(level, 1 << (index - site.station));
+  else horizons.add(level, 1 << (index - site.wonder));
 }
 
 export const finishes = [
@@ -39,44 +69,14 @@ export const finishes = [
 const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
   typeof v === 'number' && Number.isInteger(v) && finishes[v] ? v : 0
 );
-export function paintUnlocked(i: number, book: number[]) {
+export function paintUnlocked(i: number, { ports, total }: Atlas) {
   const finish = finishes[i];
-  return finish?.name === 'Horizon'
-    ? chartedWorld(regionalBook(book))
-    : !!finish && finish.required <= surveyTotal(book);
+  return finish?.name === 'Horizon' ? ports.includes(7) : !!finish && finish.required <= total;
 }
-export function roverPaint(book: number[]) {
-  const chosen = finishes[paint.get()];
-  return paintUnlocked(paint.get(), book) ? chosen : finishes[0];
+export function roverPaint(book: Atlas) {
+  const i = paint.get();
+  return paintUnlocked(i, book) ? finishes[i] : finishes[0];
 }
-export function choosePaint(i: number) {
-  if (paintUnlocked(i, atlas())) paint.set(i);
-}
-
-// Keep the original journal and its 70-discovery rewards readable by older versions.
-const extras = createStoredPreference('space-explorer.regional.v1', (value) =>
-  Array.from({ length: 14 }, (_, i) => {
-    const mask = Array.isArray(value) ? value[i] : 0;
-    return Number.isInteger(mask) && mask >= 0 && mask <= 3 ? Number(mask) : 0;
-  })
-);
-export function regionalBook(book = atlas()) {
-  const local = extras.get(),
-    saved = extras.reload();
-  const extra = discoveries();
-  return book.map((mask, i) => mask | ((local[i] | saved[i]) << 5) | extra[i]);
-}
-export function regionalMask(level: number) {
-  return regionalBook()[level - 1];
-}
-export function logRegion(level: number, index: number) {
-  if (index >= wonder) updateChart(level, 1 << (index - wonder));
-  else if (index < 5) recordDiscovery(level, index);
-  else {
-    const local = extras.get(),
-      saved = extras.reload();
-    saved[level - 1] |= 1 << (index - 5);
-    extras.set(saved.map((mask, i) => mask | local[i]));
-  }
-  return regionalMask(level);
+export function choosePaint(i: number, book: Atlas) {
+  if (paintUnlocked(i, book)) paint.set(i);
 }

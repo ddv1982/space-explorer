@@ -1,47 +1,64 @@
 import type Phaser from 'phaser';
-import { extent, offsetTo } from '@/systems/exploration/survey';
+import { crossings, offsetTo, regionAt } from '@/systems/exploration/survey';
 
-export const west = 'surface-sky';
-export const front = 'surface-front';
-export const east = 'surface-refuge';
-const plates = [west, front, east];
-const crossings = [5100, 10800, extent];
+export const plates = ['surface-sky', 'surface-front', 'surface-refuge'];
 
-export function queuePlate(scene: Phaser.Scene, level: number, index: number) {
+export function plateUrl(level: number, index: number) {
   const file = index === 0 ? 'surfaces/' + level : 'regions/' + level + '-' + index;
-  scene.load.image(plates[index], '/assets/' + file + '.webp');
+  return '/assets/' + file + '.webp';
 }
 
-// Swap the far painting while the shared one fills the screen. The current
-// pair remains usable during a slow download or a reversal at a boundary.
+// Land with a single painting. Within a transition always protect both
+// neighbours, even if the pilot stops or reverses while a file is in flight.
 export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameObjects.Shader) {
-  let pair = scene.textures.exists(east) ? 1 : 0;
+  let first = plates.findIndex((key) => scene.textures.exists(key));
+  let last = first;
+  let previous: number | undefined;
   let loading = false;
-  const failed = new Set<number>();
-  const bind = () => sky.setTextures([plates[pair], 'surface-flow', plates[(pair + 1) % 3], 'surface-basalt']);
-  bind();
-  const state = { pair, blend: 0 };
+  let failed = -1;
+  const state = { pair: first, blend: -1 };
+
+  function request(index: number) {
+    if (loading || index === failed || index === first || index === last) return;
+    loading = true;
+    scene.load.image(plates[index], plateUrl(level, index));
+    scene.load.once('complete', () => {
+      loading = false;
+      if (!scene.textures.exists(plates[index])) {
+        failed = index;
+        return;
+      }
+      const here = regionAt(previous!);
+      // A shortcut may have moved the pilot to the incoming region.
+      const keep = here === first ? first : last;
+      const before = (keep + 1) % 3 === index;
+      first = before ? keep : index;
+      last = before ? index : keep;
+      sky.setTextures([plates[first], 'surface-flow', plates[last], 'surface-basalt']);
+      const old = plates[(last + 1) % 3];
+      if (scene.textures.exists(old)) scene.textures.remove(old);
+    });
+    scene.load.start();
+  }
   return (x: number) => {
-    const dx = offsetTo(crossings[pair], x);
-    const next = (pair + (dx > 0 ? 1 : 2)) % 3;
-    if (!loading && !failed.has(next) && Math.abs(dx) > Math.abs(offsetTo(crossings[next], x)) + 600) {
-      loading = true;
-      const incoming = (pair + 2) % 3;
-      queuePlate(scene, level, incoming);
-      scene.load.once('complete', () => {
-        loading = false;
-        if (!scene.textures.exists(plates[incoming])) {
-          failed.add(next);
-          return;
-        }
-        pair = next;
-        bind();
-        scene.textures.remove(plates[(next + 2) % 3]);
-      });
-      scene.load.start();
-    }
-    state.pair = pair;
-    state.blend = 0.19 + dx / 1240;
+    const motion = previous === undefined ? 0 : offsetTo(previous, x);
+    previous = x;
+    const here = regionAt(x);
+    const west = (here + 2) % 3;
+    const ahead = offsetTo(x, crossings[here]);
+    const behind = offsetTo(crossings[west], x);
+    const next =
+      here !== first && here !== last
+        ? here
+        : behind < 950 || (motion < 0 && behind < 2500)
+          ? west
+          : ahead < 950 || (motion > 0 && ahead < 2500)
+            ? (here + 1) % 3
+            : -1;
+    if (next !== failed) failed = -1;
+    if (next >= 0) request(next);
+    state.pair = first;
+    state.blend = first === last ? -1 : 0.19 + offsetTo(crossings[first], x) / 1240;
     return state;
   };
 }

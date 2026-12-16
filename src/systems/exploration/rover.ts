@@ -1,6 +1,6 @@
 import { vehicles, type Surface } from '@/config/surfaces';
 import { longitude, type cargo } from './survey';
-import { terrain } from './terrain';
+import { terrain, deckHeight } from './terrain';
 
 export interface Steering {
   drive: number;
@@ -18,6 +18,11 @@ export class Rover {
   travel = 0;
   get rotation() {
     return this.travel / 12.5;
+  }
+  bridge = false;
+  coasting = false;
+  surface(x: number) {
+    return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) : 0);
   }
   private slip = 0;
   private compression = 0;
@@ -45,14 +50,21 @@ export class Rover {
     this.speed = this.vertical = this.altitude = this.tilt = 0;
     this.y = this.floor() + this.spec.lift;
   }
+  private lastX = NaN;
+  private lastBridge = false;
   private floor() {
-    for (let i = 0; i < 3; i++) this.wheels[i] = terrain(this.world, this.x + this.axles[i]);
+    if (this.lastX !== this.x || this.lastBridge !== this.bridge) {
+      this.lastX = this.x;
+      this.lastBridge = this.bridge;
+      for (let i = 0; i < 3; i++) this.wheels[i] = this.surface(this.x + this.axles[i]);
+    }
     return (this.wheels[0] + 2 * this.wheels[1] + this.wheels[2]) / 4;
   }
   get cruiseSpeed() {
     return this.spec.speed * (1 + 0.035 * this.kit.Circuits);
   }
   step(dt: number, input: Steering, float = false) {
+    this.coasting = !input.drive && !input.brake && !input.boost;
     // Limit acceleration steps on slow frames, including a return from a hidden tab.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);

@@ -1,8 +1,21 @@
 import type { Mineral } from '@/config/surfaces';
 import type { PlayerStateData } from '../playerState/types';
 
-const values = [200, 200, 400, 100, 100, 500, 350, 350, 150, 400, 100] as const;
-const originalSurvey = 127;
+import { site, flags, type Site, allDiscoveries, fullSurvey, network } from '@/config/discoveries';
+export const pointsFor: Record<Site, number> = {
+  [site.first]: 200,
+  [site.second]: 200,
+  [site.relay]: 400,
+  [site.sampleA]: 100,
+  [site.sampleB]: 100,
+  [site.station]: 500,
+  [site.secret]: 350,
+  [site.wonder]: 350,
+  [site.wildlife]: 150,
+  [site.circuit]: 400,
+  [site.homecoming]: 100,
+};
+const values = Object.values(pointsFor);
 export const equipment = {
   Cryonite: 'Restore one lost shield after 12 seconds',
   Solarite: 'Signature charges 20% faster',
@@ -23,7 +36,7 @@ export function readFieldwork(raw: unknown, levels: number): Fieldwork | undefin
   if (!raw || typeof raw !== 'object' || !('claims' in raw) || !Array.isArray(raw.claims)) return;
   const claims = raw.claims
     .slice(0, levels)
-    .map((v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1 << values.length ? v : 0));
+    .map((v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= allDiscoveries ? v : 0));
   const kit = 'kit' in raw ? raw.kit : null;
   if (
     kit &&
@@ -48,14 +61,19 @@ export function activeKit(state: PlayerStateData) {
 export function surfacePoints(mask: number) {
   return values.reduce<number>(
     (sum, value, i) => sum + (mask & (1 << i) ? value : 0),
-    (mask & originalSurvey) === originalSurvey ? 500 : 0
+    (mask & fullSurvey) === fullSurvey ? 500 : 0
   );
 }
 
 // A completed relay and a weather survey pay 100 each. Other points raise
 // the run's score without changing the shop's existing difficulty curve.
 export function scoreOnly(work?: Fieldwork) {
-  return work?.claims.reduce((sum, m) => sum + surfacePoints(m) - (m & 4 ? 100 : 0) - (m & 32 ? 100 : 0), 0) ?? 0;
+  return (
+    work?.claims.reduce(
+      (sum, m) => sum + surfacePoints(m) - (m & flags.relay ? 100 : 0) - (m & flags.station ? 100 : 0),
+      0
+    ) ?? 0
+  );
 }
 
 export function claim(state: PlayerStateData, index: number) {
@@ -68,7 +86,7 @@ export function claim(state: PlayerStateData, index: number) {
   const points = surfacePoints(after) - surfacePoints(before);
   return {
     points,
-    credits: index === 2 || index === 5 ? 100 : 0,
+    credits: (network & (1 << index)) !== 0 ? 100 : 0,
     fieldwork: { ...fieldwork, claims },
     score: state.score + points,
   };

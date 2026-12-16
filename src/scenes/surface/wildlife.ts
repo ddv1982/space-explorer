@@ -1,31 +1,15 @@
 import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { withCanvasTexture } from '@/utils/generatedTexture';
-import { refuge } from '@/systems/exploration/journey';
+import { trails } from '@/config/trails';
+import type { Journey } from '@/systems/exploration/journey';
 import { offsetTo } from '@/systems/exploration/survey';
-import type { Rover } from '@/systems/exploration/rover';
 import type { Light } from './light';
 
 // A single illuminated profile serves both the field guide and the flock.
 // Wingtip, trailing edge and tail length distinguish the local species.
-const wings: Record<Surface['event'], [number, number, number]> = {
-  shoal: [64, 9, 97],
-  leviathan: [132, 45, 46],
-  embers: [38, 4, 126],
-  clock: [106, 7, 88],
-  nursery: [72, 24, 52],
-  beacon: [156, 20, 124],
-  choir: [172, 6, 127],
-  windows: [124, 2, 114],
-  sails: [28, 28, 58],
-  gravity: [95, 5, 45],
-  garden: [120, 36, 55],
-  suns: [147, 29, 25],
-  migration: [105, 40, 61],
-  dawn: [40, 13, 72],
-};
 export function paintSpecies(ctx: CanvasRenderingContext2D, world: Surface) {
-  const [x, y, tail] = wings[world.event];
+  const [x, y, tail] = trails[world.event].wings;
   const tint = '#' + world.colour.toString(16).padStart(6, '0');
   const ocean = world.event === 'migration' || world.event === 'garden' || world.event === 'leviathan';
   ctx.lineJoin = 'round';
@@ -79,9 +63,13 @@ export function paintSpecies(ctx: CanvasRenderingContext2D, world: Surface) {
   }
 }
 
-export function wildlifeView(scene: Phaser.Scene, rover: Rover) {
+export function wildlifeView(scene: Phaser.Scene, journey: Journey) {
+  const { rover } = journey;
   const texture = withCanvasTexture(scene, 'surface-species', 320, 144, (ctx) => paintSpecies(ctx, rover.world));
-  const creatures = Array.from({ length: 6 }, (_, i) => scene.add.image(0, 0, texture).setDepth(i ? 0.2 : 4.5));
+  const sprite = (depth: number) => scene.add.image(0, 0, texture).setDepth(depth).setVisible(false);
+  const creatures = Array.from({ length: 6 }, (_, i) => sprite(i ? 0.2 : 4.5));
+  const reflection = rover.world.vehicle === 'Skimming' ? sprite(3).setFlipY(true) : undefined;
+  let visible = false;
   let startled = 0,
     previous = 0;
   return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean) => {
@@ -90,23 +78,32 @@ export function wildlifeView(scene: Phaser.Scene, rover: Rover) {
     const migration = world.event === 'migration',
       ice = world.event === 'leviathan';
     const escort = branch > 0 && (ice || migration || world.event === 'nursery');
-    const distance = offsetTo(x, refuge);
+    const distance = offsetTo(x, journey.habitat);
     const dt = time - previous;
     previous = time;
     const alarm = Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
     startled += ((alarm ? 1 : 0) - startled) * Math.min(1, dt * 2);
     const near = 1 - Math.min(1, Math.abs(distance) / 640);
+    const active = (escort || near > 0) && !light.inside;
+    if (!active && !visible) return;
+    visible = active;
+    reflection?.setVisible(false);
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
     for (let i = 0; i < creatures.length; i++) {
       const actor = creatures[i],
         lead = i === 0;
-      const active = escort || near > 0;
-      actor.setVisible(active && (i < 3 || light.detail) && (!light.inside || escort));
+
+      actor.setVisible(active && (i < 3 || light.detail));
       if (!actor.visible) continue;
       const p = time * (lead ? 0.68 : 1.04) + i * 2.83;
-      const fly = escort ? 0 : distance * (studied ? 0.33 : 0.79);
-      const sx = centre + (fly + Math.sin(p) * 95 + (i % 2 ? 1 : -1) * i * 42) * z;
+      const fly = escort
+        ? ice
+          ? Math.min(115, Math.abs(speed) * 0.48) * rover.direction
+          : 0
+        : distance * (studied ? 0.33 : 0.79);
+      const turn = Math.cos(p);
+      const sx = centre + (fly + Math.sin(p) * (lead ? 95 : 52) + (i % 2 ? 1 : -1) * i * 42 - speed * 0.12 * i) * z;
       const sy =
         escort && ice
           ? base + span * 0.12
@@ -115,9 +112,19 @@ export function wildlifeView(scene: Phaser.Scene, rover: Rover) {
       actor
         .setPosition(sx, sy)
         .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
-        .setFlipX(escort ? rover.direction < 0 : Math.cos(p) < 0)
-        .setDisplaySize(size, size * (0.4 + 0.06 * Math.sin(p * 4)))
+        .setFlipX(escort ? rover.direction < 0 : turn < 0)
+        .setDisplaySize(size * (escort ? 1 : 0.28 + 0.72 * Math.abs(turn)), size * (0.4 + 0.06 * Math.sin(p * 4)))
         .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 1 : 0.72));
+      if (lead && reflection && light.detail && !escort) {
+        reflection
+          .setVisible(true)
+          .setPosition(sx, base + (base - sy) * 0.41)
+          .setAngle(-actor.angle)
+          .setFlipX(actor.flipX)
+          .setDisplaySize(actor.displayWidth, actor.displayHeight * 0.48)
+          .setTint(world.colour)
+          .setAlpha(actor.alpha * 0.24);
+      }
     }
   };
 }

@@ -1,3 +1,5 @@
+import { trails } from '@/config/trails';
+import { site } from '@/config/discoveries';
 import Phaser from 'phaser';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Surface } from '@/config/surfaces';
@@ -57,34 +59,22 @@ void main(){
   vec3 c=art.rgb*(light+emit*(1.-day)*.7);
   c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
   float edge=abs(p.x)/uSoil.w;
-  float shade=(1.-smoothstep(.5,1.14,edge))*(1.-smoothstep(0.,10.,abs(p.y+1.)));
+  float shade=(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(p.y+1.)));
+  float contact=exp(-abs(p.y+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
+  c*=1.-.39*contact;
+  c+=art.rgb*vec3(.09,.14,.18)*uv.y*(1.-day);
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;
   float lip=(1.-smoothstep(rock*13.-4.,rock*13.,p.y))*shade;
   vec3 soil=(uSoil.rgb+.10)*(.35+rock*2.)*light;
-  vec4 base=vec4(soil*lip,lip);
+  vec4 base=vec4(soil*lip*(1.-.52*contact),lip);
   vec4 surface=vec4(c,art.a)+vec4(.008,.015,.025,1.)*shade*.76*(1.-art.a);
   gl_FragColor=base+surface*(1.-base.a);
 }`;
 export function landmarks(scene: Phaser.Scene, world: Surface, points: number[]) {
-  const relics = {
-    shoal: [1, 5, 0],
-    leviathan: [3, 1, 6],
-    embers: [0, 1, 7],
-    clock: [7, 1, 8],
-    nursery: [3, 10, 11],
-    beacon: [5, 1, 0],
-    choir: [3, 5, 6],
-    windows: [2, 1, 5],
-    sails: [7, 1, 9],
-    gravity: [8, 1, 2],
-    garden: [5, 10, 5],
-    suns: [8, 1, 6],
-    migration: [0, 5, 11],
-    dawn: [5, 8, 2],
-  };
+  const { relics } = trails[world.event];
   const { r, g, b } = Phaser.Display.Color.IntegerToRGB(world.rock);
   const sites = points.map((x, i) => {
-    const frame = i < 3 ? relics[world.event][i] : i === 5 ? 1 : i === 6 ? 2 : i;
+    const frame = i < 3 ? relics[i] : i === site.station ? 1 : i === site.secret ? 2 : i;
     const [baseline, width] = bounds[frame];
     const size = siteSizes[i],
       foot = 1 - baseline / 320;

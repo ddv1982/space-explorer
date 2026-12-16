@@ -1,5 +1,6 @@
+import { trails } from '@/config/trails';
 import { circumference } from '@/systems/exploration/survey';
-import { coastline, front } from './plates';
+import { coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceDetail, type Conditions } from './climate';
@@ -8,6 +9,7 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
   const level = surfaces.indexOf(world) + 1;
   const lava = world.event === 'embers';
   const fragmentSource: string = scene.cache.text.get('landscape');
+  const current = plates.find((key) => scene.textures.exists(key))!;
   const sky = scene.add
     .shader(
       { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uStone: 3 } },
@@ -15,11 +17,13 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
       0,
       1,
       1,
-      [front, 'surface-flow', front, 'surface-basalt']
+      [current, 'surface-flow', current, 'surface-basalt']
     )
     .setDepth(-5);
   const stream = coastline(scene, level, sky);
   const trail = [0, level, 0, 0];
+  const path = trails[world.event].path;
+  sky.setUniform('uCave', Number(path === 'cave' || path === 'inversion'));
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
   const weather = [0, Number(world.event === 'garden' || world.event === 'shoal'), 0, 0];
@@ -31,6 +35,27 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     const a = Phaser.Math.SmoothStep(regions[0] + u, 0.28, 0.72);
     return region === regions[1] ? 1 - a : region === (regions[1] + 1) % 3 ? a : 0;
   }
+  const frame = {
+    hour: 0,
+    sun: 0,
+    day: 0,
+    dusk: 0,
+    view,
+    angle: 0,
+    detail: false,
+    time: 0,
+    inside: false,
+    weight,
+    storm: 0,
+    surge: 0,
+    flash: 0,
+    heat: 0,
+    reflection: sky.textures[0],
+    coverGround(top: number) {
+      sky.setUniform('uCovered', top);
+    },
+  };
+  sky.setUniform('uCovered', 1);
   return (
     hour: number,
     travel: number,
@@ -85,22 +110,20 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
       .setScale(w, h)
       .setUniform('uLight', light)
       .setUniform('uView', view);
-    return {
-      sun,
-      day: inside ? 0.17 : day,
-      dusk,
-      view,
-      angle: Math.max(0, Math.sin(angle)),
-      detail,
-      time,
-      inside,
-      weight,
-      storm: motion[3],
-      surge,
-      flash,
-      heat: lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0,
-      reflection: sky.textures[blend < 0.19 ? 0 : 2],
-    };
+    frame.hour = hour;
+    frame.sun = sun;
+    frame.day = inside ? 0.17 : day;
+    frame.dusk = dusk;
+    frame.angle = Math.max(0, Math.sin(angle));
+    frame.detail = detail;
+    frame.time = time;
+    frame.inside = inside;
+    frame.storm = motion[3];
+    frame.surge = surge;
+    frame.flash = flash;
+    frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;
+    frame.reflection = sky.textures[blend < 0.19 ? 0 : 2];
+    return frame;
   };
 }
 

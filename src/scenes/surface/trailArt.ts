@@ -1,50 +1,37 @@
+import { viaduct } from './viaduct';
+import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
-import { forks, heart, spires, type Journey } from '@/systems/exploration/journey';
+import { type Journey } from '@/systems/exploration/journey';
 import { terrain } from '@/systems/exploration/terrain';
-import { wonder, wildlife } from '@/config/horizons';
-import type { Surface } from '@/config/surfaces';
+import { flags } from '@/config/discoveries';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { wildlifeView } from './wildlife';
 import type { Light } from './light';
-// Reuse the region artwork already resident for this landing. The frame
-// index addresses a cell in scenery, monuments or relics respectively.
-const props: Record<Surface['event'], [string, ...number[]]> = {
-  shoal: ['relics', 3, 5, 3],
-  leviathan: ['scenery'],
-  embers: ['scenery', 2, 15, 2],
-  clock: ['monuments', 2],
-  nursery: ['scenery', 4, 10, 4],
-  beacon: ['relics', 1, 5, 0],
-  choir: ['scenery', 6],
-  windows: ['scenery', 7, 13, 7],
-  sails: ['monuments', 3],
-  gravity: ['scenery'],
-  garden: ['scenery', 12],
-  suns: ['scenery', 14, 11, 14],
-  migration: ['scenery'],
-  dawn: ['relics', 0],
-};
 export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
   const { rover } = journey;
   const { world } = rover;
   const { event, colour } = world;
-  const flock = wildlifeView(scene, rover);
+  const flock = wildlifeView(scene, journey);
+  const { forks, props } = journey.plan;
+  const { heart } = journey;
   const light = () => scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4);
+  let deck: ReturnType<typeof viaduct> | undefined;
+  const guide = light().setTint(0xffdf96);
   const gates = forks.map((x) => ({ x, y: terrain(world, x), lamps: [light(), light()] }));
-  const [sheet, ...frames] = props[event];
+  const [sheet, ...frames] = props;
   const count = !frames.length
     ? 0
     : event === 'dawn'
       ? 14
       : event === 'choir'
-        ? spires.length
+        ? journey.plan.steps.length
         : event === 'nursery'
           ? 17
           : 7;
   const art = Array.from({ length: count }, (_, i) => {
     const x =
       event === 'choir'
-        ? spires[i]
+        ? journey.stepX(i)
         : heart + (i - (count - 1) * 0.5) * (event === 'nursery' ? 154 : event === 'dawn' ? 90 : 320);
     const size =
       event === 'clock' ? 190 + (i % 3) * 49 : event === 'nursery' ? 62 + (i % 4) * 18 : 116 + ((i * 37) % 140);
@@ -71,20 +58,31 @@ export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
   let wasVisible = false;
   return (left: number, base: number, z: number, sky: Light, mask: number, pass: boolean) => {
     const power = journey.inside;
-    const awake = journey.completed || !!(mask & (1 << wonder));
+    if (rover.bridge) deck ??= viaduct(scene, journey);
+    deck?.(left, base, z, sky.day);
+    guide.setVisible(!pass && power > 0 && !journey.completed);
+    if (guide.visible) {
+      const size = (0.82 + 0.18 * Math.cos(sky.time * 3)) * z;
+      guide
+        .setPosition((journey.goal - left) * z, base - (rover.surface(journey.goal) + rover.spec.lift + 48) * z)
+        .setDisplaySize(36 * size, 115 * size)
+        .setAlpha(power * 0.86);
+    }
+    const awake = journey.completed || !!(mask & flags.wonder);
     const { width: w, height: h } = scene.scale;
-    flock(left, base, z, sky, power, !!(mask & (1 << wildlife)));
+    flock(left, base, z, sky, power, !!(mask & flags.wildlife));
+    const opened = journey.open(sky.hour, mask);
     for (const gate of gates) {
-      const x = (gate.x - left) * z;
+      const x = offsetTo(left, gate.x) * z;
       for (let j = 0; j < 2; j++) {
         const lamp = gate.lamps[j];
         lamp.setVisible(!pass && power === 0 && x > -90 * z && x < w + 90 * z);
         if (lamp.visible)
           lamp
             .setPosition(x + (j ? 32 : -32) * z, base - (gate.y + 31) * z)
-            .setTint(awake ? 0x66ffcb : 0xffdd94)
+            .setTint(awake ? 0x66ffcb : opened ? 0xffdd94 : 0x7890b9)
             .setDisplaySize(16 * z, 70 * z)
-            .setAlpha(0.75 + 0.19 * Math.sin(sky.time * 2 + j));
+            .setAlpha(opened ? 0.75 + 0.19 * Math.sin(sky.time * 2 + j) : 0.32);
       }
     }
     if (!power && !wasVisible) return;
@@ -98,7 +96,10 @@ export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
       glow.setVisible(visible);
       if (!visible) continue;
       const near = Math.max(0, 1 - Math.abs(x - rover.x) / 390);
-      const lit = event === 'dawn' ? Number(i < ports) : awake ? 1 : near;
+      const lit =
+        event === 'dawn' ? Number(i < ports) : awake ? 1 : event === 'choir' ? Number(x === journey.goal) : near;
+      const depth = Math.min(1, Math.abs(px - w * 0.5) / w);
+      const haze = (1 - depth * 0.3) * (0.72 + sky.day * 0.28);
       const sway = Math.sin(time * 1.3 + i);
       let py = base - (y + size * 0.39) * z,
         scale = 1,
@@ -122,7 +123,7 @@ export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
         .setDisplaySize(span * scale, span)
         .setRotation(angle)
         .setTint(event === 'sails' || event === 'embers' ? 0xffcc88 : sky.day > 0.3 ? 0xe1eaff : 0x858bbf)
-        .setAlpha(power * (0.51 + 0.37 * lit));
+        .setAlpha(power * haze * (0.51 + 0.37 * lit));
       glow
         .setPosition(px, py - span * 0.28)
         .setDisplaySize(span * 0.84, span * 0.38)

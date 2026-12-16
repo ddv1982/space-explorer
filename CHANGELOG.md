@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [19.1.0] - 2026-12-16
+
+### Roads and signals
+
+- Follow the same bearing on the dashboard and when scanning. The landing map starts with only the chosen landscape and streams the next one as you approach.
+- Explore fourteen distinct trails. Cross elevated roads, match a calf’s glide and play a crystal melody. Some gates open at a particular hour. Restored trails can connect to the hidden pass.
+- Find wildlife as the local light changes. Look for reflections on the ice, deeper shadows and distant landmarks in the haze.
+- Existing Atlas entries, landing shortcuts, campaign scores and equipment carry over.
+
 ## [19.0.0] - 2026-12-16
 
 ### Living Horizons

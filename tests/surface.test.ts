@@ -3,7 +3,7 @@ import { surfaces, vehicles } from '../src/config/surfaces';
 import { terrain, siteSizes } from '../src/systems/exploration/terrain';
 import { Rover } from '../src/systems/exploration/rover';
 import { cargo, route, sequence, target } from '../src/systems/exploration/survey';
-import { recordDiscovery, atlas, surveyTotal } from '../src/config/atlas';
+import { logRegion, atlas, surveyTotal } from '../src/config/atlas';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 
 describe('surface exploration', () => {
@@ -43,10 +43,10 @@ describe('surface exploration', () => {
     }
   });
   test('landing twice gives the same permanent sample once, even without storage', () => {
-    recordDiscovery(7, 3);
-    recordDiscovery(7, 3);
+    logRegion(7, 3);
+    logRegion(7, 3);
     expect(cargo(atlas()).Resonance).toBe(1);
-    recordDiscovery(14, 4);
+    logRegion(14, 4);
     expect(surveyTotal(atlas())).toBe(2);
     expect(atlas()[13]).toBe(16);
   });

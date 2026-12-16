@@ -1,0 +1,67 @@
+import { expect, test } from 'bun:test';
+import { coastline, plates } from '../src/scenes/surface/plates';
+import { crossings, landings, longitude } from '../src/systems/exploration/survey';
+
+function loader(initial: number) {
+  const resident = new Set([plates[initial]]);
+  const queued: string[] = [];
+  let complete: () => void;
+  const scene = {
+    textures: { exists: (key: string) => resident.has(key), remove: (key: string) => resident.delete(key) },
+    load: {
+      image: (key: string) => queued.push(key),
+      once: (_event: string, callback: () => void) => {
+        complete = callback;
+      },
+      start() {},
+    },
+  };
+  const stream = coastline(scene as never, 1, {
+    setTextures(keys: string[]) {
+      expect(resident.has(keys[0]) && resident.has(keys[2])).toBe(true);
+    },
+  } as never);
+  return {
+    stream,
+    queued,
+    resident,
+    deliver(success = true) {
+      const key = queued.shift()!;
+      if (success) resident.add(key);
+      complete();
+    },
+  };
+}
+test('landing stays on the selected painting until travelling towards a boundary', () => {
+  for (const [region, x] of landings.entries())
+    for (const direction of [-1, 1]) {
+      const { stream, queued, deliver, resident } = loader(region);
+      stream(x);
+      stream(x);
+      expect(queued).toHaveLength(0);
+      const boundary = crossings[direction === 1 ? region : (region + 2) % 3];
+      stream(longitude(boundary - direction * 960));
+      expect(queued).toEqual([plates[(region + direction + 3) % 3]]);
+      deliver();
+      const pose = stream(longitude(boundary));
+      expect(pose.pair).toBe(direction === 1 ? region : (region + 2) % 3);
+      expect(pose.blend).toBeCloseTo(0.19);
+      expect(resident.size).toBe(2);
+    }
+});
+test('a late response keeps the current shore and a failed transfer can be retried on return', () => {
+  const { stream, queued, deliver, resident } = loader(0);
+  stream(0);
+  stream(-1800);
+  stream(0);
+  deliver();
+  expect(resident).toContain(plates[0]);
+  stream(3300);
+  deliver(false);
+  stream(3400);
+  expect(queued).toHaveLength(0);
+  stream(0);
+  stream(3450);
+  deliver();
+  expect([...resident].sort()).toEqual([plates[0], plates[1]].sort());
+});
