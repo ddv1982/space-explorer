@@ -155,7 +155,8 @@ test('clearing sector 2 explains the special guns once, with nothing to pick; se
   await page.keyboard.press('Tab');
   await expect(done).toBeFocused();
   await expect(done).toHaveCSS('outline-style', 'none');
-  await expect(done).toHaveCSS('text-decoration-line', 'underline');
+  await expect(done).toHaveCSS('text-decoration-line', 'none');
+  expect(await done.evaluate((button) => getComputedStyle(button, '::before').borderTopWidth)).toBe('2px');
   await expect(card).toContainText('LANCE');
   await expect(card).toContainText(isMobile ? 'Tap the swap key' : 'Press Q');
   await expect(card).not.toContainText(isMobile ? 'Press Q' : 'Tap the swap key');
@@ -416,6 +417,10 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   const autosave = page.getByRole('button', { name: /^Continue AUTOSAVE/ });
   await expect(autosave).toBeVisible();
   await expect(autosave).toContainText('Sector 6');
+  const labels = await page
+    .locator('.menu__tools .ui-btn, .menu-hulls__key, .menu__options .ui-btn')
+    .evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).color));
+  expect(new Set(labels).size).toBe(1);
   if (!isMobile) {
     const readout = await page.locator('.menu-hulls__readout').boundingBox();
     const sector = await page.locator('.menu__chart p').boundingBox();

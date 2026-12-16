@@ -1,3 +1,4 @@
+import { surfaceShaders } from '@/config/surfaceShaders';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
@@ -35,63 +36,26 @@ function skyline(scene: Phaser.Scene, world: Surface) {
   });
 }
 
-const fragmentSource = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying vec2 outTexCoord;
-uniform sampler2D uProfile;
-uniform sampler2D uStone;
-uniform sampler2D uSky;
-uniform vec4 uPatch;
-uniform float uTime;
-uniform vec4 uLamp;
-uniform vec4 uDay;
-uniform vec4 uRock;
-uniform vec4 uView;
-void main(){
-  vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
-  vec3 row=texture2D(uProfile,vec2(fract((p.x+${spacing / 2}.)/${circumference}.),.5)).rgb;
-  float depth=p.y+row.r*255.-128.;
-  if(depth<0.) discard;
-  float horizon=mix(row.g,row.b,step(.5,uDay.x));
-  float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z;
-  vec2 uv=vec2(p.x*(10./${circumference}.)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/${circumference}.))*.045);
-  float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
-  grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.8,1.51)+.38)*2.-1.)).r;
-  float edge=1./(1.+depth*.074);
-  float d=(p.x-uLamp.x)*uLamp.y;
-  float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
-  float spec=pow(grain,4.)*edge;
-  vec3 sun=mix(vec3(1.,.98,.93),vec3(1.,.57,.22),uDay.w);
-  vec3 c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
-  c+=sun*direct*(grain*.43*edge+spec*1.3);
-  if(uRock.w>0.){
-    vec2 sampleUV=vec2(outTexCoord.x,1.-uLamp.z+depth*.0017+grain*.021);
-    sampleUV.y+=.004*sin(depth*.45+grain*5.+uTime*2.5);
-    vec3 bounced=texture2D(uSky,clamp(sampleUV*uView.xy+uView.zw,0.,1.)).rgb;
-    c=mix(c,bounced*(.2+.65*uDay.z)*sun,.64);
-    c+=sun*spec*direct*1.2;
-  }
-  c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;
-  c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
-  gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
-}`;
-
 // The inversion route projects the same height field above the pilot.
 export function rockFace(scene: Phaser.Scene, rover: Rover) {
   const { world } = rover;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const ice = world.vehicle === 'Skimming';
   const floor = scene.add
-    .shader({ name: 'SurfaceRock', fragmentSource, initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 } }, 0, 0, 1, 1, [
-      skyline(scene, world),
-      'surface-basalt',
-      'surface-basalt',
-    ])
-    .setDepth(2);
+    .shader(
+      {
+        name: 'SurfaceRock',
+        fragmentSource: surfaceShaders.ground,
+        initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 },
+      },
+      0,
+      0,
+      1,
+      1,
+      [skyline(scene, world), 'surface-basalt', 'surface-basalt']
+    )
+    .setDepth(2)
+    .setUniform('uStrip', [spacing / 2, circumference]);
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
@@ -110,7 +74,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     day[3] = light.dusk;
     if (ice) floor.textures[2] = light.reflection;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
-    rock[3] = Number(ice && light.detail);
+    rock[3] = ice ? (light.detail ? 1 : 0.5) : 0;
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = base / h;

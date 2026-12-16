@@ -1,7 +1,7 @@
 import type { SurveyTools } from './surveyTools';
 import { navigate, encounters, title } from './journal';
 import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
-import { type FieldTripState } from './fieldTrip';
+import { hours, hourForPhase, type FieldTripState } from './fieldTrip';
 import type { Journey } from './journey';
 import type { HiddenPass } from './pass';
 import { offsetTo, regionAt, siteName, target } from './survey';
@@ -10,9 +10,10 @@ const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open']
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
 export type Guidance = { label: string; hint: string; distance?: number } & (
+  | { action: 'clock'; hour: number }
   | { action: 'site'; index: number }
   | {
-      action: 'hint' | 'enter' | 'study' | 'board' | 'leave' | 'exit' | 'listen' | 'pass';
+      action: 'hint' | 'enter' | 'study' | 'board' | 'exit' | 'listen' | 'pass';
     }
 );
 
@@ -45,26 +46,30 @@ export function guidance({
   if (j.onTrail) {
     if (j.completed && trip.progress === 1 && j.inRange)
       return { action: 'pass', label: 'Pass', hint: 'Hidden junction · Take the tunnel across the world' };
-    if (j.completed) return { action: 'leave', label: 'Leave', hint: 'Trail restored · Continue to the main route' };
-    if (j.current[1] === 'sweep' && j.inRange) return { action: 'hint', label: 'Scan', hint: j.current[2] };
-    const hint = j.current[2] + '  ' + (j.inRange ? '· In range' : bearing(j.goal - x));
+    if (j.completed)
+      return { action: 'hint', label: 'Scan', hint: 'Trail complete · Exit here or drive on to rejoin the main route' };
+    const step = j.stepsDone + 1 + '/' + plan.steps.length + ' · ';
     return {
-      action: j.canListen ? 'listen' : 'leave',
-      label: j.canListen ? 'Scan' : 'Leave',
-      hint,
+      action: j.canListen ? 'listen' : 'hint',
+      label: j.current[1] === 'sweep' && j.inRange ? 'Hold scan' : 'Scan',
+      hint: step + j.current[2] + '  ' + (j.inRange ? '· In range' : bearing(j.goal - x)),
       distance: j.goal - x,
     };
   }
   if (j.canBoard)
     return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: 'Landing lights · Return to orbit' };
-  if (j.fork >= 0) {
-    if (!j.open(hour, journal))
+  const entrance = j.fork;
+  if (entrance >= 0) {
+    if (!j.open(hour, journal)) {
+      const index = hours.findIndex((time) => time.toLowerCase() === plan.opens);
       return {
-        action: 'hint',
-        label: 'Scan',
-        hint: plan.name + ' · Set the clock to ' + plan.opens + ' to reveal the entrance',
+        action: 'clock',
+        hour: hourForPhase(index),
+        label: 'Set ' + plan.opens,
+        hint: plan.name + ' · Trail opens at ' + plan.opens,
       };
-    return { action: 'enter', label: 'Enter', hint: plan.name + ' · Side trail' };
+    }
+    return { action: 'enter', label: 'Enter trail', hint: 'Side trail · ' + plan.name + (entrance ? ' ◀' : ' ▶') };
   }
   const animal = offsetTo(x, j.habitat);
   if (Math.abs(animal) < 185) {

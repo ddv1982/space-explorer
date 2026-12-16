@@ -17,13 +17,13 @@ export function crossingView(
   const label = h('div', { className: 'crossing__label', 'aria-hidden': 'true' });
   const hint = h('span', { className: 'crossing__hint' });
   const gauge = h('div', { className: 'crossing__progress' });
-  const stay = h('button', { type: 'button', className: 'crossing__action', hidden: true }, 'Keep flying');
+  const stay = h('button', { type: 'button', className: 'ui-btn crossing__action', hidden: true }, 'Keep flying');
   stay.onclick = () => {
     stay.hidden = true;
     repeat?.();
   };
-  const advance = h('button', { type: 'button', className: 'crossing__action' }, action);
-  const freeze = h('button', { type: 'button', className: 'crossing__action' }, 'Pause');
+  const advance = h('button', { type: 'button', className: 'ui-btn crossing__action' }, action);
+  const freeze = h('button', { type: 'button', className: 'ui-btn crossing__action' }, 'Pause');
   const root = h(
     'section',
     { className: 'crossing', 'aria-label': title },

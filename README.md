@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v20.1.2](https://img.shields.io/badge/game-v20.1.2-38bdb7)](package.json)
+[![Space Explorer v20.2.0](https://img.shields.io/badge/game-v20.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -52,17 +52,17 @@ A call from tomorrow marks a shuttle in the first sector. Follow its forked engi
 
 After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
-| Your first landing on Lumen Gate | Fly through the cyclone |
+| Landing sites on Lumen Gate | Fly through the cyclone |
 |---|---|
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Spectre investigating the cyclone](docs/screenshots/surface-day.webp) |
 
-[Cinderreach’s hidden pass](docs/screenshots/glass-tunnel.webp) · [Waterfall City on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp)
+[Cinderreach’s hidden pass](docs/screenshots/glass-tunnel.webp) · [Waterfall coast on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp)
 
 - **Explore** 42 regions on 14 continuous circuits. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
 - **[Explorer’s Journal](docs/screenshots/explorers-journal.webp)** opens from the Atlas, Pause or J on the ground. Select a region clue, hold Scan for a closer reading or set an exact bearing whenever you like. Immersive HUD shows directions only while a bearing is pinned.
 - **Scan** with a tap of E, F or the action button. Hold to light up veins, signal wildlife or answer a trail clue. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
-- **Side trails** start at twin lamps. Each world has its own entrances and wildlife habitat. Dim lamps reveal the hour needed to open the gate when you scan nearby. Choose Enter and follow the clues. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds.
+- **Side trails** start at twin lamps. Each world has its own entrances and wildlife habitat. At a closed gate choose the suggested time, then **Enter trail**. Follow the numbered clues. Scan checks the next step. **Exit trail** (X) returns to the main route and asks before resetting unfinished steps. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds.
 - **Weather expeditions** begin in the middle region. Follow the local light and scan at each of three bearings. Some steps need you to brake, keep moving, boost, change altitude or set a particular time. A missed scan costs nothing. Restore the station to calm the weather and open a hidden pass. Pick it in Pause or revisit the station. Drive or fly through to the far side, or use Exit to turn back. After restoring the station and completing a side trail, you can also join the tunnel near the middle of that trail.
 - **Time and photos** use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings. Rest for eight quiet seconds to hide the controls, then tap or press a key to wake them. Scan still gives a clue.
 - **Return** to the lights at your starting point to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.

@@ -13,7 +13,7 @@ export function expeditions(onLaunch: (mode: Mode, seed?: number) => void, close
     const score = h('span', { className: 'flight-option__score' });
     const button = h(
       'button',
-      { className: 'flight-option', type: 'button', disabled: locked, 'aria-label': modeNames[mode] },
+      { className: 'ui-btn flight-option', type: 'button', disabled: locked, 'aria-label': modeNames[mode] },
       h('span', { className: 'flight-option__index' }, number),
       h('span', {}, h('strong', {}, modeNames[mode]), route, h('span', {}, description)),
       score

@@ -2,6 +2,7 @@ import type { AtlasFeature } from './surface/features';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
+import { surfaceShaders } from '@/config/surfaceShaders';
 import { surfaces, vehicles, minerals, surfaceUrl } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
@@ -26,6 +27,7 @@ import './surface/surface.css';
 function populate(
   data:
     | {
+        surfaceShaders: typeof surfaceShaders;
         surfaces: typeof surfaces;
         regions: typeof regions;
         trips: typeof trips;
@@ -37,6 +39,8 @@ function populate(
 ) {
   if (
     !Array.isArray(data?.surfaces) ||
+    !data.surfaceShaders?.ground ||
+    !data.surfaceShaders.landmark ||
     data.surfaces.length !== SECTOR_PATHS.length ||
     !data.surfaces.every(
       (world: (typeof surfaces)[number]) =>
@@ -53,6 +57,7 @@ function populate(
     )
   )
     return false;
+  Object.assign(surfaceShaders, data.surfaceShaders);
   Object.assign(regions, data.regions);
   Object.assign(trips, data.trips);
   Object.assign(trails, data.trails);

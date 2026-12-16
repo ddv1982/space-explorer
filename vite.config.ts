@@ -1,3 +1,4 @@
+import { surfaceShaders } from './src/config/surfaceShaders.ts';
 import { surfaces, vehicles, minerals } from './src/config/surfaces.ts';
 import { regions } from './src/config/regions.ts';
 import { trails } from './src/config/trails.ts';
@@ -20,6 +21,7 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 // Keep the runtime exports stable for all consumers. Boot fills these containers
 // from one content-hashed request before any scene builds shaders or audio.
 const dataModules = new Map([
+  ['config/surfaceShaders', 'export const surfaceShaders = {};'],
   ['config/regions', 'export const regions = {};'],
   ['config/trails', 'export const trails = {};'],
   ['config/fieldTrips', 'export const trips = {};'],
@@ -48,7 +50,7 @@ export default defineConfig({
           const ref = this.emitFile({
             type: 'asset',
             name: 'destinations.json',
-            source: JSON.stringify({ surfaces, vehicles, minerals, regions, trips, trails }),
+            source: JSON.stringify({ surfaces, vehicles, minerals, regions, trips, trails, surfaceShaders }),
           });
           return `export const surfaces = [], vehicles = {}, minerals = {}, surfaceUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
         }

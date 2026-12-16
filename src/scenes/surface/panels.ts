@@ -82,9 +82,9 @@ export function pauseOptions(
       'Landing lights  ' +
         (journey.home < 0 ? '◀ ' : '▶ ') +
         Math.round(Math.abs(journey.home) / 10) +
-        ' m · Watch for twin lamps to enter ' +
-        journey.plan.name +
-        '.'
+        (journey.onTrail
+          ? ' m · Exit trail' + (touchControls() ? '' : ' (X)') + ' returns to the main route.'
+          : ' m · Choose Enter trail at the twin lamps for ' + journey.plan.name + '.')
     ),
     key('Resume', restore, 'ui-btn--primary'),
     key(journey.wideView ? 'Standard camera' : 'Wide camera', () => {

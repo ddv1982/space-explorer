@@ -17,7 +17,6 @@
   row-gap: var(--card-rows);
   height: var(--card-h);
   padding: 0 var(--chip-inset) 0 11px;
-  color: var(--t-primary);
   text-align: left;
   text-transform: none;
   letter-spacing: 0;
@@ -172,7 +171,6 @@
   gap: calc(var(--card-rows) - 4px);
   height: var(--card-h);
   padding: 0 6px 0 12px;
-  color: var(--t-primary);
   text-align: left;
   text-transform: none;
   letter-spacing: 0;

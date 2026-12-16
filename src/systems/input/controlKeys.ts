@@ -38,21 +38,23 @@ function traceAngledRect(ctx: CanvasRenderingContext2D, x: number, y: number, w:
 
 function paintKeyFrame(ctx: CanvasRenderingContext2D, active: boolean, draining = false) {
   const inset = (KEY_CELL - PAUSE_BUTTON_SIZE) / 2;
-  traceAngledRect(ctx, inset, inset, PAUSE_BUTTON_SIZE, PAUSE_BUTTON_SIZE, 11);
+  traceAngledRect(ctx, inset + 0.5, inset + 0.5, PAUSE_BUTTON_SIZE - 1, PAUSE_BUTTON_SIZE - 1, 10);
   ctx.fillStyle = rgba(active ? (draining ? NEON.amber : NEON.cyan) : NEON.glass, 0.95);
   ctx.fill();
+  ctx.strokeStyle = rgba(active ? (draining ? NEON.gold : NEON.cyanBright) : NEON.keyEdge, 1);
+  ctx.stroke();
 }
 
 function paintPauseGlyph(ctx: CanvasRenderingContext2D, active: boolean): void {
   const cx = KEY_CELL / 2;
-  ctx.fillStyle = rgba(active ? NEON.ink : 0xe8f9ff, 1);
+  ctx.fillStyle = rgba(active ? NEON.ink : NEON.keyLabel, 1);
   ctx.fillRect(cx - 7, cx - 8, 4.5, 16);
   ctx.fillRect(cx + 2.5, cx - 8, 4.5, 16);
 }
 
 function paintSwapGlyph(ctx: CanvasRenderingContext2D, active: boolean, ready: boolean): void {
   const cx = KEY_CELL / 2;
-  ctx.fillStyle = rgba(active ? NEON.ink : 0xe8f9ff, ready ? 1 : 0.45);
+  ctx.fillStyle = rgba(active ? NEON.ink : NEON.keyLabel, ready ? 1 : 0.45);
   ctx.fillRect(cx - 9, cx - 6, 12, 3);
   ctx.beginPath();
   ctx.moveTo(cx + 3, cx - 10);

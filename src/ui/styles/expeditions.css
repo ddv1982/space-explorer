@@ -26,24 +26,16 @@
   letter-spacing: 0.08em;
 }
 .flight-option {
-  background: linear-gradient(105deg, #0f3045, #07121e);
-  color: inherit;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: inherit;
   text-align: left;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--panel-gap);
-  border: 0;
   padding: 15px;
-  cursor: pointer;
   font: inherit;
-}
-.flight-option:enabled:is(:hover, :focus-visible) {
-  background: #153952;
-}
-.flight-option:disabled {
-  filter: saturate(0.4);
-  cursor: default;
 }
 .flight-option strong,
 .flight-option small {
@@ -51,7 +43,6 @@
 }
 .flight-option strong {
   font: 700 clamp(15px, 3.8cqw, 19px) var(--f-display);
-  color: var(--t-primary);
 }
 .flight-option small {
   font: 14px var(--f-mono);

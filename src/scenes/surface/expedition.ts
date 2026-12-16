@@ -73,6 +73,7 @@ export function expedition(
     if (action === 'recall') recall();
     if (action === 'photo') photo();
     if (action === 'scan') scan();
+    if (action === 'exitTrail' && journey.onTrail) exitTrail();
     if (action === 'sweep') {
       survey.sweep(hour);
       refresh = 0;
@@ -161,6 +162,14 @@ export function expedition(
       : 0
   );
   const survey = fieldSurvey(kit, points, trip, log, messages, history, {
+    setHour: (value) => {
+      hour = value;
+    },
+    trailStep() {
+      if (hud.nav.hidden) note(journey.plan.name, journey.current[2]);
+      else messages.clear();
+      refresh = 0;
+    },
     board: () => recall(true),
     tune,
     junction: () => {
@@ -222,6 +231,22 @@ export function expedition(
     restore();
     survey.takePass();
     dashboard();
+  }
+  function exitTrail() {
+    function returnToRoad() {
+      if (mode === 'panel') restore();
+      else hud.clear();
+      journey.leave();
+      dashboard();
+      note('Main route', regions[world.event][regionAt(rover.x)], 2);
+    }
+    if (journey.completed || !journey.stepsDone) return returnToRoad();
+    panel(
+      'Exit ' + journey.plan.name + '?',
+      h('p', {}, 'Leaving now resets your progress on this trail. Your discoveries are safe.'),
+      key('Stay on trail', restore, 'ui-btn--primary'),
+      key('Return to main route', returnToRoad)
+    );
   }
   function scan() {
     const onTrail = journey.onTrail;

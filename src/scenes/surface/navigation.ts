@@ -88,11 +88,15 @@ export function navigation(
   const markers = rows.map((i) => {
     const name = plan[i],
       label = ['Calm approach', plan[3], 'Remote outpost'][i];
-    const marker = key('', () => select(i), 'approach__pin');
-    marker.setAttribute('aria-label', 'Select ' + name);
+    const marker = h('button', {
+      type: 'button',
+      className: 'approach__pin',
+      onclick: () => select(i),
+      'aria-label': 'Select ' + name,
+    });
     map.append(marker);
     const item = key('', () => select(i), 'approach__row');
-    item.append(h('div', {}, h('strong', {}, name), h('span', {}, label)));
+    item.append(h('div', {}, h('strong', {}, name), h('span', {}, label)), h('span', { 'aria-hidden': 'true' }, '✓'));
     for (const element of [item, marker]) {
       element.onpointerenter = (e) => {
         if (e.pointerType === 'mouse') show(i);
@@ -176,8 +180,7 @@ export function navigation(
             : 'Explore the last region to chart its landing.'
         ),
       summary,
-      button,
-      key('Back', exit)
+      h('div', { className: 'approach__actions' }, button, key('Back', exit))
     )
   );
   layer.append(root);

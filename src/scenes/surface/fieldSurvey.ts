@@ -14,6 +14,8 @@ import type { fieldLog } from './fieldLog';
 import type { notices } from './notices';
 
 interface SurveyActions {
+  setHour(hour: number): void;
+  trailStep(): void;
   board(): void;
   tune(done: () => void): void;
   junction(): void;
@@ -81,11 +83,12 @@ export function fieldSurvey(
     note(trip.plan.name, 'Follow the light ' + (pass.direction > 0 ? 'east' : 'west') + '. Exit turns back.');
   }
   function report(event: ReturnType<Journey['step']>) {
-    if (event === 'next') note(plan.name, journey.current[2], 4);
+    if (event === 'next') actions.trailStep();
     if (event === 'wonder') recover(site.wonder, plan.name, plan.memory);
     if (event === 'circuit')
       recover(site.circuit, 'Full circuit', 'Your landing lights are ahead. Board here or keep exploring.');
-    if (event === 'exit' && messages.quiet) note('Main route', regions[world.event][regionAt(rover.x)], 2);
+    if (event === 'exit' && (!journey.completed || messages.quiet))
+      note('Main route', regions[world.event][regionAt(rover.x)], 2);
   }
   function interact(hour: number) {
     const focus = guide(hour);
@@ -97,12 +100,13 @@ export function fieldSurvey(
         return actions.board();
       case 'pass':
         return actions.junction();
-      case 'leave':
-        journey.leave();
-        return note('Main route', 'Follow your bearings or return to the ship.', 3);
+      case 'clock':
+        rover.speed = 0;
+        actions.setHour(focus.hour);
+        return note(plan.name, 'The trail is open. Choose Enter trail to explore.', 3);
       case 'enter': {
         journey.enter();
-        note(plan.name, journey.current[2]);
+        actions.trailStep();
         if (journey.current[1] === 'note')
           plan.steps.forEach(([offset], i) =>
             audioManager.playDiscoveryNote(world.chord[Math.sign(offset) + 1], 0.45, i * 0.55)

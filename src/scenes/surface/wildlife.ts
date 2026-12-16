@@ -69,7 +69,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const texture = withCanvasTexture(scene, 'surface-species', 320, 144, (ctx) => paintSpecies(ctx, rover.world));
   const sprite = (depth: number) => scene.add.image(0, 0, texture).setDepth(depth).setVisible(false);
   const creatures = Array.from({ length: 6 }, (_, i) => sprite(i ? 0.2 : 4.5));
-  const reflection = rover.world.vehicle === 'Skimming' ? sprite(3).setFlipY(true) : undefined;
+  const reflection = rover.world.vehicle === 'Skimming' ? sprite(3).setFlipY(true).setTint(0xa2c8ff) : undefined;
   let visible = false;
   let startled = 0,
     previous = 0;
@@ -144,7 +144,6 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           .setAngle(-actor.angle)
           .setFlipX(actor.flipX)
           .setDisplaySize(actor.displayWidth, actor.displayHeight * 0.48)
-          .setTint(world.colour)
           .setAlpha(actor.alpha * 0.24);
       }
     }

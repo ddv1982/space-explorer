@@ -81,8 +81,8 @@ export class EpilogueScene extends Phaser.Scene {
     const credit = h('small'),
       line = h('h1'),
       card = h('div', { className: 'end-title', 'aria-live': 'polite' }, credit, line);
-    const skip = h('button', { className: 'crossing__action' }, 'Credits');
-    const pause = h('button', { className: 'crossing__action' }, 'Pause');
+    const skip = h('button', { className: 'ui-btn crossing__action' }, 'Credits');
+    const pause = h('button', { className: 'ui-btn crossing__action' }, 'Pause');
     const root = h(
       'section',
       { className: 'epilogue', 'aria-label': ending.title },

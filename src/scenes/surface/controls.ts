@@ -2,7 +2,7 @@ import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h, releaseFocus } from '@/ui/dom';
 import { key } from './key';
 
-type Action = 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+type Action = 'exitTrail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
   name: string,
@@ -55,7 +55,7 @@ export function controls(
   const nav = h('span', { className: 'field__bearing' });
   const scan = h('span', {}, 'Scan');
   // Delay only the contextual action until release. A held press fires
-  // a sweep once, and its release must never board, leave or collect.
+  // a sweep once, and its release must never board, enter a trail or collect.
   let pending = '',
     swept = false;
   let timer: number | undefined;
@@ -116,7 +116,13 @@ export function controls(
     hold('Boost', 'Boost', 'Boost', 'Space'),
     shortcut(action, 'E')
   );
-  const bottom = h('div', { className: 'field__bottom' }, nav, moving);
+  const exitTrail = shortcut(
+    key('Exit trail', () => act('exitTrail')),
+    'X'
+  );
+  exitTrail.hidden = true;
+  const course = h('div', { className: 'field__course' }, nav, exitTrail);
+  const bottom = h('div', { className: 'field__bottom' }, course, moving);
   const skip = key('Skip landing', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
   // Release pointer focus before a dialog remembers its opener. Otherwise
@@ -162,6 +168,7 @@ export function controls(
       held.add(event.code);
     } else if (!event.repeat) {
       if (event.code === 'KeyE' || event.code === 'KeyF') begin(event.code);
+      if (event.code === 'KeyX') act('exitTrail');
       if (event.code === 'KeyJ') act('journal');
       if (event.code === 'KeyR') act('recall');
       if (event.code === 'KeyP') act('photo');
@@ -197,6 +204,7 @@ export function controls(
     location,
     telemetry,
     nav,
+    exitTrail,
     scan,
     bar: hud,
     skip,

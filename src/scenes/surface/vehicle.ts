@@ -82,7 +82,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setDepth(3)
     .setFlipY(true)
     .setOrigin(0.5, 0.32)
-    .setTint(world.colour);
+    .setTint(0xa2c8ff);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
   const pulse = scene.add
