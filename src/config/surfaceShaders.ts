@@ -9,9 +9,13 @@ varying vec2 outTexCoord;
 uniform sampler2D uProfile;
 uniform sampler2D uStone;
 uniform sampler2D uSky;
+uniform sampler2D uFront;
+uniform float uBlend;
 uniform vec4 uPatch;
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
+uniform float uShade;
+uniform float uWake;
 uniform vec4 uLamp;
 uniform vec4 uDay;
 uniform vec4 uRock;
@@ -22,7 +26,7 @@ void main(){
   float depth=p.y+row.r*255.-128.;
   if(depth<0.) discard;
   float horizon=mix(row.g,row.b,step(.5,uDay.x));
-  float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z;
+  float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
   vec2 uv=vec2(p.x*(10./uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
   grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.8,1.51)+.38)*2.-1.)).r;
@@ -43,13 +47,23 @@ void main(){
     vec3 reflection=uRock.rgb*(.18+.34*uDay.z+.13*grain+.04*ripple);
     if(uRock.w>.75){
       vec2 sampleUV=vec2(outTexCoord.x+.003*ripple,1.-uLamp.z+depth*.0011+grain*.018+.012*ripple+.006*swell);
-      vec3 bounced=texture2D(uSky,clamp(sampleUV*uView.xy+uView.zw,0.,1.)).rgb;
+      vec2 uvSky=clamp(sampleUV*uView.xy+uView.zw,0.,1.);
+      float blend=smoothstep(.28,.72,uBlend+outTexCoord.x*.62);
+      vec3 bounced=texture2D(uSky,uvSky).rgb;
+      if(blend>0.) bounced=mix(bounced,texture2D(uFront,uvSky).rgb,blend);
       reflection=mix(reflection,bounced*(.36+.5*uDay.z)*sun,.62);
     }
     float light=dot(reflection,vec3(.27,.58,.15));
     vec3 moon=vec3(.008,.025,.066)+light*vec3(.34,.72,1.42);
     c=mix(reflection,moon,night);
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.045+.53*light)*(.52+edge);
+    // Break the specular headlight path into travelling crests.
+    c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
+    if(uWake>0. && d<0.){
+      float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
+      float ridge=depth+.14*d+3.*ripple;
+      c+=vec3(.47,.81,1.)*foam*uWake*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
+    }
     grain=.35+.17*ripple;
   }
   c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;

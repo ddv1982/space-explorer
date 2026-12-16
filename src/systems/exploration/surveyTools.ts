@@ -26,6 +26,10 @@ export class SurveyTools {
   private matchingSeconds = 0;
   private answer = false;
   sweep = 0;
+  private flight?: { goal: number; pin?: Site; remaining: number; direction: number };
+  get companion() {
+    return this.flight?.direction ?? 0;
+  }
   mapped: number;
   readonly level: number;
   constructor(
@@ -65,6 +69,13 @@ export class SurveyTools {
   get awake() {
     return this.journey.plan.encounter !== 'nocturnal' || this.night;
   }
+  // Freeze the chosen bearing for this flight. A nearby mineral or an
+  // unrelated habitat can temporarily take over the interaction button.
+  guideTo(distance = 0) {
+    this.flight = distance
+      ? { goal: this.journey.rover.travel + distance, pin: this.pin, remaining: 12, direction: Math.sign(distance) }
+      : undefined;
+  }
   pulse() {
     this.sweep = 1;
     if (this.close && !this.journey.onTrail) this.answer = true;
@@ -76,6 +87,16 @@ export class SurveyTools {
       this.mapped |= unit;
       this.dirty = true;
     }
+    const flight = this.flight;
+    if (flight && rover.speed * flight.direction > 10) flight.remaining = 12;
+    if (
+      flight &&
+      ((flight.remaining -= dt) <= 0 ||
+        this.journey.onTrail ||
+        this.pin !== flight.pin ||
+        (flight.goal - rover.travel) * flight.direction <= 96)
+    )
+      this.flight = undefined;
     this.sweep = Math.max(0, this.sweep - dt / 3);
     this.night = phase(hour) === 3;
     const speed = Math.abs(rover.speed);
@@ -95,6 +116,7 @@ export class SurveyTools {
     this.dirty = false;
   }
   recover(id: number) {
+    this.flight = undefined;
     if (this.pin === id) pin(this.level);
     if (id === site.circuit) {
       this.dirty = true;

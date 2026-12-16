@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [21.0.0] - 2026-12-16
+
+- All 42 landing regions now have layered skies, drifting clouds, changing shadows and terrain that moves at different depths as you travel. Watch for passing flocks, volcanic plumes and moving curtains of light.
+- Water reflects the changing sky. Waterfalls kick up mist, skimmers leave a wake and lamps glint on the waves.
+- After studying wildlife, hold Scan on the open road to call a local guide toward a discovery. The guide respects Journal bearings and relay prerequisites. There is no cost or change to exploration rewards.
+
 ## [20.2.0] - 2026-12-16
 
 - Restored fine cut-corner edges and consistent secondary labels across the Command Deck, hangar, flight and planet controls. Keyboard focus follows the button shape.

@@ -31,6 +31,12 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
             const a = (i * Math.PI) / 12;
             wheel.lineBetween(0.84 * Math.sin(a), 0.84 * Math.cos(a), Math.sin(a), Math.cos(a));
           }
+          // Counterweight and inner spokes rotate against the stationary rim.
+          wheel.lineStyle(0.022, 0xffdb94, 0.6);
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            wheel.lineBetween(0.24 * Math.sin(a), 0.24 * Math.cos(a), 0.84 * Math.sin(a), 0.84 * Math.cos(a));
+          }
           const halo = scene.add
             .image(0, 0, PARTICLE_ATLAS, PARTICLE.ring)
             .setDepth(-3)
@@ -84,14 +90,16 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       let x: number, y: number, size: number;
       if (flock) {
         const ice = event === 'leviathan';
+        const bank = Math.sin(0.72 * time + seed * 1.5);
+        const shelter = lighting.storm * (ice ? -0.06 : 0.12);
         x = Phaser.Math.Wrap(
-          w * (1.12 - time * 0.037) + i * span * 0.073 - travel * 0.095,
+          w * (1.12 - time * 0.037 + bank * 0.027) + i * span * 0.073 - travel * 0.095,
           -span * 0.16,
           w + span * 0.16
         );
-        y = ((ice ? 0.595 : 0.34) - oy) * height + span * (0.039 * Math.sin(0.63 * time + i) + i * 0.012);
+        y = ((ice ? 0.595 : 0.34) + shelter - oy) * height + span * (0.039 * Math.sin(0.63 * time + i) + i * 0.012);
         size = (span * (ice ? 0.19 : event === 'migration' ? 0.13 : 0.056)) / (1 + i * 0.36);
-        sprite.setAngle(-82 + 8 * Math.sin(time + i)).setAlpha(ice ? 0.32 : 0.69);
+        sprite.setAngle(-82 + 13 * bank).setAlpha((ice ? 0.32 : 0.69) * (1 - 0.48 * lighting.storm));
       } else if (dust) {
         // A narrow moving foot widening into a wind-blown plume.
         const rise = (time * 0.24 + seed) % 1;
@@ -101,11 +109,11 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         size = height * (0.028 + 0.115 * rise);
         sprite.setRotation(time * 1.1 + seed).setAlpha(0.46 * Math.sin(Math.PI * rise) * Math.sin(Math.PI * base));
       } else if (traffic) {
-        const cycle = (time * 0.044 + seed) % 1;
+        const cycle = (time * (i === 1 ? 0.027 : 0.044) + seed) % 1;
         x = (i % 2 ? 1 - cycle : cycle) * (w + 100) - 50;
         y = (0.27 + 0.078 * i - oy) * height + span * 0.017 * Math.sin(time * 0.6 + i);
         size = span * (0.026 + i * 0.011);
-        sprite.setAlpha(0.64);
+        sprite.setAlpha((0.58 + 0.22 * (1 - lighting.day)) * (1 - 0.65 * lighting.storm));
       } else if (event === 'embers') {
         const region = i % 3;
         const [u, v] = vents[region];

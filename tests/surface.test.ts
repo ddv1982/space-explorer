@@ -8,6 +8,7 @@ import { getTotalLevels } from '../src/config/LevelsConfig';
 
 describe('surface exploration', () => {
   test('every world has reachable, separated discoveries and its own recorded event', async () => {
+    expect(await Bun.file('public/assets/regions/atmosphere.webp').exists()).toBe(true);
     expect(surfaces).toHaveLength(getTotalLevels());
     expect(new Set(surfaces.map((s) => s.event)).size).toBe(14);
     expect(new Set(surfaces.map((s) => s.vehicle)).size).toBe(Object.keys(vehicles).length);

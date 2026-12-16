@@ -61,7 +61,7 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
       glow.setVisible(visible);
       if (!visible) return;
       const done = !!(mask & (1 << i));
-      light[0] = sky.day;
+      light[0] = sky.day * sky.shade;
       light[1] = sky.dusk;
       light[2] = sky.sun - 0.5;
       light[3] = Number(done);

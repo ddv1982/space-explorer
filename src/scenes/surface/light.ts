@@ -1,23 +1,28 @@
 import { trails } from '@/config/trails';
 import { circumference } from '@/systems/exploration/survey';
-import { coastline, plates } from './plates';
+import { backdrop, coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceDetail, type Conditions } from './climate';
 
+export function hasFoliage(world: Surface) {
+  return world.event === 'garden' || world.event === 'shoal' || world.event === 'nursery';
+}
+
 export function daylight(scene: Phaser.Scene, world: Surface) {
   const level = surfaces.indexOf(world) + 1;
+  const foliage = hasFoliage(world);
   const lava = world.event === 'embers';
   const fragmentSource: string = scene.cache.text.get('landscape');
   const current = plates.find((key) => scene.textures.exists(key))!;
   const sky = scene.add
     .shader(
-      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uStone: 3 } },
+      { name: 'SurfaceDay', fragmentSource, initialUniforms: { uSky: 0, uFlow: 1, uFront: 2, uStone: 3, uAir: 4 } },
       0,
       0,
       1,
       1,
-      [current, 'surface-flow', current, 'surface-basalt']
+      backdrop(current, current)
     )
     .setDepth(-5);
   const stream = coastline(scene, level, sky);
@@ -38,6 +43,8 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
   const frame = {
     hour: 0,
     sun: 0,
+    shade: 1,
+    breeze: 0,
     day: 0,
     dusk: 0,
     view,
@@ -50,7 +57,13 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     surge: 0,
     flash: 0,
     heat: 0,
-    reflection: sky.textures[0],
+    get paintings() {
+      return sky.textures;
+    },
+    blend: -1,
+    get reflection() {
+      return sky.textures[this.blend < 0.19 ? 0 : 2];
+    },
     scan(power: number) {
       sky.setUniform('uSweep', power);
     },
@@ -103,6 +116,14 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     trail[0] = branch;
     trail[2] = Number(awakened);
     trail[3] = travel;
+    // Keep cloud shadows continuous across the wrap and across quality tiers.
+    const orbit = travel / circumference;
+    const wind = time * 0.24 + level;
+    const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
+    frame.shade = 1 - (0.19 + 0.15 * motion[3]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
+    frame.breeze =
+      foliage && time ? (0.023 + 0.037 * motion[3]) * (Math.sin(time * 1.83) + 0.33 * Math.sin(time * 4.1)) : 0;
+    sky.setUniform('uOrbit', orbit).setUniform('uShade', frame.shade);
     sky
       .setUniform('uTrail', trail)
       .setUniform('uTunnel', inside ? travel : 0)
@@ -125,7 +146,7 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     frame.surge = surge;
     frame.flash = flash;
     frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;
-    frame.reflection = sky.textures[blend < 0.19 ? 0 : 2];
+    frame.blend = blend;
     return frame;
   };
 }

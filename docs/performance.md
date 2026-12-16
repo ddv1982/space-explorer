@@ -80,3 +80,9 @@ A 3440 × 1440 Chromium run on Apple M4 completed a full boosted Lumen Gate circ
 The optional Surface scene has a 98 KiB raw and 42 KiB gzip limit within 2,008 KiB of JavaScript. Core JS retains its 520 KiB raw and 185 KiB gzip limits. Regional paintings, flight effects, optional Oriole art and Journal voice lines share the existing 6,400 KiB travel allowance.
 
 On the surface the native Journal pauses Phaser while it is open. In a desktop Chrome test at 1280 × 720, a steady 800 ms reading interval submitted zero WebGL draws. Rendering resumed after a resize and Escape. The map redraws on selection and resize. Mineral sweeps reuse local lights and precomputed vein coordinates.
+
+## Living skies (v21.0)
+
+The sky, weather, shoreline and moving ridges share the existing landscape pass. A single shared 512 × 312 texture adds 141 KiB to the first surface visit and about 624 KiB of RGBA pixels before any mipmaps. Performance mode skips the second cloud sample and mirrored painting lookup. No release budget changed.
+
+In desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto quality, 120-frame night samples on Korra Vale, Lumen Gate and Cinderreach measured 17.4–17.7 ms p95 frame intervals parked and boosting. The same v20.2 samples measured 17.5–17.7 ms. Draw counts stayed at 10–11 per frame parked and 11–12.25 on average boosting. These short desktop runs do not establish sustained phone or tablet performance.

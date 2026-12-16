@@ -5,14 +5,11 @@ import { crossings, landings, longitude } from '../src/systems/exploration/surve
 function loader(initial: number) {
   const resident = new Set([plates[initial]]);
   const queued: string[] = [];
-  let complete: () => void;
   const scene = {
     textures: { exists: (key: string) => resident.has(key), remove: (key: string) => resident.delete(key) },
     load: {
       image: (key: string) => queued.push(key),
-      once: (_event: string, callback: () => void) => {
-        complete = callback;
-      },
+      isLoading: () => queued.length > 0,
       start() {},
     },
   };
@@ -28,7 +25,6 @@ function loader(initial: number) {
     deliver(success = true) {
       const key = queued.shift()!;
       if (success) resident.add(key);
-      complete();
     },
   };
 }
@@ -63,5 +59,8 @@ test('a late response keeps the current shore and a failed transfer can be retri
   stream(0);
   stream(3450);
   deliver();
+  // A paused skimmer still samples both outgoing textures until its next update.
+  expect(resident).toContain(plates[2]);
+  stream(3450);
   expect([...resident].sort()).toEqual([plates[0], plates[1]].sort());
 });
