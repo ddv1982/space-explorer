@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
 import { claim, equipment, type Equipment, surfacePoints } from '@/systems/exploration/rewards';
 import { isLastLevel } from '@/config/LevelsConfig';
+import { charted, chartRegion } from '@/config/horizons';
 import { logRegion, regionalMask } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { key } from './key';
@@ -11,6 +12,7 @@ export function fieldLog(scene: Phaser.Scene, level: number, run: boolean) {
   const registry = scene.registry;
   let journal = regionalMask(level);
   let mask = run ? (getPlayerState(registry).fieldwork?.claims[level - 1] ?? 0) : journal;
+  let ports = charted(level, journal | mask);
   const score = h('div', { className: 'field__score', role: 'status' });
   function display() {
     score.replaceChildren(
@@ -26,6 +28,12 @@ export function fieldLog(scene: Phaser.Scene, level: number, run: boolean) {
     },
     get journal() {
       return journal;
+    },
+    visit(region: number) {
+      if (ports & (1 << region)) return false;
+      ports |= 1 << region;
+      chartRegion(level, region);
+      return true;
     },
     recover(index: number) {
       if (!(journal & (1 << index))) journal = logRegion(level, index);
@@ -45,7 +53,7 @@ export function fieldLog(scene: Phaser.Scene, level: number, run: boolean) {
     choices(leave: () => void) {
       const result: HTMLButtonElement[] = [];
       if (!run || isLastLevel(level)) return result;
-      const items: Equipment[] = [...surfaces[level - 1].samples, 'Barrier', 'Escort'];
+      const items: Equipment[] = [...surfaces[level - 1].samples, 'Barrier', 'Escort', 'Prism'];
       items.forEach((item, i) => {
         if (!(mask & (8 << i))) return;
         const button = key(

@@ -8,9 +8,9 @@ uniform sampler2D uSky;
 uniform sampler2D uFlow;
 uniform sampler2D uStone;
 uniform float uTunnel;
+uniform vec4 uTrail; // side trail intensity, world, memory, longitude
 uniform sampler2D uFront;
-uniform sampler2D uRefuge;
-uniform vec4 uRegion; // west and east transitions, eruption intensity, volcanic world
+uniform vec4 uRegion; // blend and first flow row, eruption intensity, volcanic world
 uniform vec4 uWeather; // lightning, refraction, restoration, cloud cover during entry
 uniform vec4 uMotion; // clock, detail tier, sharpening, local weather strength
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
@@ -120,17 +120,11 @@ void main(){
   vec2 uv=outTexCoord;
   vec2 p=uv*uView.xy+uView.zw;
   float a=smoothstep(.28,.72,uRegion.x+uv.x*.62);
-  float b=smoothstep(.28,.72,uRegion.y+uv.x*.62);
-  // Only the transition strip needs to shade two paintings. Never apply
-  // one region's motion to another region's architecture.
+  float row=uRegion.y, next=mod(row+1.,3.);
   vec3 sky;
-  if(a<=0.) sky=landscape(uSky,0.,p);
-  else if(b>=1.) sky=landscape(uRefuge,2.,p);
-  else {
-    sky=landscape(uFront,1.,p);
-    if(a<1.) sky=mix(landscape(uSky,0.,p),sky,a);
-    else if(b>0.) sky=mix(sky,landscape(uRefuge,2.,p),b);
-  }
+  if (a<=0.) sky=landscape(uSky,row,p);
+  else if (a>=1.) sky=landscape(uFront,next,p);
+  else sky=mix(landscape(uSky,row,p),landscape(uFront,next,p),a);
   if (uTunnel>0.) {
     // Layered basalt follows the vehicle, independent of the ambient clock.
     vec2 wall=vec2(uv.x*uLight.w,uv.y);
@@ -153,6 +147,44 @@ void main(){
   float streak=1./(1.+d.y*d.y*26000.+d.x*d.x*16.);
   sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*
        (haze*(.45+dot(sky,vec3(.27,.58,.15)))+day*streak*.32);
+  if(uTrail.x>0.){
+    float world=uTrail.y, awake=uTrail.z, t=uMotion.x;
+    vec2 at=vec2(uv.x*uLight.w+uTrail.w*.00054,uv.y);
+    float grain=texture2D(uStone,at*.73).r;
+    vec3 c=sky;
+    if(world==1. || world==11.){
+      // A curtain of falling spray parts around the newly opened harbour.
+      float x=(uv.x-.5)*uLight.w;
+      float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
+      float spray=texture2D(uStone,vec2(at.x*2.7,uv.y*.19+t*.12)).r;
+      c=mix(c,vec3(.5,.91,1.)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
+    }
+    if(world==1.||world==7.||world==10.||world==3.){
+      float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
+      vec3 mineral=world==3.?vec3(1.,.28,.04):vec3(.25,.87,1.);
+      c*=.43+.32*awake;
+      c=mix(c,vec3(.025,.046,.09)+mineral*grain*.18,smoothstep(lip-.025,lip,uv.y));
+      c+=mineral*(grain+.24)*exp(-25.*abs(uv.y-lip));
+      if(world==3.)c+=mineral*(1.-awake*.83)*uRegion.z*pow(1.-uv.y,2.)*1.6;
+    }
+    // The suns are painted into the sky. Modulate the existing sources
+    // in painting coordinates so portrait crops cannot introduce extra discs.
+    if(world==8.) {
+      float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
+      c*=.23+.6*awake;
+      c+=vec3(.62,.54,.88)*windows*(.12+awake*.48);
+    }
+    if(world==12.) {
+      float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
+      c+=vec3(.63,.24,.065)*gold*dusk;
+    }
+    if(world==6.) c=mix(c,vec3(.94,.56,.27),(.29+.27*grain)*(1.-awake));
+    if(world==5.||world==13.||world==14.){
+      float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
+      c+=vec3(.12,.48,.38)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
+    }
+    sky=mix(sky,c,uTrail.x);
+  }
   if(uWeather.w>0.){
     vec2 vapour=vec2(uv.x*uLight.w,uv.y+uWeather.w);
     float grain=texture2D(uStone,.33*vapour).r;

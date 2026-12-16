@@ -1,3 +1,4 @@
+import { circumference, westEdge, extent, offsetTo } from '@/systems/exploration/survey';
 import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 import { surfaces, type Surface } from '@/config/surfaces';
@@ -9,14 +10,18 @@ import type { Light } from './light';
 
 type World = Phaser.GameObjects.World3D;
 const smooth = (t: number) => Phaser.Math.SmoothStep(t, 0, 1);
-const frequencies = [0.022, 0.052, 0.109];
+const frequencies = [72, 170, 355].map((n) => (n * 2 * Math.PI) / circumference);
 // The centre lane and foundations use the same height as the physics sampler.
 // Only the shoulders change with depth. One World3D unit is 100 game pixels.
 function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surface, x)) {
   if (Math.abs(d) < 42) return y;
   const n = frequencies.reduce(
     (s, f, i) =>
-      s + (Math.sin(x * f + 2 * i + Math.sin(d * f * 1.6)) * Math.cos(d * f * 1.2 - x * 0.014) * 17) / (i + 1),
+      s +
+      (Math.sin(x * f + 2 * i + Math.sin(d * f * 1.6)) *
+        Math.cos(d * f * 1.2 - x * ((46 * 2 * Math.PI) / circumference)) *
+        17) /
+        (i + 1),
     0
   );
   const shore = smooth((-d - 33) / 116);
@@ -98,7 +103,7 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
       v.push((local - half) * 0.01, y * 0.01, d * 0.01);
       // Stretch the texels along the receding road to compensate for the
       // shallow camera angle. Increase detail down the near cliff.
-      uv.push(x / 1000, d / 1940 - y / 475);
+      uv.push(x / 1024, d / 1940 - y / 475);
       color.push(tint(verge, grit, d));
       const a = v.length / 3 - 1,
         b = a - columns - 1;
@@ -151,39 +156,53 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   const geometry = stoneGeometry(world);
   const rand = createSeededRandom(surface.title + ' rim');
   const tint = terrainPalette(surface);
-  for (let x = -5120; x < 19456; x += CHUNK_SPAN) {
+  // Each object belongs to one strip. Move the far strip to the other side
+  // only when the camera enters the next one. Never rebuild a mesh on a lap.
+  const chunks = Array.from({ length: circumference / CHUNK_SPAN }, (_, i) => ({
+    center: westEdge + (i + 0.5) * CHUNK_SPAN,
+    shift: 0,
+    meshes: [] as Phaser.GameObjects.Mesh3D[],
+  }));
+  function attach(x: number, mesh: Phaser.GameObjects.Mesh3D) {
+    chunks[Math.floor((x - westEdge) / CHUNK_SPAN)].meshes.push(mesh);
+  }
+  for (let x = westEdge; x < extent; x += CHUNK_SPAN) {
     const road = strip(world, surface, x, tint);
+    attach(x, road);
     if (wet) road.setReflection(0.085);
   }
   function rock(x: number, d: number, size: number) {
     const y = Math.min(height(x, d), height(x - size * 0.55, d), height(x + size * 0.55, d));
-    return world
+    const mesh = world
       .addMesh(x * 0.01, (y - 2) * 0.01, d * 0.01, geometry, 'surface-basalt')
       .setScale(size * 0.013, size * 0.009 * (0.65 + rand() * 0.75), size * 0.01)
       .setRotation(0, rand() * 6.28, rand() * 0.51 - 0.255);
+    attach(x, mesh);
   }
   for (let i = 0; i < 980; i++) {
-    const x = -3850 + rand() * 21800;
+    const x = westEdge + rand() * circumference;
     const front = rand() > 0.51;
     const d = (front ? 1 : -1) * (48 + rand() * 106);
-    if (pads.some((s) => Math.abs(s - x) < 166)) continue;
+    if (pads.some((s) => Math.abs(offsetTo(x, s)) < 166)) continue;
     rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.37) : 60));
   }
   for (const { x, size } of plants) {
     const d = -39;
     const y = terrain(surface, x, d);
-    world
-      .addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
-      .setDoubleSided(true);
+    attach(
+      x,
+      world
+        .addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
+        .setDoubleSided(true)
+    );
     for (let i = 0; i < 6; i++) rock(x + (rand() - 0.5) * size * 0.78, d + 7 + rand() * 24, rand() * 17 + 5);
   }
-  const beacons = pads
-    .slice(0, 7)
-    .map((x, i) => ({
-      bit: 1 << i,
-      light: world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1),
-    }))
-    .sort((a, b) => a.light.x - b.light.x);
+  const beacons = pads.slice(0, 7).map((x, i) => ({
+    origin: x,
+    bit: 1 << i,
+    light: world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1),
+  }));
+  let sector = -1;
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
     lastHeight = viewHeight;
@@ -198,6 +217,19 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       world.setDisplaySize(w, h);
       lastWidth = w;
       lastHeight = h;
+    }
+    const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);
+    if (index !== sector) {
+      sector = index;
+      const anchor = chunks[index].center;
+      for (const chunk of chunks) {
+        const shift = Math.round((anchor - chunk.center) / circumference) * circumference;
+        if (shift === chunk.shift) continue;
+        for (const mesh of chunk.meshes) mesh.x += (shift - chunk.shift) * 0.01;
+        chunk.shift = shift;
+      }
+      for (const b of beacons) b.light.x = (anchor + offsetTo(anchor, b.origin)) * 0.01;
+      beacons.sort((a, b) => a.light.x - b.light.x);
     }
     const x = rover.x * 0.01,
       y = height(rover.x, 0) * 0.01;

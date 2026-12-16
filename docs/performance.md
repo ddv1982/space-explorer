@@ -67,3 +67,10 @@ Five boosted 8.5-second traverses in Chrome on Apple M4 with Metal each delivere
 | Crater rim | 1280 × 720 | 31 |
 | Migration route | 3440 × 1440 | 30 |
 | Cyclone eye | 390 × 844 | 18 |
+
+
+## Living Horizons (v19.0.0)
+
+The optional surface scene has 76 KiB raw and 33 KiB gzip limits. Total JavaScript is capped at 1,986 KiB. Core application, art and overall distribution budgets are unchanged. Trail descriptions travel with the destinations catalogue. Wildlife textures are drawn once per landing and released on exit.
+
+A 3440 × 1440 Chromium run on Apple M4 completed a full boosted Lumen Gate circuit, boarded and reopened all three landings. Across 5,601 frames, the 95th percentile frame interval was 17.6 ms and two intervals exceeded 25 ms. Two paintings were resident at sampling time and the terrain used at most four lights. These are desktop measurements.

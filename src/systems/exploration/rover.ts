@@ -1,6 +1,5 @@
 import { vehicles, type Surface } from '@/config/surfaces';
-import { extent, type cargo } from './survey';
-
+import { longitude, type cargo } from './survey';
 import { terrain } from './terrain';
 
 export interface Steering {
@@ -16,6 +15,15 @@ export class Rover {
   x = 0;
   y = 0;
   speed = 0;
+  travel = 0;
+  get rotation() {
+    return this.travel / 12.5;
+  }
+  private slip = 0;
+  private compression = 0;
+  get suspension() {
+    return this.compression;
+  }
   vertical = 0;
   tilt = 0;
   direction = 1;
@@ -32,7 +40,8 @@ export class Rover {
     this.relocate(landing);
   }
   relocate(x: number) {
-    this.x = x;
+    this.x = longitude(x);
+    this.compression = this.slip = 0;
     this.speed = this.vertical = this.altitude = this.tilt = 0;
     this.y = this.floor() + this.spec.lift;
   }
@@ -49,15 +58,22 @@ export class Rover {
       const h = Math.min(left, 1 / 120);
       const { spec, kit } = this;
       const limit = this.cruiseSpeed * (input.boost ? 1.52 + kit.Solarite * 0.06 : 1);
-      const accel = spec.acceleration * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
+      const traction = input.brake
+        ? 1
+        : this.world.vehicle === 'Skimming'
+          ? 0.56
+          : this.world.event === 'beacon' || this.world.event === 'embers'
+            ? 0.84
+            : 1;
+      const accel =
+        spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
-      this.speed += Math.max(-accel * h, Math.min(accel * h, change));
+      const delta = Math.max(-accel * h, Math.min(accel * h, change));
+      this.speed += delta;
       if (Math.abs(this.speed) > 1) this.direction = Math.sign(this.speed);
-      this.x += this.speed * h;
-      if (this.x < -3000 || this.x > extent) {
-        this.x = Math.min(extent, Math.max(-3000, this.x));
-        this.speed = 0;
-      }
+      const distance = this.speed * h;
+      this.travel += distance;
+      this.x = longitude(this.x + distance);
       const floor = this.floor();
       const slope = Math.atan2(this.wheels[2] - this.wheels[0], 64);
       if (this.world.vehicle === 'Flight')
@@ -65,13 +81,20 @@ export class Rover {
       const hover = spec.lift + this.altitude + (float ? 85 : 0);
       if (hover) {
         this.vertical += ((floor + hover - this.y) * 55 - this.vertical * 11) * h;
-      } else this.vertical -= this.world.gravity * h;
+      } else {
+        this.vertical -= this.world.gravity * h;
+        this.slip -= (this.compression * 132 + this.slip * 14) * h;
+        this.compression += this.slip * h;
+      }
       this.y += this.vertical * h;
       if (this.y <= floor) {
+        if (this.vertical < -55) this.slip = Math.max(-65, this.vertical * 0.31);
         this.y = floor;
         this.vertical = Math.min(175, this.speed * Math.tan(slope));
       }
-      const target = hover ? this.vertical * 0.0014 : this.y > floor + 6 ? slope * 0.25 : slope;
+      const target = hover
+        ? this.vertical * 0.0014
+        : (this.y > floor + 6 ? slope * 0.25 : slope) + (delta / h) * 0.00009;
       this.tilt += (target - this.tilt) * (1 - Math.exp(-h * 12));
     }
   }

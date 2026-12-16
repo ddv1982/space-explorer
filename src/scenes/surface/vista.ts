@@ -1,3 +1,6 @@
+import { trailArt } from './trailArt';
+import { wonder } from '@/config/horizons';
+import type { Journey } from '@/systems/exploration/journey';
 import Phaser from 'phaser';
 import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
@@ -25,7 +28,9 @@ export function surfaceVista(
   paint: number,
   bay: boolean,
   weather: Weather,
-  trip: FieldTripState
+  trip: FieldTripState,
+  journey: Journey,
+  ports: number
 ) {
   generateEffectsParticleTextures(scene);
   const { world } = rover;
@@ -39,6 +44,9 @@ export function surfaceVista(
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
+  const scenery = trailArt(scene, journey, ports);
+  const ramp = scene.add.graphics().setDepth(5.5);
+  const mooring = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(6.1);
   const pulse = scene.add
     .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
     .setDepth(9)
@@ -59,7 +67,9 @@ export function surfaceVista(
     const { width: w, height: h } = scene.scale;
     const descent = ease(arrival / 0.76);
     const deploy = ease((arrival - 0.71) / 0.29);
-    let z = Math.max(w / 3900, Math.min(w / 560, h / 640)) * (0.78 + 0.22 * descent);
+    const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
+    const lens = (journey.wideView ? 0.75 : 1) * (1 - 0.095 * speed);
+    let z = Math.max(w / 3900, Math.min(w / 560, h / 640) * lens) * (0.78 + 0.22 * descent);
     let left = rover.x - (w * 0.46) / z;
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
@@ -72,31 +82,58 @@ export function surfaceVista(
       conditions,
       Math.max(trip.progress, Number(!!(mask & 32))),
       1 - descent,
-      inside
+      inside,
+      journey.inside,
+      journey.completed || !!(mask & (1 << wonder))
     );
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
-    const resonance = skyEvent(time, eventTime, rover.x * z);
-    life(light, rover.x * z, resonance, inside);
-    const lamp = drive(left, base, z, time, deploy, boost, light);
-    sites(left, base, z, light, lamp, mask, inside);
-    beacon(left, base, z, time, deploy === 1 && light.detail, inside);
+    const travel = rover.travel * Math.min(w / 560, h / 640);
+    const resonance = skyEvent(time, eventTime, travel);
+    const away = inside || journey.onTrail;
+    life(light, travel, resonance, away);
+    scenery(left, base, z, light, mask, inside);
+    const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside);
+    sites(left, base, z, light, lamp, mask, away);
+    beacon(left, base, z, time, deploy === 1 && light.detail, away);
     // The carrier meets the pilot wherever recall was requested.
     const flying = !!rover.spec.lift;
     const site = (leaving ? rover.x : rover.landing) - 165;
     const shipX = (site - left) * z;
     const shipSize = (250 - 65 * descent) * z;
     const shipY = base - (terrain(world, site) + rover.spec.lift) * z - shipSize * (flying ? 0.07 : 0.23);
-    const distance = Math.abs(rover.x - rover.landing) * z;
+    const distance = Math.abs(journey.home) * z;
     const visible =
-      leaving && distance > w * 0.25 ? ease((1 - arrival) * 7) : 1 - ease((distance - w * 0.25) / (w * 0.25));
+      leaving && distance > w * 0.25 ? ease((1 - arrival) * 7) : 1 - ease((distance - w * 0.56) / (w * 0.26));
     pilot.place(
       shipX + (1 - descent) * w * 0.36,
       Phaser.Math.Linear(h * 0.16, shipY, descent),
       shipSize,
       0.72 * (1 - descent),
       0.86 * (1 - descent),
-      inside ? 0 : flying ? 1 - Math.min(1, deploy * 3) : visible
+      away ? 0 : flying ? 1 - Math.min(1, deploy * 3) : visible
     );
+    const welcome = away ? 0 : deploy * (1 - ease((distance / z - 150) / 360));
+    const padX = (rover.landing - left) * z;
+    const padY = base - terrain(world, rover.landing) * z;
+    ramp.clear();
+    mooring.setVisible(welcome > 0);
+    if (welcome > 0) {
+      const gold = journey.lapped ? 0xffcd6e : 0x82eaff;
+      const x = flying ? padX : shipX;
+      mooring
+        .setPosition(x, padY - (flying ? 3 : 50) * z)
+        .setDisplaySize(78 * z, 28 * z)
+        .setTint(gold)
+        .setAlpha(0.86 * welcome);
+      ramp.lineStyle(3 * z, gold, welcome);
+      for (const side of [-1, 1]) ramp.lineBetween(padX + side * 64 * z, padY, padX + side * 64 * z, padY - 12 * z);
+      if (!flying) {
+        const open = ease(welcome);
+        const end = x + 92 * z * open;
+        ramp.lineStyle(8 * z, 0x293848, welcome).lineBetween(x, padY - 28 * z, end, padY);
+        ramp.lineStyle(1.7 * z, gold, welcome).lineBetween(x, padY - 31 * z, end, padY - 3 * z);
+      }
+    }
     pulse.setVisible(scanTime < 1);
     if (pulse.visible)
       pulse

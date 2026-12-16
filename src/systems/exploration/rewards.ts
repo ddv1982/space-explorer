@@ -1,8 +1,8 @@
 import type { Mineral } from '@/config/surfaces';
 import type { PlayerStateData } from '../playerState/types';
 
-const values = [200, 200, 400, 100, 100, 500, 350] as const;
-const complete = 127;
+const values = [200, 200, 400, 100, 100, 500, 350, 350, 150, 400, 100] as const;
+const originalSurvey = 127;
 export const equipment = {
   Cryonite: 'Restore one lost shield after 12 seconds',
   Solarite: 'Signature charges 20% faster',
@@ -11,7 +11,8 @@ export const equipment = {
   Circuits: 'Recharge special guns 25% faster',
   Barrier: 'One extra shield at launch',
   Escort: 'A rescue pilot covers your flank',
-} satisfies Record<Mineral | 'Barrier' | 'Escort', string>;
+  Prism: 'Attract pickups and charge signatures 10% faster',
+} satisfies Record<Mineral | 'Barrier' | 'Escort' | 'Prism', string>;
 export type Equipment = keyof typeof equipment;
 export interface Fieldwork {
   claims: number[];
@@ -22,7 +23,7 @@ export function readFieldwork(raw: unknown, levels: number): Fieldwork | undefin
   if (!raw || typeof raw !== 'object' || !('claims' in raw) || !Array.isArray(raw.claims)) return;
   const claims = raw.claims
     .slice(0, levels)
-    .map((v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= complete ? v : 0));
+    .map((v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1 << values.length ? v : 0));
   const kit = 'kit' in raw ? raw.kit : null;
   if (
     kit &&
@@ -45,7 +46,10 @@ export function activeKit(state: PlayerStateData) {
 }
 
 export function surfacePoints(mask: number) {
-  return values.reduce<number>((sum, value, i) => sum + (mask & (1 << i) ? value : 0), mask === complete ? 500 : 0);
+  return values.reduce<number>(
+    (sum, value, i) => sum + (mask & (1 << i) ? value : 0),
+    (mask & originalSurvey) === originalSurvey ? 500 : 0
+  );
 }
 
 // A completed relay and a weather survey pay 100 each. Other points raise

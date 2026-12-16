@@ -1,3 +1,4 @@
+import { wonder } from '@/config/horizons';
 import { surveysFound } from '@/config/expedition';
 import type { Line, Voice } from '@/config/story/chapters';
 import type { PlayerStateData } from '../playerState/types';
@@ -21,6 +22,7 @@ export function returnFlight(state: PlayerStateData) {
   if (family) voices.push('elara');
   const opening: Line = ferry ? (meridian ? 'guided' : 'counted') : state.ferry === 'missing' ? 'heldOpen' : 'leadHome';
   const lights = state.fieldwork?.claims.filter((mask) => mask & (4 | 32)).length ?? 0;
-  const count = Math.min(512, 48 + surveysFound(crews) * 32 + lights * 14 + 32 * (voices.length - 1));
-  return { ferry, meridian, veyra, korven, family, opening, voices, count };
+  const guides = state.fieldwork?.claims.filter((mask) => mask & (1 << wonder)).length ?? 0;
+  const count = Math.min(512, 48 + guides * 8 + surveysFound(crews) * 32 + lights * 14 + 32 * (voices.length - 1));
+  return { guides, ferry, meridian, veyra, korven, family, opening, voices, count };
 }

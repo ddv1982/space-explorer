@@ -1,4 +1,5 @@
 import { createStoredPreference } from '@/storage/storedPreference';
+import { chartedWorld, discoveries, updateChart, wonder } from './horizons';
 import { surveysFound } from './expedition';
 
 // One five-bit field per world. Bits 0–2 are the landmarks, bits 3–4 are samples.
@@ -33,16 +34,23 @@ export const finishes = [
   { name: 'Lagoon', colour: 0x88eaff, required: 20 },
   { name: 'Ember', colour: 0xffac78, required: 40 },
   { name: 'Iris', colour: 0xd7acff, required: 60 },
+  { name: 'Horizon', colour: 0xffdc87, required: 0 },
 ];
 const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
   typeof v === 'number' && Number.isInteger(v) && finishes[v] ? v : 0
 );
+export function paintUnlocked(i: number, book: number[]) {
+  const finish = finishes[i];
+  return finish?.name === 'Horizon'
+    ? chartedWorld(regionalBook(book))
+    : !!finish && finish.required <= surveyTotal(book);
+}
 export function roverPaint(book: number[]) {
   const chosen = finishes[paint.get()];
-  return chosen.required <= surveyTotal(book) ? chosen : finishes[0];
+  return paintUnlocked(paint.get(), book) ? chosen : finishes[0];
 }
 export function choosePaint(i: number) {
-  if (finishes[i]?.required <= surveyTotal(atlas())) paint.set(i);
+  if (paintUnlocked(i, atlas())) paint.set(i);
 }
 
 // Keep the original journal and its 70-discovery rewards readable by older versions.
@@ -55,13 +63,15 @@ const extras = createStoredPreference('space-explorer.regional.v1', (value) =>
 export function regionalBook(book = atlas()) {
   const local = extras.get(),
     saved = extras.reload();
-  return book.map((mask, i) => mask | ((local[i] | saved[i]) << 5));
+  const extra = discoveries();
+  return book.map((mask, i) => mask | ((local[i] | saved[i]) << 5) | extra[i]);
 }
 export function regionalMask(level: number) {
   return regionalBook()[level - 1];
 }
 export function logRegion(level: number, index: number) {
-  if (index < 5) recordDiscovery(level, index);
+  if (index >= wonder) updateChart(level, 1 << (index - wonder));
+  else if (index < 5) recordDiscovery(level, index);
   else {
     const local = extras.get(),
       saved = extras.reload();

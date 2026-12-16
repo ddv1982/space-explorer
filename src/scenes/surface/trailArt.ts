@@ -1,0 +1,142 @@
+import type Phaser from 'phaser';
+import { forks, heart, spires, type Journey } from '@/systems/exploration/journey';
+import { terrain } from '@/systems/exploration/terrain';
+import { wonder, wildlife } from '@/config/horizons';
+import type { Surface } from '@/config/surfaces';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { wildlifeView } from './wildlife';
+import type { Light } from './light';
+// Reuse the region artwork already resident for this landing. The frame
+// index addresses a cell in scenery, monuments or relics respectively.
+const props: Record<Surface['event'], [string, ...number[]]> = {
+  shoal: ['relics', 3, 5, 3],
+  leviathan: ['scenery'],
+  embers: ['scenery', 2, 15, 2],
+  clock: ['monuments', 2],
+  nursery: ['scenery', 4, 10, 4],
+  beacon: ['relics', 1, 5, 0],
+  choir: ['scenery', 6],
+  windows: ['scenery', 7, 13, 7],
+  sails: ['monuments', 3],
+  gravity: ['scenery'],
+  garden: ['scenery', 12],
+  suns: ['scenery', 14, 11, 14],
+  migration: ['scenery'],
+  dawn: ['relics', 0],
+};
+export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
+  const { rover } = journey;
+  const { world } = rover;
+  const { event, colour } = world;
+  const flock = wildlifeView(scene, rover);
+  const light = () => scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4);
+  const gates = forks.map((x) => ({ x, y: terrain(world, x), lamps: [light(), light()] }));
+  const [sheet, ...frames] = props[event];
+  const count = !frames.length
+    ? 0
+    : event === 'dawn'
+      ? 14
+      : event === 'choir'
+        ? spires.length
+        : event === 'nursery'
+          ? 17
+          : 7;
+  const art = Array.from({ length: count }, (_, i) => {
+    const x =
+      event === 'choir'
+        ? spires[i]
+        : heart + (i - (count - 1) * 0.5) * (event === 'nursery' ? 154 : event === 'dawn' ? 90 : 320);
+    const size =
+      event === 'clock' ? 190 + (i % 3) * 49 : event === 'nursery' ? 62 + (i % 4) * 18 : 116 + ((i * 37) % 140);
+    return {
+      x,
+      y: terrain(world, x),
+      size,
+      sprite: scene.add
+        .image(0, 0, 'surface-' + sheet, frames[i % frames.length])
+        .setDepth(-1)
+        .setVisible(false),
+      glow: light().setVisible(false),
+    };
+  });
+  const travellers =
+    event === 'beacon' || event === 'garden' || event === 'windows' || event === 'dawn'
+      ? Array.from({ length: 3 }, (_, i) =>
+          scene.add
+            .image(0, 0, 'transit', i % 2)
+            .setDepth(-0.5)
+            .setVisible(false)
+        )
+      : [];
+  let wasVisible = false;
+  return (left: number, base: number, z: number, sky: Light, mask: number, pass: boolean) => {
+    const power = journey.inside;
+    const awake = journey.completed || !!(mask & (1 << wonder));
+    const { width: w, height: h } = scene.scale;
+    flock(left, base, z, sky, power, !!(mask & (1 << wildlife)));
+    for (const gate of gates) {
+      const x = (gate.x - left) * z;
+      for (let j = 0; j < 2; j++) {
+        const lamp = gate.lamps[j];
+        lamp.setVisible(!pass && power === 0 && x > -90 * z && x < w + 90 * z);
+        if (lamp.visible)
+          lamp
+            .setPosition(x + (j ? 32 : -32) * z, base - (gate.y + 31) * z)
+            .setTint(awake ? 0x66ffcb : 0xffdd94)
+            .setDisplaySize(16 * z, 70 * z)
+            .setAlpha(0.75 + 0.19 * Math.sin(sky.time * 2 + j));
+      }
+    }
+    if (!power && !wasVisible) return;
+    wasVisible = power > 0;
+    const { time } = sky;
+    for (let i = 0; i < art.length; i++) {
+      const { x, y, size, sprite, glow } = art[i];
+      const px = (x - left) * z;
+      const visible = power > 0 && px > -size * z && px < w + size * z;
+      sprite.setVisible(visible);
+      glow.setVisible(visible);
+      if (!visible) continue;
+      const near = Math.max(0, 1 - Math.abs(x - rover.x) / 390);
+      const lit = event === 'dawn' ? Number(i < ports) : awake ? 1 : near;
+      const sway = Math.sin(time * 1.3 + i);
+      let py = base - (y + size * 0.39) * z,
+        scale = 1,
+        angle = 0;
+      if (event === 'clock') angle = (i % 2 ? -1 : 1) * time * (awake ? 0.48 : 0.03);
+      if (event === 'suns') py += size * 0.08 * z;
+      if (event === 'sails') {
+        py = h * (0.33 + 0.046 * sway);
+        scale = awake ? 1 : 0.13;
+      }
+      if (event === 'garden') py -= z * (85 + 14 * sway);
+      if (event === 'nursery') {
+        py -= z * (6 + 4 * sway);
+        scale = 0.32 + 0.68 * lit;
+        angle = 0.07 * sway;
+      }
+      if (event === 'dawn') py = base - (y + size * 0.34) * z;
+      const span = size * z;
+      sprite
+        .setPosition(px, py)
+        .setDisplaySize(span * scale, span)
+        .setRotation(angle)
+        .setTint(event === 'sails' || event === 'embers' ? 0xffcc88 : sky.day > 0.3 ? 0xe1eaff : 0x858bbf)
+        .setAlpha(power * (0.51 + 0.37 * lit));
+      glow
+        .setPosition(px, py - span * 0.28)
+        .setDisplaySize(span * 0.84, span * 0.38)
+        .setAlpha(power * lit * (0.46 + 0.16 * sway))
+        .setTint(colour);
+    }
+    for (let i = 0; i < travellers.length; i++) {
+      const ship = travellers[i];
+      ship.setVisible(awake && power > 0);
+      if (ship.visible)
+        ship
+          .setPosition(((time * 0.041 + i * 0.3) % 1) * w, h * (0.42 + 0.04 * i))
+          .setDisplaySize(52 * z, 36 * z)
+          .setAlpha(0.84 * power);
+    }
+  };
+}

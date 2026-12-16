@@ -1,40 +1,47 @@
 import type Phaser from 'phaser';
+import { extent, offsetTo } from '@/systems/exploration/survey';
 
-// The central region bridges the two ends of the route. Swap the outer
-// painting well inside that region, long before the transition starts.
-export const front = 'surface-front';
 export const west = 'surface-sky';
+export const front = 'surface-front';
 export const east = 'surface-refuge';
-export function queueOuter(scene: Phaser.Scene, level: number, remote: boolean) {
-  scene.load.image(
-    remote ? east : west,
-    remote ? '/assets/regions/' + level + '-2.webp' : '/assets/surfaces/' + level + '.webp'
-  );
+const plates = [west, front, east];
+const crossings = [5100, 10800, extent];
+
+export function queuePlate(scene: Phaser.Scene, level: number, index: number) {
+  const file = index === 0 ? 'surfaces/' + level : 'regions/' + level + '-' + index;
+  scene.load.image(plates[index], '/assets/' + file + '.webp');
 }
 
+// Swap the far painting while the shared one fills the screen. The current
+// pair remains usable during a slow download or a reversal at a boundary.
 export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameObjects.Shader) {
-  let remote = scene.textures.exists(east);
-  const bind = () =>
-    sky.setTextures([remote ? front : west, 'surface-flow', front, remote ? east : front, 'surface-basalt']);
+  let pair = scene.textures.exists(east) ? 1 : 0;
+  let loading = false;
+  const failed = new Set<number>();
+  const bind = () => sky.setTextures([plates[pair], 'surface-flow', plates[(pair + 1) % 3], 'surface-basalt']);
   bind();
-  let loading = false,
-    failed = false;
+  const state = { pair, blend: 0 };
   return (x: number) => {
-    if (failed || loading || (remote ? x > 7320 : x < 8270)) return remote;
-    loading = true;
-    queueOuter(scene, level, !remote);
-    scene.load.once('complete', () => {
-      loading = false;
-      if (!scene.textures.exists(remote ? west : east)) {
-        failed = true;
-        return;
-      }
-      const old = remote ? east : west;
-      remote = !remote;
-      bind();
-      scene.textures.remove(old);
-    });
-    scene.load.start();
-    return remote;
+    const dx = offsetTo(crossings[pair], x);
+    const next = (pair + (dx > 0 ? 1 : 2)) % 3;
+    if (!loading && !failed.has(next) && Math.abs(dx) > Math.abs(offsetTo(crossings[next], x)) + 600) {
+      loading = true;
+      const incoming = (pair + 2) % 3;
+      queuePlate(scene, level, incoming);
+      scene.load.once('complete', () => {
+        loading = false;
+        if (!scene.textures.exists(plates[incoming])) {
+          failed.add(next);
+          return;
+        }
+        pair = next;
+        bind();
+        scene.textures.remove(plates[(next + 2) % 3]);
+      });
+      scene.load.start();
+    }
+    state.pair = pair;
+    state.blend = 0.19 + dx / 1240;
+    return state;
   };
 }

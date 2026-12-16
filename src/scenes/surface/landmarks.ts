@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { offsetTo } from '@/systems/exploration/survey';
 import type { Surface } from '@/config/surfaces';
 import { terrain, siteSizes } from '@/systems/exploration/terrain';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
@@ -101,7 +102,7 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
   return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number, inside: boolean) => {
     const width = scene.scale.width;
     sites.forEach(({ art, glow, x, y, size, foot, light, beam }, i) => {
-      const px = (x - left) * z,
+      const px = offsetTo(left, x) * z,
         py = base - y * z,
         span = size * z;
       const visible = !inside && px > -span * 0.5 && px < width + span * 0.5;

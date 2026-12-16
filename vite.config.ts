@@ -1,5 +1,6 @@
 import { surfaces, vehicles, minerals } from './src/config/surfaces.ts';
 import { regions } from './src/config/regions.ts';
+import { trails } from './src/config/trails.ts';
 import { trips } from './src/config/fieldTrips.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
@@ -20,6 +21,7 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 // from one content-hashed request before any scene builds shaders or audio.
 const dataModules = new Map([
   ['config/regions', 'export const regions = {};'],
+  ['config/trails', 'export const trails = {};'],
   ['config/fieldTrips', 'export const trips = {};'],
   ['config/fleetCatalog', 'export const fleetCatalog = {};'],
   ['config/story/catalog', 'export const story = {};'],
@@ -46,7 +48,7 @@ export default defineConfig({
           const ref = this.emitFile({
             type: 'asset',
             name: 'destinations.json',
-            source: JSON.stringify({ surfaces, vehicles, minerals, regions, trips }),
+            source: JSON.stringify({ surfaces, vehicles, minerals, regions, trips, trails }),
           });
           return `export const surfaces = [], vehicles = {}, minerals = {}, surfaceUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
         }

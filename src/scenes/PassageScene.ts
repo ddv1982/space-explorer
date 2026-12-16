@@ -189,7 +189,7 @@ export class PassageScene extends Phaser.Scene {
       if (!event.repeat) explore(hovering);
     });
     const name = getLevelConfig(level).planetName;
-    const labels = [name + ' · Calm landing', name + ' · Weather signal', name + ' · Remote landing'];
+    const landingPrompt = name + '   ·   Click to explore';
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const site = vista.region(pointer.x, pointer.y);
       if (pointer.getDistance() < 9 && site !== undefined) explore(site);
@@ -337,8 +337,7 @@ export class PassageScene extends Phaser.Scene {
           hovering = site;
           hoverSince = clock;
         }
-        if (site !== undefined && clock - hoverSince > 0.36 && elapsed <= 34 && !resonance)
-          prompt = labels[site] + '   ·   Click to explore';
+        if (site !== undefined && clock - hoverSince > 0.36 && elapsed <= 34 && !resonance) prompt = landingPrompt;
       }
       if (secret || elapsed > 34) view.identify('');
       if (fleet && fleetClock < 6.5) prompt = 'Steer among the returning ships';

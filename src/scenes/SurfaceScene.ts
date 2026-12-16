@@ -6,13 +6,14 @@ import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
-import { front, west, east, queueOuter } from './surface/plates';
+import { front, west, east, queuePlate } from './surface/plates';
 import { queueFilm } from './passage/vista';
 import { key } from './surface/key';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
+import { trails } from '@/config/trails';
 import { trips } from '@/config/fieldTrips';
 import { regions, type Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
@@ -27,6 +28,7 @@ function populate(
         surfaces: typeof surfaces;
         regions: typeof regions;
         trips: typeof trips;
+        trails: typeof trails;
         vehicles: typeof vehicles;
         minerals: typeof minerals;
       }
@@ -40,6 +42,7 @@ function populate(
         world &&
         data.regions?.[world.event] &&
         data.trips?.[world.event]?.steps?.length &&
+        data.trails?.[world.event]?.species &&
         data.vehicles?.[world.vehicle] &&
         world.samples?.every((k) => data.minerals?.[k])
     )
@@ -47,6 +50,7 @@ function populate(
     return false;
   Object.assign(regions, data.regions);
   Object.assign(trips, data.trips);
+  Object.assign(trails, data.trails);
   Object.assign(vehicles, data.vehicles);
   Object.assign(minerals, data.minerals);
   Object.assign(surfaces, data.surfaces);
@@ -62,6 +66,7 @@ interface Entry {
   level?: number;
   focus?: number;
   origin?: boolean;
+  home?: boolean;
 }
 const assets = [
   front,
@@ -121,17 +126,23 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
     this.layer?.append(loading);
-    this.release = [...assets, 'surface-ground', 'surface-wheel', 'passage', 'harbour', 'passage-' + this.hull].filter(
-      (key) => !this.textures.exists(key)
-    );
+    this.release = [
+      ...assets,
+      'surface-species',
+      'surface-ground',
+      'surface-wheel',
+      'passage',
+      'harbour',
+      'passage-' + this.hull,
+    ].filter((key) => !this.textures.exists(key));
     if (!this.cache.text.exists('landscape'))
       this.load.text('landscape', new URL('./surface/landscape.frag', import.meta.url).href);
     this.release.push(...this.carry);
     this.carry = [];
     queueFilm(this, this.hull);
     this.release.push(east, west);
-    this.load.image(front, '/assets/regions/' + this.level + '-1.webp');
-    queueOuter(this, this.level, this.remote);
+    queuePlate(this, this.level, 1);
+    queuePlate(this, this.level, this.remote ? 2 : 0);
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');
@@ -185,7 +196,7 @@ export class SurfaceScene extends Phaser.Scene {
       this.closeAtlas = planetaryAtlas(
         layer,
         entry.focus ?? 1,
-        (level, origin) => this.scene.restart({ level, origin }),
+        (level, origin, home) => this.scene.restart({ level, origin, home }),
         () => this.scene.start('Menu')
       );
       return;
@@ -224,7 +235,7 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const destination =
       entry.weather && entry.region !== undefined ? { region: entry.region, weather: entry.weather } : null;
-    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination);
+    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination, entry.home);
   }
   update(_time: number, delta: number) {
     this.trip?.update(Math.min(100, delta) / 1000);
