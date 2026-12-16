@@ -211,7 +211,7 @@ export function expedition(
         restore();
         dashboard();
       },
-      replay: () => startShow('replay'),
+      replay: () => startShow(log.takeCompletion() ? 'discovery' : 'replay'),
     });
   }
   let departing = false;
@@ -249,6 +249,7 @@ export function expedition(
   function land() {
     if (arrival < 1) audioManager.flight.stop();
     arrival = 1;
+    log.arrive();
     title.hidden = hud.skip.hidden = true;
     hud.bar.hidden = false;
     visit.mode = 'drive';
@@ -355,7 +356,7 @@ export function expedition(
         dashboard();
       }
     }
-    if (visit.mode === 'drive' && log.takeCompletion()) {
+    if (visit.mode === 'drive' && messages.quiet && survey.eventTime >= 14 && log.takeCompletion()) {
       startShow('discovery');
       return;
     }

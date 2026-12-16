@@ -1,3 +1,5 @@
+import { firmament } from './firmament.ts';
+import { landscape } from './landscape.ts';
 import { shaderSource } from './shaderSource.ts';
 import { surfaces } from './surfaces.ts';
 
@@ -170,4 +172,6 @@ export const surfaceShaders = {
   ground: shaderSource(ground),
   landmark: shaderSource(landmark),
   worldIds,
+  firmament,
+  landscape,
 };

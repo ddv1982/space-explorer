@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [25.1.0] - 2026-12-17
+
+### A World Remembered
+
+- Browse painted panoramas and the histories of all fourteen worlds. Find detailed totals and rover paint in Expedition records.
+- Remember each world through its crew conversation, wildlife, hidden wonder, weather restoration and homecoming. Journal clues lead to each experience. Recordings, photographs and previously earned unlocks carry over.
+- Earn Aurora for all memories, Oriole for all memories and side trails, and Zenith rover paint for all 154 field records. Campaign scoring is unchanged.
+- Stop rendering behind the Atlas, reuse the Journal map and ship both sky passes in the planet catalogue.
+
 ## [25.0.0] - 2026-12-17
 
 ### Echoes of the Worlds

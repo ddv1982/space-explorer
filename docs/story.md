@@ -78,6 +78,6 @@ Campaign and New Game+ victories replace one local record of the ending, Lark’
 
 ## The First Explorers
 
-Each optional landing follows a local record of the original survey. The first two stations reveal field notes. The third instrument restores a voice from the fleet, and the world answers. On Vesper Nine the first explorers hear a child in the stone. On Aurelia the pilot finds the same small handprint on every packet of seeds.
+Each optional landing follows a local record of the original survey. The landscape answers while the pilot travels or lingers. A crew member speaks and another replies. Their exchange stays in the Journal alongside the local history. At Bastion Fall the Journal keeps the outcomes for Lark that the pilot has witnessed across campaigns. On Vesper Nine the first explorers hear a child in the stone. On Aurelia the pilot finds the same small handprint on every packet of seeds.
 
 Completing the original 70 landmarks and samples unlocks *The first lamp* in the Atlas. The Architect remembers the ferry pilot who built the lighthouse and the child who kept its lamp lit. Solenne can be surveyed after the final escape, before finishing the crossing. It becomes available for Atlas return trips after victory. The Atlas itself never changes a campaign outcome.

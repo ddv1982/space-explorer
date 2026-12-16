@@ -130,3 +130,9 @@ Terrain lookup uses 32 bands. Each includes the full blending skirt of any found
 In headless Chrome with Metal at 1280 × 720, a 940-frame boosted drive from Lumen Gate measured 17.8 ms p95, compared with 17.7 ms before. The new drive included the crew encounter. One regional upload coincided with a 32.8 ms gap. Neither run compiled a program during the drive. Pause and Journal settled at zero WebGL draws. This sample does not establish sustained phone or 120 Hz performance.
 
 The 14 replies are loaded on demand, with a 48 KiB per-file limit and 512 KiB total. They use 491.95 KiB together. The distribution ceiling is 37,512 KiB. Core, travel, wildlife and JavaScript budgets are unchanged. The optional surface code remains under 120 KiB raw and 50 KiB gzip.
+
+## Planetary Atlas (v25.1)
+
+The opaque Atlas suspends Phaser after the first frame and wakes it before returning to the menu or launching a trip. A resize allows a fresh frame. In Chrome on Apple M4, WebGL clear counts stayed flat across two 600 ms idle samples before and after a resize. Opening and closing the map reuses the Journal’s canvas until the dialog closes. Only a change to the backing dimensions resizes the bitmap.
+
+The lazy destinations catalogue includes the two landscape shader passes, saving two requests on landing. Build-time packing strips shader comments and indentation. The images, normal maps, audio encodings and render resolution are unchanged. Shared chunks use content hashes while scenes and Phaser retain named chunks for budget checks. The JavaScript and asset limits are unchanged.

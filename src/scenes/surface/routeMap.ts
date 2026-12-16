@@ -29,9 +29,13 @@ export function routeMap(
   const scale = Math.min(2, window.devicePixelRatio);
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  canvas.width = w * scale;
-  canvas.height = h * scale;
-  ctx.scale(scale, scale);
+  if (canvas.width !== Math.floor(w * scale) || canvas.height !== Math.floor(h * scale)) {
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+  }
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setLineDash([]);
   const style = getComputedStyle(canvas);
   const color = (key: string) => style.getPropertyValue(key).trim();
   const gold = color('--t-gold'),

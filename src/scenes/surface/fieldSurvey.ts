@@ -40,7 +40,7 @@ export function fieldSurvey(
   const { world } = rover;
   const { note } = messages;
   let pass: HiddenPass | undefined;
-  const story = encounter(tools, messages, history?.ferry);
+  const story = encounter(tools, messages, history?.ferry, log.record);
   let scanTime = 2;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);

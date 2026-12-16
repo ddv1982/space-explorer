@@ -54,10 +54,6 @@ dialog.folio {
 .folio h2 {
   font-size: clamp(16px, 2.1vw, 23px);
 }
-.folio header strong {
-  color: var(--t-gold);
-  font: 700 clamp(16px, 2.3vw, 26px) var(--f-display);
-}
 .folio small,
 .folio__legend {
   font: 13px/1.4 var(--f-mono);
@@ -237,9 +233,6 @@ dialog.folio {
   .folio header .ui-btn {
     padding-inline: 10px;
   }
-  .folio header strong {
-    font-size: 14px;
-  }
   .folio .ui-btn {
     --fs: 12px;
   }
@@ -408,4 +401,43 @@ dialog.folio {
   object-fit: contain;
   background: var(--sheet-bg);
   max-height: 34vh;
+}
+
+.folio__moment {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 7px 4px;
+  gap: 12px;
+  font: 600 16px/1.2 var(--f-label);
+  color: var(--t-primary);
+  background: none;
+  cursor: pointer;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  min-height: var(--control-size);
+}
+.folio__moment small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.folio__moment .folio__species {
+  width: 64px;
+}
+.folio__moment strong {
+  margin: 0 6px 0 auto;
+  color: var(--t-success);
+  font-size: 20px;
+}
+.folio__moment:is(:hover, :focus-visible) {
+  background: var(--key-hover);
+}
+.folio__album p,
+.folio__album a {
+  grid-column: span 2;
+}
+.folio__album a {
+  justify-self: start;
 }

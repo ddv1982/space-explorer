@@ -6,8 +6,7 @@ import { type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 
-import { allDiscoveries, discoveryCount, journalGoals, site, type Site } from '@/config/discoveries';
-import { surveysFound } from '@/config/expedition';
+import { journalGoals, site, type Site } from '@/config/discoveries';
 import { routeLegend, clue, title, groups, milestones, markerAt, navigate } from '@/systems/exploration/journal';
 import { pin, pinned, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { sights } from '@/config/sights';
@@ -19,10 +18,9 @@ import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import { landmarkFrame } from './landmarks';
-import { speciesUrl } from './wildlife';
 import { routeMap } from './routeMap';
 import { isImmersive, setImmersive, touchControls } from './panels';
-import { memoryPage } from './memories';
+import { memoryPage, speciesPortrait } from './memories';
 import './journal.css';
 
 interface BookOptions {
@@ -31,14 +29,13 @@ interface BookOptions {
   close?: () => void;
   visit?: { hull: ShipHullId; tools: SurveyTools; mask: number; storm: number };
   replay?: () => void;
+  recording?: boolean;
 }
 function illustration(level: number, id: Site, known: boolean, hull: ShipHullId) {
   const world = surfaces[level - 1];
   const art = h('div', { className: 'folio__art', 'aria-hidden': 'true' });
   if (id === site.wildlife) {
-    const portrait = h('div', { className: 'folio__species' });
-    portrait.style.backgroundImage = 'url(' + speciesUrl(world) + ')';
-    art.append(portrait);
+    art.append(speciesPortrait(level));
   } else if (id === site.homecoming || id === site.circuit) {
     art.style.backgroundImage =
       id === site.homecoming
@@ -54,7 +51,7 @@ function illustration(level: number, id: Site, known: boolean, hull: ShipHullId)
   return art;
 }
 
-export function openJournal(layer: HTMLElement, { level, atlas, visit, close, replay }: BookOptions) {
+export function openJournal(layer: HTMLElement, { level, atlas, visit, close, replay, recording }: BookOptions) {
   const world = surfaces[level - 1],
     plan = trails[world.event],
     mask = atlas.all[level - 1];
@@ -82,7 +79,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   const routeStart = j?.rover.landing ?? 0;
   const visited = visit?.tools.mapped ?? explored(level);
-  const context = { world, points, mask: visit?.mask ?? mask, journey: j };
+  const context = { world, points, mask, journey: j };
   const full = atlas.completed >= journalGoals.navigation;
   const exact = (id: Site) =>
     full ||
@@ -91,7 +88,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     id === site.homecoming ||
     id === site.circuit ||
     (!!j?.onTrail && id === site.wonder);
-  const count = surveysFound(mask);
   let viewpoint: number | undefined;
   const drawMap = () =>
     !panorama.hidden &&
@@ -110,13 +106,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     });
   const observer = new ResizeObserver(drawMap);
   const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));
-  const header = h(
-    'header',
-    {},
-    h('div', {}, subtitle, h('h1', {}, name)),
-    h('strong', {}, count + ' / ' + discoveryCount),
-    key('Close', dismiss)
-  );
+  const header = h('header', {}, h('div', {}, subtitle, h('h1', {}, name)), key('Close', dismiss));
   const footer = h(
     'footer',
     {},
@@ -134,7 +124,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     mode();
     footer.append(style);
   }
-  if (mask === allDiscoveries && replay)
+  if (atlas.chapters[level - 1].complete && replay)
     footer.append(
       key('Replay finale', () => {
         playAfterClose = true;
@@ -150,7 +140,14 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     panorama.hidden = nav.hidden = memory;
     if (memory) {
       notes.hidden = view.hidden = true;
-      albumPage.replaceChildren(memoryPage(level, mask, atlas.ports[level - 1]));
+      if (!albumPage.childElementCount)
+        albumPage.append(
+          memoryPage(level, atlas, (id) => {
+            select(id);
+            scroll.scrollTop = 0;
+            (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
+          })
+        );
       Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === 0)));
     }
   }
@@ -225,16 +222,24 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     view.hidden = true;
     Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === groups.length + 1)));
     const total = atlas.completed;
-    const rewards = h('div', {}, h('h2', {}, 'Survey rewards'));
+    const rewards = h('div', {}, h('h2', {}, 'Worlds remembered'));
     for (const [needed, reward] of milestones)
       rewards.append(h('p', {}, (total >= needed ? '✓ ' : needed + ' worlds · ') + reward));
     const records = h('div', {}, h('h2', {}, 'Kestrel · ' + total + '/' + atlas.all.length + ' fragments'));
-    for (const [i, bits] of atlas.all.entries())
-      if (bits === allDiscoveries)
+    rewards.append(h('p', {}, atlas.oriole ? '✓ Oriole' : 'Oriole · Record every memory and finish every side trail.'));
+    for (const [i, chapter] of atlas.chapters.entries())
+      if (chapter.complete)
         records.append(
           h('p', {}, h('strong', {}, String(i + 1).padStart(2, '0') + '  '), trails[surfaces[i].event].fragment)
         );
-    if (!total) records.append(h('p', {}, 'Complete a planet to recover a fragment of Kestrel’s transmission.'));
+    if (!total)
+      records.append(
+        h(
+          'p',
+          {},
+          'Experience the crew memory, wildlife, hidden wonder, restoration and homecoming to recover a fragment.'
+        )
+      );
     if (total >= journalGoals.recording) {
       const line = h('p', {}, story.script.trailArchive[1]);
       records.firstElementChild!.after(
@@ -263,10 +268,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   tab('Memories', () => page(true));
   for (const group of groups) {
-    const n = group.items.filter((i) => mask & (1 << i)).length;
-    tab(group.name + '  ' + n + '/' + group.items.length, () =>
-      select(group.items.find((i) => !(mask & (1 << i))) ?? group.items[0])
-    );
+    tab(group.name, () => select(group.items.find((i) => !(mask & (1 << i))) ?? group.items[0]));
   }
   tab('Transmission', archive);
   const album = recordedSights(level);
@@ -323,7 +325,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (refocus) (list.children[i] as HTMLButtonElement).focus({ preventScroll: true });
     if (dialog.open) drawMap();
   }
-  tab('Sights  ' + surveysFound(album) + '/3', () => showSight([0, 1, 2].find((i) => !(album & (1 << i))) ?? 0));
+  tab('Sights', () => showSight([0, 1, 2].find((i) => !(album & (1 << i))) ?? 0));
   map.onclick = (e) => {
     const box = map.getBoundingClientRect();
     const x = longitude(westEdge + ((e.clientX - box.left) / box.width) * circumference);
@@ -339,7 +341,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (e.code === 'KeyJ' && !e.repeat) dismiss();
   };
   layer.append(dialog);
-  if (visit?.tools.sights.tracked !== undefined) showSight(visit.tools.sights.tracked);
+  if (recording) {
+    page(true);
+    if (radioSetting.get() === 'full') audioManager.speech.play(world.line);
+  } else if (visit?.tools.sights.tracked !== undefined) showSight(visit.tools.sights.tracked);
   else if (pinned(level) !== undefined) select(current);
   else page(true);
   dialog.showModal();

@@ -4,13 +4,15 @@ import { h } from '@/ui/dom';
 import { story } from '@/config/story/catalog';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import { regions } from '@/config/regions';
-import { flags } from '@/config/discoveries';
+import { site, original, type Site } from '@/config/discoveries';
+import { memory, type Atlas } from '@/config/atlas';
+import { speciesUrl } from './wildlife';
 import { surfaces } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 import { audioManager } from '@/systems/AudioManager';
 import { key } from './key';
 import { plateUrl } from './plates';
-import { memories } from './encounter';
+import { ferryMemory } from './encounter';
 
 const photoKey = (level: number) => 'space-explorer.view.v1.' + level;
 
@@ -44,13 +46,27 @@ function photo(level: number) {
   }
 }
 
-export function memoryPage(level: number, mask: number, ports: number) {
-  const world = surfaces[level - 1],
+export function speciesPortrait(level: number) {
+  const portrait = h('span', { className: 'folio__species', 'aria-hidden': 'true' });
+  portrait.style.backgroundImage = 'url(' + speciesUrl(surfaces[level - 1]) + ')';
+  return portrait;
+}
+
+export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => void) {
+  const index = level - 1,
+    mask = atlas.all[index],
+    seen = atlas.history[index],
+    chapter = atlas.chapters[index];
+  const world = surfaces[index],
     plan = trails[world.event];
-  const seen = memories.read()[level - 1];
   const view = photo(level);
   const album = h('div', { className: 'folio__album' });
-  const prose = h('div', { className: 'folio__story' }, h('small', {}, 'CREW RECORDING'), h('h2', {}, plan.spectacle));
+  const prose = h(
+    'div',
+    { className: 'folio__story' },
+    h('small', {}, chapter.recording ? 'CREW RECORDING' : 'PLANETARY MEMORY'),
+    h('h2', {}, plan.spectacle)
+  );
   function line(id: Line) {
     const [speaker, text] = story.script[id];
     const name = story.voices[speaker].name;
@@ -63,13 +79,30 @@ export function memoryPage(level: number, mask: number, ports: number) {
       )
     );
   }
-  if (seen || mask & flags.relay) {
+  if (chapter.recording) {
     line(world.line);
     line(world.reply);
   } else prose.append(h('p', {}, 'Take the main road or linger at your landing site to hear the crew.'));
-  if (mask & flags.wonder) prose.append(h('p', {}, plan.memory));
+  for (const outcome of ['safe', 'missing'] as const) {
+    if (seen & memory[outcome]) prose.append(h('p', {}, h('strong', {}, 'Lark · ' + outcome), ferryMemory(outcome)));
+  }
+  function entry(id: Site, label: string, done: boolean, name: string) {
+    prose.append(
+      h(
+        'button',
+        { type: 'button', className: 'folio__moment', onclick: () => select(id) },
+        id === site.wildlife && done && speciesPortrait(level),
+        h('span', {}, h('small', {}, label), name),
+        h('strong', { 'aria-label': done ? 'Remembered' : 'View clue' }, done ? '✓' : '›')
+      )
+    );
+  }
+  entry(site.wildlife, 'Wildlife', chapter.wildlife, plan.species);
+  entry(site.wonder, 'Hidden wonder', chapter.wonder, plan.name);
+  entry(site.station, 'Restoration', chapter.restored, world.front.name);
+  entry(site.homecoming, 'Homecoming', chapter.home, chapter.home ? 'Returned to the ship' : 'Find your way home');
   for (let i = 0; i < 3; i++) {
-    if (!((ports | seen) & (1 << i))) continue;
+    if (!((atlas.ports[index] | seen) & (1 << i))) continue;
     const name = regions[world.event][i];
     const shot = i === 0 && view;
     album.append(
@@ -81,5 +114,10 @@ export function memoryPage(level: number, mask: number, ports: number) {
       )
     );
   }
+  if (chapter.wonder) album.append(h('p', {}, plan.memory));
+  if (atlas.book[index] === original)
+    album.append(
+      h('a', { className: 'ui-btn', href: plateUrl(level, 0), download: world.event + '.webp' }, 'Postcard')
+    );
   return h('section', { className: 'folio__memories' }, album, prose);
 }

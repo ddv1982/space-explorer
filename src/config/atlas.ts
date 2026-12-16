@@ -30,6 +30,29 @@ const landmarks = planetJournal('atlas', original);
 const regions = planetJournal('regional', 3);
 const horizons = planetJournal('horizons', 63);
 export const atlas = landmarks.read;
+// Bits 0–2 are the original recorded regions. Distinguish an actual visit
+// from the coast being available to every pilot, even before first landing.
+export const memory = { regions: 7, landed: 8, safe: 16, missing: 32 } as const;
+const memories = planetJournal('memories', 63);
+
+export function chapter(mask: number, history: number) {
+  const recording = !!(history & memory.regions);
+  const wonder = !!(mask & flags.wonder);
+  const wildlife = !!(mask & flags.wildlife);
+  const restored = !!(mask & flags.station);
+  const home = !!(mask & flags.homecoming);
+  const experiences = [recording, wildlife, wonder, restored, home];
+  return {
+    count: experiences.filter(Boolean).length,
+    recording,
+    wonder,
+    wildlife,
+    restored,
+    home,
+    visited: !!(mask || history),
+    complete: experiences.every(Boolean),
+  };
+}
 
 export function surveyTotal(book: number[]) {
   return book.reduce((sum, mask) => sum + surveysFound(mask), 0);
@@ -47,10 +70,32 @@ export function readAtlas() {
     (mask, i) => mask | (regional[i] << site.station) | ((extra[i] << site.wonder) & allDiscoveries)
   );
   const ports = all.map((mask, i) => charted(mask, extra[i] >> 4));
-  const completed = all.filter((mask) => mask === allDiscoveries).length;
-  return { book, all, ports, completed, total: surveyTotal(book) };
+  // Older saves unlocked the recording at the third landmark. Preserve
+  // that entitlement without giving a new relay a story it hasn't played.
+  const history = memories.read().map((bits, i) => bits || (all[i] & flags.relay ? 4 : 0));
+  const chapters = all.map((mask, i) => chapter(mask, history[i]));
+  return {
+    book,
+    all,
+    ports,
+    history,
+    chapters,
+    get completed() {
+      return chapters.filter((c) => c.complete).length;
+    },
+    get aurora() {
+      return chapters.every((c) => c.recording);
+    },
+    get oriole() {
+      return chapters.every((c) => c.recording && c.wonder);
+    },
+    get total() {
+      return surveyTotal(book);
+    },
+  };
 }
 export type Atlas = ReturnType<typeof readAtlas>;
+export const saveMemory = memories.add;
 export function chartRegion(level: number, region: number) {
   if (region) horizons.add(level, 1 << (region + 3));
 }
@@ -67,12 +112,14 @@ export const finishes = [
   { name: 'Iris', colour: 0xd7acff, required: 60 },
   { name: 'Horizon', colour: 0xffdc87, required: 0 },
   { name: 'Explorer', colour: 0xff9876, required: 0 },
+  { name: 'Zenith', colour: 0xff69b0, required: 0 },
 ];
 const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
   typeof v === 'number' && Number.isInteger(v) && finishes[v] ? v : 0
 );
-export function paintUnlocked(i: number, { ports, total, completed }: Atlas) {
+export function paintUnlocked(i: number, { ports, total, completed, all }: Atlas) {
   const finish = finishes[i];
+  if (finish?.name === 'Zenith') return all.every((mask) => mask === allDiscoveries);
   if (finish?.name === 'Explorer') return completed >= journalGoals.explorer;
   return finish?.name === 'Horizon' ? ports.includes(7) : !!finish && finish.required <= total;
 }

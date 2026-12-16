@@ -13,6 +13,7 @@ import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
 import { plateUrl, plates } from './surface/plates';
 import { key } from './surface/key';
+import { pausedCanvas } from './shared/pausedCanvas';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
@@ -51,10 +52,12 @@ function populate(
     !data.surfaceShaders.landmark ||
     !data.surfaceShaders.shadow ||
     !data.surfaceShaders.worldIds ||
+    !data.surfaceShaders.firmament ||
+    !data.surfaceShaders.landscape ||
     data.surfaces.length !== SECTOR_PATHS.length ||
     !data.surfaces.every(
       (world: (typeof surfaces)[number]) =>
-        world &&
+        world?.history &&
         data.regions?.[world.event] &&
         data.waterMotion?.[world.event]?.length === 4 &&
         data.sights?.[world.event]?.length === 3 &&
@@ -160,10 +163,6 @@ export class SurfaceScene extends Phaser.Scene {
       'harbour',
       'passage-' + this.hull,
     ].filter((key) => !this.textures.exists(key));
-    if (!this.cache.text.exists('firmament'))
-      this.load.text('firmament', new URL('./surface/firmament.frag', import.meta.url).href);
-    if (!this.cache.text.exists('landscape'))
-      this.load.text('landscape', new URL('./surface/landscape.frag', import.meta.url).href);
     this.release.push(...this.carry);
     this.carry = [];
     queueFilm(this, this.hull);
@@ -229,12 +228,25 @@ export class SurfaceScene extends Phaser.Scene {
     }
     if (!this.level) {
       audioManager.startMusic('ambient');
-      this.closeAtlas = planetaryAtlas(
+      const canvas = pausedCanvas(this);
+      const close = planetaryAtlas(
         layer,
         entry.focus ?? 1,
-        (level, feature) => this.scene.restart({ level, feature }),
-        () => this.scene.start('Menu')
+        this.hull,
+        (level, feature) => {
+          canvas.resume();
+          this.scene.restart({ level, feature });
+        },
+        () => {
+          canvas.resume();
+          this.scene.start('Menu');
+        }
       );
+      this.closeAtlas = () => {
+        canvas.destroy();
+        close();
+      };
+      canvas.pause(true);
       return;
     }
     const run = !!(entry.bay || entry.orbit);
@@ -258,12 +270,7 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    if (
-      !this.cache.text.exists('landscape') ||
-      !this.cache.text.exists('firmament') ||
-      !this.textures.exists(plates[this.landing]) ||
-      this.assets.some((key) => !this.textures.exists(key))
-    ) {
+    if (!this.textures.exists(plates[this.landing]) || this.assets.some((key) => !this.textures.exists(key))) {
       return unavailable();
     }
     if (this.textures.exists('surface-normal')) {

@@ -2,10 +2,10 @@ import type { Line } from './story/chapters';
 
 export const surfaceUrl: string = '';
 export const vehicles = {
-  Nomad: { speed: 144, lift: 0, acceleration: 330, perk: 'Lunar suspension' },
-  Skimming: { speed: 184, lift: 19, acceleration: 245, perk: 'Low pass' },
-  Flight: { speed: 168, lift: 50, acceleration: 285, perk: 'Variable altitude' },
-  Atlas: { speed: 123, lift: 0, acceleration: 455, perk: 'Crawler tracks' },
+  Nomad: { speed: 144, lift: 0, acceleration: 330 },
+  Skimming: { speed: 184, lift: 19, acceleration: 245 },
+  Flight: { speed: 168, lift: 50, acceleration: 285 },
+  Atlas: { speed: 123, lift: 0, acceleration: 455 },
 };
 
 export const minerals = {
@@ -36,6 +36,7 @@ type Phenomenon =
 
 export interface Surface {
   title: string;
+  history: string;
   vehicle: Vehicle;
   colour: number;
   rock: number;
@@ -56,6 +57,7 @@ export interface Surface {
 export const surfaces: readonly Surface[] = [
   {
     title: 'The whistling shore',
+    history: 'Long before the gate opened, ferry crews found their way home by the whistle of sand beneath the falls.',
     vehicle: 'Nomad',
     colour: 0x79ffdb,
     rock: 0x163948,
@@ -79,6 +81,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Through the blue',
+    history: 'The first observatory drilled through a kilometre of ice. Something on the other side tapped back.',
     vehicle: 'Skimming',
     colour: 0x89eaff,
     rock: 0x184477,
@@ -102,6 +105,8 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Kiln of stars',
+    history:
+      'The glassworkers fired the first heat shields here. On cold nights they kept the kilns burning for the whole valley.',
     vehicle: 'Atlas',
     colour: 0xffae66,
     rock: 0x481e2a,
@@ -125,6 +130,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'A minute early',
+    history: 'When the harbour clocks began to disagree, the dockhands started keeping two timetables for every ship.',
     vehicle: 'Atlas',
     colour: 0xffd77e,
     rock: 0x413143,
@@ -148,6 +154,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'A garden of wings',
+    history: 'Generations of keepers threaded lanterns through the reef so the smallest rays could follow the tide.',
     vehicle: 'Skimming',
     colour: 0x67ffe0,
     rock: 0x103554,
@@ -171,6 +178,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'After the last shuttle',
+    history: 'After the last shuttle left, the school kept its radio on. One voice still calls the roll at dusk.',
     vehicle: 'Atlas',
     colour: 0xffbb86,
     rock: 0x553540,
@@ -194,6 +202,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'The singing moon',
+    history: 'Survey One came to chart the ridge. A week later the crew sent home a piece of music.',
     vehicle: 'Nomad',
     colour: 0xe9baff,
     rock: 0x352857,
@@ -217,6 +226,8 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Lights out',
+    history:
+      'During the blockade, families turned their lamps away from orbit. The ferries could still see them from below.',
     vehicle: 'Nomad',
     colour: 0xb8caff,
     rock: 0x252447,
@@ -240,6 +251,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Loom of the sun',
+    history: 'The first solar sail was stitched here from blankets. Its pattern still hangs beside the looms.',
     vehicle: 'Atlas',
     colour: 0xffcf72,
     rock: 0x493040,
@@ -263,6 +275,8 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'The falling sky',
+    history:
+      'The surveyors built their road along a seam in gravity. Their earliest maps have a horizon on both edges.',
     vehicle: 'Nomad',
     colour: 0xbdb6ff,
     rock: 0x292041,
@@ -286,6 +300,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Rain above the ruins',
+    history: 'The city fell away beneath the orchards. Behind the falls, the gardeners kept the water running.',
     vehicle: 'Flight',
     colour: 0xffdf96,
     rock: 0x244444,
@@ -309,6 +324,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'The second sunset',
+    history: 'Two suns set over the same ocean. The first expedition returned with two memories of that evening.',
     vehicle: 'Skimming',
     colour: 0xffc7e6,
     rock: 0x263967,
@@ -332,6 +348,8 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'Cradle in the clouds',
+    history:
+      'The lighthouse once split the migration in two. A keeper followed a calf through the clouds to find out why.',
     vehicle: 'Flight',
     colour: 0x89ffe6,
     rock: 0x144451,
@@ -355,6 +373,7 @@ export const surfaces: readonly Surface[] = [
   },
   {
     title: 'First morning',
+    history: 'The first keeper lit a single window at dawn. Across fourteen worlds, someone was watching.',
     vehicle: 'Flight',
     colour: 0xffdc92,
     rock: 0x483448,

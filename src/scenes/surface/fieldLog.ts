@@ -3,8 +3,8 @@ import type Phaser from 'phaser';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
 import { claim, equipment, type Equipment } from '@/systems/exploration/rewards';
 import { isLastLevel } from '@/config/LevelsConfig';
-import { site, allDiscoveries } from '@/config/discoveries';
-import { charted, chartRegion, logRegion, type Atlas } from '@/config/atlas';
+import { site } from '@/config/discoveries';
+import { charted, chartRegion, chapter, memory, saveMemory, logRegion, type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { key } from './key';
 import { h } from '@/ui/dom';
@@ -18,10 +18,26 @@ export function fieldLog(
   open: () => void
 ) {
   const registry = scene.registry;
-  let journal = snapshot.all[level - 1];
+  const i = level - 1;
+  let journal = snapshot.all[i];
   let mask = run ? (getPlayerState(registry).fieldwork?.claims[level - 1] ?? 0) : journal;
-  let ports = snapshot.ports[level - 1] | charted(mask);
+  let ports = snapshot.ports[i] | charted(mask);
   let completed = false;
+  function refresh() {
+    const before = snapshot.chapters[i];
+    const current = chapter(journal, snapshot.history[i]);
+    snapshot.chapters[i] = current;
+    if (!before.complete && current.complete) {
+      completed = true;
+      tools.completed = snapshot.completed;
+    }
+  }
+  function record(bits: number) {
+    if ((snapshot.history[i] & bits) === bits) return;
+    snapshot.history[i] |= bits;
+    saveMemory(level, snapshot.history[i]);
+    refresh();
+  }
   const score = h('button', {
     type: 'button',
     className: 'field__score',
@@ -38,6 +54,8 @@ export function fieldLog(
   display();
   return {
     score,
+    arrive: () => record(memory.landed),
+    record,
     takeCompletion() {
       const fresh = completed;
       completed = false;
@@ -53,7 +71,7 @@ export function fieldLog(
     visit(region: number) {
       if (ports & (1 << region)) return;
       ports |= 1 << region;
-      snapshot.ports[level - 1] = ports;
+      snapshot.ports[i] = ports;
       chartRegion(level, region);
     },
     recover(index: number) {
@@ -61,12 +79,9 @@ export function fieldLog(
       if (!(journal & (1 << index))) {
         logRegion(level, index);
         journal |= 1 << index;
-        snapshot.all[level - 1] = journal;
-        if (journal === allDiscoveries) {
-          completed = true;
-          tools.completed = ++snapshot.completed;
-        }
-        if (index < site.station) snapshot.book[level - 1] |= 1 << index;
+        snapshot.all[i] = journal;
+        refresh();
+        if (index < site.station) snapshot.book[i] |= 1 << index;
       }
       if (!run) {
         mask = journal;

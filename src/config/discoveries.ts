@@ -33,5 +33,5 @@ export const journalGoals = {
   dawn: 7,
   navigation: 10,
   coordinates: 13,
-  oriole: worlds,
+  lastFragment: worlds,
 } as const;
