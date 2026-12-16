@@ -17,6 +17,11 @@ export const voices = {
 } as const;
 export type Voice = keyof typeof voices;
 export const script = {
+  trailHome: ['echo', 'Welcome back, Commander. The survey is complete. All eleven signals accounted for.'],
+  trailBoard: ['echo', 'Welcome back. Your field notes are aboard. We’re clear for departure.'],
+  trailArchive: ['elara', 'If you find my survey ship, check the clock. It was six days fast when I left it.'],
+  trailSignal: ['elara', 'I thought I was warning you. But you were the one who left the lights for me.'],
+  trailAnswer: ['echo', 'Fourteen echoes. One voice. That ship was waiting for you, Commander.'],
   ahead: ['echo', 'A distress call from tomorrow. Fly beside the shuttle.'],
   unsent: ['pilot', 'How did you find us? I haven’t called for help yet.'],
   guided: ['meridian', 'Lark is through. Are we the last ones?'],

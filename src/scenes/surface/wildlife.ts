@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { trails } from '@/config/trails';
-import type { Journey } from '@/systems/exploration/journey';
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Light } from './light';
 
@@ -63,7 +63,8 @@ export function paintSpecies(ctx: CanvasRenderingContext2D, world: Surface) {
   }
 }
 
-export function wildlifeView(scene: Phaser.Scene, journey: Journey) {
+export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
+  const { journey } = tools;
   const { rover } = journey;
   const texture = withCanvasTexture(scene, 'surface-species', 320, 144, (ctx) => paintSpecies(ctx, rover.world));
   const sprite = (depth: number) => scene.add.image(0, 0, texture).setDepth(depth).setVisible(false);
@@ -81,10 +82,13 @@ export function wildlifeView(scene: Phaser.Scene, journey: Journey) {
     const distance = offsetTo(x, journey.habitat);
     const dt = time - previous;
     previous = time;
-    const alarm = Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
+    const alarm =
+      journey.plan.encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
     startled += ((alarm ? 1 : 0) - startled) * Math.min(1, dt * 2);
-    const near = 1 - Math.min(1, Math.abs(distance) / 640);
-    const active = (escort || near > 0) && !light.inside;
+    const farewell = studied && journey.canBoard && !journey.onTrail;
+    const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / 640);
+    const bond = studied || tools.friendly;
+    const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
     if (!active && !visible) return;
     visible = active;
     reflection?.setVisible(false);
@@ -96,18 +100,36 @@ export function wildlifeView(scene: Phaser.Scene, journey: Journey) {
 
       actor.setVisible(active && (i < 3 || light.detail));
       if (!actor.visible) continue;
-      const p = time * (lead ? 0.68 : 1.04) + i * 2.83;
-      const fly = escort
-        ? ice
-          ? Math.min(115, Math.abs(speed) * 0.48) * rover.direction
-          : 0
-        : distance * (studied ? 0.33 : 0.79);
+      const p = time * (journey.plan.encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
+      const fly = farewell
+        ? -88 + 92 * Math.sin(p * 0.43)
+        : escort
+          ? ice
+            ? Math.min(115, Math.abs(speed) * 0.48) * rover.direction
+            : 0
+          : distance * (bond ? 0.26 : 0.79);
       const turn = Math.cos(p);
+      const response =
+        journey.plan.encounter === 'musical'
+          ? tools.sweep * 42
+          : journey.plan.encounter === 'protective' && !bond
+            ? i * 14
+            : bond
+              ? -22
+              : 0;
       const sx = centre + (fly + Math.sin(p) * (lead ? 95 : 52) + (i % 2 ? 1 : -1) * i * 42 - speed * 0.12 * i) * z;
       const sy =
         escort && ice
           ? base + span * 0.12
-          : base - z * (120 + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 26 + startled * (90 + i * 15) - storm * 45);
+          : base -
+            z *
+              (120 +
+                response +
+                (1 - day) * 32 +
+                i * 21 +
+                Math.cos(p * 1.6) * 26 +
+                startled * (90 + i * 15) -
+                storm * 45);
       const size = escort && (ice || migration) && lead ? span * 0.76 : z * (lead ? 112 : 64 - i * 5);
       actor
         .setPosition(sx, sy)

@@ -538,6 +538,17 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     await expect(controls.first()).toBeInViewport({ ratio: 1 });
     await expect(controls.last()).toBeInViewport({ ratio: 1 });
     if (planet === 'Lumen Gate') {
+      await page.keyboard.press('j');
+      const book = page.getByRole('dialog', { name: 'Explorer’s Journal' });
+      await book.getByRole('button', { name: /Achievements/ }).click();
+      await book.getByRole('button', { name: /Homecoming/ }).click();
+      await expect(book).toContainText('Recall skips this achievement');
+      await book.getByRole('button', { name: 'Set bearing' }).click();
+      await expect(page.locator('.field__bearing')).toContainText('return to board');
+      await page.keyboard.down('e');
+      await expect(page.locator('.field__note')).toContainText('Survey sweep');
+      await page.keyboard.up('e');
+      await expect(page.locator('.field__note')).toContainText('Survey sweep');
       const clock = page.getByRole('button', { name: 'Change local time' });
       await clock.click();
       await expect(clock).toHaveText(/^Dusk/);

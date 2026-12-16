@@ -19,6 +19,7 @@ const SIGNATURE_DURATION_MS: Record<ShipHullId, number> = {
   tempest: 450,
   leviathan: 8000,
   eclipse: 5000,
+  oriole: 1600,
 };
 
 type SignatureContext = Pick<
@@ -111,6 +112,12 @@ export class Signature {
           this.volleyCooldownMs = 145;
         }
         break;
+      case 'oriole':
+        if (this.volleyCooldownMs <= 0) {
+          for (const lane of [-1, 0, 1]) bulletPool.fire(x + lane * 19, y - 22, 0, -740, { pierce: true }, 'lance');
+          this.volleyCooldownMs = 185;
+        }
+        break;
       case 'vanguard':
         if (this.volleyCooldownMs <= 0) {
           for (let offset = -3; offset <= 3; offset++) {
@@ -125,6 +132,9 @@ export class Signature {
   private triggerImmediateEffect(ships: EnemyBase[], shots: EnemyBullet[], boss: Boss | null): void {
     const { player } = this.context;
     switch (this.hullId) {
+      case 'oriole':
+        clearShots(shots, player, 135);
+        break;
       case 'falcon':
         player.dash();
         break;

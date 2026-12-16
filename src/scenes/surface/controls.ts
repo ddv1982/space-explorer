@@ -2,7 +2,7 @@ import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h, releaseFocus } from '@/ui/dom';
 import { key } from './key';
 
-type Action = 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+type Action = 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
   name: string,
@@ -53,7 +53,39 @@ export function controls(
   );
   const nav = h('span', { className: 'field__bearing' });
   const scan = h('span', {}, 'Scan');
-  const action = key('', () => act('scan'), 'ui-btn--primary');
+  // Delay only the contextual action until release. A held press fires
+  // a sweep once, and its release must never board, leave or collect.
+  let pending = '',
+    swept = false;
+  let timer: number | undefined;
+  function cancel() {
+    window.clearTimeout(timer);
+    pending = '';
+  }
+  function begin(token: string) {
+    if (pending) return;
+    pending = token;
+    swept = false;
+    timer = window.setTimeout(() => {
+      swept = true;
+      act('sweep');
+    }, 420);
+  }
+  const action = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' });
+  action.onclick = (e) => {
+    if (!swept || !e.detail) act('scan');
+    swept = false;
+  };
+  action.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    action.setPointerCapture(e.pointerId);
+    begin('pointer');
+  };
+  action.onpointerup = action.onpointercancel = () => {
+    if (pending === 'pointer') cancel();
+  };
+  action.oncontextmenu = (e) => e.preventDefault();
+  action.title = 'Tap to interact · Hold to scan the landscape';
   action.append(scan);
   function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
@@ -106,6 +138,7 @@ export function controls(
     Space: 'Boost',
   };
   function down(event: KeyboardEvent) {
+    if (layer.querySelector('dialog[open]')) return;
     if (event.code === 'Escape') {
       if (!event.repeat) act('pause');
       return;
@@ -118,7 +151,8 @@ export function controls(
       event.preventDefault();
       held.add(event.code);
     } else if (!event.repeat) {
-      if (event.code === 'KeyE' || event.code === 'KeyF') act('scan');
+      if (event.code === 'KeyE' || event.code === 'KeyF') begin(event.code);
+      if (event.code === 'KeyJ') act('journal');
       if (event.code === 'KeyR') act('recall');
       if (event.code === 'KeyP') act('photo');
       if (event.code === 'KeyT') act('clock');
@@ -127,8 +161,16 @@ export function controls(
   }
   function up(event: KeyboardEvent) {
     held.delete(event.code);
+    if (pending === event.code) {
+      cancel();
+      if (!swept) act('scan');
+      swept = false;
+    }
   }
-  const clear = () => held.clear();
+  const clear = () => {
+    held.clear();
+    cancel();
+  };
   hud.addEventListener('focusin', wake);
   layer.addEventListener('pointerdown', wake, true);
   layer.addEventListener('pointermove', wake);
@@ -187,6 +229,7 @@ export function controls(
       return input;
     },
     destroy() {
+      clear();
       hud.removeEventListener('focusin', wake);
       layer.removeEventListener('pointerdown', wake, true);
       layer.removeEventListener('pointermove', wake);

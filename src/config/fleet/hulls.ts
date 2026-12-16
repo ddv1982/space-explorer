@@ -106,6 +106,13 @@ export const hulls: Record<ShipHullId, ShipHullSpec> = {
     description: 'Deploy two escorts for eight seconds of covering fire.',
     unlockHint: 'Bring Kestrel home by finishing the campaign.',
   },
+  oriole: {
+    ...base('oriole', 'First survey vessel', 0xff9863, 'seekers', 905, 2010),
+    startingShields: 1,
+    ability: 'Sunline',
+    description: 'Clear nearby fire and draw three piercing lines through the formation.',
+    unlockHint: 'Complete all 154 discoveries in the Explorer’s Journal.',
+  },
   eclipse: {
     ...base('eclipse', 'Temporal prototype', 0xffca63, 'lance', 930, 2160),
     cadence: 0.9,

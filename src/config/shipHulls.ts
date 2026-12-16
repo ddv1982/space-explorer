@@ -1,3 +1,4 @@
+import { readAtlas } from './atlas';
 import { campaignCleared } from './expedition';
 import { fleetCatalog } from './fleetCatalog';
 import { hasHighPersonalBest } from './personalBest';
@@ -14,6 +15,7 @@ export const SHIP_HULL_IDS = [
   'tempest',
   'leviathan',
   'eclipse',
+  'oriole',
 ] as const;
 export type ShipHullId = (typeof SHIP_HULL_IDS)[number];
 export const disciplines = {
@@ -81,6 +83,7 @@ function fleet() {
 }
 export function isShipHullUnlocked(id: ShipHullId) {
   if (fleet()[id]) return true;
+  if (id === 'oriole') return readAtlas().completed === 14;
   if (!campaignCleared.get() && !campaignCleared.reload()) return false;
   return (
     id === 'kestrel' ||

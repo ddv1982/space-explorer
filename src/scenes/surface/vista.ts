@@ -1,6 +1,7 @@
 import { trailArt } from './trailArt';
 import { flags } from '@/config/discoveries';
-import type { Journey } from '@/systems/exploration/journey';
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
+import { surveyLights } from './surveyLights';
 import Phaser from 'phaser';
 import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
@@ -29,11 +30,13 @@ export function surfaceVista(
   bay: boolean,
   weather: Weather,
   trip: FieldTripState,
-  journey: Journey,
+  tools: SurveyTools,
   ports: number
 ) {
   generateEffectsParticleTextures(scene);
   const { world } = rover;
+  const { journey } = tools;
+  const scanner = surveyLights(scene, tools, points);
   const sky = daylight(scene, world);
   const weatherLayer = climate(scene, world, weather);
   const land = ground(scene, rover, points);
@@ -44,7 +47,7 @@ export function surfaceVista(
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
-  const scenery = trailArt(scene, journey, ports);
+  const scenery = trailArt(scene, tools, ports);
   const ramp = scene.add.graphics().setDepth(5.5);
   const mooring = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(6.1);
   const pulse = scene.add
@@ -88,10 +91,12 @@ export function surfaceVista(
     );
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
+    light.scan(time ? tools.sweep : 0);
     const resonance = skyEvent(time, eventTime, travel);
     const away = inside || journey.onTrail;
     life(light, travel, resonance, away);
     scenery(left, base, z, light, mask, inside);
+    scanner(left, base, z, light, mask, deploy);
     const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside);
     sites(left, base, z, light, lamp, mask, away);
     beacon(left, base, z, time, deploy === 1 && light.detail, away);
@@ -138,7 +143,7 @@ export function surfaceVista(
     if (pulse.visible)
       pulse
         .setPosition(w * 0.46, base - rover.y * z)
-        .setDisplaySize((90 + scanTime * 640) * z, 32 * z)
+        .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
         .setAlpha(1 - scanTime);
     const veilAlpha = 1 - ease(arrival * 5);
     veil.setVisible(veilAlpha > 0.001);

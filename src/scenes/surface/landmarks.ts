@@ -70,11 +70,13 @@ void main(){
   vec4 surface=vec4(c,art.a)+vec4(.008,.015,.025,1.)*shade*.76*(1.-art.a);
   gl_FragColor=base+surface*(1.-base.a);
 }`;
+export function landmarkFrame(world: Surface, i: number) {
+  return i < 3 ? trails[world.event].relics[i] : i === site.station ? 1 : i === site.secret ? 2 : i;
+}
 export function landmarks(scene: Phaser.Scene, world: Surface, points: number[]) {
-  const { relics } = trails[world.event];
   const { r, g, b } = Phaser.Display.Color.IntegerToRGB(world.rock);
   const sites = points.map((x, i) => {
-    const frame = i < 3 ? relics[i] : i === site.station ? 1 : i === site.secret ? 2 : i;
+    const frame = landmarkFrame(world, i);
     const [baseline, width] = bounds[frame];
     const size = siteSizes[i],
       foot = 1 - baseline / 320;
