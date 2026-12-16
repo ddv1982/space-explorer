@@ -1,3 +1,4 @@
+import { returnFleet } from './passage/returnFleet';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
 import { CROSSINGS } from '@/config/crossings';
@@ -50,7 +51,9 @@ export class PassageScene extends Phaser.Scene {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
-    const vista = createVista(this, level, route, runSeed, destination.planet);
+    const vista = createVista(this, level, route, runSeed, destination.planet, home);
+    const fleet = home ? returnFleet(this, state, vista.motion) : undefined;
+    if ((state.fieldwork?.claims[level - 1] ?? 0) & 32) vista.relight();
     const pilot = createPilot(this);
     const ship = approachShip(this, state.hull);
     const station = filmImage(this, 4, -2);
@@ -58,6 +61,7 @@ export class PassageScene extends Phaser.Scene {
     const contacts = passageContacts(this, state, route, destination.scene, vista.motion);
     const escape = home ? collapsingSails(this, vista.motion) : null;
     let escaping = !!escape;
+    let fleetClock = 0;
     let elapsed = 0,
       secret = 0,
       docking = 0,
@@ -87,6 +91,7 @@ export class PassageScene extends Phaser.Scene {
     };
     const repeat = () => {
       elapsed = 0;
+      fleetClock = 0;
       contacts.reset();
       message = home ? 'One more pass. The convoy will wait.' : 'Another sweep. You can dock at any time.';
       messageUntil = clock + 3;
@@ -154,7 +159,17 @@ export class PassageScene extends Phaser.Scene {
             visiting = false;
             view.suspend(false);
             this.input.keyboard?.resetKeys();
-            state.score = getPlayerState(this.registry).score;
+            const current = getPlayerState(this.registry);
+            state.score = current.score;
+            const newlyLit =
+              !((state.fieldwork?.claims[level - 1] ?? 0) & 32) && (current.fieldwork?.claims[level - 1] ?? 0) & 32;
+            state.fieldwork = current.fieldwork;
+            if (newlyLit) {
+              vista.relight();
+              message = 'The station answers. A new light on ' + name + '.';
+              messageUntil = clock + 4;
+              audioManager.playDiscoveryNote(7, 0.45);
+            }
             audioManager.startMusic('ambient');
             if (elapsed > 34) elapsed = 34;
           });
@@ -271,13 +286,15 @@ export class PassageScene extends Phaser.Scene {
           message = 'The passage opens again.';
           messageUntil = clock + 3;
         }
-      } else elapsed += dt / 1000;
+      } else if (!fleet || fleetClock >= 6.5) elapsed += dt / 1000;
       if (elapsed >= FLIGHT_SECONDS) {
         dock();
         return;
       }
       const t = elapsed / FLIGHT_SECONDS;
       const py = pilot.y * h;
+      fleetClock += dt / 1000;
+      const rollCall = fleet?.(fleetClock);
       vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false, state.passages);
       ship.place(px, py, sail * (0.7 + pilot.y * 0.47), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
       station
@@ -324,7 +341,8 @@ export class PassageScene extends Phaser.Scene {
           prompt = labels[site] + '   ·   Click to explore';
       }
       if (secret || elapsed > 34) view.identify('');
-      view.say(clock < messageUntil || audioManager.speech.speaking ? message : caption, prompt);
+      if (fleet && fleetClock < 6.5) prompt = 'Steer among the returning ships';
+      view.say(rollCall || (clock < messageUntil || audioManager.speech.speaking ? message : caption), prompt);
       view.progress(t);
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, step);

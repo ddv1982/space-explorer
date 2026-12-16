@@ -110,7 +110,14 @@ function panorama(route: Crossing['vista'], i: number): [string, string] {
 }
 
 /** All projection is measured from the horizon. Steering never moves the sky. */
-export function createVista(scene: Phaser.Scene, level: number, route: Crossing, seed: number, nextLevel?: number) {
+export function createVista(
+  scene: Phaser.Scene,
+  level: number,
+  route: Crossing,
+  seed: number,
+  nextLevel?: number,
+  returning = false
+) {
   generateEffectsParticleTextures(scene);
   const motion = getBackgroundMotion() === 'glide';
   const random = createSeededRandom(`passage-${seed}-${level}`);
@@ -131,6 +138,8 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(tint);
   const limb = halo(-14, route.colour);
+  let restored = false;
+  const windows = Array.from({ length: 7 }, () => halo(-13, 0xffd797).setVisible(false));
   const aurora = scene.textures.exists('aurora')
     ? scene.add.image(0, 0, 'aurora').setDepth(-15).setBlendMode(Phaser.BlendModes.ADD)
     : null;
@@ -149,7 +158,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
       : null;
   const gates = [0, 1, 2].map(() => filmImage(scene, 4, -8));
   const fleet = ['fleet', 'home'].includes(route.vista);
-  const scenery = Array.from({ length: fleet ? 20 : 11 }, (_, i) => {
+  const scenery = Array.from({ length: returning ? 0 : fleet ? 20 : 11 }, (_, i) => {
     const [key, frame] = panorama(route.vista, i);
     const art = key === FILM_KEY ? filmImage(scene, 3, -12) : scene.add.image(0, 0, key, frame).setDepth(-12);
     const living = key === FILM_KEY;
@@ -162,7 +171,7 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
       spin: random() - 0.5,
     };
   });
-  const escorts = Array.from({ length: 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
+  const escorts = Array.from({ length: returning ? 0 : 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
   let oldW = 0,
     oldH = 0;
   function draw(delta: number, progress: number, secret: boolean, opening: boolean, found = 0) {
@@ -186,6 +195,17 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
     planetX = x;
     planetY = y;
     radius = d * 0.5;
+    windows.forEach((lamp, i) => {
+      const visible = restored && !secret && !opening;
+      lamp.setVisible(visible);
+      if (!visible) return;
+      const a = 2.7 + 0.13 * i;
+      const size = d * (0.024 + 0.016 * Math.sin(i * 37 + p * 17));
+      lamp
+        .setPosition(x + Math.cos(a) * radius * 0.84, y + Math.sin(a) * radius * 0.83)
+        .setDisplaySize(size, size * 0.85)
+        .setAlpha(0.86);
+    });
     world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
     next?.(
@@ -275,6 +295,9 @@ export function createVista(scene: Phaser.Scene, level: number, route: Crossing,
     draw,
     motion,
     forecast: world?.forecast,
+    relight() {
+      restored = true;
+    },
     region(x: number, y: number) {
       if (!radius || Math.hypot(x - planetX, y - planetY) > radius) return;
       const f = world?.forecast;

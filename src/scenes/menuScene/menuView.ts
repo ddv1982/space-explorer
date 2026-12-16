@@ -65,7 +65,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   const launch = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' });
   const saved = h('button', { type: 'button', className: 'ui-btn', 'aria-haspopup': 'dialog' }, 'Saved flights');
   const fresh = h('button', { type: 'button', className: 'ui-btn' }, 'NEW RUN');
-  const options = h('div', { className: 'menu__options' }, fresh, saved);
+  const options = h('div', { className: 'menu__options' }, saved, fresh);
   const chart = h('div', { className: 'menu__chart' });
   const settingsButton = h('button', { type: 'button', className: 'ui-btn menu__settings' }, 'SETTINGS');
   const flights = h('button', { type: 'button', className: 'ui-btn menu__flights' }, 'EXPEDITIONS');

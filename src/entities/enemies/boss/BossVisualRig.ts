@@ -23,6 +23,8 @@ export class BossVisualRig {
   private readonly all: Phaser.GameObjects.Image[];
   private readonly steady = prefersReducedMotion();
   private style?: BossStyle;
+  private phase = 1;
+  private changeTime = 0;
 
   constructor(scene: Phaser.Scene) {
     const machine = (part: (typeof MECHANISMS)[number], depth: number) =>
@@ -55,6 +57,11 @@ export class BossVisualRig {
     deployedMs: number
   ) {
     const { x, y, phase, hullScale: size, driveDamage: drive, batteryDamage: battery } = boss;
+    if (phase !== this.phase) {
+      this.phase = phase;
+      this.changeTime = time;
+    }
+    const unfolding = phase > 1 && !this.steady ? 1 - Phaser.Math.SmoothStep(time - this.changeTime, 0, 750) : 0;
     const damage = 1 - boss.hp / boss.maxHp;
     const list = this.steady || drive < 1 ? 0 : -0.085 * (1 - windup);
     boss.rotation = list;
@@ -149,6 +156,14 @@ export class BossVisualRig {
           scale = 0.92;
           break;
       }
+      // Retract and unfold surviving hardware during the existing phase pause.
+      // Keep every hardpoint on the original hull when the next volley opens.
+      if (!lost && unfolding > 0) {
+        const fold = Math.sin(Math.PI * unfolding);
+        offset -= 8 * fold;
+        angle += side * fold * 0.92;
+        scale *= 1 - 0.28 * fold;
+      }
       const px = x + side * size * (lost ? 26 : offset - 14 * (1 - deploy)),
         py = y + size * (lost ? 1 : height) + list * (px - x);
       wing
@@ -169,6 +184,7 @@ export class BossVisualRig {
   }
 
   hide() {
+    this.phase = 1;
     for (const object of this.all) object.setVisible(false);
   }
 }

@@ -53,16 +53,16 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       .setTint(colour)
       .setDepth(-3);
   });
-  return (lighting: Light, travel: number, resonance: number) => {
+  return (lighting: Light, travel: number, resonance: number, inside: boolean) => {
     const { time } = lighting;
-    const quiet = resonance > 0 || time === 0;
+    const quiet = inside || resonance > 0 || time === 0;
     const { width: w, height: h } = scene.scale;
     const [sx, sy, ox, oy] = lighting.view;
     const width = w / sx,
       height = h / sy;
     const span = Math.min(w, h);
     for (const { wheel, halo, region, x, y, r } of wheels) {
-      const opacity = lighting.weight(region, x);
+      const opacity = inside ? 0 : lighting.weight(region, x);
       const radius = r * height;
       const diameter = radius * (2.5 + 0.45 * Math.sin(time * 3));
       wheel

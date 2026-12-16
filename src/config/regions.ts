@@ -116,6 +116,4 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Fourteen worlds shine in the glass. The keeper left the lamp for you.',
   ],
 };
-export const landings = [0, 6100, 11800] as const;
 export type Region = 0 | 1 | 2;
-export const regionAt = (x: number): Region => (x < 5100 ? 0 : x < 10800 ? 1 : 2);

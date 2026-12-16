@@ -48,7 +48,11 @@ The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 a
 
 ## Changing a forecast
 
-On the scheduled escort approach in sectors 6 and 9, look for brackets marking where Lark or Orison will come within reach. The bearing holds while other traffic clears. Fly alongside the ship to change the forecast. Miss Lark and her berth stays empty on the way home.
+On Lumen Gate the first scheduled escort demonstrates a forecast. A split wake marks where the shuttle will arrive. Stay on its wing and the pilot will answer a call they never sent. In New Game+ ECHO can recognise the warning. At Bastion Fall and Hive Lathe the same wake guides you to Lark and Orison. The bearing holds while other traffic clears. Fly alongside the ship to change the forecast. Miss Lark and her berth stays empty on the way home.
+
+At Bastion Fall the school shelter responds to Lark’s fate. A repaired weather station lights up on the planet when you return to its crossing. The last flight opens with a short, steerable roll call. When both Meridian and Lark return, Meridian asks if they are the last. When Lark is missing, ECHO holds the channel open. A flight with no ferry record has its own reply.
+
+[The returning fleet over Solenne](screenshots/return-fleet.webp)
 
 ## The people who return
 

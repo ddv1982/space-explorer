@@ -1,9 +1,9 @@
 import { surveysFound } from '@/config/expedition';
-import { regionAt, regions } from '@/config/regions';
-import { siteName } from '@/systems/exploration/survey';
+import { regions } from '@/config/regions';
+import { regionAt, siteName } from '@/systems/exploration/survey';
 import type { Rover } from '@/systems/exploration/rover';
 import type { controls } from './controls';
-import { hours, phase } from './instruments';
+import { hours, phase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 
 const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open'];
 function caption(element: HTMLElement, value: string) {
@@ -16,20 +16,21 @@ export function refreshDashboard(
   index: number,
   next: number,
   mask: number,
-  hour: number
+  hour: number,
+  trip: FieldTripState
 ) {
   const { x, world } = rover;
   caption(hud.location, regions[world.event][regionAt(x)]);
   const near = index >= 0 && !(mask & (1 << index));
   const n = near ? index : next;
+  const tracing = n === 5 && trip.progress < 1;
+  const goal = tracing ? trip.x : points[n];
   const hint =
     n < 0
       ? 'All signals found'
-      : siteName(world, n) +
-        (near
-          ? '  ·  In range'
-          : '  ' + (points[n] < x ? '◀ ' : '▶ ') + Math.round(Math.abs(x - points[n]) / 10) + ' m');
-  caption(hud.nav, hint + '  ·  ' + surveysFound(mask) + ' / ' + points.length);
+      : (tracing ? trip.plan.name : siteName(world, n)) +
+        (near ? '  ·  In range' : '  ' + (goal < x ? '◀ ' : '▶ ') + Math.round(Math.abs(x - goal) / 10) + ' m');
+  caption(hud.nav, near && tracing ? trip.clue : hint + '  ·  ' + surveysFound(mask) + ' / ' + points.length);
   const digits = (value: number) => String(Math.floor(value)).padStart(2, '0');
   caption(hud.time, hours[phase(hour)] + ' ' + digits(hour) + ':' + digits((hour % 1) * 60));
   const review = index >= 0 && index !== 2 && mask & (1 << index);

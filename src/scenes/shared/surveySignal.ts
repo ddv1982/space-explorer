@@ -12,8 +12,8 @@ export function surveySignal(scene: Phaser.Scene, depth: number) {
     ink.setVisible(true).clear();
     for (let i = 0; i < 3; i++) {
       const bright = !motion || (beat % 12 >= i && beat % 12 < i + 6);
-      ink.fillStyle(0x041522, 0.88).fillCircle(x + (i - 1) * 10, y, 4);
-      ink.fillStyle(0x84ffde, bright ? 1 : 0.36).fillCircle(x + (i - 1) * 10, y, 2.5);
+      ink.fillStyle(0x041522, 0.8).fillRect(x + (i - 1) * 10 - 4, y - 2, 8, 4);
+      ink.fillStyle(0x84ffde, bright ? 1 : 0.36).fillRect(x + (i - 1) * 10 - 3, y - 1, 6, 2);
     }
     if (!trail) return;
     const spread = motion ? Math.min(1, age * 0.55) : 1;

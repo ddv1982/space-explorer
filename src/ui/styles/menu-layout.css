@@ -230,9 +230,15 @@
   }
   .menu__options {
     position: absolute;
-    top: 69%;
+    top: calc(52% + var(--launch-h) + 12px);
+    left: var(--deck-inset);
+    width: var(--launch-w);
+  }
+  .menu__deck:has(.menu__options:not([hidden])) .menu__chart {
+    left: auto;
     right: var(--deck-inset);
-    width: min(35cqw, 440px);
+    top: calc(52% + var(--launch-h) + 12px);
+    max-width: 39cqw;
   }
   .menu__chart {
     position: absolute;

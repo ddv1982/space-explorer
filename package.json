@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "17.1.2",
+  "version": "18.0.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -33,7 +33,8 @@
   },
   "knip": {
     "ignoreBinaries": [
-      "cwebp"
+      "cwebp",
+      "dwebp"
     ],
     "workspaces": {
       ".": {

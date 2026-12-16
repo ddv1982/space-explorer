@@ -17,6 +17,14 @@ export const voices = {
 } as const;
 export type Voice = keyof typeof voices;
 export const script = {
+  ahead: ['echo', 'A distress call from tomorrow. Fly beside the shuttle.'],
+  unsent: ['pilot', 'How did you find us? I haven’t called for help yet.'],
+  guided: ['meridian', 'Lark is through. Are we the last ones?'],
+  countOn: ['echo', 'Keep counting.'],
+  heldOpen: ['echo', 'I left a space for Lark. I’ll keep listening.'],
+  leadHome: ['echo', 'There. A light for every crew that found a way through.'],
+  againLight: ['echo', 'I know that sound. We sent that warning.'],
+
   shore1: ['echo', 'A survey log. The first explorers named this beach after the sound the sand makes. Listen.'],
   shore2: ['elara', 'I can hear a heartbeat under the ice. Three flashes, then a pause. A whole city breathing.'],
   shore3: ['peregrine', 'That black glass was a window. Someone melted it down to keep a stranger warm.'],

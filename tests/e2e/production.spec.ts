@@ -69,9 +69,19 @@ test('release campaign recovers from a lost download and boots every expedition'
       await page.evaluate(() =>
         performance
           .getEntriesByType('resource')
-          .some((entry) => /\/(?:SurfaceScene-|surfaces\/|regions\/|flight\/)/.test(entry.name))
+          .some((entry) => /\/(?:SurfaceScene-|destinations-|surfaces\/|regions\/|flight\/)/.test(entry.name))
       )
     ).toBe(false);
+    await test.step('Atlas retries a lost destination catalogue without a page reload', async () => {
+      const open = page.getByRole('button', { name: 'Planetary Atlas' });
+      await page.route('**/destinations-*.json', (route) => route.abort());
+      await open.click();
+      await page.getByRole('button', { name: 'Try again' }).waitFor();
+      await page.unroute('**/destinations-*.json');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByRole('button', { name: 'Land on Lumen Gate' })).toBeVisible();
+      await page.goto(url);
+    });
     await test.step('The opening call has a caption and a decodable voice track', async () => {
       const [voice] = await Promise.all([
         page.waitForResponse((response) => new URL(response.url()).pathname === '/assets/voice/launch1.mp3'),

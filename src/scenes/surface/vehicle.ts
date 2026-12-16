@@ -60,6 +60,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(world.colour)
   );
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
+  let underpass: ReturnType<typeof tireTracks> | undefined;
   // The Omega relay shows a projected trail ahead of the actual tyres.
   const forecast =
     world.event === 'gravity'
@@ -159,7 +160,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       });
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
-    tracks?.(left, base, z, deploy === 1 && y - floor < 7);
+    if (tracks) {
+      if (lighting.inside) underpass ??= tireTracks(scene, rover);
+      const grounded = deploy === 1 && y - floor < 7;
+      tracks(left, base, z, grounded, !lighting.inside);
+      underpass?.(left, base, z, grounded, lighting.inside);
+    }
     forecast.forEach((dash, i) => {
       const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
       dash

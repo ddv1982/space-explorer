@@ -140,7 +140,7 @@
 .field__note {
   background: var(--glass);
   padding: 10px 16px;
-  border-left: 2px solid var(--c-cyan);
+  text-shadow: 0 1px 3px #000;
   font: 15px/1.35 var(--f-mono);
   color: var(--t-primary);
 }
@@ -575,5 +575,16 @@
   }
   .field__kit span {
     font-size: 15px;
+  }
+}
+
+.field__bearing {
+  max-width: min(46cqw, 480px);
+  text-wrap: balance;
+}
+@container layer (max-width:890px) {
+  .field__bearing {
+    max-width: 100%;
+    text-align: center;
   }
 }

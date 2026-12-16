@@ -140,3 +140,11 @@ The stored keys `low`, `normal` and `high` still refer to the first three tiers.
 - The hangar records mastery as a mask of cleared campaign sectors for each hull. A checkpoint replay cannot add a second mark. The daily expedition still supplies a fixed ship.
 
 Use `bun run balance:bosses --hard --sectors 11,12,13,14 --guns lance` to test Veteran refits. Isolated fights skip pickups, crossing rewards and rescues from previous sectors.
+
+## Forecasts and field routes
+
+The third scheduled formation reserves its convoy before the warning on Lumen Gate, Bastion Fall and Hive Lathe when the matching rescue is available. The fork follows the same seeded trajectory as the transport. Pressure can delay arrival. At Bastion Fall the drawn shadow under each moving fragment is exactly the area that clears hostile shots. The alert changes no contact damage or rewards.
+
+The existing loadout pressure can shorten the interval between committed turns by up to 8% for advanced campaign formations. Crews facing repeated seeker use can split around their commander. Existing warnings and boss hitboxes stay fixed.
+
+Each of the fourteen weather routes is authored in `src/config/fieldTrips.ts`. Offsets are measured from the station. Keep the starter vehicle able to fulfil each instruction and give every sound an equivalent visual clue. Restore the station for the existing 500 points, including 100 credits. Returning through the hidden pass leads back to the station. Permanent Atlas records and current campaign claims retain separate ownership.

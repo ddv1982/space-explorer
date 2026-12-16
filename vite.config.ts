@@ -1,3 +1,6 @@
+import { surfaces, vehicles, minerals } from './src/config/surfaces.ts';
+import { regions } from './src/config/regions.ts';
+import { trips } from './src/config/fieldTrips.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
 import { shaders } from './src/config/shaders.ts';
@@ -16,6 +19,8 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 // Keep the runtime exports stable for all consumers. Boot fills these containers
 // from one content-hashed request before any scene builds shaders or audio.
 const dataModules = new Map([
+  ['config/regions', 'export const regions = {};'],
+  ['config/fieldTrips', 'export const trips = {};'],
   ['config/fleetCatalog', 'export const fleetCatalog = {};'],
   ['config/story/catalog', 'export const story = {};'],
   ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
@@ -37,6 +42,14 @@ export default defineConfig({
       load(id) {
         if (!id.endsWith('.ts')) return;
         const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
+        if (key === 'config/surfaces') {
+          const ref = this.emitFile({
+            type: 'asset',
+            name: 'destinations.json',
+            source: JSON.stringify({ surfaces, vehicles, minerals, regions, trips }),
+          });
+          return `export const surfaces = [], vehicles = {}, minerals = {}, surfaceUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
+        }
         if (key !== 'config/levels/registry') return dataModules.get(key);
         const ref = this.emitFile({
           type: 'asset',

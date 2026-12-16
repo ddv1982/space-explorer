@@ -6,10 +6,12 @@ precision mediump float;
 varying vec2 outTexCoord;
 uniform sampler2D uSky;
 uniform sampler2D uFlow;
+uniform sampler2D uStone;
+uniform float uTunnel;
 uniform sampler2D uFront;
 uniform sampler2D uRefuge;
 uniform vec4 uRegion; // west and east transitions, eruption intensity, volcanic world
-uniform vec2 uWeather; // lightning reflected in clouds, refraction in waterfall mist
+uniform vec4 uWeather; // lightning, refraction, restoration, cloud cover during entry
 uniform vec4 uMotion; // clock, detail tier, sharpening, local weather strength
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
 uniform vec4 uView;
@@ -106,6 +108,11 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
       sky*=1.-stream.r*.14*(1.-streak);
     }
   }
+  // The valley answers the repair from west to east. Lava cools first along
+  // the traced channels, while the port and habitat windows retain their light.
+  float restored=smoothstep(q.x*.62,q.x*.62+.37,uWeather.z);
+  sky=mix(sky,vec3(.135,.105,.15)+.25*sky,restored*lava*stream.r*.88);
+  sky+=restored*(1.-lava)*glow*vec3(.34,.24,.1)*(.3+lit);
   return sky;
 }
 
@@ -124,11 +131,34 @@ void main(){
     if(a<1.) sky=mix(landscape(uSky,0.,p),sky,a);
     else if(b>0.) sky=mix(sky,landscape(uRefuge,2.,p),b);
   }
+  if (uTunnel>0.) {
+    // Layered basalt follows the vehicle, independent of the ambient clock.
+    vec2 wall=vec2(uv.x*uLight.w,uv.y);
+    vec3 gleam=mix(vec3(.21,.83,1.),vec3(1.,.43,.12),uRegion.w);
+    sky*=.47;
+    for(int i=0;i<3;i++){
+      float layer=float(i);
+      vec2 at=wall*(.73+.19*layer)+vec2(uTunnel*(.00045+.00042*layer),layer*.27);
+      float rock=texture2D(uStone,at).r;
+      float far=.54+.145*layer+.084*sin(at.x*10.)+.063*sin(at.x*17.+layer)+rock*.092;
+      float edge=smoothstep(far-.008,far+.005,uv.y);
+      vec3 stone=vec3(.11,.135,.18)*rock*(1.4-.31*layer);
+      stone+=gleam*(.12+rock)*exp(-17.*abs(uv.y-far));
+      sky=mix(sky,stone,edge);
+    }
+  }
   float day=uLight.x, dusk=uLight.y;
   vec2 d=(vec2(uv.x,1.-uv.y)-vec2(uLight.z,0.27+0.27*dusk))*vec2(uLight.w,1.);
   float haze=(.14+.66*dusk)*day/(1.+dot(d,d)*52.);
   float streak=1./(1.+d.y*d.y*26000.+d.x*d.x*16.);
   sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*
        (haze*(.45+dot(sky,vec3(.27,.58,.15)))+day*streak*.32);
+  if(uWeather.w>0.){
+    vec2 vapour=vec2(uv.x*uLight.w,uv.y+uWeather.w);
+    float grain=texture2D(uStone,.33*vapour).r;
+    float cloud=.37+.29*grain+.21*sin(uv.x*11.+uv.y*8.+uWeather.w*9.)+.12*sin(uv.y*19.-uv.x*9.+sin(uv.x*42.));
+    float haze=smoothstep(.04,1.,uWeather.w)*(.92-.44*uv.y+.2*grain);
+    sky=mix(sky,mix(vec3(.13,.21,.33),vec3(.93,.79,.65),day*cloud),haze);
+  }
   gl_FragColor=vec4(sky,1.);
 }

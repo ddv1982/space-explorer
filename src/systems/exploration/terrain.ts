@@ -1,7 +1,6 @@
 import { createSeededRandom } from '@/utils/seededRandom';
-import { landings } from '@/config/regions';
 import { surfaces, type Surface } from '@/config/surfaces';
-import { route } from './survey';
+import { landings, route } from './survey';
 
 export const siteSizes = [150, 183, 220, 82, 80, 113, 102];
 const profiles = new WeakMap<Surface, ReturnType<typeof profile>>();

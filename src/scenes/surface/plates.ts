@@ -14,7 +14,8 @@ export function queueOuter(scene: Phaser.Scene, level: number, remote: boolean) 
 
 export function coastline(scene: Phaser.Scene, level: number, sky: Phaser.GameObjects.Shader) {
   let remote = scene.textures.exists(east);
-  const bind = () => sky.setTextures([remote ? front : west, 'surface-flow', front, remote ? east : front]);
+  const bind = () =>
+    sky.setTextures([remote ? front : west, 'surface-flow', front, remote ? east : front, 'surface-basalt']);
   bind();
   let loading = false,
     failed = false;

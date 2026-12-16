@@ -1,5 +1,6 @@
 import type { Line } from './story/chapters';
 
+export const surfaceUrl: string = '';
 export const vehicles = {
   Nomad: { speed: 144, lift: 0, acceleration: 330, perk: 'Lunar suspension' },
   Skimming: { speed: 184, lift: 19, acceleration: 245, perk: 'Low pass' },

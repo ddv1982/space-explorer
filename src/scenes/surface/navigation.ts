@@ -13,6 +13,9 @@ import { surfacePoints } from '@/systems/exploration/rewards';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { h, measureInGame } from '@/ui/dom';
 import { createPlanet } from '../shared/orbit';
+import { approachShip } from '../passage/vista';
+import { trips } from '@/config/fieldTrips';
+import type { ShipHullId } from '@/config/shipHulls';
 import { key } from './key';
 import './navigation.css';
 
@@ -25,7 +28,8 @@ export function navigation(
   weather: Weather | undefined,
   visit: (r: Region, f: Weather) => void,
   exit: () => void,
-  initial: Region = 0
+  initial: Region = 0,
+  hull: ShipHullId = 'vanguard'
 ) {
   const world = surfaces[level - 1],
     plan = regions[world.event];
@@ -33,6 +37,9 @@ export function navigation(
   const seed = state?.runSeed ?? 0;
   const model = weather ?? forecast(profile, seed, level, false, state?.voyage?.mode === 'plus');
   const stars = new Starfield(scene, world.colour, -4);
+  const craft = approachShip(scene, hull);
+  craft.place(0, 0, 0, 0, 0, 0);
+  const curtain = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12).setVisible(false);
   const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
   const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : regionalMask(level);
   const title = getLevelConfig(level).planetName;
@@ -104,7 +111,7 @@ export function navigation(
       for (const element of [item, marker]) element.setAttribute('aria-pressed', String(i === n));
     });
     button.textContent = 'Fly to ' + plan[i];
-    const goal = [world.names[0], plan[3], world.names[2]][i];
+    const goal = [world.names[0], trips[world.event].name, world.names[2]][i];
     const bit = [1, 32, 4][i];
     summary.textContent =
       (mask & bit ? '✓ ' : '') +
@@ -203,7 +210,22 @@ export function navigation(
         arrive();
         return;
       }
-      if (progress) return;
+      if (progress) {
+        curtain
+          .setVisible(t > 0.73)
+          .setDisplaySize(w, h)
+          .setAlpha(ease((t - 0.73) / 0.22));
+        const alpha = ease(t * 7) * (1 - ease((t - 0.86) / 0.14));
+        craft.place(
+          w * (0.5 + (u - 0.5) * 0.51 * t),
+          h * (0.86 - 0.48 * t),
+          Math.min(w, h) * (0.19 + 0.18 * t),
+          (u - 0.5) * 1.6,
+          0.68,
+          alpha
+        );
+        return;
+      }
       const r = Math.min(0.415, model.radius * 0.5);
       target[1][0] = 0.5 - Math.cos(model.angle) * r;
       target[1][1] = 0.5 - Math.sin(model.angle) * r;

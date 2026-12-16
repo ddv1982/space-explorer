@@ -98,13 +98,13 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
     const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
     return { art, glow, x, y: terrain(world, x), size, foot, light: [0, 0, 0, 0], beam: [0, 0, 0, 0] };
   });
-  return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number) => {
+  return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number, inside: boolean) => {
     const width = scene.scale.width;
     sites.forEach(({ art, glow, x, y, size, foot, light, beam }, i) => {
       const px = (x - left) * z,
         py = base - y * z,
         span = size * z;
-      const visible = px > -span * 0.5 && px < width + span * 0.5;
+      const visible = !inside && px > -span * 0.5 && px < width + span * 0.5;
       art.setVisible(visible);
       glow.setVisible(visible);
       if (!visible) return;

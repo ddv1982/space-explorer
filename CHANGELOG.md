@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [18.0.0] - 2026-12-16
+
+### Six Days of Light
+
+- Follow a distress call from tomorrow in the opening sector. Steer alongside the shuttle to change its forecast. At Bastion Fall a breaking station shelters the convoy.
+- Restore weather stations through 14 local expeditions. Follow a crystal echo, cool a lava channel or guide a calf. Open a hidden pass to each remote discovery. Bearings are optional, and Photo mode can change the light.
+- Watch your chosen ship enter the atmosphere. Raking headlights catch wet rock and kick up spray or ash. Repaired ports answer from orbit.
+- Fly through a fleet shaped by your rescues, allies and repairs at Solenne. Hear seven new voice performances and a musical roll call before your earned ending.
+- Compare ship stats in the hangar and find saved flights beside Continue. Existing campaigns, discoveries and manual checkpoints carry over.
+
 ## [17.1.2] - 2026-12-16
 
 ### Tire tracks
