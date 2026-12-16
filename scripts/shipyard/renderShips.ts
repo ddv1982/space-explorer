@@ -228,6 +228,7 @@ if (import.meta.main) {
         ['passage-tempest', 40, 3],
         ['passage-leviathan', 40, 3],
         ['passage-eclipse', 40, 3],
+        ['passage-oriole', 40, 3],
 
         ['passage-kestrel', 40, 3],
         ['passage-bastion', 40, 3],

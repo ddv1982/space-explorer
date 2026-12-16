@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v19.1.1](https://img.shields.io/badge/game-v19.1.1-38bdb7)](package.json)
+[![Space Explorer v20.0.0](https://img.shields.io/badge/game-v20.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
@@ -41,8 +41,8 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **A frontier that remembers.** Watch for a forecast marking a ship in danger. Fly to its projected position and change what happens next. Patrols adapt to how you flew the last sector. Rescue transports like *Halcyon* and *Meridian*, spare surrendering pilots, or earn Commander Veyra's truce—and watch them return when it counts.
 - **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
-- **Eight hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
-- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 214 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+- **Nine hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
+- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 219 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
 
 ## Six Days of Light
 
@@ -60,13 +60,15 @@ After a Campaign or New Game+ mission, tap the planet during free flight or pres
 
 - **Explore** 42 regions on 14 continuous circuits. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
-- **Scan** with E or F. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
-- **Side trails** start at twin lamps. Each world has its own entrances and wildlife habitat. Dim lamps reveal the hour needed to open the gate when you scan nearby. Choose Enter and follow the clues. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Choose Study near a flock to illustrate your Atlas.
+- **[Explorer’s Journal](docs/screenshots/explorers-journal.webp)** opens from the Atlas, Pause or J on the ground. Pick a missing entry or tap the map, then set a bearing. Switch to Immersive for a quieter view.
+- **Scan** with a tap of E, F or the action button. Hold to light up veins, signal wildlife or answer a trail clue. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
+- **Side trails** start at twin lamps. Each world has its own entrances and wildlife habitat. Dim lamps reveal the hour needed to open the gate when you scan nearby. Choose Enter and follow the clues. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds.
 - **Weather expeditions** begin in the middle region. Follow the local light and scan at each of three bearings. Some steps need you to brake, keep moving, boost, change altitude or set a particular time. A missed scan costs nothing. Restore the station to calm the weather and open a hidden pass. Pick it in Pause or revisit the station. Drive or fly through to the far side, or use Exit to turn back. After restoring the station and completing a side trail, you can also join the tunnel near the middle of that trail.
 - **Time and photos** use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings. Rest for eight quiet seconds to hide the controls, then tap or press a key to wake them. Scan still gives a clue.
 - **Return** to the lights at your starting point to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
 - **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
 - **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. Chart all three landings on one planet for Horizon gold paint. Completing all 14 circuits unlocks *The long way home*. All 154 discoveries are optional.
+- **Complete a planet** to watch its finale, recover a Kestrel fragment and earn Explorer paint on your first completion. The Journal’s Transmission tab tracks further rewards. Complete all 14 to unlock the Oriole and launch *The missing day* in the Atlas.
 
 Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
 
@@ -96,6 +98,7 @@ On departure, watch [your selected ship lift off and bank past the station](docs
 | Tempest | Arc storm chains through up to six targets | Clear sector 9 |
 | Leviathan | Escort wing deploys two drones for eight seconds | Complete the campaign |
 | Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or Nightmare |
+| Oriole | Sunline clears nearby fire and sends three piercing volleys | Complete all 154 discoveries |
 
 Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 

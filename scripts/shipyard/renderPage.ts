@@ -23,6 +23,7 @@ const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   'passage-spectre': (i) => rearView(i, 'spectre'),
   'passage-tempest': (i) => rearView(i, 'tempest'),
   'passage-leviathan': (i) => rearView(i, 'leviathan'),
+  'passage-oriole': (i) => rearView(i, 'oriole'),
   'passage-eclipse': (i) => rearView(i, 'eclipse'),
 
   passage: buildPassage,

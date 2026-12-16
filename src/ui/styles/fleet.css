@@ -211,11 +211,12 @@
 }
 .fleet__choices {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--control-gap);
   margin-top: 8px;
 }
 .fleet__choices .ui-btn {
-  flex: 1;
+  flex: 1 0 58px;
   padding-inline: 4px;
   --fs: 13px;
   letter-spacing: 0.035em;

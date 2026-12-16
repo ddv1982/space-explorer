@@ -47,7 +47,8 @@ export function readAtlas() {
     (mask, i) => mask | (regional[i] << site.station) | ((extra[i] << site.wonder) & allDiscoveries)
   );
   const ports = all.map((mask, i) => charted(mask, extra[i] >> 4));
-  return { book, all, ports, total: surveyTotal(book) };
+  const completed = all.filter((mask) => mask === allDiscoveries).length;
+  return { book, all, ports, completed, total: surveyTotal(book) };
 }
 export type Atlas = ReturnType<typeof readAtlas>;
 export function chartRegion(level: number, region: number) {
@@ -65,12 +66,14 @@ export const finishes = [
   { name: 'Ember', colour: 0xffac78, required: 40 },
   { name: 'Iris', colour: 0xd7acff, required: 60 },
   { name: 'Horizon', colour: 0xffdc87, required: 0 },
+  { name: 'Explorer', colour: 0xff9876, required: 0 },
 ];
 const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
   typeof v === 'number' && Number.isInteger(v) && finishes[v] ? v : 0
 );
-export function paintUnlocked(i: number, { ports, total }: Atlas) {
+export function paintUnlocked(i: number, { ports, total, completed }: Atlas) {
   const finish = finishes[i];
+  if (finish?.name === 'Explorer') return completed >= 1;
   return finish?.name === 'Horizon' ? ports.includes(7) : !!finish && finish.required <= total;
 }
 export function roverPaint(book: Atlas) {

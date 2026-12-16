@@ -1,6 +1,7 @@
-import { paintSpecies } from './wildlife';
+import { openJournal } from './journal';
+import type { AtlasFeature } from './features';
 import { trails } from '@/config/trails';
-import { flags, original, discoveryCount } from '@/config/discoveries';
+import { flags, original, discoveryCount, allDiscoveries } from '@/config/discoveries';
 import { readAtlas, surveyTotal, roverPaint, finishes, paintUnlocked, choosePaint } from '@/config/atlas';
 import { regions } from '@/config/regions';
 import { getShipHull, getSelectedShipHull } from '@/config/shipHulls';
@@ -22,7 +23,7 @@ import { key } from './key';
 export function planetaryAtlas(
   layer: HTMLElement,
   focus: number,
-  visit: (level: number, origin?: boolean, home?: boolean) => void,
+  visit: (level: number, feature?: AtlasFeature) => void,
   exit: () => void
 ) {
   const snapshot = readAtlas();
@@ -63,43 +64,33 @@ export function planetaryAtlas(
           'Postcard'
         )
       );
-    if (all.every((m) => m & flags.circuit)) actions.append(key('The long way home', () => visit(14, true, true)));
-    if (total === 70) actions.append(key('The first lamp', () => visit(14, true)));
-    const entry = (title: string, body: string) => {
-      const row = h('details', {}, h('summary', {}, title), h('p', {}, body));
-      journal.append(row);
-      return row;
-    };
-    world.names.forEach((name, i) => {
-      const found = mask & (1 << i);
-      entry(
-        found ? name : 'Uncharted landmark ' + (i + 1),
-        found ? world.log[i] : 'Scan this landmark to recover its log.'
-      );
-    });
-    const visitedRegions = all[index];
-    const plan = regions[world.event];
-    if (visitedRegions & flags.station) entry(plan[3], 'Station restored. The local front has eased.');
-    if (visitedRegions & flags.secret) entry(plan[4], plan[5]);
-    const trail = trails[world.event];
+    const bits = all[index];
+    const complete = bits === allDiscoveries;
+    const plan = trails[world.event];
     const ports = snapshot.ports[index];
-    entry(
-      'Landing log · ' + surveysFound(ports) + '/3',
-      plan
-        .slice(0, 3)
-        .filter((_, i) => ports & (1 << i))
-        .join('  ·  ') +
-        (visitedRegions & flags.circuit ? ' · Circumnavigated' : ' · Travel either way around the planet.') +
-        (visitedRegions & flags.homecoming ? ' You returned to your landing lights.' : '')
-    );
-    if (visitedRegions & flags.wonder) entry(trail.name, trail.memory);
-    if (visitedRegions & flags.wildlife) {
-      const animal = entry(trail.species, trail.behaviour);
-      const specimen = h('canvas', { width: 320, height: 144, className: 'atlas__specimen', 'aria-hidden': 'true' });
-      const ctx = specimen.getContext('2d');
-      if (ctx) paintSpecies(ctx, world);
-      animal.append(specimen);
+    const replay = () => visit(level, 'replay');
+    function openBook() {
+      audioManager.speech.stop();
+      radio.node.hidden = true;
+      openJournal(layer, { level, atlas: snapshot, replay });
     }
+    if (available) actions.append(key('Journal · ' + surveysFound(bits) + '/' + discoveryCount, openBook));
+
+    if (all.every((m) => m & flags.circuit)) actions.append(key('The long way home', () => visit(14, 'home')));
+    if (total === 70) actions.append(key('The first lamp', () => visit(14, 'origin')));
+    if (snapshot.completed === 14) actions.append(key('The missing day', () => visit(14, 'echo'), 'ui-btn--primary'));
+    journal.append(
+      h('small', {}, 'Landings · ' + surveysFound(ports) + '/3'),
+      h(
+        'p',
+        {},
+        regions[world.event]
+          .slice(0, 3)
+          .filter((_, i) => ports & (1 << i))
+          .join('  ·  ')
+      ),
+      h('p', {}, complete ? plan.fragment : 'Open the journal for a route map, clues and missing discoveries.')
+    );
     const text = h(
       'div',
       { className: 'atlas__entry' },
@@ -173,7 +164,10 @@ export function planetaryAtlas(
       'The long way home  ·  ' + all.filter((m) => m & flags.circuit).length + '/14 circuits for the final film.'
     )
   );
-  inventory.append(h('p', {}, 'Rover paint · Chart all three landings on one world for Horizon gold.'), palette);
+  inventory.append(
+    h('p', {}, 'Chart three landings for Horizon gold. Complete one world for Explorer paint.'),
+    palette
+  );
   inventory.append(
     h(
       'p',
@@ -205,7 +199,7 @@ export function planetaryAtlas(
   layer.append(panel);
   select(focus - 1);
   const escape = (event: KeyboardEvent) => {
-    if (event.code === 'Escape') exit();
+    if (event.code === 'Escape' && !layer.querySelector('dialog[open]')) exit();
   };
   window.addEventListener('keydown', escape);
   return () => window.removeEventListener('keydown', escape);

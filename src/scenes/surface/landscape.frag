@@ -9,6 +9,7 @@ uniform sampler2D uFlow;
 uniform sampler2D uStone;
 uniform float uTunnel;
 uniform float uCovered;
+uniform float uSweep;
 uniform float uCave;
 uniform vec4 uTrail; // side trail intensity, world, memory, longitude
 uniform sampler2D uFront;
@@ -195,6 +196,12 @@ void main(){
     float cloud=.37+.29*grain+.21*sin(uv.x*11.+uv.y*8.+uWeather.w*9.)+.12*sin(uv.y*19.-uv.x*9.+sin(uv.x*42.));
     float haze=smoothstep(.04,1.,uWeather.w)*(.92-.44*uv.y+.2*grain);
     sky=mix(sky,mix(vec3(.13,.21,.33),vec3(.93,.79,.65),day*cloud),haze);
+  }
+  if(uSweep>0.){
+    float sweep=mix(.42,.12,abs(uv.x-.5))*uSweep;
+    float wave=1.-smoothstep(.0,.13,abs(uv.x-(1.-uSweep)*1.3+.15));
+    float edges=abs(sky.r-sky.b)+abs(sky.g-sky.b);
+    sky+=vec3(.11,.62,.7)*(edges*.34+wave)*sweep;
   }
   gl_FragColor=vec4(sky,1.);
 }

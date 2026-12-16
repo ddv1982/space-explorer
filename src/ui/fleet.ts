@@ -110,10 +110,12 @@ export function openFleet(options: FleetOptions) {
       });
       key.disabled = !paintAvailable(i, count);
       key.title =
-        i === 3
-          ? 'Recover all 14 surface recordings'
-          : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
-      key.hidden = i === 3 && key.disabled;
+        i === 4
+          ? 'Complete seven planets in the Explorer’s Journal'
+          : i === 3
+            ? 'Recover all 14 surface recordings'
+            : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
+      key.hidden = i >= 3 && key.disabled;
       return key;
     });
     function repaint() {

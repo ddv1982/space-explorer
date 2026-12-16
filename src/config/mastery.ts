@@ -1,4 +1,4 @@
-import { atlas } from './atlas';
+import { atlas, readAtlas } from './atlas';
 import { surveysFound } from './expedition';
 import { SHIP_HULL_IDS, type ShipHullId } from './shipHulls';
 import { createStoredPreference, storedRecord } from '../storage/storedPreference';
@@ -8,6 +8,7 @@ export const liveries = [
   { name: 'Glacier', sectors: 3, tint: 0x79eeff },
   { name: 'Solstice', sectors: 7, tint: 0xffac69 },
   { name: 'Aurora', sectors: 0, tint: 0xd9a0ff },
+  { name: 'Dawn', sectors: 0, tint: 0xff89ad },
 ] as const;
 
 const SECTOR_BITMASK = 0x3fff;
@@ -45,6 +46,7 @@ export function exploredSectors() {
 }
 
 export function paintAvailable(index: number, count: number) {
+  if (index === 4) return readAtlas().completed >= 7;
   return index === 3 ? atlas().every((mask) => mask & 4) : count >= liveries[index].sectors;
 }
 

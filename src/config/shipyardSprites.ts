@@ -63,6 +63,7 @@ export const SHIPYARD_SPRITES: readonly ShipyardSpriteSpec[] = [
   sheet('tempest-ship', 'tempest', 36, 44, 9, 32),
   sheet('leviathan-ship', 'leviathan', 36, 44, 9, 28),
   sheet('eclipse-ship', 'eclipse', 36, 44, 9, 37),
+  sheet('oriole-ship', 'oriole', 36, 44, 9, 36),
   sheet('command', 'command', 88, 56, 3),
   sheet('fittings', 'fittings', 36, 44, 9),
   sheet('orbital', 'orbital', 92, 88, 3),

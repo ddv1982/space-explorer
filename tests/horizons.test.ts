@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
 import { site, flags, allDiscoveries } from '../src/config/discoveries';
 import { charted, chartRegion, logRegion, readAtlas, paintUnlocked, finishes } from '../src/config/atlas';
+import { SurveyTools, pin, cell, explored } from '../src/systems/exploration/surveyTools';
+import { groups } from '../src/systems/exploration/journal';
 import { guidance } from '../src/systems/exploration/guidance';
 import { fieldTrip } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
@@ -81,8 +83,8 @@ test('side trails require deliberate input and work from either entrance with st
       for (const [, action] of journey.plan.steps) {
         rover.relocate(journey.goal);
         const hour = action === 'dusk' ? 18 : action === 'dawn' ? 6 : 12;
-        if (action === 'listen') {
-          expect(journey.canListen).toBe(true);
+        if (action === 'listen' || action === 'sweep') {
+          expect(journey.canListen).toBe(action === 'listen');
           journey.advance(ring);
           continue;
         }
@@ -138,4 +140,58 @@ test('legacy landings, new Atlas entries and campaign claims remain independent 
   expect(readAtlas().all[0]).toBe(allDiscoveries);
   expect(state.score).toBe(3350);
   expect(getAvailableCredits(state)).toBe(credits + 200);
+});
+
+test('the journal covers every flag and guides a pinned relay through both prerequisites', () => {
+  expect(groups.flatMap((g) => [...g.items]).sort((a, b) => a - b)).toEqual(Object.values(site));
+  const rover = new Rover(surfaces[0], cargo([])),
+    j = new Journey(rover);
+  const tools = new SurveyTools(j, 0),
+    points = route(1),
+    trip = fieldTrip(rover.world, points[site.station], false);
+  pin(1, site.relay);
+  for (const id of [site.first, site.second, site.relay]) {
+    const mask = (1 << id) - 1;
+    rover.relocate(0);
+    expect(guidance(j, points, mask, 12, trip, undefined, mask, tools).hint).toContain(rover.world.names[id]);
+    rover.relocate(points[id]);
+    expect(guidance(j, points, mask, 12, trip, undefined, mask, tools)).toMatchObject({ action: 'site', index: id });
+    tools.recover(id);
+  }
+  expect(tools.pin).toBeUndefined();
+  tools.update(0.1, 12);
+  tools.save();
+  expect(explored(1)).toBe(1 << cell(rover.x));
+  expect(cell(rover.x - circumference)).toBe(cell(rover.x));
+});
+
+test('each species responds to its own clue with starter equipment and forgets a missed encounter', () => {
+  for (const [i, world] of surfaces.entries()) {
+    const rover = new Rover(world, cargo([])),
+      j = new Journey(rover);
+    const tools = new SurveyTools(j, 0),
+      points = route(i + 1),
+      trip = fieldTrip(world, points[site.station], false);
+    const guide = () => guidance(j, points, 0, 12, trip, undefined, 0, tools).action;
+    rover.relocate(j.habitat);
+    tools.update(0, 12);
+    expect(guide(), world.event).toBe('hint');
+    const behaviour = j.plan.encounter;
+    if (behaviour === 'ancient' || behaviour === 'musical') tools.pulse();
+    for (let n = 0; n < 45 && !tools.friendly; n++) {
+      rover.step(0.05, {
+        drive: behaviour === 'migratory' || behaviour === 'playful' ? 1 : 0,
+        boost: behaviour === 'playful',
+        brake: false,
+        lift: 0,
+      });
+      tools.update(0.05, behaviour === 'nocturnal' ? 0 : 12);
+    }
+    expect(guide(), world.event).toBe('study');
+    rover.relocate(0);
+    tools.update(0.05, 12);
+    rover.relocate(j.habitat);
+    tools.update(0.05, 12);
+    expect(guide()).toBe('hint');
+  }
 });

@@ -1,17 +1,18 @@
 import { viaduct } from './viaduct';
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
-import { type Journey } from '@/systems/exploration/journey';
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { terrain } from '@/systems/exploration/terrain';
 import { flags } from '@/config/discoveries';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { wildlifeView } from './wildlife';
 import type { Light } from './light';
-export function trailArt(scene: Phaser.Scene, journey: Journey, ports: number) {
+export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number) {
+  const { journey } = tools;
   const { rover } = journey;
   const { world } = rover;
   const { event, colour } = world;
-  const flock = wildlifeView(scene, journey);
+  const flock = wildlifeView(scene, tools);
   const { forks, props } = journey.plan;
   const { heart } = journey;
   const light = () => scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4);

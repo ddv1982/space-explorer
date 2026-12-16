@@ -1,28 +1,49 @@
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
+import { surveysFound } from '@/config/expedition';
 import type Phaser from 'phaser';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
-import { claim, equipment, type Equipment, surfacePoints } from '@/systems/exploration/rewards';
+import { claim, equipment, type Equipment } from '@/systems/exploration/rewards';
 import { isLastLevel } from '@/config/LevelsConfig';
-import { site } from '@/config/discoveries';
+import { site, allDiscoveries, discoveryCount } from '@/config/discoveries';
 import { charted, chartRegion, logRegion, type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 import { key } from './key';
 import { h } from '@/ui/dom';
 
-export function fieldLog(scene: Phaser.Scene, level: number, run: boolean, snapshot: Atlas) {
+export function fieldLog(
+  scene: Phaser.Scene,
+  level: number,
+  run: boolean,
+  snapshot: Atlas,
+  tools: SurveyTools,
+  open: () => void
+) {
   const registry = scene.registry;
   let journal = snapshot.all[level - 1];
   let mask = run ? (getPlayerState(registry).fieldwork?.claims[level - 1] ?? 0) : journal;
   let ports = snapshot.ports[level - 1] | charted(mask);
-  const score = h('div', { className: 'field__score', role: 'status' });
+  let completed = false;
+  const score = h('button', {
+    type: 'button',
+    className: 'field__score',
+    onclick: open,
+    'aria-label': 'Explorer’s Journal',
+    'aria-keyshortcuts': 'J',
+  });
   function display() {
     score.replaceChildren(
-      h('strong', {}, run ? getPlayerState(registry).score.toLocaleString('en-US') + ' PTS' : 'ATLAS'),
-      h('small', {}, run ? 'Survey ' + surfacePoints(mask) : 'Free flight')
+      h('strong', {}, 'Journal · ' + surveysFound(journal) + '/' + discoveryCount),
+      h('small', {}, run ? getPlayerState(registry).score.toLocaleString('en-US') + ' pts' : 'Free flight')
     );
   }
   display();
   return {
     score,
+    takeCompletion() {
+      const fresh = completed;
+      completed = false;
+      return fresh;
+    },
     book: snapshot.book,
     get mask() {
       return mask;
@@ -33,13 +54,21 @@ export function fieldLog(scene: Phaser.Scene, level: number, run: boolean, snaps
     visit(region: number) {
       if (ports & (1 << region)) return false;
       ports |= 1 << region;
+      snapshot.ports[level - 1] = ports;
       chartRegion(level, region);
       return true;
     },
     recover(index: number) {
+      tools.recover(index);
       if (!(journal & (1 << index))) {
         logRegion(level, index);
         journal |= 1 << index;
+        snapshot.all[level - 1] = journal;
+        if (journal === allDiscoveries) {
+          completed = true;
+          tools.completed = ++snapshot.completed;
+        }
+        if (!run) display();
         if (index < site.station) snapshot.book[level - 1] |= 1 << index;
       }
       if (!run) {

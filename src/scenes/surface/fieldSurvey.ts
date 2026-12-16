@@ -1,11 +1,13 @@
 import { flags, links, site } from '@/config/discoveries';
+import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { regions } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance } from '@/systems/exploration/guidance';
-import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
+import { destination, prerequisite } from '@/systems/exploration/journal';
+import { cargo, offsetTo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
@@ -20,7 +22,7 @@ interface SurveyActions {
 }
 
 export function fieldSurvey(
-  journey: Journey,
+  tools: SurveyTools,
   points: number[],
   trip: FieldTripState,
   log: ReturnType<typeof fieldLog>,
@@ -28,6 +30,7 @@ export function fieldSurvey(
   history: PlayerStateData | undefined,
   actions: SurveyActions
 ) {
+  const { journey } = tools;
   const { rover, plan } = journey;
   const { world } = rover;
   const { note } = messages;
@@ -46,7 +49,7 @@ export function fieldSurvey(
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
   function guide(hour: number) {
-    return guidance(journey, points, log.mask, hour, trip, pass, log.journal);
+    return guidance(journey, points, log.mask, hour, trip, pass, log.journal, tools);
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
@@ -70,6 +73,7 @@ export function fieldSurvey(
   }
   function takePass() {
     if (pass) return endPass(true);
+    tools.sweep = 0;
     journey.shortcut();
     pass = hiddenPass(rover.x, points);
     rover.relocate(pass.mouth);
@@ -147,6 +151,25 @@ export function fieldSurvey(
   }
   return {
     guide,
+    sweep(hour: number) {
+      if (pass) return;
+      tools.pulse();
+      const at = journey.onTrail
+        ? journey.goal
+        : tools.pin !== undefined
+          ? destination(prerequisite(tools.pin, log.mask), journey, points, trip)
+          : journey.habitat;
+      const direction = offsetTo(rover.x, at);
+      audioManager.playDiscoveryNote(
+        world.chord[0] + 12,
+        0.35,
+        0,
+        'sine',
+        Math.max(-1, Math.min(1, direction / tools.range))
+      );
+      if (journey.onTrail && journey.inRange && journey.current?.[1] === 'sweep') report(journey.advance(chime));
+      else note('Survey sweep', guide(hour).hint, 3);
+    },
     interact,
     takePass,
     endPass,
@@ -166,6 +189,7 @@ export function fieldSurvey(
         return;
       }
       const event = journey.step(dt, hour, chime);
+      tools.update(dt, hour);
       const here = regionAt(rover.x);
       if (!journey.onTrail && log.visit(here) && messages.quiet)
         note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);

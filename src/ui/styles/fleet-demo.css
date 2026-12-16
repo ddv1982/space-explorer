@@ -52,6 +52,25 @@
 .demo:is([data-hull='vanguard'], [data-hull='kestrel'], [data-hull='tempest']) .fleet__ship {
   animation: none;
 }
+.fleet__stage[data-paint='4'] .fleet__ship {
+  filter: sepia(0.9) saturate(3) hue-rotate(-62deg);
+}
+.demo[data-hull='oriole'] i:nth-of-type(even) {
+  height: 24%;
+  background: #ffdf91;
+  box-shadow: 0 0 7px #ff8a45;
+  animation: sunline 0.45s 4 linear;
+}
+@keyframes sunline {
+  from {
+    opacity: 1;
+    transform: translate(calc((var(--lane) - 0.5) * 16px), 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc((var(--lane) - 0.5) * 16px), -240%);
+  }
+}
 .demo[data-hull='vanguard'] i {
   animation: fan 0.55s 3 ease-out;
 }

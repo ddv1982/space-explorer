@@ -29,6 +29,16 @@ export class Journey {
   private refuge(hour: number) {
     return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
   }
+  get circuitProgress() {
+    return this.lapped
+      ? 1
+      : this.measuring
+        ? Math.min(0.99, Math.abs(this.rover.travel - this.start) / circumference)
+        : 0;
+  }
+  get restarting() {
+    return !this.measuring && !this.lapped;
+  }
   get home() {
     return offsetTo(this.rover.x, this.rover.landing);
   }
@@ -96,6 +106,7 @@ export class Journey {
         return altitude < -5;
       case 'note':
         return true;
+      case 'sweep':
       case 'listen':
         return false;
       default:

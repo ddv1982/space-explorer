@@ -1,3 +1,4 @@
+import type { AtlasFeature } from './surface/features';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
@@ -69,8 +70,7 @@ interface Entry {
   weather?: Weather;
   level?: number;
   focus?: number;
-  origin?: boolean;
-  home?: boolean;
+  feature?: AtlasFeature;
 }
 const assets = [
   'surface-relics',
@@ -90,6 +90,7 @@ export class SurfaceScene extends Phaser.Scene {
   private level = 0;
   private landing: Region = 0;
   private choosing = false;
+  private echo = false;
   private release: string[] = [];
   private carry: string[] = [];
   constructor() {
@@ -100,8 +101,9 @@ export class SurfaceScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const run = entry.bay || entry.orbit;
     this.level = run ? state.level : (entry.level ?? 0);
+    this.echo = entry.feature === 'echo';
     this.landing = entry.region ?? 0;
-    this.choosing = !!this.level && !entry.origin && entry.region === undefined;
+    this.choosing = !!this.level && !entry.feature && entry.region === undefined;
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
     this.layer.classList.add('field');
@@ -144,6 +146,10 @@ export class SurfaceScene extends Phaser.Scene {
     this.release.push(...this.carry);
     this.carry = [];
     queueFilm(this, this.hull);
+    if (this.echo && this.hull !== 'oriole') {
+      if (!this.textures.exists('passage-oriole')) this.release.push('passage-oriole');
+      queueFilm(this, 'oriole');
+    }
     this.release.push(...plates);
     this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
@@ -199,7 +205,7 @@ export class SurfaceScene extends Phaser.Scene {
       this.closeAtlas = planetaryAtlas(
         layer,
         entry.focus ?? 1,
-        (level, origin, home) => this.scene.restart({ level, origin, home }),
+        (level, feature) => this.scene.restart({ level, feature }),
         () => this.scene.start('Menu')
       );
       return;
@@ -238,7 +244,7 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const destination =
       entry.weather && entry.region !== undefined ? { region: entry.region, weather: entry.weather } : null;
-    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination, entry.home);
+    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination, entry.feature);
   }
   update(_time: number, delta: number) {
     this.trip?.update(Math.min(100, delta) / 1000);

@@ -56,6 +56,7 @@ describe('ship systems', () => {
       'tempest',
       'leviathan',
       'eclipse',
+      'oriole',
     ]);
     expect(normalizeShipHull('unknown')).toBe('vanguard');
     expect(normalizeShipHull('kestrel')).toBe('kestrel');

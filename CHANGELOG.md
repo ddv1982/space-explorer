@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.0.0] - 2026-12-16
+
+### The Explorer’s Journal
+
+- Find the eleven discoveries on each world with illustrated clues, a terrain map and an optional bearing. Open the Journal in the Atlas, on the ground or with J.
+- Tap to interact or hold to sweep the terrain. Follow migrating flocks, answer musical calls and explore new trail steps at your own pace. Choose Immersive for a quieter drive.
+- Return to your ship for a farewell. Completing a world unlocks a replayable finale, a photo opportunity and a fragment of Kestrel’s transmission.
+- Earn Explorer and Dawn paint, longer scans, a lost recording and ancient navigation. All 154 discoveries unlock the Oriole and the secret flight *The missing day*.
+- Existing discoveries count automatically. Maps and preferences stay in your browser.
+
 ## [19.1.1] - 2026-12-16
 
 ### Surface controls

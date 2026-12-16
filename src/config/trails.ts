@@ -1,7 +1,7 @@
 import type { Surface } from './surfaces';
 
 type TrailAction =
-  'stop' | 'drift' | 'boost' | 'climb' | 'descend' | 'listen' | 'note' | 'day' | 'dusk' | 'night' | 'dawn';
+  'sweep' | 'stop' | 'drift' | 'boost' | 'climb' | 'descend' | 'listen' | 'note' | 'day' | 'dusk' | 'night' | 'dawn';
 export type Trail = {
   name: string;
   forks: [number, number];
@@ -14,6 +14,10 @@ export type Trail = {
   props: ['scenery' | 'relics' | 'monuments', ...number[]];
   memory: string;
   species: string;
+  encounter: 'curious' | 'timid' | 'musical' | 'playful' | 'protective' | 'nocturnal' | 'migratory' | 'ancient';
+  fragment: string;
+  spectacle: string;
+  secret: string;
   behaviour: string;
 };
 
@@ -32,6 +36,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['relics', 3, 5, 3],
     memory: 'A path of blue crystals leads to a cabin carved into the spray. The ferryman kept a lamp here.',
     species: 'Mist swallow',
+    encounter: 'curious',
+    fragment: 'At first we thought the bell was a buoy. Then it rang six days before the tide.',
+    spectacle: 'The falls catch the aurora',
+    secret: 'The ferryman tucked his bell beneath the singing sand.',
     behaviour: 'The flock nests on the dry side of falling water.',
   },
   leviathan: {
@@ -48,6 +56,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['scenery'],
     memory: 'The ice sings with two pulses. A mother is teaching her calf the way to open water.',
     species: 'Shelf glider',
+    encounter: 'protective',
+    fragment: 'A calf swam ahead of us. Its mother followed a light beneath the shelf.',
+    spectacle: 'The family surfaces',
+    secret: 'Listen for the heartbeat of the youngest calves.',
     behaviour: 'A warm wake beneath the ice betrays the glider before its fins appear.',
   },
   embers: {
@@ -58,12 +70,17 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-380, 'stop', 'Brake by the steam vent to cool the road.'],
       [325, 'boost', 'Boost through the obsidian arch.'],
+      [610, 'sweep', 'Hold Scan to reveal a fossil in the cooling glass.'],
     ],
     wings: [38, 4, 126],
     relics: [0, 1, 7],
     props: ['scenery', 2, 15, 2],
     memory: 'A road of volcanic glass preserves the wheel marks of the last foundry crew.',
     species: 'Cinder kite',
+    encounter: 'timid',
+    fragment: 'Six days in the ash, and a footprint of glass. My own boot. I had not stepped out yet.',
+    spectacle: 'Stars over the caldera',
+    secret: 'Look for a fossil seam where the lava has cooled.',
     behaviour: 'It circles where the rising ash is warmest, folding its wings before each eruption.',
   },
   clock: {
@@ -74,6 +91,7 @@ export const trails: Record<Surface['event'], Trail> = {
     opens: 'day',
     steps: [
       [-400, 'stop', 'Brake at the counterweight.'],
+      [0, 'sweep', 'Hold Scan to carry power to the second tower.'],
       [240, 'listen', 'Restart the brass escapement with Scan.'],
     ],
     wings: [106, 7, 88],
@@ -81,6 +99,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['monuments', 2],
     memory: 'The city wakes one gear at a time. An engineer has signed the first tooth of every wheel.',
     species: 'Brass swift',
+    encounter: 'playful',
+    fragment: 'Every clock in the city lost the same minute. Only the ship kept time.',
+    spectacle: 'The city strikes one',
+    secret: 'Follow the missing minute to a stopped clock.',
     behaviour: 'It returns to the same gear every twelfth revolution.',
   },
   nursery: {
@@ -97,6 +119,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['scenery', 4, 10, 4],
     memory: 'One by one the lanterns open. Their light is the colour of the hatchlings’ wings.',
     species: 'Lantern ray',
+    encounter: 'migratory',
+    fragment: 'The garden remembers us. The same seed blooms wherever we touch down.',
+    spectacle: 'The lantern forest flowers',
+    secret: 'The nursery opens a corridor for the smallest ray.',
     behaviour: 'A parent dims its light to let the smallest hatchling lead.',
   },
   beacon: {
@@ -106,7 +132,7 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     opens: 'night',
     steps: [
-      [-310, 'listen', 'Scan the half-buried cable.'],
+      [-310, 'sweep', 'Hold Scan to trace the buried distress signal.'],
       [370, 'stop', 'Brake to ground the cable at the shelter.'],
     ],
     wings: [156, 20, 124],
@@ -114,6 +140,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['relics', 1, 5, 0],
     memory: 'The shelter lights come on. A train glides quietly beneath the dunes.',
     species: 'Sand diver',
+    encounter: 'timid',
+    fragment: 'A child drew our return route in the dust. She said we taught it to her tomorrow.',
+    spectacle: 'The buried district wakes',
+    secret: 'The children’s drawings are still inside the canyon.',
     behaviour: 'It shelters under the hull when the dust rises.',
   },
   choir: {
@@ -131,6 +161,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['scenery', 6],
     memory: 'The last chord opens a chamber full of tuning forks, one for each lost ship.',
     species: 'Tuning moth',
+    encounter: 'musical',
+    fragment: 'We played three notes. The echo finished a song no one had written.',
+    spectacle: 'The ridge answers',
+    secret: 'Wait for the note that does not come from the cave.',
     behaviour: 'Its wings vibrate in sympathy with the crystal nearest the ground.',
   },
   windows: {
@@ -148,6 +182,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['scenery', 7, 13, 7],
     memory: 'A hidden city outlines the shadow. The windows are signals from a night ferry.',
     species: 'Penumbra owl',
+    encounter: 'nocturnal',
+    fragment: 'I saw a second ship crossing the shadow, answering our call sign.',
+    spectacle: 'A thousand windows',
+    secret: 'Look for lamps that once guided ferries up the stairs.',
     behaviour: 'It navigates by the last sliver of sunlight around the moon.',
   },
   sails: {
@@ -158,6 +196,7 @@ export const trails: Record<Surface['event'], Trail> = {
     opens: 'day',
     steps: [
       [-430, 'day', 'Turn the collectors into daylight.'],
+      [0, 'sweep', 'Hold Scan to turn the beam towards the next mirror.'],
       [260, 'stop', 'Brake alongside the sail to release it.'],
     ],
     wings: [28, 28, 58],
@@ -165,6 +204,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['monuments', 3],
     memory: 'Sunlight fills the gold sails. One lifts free with a chart of the whole system.',
     species: 'Golden skater',
+    encounter: 'playful',
+    fragment: 'The sail carried a map of fourteen lamps. Someone had left the last one blank.',
+    spectacle: 'Sails fill with sunlight',
+    secret: 'Read the signatures on the last unfinished sail.',
     behaviour: 'Thin metallic scales turn with the sun like tiny mirrors.',
   },
   gravity: {
@@ -181,6 +224,10 @@ export const trails: Record<Surface['event'], Trail> = {
     props: ['scenery'],
     memory: 'Under the mountain a compass points up. There is a second set of tracks above yours.',
     species: 'Inversion tern',
+    encounter: 'ancient',
+    fragment: 'The compass points home, even upside down. There is a name scratched underneath it.',
+    spectacle: 'The mountain lets go',
+    secret: 'Dust falls upwards around the oldest anchor.',
     behaviour: 'It dives up into the stone and falls back into the sky.',
   },
   garden: {
@@ -190,13 +237,18 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'sky',
     steps: [
       [-350, 'climb', 'Rise over the high aqueduct.'],
-      [390, 'descend', 'Fly down behind the waterfall.'],
+      [0, 'descend', 'Dive behind the first waterfall.'],
+      [390, 'climb', 'Rise through the second curtain into the garden.'],
     ],
     wings: [120, 36, 55],
     relics: [5, 10, 5],
     props: ['scenery', 12],
     memory: 'The falls split around floating gardens. A gardener waves from a bridge of roots.',
     species: 'Petal whale',
+    encounter: 'curious',
+    fragment: 'Kestrel. That was the name. The ship was still in the yard when we left.',
+    spectacle: 'The gardens rise',
+    secret: 'A single packet of seeds survived the flood.',
     behaviour: 'It carries the seeds of an entire forest between the floating islands.',
   },
   suns: {
@@ -208,12 +260,17 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'dusk', 'Find the red reflection at dusk.'],
       [320, 'stop', 'Stop at the mirror and let the water settle.'],
+      [80, 'sweep', 'Hold Scan where the two reflections align.'],
     ],
     wings: [147, 29, 25],
     relics: [8, 1, 6],
     props: ['scenery', 14, 11, 14],
     memory: 'Both suns meet in still water. A submerged observatory opens its shutters.',
     species: 'Mirror fin',
+    encounter: 'nocturnal',
+    fragment: 'Two sunsets, one reflection. I could see your cockpit through the glass.',
+    spectacle: 'The suns touch the water',
+    secret: 'Watch where the twin reflections meet.',
     behaviour: 'Its reflection turns a fraction of a second before it does.',
   },
   migration: {
@@ -223,13 +280,18 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'sky',
     steps: [
       [-310, 'climb', 'Climb above the calf to join its family.'],
-      [330, 'descend', 'Follow the pod down to the nursery.'],
+      [0, 'drift', 'Release the drive to match the calf.'],
+      [330, 'descend', 'Guide the calf down to the nursery.'],
     ],
     wings: [105, 40, 61],
     relics: [0, 5, 11],
     props: ['scenery'],
     memory: 'The calf leaves your wing and finds its mother. The whole pod banks to let you through.',
     species: 'Cloud calf',
+    encounter: 'protective',
+    fragment: 'I called out a warning. A voice answered from six days in the future.',
+    spectacle: 'The great migration',
+    secret: 'A young calf knows a passage through the storm.',
     behaviour: 'Young calves learn their routes by flying in the wake of a larger shadow.',
   },
   dawn: {
@@ -241,12 +303,17 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'climb', 'Climb above the keeper’s window.'],
       [260, 'dawn', 'Answer the fleet at dawn.'],
+      [525, 'sweep', 'Hold Scan to assemble the chart of the fourteen harbours.'],
     ],
     wings: [40, 13, 72],
     relics: [5, 8, 2],
     props: ['relics', 0],
     memory: 'A reply arrives from every harbour you restored. For once the signal is exactly on time.',
     species: 'Dawn messenger',
+    encounter: 'ancient',
+    fragment: 'It was your voice. You had already flown the route I was trying to show you.',
+    spectacle: 'The fourteen harbours answer',
+    secret: 'The keeper watched the whole journey through one window.',
     behaviour: 'It follows the first departing ship until its light is lost in the sun.',
   },
 };

@@ -51,11 +51,14 @@ export function daylight(scene: Phaser.Scene, world: Surface) {
     flash: 0,
     heat: 0,
     reflection: sky.textures[0],
+    scan(power: number) {
+      sky.setUniform('uSweep', power);
+    },
     coverGround(top: number) {
       sky.setUniform('uCovered', top);
     },
   };
-  sky.setUniform('uCovered', 1);
+  sky.setUniform('uCovered', 1).setUniform('uSweep', 0);
   return (
     hour: number,
     travel: number,

@@ -168,6 +168,7 @@ const rearModels = {
   spectre: { build: fleetModels.spectre, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
   tempest: { build: fleetModels.tempest, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
   leviathan: { build: fleetModels.leviathan, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  oriole: { build: fleetModels.oriole, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
   eclipse: { build: fleetModels.eclipse, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
 
   vanguard: { build: interceptor, x: 3.2, y: -19, z: 1.5, radius: 1.6 },

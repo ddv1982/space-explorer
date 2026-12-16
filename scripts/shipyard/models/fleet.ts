@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS, box, slab, podY } from './kit';
 import { canopy, engine, onSide, strip, vents, SIDES, type Pt } from './lightCraftParts';
 
-// The five yards share a twin drive and canopy socket. Wing planforms and outriggers
+// The yards share a twin drive and canopy socket. Wing planforms and outriggers
 // determine the silhouette even when all colour is removed in the locked hangar.
 const plans = {
   falcon: {
@@ -60,6 +60,23 @@ const plans = {
       [17, -7],
       [12, -15],
       [3, -12],
+    ],
+  },
+  oriole: {
+    paint: '#ad2943',
+    light: '#ffbc4c',
+    tip: 21,
+    pod: 11,
+    wing: [
+      [2, 12],
+      [6, 7],
+      [13, 13],
+      [15, 18],
+      [17, 12],
+      [16, -6],
+      [10, -15],
+      [8, -4],
+      [2, -9],
     ],
   },
   eclipse: {
@@ -122,6 +139,15 @@ function build(id: Design) {
       strip(x(pod), -length * 0.3, x(pod), length * 0.32, 0.52, 4.1, glow),
       vents(x(pod), -length * 0.33, 3.8, 2.3, 3, 4, dark)
     );
+    if (id === 'oriole') {
+      const gold = MATERIALS.armour('#f39c38');
+      ship.add(
+        strip(x(9), -8, x(15), 13, 1.35, 3.8, gold),
+        strip(x(7), 4, x(14), 12, 0.58, 4.2, glow),
+        box(x(11), -7, 3.3, 1.6, 5, 1.2, gold),
+        podY(x(15), 9, 2, 1.25, 10, trim)
+      );
+    }
     if (id === 'eclipse') {
       const arc = new THREE.Mesh(new THREE.TorusGeometry(14.8, 0.7, 10, 48, Math.PI * 0.65), glow);
       arc.rotation.z = sign > 0 ? -1.03 : Math.PI - 1.03;
@@ -168,6 +194,7 @@ export const fleetModels = {
   tempest: () => build('tempest'),
   leviathan: () => build('leviathan'),
   eclipse: () => build('eclipse'),
+  oriole: () => build('oriole'),
 };
 
 // A forked destroyer, a carrier with two flight decks, and a broad plated dreadnought.
