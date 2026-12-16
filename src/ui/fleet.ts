@@ -1,3 +1,4 @@
+import { readAtlas } from '@/config/atlas';
 import { journalGoals, worlds } from '@/config/discoveries';
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
 import { liveries, mastery, paintHull, paintAvailable } from '@/config/mastery';
@@ -32,6 +33,7 @@ export function openFleet(options: FleetOptions) {
   const close = button('Close', options.close);
   const title = h('header', {}, h('h2', { className: 'ui-heading' }, 'Fleet hangar'), close);
   const roster = listShipHulls();
+  const progress = readAtlas();
   const cards = roster.map((hull) => {
     const locked = !isShipHullUnlocked(hull.id);
     const card = button('', () => preview(hull));
@@ -110,12 +112,12 @@ export function openFleet(options: FleetOptions) {
         scheme = i;
         repaint();
       });
-      key.disabled = !paintAvailable(i, count);
+      key.disabled = !paintAvailable(i, count, progress);
       key.title =
         i === 4
-          ? 'Complete ' + journalGoals.dawn + ' planets in the Explorer’s Journal'
+          ? 'Remember ' + journalGoals.dawn + ' worlds in the Journal'
           : i === 3
-            ? 'Recover all ' + worlds + ' surface recordings'
+            ? 'Collect all ' + worlds + ' planetary memories'
             : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
       key.hidden = i >= 3 && key.disabled;
       return key;

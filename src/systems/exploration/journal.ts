@@ -18,7 +18,7 @@ export const milestones = [
   [journalGoals.dawn, 'Dawn ship paint'],
   [journalGoals.navigation, 'Ancient guidance · reveal the terrain'],
   [journalGoals.coordinates, 'Solenne coordinates'],
-  [journalGoals.oriole, 'Oriole · The missing day'],
+  [journalGoals.lastFragment, 'The missing day'],
 ] as const;
 
 export function title(world: Surface, id: Site) {
@@ -40,7 +40,7 @@ export function title(world: Surface, id: Site) {
 }
 
 export function studyNote(world: Surface) {
-  return trails[world.event].behaviour + ' Hold Scan on the road to call a guide.';
+  return trails[world.event].behaviour + ' Hold the action button on the road to call a guide.';
 }
 
 function entryText(world: Surface, id: Site, mask: number) {
@@ -59,7 +59,7 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.sampleB:
       return done
         ? minerals[world.samples[id - site.sampleA]]
-        : 'Hold Scan to see veins in the rock. ' +
+        : 'Hold the action button to see veins in the rock. ' +
             (id === site.sampleA
               ? 'Travel west from the first landing.'
               : 'Search east of the first landing on the main road. Leave any side trail first.');
@@ -91,12 +91,12 @@ function entryText(world: Surface, id: Site, mask: number) {
 export const encounters = {
   curious: 'Stop and let the flock come to you.',
   timid: 'Brake and give the flock a moment to settle.',
-  musical: 'Hold Scan to sing back to the flock.',
+  musical: 'Hold the action button to sing back to the flock.',
   playful: 'Match their dash with a short boost.',
   protective: 'Stop beside the young and wait for the parent.',
   nocturnal: 'Change the clock to night to see them.',
   migratory: 'Follow the flock without boosting.',
-  ancient: 'Hold Scan to answer their call.',
+  ancient: 'Hold the action button to answer their call.',
 };
 
 interface RouteContext {
@@ -153,7 +153,7 @@ export function routeLegend(id: Site, context: RouteContext, precise: boolean, p
   const { distance, region } = navigate(id, context);
   const progress = j
     ? Math.round(j.circuitProgress * 100) + '% of this lap'
-    : 'Landing sites ' + surveysFound(ports) + '/3';
+    : 'Available landings ' + surveysFound(ports) + '/3';
   if (!precise) return 'Search   ·   ' + region + '   ·   ' + progress;
   let bearing =
     Math.abs(distance) < 10

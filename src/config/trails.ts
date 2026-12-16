@@ -84,7 +84,7 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-380, 'stop', 'Brake by the steam vent to cool the road.'],
       [325, 'boost', 'Boost through the arch as the crater erupts.'],
-      [610, 'sweep', 'Hold Scan to reveal a fossil in the cooling glass.'],
+      [610, 'sweep', 'Hold the action button to reveal a fossil in the cooling glass.'],
     ],
     crests: [
       [2150, 55, 115],
@@ -165,7 +165,7 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     opens: 'night',
     steps: [
-      [-310, 'sweep', 'Hold Scan to uncover a ship buried in the storm.'],
+      [-310, 'sweep', 'Hold the action button to uncover a ship buried in the storm.'],
       [370, 'stop', 'Brake at the wreck to light the shelter cable.'],
     ],
     crests: [
@@ -246,7 +246,7 @@ export const trails: Record<Surface['event'], Trail> = {
     opens: 'day',
     steps: [
       [-430, 'day', 'Set Day to charge the first solar mirror.'],
-      [0, 'sweep', 'Hold Scan to turn the beam towards the next mirror.'],
+      [0, 'sweep', 'Hold the action button to turn the beam towards the next mirror.'],
       [260, 'stop', 'Brake alongside the sail to release it.'],
     ],
     crests: [
@@ -327,7 +327,7 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'dusk', 'Find the red reflection at dusk.'],
       [320, 'boost', 'Ride the bright crest with Boost.'],
-      [80, 'sweep', 'Turn back and hold Scan where the suns align.'],
+      [80, 'sweep', 'Turn back and hold the action button where the suns align.'],
     ],
     crests: [
       [2270, 27, 176],
@@ -384,7 +384,7 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'climb', 'Climb above the keeper’s window.'],
       [260, 'dawn', 'Answer the fleet at dawn.'],
-      [525, 'sweep', 'Hold Scan to recover the first expedition’s flight recorder.'],
+      [525, 'sweep', 'Hold the action button to recover the first expedition’s flight recorder.'],
     ],
     crests: [
       [2530, 44, 267],

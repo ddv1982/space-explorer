@@ -1,3 +1,6 @@
+import { shaderSource } from './shaderSource.ts';
+
+export const firmament = shaderSource(`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -245,3 +248,4 @@ void main(){
   }
   gl_FragColor=vec4(colour,1.);
 }
+`);

@@ -95,9 +95,15 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
+    // Avoid legacy CSS expansion. Keep fallbacks through Safari 15.
+    cssTarget: ['chrome90', 'firefox95', 'safari15'],
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
+        // Shared chunks are referenced from many import tables. Preserve
+        // meaningful names for scenes and the separately budgeted engine.
+        chunkFileNames: ({ name }) =>
+          name.endsWith('Scene') || name === 'phaser' ? 'assets/[name]-[hash].js' : 'assets/[hash].js',
         manualChunks(id) {
           if (id.includes('node_modules/phaser')) {
             return 'phaser';

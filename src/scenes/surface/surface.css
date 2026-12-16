@@ -49,8 +49,7 @@
 .field__drive,
 .field__tones,
 .atlas header,
-.atlas__actions,
-.atlas__samples {
+.atlas__actions {
   display: flex;
   align-items: center;
   gap: var(--control-gap);

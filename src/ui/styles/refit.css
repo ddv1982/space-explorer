@@ -252,9 +252,6 @@
 }
 
 @container layer (min-aspect-ratio: 25 / 28) and (max-width: 680px) {
-  .refit__sector {
-    letter-spacing: 0.5px;
-  }
   .refit__cards .refit-system.ui-btn {
     padding-inline: 7px 3px;
   }

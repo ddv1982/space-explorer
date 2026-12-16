@@ -1,3 +1,6 @@
+import { shaderSource } from './shaderSource.ts';
+
+export const landscape = shaderSource(`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -114,3 +117,4 @@ void main(){
   }
   gl_FragColor=vec4(sky,1.);
 }
+`);

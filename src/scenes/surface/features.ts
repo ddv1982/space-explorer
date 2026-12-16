@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { discoveryCount, site } from '@/config/discoveries';
+import { site } from '@/config/discoveries';
 import { hullTint } from '@/config/mastery';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { milestones } from '@/systems/exploration/journal';
@@ -32,7 +32,7 @@ function titleCard(title: HTMLElement, level: number, completed?: number, award 
   const trail = trails[surfaces[level - 1].event];
   const reward = milestones.find(([n]) => n === completed)?.[1];
   title.replaceChildren(
-    h('small', {}, getLevelConfig(level).planetName + ' · ' + discoveryCount + ' OF ' + discoveryCount),
+    h('small', {}, getLevelConfig(level).planetName + ' · A WORLD REMEMBERED'),
     h('h1', {}, trail.spectacle),
     h('p', {}, trail.fragment),
     ...(completed

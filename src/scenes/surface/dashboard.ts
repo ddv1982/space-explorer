@@ -31,7 +31,7 @@ export function refreshDashboard(
   const visible = (journey.onTrail || journey.atLaunch) && guide.action !== 'exit';
   if (hud.trail.hidden === visible) hud.trail.hidden = !visible;
   if (visible) caption(hud.trailLabel, journey.onTrail ? 'Exit trail' : 'Side trail');
-  caption(hud.scan, guide.hold && touchControls() ? 'Hold scan' : guide.label);
+  caption(hud.scan, guide.hold && touchControls() ? 'Hold here' : guide.label);
   caption(hud.actionKey, guide.hold ? 'Hold E' : 'Tap E');
   const exploring =
     !journey.onTrail &&

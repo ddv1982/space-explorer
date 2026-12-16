@@ -30,7 +30,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const viewpoint = sights[world.event][0][0];
   const subject = world.event === 'shoal' ? 0.21 : world.event === 'suns' ? 0.527 : 0.5;
   const lava = world.event === 'embers';
-  const shader = (key: string) => surfaceShaders.worldIds + scene.cache.text.get(key);
 
   // One bounded sky pass feeds the view and all water. Phaser owns the
   // render texture and destroys it with its shader on scene shutdown.
@@ -42,7 +41,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .shader(
       {
         name: 'SurfaceFirmament',
-        fragmentSource: shader('firmament'),
+        fragmentSource: surfaceShaders.worldIds + surfaceShaders.firmament,
         initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3 },
       },
       0,
@@ -66,7 +65,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .shader(
       {
         name: 'SurfaceDay',
-        fragmentSource: shader('landscape'),
+        fragmentSource: surfaceShaders.worldIds + surfaceShaders.landscape,
         initialUniforms: { uAir: 0, uDome: 1 },
       },
       0,
