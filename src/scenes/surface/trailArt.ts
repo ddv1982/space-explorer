@@ -64,8 +64,11 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
     guide.setVisible(!pass && power > 0 && !journey.completed);
     if (guide.visible) {
       const size = (0.82 + 0.18 * Math.cos(sky.time * 3)) * z;
+      const y = base - (rover.surface(journey.goal) + rover.spec.lift + 48) * z;
+      // The ceiling slides in from above as the trail opens, just like rockFace.
+      const markerY = journey.plan.path === 'inversion' ? scene.scale.height * power - y : y;
       guide
-        .setPosition((journey.goal - left) * z, base - (rover.surface(journey.goal) + rover.spec.lift + 48) * z)
+        .setPosition((journey.goal - left) * z, markerY)
         .setDisplaySize(36 * size, 115 * size)
         .setAlpha(power * 0.86);
     }

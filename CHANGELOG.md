@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.1.1] - 2026-12-16
+
+- The Command Deck keeps the sector name below the ship description when Continue is available.
+- The Fleet Hangar uses a brighter fill for keyboard focus on ships. Ship names and status labels no longer appear underlined.
+- On Omega Spire, the trail marker and scan flash follow the inverted road. Discovery messages move below the buggy.
+- ECHO now waits for the planet’s finale title to clear before speaking.
+
 ## [20.1.0] - 2026-12-16
 
 ### Polish and Precision

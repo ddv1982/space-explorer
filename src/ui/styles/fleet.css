@@ -92,6 +92,10 @@
   text-align: left;
   --sheen: 0;
 }
+.fleet__list .ui-btn:focus-visible {
+  --fill: color-mix(in srgb, var(--key-focus), var(--c-cyan) 16%);
+  text-decoration: none;
+}
 .fleet__list small {
   font-size: 13px;
   letter-spacing: 0.02em;
