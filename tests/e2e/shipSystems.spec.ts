@@ -550,7 +550,8 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     const { objects } = await snapshot(page);
     const vehicle = objects.find((o) => o.textureKey === 'surface-vehicle');
     expect(vehicle?.frameName).toBe(String(frame));
-    expect(paintings).toEqual([]);
+    // The Atlas and approach may preview the two visited worlds. No other region is needed at rest.
+    expect(new Set(paintings)).toEqual(new Set(['/assets/surfaces/1.webp', '/assets/surfaces/11.webp']));
     // Both pads are outside the habitat. Newly pooled sprites must not flash at the canvas origin.
     expect(objects.some((o) => o.textureKey === 'surface-species' && o.visible)).toBe(false);
     const controls = page.locator('.field__drive button');

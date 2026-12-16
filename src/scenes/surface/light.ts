@@ -1,7 +1,7 @@
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
-import { circumference, crossings, offsetTo, regionAt } from '@/systems/exploration/survey';
-import { landforms } from './landforms';
+import { circumference, landings, offsetTo, regionAt } from '@/systems/exploration/survey';
+import { backdrop, coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceDetail, type Conditions } from './climate';
@@ -14,29 +14,32 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const level = surfaces.indexOf(world) + 1;
   const foliage = hasFoliage(world);
   const viewpoint = sights[world.event][0][0];
-  const subject = world.event === 'shoal' ? 0.24 : world.event === 'suns' ? 0.527 : 0.5;
+  const subject = world.event === 'shoal' ? 0.21 : world.event === 'suns' ? 0.527 : 0.5;
   const lava = world.event === 'embers';
   const fragmentSource: string = scene.cache.text.get('landscape');
 
   // One bounded sky pass feeds the view and all water. Phaser owns the
   // render texture and destroys it with its shader on scene shutdown.
   const full = surfaceDetail();
-  const width = full ? 1440 : 864;
+  const width = full ? 1776 : 1024;
+  const landing = plates.findIndex((key) => scene.textures.exists(key));
+  const initial = plates[landing];
   const dome = scene.add
     .shader(
       {
         name: 'SurfaceFirmament',
         fragmentSource: scene.cache.text.get('firmament'),
-        initialUniforms: { uAir: 0, uLand: 1 },
+        initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3 },
       },
       0,
       0,
       width,
       width / 2,
-      ['surface-air', landforms(scene, world, full)]
+      backdrop(initial, initial)
     )
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
+  const stream = coastline(scene, level, dome, landing);
   const effects = [0, 0, 0, 0];
   const solar = [0, 0, 0, 0],
     climate = [0, 0, 0, 0],
@@ -61,7 +64,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   sky.setUniform('uCave', Number(path === 'cave' || path === 'inversion'));
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
-  const weather = [0, 0, 0, 0];
+  const weather = [0, 0, 0];
   // Use the same screen-space transition as the shader for moving silhouettes.
   function weight(region: number, x: number) {
     const u = Phaser.Math.Clamp((x - view[2]) / view[0], 0, 1) * 0.62;
@@ -115,17 +118,19 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
-    const here = regionAt(travel);
-    const previous = (here + 2) % 3;
-    const pair = offsetTo(crossings[previous], travel) < 700 ? previous : here;
-    const blend = 0.19 + offsetTo(crossings[pair], travel) / 1240;
+    const { pair, blend } = stream(travel);
     const cover = Math.max(w * 0.5, h) * zoom * 1.12;
     view[0] = w / (cover * 2);
     view[1] = h / cover;
     const orbit = travel / circumference;
     // On a portrait screen the natural travelling crop can miss the
     // subject entirely. Ease onto it before the Frame action is available.
-    const pan = (1 - view[0]) * (0.5 - 0.36 * Math.sin(orbit * Math.PI * 6));
+    const region = regionAt(travel);
+    const arrival = region === 1 && world.event === 'shoal' ? 0.73 : 0.5;
+    const centre = Phaser.Math.Clamp(arrival - view[0] * 0.5, 0, 1 - view[0]);
+    const drift = (1 - view[0]) * (0.5 - 0.36 * Math.sin(orbit * Math.PI * 6));
+    const away = Phaser.Math.SmoothStep(Math.abs(offsetTo(landings[region], travel)), 90, 1550);
+    const pan = centre + (drift - centre) * away;
     const focus = Phaser.Math.Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
     const approach = Phaser.Math.SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
@@ -138,7 +143,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     weather[0] = entry;
     weather[1] = conditions?.rainbow ?? 0;
     weather[2] = surge;
-    weather[3] = Number(repaired);
     trail[0] = branch;
     trail[2] = Number(awakened);
     trail[3] = travel;

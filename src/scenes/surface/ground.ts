@@ -59,7 +59,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
-    rock = [0, rgb.g / 255, rgb.b / 255, 0];
+    rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)];
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
     if (ceiling === 0) {
       floor.setVisible(false);
@@ -73,10 +73,9 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     day[2] = light.day;
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
-    rock[3] = skimming ? (light.detail ? 1 : 0.5) : 0;
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
-    lamp[2] = base / h;
+    lamp[2] = (h - top) / h;
     lamp[3] = deploy * (0.88 - 0.68 * light.day);
     patch[0] = span;
     patch[1] = (h - top) / z;

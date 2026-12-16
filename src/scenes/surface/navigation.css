@@ -181,8 +181,8 @@
   pointer-events: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
-.approach__preview canvas,
-.atlas__photo canvas {
+.approach__preview img,
+.atlas__photo > img {
   position: absolute;
   inset: 0;
   width: 100%;

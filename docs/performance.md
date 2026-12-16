@@ -92,3 +92,9 @@ In desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto qual
 Each landing creates a 1536 × 1440 material texture for the three regions and renders the view at 1440 × 720. Performance mode uses 960 × 900 and 864 × 432 respectively. A shared generated noise texture replaces the per-region flow and skyline downloads. The original postcard art loads only when downloaded. The optional surface JS limits are 120 KiB raw and 50 KiB gzip, with 2,026 KiB total JS and 900 KiB of travel assets. Core JS limits are unchanged.
 
 In desktop Chrome with Metal, a 390 × 844 viewport at 2× and Auto quality, 120-frame samples parked and boosting at night on Korra Vale, Lumen Gate and Cinderreach measured 17.4–17.7 ms p95 with 11–16 draws per frame on average. After a repeat visit to Korra Vale, WebGL textures, buffers and framebuffers returned to the previous Atlas counts. These figures do not predict thermal behaviour on a physical phone.
+
+## Painted worlds (v23.0)
+
+The full distribution adds about 5.3 MiB of optional art and motion data over v22. The travel allowance is 6,300 KiB, with the same 300 KiB per travel file, 30,000 KiB base and unchanged JavaScript budgets. The landing shader targets 1776 × 888 or 1024 × 512 in Performance mode. One painting loads at landing. A crossing keeps two paintings bound, with a third briefly resident during a swap. The command deck and space combat do not load these paintings.
+
+Desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto quality measured 17.5–17.8 ms p95 frame intervals in 120-frame night samples parked and boosting on Korra Vale, Lumen Gate and Cinderreach. After visiting all three and repeating Korra Vale, Atlas WebGL texture, buffer and framebuffer counts were unchanged from the previous return. These short desktop measurements do not measure phone thermals.

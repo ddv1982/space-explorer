@@ -17,7 +17,7 @@ import { createPlanet } from '../shared/orbit';
 import { approachShip } from '../passage/vista';
 import { trips } from '@/config/fieldTrips';
 import type { ShipHullId } from '@/config/shipHulls';
-import { preview as landscapePreview } from './landforms';
+import { plateUrl } from './plates';
 import { key } from './key';
 import './navigation.css';
 
@@ -76,7 +76,7 @@ export function navigation(
   function show(i: Region) {
     if (i === shown) return;
     shown = i;
-    preview.replaceChildren(landscapePreview(world, i), caption);
+    preview.replaceChildren(h('img', { src: plateUrl(level, i), alt: '' }), caption);
     caption.textContent = plan[i];
     markers.forEach(({ item, marker, n }) => {
       marker.toggleAttribute('data-preview', i === n);

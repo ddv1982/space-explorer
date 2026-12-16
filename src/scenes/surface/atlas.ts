@@ -1,4 +1,4 @@
-import { preview } from './landforms';
+import { plateUrl } from './plates';
 import { openJournal } from './journal';
 import type { AtlasFeature } from './features';
 import { trails } from '@/config/trails';
@@ -51,7 +51,7 @@ export function planetaryAtlas(
     const name = getLevelConfig(level).planetName;
     Array.from(strip.children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
     const photo = h('div', { className: 'atlas__photo' }, chartPlanet(level));
-    if (available) photo.prepend(preview(world, 0));
+    if (available) photo.prepend(h('img', { src: plateUrl(level, 0), alt: '' }));
     const journal = h('div', { className: 'atlas__log' });
     const go = key(available ? 'Land on ' + name : 'Locked', () => visit(level), 'ui-btn--primary');
     go.disabled = !available;
@@ -59,13 +59,7 @@ export function planetaryAtlas(
     if (mask & flags.relay && radioSetting.get() !== 'off')
       actions.append(key('Play log', () => radio.speak(world.line)));
     if (mask === original)
-      actions.append(
-        h(
-          'a',
-          { className: 'ui-btn', href: '/assets/surfaces/' + level + '.webp', download: name + '.webp' },
-          'Postcard'
-        )
-      );
+      actions.append(h('a', { className: 'ui-btn', href: plateUrl(level, 0), download: name + '.webp' }, 'Postcard'));
     const bits = all[index];
     const complete = bits === allDiscoveries;
     const plan = trails[world.event];

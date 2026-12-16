@@ -134,8 +134,8 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 
 ## Living Worlds
 
-Build each region in `src/scenes/surface/landforms.ts` with the seeded primitives in `landscapeShapes.ts`. Atlas and landing previews reuse those primitives. In the runtime material strips, saturated blue identifies waterfalls and saturated red identifies magma. Align machinery and vents in `ambient.ts` with the same 2:1 frame. Keep the 430-unit waterline and 480-unit strip height in sync with `firmament.frag`.
+Each world uses a 2:1 coastal WebP in `public/assets/surfaces/` and two neighbours in `public/assets/regions/`. The Atlas, approach and in-game renderer share those files. In `scripts/surfaceMotion/landscapes.ts`, place falls, mist, wind, light and lava paths in 500 × 250 painting coordinates. Match the vents and machinery in `ambient.ts`. Keep the separate 360 × 180 skyline and light profiles in `scripts/surfaceMotion/atmosphere.ts` aligned with each painting.
 
-Run `bun scripts/renderSurfaceMotion.ts` with `cwebp` to regenerate the shared, tileable cloud and star noise. No regional painting is loaded to render the sky, scenery, water or route map. The original 14 illustrations are collectible postcard downloads. Additional concept art is kept outside the production assets in `assets/source/landscapes/`.
+Run `bun scripts/renderSurfaceMotion.ts` with `cwebp` to bake the lossless motion maps and shared atmosphere. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
 
 Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` using the WebP tools `dwebp` and `cwebp`. It uses centred differences across the repeating basalt tile. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Performance mode keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
