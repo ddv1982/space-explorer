@@ -50,11 +50,6 @@ export function surfaceVista(
   const scenery = trailArt(scene, tools, ports);
   const ramp = scene.add.graphics().setDepth(5.5);
   const mooring = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(6.1);
-  const pulse = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
-    .setDepth(9)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(world.colour);
   const veil = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12);
   return (
     time: number,
@@ -97,7 +92,7 @@ export function surfaceVista(
     life(light, travel, resonance, away);
     scenery(left, base, z, light, mask, inside);
     scanner(left, base, z, light, mask, deploy);
-    const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside);
+    const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside, scanTime);
     sites(left, base, z, light, lamp, mask, away);
     beacon(left, base, z, time, deploy === 1 && light.detail, away);
     // The carrier meets the pilot wherever recall was requested.
@@ -139,12 +134,6 @@ export function surfaceVista(
         ramp.lineStyle(1.7 * z, gold, welcome).lineBetween(x, padY - 31 * z, end, padY - 3 * z);
       }
     }
-    pulse.setVisible(scanTime < 1);
-    if (pulse.visible)
-      pulse
-        .setPosition(w * 0.46, base - rover.y * z)
-        .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
-        .setAlpha(1 - scanTime);
     const veilAlpha = 1 - ease(arrival * 5);
     veil.setVisible(veilAlpha > 0.001);
     if (veil.visible) veil.setDisplaySize(w, h).setAlpha(veilAlpha);

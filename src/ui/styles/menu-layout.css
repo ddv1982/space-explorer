@@ -178,7 +178,10 @@
     letter-spacing: 0.22em;
   }
   .menu__deck {
-    justify-content: flex-end;
+    --deck-top: 52cqh;
+    --hangar-w: min(440px, 86cqw - var(--launch-w) - min(30cqw, 310px) - 36px);
+    align-items: flex-end;
+    padding-top: var(--deck-top);
   }
   .menu__hero {
     position: absolute;
@@ -188,10 +191,8 @@
     height: 42%;
   }
   .menu-hulls {
-    position: absolute;
-    top: 52%;
-    right: var(--deck-inset);
-    width: min(440px, 86cqw - var(--launch-w) - min(30cqw, 310px) - 36px);
+    width: var(--hangar-w);
+    margin-bottom: var(--stack-gap);
     background: radial-gradient(ellipse at center, #020b1eef 30%, transparent 76%);
   }
   .menu-hulls__key.ui-btn {
@@ -199,6 +200,8 @@
     --pad-y: 0;
   }
   .menu-hulls__readout {
+    height: auto;
+    min-height: 28px;
     background: linear-gradient(90deg, transparent, #021126dc 16% 84%, transparent);
   }
   @container layer (max-width: 1139px) {
@@ -212,17 +215,17 @@
     }
   }
   .menu__run {
-    width: 100%;
+    display: contents;
   }
   .menu__launch {
     position: absolute;
     left: var(--deck-inset);
-    top: 52%;
+    top: var(--deck-top);
   }
   .menu__tools {
     position: absolute;
     width: min(30cqw, 310px);
-    top: 52%;
+    top: var(--deck-top);
     height: var(--launch-h);
     left: calc(var(--deck-inset) + var(--launch-w) + 16px);
     margin: 0;
@@ -230,15 +233,9 @@
   }
   .menu__options {
     position: absolute;
-    top: calc(52% + var(--launch-h) + 12px);
+    top: calc(var(--deck-top) + var(--launch-h) + var(--stack-gap));
     left: var(--deck-inset);
     width: var(--launch-w);
-  }
-  .menu__deck:has(.menu__options:not([hidden])) .menu__chart {
-    left: auto;
-    right: var(--deck-inset);
-    top: calc(52% + var(--launch-h) + 12px);
-    max-width: 39cqw;
   }
   .menu__chart {
     position: absolute;
@@ -247,11 +244,24 @@
     width: min(45cqw, 600px);
     display: block;
   }
+  /* Saved flights occupy the left column. Let the chart flow below the hull readout. */
+  .menu__deck:has(.menu__options:not([hidden])) .menu__chart {
+    position: static;
+    width: var(--hangar-w);
+    text-align: center;
+    container-type: inline-size;
+  }
+  .menu__deck:has(.menu__options:not([hidden])) .star-chart {
+    --orb: 5cqw;
+  }
   .menu__chart p {
     margin-bottom: 1.6cqh;
     color: var(--t-gold);
     font: 14px var(--f-mono);
-    white-space: pre;
+    text-shadow:
+      0 1px 3px #000,
+      0 0 8px #000;
+    white-space: pre-wrap;
   }
 
   .menu__status {

@@ -226,6 +226,11 @@
 .field__note:empty {
   display: none;
 }
+/* On the inverted road the rover occupies the usual notice area. */
+.field[data-inverted] .field__note {
+  top: auto;
+  bottom: max(110px, 17cqh);
+}
 .field__note strong {
   display: block;
   color: var(--c-cyan-bright);
@@ -652,8 +657,11 @@
   text-wrap: balance;
 }
 .field[data-celebrating] .radio {
+  top: 12%;
+}
+.field[data-inverted][data-celebrating] :is(.field__title, .radio) {
   top: auto;
-  bottom: 18%;
+  bottom: max(20%, var(--pad) + var(--control-size) + var(--stack-gap));
 }
 .field__capture {
   position: absolute;
@@ -701,9 +709,6 @@
   .field[data-echo] .field__skip {
     max-width: 100px;
     --fs: 12px;
-  }
-  .field[data-celebrating] .radio {
-    bottom: 62px;
   }
 }
 

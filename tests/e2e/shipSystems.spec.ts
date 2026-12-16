@@ -11,8 +11,11 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openMenu(page);
   const open = page.getByRole('button', { name: 'Fleet hangar' });
-  await open.click();
+  await open.press('Enter');
   const selector = page.getByRole('group', { name: 'Ship hull' });
+  const active = selector.getByRole('button', { name: 'VANGUARD' });
+  await expect(active).toBeFocused();
+  await expect(active).toHaveCSS('text-decoration-line', 'none');
   await selector.getByRole('button', { name: /BASTION/ }).press('Enter');
   await expect(page.getByRole('dialog', { name: 'Fleet hangar' }).getByRole('status')).toContainText('Frontier Wave 8');
   await expect(page.getByRole('button', { name: 'Locked', exact: true })).toBeDisabled();
@@ -413,6 +416,11 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   const autosave = page.getByRole('button', { name: /^Continue AUTOSAVE/ });
   await expect(autosave).toBeVisible();
   await expect(autosave).toContainText('Sector 6');
+  if (!isMobile) {
+    const readout = await page.locator('.menu-hulls__readout').boundingBox();
+    const sector = await page.locator('.menu__chart p').boundingBox();
+    expect(sector!.y).toBeGreaterThan(readout!.y + readout!.height);
+  }
   await page.getByRole('button', { name: /Saved flights/i }).click();
   await page.getByRole('button', { name: /^AUTOSAVE,/ }).click();
   await expect(page.getByRole('dialog', { name: 'Saved flights' })).toContainText('SYSTEMS: MAGNET');

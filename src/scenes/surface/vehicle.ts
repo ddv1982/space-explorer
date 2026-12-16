@@ -85,9 +85,16 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setTint(world.colour);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
+  const pulse = scene.add
+    .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
+    .setDepth(9)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setTint(world.colour);
   const ridge = trails[world.event].path === 'inversion' ? rockFace(scene, rover) : undefined;
   const carriage = ridge
-    ? scene.add.container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim]).setDepth(7)
+    ? scene.add
+        .container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
+        .setDepth(7)
     : undefined;
   const shadow = scene.add.ellipse(0, 0, 1, 1, 0x000414, 0.62).setDepth(4);
   return (
@@ -98,7 +105,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     deploy: number,
     boost: boolean,
     lighting: Light,
-    branch: number
+    branch: number,
+    scanTime: number
   ) => {
     const { x, y, direction, tilt, speed } = rover;
     const inverted = !!ridge && branch > 0.5;
@@ -106,6 +114,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     const px = (x - left - deploying) * z,
       py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
     const floor = rover.surface(x);
+    pulse.setVisible(scanTime < 1);
+    if (pulse.visible)
+      pulse
+        .setPosition(px, py)
+        .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
+        .setAlpha(1 - scanTime);
     const angle = spec.lift ? -tilt * direction : -tilt;
     const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body

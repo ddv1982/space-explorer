@@ -25,6 +25,7 @@ import { capture } from './panels';
 export type AtlasFeature = 'origin' | 'home' | 'echo' | 'replay';
 
 const duration = 14;
+const titleDuration = 6;
 function titleCard(title: HTMLElement, level: number, completed?: number, award = '') {
   const trail = trails[surfaces[level - 1].event];
   const reward = milestones.find(([n]) => n === completed)?.[1];
@@ -50,6 +51,7 @@ export function celebration(
   photo.hidden = true;
   layer.append(photo);
   let elapsed = 0;
+  let welcome = false;
   return {
     start(completed?: number, award?: string) {
       elapsed = 0;
@@ -61,11 +63,15 @@ export function celebration(
       titleCard(title, level, completed, award);
       audioManager.setMusicIntensity(0.85);
       layer.setAttribute('data-celebrating', '');
-      if (completed && radioSetting.get() !== 'off') messages.speak('trailHome');
+      welcome = !!completed && radioSetting.get() !== 'off';
     },
     tick(dt: number) {
       elapsed += dt;
-      title.hidden = elapsed > 6;
+      title.hidden = elapsed > titleDuration;
+      if (title.hidden && welcome) {
+        welcome = false;
+        messages.speak('trailHome');
+      }
       messages.tick(dt);
       return elapsed;
     },
@@ -108,7 +114,7 @@ export function finale(
     const resonance = show(still ? 0 : t, still ? 7 : t, 0);
     life(light, 0, resonance, false);
     ship.place(w * (0.48 + 0.12 * u), h * (0.8 - 0.4 * u), Math.min(w, h) * (0.22 - 0.17 * u), 0, 0.38);
-    title.hidden = t > 6;
+    title.hidden = t > titleDuration;
     if (next < 7 && t >= next * 1.6) audioManager.playDiscoveryNote(world.chord[next++ % 3], 0.3);
     if (t >= duration) finish();
   };

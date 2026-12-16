@@ -213,6 +213,8 @@ export function expedition(
     } else restore();
   }
   function dashboard() {
+    // The chassis flips before it clears the lower notice area on short screens.
+    if (journey.plan.path === 'inversion') layer.toggleAttribute('data-inverted', journey.inside > 0.62);
     syncHud(hud, kit);
     refreshDashboard(hud, journey, survey.guide(hour), hour);
   }
