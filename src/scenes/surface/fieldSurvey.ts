@@ -1,7 +1,7 @@
 import { studyNote } from '@/systems/exploration/journal';
 import { flags, links, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
-import { regions } from '@/config/regions';
+import { regions, type Region } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
@@ -9,7 +9,7 @@ import type { Journey } from '@/systems/exploration/journey';
 import { guidance } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
-import type { FieldTripState } from '@/systems/exploration/fieldTrip';
+import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import type { fieldLog } from './fieldLog';
 import type { notices } from './notices';
@@ -20,6 +20,7 @@ interface SurveyActions {
   board(): void;
   tune(done: () => void): void;
   junction(): void;
+  sight(region: Region, complete: () => void): void;
   resetTrack(): void;
 }
 
@@ -65,24 +66,33 @@ export function fieldSurvey(
   function endPass(back: boolean) {
     if (!pass) return;
     const goal = back ? pass.from : pass.destination;
+    const home = pass.destination === rover.landing;
+    if (home && !back) tools.sights.record(2);
     pass = undefined;
     rover.relocate(goal);
     actions.resetTrack();
     note(
       regions[world.event][regionAt(goal)],
-      back ? 'Back on the main route.' : 'The passage opens. Scan to investigate.'
+      back
+        ? 'Back on the main route.'
+        : home
+          ? 'Your ship is waiting. Board when you’re ready.'
+          : 'The passage opens. Scan to investigate.'
     );
   }
-  function takePass() {
+  function takePass(home = false) {
     if (pass) return endPass(true);
     tools.sweep = 0;
     tools.guideTo();
     journey.shortcut();
-    pass = hiddenPass(rover.x, points);
+    pass = hiddenPass(rover.x, points, home ? rover.landing : undefined);
     rover.relocate(pass.mouth);
     rover.direction = pass.direction;
     actions.resetTrack();
-    note(trip.plan.name, 'Follow the light ' + (pass.direction > 0 ? 'east' : 'west') + '. Exit turns back.');
+    note(
+      home ? 'Way home' : trip.plan.name,
+      'Follow the light ' + (pass.direction > 0 ? 'east' : 'west') + '. Exit turns back.'
+    );
   }
   function report(event: ReturnType<Journey['step']>) {
     if (event === 'next') actions.trailStep();
@@ -96,6 +106,25 @@ export function fieldSurvey(
     const focus = guide(hour);
     scanTime = 0;
     switch (focus.action) {
+      case 'sight': {
+        const { region } = focus;
+        const [, when, title, detail] = tools.sights.places[region];
+        rover.speed = 0;
+        if (focus.wait) {
+          actions.setHour(hourForPhase(when));
+          note(title, detail, 4);
+          return;
+        }
+        if (region === 0) eventTime = 0;
+        actions.sight(region, () => {
+          if (region !== 2) tools.sights.record(region);
+          if (region !== 0) eventTime = 0;
+          chime(region);
+          if (region === 2) takePass(true);
+          else note(title, region === 0 ? 'View recorded in your Journal.' : detail);
+        });
+        return;
+      }
       case 'exit':
         return endPass(true);
       case 'board':

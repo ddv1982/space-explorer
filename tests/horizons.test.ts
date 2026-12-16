@@ -5,7 +5,7 @@ import { charted, chartRegion, logRegion, readAtlas, paintUnlocked, finishes } f
 import { SurveyTools, pin, cell, explored } from '../src/systems/exploration/surveyTools';
 import { groups, markerAt, navigate, clue } from '../src/systems/exploration/journal';
 import { guidance } from '../src/systems/exploration/guidance';
-import { fieldTrip } from '../src/systems/exploration/fieldTrip';
+import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
 import { Rover } from '../src/systems/exploration/rover';
 import { Journey } from '../src/systems/exploration/journey';
@@ -224,6 +224,24 @@ test('the return leg and active side trail follow the current objective', () => 
   rover.relocate(journey.goal);
   journey.step(0.5, 12, quiet);
   expect(clue(site.wonder, state)).toBe(journey.plan.steps[1][2]);
+});
+
+test('each sight has an unobstructed action in its own region at the advertised time', () => {
+  for (const [i, world] of surfaces.entries()) {
+    const points = route(i + 1),
+      rover = new Rover(world, cargo([])),
+      journey = new Journey(rover);
+    const tools = new SurveyTools(journey, 0),
+      trip = fieldTrip(world, points[site.station], false);
+    for (const [region, [x, when]] of tools.sights.places.entries()) {
+      rover.relocate(x);
+      const hour = hourForPhase(when);
+      journey.step(0, hour, quiet);
+      const state = { journey, points, tools, trip, hour, mask: 0 };
+      expect(guidance(state), world.event).toMatchObject({ action: 'sight', region, wait: false });
+      expect(guidance({ ...state, hour: (hour + 6) % 24 })).toMatchObject({ action: 'sight', region, wait: true });
+    }
+  }
 });
 
 test('each species responds to its own clue with starter equipment and forgets a missed encounter', () => {

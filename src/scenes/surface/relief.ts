@@ -211,6 +211,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     lastX = NaN,
     lastY = NaN,
     lastScale = NaN,
+    lastLeft = NaN,
     lastMask = -1,
     lastSun = 0,
     held = 0;
@@ -218,7 +219,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
     lastHeight = viewHeight;
-  return (_left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
+  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return projection;
     const ratio = renderRatio(w, h);
@@ -235,6 +236,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       lastX === rover.x &&
       lastY === rover.y &&
       lastScale === z &&
+      lastLeft === left &&
       deploy === 1 &&
       lastMask === mask &&
       lighting.flash < 0.001 &&
@@ -256,6 +258,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     lastX = rover.x;
     lastY = rover.y;
     lastScale = z;
+    lastLeft = left;
     lastMask = mask;
     lastSun = lighting.sun;
     const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);
@@ -280,7 +283,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     const cam = world.camera;
     const elevation = 0.236;
     const distance = span / (2 * Math.tan(0.292));
-    const dx = x + (w * 0.04) / (z * 100);
+    const dx = (left + (w * 0.5) / z) * 0.01;
     const center = (base - h * 0.5) / (100 * z);
     cam
       .setPerspective((0.584 * 180) / Math.PI, 0.1, 95)

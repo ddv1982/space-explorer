@@ -533,6 +533,11 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
   });
   await openMenu(page);
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  const paintings: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/assets\/(surfaces|regions)\/\d+(-\d+)?\.webp$/.test(path)) paintings.push(path);
+  });
   await click('Planetary Atlas');
   for (const [planet, frame] of [
     ['Aurelia', SHIP_HULL_IDS.indexOf('tempest')],
@@ -545,6 +550,7 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     const { objects } = await snapshot(page);
     const vehicle = objects.find((o) => o.textureKey === 'surface-vehicle');
     expect(vehicle?.frameName).toBe(String(frame));
+    expect(paintings).toEqual([]);
     // Both pads are outside the habitat. Newly pooled sprites must not flash at the canvas origin.
     expect(objects.some((o) => o.textureKey === 'surface-species' && o.visible)).toBe(false);
     const controls = page.locator('.field__drive button');

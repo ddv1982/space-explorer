@@ -8,14 +8,13 @@ import { getTotalLevels } from '../src/config/LevelsConfig';
 
 describe('surface exploration', () => {
   test('every world has reachable, separated discoveries and its own recorded event', async () => {
-    expect(await Bun.file('public/assets/regions/atmosphere.webp').exists()).toBe(true);
+    expect(await Bun.file('public/assets/regions/turbulence.webp').exists()).toBe(true);
     expect(surfaces).toHaveLength(getTotalLevels());
     expect(new Set(surfaces.map((s) => s.event)).size).toBe(14);
     expect(new Set(surfaces.map((s) => s.vehicle)).size).toBe(Object.keys(vehicles).length);
     for (const [i, world] of surfaces.entries()) {
       const level = i + 1;
       expect(await Bun.file('public/assets/surfaces/' + level + '.webp').exists()).toBe(true);
-      expect(await Bun.file('public/assets/regions/flow-' + level + '.webp').exists()).toBe(true);
       expect(String(world.line)).toBe('shore' + level);
       const points = route(level);
       expect(sequence(level).slice(0, 3).sort()).toEqual([0, 1, 2]);
@@ -34,8 +33,6 @@ describe('surface exploration', () => {
         mask |= 1 << index;
       }
       expect(target(points, rover.x, mask)).toBe(-1);
-      for (const region of [1, 2])
-        expect(await Bun.file('public/assets/regions/' + level + '-' + region + '.webp').exists()).toBe(true);
       points.forEach((point, i) => {
         const half = siteSizes[i] * 0.5;
         expect(terrain(world, point - half)).toBe(terrain(world, point));

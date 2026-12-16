@@ -120,7 +120,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setPosition(px, py)
         .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
         .setAlpha(1 - scanTime);
-    const angle = spec.lift ? -tilt * direction : -tilt;
+    const angle = spec.lift ? -tilt * direction + rover.lookAhead * 0.065 : -tilt;
     const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body
       .setPosition(px, py - rise * z)
@@ -231,12 +231,25 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setAlpha(deploy * (0.8 - i / 32));
     });
     const amount = Math.min(1, Math.abs(speed) / 100) * deploy;
-    const showWake = amount > 0.01;
+    const wet = world.vehicle === 'Skimming' || (world.event === 'shoal' && lighting.storm > 0.06);
+    const showWake = amount > 0.01 && time > 0;
     wake.forEach((cloud, i) => {
       cloud.setVisible(showWake);
       if (!showWake) return;
       const t = (time * 1.35 + i * 0.618) % 1;
-      const size = (5 + t * (22 + i)) * z;
+      const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z;
+      if (wet) {
+        cloud
+          .setTint(0xbdeeff)
+          .setPosition(
+            px - (40 + t * speed * direction * 0.55) * z * direction,
+            base - floor * z - t * (1 - t) * (24 + i * 3) * z
+          )
+          .setDisplaySize(size * 2, size)
+          .setAlpha(amount * 0.67 * (1 - t));
+        return;
+      }
+      cloud.setTint(world.colour);
       cloud
         .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
         .setDisplaySize(size, size)

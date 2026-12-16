@@ -6,17 +6,17 @@ import path from 'node:path';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
-// Travel includes regional paintings, flight audio and the optional Journal rewards.
+// Travel includes generated noise, flight audio and optional Journal rewards.
 const BASE_KB = 30000;
-const TRAVEL_KB = 6400;
+const TRAVEL_KB = 900;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2008;
+const DEFAULT_MAX_TOTAL_JS_KB = 2026;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 42;
-const SURFACE_RAW_KB = 98;
+const SURFACE_GZIP_KB = 50;
+const SURFACE_RAW_KB = 120;
 
 interface BundleArgs {
   check: boolean;

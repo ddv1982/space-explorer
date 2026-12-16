@@ -25,6 +25,16 @@ export class Rover {
     return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) : 0);
   }
   private slip = 0;
+  private pan = 0;
+  get lookAhead() {
+    return this.pan;
+  }
+  get grip() {
+    if (this.world.vehicle === 'Skimming') return this.world.event === 'leviathan' ? 0.47 : 0.56;
+    if (this.world.event === 'beacon' || this.world.event === 'embers') return 0.84;
+    if (this.world.event === 'shoal' || this.world.event === 'garden') return 0.93;
+    return 1;
+  }
   private compression = 0;
   get suspension() {
     return this.compression;
@@ -47,7 +57,7 @@ export class Rover {
   relocate(x: number) {
     this.x = longitude(x);
     this.compression = this.slip = 0;
-    this.speed = this.vertical = this.altitude = this.tilt = 0;
+    this.speed = this.vertical = this.altitude = this.tilt = this.pan = 0;
     this.y = this.floor() + this.spec.lift;
   }
   private lastX = NaN;
@@ -70,18 +80,13 @@ export class Rover {
       const h = Math.min(left, 1 / 120);
       const { spec, kit } = this;
       const limit = this.cruiseSpeed * (input.boost ? 1.52 + kit.Solarite * 0.06 : 1);
-      const traction = input.brake
-        ? 1
-        : this.world.vehicle === 'Skimming'
-          ? 0.56
-          : this.world.event === 'beacon' || this.world.event === 'embers'
-            ? 0.84
-            : 1;
+      const traction = input.brake ? 1 : this.grip;
       const accel =
         spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
       const delta = Math.max(-accel * h, Math.min(accel * h, change));
       this.speed += delta;
+      this.pan += (Math.max(-1, Math.min(1, this.speed / this.cruiseSpeed)) - this.pan) * h * 3.3;
       if (Math.abs(this.speed) > 1) this.direction = Math.sign(this.speed);
       const distance = this.speed * h;
       this.travel += distance;
@@ -94,6 +99,8 @@ export class Rover {
       if (hover) {
         this.vertical += ((floor + hover - this.y) * 55 - this.vertical * 11) * h;
       } else {
+        // A rolling chassis pitches over a crest. Braking in flight damps
+        // the pitch without modifying the landing target or gravity.
         this.vertical -= this.world.gravity * h;
         this.slip -= (this.compression * 132 + this.slip * 14) * h;
         this.compression += this.slip * h;
@@ -102,11 +109,16 @@ export class Rover {
       if (this.y <= floor) {
         if (this.vertical < -55) this.slip = Math.max(-65, this.vertical * 0.31);
         this.y = floor;
-        this.vertical = Math.min(175, this.speed * Math.tan(slope));
+        this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope));
       }
       const target = hover
         ? this.vertical * 0.0014
-        : (this.y > floor + 6 ? slope * 0.25 : slope) + (delta / h) * 0.00009;
+        : (this.y > floor + 6
+            ? input.brake
+              ? 0
+              : Math.atan2(this.vertical, Math.max(90, Math.abs(this.speed))) * this.direction * 0.27
+            : slope) +
+          (delta / h) * 0.00009;
       this.tilt += (target - this.tilt) * (1 - Math.exp(-h * 12));
     }
   }

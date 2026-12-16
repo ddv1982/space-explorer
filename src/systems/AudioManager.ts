@@ -75,6 +75,14 @@ export class AudioManager {
     this.musicManager.playMusic(track);
   }
 
+  // Lazy scenes own their sources. Route them through the existing effects
+  // bus so user volume, focus loss and suspension remain authoritative.
+  ambience() {
+    const bus = this.contextManager.getSfxBus();
+    const noise = this.contextManager.getNoiseBuffer('pink');
+    return bus && noise ? { bus, noise } : undefined;
+  }
+
   playDiscoveryNote(note: number, strength: number, delay = 0, wave?: OscillatorType, pan = 0): void {
     if (!this.pauseReasons.size) this.musicManager.signal(note, strength, delay, wave, pan);
   }

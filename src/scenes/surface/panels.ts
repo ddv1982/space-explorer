@@ -50,7 +50,7 @@ export function setImmersive(value: boolean) {
 }
 export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools) {
   // A pin reveals guidance only until cleared or recovered.
-  const hidden = isImmersive() && tools.pin === undefined;
+  const hidden = isImmersive() && tools.pin === undefined && tools.sights.tracked === undefined;
   if (hud.nav.hidden !== hidden) {
     hud.nav.hidden = hidden;
     hud.bar.toggleAttribute('data-immersive', hidden);
@@ -91,12 +91,20 @@ export function pauseOptions(
       journey.wideView = !journey.wideView;
       restore();
     }),
-    key(tools.pin !== undefined ? 'Clear bearing' : hud.nav.hidden ? 'Show bearings' : 'Hide bearings', () => {
-      if (tools.pin !== undefined) pin(tools.level);
-      else setImmersive(!hud.nav.hidden);
-      syncHud(hud, tools);
-      restore();
-    }),
+    key(
+      tools.pin !== undefined || tools.sights.tracked !== undefined
+        ? 'Clear bearing'
+        : hud.nav.hidden
+          ? 'Show bearings'
+          : 'Hide bearings',
+      () => {
+        if (tools.sights.tracked !== undefined) tools.sights.tracked = undefined;
+        else if (tools.pin !== undefined) pin(tools.level);
+        else setImmersive(!hud.nav.hidden);
+        syncHud(hud, tools);
+        restore();
+      }
+    ),
     ...(!journey.onTrail && restored
       ? [
           key(
@@ -108,7 +116,7 @@ export function pauseOptions(
   ];
 }
 
-export function capture(scene: Phaser.Scene, planet: string, style = 'ui-btn--primary') {
+export function capture(scene: Phaser.Scene, planet: string, style = 'ui-btn--primary', saved?: () => void) {
   return key(
     'Save PNG',
     () => {
@@ -117,6 +125,7 @@ export function capture(scene: Phaser.Scene, planet: string, style = 'ui-btn--pr
           if (!blob) return;
           const url = URL.createObjectURL(blob);
           h('a', { href: url, download: planet + '.png' }).click();
+          saved?.();
           window.setTimeout(() => URL.revokeObjectURL(url), 10000);
         });
       });

@@ -86,3 +86,9 @@ On the surface the native Journal pauses Phaser while it is open. In a desktop C
 The sky, weather, shoreline and moving ridges share the existing landscape pass. A single shared 512 × 312 texture adds 141 KiB to the first surface visit and about 624 KiB of RGBA pixels before any mipmaps. Performance mode skips the second cloud sample and mirrored painting lookup. No release budget changed.
 
 In desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto quality, 120-frame night samples on Korra Vale, Lumen Gate and Cinderreach measured 17.4–17.7 ms p95 frame intervals parked and boosting. The same v20.2 samples measured 17.5–17.7 ms. Draw counts stayed at 10–11 per frame parked and 11–12.25 on average boosting. These short desktop runs do not establish sustained phone or tablet performance.
+
+## Living planets (v22.0)
+
+Each landing creates a 1536 × 1440 material texture for the three regions and renders the view at 1440 × 720. Performance mode uses 960 × 900 and 864 × 432 respectively. A shared generated noise texture replaces the per-region flow and skyline downloads. The original postcard art loads only when downloaded. The optional surface JS limits are 120 KiB raw and 50 KiB gzip, with 2,026 KiB total JS and 900 KiB of travel assets. Core JS limits are unchanged.
+
+In desktop Chrome with Metal, a 390 × 844 viewport at 2× and Auto quality, 120-frame samples parked and boosting at night on Korra Vale, Lumen Gate and Cinderreach measured 17.4–17.7 ms p95 with 11–16 draws per frame on average. After a repeat visit to Korra Vale, WebGL textures, buffers and framebuffers returned to the previous Atlas counts. These figures do not predict thermal behaviour on a physical phone.

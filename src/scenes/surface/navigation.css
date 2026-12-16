@@ -177,12 +177,20 @@
   justify-content: center;
   border: 1px solid #a3d8ef94;
   box-shadow: 0 6px 21px #010811bb;
-  background-size: cover;
-  background-position: center 36%;
+  background: var(--c-ink);
   pointer-events: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+.approach__preview canvas,
+.atlas__photo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .approach__preview span {
+  position: relative;
   font: 700 clamp(14px, 1.3cqw, 20px)/1.1 var(--f-label);
   color: #fff;
   text-shadow: 0 1px 5px #000;

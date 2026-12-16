@@ -14,10 +14,11 @@ export interface Conditions {
   detail: boolean;
   storm: number;
   flash: number;
+  rainbow: number;
 }
 
-// The selected front occupies the middle corridor. The landing beach and
-// remote shelter stay clear. Activity follows the orbital weather clock.
+// The selected front occupies the middle corridor. Lighter squalls
+// travel around the circuit. Activity follows the orbital weather clock.
 export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) {
   const random = createSeededRandom(world.title);
   const { event, colour } = world;
@@ -37,20 +38,27 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setTint(event === 'leviathan' ? 0xdff6ff : colour)
       .setDepth(i % 3 ? 5 : 9),
   }));
-  const conditions: Conditions = { detail: false, storm: 0, flash: 0 };
+  const conditions: Conditions = { detail: false, storm: 0, flash: 0, rainbow: 0 };
+  let clearing = 0;
   let lastTime = 0,
     boltDrawn = false;
   return (x: number, time: number, restored: boolean, arrival: number) => {
     const { width: w, height: h } = scene.scale;
-    forecast.advance((time - lastTime) * 1000);
+    const dt = time - lastTime;
+    forecast.advance(dt * 1000);
     lastTime = time;
-    const band = Phaser.Math.SmoothStep(x, 4700, 6200) * (1 - Phaser.Math.SmoothStep(x, 9500, 11200));
-    const power = band * forecast.activity * (restored ? 0.42 : 1);
+    const front = x + Math.sin(time * 0.072) * 680;
+    const band = Phaser.Math.SmoothStep(front, 4200, 6200) * (1 - Phaser.Math.SmoothStep(front, 9500, 11500));
+    const squall = time
+      ? Phaser.Math.SmoothStep(Math.cos(time * 0.108 - (x * Math.PI) / 5120 + world.gravity), 0.53, 1)
+      : 0;
+    const power = Math.max(band * forecast.activity, 0.54 * squall) * (restored ? 0.42 : 1);
+    clearing = Math.max(0, clearing - dt * 0.043, power);
     const active = power > 0.001;
     cloud.setVisible(active);
     if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
     const detail = surfaceDetail();
-    const flash = detail && time > 0 ? forecast.echo : 0;
+    const flash = detail && time > 0 ? forecast.echo * band : 0;
     const strike = power * flash > 0.16;
     if (strike || boltDrawn) {
       bolt.clear();
@@ -91,6 +99,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     conditions.detail = detail;
     conditions.storm = power;
     conditions.flash = power * flash;
+    conditions.rainbow = rain ? Math.max(0, clearing - power) : 0;
     return conditions;
   };
 }

@@ -8,9 +8,7 @@ precision mediump float;
 varying vec2 outTexCoord;
 uniform sampler2D uProfile;
 uniform sampler2D uStone;
-uniform sampler2D uSky;
-uniform sampler2D uFront;
-uniform float uBlend;
+uniform sampler2D uDome;
 uniform vec4 uPatch;
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
@@ -38,8 +36,7 @@ void main(){
   vec3 c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
   c+=sun*direct*(grain*.43*edge+spec*1.3);
   if(uRock.w>0.){
-    // Keep a blue horizon on the cheap tier too. Only the detailed surface
-    // samples the regional painting, which is always supplied in daylight.
+    // A skimmer samples the same rendered horizon as the distant water.
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
     float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.083+uTime*.76);
     float ripple=sin(p.y*.59+grain*4.+uTime*1.7+swell*2.);
@@ -47,11 +44,9 @@ void main(){
     vec3 reflection=uRock.rgb*(.18+.34*uDay.z+.13*grain+.04*ripple);
     if(uRock.w>.75){
       vec2 sampleUV=vec2(outTexCoord.x+.003*ripple,1.-uLamp.z+depth*.0011+grain*.018+.012*ripple+.006*swell);
-      vec2 uvSky=clamp(sampleUV*uView.xy+uView.zw,0.,1.);
-      float blend=smoothstep(.28,.72,uBlend+outTexCoord.x*.62);
-      vec3 bounced=texture2D(uSky,uvSky).rgb;
-      if(blend>0.) bounced=mix(bounced,texture2D(uFront,uvSky).rgb,blend);
-      reflection=mix(reflection,bounced*(.36+.5*uDay.z)*sun,.62);
+      float y=clamp(sampleUV.y*uView.y+uView.w,0.,1.);
+      vec3 dome=texture2D(uDome,clamp(vec2(sampleUV.x,(y-.25)/.75),0.,1.)).rgb;
+      reflection=mix(reflection,dome,.54+.15*crest);
     }
     float light=dot(reflection,vec3(.27,.58,.15));
     vec3 moon=vec3(.008,.025,.066)+light*vec3(.34,.72,1.42);
