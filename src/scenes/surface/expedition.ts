@@ -1,6 +1,5 @@
-import { milestones } from '@/systems/exploration/journal';
 import { openJournal } from './journal';
-import { SurveyTools, immersive } from '@/systems/exploration/surveyTools';
+import { SurveyTools } from '@/systems/exploration/surveyTools';
 import { celebration, finale, missingDay, type AtlasFeature } from './features';
 import { radioSetting } from '@/config/story/chapters';
 import { flags, network, site } from '@/config/discoveries';
@@ -28,7 +27,7 @@ import { surfaceScore } from './music';
 import { firstLamp } from './firstLamp';
 import { surfaceVista } from './vista';
 import { instrument } from './instruments';
-import { bearings, pauseOptions, postcard, showPanel, capture } from './panels';
+import { syncHud, touchControls, pauseOptions, postcard, showPanel } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
 
@@ -88,19 +87,7 @@ export function expedition(
     'div',
     { className: 'field__title' },
     h('small', {}, origin ? 'THE FIRST EXPLORERS' : config.planetName),
-    h(
-      'h1',
-      {},
-      feature === 'echo'
-        ? 'The missing day'
-        : feature === 'replay'
-          ? celebration(world)
-          : home
-            ? 'The long way home'
-            : origin
-              ? 'The first lamp'
-              : regions[world.event][region]
-    )
+    h('h1', {}, home ? 'The long way home' : origin ? 'The first lamp' : regions[world.event][region])
   );
   layer.append(title);
 
@@ -135,7 +122,7 @@ export function expedition(
       feature === 'replay'
         ? finale(scene, layer, world, hull, still, finish)
         : feature === 'echo'
-          ? missingDay(scene, layer, world, hull, still, finish)
+          ? missingDay(scene, layer, world, hull, still, finish, hud, title)
           : firstLamp(scene, world, hull, layer, still, finish, home);
     return { update: (dt: number) => movie(dt, title), destroy };
   }
@@ -149,8 +136,6 @@ export function expedition(
   window.addEventListener('pagehide', saveMap);
   const log = fieldLog(scene, level, run, snapshot, kit, journal);
   hud.telemetry.append(log.score);
-  hud.nav.hidden = !bearings.get();
-  hud.bar.toggleAttribute('data-immersive', immersive.get());
 
   if (!still) {
     audioManager.flight.play('descent');
@@ -205,48 +190,30 @@ export function expedition(
       atlas: snapshot,
       visit: { hull, tools: kit, trip, mask: log.mask, storm: destination?.weather.activity ?? 0 },
       close: () => {
-        hud.bar.toggleAttribute('data-immersive', immersive.get());
+        scene.game.resume();
         restore();
         dashboard();
       },
-      replay: () => startShow(false),
+      replay: () => startShow('replay'),
     });
+    scene.game.pause();
   }
-  let showTime = 0,
-    departing = false;
-  const savePicture = capture(scene, config.planetName, 'field__capture');
-  savePicture.hidden = true;
-  layer.append(savePicture);
-  function startShow(leaveAfter: boolean) {
-    departing = leaveAfter;
+  let departing = false;
+  const show = celebration(scene, layer, level, title, hud, messages);
+  function startShow(reason: 'board' | 'discovery' | 'replay', award = '') {
+    departing = reason === 'board';
     mode = 'show';
-    showTime = 0;
-    hud.clear();
-    messages.clear();
-    hud.bar.hidden = true;
-    hud.skip.hidden = savePicture.hidden = title.hidden = false;
-    hud.skip.textContent = 'Skip finale';
-    const reward = milestones.find(([n]) => n === snapshot.completed)?.[1];
-    title.replaceChildren(
-      h('small', {}, config.planetName + ' · 11 OF 11'),
-      h('h1', {}, celebration(world)),
-      h('p', {}, 'Kestrel fragment ' + snapshot.completed + ' of 14' + (reward ? ' · ' + reward : ''))
-    );
-    audioManager.setMusicIntensity(0.85);
-    layer.setAttribute('data-celebrating', '');
-    if (radioSetting.get() !== 'off') messages.speak('trailHome');
+    show.start(reason === 'replay' ? undefined : snapshot.completed, award);
   }
   function endShow() {
-    layer.removeAttribute('data-celebrating');
-    title.hidden = savePicture.hidden = hud.skip.hidden = true;
-    messages.clear();
-    audioManager.setMusicIntensity(0.35);
+    show.stop();
     if (departing) {
       departing = false;
       leave(false);
     } else restore();
   }
   function dashboard() {
+    syncHud(hud, kit);
     refreshDashboard(hud, journey, survey.guide(hour), hour);
   }
   function takePass() {
@@ -272,7 +239,9 @@ export function expedition(
       regions[world.event][regionAt(rover.x)],
       regionAt(rover.x) === 1 && trip.progress < 1
         ? trip.plan.name + ' · ' + trip.clue
-        : 'Open Journal for clues. Hold Scan or E to sweep the landscape.',
+        : touchControls()
+          ? 'Tap Journal for clues. Hold the action button to sweep.'
+          : 'J opens the Journal. Tap E to interact or hold to sweep.',
       5
     );
   }
@@ -306,7 +275,7 @@ export function expedition(
         2.6
       );
       audioManager.playDiscoveryNote(world.chord[0], 0.42);
-      if (log.takeCompletion()) return startShow(true);
+      if (log.takeCompletion()) return startShow('board', award);
       if (!still && radioSetting.get() !== 'off') messages.speak('trailBoard');
     }
     kit.save();
@@ -330,7 +299,7 @@ export function expedition(
     audioManager.setPaused('gameplay', true);
     panel(
       world.title,
-      ...pauseOptions(hud, journey, trip.progress === 1, !!survey.pass, restore, takePass),
+      ...pauseOptions(hud, kit, trip.progress === 1, !!survey.pass, restore, takePass),
       key('Explorer’s Journal', journal),
       key('Recall ship', () => recall())
     );
@@ -392,20 +361,19 @@ export function expedition(
     if (!still) time += dt;
     let boost = false;
     if (mode === 'show') {
-      showTime += dt;
-      title.hidden = showTime > 5;
-      messages.tick(dt);
+      const elapsed = show.tick(dt);
       draw(
         time,
-        still ? hour : (hour + showTime * 0.42) % 24,
-        still ? 7 : showTime,
+        still ? hour : (hour + elapsed * 0.42) % 24,
+        still ? 7 : elapsed,
         2,
         log.journal,
         arrival,
         false,
-        false
+        false,
+        !!survey.pass
       );
-      if (showTime >= 14) endShow();
+      if (show.finished) endShow();
       return;
     }
     if (mode === 'landing') {
@@ -440,7 +408,7 @@ export function expedition(
       }
     }
     if (mode === 'drive' && log.takeCompletion()) {
-      startShow(false);
+      startShow('discovery');
       return;
     }
     survey.tick(dt);

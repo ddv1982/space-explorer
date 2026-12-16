@@ -9,8 +9,8 @@
     --gap: 16px;
     --top: 22px;
     --bottom: 18px;
-    --kicker-gap: 8px;
-    --tagline-gap: 8px;
+    --kicker-gap: var(--control-gap);
+    --tagline-gap: var(--control-gap);
     --hero-max: 280;
   }
 }
@@ -37,7 +37,7 @@
     --kicker: 0px;
     --tagline: 13px;
     --launch-h: 50px;
-    --gap: 12px;
+    --gap: var(--stack-gap);
     --top: 14px;
     --bottom: 12px;
     --tagline-gap: 6px;
@@ -52,7 +52,7 @@
     --tagline: 12px;
     --launch-w: 380px;
     --launch-h: 48px;
-    --gap: 8px;
+    --gap: var(--control-gap);
     --top: 10px;
     --bottom: 8px;
     --tagline-gap: 6px;
@@ -174,7 +174,7 @@
   }
   .menu__tagline {
     margin-top: 2.4cqh;
-    color: #f0f8ff;
+    color: var(--t-primary);
     letter-spacing: 0.22em;
   }
   .menu__deck {
@@ -249,7 +249,7 @@
   }
   .menu__chart p {
     margin-bottom: 1.6cqh;
-    color: #ffe4ad;
+    color: var(--t-gold);
     font: 14px var(--f-mono);
     white-space: pre;
   }
@@ -331,7 +331,7 @@
 
 /* The Atlas sits beside Expeditions even on a split tablet. */
 .menu__tools .menu__atlas {
-  color: #b0fbe0;
+  color: var(--t-success-light);
   flex: 0.72;
 }
 .menu__tools {

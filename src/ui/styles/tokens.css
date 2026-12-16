@@ -1,6 +1,6 @@
 /*
  * HTML UI over the game canvas. One family with the canvas chrome (neonUiTheme.ts): glass panels and
- * keys with cut top-left / bottom-right corners, a lit accent rail, one solid cyan primary per surface.
+ * borderless keys with cut corners, one solid primary action per surface.
  * Profiles are container queries on the layer, which always covers the canvas exactly.
  */
 :root {
@@ -12,14 +12,23 @@
   --t-primary: #f6feff;
   --t-secondary: #b9d7f2;
   --t-muted: #a4bfd6;
-  --key-fill: #0c2036;
-  --key-hover: #153350;
+  --key-fill: #102941;
+  --key-focus: #19415f;
+  --key-hover: #183c5b;
   --key-edge: #446683;
   --selected-fill: #103f50;
   --selected-edge: #66f4de;
   --panel-shade: rgb(1 6 14 / 0.86);
   --panel-gap: clamp(12px, 2vmin, 20px);
   --control-gap: 8px;
+  --control-size: 44px;
+  --stack-gap: 12px;
+  --rule: rgb(var(--c-cyan-rgb) / 0.2);
+  --sheet-bg: #030b18;
+  --t-key: #d9eeff;
+  --t-success: #85ffdc;
+  --t-success-light: #caf4ea;
+  --t-signal: #98eaff;
   --t-danger: #ff9b8f;
   --t-gold: #ffd27a;
   --f-display: 'Orbitron', 'Arial Black', Impact, sans-serif;

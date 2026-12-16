@@ -22,6 +22,16 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       .setTint(i === site.sampleA || i === site.sampleB ? 0xffc478 : world.colour)
       .setVisible(false),
   }));
+  // The seam follows fixed terrain. Compute its shape once per mineral.
+  const veins = [site.sampleA, site.sampleB].map((i) =>
+    [-1, 1].map((side) =>
+      Array.from({ length: 13 }, (_, k) => {
+        const n = k + 1,
+          dx = n * side * 9;
+        return { dx, y: terrain(world, points[i] + dx) - 14 - 2 * n - 8 * Math.sin(n * 2 + i), alpha: 1 - n / 14 };
+      })
+    )
+  );
   let drawn = false;
   return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
     const power = Math.sin(tools.sweep * Math.PI);
@@ -50,13 +60,13 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
         .setDisplaySize(116 * z, 55 * z);
       if (!mineral || power < 0.01) continue;
       drawn = true;
-      for (const side of [-1, 1]) {
+      for (const line of veins[i - site.sampleA]) {
         let ax = px,
           ay = py;
-        for (let n = 1; n < 14; n++) {
-          const bx = px + n * side * 9 * z;
-          const by = base - (terrain(world, x + n * side * 9) - 14 - 2 * n - 8 * Math.sin(n * 2 + i)) * z;
-          ink.lineStyle(2 * z, world.colour, power * (1 - n / 14)).lineBetween(ax, ay, bx, by);
+        for (const node of line) {
+          const bx = px + node.dx * z,
+            by = base - node.y * z;
+          ink.lineStyle(2 * z, world.colour, power * node.alpha).lineBetween(ax, ay, bx, by);
           ax = bx;
           ay = by;
         }

@@ -16,7 +16,7 @@
   overscroll-behavior: contain;
   border: none;
   color: var(--t-primary);
-  background: #030b18;
+  background: var(--sheet-bg);
   font: 600 16px/1.35 var(--f-label);
   letter-spacing: 0.025em;
   touch-action: pan-y;
@@ -66,7 +66,7 @@
   --fs: 14px;
   letter-spacing: 0.065em;
   --cut: 7px;
-  min-height: 44px;
+  min-height: var(--control-size);
 }
 .fleet header .ui-btn {
   min-width: 84px;
@@ -91,11 +91,6 @@
   gap: 10px;
   text-align: left;
   --sheen: 0;
-}
-.fleet__list .ui-btn[aria-pressed='true']::after {
-  background:
-    linear-gradient(var(--selected-edge), var(--selected-edge)) left center/3px 60% no-repeat,
-    var(--fill);
 }
 .fleet__list small {
   font-size: 13px;
@@ -182,7 +177,7 @@
 .fleet__stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--control-gap);
   border-block: 1px solid #31516b;
   padding: 16px 0;
 }
@@ -220,6 +215,19 @@
   padding-inline: 4px;
   --fs: 13px;
   letter-spacing: 0.035em;
+}
+.fleet__paints {
+  container: paints / inline-size;
+}
+.fleet__paints .ui-btn {
+  flex-basis: max-content;
+  padding-inline: 8px;
+}
+/* Keep a full set balanced across two rows if there isn't room for five. */
+@container paints (min-width: 180px) and (max-width: 408px) {
+  .fleet__choices:has(:nth-child(5):not([hidden])) .ui-btn {
+    flex-basis: max(26%, 76px);
+  }
 }
 .fleet__focus p {
   color: var(--t-secondary);

@@ -1,4 +1,4 @@
-/* Collapse the roster to two rows on portrait phones. Short landscape
+/* Collapse the roster to three rows on portrait phones. Short landscape
    uses a left rail so the preview and specifications stay side by side. */
 @media (max-width: 980px) {
   .fleet.ui-panel {
@@ -25,7 +25,7 @@
     --fs: 12px;
   }
   .fleet__spec {
-    gap: 12px;
+    gap: var(--stack-gap);
   }
 }
 @media (max-width: 779px), (max-height: 550px) {
@@ -87,7 +87,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(320px, 1.25fr);
   }
   .fleet__spec {
-    gap: 12px;
+    gap: var(--stack-gap);
   }
   .fleet__stats {
     padding: 10px 0;
@@ -111,15 +111,15 @@
   }
   .fleet__detail {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 10px;
   }
   .fleet__preview {
     grid-template-columns: 1fr 1.2fr;
     align-items: center;
-    gap: 8px;
+    gap: var(--control-gap);
   }
   .fleet__stage {
-    height: clamp(96px, 15dvh, 154px);
+    height: clamp(92px, 12dvh, 144px);
     width: auto;
   }
   .fleet__spec {
@@ -160,12 +160,23 @@
 }
 @media (max-height: 550px) and (min-width: 550px) {
   .fleet.ui-panel {
-    grid-template-columns: 142px 1fr;
+    grid-template-columns: 142px minmax(0, 1fr);
     --room: 12px;
     gap: 10px 14px;
   }
   .fleet header {
     padding: 0 0 6px;
+  }
+  .fleet__body {
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .fleet__list,
+  .fleet__detail {
+    overflow: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--key-edge) var(--sheet-bg);
   }
   .fleet__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -179,7 +190,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(284px, 1.35fr);
     grid-template-areas: 'preview title' 'preview stats' 'preview ability' 'preview focus' 'paints action';
     grid-template-rows: auto auto auto auto auto;
-    align-content: center;
+    align-content: safe center;
     gap: 7px 16px;
   }
   .fleet__spec {
@@ -248,7 +259,6 @@
   .fleet__choices .ui-btn {
     padding: 2px;
     --fs: 11px;
-    min-height: 40px;
   }
   .fleet__focus p {
     font-size: 14px;
@@ -258,14 +268,13 @@
 
 @media (max-height: 550px) and (min-width: 550px) and (max-width: 749px) {
   .fleet.ui-panel {
-    grid-template-columns: 106px 1fr;
+    grid-template-columns: 106px minmax(0, 1fr);
   }
   .fleet__list {
     grid-template-columns: 1fr;
     gap: 4px;
   }
   .fleet__list .ui-btn {
-    min-height: 36px;
     flex-direction: row;
     justify-content: start;
     padding-left: 4px;
@@ -284,7 +293,7 @@
     flex-direction: column;
   }
   .fleet__paints .ui-btn {
-    min-height: 28px;
+    flex-basis: var(--control-size);
   }
   .fleet__paints {
     grid-row: 3/6;
@@ -316,13 +325,13 @@
     font-size: 18px;
   }
   .fleet__detail {
-    gap: 8px;
+    gap: var(--control-gap);
   }
   .fleet__stage {
     height: 86px;
   }
   .fleet__spec {
-    gap: 8px;
+    gap: var(--control-gap);
   }
   .fleet__list .fleet__ship {
     width: 20px;

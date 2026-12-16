@@ -12,6 +12,7 @@ export function controls(
 ) {
   const flying = vehicles[vehicle].lift > 0;
   const held = new Set<string>();
+  let steer: ((dx: number) => void) | undefined;
   let idle = 0;
   function wake() {
     idle = 0;
@@ -118,11 +119,15 @@ export function controls(
   const bottom = h('div', { className: 'field__bottom' }, nav, moving);
   const skip = key('Skip landing', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
-  // A pointer click can turn Enter into Leave. Never let the next boost
-  // activate that button again. Keyboard activation keeps native focus.
-  hud.onclick = (event) => {
-    if (event.detail > 0) releaseFocus(hud);
-  };
+  // Release pointer focus before a dialog remembers its opener. Otherwise
+  // Space can activate the restored button instead of boosting after close.
+  hud.addEventListener(
+    'click',
+    (event) => {
+      if (event.detail > 0) releaseFocus(hud);
+    },
+    true
+  );
   const note = h('div', { className: 'field__note', role: 'status' });
   const modal = h('div', { className: 'ui-modal', hidden: true });
   layer.append(hud, note, skip, modal);
@@ -146,6 +151,11 @@ export function controls(
     if (!modal.hidden || event.altKey || event.metaKey || event.ctrlKey) return;
     const code = codes[event.code];
     if (code) {
+      if (steer && (code === 'Left' || code === 'Right')) {
+        event.preventDefault();
+        if (!event.repeat) steer(code === 'Left' ? -1 : 1);
+        return;
+      }
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))
         return;
       event.preventDefault();
@@ -156,7 +166,7 @@ export function controls(
       if (event.code === 'KeyR') act('recall');
       if (event.code === 'KeyP') act('photo');
       if (event.code === 'KeyT') act('clock');
-      if (event.code === 'Enter' && !skip.hidden) act('skip');
+      if (event.code === 'Enter' && !skip.hidden && !(event.target instanceof HTMLButtonElement)) act('skip');
     }
   }
   function up(event: KeyboardEvent) {
@@ -180,6 +190,9 @@ export function controls(
   window.addEventListener('keyup', up, true);
   const input = { drive: 0, brake: false, boost: false, lift: 0 };
   return {
+    steerWithKeys(fn: (dx: number) => void) {
+      steer = fn;
+    },
     time,
     location,
     telemetry,

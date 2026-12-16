@@ -56,7 +56,7 @@ export function showCheckpoints(host: HTMLElement, slots: SaveSlotViewModel[], a
   function list(focus?: string) {
     const rows = slots.map((slot) => {
       const name = getSaveSlotName(slot.id);
-      const row = h('button', { type: 'button', className: 'checkpoint ui-focus', 'data-slot': slot.id });
+      const row = h('button', { type: 'button', className: 'checkpoint', 'data-slot': slot.id });
       const index = h(
         'span',
         { className: 'checkpoint__number' },

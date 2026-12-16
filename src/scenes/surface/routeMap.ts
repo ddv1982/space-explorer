@@ -12,7 +12,7 @@ interface MapView {
   visited: number;
   ports: number;
   points: number[];
-  focus: number;
+  focus?: number;
   land: number;
   position?: number;
   storm?: number;
@@ -27,26 +27,27 @@ export function routeMap(
   if (!ctx) return;
   if (!canvas.clientWidth || !canvas.clientHeight) return;
   const scale = Math.min(2, window.devicePixelRatio);
-  const width = canvas.clientWidth,
-    height = canvas.clientHeight;
-  const w = 1600,
-    h = 260;
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   ctx.scale(scale, scale);
-  ctx.scale(width / w, height / h);
-  const label = width < 500 ? 40 : 26;
+  const style = getComputedStyle(canvas);
+  const color = (key: string) => style.getPropertyValue(key).trim();
+  const gold = color('--t-gold'),
+    ink = color('--t-primary'),
+    mint = color('--selected-edge');
   const px = (x: number) => ((longitude(x) - westEdge) * w) / circumference;
-  const y = (x: number) => h * 0.62 - terrain(world, x) * 0.5;
+  const y = (x: number) => h * 0.62 - (terrain(world, x) * h) / 520;
   const tint = '#' + world.colour.toString(16).padStart(6, '0');
-  ctx.clearRect(0, 0, w, h);
-  const fill = ctx.createLinearGradient(0, 90, 0, h);
+
+  const fill = ctx.createLinearGradient(0, h * 0.35, 0, h);
   fill.addColorStop(0, tint + '99');
   fill.addColorStop(1, tint + '0a');
   const path = new Path2D();
   for (let i = 0; i <= w; i += 2) path.lineTo(i, y(westEdge + (i * circumference) / w));
   ctx.strokeStyle = tint;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.4;
   ctx.stroke(path);
   path.lineTo(w, h);
   path.lineTo(0, h);
@@ -60,65 +61,66 @@ export function routeMap(
       ctx.fillStyle = '#06122377';
       ctx.fillRect(x, 0, w / sectors + 1, h);
       ctx.fillStyle = '#a8cded4a';
-      ctx.fillRect(x + 4, h * 0.58 + Math.sin(i * 0.65) * 12, w / sectors - 9, 3);
+      ctx.fillRect(x + 1, h * (0.58 + Math.sin(i * 0.65) * 0.05), w / sectors - 3, 1);
     }
   }
   if (mask & flags.wonder || known(forks[0]) || known(forks[1])) {
     const [west, east] = forks;
     ctx.beginPath();
-    ctx.strokeStyle = mask & flags.wonder ? '#9eeedc' : '#acbdd4';
-    ctx.setLineDash([9, 7]);
+    ctx.strokeStyle = mask & flags.wonder ? mint : color('--t-secondary');
+    ctx.setLineDash([5, 4]);
     ctx.moveTo(px(west), y(west));
-    ctx.quadraticCurveTo(px((west + east) / 2), 20, px(east), y(east));
+    ctx.quadraticCurveTo(px((west + east) / 2), h * 0.08, px(east), y(east));
     ctx.stroke();
   }
   const centre = (px(crossings[0]) + px(crossings[1])) / 2;
-  const front = ctx.createRadialGradient(centre, 75, 0, centre, 75, 200);
-  front.addColorStop(0, '#ffc07566');
-  front.addColorStop(1, '#ffc07500');
-  ctx.globalAlpha = 0.3 + 0.7 * storm;
+  const radius = w * 0.15;
+  const front = ctx.createRadialGradient(centre, h * 0.28, 0, centre, h * 0.28, radius);
+  front.addColorStop(0, gold + '66');
+  front.addColorStop(1, gold + '00');
+  ctx.globalAlpha = mask & flags.station ? 0.2 : 0.3 + 0.7 * storm;
   ctx.fillStyle = front;
-  ctx.fillRect(centre - 200, 0, 400, h);
+  ctx.fillRect(centre - radius, 0, radius * 2, h);
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#f8cc94';
+  ctx.fillStyle = gold;
   ctx.textAlign = 'center';
   const caption = (text: string, x: number, top: boolean) => {
     ctx.save();
-    ctx.scale(w / width, h / height);
-    ctx.font = 'bold ' + (height < 95 ? 10 : 12) + 'px monospace';
+
+    ctx.font = (h < 95 ? 11 : 13) + 'px ' + style.fontFamily;
     ctx.shadowColor = '#030916';
     ctx.shadowBlur = 4;
-    ctx.fillText(text, (x * width) / w, top ? 15 : height - 6);
+    ctx.fillText(text, x, top ? 13 : h - 4);
     ctx.restore();
   };
   caption(mask & flags.station ? 'CALM' : 'FRONT', centre, true);
   for (const [i, x] of landings.entries())
     if (ports & (1 << i)) {
-      ctx.fillStyle = '#deefff';
-      ctx.fillRect(px(x) - 1, y(x) - 44, 2, 44);
-      ctx.fillRect(px(x), y(x) - 44, 14, 9);
+      ctx.fillStyle = ink;
+      ctx.fillRect(px(x) - 0.7, y(x) - 16, 1.4, 16);
+      ctx.fillRect(px(x), y(x) - 16, 7, 4);
     }
   for (const [i, x] of points.entries())
     if (mask & (1 << i) || known(x)) {
       ctx.save();
       ctx.translate(px(x), y(x));
       ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = mask & (1 << i) ? '#96ffe3' : '#637e91';
-      ctx.fillRect(-6, -6, 12, 12);
+      ctx.fillStyle = mask & (1 << i) ? mint : color('--t-muted');
+      ctx.fillRect(-2.5, -2.5, 5, 5);
       ctx.restore();
     }
   const mark = (x: number, colour: string, dir: number) => {
     const at = px(x);
-    const top = y(x) - dir * 17;
+    const top = y(x) - dir * 6;
     ctx.fillStyle = colour;
     ctx.beginPath();
     ctx.moveTo(at, top);
-    ctx.lineTo(at - label * 0.5, top - label * dir);
-    ctx.lineTo(at + label * 0.5, top - label * dir);
+    ctx.lineTo(at - 5, top - 8 * dir);
+    ctx.lineTo(at + 5, top - 8 * dir);
     ctx.fill();
   };
-  mark(focus, '#ffcd70', 1);
-  if (position !== undefined) mark(position, '#e0ffff', -1);
-  ctx.fillStyle = '#d5efff';
+  if (focus !== undefined) mark(focus, gold, 1);
+  if (position !== undefined) mark(position, ink, -1);
+  ctx.fillStyle = ink;
   caption(position === undefined ? 'START' : 'SHIP', px(land), false);
 }

@@ -64,7 +64,7 @@
   opacity: 0;
   pointer-events: none;
 }
-.field__hud[data-idle] .ui-btn {
+.field__hud[data-idle] button {
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -81,7 +81,7 @@
 .atlas__samples {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--control-gap);
 }
 .field__top,
 .field__bottom {
@@ -97,7 +97,7 @@
 .field__actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--stack-gap);
 }
 .field__telemetry {
   min-width: 0;
@@ -127,20 +127,20 @@
   cursor: pointer;
   pointer-events: auto;
   border: 0;
-  min-height: 44px;
+  min-height: var(--control-size);
   text-align: left;
   align-content: center;
   font-family: inherit;
-  padding-left: clamp(15px, 2cqw, 30px);
+  padding: 0;
   flex: none;
 }
 .field__score strong {
   font: 700 17px/1.1 var(--f-label);
-  color: #ffdc95;
+  color: var(--t-gold);
   letter-spacing: 0.075em;
 }
 .field__score small {
-  color: #c3d6e8;
+  color: var(--t-secondary);
   font-size: 12px;
   letter-spacing: 0.07em;
 }
@@ -186,7 +186,7 @@
     }
     .field__drive .ui-btn:where(:not(.ui-btn--primary)) {
       --cut: 0px;
-      --edge: transparent;
+
       --fill: transparent;
       --sheen: 0;
     }
@@ -199,7 +199,7 @@
       place-items: center;
       padding: 3px 5px;
       min-width: 20px;
-      border: 1px solid color-mix(in srgb, currentColor 46%, transparent);
+      background: color-mix(in srgb, currentColor 12%, transparent);
       border-radius: 4px;
       opacity: 0.8;
       font: 12px/1 var(--f-mono);
@@ -208,7 +208,7 @@
   }
 }
 .field__hud .ui-btn {
-  gap: 8px;
+  gap: var(--control-gap);
 }
 .field__drive .ui-btn:active {
   --fill: #84edff;
@@ -232,7 +232,7 @@
   margin-bottom: 3px;
 }
 .field__panel {
-  gap: 12px;
+  gap: var(--stack-gap);
   max-width: 470px;
   line-height: 1.45;
   overflow-y: auto;
@@ -347,7 +347,7 @@
     padding-left: 12px;
   }
   .field__telemetry {
-    gap: 12px;
+    gap: var(--stack-gap);
   }
   .field__top strong {
     font-size: 15px;
@@ -356,7 +356,7 @@
     font-size: 10px;
   }
   .field__actions {
-    gap: 8px;
+    gap: var(--control-gap);
   }
   .field__actions .ui-btn,
   .field__actions .ui-btn:first-child {
@@ -364,7 +364,7 @@
     padding: 0 10px;
     --fs: 13px;
     letter-spacing: 0.5px;
-    min-height: 44px;
+    min-height: var(--control-size);
   }
   .field__note,
   .field .radio {
@@ -373,7 +373,7 @@
     font-size: 14px;
   }
   .field__drive .ui-btn {
-    min-height: 44px;
+    min-height: var(--control-size);
   }
   .field__bottom {
     bottom: 8px;
@@ -469,7 +469,7 @@
   padding: clamp(14px, 2.3cqw, 32px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--stack-gap);
   min-width: 0;
 }
 .atlas__entry .radio {
@@ -535,7 +535,7 @@
 }
 .field__instrument {
   display: grid;
-  gap: 12px;
+  gap: var(--stack-gap);
 }
 .field__tones .ui-btn {
   padding-inline: 3px;
@@ -588,7 +588,7 @@
 @container layer (max-width:440px) {
   .field__panel {
     --sheet-pad: 15px;
-    gap: 8px;
+    gap: var(--control-gap);
     font-size: 15px;
   }
   .field__kit span {
@@ -606,16 +606,14 @@
     text-align: center;
   }
 }
+.field__score kbd {
+  margin-left: 6px;
+}
 .field__score:hover strong,
 .field__score:focus-visible strong {
-  color: #b4faff;
+  color: var(--c-cyan-bright);
 }
-.field__score:focus-visible {
-  outline: 2px solid #89eaff;
-}
-.field__hud[data-immersive] .field__bearing {
-  display: none;
-}
+
 .field__hud[data-immersive] .field__bottom {
   justify-content: flex-end;
 }
@@ -625,7 +623,7 @@
 .atlas__log > p {
   font-size: 16px;
   line-height: 1.35;
-  color: #c3d6e8;
+  color: var(--t-secondary);
   margin: 4px 0 8px;
 }
 @container layer (max-height:479px) {
@@ -637,9 +635,21 @@
     font-size: 13px;
   }
 }
-.field__title p {
-  margin-top: 8px;
+.field__title strong {
   color: var(--t-gold);
+}
+.field__title p,
+.field__title strong {
+  text-shadow:
+    0 1px 3px #010613,
+    0 1px 8px #010613,
+    0 0 15px #010613;
+}
+.field__title p {
+  margin: 8px auto;
+  max-width: 52ch;
+  color: var(--t-primary);
+  text-wrap: balance;
 }
 .field[data-celebrating] .radio {
   top: auto;
@@ -657,8 +667,11 @@
   left: 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+}
+.echo__flight .ui-btn--primary {
+  grid-column: 1/-1;
 }
 .echo__flight p {
   grid-column: 1/-1;
@@ -669,4 +682,39 @@
 }
 .echo__flight[hidden] {
   display: none;
+}
+
+@container layer (max-height:520px) {
+  .field[data-echo] .field__title,
+  .field[data-celebrating] .field__title {
+    top: 3%;
+  }
+  .field[data-echo] .echo__flight {
+    bottom: var(--pad);
+    width: min(100% - 244px, 480px);
+    gap: 6px;
+  }
+  .echo__flight p {
+    font-size: 14px;
+    padding: 5px;
+  }
+  .field[data-echo] .field__skip {
+    max-width: 100px;
+    --fs: 12px;
+  }
+  .field[data-celebrating] .radio {
+    bottom: 62px;
+  }
+}
+
+@container layer (max-height:520px) and (max-width:510px) {
+  .field[data-echo] .echo__flight {
+    width: calc(100% - 130px);
+    left: 12px;
+    transform: none;
+  }
+  .echo__flight .ui-btn {
+    padding: 0 5px;
+    --fs: 12px;
+  }
 }

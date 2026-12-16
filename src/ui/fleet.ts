@@ -1,3 +1,4 @@
+import { journalGoals, worlds } from '@/config/discoveries';
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
 import { liveries, mastery, paintHull, paintAvailable } from '@/config/mastery';
 import { PLAYER_CONFIG } from '@/config/playerConfig';
@@ -49,6 +50,7 @@ export function openFleet(options: FleetOptions) {
   list.append(...cards);
   let discipline = options.refit?.discipline;
   function preview(hull: ShipHullSpec) {
+    detail.scrollTop = 0;
     const unlocked = isShipHullUnlocked(hull.id);
     const { count, paint } = mastery(hull.id);
     cards.forEach((card, i) => card.setAttribute('aria-pressed', String(roster[i] === hull)));
@@ -111,9 +113,9 @@ export function openFleet(options: FleetOptions) {
       key.disabled = !paintAvailable(i, count);
       key.title =
         i === 4
-          ? 'Complete seven planets in the Explorer’s Journal'
+          ? 'Complete ' + journalGoals.dawn + ' planets in the Explorer’s Journal'
           : i === 3
-            ? 'Recover all 14 surface recordings'
+            ? 'Recover all ' + worlds + ' surface recordings'
             : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
       key.hidden = i >= 3 && key.disabled;
       return key;

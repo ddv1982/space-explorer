@@ -5,7 +5,7 @@
   width: 50px;
   height: 50px;
   pointer-events: auto;
-  border: 1px solid #87ffe1;
+  border: 0;
   background: #052132e6;
   color: #97ffea;
   cursor: pointer;
@@ -22,7 +22,6 @@
 .signature:disabled {
   background: #061322d9;
   color: #b1c8da;
-  border-color: #41698a;
 }
 .signature.running,
 .signature:focus-visible {

@@ -3,7 +3,7 @@ import { surfaces } from '../src/config/surfaces';
 import { site, flags, allDiscoveries } from '../src/config/discoveries';
 import { charted, chartRegion, logRegion, readAtlas, paintUnlocked, finishes } from '../src/config/atlas';
 import { SurveyTools, pin, cell, explored } from '../src/systems/exploration/surveyTools';
-import { groups } from '../src/systems/exploration/journal';
+import { groups, markerAt, navigate, clue } from '../src/systems/exploration/journal';
 import { guidance } from '../src/systems/exploration/guidance';
 import { fieldTrip } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
@@ -109,12 +109,12 @@ test('a nearby fork takes priority over an unrelated mineral, including after pa
     points = route(1),
     trip = fieldTrip(rover.world, points[site.station], false);
   rover.relocate(2300);
-  expect(guidance(journey, points, flags.first, 12, trip)).toMatchObject({
+  expect(guidance({ journey, points, mask: flags.first, hour: 12, trip })).toMatchObject({
     action: 'hint',
     hint: 'Veil of glass  ◀ 30 m',
   });
   rover.relocate(2000);
-  expect(guidance(journey, points, flags.first, 12, trip).action).toBe('enter');
+  expect(guidance({ journey, points, mask: flags.first, hour: 12, trip }).action).toBe('enter');
 });
 test('legacy landings, new Atlas entries and campaign claims remain independent after reload', () => {
   expect(charted(0)).toBe(1);
@@ -149,13 +149,17 @@ test('the journal covers every flag and guides a pinned relay through both prere
   const tools = new SurveyTools(j, 0),
     points = route(1),
     trip = fieldTrip(rover.world, points[site.station], false);
+  const context = { world: rover.world, journey: j, mask: 0, points, trip };
+  expect(markerAt(points[site.relay], context)).toBe(site.relay);
+  expect(navigate(site.relay, context).at).toBe(points[site.first]);
+  for (const fork of j.plan.forks) expect(markerAt(fork, context)).toBe(site.wonder);
   pin(1, site.relay);
   for (const id of [site.first, site.second, site.relay]) {
     const mask = (1 << id) - 1;
     rover.relocate(0);
-    expect(guidance(j, points, mask, 12, trip, undefined, mask, tools).hint).toContain(rover.world.names[id]);
+    expect(guidance({ journey: j, points, mask, hour: 12, trip, tools }).hint).toContain(rover.world.names[id]);
     rover.relocate(points[id]);
-    expect(guidance(j, points, mask, 12, trip, undefined, mask, tools)).toMatchObject({ action: 'site', index: id });
+    expect(guidance({ journey: j, points, mask, hour: 12, trip, tools })).toMatchObject({ action: 'site', index: id });
     tools.recover(id);
   }
   expect(tools.pin).toBeUndefined();
@@ -165,6 +169,34 @@ test('the journal covers every flag and guides a pinned relay through both prere
   expect(cell(rover.x - circumference)).toBe(cell(rover.x));
 });
 
+test('the return leg and active side trail follow the current objective', () => {
+  const rover = new Rover(surfaces[0], cargo([])),
+    journey = new Journey(rover),
+    points = route(1);
+  const state = {
+    journey,
+    world: rover.world,
+    points,
+    hour: 12,
+    mask: 0,
+    trip: fieldTrip(rover.world, points[site.station], false),
+    tools: new SurveyTools(journey, 0),
+  };
+  expect(guidance(state).distance).toBe(points[site.first]);
+  pin(1, site.homecoming);
+  for (const x of [600, 300]) {
+    rover.relocate(x);
+    journey.step(0.05, 12, quiet);
+  }
+  expect(guidance(state).hint).toContain('◀ 30 m');
+  pin(1);
+  rover.relocate(journey.plan.forks[0]);
+  journey.enter();
+  rover.relocate(journey.goal);
+  journey.step(0.5, 12, quiet);
+  expect(clue(site.wonder, state)).toBe(journey.plan.steps[1][2]);
+});
+
 test('each species responds to its own clue with starter equipment and forgets a missed encounter', () => {
   for (const [i, world] of surfaces.entries()) {
     const rover = new Rover(world, cargo([])),
@@ -172,7 +204,7 @@ test('each species responds to its own clue with starter equipment and forgets a
     const tools = new SurveyTools(j, 0),
       points = route(i + 1),
       trip = fieldTrip(world, points[site.station], false);
-    const guide = () => guidance(j, points, 0, 12, trip, undefined, 0, tools).action;
+    const guide = () => guidance({ journey: j, points, mask: 0, hour: 12, trip, tools }).action;
     rover.relocate(j.habitat);
     tools.update(0, 12);
     expect(guide(), world.event).toBe('hint');
@@ -185,7 +217,9 @@ test('each species responds to its own clue with starter equipment and forgets a
         brake: false,
         lift: 0,
       });
-      tools.update(0.05, behaviour === 'nocturnal' ? 0 : 12);
+      const hour = behaviour === 'nocturnal' ? 0 : 12;
+      j.step(0.05, hour, quiet);
+      tools.update(0.05, hour);
     }
     expect(guide(), world.event).toBe('study');
     rover.relocate(0);

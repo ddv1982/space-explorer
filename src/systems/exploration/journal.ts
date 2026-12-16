@@ -1,9 +1,9 @@
-import { flags, links, site, type Site } from '@/config/discoveries';
+import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
 import { trails } from '@/config/trails';
 import { regions } from '@/config/regions';
 import { trips } from '@/config/fieldTrips';
 import { minerals, type Surface } from '@/config/surfaces';
-import { offsetTo, siteName } from './survey';
+import { offsetTo, siteName, regionAt } from './survey';
 import type { Journey } from './journey';
 import type { FieldTripState } from './fieldTrip';
 
@@ -13,13 +13,13 @@ export const groups = [
   { name: 'Achievements', items: [site.circuit, site.homecoming] },
 ] as const;
 export const milestones = [
-  [1, 'Explorer rover paint'],
-  [3, 'Long-range scanner'],
-  [5, 'Kestrel recording'],
-  [7, 'Dawn ship paint'],
-  [10, 'Ancient guidance · reveal the terrain'],
-  [13, 'Solenne coordinates'],
-  [14, 'Oriole · The missing day'],
+  [journalGoals.explorer, 'Explorer rover paint'],
+  [journalGoals.scanner, 'Long-range scanner'],
+  [journalGoals.recording, 'Kestrel recording'],
+  [journalGoals.dawn, 'Dawn ship paint'],
+  [journalGoals.navigation, 'Ancient guidance · reveal the terrain'],
+  [journalGoals.coordinates, 'Solenne coordinates'],
+  [journalGoals.oriole, 'Oriole · The missing day'],
 ] as const;
 
 export function title(world: Surface, id: Site) {
@@ -40,7 +40,7 @@ export function title(world: Surface, id: Site) {
   }
 }
 
-export function entryText(world: Surface, id: Site, mask: number) {
+function entryText(world: Surface, id: Site, mask: number) {
   const plan = trails[world.event],
     region = regions[world.event],
     trip = trips[world.event];
@@ -99,18 +99,55 @@ export const encounters = {
   ancient: 'Hold Scan to answer their call.',
 };
 
-export function destination(id: Site, j: Journey, points: number[], trip: FieldTripState) {
-  if (id === site.wildlife) return j.habitat;
-  if (id === site.wonder) {
-    if (j.onTrail) return j.goal;
-    const [a, b] = j.plan.forks;
-    return Math.abs(offsetTo(j.rover.x, a)) <= Math.abs(offsetTo(j.rover.x, b)) ? a : b;
-  }
-  if (id === site.station && trip.progress < 1) return trip.x;
-  return points[id] ?? j.rover.landing;
+interface RouteContext {
+  world: Surface;
+  points: number[];
+  mask: number;
+  journey?: Journey;
+  trip?: FieldTripState;
 }
 
-export function prerequisite(id: Site, mask: number): Site {
-  if (id !== site.relay || (mask & links) === links) return id;
-  return mask & flags.first ? site.second : site.first;
+// Markers describe places. Navigation can lead to a prerequisite or a moving signal instead.
+export function markerAt(x: number, { world, points, journey }: RouteContext) {
+  const plan = trails[world.event];
+  const places = [...points, ...plan.forks, journey?.habitat ?? plan.habitat, journey?.rover.landing ?? 0];
+  const index = places.reduce(
+    (best, at, i) => (Math.abs(offsetTo(x, at)) < Math.abs(offsetTo(x, places[best])) ? i : best),
+    0
+  );
+  return index < points.length
+    ? (index as Site)
+    : index < points.length + 2
+      ? site.wonder
+      : index === points.length + 2
+        ? site.wildlife
+        : site.homecoming;
+}
+
+export function navigate(entry: Site, { world, points, mask, journey: j, trip }: RouteContext) {
+  const id = entry === site.relay && (mask & links) !== links ? (mask & flags.first ? site.second : site.first) : entry;
+  const plan = trails[world.event],
+    from = j?.rover.x ?? 0;
+  let at = points[id] ?? j?.rover.landing ?? 0;
+  if (id === site.wildlife) at = j?.habitat ?? plan.habitat;
+  if (id === site.wonder) {
+    const [a, b] = plan.forks;
+    at = j?.onTrail ? j.goal : Math.abs(offsetTo(from, a)) <= Math.abs(offsetTo(from, b)) ? a : b;
+  }
+  if (id === site.station && trip) at = trip.x;
+  const landing = id === site.circuit || id === site.homecoming;
+  const region = regions[world.event][regionAt(at)];
+  return { id, at, distance: offsetTo(from, at), region, landing };
+}
+
+export function clue(id: Site, ctx: RouteContext) {
+  const { journey: j, trip } = ctx;
+  if (id === site.station && trip && trip.progress < 1) return trip.clue;
+  if (id === site.wonder && j?.onTrail && !j.completed) return j.current[2];
+  if (id === site.circuit && j?.restarting) return 'Cross your landing to restart the circuit.';
+  if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
+    return (
+      'Return to your landing lights and ' + (j.rover.spec.lift ? 'dock' : 'board') + '. Recall skips this achievement.'
+    );
+  return entryText(ctx.world, id, ctx.mask);
 }

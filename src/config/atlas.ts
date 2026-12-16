@@ -1,12 +1,12 @@
 import { createStoredPreference } from '@/storage/storedPreference';
-import { flags, original, site, allDiscoveries } from './discoveries';
+import { flags, original, site, allDiscoveries, worlds, journalGoals } from './discoveries';
 import { surveysFound } from './expedition';
 
-// Three generations of journals retain their exact localStorage layouts.
+// Merge per-planet bitsets, including discoveries from older releases.
 // Read once per view, and merge concurrent changes before writing a single key.
-function journal(key: string, limit: number) {
+export function planetJournal(key: string, limit: number) {
   const store = createStoredPreference('space-explorer.' + key + '.v1', (value) =>
-    Array.from({ length: 14 }, (_, i) => {
+    Array.from({ length: worlds }, (_, i) => {
       const bits: unknown = Array.isArray(value) ? value[i] : 0;
       return typeof bits === 'number' && Number.isInteger(bits) && bits >= 0 && bits <= limit ? bits : 0;
     })
@@ -26,9 +26,9 @@ function journal(key: string, limit: number) {
     },
   };
 }
-const landmarks = journal('atlas', original);
-const regions = journal('regional', 3);
-const horizons = journal('horizons', 63);
+const landmarks = planetJournal('atlas', original);
+const regions = planetJournal('regional', 3);
+const horizons = planetJournal('horizons', 63);
 export const atlas = landmarks.read;
 
 export function surveyTotal(book: number[]) {
@@ -73,7 +73,7 @@ const paint = createStoredPreference('space-explorer.roverPaint.v1', (v) =>
 );
 export function paintUnlocked(i: number, { ports, total, completed }: Atlas) {
   const finish = finishes[i];
-  if (finish?.name === 'Explorer') return completed >= 1;
+  if (finish?.name === 'Explorer') return completed >= journalGoals.explorer;
   return finish?.name === 'Horizon' ? ports.includes(7) : !!finish && finish.required <= total;
 }
 export function roverPaint(book: Atlas) {

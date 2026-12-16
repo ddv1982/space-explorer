@@ -8,7 +8,7 @@
   padding: 0.42em 1.3em 0.42em 0.55em;
   background: linear-gradient(98deg, #061121f2, #061426df 74%, #06142670);
   border-left: 2px solid var(--signal);
-  color: #f0f8ff;
+  color: var(--t-primary);
   font: 500 clamp(17px, 2.1cqw, 27px)/1.22 var(--f-label);
   text-shadow: 0 1px 3px #010613;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.55em), calc(100% - 0.55em) 100%, 0 100%);

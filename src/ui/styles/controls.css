@@ -1,18 +1,15 @@
-/* ---------- shapes: keys, cards and panels share one cut-corner outline ---------- */
+/* ---------- shapes: borderless keys and cards follow the panel silhouette ---------- */
 
 .ui-btn,
 .ui-card,
 .ui-frame {
   --cut: 10px;
   --pad-y: 0px;
-  --edge: var(--key-edge);
   --fill: var(--key-fill);
   --sheen: 0.025;
 }
 
-.ui-btn::before,
 .ui-btn::after,
-.ui-card::before,
 .ui-card::after,
 .ui-frame::before,
 .ui-frame::after {
@@ -28,8 +25,6 @@
  * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
  * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
  */
-.ui-btn::before,
-.ui-card::before,
 .ui-frame::before {
   z-index: -1;
   box-sizing: border-box;
@@ -57,13 +52,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--stack-gap);
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control-size);
   padding: 0 12px;
   border: 0;
   background: none;
-  color: #d9eeff;
+  color: var(--t-key);
   font: 700 var(--fs, 16px) / 1 var(--f-label);
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -72,68 +67,66 @@
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  filter: var(--glow, none);
 }
 
 .ui-btn--primary {
-  --edge: rgb(191 246 255 / 0.9);
   --fill: rgb(91 216 255 / 0.94);
   --sheen: 0.1;
-  --glow: drop-shadow(0 0 3px rgb(191 246 255 / calc(0.45 * var(--ui-glow))));
   color: var(--c-ink);
 }
 
 .ui-btn[aria-pressed='true'],
 .ui-btn[aria-pressed='true']:enabled:hover {
-  --edge: var(--selected-edge);
   --fill: var(--selected-fill);
   --sheen: 0;
-  color: var(--t-primary);
+  color: var(--selected-edge);
 }
-.ui-btn[aria-pressed='true']::after {
-  background:
-    linear-gradient(var(--selected-edge), var(--selected-edge)) center bottom / 54% 3px no-repeat,
-    var(--fill);
-}
-
 .ui-btn--danger {
-  --edge: rgb(255 117 111 / 0.55);
   --fill: rgb(44 15 25 / 0.7);
   color: #ffe1dc;
 }
 
 .ui-btn:disabled {
-  --edge: rgb(58 76 94 / 0.4);
   --fill: rgb(10 16 26 / 0.5);
   --sheen: 0;
-  --glow: none;
   color: var(--t-muted);
   cursor: default;
 }
 
 @media (hover: hover) {
   .ui-btn:enabled:hover {
-    --edge: var(--c-cyan-bright);
     --fill: var(--key-hover);
-    --glow: drop-shadow(0 0 3px rgb(111 180 224 / calc(0.6 * var(--ui-glow))));
   }
 
   .ui-btn--primary:enabled:hover {
-    --edge: #fff;
     --fill: var(--c-cyan-bright);
-    --glow: drop-shadow(0 0 4px rgb(191 246 255 / calc(0.7 * var(--ui-glow))));
   }
 
   .ui-btn--danger:enabled:hover {
-    --edge: #ffc0bd;
     --fill: rgb(90 31 42 / 0.92);
-    --glow: drop-shadow(0 0 3px rgb(255 117 111 / calc(0.5 * var(--ui-glow))));
   }
 }
 
-.ui-btn:focus-visible,
-.ui-tab:focus-visible,
-.ui-focus:focus-visible,
+/* Keyboard focus remains visible on both bright and dark fills. */
+.ui-layer button:focus-visible,
+.ui-layer a.ui-btn:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+.ui-btn:focus-visible:not(.ui-btn--primary) {
+  --fill: var(--key-focus);
+}
+.ui-btn--primary:focus-visible {
+  --fill: var(--c-cyan-bright);
+}
+@media (forced-colors: active) {
+  .ui-layer button:focus-visible,
+  .ui-layer a.ui-btn:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
 .ui-slider input:focus-visible {
   outline: 2px solid var(--c-cyan-bright);
   outline-offset: 2px;

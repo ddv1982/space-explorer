@@ -6,7 +6,7 @@ import {
   PAUSE_BUTTON_SIZE,
   createControlKey,
   createSwapControlKey,
-  createSwapHintRing,
+  createSwapHintArrow,
   setControlKeyVisible,
   drawPause,
   drawSwap,
@@ -22,7 +22,7 @@ const PAUSE_BUTTON_RIGHT_INSET = 22;
 const SWAP_BUTTON_GAP = 14;
 /** The charge bar redraws in steps, not every frame. */
 const SWAP_CHARGE_STEPS = 20;
-/** The hint ring sits this far outside the swap key and breathes over one period. */
+/** Duration of one fade of the swap hint. */
 const SWAP_HINT_PULSE_MS = 700;
 
 /**
@@ -50,9 +50,9 @@ export class MobileControls {
   /** Special-gun charge, in `SWAP_CHARGE_STEPS` (the full count = full). */
   private swapChargeStep: number = SWAP_CHARGE_STEPS;
   private swapPressPending: boolean = false;
-  /** A ring pulses around the swap key until the player first uses it (sector 3). */
+  /** An arrow pulses beside the swap key until the player first uses it (sector 3). */
   private swapHint: boolean = false;
-  private swapHintRing: Phaser.GameObjects.Image | null = null;
+  private swapHintArrow: Phaser.GameObjects.Image | null = null;
   private swapHintPulse: Phaser.Tweens.Tween | null = null;
   private readonly drag = new TouchDragController();
 
@@ -104,7 +104,7 @@ export class MobileControls {
     this.pauseKey.hitArea.on('pointerdown', this.handlePauseButtonDown, this);
     this.swapKey = createSwapControlKey(scene);
     this.swapKey.hitArea.on('pointerdown', this.handleSwapButtonDown, this);
-    this.swapHintRing = createSwapHintRing(scene);
+    this.swapHintArrow = createSwapHintArrow(scene);
 
     scene.input.on('pointerdown', this.handlePointerDown);
     scene.input.on('pointermove', this.handlePointerMove);
@@ -133,7 +133,7 @@ export class MobileControls {
     this.swapKey?.barFill.destroy();
     this.swapKey?.hitArea.destroy();
     this.swapHintPulse?.remove();
-    this.swapHintRing?.destroy();
+    this.swapHintArrow?.destroy();
 
     this.scene = null;
     this.pauseKey = null;
@@ -147,7 +147,7 @@ export class MobileControls {
     this.swapChargeStep = SWAP_CHARGE_STEPS;
     this.swapPressPending = false;
     this.swapHint = false;
-    this.swapHintRing = null;
+    this.swapHintArrow = null;
     this.swapHintPulse = null;
   }
 
@@ -217,7 +217,7 @@ export class MobileControls {
   /**
    * Shows the swap button only while there is a gun to swap (sector 3 on), with the special-gun charge
    * along its foot: amber and draining while a special gun is out, cyan and refilling on Lance. `hint`
-   * pulses a ring around it to point it out.
+   * pulses an arrow beside the key.
    */
   setGunChargeState(gun: MainGunId | null, charge: number, hint: boolean, homeGun: MainGunId = 'lance'): void {
     if (hint !== this.swapHint) {
@@ -291,19 +291,19 @@ export class MobileControls {
     const swapVisible = pauseVisible && this.swapAvailable && !this.blocked;
     setControlKeyVisible(this.pauseKey, pauseVisible, pauseVisible && !this.blocked);
     setControlKeyVisible(this.swapKey, swapVisible, swapVisible);
-    this.swapHintRing?.setVisible(swapVisible && this.swapHint);
+    this.swapHintArrow?.setVisible(swapVisible && this.swapHint);
   }
 
-  /** The hint ring breathes while shown; with reduced motion it holds still. */
+  /** The hint arrow breathes while shown; with reduced motion it holds still. */
   private syncSwapHintPulse(): void {
-    const ring = this.swapHintRing;
-    if (!ring || !this.scene) return;
+    const arrow = this.swapHintArrow;
+    if (!arrow || !this.scene) return;
     this.swapHintPulse?.remove();
     this.swapHintPulse = null;
-    ring.setAlpha(1);
+    arrow.setAlpha(1);
     if (!this.swapHint || prefersReducedMotion()) return;
     this.swapHintPulse = this.scene.tweens.add({
-      targets: ring,
+      targets: arrow,
       alpha: { from: 1, to: 0.3 },
       duration: SWAP_HINT_PULSE_MS,
       ease: 'Sine.easeInOut',
@@ -353,7 +353,7 @@ export class MobileControls {
   private updateKeyVisuals(): void {
     this.updatePauseButtonVisual();
     this.updateSwapButtonVisual();
-    this.swapHintRing?.setPosition(this.pauseButtonX, this.swapButtonY);
+    this.swapHintArrow?.setPosition(this.pauseButtonX - PAUSE_BUTTON_SIZE / 2 - 9, this.swapButtonY);
   }
 
   private updatePauseButtonVisual(): void {

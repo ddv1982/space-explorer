@@ -178,12 +178,10 @@
 }
 .menu__launch .ui-btn {
   --fill: linear-gradient(110deg, #ffdf96, #ffa54e);
-  --edge: #fff2c4;
   --sheen: 0;
-  --glow: drop-shadow(0 2px 12px #ffae4044);
 }
 .menu__status[data-tone='idle'] {
-  color: #a7c7df;
+  color: var(--t-muted);
 }
 
 .menu__tools .ui-btn {
@@ -194,14 +192,14 @@
 }
 .menu__tools .menu__flights {
   flex: 1.24;
-  color: #98eaff;
+  color: var(--t-signal);
 }
 
 .menu-hulls {
   flex: none;
   width: min(100%, 420px);
   margin-bottom: 10px;
-  color: #d6ebff;
+  color: var(--t-secondary);
   text-shadow: 0 1px 5px #000;
 }
 
@@ -210,8 +208,7 @@
   --cut: 7px;
   --pad-y: 4px;
   --fill: #041326e8;
-  --edge: #62ddff;
-  color: #90f2ff;
+  color: var(--t-signal);
   width: 100%;
   letter-spacing: 1px;
   padding: 0 3px;

@@ -6,7 +6,7 @@
   overflow-y: auto;
   --pad: 28px;
   --title-size: 36px;
-  --tab-h: 40px;
+
   --row-h: 60px;
   --row-gap: var(--control-gap);
   display: grid;
@@ -29,7 +29,7 @@
 .pause__header {
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid rgb(var(--c-cyan-rgb) / 0.2);
+  border-bottom: 1px solid var(--rule);
 }
 
 .pause__title {
@@ -85,7 +85,6 @@
   height: var(--row-h);
   padding: 0 10px 0 14px;
   --sheen: 0;
-  --edge: rgb(var(--c-cyan-rgb) / 0.6);
   --fill: rgb(13 42 74 / 0.78);
 }
 .pause-system__title {
@@ -182,7 +181,7 @@
   .pause {
     --pad: 14px;
     --title-size: 22px;
-    --tab-h: 32px;
+
     --row-gap: 4px;
     --row-h: clamp(32px, (min(174px, 100cqh - 148px) - 8px) / 3, 56px);
   }
@@ -214,7 +213,6 @@
   @container layer (min-width: 452px) {
     .pause {
       --title-size: 26px;
-      --tab-h: 38px;
     }
 
     .pause__header {
@@ -252,7 +250,6 @@
 }
 
 .pause-resonance {
-  --edge: #57fcd36b;
   --fill: #083032de;
   position: relative;
   isolation: isolate;
@@ -262,14 +259,14 @@
   gap: 4px;
   padding: 8px 14px;
   min-height: min(60px, var(--row-h));
-  color: #caf4ea;
+  color: var(--t-success-light);
   font-size: 14px;
   letter-spacing: 0.4px;
   line-height: 1.2;
 }
 
 .pause-resonance strong {
-  color: #85ffdc;
+  color: var(--t-success);
   font: 14px var(--f-mono);
   letter-spacing: 0.9px;
 }
@@ -291,7 +288,7 @@
     height: max(44px, var(--row-h) - 6px);
   }
   .pause-resonance {
-    min-height: 44px;
+    min-height: var(--control-size);
     padding-block: 4px;
   }
   .pause__hull,

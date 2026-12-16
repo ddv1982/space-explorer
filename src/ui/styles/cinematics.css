@@ -7,7 +7,7 @@
   justify-content: space-between;
   padding: clamp(14px, 3.8cqh, 40px) max(clamp(16px, 4cqw, 70px), 50cqw - 910px);
   background: linear-gradient(#010819bb, transparent 26%, transparent 73%, #010715ed);
-  color: #f0f8ff;
+  color: var(--t-primary);
   text-shadow: 0 2px 6px #000b;
 }
 .crossing header,
@@ -15,11 +15,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--stack-gap);
 }
 .crossing small,
 .crossing__hint {
-  color: #a4efff;
+  color: var(--c-cyan-bright);
   font: 400 clamp(11px, 1.15cqw, 15px)/1.3 var(--f-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -38,11 +38,11 @@
 .crossing__action {
   pointer-events: auto;
   cursor: pointer;
-  color: #e9fcff;
+  color: var(--t-primary);
   border: 1px solid #93d8f780;
   background: #051224dd;
   padding: 0 18px;
-  min-height: 44px;
+  min-height: var(--control-size);
   font: 700 15px var(--f-label);
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -86,7 +86,7 @@
   font: 400 clamp(10px, 1.05cqw, 14px)/1.2 var(--f-mono);
   max-width: 35cqw;
   letter-spacing: 0.12em;
-  color: #b6ffff;
+  color: var(--c-cyan-bright);
   text-transform: uppercase;
   text-shadow:
     0 1px 3px #010613,
@@ -119,7 +119,7 @@
   right: 4%;
   bottom: 3%;
   display: flex;
-  gap: 12px;
+  gap: var(--stack-gap);
 }
 .end-title {
   position: absolute;
@@ -129,7 +129,7 @@
   text-wrap: balance;
 }
 .end-title small {
-  color: #ffda95;
+  color: var(--t-gold);
   font: 400 clamp(12px, 1.22cqw, 20px)/1.6 var(--f-mono);
   letter-spacing: 0.19em;
   text-transform: uppercase;
