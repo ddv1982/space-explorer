@@ -6,7 +6,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
-import { front, west, east, queuePlate } from './surface/plates';
+import { plates, plateUrl } from './surface/plates';
 import { queueFilm } from './passage/vista';
 import { key } from './surface/key';
 import { planetaryAtlas } from './surface/atlas';
@@ -42,7 +42,11 @@ function populate(
         world &&
         data.regions?.[world.event] &&
         data.trips?.[world.event]?.steps?.length &&
-        data.trails?.[world.event]?.species &&
+        data.trails?.[world.event]?.steps?.length &&
+        data.trails[world.event].forks?.length === 2 &&
+        data.trails[world.event].wings?.length === 3 &&
+        data.trails[world.event].props?.length &&
+        data.trails[world.event].relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
         world.samples?.every((k) => data.minerals?.[k])
     )
@@ -69,7 +73,6 @@ interface Entry {
   home?: boolean;
 }
 const assets = [
-  front,
   'surface-relics',
   'surface-vehicle',
   'surface-scenery',
@@ -85,7 +88,7 @@ export class SurfaceScene extends Phaser.Scene {
   private closeAtlas?: () => void;
   private hull!: ShipHullId;
   private level = 0;
-  private remote = false;
+  private landing: Region = 0;
   private choosing = false;
   private release: string[] = [];
   private carry: string[] = [];
@@ -97,7 +100,7 @@ export class SurfaceScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const run = entry.bay || entry.orbit;
     this.level = run ? state.level : (entry.level ?? 0);
-    this.remote = entry.region === 2;
+    this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.origin && entry.region === undefined;
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
@@ -129,6 +132,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.release = [
       ...assets,
       'surface-species',
+      'surface-viaduct',
       'surface-ground',
       'surface-wheel',
       'passage',
@@ -140,9 +144,8 @@ export class SurfaceScene extends Phaser.Scene {
     this.release.push(...this.carry);
     this.carry = [];
     queueFilm(this, this.hull);
-    this.release.push(east, west);
-    queuePlate(this, this.level, 1);
-    queuePlate(this, this.level, this.remote ? 2 : 0);
+    this.release.push(...plates);
+    this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');
@@ -224,7 +227,7 @@ export class SurfaceScene extends Phaser.Scene {
     }
     if (
       !this.cache.text.exists('landscape') ||
-      [...assets, this.remote ? east : west].some((key) => !this.textures.exists(key))
+      [...assets, plates[this.landing]].some((key) => !this.textures.exists(key))
     ) {
       return unavailable();
     }

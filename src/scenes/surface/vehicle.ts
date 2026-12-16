@@ -1,3 +1,4 @@
+import { trails } from '@/config/trails';
 import { rockFace } from './ground';
 import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
@@ -52,6 +53,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const height = (126 * body.frame.realHeight) / body.frame.realWidth;
   const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
   const gear = scene.add.graphics().setDepth(6.9);
+  let lastX = NaN,
+    lastY = NaN,
+    lastAngle = NaN,
+    lastZoom = NaN,
+    lastBase = NaN,
+    lastRise = NaN;
   const light = (tint: number) =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(8);
   const lamp = light(0xffdd94),
@@ -66,7 +73,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   let trailTracks: ReturnType<typeof tireTracks> | undefined;
   // The Omega relay shows a projected trail ahead of the actual tyres.
   const forecast =
-    world.event === 'gravity'
+    trails[world.event].path === 'inversion'
       ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
       : [];
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
@@ -78,7 +85,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setTint(world.colour);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
-  const ridge = world.event === 'gravity' ? rockFace(scene, rover) : undefined;
+  const ridge = trails[world.event].path === 'inversion' ? rockFace(scene, rover) : undefined;
   const carriage = ridge
     ? scene.add.container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim]).setDepth(7)
     : undefined;
@@ -98,7 +105,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     const deploying = (1 - deploy) * 165;
     const px = (x - left - deploying) * z,
       py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
-    const floor = terrain(world, x);
+    const floor = rover.surface(x);
     const angle = spec.lift ? -tilt * direction : -tilt;
     const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body
@@ -155,8 +162,23 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       .setDisplaySize((120 + dusk * 95) * z, 13 * z)
       .setRotation(angle)
       .setAlpha(deploy * 0.65);
-    gear.clear();
-    if (deploy > 0) {
+    const dirty =
+      deploy !== 1 ||
+      lastX !== px ||
+      lastY !== py ||
+      lastAngle !== angle ||
+      lastZoom !== z ||
+      lastBase !== base ||
+      lastRise !== rise ||
+      speed !== 0;
+    if (dirty) gear.clear();
+    if (deploy > 0 && dirty && wheels.length) {
+      lastX = px;
+      lastY = py;
+      lastAngle = angle;
+      lastZoom = z;
+      lastBase = base;
+      lastRise = rise;
       gear.lineStyle((crawler ? 24 : 7) * z, 0x101522);
       const wheelY = (i: number) =>
         base -

@@ -1,3 +1,4 @@
+import { trails } from '@/config/trails';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { circumference, landings, longitude, offsetTo, route } from './survey';
@@ -55,6 +56,13 @@ function getProfile(world: Surface) {
 
 export function terrain(world: Surface, x: number) {
   return getProfile(world).sample(longitude(x));
+}
+// The viaduct eases into the main road at both ends. Physics and
+// the visible road sample the same raised profile.
+export function deckHeight(world: Surface, x: number) {
+  const [a, b] = trails[world.event].forks;
+  const u = Math.min(1, Math.max(0, Math.min(x - a, b - x) / 650));
+  return u * u * (3 - 2 * u) * (88 + 12 * Math.sin((x - a) * 0.008));
 }
 export function scenery(world: Surface) {
   return getProfile(world).plants;

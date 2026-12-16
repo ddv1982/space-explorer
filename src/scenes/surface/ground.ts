@@ -142,6 +142,9 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     return relief(scene, rover, plants, pads);
   }
   const draw = rockFace(scene, rover);
+  const projection = { left: 0, base: 0, z: 0 };
+  let lastWidth = 0,
+    lastDay = NaN;
   const tile = surfaces.indexOf(world);
   const props = plants.map(({ x, size }) => {
     const support = terrain(world, x);
@@ -150,6 +153,17 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   });
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     draw(left, base, z, light, deploy);
+    light.coverGround(Math.min(1, (base + 130 * z) / scene.scale.height));
+    if (
+      projection.left === left &&
+      projection.base === base &&
+      projection.z === z &&
+      lastWidth === scene.scale.width &&
+      lastDay === light.day
+    )
+      return projection;
+    lastWidth = scene.scale.width;
+    lastDay = light.day;
     const span = scene.scale.width / z;
     for (const { sprite, x, y, size } of props) {
       const offset = offsetTo(left, x);
@@ -160,6 +174,9 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
           .setPosition(offset * z, base - y * z)
           .setDisplaySize(size * z, size * z);
     }
-    return { left, base, z };
+    projection.left = left;
+    projection.base = base;
+    projection.z = z;
+    return projection;
   };
 }

@@ -8,6 +8,8 @@ uniform sampler2D uSky;
 uniform sampler2D uFlow;
 uniform sampler2D uStone;
 uniform float uTunnel;
+uniform float uCovered;
+uniform float uCave;
 uniform vec4 uTrail; // side trail intensity, world, memory, longitude
 uniform sampler2D uFront;
 uniform vec4 uRegion; // blend and first flow row, eruption intensity, volcanic world
@@ -118,6 +120,8 @@ vec3 landscape(sampler2D art, float row, vec2 p) {
 
 void main(){
   vec2 uv=outTexCoord;
+  // The opaque 2D floor covers everything below its deepest possible sample.
+  if(1.-uv.y>uCovered){gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec2 p=uv*uView.xy+uView.zw;
   float a=smoothstep(.28,.72,uRegion.x+uv.x*.62);
   float row=uRegion.y, next=mod(row+1.,3.);
@@ -159,7 +163,7 @@ void main(){
       float spray=texture2D(uStone,vec2(at.x*2.7,uv.y*.19+t*.12)).r;
       c=mix(c,vec3(.5,.91,1.)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
     }
-    if(world==1.||world==7.||world==10.||world==3.){
+    if(uCave>.5){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
       vec3 mineral=world==3.?vec3(1.,.28,.04):vec3(.25,.87,1.);
       c*=.43+.32*awake;

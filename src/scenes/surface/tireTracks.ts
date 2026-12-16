@@ -1,7 +1,6 @@
 import { longitude, offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Rover } from '@/systems/exploration/rover';
-import { terrain } from '@/systems/exploration/terrain';
 
 const spacing = 8;
 const halfTread = 3;
@@ -29,7 +28,7 @@ export function tireTracks(scene: Phaser.Scene, rover: Rover) {
     printed.add(x);
     const a = x - halfTread;
     const b = x + halfTread;
-    section.ink.lineBetween(a - start, 3 - terrain(rover.world, a), b - start, 3 - terrain(rover.world, b));
+    section.ink.lineBetween(a - start, 3 - rover.surface(a), b - start, 3 - rover.surface(b));
   }
 
   return (left: number, base: number, zoom: number, grounded: boolean, visible: boolean, erosion: number) => {

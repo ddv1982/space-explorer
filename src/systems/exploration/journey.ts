@@ -1,27 +1,34 @@
 import type { Rover } from './rover';
+import { flags } from '@/config/discoveries';
+import { trails } from '@/config/trails';
 import { circumference, offsetTo } from './survey';
-import { phase } from './fieldTrip';
+import { hours, phase } from './fieldTrip';
 
-export const forks = [2000, 5300];
-export const refuge = -900;
-export const heart = (forks[0] + forks[1]) / 2;
-export const spires = [heart - 270, heart, heart + 270];
-
-// A circuit counts signed travel from the landing, in either direction.
-// Shortcuts may return to the pad but cannot substitute for driving the loop.
+const range = 152;
 export class Journey {
   private start = 0;
   private measuring = true;
   private leftHome = false;
   private entered = 0;
-  private chime = -1;
-  private direction = 0;
   private held = 0;
+  private stage = 0;
   wideView = false;
   onTrail = false;
-  completed = false;
   lapped = false;
-  constructor(readonly rover: Rover) {}
+  readonly plan;
+  readonly heart: number;
+  habitat: number;
+  constructor(
+    readonly rover: Rover,
+    hour = 12
+  ) {
+    this.plan = trails[rover.world.event];
+    this.heart = (this.plan.forks[0] + this.plan.forks[1]) / 2;
+    this.habitat = this.refuge(hour);
+  }
+  private refuge(hour: number) {
+    return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
+  }
   get home() {
     return offsetTo(this.rover.x, this.rover.landing);
   }
@@ -29,15 +36,34 @@ export class Journey {
     return this.leftHome && Math.abs(this.home) < 120;
   }
   get fork() {
-    return forks.findIndex((x) => Math.abs(this.rover.x - x) < 155);
+    const [a, b] = this.plan.forks;
+    return Math.abs(this.rover.x - a) < 155 ? 0 : Math.abs(this.rover.x - b) < 155 ? 1 : -1;
   }
-  get guest() {
-    return Math.abs(this.rover.x - refuge) < 185;
+  open(hour: number, mask: number) {
+    return !this.plan.opens || !!(mask & flags.wonder) || this.plan.opens === hours[phase(hour)].toLowerCase();
   }
   get inside() {
-    return this.onTrail
-      ? Math.max(0, Math.min(1, (this.rover.x - forks[0]) / 480, (forks[1] - this.rover.x) / 480))
-      : 0;
+    const [a, b] = this.plan.forks;
+    return this.onTrail ? Math.max(0, Math.min(1, (this.rover.x - a) / 480, (b - this.rover.x) / 480)) : 0;
+  }
+  get completed() {
+    return this.stage === this.plan.steps.length;
+  }
+  get current() {
+    return this.plan.steps[this.stage];
+  }
+  stepX(i: number) {
+    const [offset, action] = this.plan.steps[i];
+    return this.heart + (action !== 'note' && this.entered === 1 ? -offset : offset);
+  }
+  get goal() {
+    return this.completed ? this.heart : this.stepX(this.stage);
+  }
+  get inRange() {
+    return Math.abs(this.rover.x - this.goal) < range;
+  }
+  get canListen() {
+    return this.onTrail && this.current?.[1] === 'listen' && this.inRange;
   }
   shortcut() {
     this.measuring = false;
@@ -46,17 +72,48 @@ export class Journey {
   enter() {
     this.entered = this.fork;
     this.onTrail = true;
-    this.held = 0;
-    this.chime = -1;
-    this.completed = false;
+    this.stage = this.held = 0;
     this.rover.speed = 0;
     this.rover.direction = this.entered ? -1 : 1;
+    this.rover.bridge = this.plan.path === 'bridge';
   }
   leave() {
     this.onTrail = false;
+    this.rover.bridge = false;
+  }
+  private ready(hour: number) {
+    const { speed, cruiseSpeed, altitude, coasting } = this.rover;
+    switch (this.current[1]) {
+      case 'stop':
+        return Math.abs(speed) < 10;
+      case 'boost':
+        return Math.abs(speed) > cruiseSpeed * 1.2;
+      case 'drift':
+        return coasting && Math.abs(speed) > 15 && Math.abs(speed) < cruiseSpeed;
+      case 'climb':
+        return altitude > 28;
+      case 'descend':
+        return altitude < -5;
+      case 'note':
+        return true;
+      case 'listen':
+        return false;
+      default:
+        return this.current[1] === hours[phase(hour)].toLowerCase();
+    }
+  }
+  advance(ring: (i: number) => void) {
+    const [offset, action] = this.current;
+    ring(action === 'note' ? Math.sign(offset) + 1 : this.stage);
+    this.stage++;
+    this.held = 0;
+    return this.completed ? 'wonder' : 'next';
   }
   step(dt: number, hour: number, ring: (i: number) => void) {
-    const { x, travel, world, speed, altitude, cruiseSpeed } = this.rover;
+    const { x, travel } = this.rover;
+    // The local clock guides the flock even with motion disabled. Changing
+    // the hour shifts the habitat along a safe stretch of road.
+    this.habitat = this.refuge(hour);
     if (Math.abs(this.home) > 500) this.leftHome = true;
     if (!this.measuring && Math.abs(this.home) < 35) {
       this.start = travel + this.home;
@@ -67,65 +124,14 @@ export class Journey {
       return 'circuit';
     }
     if (!this.onTrail) return;
-    if (x < forks[0] - (this.entered === 0 ? 165 : 0) || x > forks[1] + (this.entered === 1 ? 165 : 0)) {
+    const [a, b] = this.plan.forks;
+    if (x < a - (this.entered === 0 ? 165 : 0) || x > b + (this.entered === 1 ? 165 : 0)) {
       this.leave();
       return 'exit';
     }
     if (this.completed) return;
-    const still = Math.abs(speed) < 12;
-    const coast = !still && Math.abs(speed) < cruiseSpeed * 1.1;
-    const boosted = Math.abs(speed) > cruiseSpeed * 1.2;
-    const clock = phase(hour);
-    let ready = false;
-    if (world.event === 'choir') {
-      const index = spires.findIndex((at) => Math.abs(x - at) < 76);
-      if (index < 0 || index === this.chime) return;
-      ring(index);
-      if (this.chime === 1 && index === 1 + this.direction && this.direction !== 0) ready = true;
-      this.direction = index === 1 && this.chime >= 0 ? index - this.chime : 0;
-      this.chime = index;
-    } else {
-      const near = Math.abs(x - heart) < 390;
-      if (near)
-        switch (world.event) {
-          case 'shoal':
-          case 'clock':
-          case 'beacon':
-            ready = still;
-            break;
-          case 'leviathan':
-          case 'nursery':
-            ready = coast;
-            break;
-          case 'gravity':
-          case 'embers':
-            ready = boosted;
-            break;
-          case 'windows':
-            ready = clock === 2;
-            break;
-          case 'sails':
-            ready = clock === 1;
-            break;
-          case 'garden':
-            ready = altitude < -5;
-            break;
-          case 'suns':
-            ready = clock === 2 && still;
-            break;
-          case 'migration':
-            ready = altitude > 25;
-            break;
-          case 'dawn':
-            ready = clock === 0;
-            break;
-        }
-      this.held = ready ? this.held + dt : 0;
-      ready = this.held >= 0.65;
-    }
-    if (ready) {
-      this.completed = true;
-      return 'wonder';
-    }
+    this.held = this.inRange && this.ready(hour) ? this.held + dt : 0;
+    const action = this.current[1];
+    if (this.held >= (action === 'note' ? 0.01 : action === 'drift' ? 0.22 : 0.45)) return this.advance(ring);
   }
 }

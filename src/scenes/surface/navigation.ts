@@ -3,20 +3,21 @@ import { prefersReducedMotion } from '@/utils/device';
 import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import type Phaser from 'phaser';
-import { charted } from '@/config/horizons';
-import { regionalMask } from '@/config/atlas';
+import { site, links } from '@/config/discoveries';
+import { readAtlas, charted } from '@/config/atlas';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { regions, type Region } from '@/config/regions';
 import { surfaces } from '@/config/surfaces';
 import { forecast } from '@/systems/weather/forecast';
-import { surfacePoints } from '@/systems/exploration/rewards';
+import { pointsFor, surfacePoints } from '@/systems/exploration/rewards';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { h, measureInGame } from '@/ui/dom';
 import { createPlanet } from '../shared/orbit';
 import { approachShip } from '../passage/vista';
 import { trips } from '@/config/fieldTrips';
 import type { ShipHullId } from '@/config/shipHulls';
+import { plateUrl } from './plates';
 import { key } from './key';
 import './navigation.css';
 
@@ -42,9 +43,10 @@ export function navigation(
   craft.place(0, 0, 0, 0, 0, 0);
   const curtain = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12).setVisible(false);
   const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
-  const journal = regionalMask(level);
+  const snapshot = readAtlas();
+  const journal = snapshot.all[level - 1];
   const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : journal;
-  const ports = charted(level, journal | mask);
+  const ports = snapshot.ports[level - 1] | charted(mask);
   const title = getLevelConfig(level).planetName;
   const map = h('div', { className: 'approach__map', 'aria-label': 'Select a region on ' + title, role: 'group' });
   const options = h('div', { className: 'approach__options' });
@@ -75,7 +77,7 @@ export function navigation(
   function show(i: Region) {
     if (i === shown) return;
     shown = i;
-    const url = i === 0 ? '/assets/surfaces/' + level + '.webp' : '/assets/regions/' + level + '-' + i + '.webp';
+    const url = plateUrl(level, i);
     preview.style.backgroundImage = 'linear-gradient(0deg,#020b19e8,transparent 70%),url(' + url + ')';
     caption.textContent = plan[i];
     markers.forEach(({ item, marker, n }) => {
@@ -115,17 +117,18 @@ export function navigation(
     });
     button.textContent = 'Fly to ' + plan[i];
     const goal = [world.names[0], trips[world.event].name, world.names[2]][i];
-    const bit = [1, 32, 4][i];
+    const id = [site.first, site.station, site.relay] as const;
+    const bit = 1 << id[i];
     summary.textContent =
       (mask & bit ? '✓ ' : '') +
       goal +
       '  ·  ' +
       (mask & bit
         ? 'Surveyed'
-        : i === 2 && (mask & 3) !== 3
+        : i === 2 && (mask & links) !== links
           ? 'Needs two links'
           : state
-            ? '+' + [200, 500, 400][i] + ' points'
+            ? '+' + pointsFor[id[i]] + ' points'
             : 'Atlas discovery');
   }
   function place(i: number) {

@@ -1,3 +1,4 @@
+import { network } from '@/config/discoveries';
 import { hasSurvey, surveyBit, surveysFound } from '@/config/expedition';
 import { getTotalLevels } from '@/config/LevelsConfig';
 import type { PlayerStateData } from '../PlayerState';
@@ -39,7 +40,7 @@ export function allied(rescues: number, truce = false) {
 // Only this flight's repairs count. A relay and a weather station on the
 // same planet still give the fleet a single point on the network.
 function routeHistory(state: History) {
-  const stations = state.fieldwork?.claims.filter((mask) => mask & (4 | 32)).length ?? 0;
+  const stations = state.fieldwork?.claims.filter((mask) => mask & network).length ?? 0;
   let fold = false;
   for (let sector = 1; sector < getTotalLevels(); sector++) {
     if (hasSurvey(state.passages ?? 0, surveyBit(sector, 2))) {

@@ -1,3 +1,4 @@
+import { flags } from '@/config/discoveries';
 import { CROSSINGS } from '@/config/crossings';
 import { EXPEDITION, hasSurvey, surveyBit, surveysFound } from '@/config/expedition';
 import { flightDetails } from '@/config/flightDetails';
@@ -73,7 +74,7 @@ export function flightLog(state: PlayerStateData) {
   for (let level = state.level; level >= 1; level--) {
     const add = (title: string, detail: string) => entries.push({ level, title, detail });
     const crew = rescueCall(level, 0);
-    if ((state.fieldwork?.claims[level - 1] ?? 0) & 32)
+    if ((state.fieldwork?.claims[level - 1] ?? 0) & flags.station)
       add(CROSSINGS[level - 1].name, 'Weather station restored. The port is guiding ships home.');
     if (state.rescues && state.rescues & (1 << (level - 1))) {
       add(crew ? story.voices[crew].name : 'Civilian transport', 'Escorted to safety.');

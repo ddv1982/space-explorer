@@ -1,3 +1,4 @@
+import { flags } from '@/config/discoveries';
 import { returnFleet } from './passage/returnFleet';
 import { passageContacts } from './passage/contacts';
 import Phaser from 'phaser';
@@ -53,7 +54,7 @@ export class PassageScene extends Phaser.Scene {
     }
     const vista = createVista(this, level, route, runSeed, destination.planet, home);
     const fleet = home ? returnFleet(this, state, vista.motion) : undefined;
-    if ((state.fieldwork?.claims[level - 1] ?? 0) & 32) vista.relight();
+    if ((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) vista.relight();
     const pilot = createPilot(this);
     const ship = approachShip(this, state.hull);
     const station = filmImage(this, 4, -2);
@@ -162,7 +163,8 @@ export class PassageScene extends Phaser.Scene {
             const current = getPlayerState(this.registry);
             state.score = current.score;
             const newlyLit =
-              !((state.fieldwork?.claims[level - 1] ?? 0) & 32) && (current.fieldwork?.claims[level - 1] ?? 0) & 32;
+              !((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) &&
+              (current.fieldwork?.claims[level - 1] ?? 0) & flags.station;
             state.fieldwork = current.fieldwork;
             if (newlyLit) {
               vista.relight();

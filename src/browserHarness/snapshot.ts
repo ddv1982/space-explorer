@@ -36,6 +36,7 @@ export interface BrowserHarnessSnapshot {
     x: number;
     y: number;
     active: boolean;
+    visible: boolean;
     hasBody: boolean;
     rotation: number;
     tintMode: number | null;
@@ -70,6 +71,7 @@ function createObjectSnapshot(child: Phaser.GameObjects.GameObject): ObjectSnaps
     x?: number;
     y?: number;
     active?: boolean;
+    visible?: boolean;
     body?: unknown;
     rotation?: number;
     tintMode?: number;
@@ -84,6 +86,7 @@ function createObjectSnapshot(child: Phaser.GameObjects.GameObject): ObjectSnaps
     x: textured.x ?? 0,
     y: textured.y ?? 0,
     active: textured.active ?? true,
+    visible: textured.visible ?? true,
     hasBody: Boolean(textured.body),
     rotation: textured.rotation ?? 0,
     tintMode: textured.tintMode ?? null,
