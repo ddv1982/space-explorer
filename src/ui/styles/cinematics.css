@@ -37,7 +37,9 @@
 }
 .crossing__action {
   --fs: 15px;
-  padding-inline: 18px;
+  flex: none;
+  min-width: clamp(110px, 16cqw, 158px);
+  padding-inline: var(--stack-gap);
 }
 .crossing__action:disabled {
   visibility: hidden;
@@ -46,7 +48,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: #82e8ff;
+  background: var(--key-edge-hover);
   transform-origin: left;
 }
 .crossing .radio:not([hidden]) + .crossing__caption {
@@ -88,7 +90,8 @@
     flex-basis: 100%;
   }
   .crossing__action {
-    padding-inline: 12px;
+    --fs: 14px;
+    padding-inline: 8px;
   }
 }
 

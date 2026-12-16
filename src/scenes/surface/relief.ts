@@ -152,6 +152,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     tint: ash ? 0xff9637 : wet ? 0xb7eaff : 0xe6ba97,
     zone: { x: 0.23, y: 0.04, z: 0.13 },
   });
+  // Compile the particle program during descent, before the first thrust.
+  if (!rover.spec.lift) spray.emitParticle(1, 0, -200, 0);
   let then = 0;
   const geometry = stoneGeometry(world);
   const rand = createSeededRandom(surface.title + ' rim');
@@ -241,16 +243,16 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       lastMask === mask &&
       lighting.flash < 0.001 &&
       Math.abs(lastSun - lighting.sun) < 0.002;
-    quiet = settled ? quiet + 1 : 0;
-    if (quiet > 150 && held < 3) {
-      held++;
+    const now = scene.time.now;
+    if (!settled || !quiet) quiet = now;
+    if (now - quiet > 2500 && now - held < 65) {
       if (!stillFrame.visible) {
         world.setVisible(false);
         stillFrame.setDisplaySize(w, h).setVisible(true);
       }
       return projection;
     }
-    held = 0;
+    held = now;
     if (stillFrame.visible) {
       stillFrame.setVisible(false);
       world.setVisible(true);
@@ -295,10 +297,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     world.normalStrength = lighting.detail ? 0.56 : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;
-    spray.visible = lighting.detail && then > 0;
+    spray.visible = !rover.spec.lift && lighting.detail && then > 0;
     if (spray.visible && dt > 0) {
       spray.setPosition(x - rover.direction * 0.34, y + 0.04, 0.07);
-      spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && !rover.spec.lift && rover.y < y * 100 + 10;
+      spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < y * 100 + 10;
       spray.active = true;
       spray.update(dt);
       spray.active = false;

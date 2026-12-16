@@ -47,6 +47,7 @@ function createRuntime(level: number, systems: Partial<ShipSystems> = {}) {
     },
   };
   const scene = {
+    scale: { width: 1280, height: 720 },
     registry,
     add: {
       image: () => {

@@ -25,12 +25,12 @@ async function measureControls(page: import('@playwright/test').Page) {
   });
 }
 
-test('inertial flight slides to rest and stays normalized at 60 and 120 Hz', async ({
+test('inertial flight slides to rest and stays normalized at 60, 90, 120 and 144 Hz', async ({
   page,
   assertNoBrowserErrors,
 }) => {
   const result = await measureControls(page);
-  expect(result).toHaveLength(3);
+  expect(result).toHaveLength(5);
   for (const item of result) {
     expect(item.physicsMoves).toBe(item.physicsHz);
     expect(item.movingFrames).toBeGreaterThanOrEqual(item.updateHz - 2);

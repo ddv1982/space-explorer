@@ -1,7 +1,8 @@
+import { frameTiming } from './frameTiming';
 import Phaser from 'phaser';
 
 /** Draw calls, shader compiles and frame times since the last reset, for performance guardrails. */
-export interface RenderStats {
+export type RenderStats = ReturnType<ReturnType<typeof frameTiming>['read']> & {
   frames: number;
   maxDrawCalls: number;
   /** Draw calls of the 95th-percentile frame, so one spike does not hide the typical cost. */
@@ -11,7 +12,7 @@ export interface RenderStats {
   slowFrames: number;
   verySlowFrames: number;
   maxFrameMs: number;
-}
+};
 
 const SLOW_FRAME_MS = 20;
 const VERY_SLOW_FRAME_MS = 33;
@@ -36,15 +37,17 @@ export function createRenderStatsProbe(game: Phaser.Game) {
   let slowFrames = 0;
   let verySlowFrames = 0;
   let maxFrameMs = 0;
-  let installed = false;
+  let timing: ReturnType<typeof frameTiming>;
 
   const install = (): void => {
-    if (installed) return;
+    if (timing) return;
     const renderer = game.renderer;
     if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) {
       throw new Error('Render stats need the WebGL renderer');
     }
     const gl = renderer.gl as CountedContext;
+    timing = frameTiming(gl);
+    game.events.on(Phaser.Core.Events.PRE_STEP, timing.begin);
     for (const method of DRAW_METHODS) {
       const original = gl[method] as ((...args: unknown[]) => void) | undefined;
       if (typeof original !== 'function') continue;
@@ -62,6 +65,7 @@ export function createRenderStatsProbe(game: Phaser.Game) {
       drawCallsThisFrame = 0;
     });
     game.events.on(Phaser.Core.Events.POST_RENDER, () => {
+      timing.end();
       frameDrawCalls.push(drawCallsThisFrame);
       const now = performance.now();
       if (lastFrameAt !== null) {
@@ -72,13 +76,13 @@ export function createRenderStatsProbe(game: Phaser.Game) {
       }
       lastFrameAt = now;
     });
-    installed = true;
   };
 
   return {
     /** Starts (or restarts) counting from the next frame. */
-    reset: (): void => {
+    reset: (hz = 60): void => {
       install();
+      timing.reset(hz);
       frameDrawCalls = [];
       shaderCompiles = 0;
       lastFrameAt = null;
@@ -87,8 +91,10 @@ export function createRenderStatsProbe(game: Phaser.Game) {
       maxFrameMs = 0;
     },
     read: (): RenderStats => {
+      install();
       const sorted = [...frameDrawCalls].sort((a, b) => a - b);
       return {
+        ...timing.read(),
         frames: frameDrawCalls.length,
         maxDrawCalls: sorted[sorted.length - 1] ?? 0,
         p95DrawCalls: percentile(sorted, 0.95),

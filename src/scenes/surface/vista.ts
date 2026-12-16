@@ -1,3 +1,4 @@
+import { castShadow } from './shadow';
 import { regionalLife } from './regionalLife';
 import { overlook } from './overlook';
 import { trailArt } from './trailArt';
@@ -47,6 +48,7 @@ export function surfaceVista(
   const landscape: LandscapeState = {};
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
+  const shipShadow = castShadow(scene, rover, pilot.image, true);
   if (!bay) pilot.image.setTint(hullTint(hull));
   const drive = vehicle(scene, rover, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
@@ -54,8 +56,9 @@ export function surfaceVista(
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
   const scenery = trailArt(scene, tools, ports);
-  const ramp = scene.add.graphics().setDepth(5.5);
-  const mooring = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(6.1);
+  const underglow = rover.spec.lift
+    ? null
+    : scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(Phaser.BlendModes.ADD).setDepth(5.5);
   const veil = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12);
   return (
     time: number,
@@ -91,9 +94,9 @@ export function surfaceVista(
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
-    const resonance = skyEvent(time, eventTime, travel);
+    const resonance = skyEvent(time, eventTime, travel, journey.inside);
     const away = inside || journey.onTrail;
-    life(light, travel, resonance, away);
+    life(light, resonance, away);
     creatures(light, travel, away || resonance > 0);
     scenery(left, base, z, light, mask, inside);
     lookout(left, base, z, light, away || deploy < 1);
@@ -118,28 +121,20 @@ export function surfaceVista(
       0.86 * (1 - descent),
       away ? 0 : flying ? 1 - Math.min(1, deploy * 3) : visible
     );
-    const welcome = away ? 0 : deploy * (1 - ease((distance / z - 150) / 360));
-    const padX = (rover.landing - left) * z;
-    const padY = base - terrain(world, rover.landing) * z;
-    ramp.clear();
-    mooring.setVisible(welcome > 0);
-    if (welcome > 0) {
-      const gold = journey.lapped ? 0xffcd6e : 0x82eaff;
-      const x = flying ? padX : shipX;
-      mooring
-        .setPosition(x, padY - (flying ? 3 : 50) * z)
-        .setDisplaySize(78 * z, 28 * z)
-        .setTint(gold)
-        .setAlpha(0.86 * welcome);
-      ramp.lineStyle(3 * z, gold, welcome);
-      for (const side of [-1, 1]) ramp.lineBetween(padX + side * 64 * z, padY, padX + side * 64 * z, padY - 12 * z);
-      if (!flying) {
-        const open = ease(welcome);
-        const end = x + 92 * z * open;
-        ramp.lineStyle(8 * z, 0x293848, welcome).lineBetween(x, padY - 28 * z, end, padY);
-        ramp.lineStyle(1.7 * z, gold, welcome).lineBetween(x, padY - 31 * z, end, padY - 3 * z);
-      }
-    }
+    shipShadow(
+      base,
+      z,
+      light,
+      site + ((1 - descent) * w * 0.36) / z,
+      (shipSize * 0.23) / z,
+      ((1 - descent) * h * 0.55) / z
+    );
+    // The light belongs to the parked hull, never to an empty patch of road.
+    underglow
+      ?.setPosition(shipX, shipY + shipSize * 0.225)
+      .setDisplaySize(shipSize * 0.94, shipSize * 0.16)
+      .setTint(journey.lapped ? 0xffcd6e : 0x84eaff)
+      .setAlpha(pilot.image.alpha * deploy * (0.82 - 0.39 * light.day));
     const veilAlpha = 1 - ease(arrival * 5);
     veil.setVisible(veilAlpha > 0.001);
     if (veil.visible) veil.setDisplaySize(w, h).setAlpha(veilAlpha);

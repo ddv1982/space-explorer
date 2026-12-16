@@ -107,6 +107,13 @@ export const SFX = {
   lanceShot: playerShot(735, 236, 0.115),
   scatterShot: playerShot(662, 208, 0.1),
   seekersShot: playerShot(718, 258, 0.11),
+  approach: {
+    layers: [note(830, 0, 0.07, 0.5, 'triangle'), note(1245, 0.078, 0.095, 0.45)],
+    gain: 0.11,
+    variants: 1,
+    jitter: 0,
+    maxVoices: 1,
+  },
   helperShot: {
     layers: [
       { source: 'triangle', freq: [1250, 720], sweepRate: 2, attack: 0.002, decay: 0.07, gain: 0.6 },

@@ -101,6 +101,7 @@ function createFiringHarness(chainMultiplier: number) {
     picketTurrets: { update: () => {} },
     grazeSurge: { update: () => {} },
     shipSystems: {
+      wingman: null,
       getSystems: () => ({ support: null, late: null }),
       getGun: () => null,
       getHomeGun: () => 'lance',

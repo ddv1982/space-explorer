@@ -1,10 +1,12 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { pausedCanvas } from '../shared/pausedCanvas';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Region } from '@/config/regions';
 import { audioManager } from '@/systems/AudioManager';
 import { nextHour } from '@/systems/exploration/fieldTrip';
 import type { controls } from './controls';
 import { instrument } from './instruments';
+import { h } from '@/ui/dom';
 import { key } from './key';
 import { postcard, showPanel } from './panels';
 import { sightPanel } from './sightPanel';
@@ -20,33 +22,13 @@ export function createFieldMenus(
   tools: SurveyTools,
   actions: { idle(): void; clearNotice(): void; redraw(): void }
 ) {
-  const { game, scale } = scene;
-  function freeze() {
-    game.pause();
-  }
-  // Resizing the backing canvas clears its pixels. Reproject the frozen
-  // world once, without running a simulation tick behind the menu.
-  function repaint() {
-    if (visit.mode !== 'panel') return;
-    actions.redraw();
-    if (game.isPaused) {
-      game.events.once(Phaser.Core.Events.POST_RENDER, freeze);
-      game.resume();
-    }
-  }
-  scale.on(Phaser.Scale.Events.RESIZE, repaint);
-  function resume() {
-    game.events.off(Phaser.Core.Events.POST_RENDER, freeze);
-    game.resume();
-  }
-  function destroy() {
-    scale.off(Phaser.Scale.Events.RESIZE, repaint);
-    resume();
-  }
+  const { pause, resume, destroy } = pausedCanvas(scene, () => {
+    if (visit.mode === 'panel') actions.redraw();
+  });
   function suspend() {
     actions.idle();
     visit.mode = 'panel';
-    freeze();
+    pause();
   }
 
   function panel(name: string, ...parts: HTMLElement[]) {
@@ -125,5 +107,21 @@ export function createFieldMenus(
     }
   }
 
-  return { suspend, panel, restore, photo, tune, sight, destroy };
+  function exitTrail(leave: () => void) {
+    const { journey } = tools;
+    if (journey.completed || !journey.stepsDone) {
+      hud.clear();
+      return leave();
+    }
+    panel(
+      'Exit ' + journey.plan.name + '?',
+      h('p', {}, 'Leaving now resets your progress on this trail. Your discoveries are safe.'),
+      key('Stay on trail', restore, 'ui-btn--primary'),
+      key('Return to main route', () => {
+        restore();
+        leave();
+      })
+    );
+  }
+  return { exitTrail, suspend, panel, restore, photo, tune, sight, destroy };
 }

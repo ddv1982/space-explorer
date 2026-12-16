@@ -1,3 +1,4 @@
+import { surveysFound } from '@/config/expedition';
 import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
 import { trails } from '@/config/trails';
 import { regions } from '@/config/regions';
@@ -85,8 +86,8 @@ function entryText(world: Surface, id: Site, mask: number) {
         : 'Circle the planet in either direction in one visit. A pass skips part of the road. Cross your landing to start a fresh lap after a shortcut.';
     case site.homecoming:
       return done
-        ? 'You returned to the landing lights under your own power.'
-        : 'Travel over 50 m away, then return to your landing lights and choose ' +
+        ? 'You returned to the landing site under your own power.'
+        : 'Travel over 50 m away, then return to your landing site and choose ' +
             (world.vehicle === 'Nomad' || world.vehicle === 'Atlas' ? 'Board' : 'Dock') +
             '. Recall skips this achievement.';
   }
@@ -151,7 +152,23 @@ export function clue(id: Site, ctx: RouteContext) {
   if (id === site.circuit && j?.restarting) return 'Cross your landing to restart the circuit.';
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
     return (
-      'Return to your landing lights and ' + (j.rover.spec.lift ? 'dock' : 'board') + '. Recall skips this achievement.'
+      'Return to your landing site and ' + (j.rover.spec.lift ? 'dock' : 'board') + '. Recall skips this achievement.'
     );
   return entryText(ctx.world, id, ctx.mask);
+}
+
+export function routeLegend(id: Site, context: RouteContext, precise: boolean, ports: number) {
+  const j = context.journey;
+  const { distance, region } = navigate(id, context);
+  const progress = j
+    ? Math.round(j.circuitProgress * 100) + '% of this lap'
+    : 'Landing sites ' + surveysFound(ports) + '/3';
+  if (!precise) return 'Search   ·   ' + region + '   ·   ' + progress;
+  let bearing =
+    Math.abs(distance) < 10
+      ? 'At target'
+      : (distance < 0 ? 'West' : 'East') + ' ' + Math.round(Math.abs(distance) / 10) + ' m';
+  if (id === site.homecoming && !(context.mask & flags.homecoming) && j && !j.departed) bearing = 'Travel 50 m out';
+  if (id === site.circuit && !j?.restarting) bearing = 'Either direction';
+  return (j ? '▼ Target   ▲ You' : '▼ Target') + '   ·   ' + bearing + '   ·   ' + progress;
 }

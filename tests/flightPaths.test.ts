@@ -1,4 +1,12 @@
-import { combatWidth, encounterWidth, flightInset, flightX, movementBuffer } from '../src/utils/flightFrame';
+import {
+  companionX,
+  outsideFlightArea,
+  combatWidth,
+  encounterWidth,
+  flightInset,
+  flightX,
+  movementBuffer,
+} from '../src/utils/flightFrame';
 import { expect, test } from 'bun:test';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
 import { getTotalLevels } from '../src/config/LevelsConfig';
@@ -98,4 +106,21 @@ test('scenery can grow beyond combat without moving flight bearings apart', () =
     if (size.width <= 1024) expect(inset).toBe(0);
   }
   expect(flightX({ width: 5120, height: 1440 }, 0.71) - 2560).toBeCloseTo(flightX(full, 0.71) - 1720);
+});
+
+test('both companion shots start in bounds when hugging either edge', () => {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+    { width: 3440, height: 1440 },
+  ]) {
+    const edge = 12 - movementBuffer(size);
+    for (const pilot of [edge, combatWidth(size) - edge]) {
+      for (const offset of [-46, 34]) {
+        const gun = companionX(size, pilot, offset);
+        expect(outsideFlightArea(size, gun, 300, 0)).toBe(false);
+        expect(Math.abs(gun - pilot)).toBeGreaterThanOrEqual(Math.abs(offset));
+      }
+    }
+  }
 });

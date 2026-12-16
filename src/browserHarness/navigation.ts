@@ -13,6 +13,13 @@ function requireActiveScene(game: Phaser.Game): Phaser.Scene {
 }
 
 export function createBrowserHarnessNavigation(game: Phaser.Game) {
+  async function routeFrom(active: Phaser.Scene, key: string) {
+    await ensureSceneRegistered(active, key);
+    active.scene.start(key);
+    // A forced transition from Pause needs one game step to drain Phaser's scene queue.
+    if (game.isPaused) game.resume();
+  }
+
   return {
     showPlanetIntermission: async (level: number) => {
       const normalizedLevel = Math.floor(level);
@@ -25,15 +32,12 @@ export function createBrowserHarnessNavigation(game: Phaser.Game) {
         score: Math.max(state.score, 8_000),
         currentHp: Math.max(state.currentHp, 5),
       });
-      await ensureSceneRegistered(activeScene, 'PlanetIntermission');
-      activeScene.scene.start('PlanetIntermission');
+      await routeFrom(activeScene, 'PlanetIntermission');
       return { level: normalizedLevel, planetName: levelConfig.planetName };
     },
     route: async (key: string) => {
       if (!ROUTABLE_SCENES.has(key)) throw new Error(`Browser harness cannot route to scene: ${key}`);
-      const activeScene = requireActiveScene(game);
-      await ensureSceneRegistered(activeScene, key);
-      activeScene.scene.start(key);
+      await routeFrom(requireActiveScene(game), key);
     },
   };
 }

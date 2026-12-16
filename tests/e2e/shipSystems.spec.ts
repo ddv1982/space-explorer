@@ -114,7 +114,6 @@ async function wingmanDrones(page: Page): Promise<number> {
 }
 
 async function openPause(page: Page, isMobile: boolean): Promise<void> {
-  // Phaser only sees Escape if it is still held on a game frame, so hold it until the panel shows.
   if (isMobile) await page.touchscreen.tap(TOUCH_KEY_X, TOUCH_PAUSE_Y);
   else await page.keyboard.down('Escape');
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
@@ -484,10 +483,14 @@ test('on-screen pause and unlocked gun swap work without a keyboard', async ({
     expect(await playerShots(page)).toHaveLength(0);
     await page.mouse.up();
   }
+  const gunBeforePause = (await gunState(page))!.id;
   await tap(TOUCH_PAUSE_Y);
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(page.locator('.signature')).toBeHidden();
+  await page.keyboard.press('q');
   await page.getByRole('button', { name: 'RESUME', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();
+  await expect(page.locator('.signature')).toBeVisible();
+  expect((await gunState(page))!.id).toBe(gunBeforePause);
   assertNoBrowserErrors();
 });
 
@@ -582,6 +585,12 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
         await page.keyboard.press('Escape');
         const resume = page.getByRole('button', { name: 'Resume', exact: true });
         await expect(resume).toBeFocused();
+        // Keyboard focus must not paint a rectangular inset over the cut corners.
+        expect(await resume.evaluate((button) => getComputedStyle(button, '::before').boxShadow)).toBe('none');
+        const guide = page.locator('.field__guide');
+        await guide.locator('summary').click();
+        await expect(guide.locator('p').first()).toBeVisible();
+        await resume.focus();
         // A stopped rover alone cannot prove that the GPU has gone idle.
         const pausedFrames = await page.evaluate(async () => {
           const stats = window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats;

@@ -1,3 +1,4 @@
+import { castShadow } from './shadow';
 import { trails } from '@/config/trails';
 import { rockFace } from './ground';
 import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
@@ -96,7 +97,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
         .setDepth(7)
     : undefined;
-  const shadow = scene.add.ellipse(0, 0, 1, 1, 0x000414, 0.62).setDepth(4);
+  const shadow = castShadow(scene, rover, body);
   return (
     left: number,
     base: number,
@@ -171,11 +172,15 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       .setRotation(angle)
       .setDisplaySize((boost ? 95 : 47) * z, 24 * z)
       .setAlpha(deploy * (spec.lift || boost ? 0.93 : 0.22));
-    shadow
-      .setPosition(px - (sun - 0.5) * 100 * z, base - (floor - 2) * z)
-      .setDisplaySize((120 + dusk * 95) * z, 13 * z)
-      .setRotation(angle)
-      .setAlpha(deploy * 0.65);
+    shadow(
+      base,
+      z,
+      lighting,
+      x - deploying,
+      spec.lift ? 15 : rise,
+      deploy === 1 ? y - floor : spec.lift,
+      ridge ? branch : 0
+    );
     const dirty =
       deploy !== 1 ||
       lastX !== px ||
@@ -262,7 +267,6 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       const turn = Phaser.Math.SmoothStep(branch, 0.28, 0.84);
       const axis = scene.scale.height;
       ridge(left, base, z, lighting, deploy, branch);
-      shadow.setVisible(!branch);
       carriage.setScale(1, inverted ? -1 : 1);
       carriage.y = inverted ? 2 * py + (axis - 2 * py) * turn : (axis - 2 * py) * turn;
     }

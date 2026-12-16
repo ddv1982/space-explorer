@@ -39,7 +39,7 @@ const NATIVE_KEYS = new Set([
 
 function keepNativeKeys(event: KeyboardEvent): void {
   const target = event.target as HTMLElement | null;
-  if (NATIVE_KEYS.has(event.code) && target?.closest('button, input')) event.stopPropagation();
+  if (NATIVE_KEYS.has(event.code) && target?.closest('button, input, summary')) event.stopPropagation();
 }
 
 /**

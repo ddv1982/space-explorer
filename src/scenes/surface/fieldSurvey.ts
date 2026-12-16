@@ -9,15 +9,13 @@ import { minerals } from '@/config/surfaces';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
-import { guidance } from '@/systems/exploration/guidance';
-import { cargo, offsetTo, regionAt, siteName } from '@/systems/exploration/survey';
+import { guidance, roadside, automaticDiscovery } from '@/systems/exploration/guidance';
+import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import type { fieldLog } from './fieldLog';
 import type { notices } from './notices';
-
-const roadside: readonly number[] = [site.first, site.second, site.sampleA, site.sampleB];
 
 interface SurveyActions {
   setHour(hour: number): void;
@@ -103,7 +101,7 @@ export function fieldSurvey(
     if (event === 'next') actions.trailStep();
     if (event === 'wonder') recover(site.wonder, plan.name, plan.memory);
     if (event === 'circuit')
-      recover(site.circuit, 'Full circuit', 'Your landing lights are ahead. Board here or keep exploring.');
+      recover(site.circuit, 'Full circuit', 'Back at your landing site. Return to orbit or keep exploring.');
     if (event === 'exit' && (!journey.completed || messages.quiet))
       note('Main route', regions[world.event][regionAt(rover.x)], 2);
   }
@@ -144,18 +142,6 @@ export function fieldSurvey(
         index < site.sampleA ? world.log[index] : minerals[world.samples[index - site.sampleA]]
       );
     if (index >= site.sampleA) rover.kit = cargo(log.book);
-  }
-  function passBy() {
-    for (const i of roadside) {
-      if (log.mask & (1 << i)) continue;
-      const landmark = i < site.relay;
-      if (landmark && Math.abs(rover.speed) > 20) continue;
-      const distance = Math.abs(offsetTo(rover.x, points[i]));
-      if (landmark ? distance >= rover.scanRange : distance > 68) continue;
-      scanTime = 0;
-      collect(i, true);
-      return;
-    }
   }
   function interact(hour: number) {
     const focus = guide(hour);
@@ -281,7 +267,13 @@ export function fieldSurvey(
       const here = regionAt(rover.x);
       if (!journey.onTrail && log.visit(here) && messages.quiet)
         note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);
-      if (!event && !journey.onTrail) passBy();
+      if (!event && !journey.onTrail) {
+        const pickup = automaticDiscovery(rover, points, log.mask);
+        if (pickup !== undefined) {
+          scanTime = 0;
+          collect(pickup, true);
+        }
+      }
       report(event);
     },
     tick(dt: number) {

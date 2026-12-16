@@ -6,16 +6,15 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v24.0.0](https://img.shields.io/badge/game-v24.0.0-38bdb7)](package.json)
+[![Space Explorer v24.1.0](https://img.shields.io/badge/game-v24.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
 [![Phaser 4.3.0](https://img.shields.io/badge/Phaser-4.3.0-61dafb?labelColor=132b44)](package.json)
+[![WebGL and GLSL](https://img.shields.io/badge/WebGL-GLSL-61dafb?labelColor=132b44)](src/config/surfaceShaders.ts)
 [![TypeScript 7.0.2](https://img.shields.io/badge/TypeScript-7.0.2-3178c6?logo=typescript&logoColor=white&labelColor=132b44)](tsconfig.json)
-[![Vite 8.4.2](https://img.shields.io/badge/Vite-8.4.2-8066dc?logo=vite&logoColor=white&labelColor=132b44)](vite.config.ts)
-[![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun&logoColor=white&labelColor=132b44)](package.json)
-[![Node.js 26.x](https://img.shields.io/badge/Node.js-26.x-44883e?logo=nodedotjs&logoColor=white&labelColor=132b44)](package.json)
-[![Playwright 1.66.0](https://img.shields.io/badge/Playwright-1.66.0-45ba80?labelColor=132b44)](playwright.config.ts)
+[![Saves in local storage](https://img.shields.io/badge/Saves-local-45ba80?labelColor=132b44)](src/storage)
+[![High refresh rendering](https://img.shields.io/badge/Rendering-high%20refresh-61dafb?labelColor=132b44)](docs/performance.md)
 
 [![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
 
@@ -52,7 +51,7 @@ A call from tomorrow marks a shuttle in the first sector. Follow its forked engi
 
 ## In combat
 
-Three grazes within 1.35 seconds give a burst of signature and gun charge, with a 2.4-second recovery. Crossing wings trade shoulders twice unless you break their formation. Watch for bosses moving to a flank before an aimed volley.
+A moving amber light marks an incoming crossfire lane. Move away from the point it marked. The warning stays put as you steer. Three grazes within 1.35 seconds give a burst of signature and gun charge, with a 2.4-second recovery. Crossing wings trade shoulders twice unless you break their formation. Watch for bosses moving to a flank before an aimed volley.
 
 From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
 
@@ -71,16 +70,24 @@ After a Campaign or New Game+ mission, tap the planet during free flight or pres
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Release thrust to coast. Boost over ridges for airtime, brake to level the chassis, skim low over water or catch a thermal on rising terrain. Hold the corresponding controls on touchscreens.
 - **[Explorer’s Journal](docs/screenshots/explorers-journal.webp)** opens from the Atlas, Pause or J on the ground. Select a region clue, hold Scan for a closer reading or set an exact bearing whenever you like. Immersive HUD shows directions only while a bearing is pinned.
 - **Scan** with a tap of E, F or the action button. Release to perform the displayed action. If you set the time at a trail or Sight, tap again for the new action. In a menu, Tab moves between choices and Enter activates the focused button. Hold the action until the bar fills to light up veins, signal wildlife or answer a trail clue. Stop close to the first two landmarks to read them automatically and unlock the relay, drive through the two minerals to collect them, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
-- **Side trails** start at twin lamps. From the landing pad, choose **Side trail** (X) for a direct approach at the opening hour. This shortcut suspends lap credit until you return to your landing lights. Each world has its own entrances and wildlife habitat. At a closed gate choose the suggested time, then **Enter trail**. Follow the numbered clues. Scan checks the next step. **Exit trail** (X) returns to the main route and asks before resetting unfinished steps. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds. On the open road, hold Scan to call the studied species toward a discovery. Pin a destination in the Journal to steer the guide. It flies ahead while you follow it and leaves after 12 seconds without progress. You can call it again.
+- **Side trails** start at twin lamps. From the landing pad, choose **Side trail** (X) for a direct approach at the opening hour. This shortcut suspends lap credit until you return to your landing site. Each world has its own entrances and wildlife habitat. At a closed gate choose the suggested time, then **Enter trail**. Follow the numbered clues. Scan checks the next step. **Exit trail** (X) returns to the main route and asks before resetting unfinished steps. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds. On the open road, hold Scan to call the studied species toward a discovery. Pin a destination in the Journal to steer the guide. It flies ahead while you follow it and leaves after 12 seconds without progress. You can call it again.
 - **Weather expeditions** begin in the middle region. Follow the local light and scan at each of three bearings. Some steps need you to brake, keep moving, boost, change altitude or set a particular time. A missed scan costs nothing. Restore the station to calm the weather and open a hidden pass. Pick it in Pause or revisit the station. Drive or fly through to the far side, or use Exit to turn back. After restoring the station and completing a side trail, you can also join the tunnel near the middle of that trail.
-- **Sights** are three optional visits on each world. Open the Journal and choose Sights to see the locations and times. On the surface, **Track sight** sets a bearing. At the lights you can set the local time, frame a scene, repair machinery or take a shortcut back to your landing lights. A shortcut restarts an unfinished circuit. **Remember view** records the visit. **Save PNG** also downloads a picture. Only progress flags are stored in the browser. Sights are separate from the 154 original discoveries.
+- **Sights** are three optional visits on each world. Open the Journal and choose Sights to see the locations and times. On the surface, **Track sight** sets a bearing. At the lights you can set the local time, frame a scene, repair machinery or take a shortcut back to your landing site. A shortcut restarts an unfinished circuit. **Remember view** records the visit. **Save PNG** also downloads a picture. Only progress flags are stored in the browser. Sights are separate from the 154 original discoveries.
 - **Time and photos** let you watch cloud shadows travel over the cliffs, waterfalls stir the lake and the aurora unfurl after sunset. Use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings. Rest for eight quiet seconds to hide the controls, then tap or press a key to wake them. Scan still gives a clue.
-- **Return** to the lights at your starting point to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
+- **Return** to your landing site to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
 - **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. Escort fires alongside you and screens a nearby shot every 3.2 seconds. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
 - **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. Chart all three landings on one planet for Horizon gold paint. Completing all 14 circuits unlocks *The long way home*. All 154 discoveries are optional.
 - **Complete a planet** to watch its finale, recover a Kestrel fragment and earn Explorer paint on your first completion. The Journal’s Transmission tab tracks further rewards. Complete all 14 to unlock the Oriole and launch *The missing day* in the Atlas. Steer with A/D, the arrows or West and East. Each memory waits for you to continue.
 
 Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
+
+### Wildlife field guide
+
+| The Mist swallow on Lumen Gate | The Cloud calf on Nacre |
+|---|---|
+| ![Mist swallows flying above the waterfall coast](docs/screenshots/swallow.webp) | ![Cloud calves returning to the floating islands](docs/screenshots/cloud-calf.webp) |
+
+Every planet has its own species. Try braking near the swallows, gliding beside the migrating pod or answering a Tuning moth with a held scan. The Journal keeps the field notes. Open [Controls in Pause](docs/screenshots/field-pause.webp) for the current vehicle’s moves.
 
 ## Panoramic flight
 
@@ -154,6 +161,28 @@ Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare
 
 </details>
 
+## Technology
+
+[![Vite 8.4.2](https://img.shields.io/badge/Vite-8.4.2-8066dc?logo=vite&logoColor=white&labelColor=132b44)](vite.config.ts)
+[![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun&logoColor=white&labelColor=132b44)](package.json)
+[![Node.js 26.x](https://img.shields.io/badge/Node.js-26.x-44883e?logo=nodedotjs&logoColor=white&labelColor=132b44)](package.json)
+[![Playwright 1.66.0](https://img.shields.io/badge/Playwright-1.66.0-45ba80?labelColor=132b44)](playwright.config.ts)
+[![Three.js offline artwork](https://img.shields.io/badge/Three.js-0.187.0-f9f1e1?logo=threedotjs&logoColor=white&labelColor=132b44)](scripts/shipyard)
+[![ESLint](https://img.shields.io/badge/ESLint-checked-8066dc?logo=eslint&logoColor=white&labelColor=132b44)](eslint.config.js)
+
+| Area | How it works |
+|---|---|
+| Game | Phaser 4 is the only runtime dependency. Arcade Physics advances combat at 60 Hz. [Motion interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. |
+| Graphics | WebGL, GLSL, Phaser World3D terrain, Canvas 2D textures and compressed WebP sprites. [Vehicle shadows](src/scenes/surface/shadow.ts) follow the current hull, sunlight and local terrain. |
+| Interface | HTML dialogs and controls, CSS container queries and shared [design tokens](src/ui/styles/tokens.css). |
+| Sound | Web Audio synthesizes music and effects. The game plays locally hosted voice clips and recorded sounds. |
+| Progress | Browser localStorage stores saves, discoveries, unlocks and preferences. There’s no account, database, analytics or AI service required to play. |
+| Build | TypeScript, Vite, Bun and Node.js. Vite extracts the campaign and planet catalogues into cacheable files. |
+| Offline production | Three.js and Chromium render ship art. Canvas 2D and Three.js vector math animate wildlife. WebP tools encode textures. ElevenLabs and FFmpeg produce voice assets. |
+| Quality and releases | Bun tests, Playwright, ESLint, Prettier, Knip and architecture checks run in GitHub Actions. Verified merges deploy to Vercel and publish GitHub releases. |
+
+**High refresh.** The renderer follows the browser’s available refresh rate, including 120 Hz where supported. Gameplay speed stays the same. See [measurements and hardware limits](docs/performance.md) for what we’ve verified.
+
 ## Quick start
 
 Requires **Node.js 26.x** and **Bun 1.4.5** (WebGL-capable browser required).
@@ -178,13 +207,15 @@ bun run knip                # Unused files & exports check
 bun run build               # Type-check and production Vite build
 bun run bundle:check        # Enforce production bundle size budgets
 bun run release:check       # Validate version, README badge, and CHANGELOG notes
-bun run perf:profile -- --level 9  # Headed frame-pacing & draw-call profile
+bun run perf:profile --level 9 --hz 120  # Compare frame delivery with a 120 Hz target
+bun run art:wildlife        # Rebuild wildlife sheets with Chromium and cwebp
 ```
 
 Start reading the code in [`src/scenes/GameScene.ts`](src/scenes/GameScene.ts) and [`src/scenes/gameScene/gameplaySession.ts`](src/scenes/gameScene/gameplaySession.ts).
 
 ### Documentation
 
+- [Art direction and wildlife baking](docs/art-direction.md)
 - [`docs/README.md`](docs/README.md) — documentation index and common change paths
 - [`docs/architecture-guidelines.md`](docs/architecture-guidelines.md) — scene/system boundaries, contracts, and performance budgets
 - [`docs/story.md`](docs/story.md) — campaign story, cast, and all four endings

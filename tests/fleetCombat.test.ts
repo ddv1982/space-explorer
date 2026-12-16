@@ -409,7 +409,7 @@ describe('Signature', () => {
     bastion.signature.update(16, true, [], [], null, bastion.drawOverlay);
     expect(bastion.player.brace).toHaveBeenCalledTimes(1);
     expect(bastion.getOverlayRequests()).toBe(1);
-    expect(bastion.calls.strokeCircle).toBe(1);
+    expect(bastion.calls.lineBetween).toBeGreaterThan(0);
   });
 
   test('a diagonal Falcon dash clears only shots along its actual path', () => {

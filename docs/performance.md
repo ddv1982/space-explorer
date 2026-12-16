@@ -108,3 +108,17 @@ The existing sky and ground passes share regional swell. No new render targets o
 Desktop Chrome on Apple M4 with Metal, Auto quality and a 390 × 844 viewport at 2× drew 18 calls per frame behind Pause on Lumen Gate and 14 on Ilyra before this change. Both now measured zero over 60 animation frames after settling. Resizing redraws the background once. The camera, framing and instruments can still render previews.
 
 Parked and boosting at night on the same worlds, 120-frame samples measured 17.7–18.0 ms p95 frame intervals. A 20-second sector 9 replay at 1280 × 720 with weather and seed 1 recorded 1,201 frames, 23 peak draw calls, no in-play shader compiles and no frames over 33 ms. These measurements do not establish battery savings on a physical phone.
+
+## High refresh and vehicle shadows (v24.1)
+
+The browser sets the render cadence. Phaser uses two delta samples and no explicit frame cap. Arcade combat keeps 60 physics steps per second and interpolates sprite travel between steps. Wingman follow damping uses elapsed time. The parked terrain redraws at most about 15 times a second after 2.5 seconds of stability while sky and wildlife continue to animate. A moving platform, camera change or lighting change invalidates the cached pose.
+
+Run `bun run perf:profile --level 9 --seconds 20 --chrome --hz 120` to compare real frame delivery with a target. The rate sets the comparison budget only. Each five-second window reports mean, p95 and p99 gaps, the larger of cadence shortfall and individual stalls, frame submission time, texture uploads and JavaScript heap size. GPU samples use asynchronous WebGL2 timer queries when available. Heap size is a snapshot, not an allocation rate. The profiler runs locally through the development harness.
+
+On an Apple M4 with headed Chrome at 1280 × 720, sector 9, seed 1 and weather enabled, the 20-second run delivered 2,001 frames, about 100 fps. Five-second p95 gaps ranged from 11.3 to 11.7 ms. The peak was 23 draws, with no gaps above 33 ms and no shader compilation during the sample. GPU timer queries were unavailable.
+
+A separate synthetic replay used 120 Hz steps in sectors 4, 9, 13 and 14. After 60 warm-up steps per sector, all 1,440 measured steps including a one-pixel WebGL readback fit 8.33 ms on this machine. These short opening samples exclude display presentation. Test sustained 120 Hz delivery on physical high-refresh devices before claiming it.
+
+On the same desktop GPU, 480-frame boosted trail samples with shadows measured 17.6–17.9 ms p95 at 3440 × 1440 on Gearhaven and Nacre, and 17.7–17.8 ms at 390 × 844 (2×) on Lumen Gate and Gearhaven. Regional paintings decode asynchronously and bind on a live frame. Uploads can still hitch. One initial Gearhaven transition reached 33.2 ms. No new particle program was created during the drives. Pause and Journal submitted zero draws after settling.
+
+Wildlife has a separate 700 KiB distribution allowance, at most 70 KiB per world. The 14 sheets total 652.17 KiB. Only the relevant sheet is requested for a visit. The base, travel and JavaScript limits are unchanged.

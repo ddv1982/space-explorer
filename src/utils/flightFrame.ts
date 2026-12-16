@@ -46,6 +46,13 @@ export function clampFlightX(size: Size, x: number, margin = 0): number {
   return Math.max(inset, Math.min(width - inset, x));
 }
 
+/** Fold the wing inward where following the preferred shoulder would lose the drone. */
+export function companionX(size: Size, x: number, offset: number) {
+  // Reserve one formation spacing at each edge. As the pilot crosses
+  // that lane, the support craft slides behind instead of jumping sides.
+  return clampFlightX(size, x + offset, FLIGHT_EDGE_MARGIN + Math.abs(offset));
+}
+
 /** Projectiles are culled every frame, without allocating a bounds object per shot. */
 export function outsideFlightArea(size: Size, x: number, y: number, padding = 20): boolean {
   const width = combatWidth(size);

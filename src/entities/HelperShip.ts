@@ -1,3 +1,4 @@
+import { clampFlightX } from '@/utils/flightFrame';
 import { getFrameDampingAlpha } from '../utils/frameDamping';
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
@@ -178,7 +179,13 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
 
   private spawnAtPlayerOffset(player: Pilot, time: number): void {
     this.visualFlashToken += 1;
-    this.enableBody(true, player.x + this.followOffsetX, player.y + this.followOffsetY, true, true);
+    this.enableBody(
+      true,
+      clampFlightX(this.scene.scale, player.x + this.followOffsetX, 14),
+      Math.min(this.scene.scale.height - 14, player.y + this.followOffsetY),
+      true,
+      true
+    );
     this.hp = this.maxHp;
     this.lastFireTime = time - Phaser.Math.Between(0, Math.floor(this.fireRateMs * 0.6));
     this.lastContactDamageTime = Number.NEGATIVE_INFINITY;
@@ -205,8 +212,8 @@ export class HelperShip extends Phaser.Physics.Arcade.Sprite {
   }
 
   private followPlayer(player: Pilot, delta: number): void {
-    const targetX = player.x + this.followOffsetX;
-    const targetY = player.y + this.followOffsetY;
+    const targetX = clampFlightX(this.scene.scale, player.x + this.followOffsetX, 14);
+    const targetY = Math.min(this.scene.scale.height - 14, player.y + this.followOffsetY);
     const followAlpha = getFrameDampingAlpha(this.followLerp, delta);
     const nextX = Phaser.Math.Linear(this.x, targetX, followAlpha);
     const nextY = Phaser.Math.Linear(this.y, targetY, followAlpha);

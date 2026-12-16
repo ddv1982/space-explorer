@@ -138,7 +138,7 @@ function createPauseHarness(
     playClick: () => {
       playClickCalls += 1;
     },
-    setAudioPaused: (paused) => audioPauseStates.push(paused),
+    onPauseChange: (paused) => audioPauseStates.push(paused),
     createOverlay: (_scene: unknown, overlayHandlers: PauseOverlayHandlers) => {
       handlers = overlayHandlers;
       return {

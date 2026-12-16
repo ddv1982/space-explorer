@@ -19,6 +19,14 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); the contact sheet is generated locally. Run `bun run art:shipyard --passage` for the rear views, docking ring and deck.
 - Run `bun run art:shipyard --hangar` for the Fleet Hangar’s 432 × 528 level poses. Only the inspected ship loads its portrait. The small roster icons still use combat sheets.
 
+## Wildlife and shadows
+
+Run `bun run art:wildlife` with Playwright Chromium and `cwebp` installed. Pass event names such as `shoal migration` to rebuild a subset. The offline illustrator projects a jointed wing, layers feathers or fins, and draws each pose at four times the final resolution. It checks every frame for clipping. Commit the encoded files in `public/assets/wildlife/`.
+
+The Journal shows the first pose. A visit shares one four-column sheet of twelve 256 × 160 frames between the habitat, guide, reflections and regional events. The trail’s `beat` controls the rate in cycles per second. Vary timing and depth across the flock, and preserve a clear space around the active vehicle. Still motion freezes the pose.
+
+The vehicle and parked hull cast from the alpha of their current frame. The shadow shader samples a short terrain profile on either side of the projected position and adds wheel contact for ground vehicles. The sun changes the projection, clouds dim it and altitude softens it. Keep the water reflection separate. The parked ship lights the ground directly beneath its engines.
+
 ## Presentation rules
 
 - **Readable pressure first.** The center 45–55% of the playfield stays darker and calmer than entities, bullets, hazards, and pickups so Lane-Reading and Ambush Anticipation stay intact. Scenery and HUD chrome never win contrast in that corridor.

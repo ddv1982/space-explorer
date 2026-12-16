@@ -1,3 +1,4 @@
+import type { Rover } from './rover';
 import type { SurveyTools } from './surveyTools';
 import { navigate, encounters, title } from './journal';
 import { flags, links, site, journalGoals, type Site } from '@/config/discoveries';
@@ -5,6 +6,17 @@ import { hours, hourForPhase, type FieldTripState } from './fieldTrip';
 import type { Journey } from './journey';
 import type { HiddenPass } from './pass';
 import { offsetTo, regionAt, siteName, target } from './survey';
+
+export const roadside: readonly number[] = [site.first, site.second, site.sampleA, site.sampleB];
+
+// Stops use the same reach as the action prompt. Mineral deposits require contact.
+export function automaticDiscovery(rover: Rover, points: number[], mask: number) {
+  for (const index of roadside) {
+    if (mask & (1 << index)) continue;
+    const distance = Math.abs(offsetTo(rover.x, points[index]));
+    if (index < site.relay ? Math.abs(rover.speed) <= 20 && distance < rover.scanRange : distance <= 68) return index;
+  }
+}
 
 const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open'];
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
@@ -61,7 +73,7 @@ export function guidance({
     };
   }
   if (j.canBoard)
-    return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: 'Landing lights · Return to orbit' };
+    return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: 'Landing site · Return to orbit' };
   const entrance = j.fork;
   if (entrance >= 0) {
     if (!j.open(hour, journal)) {
@@ -133,7 +145,7 @@ export function guidance({
             : site.circuit);
   const { id, distance, region, landing } = navigate(entry, { world, journey: j, points, mask, trip });
   if (id === site.homecoming && mask & flags.homecoming)
-    return { action: 'hint', label: 'Scan', hint: 'Landing lights  ' + bearing(distance), distance };
+    return { action: 'hint', label: 'Scan', hint: 'Landing site  ' + bearing(distance), distance };
   const precise =
     landing ||
     !tools ||

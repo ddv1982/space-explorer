@@ -8,6 +8,9 @@ const { updateHazardOverlay } = await import('../src/systems/parallax/hazardOver
 function createOverlay(visible: boolean) {
   const overlay = {
     visible,
+    setAlpha: mock(),
+    fillEllipse: mock(),
+    fillStyle: mock(),
     clear: mock(),
     setVisible: mock((next: boolean) => {
       overlay.visible = next;
@@ -88,4 +91,25 @@ describe('hazard overlay runtime damping', () => {
     expect(overlay.clear).toHaveBeenCalledTimes(1);
     expect(overlay.visible).toBe(false);
   });
+});
+
+test('static hazard geometry survives a fade but follows a resize', () => {
+  const overlay = createOverlay(false);
+  const input = {
+    overlay: overlay as never,
+    width: 800,
+    height: 600,
+    time: 0,
+    delta: 16,
+    accentColor: 0xabcdef,
+    overlayAlpha: 0.11,
+    targetOverlayAlpha: 0.18,
+    activeHazards: [{ type: 'nebula-ambush' as const }],
+  };
+  input.overlayAlpha = updateHazardOverlay(input);
+  updateHazardOverlay(input);
+  expect(overlay.clear).toHaveBeenCalledTimes(1);
+  expect(overlay.setAlpha).toHaveBeenCalledTimes(2);
+  updateHazardOverlay({ ...input, width: 1000 });
+  expect(overlay.clear).toHaveBeenCalledTimes(2);
 });

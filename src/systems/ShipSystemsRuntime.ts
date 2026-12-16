@@ -1,3 +1,5 @@
+import { getFrameDampingAlpha } from '@/utils/frameDamping';
+import { companionX, clampFlightX } from '@/utils/flightFrame';
 import { SignatureMeter } from './SignatureMeter';
 import type Phaser from 'phaser';
 import {
@@ -64,7 +66,7 @@ export class ShipSystemsRuntime {
   private swapHintPending: boolean;
 
   constructor(
-    private readonly scene: Pick<Phaser.Scene, 'add'> & { registry: PlayerStateRegistry },
+    private readonly scene: Pick<Phaser.Scene, 'add' | 'scale'> & { registry: PlayerStateRegistry },
     private readonly ship: Ship,
     private readonly pickups: Phaser.Physics.Arcade.Group,
     systems: ShipSystems,
@@ -80,6 +82,10 @@ export class ShipSystemsRuntime {
     this.gun = level >= SPECIAL_GUN_CHARGE.fromLevel ? homeGun : null;
     this.swapHintPending = level === SPECIAL_GUN_CHARGE.fromLevel;
     this.syncDrone();
+  }
+
+  get wingman() {
+    return this.drone;
   }
 
   getSystems(): ShipSystems {
@@ -170,8 +176,14 @@ export class ShipSystemsRuntime {
     if (this.aegisCooldownMs > 0) this.aegisCooldownMs = Math.max(0, this.aegisCooldownMs - deltaMs);
     if (this.drone) {
       this.drone.setVisible(this.ship.isAlive);
-      this.drone.x += (this.ship.x + WINGMAN.offsetX - this.drone.x) * WINGMAN_FOLLOW;
-      this.drone.y += (this.ship.y + WINGMAN.offsetY - this.drone.y) * WINGMAN_FOLLOW;
+      const { scale } = this.scene;
+      const follow = getFrameDampingAlpha(WINGMAN_FOLLOW, deltaMs);
+      const x = companionX(scale, this.ship.x, WINGMAN.offsetX);
+      this.drone.x = clampFlightX(scale, this.drone.x + (x - this.drone.x) * follow, 14);
+      this.drone.y = Math.min(
+        scale.height - 14,
+        this.drone.y + (this.ship.y + WINGMAN.offsetY - this.drone.y) * follow
+      );
       if (this.ship.isAlive && this.systems.late === 'bulwark' && this.aegis && this.aegisCooldownMs <= 0) {
         this.interceptForAegisWing();
       }
@@ -200,7 +212,7 @@ export class ShipSystemsRuntime {
       this.drone = null;
     } else if (!this.drone) {
       this.drone = this.scene.add
-        .image(this.ship.x + WINGMAN.offsetX, this.ship.y + WINGMAN.offsetY, 'helper-ship')
+        .image(companionX(this.scene.scale, this.ship.x, WINGMAN.offsetX), this.ship.y + WINGMAN.offsetY, 'helper-ship')
         .setScale(0.7)
         .setDepth(WINGMAN_DEPTH);
     }

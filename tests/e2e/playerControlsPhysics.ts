@@ -43,13 +43,17 @@ export function measurePlayerControls(): Promise<Measurement[]> {
           const results: Measurement[] = [];
           for (const { updateHz, physicsHz } of [
             { updateHz: 60, physicsHz: 60 },
+            { updateHz: 90, physicsHz: 60 },
             { updateHz: 120, physicsHz: 60 },
+            { updateHz: 144, physicsHz: 60 },
             { updateHz: 120, physicsHz: 120 },
           ]) {
             const player = new Player(this, 0, 0);
             const body = player.body;
             if (!(body instanceof Phaser.Physics.Arcade.Body)) throw new Error('Missing dynamic body');
-            const stepMs = 1000 / updateHz;
+            // Round up to nanoseconds. A repeating interval rounded down can
+            // otherwise end the one-second sample just short of a physics tick.
+            const stepMs = Math.ceil(1e9 / updateHz) / 1e6;
             this.physics.world.setFPS(physicsHz);
             const unbind = bindRenderMotion(this);
             let lastX = player.x,
