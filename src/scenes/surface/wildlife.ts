@@ -88,9 +88,10 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const farewell = studied && journey.canBoard && !journey.onTrail;
     const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / 640);
     const bond = studied || tools.friendly;
+    const guide = !journey.onTrail && !light.inside && tools.companion;
     const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
-    if (!active && !visible) return;
-    visible = active;
+    if (!active && !guide && !visible) return;
+    visible = active || !!guide;
     reflection?.setVisible(false);
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
@@ -98,6 +99,17 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const actor = creatures[i],
         lead = i === 0;
 
+      if (lead && guide) {
+        const ahead = Math.min(scene.scale.width * 0.31, (142 + Math.sin(time * 1.6) * 17) * z);
+        actor
+          .setVisible(true)
+          .setPosition(centre + guide * ahead, base - (rover.y + 98 + Math.sin(time * 2.7) * 11) * z)
+          .setDisplaySize(78 * z, (28 + 6 * Math.sin(time * 6)) * z)
+          .setFlipX(guide < 0)
+          .setAngle(guide * 7 * Math.cos(time * 2.7))
+          .setAlpha(0.92);
+        continue;
+      }
       actor.setVisible(active && (i < 3 || light.detail));
       if (!actor.visible) continue;
       const p = time * (journey.plan.encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;

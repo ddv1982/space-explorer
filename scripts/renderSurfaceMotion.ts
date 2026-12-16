@@ -3,12 +3,15 @@ import { surfaces } from '../src/config/surfaces';
 import { clamp, writeWebP } from './worldBake';
 import { brushes, width, height } from './surfaceMotion/brushes';
 import { landscapes } from './surfaceMotion/landscapes';
+import { atmosphere } from './surfaceMotion/atmosphere';
+const shores: Float32Array[] = [];
 
 for (const [i, world] of surfaces.entries()) {
   const pixels = new Uint8Array(width * 2 * height * 3 * 4);
   landscapes[world.event].forEach((paint, region) => {
     const brush = brushes();
     paint(brush);
+    shores.push(brush.shore);
     for (let j = 0; j < height * width; j++) {
       const at = ((height * region + Math.floor(j / width)) * width * 2 + (j % width)) * 4;
       for (let k = 0; k < 3; k++) {
@@ -20,3 +23,4 @@ for (const [i, world] of surfaces.entries()) {
   });
   writeWebP('flow-' + (i + 1), width * 2, height * 3, pixels, ['-lossless'], 'regions');
 }
+atmosphere(shores);

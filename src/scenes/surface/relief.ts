@@ -6,7 +6,7 @@ import type { Rover } from '@/systems/exploration/rover';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
-import type { Light } from './light';
+import { hasFoliage, type Light } from './light';
 
 type World = Phaser.GameObjects.World3D;
 const smooth = (t: number) => Phaser.Math.SmoothStep(t, 0, 1);
@@ -186,15 +186,15 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     if (pads.some((s) => Math.abs(offsetTo(x, s)) < 166)) continue;
     rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.37) : 60));
   }
+  const foliage: { plant: Phaser.GameObjects.Mesh3D; weight: number }[] = [];
   for (const { x, size } of plants) {
     const d = -39;
     const y = terrain(surface, x, d);
-    attach(
-      x,
-      world
-        .addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
-        .setDoubleSided(true)
-    );
+    const plant = world
+      .addQuad(x * 0.01, (y + size * 0.36) * 0.01, d * 0.01, size * 0.01, size * 0.01, 'surface-scenery', tile)
+      .setDoubleSided(true);
+    attach(x, plant);
+    if (hasFoliage(surface)) foliage.push({ plant, weight: 0.7 + 0.3 * Math.sin(x) });
     for (let i = 0; i < 6; i++) rock(x + (rand() - 0.5) * size * 0.78, d + 7 + rand() * 24, rand() * 17 + 5);
   }
   const beacons = pads.slice(0, 7).map((x, i) => ({
@@ -273,6 +273,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     }
     const x = rover.x * 0.01,
       y = height(rover.x, 0) * 0.01;
+    for (const { plant, weight } of foliage) {
+      if (Math.abs(plant.x - x) < 10) plant.rotationZ = -lighting.breeze * weight;
+    }
     const span = h / (z * 100);
     const cam = world.camera;
     const elevation = 0.236;
@@ -307,7 +310,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       -0.52 - lighting.angle * 0.68,
       0.4,
       day < 0.15 ? 0x94bcff : dusk > 0.6 ? 0xffab68 : 0xffe4bd,
-      0.43 + day * 0.87
+      0.43 + day * 0.87 * lighting.shade
     );
     target.set(x, y, 0);
     lamp

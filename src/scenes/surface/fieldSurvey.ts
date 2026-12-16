@@ -1,3 +1,4 @@
+import { studyNote } from '@/systems/exploration/journal';
 import { flags, links, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { regions } from '@/config/regions';
@@ -49,8 +50,8 @@ export function fieldSurvey(
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
-  function guide(hour: number) {
-    return guidance({ journey, points, mask: log.mask, hour, trip, pass, journal: log.journal, tools });
+  function guide(hour: number, sweeping = false) {
+    return guidance({ journey, points, mask: log.mask, hour, trip, pass, sweeping, journal: log.journal, tools });
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
@@ -75,6 +76,7 @@ export function fieldSurvey(
   function takePass() {
     if (pass) return endPass(true);
     tools.sweep = 0;
+    tools.guideTo();
     journey.shortcut();
     pass = hiddenPass(rover.x, points);
     rover.relocate(pass.mouth);
@@ -116,7 +118,7 @@ export function fieldSurvey(
       }
       case 'study':
         chime(1);
-        return recover(site.wildlife, plan.species, plan.behaviour);
+        return recover(site.wildlife, plan.species, studyNote(world));
       case 'listen':
         return report(journey.advance(chime));
       case 'hint':
@@ -157,7 +159,8 @@ export function fieldSurvey(
     sweep(hour: number) {
       if (pass) return;
       tools.pulse();
-      const focus = guide(hour);
+      const focus = guide(hour, true);
+      tools.guideTo(focus.guideDistance);
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,
@@ -167,7 +170,7 @@ export function fieldSurvey(
         Math.max(-1, Math.min(1, direction / tools.range))
       );
       if (journey.onTrail && journey.inRange && journey.current?.[1] === 'sweep') report(journey.advance(chime));
-      else note('Survey sweep', focus.hint, 3);
+      else note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
     takePass,

@@ -173,6 +173,31 @@ test('the journal covers every flag and guides a pinned relay through both prere
   expect(cell(rover.x - circumference)).toBe(cell(rover.x));
 });
 
+test('a studied guide follows the pinned route across the seam and stops at arrival', () => {
+  const rover = new Rover(surfaces[0], cargo([]));
+  const journey = new Journey(rover);
+  const tools = new SurveyTools(journey, 0);
+  const points = route(1);
+  const trip = fieldTrip(rover.world, points[site.station], false);
+  const state = { journey, tools, points, trip, hour: 12, mask: 0 };
+  pin(1, site.secret);
+  try {
+    expect(guidance(state).guideDistance).toBeFalsy();
+    const distance = guidance({ ...state, journal: flags.wildlife }).guideDistance!;
+    expect(distance).toBe(points[site.secret] - circumference);
+    tools.guideTo(distance);
+    const west = { drive: -1, brake: false, boost: true, lift: 0 };
+    for (let i = 0; i < 300 && tools.companion; i++) {
+      rover.step(0.1, west);
+      tools.update(0.1, 12);
+    }
+    expect(Math.abs(rover.x - points[site.secret])).toBeLessThan(100);
+    expect(tools.companion).toBe(0);
+  } finally {
+    pin(1);
+  }
+});
+
 test('the return leg and active side trail follow the current objective', () => {
   const rover = new Rover(surfaces[0], cargo([])),
     journey = new Journey(rover),

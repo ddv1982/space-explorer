@@ -8,6 +8,7 @@ export const height = width / 2;
 const scale = 500 / width;
 
 export function brushes() {
+  const shore = new Float32Array(width);
   const values = new Float32Array(width * height * 6);
   function ellipse(
     x: number,
@@ -48,11 +49,12 @@ export function brushes() {
     });
   }
   function sea(y: number, strength = 1, slope = 0) {
-    for (let j = 0; j < height; j++)
-      for (let k = 0; k < width; k++) {
-        const edge = y + slope * Math.max(0, 150 - k * scale);
+    for (let k = 0; k < width; k++) {
+      const edge = y + slope * Math.max(0, 150 - k * scale);
+      shore[k] = edge / 250;
+      for (let j = 0; j < height; j++)
         values[(j * width + k) * 6 + 2] -= strength * smooth(clamp((j * scale - edge) / 9));
-      }
+    }
   }
   // Stroke paths with overlapping soft discs. Store distance separately
   // of intensity so highlights travel through bends and down successive ledges.
@@ -84,5 +86,5 @@ export function brushes() {
       mist(x + dx, end, w * 1.25 + 4, Math.min(11, 2 + (end - y) * 0.15));
     }
   }
-  return { values, wind, glow, vortex, sea, falls, channel, mist };
+  return { values, shore, wind, glow, vortex, sea, falls, channel, mist };
 }

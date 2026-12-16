@@ -9,7 +9,7 @@ import { offsetTo, regionAt, siteName, target } from './survey';
 const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open'];
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
-export type Guidance = { label: string; hint: string; distance?: number } & (
+export type Guidance = { label: string; hint: string; distance?: number; guideDistance?: number } & (
   | { action: 'clock'; hour: number }
   | { action: 'site'; index: number }
   | {
@@ -27,6 +27,7 @@ interface GuideContext {
   hour: number;
   pass?: HiddenPass;
   journal?: number;
+  sweeping?: boolean;
   tools?: SurveyTools;
 }
 export function guidance({
@@ -37,6 +38,7 @@ export function guidance({
   trip,
   pass,
   journal = mask,
+  sweeping = false,
   tools,
 }: GuideContext): Guidance {
   const { rover, plan } = j;
@@ -72,7 +74,7 @@ export function guidance({
     return { action: 'enter', label: 'Enter trail', hint: 'Side trail · ' + plan.name + (entrance ? ' ◀' : ' ▶') };
   }
   const animal = offsetTo(x, j.habitat);
-  if (Math.abs(animal) < 185) {
+  if (Math.abs(animal) < 185 && !(sweeping && mask & flags.wildlife)) {
     if (tools && !(mask & flags.wildlife) && !tools.friendly)
       return { action: 'hint', label: 'Scan', hint: encounters[plan.encounter] };
     return { action: 'study', label: mask & flags.wildlife ? 'Review' : 'Study', hint: plan.species + ' · In sight' };
@@ -124,5 +126,8 @@ export function guidance({
         : (j.restarting && id === site.circuit ? 'Restart at landing' : title(world, id)) +
           '  ' +
           (precise ? bearing(distance) : (distance < 0 ? '◀ ' : '▶ ') + region);
-  return { action: 'hint', label: 'Scan', hint, distance };
+  // A studied species can lead a sweep toward the same destination as
+  // the bearing. Circuit and boarding advice are not directions to follow.
+  const guideDistance = !landing && (journal & flags.wildlife) !== 0 ? distance : 0;
+  return { action: 'hint', label: 'Scan', hint, distance, guideDistance };
 }

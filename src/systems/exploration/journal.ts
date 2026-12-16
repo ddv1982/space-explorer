@@ -40,6 +40,10 @@ export function title(world: Surface, id: Site) {
   }
 }
 
+export function studyNote(world: Surface) {
+  return trails[world.event].behaviour + ' Hold Scan on the road to call a guide.';
+}
+
 function entryText(world: Surface, id: Site, mask: number) {
   const plan = trails[world.event],
     region = regions[world.event],
@@ -74,7 +78,7 @@ function entryText(world: Surface, id: Site, mask: number) {
         ? plan.memory
         : 'Enter between the twin lamps' + (plan.opens ? ' at ' + plan.opens : '') + '. ' + plan.steps[0][2];
     case site.wildlife:
-      return done ? plan.behaviour : plan.behaviour + ' ' + encounters[plan.encounter];
+      return done ? studyNote(world) : plan.behaviour + ' ' + encounters[plan.encounter];
     case site.circuit:
       return done
         ? 'A complete route around the world.'

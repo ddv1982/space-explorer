@@ -82,6 +82,7 @@ const assets = [
   'surface-vehicle',
   'surface-scenery',
   'surface-flow',
+  'surface-air',
   'surface-basalt',
   'surface-monuments',
 ];
@@ -165,6 +166,7 @@ export class SurfaceScene extends Phaser.Scene {
     for (const id of ['relics', 'monuments'])
       this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
     const air = vehicles[surfaces[this.level - 1].vehicle].lift > 0;
+    this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet(

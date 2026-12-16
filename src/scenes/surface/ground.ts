@@ -40,19 +40,19 @@ function skyline(scene: Phaser.Scene, world: Surface) {
 export function rockFace(scene: Phaser.Scene, rover: Rover) {
   const { world } = rover;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
-  const ice = world.vehicle === 'Skimming';
+  const skimming = world.vehicle === 'Skimming';
   const floor = scene.add
     .shader(
       {
         name: 'SurfaceRock',
         fragmentSource: surfaceShaders.ground,
-        initialUniforms: { uProfile: 0, uStone: 1, uSky: 2 },
+        initialUniforms: { uProfile: 0, uStone: 1, uSky: 2, uFront: 3 },
       },
       0,
       0,
       1,
       1,
-      [skyline(scene, world), 'surface-basalt', 'surface-basalt']
+      [skyline(scene, world), 'surface-basalt', 'surface-basalt', 'surface-basalt']
     )
     .setDepth(2)
     .setUniform('uStrip', [spacing / 2, circumference]);
@@ -72,9 +72,13 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     day[1] = light.angle;
     day[2] = light.day;
     day[3] = light.dusk;
-    if (ice) floor.textures[2] = light.reflection;
+    if (skimming) {
+      floor.textures[2] = light.paintings[0];
+      floor.textures[3] = light.paintings[2];
+      floor.setUniform('uBlend', light.blend);
+    }
     rock[0] = rgb.r / 255 + light.heat * 0.22;
-    rock[3] = ice ? (light.detail ? 1 : 0.5) : 0;
+    rock[3] = skimming ? (light.detail ? 1 : 0.5) : 0;
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = base / h;
@@ -90,6 +94,11 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
         .setScale(w, ceiling ? top - h : h - top)
         .setUniform('uPatch', patch)
         .setUniform('uTime', light.time)
+        .setUniform('uShade', light.shade)
+        .setUniform(
+          'uWake',
+          skimming && light.time ? deploy * Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed) : 0
+        )
         .setUniform('uDay', day)
         .setUniform('uRock', rock)
         .setUniform('uLamp', lamp)
@@ -98,11 +107,11 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
 }
 export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const { world } = rover;
-  const ice = world.vehicle === 'Skimming';
+  const skimming = world.vehicle === 'Skimming';
 
   const pads = [...sites, ...landings];
   const plants = scenery(world);
-  if (!ice && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
+  if (!skimming && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
     return relief(scene, rover, plants, pads);
   }
   const draw = rockFace(scene, rover);
@@ -112,8 +121,12 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const tile = surfaces.indexOf(world);
   const props = plants.map(({ x, size }) => {
     const support = terrain(world, x);
-    const sprite = scene.add.image(0, 0, 'surface-scenery', tile).setOrigin(0.5, 0.91).setDepth(0).setTint(0xb7cbe3);
-    return { sprite, x, y: support, size };
+    const sprite = scene.add
+      .image(0, 0, 'surface-scenery', tile)
+      .setOrigin(0.5, skimming ? 0.75 : 0.91)
+      .setDepth(0)
+      .setTint(0xb7cbe3);
+    return { sprite, x, y: support, size, weight: 0.7 + 0.3 * Math.sin(x) };
   });
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     draw(left, base, z, light, deploy);
@@ -123,19 +136,21 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
       projection.base === base &&
       projection.z === z &&
       lastWidth === scene.scale.width &&
-      lastDay === light.day
+      lastDay === light.day &&
+      !light.breeze
     )
       return projection;
     lastWidth = scene.scale.width;
     lastDay = light.day;
     const span = scene.scale.width / z;
-    for (const { sprite, x, y, size } of props) {
+    for (const { sprite, x, y, size, weight } of props) {
       const offset = offsetTo(left, x);
       sprite.setVisible(offset >= -size && offset <= span + size);
       if (sprite.visible)
         sprite
           .setAlpha((0.38 + 0.44 * light.day) * Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, x)), 28, 150))
           .setPosition(offset * z, base - y * z)
+          .setRotation(light.breeze * weight)
           .setDisplaySize(size * z, size * z);
     }
     projection.left = left;
