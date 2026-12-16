@@ -14,6 +14,13 @@ export function rescueCall(level: number, mask: number) {
 export function rescued(mask: number, sector: keyof typeof crews) {
   return (mask & (1 << (sector - 1))) !== 0;
 }
+export function stationReply(mask = 0) {
+  if (rescued(mask, 9)) return 'Orison · Your beacon came through. We’re bringing the fleet in.';
+  if (rescued(mask, 6)) return 'Meridian · We can see your lights from orbit. We’re clear.';
+  if (rescued(mask, 5)) return 'Peregrine · We’re following your signal through the storm.';
+  if (rescued(mask, 2)) return 'Halcyon · We’ve got your signal. The ward is watching.';
+  return 'Hidden pass open in Pause.';
+}
 export function finalReply(state: History): Line | undefined {
   const mask = state.rescues ?? 0;
   switch (resolution(state).id) {

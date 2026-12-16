@@ -130,7 +130,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
               ? -22
               : 0;
       const sx = centre + (fly + Math.sin(p) * (lead ? 95 : 52) + (i % 2 ? 1 : -1) * i * 42 - speed * 0.12 * i) * z;
-      const sy =
+      let sy =
         escort && ice
           ? base + span * 0.12
           : base -
@@ -142,7 +142,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
                 Math.cos(p * 1.6) * 26 +
                 startled * (90 + i * 15) -
                 storm * 45);
-      const size = escort && (ice || migration) && lead ? span * 0.76 : z * (lead ? 112 : 64 - i * 5);
+      const size = escort && (ice || migration) && lead ? span * (ice ? 0.76 : 0.55) : z * (lead ? 112 : 64 - i * 5);
+      if (escort && migration) sy = Math.min(sy, base - (rover.y + 52) * z - size * 0.29);
       actor
         .setPosition(sx, sy)
         .setAngle(8 * Math.cos(p * 1.3) - startled * 14)

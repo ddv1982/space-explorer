@@ -1,3 +1,4 @@
+import { combatTactics } from '@/config/gameplayDifficulty';
 import { fieldSupport } from './fieldSupport';
 import { combatWidth } from '@/utils/flightFrame';
 import { CommandWing, Interception } from './command';
@@ -75,10 +76,7 @@ export class Battlefield {
     this.command = new CommandWing(s);
     this.intercept = new Interception(s);
     this.signature = new Signature(s);
-    s.shipSystems.onGraze = () => {
-      this.equipment.graze();
-      s.shipSystems.signature.gain(0.045 * s.player.hull.grazeChargeScale);
-    };
+    s.shipSystems.onGraze = this.equipment.graze;
     s.shipSystems.onSurgePulse = () => {
       const { support, late } = s.shipSystems.getSystems();
       if (support === 'surgeCore' && late === 'salvager') this.equipment.deployDecoy(true);
@@ -243,6 +241,7 @@ export class Battlefield {
     }
     if (this.next > 0 || this.formation.mission || this.relief > 0) return;
     if (this.level === 1 && this.pass === 0 && this.s.calls?.introducing) return;
+    const tactics = combatTactics(this.level);
     const mission = chooseMission({
       level: this.level,
       pass: this.pass,
@@ -253,6 +252,7 @@ export class Battlefield {
       hurt: !this.forecastSide && !player.shields && player.hp <= player.maxHp * 0.25,
       chain: scoreManager.getChainState(time).chain,
       crowded: this.crowded(),
+      crossing: tactics.flank,
     });
     if (!mission) {
       // Give existing contacts room to leave. Otherwise fresh ambient spawns can starve the whole route.
@@ -261,7 +261,7 @@ export class Battlefield {
     }
     const side =
       Math.abs(this.observation.drift) > 100 ? Math.sign(this.observation.drift) : this.random() < 0.5 ? 1 : -1;
-    this.formation.begin(mission, this.forecastSide || side);
+    this.formation.begin(mission, this.forecastSide || side, tactics);
     this.forecastSide = 0;
     if (mission === 'intercept' && this.last === 'scout')
       createShipLabel(scene, player.x, player.y, 'SCOUT REPORTED', '#ffc5a4');
@@ -288,7 +288,7 @@ export class Battlefield {
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);
-    this.support?.(dt);
+    this.support?.(dt, incoming);
     const { player, director } = this.s;
     if (player.isAlive && player.hp < player.maxHp && director.claimRepair()) {
       player.hp = Math.min(player.maxHp, player.hp + 1);

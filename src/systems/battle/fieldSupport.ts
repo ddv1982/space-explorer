@@ -1,3 +1,5 @@
+import type { EnemyBullet } from '@/entities/EnemyBullet';
+import { near } from './fields';
 import { activeKit } from '../exploration/rewards';
 import type { PlayerStateData } from '../PlayerState';
 import type { BattlefieldContext } from './contracts';
@@ -16,11 +18,21 @@ export function fieldSupport(s: BattlefieldContext, state: PlayerStateData) {
   if (!escort && item !== 'Titanium' && item !== 'Cryonite') return;
   let used = false,
     fire = 0;
-  return (dt: number) => {
+  let cover = 0;
+  return (dt: number, incoming: readonly EnemyBullet[]) => {
     escort?.setVisible(player.isAlive);
     if (used || !player.isAlive) return;
     if (escort) {
       escort.setPosition(player.x - 46, player.y + 13);
+      if ((cover -= dt) <= 0) {
+        for (const shot of incoming) {
+          if (!shot.active || !near(shot, escort, 56)) continue;
+          shot.kill();
+          s.effectsManager.createGrazeSpark(shot.x, shot.y);
+          cover = 3200;
+          break;
+        }
+      }
       if ((fire -= dt) <= 0) {
         s.bulletPool.fire(escort.x, escort.y, 0, -670);
         fire = 890;

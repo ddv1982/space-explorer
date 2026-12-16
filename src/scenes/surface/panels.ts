@@ -87,7 +87,13 @@ export function pauseOptions(
         Math.round(Math.abs(journey.home) / 10) +
         (journey.onTrail
           ? ' m · Exit trail' + (touchControls() ? '' : ' (X)') + ' returns to the main route.'
-          : ' m · Choose Enter trail at the twin lamps for ' + journey.plan.name + '.')
+          : journey.atLaunch
+            ? ' m · Side trail' +
+              (touchControls() ? '' : ' (X)') +
+              ' goes straight to ' +
+              journey.plan.name +
+              '. Return to your ship to start a full lap.'
+            : ' m · Choose Enter trail at the twin lamps for ' + journey.plan.name + '.')
     ),
     key('Resume', restore, 'ui-btn--primary'),
     key(journey.wideView ? 'Standard camera' : 'Wide camera', () => {

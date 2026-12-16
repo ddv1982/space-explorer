@@ -223,7 +223,7 @@ export class EffectsManager {
     }
     if (style.heavy && intensity >= 0.9) {
       if (!clustered && this.fragments && secondary) {
-        if (intensity >= 2) {
+        if (intensity >= 2 || (this.shockwave.age >= 1 && !prefersReducedMotion())) {
           this.shockwave.x = x;
           this.shockwave.y = y;
           this.shockwave.size = 42 * intensity;

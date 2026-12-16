@@ -60,6 +60,7 @@ function populate(
         data.sights?.[world.event]?.length === 3 &&
         data.trips?.[world.event]?.steps?.length &&
         data.trails?.[world.event]?.steps?.length &&
+        Array.isArray(data.trails[world.event].crests) &&
         data.trails[world.event].forks?.length === 2 &&
         data.trails[world.event].wings?.length === 3 &&
         data.trails[world.event].props?.length &&

@@ -276,3 +276,19 @@ test('each species responds to its own clue with starter equipment and forgets a
     expect(guide()).toBe('hint');
   }
 });
+
+test('a direct trail approach from every pad faces the first clue and suspends lap credit', () => {
+  for (const world of surfaces)
+    for (const pad of landings) {
+      const rover = new Rover(world, cargo([]), pad);
+      const journey = new Journey(rover);
+      expect(journey.atLaunch).toBe(true);
+      journey.approachTrail();
+      expect(journey.fork).toBeGreaterThanOrEqual(0);
+      journey.enter();
+      expect(journey.atLaunch).toBe(false);
+      expect(Math.sign(journey.goal - rover.x)).toBe(rover.direction);
+      expect(journey.restarting).toBe(true);
+      expect(journey.lapped).toBe(false);
+    }
+});

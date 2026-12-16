@@ -1,7 +1,8 @@
 import type { EnemyType, BossStyle } from '../LevelsConfig';
 import type { MECHANISMS } from '../shipyardSprites';
-export type Mission = 'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet';
-export type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy';
+export type Mission =
+  'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet' | 'scissors';
+export type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy' | 'cross';
 export type Specialist = 'phantom' | 'shepherd' | 'architect' | 'parasite';
 type Part = (typeof MECHANISMS)[number];
 export const fittings: Record<BossStyle, { part: Part; colour: number; scale: number }> = {
@@ -40,6 +41,7 @@ const phantom: Wing = { type: 'dodger', role: 'flank', special: 'phantom' };
 
 /** The first hull carries command. A formation replaces ambient contacts while deployed. */
 const wings: Record<Mission, readonly Wing[]> = {
+  scissors: [gunship, { type: 'fighter', role: 'cross' }, { type: 'fighter', role: 'cross' }, screen],
   scout: [{ type: 'scout', role: 'lead' }],
   courier: [{ type: 'courier', role: 'lead' }, escort],
   intercept: [{ type: 'fighter', role: 'lead' }, escort, interceptor],

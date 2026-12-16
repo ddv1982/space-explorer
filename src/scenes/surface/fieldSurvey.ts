@@ -1,3 +1,4 @@
+import { stationReply } from '@/systems/narrative/consequences';
 import { activities } from '@/systems/exploration/sights';
 import { touchControls } from './panels';
 import { studyNote } from '@/systems/exploration/journal';
@@ -9,12 +10,14 @@ import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance } from '@/systems/exploration/guidance';
-import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
+import { cargo, offsetTo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import type { fieldLog } from './fieldLog';
 import type { notices } from './notices';
+
+const roadside: readonly number[] = [site.first, site.second, site.sampleA, site.sampleB];
 
 interface SurveyActions {
   setHour(hour: number): void;
@@ -104,8 +107,55 @@ export function fieldSurvey(
     if (event === 'exit' && (!journey.completed || messages.quiet))
       note('Main route', regions[world.event][regionAt(rover.x)], 2);
   }
+  function leaveTrail() {
+    journey.leave();
+    report('exit');
+  }
   function nextAction(label: string, instruction: string) {
     return touchControls() ? 'Tap ' + label + ' to continue.' : 'Tap E again to ' + instruction + '.';
+  }
+  function enterTrail() {
+    journey.enter();
+    actions.trailStep();
+    if (journey.current[1] === 'note')
+      plan.steps.forEach(([offset], i) =>
+        audioManager.playDiscoveryNote(world.chord[Math.sign(offset) + 1], 0.45, i * 0.55)
+      );
+    else chime(0);
+  }
+  // The pad provides a direct approach. Ordinary exploration still uses
+  // both physical gates. No shortcut can turn a partial lap into a circuit.
+  function launchTrail(hour: number) {
+    tools.guideTo();
+    journey.approachTrail();
+    const gate = guide(hour);
+    if (gate.action === 'clock') actions.setHour(gate.hour);
+    enterTrail();
+    note(plan.name, (rover.direction > 0 ? 'Head right. ' : 'Head left. ') + journey.current[2], 4);
+  }
+  function collect(index: number, automatic = false) {
+    chime(index);
+    // Keep radio captions during automatic pickups. Explicit taps show the requested log.
+    if (automatic && messages.speaking) log.recover(index);
+    else
+      recover(
+        index,
+        siteName(world, index),
+        index < site.sampleA ? world.log[index] : minerals[world.samples[index - site.sampleA]]
+      );
+    if (index >= site.sampleA) rover.kit = cargo(log.book);
+  }
+  function passBy() {
+    for (const i of roadside) {
+      if (log.mask & (1 << i)) continue;
+      const landmark = i < site.relay;
+      if (landmark && Math.abs(rover.speed) > 20) continue;
+      const distance = Math.abs(offsetTo(rover.x, points[i]));
+      if (landmark ? distance >= rover.scanRange : distance > 68) continue;
+      scanTime = 0;
+      collect(i, true);
+      return;
+    }
   }
   function interact(hour: number) {
     const focus = guide(hour);
@@ -137,7 +187,8 @@ export function fieldSurvey(
         return;
       }
       case 'exit':
-        return endPass(true);
+        if (pass) return endPass(true);
+        return leaveTrail();
       case 'board':
         return actions.board();
       case 'pass':
@@ -146,16 +197,8 @@ export function fieldSurvey(
         rover.speed = 0;
         actions.setHour(focus.hour);
         return note(plan.name, 'Trail open. ' + nextAction('Enter trail', 'enter the trail'), 4);
-      case 'enter': {
-        journey.enter();
-        actions.trailStep();
-        if (journey.current[1] === 'note')
-          plan.steps.forEach(([offset], i) =>
-            audioManager.playDiscoveryNote(world.chord[Math.sign(offset) + 1], 0.45, i * 0.55)
-          );
-        else chime(0);
-        return;
-      }
+      case 'enter':
+        return enterTrail();
       case 'study':
         chime(1);
         return recover(site.wildlife, plan.species, studyNote(world));
@@ -168,6 +211,10 @@ export function fieldSurvey(
         break;
     }
     const index = focus.index;
+    if (roadside.includes(index)) {
+      rover.speed = 0;
+      return collect(index);
+    }
     audioManager.playDiscoveryNote(world.chord[index % 3], 0.65);
     if (index === site.station) {
       if (trip.progress === 1) {
@@ -187,15 +234,14 @@ export function fieldSurvey(
       index === site.secret
         ? (shelter ?? regions[world.event][5])
         : index === site.station
-          ? (shelter ?? trip.plan.result + ' Hidden pass open in Pause.')
-          : index < site.sampleA
-            ? world.log[index]
-            : minerals[world.samples[index - site.sampleA]];
+          ? (shelter ?? trip.plan.result + ' ' + stationReply(history?.rescues))
+          : world.log[index];
     recover(index, name, detail);
-    if (index === site.sampleA || index === site.sampleB) rover.kit = cargo(log.book);
   }
   return {
     guide,
+    launchTrail,
+    leaveTrail,
     sweep(hour: number) {
       if (pass) return note('Hidden pass', touchControls() ? 'Tap Exit to turn back.' : 'Tap E to turn back.', 3);
       tools.pulse();
@@ -235,6 +281,7 @@ export function fieldSurvey(
       const here = regionAt(rover.x);
       if (!journey.onTrail && log.visit(here) && messages.quiet)
         note(regions[world.event][here], 'New landing charted. You can fly here directly next time.', 4);
+      if (!event && !journey.onTrail) passBy();
       report(event);
     },
     tick(dt: number) {

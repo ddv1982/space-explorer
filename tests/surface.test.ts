@@ -64,3 +64,30 @@ describe('surface exploration', () => {
     }
   });
 });
+
+test('the first coastal crest is a roll at cruise and a jump with a landing at boost', () => {
+  for (const drive of [-1, 1])
+    for (const boost of [false, true]) {
+      const rover = new Rover(surfaces[0], cargo([]), 2730 - drive * 550);
+      let air = 0,
+        impact = 0;
+      for (let i = 0; i < 600 && (rover.x - 2730) * drive < 520; i++) {
+        rover.step(1 / 60, { drive, boost, brake: false, lift: 0 });
+        if (rover.y - (rover.wheels[0] + 2 * rover.wheels[1] + rover.wheels[2]) / 4 > 6) air++;
+        impact = Math.max(impact, rover.impact);
+      }
+      expect(air > 15).toBe(boost);
+      if (boost) expect(impact).toBeGreaterThan(0);
+    }
+});
+
+test('ships pitch up under thrust and down while braking in either direction', () => {
+  for (const world of surfaces.filter((world) => vehicles[world.vehicle].lift))
+    for (const drive of [-1, 1]) {
+      const rover = new Rover(world, cargo([]));
+      rover.step(0.1, { drive, boost: true, brake: false, lift: 0 });
+      expect(rover.tilt).toBeGreaterThan(0);
+      rover.step(0.05, { drive: 0, boost: false, brake: true, lift: 0 });
+      expect(rover.tilt).toBeLessThan(0);
+    }
+});

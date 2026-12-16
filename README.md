@@ -6,20 +6,22 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v23.2.0](https://img.shields.io/badge/game-v23.2.0-38bdb7)](package.json)
+[![Space Explorer v24.0.0](https://img.shields.io/badge/game-v24.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
-![Node.js](https://img.shields.io/badge/Node.js-26.x-43853d)
-![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-blue)
-![Phaser](https://img.shields.io/badge/Phaser-4.3.0-green)
-![Vite](https://img.shields.io/badge/Vite-8.4.2-purple)
-![Bun](https://img.shields.io/badge/Bun-1.4.5-f9f1e1)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
-[![An ark crossing the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
+[![Phaser 4.3.0](https://img.shields.io/badge/Phaser-4.3.0-61dafb?labelColor=132b44)](package.json)
+[![TypeScript 7.0.2](https://img.shields.io/badge/TypeScript-7.0.2-3178c6?logo=typescript&logoColor=white&labelColor=132b44)](tsconfig.json)
+[![Vite 8.4.2](https://img.shields.io/badge/Vite-8.4.2-8066dc?logo=vite&logoColor=white&labelColor=132b44)](vite.config.ts)
+[![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun&logoColor=white&labelColor=132b44)](package.json)
+[![Node.js 26.x](https://img.shields.io/badge/Node.js-26.x-44883e?logo=nodedotjs&logoColor=white&labelColor=132b44)](package.json)
+[![Playwright 1.66.0](https://img.shields.io/badge/Playwright-1.66.0-45ba80?labelColor=132b44)](playwright.config.ts)
 
-| Storm over Mira Shoal | Exploring Prism Drift |
+[![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
+
+| The impossible transmission | Quiet flight over Prism Drift |
 |---|---|
-| ![Elara's transmission from a hurricane on Mira Shoal](docs/screenshots/mira-shoal.webp) | ![Flying alongside rays above the crystal shelf](docs/screenshots/crossing.webp) |
+| ![ECHO investigates a signal over Mira Shoal](docs/screenshots/mira-shoal.webp) | ![Flying through Prism Drift](docs/screenshots/crossing.webp) |
 | ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
 
 <details>
@@ -29,10 +31,10 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 |---|---|
 | ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Choose an expedition](docs/screenshots/expeditions.webp) |
 | ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
-| ![Rotating cover over Gearhaven](docs/screenshots/sector-4-lance.webp) | ![Dodging a gunship volley across the ice plane](docs/screenshots/ring-crossing.webp) |
-| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Moonrise during the eclipse at Umbral Rook](docs/screenshots/umbral-rook.webp) |
-| ![A fleet skirmish in the gravity well near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
-| ![A pod of Leviathans crossing Nacre's rings](docs/screenshots/migration.webp) | ![Solar collectors opening over Solenne](docs/screenshots/solenne.webp) |
+| ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
+| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Dogfight over Umbral Rook](docs/screenshots/umbral-rook.webp) |
+| ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
+| ![A pod crossing the approach to Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
 
 </details>
 
@@ -48,32 +50,37 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 A call from tomorrow marks a shuttle in the first sector. Follow its forked engine trail and stay beside it to change the forecast. At Bastion Fall the shadow of a breaking station intercepts incoming shots. Watch for two separate ships. The convoy you meet at Solenne reflects who made it through and how many worlds you restored.
 
+## In combat
+
+Three grazes within 1.35 seconds give a burst of signature and gun charge, with a 2.4-second recovery. Crossing wings trade shoulders twice unless you break their formation. Watch for bosses moving to a flank before an aimed volley.
+
+From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
+
 ## Living Horizons
 
 After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
-| Landing sites on Lumen Gate | Fly through the cyclone |
+| Landing and driving | Skimming and flying |
 |---|---|
-| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Exploring the eye of the cyclone on Mira Shoal](docs/screenshots/surface-day.webp) |
+| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming the eye of the cyclone on Mira Shoal](docs/screenshots/surface-day.webp) |
+| ![Riding the counterweights on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
 
-[Cinderreach’s hidden pass](docs/screenshots/glass-tunnel.webp) · [A Mist swallow guiding the rover on mobile](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Framing the twin sunset](docs/screenshots/twin-sunset.webp)
+[Riding the volcanic ridge on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Framing the twin sunset on Ilyra](docs/screenshots/twin-sunset.webp)
 
 - **Explore** 42 regions on 14 continuous circuits. Each region has its own painted landscape. Watch spray drift across the fjords, magma run down the caldera and the twin suns shimmer on the mirror ocean. Collect a postcard from each world. Your first landing opens the coast. Travel in either direction to chart the weather front and remote outpost for direct visits. Skim and fly in your selected hull, or take the Nomad buggy or Atlas crawler over land.
-- **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Hold the corresponding controls on touchscreens.
+- **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Release thrust to coast. Boost over ridges for airtime, brake to level the chassis, skim low over water or catch a thermal on rising terrain. Hold the corresponding controls on touchscreens.
 - **[Explorer’s Journal](docs/screenshots/explorers-journal.webp)** opens from the Atlas, Pause or J on the ground. Select a region clue, hold Scan for a closer reading or set an exact bearing whenever you like. Immersive HUD shows directions only while a bearing is pinned.
-- **Scan** with a tap of E, F or the action button. Release to perform the displayed action. If you set the time at a trail or Sight, tap again for the new action. In a menu, Tab moves between choices and Enter activates the focused button. Hold the action until the bar fills to light up veins, signal wildlife or answer a trail clue. Read two landmarks to unlock the relay, recover two minerals, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
-- **Side trails** start at twin lamps. Each world has its own entrances and wildlife habitat. At a closed gate choose the suggested time, then **Enter trail**. Follow the numbered clues. Scan checks the next step. **Exit trail** (X) returns to the main route and asks before resetting unfinished steps. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds. On the open road, hold Scan to call the studied species toward a discovery. Pin a destination in the Journal to steer the guide. It flies ahead while you follow it and leaves after 12 seconds without progress. You can call it again.
+- **Scan** with a tap of E, F or the action button. Release to perform the displayed action. If you set the time at a trail or Sight, tap again for the new action. In a menu, Tab moves between choices and Enter activates the focused button. Hold the action until the bar fills to light up veins, signal wildlife or answer a trail clue. Stop close to the first two landmarks to read them automatically and unlock the relay, drive through the two minerals to collect them, trace the weather and find the hidden site. There is no timer, damage or fuel limit.
+- **Side trails** start at twin lamps. From the landing pad, choose **Side trail** (X) for a direct approach at the opening hour. This shortcut suspends lap credit until you return to your landing lights. Each world has its own entrances and wildlife habitat. At a closed gate choose the suggested time, then **Enter trail**. Follow the numbered clues. Scan checks the next step. **Exit trail** (X) returns to the main route and asks before resetting unfinished steps. Release the drive to drift on Mira Shoal, or play the low, high and middle crystals in that order on Vesper Nine. Either end rejoins the main road. Check the species clue, then choose Study when the flock responds. On the open road, hold Scan to call the studied species toward a discovery. Pin a destination in the Journal to steer the guide. It flies ahead while you follow it and leaves after 12 seconds without progress. You can call it again.
 - **Weather expeditions** begin in the middle region. Follow the local light and scan at each of three bearings. Some steps need you to brake, keep moving, boost, change altitude or set a particular time. A missed scan costs nothing. Restore the station to calm the weather and open a hidden pass. Pick it in Pause or revisit the station. Drive or fly through to the far side, or use Exit to turn back. After restoring the station and completing a side trail, you can also join the tunnel near the middle of that trail.
 - **Sights** are three optional visits on each world. Open the Journal and choose Sights to see the locations and times. On the surface, **Track sight** sets a bearing. At the lights you can set the local time, frame a scene, repair machinery or take a shortcut back to your landing lights. A shortcut restarts an unfinished circuit. **Remember view** records the visit. **Save PNG** also downloads a picture. Only progress flags are stored in the browser. Sights are separate from the 154 original discoveries.
 - **Time and photos** let you watch cloud shadows travel over the cliffs, waterfalls stir the lake and the aurora unfurl after sunset. Use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings. Rest for eight quiet seconds to hide the controls, then tap or press a key to wake them. Scan still gives a clue.
 - **Return** to the lights at your starting point to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
-- **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
+- **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. Escort fires alongside you and screens a nearby shot every 3.2 seconds. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
 - **Atlas** on the command deck is unscored free exploration. Campaigns and Atlas share discoveries, vehicle improvements and restored stations in this browser. The original 70 landmarks and samples still unlock the first lighthouse film. Chart all three landings on one planet for Horizon gold paint. Completing all 14 circuits unlocks *The long way home*. All 154 discoveries are optional.
 - **Complete a planet** to watch its finale, recover a Kestrel fragment and earn Explorer paint on your first completion. The Journal’s Transmission tab tracks further rewards. Complete all 14 to unlock the Oriole and launch *The missing day* in the Atlas. Steer with A/D, the arrows or West and East. Each memory waits for you to continue.
 
 Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
-
-From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
 
 ## Panoramic flight
 
@@ -92,7 +99,7 @@ On departure, watch [your selected ship lift off and bank past the station](docs
 | Ship | Signature | How to earn it |
 |---|---|---|
 | Vanguard | Starburst sends a fan of piercing shots | Available at launch |
-| Falcon | Slipstream dashes in the direction of travel | Clear sector 3 |
+| Falcon | Slipstream clears shots along your dash | Clear sector 3 |
 | Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or reach Frontier wave 8 |
 | Spectre | Phase cloak breaks pursuit and lets danger pass through | Destroy a campaign command ship |
 | Kestrel-R | Echo lock sends homing darts after enemies | Reach sector 8 |

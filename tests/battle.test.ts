@@ -47,3 +47,14 @@ test('a damaged ship uses only live cover between it and the pilot', () => {
   expect(shelter(120, 100, 170, 375, wrong)).toBe(170);
   expect(shelter(120, 100, 170, 375, [...wrong, { ...rock, x: 180 }, rock])).toBe(110);
 });
+
+test('crossing wings trade shoulders on a committed turn and yield to relief', () => {
+  const late = { ...pass, pass: 4, wind: 0.84, crossing: true };
+  expect(chooseMission(late)).toBe('scissors');
+  expect(chooseMission({ ...late, hurt: true })).toBe('courier');
+  expect(chooseMission({ ...late, crowded: true })).toBeNull();
+  const turn = (age: number) => lane({ role: 'cross', side: 1 }, 390, 116, 0, 195, age, true);
+  expect(turn(500)).toBeGreaterThan(195);
+  expect(turn(2600)).toBeLessThan(195);
+  expect(turn(6100)).toBeGreaterThan(195);
+});

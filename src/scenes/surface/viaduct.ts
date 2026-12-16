@@ -1,7 +1,14 @@
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
-import { deckHeight, terrain } from '@/systems/exploration/terrain';
+import { platformWeight, counterweights, deckHeight, terrain } from '@/systems/exploration/terrain';
 import { withCanvasTexture } from '@/utils/generatedTexture';
+
+const trim = [
+  [13, 0x132334],
+  [8, 0xb78050],
+  [4, 0x443423],
+  [1.5, 0xffdb87],
+] as const;
 
 // One strip, created only for a raised route. The wheels and road share
 // world coordinates, so both rendering tiers agree at the bridge ends.
@@ -48,7 +55,44 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
     }
   });
   const deck = scene.add.image(0, 0, key).setDepth(2.4).setOrigin(0);
+  // Static road samples and the platform envelope are cached once. Only
+  // the piston stroke changes every frame.
+  const lifts = journey.rover.movingDeck ? scene.add.graphics().setDepth(2.5) : undefined;
+  const rails = lifts
+    ? counterweights.map((offset) => {
+        const x = journey.heart + offset;
+        const points = Array.from({ length: 35 }, (_, i) => {
+          const at = x - 255 + 15 * i;
+          return { x: at, y: terrain(world, at) + deckHeight(world, at), weight: platformWeight(at - x) };
+        });
+        return { x, points };
+      })
+    : [];
   return (left: number, base: number, z: number, day: number) => {
+    lifts?.clear();
+    if (lifts && journey.onTrail) {
+      lifts.setPosition(-left * z, base).setScale(z);
+      for (const rail of rails) {
+        if (rail.x < left - 255 || rail.x > left + scene.scale.width / z + 255) continue;
+        const height = journey.rover.platform(rail.x);
+        lifts.lineStyle(5, 0x263646, 1);
+        for (let i = 2; i < rail.points.length - 2; i += 3) {
+          const pt = rail.points[i];
+          const top = -pt.y - height * pt.weight;
+          lifts.lineBetween(pt.x - 8, -pt.y, pt.x, top).lineBetween(pt.x + 8, -pt.y, pt.x, top);
+        }
+        for (const [size, tint] of trim) {
+          lifts.lineStyle(size, tint, 1).beginPath();
+          for (let j = 0; j < rail.points.length; j++) {
+            const pt = rail.points[j],
+              y = -pt.y - height * pt.weight + 4;
+            if (!j) lifts.moveTo(pt.x, y);
+            else lifts.lineTo(pt.x, y);
+          }
+          lifts.strokePath();
+        }
+      }
+    }
     deck.setVisible(journey.onTrail);
     if (deck.visible)
       deck

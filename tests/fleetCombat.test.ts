@@ -363,6 +363,7 @@ describe('Signature', () => {
       damage: 5,
       engineTint: 0x77eeff,
       hull: getShipHull(hullId),
+      body: { velocity: { x: 0 } },
       phased: false,
       dash: mock(),
       brace: mock(),
@@ -409,6 +410,23 @@ describe('Signature', () => {
     expect(bastion.player.brace).toHaveBeenCalledTimes(1);
     expect(bastion.getOverlayRequests()).toBe(1);
     expect(bastion.calls.strokeCircle).toBe(1);
+  });
+
+  test('a diagonal Falcon dash clears only shots along its actual path', () => {
+    const { signature, player, drawOverlay } = createSignatureHarness('falcon');
+    player.dash.mockImplementation(() => {
+      player.x += 100;
+      player.y -= 100;
+    });
+    const shots = [
+      { x: 450, y: 430 },
+      { x: 400, y: 380 },
+      { x: 550, y: 330 },
+    ].map((p) => ({ ...p, active: true, kill: mock() }));
+    signature.update(16, true, [], shots as never, null, drawOverlay);
+    expect(shots[0].kill).toHaveBeenCalledTimes(1);
+    expect(shots[1].kill).not.toHaveBeenCalled();
+    expect(shots[2].kill).not.toHaveBeenCalled();
   });
 
   test('Spectre cloak resets on stop and Leviathan escorts hide on stop', () => {

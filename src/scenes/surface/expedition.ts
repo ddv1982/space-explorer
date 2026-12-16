@@ -61,8 +61,13 @@ export function expedition(
     scan,
     restore: () => menus.restore(),
     photo: () => menus.photo(config.planetName),
-    exitTrail: () => {
+    trail() {
       if (journey.onTrail) exitTrail();
+      else if (journey.atLaunch && !survey.pass) {
+        hud.clear();
+        survey.launchTrail(visit.hour);
+        dashboard();
+      }
     },
     sweep() {
       survey.sweep(visit.hour);
@@ -236,9 +241,8 @@ export function expedition(
     function returnToRoad() {
       if (visit.mode === 'panel') restore();
       else hud.clear();
-      journey.leave();
+      survey.leaveTrail();
       dashboard();
-      note('Main route', regions[world.event][regionAt(rover.x)], 2);
     }
     if (journey.completed || !journey.stepsDone) return returnToRoad();
     panel(
@@ -267,8 +271,8 @@ export function expedition(
       regionAt(rover.x) === 1 && trip.progress < 1
         ? trip.plan.name + ' · ' + trip.clue
         : touchControls()
-          ? 'Tap Journal for clues. Hold the action button to sweep.'
-          : 'Tap E for the shown action. Hold E to sweep. J opens the Journal.',
+          ? 'Explore freely or tap Side trail for ' + journey.plan.name + '.'
+          : 'X starts ' + journey.plan.name + ' · Tap E to interact, hold to sweep · J for Journal.',
       5
     );
   }

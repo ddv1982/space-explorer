@@ -9,15 +9,23 @@ function profile(world: Surface) {
   const level = surfaces.indexOf(world) + 1;
   const scale = (world.vehicle === 'Skimming' ? 0.28 : 1) * world.relief;
   const phase = level * 3.13;
+  const crests = trails[world.event].crests;
   // Integer harmonics meet with a common slope at the date line.
   function natural(x: number) {
     const a = x * ((2 * Math.PI) / circumference);
+    let rise = 0;
+    for (let i = 0; i < crests.length; i++) {
+      const crest = crests[i];
+      const u = (x - crest[0]) / crest[2];
+      if (Math.abs(u) < 1) rise += crest[1] * (0.5 + 0.5 * Math.cos(Math.PI * u));
+    }
     return (
+      rise +
       scale *
-      (39 * Math.sin(a * 19 + phase) +
-        15 * Math.sin(a * 40 + world.gravity) +
-        6 * Math.cos(a * 66 + phase) +
-        23 * Math.sin(a * 5 - phase))
+        (39 * Math.sin(a * 19 + phase) +
+          15 * Math.sin(a * 40 + world.gravity) +
+          6 * Math.cos(a * 66 + phase) +
+          23 * Math.sin(a * 5 - phase))
     );
   }
   const pads = route(level).map((x, i) => ({ x, r: siteSizes[i] * 0.56, y: natural(x) }));
@@ -26,7 +34,10 @@ function profile(world: Surface) {
   const rand = createSeededRandom(world.title),
     plants = [];
   for (let x = -2900; x < 17280; x += 280 + rand() * 570) {
-    if (pads.every((p) => Math.abs(offsetTo(x, p.x)) > p.r + 250)) {
+    if (
+      crests.every(([centre, , span]) => Math.abs(x - centre) > span + 155) &&
+      pads.every((p) => Math.abs(offsetTo(x, p.x)) > p.r + 250)
+    ) {
       const size = 56 + rand() ** 2 * 137;
       plants.push({ x, size });
       pads.push({ x, r: size * 0.43, y: natural(x) });
@@ -66,4 +77,22 @@ export function deckHeight(world: Surface, x: number) {
 }
 export function scenery(world: Surface) {
   return getProfile(world).plants;
+}
+
+// Three counterweights rise out of the Gearhaven viaduct. Smooth ramps
+// join the moving tops to the fixed road at either end of each platform.
+export const counterweights = [-600, 0, 600];
+export function platformWeight(dx: number) {
+  const t = Math.max(0, Math.min(1, (255 - Math.abs(dx)) / 156));
+  return t * t * (3 - 2 * t);
+}
+export function platformHeight(x: number, time: number) {
+  const [a, b] = trails.clock.forks;
+  const offset = x - (a + b) * 0.5;
+  for (const centre of counterweights) {
+    const distance = Math.abs(offset - centre);
+    if (distance >= 255) continue;
+    return (31 + 28 * Math.sin(time * 1.6 + centre * 0.004)) * platformWeight(distance);
+  }
+  return 0;
 }

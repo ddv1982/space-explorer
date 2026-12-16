@@ -21,7 +21,9 @@ export function refreshDashboard(hud: ReturnType<typeof controls>, journey: Jour
       ':' +
       String(minute % 60).padStart(2, '0')
   );
-  if (hud.exitTrail.hidden === journey.onTrail) hud.exitTrail.hidden = !journey.onTrail;
+  const visible = (journey.onTrail || journey.atLaunch) && guide.action !== 'exit';
+  if (hud.trail.hidden === visible) hud.trail.hidden = !visible;
+  if (visible) caption(hud.trailLabel, journey.onTrail ? 'Exit trail' : 'Side trail');
   caption(hud.scan, guide.hold && touchControls() ? 'Hold scan' : guide.label);
   caption(hud.actionKey, guide.hold ? 'Hold E' : 'Tap E');
   caption(hud.nav, guide.hint);

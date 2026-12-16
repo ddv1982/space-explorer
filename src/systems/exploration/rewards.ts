@@ -23,7 +23,7 @@ export const equipment = {
   Resonance: 'Attract nearby pickups',
   Circuits: 'Recharge special guns 25% faster',
   Barrier: 'One extra shield at launch',
-  Escort: 'A rescue pilot covers your flank',
+  Escort: 'A pilot fires and intercepts shots every 3.2 seconds',
   Prism: 'Attract pickups and charge signatures 10% faster',
 } satisfies Record<Mineral | 'Barrier' | 'Escort' | 'Prism', string>;
 export type Equipment = keyof typeof equipment;

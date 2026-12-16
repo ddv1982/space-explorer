@@ -80,7 +80,7 @@ export const hulls: Record<ShipHullId, ShipHullSpec> = {
     hpDelta: -1,
     cadence: 0.91,
     ability: 'Slipstream',
-    description: 'Dash along your course through incoming fire. From rest, dash forward.',
+    description: 'Dash and clear shots along your course. From rest, dash forward.',
     unlockHint: 'Defeat Pyre Herald in sector 3.',
   },
   spectre: {
@@ -131,6 +131,8 @@ function base(
   acceleration: number
 ) {
   const name = id.toUpperCase();
+  const agile = id === 'falcon' || id === 'spectre';
+  const heavy = id === 'leviathan';
   return {
     id,
     name,
@@ -140,7 +142,13 @@ function base(
     engineTint,
     coreTint: 0xeeffff,
     homeGun,
-    flight: { ...FLIGHT_CONFIG, maxSpeed, acceleration, drag: acceleration / 4 },
+    flight: {
+      ...FLIGHT_CONFIG,
+      maxSpeed,
+      acceleration,
+      drag: acceleration * (agile ? 0.31 : heavy ? 0.22 : 0.25),
+      bankResponseMs: agile ? 82 : heavy ? 155 : FLIGHT_CONFIG.bankResponseMs,
+    },
     hpDelta: 0,
     startingShields: 0,
     grazeRadiusScale: 1,

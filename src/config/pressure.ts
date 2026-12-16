@@ -1,5 +1,5 @@
 import type { PlayerUpgradeLevels } from './UpgradesConfig';
-import type { BossConfig, BossShotPattern, LevelConfig } from './LevelsConfig';
+import type { BossAttackConfig, BossConfig, BossShotPattern, LevelConfig } from './LevelsConfig';
 import { getGameplayDifficultyTier, type GameplayDifficultyTier } from './gameplayDifficulty';
 
 // Measured once on launch. Concentrate the extra pressure on active sections,
@@ -9,6 +9,16 @@ export function loadoutPressure(level: number, upgrades: PlayerUpgradeLevels, fi
   const { damage, fireRate, turrets, hp, shield } = upgrades;
   const power = damage + fireRate + turrets + (hp + shield) * 0.5 + (fieldKit ? 1 : 0);
   return Math.min(0.08, (level - 2) * 0.018, Math.max(0, power - 3) * 0.008);
+}
+
+function flankAttack(attack: BossAttackConfig, phase: number, position: number): BossAttackConfig {
+  const shot = attack.volley[0];
+  const right = (phase + position) % 2 === 0;
+  if (shot.kind === 'spiral') return { ...attack, volley: [{ ...shot, degreesPerSecond: -shot.degreesPerSecond }] };
+  if (shot.kind === 'arc' && !shot.lean && !shot.angle)
+    return { ...attack, volley: [{ ...shot, lean: 12, leanEveryOther: true }] };
+  if (shot.kind !== 'aimedArc' && shot.kind !== 'aimedBurst') return attack;
+  return { ...attack, anchor: { x: right ? 0.69 : 0.31, y: 108 } };
 }
 
 // Keep authored wind-ups, first attacks and quiet sections. Later phases add one
@@ -21,9 +31,21 @@ function reinforceBoss(boss: BossConfig, pressure: number, extra: number): BossC
   const phases = boss.phases.map((phase, phaseIndex) => {
     const isFinalPhase = phaseIndex === boss.phases.length - 1;
     const phaseScale = isFinalPhase ? 1 : phaseIndex > 0 ? 0.76 : 0.45;
-    const pace = pressure * phaseScale + (isFinalPhase ? extra * 0.45 : 0);
+    const pace = pressure * phaseScale + (isFinalPhase ? extra * 0.65 : 0);
 
-    const attacks = phase.attacks.map((attack, attackIndex) => {
+    const attacks = phase.attacks.map((original, attackIndex) => {
+      // Later rotations change the firing angle rather than adding density.
+      // Keep entry volleys, shields, twin exchanges and authored lanes intact.
+      const attack =
+        phaseIndex > 0 &&
+        attackIndex > 0 &&
+        !boss.twin &&
+        phase.style !== 'gemini' &&
+        !original.anchor &&
+        !original.shielded &&
+        original.volley.length === 1
+          ? flankAttack(original, phaseIndex, attackIndex)
+          : original;
       const cooldownMs = Math.min(attack.cooldownMs, Math.max(680, Math.round(attack.cooldownMs * (1 - pace))));
 
       if (

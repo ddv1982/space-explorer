@@ -50,6 +50,15 @@ export class Journey {
   get canBoard() {
     return this.leftHome && Math.abs(this.home) < 120;
   }
+  get atLaunch() {
+    return !this.leftHome && !this.onTrail && Math.abs(this.home) < 105;
+  }
+  approachTrail() {
+    const [a, b] = this.plan.forks;
+    const west = Math.abs(offsetTo(this.rover.x, a)) <= Math.abs(offsetTo(this.rover.x, b));
+    this.shortcut();
+    this.rover.relocate(west ? a : b);
+  }
   get fork() {
     const [a, b] = this.plan.forks;
     return Math.abs(this.rover.x - a) < 155 ? 0 : Math.abs(this.rover.x - b) < 155 ? 1 : -1;
@@ -78,7 +87,8 @@ export class Journey {
     return this.completed ? this.heart : this.stepX(this.stage);
   }
   get inRange() {
-    return Math.abs(this.rover.x - this.goal) < range;
+    const reach = this.current?.[1] === 'boost' && this.rover.world.vehicle === 'Skimming' ? 285 : range;
+    return Math.abs(this.rover.x - this.goal) < reach;
   }
   get canListen() {
     return this.onTrail && this.current?.[1] === 'listen' && this.inRange;
@@ -151,6 +161,7 @@ export class Journey {
     if (this.completed) return;
     this.held = this.inRange && this.ready(hour) ? this.held + dt : 0;
     const action = this.current[1];
-    if (this.held >= (action === 'note' ? 0.01 : action === 'drift' ? 0.22 : 0.45)) return this.advance(ring);
+    if (this.held >= (action === 'note' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45))
+      return this.advance(ring);
   }
 }

@@ -35,7 +35,7 @@ interface BattleLandscapePort {
 export interface LoadoutContext {
   readonly scene: Phaser.Scene;
   readonly player: Player;
-  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'getGunCharge' | 'adjustCharge'>;
+  readonly shipSystems: Pick<ShipSystemsRuntime, 'getSystems' | 'getGunCharge' | 'adjustCharge' | 'signature'>;
   readonly enemyPool: Pick<EnemyPool, 'decoy'>;
   readonly bulletPool: Pick<BulletPool, 'fire'>;
   readonly effectsManager: Pick<EffectsManager, 'createShieldImpact'>;
