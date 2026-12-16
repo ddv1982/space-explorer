@@ -71,7 +71,7 @@ export class ShipSystemsRuntime {
     level: number,
     homeGun: MainGunId = 'lance',
     private readonly aegis?: {
-      getEnemyBullets: () => InterceptableBullet[];
+      getEnemyBullets: () => Iterable<InterceptableBullet>;
       onIntercept: (x: number, y: number) => void;
     }
   ) {

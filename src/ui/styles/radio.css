@@ -140,6 +140,26 @@
   width: 3.7em;
   height: 3.7em;
 }
+/* Keep a clear view of passing hazards without interrupting the line. */
+.radio--flight[data-clear] {
+  background: #0209163d;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000,
+    0 0 6px #000;
+}
+.radio--flight[data-clear] .radio__portrait {
+  opacity: 0.5;
+}
+@container layer (width < 370px) {
+  .radio--flight .radio__wave {
+    display: none;
+  }
+  .radio--flight strong {
+    letter-spacing: 0.065em;
+    overflow-wrap: anywhere;
+  }
+}
 @container layer (width < 700px) {
   .radio__id span {
     display: none;

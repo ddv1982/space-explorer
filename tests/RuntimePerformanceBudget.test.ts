@@ -46,6 +46,16 @@ describe('RuntimePerformanceBudget', () => {
     expect(budget.pressure).toBe(0);
   });
 
+  test('mixed 120 and 60 Hz cadence preserves lighting and render density', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    for (let i = 0; i < 600; i++) budget.sampleFrame(i % 2 ? 1000 / 60 : 1000 / 120);
+    expect(budget.pressure).toBe(1);
+    sampleWindow(budget, 30);
+    expect(budget.pressure).toBe(2);
+    for (let i = 0; i < 480; i++) budget.sampleFrame(i % 2 ? 1000 / 60 : 1000 / 120);
+    expect(budget.pressure).toBe(1);
+  });
+
   test('a change from a high refresh display to 60 Hz settles without a permanent quality cut', () => {
     const budget = new RuntimePerformanceBudget(() => true);
     sampleWindow(budget, 1000 / 120);

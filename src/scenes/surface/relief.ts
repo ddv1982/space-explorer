@@ -12,8 +12,7 @@ const smooth = (t: number) => Phaser.Math.SmoothStep(t, 0, 1);
 const frequencies = [0.022, 0.052, 0.109];
 // The centre lane and foundations use the same height as the physics sampler.
 // Only the shoulders change with depth. One World3D unit is 100 game pixels.
-function terrain(surface: Surface, x: number, d: number) {
-  const y = surfaceHeight(surface, x);
+function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surface, x)) {
   if (Math.abs(d) < 42) return y;
   const n = frequencies.reduce(
     (s, f, i) =>
@@ -87,12 +86,13 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
   const columns = CHUNK_SPAN / CHUNK_STEP;
   const half = CHUNK_SPAN * 0.5;
   const rng = createSeededRandom('cliff' + start);
+  const heights = Array.from({ length: columns + 1 }, (_, i) => surfaceHeight(surface, start + i * CHUNK_STEP));
   for (let row = 0; row < DEPTHS.length; row++) {
     const d = DEPTHS[row];
     for (let i = 0; i <= columns; i++) {
       const local = i * CHUNK_STEP;
       const x = start + local,
-        y = terrain(surface, x, d);
+        y = terrain(surface, x, d, heights[i]);
       const verge = Math.abs(d);
       const grit = (rng() - 0.5) * 8;
       v.push((local - half) * 0.01, y * 0.01, d * 0.01);
@@ -112,7 +112,19 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   const surface = rover.world;
   const tile = surfaces.indexOf(surface);
   const height = (x: number, d: number) => terrain(surface, x, d);
-  const world = scene.add.world3D(0, 0, 960, 540).setOrigin(0).setDepth(1);
+  function renderRatio(w: number, h: number) {
+    return Math.min(
+      scene.game.canvas.width / w,
+      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : 3200000) / (w * h))
+    );
+  }
+  const { width, height: viewHeight } = scene.scale;
+  const initial = width && viewHeight ? renderRatio(width, viewHeight) : 1;
+  const world = scene.add
+    .world3D(0, 0, Math.max(1, Math.round(width * initial)), Math.max(1, Math.round(viewHeight * initial)))
+    .setOrigin(0)
+    .setDepth(1)
+    .setDisplaySize(width, viewHeight);
   world.setShadows(13, 1024, 0.69);
   world.setCulling(10);
   const target = (world.shadowTarget = new Phaser.Math.Vector3());
@@ -167,21 +179,22 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   }
   const beacons = pads
     .slice(0, 7)
-    .map((x) => world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1));
+    .map((x, i) => ({
+      bit: 1 << i,
+      light: world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1),
+    }))
+    .sort((a, b) => a.light.x - b.light.x);
   const q = new Phaser.Math.Vector3();
-  let lastWidth = 0,
-    lastHeight = 0;
+  let lastWidth = width,
+    lastHeight = viewHeight;
   return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return { left, base, z };
-    const ratio = Math.min(
-      scene.game.canvas.width / w,
-      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : 3200000) / (w * h))
-    );
+    const ratio = renderRatio(w, h);
     const tw = Math.round(w * ratio),
       th = Math.round(h * ratio);
     if (lastWidth !== w || lastHeight !== h || world.width !== tw || world.height !== th) {
-      world.resize(tw, th);
+      if (world.width !== tw || world.height !== th) world.resize(tw, th);
       world.setDisplaySize(w, h);
       lastWidth = w;
       lastHeight = h;
@@ -228,8 +241,22 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     lamp
       .setPosition(x + rover.direction * 0.45, rover.y * 0.01 + 0.34, 0.06)
       .setDirection(rover.direction, rover.direction * rover.tilt - 0.63, -0.04)
-      .setIntensity(deploy * (0.5 + 2.35 * (1 - day)));
-    beacons.forEach((lamp, i) => lamp.setIntensity(mask & (1 << i) ? 1.1 - 0.6 * day : 0.14));
+      // A black spotlight contributes nothing during descent and keeps the same shader on touchdown.
+      .setColor(deploy ? 0xffd692 : 0)
+      .setIntensity(deploy ? deploy * (0.5 + 2.35 * (1 - day)) : 1);
+
+    // Keep three neighbouring beacons plus the lamp in one four-light shader.
+    // Include any extra sphere touching a side plane on unusually wide views.
+    let first = 0;
+    while (first + 3 < beacons.length && dx > (beacons[first].light.x + beacons[first + 3].light.x) / 2) first++;
+    const slope = (Math.tan(0.292) * tw) / th;
+    const margin = Math.hypot(1, slope);
+    for (let i = 0; i < beacons.length; i++) {
+      const { light, bit } = beacons[i];
+      const depth = cam.project(light.x, light.y, light.z, q).z;
+      light.visible = (i >= first && i < first + 3) || Math.abs(light.x - dx) <= depth * slope + light.radius * margin;
+      light.setIntensity(mask & bit ? 1.1 - 0.6 * day : 0.14);
+    }
     cam.project(x, y, 0, q);
     const zoom = (z * distance) / q.z;
 

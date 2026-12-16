@@ -6,7 +6,7 @@ import { extent, landings } from '@/systems/exploration/survey';
 import { scenery, terrain } from '@/systems/exploration/terrain';
 import { relief } from './relief';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
-import { getVisualQualityTier } from '@/config/visualQuality';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Light } from './light';
 
@@ -89,7 +89,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const pads = [...sites, ...landings];
   const plants = scenery(world);
-  if (!ice && getVisualQualityTier() !== 'low' && runtimePerformanceBudget.pressure < 3) {
+  if (!ice && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
     return relief(scene, rover, plants, pads);
   }
   const floor = scene.add

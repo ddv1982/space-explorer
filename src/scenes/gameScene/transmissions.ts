@@ -2,7 +2,7 @@ import { flightInset } from '@/utils/flightFrame';
 import { story } from '@/config/story/catalog';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting, type Line } from '@/config/story/chapters';
-import { openingCall } from '@/systems/narrative/dialogue';
+import { captionMs, openingCall } from '@/systems/narrative/dialogue';
 import { reply } from '@/systems/narrative/CampaignDirector';
 import { getPlayerState } from '@/systems/PlayerState';
 import { flightReceiver, preloadPortrait } from '../cinematics/radio';
@@ -24,7 +24,8 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   let pending: Call | undefined;
   let active: Call | undefined;
   let remaining = 0;
-  const captionTail = 850;
+  let voiceUntil = 0;
+  let clearBackdrop = false;
   let radio: ReturnType<typeof flightReceiver> | undefined;
   function receiver() {
     return (radio ??= flightReceiver());
@@ -35,17 +36,29 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     void audioManager.speech.preload(line);
     preloadPortrait(story.script[line][0]);
   }
+  function start(call: Call) {
+    active = call;
+    pending = undefined;
+    used.add(call.line);
+    // The extra reading time must not delay the opening wave or tactical calls.
+    voiceUntil = age + Math.max(2150, story.recordings[call.line][1]);
+    remaining = captionMs(call.line);
+    clearBackdrop = false;
+    const view = receiver();
+    view.node.toggleAttribute('data-clear', false);
+    view.speak(call.line, call.latestStart - age);
+  }
   function finish() {
     if (radio) radio.node.hidden = true;
     audioManager.speech.stop();
     active = undefined;
     gap = 1700;
   }
-  function unsafe(urgent: boolean) {
+  function unsafe(ignoreBulletCount: boolean) {
     const { width, height } = scene.scale;
     if (
       hazardBeamSystem.getGroup().countActive(true) ||
-      (!urgent && enemyPool.getEnemyBulletGroup().countActive(true) > 12)
+      (!ignoreBulletCount && enemyPool.getEnemyBulletGroup().countActive(true) > 12)
     )
       return true;
     const { right, top } = receiver().bounds(width, height);
@@ -72,17 +85,24 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     // Deadlines gate admission only. A speaker already on air gets to finish.
     if (pending && age > pending.latestStart) pending = undefined;
     if (active && radio) {
-      const hidden = blocked || unsafe(active.urgent);
-      if (hidden !== radio.node.hidden) {
-        if (hidden) radio.node.hidden = true;
-        else radio.show();
+      if (blocked) {
+        if (!radio.node.hidden) radio.node.hidden = true;
+        return;
       }
-      // A hidden caption can wait for a clear lane. Audio follows the shared
-      // context, so hazards and hit-stop never restart a word mid-syllable.
+      if (radio.node.hidden) radio.show();
+      remaining -= dt;
       const speaking = audioManager.speech.speaking;
-      if (!hidden || speaking || active.latestStart !== Infinity) remaining -= dt;
-      // Urgent replies may use the caption tail once the speaker has finished.
-      if (!blocked && !speaking && remaining <= (pending?.urgent ? captionTail : 0)) finish();
+      // Only yield a caption when its replacement can start in this frame.
+      const replacement = !speaking && pending?.urgent && age >= voiceUntil ? pending : undefined;
+      const occupied = (!clearBackdrop || !!replacement) && unsafe(true);
+      if (replacement && !occupied) return start(replacement);
+      // Fade the backing once per line so passing shots never toggle the text.
+      if (!clearBackdrop && occupied) {
+        clearBackdrop = true;
+        radio.node.toggleAttribute('data-clear', true);
+      }
+      if (speaking) remaining = Math.max(remaining, 1500);
+      else if (remaining <= 0) finish();
       return;
     }
     if (blocked || (!pending?.urgent && (combat || gap > 0))) return;
@@ -99,16 +119,12 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
       next = now + 15;
       pending = { line, latestStart: Infinity, urgent: false };
     } else if (unsafe(pending.urgent)) return;
-    active = pending;
-    pending = undefined;
-    used.add(active.line);
-    remaining = Math.max(3000, story.recordings[active.line][1] + captionTail);
-    receiver().speak(active.line, active.latestStart - age);
+    start(pending);
   }
   return {
     update,
     get introducing() {
-      return active?.line === intro || pending?.line === intro;
+      return active?.line === intro && (age < voiceUntil + 850 || audioManager.speech.speaking);
     },
     post,
     cancel,

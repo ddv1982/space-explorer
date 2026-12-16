@@ -1,8 +1,14 @@
+import { story } from '@/config/story/catalog';
 import type { Line } from '@/config/story/chapters';
 import type { Ending } from '@/config/story/memory';
 import type { PlayerStateData } from '../playerState/types';
 import type { Voyage } from '../expedition/modes';
 import { allied, rescued } from './consequences';
+
+// Leave time to recognise the speaker, then read at roughly 14 characters per second.
+export function captionMs(line: Line) {
+  return Math.max(5000, story.recordings[line][1] + 2000, 1100 + story.script[line][1].length * 70);
+}
 
 const remembered: Record<Ending, Line> = {
   guardian: 'againStay',

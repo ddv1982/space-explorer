@@ -189,6 +189,8 @@ export class Starfield {
   }
 
   resize(width: number, height: number, left = 0): void {
+    if (this.farSprite.width === width && this.farSprite.height === height && this.farSprite.x === left + width / 2)
+      return;
     this.farSprite.setSize(width, height).setPosition(left + width / 2, height / 2);
     this.rebuildBobs(width, height, left);
     this.positionBobs();

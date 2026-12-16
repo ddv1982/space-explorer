@@ -33,6 +33,8 @@ import { Formation } from './formation';
 /** One director per sector. Only the gameplay clock advances orders, support and hazards. */
 export class Battlefield {
   private ships: EnemyBase[] = [];
+  private readonly incoming: EnemyBullet[] = [];
+  private readonly shots: Bullet[] = [];
   private blasts: { x: number; y: number }[] = [];
   private terrain: Terrain;
   private formation: Formation;
@@ -279,8 +281,11 @@ export class Battlefield {
     const { enemyPool, bulletPool, levelManager } = this.s;
     this.clearInk();
     enemyPool.getAllEnemies(this.ships);
-    const incoming = enemyPool.getEnemyBulletGroup().getChildren() as EnemyBullet[];
-    const shots = bulletPool.getGroup().getChildren() as Bullet[];
+    // Snapshot membership before support and defeat callbacks can spawn more shots.
+    const { incoming, shots } = this;
+    incoming.length = shots.length = 0;
+    for (const child of enemyPool.getEnemyBulletGroup().children) incoming.push(child as EnemyBullet);
+    for (const child of bulletPool.getGroup().children) shots.push(child as Bullet);
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);

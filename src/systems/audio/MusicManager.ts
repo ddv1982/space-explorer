@@ -1,3 +1,4 @@
+import { idleWarmup } from '@/utils/idleWarmup';
 import { getLevelConfig, type ProceduralMusicTrackConfig } from '../../config/LevelsConfig';
 import { AmbientTheme } from './ambientTheme';
 import { AudioContextManager } from './AudioContextManager';
@@ -28,7 +29,7 @@ export class MusicManager {
   private ambient = new AmbientTheme();
   private bus: MusicBus | null = null;
   private spare: MusicBus | null = null;
-  private warmup?: number;
+  private cancelWarmup?: () => void;
   private timer: number | null = null;
   private activeTrack: MusicTrack | null = null;
   private retiringBuses = new Map<MusicBus, number>();
@@ -80,13 +81,10 @@ export class MusicManager {
     // Keep one silent bus ready, without reusing a previous track's tails.
     this.bus = this.spare ?? createMusicBus(ctx, destination);
     this.spare = null;
-    if (this.warmup === undefined && typeof window.requestIdleCallback === 'function') {
-      this.warmup = window.requestIdleCallback(() => {
-        this.warmup = undefined;
-        if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed')
-          this.spare = createMusicBus(ctx, destination);
-      });
-    }
+    this.cancelWarmup ??= idleWarmup(() => {
+      this.cancelWarmup = undefined;
+      if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed') this.spare = createMusicBus(ctx, destination);
+    });
     this.activeTrack = track;
     this.applyOutputGain(0);
     this.bus.fade.gain.value = 0;
@@ -146,8 +144,8 @@ export class MusicManager {
       clearTimeout(this.timer);
     }
     this.ambient.stop();
-    if (this.warmup !== undefined) window.cancelIdleCallback(this.warmup);
-    this.warmup = undefined;
+    this.cancelWarmup?.();
+    this.cancelWarmup = undefined;
     disconnectMusicBus(this.spare);
     this.spare = null;
     disconnectMusicBus(this.bus);

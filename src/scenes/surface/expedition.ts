@@ -5,7 +5,7 @@ import { getLevelConfig } from '@/config/LevelsConfig';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import { radioSetting } from '@/config/story/chapters';
-import { story } from '@/config/story/catalog';
+import { captionMs } from '@/systems/narrative/dialogue';
 import { minerals, surfaces } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { regions, type Region } from '@/config/regions';
@@ -294,7 +294,7 @@ export function expedition(
       if (index === 2 && radioSetting.get() !== 'off') {
         radio.speak(world.line);
         hud.note.hidden = true;
-        noteTime = story.recordings[world.line][1] / 1000 + 1;
+        noteTime = captionMs(world.line) / 1000;
         return;
       }
     }
