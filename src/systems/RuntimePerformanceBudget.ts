@@ -22,6 +22,7 @@ const SAMPLE_WINDOW = 120;
 const DEGRADE_RATIO = 0.12;
 const RECOVER_RATIO = 0.025;
 const RECOVERY_WINDOWS = 4;
+const DENSITY_GAP_MS = 18;
 
 export class RuntimePerformanceBudget {
   private pressureLevel = 0;
@@ -50,13 +51,20 @@ export class RuntimePerformanceBudget {
     // the whole display slows down, then adapt if the change persists.
     this.intervals.sort();
     const interval = Math.max(1000 / 144, Math.min(1000 / 60, this.intervals[SAMPLE_WINDOW / 4]));
+    // A missed high-refresh tick can trim secondary effects. Only sustained
+    // gaps below 60 fps justify reducing resolution or disabling lighting.
     const threshold = Math.min(22, Math.min(interval, this.frameBudgetMs) * 1.32);
     this.frameBudgetMs = interval;
     let dropped = 0;
     for (let i = SAMPLE_WINDOW - 1; i >= 0 && this.intervals[i] > threshold; i--) dropped++;
     this.droppedFrameRatio = dropped / SAMPLE_WINDOW;
 
-    if (this.droppedFrameRatio >= DEGRADE_RATIO && this.pressureLevel < LEVELS.length - 1) {
+    const sustainedGaps = this.intervals[SAMPLE_WINDOW - Math.ceil(SAMPLE_WINDOW * DEGRADE_RATIO)] > DENSITY_GAP_MS;
+    if (
+      this.droppedFrameRatio >= DEGRADE_RATIO &&
+      (this.pressureLevel === 0 || sustainedGaps) &&
+      this.pressureLevel < LEVELS.length - 1
+    ) {
       this.pressureLevel += 1;
       if (this.pressureLevel >= 2) this.headroom = false;
       this.recoveryWindows = 0;
@@ -64,7 +72,11 @@ export class RuntimePerformanceBudget {
       return;
     }
 
-    if (this.droppedFrameRatio <= RECOVER_RATIO && (this.pressureLevel > 0 || !this.headroom)) {
+    const recovered =
+      this.pressureLevel > 1
+        ? this.intervals[SAMPLE_WINDOW - 1 - Math.floor(SAMPLE_WINDOW * RECOVER_RATIO)] <= DENSITY_GAP_MS
+        : this.droppedFrameRatio <= RECOVER_RATIO;
+    if (recovered && (this.pressureLevel > 0 || !this.headroom)) {
       this.recoveryWindows += 1;
       if (this.recoveryWindows >= RECOVERY_WINDOWS) {
         // Only promote beyond the initial density after sustained clean delivery at full effects.

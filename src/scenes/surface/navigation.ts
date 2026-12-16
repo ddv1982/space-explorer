@@ -127,12 +127,11 @@ export function navigation(
   }
   function place(i: number) {
     const el = markers[i].marker;
-    el.style.left = target[i][0] * 100 + '%';
-    el.style.top = target[i][1] * 100 + '%';
+    const [x, y] = target[i];
+    el.style.translate = `${x * 100}cqw ${y * 100}cqw`;
   }
   select(initial);
-  place(0);
-  place(2);
+  rows.forEach(place);
   function nearest(e: MouseEvent) {
     const rect = map.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width,
@@ -179,8 +178,6 @@ export function navigation(
     if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) fly();
   };
   window.addEventListener('keydown', press);
-  let starWidth = 0,
-    starHeight = 0;
   let box = measureInGame(scene, map);
   const observer = new ResizeObserver(() => {
     box = measureInGame(scene, map);
@@ -194,11 +191,7 @@ export function navigation(
     update(dt: number) {
       if (done) return;
       const { width: w, height: h } = scene.scale;
-      if (starWidth !== w || starHeight !== h) {
-        stars.resize(w, h);
-        starWidth = w;
-        starHeight = h;
-      }
+      stars.resize(w, h);
       if (progress) progress = Math.min(1, progress + dt / 1.1);
       const t = ease(progress),
         diameter = box.width + t * Math.max(w, h) * 2.65;
@@ -227,9 +220,14 @@ export function navigation(
         return;
       }
       const r = Math.min(0.415, model.radius * 0.5);
-      target[1][0] = 0.5 - Math.cos(model.angle) * r;
-      target[1][1] = 0.5 - Math.sin(model.angle) * r;
-      place(1);
+      // A thousandth of the map is less than a pixel even at its largest size.
+      const px = Math.round((0.5 - Math.cos(model.angle) * r) * 1000) / 1000;
+      const py = Math.round((0.5 - Math.sin(model.angle) * r) * 1000) / 1000;
+      if (target[1][0] !== px || target[1][1] !== py) {
+        target[1][0] = px;
+        target[1][1] = py;
+        place(1);
+      }
     },
     destroy() {
       observer.disconnect();

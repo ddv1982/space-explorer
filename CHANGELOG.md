@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [18.0.1] - 2026-12-16
+
+### Clearer radio calls and smoother flight
+
+- Story captions stay on screen longer during flight, cutscenes and planetary exploration. Passing hazards soften the portrait and background while the words stay in place. Urgent calls take over without a blank frame.
+- Planetary landings reuse terrain calculations and focus lighting on nearby beacons. Landing markers follow the weather across screen sizes.
+- Combat reuses more of its working memory. Performance mode skips unused lighting maps, and displays switching between 60 and 120 Hz retain more detail.
+
 ## [18.0.0] - 2026-12-16
 
 ### Six Days of Light

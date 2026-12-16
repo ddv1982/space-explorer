@@ -1,3 +1,4 @@
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { installHullLighting } from '@/systems/lighting/LightingRig';
 import { atmosphere } from '@/systems/weather/atmosphere';
 import Phaser from 'phaser';
@@ -42,6 +43,16 @@ export function warmGameplayShaders(scene: Phaser.Scene): void {
     }
   }
 
+  // The lit hull batch has its own program, even when the menu has no hero ship.
+  const lit = getVisualQualityProfile().normalMapLighting;
+  if (lit) {
+    const texture = scene.textures.get(textureKeys[0]);
+    texture.setDataSource(texture.getSourceImage() as HTMLCanvasElement);
+    scene.lights.enable();
+    scene.lights.addLight(1, 1, 4);
+    objects.push(scene.add.image(1, 1, texture).setLighting(true).setAlpha(WARMUP_ALPHA));
+  }
+
   // The program is shared by every planet. Compile on an invisible quad.
   objects.push(atmosphere(scene, '__WHITE', '__WHITE').setPosition(0.5, 0.5));
 
@@ -51,6 +62,7 @@ export function warmGameplayShaders(scene: Phaser.Scene): void {
     scene.game.events.off(Phaser.Core.Events.POST_RENDER, release);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, release);
     if (colorPulseWarmup) scene.cameras.main?.filters.internal.remove(colorPulseWarmup);
+    if (lit) scene.lights.disable();
     for (const object of objects) object.destroy();
     for (const key of textureKeys) scene.textures.remove(key);
   };

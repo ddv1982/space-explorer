@@ -12,7 +12,7 @@ interface GrazeSurgePosition {
 
 export interface GrazeSurgeCallbacks {
   getPlayerPosition(): GrazeSurgePosition | null;
-  getEnemyBullets(): GrazeSurgeBullet[];
+  getEnemyBullets(): Iterable<GrazeSurgeBullet>;
   onGraze(x: number, y: number): void;
   onSurgePulse(x: number, y: number, clearedBullets: number): void;
 }

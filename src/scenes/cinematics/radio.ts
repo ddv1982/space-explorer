@@ -2,6 +2,7 @@ import { story } from '@/config/story/catalog';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { live, radioSetting, type Voice, type Line } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
+import { captionMs } from '@/systems/narrative/dialogue';
 import { h, mountUiLayer } from '@/ui/dom';
 
 export function signature(id: Voice, level = 0.34) {
@@ -117,7 +118,7 @@ export function flightReceiver() {
 
 // Allow the last syllable and the visual beat after it to finish before each cut.
 export function dialogue(lines: readonly Line[], seconds: number, say: (line: Line) => void) {
-  const slots = lines.map((id) => story.recordings[id][1] / 1000 + 0.86);
+  const slots = lines.map((id) => captionMs(id) / 1000);
   const total = slots.reduce((a, b) => a + b, 0);
   const rest = Math.max(0, seconds - total) / lines.length;
   let index = 0,
@@ -146,7 +147,7 @@ export function dialogue(lines: readonly Line[], seconds: number, say: (line: Li
         started = true;
       }
       // Leave room for the fade even if a recording arrived after its caption.
-      if (within >= length - 0.28 && audioManager.speech.speaking) return index + within / length;
+      if (within >= length - 1.5 && audioManager.speech.speaking) return index + within / length;
       elapsed += dt;
       within += dt;
       if (within >= length && index + 1 < lines.length) {

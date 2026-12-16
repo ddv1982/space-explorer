@@ -146,7 +146,7 @@ export class EnemyPool {
     this.collisionBuckets[behavior] = bucket;
     for (const key of ENEMY_TYPES) {
       if (ENEMY_DESCRIPTORS[key].playerCollisionBehavior !== behavior) continue;
-      for (const child of this.getGroupChildrenSafely(this.groups[key])) {
+      for (const child of this.groups[key]?.children ?? []) {
         if (!this.bucketed.has(child)) {
           this.bucketed.add(child);
           if (typeof bucket.add === 'function') bucket.add(child);
@@ -217,7 +217,9 @@ export class EnemyPool {
 
   /** Rivals still in the fight; a duel holds the sector while any remain. */
   getActiveRivals(): Rival[] {
-    return this.getGroupChildrenSafely(this.groups.rival).filter((rival) => rival.active) as Rival[];
+    const active: Rival[] = [];
+    for (const rival of this.groups.rival?.children ?? []) if (rival.active) active.push(rival as Rival);
+    return active;
   }
 
   private spawnSplitter(x: number, y: number): Splitter | null {
@@ -265,8 +267,7 @@ export class EnemyPool {
 
   spawnBoss(x: number, y: number, config: BossConfig): Boss | null {
     const bossGroup = this.ensureGroup('boss');
-    const activeBoss = this.getGroupChildrenSafely(bossGroup).find((c) => c.active) as Boss | undefined;
-    if (activeBoss) return null;
+    for (const boss of bossGroup.children) if (boss.active) return null;
 
     const boss = this.acquireFromGroup<Boss>(bossGroup, x, y);
     if (boss) {
@@ -322,7 +323,7 @@ export class EnemyPool {
     let nearest: EnemyBase | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (const group of this.seekGroups) {
-      for (const child of group.getChildren()) {
+      for (const child of group.children) {
         const enemy = child as EnemyBase;
         if (!enemy.active || enemy.standingDown || enemy.y > y || enemy.y < 0) continue;
         const distance = (enemy.x - x) ** 2 + (enemy.y - y) ** 2;
@@ -343,26 +344,14 @@ export class EnemyPool {
     ];
   }
 
-  private getGroupChildrenSafely(group: Phaser.Physics.Arcade.Group | undefined): Phaser.GameObjects.GameObject[] {
-    if (!group) {
-      return [];
-    }
-
-    try {
-      return group.getChildren();
-    } catch (_error) {
-      // Phaser group internals can already be disposed during scene transitions.
-      return [];
-    }
-  }
-
   getAllEnemies(enemies: EnemyBase[] = []): EnemyBase[] {
     enemies.length = 0;
 
     for (const key of ENEMY_TYPES) {
-      const group = this.groups[key];
-      if (!group) continue;
-      for (const child of this.getGroupChildrenSafely(group)) enemies.push(child as EnemyBase);
+      // Phaser clears the Set on group destruction during scene transitions.
+      const children = this.groups[key]?.children;
+      if (!children) continue;
+      for (const child of children) enemies.push(child as EnemyBase);
     }
 
     return enemies;

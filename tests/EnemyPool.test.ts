@@ -32,7 +32,7 @@ type FakeGroup = {
   createdCount: number;
   getFirstDead: (_createIfNull: boolean) => unknown;
   get: (_x: number, _y: number) => unknown;
-  getChildren: () => Array<{ active?: boolean }>;
+  children?: Set<{ active?: boolean }>;
 };
 
 type EnemyPoolHarness = {
@@ -219,7 +219,7 @@ function createEnemyPoolHarness(): EnemyPoolHarness {
         group: (config: GroupConfig): FakeGroup => {
           groupCreateCalls.push(config);
 
-          const children: Array<{ active?: boolean }> = [];
+          const children = new Set<{ active?: boolean }>();
           const group: FakeGroup = {
             config,
             createdCount: 0,
@@ -227,10 +227,10 @@ function createEnemyPoolHarness(): EnemyPoolHarness {
             get: (_x: number, _y: number) => {
               group.createdCount += 1;
               const entity = createEntityForClassType(config.classType) as { active?: boolean };
-              children.push(entity);
+              children.add(entity);
               return entity;
             },
-            getChildren: () => children,
+            children,
           };
 
           groupsByClassType.set(config.classType, group);
@@ -373,9 +373,7 @@ describe('EnemyPool regression coverage', () => {
     const fighter = harness.pool.spawnEnemy('fighter', 30, 40);
     const bomberGroup = harness.pool.getBomberGroup();
 
-    bomberGroup.getChildren = () => {
-      throw new TypeError("undefined is not an object (evaluating 'n.forEach')");
-    };
+    Object.assign(bomberGroup, { children: undefined });
 
     expect(() => harness.pool.getAllEnemies()).not.toThrow();
     expect(harness.pool.getAllEnemies()).toEqual([scout!, fighter!]);

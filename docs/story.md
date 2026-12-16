@@ -27,7 +27,7 @@ Only information travels backwards. A forecast shows what happens along the curr
 
 ## Flight sequence
 
-The opening takes 35 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 and 13. The cut length follows the recorded performance with a short pause before the next speaker. Each leads into the same steerable crossing whether watched or skipped. The player can fly past every discovery. The crossing clock waits for the film to end.
+The opening takes about 39 seconds. Chapter films play after sectors 2, 4, 7, 10, 12 and 13. The cut length follows the recorded performance with a short pause before the next speaker. Each leads into the same steerable crossing whether watched or skipped. The player can fly past every discovery. The crossing clock waits for the film to end.
 
 | World | What the pilot learns |
 |---|---|

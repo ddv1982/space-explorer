@@ -119,8 +119,9 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   });
   waveManager.setPowerUpGroup(powerUpGroup);
 
+  const getEnemyBullets = () => enemyPool.getEnemyBulletGroup().children as unknown as Iterable<GrazeSurgeBullet>;
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level, hull.homeGun, {
-    getEnemyBullets: () => enemyPool.getEnemyBulletGroup().getChildren() as unknown as GrazeSurgeBullet[],
+    getEnemyBullets,
     onIntercept: (x, y) => {
       effectsManager.createGrazeSpark(x, y);
       audioManager.playSfx('graze', stereoPan(scene, x));
@@ -139,7 +140,7 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   const grazeSurge = new GrazeSurgeSystem(
     {
       getPlayerPosition: () => (player.isAlive ? { x: player.x, y: player.y } : null),
-      getEnemyBullets: () => enemyPool.getEnemyBulletGroup().getChildren() as unknown as GrazeSurgeBullet[],
+      getEnemyBullets,
       onGraze: (x, y) => {
         shipSystems.adjustCharge(0.015);
         shipSystems.onGraze?.();

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { setLogicalFrameSize } from './generatedTexture';
 import { h, mountUiLayer, setStatus } from '../ui/dom';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../config/shipyardSprites';
 
 export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor()): void {
+  const { normalMapLighting } = getVisualQualityProfile();
   for (const old of SHIPYARD_SPRITES) {
     if (!roster.includes(old) && scene.textures.exists(old.key)) scene.textures.remove(old.key);
   }
@@ -21,7 +23,7 @@ export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor())
     scene.load.spritesheet({
       key: sprite.key,
       url: shipyardAssetUrl(sprite.file),
-      normalMap: shipyardAssetUrl(sprite.file, true),
+      normalMap: normalMapLighting ? shipyardAssetUrl(sprite.file, true) : undefined,
       frameConfig: { frameWidth: layout.frameWidth, frameHeight: layout.frameHeight },
     });
   }
@@ -37,12 +39,12 @@ function isPackedInCombatAtlas(scene: Phaser.Scene, key: string): boolean {
 }
 
 /**
- * Packs all permanent non-boss shipyard sheets into one shared 2048x2048 albedo + normal GPU atlas
+ * Packs all permanent non-boss shipyard sheets into a shared albedo atlas and optional lighting atlas
  * while preserving every existing texture key, frame name, logical size and resolution.
  * Because Phaser 4 lit batching keys on (glTexture, normalGlTexture), all lit combat sprites share
  * one single WebGL draw call.
  */
-function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES): void {
+function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES, lit: boolean): void {
   if (typeof document === 'undefined') return;
   if (!(scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
   if (scene.textures.exists(COMBAT_ATLAS_KEY)) return;
@@ -76,34 +78,36 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
     rowHeight = Math.max(rowHeight, layout.sheetHeight);
   }
 
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = COMBAT_ATLAS_SIZE;
-  albedoCanvas.height = COMBAT_ATLAS_SIZE;
-  const normalCanvas = document.createElement('canvas');
-  normalCanvas.width = COMBAT_ATLAS_SIZE;
-  normalCanvas.height = COMBAT_ATLAS_SIZE;
-  const albedoCtx = albedoCanvas.getContext('2d');
-  const normalCtx = normalCanvas.getContext('2d');
-  if (!albedoCtx || !normalCtx) return;
+  function atlasLayer() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = COMBAT_ATLAS_SIZE;
+    return canvas.getContext('2d');
+  }
+  const albedoCtx = atlasLayer();
+  const normalCtx = lit ? atlasLayer() : null;
+  if (!albedoCtx || (lit && !normalCtx)) return;
 
   for (const { sprite, x, y } of placements) {
     const tex = scene.textures.get(sprite.key);
     const albedoImg = tex.source[0]?.image as CanvasImageSource | undefined;
-    const normalImg = tex.dataSource[0]?.image as CanvasImageSource | undefined;
-    if (!albedoImg || !normalImg) return;
+    if (!albedoImg) return;
     albedoCtx.drawImage(albedoImg, x, y);
-    normalCtx.drawImage(normalImg, x, y);
+    if (normalCtx) {
+      const normalImg = tex.dataSource[0]?.image as CanvasImageSource | undefined;
+      if (!normalImg) return;
+      normalCtx.drawImage(normalImg, x, y);
+    }
   }
 
-  const atlas = scene.textures.create(COMBAT_ATLAS_KEY, albedoCanvas, COMBAT_ATLAS_SIZE, COMBAT_ATLAS_SIZE);
+  const atlas = scene.textures.create(COMBAT_ATLAS_KEY, albedoCtx.canvas, COMBAT_ATLAS_SIZE, COMBAT_ATLAS_SIZE);
   if (!atlas) return;
   atlas.add('__BASE', 0, 0, 0, COMBAT_ATLAS_SIZE, COMBAT_ATLAS_SIZE);
-  atlas.setDataSource(normalCanvas);
+  if (normalCtx) atlas.setDataSource(normalCtx.canvas);
   const sharedAlbedo = atlas.source[0];
   const sharedNormal = atlas.dataSource[0];
-  if (!sharedAlbedo || !sharedNormal) return;
+  if (!sharedAlbedo || (lit && !sharedNormal)) return;
   sharedAlbedo.resolution = SPRITE_DENSITY;
-  sharedNormal.resolution = SPRITE_DENSITY;
+  if (sharedNormal) sharedNormal.resolution = SPRITE_DENSITY;
 
   const packedSet = new Set<string>();
   for (const { sprite, x, y, layout } of placements) {
@@ -111,7 +115,7 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
     const oldAlbedo = tex.source[0];
     const oldNormal = tex.dataSource[0];
     tex.source[0] = sharedAlbedo;
-    tex.dataSource[0] = sharedNormal;
+    if (sharedNormal) tex.dataSource[0] = sharedNormal;
     for (let index = 0; index < sprite.frames; index += 1) {
       const frame = tex.get(String(index));
       frame.source = sharedAlbedo;
@@ -137,6 +141,7 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
  * source density, while bounds and Arcade bodies use the logical trim dimensions.
  */
 function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES): boolean {
+  const { normalMapLighting } = getVisualQualityProfile();
   let ready = true;
   for (const sprite of roster) {
     if (!scene.textures.exists(sprite.key)) {
@@ -154,7 +159,7 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPR
     const valid =
       source?.width === layout.sheetWidth &&
       source.height === layout.sheetHeight &&
-      texture.dataSource.length > 0 &&
+      (!normalMapLighting || texture.dataSource.length > 0) &&
       frames.every((frame) => frame?.cutWidth === layout.frameWidth && frame.cutHeight === layout.frameHeight);
     if (!valid) {
       scene.textures.remove(sprite.key);
@@ -165,7 +170,7 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPR
     // A bank sheet defaults to its level frame so an unspecified frame never shows a banked pose.
     texture.firstFrame = String(restingFrame(sprite));
   }
-  if (ready) packShipyardCombatAtlas(scene, roster);
+  if (ready) packShipyardCombatAtlas(scene, roster, normalMapLighting);
   return ready;
 }
 

@@ -29,7 +29,7 @@ export function picketTarget(
   let bestDistanceSq = Number.POSITIVE_INFINITY;
 
   for (const group of groups) {
-    for (const child of group.getChildren()) {
+    for (const child of group.children) {
       const enemy = child as EnemyBase;
       if (!isTargetValid(enemy, viewport)) {
         continue;

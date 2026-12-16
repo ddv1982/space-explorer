@@ -1,3 +1,4 @@
+import { idleWarmup } from '@/utils/idleWarmup';
 import Phaser from 'phaser';
 import { getSelectedShipHull } from '@/config/shipHulls';
 import { shipyardFor } from '@/config/shipyardSprites';
@@ -133,20 +134,11 @@ export class MenuScene extends Phaser.Scene {
   /** Pre-registers Prologue and Game while idle on the production menu so launch never stalls on chunk evaluation. */
   private scheduleSceneWarmup(): void {
     this.cancelIdleWarmup?.();
-    const warm = () => {
+    this.cancelIdleWarmup = idleWarmup(() => {
       this.cancelIdleWarmup = undefined;
       void ensureSceneRegistered(this, 'Prologue').catch(() => {});
       void ensureSceneRegistered(this, 'Game').catch(() => {});
-    };
-    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(warm, { timeout: 600 });
-      this.cancelIdleWarmup = () => window.cancelIdleCallback(id);
-      return;
-    }
-    if (typeof window !== 'undefined') {
-      const id = window.setTimeout(warm, 150);
-      this.cancelIdleWarmup = () => window.clearTimeout(id);
-    }
+    });
   }
 
   private handleSceneShutdown(): void {

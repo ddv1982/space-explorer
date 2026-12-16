@@ -148,23 +148,8 @@ function createHarness(options: { viewportWidth?: number; viewportHeight?: numbe
   const scoutGroup = { key: 'scout', children: [] as MockEnemy[] };
   const gunnerGroup = { key: 'gunner', children: [] as MockEnemy[] };
   const bossGroup = { key: 'boss', children: [] as MockEnemy[] };
-  const groupsByKey = new Map([
-    ['scout', scoutGroup],
-    ['gunner', gunnerGroup],
-    ['boss', bossGroup],
-  ]);
-
   const enemyPool = {
-    getEnemyGroupRegistry: () =>
-      ['scout', 'gunner', 'boss'].map((key) => {
-        const entry = groupsByKey.get(key)!;
-        return {
-          key,
-          group: {
-            getChildren: () => entry.children.filter((child) => child.active),
-          },
-        };
-      }),
+    getEnemyGroupRegistry: () => [scoutGroup, gunnerGroup, bossGroup].map((group) => ({ key: group.key, group })),
   };
 
   const effectsManager = {
