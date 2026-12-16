@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [23.1.0] - 2026-12-16
+
+- Waterfalls flow more slowly, with drifting spray and ripples at the foot of the falls. Lake reflections settle in calm weather, skimmer wakes fade after braking and rain rings follow the local weather.
+- Watch the action button charge as you hold to sweep. After changing the time at a trail or Sight, the prompt tells you when to tap again. Keyboard menus focus the first available choice.
+
 ## [23.0.0] - 2026-12-16
 
 - Explore 42 painted landscapes with moving falls, glowing lava channels, drifting cloud shadows and reflections that change with the local clock.

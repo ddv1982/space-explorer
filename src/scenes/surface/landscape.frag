@@ -61,7 +61,7 @@ void main(){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
       float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
-      float spray=air(vec2(at.x*2.7,uv.y*.19+t*.12)).r;
+      float spray=air(vec2(at.x*2.7,uv.y*.19+t*.052)).r;
       c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
     }
     if(uCave>.5){

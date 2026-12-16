@@ -9,7 +9,7 @@ import { offsetTo, regionAt, siteName, target } from './survey';
 const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open'];
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
-export type Guidance = { label: string; hint: string; distance?: number; guideDistance?: number } & (
+export type Guidance = { label: string; hold?: boolean; hint: string; distance?: number; guideDistance?: number } & (
   | NonNullable<ReturnType<SurveyTools['sights']['cue']>>
   | { action: 'clock'; hour: number }
   | { action: 'site'; index: number }
@@ -54,7 +54,8 @@ export function guidance({
     const step = j.stepsDone + 1 + '/' + plan.steps.length + ' · ';
     return {
       action: j.canListen ? 'listen' : 'hint',
-      label: j.current[1] === 'sweep' && j.inRange ? 'Hold scan' : 'Scan',
+      label: 'Scan',
+      hold: j.current[1] === 'sweep' && j.inRange,
       hint: step + j.current[2] + '  ' + (j.inRange ? '· In range' : bearing(j.goal - x)),
       distance: j.goal - x,
     };

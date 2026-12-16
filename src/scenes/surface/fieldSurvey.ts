@@ -1,3 +1,5 @@
+import { activities } from '@/systems/exploration/sights';
+import { touchControls } from './panels';
 import { studyNote } from '@/systems/exploration/journal';
 import { flags, links, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -102,6 +104,9 @@ export function fieldSurvey(
     if (event === 'exit' && (!journey.completed || messages.quiet))
       note('Main route', regions[world.event][regionAt(rover.x)], 2);
   }
+  function nextAction(label: string, instruction: string) {
+    return touchControls() ? 'Tap ' + label + ' to continue.' : 'Tap E again to ' + instruction + '.';
+  }
   function interact(hour: number) {
     const focus = guide(hour);
     scanTime = 0;
@@ -112,7 +117,13 @@ export function fieldSurvey(
         rover.speed = 0;
         if (focus.wait) {
           actions.setHour(hourForPhase(when));
-          note(title, detail, 4);
+          note(
+            title,
+            detail +
+              ' ' +
+              nextAction(activities[region], ['frame the view', 'start repairs', 'see the shortcut'][region]),
+            5
+          );
           return;
         }
         if (region === 0) eventTime = 0;
@@ -134,7 +145,7 @@ export function fieldSurvey(
       case 'clock':
         rover.speed = 0;
         actions.setHour(focus.hour);
-        return note(plan.name, 'The trail is open. Choose Enter trail to explore.', 3);
+        return note(plan.name, 'Trail open. ' + nextAction('Enter trail', 'enter the trail'), 4);
       case 'enter': {
         journey.enter();
         actions.trailStep();
@@ -186,7 +197,7 @@ export function fieldSurvey(
   return {
     guide,
     sweep(hour: number) {
-      if (pass) return;
+      if (pass) return note('Hidden pass', touchControls() ? 'Tap Exit to turn back.' : 'Tap E to turn back.', 3);
       tools.pulse();
       const focus = guide(hour, true);
       tools.guideTo(focus.guideDistance);

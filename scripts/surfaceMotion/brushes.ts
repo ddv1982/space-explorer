@@ -59,9 +59,9 @@ export function brushes() {
   // Stroke paths with overlapping soft discs. Store distance separately
   // of intensity so highlights travel through bends and down successive ledges.
   function channel(radius: number, ...points: [number, number][]) {
-    stroke(radius, points, false);
+    stroke(radius, points, 0);
   }
-  function stroke(radius: number, points: [number, number][], falling: boolean) {
+  function stroke(radius: number, points: [number, number][], fallScale: number) {
     let distance = 0;
     for (let j = 1; j < points.length; j++) {
       const [x, y] = points[j - 1],
@@ -74,7 +74,7 @@ export function brushes() {
           values[i + 3] = a;
           // Premultiply for interpolation at narrow channel edges.
           // Equal time intervals spread apart as falling water accelerates.
-          const phase = falling ? Math.sqrt(55 * (distance + s)) : distance + s;
+          const phase = fallScale ? fallScale * Math.sqrt(55 * (distance + s)) : distance + s;
           values[i + 4] = (a * phase) / 255;
         });
       }
@@ -93,9 +93,13 @@ export function brushes() {
             [u + dx * 0.7, y + (end - y) * 0.4],
             [u + dx, end],
           ],
-          true
+          // Vary travel time across the lip without shearing lanes over time.
+          1 + 0.09 * Math.sin(u * 1.7 + y)
         );
       }
+      // Spread spray along the surface only where a cascade lands in a pool.
+      const pool = shore[Math.floor((x + dx) / scale)] * 250;
+      if (pool && Math.abs(pool - end) < 9) mist(x + dx, pool + 3, w * 1.6 + 7, 9, 0.75);
       mist(x + dx, end, w * 1.25 + 4, Math.min(11, 2 + (end - y) * 0.15));
     }
   }
