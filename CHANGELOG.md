@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.1.2] - 2026-12-16
+
+- On short screens, Omega Spire’s finale keeps the buggy visible between the title and the recovered fragment, whichever direction you take through the inverted trail.
+
 ## [20.1.1] - 2026-12-16
 
 - The Command Deck keeps the sector name below the ship description when Continue is available.

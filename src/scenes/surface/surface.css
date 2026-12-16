@@ -697,6 +697,15 @@
   .field[data-celebrating] .field__title {
     top: 3%;
   }
+  /* Leave the moving ceiling between the heading and the recovered fragment. */
+  .field[data-inverted][data-celebrating] .field__title {
+    display: flex;
+    flex-direction: column;
+    top: 3%;
+  }
+  .field[data-inverted][data-celebrating] .field__title p {
+    margin-top: auto;
+  }
   .field[data-echo] .echo__flight {
     bottom: var(--pad);
     width: min(100% - 244px, 480px);
