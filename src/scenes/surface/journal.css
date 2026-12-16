@@ -65,7 +65,7 @@ dialog.folio {
   letter-spacing: 0.1em;
 }
 .folio__map {
-  background: var(--c-ink) center 55% / cover;
+  background: linear-gradient(180deg, #162e4e, #061326);
   margin-top: var(--control-gap);
   position: relative;
 }
@@ -204,6 +204,9 @@ dialog.folio {
     grid-template-columns: 1fr 1fr;
     gap: 0;
   }
+  .folio__tabs .ui-tab:last-child {
+    grid-column: span 2;
+  }
   .folio__tabs .ui-tab {
     font-size: 13px;
     border-top: 1px solid var(--rule);
@@ -308,5 +311,21 @@ dialog.folio {
   }
   .folio__body {
     grid-template-columns: 2fr 3fr;
+  }
+}
+/* On landscape phones use the distance line in place of the map so the
+   action, sight name and local time fit together. */
+@media (max-height: 420px) and (min-width: 540px) {
+  .folio[data-sights] .folio__map,
+  .folio[data-sights] .folio__copy p + p,
+  .folio[data-sights] .folio__copy h2 {
+    display: none;
+  }
+  .folio[data-sights] .folio__copy small {
+    display: block;
+    font-size: 12px;
+  }
+  .folio[data-sights] .folio__copy p {
+    line-height: 1.16;
   }
 }

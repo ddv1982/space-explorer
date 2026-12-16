@@ -1,3 +1,4 @@
+import { preview } from './landforms';
 import { openJournal } from './journal';
 import type { AtlasFeature } from './features';
 import { trails } from '@/config/trails';
@@ -50,7 +51,7 @@ export function planetaryAtlas(
     const name = getLevelConfig(level).planetName;
     Array.from(strip.children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
     const photo = h('div', { className: 'atlas__photo' }, chartPlanet(level));
-    if (available) photo.style.backgroundImage = 'url(/assets/surfaces/' + level + '.webp)';
+    if (available) photo.prepend(preview(world, 0));
     const journal = h('div', { className: 'atlas__log' });
     const go = key(available ? 'Land on ' + name : 'Locked', () => visit(level), 'ui-btn--primary');
     go.disabled = !available;

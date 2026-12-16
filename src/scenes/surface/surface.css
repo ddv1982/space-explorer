@@ -445,6 +445,7 @@
   background: #041022df;
 }
 .atlas__photo {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 260px;
@@ -453,6 +454,7 @@
   overflow: hidden;
 }
 .atlas__photo .chart-planet {
+  position: relative;
   box-shadow:
     0 0 26px #a0eaff55,
     0 0 0 1px #effaff55;
@@ -722,5 +724,40 @@
   .echo__flight .ui-btn {
     padding: 0 5px;
     --fs: 12px;
+  }
+}
+
+/* Keep the viewfinder live. All controls sit below the horizon. */
+.field__postcard.ui-modal {
+  place-items: end center;
+  background: linear-gradient(transparent 68%, #030a18b5);
+  padding-bottom: var(--pad);
+}
+.field__postcard .field__panel {
+  width: min(100%, 550px);
+  max-width: none;
+  padding: 0;
+  background: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.field__postcard .ui-frame {
+  display: none;
+}
+.field__postcard .ui-heading {
+  width: 100%;
+  text-align: center;
+  text-shadow: 0 2px 6px black;
+  font-size: clamp(16px, 3cqh, 24px);
+}
+.field__postcard .ui-btn {
+  flex: 1;
+  padding-inline: 5px;
+  --fs: 14px;
+}
+@container layer (max-height:420px) {
+  .field__postcard .ui-heading {
+    display: none;
   }
 }

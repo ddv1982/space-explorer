@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.0.0] - 2026-12-16
+
+- All 42 regions now build their scenery from code. The rendered sky and landmarks reflect in the water. Watch the weather change, follow a migrating pod or catch Ilyra’s twin suns at sunset.
+- Find three optional Sights in each world’s Journal. Frame a view, restore a local machine and find the way back to your ship. The original 154 discoveries and fleet unlocks carry over.
+- Surface vehicles lean into travel and respond to local terrain. Wind, machinery, wildlife and engines follow you through the landscape.
+
 ## [21.0.0] - 2026-12-16
 
 - All 42 landing regions now have layered skies, drifting clouds, changing shadows and terrain that moves at different depths as you travel. Watch for passing flocks, volcanic plumes and moving curtains of light.

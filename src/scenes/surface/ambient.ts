@@ -11,11 +11,11 @@ const vents = [
 ];
 
 // Keep passing silhouettes behind the survey route. Fixed features (the vent,
-// wheel and falling rock) use the painting's own coordinates, even in portrait.
+// wheel and falling rock) stay in the generated skyline's coordinates.
 export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
-  const flock = ['migration', 'nursery', 'shoal', 'leviathan'].includes(event);
-  const traffic = ['windows', 'clock', 'sails', 'dawn', 'garden'].includes(event);
-  // The anchors use the same 500 × 250 reference as the atlas authoring tools.
+  const flock = event === 'nursery' || event === 'shoal';
+  const traffic = event === 'dawn' || event === 'garden';
+  // Normalized against the same 2:1 frame as the material strips.
   const wheels =
     event === 'clock'
       ? [
@@ -47,7 +47,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       : [];
 
   const dust = event === 'beacon';
-  const count = event === 'embers' ? 45 : dust ? 19 : flock ? 5 : 3;
+  const count = event === 'embers' ? 45 : dust ? 19 : flock ? 5 : traffic || event === 'gravity' ? 3 : 0;
   const actors = Array.from({ length: count }, (_, i) => {
     if (dust) return scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(-3).setTint(0xffcb98);
     if (flock) return filmImage(scene, 3, -3).setTint(colour);
@@ -75,7 +75,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         .setVisible(opacity > 0)
         .setPosition((x - ox) * width, (y - oy) * height)
         .setScale(radius)
-        .setRotation(time * (region === 1 ? -0.21 : 0.12))
+        .setRotation(time * (region === 1 ? -0.21 : 0.12) * (1 + lighting.restored))
         .setAlpha(opacity * (0.33 + 0.21 * lighting.day + 0.44 * resonance));
       halo
         .setVisible(resonance * opacity > 0)
@@ -89,17 +89,16 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       const seed = i * 0.618;
       let x: number, y: number, size: number;
       if (flock) {
-        const ice = event === 'leviathan';
         const bank = Math.sin(0.72 * time + seed * 1.5);
-        const shelter = lighting.storm * (ice ? -0.06 : 0.12);
+        const shelter = lighting.storm * 0.12;
         x = Phaser.Math.Wrap(
           w * (1.12 - time * 0.037 + bank * 0.027) + i * span * 0.073 - travel * 0.095,
           -span * 0.16,
           w + span * 0.16
         );
-        y = ((ice ? 0.595 : 0.34) + shelter - oy) * height + span * (0.039 * Math.sin(0.63 * time + i) + i * 0.012);
-        size = (span * (ice ? 0.19 : event === 'migration' ? 0.13 : 0.056)) / (1 + i * 0.36);
-        sprite.setAngle(-82 + 13 * bank).setAlpha((ice ? 0.32 : 0.69) * (1 - 0.48 * lighting.storm));
+        y = (0.34 + shelter - oy) * height + span * (0.039 * Math.sin(0.63 * time + i) + i * 0.012);
+        size = (span * 0.056) / (1 + i * 0.36);
+        sprite.setAngle(-82 + 13 * bank).setAlpha(0.69 * (1 - 0.48 * lighting.storm));
       } else if (dust) {
         // A narrow moving foot widening into a wind-blown plume.
         const rise = (time * 0.24 + seed) % 1;
@@ -128,18 +127,12 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         y = (v / 250 - oy - t * (1 - t) * heightScale * (0.42 + 0.59 * (seed % 1))) * height;
         size = height * (0.004 + 0.008 * (seed % 1));
         sprite.setAlpha((1 - t) * strength);
-      } else if (event === 'gravity') {
-        const a = time * 0.18 + i * 2.094;
+      } else {
+        const a = time * (0.18 - 0.09 * lighting.restored) + i * 2.094;
         x = (0.5 - ox + 0.31 * Math.cos(a)) * width;
         y = (0.4 - oy + 0.072 * Math.sin(a)) * height;
         size = span * (0.037 + 0.021 * Math.sin(a));
         sprite.setRotation(a * 2).setAlpha(0.68);
-      } else {
-        const t = (time * 0.102 + seed) % 1;
-        x = t * w * 2;
-        y = (0.09 + i * 0.075 + t * 0.36) * h;
-        size = span * 0.047;
-        sprite.setAlpha(Math.max(0, Math.sin(t * 6.28))).setRotation(0.22);
       }
       sprite.setPosition(x, y).setDisplaySize(size, size);
     });

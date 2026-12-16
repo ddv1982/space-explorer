@@ -25,8 +25,10 @@ import { key } from './key';
 import { controls } from './controls';
 import { surfaceScore } from './music';
 import { firstLamp } from './firstLamp';
+import { soundscape } from './soundscape';
 import { surfaceVista } from './vista';
 import { instrument } from './instruments';
+import { sightPanel } from './sightPanel';
 import { syncHud, touchControls, pauseOptions, postcard, showPanel } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
@@ -92,7 +94,7 @@ export function expedition(
   );
   layer.append(title);
 
-  type Mode = 'landing' | 'drive' | 'panel' | 'recall' | 'hidden' | 'film' | 'show';
+  type Mode = 'landing' | 'drive' | 'panel' | 'framing' | 'recall' | 'hidden' | 'film' | 'show';
   let mode: Mode = origin ? 'film' : 'landing';
   let hour = 10 + (level % 5);
   let time = 0,
@@ -147,6 +149,7 @@ export function expedition(
   const { note } = messages;
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const history = run ? getPlayerState(scene.registry) : undefined;
+  const ambience = soundscape(kit);
   const draw = surfaceVista(
     scene,
     rover,
@@ -171,6 +174,15 @@ export function expedition(
       refresh = 0;
     },
     board: () => recall(true),
+    sight(region, complete) {
+      messages.clear();
+      sightPanel(scene, kit.sights, region, panel, restore, tune, complete);
+      if (region === 0) {
+        mode = 'framing';
+        hud.bar.hidden = true;
+        hud.modal.classList.add('field__postcard');
+      }
+    },
     tune,
     junction: () => {
       rover.speed = 0;
@@ -191,6 +203,7 @@ export function expedition(
     if (mode !== 'drive' && mode !== 'panel') return;
     if (mode === 'panel') restore();
     hud.clear();
+    ambience?.idle();
     mode = 'panel';
     messages.clear();
     kit.save();
@@ -211,6 +224,7 @@ export function expedition(
   const show = celebration(scene, layer, level, title, hud, messages);
   function startShow(reason: 'board' | 'discovery' | 'replay', award = '') {
     departing = reason === 'board';
+    ambience?.idle();
     mode = 'show';
     show.start(reason === 'replay' ? undefined : snapshot.completed, award);
   }
@@ -288,6 +302,7 @@ export function expedition(
     if (survey.pass) survey.endPass(true);
     restore();
     journey.leave();
+    ambience?.idle();
     mode = 'recall';
     hud.bar.hidden = true;
     messages.clear();
@@ -309,6 +324,7 @@ export function expedition(
     if (!still) audioManager.flight.play('recall');
   }
   function panel(name: string, ...parts: HTMLElement[]) {
+    ambience?.idle();
     mode = 'panel';
     showPanel(hud, name, parts);
   }
@@ -316,6 +332,7 @@ export function expedition(
     hud.clear();
     hud.wake();
     hud.modal.hidden = true;
+    hud.modal.classList.remove('field__postcard');
     hud.modal.replaceChildren();
     hud.bar.inert = hud.bar.hidden = false;
     layer.onclick = null;
@@ -354,7 +371,7 @@ export function expedition(
       )
     );
   }
-  function tune(complete: () => void) {
+  function tune(complete: () => void, task = world.task) {
     const device = instrument(
       world,
       level,
@@ -368,10 +385,10 @@ export function expedition(
         complete();
       }
     );
-    panel(world.task, device, key('Keep exploring', restore));
+    panel(task, device, key('Keep exploring', restore));
   }
   function render(boost = false) {
-    draw(
+    const light = draw(
       time,
       hour,
       still && survey.eventTime < 14 ? 7 : survey.eventTime,
@@ -382,6 +399,7 @@ export function expedition(
       boost,
       !!survey.pass
     );
+    if (mode === 'drive') ambience?.update(light);
   }
   function update(dt: number) {
     if (done || mode === 'panel') return;
@@ -447,6 +465,7 @@ export function expedition(
     destroy: () => {
       window.removeEventListener('pagehide', saveMap);
       kit.save();
+      ambience?.destroy();
       destroy();
     },
   };

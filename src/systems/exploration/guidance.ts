@@ -10,6 +10,7 @@ const actions = ['Read', 'Read', 'Relay', 'Collect', 'Collect', 'Trace', 'Open']
 const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
 export type Guidance = { label: string; hint: string; distance?: number; guideDistance?: number } & (
+  | NonNullable<ReturnType<SurveyTools['sights']['cue']>>
   | { action: 'clock'; hour: number }
   | { action: 'site'; index: number }
   | {
@@ -94,6 +95,20 @@ export function guidance({
           ? 'Two links required · Read both earlier landmarks'
           : siteName(world, index) + ' · In range';
     return { action: 'site', label: review ? 'Review' : actions[index], index, hint };
+  }
+
+  const sight = tools?.sights.cue(x, hour);
+  if (sight) return sight;
+  if (tools && tools.sights.tracked !== undefined) {
+    const [at, , name] = tools.sights.places[tools.sights.tracked];
+    const distance = offsetTo(x, at);
+    return {
+      action: 'hint',
+      label: 'Scan',
+      hint: name + '  ' + bearing(distance),
+      distance,
+      guideDistance: journal & flags.wildlife ? distance : 0,
+    };
   }
 
   const next = regionAt(x) === 1 && !(mask & flags.station) ? site.station : target(points, x, mask);

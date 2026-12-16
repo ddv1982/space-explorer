@@ -1,3 +1,4 @@
+import { Sights } from './sights';
 import { planetJournal } from '@/config/atlas';
 import { circumference, longitude, offsetTo, westEdge } from './survey';
 import { site, type Site, journalGoals } from '@/config/discoveries';
@@ -32,12 +33,14 @@ export class SurveyTools {
   }
   mapped: number;
   readonly level: number;
+  readonly sights: Sights;
   constructor(
     readonly journey: Journey,
     public completed: number
   ) {
     this.level = surfaces.indexOf(journey.rover.world) + 1;
     this.mapped = explored(this.level);
+    this.sights = new Sights(this.level);
   }
   get range() {
     return (this.completed >= journalGoals.scanner ? 1250 : 720) + this.journey.rover.kit.Resonance * 45;

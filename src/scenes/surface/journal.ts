@@ -10,7 +10,11 @@ import { allDiscoveries, discoveryCount, flags, journalGoals, site, type Site } 
 import { surveysFound } from '@/config/expedition';
 import { clue, title, groups, milestones, markerAt, navigate } from '@/systems/exploration/journal';
 import { pin, pinned, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
-import { route, longitude, circumference, westEdge } from '@/systems/exploration/survey';
+import { sights } from '@/config/sights';
+import { regions, type Region } from '@/config/regions';
+import { hours } from '@/systems/exploration/fieldTrip';
+import { activities, recordedSights } from '@/systems/exploration/sights';
+import { route, offsetTo, landings, longitude, circumference, westEdge } from '@/systems/exploration/survey';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
@@ -66,7 +70,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const notes = h('div', { className: 'folio__notes' });
   const view = h('div', { className: 'folio__body' }, list, details);
   const panorama = h('div', { className: 'folio__map' }, map);
-  panorama.style.backgroundImage = 'url(/assets/surfaces/' + level + '.webp)';
   const nav = h('p', { className: 'folio__legend' });
   const dialog = h('dialog', { className: 'ui-panel folio', 'aria-label': 'Explorer’s Journal' });
   let playAfterClose = false;
@@ -91,6 +94,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     id === site.circuit ||
     (!!j?.onTrail && id === site.wonder);
   const count = surveysFound(mask);
+  let viewpoint: number | undefined;
   const drawMap = () =>
     routeMap(map, {
       world,
@@ -98,7 +102,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       visited,
       ports: atlas.ports[level - 1],
       points,
-      focus: exact(current) ? navigate(current, context).at : undefined,
+      focus: viewpoint ?? (exact(current) ? navigate(current, context).at : undefined),
       land: routeStart,
       position: j?.rover.x,
       storm: visit?.storm,
@@ -144,6 +148,8 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   let groupIndex = -1;
   let current: Site = pinned(level) ?? entries.find((id) => !(mask & (1 << id))) ?? site.first;
   function select(id: Site) {
+    dialog.removeAttribute('data-sights');
+    viewpoint = undefined;
     current = id;
     const known = !!(mask & (1 << id)),
       tracked = pinned(level) === id;
@@ -195,6 +201,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     const action = key(
       tracked ? 'Clear bearing' : 'Set bearing',
       () => {
+        if (visit) visit.tools.sights.tracked = undefined;
         pin(level, tracked ? undefined : id);
         dismiss();
       },
@@ -216,6 +223,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     );
   }
   function archive() {
+    viewpoint = undefined;
+    if (dialog.open) drawMap();
+    dialog.removeAttribute('data-sights');
     notes.hidden = false;
     view.hidden = true;
     Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === groups.length)));
@@ -263,6 +273,60 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     );
   }
   tab('Transmission', archive);
+  const album = recordedSights(level);
+  function showSight(i: number) {
+    dialog.setAttribute('data-sights', '');
+    const refocus = list.contains(document.activeElement);
+    const following = visit?.tools.sights.tracked === i;
+    groupIndex = -1;
+    const places = sights[world.event];
+    const [at, when, title, story] = places[i];
+    viewpoint = at;
+    const d = offsetTo(j?.rover.x ?? landings[i], at);
+    nav.textContent =
+      regions[world.event][i] +
+      ' · ' +
+      Math.round(Math.abs(d) / 10) +
+      ' m ' +
+      (d < 0 ? 'west' : 'east') +
+      (j ? '' : ' of landing');
+    Array.from(tabs.children).forEach((tab) => tab.setAttribute('aria-pressed', String(tab === tabs.lastElementChild)));
+    notes.hidden = true;
+    view.hidden = false;
+    list.replaceChildren(
+      ...places.map((s, k) =>
+        h(
+          'button',
+          { type: 'button', onclick: () => showSight(k), 'aria-pressed': String(i === k) },
+          h('span', {}, album & (1 << k) ? '✓' : '·'),
+          s[2]
+        )
+      )
+    );
+    details.replaceChildren(
+      h(
+        'div',
+        { className: 'folio__copy' },
+        h('small', {}, hours[when] + ' · ' + activities[i] + (album & (1 << i) ? ' · Recorded' : '')),
+        h('h2', {}, title),
+        h('p', {}, story),
+        h('p', {}, 'Follow the light on the main route. You can change the time at the sight.'),
+        visit &&
+          key(
+            following ? 'Clear bearing' : 'Track sight',
+            () => {
+              pin(level);
+              visit.tools.sights.tracked = following ? undefined : (i as Region);
+              dismiss();
+            },
+            'ui-btn--primary'
+          )
+      )
+    );
+    if (refocus) (list.children[i] as HTMLButtonElement).focus({ preventScroll: true });
+    if (dialog.open) drawMap();
+  }
+  tab('Sights  ' + surveysFound(album) + '/3', () => showSight([0, 1, 2].find((i) => !(album & (1 << i))) ?? 0));
   map.onclick = (e) => {
     const box = map.getBoundingClientRect();
     const x = longitude(westEdge + ((e.clientX - box.left) / box.width) * circumference);
@@ -278,7 +342,8 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (e.code === 'KeyJ' && !e.repeat) dismiss();
   };
   layer.append(dialog);
-  select(current);
+  if (visit?.tools.sights.tracked !== undefined) showSight(visit.tools.sights.tracked);
+  else select(current);
   dialog.showModal();
   (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
   observer.observe(map);

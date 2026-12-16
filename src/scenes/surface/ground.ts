@@ -46,13 +46,13 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
       {
         name: 'SurfaceRock',
         fragmentSource: surfaceShaders.ground,
-        initialUniforms: { uProfile: 0, uStone: 1, uSky: 2, uFront: 3 },
+        initialUniforms: { uProfile: 0, uStone: 1, uDome: 2 },
       },
       0,
       0,
       1,
       1,
-      [skyline(scene, world), 'surface-basalt', 'surface-basalt', 'surface-basalt']
+      [skyline(scene, world), 'surface-basalt', 'surface-sky-light']
     )
     .setDepth(2)
     .setUniform('uStrip', [spacing / 2, circumference]);
@@ -72,11 +72,6 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     day[1] = light.angle;
     day[2] = light.day;
     day[3] = light.dusk;
-    if (skimming) {
-      floor.textures[2] = light.paintings[0];
-      floor.textures[3] = light.paintings[2];
-      floor.setUniform('uBlend', light.blend);
-    }
     rock[0] = rgb.r / 255 + light.heat * 0.22;
     rock[3] = skimming ? (light.detail ? 1 : 0.5) : 0;
     lamp[0] = rover.x;

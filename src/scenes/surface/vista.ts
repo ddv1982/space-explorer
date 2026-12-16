@@ -1,3 +1,5 @@
+import { regionalLife } from './regionalLife';
+import { overlook } from './overlook';
 import { trailArt } from './trailArt';
 import { flags } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -36,8 +38,10 @@ export function surfaceVista(
   generateEffectsParticleTextures(scene);
   const { world } = rover;
   const { journey } = tools;
+  const creatures = regionalLife(scene, rover.world);
+  const lookout = overlook(scene, tools);
   const scanner = surveyLights(scene, tools, points);
-  const sky = daylight(scene, world);
+  const sky = daylight(scene, world, ports);
   const weatherLayer = climate(scene, world, weather);
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
@@ -68,10 +72,12 @@ export function surfaceVista(
     const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
     const lens = (journey.wideView ? 0.75 : 1) * (1 - 0.095 * speed);
     let z = Math.max(w / 3900, Math.min(w / 560, h / 640) * lens) * (0.78 + 0.22 * descent);
-    let left = rover.x - (w * 0.46) / z;
+    const lead = time ? rover.lookAhead * 0.083 : 0;
+    let left = rover.x - (w * (0.46 - lead)) / z;
     const hill = terrain(world, rover.x);
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
-    const conditions = weatherLayer(rover.x, time, !!(mask & flags.station), arrival);
+    const repaired = !!(tools.sights.recorded & 2);
+    const conditions = weatherLayer(rover.x, time, repaired || !!(mask & flags.station), arrival);
     const light = sky(
       hour,
       rover.x,
@@ -82,7 +88,8 @@ export function surfaceVista(
       1 - descent,
       inside,
       journey.inside,
-      journey.completed || !!(mask & flags.wonder)
+      journey.completed || !!(mask & flags.wonder),
+      repaired
     );
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
@@ -90,7 +97,9 @@ export function surfaceVista(
     const resonance = skyEvent(time, eventTime, travel);
     const away = inside || journey.onTrail;
     life(light, travel, resonance, away);
+    creatures(light, travel, away || resonance > 0);
     scenery(left, base, z, light, mask, inside);
+    lookout(left, base, z, light, away || deploy < 1);
     scanner(left, base, z, light, mask, deploy);
     const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside, scanTime);
     sites(left, base, z, light, lamp, mask, away);
@@ -137,5 +146,6 @@ export function surfaceVista(
     const veilAlpha = 1 - ease(arrival * 5);
     veil.setVisible(veilAlpha > 0.001);
     if (veil.visible) veil.setDisplaySize(w, h).setAlpha(veilAlpha);
+    return light;
   };
 }
