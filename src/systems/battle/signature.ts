@@ -33,6 +33,8 @@ export class Signature {
   private volleyCooldownMs = 0;
   private escorts: Phaser.GameObjects.Image[] = [];
   private chainPoints: { x: number; y: number }[] = [];
+  private dashFromX = 0;
+  private dashFromY = 0;
   private readonly hullId: ShipHullId;
 
   constructor(private readonly context: SignatureContext) {
@@ -77,6 +79,16 @@ export class Signature {
     if (!active) return;
 
     const { x, y } = player;
+    if (this.hullId === 'falcon') {
+      const ink = drawOverlay().lineStyle(
+        2,
+        player.engineTint,
+        (0.75 * meter.remaining) / SIGNATURE_DURATION_MS.falcon
+      );
+      ink
+        .lineBetween(x - 9, y, this.dashFromX - 9, this.dashFromY)
+        .lineBetween(x + 9, y, this.dashFromX + 9, this.dashFromY);
+    }
     if (this.hullId === 'bastion' || this.hullId === 'eclipse') {
       drawOverlay()
         .lineStyle(2, player.engineTint, 0.8)
@@ -98,7 +110,11 @@ export class Signature {
       case 'leviathan':
         for (let i = 0; i < 2; i++) {
           const escort = (this.escorts[i] ??= scene.add.image(0, 0, 'helper-ship').setDepth(4.5).setTint(0x87ffcc));
-          const escortX = clampFlightX(scene.scale, x + (i === 0 ? -56 : 56), 14);
+          const escortX = clampFlightX(
+            scene.scale,
+            x + (i === 0 ? -1 : 1) * (60 + 22 * Math.sin(meter.remaining * 0.002)),
+            14
+          );
           escort.setVisible(true).setPosition(escortX, y + 12);
           if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, {}, 'dart');
         }
@@ -121,7 +137,7 @@ export class Signature {
       case 'vanguard':
         if (this.volleyCooldownMs <= 0) {
           for (let offset = -3; offset <= 3; offset++) {
-            bulletPool.fire(x, y - 20, 95 * offset, -660, { pierce: true }, 'lance');
+            bulletPool.fire(x, y - 20, 95 * offset + player.body!.velocity.x * 0.18, -660, { pierce: true }, 'lance');
           }
           this.volleyCooldownMs = 235;
         }
@@ -135,9 +151,21 @@ export class Signature {
       case 'oriole':
         clearShots(shots, player, 135);
         break;
-      case 'falcon':
+      case 'falcon': {
+        const { x, y } = player;
+        this.dashFromX = x;
+        this.dashFromY = y;
         player.dash();
+        const dx = player.x - x,
+          dy = player.y - y;
+        const length = dx * dx + dy * dy;
+        for (const shot of shots) {
+          if (!shot.active) continue;
+          const t = length ? Math.min(1, Math.max(0, ((shot.x - x) * dx + (shot.y - y) * dy) / length)) : 0;
+          if ((shot.x - x - t * dx) ** 2 + (shot.y - y - t * dy) ** 2 < 33 ** 2) shot.kill();
+        }
         break;
+      }
       case 'bastion':
         player.brace();
         clearShots(shots, player, 165);

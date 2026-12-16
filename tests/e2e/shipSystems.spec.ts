@@ -602,6 +602,11 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       await expect(clock).toHaveText(/^Dusk/);
       await clock.press('Space');
       await expect(clock).toHaveText(/^Night/);
+      if (isMobile) await click('Side trail');
+      else await page.keyboard.press('x');
+      await expect(page.locator('.field__identity small')).toContainText('Veil of glass');
+      await click('Exit trail');
+      await expect(page.locator('.field__note')).toContainText('Main route');
     }
     await click('Recall');
     await click('Skip departure');

@@ -6,7 +6,7 @@ import { electrical } from '../weather/forecast';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { near } from './fields';
 import { getActiveSection } from '@/config/LevelsConfig';
-import { combatTactics } from '@/config/gameplayDifficulty';
+import type { combatTactics } from '@/config/gameplayDifficulty';
 import type Phaser from 'phaser';
 import type { PilotObservation } from './observation';
 import type { FormationContext } from './contracts';
@@ -19,6 +19,7 @@ import { rosterFor, type Mission, type Order } from './tactics';
 import { resolveBreakaway, destination, protectedByLeader, deployed, repairAtGunship, type Member } from './orders';
 
 const calls: Record<Mission, string> = {
+  scissors: 'CROSSING WING • BREAK THE LEAD',
   scout: 'STOP THE SCOUT',
   courier: 'SUPPLY COURIER',
   intercept: 'PATROL INBOUND',
@@ -64,12 +65,11 @@ export class Formation {
   drawForecast(ink: Phaser.GameObjects.Graphics, side: number) {
     this.convoy.drawForecast(ink, side);
   }
-  begin(mission: Mission, side: number) {
+  begin(mission: Mission, side: number, tactics: ReturnType<typeof combatTactics>) {
     this.mission = mission;
     const event =
       mission === 'escort' || mission === 'fleet' ? this.convoy.begin(mission === 'fleet', side) : undefined;
     this.sign = side;
-    const tactics = combatTactics(this.s.levelManager.currentLevel);
     const mode = this.s.voyage;
     const ionFront =
       this.s.campaign &&

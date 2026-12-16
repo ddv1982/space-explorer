@@ -216,7 +216,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     if (tracks) {
       if (lighting.inside) underpass ??= tireTracks(scene, rover);
       if (branch) trailTracks ??= tireTracks(scene, rover);
-      const grounded = deploy === 1 && y - floor < 7 && !inverted;
+      const grounded = deploy === 1 && y - floor < 7 && !inverted && !rover.movingDeck;
       const erosion = ((time - previousTime) * lighting.storm) / 55;
       previousTime = time;
       tracks(left, base, z, grounded, !lighting.inside && !branch, erosion);
@@ -230,14 +230,15 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setDisplaySize(9 * z, 2 * z)
         .setAlpha(deploy * (0.8 - i / 32));
     });
-    const amount = Math.min(1, Math.abs(speed) / 100) * deploy;
+    const amount = Math.max(rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet = world.vehicle === 'Skimming' || (world.event === 'shoal' && lighting.storm > 0.06);
-    const showWake = amount > 0.01 && time > 0;
+
+    const showWake = amount > 0.01 && time > 0 && (spec.lift > 0 || y - floor < 8);
     wake.forEach((cloud, i) => {
       cloud.setVisible(showWake);
       if (!showWake) return;
       const t = (time * 1.35 + i * 0.618) % 1;
-      const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z;
+      const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * 0.8);
       if (wet) {
         cloud
           .setTint(0xbdeeff)
@@ -246,14 +247,14 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
             base - floor * z - t * (1 - t) * (24 + i * 3) * z
           )
           .setDisplaySize(size * 2, size)
-          .setAlpha(amount * 0.67 * (1 - t));
+          .setAlpha(amount * (spec.lift ? 0.84 : 0.67) * (1 - t));
         return;
       }
       cloud.setTint(world.colour);
       cloud
         .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
         .setDisplaySize(size, size)
-        .setAlpha(amount * 0.24 * (1 - t));
+        .setAlpha(amount * (0.24 + 0.24 * rover.impact) * (1 - t));
     });
     if (ridge && carriage) {
       // Keep every wheel, spring and light in the same local space while

@@ -72,6 +72,10 @@ void main(){
       c+=mineral*(grain+.24)*exp(-25.*abs(uv.y-lip));
       if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
+    if(world==WORLD_SHOAL || world==WORLD_CHOIR){
+      float crystal=pow(.5+.5*cos(at.x*48.+grain*3.),5.);
+      c+=vec3(.11,.7,1.)*crystal*awake*.36*smoothstep(.35,.91,uv.y);
+    }
     if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
       c*=.23+.6*awake;
@@ -81,7 +85,10 @@ void main(){
       float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
       c+=vec3(.63,.24,.065)*gold*dusk;
     }
-    if(world==WORLD_BEACON) c=mix(c,vec3(.94,.56,.27),(.29+.27*grain)*(1.-awake));
+    if(world==WORLD_BEACON){
+      float dust=air(vec2(at.x*.7-t*.15,uv.y*1.7+grain*.1)).r;
+      c=mix(c,vec3(.94,.56,.27),(.14+.53*dust)*(1.-awake));
+    }
     if(world==WORLD_NURSERY||world==WORLD_MIGRATION||world==WORLD_DAWN){
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);

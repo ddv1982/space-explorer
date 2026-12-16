@@ -34,6 +34,7 @@ const routes: Record<FlightPath['track'], Mission> = {
 interface Pressure {
   level: number;
   crowded: boolean;
+  crossing?: boolean;
   hurt: boolean;
   chain: number;
   last?: Mission;
@@ -70,6 +71,7 @@ export function chooseMission(p: Pressure): Mission | null {
     const mission = routes[p.track];
     if (mission !== p.last) return mission;
   }
+  if (p.crossing && p.level >= 5 && p.pass >= 4 && p.last !== 'scissors' && p.wind >= 0.68) return 'scissors';
   if (p.pass === 3 && p.level >= 4) return 'fleet';
   const options: Mission[] =
     p.level <= 2
@@ -105,6 +107,14 @@ export function lane(
     case 'heavy':
       goal = x + lead * 0.6;
       break;
+    case 'cross': {
+      // Hold opposite shoulders, trade places, then fan back out. The
+      // pilot can break the turn by taking the command ship first.
+      const span = hard ? spread * 1.25 : spread;
+      const centre = Math.max(span + 34, Math.min(width - span - 34, leader));
+      goal = centre + sign * span * (age < 1900 || age > 4900 ? 1 : -1);
+      break;
+    }
     case 'cutoff':
       return intercept(width, x, vx, habit, hard);
     case 'flank':

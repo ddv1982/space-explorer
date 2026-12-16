@@ -1,3 +1,4 @@
+import { trailEffects } from './trailEffects';
 import { viaduct } from './viaduct';
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
@@ -56,6 +57,7 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
             .setVisible(false)
         )
       : [];
+  let effects: ReturnType<typeof trailEffects> | undefined;
   let wasVisible = false;
   return (left: number, base: number, z: number, sky: Light, mask: number, pass: boolean) => {
     const power = journey.inside;
@@ -91,6 +93,8 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
     }
     if (!power && !wasVisible) return;
     wasVisible = power > 0;
+    if (power) effects ??= trailEffects(scene, journey);
+    effects?.(left, base, z, sky, power, awake);
     const { time } = sky;
     for (let i = 0; i < art.length; i++) {
       const { x, y, size, sprite, glow } = art[i];
@@ -100,21 +104,33 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
       glow.setVisible(visible);
       if (!visible) continue;
       const near = Math.max(0, 1 - Math.abs(x - rover.x) / 390);
+      const reached = journey.stepsDone > 0 && Math.abs(x - journey.stepX(journey.stepsDone - 1)) < 300;
       const lit =
-        event === 'dawn' ? Number(i < ports) : awake ? 1 : event === 'choir' ? Number(x === journey.goal) : near;
+        event === 'dawn'
+          ? Number(i < ports)
+          : awake || reached
+            ? 1
+            : event === 'choir'
+              ? Number(x === journey.goal)
+              : near;
       const depth = Math.min(1, Math.abs(px - w * 0.5) / w);
       const haze = (1 - depth * 0.3) * (0.72 + sky.day * 0.28);
       const sway = Math.sin(time * 1.3 + i);
       let py = base - (y + size * 0.39) * z,
         scale = 1,
         angle = 0;
-      if (event === 'clock') angle = (i % 2 ? -1 : 1) * time * (awake ? 0.48 : 0.03);
+      if (event === 'clock') angle = (i % 2 ? -1 : 1) * 0.15 * Math.sin(time * (awake ? 2 : 0.55));
       if (event === 'suns') py += size * 0.08 * z;
+      if (event === 'windows') py -= (awake ? 42 : 16) * z;
       if (event === 'sails') {
         py = h * (0.33 + 0.046 * sway);
-        scale = awake ? 1 : 0.13;
+        scale = lit ? 0.24 + 0.76 * lit : 0.13;
+        if (journey.stepsDone) angle = 0.38 * Math.sin(time * 0.6 + i);
       }
-      if (event === 'garden') py -= z * (85 + 14 * sway);
+      if (event === 'garden') {
+        py -= z * (85 + 14 * sway);
+        angle = 0.1 * Math.sin(time * 0.7 + i);
+      }
       if (event === 'nursery') {
         py -= z * (6 + 4 * sway);
         scale = 0.32 + 0.68 * lit;

@@ -48,12 +48,28 @@ export function loadout(s: LoadoutContext) {
       }
     }
   }
+  let grazes = 0;
+  let streakTime = 0;
+  let recovery = 0;
+  function resetStreak(delay: number) {
+    grazes = streakTime = 0;
+    recovery = delay;
+  }
   function graze() {
     const style = shipSystems.getSystems().late;
     if (style === 'overdrive') shipSystems.adjustCharge(0.035);
     if (style === 'salvager') deployDecoy(false);
+    shipSystems.signature.gain(0.045 * player.hull.grazeChargeScale);
+    if (recovery > 0 || player.phased) return;
+    if (!grazes) streakTime = 1350;
+    if (++grazes < 3) return;
+    resetStreak(2400);
+    shipSystems.adjustCharge(0.08);
+    shipSystems.signature.gain(0.075);
+    createShipLabel(scene, player.x, player.y, 'THREAD THE NEEDLE', '#91f6ff', 900);
   }
   function hit() {
+    resetStreak(Math.max(800, recovery));
     if (
       player.isAlive &&
       player.hp > 0 &&
@@ -78,6 +94,8 @@ export function loadout(s: LoadoutContext) {
   }
   scene.events.on(Phaser.Scenes.Events.PRE_RENDER, syncGear);
   function update(dt: number) {
+    recovery = Math.max(0, recovery - dt);
+    if (grazes && (streakTime -= dt) <= 0) resetStreak(0);
     cooldown = Math.max(0, cooldown - dt);
     if (!ghost || life <= 0) return;
     life -= dt;

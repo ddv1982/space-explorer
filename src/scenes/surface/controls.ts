@@ -4,7 +4,7 @@ import { key } from './key';
 
 const sweepMs = 420;
 
-export type Action = 'exitTrail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+export type Action = 'trail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
   name: string,
@@ -128,12 +128,14 @@ export function controls(
     hold('Boost', 'Boost', 'Boost', 'Space'),
     action
   );
-  const exitTrail = shortcut(
-    key('Exit trail', () => act('exitTrail')),
+  const trailLabel = h('span');
+  const trail = shortcut(
+    key('', () => act('trail')),
     'X'
   );
-  exitTrail.hidden = true;
-  const course = h('div', { className: 'field__course' }, nav, exitTrail);
+  trail.prepend(trailLabel);
+  trail.hidden = true;
+  const course = h('div', { className: 'field__course' }, nav, trail);
   const bottom = h('div', { className: 'field__bottom' }, course, moving);
   const skip = key('Skip landing', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
@@ -180,7 +182,7 @@ export function controls(
       held.add(event.code);
     } else if (!event.repeat) {
       if ((event.code === 'KeyE' || event.code === 'KeyF') && skip.hidden) begin(event.code);
-      if (event.code === 'KeyX') act('exitTrail');
+      if (event.code === 'KeyX') act('trail');
       if (event.code === 'KeyJ') act('journal');
       if (event.code === 'KeyR') act('recall');
       if (event.code === 'KeyP') act('photo');
@@ -216,7 +218,8 @@ export function controls(
     location,
     telemetry,
     nav,
-    exitTrail,
+    trail,
+    trailLabel,
     scan,
     actionKey,
     bar: hud,

@@ -1,6 +1,6 @@
 import { vehicles, type Surface } from '@/config/surfaces';
 import { longitude, type cargo } from './survey';
-import { terrain, deckHeight } from './terrain';
+import { terrain, deckHeight, platformHeight } from './terrain';
 
 export interface Steering {
   drive: number;
@@ -21,11 +21,20 @@ export class Rover {
   }
   bridge = false;
   coasting = false;
-  surface(x: number) {
-    return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) : 0);
+  get movingDeck() {
+    return this.bridge && this.world.event === 'clock';
   }
+  platform(x: number) {
+    return this.movingDeck ? platformHeight(x, this.liftTime) : 0;
+  }
+  surface(x: number) {
+    return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) + this.platform(x) : 0);
+  }
+  impact = 0;
+  private liftTime = 0;
   private slip = 0;
   private pan = 0;
+  private updraft = 0;
   get lookAhead() {
     return this.pan;
   }
@@ -56,19 +65,22 @@ export class Rover {
   }
   relocate(x: number) {
     this.x = longitude(x);
-    this.compression = this.slip = 0;
-    this.speed = this.vertical = this.altitude = this.tilt = this.pan = 0;
+    this.impact = this.compression = this.slip = 0;
+    this.speed = this.vertical = this.altitude = this.tilt = this.pan = this.updraft = 0;
     this.y = this.floor() + this.spec.lift;
   }
   private lastX = NaN;
   private lastBridge = false;
   private floor() {
-    if (this.lastX !== this.x || this.lastBridge !== this.bridge) {
+    if (this.movingDeck || this.lastX !== this.x || this.lastBridge !== this.bridge) {
       this.lastX = this.x;
       this.lastBridge = this.bridge;
       for (let i = 0; i < 3; i++) this.wheels[i] = this.surface(this.x + this.axles[i]);
     }
     return (this.wheels[0] + 2 * this.wheels[1] + this.wheels[2]) / 4;
+  }
+  get scanRange() {
+    return 155 + this.kit.Resonance * 14;
   }
   get cruiseSpeed() {
     return this.spec.speed * (1 + 0.035 * this.kit.Circuits);
@@ -79,8 +91,13 @@ export class Rover {
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
       const { spec, kit } = this;
-      const limit = this.cruiseSpeed * (input.boost ? 1.52 + kit.Solarite * 0.06 : 1);
-      const traction = input.brake ? 1 : this.grip;
+      this.impact = Math.max(0, this.impact - h * 3.4);
+      if (this.movingDeck) this.liftTime += h;
+      const gradient = (this.wheels[2] - this.wheels[0]) / 64;
+      const downhill = spec.lift ? 0 : Math.min(0.19, Math.max(0, -input.drive * gradient * 0.36));
+      const limit = this.cruiseSpeed * ((input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
+      const airborne = !spec.lift && this.y > this.wheels[1] + 8;
+      const traction = input.brake ? 1 : this.grip * (this.coasting ? 0.48 : airborne ? 0.62 : 1);
       const accel =
         spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
@@ -93,9 +110,18 @@ export class Rover {
       this.x = longitude(this.x + distance);
       const floor = this.floor();
       const slope = Math.atan2(this.wheels[2] - this.wheels[0], 64);
-      if (this.world.vehicle === 'Flight')
-        this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * h * 98));
-      const hover = spec.lift + this.altitude + (float ? 85 : 0);
+      if (this.world.vehicle === 'Flight') {
+        // Follow the rising face of a ridge on the wing. Diving always
+        // overcomes a thermal, even when crossing it at full thrust.
+        const thermal = Math.max(0, Math.min(32, gradient * this.speed * 0.42));
+        this.updraft += (thermal - this.updraft) * h * 2.5;
+        this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * 98 * h));
+      }
+      if (this.world.vehicle === 'Skimming') {
+        const carve = input.brake ? -12 : input.boost ? Math.min(20, Math.abs(this.speed) * 0.05) : 0;
+        this.altitude += (carve - this.altitude) * (1 - Math.exp(-h * 7));
+      }
+      const hover = spec.lift + Math.min(96, this.altitude + this.updraft) + (float ? 85 : 0);
       if (hover) {
         this.vertical += ((floor + hover - this.y) * 55 - this.vertical * 11) * h;
       } else {
@@ -107,16 +133,20 @@ export class Rover {
       }
       this.y += this.vertical * h;
       if (this.y <= floor) {
-        if (this.vertical < -55) this.slip = Math.max(-65, this.vertical * 0.31);
+        if (this.vertical < -55 && !hover) {
+          this.impact = Math.min(1, -this.vertical / 185);
+          this.slip = Math.max(-82, this.vertical * 0.38);
+        }
         this.y = floor;
         this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope));
       }
       const target = hover
-        ? this.vertical * 0.0014
+        ? this.vertical * 0.0014 + (delta / h) * (spec.lift ? this.direction : 1) * 0.00023
         : (this.y > floor + 6
             ? input.brake
               ? 0
-              : Math.atan2(this.vertical, Math.max(90, Math.abs(this.speed))) * this.direction * 0.27
+              : Math.atan2(this.vertical, Math.max(90, Math.abs(this.speed))) * this.direction * 0.31 +
+                input.drive * 0.12
             : slope) +
           (delta / h) * 0.00009;
       this.tilt += (target - this.tilt) * (1 - Math.exp(-h * 12));

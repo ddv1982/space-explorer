@@ -50,11 +50,11 @@ export function guidance({
     if (j.completed && trip.progress === 1 && j.inRange)
       return { action: 'pass', label: 'Pass', hint: 'Hidden junction · Take the tunnel across the world' };
     if (j.completed)
-      return { action: 'hint', label: 'Scan', hint: 'Trail complete · Exit here or drive on to rejoin the main route' };
+      return { action: 'exit', label: 'Rejoin', hint: 'Trail complete · Rejoin the road here or continue to the gate' };
     const step = j.stepsDone + 1 + '/' + plan.steps.length + ' · ';
     return {
       action: j.canListen ? 'listen' : 'hint',
-      label: 'Scan',
+      label: j.canListen ? 'Answer' : 'Scan',
       hold: j.current[1] === 'sweep' && j.inRange,
       hint: step + j.current[2] + '  ' + (j.inRange ? '· In range' : bearing(j.goal - x)),
       distance: j.goal - x,
@@ -84,8 +84,7 @@ export function guidance({
   const index = trip.inRange(x)
     ? site.station
     : points.findIndex(
-        (at, i) =>
-          (i !== site.station || trip.progress === 1) && Math.abs(offsetTo(x, at)) < 155 + rover.kit.Resonance * 14
+        (at, i) => (i !== site.station || trip.progress === 1) && Math.abs(offsetTo(x, at)) < rover.scanRange
       );
   if (index >= 0) {
     const review = !!(mask & (1 << index)) && index !== site.relay;
@@ -94,7 +93,14 @@ export function guidance({
         ? trip.clue
         : index === site.relay && (mask & links) !== links
           ? 'Two links required · Read both earlier landmarks'
-          : siteName(world, index) + ' · In range';
+          : siteName(world, index) +
+            (review
+              ? ' · Logged'
+              : index < site.relay
+                ? ' · Stop here to read'
+                : index === site.sampleA || index === site.sampleB
+                  ? ' · Drive through to collect'
+                  : ' · In range');
     return { action: 'site', label: review ? 'Review' : actions[index], index, hint };
   }
 

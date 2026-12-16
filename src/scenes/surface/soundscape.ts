@@ -78,7 +78,10 @@ export function soundscape(tools: SurveyTools) {
         volcano ? 108 : sea ? 2300 + speed * 900 : works ? 320 : 600,
         dx
       );
-      drive(speed * 0.038, (rover.spec.lift ? 96 : 43) + speed * (rover.spec.lift ? 105 : 65) + (1 - rover.grip) * 14);
+      drive(
+        speed * 0.038 + rover.impact * 0.085,
+        (rover.spec.lift ? 96 : 43) + speed * (rover.spec.lift ? 105 : 65) + (1 - rover.grip) * 14 - rover.impact * 24
+      );
       const chirp = Math.max(0, Math.sin(now * 1.14) - 0.87) * Math.max(0, Math.sin(now * 16));
       bird(
         tools.awake ? 0.24 * chirp * Math.max(0, 1 - Math.abs(wildlife)) : 0,

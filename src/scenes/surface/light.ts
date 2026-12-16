@@ -18,7 +18,7 @@ export interface LandscapeState {
   entry?: number;
   inside?: boolean;
   branch?: number;
-  awakened?: boolean;
+  progress?: number;
   repaired?: boolean;
 }
 const calmSky: LandscapeState = {};
@@ -127,7 +127,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       entry = 0,
       inside = false,
       branch = 0,
-      awakened = false,
+      progress = 0,
       repaired = false,
     }: LandscapeState = calmSky
   ) => {
@@ -154,7 +154,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const focus = Phaser.Math.Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
     const approach = Phaser.Math.SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
-    const surge = lava && time > 0 ? (0.5 - 0.5 * Math.cos(time * 0.51)) ** 8 : 0;
+    const surge =
+      lava && time > 0 ? Math.max((0.5 - 0.5 * Math.cos(time * 0.51)) ** 8, branch * 4 * progress * (1 - progress)) : 0;
     view[3] = (1 - view[1]) * 0.5;
     light[0] = day;
     light[1] = dusk;
@@ -164,7 +165,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     weather[1] = conditions?.rainbow ?? 0;
     weather[2] = surge;
     trail[0] = branch;
-    trail[2] = Number(awakened);
+    trail[2] = progress;
     trail[3] = travel;
     solar[0] = day;
     solar[1] = dusk;

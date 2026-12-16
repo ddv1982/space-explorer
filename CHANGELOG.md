@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [24.0.0] - 2026-12-16
+
+- Start any world’s side trail from your landing lights with X or Side trail. Driving to either entrance still works. The shortcut resets lap progress, and no adventure is required to continue the campaign.
+- Jump coastal ridges, glide across cracking ice, ride Gearhaven’s counterweights and follow the migration through rising air. All fourteen worlds have new terrain, local effects and movement feedback.
+- Drive through mineral deposits and stop at landmarks to log them automatically. Rescued crews can answer station repairs. The Escort kit also intercepts nearby shots.
+- Face crossing fighter wings and later boss rotations with new firing positions. Three quick grazes recharge your systems. Steer Vanguard’s fan, carve a clear path with Falcon and fly with Leviathan’s shifting escort formation.
+
 ## [23.2.0] - 2026-12-16
 
 - A landscape that fails to load during travel can recover while you stay in the region. The previous view remains visible until the new one arrives.

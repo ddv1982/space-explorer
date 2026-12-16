@@ -9,6 +9,8 @@ export type Trail = {
   path: 'bridge' | 'cave' | 'channel' | 'inversion' | 'sky';
   opens?: 'day' | 'dusk' | 'night' | 'dawn';
   steps: [offset: number, action: TrailAction, clue: string][];
+  // Sculpted rises use the same longitude and height units as the road.
+  crests: [centre: number, rise: number, halfSpan: number][];
   wings: [number, number, number];
   relics: [number, number, number];
   props: ['scenery' | 'relics' | 'monuments', ...number[]];
@@ -28,8 +30,14 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: -900,
     path: 'cave',
     steps: [
-      [-260, 'stop', 'Brake under the falls to find the bell.'],
-      [240, 'listen', 'Answer the crystal bell with Scan.'],
+      [-260, 'stop', 'Boost over the lip, then brake beneath the falls.'],
+      [240, 'listen', 'Answer the bell to open the crystal grotto.'],
+    ],
+    crests: [
+      [2730, 40, 107],
+      [4620, 34, 105],
+      [9300, 42, 118],
+      [14200, 39, 110],
     ],
     wings: [64, 9, 97],
     relics: [1, 5, 0],
@@ -48,8 +56,14 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: 2460,
     path: 'channel',
     steps: [
-      [-315, 'drift', 'Release the drive and glide with the calf.'],
+      [-315, 'drift', 'Release thrust to glide over the calf’s trail of cracks.'],
       [320, 'stop', 'Brake above the second heartbeat.'],
+    ],
+    crests: [
+      [2010, 17, 156],
+      [10100, 23, 180],
+      [11100, 28, 185],
+      [12280, 19, 167],
     ],
     wings: [132, 45, 46],
     relics: [3, 1, 6],
@@ -69,8 +83,15 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     steps: [
       [-380, 'stop', 'Brake by the steam vent to cool the road.'],
-      [325, 'boost', 'Boost through the obsidian arch.'],
+      [325, 'boost', 'Boost through the arch as the crater erupts.'],
       [610, 'sweep', 'Hold Scan to reveal a fossil in the cooling glass.'],
+    ],
+    crests: [
+      [2150, 55, 115],
+      [3310, 42, 118],
+      [4120, 48, 124],
+      [9870, 47, 122],
+      [14100, 52, 124],
     ],
     wings: [38, 4, 126],
     relics: [0, 1, 7],
@@ -90,9 +111,15 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'bridge',
     opens: 'day',
     steps: [
-      [-400, 'stop', 'Brake at the counterweight.'],
-      [0, 'sweep', 'Hold Scan to carry power to the second tower.'],
-      [240, 'listen', 'Restart the brass escapement with Scan.'],
+      [-580, 'stop', 'Brake and ride the rising counterweight.'],
+      [0, 'boost', 'Boost across the moving gear teeth.'],
+      [240, 'listen', 'Answer the brass escapement to restart the clock.'],
+    ],
+    crests: [
+      [2260, 41, 108],
+      [5430, 45, 113],
+      [10350, 40, 120],
+      [13600, 46, 127],
     ],
     wings: [106, 7, 88],
     relics: [7, 1, 8],
@@ -114,6 +141,12 @@ export const trails: Record<Surface['event'], Trail> = {
       [-300, 'drift', 'Let go of the drive to let the hatchling catch up.'],
       [290, 'stop', 'Stop under the last lantern.'],
     ],
+    crests: [
+      [2110, 14, 180],
+      [2880, 22, 141],
+      [4640, 18, 151],
+      [10100, 20, 180],
+    ],
     wings: [72, 24, 52],
     relics: [3, 10, 11],
     props: ['scenery', 4, 10, 4],
@@ -132,13 +165,19 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     opens: 'night',
     steps: [
-      [-310, 'sweep', 'Hold Scan to trace the buried distress signal.'],
-      [370, 'stop', 'Brake to ground the cable at the shelter.'],
+      [-310, 'sweep', 'Hold Scan to uncover a ship buried in the storm.'],
+      [370, 'stop', 'Brake at the wreck to light the shelter cable.'],
+    ],
+    crests: [
+      [2010, 46, 120],
+      [5540, 42, 116],
+      [10340, 50, 128],
+      [12200, 48, 124],
     ],
     wings: [156, 20, 124],
     relics: [5, 1, 0],
     props: ['relics', 1, 5, 0],
-    memory: 'The shelter lights come on. A train glides quietly beneath the dunes.',
+    memory: 'The wreck powers the shelter lamps. A train glides quietly beneath the dunes.',
     species: 'Sand diver',
     encounter: 'timid',
     fragment: 'A child drew our return route in the dust. She said we taught it to her tomorrow.',
@@ -155,6 +194,11 @@ export const trails: Record<Surface['event'], Trail> = {
       [-300, 'note', 'Sound the low crystal on the left.'],
       [300, 'note', 'Answer with the high crystal on the right.'],
       [0, 'note', 'Return to the middle crystal.'],
+    ],
+    crests: [
+      [2520, 16, 155],
+      [3900, 17, 162],
+      [9580, 16, 160],
     ],
     wings: [172, 6, 127],
     relics: [3, 5, 6],
@@ -175,12 +219,18 @@ export const trails: Record<Surface['event'], Trail> = {
     opens: 'dusk',
     steps: [
       [-220, 'dusk', 'Set the clock to dusk in the shadow.'],
-      [315, 'listen', 'Scan the lantern stair to signal the ferry.'],
+      [315, 'listen', 'Answer the lantern signal to guide the ferry.'],
+    ],
+    crests: [
+      [2340, 38, 120],
+      [9260, 43, 113],
+      [14590, 40, 126],
+      [16340, 35, 110],
     ],
     wings: [124, 2, 114],
     relics: [2, 1, 5],
     props: ['scenery', 7, 13, 7],
-    memory: 'A hidden city outlines the shadow. The windows are signals from a night ferry.',
+    memory: 'The whole waterfront lights up. The windows are signals from a night ferry.',
     species: 'Penumbra owl',
     encounter: 'nocturnal',
     fragment: 'I saw a second ship crossing the shadow, answering our call sign.',
@@ -195,9 +245,15 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'bridge',
     opens: 'day',
     steps: [
-      [-430, 'day', 'Turn the collectors into daylight.'],
+      [-430, 'day', 'Set Day to charge the first solar mirror.'],
       [0, 'sweep', 'Hold Scan to turn the beam towards the next mirror.'],
       [260, 'stop', 'Brake alongside the sail to release it.'],
+    ],
+    crests: [
+      [2330, 51, 127],
+      [4300, 43, 119],
+      [9500, 42, 124],
+      [14100, 52, 123],
     ],
     wings: [28, 28, 58],
     relics: [7, 1, 9],
@@ -218,6 +274,11 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-260, 'boost', 'Boost along the underside of the ridge.'],
       [290, 'stop', 'Brake under the inverted keystone.'],
+    ],
+    crests: [
+      [2220, 22, 127],
+      [9870, 24, 135],
+      [10620, 21, 130],
     ],
     wings: [95, 5, 45],
     relics: [8, 1, 2],
@@ -240,6 +301,12 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'descend', 'Dive behind the first waterfall.'],
       [390, 'climb', 'Rise through the second curtain into the garden.'],
     ],
+    crests: [
+      [2580, 38, 210],
+      [3650, -26, 230],
+      [4810, 54, 208],
+      [9450, 36, 200],
+    ],
     wings: [120, 36, 55],
     relics: [5, 10, 5],
     props: ['scenery', 12],
@@ -259,8 +326,16 @@ export const trails: Record<Surface['event'], Trail> = {
     opens: 'dusk',
     steps: [
       [-250, 'dusk', 'Find the red reflection at dusk.'],
-      [320, 'stop', 'Stop at the mirror and let the water settle.'],
-      [80, 'sweep', 'Hold Scan where the two reflections align.'],
+      [320, 'boost', 'Ride the bright crest with Boost.'],
+      [80, 'sweep', 'Turn back and hold Scan where the suns align.'],
+    ],
+    crests: [
+      [2270, 27, 176],
+      [9550, 28, 190],
+      [14350, 38, 188],
+      [14970, 31, 168],
+      [15610, 32, 186],
+      [16160, 44, 208],
     ],
     wings: [147, 29, 25],
     relics: [8, 1, 6],
@@ -283,6 +358,12 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'drift', 'Release the drive to match the calf.'],
       [330, 'descend', 'Guide the calf down to the nursery.'],
     ],
+    crests: [
+      [2100, 36, 200],
+      [9940, 35, 198],
+      [10930, 48, 252],
+      [12330, -28, 209],
+    ],
     wings: [105, 40, 61],
     relics: [0, 5, 11],
     props: ['scenery'],
@@ -303,7 +384,13 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'climb', 'Climb above the keeper’s window.'],
       [260, 'dawn', 'Answer the fleet at dawn.'],
-      [525, 'sweep', 'Hold Scan to assemble the chart of the fourteen harbours.'],
+      [525, 'sweep', 'Hold Scan to recover the first expedition’s flight recorder.'],
+    ],
+    crests: [
+      [2530, 44, 267],
+      [3530, 26, 212],
+      [4400, 53, 249],
+      [9760, 50, 248],
     ],
     wings: [40, 13, 72],
     relics: [5, 8, 2],
