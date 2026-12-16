@@ -16,7 +16,7 @@ uniform float uShade;
 uniform float uWake;
 uniform vec4 uLamp;
 uniform vec4 uDay;
-uniform vec4 uRock;
+uniform vec4 uRock; // bedrock colour and skimmer swell
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
@@ -38,14 +38,14 @@ void main(){
   if(uRock.w>0.){
     // A skimmer samples the same rendered horizon as the distant water.
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
-    float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.083+uTime*.76);
-    float ripple=sin(p.y*.59+grain*4.+uTime*1.7+swell*2.);
-    float crest=smoothstep(.72,1.,ripple)*(.55+.45*swell);
+    float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.064+uTime*.36);
+    float ripple=sin(p.y*.45+grain*3.-uTime*.82+swell*1.4);
+    float crest=smoothstep(.72,1.,ripple)*(.55+.45*swell)*uRock.w;
     // At the waterline both passes sample the same point. Increase the
     // refraction with depth so there is no hard join under the vehicle.
     float near=smoothstep(0.,54.,depth);
     vec2 sampleUV=outTexCoord*vec2(1.,uLamp.z);
-    sampleUV+=near*vec2(.002*ripple,.009*ripple+.006*swell+.011*(grain-.5));
+    sampleUV+=near*uRock.w*vec2(.0013*ripple,.004*ripple+.004*swell+.006*(grain-.5));
     float y=sampleUV.y*uView.y+uView.w;
     vec3 dome=texture2D(uDome,clamp(vec2(sampleUV.x,y),0.,1.)).rgb;
     float light=dot(dome,vec3(.27,.58,.15));
@@ -54,9 +54,10 @@ void main(){
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     // Break the specular headlight path into travelling crests.
     c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
-    if(uWake>0. && d<0.){
+    if(uWake>.005 && d<0.){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
+      foam*=.77+.23*sin(.16*d+grain*6.+uTime*2.7);
       c+=vec3(.47,.81,1.)*foam*uWake*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
   }

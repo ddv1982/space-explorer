@@ -98,3 +98,7 @@ In desktop Chrome with Metal, a 390 × 844 viewport at 2× and Auto quality, 120
 The full distribution adds about 5.3 MiB of optional art and motion data over v22. The travel allowance is 6,300 KiB, with the same 300 KiB per travel file, 30,000 KiB base and unchanged JavaScript budgets. The landing shader targets 1776 × 888 or 1024 × 512 in Performance mode. One painting loads at landing. A crossing keeps two paintings bound, with a third briefly resident during a swap. The command deck and space combat do not load these paintings.
 
 Desktop Chrome with Metal, a 390 × 844 viewport at 2× density and Auto quality measured 17.5–17.8 ms p95 frame intervals in 120-frame night samples parked and boosting on Korra Vale, Lumen Gate and Cinderreach. After visiting all three and repeating Korra Vale, Atlas WebGL texture, buffer and framebuffer counts were unchanged from the previous return. These short desktop measurements do not measure phone thermals.
+
+## Living waters (v23.1)
+
+The existing sky and ground passes share regional swell. No new render targets or texture requests are needed. In 120-frame night samples parked and boosting on Lumen Gate, Aurelia and Mira Shoal, desktop Chrome with Metal at 390 × 844, 2× and Auto measured 17.6–17.9 ms p95 frame intervals against 17.5–18.2 ms on v23.0. Draw counts matched in each sample, as did WebGL texture, buffer and framebuffer counts on return to the Atlas. These are short emulated viewport measurements.

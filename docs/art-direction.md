@@ -136,6 +136,8 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 
 Each world uses a 2:1 coastal WebP in `public/assets/surfaces/` and two neighbours in `public/assets/regions/`. The Atlas, approach and in-game renderer share those files. In `scripts/surfaceMotion/landscapes.ts`, place falls, mist, wind, light and lava paths in 500 × 250 painting coordinates. Match the vents and machinery in `ambient.ts`. Keep the separate 360 × 180 skyline and light profiles in `scripts/surfaceMotion/atmosphere.ts` aligned with each painting.
 
+Tune swell per landing and stream speed per world in `src/config/water.ts`. Skimmers need positive swell in all three regions, including open foreground water beyond the painted horizon. Weather changes the wave amplitude while the clock runs continuously. The offline brush varies the travel time of adjacent streams and adds spray where falls meet the shoreline. Call `sea` before `falls` when they share a painting.
+
 Run `bun scripts/renderSurfaceMotion.ts` with `cwebp` to bake the lossless motion maps and shared atmosphere. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
 
 Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` using the WebP tools `dwebp` and `cwebp`. It uses centred differences across the repeating basalt tile. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Performance mode keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.

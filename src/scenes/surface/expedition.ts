@@ -282,7 +282,7 @@ export function expedition(
         ? trip.plan.name + ' · ' + trip.clue
         : touchControls()
           ? 'Tap Journal for clues. Hold the action button to sweep.'
-          : 'J opens the Journal. Tap E to interact or hold to sweep.',
+          : 'Tap E for the shown action. Hold E to sweep. J opens the Journal.',
       5
     );
   }

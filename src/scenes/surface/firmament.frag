@@ -13,6 +13,7 @@ uniform vec4 uSun; // daylight, twilight, sun x, altitude
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uWorld; // world, region, transition, fine detail
 uniform vec4 uView;
+uniform vec4 uWater; // swell per bound painting, channel speed, rain
 
 float sq(float x){return x*x;}
 vec3 air(vec2 p){
@@ -35,34 +36,41 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
     // Path length is premultiplied by coverage. The offline map accounts
     // for acceleration over each lip and for bends along lava channels.
     float travel=stream.g/stream.r;
-    float speed=w==3.?.065:.21;
-    float phase=travel-speed*t;
+    float phase=travel-uWater.z*t;
     vec2 vein=air(vec2(q.x*5.,phase*1.7)).rg;
-    float curl=.5+.5*sin(phase*126.+vein.r*6.);
+    float curl=.5+.5*sin(phase*96.+vein.r*4.+q.x*117.);
     float flux=.55*vein.r+.32*vein.g+.28*curl;
     if(w==3. || w==4. || w==9. || w==10. || w==14.){
       vec3 heat=w==10.||w==4.?vec3(.57,.74,1.):vec3(1.,.51,.12);
       float power=w==3.?(1.+uEffects.y)*(1.-.84*uEffects.z):.73+.37*uEffects.z;
+      if(w==3.){
+        // A darker crust breaks up the incandescent centre of the flow.
+        c*=1.-.26*stream.r*(1.-vein.g);
+        power*=.52+.58*stream.r;
+      }
       c+=heat*power*stream.r*smoothstep(.42,.98,flux);
     }else{
       // Dark filaments matter even in white water. Keep the rock visible
       // between streams and feather the outside instead of drawing a sheet.
       float fibre=air(vec2(12.*q.x+.036*vein.g,phase*.63)).g;
       float fall=stream.r*smoothstep(.05,.62,c.b+c.g);
-      c*=1.-fall*(.11+.33*(1.-fibre));
-      c+=mist*fall*(.49+.18*storm)*smoothstep(.21,.98,flux*.72+fibre*.5);
+      fall*=.55+.45*smoothstep(.0,.041,travel);
+      c*=1.-fall*(.07+.24*(1.-fibre));
+      c+=mist*fall*(.34+.16*storm)*smoothstep(.21,.98,flux*.72+fibre*.5);
     }
   }
   if(stream.b>.0){
-    vec2 spray=air(vec2(q.x*3.1-.061*t,q.y*3.8+.19*t)).rg;
+    float gust=.025*t+.06*storm*sin(.43*t+q.x*8.);
+    vec2 spray=air(vec2(q.x*3.1-gust,q.y*3.8+.075*t)).rg;
     float drift=smoothstep(.23,.86,spray.r+.33*spray.g);
     vec3 vapour=w==3.?vec3(1.,.32,.08):w==6.?vec3(.88,.52,.24):mist;
-    c=mix(c,vapour,stream.b*drift*(.29+.17*storm));
+    vapour*=mix(vec3(1.),vec3(1.18,.88,.69),uSun.y*day);
+    c=mix(c,vapour,stream.b*drift*(.24+.17*storm));
   }
   return c;
 }
 
-vec3 region(sampler2D art,vec2 q,float row){
+vec3 region(sampler2D art,vec2 q,float row,float swell){
   float t=uClimate.x,storm=uClimate.z,w=uWorld.x;
   float day=uSun.x,dusk=uSun.y;
   vec3 horizon=profile(q.x,row);
@@ -76,15 +84,23 @@ vec3 region(sampler2D art,vec2 q,float row){
   vec2 weather=air(q*vec2(.93,.78)-wind+row*.27).rg;
   float shade=smoothstep(.4,.76,weather.r+.19*weather.g);
   vec2 uv=q;
-  float wave=0.;
-  float crest=0.;
+  float wave=0., crest=0., foam=0.;
   if(sea>.0){
+    // Compress the ripples towards the horizon and leave the bank fixed.
+    // Two crossing fronts carry small glints over the much slower swell.
     float depth=max(.0,q.y-horizon.g);
-    vec2 waves=air(vec2(q.x-t*.017,1.46*log(.08+depth)+.075*t)).rg;
-    float swell=waves.x*2.-1.+.42*sin(q.x*64.-t*.73+q.y*28.);
-    wave=sin(q.y*636.+11.*waves.g+t*1.87+swell*3.);
-    crest=smoothstep(.57,.89,waves.g+.19*wave)*smoothstep(.0,.012,depth);
-    uv+=sea*vec2(.0014*swell,.0018*wave+.0028*swell)*(1.+.65*storm);
+    float perspective=log(1.+depth*8.);
+    vec2 waves=air(vec2(q.x-.007*t,perspective+.027*t)).rg;
+    float roll=sin(39.*q.x+21.*perspective-.34*t+waves.r*3.);
+    float ripple=sin(117.*perspective-23.*q.x+.83*t+waves.g*6.+roll);
+    float reach=smoothstep(.0,.14,depth);
+    wave=swell*(.34+.66*reach)*(.57*ripple+.75*roll+waves.r-.5);
+    crest=smoothstep(.56,.92,waves.g+.22*ripple)*swell;
+    uv+=sea*vec2(.00085*roll*swell,.0025*wave);
+    if(w!=3.){
+      float wash=sin(398.*depth-3.1*t+waves.g*5.);
+      foam=(stream.b+.12)*(1.-smoothstep(.012,.065,depth))*smoothstep(-.2,.96,wash);
+    }
   }
   if(w==3.)uv.x+=.0014*(glow+stream.b)*sin(143.*q.y+weather.g*7.-4.7*t);
   vec3 base=paint(art,uv);
@@ -165,19 +181,27 @@ vec3 region(sampler2D art,vec2 q,float row){
     c+=signal*(.21*seam+.24)*max(stream.b,abs(field.x));
   }
   if(sea>.0){
-    vec3 shine=mix(vec3(.34,.61,1.),sun,day);
-    c+=sea*crest*(.047+.19*brightness+.23*horizon.b)*shine;
-    if(uWorld.w>.5){
-      vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.008*wave);
-      vec3 reflection=paint(art,mirror);
-      c+=sea*reflection*(.04+.095*crest)*shine;
-    }
-    if(storm>.01){
-      vec2 cell=q*vec2(79.,117.);
-      vec2 jitter=fract(air(floor(cell)/71.).rg*53.);
-      float age=fract(t*1.8+jitter.x);
-      float drop=abs(length(fract(cell)-.26-.48*jitter)-age*.26);
-      c+=shine*sea*storm*(1.-age)*(1.-smoothstep(.01,.055,drop))*.52;
+    if(w==3.){
+      c+=sea*crest*vec3(.29,.066,.01)*(.5+uEffects.y);
+    }else{
+      vec3 shine=mix(vec3(.58,.75,1.),sun,day);
+      float path=horizon.b*(.18+.28*dusk);
+      c+=sea*shine*(crest*(.039+.15*brightness+path)+foam*(.16+.2*storm));
+      if(w==5.)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
+      if(uWorld.w>.5){
+        vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);
+        vec3 reflection=paint(art,mirror);
+        reflection=mix(vec3(dot(reflection,vec3(.27,.58,.15))),reflection,day);
+        c+=sea*reflection*(.055+.065*crest)*shine;
+      }
+      if(uWater.w>.5 && storm>.01){
+        vec2 cell=q*vec2(79.,117.);
+        vec2 jitter=fract(air(floor(cell)/71.).rg*53.);
+        float age=fract(t*(.82+.37*jitter.y)+jitter.x);
+        vec2 delta=fract(cell)-.29-.42*jitter;
+        float drop=abs(length(delta*vec2(1.,1.8))-age*.26);
+        c+=shine*sea*storm*(1.-age)*(1.-smoothstep(.01,.055,drop))*.43;
+      }
     }
   }
   c=current(c,q,stream,t,day,storm);
@@ -188,9 +212,9 @@ void main(){
   vec2 q=vec2(outTexCoord.x*uView.x+uView.z,1.-outTexCoord.y);
   float blend=smoothstep(.28,.72,uWorld.z+outTexCoord.x*.62);
   vec3 colour;
-  if(blend<1.)colour=region(uSky,q,uWorld.y);
+  if(blend<1.)colour=region(uSky,q,uWorld.y,uWater.x);
   if(blend>0.){
-    vec3 next=region(uNext,q,mod(uWorld.y+1.,3.));
+    vec3 next=region(uNext,q,mod(uWorld.y+1.,3.),uWater.y);
     colour=blend==1.?next:mix(colour,next,blend);
   }
   gl_FragColor=vec4(colour,1.);

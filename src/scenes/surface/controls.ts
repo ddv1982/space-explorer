@@ -2,6 +2,8 @@ import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h, releaseFocus } from '@/ui/dom';
 import { key } from './key';
 
+const sweepMs = 420;
+
 type Action = 'exitTrail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
@@ -56,23 +58,34 @@ export function controls(
   const scan = h('span', {}, 'Scan');
   // Delay only the contextual action until release. A held press fires
   // a sweep once, and its release must never board, enter a trail or collect.
+  const gauge = h('span', { hidden: true, className: 'field__charge', 'aria-hidden': 'true' });
+  gauge.style.animationDuration = sweepMs + 'ms';
   let pending = '',
     swept = false;
   let timer: number | undefined;
   function cancel() {
     window.clearTimeout(timer);
     pending = '';
+    gauge.hidden = true;
   }
   function begin(token: string) {
     if (pending) return;
     pending = token;
+    gauge.hidden = false;
     swept = false;
     timer = window.setTimeout(() => {
       swept = true;
       act('sweep');
-    }, 420);
+    }, sweepMs);
   }
-  const action = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' });
+  const actionKey = h('kbd', { 'aria-hidden': 'true' });
+  const action = h(
+    'button',
+    { type: 'button', className: 'ui-btn ui-btn--primary', 'aria-keyshortcuts': 'E F' },
+    scan,
+    gauge,
+    actionKey
+  );
   action.onclick = (e) => {
     if (!swept || !e.detail) act('scan');
     swept = false;
@@ -87,7 +100,6 @@ export function controls(
   };
   action.oncontextmenu = (e) => e.preventDefault();
   action.title = 'Tap to interact · Hold to scan the landscape';
-  action.append(scan);
   function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
     button.setAttribute('aria-label', label);
@@ -114,7 +126,7 @@ export function controls(
     hold('Brake', 'Brake', 'Brake', 'S'),
     vehicle === 'Flight' && hold('↑', 'Lift', 'Climb', 'W'),
     hold('Boost', 'Boost', 'Boost', 'Space'),
-    shortcut(action, 'E')
+    action
   );
   const exitTrail = shortcut(
     key('Exit trail', () => act('exitTrail')),
@@ -167,7 +179,7 @@ export function controls(
       event.preventDefault();
       held.add(event.code);
     } else if (!event.repeat) {
-      if (event.code === 'KeyE' || event.code === 'KeyF') begin(event.code);
+      if ((event.code === 'KeyE' || event.code === 'KeyF') && skip.hidden) begin(event.code);
       if (event.code === 'KeyX') act('exitTrail');
       if (event.code === 'KeyJ') act('journal');
       if (event.code === 'KeyR') act('recall');
@@ -206,6 +218,7 @@ export function controls(
     nav,
     exitTrail,
     scan,
+    actionKey,
     bar: hud,
     skip,
     note,

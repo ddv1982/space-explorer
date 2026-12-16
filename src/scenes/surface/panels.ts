@@ -24,7 +24,10 @@ export function showPanel(hud: ReturnType<typeof controls>, name: string, parts:
     ...parts
   );
   hud.modal.replaceChildren(card);
-  card.focus({ preventScroll: true });
+  // Enter activates the focused choice. Leave focus on the panel for
+  // pointer users so opening a panel never scrolls past its instructions.
+  const first = touchControls() ? null : card.querySelector<HTMLButtonElement>('button:enabled');
+  (first ?? card).focus({ preventScroll: true });
 }
 
 export function postcard(scene: Phaser.Scene, planet: string, light: () => void, hide: () => void, back: () => void) {
@@ -72,7 +75,7 @@ export function pauseOptions(
       {},
       touchControls()
         ? 'Hold the arrows to move. Tap the action to interact or hold to sweep. Tap the clock to change time.'
-        : 'A/D or arrows move, S brakes, Space boosts. Tap E to interact or hold to sweep. J opens the Journal. ' +
+        : 'A/D or arrows move, S brakes, Space boosts. Tap E for the shown action. Hold E to sweep. In menus, Tab selects and Enter confirms. J opens the Journal. ' +
             (rover.world.vehicle === 'Flight' ? 'W climbs and S descends. ' : '') +
             'T changes time, P opens the camera. Rest to hide controls, tap to wake.'
     ),

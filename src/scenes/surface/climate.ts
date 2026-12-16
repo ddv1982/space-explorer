@@ -10,6 +10,10 @@ export function surfaceDetail() {
   return getVisualQualityProfile().tier !== 'low' && shouldRenderRuntimeSecondaryEffects();
 }
 
+export function hasRain(event: Surface['event']) {
+  return event === 'garden' || event === 'shoal' || event === 'migration';
+}
+
 export interface Conditions {
   detail: boolean;
   storm: number;
@@ -22,7 +26,7 @@ export interface Conditions {
 export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) {
   const random = createSeededRandom(world.title);
   const { event, colour } = world;
-  const rain = event === 'garden' || event === 'shoal' || event === 'migration';
+  const rain = hasRain(event);
   const dust = event === 'beacon' || event === 'windows';
   const rising = event === 'gravity' || event === 'embers' || event === 'sails' || event === 'dawn';
   const bolt = scene.add.graphics().setDepth(-3);

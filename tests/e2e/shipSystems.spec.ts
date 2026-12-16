@@ -576,6 +576,15 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       await expect(page.locator('.field__note')).toContainText('Survey sweep');
       await page.keyboard.up('e');
       await expect(page.locator('.field__note')).toContainText('Survey sweep');
+      await page.keyboard.press('e');
+      await expect(page.locator('.field__note')).toContainText('Bearing');
+      if (!isMobile) {
+        await page.keyboard.press('Escape');
+        const resume = page.getByRole('button', { name: 'Resume', exact: true });
+        await expect(resume).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(resume).toBeHidden();
+      }
       const clock = page.getByRole('button', { name: 'Change local time' });
       await clock.click();
       await expect(clock).toHaveText(/^Dusk/);

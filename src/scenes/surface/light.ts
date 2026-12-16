@@ -4,7 +4,8 @@ import { circumference, landings, offsetTo, regionAt } from '@/systems/explorati
 import { backdrop, coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
-import { surfaceDetail, type Conditions } from './climate';
+import { waterMotion } from '@/config/water';
+import { hasRain, surfaceDetail, type Conditions } from './climate';
 
 export function hasFoliage(world: Surface) {
   return world.event === 'garden' || world.event === 'shoal' || world.event === 'nursery';
@@ -40,6 +41,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
   const stream = coastline(scene, level, dome, landing);
+  const motion = waterMotion[world.event];
+  const water = [0, 0, motion[3], Number(hasRain(world.event))];
   const effects = [0, 0, 0, 0];
   const solar = [0, 0, 0, 0],
     climate = [0, 0, 0, 0],
@@ -85,6 +88,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     inside: false,
     weight,
     storm: 0,
+    swell: 0,
     surge: 0,
     flash: 0,
     heat: 0,
@@ -167,7 +171,15 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     effects[1] = surge;
     effects[2] = Number(repaired);
     effects[3] = flash;
+    // Modulate amplitude, never elapsed time. Changing weather or crossing
+    // a boundary must not jump the phase of a wave already in motion.
+    const calm = 0.84 + 0.16 * Math.sin(time * 0.32 + level);
+    const strength = calm + climate[2] * (1.7 - calm);
+    water[0] = motion[pair] * strength;
+    water[1] = motion[(pair + 1) % 3] * strength;
+    frame.swell = Phaser.Math.Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
     dome
+      .setUniform('uWater', water)
       .setUniform('uEffects', effects)
       .setUniform('uSun', solar)
       .setUniform('uClimate', climate)
