@@ -102,7 +102,9 @@ test('release campaign recovers from a lost download and boots every expedition'
       await page.getByRole('button', { name: 'Skip landing' }).click();
       await expect(page.getByRole('button', { name: 'Drive right' })).toBeVisible();
       expect([...lazy]).toEqual([expect.stringContaining('Surface-expedition-')]);
-      await page.goto(url);
+      await page.getByRole('button', { name: 'Recall', exact: true }).click();
+      await page.getByRole('button', { name: 'Skip departure' }).click();
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
     });
     await test.step('The opening call has a caption and a decodable voice track', async () => {
       const [voice] = await Promise.all([
