@@ -15,10 +15,14 @@ import { SECTOR_PATHS } from '../../src/config/flightPaths';
 import { dailyStart, utcDay } from '../../src/systems/expedition/modes';
 import { horizonKey } from '../../src/systems/flight/passage';
 
+// Exercise the full Auto renderer at a smaller 16:9 size. Software WebGL
+// must deliver frames for Playwright to verify button stability between retries.
+test.use({ viewport: { width: 800, height: 450 } });
+
 // Only this shard builds the release app. Never reuse dist or inject the development harness.
-test('release campaign recovers from a lost download and boots every expedition', async ({ page }, info) => {
+test('release campaign recovers from a lost download and boots every expedition', async ({ context }, info) => {
   test.setTimeout(180_000);
-  page.setDefaultTimeout(25000);
+  context.setDefaultTimeout(25000);
   const outDir = info.outputPath('site');
   await build({ build: { outDir }, logLevel: 'error' });
   const assets = join(outDir, 'assets');
@@ -57,18 +61,19 @@ test('release campaign recovers from a lost download and boots every expedition'
     const url = `http://127.0.0.1:${address.port}/`;
     const errors: string[] = [];
     const lazy = new Set<string>();
-    page.on('request', (request) => {
+    context.on('request', (request) => {
       const path = new URL(request.url()).pathname;
       if (/Surface-(expedition|atlasFilm)-/.test(path)) lazy.add(path);
     });
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('response', (response) => {
+    context.on('weberror', (event) => errors.push(event.error().message));
+    context.on('response', (response) => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
     });
-    await page.route('**/campaign-*.json', (route) => route.abort());
     // Keep the UTC route stable even if the CI job spans midnight.
     const noon = new Date('2026-12-13T12:00:00Z');
-    await page.clock.setFixedTime(noon);
+    await context.clock.setFixedTime(noon);
+    const page = await context.newPage();
+    await page.route('**/campaign-*.json', (route) => route.abort());
     await page.goto(url);
     await page.getByRole('button', { name: 'Retry campaign' }).waitFor();
     await page.unroute('**/campaign-*.json');
@@ -119,8 +124,12 @@ test('release campaign recovers from a lost download and boots every expedition'
         return (await audio.decodeAudioData(data)).duration;
       }, voice.url());
       expect(seconds).toBeGreaterThan(1);
-      await page.goto(url);
     });
+    expect(errors).toEqual([]);
+    await page.close();
+
+    // Keep the UTC clock and unlocks, but give each launch a fresh WebGL page.
+    // Navigating away from an active renderer can stall software Chromium.
     const launches = [
       ['Daily Expedition', dailyStart(utcDay(noon))],
       ['Endless Frontier', 4],
@@ -128,15 +137,16 @@ test('release campaign recovers from a lost download and boots every expedition'
     ] as const;
     for (const [name, level] of launches) {
       await test.step(name, async () => {
-        if (name !== 'Daily Expedition') await page.goto(url);
-        await page.getByRole('button', { name: 'EXPEDITIONS' }).click();
+        const flight = await context.newPage();
+        await flight.goto(url);
+        await flight.getByRole('button', { name: 'EXPEDITIONS' }).click();
         if (name === 'Daily Expedition') {
-          await expect(page.getByRole('button', { name: 'New Game+' })).toBeDisabled();
-          await page.evaluate(() => localStorage.setItem('space-explorer.homecoming.v1', 'true'));
+          await expect(flight.getByRole('button', { name: 'New Game+' })).toBeDisabled();
+          await flight.evaluate(() => localStorage.setItem('space-explorer.homecoming.v1', 'true'));
         }
         const [weather] = await Promise.all([
-          page.waitForResponse('**/weather-*.webp'),
-          page.getByRole('button', { name, exact: true }).click(),
+          flight.waitForResponse('**/weather-*.webp'),
+          flight.getByRole('button', { name, exact: true }).click(),
         ]);
         expect(weather.ok()).toBe(true);
         expect(new URL(weather.url()).pathname).toBe(
@@ -144,13 +154,14 @@ test('release campaign recovers from a lost download and boots every expedition'
         );
         // A responding pause overlay proves the compiled game made it through scene creation.
         await expect(async () => {
-          if (!(await page.getByRole('dialog', { name: 'Paused' }).isVisible()))
-            await page.keyboard.press('Escape', { delay: 80 });
-          await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible({ timeout: 1200 });
+          if (!(await flight.getByRole('dialog', { name: 'Paused' }).isVisible()))
+            await flight.keyboard.press('Escape', { delay: 80 });
+          await expect(flight.getByRole('dialog', { name: 'Paused' })).toBeVisible({ timeout: 1200 });
         }).toPass({ timeout: 30000 });
-        const save = page.getByRole('button', { name: 'Save to SLOT 1' });
+        const save = flight.getByRole('button', { name: 'Save to SLOT 1' });
         if (name === 'New Game+') await expect(save).toBeEnabled();
         else await expect(save).toBeDisabled();
+        await flight.close();
         expect(errors).toEqual([]);
       });
     }
