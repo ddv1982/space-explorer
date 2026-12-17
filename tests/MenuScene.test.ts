@@ -96,11 +96,17 @@ describe('Command deck', () => {
     audioManager.resumeFromUserGesture = () => events.push('resume');
     audioManager.setVolume = (channel, volume) => {
       events.push(`set:${channel}=${volume}`);
-      return { music: volume, effects: 1, voice: 0.85 };
+      return { music: volume, effects: 1, voice: 0.85, engines: 1, environment: 1 };
     };
 
     try {
-      expect(applyVolumeSetting('music', 0.55)).toEqual({ music: 0.55, effects: 1, voice: 0.85 });
+      expect(applyVolumeSetting('music', 0.55)).toEqual({
+        music: 0.55,
+        effects: 1,
+        voice: 0.85,
+        engines: 1,
+        environment: 1,
+      });
     } finally {
       audioManager.resumeFromUserGesture = originalResume;
       audioManager.setVolume = originalSetVolume;

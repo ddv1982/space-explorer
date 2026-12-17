@@ -8,6 +8,9 @@ export const approachSeconds = 2;
 export const landingSeconds = 12.4;
 export const berth = 186;
 export const pickupHeight = 145;
+export const boardingSeconds = 9;
+export const gearStart = 0.405;
+export const gearDuration = 0.132;
 export const touchdown = 0.57;
 export const rampStart = -24;
 export const rampEnd = 118;
@@ -22,7 +25,7 @@ export class Landing {
   readonly gear;
   readonly feet;
   readonly pad;
-  private readonly weight;
+  readonly weight;
   private approach = 0;
   kind: Passage = 'arrival';
   progress = 0;
@@ -109,7 +112,7 @@ export class Landing {
     }
     this.down = ease((t - 0.05) / 0.55);
     this.height = 1 - ease((t - 0.34) / (touchdown - 0.34));
-    this.extension = ease((t - 0.405) / 0.132);
+    this.extension = ease((t - gearStart) / gearDuration);
     this.door = ease((t - 0.666) / 0.056) * (1 - ease((t - 0.971) / 0.029));
     this.ramp = ease((t - rampOpen) / 0.04) * (1 - ease((t - 0.936) / 0.034));
     this.roll = ease((t - rollStart) / (rollEnd - rollStart));

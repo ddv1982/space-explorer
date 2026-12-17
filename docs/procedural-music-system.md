@@ -44,7 +44,13 @@ The production tools use the ElevenLabs CLI and FFmpeg. The shipped game needs n
 
 Write an eight-bar melody and a four-bar response for each world in `src/config/shoreMusic.ts`. Vite packs these with the lazy destination data. Both flight and surface music use the same eighth-note grid, including Mira Shoal’s seven slots and Nacre’s six. The surface keeps the sector mode and chord sequence at a common 110 Hz tonic, two octaves below the discovery chimes. Keep the three ordered tuning notes in that scale.
 
-Each visit owns its layers. Daylight opens the pad filter, dawn brings out the lead, night brings out the reply and storms strengthen the bass. Encounters lift both voices. When the driving HUD goes idle, four seconds of music lead into an eight-second fade. The sequencer keeps time without scheduling silent notes. Existing tails decay naturally. Movement or a story event brings the mix back without restarting the phrase. Boarding plays the five-note opening contour in the planet’s mode. Music, speech and environmental effects keep separate volume controls.
+Each visit owns its layers. Daylight opens the pad filter, dawn brings out the lead, night brings out the reply and storms strengthen the bass. Encounters lift both voices. When the driving HUD goes idle, four seconds of music lead into an eight-second fade to 46% of cruising gain. The sequencer keeps playing through the fade. Existing tails decay naturally. Movement or a story event brings the mix back without restarting the phrase. Boarding plays the five-note opening contour in the planet’s mode. Music, speech, SFX, engines and environment have separate volume controls. Older saves seed the last two from SFX.
+
+## From orbit to the surface
+
+The 2.8-second docking clip follows the station approach. Clamp release plays at undock, followed by ignition at 24% of the departure shot. The descent, gear, suspension, ramp and wheels follow the landing pose. Cinematic sounds use SFX. The engine control covers propulsion and surface contact while exploring.
+
+ElevenLabs effects are mastered offline with the synthesized docking cues. Each visit loads one local recording named after the surface event, with a filtered mix for each region. Only rain worlds request the roof patter. The simulated weather drives thunder even when graphics quality suppresses the flash. Distance is estimated from storm intensity. The mixer schedules up to two overlapping rolls on the audio clock and pans each towards its strike. Sheltering or opening a panel stops pending rolls. Voice playback reduces engine and environmental gain to 54%.
 
 The 14 surface conversations (28 lines) and four lines in *The first lamp* use the existing radio mixer and the local voice volume setting.
 

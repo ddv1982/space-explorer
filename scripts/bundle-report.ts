@@ -9,16 +9,17 @@ const DEFAULT_MAX_ASSET_KB = 3500;
 // Travel includes the regional WebPs and motion maps, flight audio and optional Journal rewards.
 const BASE_KB = 30024;
 const TRAVEL_KB = 6300;
+const LANDSCAPE_KB = 1280;
 const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
-const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
+const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2052;
+const DEFAULT_MAX_TOTAL_JS_KB = 2058;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 58;
+const SURFACE_GZIP_KB = 60;
 const SURFACE_RAW_KB = 138;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
@@ -238,6 +239,9 @@ async function main() {
   const frontierBytes = frontier.reduce((n, item) => n + item.rawBytes, 0);
   const replies = report.filter((item) => /assets\/voice\/reply\d+\.mp3$/.test(item.file));
   const replyBytes = replies.reduce((n, item) => n + item.rawBytes, 0);
+  const landscape = report.filter((item) => item.file.includes('assets/landscape/'));
+  const landscapeBytes = landscape.reduce((sum, item) => sum + item.rawBytes, 0);
+  console.log('On-demand environment audio', formatKb(landscapeBytes), landscape.length, 'clips');
   const wildlife = report.filter((item) => item.file.includes('assets/wildlife/'));
   const wildlifeBytes = wildlife.reduce((n, item) => n + item.rawBytes, 0);
   const travelBytes = travel.reduce((n, item) => n + item.rawBytes, 0);
@@ -293,7 +297,9 @@ async function main() {
   if (frontierBytes > FRONTIER_KB * 1024 || frontier.some((item) => item.rawBytes > 48 * 1024))
     violations.push('Frontier dialogue exceeds the voice budget');
   console.log('Frontier dialogue', formatKb(frontierBytes), frontier.length, 'voices');
-  if (totalRawBytes - travelBytes - wildlifeBytes - replyBytes - frontierBytes > BASE_KB * 1024)
+  if (landscapeBytes > LANDSCAPE_KB * 1024 || landscape.some((item) => item.rawBytes > 80 * 1024))
+    violations.push('Landscape audio exceeds its download budget');
+  if (totalRawBytes - travelBytes - landscapeBytes - wildlifeBytes - replyBytes - frontierBytes > BASE_KB * 1024)
     violations.push('Base game exceeds its distribution limit');
   if (travelBytes > TRAVEL_KB * 1024) violations.push('Travel assets exceed their download budget');
   for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');

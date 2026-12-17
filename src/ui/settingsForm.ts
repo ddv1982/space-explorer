@@ -14,11 +14,13 @@ const VOLUME_SLIDERS: ReadonlyArray<[VolumeChannel, string]> = [
   ['music', 'MUSIC VOLUME'],
   ['effects', 'SFX VOLUME'],
   ['voice', 'VOICE VOLUME'],
+  ['environment', 'ENVIRONMENT'],
+  ['engines', 'ENGINES'],
 ];
 
 /**
  * Applies one volume from a trusted input event: audio resumes first (the gesture may be the first
- * on the page), then the runtime clamps, stores and returns both values, which the sliders mirror.
+ * on the page), then the runtime clamps, stores and returns the mix, which the sliders mirror.
  */
 export function applyVolumeSetting(channel: VolumeChannel, value: number): AudioVolumes {
   audioManager.resumeFromUserGesture();
@@ -75,7 +77,7 @@ function createTierSelector<T extends string>(config: {
 
 /**
  * The settings shared by the menu sheet and the pause panel: difficulty, autofire, visual quality,
- * motion and the three volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. The full sheet groups controls under three headings.
+ * motion and the volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. The full sheet groups controls under three headings.
  */
 export function createSettingsForm(config: {
   surface: 'menu' | 'pause';
@@ -175,7 +177,13 @@ export function createSettingsForm(config: {
     return h(
       'div',
       { className: 'ui-slider-cell' },
-      h('label', { className: 'ui-slider' }, h('span', { className: 'ui-slider__label' }, label), input, readout)
+      h(
+        'label',
+        { className: 'ui-slider' },
+        h('span', { className: 'ui-slider__label' }, label.replace(' VOLUME', '')),
+        input,
+        readout
+      )
     );
   });
   showVolumes(audioManager.getVolumes());

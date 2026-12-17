@@ -106,6 +106,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     turn: 0,
     swell: 0,
     surge: 0,
+    lightning: 0,
+    strikeX: 0.5,
     flash: 0,
     heat: 0,
     restored: 0,
@@ -243,6 +245,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.inside = inside;
     frame.storm = climate[2];
     frame.surge = surge;
+    frame.lightning = conditions?.lightning ?? 0;
+    const fork = conditions?.fork ?? 0.5;
+    frame.strikeX = Phaser.Math.Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     frame.flash = flash;
     frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;
 

@@ -53,21 +53,23 @@
 }
 
 .ui-sliders {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--slider-gap);
-  column-gap: var(--slider-col-gap);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--slider-gap) var(--slider-col-gap);
 }
-
-/* Three channels fit only when the form itself has enough space. */
-@container settings (min-width: 390px) {
-  .ui-sliders {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.ui-slider-cell {
+  min-width: 0;
+  flex: 1 0 100%;
+}
+@container settings (min-width: 290px) {
+  .ui-slider-cell {
+    flex-basis: calc((100% - var(--slider-col-gap)) / 2);
   }
 }
-
-.ui-slider-cell {
-  container: slider / inline-size;
+@container settings (min-width: 432px) {
+  .ui-slider-cell {
+    flex-basis: calc((100% - 2 * var(--slider-col-gap)) / 3);
+  }
 }
 
 .ui-slider {
@@ -105,7 +107,7 @@
   touch-action: none;
 }
 
-@container slider (max-width: 259px) {
+@container settings (min-width: 290px) {
   .ui-slider {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr) 24px;

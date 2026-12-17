@@ -1,6 +1,6 @@
 import type { AudioContextManager } from './AudioContextManager';
 
-type Cue = 'dock' | 'descent' | 'touchdown' | 'launch' | 'recall';
+type Cue = 'gear' | 'release' | 'dock' | 'descent' | 'touchdown' | 'launch' | 'recall';
 
 /** One cinematic channel on the effects bus. Skipping invalidates pending
  * decodes as well as fading live audio. The shared context handles pause. */
@@ -26,7 +26,7 @@ export class FlightAudio {
     this.cache.set(cue, entry);
     return entry;
   }
-  play(cue: Cue) {
+  play(cue: Exclude<Cue, 'gear'>) {
     this.stop();
     const ctx = this.audio.getCtx(),
       bus = this.audio.getSfxBus();
@@ -40,7 +40,7 @@ export class FlightAudio {
         gain = ctx.createGain();
       source.buffer = buffer;
       source.connect(gain).connect(bus);
-      gain.gain.value = 0.78;
+      gain.gain.value = cue === 'descent' ? 0.48 : 0.72;
       source.onended = () => {
         if (this.current?.source === source) this.current = undefined;
         source.disconnect();

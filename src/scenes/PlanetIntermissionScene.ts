@@ -80,6 +80,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     audioManager.init();
     audioManager.startMusic('ambient');
     audioManager.setMusicIntensity(0.35);
+    audioManager.flight.prepare('release');
     audioManager.flight.prepare('launch');
     this.state = getPlayerState(this.registry);
     this.transitioning = false;

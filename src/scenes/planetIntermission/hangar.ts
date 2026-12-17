@@ -9,6 +9,8 @@ import { createPlanet } from '../shared/orbit';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { approachShip } from '../passage/vista';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { audioManager } from '@/systems/AudioManager';
+import { landscapeLoop } from '@/systems/audio/landscape';
 import { undock } from './undock';
 
 export function createHangar(
@@ -18,6 +20,8 @@ export function createHangar(
   accent: number,
   grid: Phaser.GameObjects.Graphics
 ) {
+  const bus = audioManager.ambience()?.environment;
+  const room = bus && landscapeLoop(bus, 'hangar', 0.095);
   const traffic = ambientTraffic(scene, state.level, 1);
   const motion = getBackgroundMotion() === 'glide';
   const slot = measureInGame(scene, planetSlot);
@@ -91,9 +95,11 @@ export function createHangar(
     launch(onComplete: () => void) {
       scene.tweens.killTweensOf([...service, ramp]);
       fittings.setVisible(false);
+      room?.stop();
       departure = undock(scene, bay, onComplete);
     },
     destroy() {
+      room?.stop();
       departure?.destroy();
     },
   };

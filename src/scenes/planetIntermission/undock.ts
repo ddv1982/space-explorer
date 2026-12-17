@@ -101,6 +101,7 @@ function departureShot(scene: Phaser.Scene, bay: Bay) {
 export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
   const short = prefersReducedMotion() || getBackgroundMotion() === 'still' || radioSetting.get() === 'off';
   const draw = short ? undefined : departureShot(scene, bay);
+  if (draw) audioManager.flight.play('release');
   const shade = scene.add.graphics().setDepth(20);
   let elapsed = 0,
     paused = false,

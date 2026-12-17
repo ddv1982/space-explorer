@@ -19,6 +19,8 @@ export interface Conditions {
   detail: boolean;
   storm: number;
   flash: number;
+  lightning: number;
+  fork: number;
   rainbow: number;
 }
 
@@ -44,7 +46,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setDepth(i % 3 ? 5 : 9),
   }));
   let shown = particles.length;
-  const conditions: Conditions = { detail: false, storm: 0, flash: 0, rainbow: 0 };
+  const conditions: Conditions = { detail: false, storm: 0, flash: 0, fork: 0, lightning: 0, rainbow: 0 };
   let clearing = 0,
     calm = 1;
   let lastTime = 0,
@@ -62,13 +64,13 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const power = Math.max(approaching * 0.92, band * forecast.activity, 0.54 * squall) * calm;
     clearing = Math.max(0, clearing - dt * 0.043, power);
     const detail = surfaceDetail();
-    const flash =
-      detail && time > 0
-        ? Math.max(forecast.echo * band, approaching * Math.max(0, Math.sin(time * 2.7)) ** 14 * 0.6)
-        : 0;
+    // A strike is weather. Only its visible flash depends on rendering quality.
+    conditions.lightning =
+      power * Math.max(forecast.echo * band, approaching * Math.max(0, Math.sin(time * 2.7)) ** 14 * 0.6);
+    conditions.fork = forecast.fork;
     conditions.detail = detail;
     conditions.storm = power;
-    conditions.flash = power * flash;
+    conditions.flash = detail && time > 0 ? conditions.lightning : 0;
     conditions.rainbow = rain ? Math.max(0, clearing - power) : 0;
     return conditions;
   }
@@ -78,7 +80,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const active = power > 0.001;
     cloud.setVisible(active);
     if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
-    const cx = w * Phaser.Math.Linear(0.26 + forecast.fork * 0.52, eyeX + 0.21 * (forecast.fork - 0.5), cyclone);
+    const cx = w * light.strikeX;
     const cy = h * Phaser.Math.Linear(0.27, eyeY, cyclone);
     const strike = flash > 0.16;
     if (strike || boltDrawn) {

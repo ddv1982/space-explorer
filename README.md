@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v27.3.0](https://img.shields.io/badge/game-v27.3.0-38bdb7)](package.json)
+[![Space Explorer v28.0.0](https://img.shields.io/badge/game-v28.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -37,7 +37,7 @@ Choose **New Run** on the Command Deck. Start with Vanguard and save its Starbur
 | Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |
 | Menus | Esc to pause or go back, Tab to move focus, Enter to confirm | Tap a choice |
 
-**Settings** includes four difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
+**Settings** lets you mix music, effects, voice, environment and engines separately. It also includes four difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
 
 ## Planetary Atlas
 
@@ -45,7 +45,9 @@ Choose **New Run** on the Command Deck. Start with Vanguard and save its Starbur
 
 Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 
-Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music gives way to the landscape.
+Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
+
+Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
 
 | Deployment on Lumen Gate | Skimming above Mira Shoal |
 |---|---|
@@ -224,7 +226,7 @@ Install Chromium with `bunx playwright install chromium`, then use `bun run test
 
 Phaser is the only runtime dependency. Arcade Physics advances combat at 60 Hz. [Render interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. WebGL shaders, World3D terrain and WebP sprites share the scene with [HTML and CSS controls](src/ui/styles/controls.css). Web Audio mixes procedural scores, recorded effects and 261 locally hosted voice lines.
 
-Vite packages the campaign and [destination tables](src/config/destinations.ts) separately. Opening the Atlas leaves the driving simulation and optional films unloaded. Three.js and Chromium render ship art offline. ElevenLabs and FFmpeg produce voice assets offline. Playing requires no account or external AI service.
+Vite packages the campaign and [destination tables](src/config/destinations.ts) separately. Opening the Atlas leaves the driving simulation and optional films unloaded. Three.js and Chromium render ship art offline. ElevenLabs and FFmpeg produce voice and environmental recordings offline. Playing requires no account or external AI service.
 
 ### Releases
 

@@ -1,3 +1,4 @@
+import type { AudioVolumes } from '../../config/audioSettings';
 import type { MusicNoiseCharacterConfig } from '../../config/LevelsConfig';
 import { createNoiseBuffer } from './procedural/noiseBuffer';
 
@@ -15,6 +16,7 @@ export class AudioContextManager {
   private musicDuck: GainNode | null = null;
   private voiceBus: GainNode | null = null;
   private voiceDuck: GainNode | null = null;
+  private landscape?: { environment: GainNode; engines: GainNode; mix: GainNode };
   private sfxBus: GainNode | null = null;
   private sfxVolume = 1;
   private duckDepth = 0;
@@ -46,6 +48,7 @@ export class AudioContextManager {
   voiceActive(active: boolean) {
     if (!this.ctx || !this.voiceDuck) return;
     const now = this.ctx.currentTime;
+    this.landscape?.mix.gain.setTargetAtTime(active ? 0.54 : 1, now, active ? 0.05 : 0.35);
     this.voiceDuck.gain.cancelScheduledValues(now);
     this.voiceDuck.gain.setTargetAtTime(active ? 0.72 : 1, now, active ? 0.035 : 0.18);
   }
@@ -53,16 +56,23 @@ export class AudioContextManager {
     return this.sfxBus;
   }
 
-  setSfxVolume(volume: number): void {
-    this.sfxVolume = volume;
-    if (this.ctx && this.sfxBus) {
-      // A suspended context would only start the glide after resuming, at the old level.
-      if (this.ctx.state === 'running') {
-        this.sfxBus.gain.setTargetAtTime(SFX_BUS_LEVEL * volume, this.ctx.currentTime, 0.02);
-      } else {
-        this.sfxBus.gain.value = SFX_BUS_LEVEL * volume;
-      }
+  getLandscape() {
+    return this.landscape;
+  }
+  setEffectVolumes({ effects, environment, engines }: AudioVolumes) {
+    this.sfxVolume = effects;
+    if (!this.ctx || !this.sfxBus || !this.landscape) return;
+    const ctx = this.ctx;
+    function set({ gain }: GainNode, volume: number) {
+      const level = SFX_BUS_LEVEL * volume;
+      // A suspended context would otherwise resume at the previous level.
+      gain.cancelScheduledValues(ctx.currentTime);
+      if (ctx.state === 'running') gain.setTargetAtTime(level, ctx.currentTime, 0.02);
+      else gain.value = level;
     }
+    set(this.sfxBus, effects);
+    set(this.landscape.environment, environment);
+    set(this.landscape.engines, engines);
   }
 
   /**
@@ -139,6 +149,13 @@ export class AudioContextManager {
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.gain.value = SFX_BUS_LEVEL * this.sfxVolume;
       this.sfxBus.connect(limiter);
+      const mix = this.ctx.createGain(),
+        environment = this.ctx.createGain(),
+        engines = this.ctx.createGain();
+      environment.connect(mix);
+      engines.connect(mix);
+      mix.connect(limiter);
+      this.landscape = { mix, environment, engines };
     }
   }
 
@@ -235,6 +252,7 @@ export class AudioContextManager {
     this.musicBus = null;
     this.musicDuck = null;
     this.sfxBus = null;
+    this.landscape = undefined;
     this.duckDepth = 0;
     this.duckUntil = 0;
     this.noiseBuffers.clear();

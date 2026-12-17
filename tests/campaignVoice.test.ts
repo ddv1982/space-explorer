@@ -33,7 +33,9 @@ test('older volume settings retain their mix and an explicit voice mute survives
   const settings = { music: 0.4, effects: 0.8 };
   const load = (extra: object) =>
     loadAudioVolumes({ getItem: () => JSON.stringify({ ...settings, ...extra }), setItem: () => {} });
-  expect(load({})).toMatchObject(settings);
+  expect(load({})).toMatchObject({ ...settings, engines: 0.8, environment: 0.8 });
+  expect(load({ effects: 0 })).toMatchObject({ engines: 0, environment: 0 });
+  expect(load({ environment: 0, engines: 0.3 })).toMatchObject({ effects: 0.8, engines: 0.3, environment: 0 });
   expect(load({}).voice).toBeGreaterThan(0);
   expect(load({ voice: 0 }).voice).toBe(0);
 });

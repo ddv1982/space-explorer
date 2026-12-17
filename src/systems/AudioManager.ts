@@ -31,7 +31,7 @@ export class AudioManager {
   private applyVolumes(): void {
     const volumes = this.getStoredVolumes();
     this.speech.setVolume(volumes.voice);
-    this.contextManager.setSfxVolume(volumes.effects);
+    this.contextManager.setEffectVolumes(volumes);
     this.musicManager.setMusicVolume(volumes.music);
   }
 
@@ -75,12 +75,12 @@ export class AudioManager {
     this.musicManager.playMusic(track);
   }
 
-  // Lazy scenes own their sources. Route them through the existing effects
-  // bus so user volume, focus loss and suspension remain authoritative.
+  // Lazy scenes own the sources. The mixer retains volume, ducking and pause.
   ambience() {
     const bus = this.contextManager.getSfxBus();
     const noise = this.contextManager.getNoiseBuffer('pink');
-    return bus && noise ? { bus, noise } : undefined;
+    const mix = this.contextManager.getLandscape();
+    return bus && noise && mix ? { bus, noise, ...mix } : undefined;
   }
 
   playDiscoveryNote(note: number, strength: number, delay = 0, wave?: OscillatorType, pan = 0): void {
