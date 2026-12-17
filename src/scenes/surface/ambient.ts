@@ -50,7 +50,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
   const actors = Array.from({ length: count }, (_, i) => {
     if (dust) return scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(-3).setTint(0xffcb98);
     if (traffic) return filmImage(scene, 1, -3).setAngle(i % 2 ? -87 : 87);
-    if (event === 'gravity') return scene.add.image(0, 0, 'surface-relics', 4).setDepth(-3);
+    if (event === 'gravity') return scene.add.image(0, 0, 'surface-scenery', 15).setDepth(-3);
     return scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)

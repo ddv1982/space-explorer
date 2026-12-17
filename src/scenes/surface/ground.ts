@@ -1,6 +1,6 @@
 import { surfaceShaders } from '@/config/surfaceShaders';
 import Phaser from 'phaser';
-import { surfaces, type Surface } from '@/config/surfaces';
+import type { Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
 import { circumference, landings, offsetTo } from '@/systems/exploration/survey';
 import { scenery, terrain } from '@/systems/exploration/terrain';
@@ -116,8 +116,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const projection = { left: 0, base: 0, z: 0 };
   let lastWidth = 0,
     lastDay = NaN;
-  const tile = surfaces.indexOf(world);
-  const props = plants.map(({ x, size }) => {
+  const props = plants.map(({ x, size, tile }) => {
     const support = terrain(world, x);
     const sprite = scene.add
       .image(0, 0, 'surface-scenery', tile)

@@ -5,7 +5,7 @@ import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { speciesUrl } from './surface/wildlife';
 import { waterMotion } from '@/config/water';
 import { surfaceShaders } from '@/config/surfaceShaders';
-import { surfaces, vehicles, minerals, surfaceUrl } from '@/config/surfaces';
+import { surfaces, vehicles, minerals, surfaceUrl, type Surface } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
@@ -67,7 +67,6 @@ function populate(
         Array.isArray(data.trails[world.event].crests) &&
         data.trails[world.event].forks?.length === 2 &&
         data.trails[world.event].beat > 0 &&
-        data.trails[world.event].props?.length &&
         data.trails[world.event].relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
         world.samples?.every((k) => data.minerals?.[k])
@@ -96,8 +95,24 @@ interface Entry {
   feature?: AtlasFeature;
 }
 const skyAssets = ['surface-air', 'surface-flow'];
-const relicAssets = [...skyAssets, 'surface-relics', 'surface-monuments'];
-const drivingAssets = [...relicAssets, 'surface-vehicle', 'surface-scenery', 'surface-basalt'];
+// Request only the sheets used by this visit. A journal thumbnail is a
+// separate DOM image and never needs a GPU texture in the scene.
+function requiredAssets(world: Surface, feature?: AtlasFeature) {
+  if (feature === 'home' || feature === 'origin') return skyAssets;
+  if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
+  const plan = trails[world.event];
+  const sheets = [...skyAssets];
+  if (world.event === 'gravity') sheets.push('surface-scenery');
+  if (world.event === 'sails') sheets.push('surface-monuments');
+  if (!feature) {
+    sheets.push('surface-vehicle', 'surface-basalt');
+    if (plan.verge !== undefined || world.event === 'beacon' || world.event === 'embers' || world.event === 'choir')
+      sheets.push('surface-scenery');
+    if (plan.landmark !== undefined)
+      sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
+  }
+  return [...new Set(sheets)];
+}
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
 export class SurfaceScene extends Phaser.Scene {
@@ -109,10 +124,7 @@ export class SurfaceScene extends Phaser.Scene {
   private landing: Region = 0;
   private choosing = false;
   private feature?: AtlasFeature;
-  private get assets() {
-    if (!this.feature) return drivingAssets;
-    return this.feature === 'origin' || this.feature === 'home' ? skyAssets : relicAssets;
-  }
+  private assets: string[] = [];
   private release: string[] = [];
   private carry: string[] = [];
   constructor() {
@@ -153,6 +165,8 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
     this.layer?.append(loading);
+    const world = surfaces[this.level - 1];
+    this.assets = requiredAssets(world, this.feature);
     this.release = [
       ...this.assets,
       'surface-species',
@@ -175,9 +189,14 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     if (this.assets === skyAssets) return;
-    for (const id of ['relics', 'monuments'])
-      this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', { frameWidth: 320, frameHeight: 320 });
-    const world = surfaces[this.level - 1];
+    for (const id of ['relics', 'monuments', 'scenery']) {
+      if (!this.assets.includes('surface-' + id)) continue;
+      const size = id === 'scenery' ? 256 : 320;
+      this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {
+        frameWidth: size,
+        frameHeight: size,
+      });
+    }
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), { frameWidth: 256, frameHeight: 160 });
     if (this.feature) return;
@@ -187,7 +206,6 @@ export class SurfaceScene extends Phaser.Scene {
       this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
     }
     const air = vehicles[world.vehicle].lift > 0;
-    this.load.spritesheet('surface-scenery', '/assets/surfaces/scenery.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet(
       'surface-vehicle',
       air ? '/assets/surfaces/profiles.webp' : '/assets/surfaces/rovers.webp',

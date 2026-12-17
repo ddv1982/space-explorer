@@ -7,6 +7,14 @@ import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
+const skyCounts: Partial<Record<Surface['event'], number>> = {
+  suns: 2,
+  clock: 0,
+  windows: 0,
+  dawn: 14,
+  sails: 6,
+  gravity: 12,
+};
 export function phenomena(scene: Phaser.Scene, world: Surface) {
   const { event, colour } = world;
   const random = createSeededRandom(event);
@@ -21,16 +29,15 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   }));
   const rays =
     event === 'migration' ? 8 : event === 'leviathan' ? 2 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
-  const count =
-    rays || (event === 'suns' ? 2 : event === 'clock' || event === 'windows' ? 0 : event === 'dawn' ? 14 : 42);
+  const count = rays || (skyCounts[event] ?? 42);
   const lights = Array.from({ length: count }, (_, i) => {
     const image = rays
       ? creature(scene, -2).setFlipX(true)
       : event === 'gravity'
-        ? scene.add.image(0, 0, 'surface-relics', 4)
+        ? scene.add.image(0, 0, 'surface-scenery', 15)
         : event === 'sails'
-          ? scene.add.image(0, 0, 'surface-monuments', 3)
-          : mote(event === 'choir' || event === 'beacon' || event === 'dawn' ? PARTICLE.flare : PARTICLE.glow);
+          ? scene.add.image(0, 0, 'surface-monuments', 3).setCrop(0, 0, 320, 250)
+          : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
   let visible = false;
@@ -93,7 +100,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           image.setAngle(i * 30 + elapsed * 15).setTint(0x8879ae);
           break;
         case 'sails':
-          size = span * (0.035 + b * 0.105);
+          size = span * (0.035 + b * 0.055);
           y = h * (0.8 - t * 0.95 + a * 0.29);
           image.setAngle(22).setTint(0xffefb4);
           break;
@@ -133,8 +140,8 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           // Each keeper answers from a different bearing, in sequence.
           x = w * (0.065 + 0.87 * offset);
           y = h * (0.46 + 0.12 * b);
-          size = span * (0.19 + 0.29 * a);
-          ratio = 0.065;
+          size = span * (0.04 + 0.035 * a);
+          ratio = 0.65;
           image.setAngle((offset - 0.5) * 34);
           alpha *= Phaser.Math.SmoothStep(t - offset * 0.55, 0, 0.15) * 0.8;
           break;

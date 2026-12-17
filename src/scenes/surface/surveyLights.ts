@@ -6,71 +6,73 @@ import { site, flags } from '@/config/discoveries';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
 
-// Reuse the same emitters for headlight glints, a held scan and fork lights. No screen-sized render texture or camera post effect.
+// Keep the drawing in local road units. The winding seams, ice fractures
+// and broken reflections follow the same profile as the moving vehicle.
 export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: number[]) {
   const { journey } = tools;
-  const { rover, plan } = journey;
+  const { rover } = journey;
   const { world } = rover;
-  const ink = scene.add.graphics().setDepth(4);
-  const gleams = [...points, ...plan.forks].map((x, i) => ({
-    x,
-    y: terrain(world, x),
-    sprite: scene.add
-      .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-      .setDepth(4.2)
-      .setBlendMode(1)
-      .setTint(i === site.sampleA || i === site.sampleB ? 0xffc478 : world.colour)
-      .setVisible(false),
-  }));
-  // The seam follows fixed terrain. Compute its shape once per mineral.
-  const veins = [site.sampleA, site.sampleB].map((i) =>
-    [-1, 1].map((side) =>
-      Array.from({ length: 13 }, (_, k) => {
-        const n = k + 1,
-          dx = n * side * 9;
-        return { dx, y: terrain(world, points[i] + dx) - 14 - 2 * n - 8 * Math.sin(n * 2 + i), alpha: 1 - n / 14 };
-      })
-    )
-  );
-  let drawn = false;
-  return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
-    const power = Math.sin(tools.sweep * Math.PI);
-    if (drawn) {
-      ink.clear();
-      drawn = false;
-    }
-    const width = scene.scale.width;
-    for (let i = 0; i < gleams.length; i++) {
-      const { x, y, sprite } = gleams[i];
-      const dx = offsetTo(rover.x, x),
-        px = offsetTo(left, x) * z;
-      const near = Math.max(0, 1 - Math.abs(dx) / tools.range);
-      const mineral = i === site.sampleA || i === site.sampleB;
-      const lamp = dx * rover.direction > 0 ? Math.max(0, 1 - Math.abs(dx) / 240) : 0;
-      const lost = !(mask & (i >= points.length ? flags.wonder : 1 << i));
-      const energy = power * near + (lost ? 0.14 * near : 0) + (mineral ? lamp * 0.62 : 0);
-      const show =
-        !light.inside && !journey.onTrail && energy > 0.01 && px > -100 * z && px < width + 100 * z && deploy === 1;
-      sprite.setVisible(show);
-      if (!show) continue;
-      const py = base - y * z;
-      sprite
-        .setPosition(px, py - 18 * z)
-        .setAlpha(Math.min(1, energy))
-        .setDisplaySize(116 * z, 55 * z);
-      if (!mineral || power < 0.01) continue;
-      drawn = true;
-      for (const line of veins[i - site.sampleA]) {
-        let ax = px,
-          ay = py;
-        for (const node of line) {
-          const bx = px + node.dx * z,
-            by = base - node.y * z;
-          ink.lineStyle(2 * z, world.colour, power * node.alpha).lineBetween(ax, ay, bx, by);
-          ax = bx;
-          ay = by;
+  const water = world.vehicle === 'Skimming';
+  const sites = points.map((x, i) => {
+    const y = terrain(world, x);
+    const mineral = i === site.sampleA || i === site.sampleB;
+    const colour = mineral ? (i === site.sampleA ? 0x84f5ff : 0xffc570) : world.colour;
+    const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4).setTint(colour);
+    const seam = i < site.sampleA ? undefined : scene.add.graphics().setDepth(4).setBlendMode(1);
+    const ripple = water && world.event !== 'leviathan';
+    const reach = mineral ? 74 : 106;
+    if (seam)
+      for (let side = -1; side <= 1; side += 2) {
+        let ax = 0,
+          ay = 3;
+        for (let n = 1; n <= 12; n++) {
+          const dx = (n * side * reach) / 12;
+          const grain = Math.sin(n * 17 + side + x);
+          const depth = ripple ? n * 2.7 : 4 + n * (mineral ? 1.35 : 0.65) + grain * (mineral ? 3 : 5);
+          const dy = y - terrain(world, x + dx) + depth;
+          const alpha = 1 - n / 13;
+          if (ripple) {
+            const start = grain * dx;
+            seam.lineStyle(1.6, colour, alpha).lineBetween(start, dy, start + side * (8 + 10 * alpha), dy);
+          } else {
+            seam.lineStyle(mineral ? 1.7 : 2.6, colour, alpha).lineBetween(ax, ay, dx, dy);
+            if (n % 3 === 0)
+              seam.lineStyle(1, colour, alpha * 0.8).lineBetween(dx, dy, dx + side * 13, dy + 7 + grain * 6);
+            ax = dx;
+            ay = dy;
+          }
         }
       }
+    return { x, y, glow, seam, mineral };
+  });
+  return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
+    const power = Math.sin(tools.sweep * Math.PI);
+    const width = scene.scale.width;
+    for (let i = 0; i < sites.length; i++) {
+      const { x, y, glow, seam, mineral } = sites[i];
+      const px = offsetTo(left, x) * z;
+      const visible = deploy === 1 && !light.inside && !journey.onTrail && px >= -120 * z && px < width + 120 * z;
+      if (visible !== glow.visible) {
+        glow.setVisible(visible);
+        seam?.setVisible(visible);
+      }
+      if (!visible) continue;
+      const distance = Math.abs(offsetTo(rover.x, x));
+      const near = Math.max(0, 1 - distance / tools.range);
+      const found = !!(mask & (1 << i));
+      const pass = (i === site.station || i === site.secret) && !!(mask & flags.station);
+      const shimmer = 0.83 + 0.17 * Math.sin(light.time * 2 + i);
+      const energy = Math.min(1, near * power + (pass ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
+      const py = base - y * z;
+      const drift = water ? Math.sin(light.time * 1.25 + i) * 7 : 0;
+      glow
+        .setPosition(px + drift * z, py + 4 * z)
+        .setAlpha(energy * 0.6)
+        .setDisplaySize((pass ? 185 : 112) * z, (water ? 16 : 31) * z);
+      seam
+        ?.setPosition(px + drift * z, py)
+        .setScale(z)
+        .setAlpha(energy);
     }
   };
 }

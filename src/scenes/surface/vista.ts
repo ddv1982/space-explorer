@@ -1,3 +1,4 @@
+import type { fieldLog } from './fieldLog';
 import { castShadow } from './shadow';
 import { regionalLife } from './regionalLife';
 import { overlook } from './overlook';
@@ -67,7 +68,7 @@ export function surfaceVista(
     hour: number,
     eventTime: number,
     scanTime: number,
-    mask: number,
+    log: Pick<ReturnType<typeof fieldLog>, 'journal' | 'mask'>,
     arrival: number,
     leaving: boolean,
     boost: boolean,
@@ -75,6 +76,7 @@ export function surfaceVista(
     idle = false
   ) => {
     const { width: w, height: h } = scene.scale;
+    const mask = log.journal;
     const descent = ease(arrival / 0.76);
     const deploy = ease((arrival - 0.71) / 0.29);
     const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
@@ -100,18 +102,18 @@ export function surfaceVista(
     landscape.branch = journey.inside;
     landscape.progress = mask & flags.wonder ? 1 : journey.stepsDone / journey.plan.steps.length;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
-    ({ left, base, z } = land(left, base, z, light, deploy, mask));
+    const away = inside || journey.onTrail;
+    ({ left, base, z } = land(left, base, z, light, deploy, mask, away));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
     const resonance = skyEvent(time, eventTime, travel, journey.inside);
-    const away = inside || journey.onTrail;
     life(light, resonance, away);
     creatures(light, travel, away || resonance > 0);
     scenery(left, base, z, light, mask, inside);
     lookout(left, base, z, light, away || deploy < 1);
-    scanner(left, base, z, light, mask, deploy);
+    scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside, scanTime);
-    sites(left, base, z, light, lamp, mask, away);
+    sites?.(left, base, z, light, lamp, mask, away);
     beacon(left, base, z, time, deploy === 1 && light.detail, away);
     // The carrier meets the pilot wherever recall was requested.
     const flying = !!rover.spec.lift;

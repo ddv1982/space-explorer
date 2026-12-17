@@ -4,7 +4,7 @@ import { rockFace } from './ground';
 import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
-import { tireTracks } from './tireTracks';
+import { futureTrack, tireTracks } from './tireTracks';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
@@ -74,11 +74,6 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   let previousTime = 0;
   let underpass: ReturnType<typeof tireTracks> | undefined;
   let trailTracks: ReturnType<typeof tireTracks> | undefined;
-  // The Omega relay shows a projected trail ahead of the actual tyres.
-  const forecast =
-    trails[world.event].path === 'inversion'
-      ? Array.from({ length: 24 }, () => scene.add.rectangle(0, 0, 1, 1, 0xa7eeff, 0.7).setDepth(4))
-      : [];
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
   const reflection =
     world.vehicle !== 'Skimming'
@@ -97,10 +92,11 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     .setBlendMode(Phaser.BlendModes.ADD)
     .setTint(world.colour);
   const ridge = trails[world.event].path === 'inversion' ? rockFace(scene, rover) : undefined;
+  const forecast = ridge ? futureTrack(scene, rover) : undefined;
   const carriage =
-    ridge && gear
+    forecast && gear
       ? scene.add
-          .container(0, 0, [...wake, ...forecast, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
+          .container(0, 0, [...wake, forecast.ink, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
           .setDepth(7)
       : undefined;
   const shadow = castShadow(scene, rover, body);
@@ -234,13 +230,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       underpass?.(left, base, z, grounded, lighting.inside, 0);
       trailTracks?.(left, base, z, grounded, !!branch && !inverted, erosion);
     }
-    forecast.forEach((dash, i) => {
-      const projected = Math.round(x / 16) * 16 + (i + 5) * 16 * direction;
-      dash
-        .setPosition((projected - left) * z, base - (terrain(world, projected) + 4) * z)
-        .setDisplaySize(9 * z, 2 * z)
-        .setAlpha(deploy * (0.8 - i / 32));
-    });
+    forecast?.draw(left, base, z, deploy);
     const amount = Math.max(rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet =
       world.vehicle === 'Skimming' ||

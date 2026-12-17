@@ -12,14 +12,12 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
   const { world } = rover;
   const { event, colour } = world;
   const height = terrain(world, trip.x);
-  const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(3.2).setBlendMode(1).setTint(colour);
-  const shaft = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setDepth(3.1).setBlendMode(1);
   const living = event === 'nursery' || event === 'migration';
   const stone = event === 'gravity';
   const guest = living
     ? creature(scene, 3.3)
     : stone
-      ? scene.add.image(0, 0, 'surface-relics', 4).setDepth(3.3)
+      ? scene.add.image(0, 0, 'surface-scenery', 15).setDepth(3.3)
       : undefined;
   const plume = event === 'embers' || event === 'garden' || event === 'beacon';
   const mist = plume
@@ -29,6 +27,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     : [];
   const launch = event === 'sails' || event === 'windows' || event === 'embers';
   const transport = launch ? scene.add.image(0, 0, 'transit', event === 'sails' ? '1' : '0').setDepth(-3) : undefined;
+  let visible = true;
   let note = 0,
     activated = 0;
   return (left: number, base: number, z: number, time: number, detail: boolean, inside: boolean) => {
@@ -38,11 +37,11 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     const done = trip.progress === 1;
     const show = !inside && x >= -160 * z && x <= scene.scale.width + 160 * z;
 
-    glow.setVisible(show);
-    shaft.setVisible(show);
+    if (done && !activated) activated = time;
+    if (!show && !visible) return;
+    visible = show;
     guest?.setVisible(show);
     for (const cloud of mist) cloud.setVisible(show && detail && !done);
-    if (done && !activated) activated = time;
     transport?.setVisible(show && done);
     if (!show) return;
     const y = base - (height + rover.spec.lift + 18) * z;
@@ -55,17 +54,6 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
         .setAlpha(0.82 - 0.56 * progress);
     }
     const proximity = Math.max(0, 1 - Math.abs(dx) / 400);
-    const shimmer = 0.8 + 0.2 * Math.sin(time * 4);
-    const gain = done ? 0.28 : 0.28 + 0.52 * proximity;
-    glow
-      .setPosition(x, y)
-      .setDisplaySize(147 * z, 56 * z)
-      .setAlpha(shimmer * gain);
-    shaft
-      .setPosition(x, y)
-      .setTint(done ? 0xaaffdc : 0xffdc9a)
-      .setDisplaySize(74 * z, 13 * z)
-      .setAlpha(gain);
     if (guest) {
       if (living) animateWing(guest, time * trails[event].beat);
       const u = trip.progress;

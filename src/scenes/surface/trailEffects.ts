@@ -5,7 +5,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 
 // Local effects share the field clock and atlas. The landscape pass handles
 // the far response. Only the active trail owns these sprites.
-export function trailEffects(scene: Phaser.Scene, journey: Journey) {
+export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: number) {
   const { rover, heart, plan } = journey;
   const { event, colour } = rover.world;
   const ice = event === 'leviathan';
@@ -19,6 +19,15 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         .setDepth(-0.6)
         .setAngle(dust ? 9 : 31)
     : undefined;
+  const travellers =
+    event === 'beacon' || event === 'garden' || event === 'windows' || event === 'dawn'
+      ? Array.from({ length: 3 }, (_, i) =>
+          scene.add
+            .image(0, 0, 'transit', i % 2)
+            .setDepth(-0.5)
+            .setVisible(false)
+        )
+      : [];
   const cracks = ice ? scene.add.graphics().setDepth(3.2) : undefined;
   if (cracks) {
     // Pre-bake the fissures in local coordinates. Only the opacity pulses.
@@ -36,10 +45,21 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
       }
     }
   }
-  const beams =
-    event === 'sails' || event === 'choir' || event === 'windows' || event === 'dawn'
-      ? plan.steps.map(() => scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(3.1))
+  // The choir needs three playable crystals. The last sail follows the
+  // approach direction, while the distant fleet lights stay on the horizon.
+  const crystals =
+    event === 'choir'
+      ? plan.steps.map(() => scene.add.image(0, 0, 'surface-scenery', 6).setOrigin(0.5, 0.91).setDepth(2.1))
       : [];
+  const sail =
+    event === 'sails' ? scene.add.image(0, 0, 'surface-monuments', 3).setOrigin(0.5, 0.92).setDepth(2.2) : undefined;
+  const replies =
+    event === 'dawn'
+      ? Array.from({ length: ports }, () =>
+          scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(-2).setTint(0xffdb94)
+        )
+      : [];
+  const cue = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const frame = ash ? PARTICLE.fire : dust || spray ? PARTICLE.smoke : PARTICLE.spark;
   const tint = ash ? 0xff822c : spray ? 0xc1faff : dust ? 0xffc690 : colour;
   const motes = Array.from({ length: 24 }, (_, i) => ({
@@ -56,21 +76,57 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
       .setPosition((heart - left) * z, base)
       .setScale(z)
       .setAlpha(power * (0.55 + 0.28 * Math.sin(sky.time * 2)));
-    for (let i = 0; i < beams.length; i++) {
-      const beam = beams[i];
-      const at = journey.stepX(i);
-      const lit = awake || i < journey.stepsDone;
-      beam.setVisible(power > 0);
-      if (!beam.visible) continue;
-      const span = (lit ? 225 : 114) * z;
-      beam
-        .setPosition((at - left) * z, base - rover.surface(at) * z - span * 0.4)
-        .setDisplaySize(36 * z, span)
-        .setTint(lit ? 0xffcd86 : colour)
-        .setAlpha(power * (lit ? 0.87 : 0.33));
-    }
-    vessel?.setVisible(power > 0);
     const t = sky.time;
+    const { width: w, height: h } = scene.scale;
+    for (let i = 0; i < travellers.length; i++) {
+      const ship = travellers[i];
+      ship.setVisible(awake && power > 0);
+      if (ship.visible)
+        ship
+          .setPosition(((t * 0.041 + i * 0.3) % 1) * w, h * (0.42 + 0.04 * i))
+          .setDisplaySize(52 * z, 36 * z)
+          .setAlpha(0.84 * power);
+    }
+    const goal = journey.goal;
+    const gx = (goal - left) * z;
+    for (let i = 0; i < crystals.length; i++) {
+      const x = journey.stepX(i),
+        size = (104 + i * 14) * z;
+      const px = (x - left) * z;
+      crystals[i].setVisible(power > 0 && px > -size && px < w + size);
+      if (!crystals[i].visible) continue;
+      crystals[i]
+        .setPosition(px, base - rover.surface(x) * z)
+        .setDisplaySize(size, size)
+        .setTint(awake || i <= journey.stepsDone ? 0xffe6ff : 0x8378c2)
+        .setAlpha(power * 0.9);
+    }
+    if (sail) {
+      const x = journey.stepX(plan.steps.length - 1);
+      sail
+        .setPosition((x - left) * z, base - rover.surface(x) * z)
+        .setDisplaySize(111 * z, 132 * z)
+        .setTint(awake ? 0xffe692 : 0xd9ae71)
+        .setAlpha(power);
+    }
+    for (let i = 0; i < replies.length; i++) {
+      const u = (i + 0.5) / replies.length;
+      replies[i]
+        .setPosition(scene.scale.width * (0.08 + u * 0.84), scene.scale.height * (0.5 + 0.05 * Math.sin(i * 4.3)))
+        .setDisplaySize(17 * z, 11 * z)
+        .setAlpha(power * (0.64 + 0.3 * Math.sin(t * 1.6 - i)));
+    }
+    cue.setVisible(power > 0 && !journey.completed && gx > -60 * z && gx < w + 60 * z);
+    if (cue.visible) {
+      const y = base - (rover.surface(goal) + 6) * z;
+      cue
+        .setPosition(gx, plan.path === 'inversion' ? scene.scale.height * power - y : y)
+        .setTint(0xffdc92)
+        .setDisplaySize(106 * z, 27 * z)
+        .setAlpha(power * (0.69 + 0.14 * Math.cos(t * 2)));
+    }
+    const mid = (heart - left) * z;
+    vessel?.setVisible(power > 0 && mid > -300 * z && mid < w + 300 * z);
     const stage = journey.stepsDone;
 
     const focus = journey.completed ? journey.stepX(plan.steps.length - 1) : journey.goal;
@@ -97,9 +153,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         .setDisplaySize(size, size * (spray ? 1.55 : 1))
         .setAlpha(power * Math.sin(Math.PI * f) * (spray || dust ? 0.14 : ash ? 0.8 : 0.59));
     }
-    if (!power) return;
-    const mid = (heart - left) * z;
-    if (vessel) {
+    if (vessel?.visible) {
       const lift = awake ? 1 : stage ? 0.68 : 0;
       vessel
         .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)

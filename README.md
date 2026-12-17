@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v25.1.0](https://img.shields.io/badge/game-v25.1.0-38bdb7)](package.json)
+[![Space Explorer v25.2.0](https://img.shields.io/badge/game-v25.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -74,16 +74,16 @@ Take either road, or park and listen. Watch a mother and calf cross Mira Shoal, 
 | Landing and driving | Skimming and flying |
 |---|---|
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming the eye of the cyclone on Mira Shoal](docs/screenshots/surface-day.webp) |
-| ![Riding the counterweights on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
+| ![Crossing the viaduct on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
 
-[Riding the volcanic ridge on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Framing the twin sunset on Ilyra](docs/screenshots/twin-sunset.webp)
+[Entering the volcanic trail on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
 - **Explore freely.** Drive around 14 continuous worlds with 42 painted regions. Start on the coast. Crossing into either neighbouring region unlocks direct landings there. There’s no fuel limit, timer or damage. Stop for four seconds on the main road to fade the controls and widen the view. Tap, move the pointer or press a key to bring the controls back.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Release thrust to coast across ice or boost over a crest to jump. Touch controls offer the same moves. Travel in the Nomad buggy, Atlas crawler or your chosen ship.
-- **Discover** local history by passing landmarks and hidden sites in any order. Cross mineral deposits for equipment. Head through the middle region’s weather front to quiet the storm and open a hidden pass. Enter near the station, from Pause or at the junction of a completed trail. Take the passage to the far side or choose Exit to turn back.
+- **Discover** local history by passing landmarks and hidden sites in any order. Look for glints in the rock, cracks in the ice or ripples on open water. Cross a mineral seam for equipment. Its light fades after collection and a held sweep reveals it again. Head through the middle region’s weather front to quiet the storm and open a hidden pass. Enter near the station, from Pause or at the junction of a completed trail. Take the passage to the far side or choose Exit to turn back.
 - **Open the Journal** from Atlas, Pause or J. Memories pairs landscapes with crew recordings and the stories you’ve uncovered. Choose Wildlife, Hidden wonder, Restoration or Homecoming for a clue and a bearing. The Atlas also opens the recording directly after the encounter. Older relay recordings still count. The Immersive HUD shows directions only while a bearing is pinned.
 - **Interact** by tapping E, F or the displayed action. Guide gives a hint. Hold until the bar fills for a survey sweep that highlights minerals, calls wildlife or answers a trail clue. After changing time at a gate or sight, tap again for the new action. In menus, Tab moves between choices and Enter confirms.
-- **Side trails** start at twin lamps. From the landing pad choose Side trail (X) for a direct approach at the opening hour. Crossing your landing again restarts lap credit. Follow the local clues, from drifting over cracks on Mira Shoal to playing crystals on Vesper Nine. Finish at either gate or use Exit trail (X) to turn back.
+- **Side trails** start at two low lights on the ground or water. From the landing pad choose Side trail (X) for a direct approach at the opening hour. Crossing your landing again restarts lap credit. Follow the local clues, from drifting over cracks on Mira Shoal to playing crystals on Vesper Nine. Finish at either gate or use Exit trail (X) to turn back.
 - **Sights** are three optional visits on each world. Track one in the Journal to frame a view, repair machinery or take a shortcut home. Remember view keeps a small picture of the game in this browser, replacing the previous picture for that world. Save PNG downloads a separate full-resolution image. Sights are optional and have their own record.
 - **Time and photos.** Use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings.
 - **Return** to your landing site to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.

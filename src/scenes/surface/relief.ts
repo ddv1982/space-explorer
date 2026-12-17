@@ -1,7 +1,8 @@
+import { trails } from '@/config/trails';
 import { circumference, westEdge, extent, offsetTo } from '@/systems/exploration/survey';
 import Phaser from 'phaser';
-import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
-import { surfaces, type Surface } from '@/config/surfaces';
+import { terrain as surfaceHeight, type scenery } from '@/systems/exploration/terrain';
+import type { Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
@@ -31,7 +32,9 @@ function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surfa
     y + n * (0.87 * rim + shore) - Math.max(0, d - 102) * 0.53 - Math.max(0, -d - 73) * 0.29 + Math.sin(d * 0.06) * 0.35
   );
 }
-function stoneGeometry(world: World) {
+function stoneGeometry(world: World, tint: ReturnType<typeof terrainPalette>) {
+  // The cut faces expose the same strata as the cliffs below the road.
+  const strata = [tint(110, 0, 180), tint(110, 0, 110), tint(70, 0, 70), tint(32, 0, 32)];
   const v = [],
     uv = [],
     tri = [],
@@ -44,7 +47,7 @@ function stoneGeometry(world: World) {
       const r = [0.65, 0.96, 0.78, 0.42][row] * (0.8 + rand() * 0.36);
       v.push(Math.cos(a) * r, row * 0.44 - 0.38 + rand() * 0.19, Math.sin(a) * r);
       uv.push((Math.cos(a) * r + 1) * 0.5, 0.9 - row * 0.23);
-      c.push([0x415458, 0x829193, 0xb7bdad, 0xe5e6ca][row]);
+      c.push(strata[row]);
       const a0 = row * sides + i,
         b = row * sides + ((i + 1) % sides);
       if (row > 0) tri.push(a0 - sides, a0, b, b, b - sides, a0 - sides);
@@ -113,9 +116,8 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
   const geo = world.createGeometry('coast' + start, v, uv, tri, undefined, color);
   return world.addMesh((start + half) * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
 }
-export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; size: number }[], pads: number[]) {
+export function relief(scene: Phaser.Scene, rover: Rover, plants: ReturnType<typeof scenery>, pads: number[]) {
   const surface = rover.world;
-  const tile = surfaces.indexOf(surface);
   const height = (x: number, d: number) => terrain(surface, x, d);
   function renderRatio(w: number, h: number) {
     return Math.min(
@@ -155,9 +157,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
   // Compile the particle program during descent, before the first thrust.
   if (!rover.spec.lift) spray.emitParticle(1, 0, -200, 0);
   let then = 0;
-  const geometry = stoneGeometry(world);
   const rand = createSeededRandom(surface.title + ' rim');
   const tint = terrainPalette(surface);
+  const geometry = stoneGeometry(world, tint);
   // Each object belongs to one strip. Move the far strip to the other side
   // only when the camera enters the next one. Never rebuild a mesh on a lap.
   const chunks = Array.from({ length: circumference / CHUNK_SPAN }, (_, i) => ({
@@ -177,7 +179,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     const y = Math.min(height(x, d), height(x - size * 0.55, d), height(x + size * 0.55, d));
     const mesh = world
       .addMesh(x * 0.01, (y - 2) * 0.01, d * 0.01, geometry, 'surface-basalt')
-      .setScale(size * 0.013, size * 0.009 * (0.65 + rand() * 0.75), size * 0.01)
+      .setScale(size * 0.013, size * 0.008 * (0.45 + rand() * 0.8), size * 0.01)
       .setRotation(0, rand() * 6.28, rand() * 0.51 - 0.255);
     attach(x, mesh);
   }
@@ -186,10 +188,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     const front = rand() > 0.51;
     const d = (front ? 1 : -1) * (48 + rand() * 106);
     if (pads.some((s) => Math.abs(offsetTo(x, s)) < 166)) continue;
-    rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.37) : 60));
+    rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.3) : 49));
   }
   const foliage: { plant: Phaser.GameObjects.Mesh3D; weight: number }[] = [];
-  for (const { x, size } of plants) {
+  for (const { x, size, tile } of plants) {
     const d = -39;
     const y = terrain(surface, x, d);
     const plant = world
@@ -199,11 +201,13 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     if (hasFoliage(surface)) foliage.push({ plant, weight: 0.7 + 0.3 * Math.sin(x) });
     for (let i = 0; i < 6; i++) rock(x + (rand() - 0.5) * size * 0.78, d + 7 + rand() * 24, rand() * 17 + 5);
   }
-  const beacons = pads.slice(0, 7).map((x, i) => ({
-    origin: x,
-    bit: 1 << i,
-    light: world.addLight(x * 0.01, height(x, 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1),
-  }));
+  // Only solid architecture casts a local pool of light. Seams and
+  // weather signals are lit by the surface effects at their real depth.
+  const site = trails[surface.event].landmark;
+  const beacon =
+    site === undefined
+      ? undefined
+      : world.addLight(0, height(pads[site], 0) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1);
   let sector = -1;
   const projection = { left: 0, base: 0, z: 0 };
   // Reuse the existing colour target for the slow daylight cycle when
@@ -214,14 +218,14 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     lastY = NaN,
     lastScale = NaN,
     lastLeft = NaN,
-    lastMask = -1,
+    lastEmission = -1,
     lastSun = 0,
     held = 0;
 
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
     lastHeight = viewHeight;
-  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
+  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0, away = false) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return projection;
     const ratio = renderRatio(w, h);
@@ -234,13 +238,14 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       lastWidth = w;
       lastHeight = h;
     }
+    const emission = away || site === undefined ? 0 : mask & (1 << site) ? 2 : 1;
     const settled =
       lastX === rover.x &&
       lastY === rover.y &&
       lastScale === z &&
       lastLeft === left &&
       deploy === 1 &&
-      lastMask === mask &&
+      lastEmission === emission &&
       lighting.flash < 0.001 &&
       Math.abs(lastSun - lighting.sun) < 0.002;
     const now = scene.time.now;
@@ -261,7 +266,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
     lastY = rover.y;
     lastScale = z;
     lastLeft = left;
-    lastMask = mask;
+    lastEmission = emission;
     lastSun = lighting.sun;
     const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);
     if (index !== sector) {
@@ -273,8 +278,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
         for (const mesh of chunk.meshes) mesh.x += (shift - chunk.shift) * 0.01;
         chunk.shift = shift;
       }
-      for (const b of beacons) b.light.x = (anchor + offsetTo(anchor, b.origin)) * 0.01;
-      beacons.sort((a, b) => a.light.x - b.light.x);
+      if (beacon && site !== undefined) beacon.x = (anchor + offsetTo(anchor, pads[site])) * 0.01;
     }
     const x = rover.x * 0.01,
       y = height(rover.x, 0) * 0.01;
@@ -306,7 +310,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       spray.active = false;
     }
     const rgb = Phaser.Display.Color.GetColor;
-    world.setFog(day > 0.6 ? surface.colour : 0x233555, distance + 1.6, distance + 7.7);
+    // Radial fog should begin beyond the road, including its widescreen edges.
+    const fog = Math.max(distance + 1.6, Math.hypot(distance, w / (200 * z)) + 0.18);
+    world.setFog(day > 0.6 ? surface.colour : 0x233555, fog, fog + 6.1);
     world.setAmbientColor(
       rgb(40 + day * 86 + lighting.heat * 84, 54 + day * 111 + lighting.heat * 17, 93 + day * 97 + lighting.flash * 48)
     );
@@ -325,18 +331,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, plants: { x: number; s
       .setColor(deploy ? 0xffd692 : 0)
       .setIntensity(deploy ? deploy * (0.5 + 2.35 * (1 - day)) : 1);
 
-    // Keep three neighbouring beacons plus the lamp in one four-light shader.
-    // Include any extra sphere touching a side plane on unusually wide views.
-    let first = 0;
-    while (first + 3 < beacons.length && dx > (beacons[first].light.x + beacons[first + 3].light.x) / 2) first++;
-    const slope = (Math.tan(0.292) * tw) / th;
-    const margin = Math.hypot(1, slope);
-    for (let i = 0; i < beacons.length; i++) {
-      const { light, bit } = beacons[i];
-      const depth = cam.project(light.x, light.y, light.z, q).z;
-      light.visible = (i >= first && i < first + 3) || Math.abs(light.x - dx) <= depth * slope + light.radius * margin;
-      light.setIntensity(mask & bit ? 1.1 - 0.6 * day : 0.14);
-    }
+    // Mute the source behind a tunnel without changing the shader variant.
+    beacon?.setColor(emission ? surface.colour : 0).setIntensity(emission === 2 ? 1.1 - 0.6 * day : 0.14);
     cam.project(x, y, 0, q);
     const zoom = (z * distance) / q.z;
 

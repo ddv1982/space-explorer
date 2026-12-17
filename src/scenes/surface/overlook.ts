@@ -13,7 +13,7 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
   const { sights } = tools;
   const heights = sights.places.map(([x]) => terrain(rover.world, x));
   const pool = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
-  const shards = Array.from({ length: 14 }, () =>
+  const shards = Array.from({ length: 7 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4)
   );
   return (left: number, base: number, z: number, light: Light, hidden: boolean) => {
@@ -26,24 +26,25 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const found = !!(sights.recorded & (1 << region));
     const awake = found || phase(light.hour) === when;
     const tint = found ? 0x71ffd6 : awake ? 0xffde86 : 0xa5ccff;
-    const y = base - (heights[region] + rover.spec.lift + 10) * z;
+    const y = base - (heights[region] + 2) * z;
     const t = light.time;
     if (visible)
       pool
         .setPosition(x, y)
         .setTint(tint)
-        .setAlpha(0.49 + 0.12 * Math.sin(t * 2))
-        .setDisplaySize(167 * z, 42 * z);
+        .setAlpha(0.3 + 0.08 * Math.sin(t * 2))
+        .setDisplaySize(130 * z, 23 * z);
     shards.forEach((s, i) => {
-      s.setVisible(visible && (light.detail || i < 7));
+      s.setVisible(visible && (light.detail || i < 4));
       if (!s.visible) return;
       const p = (t * 0.27 + i * 0.618) % 1;
-      const dx = region === 2 ? (i % 2 ? 1 : -1) * 60 * Math.sqrt(1 - p * p) : Math.sin(i * 2.7 + t * 0.72) * 36;
-      const h = region === 0 ? 37 + 17 * Math.sin(i + t) : p * 95;
+      const dx = Math.sin(i * 17 + t * 0.24) * 48;
+      const water = rover.world.vehicle === 'Skimming';
+      const rise = water ? -p * 21 : 4 + p * 23;
       s.setTint(tint)
-        .setPosition(x + dx * z, y - h * z)
-        .setAlpha(Math.sin(p * Math.PI) * (awake ? 0.96 : 0.44))
-        .setDisplaySize(((i % 3) + 3) * z, (region === 1 ? 22 : 8) * z);
+        .setPosition(x + dx * z, y - rise * z)
+        .setAlpha(Math.sin(p * Math.PI) * (awake ? 0.85 : 0.46))
+        .setDisplaySize((water ? 22 : 6) * z, (water ? 3 : 6) * z);
     });
   };
 }

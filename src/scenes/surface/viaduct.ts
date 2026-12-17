@@ -69,7 +69,7 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       })
     : [];
   return (left: number, base: number, z: number, day: number) => {
-    lifts?.clear();
+    if (lifts && (deck.visible || journey.onTrail)) lifts.clear();
     if (lifts && journey.onTrail) {
       lifts.setPosition(-left * z, base).setScale(z);
       for (const rail of rails) {

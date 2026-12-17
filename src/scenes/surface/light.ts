@@ -9,9 +9,8 @@ import { waterMotion } from '@/config/water';
 import { hasRain, surfaceDetail, type Conditions } from './climate';
 
 export function hasFoliage(world: Surface) {
-  return world.event === 'garden' || world.event === 'shoal' || world.event === 'nursery';
+  return world.event === 'garden' || world.event === 'shoal';
 }
-
 export interface LandscapeState {
   conditions?: Conditions;
   restore?: number;
