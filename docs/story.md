@@ -63,6 +63,8 @@ At Bastion Fall the school shelter responds to Lark’s fate. A repaired weather
 
 ## The last crossing
 
+A rescue can leave two traces. In orbit it changes who can answer the final call. On the ground the returning convoy passes over the road. A missed evacuation leaves a lone mooring light. The Journal remembers both outcomes across playthroughs, while the actual visitors, supplies and closing sequence come from the current run. Reaching the credits never requires a landing.
+
 You can listen to the last transmissions, visit Solenne, keep flying or finish the crossing. The signals themselves earn points. The people and infrastructure you brought through the campaign determine the ending, even with Story Off. Only this run counts.
 
 - **Eternal Dawn** needs two freed calves, two allies and a way to carry the song. Each rescued convoy, a truce, Korven joining you and Lark reaching safety count toward the fleet. Find a fold before Solenne or restore the relay or weather station on three different worlds.

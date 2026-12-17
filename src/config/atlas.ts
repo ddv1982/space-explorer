@@ -33,7 +33,23 @@ export const atlas = landmarks.read;
 // Bits 0–2 are the original recorded regions. Distinguish an actual visit
 // from the coast being available to every pilot, even before first landing.
 export const memory = { regions: 7, landed: 8, safe: 16, missing: 32 } as const;
-const memories = planetJournal('memories', 63);
+// Append only. The first six bits of a memory belong to regional and ferry history.
+export const echoes = [
+  'farWake',
+  'farBerth',
+  'farDebris',
+  'farPod',
+  'farFreight',
+  'farAce',
+  'farWing',
+  'farTower',
+  'farShelter',
+  'farSilence',
+  'farEnd',
+] as const;
+export type Echo = (typeof echoes)[number];
+export const memoryBit = (id: Echo) => 64 << echoes.indexOf(id);
+const memories = planetJournal('memories', 2 ** (6 + echoes.length) - 1);
 
 export function chapter(mask: number, history: number) {
   const recording = !!(history & memory.regions);

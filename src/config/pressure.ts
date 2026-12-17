@@ -14,6 +14,8 @@ export function loadoutPressure(level: number, upgrades: PlayerUpgradeLevels, fi
 function flankAttack(attack: BossAttackConfig, phase: number, position: number): BossAttackConfig {
   const shot = attack.volley[0];
   const right = (phase + position) % 2 === 0;
+  if (shot.kind === 'aimedArc' && phase > 1 && position % 2 === 0)
+    return { ...attack, anchor: { x: right ? 0.76 : 0.24, y: 120 } };
   if (shot.kind === 'spiral') return { ...attack, volley: [{ ...shot, degreesPerSecond: -shot.degreesPerSecond }] };
   if (shot.kind === 'arc' && !shot.lean && !shot.angle)
     return { ...attack, volley: [{ ...shot, lean: 12, leanEveryOther: true }] };
@@ -31,7 +33,7 @@ function reinforceBoss(boss: BossConfig, pressure: number, extra: number): BossC
   const phases = boss.phases.map((phase, phaseIndex) => {
     const isFinalPhase = phaseIndex === boss.phases.length - 1;
     const phaseScale = isFinalPhase ? 1 : phaseIndex > 0 ? 0.76 : 0.45;
-    const pace = pressure * phaseScale + (isFinalPhase ? extra * 0.65 : 0);
+    const pace = pressure * phaseScale + (isFinalPhase ? extra * 0.8 : 0);
 
     const attacks = phase.attacks.map((original, attackIndex) => {
       // Later rotations change the firing angle rather than adding density.

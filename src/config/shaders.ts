@@ -88,14 +88,14 @@ float transmission(vec3 n){
  return 1.-.37*((${RING.bands.map(([inner, outer]) => 'band(r,' + inner + '.,' + outer + '.)').join('+')})*(r>680.?.46:smoothstep(462.,540.,r)));
 }
 void main(){
- vec2 p=(vec2(outTexCoord.x,1.-outTexCoord.y)*2.-1.)*vec2(uWorld.x,1.)*1.16;
+ vec2 p=(vec2(outTexCoord.x,1.-outTexCoord.y)*2.-1.)*vec2(uWorld.x,1.)*(uWorld.z==4.?1.16:1.01);
  float rr=dot(p,p);
  float field=uWorld.z;
  if(rr>1. && field!=4.)discard;
  float z=sqrt(max(.0,1.-rr));
  vec3 n=vec3(p,z);
  float sun=dot(n,uSun.xyz);
- float day=sqrt(max(0.,sun))*transmission(n);
+ float day=sun>0.?sqrt(sun)*transmission(n):0.;
  float edge=1.-smoothstep(.988,1.,rr);
  float t=uTime.x;
  vec4 layer=vec4(0.);
@@ -112,7 +112,7 @@ void main(){
    float density=deck.r*.79+high.r*.38+.15*(deck.g-.5);
    float cover=smoothstep(.43,.88,density)*uSun.w*edge;
    float haze=smoothstep(.54,.91,high.r)*.35*uSun.w*edge;
-   float shade=wind(low+uSun.xy*(.004+.008*(1.-day))).r;
+   float shade=day>0.?wind(low+uSun.xy*(.004+.008*(1.-day))).r:0.;
    float shadow=smoothstep(.44,.8,shade)*.43*uSun.w*edge*day;
    float alpha=cover+haze*(1.-cover);
    vec3 snow=uAir.rgb*(.06+day*(.8+.45*(deck.r-shade)+.22*high.r));
@@ -144,7 +144,7 @@ void main(){
  }
  // Discharges light only the cloud underneath them. A different ridge is
  // selected for each cell, with thin offshoots on either side of the main bolt.
- if(uStrike.z>0. && edge>0.){
+ if(uStrike.z>0. && edge>0. && dot(p-uStrike.xy,p-uStrike.xy)<.18){
    vec2 cell=rotateCS(uRot.zw,p-uStrike.xy);
    vec2 d=vec2(-cell.y,cell.x*1.4);
    float fog=exp(-dot(d,d)*48.);

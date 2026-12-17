@@ -351,7 +351,7 @@ export class EnemyPool {
       // Phaser clears the Set on group destruction during scene transitions.
       const children = this.groups[key]?.children;
       if (!children) continue;
-      for (const child of children) enemies.push(child as EnemyBase);
+      for (const child of children) if (child.active) enemies.push(child as EnemyBase);
     }
 
     return enemies;

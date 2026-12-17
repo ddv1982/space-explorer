@@ -66,9 +66,9 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.station:
       return done
         ? trip.result
-        : 'Travel through the heart of ' + region[1] + ' to quiet the weather and open a hidden pass.';
+        : 'Coast or brake in the heart of ' + region[1] + ' to quiet the weather and open a hidden pass.';
     case site.secret:
-      return done ? region[5] : plan.secret + ' Search past the remote landing or take the restored station’s pass.';
+      return done ? region[5] : plan.secret + ' Coast or brake beyond the remote landing, or take the hidden pass.';
     case site.wonder:
       return done
         ? plan.memory
@@ -94,8 +94,8 @@ export const encounters = {
   musical: 'Hold the action button to sing back to the flock.',
   playful: 'Match their dash with a short boost.',
   protective: 'Stop beside the young and wait for the parent.',
-  nocturnal: 'Change the clock to night to see them.',
-  migratory: 'Follow the flock without boosting.',
+  nocturnal: 'Stop beside the flock at night.',
+  migratory: 'Glide beside the flock with thrust released.',
   ancient: 'Hold the action button to answer their call.',
 };
 

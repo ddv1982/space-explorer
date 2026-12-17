@@ -129,6 +129,7 @@ function updateDestructibleStructure(
     state.hp -= s.player.damage;
     if (state.hp > 0) continue;
     s.effectsManager.createExplosion(x, y, 1.3);
+    if (s.campaign && kind === 'ruin') s.director.mark('wrecks');
     s.scoreManager.addScore(150);
     s.effectsManager.createScorePopup(x, y, 150);
     for (const ship of ships) if (ship.active && near(ship, obj, 190)) damageEnemy(s, ship, 10);

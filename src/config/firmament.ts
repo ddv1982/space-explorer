@@ -13,6 +13,7 @@ uniform sampler2D uNext;
 uniform sampler2D uFlow;
 uniform float uMoment;
 uniform vec4 uEffects; // incident light, eruption, repair, lightning
+uniform float uEclipse;
 uniform vec4 uSun; // daylight, twilight, sun x, altitude
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uWorld; // world, region, transition, fine detail
@@ -133,7 +134,13 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   c*=mix(uEffects.x,1.,sky)*(1.-(.075+.24*storm)*shade);
   vec3 sun=mix(vec3(.99,.97,.87),sunset,dusk);
   float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
-  c+=sun*smoothstep(.46,.79,beam)*(.072+.12*dusk)*day*(1.-shade)*smoothstep(.0,.37,q.y);
+  float scatter=(.07+.135*dusk+.046*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
+  c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam));
+  if(uEclipse>0.){
+    float shadow=smoothstep(.0,.48,uEclipse*1.6-abs(q.x-uSun.z));
+    c+=shadow*glow*vec3(.52,.38,.16);
+    c*=1.-shadow*.14;
+  }
   if(sky>.0){
     float cloud=smoothstep(.49-.14*storm,.83,weather.r+.19*weather.g);
     vec3 airlight=mix(vec3(.08,.14,.29),sun*(.47+.4*weather.g),day);

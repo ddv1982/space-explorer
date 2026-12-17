@@ -36,6 +36,8 @@ export function closingShots(state: PlayerStateData): Shot[] {
       label: 'The survey crews',
       text: 'The first lights to answer belong to the pilots who followed your trails.',
     });
+  if (state.fieldwork?.skills && trails.some((m) => m & flags.station)) say('harbour', 'farEnd');
+  else if (state.rescues && state.convoys) say('harbour', 'farEscort');
   switch (ending.id) {
     case 'guardian':
       say('watch', 'stay');

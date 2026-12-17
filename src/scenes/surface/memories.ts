@@ -5,14 +5,13 @@ import { story } from '@/config/story/catalog';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import { regions } from '@/config/regions';
 import { site, original, type Site } from '@/config/discoveries';
-import { memory, type Atlas } from '@/config/atlas';
+import { memory, echoes, memoryBit, type Atlas } from '@/config/atlas';
 import { speciesUrl } from './wildlife';
 import { surfaces } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 import { audioManager } from '@/systems/AudioManager';
 import { key } from './key';
 import { plateUrl } from './plates';
-import { ferryMemory } from './encounter';
 
 const photoKey = (level: number) => 'space-explorer.view.v1.' + level;
 
@@ -83,9 +82,9 @@ export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => vo
     line(world.line);
     line(world.reply);
   } else prose.append(h('p', {}, 'Take the main road or linger at your landing site to hear the crew.'));
-  for (const outcome of ['safe', 'missing'] as const) {
-    if (seen & memory[outcome]) prose.append(h('p', {}, h('strong', {}, 'Lark · ' + outcome), ferryMemory(outcome)));
-  }
+  for (const id of echoes) if (seen & memoryBit(id)) line(id);
+  if (seen & memory.safe && !(seen & memoryBit('farShelter'))) line('farShelter');
+  if (seen & memory.missing && !(seen & memoryBit('farSilence'))) line('farSilence');
   function entry(id: Site, label: string, done: boolean, name: string) {
     prose.append(
       h(

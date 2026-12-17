@@ -10,7 +10,7 @@ import { SECTOR_PATHS } from '@/config/flightPaths';
 import { regions, type Region } from '@/config/regions';
 import { surfaces } from '@/config/surfaces';
 import { forecast } from '@/systems/weather/forecast';
-import { pointsFor, surfacePoints } from '@/systems/exploration/rewards';
+import { sitePoints, surfacePoints } from '@/systems/exploration/rewards';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { h, measureInGame } from '@/ui/dom';
 import { createPlanet } from '../shared/orbit';
@@ -124,7 +124,11 @@ export function navigation(
       (mask & bit ? '✓ ' : '') +
       goal +
       '  ·  ' +
-      (mask & bit ? 'Surveyed' : state ? '+' + pointsFor[id[i]] + ' points' : 'Atlas discovery');
+      (mask & bit
+        ? 'Surveyed'
+        : state
+          ? '+' + sitePoints(state.fieldwork, level - 1, id[i]) + ' points'
+          : 'Atlas discovery');
   }
   function place(i: number) {
     const el = markers.find((m) => m.n === i)?.marker;
@@ -158,7 +162,9 @@ export function navigation(
       h(
         'small',
         {},
-        state ? 'SURFACE SCORE   ·   ' + surfacePoints(mask).toLocaleString('en-US') : 'ATLAS   /   FREE EXPLORATION'
+        state
+          ? 'SURFACE SCORE   ·   ' + surfacePoints(state.fieldwork, level - 1).toLocaleString('en-US')
+          : 'ATLAS   /   FREE EXPLORATION'
       ),
       h('h1', {}, title),
       options,

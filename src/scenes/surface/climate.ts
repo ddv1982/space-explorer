@@ -47,7 +47,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
   let clearing = 0;
   let lastTime = 0,
     boltDrawn = false;
-  return (x: number, time: number, restored: boolean, arrival: number) => {
+  return (x: number, time: number, restored: boolean, arrival: number, approaching: number) => {
     const { width: w, height: h } = scene.scale;
     const dt = time - lastTime;
     forecast.advance(dt * 1000);
@@ -57,13 +57,16 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const squall = time
       ? Phaser.Math.SmoothStep(Math.cos(time * 0.108 - (x * Math.PI) / 5120 + world.gravity), 0.53, 1)
       : 0;
-    const power = Math.max(band * forecast.activity, 0.54 * squall) * (restored ? 0.42 : 1);
+    const power = Math.max(approaching * 0.92, band * forecast.activity, 0.54 * squall) * (restored ? 0.42 : 1);
     clearing = Math.max(0, clearing - dt * 0.043, power);
     const active = power > 0.001;
     cloud.setVisible(active);
     if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
     const detail = surfaceDetail();
-    const flash = detail && time > 0 ? forecast.echo * band : 0;
+    const flash =
+      detail && time > 0
+        ? Math.max(forecast.echo * band, approaching * Math.max(0, Math.sin(time * 2.7)) ** 14 * 0.6)
+        : 0;
     const strike = power * flash > 0.16;
     if (strike || boltDrawn) {
       bolt.clear();

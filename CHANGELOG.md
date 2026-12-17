@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [26.0.0] - 2026-12-17
+
+### The Living Frontier
+
+- Follow a carrier’s wake or a breaking station’s shadow to cover a shuttle. Veteran patrols watch for pilots hugging the edge. Flagship explosions clear nearby fire.
+- See the consequences of your flight on the ground. Listen for returning crews, look for falling wreckage and revisit their messages in the Journal. 28 new performances bring these moments into combat, exploration and the four earned endings.
+- Ride rising air, drift on ice, load the counterweights on Gearhaven and coast into the storm. All fourteen worlds have quiet intervals between encounters.
+- Earn up to 3,350 points and 200 spendable credits per world. A world already started in a saved campaign keeps its original scoring rules. The five experiences and existing unlocks carry over.
+- Skip inactive combat objects, trim orbital shader work and keep the spare music bus disconnected until needed. Planetary scenery keeps its resolution.
+
 ## [25.2.0] - 2026-12-17
 
 ### Natural Shores

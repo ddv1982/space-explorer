@@ -21,11 +21,45 @@ export class Rover {
   }
   bridge = false;
   coasting = false;
+  boosting = false;
+  private braking = false;
+  current = 0;
+  private charged = false;
+  private release = 0;
+  private airtime = 0;
+  private clean = false;
+  // Release from a boost. Flight and skimming need a sustained low glide.
+  // Nomad can also earn it by levelling off before a soft touchdown.
+  skill(dt: number) {
+    const speed = Math.abs(this.speed);
+    if (this.boosting && speed > this.cruiseSpeed * 1.1) this.charged = true;
+    const held =
+      this.world.vehicle === 'Atlas'
+        ? this.braking && speed < 2
+        : this.coasting && speed > 20 && (this.world.vehicle !== 'Flight' || this.altitude < 8);
+    this.release = this.charged && held ? this.release + dt : 0;
+    const success = this.clean || this.release >= (this.world.vehicle === 'Atlas' ? 0.1 : 0.32);
+    const landed = this.clean;
+    this.clean = false;
+    if (success || (speed < 2 && !held)) this.charged = false;
+    if (!success) return;
+    if (landed) return 'Soft landing';
+    switch (this.world.vehicle) {
+      case 'Nomad':
+        return 'Freewheel';
+      case 'Skimming':
+        return 'Wave rider';
+      case 'Atlas':
+        return 'Controlled stop';
+      case 'Flight':
+        return 'Low pass';
+    }
+  }
   get movingDeck() {
     return this.bridge && this.world.event === 'clock';
   }
   platform(x: number) {
-    return this.movingDeck ? platformHeight(x, this.liftTime) : 0;
+    return this.movingDeck ? platformHeight(x, this.liftTime, this.x) : 0;
   }
   surface(x: number) {
     return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) + this.platform(x) : 0);
@@ -64,6 +98,8 @@ export class Rover {
     this.relocate(landing);
   }
   relocate(x: number) {
+    this.charged = this.clean = false;
+    this.release = this.airtime = this.current = 0;
     this.x = longitude(x);
     this.impact = this.compression = this.slip = 0;
     this.speed = this.vertical = this.altitude = this.tilt = this.pan = this.updraft = 0;
@@ -79,13 +115,24 @@ export class Rover {
     }
     return (this.wheels[0] + 2 * this.wheels[1] + this.wheels[2]) / 4;
   }
+  get listening() {
+    return this.coasting || Math.abs(this.speed) < this.cruiseSpeed * 0.6;
+  }
   get scanRange() {
     return 155 + this.kit.Resonance * 14;
   }
   get cruiseSpeed() {
     return this.spec.speed * (1 + 0.035 * this.kit.Circuits);
   }
-  step(dt: number, input: Steering, float = false) {
+  step(dt: number, input: Steering, float = false, weather = 0) {
+    this.braking = input.brake;
+    this.boosting = input.boost && !input.brake;
+    const { vehicle, event } = this.world;
+    const crawler = vehicle === 'Atlas';
+    const sailing = !!this.spec.lift;
+    // Whole harmonics close seamlessly across longitude zero.
+    const swell = sailing ? Math.sin((this.x * Math.PI) / 512 + this.world.gravity) : 0;
+    this.current = swell * (0.35 + 0.5 * weather + (event === 'suns' || event === 'nursery' ? 0.15 : 0));
     this.coasting = !input.drive && !input.brake && !input.boost;
     // Limit acceleration steps on slow frames, including a return from a hidden tab.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
@@ -95,18 +142,22 @@ export class Rover {
       if (this.movingDeck) this.liftTime += h;
       const gradient = (this.wheels[2] - this.wheels[0]) / 64;
       const downhill = spec.lift ? 0 : Math.min(0.19, Math.max(0, -input.drive * gradient * 0.36));
-      const limit = this.cruiseSpeed * ((input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
+      const assistance = 0.07 * this.current * input.drive;
+      const limit = this.cruiseSpeed * (assistance + (input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
       const airborne = !spec.lift && this.y > this.wheels[1] + 8;
       // Coasting carries more momentum on ice. Braking and reversing
       // retain their full response, and an airborne wheel cannot push harder.
       const rolling = this.coasting ? (this.world.event === 'leviathan' ? 0.26 : 0.48) : 1;
-      const traction = input.brake ? 1 : this.grip * rolling * (airborne ? 0.62 : 1);
+      const traction = input.brake
+        ? 1
+        : this.grip * rolling * (airborne ? 0.62 : crawler ? 0.82 + Math.min(0.26, Math.abs(gradient)) : 1);
       const accel =
         spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
       const delta = Math.max(-accel * h, Math.min(accel * h, change));
       this.speed += delta;
-      this.pan += (Math.max(-1, Math.min(1, this.speed / this.cruiseSpeed)) - this.pan) * h * 3.3;
+      this.pan +=
+        (Math.max(-1, Math.min(1, (this.speed + (delta / h) * 0.06) / this.cruiseSpeed)) - this.pan) * h * 3.3;
       if (Math.abs(this.speed) > 1) this.direction = Math.sign(this.speed);
       const distance = this.speed * h;
       this.travel += distance;
@@ -116,12 +167,15 @@ export class Rover {
       if (this.world.vehicle === 'Flight') {
         // Follow the rising face of a ridge on the wing. Diving always
         // overcomes a thermal, even when crossing it at full thrust.
-        const thermal = Math.max(0, Math.min(32, gradient * this.speed * 0.42));
+        const thermal = Math.max(0, Math.min(32, gradient * this.speed * 0.42 + this.current * 12));
         this.updraft += (thermal - this.updraft) * h * 2.5;
         this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * 98 * h));
       }
       if (this.world.vehicle === 'Skimming') {
-        const carve = input.brake ? -12 : input.boost ? Math.min(20, Math.abs(this.speed) * 0.05) : 0;
+        const carve = input.brake
+          ? -12
+          : (input.boost ? Math.min(20, Math.abs(this.speed) * 0.05) : 0) +
+            this.current * Math.min(6, Math.abs(this.speed) * 0.05);
         this.altitude += (carve - this.altitude) * (1 - Math.exp(-h * 7));
       }
       const hover = spec.lift + Math.min(96, this.altitude + this.updraft) + (float ? 85 : 0);
@@ -131,11 +185,15 @@ export class Rover {
         // A rolling chassis pitches over a crest. Braking in flight damps
         // the pitch without modifying the landing target or gravity.
         this.vertical -= this.world.gravity * h;
-        this.slip -= (this.compression * 132 + this.slip * 14) * h;
+        this.slip -= (this.compression * (crawler ? 108 : 132) + this.slip * (crawler ? 16 : 14)) * h;
         this.compression += this.slip * h;
       }
       this.y += this.vertical * h;
+      if (!hover && this.y > floor + 4) this.airtime += h;
       if (this.y <= floor) {
+        if (vehicle === 'Nomad' && this.airtime > 0.16 && Math.abs(this.tilt - slope) < 0.22 && this.vertical > -150)
+          this.clean = true;
+        this.airtime = 0;
         if (this.vertical < -55 && !hover) {
           this.impact = Math.min(1, -this.vertical / 185);
           this.slip = Math.max(-82, this.vertical * 0.38);
@@ -143,7 +201,7 @@ export class Rover {
         this.y = floor;
         // Preserve the vertical speed gained on a ramp when the front
         // wheels leave the lip under boost. Never launch from level ground.
-        const launch = input.boost && !input.brake && !this.bridge ? 1.09 : 1;
+        const launch = input.boost && !input.brake && !this.bridge ? (crawler ? 1.03 : 1.15) : 1;
         this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope) * launch);
       }
       const target = hover

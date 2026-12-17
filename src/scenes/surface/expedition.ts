@@ -1,4 +1,5 @@
 import { openJournal } from './journal';
+import { Frontier } from '@/systems/exploration/frontier';
 import { SurveyTools } from '@/systems/exploration/surveyTools';
 import { celebration, finale, missingDay, type AtlasFeature } from './features';
 import { homecoming, requestDeparture } from './departure';
@@ -146,7 +147,9 @@ export function expedition(
   const { note } = messages;
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const history = run ? getPlayerState(scene.registry) : undefined;
-  const ambience = soundscape(kit);
+  const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history);
+  const ambience = soundscape(kit, frontier);
+  const weather = destination.weather;
   const draw = surfaceVista(
     scene,
     rover,
@@ -154,8 +157,9 @@ export function expedition(
     hull,
     roverPaint(snapshot).colour,
     run,
-    destination.weather,
+    weather,
     trip,
+    frontier,
     kit,
     world.event === 'dawn'
       ? (history ? (history.fieldwork?.claims ?? []) : snapshot.all).filter((m) => m & network).length
@@ -170,7 +174,7 @@ export function expedition(
     },
   });
   const { panel, restore } = menus;
-  const survey = fieldSurvey(kit, points, trip, log, messages, history, {
+  const survey = fieldSurvey(kit, points, trip, log, messages, history, frontier, {
     setHour: (value) => {
       visit.hour = value;
     },
@@ -206,7 +210,7 @@ export function expedition(
     openJournal(layer, {
       level,
       atlas: snapshot,
-      visit: { hull, tools: kit, mask: log.mask, storm: destination?.weather.activity ?? 0 },
+      visit: { hull, tools: kit, mask: log.mask, storm: weather.activity },
       close: () => {
         restore();
         dashboard();
@@ -345,7 +349,8 @@ export function expedition(
         world.event === 'gravity' &&
           !journey.onTrail &&
           (survey.eventTime < 12 ||
-            (trip.progress > 0 && trip.progress < 1 && Math.abs(points[site.station] - rover.x) < 520))
+            (trip.progress > 0 && trip.progress < 1 && Math.abs(points[site.station] - rover.x) < 520)),
+        weather.activity
       );
       hud.rest(dt, Math.abs(rover.speed) < 1 && !input.lift && !journey.onTrail && !survey.pass);
       survey.drive(dt, visit.hour);

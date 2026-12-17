@@ -20,6 +20,7 @@ export interface LandscapeState {
   progress?: number;
   repaired?: boolean;
   moment?: number;
+  eclipse?: number;
 }
 const calmSky: LandscapeState = {};
 
@@ -129,13 +130,14 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       progress = 0,
       repaired = false,
       moment = 1,
+      eclipse = 0,
     }: LandscapeState = calmSky
   ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();
     const flash = conditions?.flash ?? 0;
     const angle = ((hour - 6) * Math.PI) / 12;
-    const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1);
+    const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
     const { pair, blend } = stream(travel);
@@ -184,7 +186,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     // Keep cloud shadows continuous across the wrap and across quality tiers.
     const wind = time * 0.24 + level;
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
-    frame.shade = 1 - (0.19 + 0.15 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
+    frame.shade = 1 - 0.34 * eclipse - (0.19 + 0.15 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
     frame.breeze =
       foliage && time ? (0.023 + 0.037 * climate[2]) * (Math.sin(time * 1.83) + 0.33 * Math.sin(time * 4.1)) : 0;
     effects[0] = frame.shade;
@@ -201,6 +203,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     dome
       .setUniform('uWater', water)
       .setUniform('uMoment', moment)
+      .setUniform('uEclipse', eclipse)
       .setUniform('uEffects', effects)
       .setUniform('uSun', solar)
       .setUniform('uClimate', climate)

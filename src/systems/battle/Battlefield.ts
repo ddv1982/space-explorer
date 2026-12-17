@@ -60,6 +60,7 @@ export class Battlefield {
   private readonly path: FlightPath;
   private notes = 3;
   private duelTime = 0;
+  private phase = 1;
   private readonly support: ReturnType<typeof fieldSupport>;
   private repairGlow = 0;
   constructor(
@@ -73,7 +74,14 @@ export class Battlefield {
     this.level = level;
     this.next = level === 1 ? 9800 : 5100;
     this.equipment = loadout(s);
-    this.command = new CommandWing(s);
+    this.command = new CommandWing(s, (x, y) => {
+      if (!s.campaign) return;
+      s.director.mark('flagships');
+
+      this.blast(x - 55, y);
+      this.blast(x + 55, y);
+      s.effectsManager.pulseLight(x, y, 0xffba70, 320, 1.3, 600);
+    });
     this.intercept = new Interception(s);
     this.signature = new Signature(s);
     s.shipSystems.onGraze = this.equipment.graze;
@@ -182,6 +190,17 @@ export class Battlefield {
     for (let i = 0; i < count; i++) {
       const at = this.blasts.shift()!;
       effectsManager.createSparkBurst(at.x, at.y);
+      if (this.s.campaign) {
+        for (const b of this.incoming) if (b.active && near(b, at, 74)) b.kill();
+        if (!i)
+          audioManager.playDiscoveryNote(
+            -17,
+            0.32,
+            0,
+            'triangle',
+            Math.max(-1, Math.min(1, (2 * at.x) / combatWidth(this.s.scene.scale) - 1))
+          );
+      }
       // Despawning a pooled hazard leaves group membership unchanged.
       for (let g = 0; g < 2; g++) {
         const group = g === 0 ? enemyPool.getBombGroup() : enemyPool.getMineGroup();
@@ -283,8 +302,8 @@ export class Battlefield {
     // Snapshot membership before support and defeat callbacks can spawn more shots.
     const { incoming, shots } = this;
     incoming.length = shots.length = 0;
-    for (const child of enemyPool.getEnemyBulletGroup().children) incoming.push(child as EnemyBullet);
-    for (const child of bulletPool.getGroup().children) shots.push(child as Bullet);
+    for (const child of enemyPool.getEnemyBulletGroup().children) if (child.active) incoming.push(child as EnemyBullet);
+    for (const child of bulletPool.getGroup().children) if (child.active) shots.push(child as Bullet);
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
     this.equipment.update(dt);
@@ -326,6 +345,12 @@ export class Battlefield {
       if (duel) this.duel.update(dt, this.ships, this.observation, this.drawInk());
       const boss = this.getBoss();
       if (boss?.active && !boss.entering) {
+        if (this.s.campaign && boss.phase > this.phase) {
+          this.phase = boss.phase;
+          this.s.effectsManager.pulseLight(boss.x, boss.y, 0xff9868, 270, 1.25, 490);
+          audioManager.playDiscoveryNote(-12 + this.phase, 0.6, 0, 'triangle');
+          for (const b of incoming) if (b.active && near(b, boss, 135)) b.kill();
+        }
         this.terrain.update(dt, this.drawInk(), this.ships, shots, incoming, boss.phase);
         this.bossSupport.update(boss, dt, this.ships, incoming, this.observation.x, () => this.drawInk());
       } else this.terrain.clear();
