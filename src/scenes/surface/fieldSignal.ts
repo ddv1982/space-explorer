@@ -17,7 +17,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
   const guest = living
     ? creature(scene, 3.3)
     : stone
-      ? scene.add.image(0, 0, 'surface-scenery', 15).setDepth(3.3)
+      ? scene.add.image(0, 0, 'surface-stone').setDepth(3.3).setTint(0xc3b3e8)
       : undefined;
   const plume = event === 'embers' || event === 'garden' || event === 'beacon';
   const mist = plume

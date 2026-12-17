@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v26.0.0](https://img.shields.io/badge/game-v26.0.0-38bdb7)](package.json)
+[![Space Explorer v26.1.0](https://img.shields.io/badge/game-v26.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -65,7 +65,7 @@ On the surface, watch the sky between conversations. A crew you escorted can fly
 
 After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
-Take either road, or park and listen. Watch a mother and calf cross Mira Shoal, hear the choir on Vesper Nine or see the last foundry light up on Cinderreach. Each planet has a short crew conversation that unfolds while you stay in control. On Bastion Fall, the shelter remembers what happened to the school ferry.
+Take either road, or park and listen. Watch the ice catch your headlights above Mira Shoal’s submerged city, play the three crystals on Vesper Nine or see the last foundry light up on Cinderreach. Each planet has a short crew conversation that unfolds while you stay in control. On Bastion Fall, the shelter remembers what happened to the school ferry.
 
 [![Cinderreach in the Planetary Atlas](docs/screenshots/planetary-atlas.webp)](docs/screenshots/atlas-mobile.webp)
 
@@ -77,7 +77,7 @@ Take either road, or park and listen. Watch a mother and calf cross Mira Shoal, 
 
 | Landing and driving | Skimming and flying |
 |---|---|
-| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming the eye of the cyclone on Mira Shoal](docs/screenshots/surface-day.webp) |
+| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
 | ![Crossing the viaduct on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
 
 [Entering the volcanic trail on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)

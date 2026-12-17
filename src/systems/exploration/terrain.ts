@@ -9,7 +9,7 @@ function profile(world: Surface) {
   const level = surfaces.indexOf(world) + 1;
   const scale = (world.vehicle === 'Skimming' ? 0.28 : 1) * world.relief;
   const phase = level * 3.13;
-  const { crests, verge } = trails[world.event];
+  const { crests } = trails[world.event];
   // Integer harmonics meet with a common slope at the date line.
   function natural(x: number) {
     const a = x * ((2 * Math.PI) / circumference);
@@ -30,19 +30,14 @@ function profile(world: Surface) {
   }
   const pads = route(level).map((x, i) => ({ x, r: siteSizes[i] * 0.56, y: natural(x) }));
   for (const landing of landings) pads.push({ x: landing - 91, r: 190, y: natural(landing) });
-  // The positions are independent of camera size and rendering quality.
-  const rand = createSeededRandom(world.title),
-    plants: { x: number; size: number; tile: number }[] = [];
+  // The seeded flats are part of the driving profile, including old saves.
+  const rand = createSeededRandom(world.title);
   for (let x = -2900; x < 17280; x += 280 + rand() * 570) {
     if (
       crests.every(([centre, , span]) => Math.abs(x - centre) > span + 155) &&
       pads.every((p) => Math.abs(offsetTo(x, p.x)) > p.r + 250)
     ) {
       const size = 56 + rand() ** 2 * 137;
-      // Keep every original foundation and random draw so both vehicle
-      // physics and the terrain silhouette stay identical across saves.
-      if (verge !== undefined && (!plants.length || x - plants[plants.length - 1].x > 2700))
-        plants.push({ x, size: Math.min(size, world.vehicle === 'Skimming' ? 105 : 152), tile: verge });
       pads.push({ x, r: size * 0.43, y: natural(x) });
     }
   }
@@ -62,21 +57,17 @@ function profile(world: Surface) {
     }
     return y;
   }
-  return { sample, plants };
+  return sample;
 }
 
-/** The mesh, fallback, foundations and suspension sample this same continuous profile. */
-function getProfile(world: Surface) {
-  let height = profiles.get(world);
-  if (!height) {
-    height = profile(world);
-    profiles.set(world, height);
-  }
-  return height;
-}
-
+/** One continuous profile for suspension, the relief mesh and the fallback. */
 export function terrain(world: Surface, x: number) {
-  return getProfile(world).sample(longitude(x));
+  let sample = profiles.get(world);
+  if (!sample) {
+    sample = profile(world);
+    profiles.set(world, sample);
+  }
+  return sample(longitude(x));
 }
 // The viaduct eases into the main road at both ends. Physics and
 // the visible road sample the same raised profile.
@@ -85,10 +76,6 @@ export function deckHeight(world: Surface, x: number) {
   const u = Math.min(1, Math.max(0, Math.min(x - a, b - x) / 650));
   return u * u * (3 - 2 * u) * (88 + 12 * Math.sin((x - a) * 0.008));
 }
-export function scenery(world: Surface) {
-  return getProfile(world).plants;
-}
-
 // Three counterweights rise out of the Gearhaven viaduct. Smooth ramps
 // join the moving tops to the fixed road at either end of each platform.
 export const counterweights = [-600, 0, 600];

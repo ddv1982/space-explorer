@@ -50,7 +50,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
   const actors = Array.from({ length: count }, (_, i) => {
     if (dust) return scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(-3).setTint(0xffcb98);
     if (traffic) return filmImage(scene, 1, -3).setAngle(i % 2 ? -87 : 87);
-    if (event === 'gravity') return scene.add.image(0, 0, 'surface-scenery', 15).setDepth(-3);
+    if (event === 'gravity') return scene.add.image(0, 0, 'surface-stone').setDepth(-3).setTint(0x9588bc);
     return scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -119,7 +119,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         x = (0.5 - ox + 0.31 * Math.cos(a)) * width;
         y = (0.4 - oy + 0.072 * Math.sin(a)) * height;
         size = span * (0.037 + 0.021 * Math.sin(a));
-        sprite.setRotation(a * 2).setAlpha(0.68);
+        sprite.setRotation(a * 2).setAlpha(0.38 + 0.3 * lighting.day * lighting.shade);
       }
       sprite.setPosition(x, y).setDisplaySize(size, size);
     });

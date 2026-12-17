@@ -1,3 +1,4 @@
+import type { Headlight } from './vehicle';
 import { trailEffects } from './trailEffects';
 import { viaduct } from './viaduct';
 import { offsetTo } from '@/systems/exploration/survey';
@@ -21,7 +22,7 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
   const gates = forks.flatMap((x) => [-32, 32].map((dx) => ({ x: x + dx, y: terrain(world, x + dx), lamp: light() })));
   let effects: ReturnType<typeof trailEffects> | undefined;
   let wasVisible = false;
-  return (left: number, base: number, z: number, sky: Light, mask: number, pass: boolean) => {
+  return (left: number, base: number, z: number, sky: Light, mask: number, pass: boolean, lamp: Headlight) => {
     const power = journey.inside;
     if (rover.bridge) deck ??= viaduct(scene, journey);
     deck?.(left, base, z, sky.day);
@@ -42,6 +43,6 @@ export function trailArt(scene: Phaser.Scene, tools: SurveyTools, ports: number)
     if (!power && !wasVisible) return;
     wasVisible = power > 0;
     if (power) effects ??= trailEffects(scene, journey, ports);
-    effects?.(left, base, z, sky, power, awake);
+    effects?.(left, base, z, sky, power, awake, lamp);
   };
 }

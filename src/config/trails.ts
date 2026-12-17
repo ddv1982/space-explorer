@@ -15,7 +15,6 @@ export type Trail = {
   relics: [number, number, number];
   // A journal illustration need not be a building on the road.
   landmark?: 0 | 1 | 2;
-  verge?: number; // Sparse natural scenery, indexed in the scenery sheet.
   memory: string;
   species: string;
   encounter: 'curious' | 'timid' | 'musical' | 'playful' | 'protective' | 'nocturnal' | 'migratory' | 'ancient';
@@ -44,7 +43,6 @@ export const trails: Record<Surface['event'], Trail> = {
     beat: 1.7,
     relics: [1, 5, 0],
     landmark: 2,
-    verge: 0,
     memory: 'A path of blue crystals leads to a cabin carved into the spray. The ferryman kept a lamp here.',
     species: 'Mist swallow',
     encounter: 'curious',
@@ -70,7 +68,6 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 0.42,
     relics: [3, 1, 6],
-    verge: 1,
     memory: 'The ice sings with two pulses. A mother is teaching her calf the way to open water.',
     species: 'Shelf glider',
     encounter: 'protective',
@@ -99,7 +96,6 @@ export const trails: Record<Surface['event'], Trail> = {
     beat: 1.3,
     relics: [0, 1, 7],
     landmark: 2,
-    verge: 15,
     memory: 'A road of volcanic glass preserves the wheel marks of the last foundry crew.',
     species: 'Cinder kite',
     encounter: 'timid',
@@ -206,7 +202,6 @@ export const trails: Record<Surface['event'], Trail> = {
     beat: 2.42,
     relics: [3, 5, 6],
     landmark: 2,
-    verge: 6,
     memory: 'The last chord opens a chamber full of tuning forks, one for each lost ship.',
     species: 'Tuning moth',
     encounter: 'musical',
@@ -313,7 +308,6 @@ export const trails: Record<Surface['event'], Trail> = {
     beat: 0.32,
     relics: [5, 10, 5],
     landmark: 1,
-    verge: 10,
     memory: 'The falls split around floating gardens. A gardener waves from a bridge of roots.',
     species: 'Petal whale',
     encounter: 'curious',

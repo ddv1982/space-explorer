@@ -16,44 +16,78 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
   const { world } = journey.rover;
   const [start, end] = journey.plan.forks;
   const width = end - start;
-  const key = withCanvasTexture(scene, 'surface-viaduct', Math.ceil(width / 3), 200, (ctx) => {
-    ctx.scale(1 / 3, 0.5);
-    const steel = ctx.createLinearGradient(0, 80, 0, 320);
-    steel.addColorStop(0, '#738e95');
-    steel.addColorStop(0.52, '#30445a');
-    steel.addColorStop(1, '#0a1c2a');
-    const road = new Path2D();
-    for (let x = 0; x <= width; x += 5) {
-      const lift = deckHeight(world, start + x);
-      const y = 240 - terrain(world, start + x) - lift;
-      if (x === 0) road.moveTo(x, y + 5);
-      else road.lineTo(x, y + 5);
-      if (x % 120 === 0 && lift > 14) {
-        ctx.fillStyle = steel;
-        ctx.fillRect(x - 6, y + 5, 12, lift);
-        ctx.fillStyle = '#151f29';
-        ctx.fillRect(x - 12, y + lift - 3, 24, 7);
+  // Fit the painted strip to the actual profile. Spend the pixels on
+  // the rail and its supports, not empty sky above the tallest span.
+  const profile: { y: number; floor: number }[] = [];
+  let top = -Infinity,
+    bottom = Infinity;
+  for (let dx = 0; dx <= width; dx += 5) {
+    const floor = terrain(world, start + dx);
+    const y = floor + deckHeight(world, start + dx);
+    profile.push({ y, floor });
+    top = Math.max(top, y);
+    bottom = Math.min(bottom, floor);
+  }
+  top += 12;
+  const height = Math.ceil(top - bottom + 18);
+  const gold = world.event !== 'windows';
+  const key = withCanvasTexture(
+    scene,
+    'surface-viaduct',
+    Math.min(2048, Math.ceil(width * 0.6)),
+    height,
+    (ctx, pixels) => {
+      ctx.scale(pixels / width, 1);
+      const steel = ctx.createLinearGradient(0, 0, 0, height);
+      steel.addColorStop(0, gold ? '#846043' : '#59607d');
+      steel.addColorStop(0.7, gold ? '#392c2b' : '#242640');
+      steel.addColorStop(1, '#11131e');
+      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 22);
+      shadow.addColorStop(0, 'rgba(4,8,18,.85)');
+      shadow.addColorStop(1, 'rgba(4,8,18,0)');
+      const road = new Path2D();
+      for (let i = 0; i < profile.length; i++) {
+        const x = i * 5,
+          y = top - profile[i].y + 5,
+          foot = top - profile[i].floor;
+        if (i === 0) road.moveTo(x, y);
+        else road.lineTo(x, y);
+        if (i % 24 || foot - y < 12) continue;
+        // Anchor both braces to the curved deck, including the ramps.
+        const reach = Math.min(10, Math.floor((foot - y) / 4), i, profile.length - 1 - i);
         ctx.beginPath();
-        ctx.moveTo(x - 52, y + 4);
-        ctx.lineTo(x, y + Math.min(lift, 52));
-        ctx.lineTo(x + 52, y + 4);
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = '#304458';
+        ctx.moveTo(x - reach * 5, top - profile[i - reach].y + 5);
+        ctx.lineTo(x, Math.min(foot, y + 49));
+        ctx.lineTo(x + reach * 5, top - profile[i + reach].y + 5);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = steel;
         ctx.stroke();
+        ctx.fillStyle = steel;
+        ctx.fillRect(x - 6, y, 12, foot - y + 3);
+        ctx.fillStyle = gold ? '#9e7148' : '#687795';
+        ctx.fillRect(x - 5, y, 2, foot - y);
+        ctx.fillStyle = '#11131e';
+        ctx.fillRect(x - 11, foot - 4, 22, 7);
+        ctx.save();
+        ctx.translate(x, foot + 2);
+        ctx.scale(1, 0.32);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(-22, -22, 44, 44);
+        ctx.restore();
+      }
+      ctx.lineJoin = 'round';
+      for (const [size, colour] of [
+        [15, '#111422'],
+        [10, gold ? '#a47950' : '#707994'],
+        [5, '#212337'],
+        [1.5, gold ? '#ffcd76' : '#aad4ff'],
+      ] as const) {
+        ctx.lineWidth = size;
+        ctx.strokeStyle = colour;
+        ctx.stroke(road);
       }
     }
-    ctx.lineJoin = 'round';
-    for (const [size, colour] of [
-      [15, '#142335'],
-      [10, '#7e919c'],
-      [5, '#182940'],
-      [2, '#9bfcff'],
-    ] as const) {
-      ctx.lineWidth = size;
-      ctx.strokeStyle = colour;
-      ctx.stroke(road);
-    }
-  });
+  );
   const deck = scene.add.image(0, 0, key).setDepth(2.4).setOrigin(0);
   // Static road samples and the platform envelope are cached once. Only
   // the piston stroke changes every frame.
@@ -96,8 +130,8 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
     deck.setVisible(journey.onTrail);
     if (deck.visible)
       deck
-        .setPosition((start - left) * z, base - 240 * z)
-        .setDisplaySize(width * z, 400 * z)
+        .setPosition((start - left) * z, base - top * z)
+        .setDisplaySize(width * z, height * z)
         .setAlpha(0.68 + 0.32 * day);
   };
 }

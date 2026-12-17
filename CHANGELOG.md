@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [26.1.0] - 2026-12-17
+
+### Clear horizons
+
+- Open up the view across Mira Shoal. Fine fractures in the ice pick up light from your ship as the pod passes underneath.
+- Retire 32 repeated decorations across five planets. Sunlight catches the spray on Lumen Gate, embers drift over Cinderreach and leaves turn in the wind on Aurelia.
+- Ground the three musical crystals on Vesper Nine and the working sail on Hive Lathe in their local terrain. They share the lighting, shadows and headlights used by the landmarks.
+- Load only the individual scenery pieces a visit needs. Driving surfaces, discoveries, saves and controls are unchanged.
+
 ## [26.0.0] - 2026-12-17
 
 ### The Living Frontier

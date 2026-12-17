@@ -34,7 +34,7 @@ vec3 paint(sampler2D art,vec2 p){
   return texture2D(art,clamp(vec2(p.x,1.-p.y),.0006,.9994)).rgb;
 }
 
-vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
+vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
   float w=uWorld.x;
   vec3 mist=mix(vec3(.18,.37,.71),vec3(.87,.97,1.),day);
   if(stream.r>.006){
@@ -52,6 +52,8 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
         // A darker crust breaks up the incandescent centre of the flow.
         c*=1.-.26*stream.r*(1.-vein.g);
         power*=.52+.58*stream.r;
+        float crack=1.-smoothstep(.0,.046,abs(vein.g+.16*vein.r-.61));
+        c+=heat*crack*stream.r*(.14+.27*uEffects.y);
       }
       c+=heat*power*stream.r*smoothstep(.42,.98,flux);
     }else{
@@ -70,6 +72,12 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm){
     float drift=smoothstep(.23,.86,spray.r+.33*spray.g);
     vec3 vapour=w==WORLD_EMBERS?vec3(1.,.32,.08):w==WORLD_BEACON?vec3(.88,.52,.24):mist;
     vapour*=mix(vec3(1.),vec3(1.18,.88,.69),uSun.y*day);
+    // Mist follows the authored spray masks. Sunset catches the thin
+    // edge of a plume while a passing cloud takes the light off it.
+    if(w==WORLD_SHOAL||w==WORLD_GARDEN){
+      float scatter=day*(1.-shade)*(.4+.6*uSun.y);
+      vapour+=vec3(.34,.22,.11)*scatter*smoothstep(.22,.62,drift);
+    }
     c=mix(c,vapour,stream.b*drift*(.24+.17*storm));
   }
   return c;
@@ -107,7 +115,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       foam=(stream.b+.12)*(1.-smoothstep(.012,.065,depth))*smoothstep(-.2,.96,wash);
     }
   }
-  if(w==WORLD_EMBERS)uv.x+=.0014*(glow+stream.b)*sin(143.*q.y+weather.g*7.-4.7*t);
+  if(w==WORLD_EMBERS){
+    float heat=max(stream.r,max(glow,stream.b))*(.6+.6*uEffects.y);
+    uv.x+=.0015*heat*sin(143.*q.y+weather.g*7.-4.7*t);
+  }
   vec3 base=paint(art,uv);
   float brightness=dot(base,vec3(.27,.58,.15));
 
@@ -240,7 +251,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     }
     c+=lamp*strength*sweep*source*(1.-clamp(c,0.,1.));
   }
-  c=current(c,q,stream,t,day,storm);
+  if(w==WORLD_LEVIATHAN && sea>0.){
+    float haze=(1.-smoothstep(.0,.085,abs(q.y-horizon.g)))*weather.g;
+    c+=sea*haze*vec3(.06,.13,.17)*(.32+.68*day)*(1.-shade*.6);
+  }
+  c=current(c,q,stream,t,day,storm,shade);
   return c+uEffects.w*.38;
 }
 
