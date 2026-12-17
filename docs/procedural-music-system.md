@@ -46,8 +46,6 @@ Write an eight-bar melody and a four-bar response for each world in `src/config/
 
 Each visit owns its layers. Daylight opens the pad filter, dawn brings out the lead, night brings out the reply and storms strengthen the bass. Encounters lift both voices. When the driving HUD goes idle, four seconds of music lead into an eight-second fade. The sequencer keeps time without scheduling silent notes. Existing tails decay naturally. Movement or a story event brings the mix back without restarting the phrase. Boarding plays the five-note opening contour in the planet’s mode. Music, speech and environmental effects keep separate volume controls.
 
-Most boss melodies drop an octave into synthesized brass over a low bowed pulse. The twin exchange and the migration keep their lighter voices. Phase accents sound the boss tonic and octave alongside the warning effect.
-
 The 14 surface conversations (28 lines) and four lines in *The first lamp* use the existing radio mixer and the local voice volume setting.
 
 Approaching a weather front pans the local chord towards its centre. Panning falls back to the regular music bus where stereo positioning is unavailable. At the final crossing, the surviving crews contribute notes in sequence. Both follow the existing music volume and pause settings. The roll call uses the selected radio setting and caption text remains available when voice playback fails.

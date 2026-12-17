@@ -169,9 +169,8 @@ describe('music key', () => {
     for (const level of LEVELS) {
       for (const track of [level.music.stage, level.music.boss]) {
         const leadRootHz = track.rootHz * Math.pow(2, track.lead?.octaveShift ?? 0);
-        const floor = track.lead?.timbre === 'brass' ? 165 : 330;
-        expect(leadRootHz).toBeGreaterThanOrEqual(floor);
-        expect(leadRootHz).toBeLessThan(floor * 2);
+        expect(leadRootHz).toBeGreaterThanOrEqual(330);
+        expect(leadRootHz).toBeLessThan(660);
         expect(track.lead?.octaveShift ?? 0).toBeGreaterThan(track.pulse?.octaveShift ?? 0);
       }
     }

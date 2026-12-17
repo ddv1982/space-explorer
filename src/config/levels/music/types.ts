@@ -127,8 +127,7 @@ export interface ProceduralMusicIntentConfig {
 
 export interface ProceduralMusicLayerConfig {
   waveform: MusicWaveform;
-  timbre?:
-    'bell' | 'signal' | 'reed' | 'mist' | 'felt' | 'glass' | 'harp' | 'choir' | 'cello' | 'flute' | 'brass' | 'warm';
+  timbre?: 'bell' | 'signal' | 'reed' | 'mist' | 'felt' | 'glass' | 'harp' | 'choir' | 'cello' | 'flute' | 'warm';
   pattern: MusicStep[];
   gain: number;
   durationSteps: number;

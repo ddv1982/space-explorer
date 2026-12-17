@@ -348,10 +348,7 @@ export class Battlefield {
         if (this.s.campaign && boss.phase > this.phase) {
           this.phase = boss.phase;
           this.s.effectsManager.pulseLight(boss.x, boss.y, 0xff9868, 270, 1.25, 490);
-          // Answer the alarm at the boss tonic, then close in as its hull breaks.
-          const root = 12 * Math.log2(this.config.music.boss.rootHz / 440);
-          audioManager.playDiscoveryNote(root, 0.85, 0, 'triangle');
-          audioManager.playDiscoveryNote(root + 12, 0.54, this.phase > 2 ? 0.16 : 0.32, 'triangle');
+          audioManager.playDiscoveryNote(-12 + this.phase, 0.6, 0, 'triangle');
           for (const b of incoming) if (b.active && near(b, boss, 135)) b.kill();
         }
         this.terrain.update(dt, this.drawInk(), this.ships, shots, incoming, boss.phase);
