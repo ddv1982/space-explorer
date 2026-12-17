@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { animateWing, creature } from './wildlife';
+import { animateWing, creature, submerge } from './wildlife';
 import { trails } from '@/config/trails';
 import { filmImage } from '@/systems/flight/filmSprites';
 import type { Light } from './light';
@@ -128,6 +128,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       s.setPosition(x * w, y * h)
         .setDisplaySize(size * span, size * span * ratio)
         .setAlpha(opacity);
+      if (ice) submerge(s, light, 0.25 + 0.22 * i + 0.12 * Math.sin(t * 0.7 + i));
     });
   };
 }

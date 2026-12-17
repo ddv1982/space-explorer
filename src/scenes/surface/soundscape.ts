@@ -61,7 +61,8 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
   const rumble = world.vehicle === 'Atlas';
   const base = rumble ? 33 : world.vehicle === 'Flight' ? 104 : rover.spec.lift ? 83 : 48;
   const bird = voice(2800, 'sine');
-  let next = 0;
+  let next = 0,
+    thunder = 0;
   let ridge = Math.floor(rover.travel / 320);
   return {
     idle() {
@@ -69,6 +70,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       bird(0, 400);
       crossing(0, 60);
       next = 0;
+      thunder = 0;
     },
     update(light: Light) {
       const now = ctx.currentTime;
@@ -76,6 +78,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
       const pass = light.inside || journey.onTrail;
+      thunder = pass ? 0 : Math.max(light.flash, thunder * 0.92);
       const column = Math.floor(rover.travel / 320);
       if (world.event === 'choir' && column !== ridge) {
         ridge = column;
@@ -104,9 +107,9 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       echo.gain.setTargetAtTime(pass ? 0.58 : 0.035, now, 0.17);
       wind(pass ? 0.045 : 0.13 * air, 235 + 1250 * air + 440 * speed, Math.sin(now * 0.25) * 0.21);
       local(
-        (0.04 + 0.17 * proximity) * (volcano ? 1 + light.surge : 1),
-        volcano ? 108 : sea ? 2300 + speed * 900 : works ? 320 : 600,
-        dx
+        (0.04 + 0.17 * proximity) * (volcano ? 1 + light.surge : 1) + thunder * 0.57,
+        thunder > 0.05 ? 125 + thunder * 70 : volcano ? 108 : sea ? 2300 + speed * 900 : works ? 320 : 600,
+        thunder > 0.05 && light.cyclone ? light.eyeX * 2 - 1 : dx
       );
       drive(
         speed * (rumble ? 0.047 : 0.038) + rover.impact * 0.085,

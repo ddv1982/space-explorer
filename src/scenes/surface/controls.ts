@@ -13,7 +13,22 @@ export function controls(
   act: (action: Action) => void
 ) {
   const flying = vehicles[vehicle].lift > 0;
-  const held = new Set<string>();
+  // A keyboard alias, a focused button and every captured pointer own
+  // separate holds. Only the last release turns the light off.
+  const held = new Map<string, string>();
+  const buttons = new Map<string, HTMLButtonElement>();
+  function press(token: string, code: string) {
+    if (held.has(token) || !buttons.has(code)) return;
+    held.set(token, code);
+    buttons.get(code)?.toggleAttribute('data-held', true);
+  }
+  function release(token: string) {
+    const code = held.get(token);
+    if (!code) return;
+    held.delete(token);
+    for (const other of held.values()) if (other === code) return;
+    buttons.get(code)?.removeAttribute('data-held');
+  }
   let steer: ((dx: number) => void) | undefined;
   let idle = 0;
   function wake() {
@@ -38,6 +53,11 @@ export function controls(
     button.append(h('kbd', { 'aria-hidden': 'true' }, key));
     return button;
   }
+  const recall = shortcut(
+    key('Recall', () => act('recall')),
+    'R'
+  );
+  const photo = key('Photo', () => act('photo'));
   const top = h(
     'div',
     { className: 'field__top' },
@@ -46,12 +66,9 @@ export function controls(
       'div',
       { className: 'field__actions' },
       time,
-      key('Photo', () => act('photo')),
+      photo,
       key('Pause', () => act('pause')),
-      shortcut(
-        key('Recall', () => act('recall')),
-        'R'
-      )
+      recall
     )
   );
   const nav = h('span', { className: 'field__bearing' });
@@ -65,12 +82,14 @@ export function controls(
   let timer: number | undefined;
   function cancel() {
     window.clearTimeout(timer);
+    action.removeAttribute('data-held');
     pending = '';
     gauge.hidden = true;
   }
   function begin(token: string) {
     if (pending) return;
     pending = token;
+    action.toggleAttribute('data-held', true);
     gauge.hidden = false;
     swept = false;
     timer = window.setTimeout(() => {
@@ -87,35 +106,40 @@ export function controls(
     actionKey
   );
   action.onclick = (e) => {
+    if (pending) return;
     if (!swept || !e.detail) act('scan');
     swept = false;
   };
   action.onpointerdown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pending) return;
     action.setPointerCapture(e.pointerId);
-    begin('pointer');
+    begin('pointer' + e.pointerId);
   };
-  action.onpointerup = action.onpointercancel = () => {
-    if (pending === 'pointer') cancel();
-  };
+  action.onlostpointercapture =
+    action.onpointerup =
+    action.onpointercancel =
+      (e) => {
+        if (pending === 'pointer' + e.pointerId) cancel();
+      };
   action.oncontextmenu = (e) => e.preventDefault();
   action.title = 'Tap to interact · Hold to scan the landscape';
   function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
     button.setAttribute('aria-label', label);
+    buttons.set(code, button);
     button.onpointerdown = (e) => {
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
-      held.add(code);
+      press('pointer' + e.pointerId, code);
     };
-    button.onlostpointercapture = () => held.delete(code);
+    button.onlostpointercapture = (e) => release('pointer' + e.pointerId);
     button.onkeydown = (e) => {
-      if (e.code === 'Space' || e.code === 'Enter') held.add(code);
+      if (e.code === 'Space' || e.code === 'Enter') press('focus' + e.code, code);
     };
-    button.onkeyup = (event) => {
-      if (event.code === 'Space' || event.code === 'Enter') held.delete(code);
+    button.onblur = () => {
+      release('focusSpace');
+      release('focusEnter');
     };
-    button.onblur = () => held.delete(code);
     return shortcut(button, hotkey);
   }
   const moving = h(
@@ -162,6 +186,13 @@ export function controls(
     ArrowUp: 'Lift',
     Space: 'Boost',
   };
+  const taps: Record<string, [Action, HTMLElement?]> = {
+    KeyX: ['trail', trail],
+    KeyJ: ['journal'],
+    KeyT: ['clock', time],
+    KeyP: ['photo', photo],
+    KeyR: ['recall', recall],
+  };
   function down(event: KeyboardEvent) {
     if (layer.querySelector('dialog[open]')) return;
     if (event.code === 'Escape') {
@@ -179,19 +210,23 @@ export function controls(
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))
         return;
       event.preventDefault();
-      held.add(event.code);
+      if (!hud.hidden && !hud.inert && !event.repeat) press(event.code, code);
     } else if (!event.repeat) {
-      if ((event.code === 'KeyE' || event.code === 'KeyF') && skip.hidden) begin(event.code);
-      if (event.code === 'KeyX') act('trail');
-      if (event.code === 'KeyJ') act('journal');
-      if (event.code === 'KeyR') act('recall');
-      if (event.code === 'KeyP') act('photo');
-      if (event.code === 'KeyT') act('clock');
+      const tap = taps[event.code];
+      if (tap) {
+        if (!hud.hidden && !hud.inert) {
+          const button = tap[1] ?? telemetry.querySelector('button');
+          button?.animate([{ filter: 'brightness(1.65)' }, { filter: 'none' }], { duration: 175 });
+        }
+        act(tap[0]);
+      }
+      if ((event.code === 'KeyE' || event.code === 'KeyF') && !hud.hidden && !hud.inert) begin(event.code);
       if (event.code === 'Enter' && !skip.hidden && !(event.target instanceof HTMLButtonElement)) act('skip');
     }
   }
   function up(event: KeyboardEvent) {
-    held.delete(event.code);
+    release(event.code);
+    release('focus' + event.code);
     if (pending === event.code) {
       cancel();
       if (!swept) act('scan');
@@ -199,6 +234,7 @@ export function controls(
     }
   }
   const clear = () => {
+    for (const button of buttons.values()) button.removeAttribute('data-held');
     held.clear();
     cancel();
   };
@@ -230,6 +266,7 @@ export function controls(
     rest(dt: number, quiet: boolean) {
       if (
         !quiet ||
+        pending ||
         held.size ||
         (hud.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))
       )
@@ -245,8 +282,8 @@ export function controls(
         right = false;
       input.brake = input.boost = false;
       input.lift = 0;
-      for (const token of held) {
-        switch (codes[token] ?? token) {
+      for (const code of held.values()) {
+        switch (code) {
           case 'Left':
             left = true;
             break;

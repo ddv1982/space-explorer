@@ -67,10 +67,11 @@ function decodeDataUrl(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
-function encodeWebp(input: string, output: string, lossless: boolean, quality = '90'): void {
+function encodeWebp(input: string, output: string, lossless: boolean, quality = '90', crop?: number): void {
   const args = lossless
     ? ['cwebp', '-quiet', '-lossless', '-m', '6', '-q', '100', '-exact', input, '-o', output]
     : ['cwebp', '-quiet', '-m', '6', '-q', quality, '-alpha_q', '100', input, '-o', output];
+  if (crop !== undefined) args.splice(2, 0, '-crop', String(512 * crop), '0', '512', '320');
   const result = Bun.spawnSync(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString() || `cwebp failed for ${input}`);
 }
@@ -214,12 +215,15 @@ if (import.meta.main) {
           pose: 'variant' as const,
           maxBankDeg: 0,
         },
-        density: 6.4,
+        density: 12.8,
       });
       if (!result.borderClear) throw new Error('Surface flight art touches frame border');
       const png = join(SOURCE_DIRECTORY, '_preview-profiles.png');
       writeFileSync(png, decodeDataUrl(result.albedo));
-      encodeWebp(png, 'public/assets/surfaces/profiles.webp', false, '94');
+      // A landing only needs the selected hull, even on a nine-ship save.
+      SHIP_HULL_IDS.forEach((hull, i) =>
+        encodeWebp(png, 'public/assets/surfaces/profile-' + hull + '.webp', false, '91', i)
+      );
     } else if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [
         ['passage', 40, 4],

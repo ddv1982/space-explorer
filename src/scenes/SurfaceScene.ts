@@ -99,7 +99,7 @@ interface Entry {
 const skyAssets = ['surface-air', 'surface-flow'];
 // Request only the sheets used by this visit. A journal thumbnail is a
 // separate DOM image and never needs a GPU texture in the scene.
-function requiredAssets(world: Surface, feature?: AtlasFeature) {
+function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature) {
   if (feature === 'home' || feature === 'origin') return skyAssets;
   if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
   const plan = trails[world.event];
@@ -107,7 +107,8 @@ function requiredAssets(world: Surface, feature?: AtlasFeature) {
   if (world.event === 'gravity') sheets.push('surface-stone');
   if (world.event === 'sails') sheets.push('surface-monuments');
   if (!feature) {
-    sheets.push('surface-vehicle', 'surface-basalt');
+    sheets.push('profile-' + hull, 'surface-basalt');
+    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle');
     if (world.event === 'beacon') sheets.push('surface-wreck');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
@@ -168,13 +169,14 @@ export class SurfaceScene extends Phaser.Scene {
     const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
     this.layer?.append(loading);
     const world = surfaces[this.level - 1];
-    this.assets = requiredAssets(world, this.feature);
+    this.assets = requiredAssets(world, this.hull, this.feature);
     this.release = [
       ...this.assets,
       'surface-species',
       'surface-viaduct',
       'surface-ground',
       'surface-wheel',
+      'surface-hold',
       'passage',
       'harbour',
       'passage-' + this.hull,
@@ -208,12 +210,10 @@ export class SurfaceScene extends Phaser.Scene {
       this.release.push('surface-normal');
       this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
     }
-    const air = vehicles[world.vehicle].lift > 0;
-    this.load.spritesheet(
-      'surface-vehicle',
-      air ? '/assets/surfaces/profiles.webp' : '/assets/surfaces/rovers.webp',
-      air ? { frameWidth: 256, frameHeight: 160 } : { frameWidth: 400, frameHeight: 400 }
-    );
+    const profile = 'profile-' + this.hull;
+    this.load.image(profile, '/assets/surfaces/' + profile + '.webp');
+    if (!vehicles[world.vehicle].lift)
+      this.load.spritesheet('surface-vehicle', '/assets/surfaces/rovers.webp', { frameWidth: 400, frameHeight: 400 });
   }
   create(entry: Entry) {
     const layer = this.layer!;

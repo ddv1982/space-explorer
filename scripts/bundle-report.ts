@@ -14,12 +14,12 @@ const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2040;
+const DEFAULT_MAX_TOTAL_JS_KB = 2052;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 52;
-const SURFACE_RAW_KB = 126;
+const SURFACE_GZIP_KB = 58;
+const SURFACE_RAW_KB = 138;
 
 interface BundleArgs {
   check: boolean;

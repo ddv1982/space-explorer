@@ -13,9 +13,11 @@ export function resolveVisitAction(mode: Visit['mode'], action: Action) {
     case 'show':
       return skip ? 'endShow' : undefined;
     case 'landing':
-      return skip ? 'land' : undefined;
-    case 'film':
     case 'recall':
+      if (action === 'pause' || action === 'photo') return 'toggleFlight';
+      if (action === 'skip') return mode === 'landing' ? 'land' : 'finish';
+      return;
+    case 'film':
       return skip ? 'finish' : undefined;
     case 'hidden':
       return 'restore';

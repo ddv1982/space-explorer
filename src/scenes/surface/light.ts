@@ -51,6 +51,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const stream = coastline(scene, level, dome, landing);
   window.addEventListener('online', stream.reconnect);
   dome.once(Phaser.GameObjects.Events.DESTROY, () => window.removeEventListener('online', stream.reconnect));
+  const turn = [0, 0],
+    eyes = [0.455, 0.192, 0.502, 0.286];
+  let previous = 0;
   const motion = waterMotion[world.event];
   const water = [0, 0, motion[3], Number(hasRain(world.event))];
   const effects = [0, 0, 0, 0];
@@ -97,6 +100,10 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     inside: false,
     weight,
     storm: 0,
+    eyeX: 0,
+    eyeY: 0,
+    cyclone: 0,
+    turn: 0,
     swell: 0,
     surge: 0,
     flash: 0,
@@ -193,6 +200,20 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     water[0] = motion[pair] * strength;
     water[1] = motion[(pair + 1) % 3] * strength;
     frame.swell = Phaser.Math.Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
+    if (world.event === 'leviathan') {
+      const dt = time - previous;
+      previous = time;
+      turn[0] += dt * (0.115 + 0.28 * climate[2]);
+      turn[1] += dt * (0.036 + 0.113 * climate[2]);
+      const first = weight(0, eyes[0]),
+        second = weight(1, eyes[2]);
+      const i = first > second ? 0 : 2;
+      frame.cyclone = Math.max(first, second);
+      frame.eyeX = (eyes[i] - view[2]) / view[0];
+      frame.eyeY = (eyes[i + 1] - view[3]) / view[1];
+      frame.turn = turn[0];
+      dome.setUniform('uEyes', eyes).setUniform('uTurn', turn);
+    }
     dome
       .setUniform('uWater', water)
       .setUniform('uMoment', moment)

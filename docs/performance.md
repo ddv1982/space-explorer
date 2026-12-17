@@ -144,3 +144,9 @@ On Apple M4 with Chrome and Metal at 1280 × 720, a paired sector 9 run (seed 1,
 Across 480 boosted frames each on Lumen Gate, Ilyra and Hive Lathe, p95 gaps in headless Chrome were 17.7, 17.6 and 17.7 ms. The previous release measured 17.8, 17.6 and 17.6 ms. Pause and Journal settled at zero draws on every visit. Returning to the Atlas left 12 buffers and two framebuffers each time.
 
 The 28 additional recordings use 921.73 KiB of a dedicated 960 KiB allowance, with a 48 KiB per-file limit. The distribution cap is 38,496 KiB, including 30,024 KiB for the base game. Total JS is capped at 2,040 KiB. The optional surface chunk uses 123.83 KiB raw and 51.38 KiB gzip against 126 and 52 KiB limits. The core JS limits remain 520 and 185 KiB.
+
+## Worlds in Motion (v27.1)
+
+A landing fetches a single 512 × 320 side profile (12.5–19.7 KiB) in place of the 65.9 KiB sheet of all nine hulls. The optional surface scene uses a 138 KiB raw and 58 KiB gzip allowance, and total JavaScript has a 2,052 KiB limit. Core, travel and overall distribution limits are unchanged.
+
+On Apple M4 with Chromium at 1280 × 720, a 480-frame boosted run per world measured p95 frame gaps of 17.6 ms on Mira Shoal, 17.7 ms on Lumen Gate and 17.8 ms on Vesper Nine. The corresponding v27.0 samples were 17.7, 17.9 and 17.6 ms. No boosted sample compiled a new program or exceeded 33 ms. Pause and Journal drew zero frames during the measured idle intervals. This is a desktop comparison at 60 Hz. High-refresh and physical mobile performance need separate measurements.

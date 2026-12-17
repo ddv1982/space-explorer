@@ -99,11 +99,24 @@ void main(){
     sky=mix(sky,c,uTrail.x);
   }
   if(uWeather.x>0.){
-    vec2 vapour=vec2(uv.x*uLight.w,uv.y+uWeather.x);
-    float grain=air(.33*vapour).r;
-    float cloud=.37+.29*grain+.21*sin(uv.x*11.+uv.y*8.+uWeather.x*9.)+.12*sin(uv.y*19.-uv.x*9.+sin(uv.x*42.));
-    float haze=smoothstep(.04,1.,uWeather.x)*(.92-.44*uv.y+.2*grain);
-    sky=mix(sky,mix(vec3(.13,.21,.33),vec3(.93,.79,.65),day*cloud),haze);
+    // A curved limb gives way to two cloud decks at different depths.
+    float entry=uWeather.x;
+    float horizon=.33+.22*entry+.095*d.x*d.x;
+    float altitude=uv.y-horizon;
+    float light=1./(1.+abs(altitude)*41.);
+    vec2 at=vec2(d.x,uv.y);
+    float t=1.-entry;
+    vec2 flow=air(at*.48+vec2(.17*t,.28*t)).rg;
+    float cloud=air(at*vec2(.55,.93)-vec2(.33*t,.51*t)+flow*.16).r;
+    float wisps=air(at*vec2(1.3,1.81)+vec2(.37*t,.74*t)+.21*flow).g;
+    vec3 tint=mix(vec3(.12,.22,.38),vec3(.75,.88,1.),day);
+    if(uTrail.y==WORLD_EMBERS||uTrail.y==WORLD_BEACON)tint*=vec3(1.32,.71,.52);
+    vec3 space=vec3(.004,.01,.036)+light*tint*.8;
+    space+=smoothstep(.84,1.,air(at*2.7).b)*.62;
+    vec3 band=mix(.26*sky,tint,smoothstep(.22,.96,cloud*.81+wisps*.47));
+    band+=light*vec3(.55,.75,1.);
+    vec3 entrySky=mix(band,space,smoothstep(-.02,.024,altitude)*smoothstep(.65,.95,entry));
+    sky=mix(sky,entrySky,smoothstep(.0,.68,entry+.25*(cloud-.5)*entry));
   }
   if(uSweep>0.){
     float sweep=mix(.42,.12,abs(uv.x-.5))*uSweep;
