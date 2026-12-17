@@ -98,7 +98,7 @@ describe('music key', () => {
     }
   });
 
-  test('a parked visit stops scheduling notes and wakes on a discovery without changing the combat track', () => {
+  test('a parked visit keeps the score audible and swells on a discovery without changing the combat track', () => {
     const stage = LEVELS[1].music.stage,
       gain = stage.masterGain;
     const music = surfaceScore(stage, surfaces[1]);
@@ -107,10 +107,11 @@ describe('music key', () => {
     const out = { ctx, dry: {} as AudioNode, space: {} as AudioNode, getNoiseBuffer: () => null };
     music.update(15, night, true, false);
     scheduleTrackStep(out, music.track, 0, 0, 0.35);
-    expect(pitches).toHaveLength(0);
-    music.update(1, night, true, true);
-    scheduleTrackStep(out, music.track, 14, 4, 0.75);
     expect(pitches.length).toBeGreaterThan(0);
+    const quiet = music.track.masterGain;
+    expect(quiet).toBeGreaterThan(0);
+    music.update(1, night, true, true);
+    expect(music.track.masterGain).toBeGreaterThan(quiet);
     expect(stage.masterGain).toBe(gain);
   });
 

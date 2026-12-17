@@ -18,6 +18,7 @@ describe('surface exploration', () => {
     expect(new Set(surfaces.map((s) => s.vehicle)).size).toBe(Object.keys(vehicles).length);
     for (const [i, world] of surfaces.entries()) {
       const level = i + 1;
+      expect(await Bun.file('public/assets/landscape/' + world.event + '.mp3').exists()).toBe(true);
       expect(await Bun.file('public/assets/regions/flow-' + level + '.webp').exists()).toBe(true);
       for (const row of [0, 1, 2]) expect(await Bun.file('public' + plateUrl(level, row)).exists()).toBe(true);
       for (const line of [world.line, world.reply])

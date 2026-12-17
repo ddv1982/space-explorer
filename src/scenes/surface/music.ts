@@ -72,7 +72,7 @@ export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface) 
       const { day, dusk, storm, hour } = light;
       const dawn = hour < 12 ? dusk : 0;
       rest = idle && !swell ? Math.min(12, rest + dt) : Math.max(0, rest - 12 * dt);
-      track.masterGain = 0.8 * Math.min(1, (12 - rest) / 8);
+      track.masterGain = 0.8 * (1 - (0.54 * Math.max(0, rest - 4)) / 8);
       bass.gain = 0.041 + 0.022 * storm;
       pad.filterHz = 580 + 460 * day + 380 * dawn;
       pad.gain = 0.01 + 0.003 * day + 0.003 * dusk + 0.003 * Number(swell);

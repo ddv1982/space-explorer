@@ -174,3 +174,11 @@ Local Chrome on Apple M4 with Metal, 1280 × 720, 480 boosted frames per planet,
 | Vesper Nine | 17.5 ms | 17.6 ms |
 
 The v27.2 Mira Shoal sample included one 105 ms stall without a shader compile or upload. No v27.3 boosted sample exceeded 33 ms or compiled a shader. Pause and Journal settled at zero draws on both builds. These short desktop samples show comparable pacing. They cannot establish sustained high-refresh performance or thermal behaviour on phones.
+
+## The Sound of Worlds (v28.0.0)
+
+The environment clips total 1,251.31 KiB on disk. They have a separate 1,280 KiB allowance with an 80 KiB limit per clip. Opening the Atlas requests none. A landing requests the current world (75 KiB), thunder (54 KiB) and rain (75 KiB) on wet worlds only. The hangar loop belongs to refit. The visit releases its sources on exit. The mixer updates at most once per 80 ms while driving.
+
+Total JavaScript grew from 2,051.61 to 2,056.17 KiB. The total limit is 2,058 KiB and the surface gzip limit is 60 KiB. The core, raw surface, film and travel caps are unchanged. The production build measured 137.75 KiB raw and 59.08 KiB gzip for the playable surface path.
+
+On Apple M4 with Chrome and Metal at 1280 × 720, the p95 frame gap was 17.7 ms on each of Mira Shoal, Lumen Gate and Vesper Nine over 480 boosted frames per planet. No boosted frame exceeded 22 ms or compiled a shader. Pause and Journal settled at zero draws. These are short desktop samples with no physical phone or 120 Hz measurements.

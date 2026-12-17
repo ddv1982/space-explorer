@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [28.0.0] - 2026-12-17
+
+### The Sound of Worlds
+
+- Hear docking clamps engage as your ship enters the station. The refit bay settles into a quiet hum before the clamps release and the engines ignite.
+- Listen for the landing gear, suspension and ramp as your vehicle rolls out. Acceleration and boost stand out against quieter cruising on all four vehicles.
+- Explore 14 planetary soundscapes across 42 regions. Rain, ice, surf, machinery and wildlife follow local conditions. Thunder rolls in from the strike, even with visual flashes disabled.
+- Adjust engines and environment separately in Settings. Existing effects preferences carry over. The planetary score stays audible while parked, and background sounds ease back during dialogue.
+
 ## [27.3.0] - 2026-12-17
 
 ### Clear for Landing
