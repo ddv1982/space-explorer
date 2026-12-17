@@ -2,8 +2,8 @@ import { surfaceShaders } from '@/config/surfaceShaders';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
-import { circumference, landings, offsetTo } from '@/systems/exploration/survey';
-import { scenery, terrain } from '@/systems/exploration/terrain';
+import { circumference, landings } from '@/systems/exploration/survey';
+import { terrain } from '@/systems/exploration/terrain';
 import { relief } from './relief';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { getVisualQualityProfile } from '@/config/visualQuality';
@@ -60,7 +60,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
-    water = [0, 0];
+    water = [0, 0, Number(world.event === 'leviathan')];
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
     if (ceiling === 0) {
       floor.setVisible(false);
@@ -105,51 +105,13 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
 }
 export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const { world } = rover;
-  const skimming = world.vehicle === 'Skimming';
-
-  const pads = [...sites, ...landings];
-  const plants = scenery(world);
-  if (!skimming && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3) {
-    return relief(scene, rover, plants, pads);
-  }
+  if (world.vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low' && runtimePerformanceBudget.pressure < 3)
+    return relief(scene, rover, [...sites, ...landings]);
   const draw = rockFace(scene, rover);
   const projection = { left: 0, base: 0, z: 0 };
-  let lastWidth = 0,
-    lastDay = NaN;
-  const props = plants.map(({ x, size, tile }) => {
-    const support = terrain(world, x);
-    const sprite = scene.add
-      .image(0, 0, 'surface-scenery', tile)
-      .setOrigin(0.5, skimming ? 0.75 : 0.91)
-      .setDepth(0)
-      .setTint(0xb7cbe3);
-    return { sprite, x, y: support, size, weight: 0.7 + 0.3 * Math.sin(x) };
-  });
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     draw(left, base, z, light, deploy);
     light.coverGround(Math.min(1, (base + 130 * z) / scene.scale.height));
-    if (
-      projection.left === left &&
-      projection.base === base &&
-      projection.z === z &&
-      lastWidth === scene.scale.width &&
-      lastDay === light.day &&
-      !light.breeze
-    )
-      return projection;
-    lastWidth = scene.scale.width;
-    lastDay = light.day;
-    const span = scene.scale.width / z;
-    for (const { sprite, x, y, size, weight } of props) {
-      const offset = offsetTo(left, x);
-      sprite.setVisible(offset >= -size && offset <= span + size);
-      if (sprite.visible)
-        sprite
-          .setAlpha((0.38 + 0.44 * light.day) * Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, x)), 28, 150))
-          .setPosition(offset * z, base - y * z)
-          .setRotation(light.breeze * weight)
-          .setDisplaySize(size * z, size * z);
-    }
     projection.left = left;
     projection.base = base;
     projection.z = z;

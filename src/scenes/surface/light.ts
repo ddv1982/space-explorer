@@ -8,9 +8,6 @@ import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
 import { hasRain, surfaceDetail, type Conditions } from './climate';
 
-export function hasFoliage(world: Surface) {
-  return world.event === 'garden' || world.event === 'shoal';
-}
 export interface LandscapeState {
   conditions?: Conditions;
   restore?: number;
@@ -26,7 +23,6 @@ const calmSky: LandscapeState = {};
 
 export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const level = surfaces.indexOf(world) + 1;
-  const foliage = hasFoliage(world);
   const viewpoint = sights[world.event][0][0];
   const subject = world.event === 'shoal' ? 0.21 : world.event === 'suns' ? 0.527 : 0.5;
   const lava = world.event === 'embers';
@@ -92,7 +88,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     hour: 0,
     sun: 0,
     shade: 1,
-    breeze: 0,
     day: 0,
     dusk: 0,
     view,
@@ -187,8 +182,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const wind = time * 0.24 + level;
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
     frame.shade = 1 - 0.34 * eclipse - (0.19 + 0.15 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
-    frame.breeze =
-      foliage && time ? (0.023 + 0.037 * climate[2]) * (Math.sin(time * 1.83) + 0.33 * Math.sin(time * 4.1)) : 0;
     effects[0] = frame.shade;
     effects[1] = surge;
     effects[2] = Number(repaired);

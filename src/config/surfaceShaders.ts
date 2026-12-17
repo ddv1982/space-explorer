@@ -22,7 +22,7 @@ uniform vec4 uPatch;
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
 uniform float uShade;
-uniform vec2 uWater; // wake, swell
+uniform vec3 uWater; // wake, swell, ice shelf
 uniform vec4 uLamp;
 uniform vec4 uDay;
 uniform vec4 uRock; // bedrock colour and water material flag
@@ -63,6 +63,16 @@ void main(){
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     // Break the specular headlight path into travelling crests.
     c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
+    // Fine seams stay fixed in world space. Only the light travels
+    // under the ice. Integral harmonics keep the return crossing seamless.
+    if(uWater.z>0. && depth<88.){
+      float arc=p.x*(6.2831853/uStrip.y);
+      float vein=abs(fract(arc*(37./6.2831853)+.19*sin(83.*arc)+depth*.003+grain*.14)-.5);
+      float split=1.-smoothstep(.0,.009,vein);
+      float pulse=.5+.5*cos(31.*arc-uTime*.62+grain);
+      float reach=smoothstep(.0,8.,depth)*(1.-smoothstep(8.,88.,depth));
+      c+=vec3(.23,.66,.85)*split*reach*(.04+.15*pulse+.13*cone);
+    }
     if(uWater.x>.005 && d<0.){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
@@ -89,18 +99,26 @@ uniform sampler2D uStone;
 uniform vec4 uCell;    // Atlas column, row from bottom, baseline and display span
 uniform vec4 uLight;   // Daylight, twilight, sun offset and restored flag
 uniform vec4 uLamp;    // Offset from headlight, direction and deployment
+uniform vec4 uGround; // local slope, opacity, lightning and crystal material
 uniform vec4 uSoil;    // Local bedrock colour and half-width of footing
 void main(){
   vec2 uv=outTexCoord;
-  vec4 art=texture2D(uArt,(uCell.xy+clamp(uv,.002,.998))/vec2(3.,2.));
+  // Only the root follows the slope. The crown remains upright.
+  float grade=(uv.x-.5)*uGround.x;
+  vec2 root=uv-vec2(0.,grade*(1.-smoothstep(.0,.32,uv.y-uCell.z)));
+  vec2 grid=uGround.w>0.?vec2(1.):vec2(3.,2.);
+  vec4 art=texture2D(uArt,(uCell.xy+clamp(root,.002,.998))/grid);
+  if(root.y<0.)art=vec4(0.);
   vec2 p=vec2(uv.x-.5,uv.y-uCell.z)*uCell.w;
-  if(art.a==0. && abs(p.y+1.)>=12.) discard;
+  float height=p.y-grade*uCell.w;
+  if(art.a==0. && abs(height+1.)>=12.) discard;
   float day=uLight.x;
   float dusk=uLight.y;
   float side=uLight.z*(uv.x-.5);
   vec3 sky=mix(vec3(.20,.33,.54),vec3(.99,1.,1.),day);
   sky=mix(sky,vec3(1.,.62,.45),dusk*(.42+side));
   sky*=.84+.23*uv.y+side*.36;
+  sky+=uGround.z*vec3(.18,.24,.31);
   vec2 ray=p+uLamp.xy;
   float d=max(0.,ray.x*uLamp.z);
   float beam=smoothstep(0.,18.,d)*(1.-smoothstep(70.,196.,d))*uLamp.w;
@@ -109,18 +127,23 @@ void main(){
   float hot=abs(art.g-art.r);
   float emit=smoothstep(.22,.62,hot)*smoothstep(.58,.93,max(art.g,art.r));
   vec3 c=art.rgb*(light+emit*(1.-day)*.7);
-  c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
+  if(uGround.w>0.){
+    float facets=smoothstep(.04,.31,art.b-art.g);
+    c*=mix(vec3(.44,.45,.66),vec3(.83,.88,1.),smoothstep(.0,.23,root.y-uCell.z));
+    c+=facets*(.08+.68*uLight.w)*art.rgb*vec3(.66,.93,1.);
+  }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
   float edge=abs(p.x)/uSoil.w;
-  float shade=(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(p.y+1.)));
-  float contact=exp(-abs(p.y+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
+  float shade=(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
+  float contact=exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
   c*=1.-.39*contact;
   c+=art.rgb*vec3(.09,.14,.18)*uv.y*(1.-day);
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;
-  float lip=(1.-smoothstep(rock*13.-4.,rock*13.,p.y))*shade;
+  float lip=(1.-smoothstep(rock*13.-4.,rock*13.,height))*shade;
   vec3 soil=(uSoil.rgb+.10)*(.35+rock*2.)*light;
+  if(uGround.w>0.)soil+=vec3(.12,.06,.33)*uLight.w;
   vec4 base=vec4(soil*lip*(1.-.52*contact),lip);
   vec4 surface=vec4(c,art.a)+vec4(.008,.015,.025,1.)*shade*.76*(1.-art.a);
-  gl_FragColor=base+surface*(1.-base.a);
+  gl_FragColor=(base+surface*(1.-base.a))*uGround.y;
 }`;
 
 // Local coordinates are in road units. Invert the projected light ray at

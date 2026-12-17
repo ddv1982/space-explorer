@@ -10,26 +10,36 @@ import type { Light } from './light';
 // cross a panorama seam without teleporting when the back plate changes.
 export function regionalLife(scene: Phaser.Scene, world: Surface) {
   const { event, colour } = world;
-  const bloom = event === 'nursery' || event === 'garden' || event === 'shoal';
-  const drifting = event === 'migration' || event === 'leviathan';
+  const ice = event === 'leviathan';
+  const garden = event === 'garden';
+  const bloom = event === 'nursery' || garden || event === 'shoal';
+  const drifting = event === 'migration' || ice;
   const city = event === 'clock' || event === 'windows' || event === 'sails';
-  const stones = event === 'gravity' || event === 'embers';
+  const stone = event === 'gravity';
+  const ash = event === 'embers';
   const dust = event === 'beacon';
-  const count = drifting ? 3 : city ? 8 : stones ? 10 : 24;
+  const count = drifting ? 3 : city ? 8 : stone || ash ? 10 : 24;
   const particles = Array.from({ length: count }, (_, i) => {
     if (drifting)
       return creature(scene, -2)
         .setFlipX(true)
-        .setTint(event === 'leviathan' ? 0x082746 : 0xb6fff2);
+        .setTint(ice ? 0x082746 : 0xb6fff2);
     if (city)
       return filmImage(scene, 1, -2)
         .setAngle(i % 2 ? -87 : 87)
         .setTint(0xffcc89);
-    if (stones)
+    if (stone) return scene.add.image(0, 0, 'surface-stone').setDepth(-2).setTint(0x9b85cd);
+    if (ash)
       return scene.add
-        .image(0, 0, 'surface-scenery', 15)
+        .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+        .setBlendMode(1)
         .setDepth(-2)
-        .setTint(event === 'embers' ? 0xff7733 : 0x9b85cd);
+        .setTint(i % 2 ? 0xffab47 : 0xff5523);
+    if (garden && i % 3 === 0)
+      return scene.add
+        .image(0, 0, PARTICLE_ATLAS, PARTICLE.fire)
+        .setDepth(5)
+        .setTint(i % 2 ? 0xe5ac51 : 0xa7c773);
     return scene.add
       .image(0, 0, PARTICLE_ATLAS, dust ? PARTICLE.smoke : bloom ? PARTICLE.flare : PARTICLE.glow)
       .setDepth(bloom ? 5 : -2)
@@ -48,7 +58,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       s.setVisible(visible);
       if (!visible) return;
       const seed = i * 0.618;
-      const rate = drifting ? 0.023 : dust ? 0.063 : stones ? 0.098 : 0.051;
+      const rate = drifting ? 0.023 : dust ? 0.063 : stone || ash ? 0.098 : 0.051;
       const p = Phaser.Math.Wrap(t * rate + seed + travel * (0.00004 + 0.000009 * (i % 3)), 0, 1);
       const envelope = Math.sin(Math.PI * p);
       let x = p,
@@ -59,9 +69,11 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       if (drifting) {
         animateWing(s, t * trails[event].beat + seed);
         x = 1 - p;
-        y = (event === 'leviathan' ? 0.61 : 0.3) + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
+        y = (ice ? 0.61 : 0.3) + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
         size = (i ? 0.15 : 0.37) * (1 + 0.1 * Math.sin(t * 0.81));
-        opacity *= event === 'leviathan' ? 0.49 : 0.72;
+        // Tint the submerged pod with the water column. Deeper calves
+        // disappear gently into refraction instead of hitting the wave edge.
+        opacity *= ice ? (0.25 + day * 0.22) * (1 - Phaser.Math.SmoothStep(y, 0.63, 0.735)) : 0.72;
         ratio = 0.625;
       } else if (city) {
         x = (i % 2 ? 0.27 : 0.76) + 0.09 * Math.sin(i * 17);
@@ -73,13 +85,24 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         }
         size = 0.025 + 0.01 * (i % 4);
         opacity *= 0.84;
-      } else if (stones) {
-        const lift = event === 'gravity';
+      } else if (stone) {
         x = Phaser.Math.Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
-        y = lift ? 0.62 - p * 0.53 : 0.3 + p * p * 0.43;
-        size = (lift ? 0.025 : 0.009) + 0.026 * (seed % 1);
+        y = 0.62 - p * 0.53;
+        size = 0.025 + 0.026 * (seed % 1);
         s.setRotation(i + t * 0.48);
-        opacity *= lift ? 0.76 : surge * 0.94;
+        opacity *= 0.56 + 0.2 * day;
+      } else if (ash) {
+        x = Phaser.Math.Wrap(seed + 0.06 * Math.sin(i + 3 * p) + p * (0.12 + storm * 0.16), 0, 1);
+        y = 0.72 - p * (0.25 + 0.3 * (seed % 1));
+        size = 0.005 + 0.008 * (seed % 1);
+        opacity *= 0.34 + 0.59 * surge;
+      } else if (garden && i % 3 === 0) {
+        x = Phaser.Math.Wrap(seed + 0.06 * Math.sin(10 * p + i) + p * (0.18 + storm * 0.19), 0, 1);
+        y = p * 0.8;
+        size = 0.014 + 0.01 * (seed % 1);
+        ratio = 0.14 + 0.36 * Math.abs(Math.sin(t * 1.94 + i));
+        s.setRotation(Math.sin(10 * p + i) * 1.1);
+        opacity *= 0.3 + 0.46 * day * light.shade;
       } else if (dust) {
         y = 0.61 + 0.052 * Math.sin(seed * 39 + t * 0.7);
         size = 0.26 + 0.12 * Math.sin(seed * 45);

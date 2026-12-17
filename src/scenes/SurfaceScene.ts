@@ -102,12 +102,12 @@ function requiredAssets(world: Surface, feature?: AtlasFeature) {
   if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
   const plan = trails[world.event];
   const sheets = [...skyAssets];
-  if (world.event === 'gravity') sheets.push('surface-scenery');
+  if (world.event === 'gravity') sheets.push('surface-stone');
   if (world.event === 'sails') sheets.push('surface-monuments');
   if (!feature) {
     sheets.push('surface-vehicle', 'surface-basalt');
-    if (plan.verge !== undefined || world.event === 'beacon' || world.event === 'embers' || world.event === 'choir')
-      sheets.push('surface-scenery');
+    if (world.event === 'beacon') sheets.push('surface-wreck');
+    if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
       sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
   }
@@ -189,14 +189,15 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     if (this.assets === skyAssets) return;
-    for (const id of ['relics', 'monuments', 'scenery']) {
-      if (!this.assets.includes('surface-' + id)) continue;
-      const size = id === 'scenery' ? 256 : 320;
-      this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {
-        frameWidth: size,
-        frameHeight: size,
-      });
+    for (const id of ['relics', 'monuments']) {
+      if (this.assets.includes('surface-' + id))
+        this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {
+          frameWidth: 320,
+          frameHeight: 320,
+        });
     }
+    for (const id of ['stone', 'wreck', 'crystal'])
+      if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), { frameWidth: 256, frameHeight: 160 });
     if (this.feature) return;

@@ -1,4 +1,6 @@
-import type Phaser from 'phaser';
+import { groundedArt } from './landmarks';
+import type { Headlight } from './vehicle';
+import Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
 import type { Light } from './light';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -15,7 +17,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
   const buried = dust || event === 'dawn';
   const vessel = buried
     ? scene.add
-        .image(0, 0, dust ? 'surface-scenery' : 'transit', dust ? 5 : '0')
+        .image(0, 0, dust ? 'surface-wreck' : 'transit', dust ? undefined : '0')
         .setDepth(-0.6)
         .setAngle(dust ? 9 : 31)
     : undefined;
@@ -47,12 +49,30 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
   }
   // The choir needs three playable crystals. The last sail follows the
   // approach direction, while the distant fleet lights stay on the horizon.
-  const crystals =
+  function instrument(i: number, frame: 'crystal' | number, size: number) {
+    const draw = groundedArt(scene, rover.world, frame, size);
+    let x = NaN,
+      y = 0,
+      slope = 0;
+    return (left: number, base: number, z: number, sky: Light, lamp: Headlight, power: number, awake: boolean) => {
+      // Only a new approach from the opposite fork can move the sail.
+      const at = journey.stepX(i);
+      if (x !== at) {
+        x = at;
+        y = rover.surface(x);
+        slope = (rover.surface(x + 32) - rover.surface(x - 32)) / 64;
+      }
+      const charge =
+        awake || i < journey.stepsDone ? 1 : i === journey.stepsDone ? 0.48 + 0.23 * Math.cos(sky.time * 2.6) : 0;
+      draw((x - left) * z, base - y * z, z, sky, lamp, charge, power, slope);
+    };
+  }
+  const instruments =
     event === 'choir'
-      ? plan.steps.map(() => scene.add.image(0, 0, 'surface-scenery', 6).setOrigin(0.5, 0.91).setDepth(2.1))
-      : [];
-  const sail =
-    event === 'sails' ? scene.add.image(0, 0, 'surface-monuments', 3).setOrigin(0.5, 0.92).setDepth(2.2) : undefined;
+      ? plan.steps.map((_, i) => instrument(i, 'crystal', 104 + i * 14))
+      : event === 'sails'
+        ? [instrument(plan.steps.length - 1, 9, 126)]
+        : [];
   const replies =
     event === 'dawn'
       ? Array.from({ length: ports }, () =>
@@ -70,7 +90,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
       .setDepth(4)
       .setBlendMode(dust ? 0 : 1),
   }));
-  return (left: number, base: number, z: number, sky: Light, power: number, awake: boolean) => {
+  return (left: number, base: number, z: number, sky: Light, power: number, awake: boolean, lamp: Headlight) => {
     cracks
       ?.setVisible(power > 0)
       .setPosition((heart - left) * z, base)
@@ -89,26 +109,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
     }
     const goal = journey.goal;
     const gx = (goal - left) * z;
-    for (let i = 0; i < crystals.length; i++) {
-      const x = journey.stepX(i),
-        size = (104 + i * 14) * z;
-      const px = (x - left) * z;
-      crystals[i].setVisible(power > 0 && px > -size && px < w + size);
-      if (!crystals[i].visible) continue;
-      crystals[i]
-        .setPosition(px, base - rover.surface(x) * z)
-        .setDisplaySize(size, size)
-        .setTint(awake || i <= journey.stepsDone ? 0xffe6ff : 0x8378c2)
-        .setAlpha(power * 0.9);
-    }
-    if (sail) {
-      const x = journey.stepX(plan.steps.length - 1);
-      sail
-        .setPosition((x - left) * z, base - rover.surface(x) * z)
-        .setDisplaySize(111 * z, 132 * z)
-        .setTint(awake ? 0xffe692 : 0xd9ae71)
-        .setAlpha(power);
-    }
+    for (const draw of instruments) draw(left, base, z, sky, lamp, power, awake);
     for (let i = 0; i < replies.length; i++) {
       const u = (i + 0.5) / replies.length;
       replies[i]
@@ -158,8 +159,10 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
       vessel
         .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)
         .setDisplaySize((dust ? 488 : 320) * z, (dust ? 405 : 265) * z)
-        .setTint(dust ? 0xffd5a5 : 0xffe6ac)
-        .setAlpha(power * (0.47 + 0.4 * lift));
+        .setTint(
+          dust ? Phaser.Display.Color.GetColor(133 + 122 * sky.day, 151 + 62 * sky.day, 188 - 23 * sky.day) : 0xffe6ac
+        )
+        .setAlpha(power * (0.47 + 0.4 * lift) * (dust ? 0.6 + 0.4 * sky.shade : 1));
     }
   };
 }

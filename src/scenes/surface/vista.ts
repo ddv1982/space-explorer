@@ -123,10 +123,10 @@ export function surfaceVista(
     life(light, resonance, away);
     creatures(light, travel, away || resonance > 0 || (frontier.kind === 'flock' && power > 0.15));
     traffic(time, away || deploy < 1 || leaving, rover.travel, light.detail);
-    scenery(left, base, z, light, mask, inside);
     lookout(left, base, z, light, away || deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(left, base, z, time, deploy, boost, light, journey.inside, scanTime);
+    scenery(left, base, z, light, mask, inside, lamp);
     sites?.(left, base, z, light, lamp, mask, away);
     beacon(left, base, z, time, deploy === 1 && light.detail, away);
     // The carrier meets the pilot wherever recall was requested.

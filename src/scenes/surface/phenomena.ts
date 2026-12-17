@@ -34,7 +34,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
     const image = rays
       ? creature(scene, -2).setFlipX(true)
       : event === 'gravity'
-        ? scene.add.image(0, 0, 'surface-scenery', 15)
+        ? scene.add.image(0, 0, 'surface-stone')
         : event === 'sails'
           ? scene.add.image(0, 0, 'surface-monuments', 3).setCrop(0, 0, 320, 250)
           : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
