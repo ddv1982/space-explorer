@@ -1,3 +1,4 @@
+import { Landing, rampStart, rampEnd, rollStart, rollEnd } from '../src/systems/exploration/landing';
 import { plateUrl } from '../src/scenes/surface/plates';
 import { describe, expect, test } from 'bun:test';
 import { surfaces, vehicles } from '../src/config/surfaces';
@@ -42,6 +43,43 @@ describe('surface exploration', () => {
       });
     }
   });
+  test('the ramp stays connected during rollout and remains stowed during hillside retrieval', () => {
+    const rover = new Rover(surfaces[0], cargo([]));
+    const pose = new Landing(rover, 'vanguard');
+    for (const t of [rollStart, (rollStart + rollEnd) / 2, rollEnd]) {
+      pose.sample(t);
+      expect(pose.door).toBe(1);
+      expect(pose.ramp).toBe(1);
+      expect(pose.road(rampStart)).toBe(pose.floor);
+      expect(pose.road(rampEnd - 0.001)).toBeCloseTo(pose.pad, 2);
+    }
+    rover.relocate(2834);
+    pose.depart(false, false);
+    pose.sample(0.5);
+    expect(pose.ramp).toBe(0);
+    expect(pose.extension).toBe(0);
+    expect(pose.platform).toBeGreaterThan(Math.max(...rover.wheels));
+    expect(pose.lift).toBeGreaterThan(0);
+    expect(rover.travel).toBe(0);
+  });
+
+  test('docking uses direct flight or aligns the rover before extending the ramp', () => {
+    for (const world of surfaces) {
+      const rover = new Rover(world, cargo([]), 6100);
+      rover.relocate(6000);
+      const pose = new Landing(rover, 'vanguard');
+      pose.depart(true, false);
+      expect(pose.kind).toBe(rover.spec.lift ? 'flyout' : 'board');
+      if (rover.spec.lift) continue;
+      pose.sample(0.985);
+      expect(rover.x).toBeCloseTo(6050);
+      pose.sample(0.97);
+      expect(rover.x).toBe(rover.landing);
+      expect(pose.ramp).toBe(0);
+      expect(rover.travel).toBe(0);
+    }
+  });
+
   test('landing twice gives the same permanent sample once, even without storage', () => {
     logRegion(7, 3);
     logRegion(7, 3);
@@ -61,6 +99,8 @@ describe('surface exploration', () => {
       const rover = drive(hz);
       expect(rover.x).toBeCloseTo(reference.x, 3);
       expect(rover.y).toBeCloseTo(reference.y, 3);
+      expect(rover.suspension).toBeCloseTo(reference.suspension, 3);
+      expect(rover.pitch).toBeCloseTo(reference.pitch, 3);
     }
   });
 });

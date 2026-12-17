@@ -1,3 +1,4 @@
+import { steering } from './steering';
 import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h, releaseFocus } from '@/ui/dom';
 import { key } from './key';
@@ -13,22 +14,7 @@ export function controls(
   act: (action: Action) => void
 ) {
   const flying = vehicles[vehicle].lift > 0;
-  // A keyboard alias, a focused button and every captured pointer own
-  // separate holds. Only the last release turns the light off.
-  const held = new Map<string, string>();
-  const buttons = new Map<string, HTMLButtonElement>();
-  function press(token: string, code: string) {
-    if (held.has(token) || !buttons.has(code)) return;
-    held.set(token, code);
-    buttons.get(code)?.toggleAttribute('data-held', true);
-  }
-  function release(token: string) {
-    const code = held.get(token);
-    if (!code) return;
-    held.delete(token);
-    for (const other of held.values()) if (other === code) return;
-    buttons.get(code)?.removeAttribute('data-held');
-  }
+  const drive = steering();
   let steer: ((dx: number) => void) | undefined;
   let idle = 0;
   function wake() {
@@ -126,20 +112,7 @@ export function controls(
   function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
     button.setAttribute('aria-label', label);
-    buttons.set(code, button);
-    button.onpointerdown = (e) => {
-      e.preventDefault();
-      button.setPointerCapture(e.pointerId);
-      press('pointer' + e.pointerId, code);
-    };
-    button.onlostpointercapture = (e) => release('pointer' + e.pointerId);
-    button.onkeydown = (e) => {
-      if (e.code === 'Space' || e.code === 'Enter') press('focus' + e.code, code);
-    };
-    button.onblur = () => {
-      release('focusSpace');
-      release('focusEnter');
-    };
+    drive.bind(button, code);
     return shortcut(button, hotkey);
   }
   const moving = h(
@@ -175,17 +148,6 @@ export function controls(
   const note = h('div', { className: 'field__note', role: 'status' });
   const modal = h('div', { className: 'ui-modal', hidden: true });
   layer.append(hud, note, skip, modal);
-  const codes: Record<string, string> = {
-    ArrowLeft: 'Left',
-    KeyA: 'Left',
-    ArrowRight: 'Right',
-    KeyD: 'Right',
-    KeyS: 'Brake',
-    ArrowDown: 'Brake',
-    KeyW: 'Lift',
-    ArrowUp: 'Lift',
-    Space: 'Boost',
-  };
   const taps: Record<string, [Action, HTMLElement?]> = {
     KeyX: ['trail', trail],
     KeyJ: ['journal'],
@@ -200,7 +162,7 @@ export function controls(
       return;
     }
     if (!modal.hidden || event.altKey || event.metaKey || event.ctrlKey) return;
-    const code = codes[event.code];
+    const code = drive.code(event.code);
     if (code) {
       if (steer && (code === 'Left' || code === 'Right')) {
         event.preventDefault();
@@ -210,7 +172,7 @@ export function controls(
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))
         return;
       event.preventDefault();
-      if (!hud.hidden && !hud.inert && !event.repeat) press(event.code, code);
+      if (!hud.hidden && !hud.inert && !event.repeat) drive.press(event.code, code);
     } else if (!event.repeat) {
       const tap = taps[event.code];
       if (tap) {
@@ -225,8 +187,7 @@ export function controls(
     }
   }
   function up(event: KeyboardEvent) {
-    release(event.code);
-    release('focus' + event.code);
+    drive.release(event.code);
     if (pending === event.code) {
       cancel();
       if (!swept) act('scan');
@@ -234,8 +195,7 @@ export function controls(
     }
   }
   const clear = () => {
-    for (const button of buttons.values()) button.removeAttribute('data-held');
-    held.clear();
+    drive.clear();
     cancel();
   };
   hud.addEventListener('focusin', wake);
@@ -245,7 +205,7 @@ export function controls(
   window.addEventListener('blur', clear);
   window.addEventListener('keydown', down, true);
   window.addEventListener('keyup', up, true);
-  const input = { drive: 0, brake: false, boost: false, lift: 0 };
+
   return {
     steerWithKeys(fn: (dx: number) => void) {
       steer = fn;
@@ -267,7 +227,7 @@ export function controls(
       if (
         !quiet ||
         pending ||
-        held.size ||
+        drive.active ||
         (hud.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))
       )
         return wake();
@@ -277,34 +237,7 @@ export function controls(
     get idle() {
       return idle >= 4;
     },
-    read() {
-      let left = false,
-        right = false;
-      input.brake = input.boost = false;
-      input.lift = 0;
-      for (const code of held.values()) {
-        switch (code) {
-          case 'Left':
-            left = true;
-            break;
-          case 'Right':
-            right = true;
-            break;
-          case 'Brake':
-            input.brake = true;
-            break;
-          case 'Boost':
-            input.boost = true;
-            break;
-          case 'Lift':
-            input.lift = 1;
-            break;
-        }
-      }
-      input.drive = Number(right) - Number(left);
-      if (input.brake) input.lift = -1;
-      return input;
-    },
+    read: drive.read,
     destroy() {
       clear();
       hud.removeEventListener('focusin', wake);

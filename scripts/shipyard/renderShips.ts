@@ -1,4 +1,6 @@
 /// <reference types="bun" />
+import { paintGear } from './gear';
+import { gearFrames } from '../../src/config/undercarriage';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
@@ -205,6 +207,9 @@ if (import.meta.main) {
     const onlyIndex = process.argv.indexOf('--only');
     const only = onlyIndex >= 0 ? new Set((process.argv[onlyIndex + 1] ?? '').split(',').filter(Boolean)) : null;
     if (process.argv.includes('--profiles')) {
+      const parts = join(SOURCE_DIRECTORY, '_preview-gear.png');
+      writeFileSync(parts, decodeDataUrl(await page.evaluate(paintGear, gearFrames)));
+      encodeWebp(parts, 'public/assets/surfaces/gear.webp', false, '94');
       const result = await page.evaluate((request) => window.renderShipSheet(request), {
         spec: {
           key: 'profiles',
@@ -255,7 +260,7 @@ if (import.meta.main) {
         if (!result.borderClear) throw new Error('Passage art touches frame border');
         const png = join(SOURCE_DIRECTORY, file + '.png');
         writeFileSync(png, decodeDataUrl(result.albedo));
-        encodeWebp(png, 'public/assets/planets/' + file + '.webp', false);
+        encodeWebp(png, 'public/assets/planets/' + file + '.webp', false, file.startsWith('passage') ? '87' : '90');
       }
     } else if (process.argv.includes('--hangar')) await renderHangar(page, only);
     else if (process.argv.includes('--probe')) await renderProbe(page);

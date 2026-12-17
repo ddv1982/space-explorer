@@ -1,9 +1,9 @@
+import { rampOpen, rollStart, rollEnd, touchdown } from '@/systems/exploration/landing';
 import { audioManager } from '@/systems/AudioManager';
-import { touchdown } from '@/systems/exploration/landing';
 
 // Short envelopes are triggered by crossing a pose in either direction.
 // All sources use the effects bus and stop with the shot on a skip.
-export function flightSound(ground: boolean) {
+export function flightSound(ground: boolean, pickup = false) {
   const audio = audioManager.ambience();
   if (!audio) return;
   const { bus, noise } = audio,
@@ -51,6 +51,15 @@ export function flightSound(ground: boolean) {
     step(before: number, now: number) {
       const rising = now < before;
       const cross = (p: number) => (rising ? before > p && now <= p : before < p && now >= p);
+      if (pickup) {
+        if (cross(0.82)) piston(0.55);
+        if (cross(0.59)) {
+          cue(1.3, 60, 172, 0.09);
+          cue(1.25, 300, 1200, 0.21, true);
+        }
+        if (cross(0.29)) piston(0.35);
+        return;
+      }
       if (cross(0.04) && !rising) {
         cue(4.6, 230, 2700, 0.35, true);
         cue(4, 44, 74, 0.076);
@@ -64,15 +73,16 @@ export function flightSound(ground: boolean) {
         cue(2, 550, 180, 0.32, true);
       }
       if (ground) {
-        if (cross(0.49)) piston(0.85);
+        if (cross(0.405)) piston(0.85);
         if (cross(touchdown) && !rising) audioManager.flight.play('touchdown');
-        if (cross(0.68) || cross(0.729) || cross(0.962)) piston(0.54);
-        if (cross(rising ? 0.94 : 0.765)) {
+        if (cross(0.666) || cross(rampOpen) || cross(0.962)) piston(0.54);
+        if (cross(0.884)) cue(0.22, 128, 39, 0.11);
+        if (cross(rising ? rollEnd : rollStart)) {
           cue(2.45, rising ? 84 : 36, rising ? 36 : 92, 0.072);
           cue(1.7, 440, 990, 0.1, true);
         }
       }
-      if (rising && cross(0.61)) audioManager.flight.play('recall');
+      if (rising && ground && cross(touchdown)) audioManager.flight.play('recall');
     },
     stop() {
       out.gain.setTargetAtTime(0, ctx.currentTime, 0.012);

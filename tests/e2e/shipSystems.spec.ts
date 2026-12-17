@@ -546,6 +546,11 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     await click(planet);
     await click('Land on ' + planet);
     await page.getByRole('button', { name: /Fly to / }).click();
+    if (planet === 'Lumen Gate') {
+      await page.getByRole('button', { name: 'Skip landing' }).waitFor();
+      await click('Pause');
+      await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+    }
     await click('Skip landing');
     // The DOM skip can finish between frames, before Phaser positions the parked hull.
     await expect

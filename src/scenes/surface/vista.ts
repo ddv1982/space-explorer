@@ -2,7 +2,7 @@ import type { Frontier } from '@/systems/exploration/frontier';
 import { skyTraffic } from './skyTraffic';
 import type { fieldLog } from './fieldLog';
 import { arrivalArt } from './arrival';
-import { motion } from '@/systems/exploration/landing';
+import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
 import { overlook } from './overlook';
 import { trailArt } from './trailArt';
@@ -13,7 +13,7 @@ import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
 import { ease } from '@/systems/flight/passage';
 import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
-import type { Rover } from '@/systems/exploration/rover';
+
 import { landmarks } from './landmarks';
 import { terrain } from '@/systems/exploration/terrain';
 import { climate } from './climate';
@@ -29,9 +29,9 @@ import { vehicle } from './vehicle';
 
 export function surfaceVista(
   scene: Phaser.Scene,
-  rover: Rover,
   points: number[],
   hull: ShipHullId,
+  pose: Landing,
   paint: number,
   bay: boolean,
   weather: Weather,
@@ -41,6 +41,7 @@ export function surfaceVista(
   ports: number
 ) {
   generateEffectsParticleTextures(scene);
+  const { rover } = pose;
   const { world } = rover;
   const { journey } = tools;
   const creatures = regionalLife(scene, rover.world);
@@ -54,9 +55,8 @@ export function surfaceVista(
   const pilot = approachShip(scene, hull);
 
   if (!bay) pilot.image.setTint(hullTint(hull));
-  const fly = arrivalArt(scene, rover, hull, pilot);
-  const parked = motion(1);
-  const drive = vehicle(scene, rover, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
+  const fly = arrivalArt(scene, pose, hull, pilot);
+  const drive = vehicle(scene, pose, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
   const traffic = skyTraffic(scene, frontier, world.vehicle === 'Skimming');
   const skyEvent = phenomena(scene, world);
@@ -71,15 +71,14 @@ export function surfaceVista(
     eventTime: number,
     scanTime: number,
     log: Pick<ReturnType<typeof fieldLog>, 'journal' | 'mask'>,
-    arrival: number,
-    leaving: boolean,
     boost: boolean,
     inside = false,
     idle = false
   ) => {
     const { width: w, height: h } = scene.scale;
     const mask = log.journal;
-    const m = arrival === 1 ? parked : motion(arrival);
+    const m = pose;
+    const { progress: arrival, leaving } = m;
     const descent = m.down;
     const deploy = rover.spec.lift ? ease((arrival - 0.34) / 0.18) : m.roll;
     const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
@@ -90,18 +89,28 @@ export function surfaceVista(
     const target = idle ? 1 : power * 0.48;
     panorama += (target - panorama) * (1 - Math.exp(-dt * (target ? 0.8 : 3.5)));
     if (Math.abs(target - panorama) < 0.001) panorama = target;
-    const closeup = rover.spec.lift ? 0 : ease((arrival - 0.39) / 0.27) * (1 - ease((arrival - 0.81) / 0.19));
+    const closeup =
+      rover.spec.lift || m.pickup ? 0 : ease((arrival - 0.39) / 0.21) * (1 - ease((arrival - 0.84) / 0.16));
     const lens = (journey.wideView ? 0.75 : 1 - 0.19 * panorama) * (1 - 0.095 * speed);
-    let z = Math.max(w / 3900, Math.min(w / 560, h / 640) * lens * (1 + 0.4 * closeup)) * (0.78 + 0.22 * descent);
+    let z =
+      Math.max(
+        w / 3900,
+        Math.min(w / 560, h / 640) * lens * (1 + Math.min(0.62, Math.max(0, w / h - 0.95)) * closeup)
+      ) *
+      (0.78 + 0.22 * descent);
     const lead = time ? rover.lookAhead * 0.104 : 0;
-    let left = rover.x - closeup * 125 - (w * (0.46 - lead)) / z;
+    // Keep the parked ship in frame on portrait screens. Release the
+    // extra framing gradually as the player drives away.
+    const home = rover.spec.lift || away || m.pickup ? 0 : ease((410 - Math.abs(journey.home)) / 370);
+    const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
+    let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
     const hill = rover.bridge ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.65 - 0.93 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
     if (time) base += z * (rover.impact * 5 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
     const station = !!(mask & flags.station);
     // Reveal the region as the ship clears the clouds. This clock is
     // visual only; discovery, scoring and dialogue start after deployment.
-    const arrivalEvent = arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
+    const arrivalEvent = !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
     const reveal = arrivalEvent ? (arrival - 0.39) * 28 : eventTime;
     landscape.moment = Math.max(0, Math.min(1, reveal / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
@@ -145,7 +154,7 @@ export function surfaceVista(
     scenery(left, base, z, light, mask, inside, lamp);
     sites?.(left, base, z, light, lamp, mask, away);
     beacon(left, base, z, light, deploy === 1 && light.detail, away);
-    fly(arrival, m, left, base, z, light, away, leaving);
+    fly(left, base, z, light, away);
     return light;
   };
 }

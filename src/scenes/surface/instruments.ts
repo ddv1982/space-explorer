@@ -6,21 +6,6 @@ import { key } from './key';
 
 import { hours, phase } from '@/systems/exploration/fieldTrip';
 
-const sundials = {
-  leviathan: ['The listening dish catches the first crack of thaw.', 'Dawn'],
-  clock: ['All the dock clocks have stopped at noon.', 'Day'],
-  windows: ['The harbour opens when the last light fades.', 'Night'],
-  suns: ['Catch the moment the two suns set together.', 'Dusk'],
-  dawn: ['Recreate the moment the first lamp went dark.', 'Dawn'],
-} as const;
-const circuits = {
-  embers: ['Vent', 'Kiln', 'Coolant'],
-  beacon: ['Shelter', 'Relay', 'Orbit'],
-  sails: ['Spool', 'Loom', 'Sail'],
-  gravity: ['Mass', 'Field', 'Lift'],
-  garden: ['Spring', 'Canal', 'Roots'],
-} as const;
-
 /** No timing checks. Every sound has a visible cue and every switch is reversible. */
 export function instrument(
   world: Surface,
@@ -32,9 +17,9 @@ export function instrument(
   const readout = h('p', { role: 'status' });
   const knobs = h('div', { className: 'field__tones' });
   const controls = h('div', { className: 'field__instrument' }, readout, knobs);
-  const event = world.event;
-  if (event in sundials) {
-    const [clue, goal] = sundials[event as keyof typeof sundials];
+
+  if (world.dial) {
+    const [clue, goal] = world.dial;
     let index = phase(hour);
     function dial(step: number) {
       index = (index + step + 4) % 4;
@@ -56,8 +41,8 @@ export function instrument(
     );
     return controls;
   }
-  if (event in circuits) {
-    const labels = circuits[event as keyof typeof circuits];
+  if (world.switches) {
+    const labels = world.switches;
     let power = level % 4;
     readout.textContent = 'Light all three. Each switch also flips its neighbours.';
     function display() {

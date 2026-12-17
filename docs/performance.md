@@ -150,3 +150,11 @@ The 28 additional recordings use 921.73 KiB of a dedicated 960 KiB allowance, wi
 A landing fetches a single 512 × 320 side profile (12.5–19.7 KiB) in place of the 65.9 KiB sheet of all nine hulls. The optional surface scene uses a 138 KiB raw and 58 KiB gzip allowance, and total JavaScript has a 2,052 KiB limit. Core, travel and overall distribution limits are unchanged.
 
 On Apple M4 with Chromium at 1280 × 720, a 480-frame boosted run per world measured p95 frame gaps of 17.6 ms on Mira Shoal, 17.7 ms on Lumen Gate and 17.8 ms on Vesper Nine. The corresponding v27.0 samples were 17.7, 17.9 and 17.6 ms. No boosted sample compiled a new program or exceeded 33 ms. Pause and Journal drew zero frames during the measured idle intervals. This is a desktop comparison at 60 Hz. High-refresh and physical mobile performance need separate measurements.
+
+## Weight & Motion (v27.2)
+
+The shared 768 × 768 landing gear atlas costs 44.6 KiB in the optional travel budget and about 2.25 MiB decoded as RGBA8 before mipmaps. Only ground visits request it. One selected profile adds 10–16 KiB compressed and 0.625 MiB decoded. The shipyard exports the rear views at WebP quality 87 from the source renders. Hull fittings and instrument clues use the lazy destinations catalogue. All release limits stay unchanged. The optional surface code has very little raw headroom left.
+
+In local Chrome on Apple M4 at 1280 × 720, the final 480-frame boosted runs measured p95 frame gaps of 17.8 ms on Mira Shoal, 17.9 ms on Lumen Gate and 17.9 ms on Vesper Nine. None of the three runs compiled a shader during boost or exceeded 33 ms. The same samples drew no frames with Pause or the Journal open. An earlier Mira Shoal run had a single 375 ms gap without a program creation or image upload. Two immediate repeats and the final run did not reproduce it. Its cause is unknown.
+
+Keep the terrain renderer's spatial batching for meshes with shared geometry. It lets the camera cull individual groups as the road wraps. Keep the two landscape passes shared across hulls. Profile the same seed and viewport before changing those batches or reducing shader detail.

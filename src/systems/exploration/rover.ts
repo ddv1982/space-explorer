@@ -66,7 +66,24 @@ export class Rover {
   }
   impact = 0;
   private liftTime = 0;
-  private slip = 0;
+  // Wheel impulses drive the sprung body only. Steering, collision height,
+  // jump scoring and signed distance are independent of visual travel.
+  private readonly springs = [0, 0, 0];
+  private readonly rates = [0, 0, 0];
+  private rebound(h: number, crawler: boolean, accel: number) {
+    const k = crawler ? 62 : 78;
+    for (let i = 0; i < 3; i++) {
+      const load = Math.max(-4, Math.min(4, accel * this.axles[i] * 0.00011));
+      const crest = this.wheels[i] - this.wheels[1] - (this.axles[i] * (this.wheels[2] - this.wheels[0])) / 64;
+      const target = load - Math.min(3, Math.max(-3, crest));
+      this.rates[i] += ((target - this.springs[i]) * k - this.rates[i] * (crawler ? 14 : 11)) * h;
+      this.springs[i] = Math.max(-8, Math.min(5, this.springs[i] + this.rates[i] * h));
+    }
+  }
+  get pitch() {
+    return (this.springs[2] - this.springs[0]) / 64;
+  }
+
   private pan = 0;
   private updraft = 0;
   get lookAhead() {
@@ -78,9 +95,9 @@ export class Rover {
     if (this.world.event === 'shoal' || this.world.event === 'garden') return 0.93;
     return 1;
   }
-  private compression = 0;
+
   get suspension() {
-    return this.compression;
+    return (this.springs[0] + this.springs[1] + this.springs[2]) / 3;
   }
   vertical = 0;
   tilt = 0;
@@ -101,7 +118,9 @@ export class Rover {
     this.charged = this.clean = false;
     this.release = this.airtime = this.current = 0;
     this.x = longitude(x);
-    this.impact = this.compression = this.slip = 0;
+    this.impact = 0;
+    this.springs.fill(0);
+    this.rates.fill(0);
     this.speed = this.vertical = this.altitude = this.tilt = this.pan = this.updraft = 0;
     this.y = this.floor() + this.spec.lift;
   }
@@ -185,8 +204,7 @@ export class Rover {
         // A rolling chassis pitches over a crest. Braking in flight damps
         // the pitch without modifying the landing target or gravity.
         this.vertical -= this.world.gravity * h;
-        this.slip -= (this.compression * (crawler ? 108 : 132) + this.slip * (crawler ? 16 : 14)) * h;
-        this.compression += this.slip * h;
+        this.rebound(h, crawler, delta / h);
       }
       this.y += this.vertical * h;
       if (!hover && this.y > floor + 4) this.airtime += h;
@@ -194,9 +212,13 @@ export class Rover {
         if (vehicle === 'Nomad' && this.airtime > 0.16 && Math.abs(this.tilt - slope) < 0.22 && this.vertical > -150)
           this.clean = true;
         this.airtime = 0;
-        if (this.vertical < -55 && !hover) {
-          this.impact = Math.min(1, -this.vertical / 185);
-          this.slip = Math.max(-82, this.vertical * 0.38);
+        const closing = this.speed * Math.tan(slope) - this.vertical;
+        if (closing > 55 && !hover) {
+          this.impact = Math.min(1, closing / 185);
+          for (let i = 0; i < 3; i++) {
+            const bias = Math.min(1.35, Math.max(0.65, 1 + (slope - this.tilt) * this.axles[i] * 0.05));
+            this.rates[i] = -Math.min(92, closing * (crawler ? 0.3 : 0.41) * bias);
+          }
         }
         this.y = floor;
         // Preserve the vertical speed gained on a ramp when the front

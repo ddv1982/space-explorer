@@ -38,8 +38,7 @@ export function homecoming(
   ship: string,
   still: boolean
 ) {
-  const { rover, lapped } = kit.journey;
-  rover.relocate(rover.landing);
+  const { lapped } = kit.journey;
   const award = log.recover(site.homecoming);
   messages.note(
     ship + ' · Welcome back',
