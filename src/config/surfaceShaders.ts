@@ -94,6 +94,7 @@ void main(){
   vec2 uv=outTexCoord;
   vec4 art=texture2D(uArt,(uCell.xy+clamp(uv,.002,.998))/vec2(3.,2.));
   vec2 p=vec2(uv.x-.5,uv.y-uCell.z)*uCell.w;
+  if(art.a==0. && abs(p.y+1.)>=12.) discard;
   float day=uLight.x;
   float dusk=uLight.y;
   float side=uLight.z*(uv.x-.5);

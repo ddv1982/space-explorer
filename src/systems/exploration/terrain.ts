@@ -9,7 +9,7 @@ function profile(world: Surface) {
   const level = surfaces.indexOf(world) + 1;
   const scale = (world.vehicle === 'Skimming' ? 0.28 : 1) * world.relief;
   const phase = level * 3.13;
-  const crests = trails[world.event].crests;
+  const { crests, verge } = trails[world.event];
   // Integer harmonics meet with a common slope at the date line.
   function natural(x: number) {
     const a = x * ((2 * Math.PI) / circumference);
@@ -32,14 +32,17 @@ function profile(world: Surface) {
   for (const landing of landings) pads.push({ x: landing - 91, r: 190, y: natural(landing) });
   // The positions are independent of camera size and rendering quality.
   const rand = createSeededRandom(world.title),
-    plants = [];
+    plants: { x: number; size: number; tile: number }[] = [];
   for (let x = -2900; x < 17280; x += 280 + rand() * 570) {
     if (
       crests.every(([centre, , span]) => Math.abs(x - centre) > span + 155) &&
       pads.every((p) => Math.abs(offsetTo(x, p.x)) > p.r + 250)
     ) {
       const size = 56 + rand() ** 2 * 137;
-      plants.push({ x, size });
+      // Keep every original foundation and random draw so both vehicle
+      // physics and the terrain silhouette stay identical across saves.
+      if (verge !== undefined && (!plants.length || x - plants[plants.length - 1].x > 2700))
+        plants.push({ x, size: Math.min(size, world.vehicle === 'Skimming' ? 105 : 152), tile: verge });
       pads.push({ x, r: size * 0.43, y: natural(x) });
     }
   }

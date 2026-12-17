@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [25.2.0] - 2026-12-17
+
+### Natural Shores
+
+- Follow mineral veins, ice fractures and reflections instead of loose ore piles, repeated gates and buildings on open water. The same discoveries and rewards remain in reach.
+- Follow low lights into side trails. Vesper Nine keeps its playable crystals, Hive Lathe has one working sail and Solenne answers with distant lights.
+- Blend boulders into the local rock, keep ultrawide road edges clear and project Omega Spire’s future tracks along the ground.
+- Load only the scenery sheets a visit uses and light the landmarks that are actually present.
+
 ## [25.1.0] - 2026-12-17
 
 ### A World Remembered

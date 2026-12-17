@@ -27,7 +27,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         .setTint(0xffcc89);
     if (stones)
       return scene.add
-        .image(0, 0, 'surface-relics', 4)
+        .image(0, 0, 'surface-scenery', 15)
         .setDepth(-2)
         .setTint(event === 'embers' ? 0xff7733 : 0x9b85cd);
     return scene.add

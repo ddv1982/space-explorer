@@ -6,6 +6,39 @@ const spacing = 8;
 const halfTread = 3;
 const sectionWidth = 512;
 
+function tread(ink: Phaser.GameObjects.Graphics, rover: Rover, x: number, origin: number) {
+  const a = x - halfTread,
+    b = x + halfTread;
+  ink.lineBetween(a - origin, 3 - rover.surface(a), b - origin, 3 - rover.surface(b));
+}
+
+// Omega's echo has the same tread and terrain contact as the real tyres.
+// A turn or a new tread cell changes the stroke. Camera motion only moves it.
+export function futureTrack(scene: Phaser.Scene, rover: Rover) {
+  const ink = scene.add.graphics().setBlendMode(1);
+  let last = NaN,
+    direction = 0;
+  return {
+    ink,
+    draw(left: number, base: number, z: number, deploy: number) {
+      const origin = Math.round(rover.x / spacing) * spacing;
+      if (last !== origin || direction !== rover.direction) {
+        last = origin;
+        direction = rover.direction;
+        ink.clear();
+        for (let i = 0; i < 24; i++) {
+          ink.lineStyle(2, rover.world.colour, (1 - i / 24) * 0.55);
+          tread(ink, rover, origin + (i + 8) * spacing * direction, origin);
+        }
+      }
+      ink
+        .setPosition((origin - left) * z, base)
+        .setScale(z)
+        .setAlpha(deploy);
+    },
+  };
+}
+
 // One stroke per visited patch of ground. Revisiting a section never adds
 // duplicate ink, and only sections intersecting the camera need rendering.
 export function tireTracks(scene: Phaser.Scene, rover: Rover) {
@@ -26,9 +59,7 @@ export function tireTracks(scene: Phaser.Scene, rover: Rover) {
     section.age = 0;
     if (printed.has(x)) return;
     printed.add(x);
-    const a = x - halfTread;
-    const b = x + halfTread;
-    section.ink.lineBetween(a - start, 3 - rover.surface(a), b - start, 3 - rover.surface(b));
+    tread(section.ink, rover, x, start);
   }
 
   return (left: number, base: number, zoom: number, grounded: boolean, visible: boolean, erosion: number) => {
