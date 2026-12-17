@@ -92,3 +92,8 @@
     --fs: 12px;
   }
 }
+.field__flight-pause {
+  position: absolute;
+  left: var(--pad);
+  bottom: var(--pad);
+}

@@ -1,13 +1,13 @@
+import { berth, rampHeight, rampEnd } from '@/systems/exploration/landing';
 import { castShadow } from './shadow';
 import { trails } from '@/config/trails';
 import { rockFace } from './ground';
-import { SHIP_HULL_IDS, getShipHull, type ShipHullId } from '@/config/shipHulls';
+import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
 import { futureTrack, tireTracks } from './tireTracks';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type { Rover } from '@/systems/exploration/rover';
-import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 
 export interface Headlight {
@@ -49,8 +49,9 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const { world, spec } = rover;
   const rgb = Phaser.Display.Color.IntegerToRGB(paint);
   const crawler = world.vehicle === 'Atlas';
-  const frame = spec.lift ? SHIP_HULL_IDS.indexOf(hull) : crawler ? 1 : 0;
-  const body = scene.add.image(0, 0, 'surface-vehicle', frame).setDepth(7);
+  const image = spec.lift ? 'profile-' + hull : 'surface-vehicle';
+  const frame = spec.lift ? undefined : crawler ? 1 : 0;
+  const body = scene.add.image(0, 0, image, frame).setDepth(7);
   const height = (126 * body.frame.realHeight) / body.frame.realWidth;
   const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
   const gear = wheels.length ? scene.add.graphics().setDepth(6.9) : undefined;
@@ -78,12 +79,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
   const reflection =
     world.vehicle !== 'Skimming'
       ? undefined
-      : scene.add
-          .image(0, 0, 'surface-vehicle', frame)
-          .setDepth(3)
-          .setFlipY(true)
-          .setOrigin(0.5, 0.32)
-          .setTint(0xa2c8ff);
+      : scene.add.image(0, 0, image, frame).setDepth(3).setFlipY(true).setOrigin(0.5, 0.32).setTint(0xa2c8ff);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
   const pulse = scene.add
@@ -109,22 +105,34 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     boost: boolean,
     lighting: Light,
     branch: number,
-    scanTime: number
+    scanTime: number,
+    altitude: number,
+    glide: number
   ) => {
     const { x, y, direction, tilt, speed } = rover;
     const inverted = !!ridge && branch > 0.5;
-    const deploying = (1 - deploy) * 165;
-    const px = (x - left - deploying) * z,
-      py = base - (deploy === 1 ? y : terrain(world, x - deploying) + spec.lift) * z;
-    const floor = rover.surface(x);
-    pulse.setVisible(scanTime < 1);
+    const deploying = spec.lift ? 0 : (1 - deploy) * (berth + 52);
+    const distance = berth - deploying;
+    const floor = rover.surface(x - deploying);
+    const ramp = deploying ? rampHeight(distance) : 0;
+    const air = spec.lift ? altitude * scene.scale.height * 0.42 : 0;
+    const cruise = spec.lift ? glide : 0;
+    const px = (x - left - deploying) * z - air * 0.82 - cruise * scene.scale.width * 0.105,
+      py = base - (deploying ? floor + ramp : y) * z - air;
+    const alpha = spec.lift ? deploy : Math.min(1, deploy * 12);
+    pulse.setVisible(scanTime < 1 && deploy === 1);
+
     if (pulse.visible)
       pulse
         .setPosition(px, py)
         .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
         .setAlpha(1 - scanTime);
-    const amountOfThrust = Math.min(1, Math.abs(speed) / rover.cruiseSpeed);
-    const angle = spec.lift ? -tilt * direction + rover.lookAhead * 0.065 + rover.current * 0.032 : -tilt;
+    const amountOfThrust = Math.max(cruise, Math.min(1, Math.abs(speed) / rover.cruiseSpeed));
+    const angle = spec.lift
+      ? -tilt * direction + rover.lookAhead * 0.065 + rover.current * 0.032 + altitude * 0.19
+      : deploying
+        ? Math.atan2(rampHeight(distance - 32) - rampHeight(distance + 32), 64)
+        : -tilt;
     const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body
       .setPosition(px, py - rise * z)
@@ -132,7 +140,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       .setFlipX(direction < 0)
       .setRotation(angle)
       .setDisplaySize(126 * z, height * z)
-      .setAlpha(Math.min(1, deploy * 3));
+      .setAlpha(alpha);
     const { sun, day, dusk } = lighting;
     const side = sun > 0.5 ? 1 : -1;
     const shade = Phaser.Display.Color.GetColor(
@@ -145,15 +153,15 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     rim
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)
-      .setAlpha(deploy * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.32));
+      .setAlpha(deploy * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.6));
     reflection?.setVisible(lighting.detail);
     if (reflection?.visible)
       reflection
-        .setPosition(px, base + (y - 2 * floor) * z)
+        .setPosition(px, base + (y - 2 * floor) * z + air)
         .setFlipX(direction < 0)
         .setDisplaySize(126 * z * deploy, height * 0.67 * z * deploy)
         .setRotation(-angle)
-        .setAlpha(0.28);
+        .setAlpha(0.28 * deploy * (1 - altitude));
     const bx = px + 54 * z * direction,
       by = py - (rise + 13 - direction * angle * 52) * z;
     beam
@@ -181,7 +189,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       lighting,
       x - deploying,
       spec.lift ? 15 : rise,
-      deploy === 1 ? y - floor : spec.lift,
+      deploying ? ramp : y - floor + air / z,
       ridge ? branch : 0
     );
     const dirty =
@@ -201,12 +209,12 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
       lastZoom = z;
       lastBase = base;
       lastRise = rise;
-      gear.lineStyle((crawler ? 24 : 7) * z, 0x101522);
+      gear.setAlpha(alpha).lineStyle((crawler ? 24 : 7) * z, 0x101522);
       const wheelY = (i: number) =>
         base -
         ((deploy === 1
           ? Math.max(rover.wheels[i], y + tilt * rover.axles[i] - 6)
-          : terrain(world, x - deploying + rover.axles[i])) +
+          : rover.surface(x - deploying + rover.axles[i]) + rampHeight(distance + rover.axles[i])) +
           11) *
           z;
       wheels.forEach((wheel, i) => {
@@ -217,22 +225,22 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         wheel
           .setPosition(wx, wy)
           .setDisplaySize(25 * z, 25 * z)
-          .setRotation(rover.rotation);
+          .setRotation(rover.rotation - deploying / 12.5);
       });
     }
-    for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(Math.min(1, deploy * 3));
+    for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(alpha);
     if (tracks) {
       if (lighting.inside) underpass ??= tireTracks(scene, rover);
       if (branch) trailTracks ??= tireTracks(scene, rover);
-      const grounded = deploy === 1 && y - floor < 7 && !inverted && !rover.movingDeck;
+      const grounded = (deploying ? distance > rampEnd : y - floor < 7) && !inverted && !rover.movingDeck;
       const erosion = ((time - previousTime) * lighting.storm) / 55;
       previousTime = time;
-      tracks(left, base, z, grounded, !lighting.inside && !branch, erosion);
+      tracks(left, base, z, grounded, !lighting.inside && !branch, erosion, x - deploying);
       underpass?.(left, base, z, grounded, lighting.inside, 0);
       trailTracks?.(left, base, z, grounded, !!branch && !inverted, erosion);
     }
     forecast?.draw(left, base, z, deploy);
-    const amount = Math.max(rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
+    const amount = Math.max(cruise * (1 - altitude), rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet =
       world.vehicle === 'Skimming' ||
       (world.event === 'shoal' && !lighting.inside && !branch && (lighting.storm > 0.06 || floor < -8));
@@ -251,7 +259,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         if (wet) {
           cloud
             .setPosition(
-              px - (40 + t * speed * direction * 0.55) * z * direction,
+              px - (40 + t * (speed * direction + cruise * 148) * 0.55) * z * direction,
               base - floor * z - t * (1 - t) * (24 + i * 3) * (1 + rover.impact + Math.abs(rover.current) * 0.5) * z
             )
             .setDisplaySize(size * (world.event === 'leviathan' ? 1.2 : boost ? 3.8 : 2), size)

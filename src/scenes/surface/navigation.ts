@@ -1,3 +1,6 @@
+import { approachSeconds } from '@/systems/exploration/landing';
+import { flightControls } from './flightControls';
+import { hullTint } from '@/config/mastery';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { prefersReducedMotion } from '@/utils/device';
 import { ease } from '@/systems/flight/passage';
@@ -39,6 +42,7 @@ export function navigation(
   const model = weather ?? forecast(profile, seed, level, false, state?.voyage?.mode === 'plus');
   const stars = new Starfield(scene, world.colour, -4);
   const craft = approachShip(scene, hull);
+  if (!state) craft.image.setTint(hullTint(hull));
   craft.place(0, 0, 0, 0, 0, 0);
   const curtain = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12).setVisible(false);
   const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
@@ -51,9 +55,11 @@ export function navigation(
   const options = h('div', { className: 'approach__options' });
   let progress = 0,
     done = false;
+  let playback: ReturnType<typeof flightControls> | undefined;
   function arrive() {
     if (done) return;
     done = true;
+    playback?.hide();
     visit(chosen, model);
   }
   function fly() {
@@ -61,8 +67,10 @@ export function navigation(
       arrive();
       return;
     }
+    playback = flightControls(scene, layer);
     progress = 0.001;
     root.style.visibility = 'hidden';
+    root.inert = true;
     layer.append(key('Skip approach', arrive, 'field__skip'));
   }
   const button = key('', fly, 'ui-btn--primary');
@@ -184,7 +192,8 @@ export function navigation(
   const press = (e: KeyboardEvent) => {
     if (e.repeat) return;
     if (progress) {
-      if (e.code === 'Escape' || e.code === 'Enter') arrive();
+      if (e.code === 'Escape' || e.code === 'KeyP') playback?.toggle();
+      if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) arrive();
       return;
     }
     if (e.code === 'Escape') exit();
@@ -207,8 +216,9 @@ export function navigation(
     update(dt: number) {
       if (done) return;
       const { width: w, height: h } = scene.scale;
+      if (playback?.paused) dt = 0;
       stars.resize(w, h);
-      if (progress) progress = Math.min(1, progress + dt / 1.1);
+      if (progress) progress = Math.min(1, progress + dt / approachSeconds);
       const t = ease(progress),
         diameter = box.width + t * Math.max(w, h) * 2.65;
       const [u, v] = target[chosen];
@@ -248,6 +258,7 @@ export function navigation(
     },
     destroy() {
       observer.disconnect();
+      playback?.destroy();
       window.removeEventListener('keydown', press);
     },
   };

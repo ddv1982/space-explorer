@@ -40,9 +40,26 @@
     transform: scaleX(0);
   }
 }
-.field__drive .ui-btn:active {
+.field .field__drive .ui-btn:is([data-held], :active) {
+  --edge: var(--c-cyan-bright);
+  --sheen: 0.12;
   --fill: #84edff;
   color: var(--c-ink);
+}
+.field .field__drive .ui-btn--primary[data-held] {
+  --fill: var(--t-gold);
+  --edge: var(--t-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field__drive .ui-btn {
+    transition:
+      translate 90ms,
+      filter 90ms;
+  }
+  .field__drive .ui-btn[data-held] {
+    translate: 0 2px;
+    filter: drop-shadow(0 0 4px #72eeff78);
+  }
 }
 .field__drive .ui-btn--primary {
   min-width: clamp(var(--control-size), 12cqw, 96px);

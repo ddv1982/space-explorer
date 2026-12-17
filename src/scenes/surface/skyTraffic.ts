@@ -2,14 +2,16 @@ import type Phaser from 'phaser';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { filmImage } from '@/systems/flight/filmSprites';
-import { creature, animateWing } from './wildlife';
+import type { Light } from './light';
+import { creature, animateWing, submerge } from './wildlife';
 
 // Camera-space actors pass in front of both regional paintings. Allocate
 // each little flock only on its first appearance and keep it for this visit.
-export function skyTraffic(scene: Phaser.Scene, frontier: Frontier) {
+export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boolean) {
   const pools = new Map<string, Phaser.GameObjects.Image[]>();
   let shown: Phaser.GameObjects.Image[] | undefined;
-  return (t: number, hidden: boolean, travel: number, detail: boolean) => {
+  return (light: Light, hidden: boolean, travel: number) => {
+    const { time: t, detail } = light;
     const { kind, strength, progress: p } = frontier;
     const next =
       hidden || !t || !kind || kind === 'eclipse' || kind === 'front' || kind === 'lights' ? undefined : kind;
@@ -86,6 +88,7 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier) {
         .setAlpha(a * 0.8)
         .setPosition((x + shift) * w, y * h)
         .setDisplaySize(scale * size, scale * size * ratio);
+      if (flock && aquatic) submerge(actor, light, 0.16 + 0.55 * k + 0.1 * Math.sin(t + i));
     }
   };
 }

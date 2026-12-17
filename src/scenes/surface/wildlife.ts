@@ -28,8 +28,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { journey } = tools;
   const { rover } = journey;
   const creatures = Array.from({ length: 6 }, (_, i) => creature(scene, i ? 0.2 : 4.5));
-  const reflection =
-    rover.world.vehicle === 'Skimming' ? creature(scene, 3).setFlipY(true).setTint(0x82accd) : undefined;
+  const aquatic = rover.world.vehicle === 'Skimming';
   const rate = trails[rover.world.event].beat;
   let visible = false;
   let startled = 0,
@@ -54,7 +53,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
     if (!active && !guide && !visible) return;
     visible = active || !!guide;
-    reflection?.setVisible(false);
+
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
     for (let i = 0; i < creatures.length; i++) {
@@ -73,6 +72,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           .setFlipX(guide < 0)
           .setAngle(guide * 7 * Math.cos(time * 2.7))
           .setAlpha(0.92);
+        if (aquatic) submerge(actor, light, 0.12);
         continue;
       }
       actor.setVisible(active && (escort && ice ? i < 2 : i < 3 || light.detail));
@@ -89,6 +89,27 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
             ? -rover.direction * (66 + 32 * Math.sin(p * 0.7))
             : distance * (bond ? 0.26 : 0.79);
       const turn = Math.cos(p);
+      // Stagger lanes in pairs. A narrow turn never compresses the whole sprite.
+      const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+      const spacing = escort && (migration || ice) ? span * (ice ? 0.35 : 0.29) : 120 * z;
+      const sx = centre + (fly + Math.sin(p) * (lead ? 42 : 19)) * z + lane * spacing;
+      const size =
+        escort && (ice || migration) && lead
+          ? span * (ice ? 0.46 : 0.5)
+          : escort && ice
+            ? span * 0.19
+            : z * (lead ? 112 : 68 - i * 5);
+      const width = size * (escort ? 1 : 0.8 + 0.2 * Math.abs(turn));
+      actor
+        .setX(sx)
+        .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
+        .setFlipX(escort || following ? rover.direction < 0 : turn < 0)
+        .setDisplaySize(width, size * 0.625)
+        .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
+      if (aquatic) {
+        submerge(actor, light, 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45);
+        continue;
+      }
       const response =
         journey.plan.encounter === 'musical'
           ? tools.sweep * 42
@@ -97,49 +118,26 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
             : bond
               ? -22
               : 0;
-      // Stagger lanes in pairs. A narrow turn never compresses the whole sprite.
-      const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-      const spacing = escort && (migration || ice) ? span * (ice ? 0.35 : 0.29) : 120 * z;
-      const sx = centre + (fly + Math.sin(p) * (lead ? 42 : 19)) * z + lane * spacing;
-      let sy =
-        escort && ice
-          ? base + span * (lead ? 0.085 : 0.05)
-          : base -
-            z *
-              (120 +
-                response +
-                (1 - day) * 32 +
-                i * 21 +
-                Math.cos(p * 1.6) * 26 +
-                startled * (90 + i * 15) -
-                storm * 45);
-      const size =
-        escort && (ice || migration) && lead
-          ? span * (ice ? 0.46 : 0.5)
-          : escort && ice
-            ? span * 0.19
-            : z * (lead ? 112 : 68 - i * 5);
-      if (!ice || !escort) sy = Math.min(sy, base - (rover.y + 56) * z - size * 0.32);
-
+      const altitude =
+        120 + response + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 26 + startled * (90 + i * 15) - storm * 45;
+      actor.y = Math.min(base - z * altitude, base - (rover.y + 56) * z - size * 0.32);
       const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
-      const width = size * (escort ? 1 : 0.8 + 0.2 * Math.abs(turn));
-      actor
-        .setPosition(sx, sy)
-        .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
-        .setFlipX(escort || following ? rover.direction < 0 : turn < 0)
-        .setDisplaySize(width, size * 0.625)
-        .setTint(tint, tint, 0xacc5e7, 0xacc5e7)
-        .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
-      if (lead && reflection && light.detail && !escort) {
-        animateWing(reflection, beat);
-        reflection
-          .setVisible(true)
-          .setPosition(sx, base + (base - sy) * 0.41)
-          .setAngle(-actor.angle)
-          .setFlipX(actor.flipX)
-          .setDisplaySize(actor.displayWidth, actor.displayHeight * 0.48)
-          .setAlpha(actor.alpha * 0.24);
-      }
+      actor.setTint(tint, tint, 0xacc5e7, 0xacc5e7);
     }
   };
+}
+
+// Project the water through the same changing crop as the painted horizon.
+// The near school swims behind the ship, with fins clear of the skyline.
+export function submerge(actor: Phaser.GameObjects.Image, light: Light, depth: number) {
+  const h = actor.scene.scale.height;
+  const surface = Math.max(0.61, 0.5 + 0.1 / light.view[1]);
+  const dive = Math.max(0, Math.min(1, depth));
+  const top = h * surface;
+  const half = Math.min(actor.displayHeight * 0.48, h * 0.13);
+  actor.y = top + half + Math.max(0, h * 0.93 - top - 2 * half) * dive;
+  if (actor.depth !== 3.1) actor.setDepth(3.1);
+  actor
+    .setTint(0x9deaff, 0x9deaff, 0x356fac, 0x356fac)
+    .setAlpha(actor.alpha * (0.55 + 0.33 * light.day) * (1 - 0.53 * dive));
 }

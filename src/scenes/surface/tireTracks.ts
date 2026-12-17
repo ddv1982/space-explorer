@@ -62,9 +62,17 @@ export function tireTracks(scene: Phaser.Scene, rover: Rover) {
     tread(section.ink, rover, x, start);
   }
 
-  return (left: number, base: number, zoom: number, grounded: boolean, visible: boolean, erosion: number) => {
+  return (
+    left: number,
+    base: number,
+    zoom: number,
+    grounded: boolean,
+    visible: boolean,
+    erosion: number,
+    x = rover.x
+  ) => {
     // Keep the tread pitch constant through boost and break the trail on jumps.
-    const cell = visible && grounded ? Math.floor(rover.x / spacing) : undefined;
+    const cell = visible && grounded ? Math.floor(x / spacing) : undefined;
     if (cell !== undefined && previous !== undefined && cell !== previous) {
       const end = previous + offsetTo(previous * spacing, cell * spacing) / spacing;
       if (Math.abs(end - previous) < 16)

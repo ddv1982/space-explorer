@@ -3,7 +3,8 @@ import type { Rover } from '@/systems/exploration/rover';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { animateWing, creature } from './wildlife';
+import type { Light } from './light';
+import { animateWing, creature, submerge } from './wildlife';
 import { trails } from '@/config/trails';
 import { audioManager } from '@/systems/AudioManager';
 
@@ -30,7 +31,8 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
   let visible = true;
   let note = 0,
     activated = 0;
-  return (left: number, base: number, z: number, time: number, detail: boolean, inside: boolean) => {
+  return (left: number, base: number, z: number, sky: Light, detail: boolean, inside: boolean) => {
+    const time = sky.time;
     const at = trip.x,
       dx = at - rover.x;
     const x = (at - left) * z;
@@ -63,6 +65,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
         .setDisplaySize(size, living ? size * 0.625 : size)
         .setRotation(stone ? time * 0.46 : 0.32 * Math.sin(time))
         .setAlpha(0.86);
+      if (event === 'nursery') submerge(guest, sky, 0.55 - u * 0.4);
     }
     if (detail && !done)
       mist.forEach((v, i) => {

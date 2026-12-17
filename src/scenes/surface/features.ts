@@ -113,7 +113,7 @@ export function finale(
     const u = still ? 0.5 : t / duration;
     const { width: w, height: h } = scene.scale;
     const light = sky(still ? 9 : 4 + u * 5, 0, 1.04, still ? 0 : t, restoredSky);
-    const resonance = show(still ? 0 : t, still ? 7 : t, 0);
+    const resonance = show(light, still ? 7 : t, 0);
     life(light, resonance, false);
     ship.place(w * (0.48 + 0.12 * u), h * (0.8 - 0.4 * u), Math.min(w, h) * (0.22 - 0.17 * u), 0, 0.38);
     title.hidden = t > titleDuration;

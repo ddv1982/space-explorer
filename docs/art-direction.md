@@ -151,3 +151,9 @@ Tune swell per landing and stream speed per world in `src/config/water.ts`. Skim
 Run `bun scripts/renderSurfaceMotion.ts` with `cwebp` to bake the lossless motion maps and shared atmosphere. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
 
 Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` using the WebP tools `dwebp` and `cwebp`. It uses centred differences across the repeating basalt tile. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Performance mode keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
+
+### Arrivals and aquatic life
+
+Render the nine individual side profiles with `bun run art:shipyard --profiles`. Match each profile’s belly and leg sockets in `surface/arrival.ts` to the 280 × 175 local frame. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
+
+Project swimming wildlife through `submerge` so guides, schools and companions share the waterline at every aspect ratio. Only the scripted breach breaks the surface. Mira Shoal’s cyclone rotates around the eye in each painting’s own coordinates before the reflection pass.

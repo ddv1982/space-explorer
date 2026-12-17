@@ -1,5 +1,5 @@
 import { flightX } from '../../src/utils/flightFrame';
-import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
+import { getShipHull } from '../../src/config/shipHulls';
 import { getSystemResonance, type SupportSystemId } from '../../src/config/shipSystems';
 import { expect, openMenu, pinQualityTier, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
 
@@ -542,17 +542,18 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     if (/^\/assets\/(surfaces|regions)\/\d+(-\d+)?\.webp$/.test(path)) paintings.push(path);
   });
   await click('Planetary Atlas');
-  for (const [planet, frame] of [
-    ['Aurelia', SHIP_HULL_IDS.indexOf('tempest')],
-    ['Lumen Gate', 0],
-  ] as const) {
+  for (const planet of ['Aurelia', 'Lumen Gate']) {
     await click(planet);
     await click('Land on ' + planet);
     await page.getByRole('button', { name: /Fly to / }).click();
     await click('Skip landing');
+    // The DOM skip can finish between frames, before Phaser positions the parked hull.
+    await expect
+      .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'profile-tempest' && o.visible))
+      .toBe(true);
     const { objects } = await snapshot(page);
-    const vehicle = objects.find((o) => o.textureKey === 'surface-vehicle');
-    expect(vehicle?.frameName).toBe(String(frame));
+    if (planet === 'Lumen Gate')
+      expect(objects.some((o) => o.textureKey === 'surface-vehicle' && o.visible)).toBe(true);
     // The Atlas and approach may preview the two visited worlds. No other region is needed at rest.
     expect(new Set(paintings)).toEqual(new Set(['/assets/surfaces/1.webp', '/assets/surfaces/11.webp']));
     // Both pads are outside the habitat. Newly pooled sprites must not flash at the canvas origin.
@@ -605,7 +606,6 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       const clock = page.getByRole('button', { name: 'Change local time' });
       await clock.click();
       await expect(clock).toHaveText(/^Dusk/);
-      await page.keyboard.press('d');
       await page.keyboard.press('Space');
       await expect(clock).not.toBeFocused();
       await expect(clock).toHaveText(/^Dusk/);
@@ -616,6 +616,17 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       await expect(page.locator('.field__identity small')).toContainText('Veil of glass');
       await click('Exit trail');
       await expect(page.locator('.field__note')).toContainText('Main route');
+      const right = page.getByRole('button', { name: 'Drive right' });
+      const boost = page.getByRole('button', { name: 'Boost', exact: true });
+      await page.keyboard.down('d');
+      await page.keyboard.down('ArrowRight');
+      await page.keyboard.down('Space');
+      await expect(boost).toHaveAttribute('data-held', '');
+      await page.keyboard.up('d');
+      await expect(right).toHaveAttribute('data-held', '');
+      await page.keyboard.up('ArrowRight');
+      await page.keyboard.up('Space');
+      await expect(page.locator('.field__drive [data-held]')).toHaveCount(0);
     }
     await click('Recall');
     await click('Skip departure');

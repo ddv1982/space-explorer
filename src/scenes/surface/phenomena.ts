@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
-import { animateWing, creature } from './wildlife';
+import type { Light } from './light';
+import { animateWing, creature, submerge } from './wildlife';
 import { trails } from '@/config/trails';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -40,8 +41,11 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
+  const surfacing =
+    event === 'leviathan' ? mote(PARTICLE.ring).setDepth(3.15).setTint(0xbdefff).setVisible(false) : undefined;
   let visible = false;
-  return (time: number, elapsed: number, travel: number, branch = 0) => {
+  return (light: Light, elapsed: number, travel: number, branch = 0) => {
+    const time = light.time;
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
     const extra = shouldRenderRuntimeSecondaryEffects();
@@ -67,6 +71,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       visible = k > 0;
       for (const { image } of lights) image.setVisible(visible);
     }
+    surfacing?.setVisible(false);
     if (!visible) return 0;
     const t = elapsed / 14;
     lights.forEach(({ image, a, b, offset }, i) => {
@@ -150,6 +155,30 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         .setPosition(x, y)
         .setDisplaySize(size * ratio, rays ? size * 0.625 : size)
         .setAlpha(alpha);
+      if (rays && world.vehicle === 'Skimming') {
+        const breach = Math.max(0, 1 - Math.abs(t - 0.52) * 5);
+        submerge(image, light, i ? 0.42 + 0.28 * Math.sin(i + time * 0.8) : 0.46 * (1 - breach));
+        if (!i && surfacing && breach && time && !branch) {
+          const lift = breach * image.displayHeight * 0.28;
+          image.y -= lift;
+          const y = image.y + lift - image.displayHeight * 0.27;
+          surfacing
+            .setVisible(true)
+            .setPosition(x, y)
+            .setDisplaySize(size * (0.53 + t), size * 0.077)
+            .setAlpha(0.68 * breach);
+          // Borrow a few already animated spray motes for this crest.
+          for (let j = 0; j < 16; j++) {
+            const drop = dust[j];
+            const phase = (time * 1.6 + drop.y) % 1;
+            const dx = (drop.x - 0.5) * size * (0.6 + 0.25 * phase);
+            drop.light
+              .setPosition(x + dx, y - 4 * lift * phase * (1 - phase) * drop.y)
+              .setAlpha(breach * 0.85 * (1 - phase))
+              .setDisplaySize(6, 13);
+          }
+        }
+      }
     });
     return k;
   };

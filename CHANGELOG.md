@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [27.1.0] - 2026-12-17
+
+### Worlds in Motion
+
+- Fly through atmospheric entry and the clouds in your chosen hull. On solid ground the landing gear settles, the cargo ramp opens and your vehicle rolls out. Board to see the return flight, or use Recall for a short departure. Pause, skip and reduced motion are supported throughout.
+- Hold movement, brake, climb, boost or scan to see the matching control respond, including when you combine keys and touch.
+- Watch the eye of Mira Shoal’s cyclone turn as rain and lightning follow the storm. Watch its schools and guides swim beneath the waterline, with a brief breach during the local spectacle.
+- Load only the chosen ship’s higher-resolution side profile. Release the flight particles on arrival and reuse existing sounds and weather passes.
+
 ## [27.0.0] - 2026-12-17
 
 ### Echoes in Orbit

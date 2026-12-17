@@ -11,6 +11,8 @@ uniform sampler2D uAir;
 uniform sampler2D uSky;
 uniform sampler2D uNext;
 uniform sampler2D uFlow;
+uniform vec4 uEyes; // centres of the two painted cyclones
+uniform vec2 uTurn; // inner and outer circulation
 uniform float uMoment;
 uniform vec4 uEffects; // incident light, eruption, repair, lightning
 uniform float uEclipse;
@@ -32,6 +34,30 @@ vec3 profile(float x,float row){
 }
 vec3 paint(sampler2D art,vec2 p){
   return texture2D(art,clamp(vec2(p.x,1.-p.y),.0006,.9994)).rgb;
+}
+
+vec2 turn(vec2 p,float a){
+  float c=cos(a),s=sin(a);
+  return mat2(c,s,-s,c)*p;
+}
+// Sample two rotating cloud layers rather than accumulating twist at the
+// boundary. Only sky inside the painted ellipse can move. The same mapping
+// drives the reflected image below it.
+vec3 weatherArt(sampler2D art,vec2 q,float row){
+  vec3 original=paint(art,q);
+  if(uWorld.x!=WORLD_LEVIATHAN||row>1.||uClimate.x==0.)return original;
+  vec2 centre=row==0.?uEyes.xy:uEyes.zw;
+  vec2 radius=row==0.?vec2(.096,.144):vec2(.146,.218);
+  vec2 d=(q-centre)/radius;
+  float r=length(d);
+  if(r>=1.)return original;
+  vec3 outer=paint(art,centre+turn(d,uTurn.y)*radius);
+  if(r<.56){
+    vec3 core=paint(art,centre+turn(d,uTurn.x)*radius);
+    outer=mix(core,outer,smoothstep(.22,.56,r));
+  }
+  float mask=1.-smoothstep(.58,1.,r);
+  return mix(original,outer,mask);
 }
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
@@ -62,6 +88,8 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
       float fibre=air(vec2(12.*q.x+.036*vein.g,phase*.63)).g;
       float fall=stream.r*smoothstep(.05,.62,c.b+c.g);
       fall*=.55+.45*smoothstep(.0,.041,travel);
+      float impact=smoothstep(.75,1.,travel)*fall;
+      c+=mist*impact*(.08+.21*vein.r)*(.6+.4*day);
       c*=1.-fall*(.07+.24*(1.-fibre));
       c+=mist*fall*(.34+.16*storm)*smoothstep(.21,.98,flux*.72+fibre*.5);
     }
@@ -119,7 +147,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float heat=max(stream.r,max(glow,stream.b))*(.6+.6*uEffects.y);
     uv.x+=.0015*heat*sin(143.*q.y+weather.g*7.-4.7*t);
   }
-  vec3 base=paint(art,uv);
+  if((w==WORLD_SHOAL||w==WORLD_GARDEN)&&sea==0.){
+    float leaves=smoothstep(.035,.18,field.b)*(1.-sky)*(1.-stream.r);
+    uv.x+=.0012*leaves*weather.g*sin(1.6*t+q.y*42.);
+  }
+  vec3 base=weatherArt(art,uv,row);
   float brightness=dot(base,vec3(.27,.58,.15));
 
   // Preserve daylight pigment. At night, emissive sources retain their hue
@@ -181,7 +213,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     vec2 vent=row==0.?vec2(.502,.376):vec2(.492,.296);
     float rise=vent.y-q.y;
     float dx=q.x-vent.x-.36*rise;
-    float smoke=air(vec2(dx*3.,q.y+.105*t)).g;
+    float smoke=air(vec2(dx*3.-.042*t,q.y+.105*t)).g;
     float plume=smoothstep(0.,.07,rise)*(1.-smoothstep(.01,.06+.33*max(0.,rise),abs(dx+.055*(smoke-.5))));
     c=mix(c,vec3(.108,.065,.09)+vec3(1.,.27,.04)*exp(-11.*max(0.,rise))*(.4+uEffects.y),plume*smoke*.72);
     c+=vec3(1.,.39,.082)*uEffects.y*exp(-19.*abs(rise)-30.*abs(dx));
@@ -212,7 +244,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       if(w==WORLD_NURSERY)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
       if(uWorld.w>.5){
         vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);
-        vec3 reflection=paint(art,mirror);
+        vec3 reflection=weatherArt(art,mirror,row);
         reflection=mix(vec3(dot(reflection,vec3(.27,.58,.15))),reflection,day);
         c+=sea*reflection*(.055+.065*crest)*shine;
       }
