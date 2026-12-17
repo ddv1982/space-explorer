@@ -1,3 +1,5 @@
+import { getLevelConfig } from '@/config/LevelsConfig';
+import { resolveHarmonicContext } from '@/systems/audio/procedural/harmony';
 import { site } from '@/config/discoveries';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
@@ -44,7 +46,12 @@ export function homecoming(
     (lapped ? 'Full circuit logged. ' : '') + 'Survey data aboard.' + (award ? '  ' + award : ''),
     2.6
   );
-  audioManager.playDiscoveryNote(rover.world.chord[0], 0.42);
+  // A short answer to the opening theme, in the local mode.
+  const stage = getLevelConfig(kit.level).music.stage;
+  const { keyToneHz } = resolveHarmonicContext(stage, 0);
+  [-5, 2, 4, -1, 0].forEach((note, i) =>
+    audioManager.playDiscoveryNote(12 * Math.log2(keyToneHz(note) / stage.rootHz), i === 4 ? 0.42 : 0.31, i * 0.36)
+  );
   if (log.takeCompletion()) return award;
   if (!still && radioSetting.get() !== 'off') messages.speak('trailBoard');
 }

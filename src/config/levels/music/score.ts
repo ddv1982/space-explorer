@@ -6,8 +6,8 @@ import type {
   MusicTimeSignatureConfig,
   ProceduralMusicTrackConfig,
 } from './types';
+import { grid, type Bar } from './grid.ts';
 
-type Bar = (number | null)[];
 interface Cue {
   tempo: number;
   mode: string;
@@ -78,15 +78,15 @@ const arrangement: MusicArrangementConfig = {
 function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConfig {
   const boss = part === 'boss';
   const cue = score[part];
+  const finalAct = ['crown', 'mirror', 'migration', 'light', 'eventide'].includes(score.palette);
+  const heavy = boss && score.palette !== 'mirror' && score.palette !== 'migration';
   const { colour, cutoff, space, kit, kick }: Palette = PALETTES[score.palette];
   const timeSignature = score.meter ?? { beatsPerBar: 4, beatUnit: 4 };
   const steps = (timeSignature.beatsPerBar * 16) / timeSignature.beatUnit;
-  // Pad short bars with silence so a pickup never shifts the following phrase.
-  const grid = (bars: Bar[]) =>
-    bars.flatMap((bar) => Array.from({ length: steps }, (_, i) => (i % 2 === 0 ? (bar[i / 2] ?? null) : null)));
   const rhythm = { division: steps, gate: 1, accentPattern: [0, 6, 12], accentAmount: boss ? 0.15 : 0.09 };
   const drum = <T extends number>(velocity: (i: number) => T) => Array.from({ length: steps }, (_, i) => velocity(i));
-  const leadOctave = Math.ceil(Math.log2(330 / score.rootHz));
+  const upper = Math.ceil(Math.log2(330 / score.rootHz));
+  const leadOctave = heavy ? upper - 1 : upper;
   return {
     rootHz: score.rootHz,
     tempo: cue.tempo,
@@ -105,41 +105,45 @@ function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConf
       },
     },
     bass: {
-      pattern: grid([cue.bass]),
+      pattern: grid(steps, [cue.bass]),
       rhythm,
       waveform: 'triangle',
+      timbre: 'warm',
       octaveShift: score.rootHz >= 98 ? -1 : 0,
       durationSteps: boss ? 2.8 : 4.5,
-      gain: boss ? 0.092 : 0.082,
+      gain: boss ? 0.108 : 0.089,
       filterHz: boss ? 650 : 420,
       expression: { envelope: { attack: 0.043, decay: 0.14, sustain: 0.64, release: 0.32, curve: 'hard' } },
     },
     pulse: {
-      pattern: grid(cue.pulse),
+      pattern: grid(steps, cue.pulse),
       rhythm,
       waveform: 'sine',
-      timbre: 'bell',
+      timbre: heavy ? 'cello' : 'bell',
       octaveShift: leadOctave - 1,
-      durationSteps: 2.4,
+      durationSteps: heavy ? 3.4 : 2.4,
       enterAt: boss ? 0 : 0.12,
-      gain: boss ? 0.022 : 0.018,
-      filterHz: 2200,
+      gain: heavy ? 0.031 : boss ? 0.022 : 0.018,
+      filterHz: heavy ? 940 : 2200,
       expression: {
         envelope: { attack: 0.014, decay: 0.11, sustain: 0.31, release: 0.2, curve: 'hard' },
         stereo: { width: 0.56, rateHz: 0.24 },
       },
     },
     lead: {
-      pattern: grid(cue.lead),
+      // Score the brass an octave down, keeping the bright twins and the
+      // migration call distinct when they trade phrases.
+      pattern: grid(steps, cue.lead),
       waveform: 'sine',
-      timbre: colour,
+      timbre: heavy ? 'brass' : colour,
+      filterHz: heavy ? 1650 : undefined,
       octaveShift: leadOctave,
       durationSteps: boss ? 5 : 8,
       enterAt: boss ? 0.14 : 0.28,
-      gain: boss ? 0.032 : 0.031,
+      gain: heavy ? 0.037 : boss ? 0.032 : 0.031,
       expression: {
         envelope: {
-          attack: colour === 'reed' ? 0.13 : 0.055,
+          attack: heavy ? 0.064 : colour === 'reed' ? 0.13 : 0.055,
           decay: 0.26,
           sustain: 0.51,
           release: 0.62,
@@ -157,10 +161,15 @@ function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConf
       enterAt: 0.48,
       expression: { noiseCharacter: { color: 'pink', texture: 'shimmer', drift: 0.14 } },
     },
-    pad: { gain: boss ? 0.015 : 0.018, filterHz: cutoff, octaveShift: leadOctave - 2 },
+    pad: {
+      gain: finalAct ? (boss ? 0.019 : 0.021) : boss ? 0.015 : 0.018,
+      filterHz: cutoff,
+      octaveShift: upper - 2,
+      timbre: finalAct ? 'choir' : undefined,
+    },
     drums: {
       kit: boss && kit === 'soft' ? 'tight' : kit,
-      gain: boss ? 0.115 : 0.066,
+      gain: boss ? (finalAct ? 0.135 : 0.126) : 0.066,
       kick: drum((i) => (kick.includes(i) ? (i === 0 ? 1 : 0.73) : boss && i % 4 === 0 ? 0.62 : 0)),
       snare: drum((i) => (boss ? (i === 4 || i === steps - 4 ? 0.85 : 0) : i === 8 ? 0.42 : 0)),
       hat: drum((i) => (i % 4 === 2 ? 0.56 : boss && i % 2 === 0 ? 0.29 : 0)),

@@ -1,3 +1,5 @@
+import { surfaces } from '../config/surfaces';
+import { surfaceScore } from '../scenes/surface/music';
 import { LEVELS } from '../config/levels/registry';
 import { audioManager } from '../systems/AudioManager';
 import { SFX, type SfxId } from '../systems/audio/sfx/recipes';
@@ -56,21 +58,24 @@ if (app) {
   );
 
   const effects = (Object.keys(SFX) as SfxId[]).map((id) => button(id, () => audioManager.playSfx(id, pan.value)));
-  const music = LEVELS.flatMap((level) => [
+  const shores = LEVELS.map((level, i) => surfaceScore(level.music.stage, surfaces[i]).track);
+  const music = LEVELS.flatMap((level, i) => [
     button(`${level.name}: stage`, () => audioManager.startMusic(level.music.stage)),
     button(`${level.name}: boss`, () => audioManager.startMusic(level.music.boss)),
+    button(`${level.planetName}: surface`, () => audioManager.startMusic(shores[i])),
   ]);
 
   const report = element('pre');
   const measure = button('Measure every track', () => {
     void (async () => {
       const rows = ['track                              intensity   peak    rms    low   high'];
-      for (const level of LEVELS) {
+      for (const [i, level] of LEVELS.entries()) {
         for (const [kind, track] of [
           ['stage', level.music.stage],
           ['boss', level.music.boss],
+          ['surface', shores[i]],
         ] as const) {
-          for (const level01 of kind === 'stage' ? [0.35, 0.6, 0.85] : [1.1]) {
+          for (const level01 of kind === 'boss' ? [1.1] : [0.35, 0.6, 0.85]) {
             const m = await measureTrack(track, 24, level01);
             rows.push(
               `${`${level.name}: ${kind}`.padEnd(36)} ${level01.toFixed(2)}     ${m.peak.toFixed(3)}  ${m.rms.toFixed(3)}  ${m.lowShare.toFixed(2)}  ${m.highShare.toFixed(2)}`

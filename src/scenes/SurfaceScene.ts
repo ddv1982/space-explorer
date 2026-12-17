@@ -58,6 +58,8 @@ function populate(
     !data.surfaces.every(
       (world: (typeof surfaces)[number]) =>
         world?.history &&
+        world.music?.lead?.length &&
+        world.music.pulse?.length &&
         data.regions?.[world.event] &&
         data.waterMotion?.[world.event]?.length === 4 &&
         data.sights?.[world.event]?.length === 3 &&

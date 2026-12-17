@@ -1,3 +1,4 @@
+import { shoreMusic, type ShoreCue } from './shoreMusic.ts';
 import type { Line } from './story/chapters';
 
 export const surfaceUrl: string = '';
@@ -43,6 +44,7 @@ export interface Surface {
   gravity: number;
   relief: number;
   event: Phenomenon;
+  music: ShoreCue;
   line: Line;
   /** A three-note chord and the expedition's tuning order, from low to high. */
   chord: [number, number, number];
@@ -54,7 +56,7 @@ export interface Surface {
 }
 
 // The survey follows the first lighthouse crew. Each stop can be read independently.
-export const surfaces: readonly Surface[] = [
+const worlds: Omit<Surface, 'music'>[] = [
   {
     title: 'The whistling shore',
     history: 'Long before the gate opened, ferry crews found their way home by the whistle of sand beneath the falls.',
@@ -94,7 +96,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore2',
     reply: 'reply2',
-    chord: [-5, 2, 10],
+    chord: [-5, 2, 9],
     names: ['Listening hole', 'Frozen observatory', 'Glass organ'],
     samples: ['Cryonite', 'Resonance'],
     log: [
@@ -167,7 +169,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore5',
     reply: 'reply5',
-    chord: [2, 9, 16],
+    chord: [2, 8, 15],
     names: ['Spore well', 'Coral hatchery', 'Reef lantern'],
     samples: ['Cryonite', 'Solarite'],
     log: [
@@ -215,7 +217,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore7',
     reply: 'reply7',
-    chord: [0, 7, 16],
+    chord: [0, 7, 15],
     names: ['Tuning fork', 'Quiet chamber', 'Choir relay'],
     samples: ['Resonance', 'Cryonite'],
     log: [
@@ -240,7 +242,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore8',
     reply: 'reply8',
-    chord: [-4, 3, 8],
+    chord: [-5, 2, 7],
     names: ['Night gate', 'Shutter house', 'Secret quay'],
     samples: ['Solarite', 'Circuits'],
     log: [
@@ -264,7 +266,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore9',
     reply: 'reply9',
-    chord: [-2, 2, 9],
+    chord: [-2, 1, 8],
     names: ['Thread counter', 'Sail loft', 'Launch gantry'],
     samples: ['Titanium', 'Solarite'],
     log: [
@@ -313,7 +315,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore11',
     reply: 'reply11',
-    chord: [4, 11, 18],
+    chord: [3, 10, 17],
     names: ['Rain collector', 'Orchard vault', 'High aqueduct'],
     samples: ['Cryonite', 'Titanium'],
     log: [
@@ -362,7 +364,7 @@ export const surfaces: readonly Surface[] = [
     },
     line: 'shore13',
     reply: 'reply13',
-    chord: [-5, 2, 11],
+    chord: [-5, 2, 10],
     names: ['Cloud anchor', 'Windbreak', 'Sanctuary'],
     samples: ['Cryonite', 'Resonance'],
     log: [
@@ -396,3 +398,5 @@ export const surfaces: readonly Surface[] = [
     ],
   },
 ];
+
+export const surfaces: readonly Surface[] = worlds.map((world) => ({ ...world, music: shoreMusic[world.event] }));

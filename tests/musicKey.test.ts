@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { ProceduralMusicTrackConfig } from '../src/config/LevelsConfig';
+import { surfaces } from '../src/config/surfaces';
+import { surfaceScore } from '../src/scenes/surface/music';
 import { LEVELS } from '../src/config/levels/registry';
 import { resolveHarmonicContext } from '../src/systems/audio/procedural/harmony';
 import { getTrackStepsPerBar } from '../src/systems/audio/procedural/musicIntent';
@@ -83,6 +85,35 @@ describe('music key', () => {
     }
   });
 
+  test('each surface phrase fits the local meter and its chimes agree with the lead scale', () => {
+    for (const [i, world] of surfaces.entries()) {
+      const { track } = surfaceScore(LEVELS[i].music.stage, world);
+      const bar = getTrackStepsPerBar(track);
+      const { keyToneHz } = resolveHarmonicContext(track, 0);
+      for (const row of [...world.music.lead, ...world.music.pulse]) expect(row.length * 2).toBeLessThanOrEqual(bar);
+      expect(track.lead?.pattern.length).toBe(8 * bar);
+      for (const note of [...world.chord, ...track.lead!.pattern]) {
+        if (note !== null) expect(keyToneHz(note), world.title).toBeCloseTo(track.rootHz * 2 ** (note / 12));
+      }
+    }
+  });
+
+  test('a parked visit stops scheduling notes and wakes on a discovery without changing the combat track', () => {
+    const stage = LEVELS[1].music.stage,
+      gain = stage.masterGain;
+    const music = surfaceScore(stage, surfaces[1]);
+    const night = { hour: 0, day: 0, dusk: 0, storm: 0 };
+    const { ctx, pitches } = createRecordingContext();
+    const out = { ctx, dry: {} as AudioNode, space: {} as AudioNode, getNoiseBuffer: () => null };
+    music.update(15, night, true, false);
+    scheduleTrackStep(out, music.track, 0, 0, 0.35);
+    expect(pitches).toHaveLength(0);
+    music.update(1, night, true, true);
+    scheduleTrackStep(out, music.track, 14, 4, 0.75);
+    expect(pitches.length).toBeGreaterThan(0);
+    expect(stage.masterGain).toBe(gain);
+  });
+
   test('the opening melody carries across a chord change and returns after eight bars', () => {
     const score = LEVELS[0].music.stage;
     const track = {
@@ -138,8 +169,9 @@ describe('music key', () => {
     for (const level of LEVELS) {
       for (const track of [level.music.stage, level.music.boss]) {
         const leadRootHz = track.rootHz * Math.pow(2, track.lead?.octaveShift ?? 0);
-        expect(leadRootHz).toBeGreaterThanOrEqual(330);
-        expect(leadRootHz).toBeLessThan(660);
+        const floor = track.lead?.timbre === 'brass' ? 165 : 330;
+        expect(leadRootHz).toBeGreaterThanOrEqual(floor);
+        expect(leadRootHz).toBeLessThan(floor * 2);
         expect(track.lead?.octaveShift ?? 0).toBeGreaterThan(track.pulse?.octaveShift ?? 0);
       }
     }

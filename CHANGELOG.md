@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [27.0.0] - 2026-12-17
+
+### Echoes in Orbit
+
+- Explore 14 new planetary arrangements. The music follows the light, weather and crew discoveries, then gives way to wind and wildlife when you park. Return to the ship to hear a familiar five-note phrase in the local scale.
+- Hear the same main theme and flight melodies with warmer bass and quieter player weapons. Later sectors add a choir-like pad. Heavy bosses have a lower register and stronger percussion, and Bastion Bulwark has a new theme.
+- Tune seven worlds’ discovery notes to their scores. Mira Shoal and Nacre now follow their own 7/8 and 6/8 meters throughout the landing.
+- Audition and measure the planetary scores on the development soundboard. All new instruments use the existing Web Audio engine.
+
 ## [26.1.0] - 2026-12-17
 
 ### Clear horizons

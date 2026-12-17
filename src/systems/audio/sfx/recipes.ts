@@ -94,7 +94,7 @@ function shotLayers(from: number, to: number, decay: number): SfxLayer[] {
 function playerShot(from: number, to: number, decay: number): SfxDefinition {
   return {
     layers: shotLayers(from, to, decay),
-    gain: 0.06,
+    gain: 0.045,
     variants: 4,
     jitter: 0.65,
     maxVoices: 4,

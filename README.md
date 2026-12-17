@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v26.1.0](https://img.shields.io/badge/game-v26.1.0-38bdb7)](package.json)
+[![Space Explorer v27.0.0](https://img.shields.io/badge/game-v27.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -43,7 +43,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
 - **Nine hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
-- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 261 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, a recorded main theme (*The Far Side of Dawn*), adaptive Web Audio scores with 261 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
 
 ## Six Days of Light
 
@@ -56,6 +56,10 @@ A call from tomorrow marks a shuttle in the first sector. Follow its forked engi
 A moving amber light marks an incoming crossfire lane. Move away from the point it marked. The warning stays put as you steer. Three grazes within 1.35 seconds give a burst of signature and gun charge, with a 2.4-second recovery. Crossing wings trade shoulders twice unless you break their formation. Watch for bosses moving to a flank before an aimed volley.
 
 From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
+
+## Echoes in Orbit
+
+The first five notes of the flight melody return on Lumen Gate, on Solenne and when you board your ship. Each of the 14 planets has its own eight-bar melody. Listen for the glass notes under Mira Shoal’s ice, the slow bowed line on Cinderreach and the ticking counterpoint on Gearhaven. Stop for a while to hear the surroundings alone. Driving or a new encounter brings the score back.
 
 ## The Living Frontier
 
@@ -193,7 +197,7 @@ Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare
 | Game | Phaser 4 is the only runtime dependency. Arcade Physics advances combat at 60 Hz. [Motion interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. |
 | Graphics | WebGL, GLSL, Phaser World3D terrain, Canvas 2D textures and compressed WebP sprites. [Vehicle shadows](src/scenes/surface/shadow.ts) follow the current hull, sunlight and local terrain. |
 | Interface | HTML dialogs and controls, CSS container queries and shared [design tokens](src/ui/styles/tokens.css). |
-| Sound | Web Audio synthesizes music and effects. The game plays locally hosted voice clips and recorded sounds. |
+| Sound | Web Audio synthesizes sector, boss and planetary music and effects. The game plays locally hosted voice clips and recorded sounds. |
 | Progress | Browser localStorage stores saves, discoveries, optional in-game postcards, unlocks and preferences. There’s no account, database, analytics or AI service required to play. |
 | Build | TypeScript, Vite, Bun and Node.js. Vite extracts the campaign and planet catalogues into cacheable files. |
 | Offline production | Three.js and Chromium render ship art. Canvas 2D and Three.js vector math animate wildlife. WebP tools encode textures. ElevenLabs and FFmpeg produce voice assets. |

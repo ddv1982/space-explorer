@@ -14,6 +14,14 @@ type Timbre = NonNullable<ProceduralMusicLayerConfig['timbre']>;
 
 // Relative harmonic amplitudes. Keep the low harmonics of Dawn's soft lead and drifting pads.
 const partials: Record<Timbre, number[]> = {
+  felt: [0, 1, 0.43, 0.18, 0.07, 0.03, 0.044, 0.014],
+  glass: [0, 1, 0.045, 0.02, 0.14, 0, 0.03, 0, 0.055],
+  harp: [0, 1, 0.47, 0.16, 0.12, 0.08, 0.04, 0.025, 0.02],
+  choir: [0, 1, 0.085, 0.38, 0.16, 0.075, 0.04, 0.02],
+  cello: [0, 1, 0.56, 0.45, 0.28, 0.21, 0.16, 0.14, 0.08, 0.046, 0.023],
+  flute: [0, 1, 0.13, 0.028, 0.041, 0.013],
+  brass: [0, 1, 0.74, 0.62, 0.47, 0.38, 0.24, 0.14, 0.1, 0.07, 0.042, 0.024],
+  warm: [0, 1, 0.34, 0.15, 0.062, 0.032],
   signal: [0, 1, 0.19, 0.06, 0.016],
   bell: [0, 1, 0.25, 0.085, 0.01, 0.047, 0, 0.022],
   reed: [0, 1, 0.24, 0.33, 0.09, 0.11, 0.047, 0.035],
@@ -237,7 +245,7 @@ export function schedulePadChord({
   envelope.connect(output);
 
   const octave = Math.pow(2, pad.octaveShift ?? 1);
-  const wave = instrument(ctx, 'mist');
+  const wave = instrument(ctx, pad.timbre ?? 'mist');
   for (const cents of PAD_DETUNE_CENTS) {
     const side = ctx.createStereoPanner();
     side.pan.setValueAtTime(Math.sign(cents) * 0.56, time);
@@ -307,7 +315,6 @@ function scheduleTone({
     gainScale,
   });
   const noteGain = ctx.createGain();
-  const voiceMix = ctx.createGain();
   const panner = createPanner(
     ctx,
     tonePlan.basePan,
@@ -328,18 +335,15 @@ function scheduleTone({
   noteGain.gain.setValueAtTime(tonePlan.sustainGain, tonePlan.releaseStart);
   noteGain.gain.exponentialRampToValueAtTime(0.001, tonePlan.releaseStart + tonePlan.envelope.release);
 
-  let targetNode: AudioNode = voiceMix;
   let filter: BiquadFilterNode | null = null;
   if (tonePlan.needsFilter) {
     filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(tonePlan.filterHz, time);
     filter.Q.setValueAtTime(tonePlan.filterQ, time);
-    targetNode.connect(filter);
-    targetNode = filter;
+    filter.connect(noteGain);
   }
 
-  targetNode.connect(noteGain);
   if (panner) {
     noteGain.connect(panner);
     panner.connect(musicGain);
@@ -359,7 +363,7 @@ function scheduleTone({
       osc.detune.setValueAtTime(detune, time);
     }
 
-    osc.connect(voiceMix);
+    osc.connect(filter ?? noteGain);
 
     if (tonePlan.expression?.modulation?.target === 'pitch') {
       applyModulation(
