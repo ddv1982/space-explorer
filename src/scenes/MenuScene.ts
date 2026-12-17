@@ -40,7 +40,7 @@ export class MenuScene extends Phaser.Scene {
     super({ key: 'Menu' });
   }
 
-  private roster = shipyardFor();
+  private roster!: ReturnType<typeof shipyardFor>;
   preload() {
     this.roster = shipyardFor(null, getSelectedShipHull());
     queueShipyardAssets(this, this.roster);
@@ -71,7 +71,7 @@ export class MenuScene extends Phaser.Scene {
       resume: ({ playerState, runSummary }) => {
         setPlayerState(this.registry, playerState);
         setRunSummary(this.registry, runSummary);
-        startPreparedRun(this);
+        return startPreparedRun(this);
       },
     });
     registerRestartOnResize(this, deck.canRestart);
@@ -102,7 +102,7 @@ export class MenuScene extends Phaser.Scene {
           };
           jumpState.currentHp = getPlayerMaxHp(jumpState);
           setPlayerState(this.registry, jumpState);
-          startPreparedRun(this);
+          return startPreparedRun(this);
         });
     }
   }

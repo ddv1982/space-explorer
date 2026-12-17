@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import { worlds } from '@/config/worlds';
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { prefersReducedMotion } from '@/utils/device';
@@ -34,7 +34,7 @@ export function createWeather(
   shared?: ReturnType<typeof forecast>
 ) {
   if (!scene.textures.exists('atmosphere')) return;
-  const [surface, , high, phase] = worlds[level - 1];
+  const [surface, , high, phase] = fleetCatalog.worlds[level - 1];
   const gas = surface === 'gas';
   const ocean = surface === 'ocean';
   const clouds = gas ? 0.61 : ocean ? 0.82 : surface === 'volcanic' ? 0.29 : surface === 'city' ? 0.38 : 0;

@@ -10,16 +10,19 @@ import {
   type SaveSlotId,
   type SaveSlotRecordV1,
 } from '@/systems/SaveSlotStorage';
+import type { Mode } from '@/systems/expedition/modes';
 import type { MenuViewHandlers } from './menuView';
+
+type Launch = Promise<boolean | undefined>;
 
 interface Deck {
   click(): void;
   showHull(hull: ShipHullSpec): void;
   status(message: string, error?: boolean): void;
-  launch(): void;
-  atlas(): void;
-  expedition: MenuViewHandlers['onExpedition'];
-  resume(record: SaveSlotRecordV1): void;
+  launch(): Launch;
+  atlas(): Launch;
+  expedition(mode: Mode, seed?: number): Launch;
+  resume(record: SaveSlotRecordV1): Launch;
 }
 
 const browser = {
@@ -33,13 +36,13 @@ const browser = {
   remove: deleteSaveSlot,
 };
 
-/** All launch buttons share one latch until the scene closes. */
+/** All launch buttons share one latch until the scene closes or the download fails. */
 export function menuActions(deck: Deck, io = browser) {
   let pending = false;
-  const start = (run: () => void) => {
+  const start = async (run: () => Launch) => {
     if (pending) return;
     pending = true;
-    run();
+    if ((await run()) === false) pending = false;
   };
   function selected(id: SaveSlotId, savedAt: string) {
     deck.click();
@@ -62,7 +65,7 @@ export function menuActions(deck: Deck, io = browser) {
     onAtlas: () =>
       start(() => {
         deck.click();
-        deck.atlas();
+        return deck.atlas();
       }),
     onNewRun(savedAt) {
       if ((io.read(AUTOSAVE_SLOT_ID)?.savedAt ?? null) !== savedAt) {
@@ -71,13 +74,13 @@ export function menuActions(deck: Deck, io = browser) {
       }
       start(() => {
         deck.click();
-        deck.launch();
+        return deck.launch();
       });
     },
     onExpedition: (mode, seed) =>
       start(() => {
         deck.click();
-        deck.expedition(mode, seed);
+        return deck.expedition(mode, seed);
       }),
     onTogglePanel: deck.click,
     onLoadSlot(id, savedAt) {

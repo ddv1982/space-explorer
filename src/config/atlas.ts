@@ -12,10 +12,10 @@ export function planetJournal(key: string, limit: number) {
     })
   );
   function read() {
-    const local = store.get(),
-      saved = store.reload();
-    for (let i = 0; i < saved.length; i++) saved[i] |= local[i];
-    return saved;
+    return store.reload((local, saved) => {
+      for (let i = 0; i < saved.length; i++) saved[i] |= local[i];
+      return saved;
+    });
   }
   return {
     read,

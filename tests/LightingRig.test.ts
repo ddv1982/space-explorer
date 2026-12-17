@@ -145,19 +145,20 @@ describe('LightingRig', () => {
   });
 
   test('the engine light follows its ship and goes dark while the ship is hidden', () => {
-    const { scene, lights } = createScene();
+    const { scene, lights, handlers } = createScene();
     const rig = new LightingRig(scene, fourLights());
     const ship = { x: 10, y: 20, visible: true };
     const release = rig.follow(ship, 0x5ff2ff, 70, 0.8);
-    ship.x = 30;
     rig.update(16);
+    ship.x = 30;
+    handlers.get('prerender')!(undefined);
     expect(lights[0]).toMatchObject({ x: 30, y: 20, intensity: 0.8 });
     ship.visible = false;
-    rig.update(16);
+    handlers.get('prerender')!(undefined);
     expect(lights[0]!.intensity).toBe(0);
     release();
     ship.visible = true;
-    rig.update(16);
+    handlers.get('prerender')!(undefined);
     expect(lights[0]!.intensity).toBe(0);
   });
 
@@ -185,6 +186,6 @@ describe('LightingRig', () => {
     rig.follow({ x: 0, y: 0 }, 0xffffff, 100, 1);
     rig.destroy();
     expect(lights).toHaveLength(0);
-    expect(handlers.has('addedtoscene')).toBe(false);
+    expect(handlers.size).toBe(0);
   });
 });

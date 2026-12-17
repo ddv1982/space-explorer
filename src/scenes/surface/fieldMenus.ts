@@ -1,5 +1,5 @@
+import { hints } from '@/config/fieldGuide';
 import type Phaser from 'phaser';
-import { pausedCanvas } from '../shared/pausedCanvas';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Region } from '@/config/regions';
 import { audioManager } from '@/systems/AudioManager';
@@ -18,17 +18,13 @@ export function createFieldMenus(
   scene: Phaser.Scene,
   layer: HTMLElement,
   hud: ReturnType<typeof controls>,
-  visit: Visit,
+  visit: Pick<Visit, 'overlay' | 'drive' | 'hour'>,
   tools: SurveyTools,
   actions: { idle(): void; clearNotice(): void; redraw(): void }
 ) {
-  const { pause, resume, destroy } = pausedCanvas(scene, () => {
-    if (visit.mode === 'panel') actions.redraw();
-  });
   function suspend() {
     actions.idle();
-    visit.mode = 'panel';
-    pause();
+    visit.overlay('panel');
   }
 
   function panel(name: string, ...parts: HTMLElement[]) {
@@ -38,12 +34,11 @@ export function createFieldMenus(
 
   function preview(name: string, ...parts: HTMLElement[]) {
     actions.idle();
-    visit.mode = 'panel';
-    resume();
+    visit.overlay('preview');
     showPanel(hud, name, parts);
   }
 
-  function restore() {
+  function close() {
     hud.clear();
     hud.wake();
     hud.modal.hidden = true;
@@ -51,9 +46,12 @@ export function createFieldMenus(
     hud.modal.replaceChildren();
     hud.bar.inert = hud.bar.hidden = false;
     layer.onclick = null;
-    visit.mode = 'drive';
     audioManager.setPaused('gameplay', false);
-    resume();
+  }
+
+  function restore() {
+    close();
+    visit.drive();
   }
 
   function photo(planet: string) {
@@ -70,7 +68,7 @@ export function createFieldMenus(
         () => {
           hud.modal.hidden = hud.bar.hidden = true;
 
-          visit.mode = 'hidden';
+          visit.overlay('hidden');
           layer.onclick = (event) => {
             if (event.target === layer) restore();
           };
@@ -102,7 +100,7 @@ export function createFieldMenus(
     actions.clearNotice();
     sightPanel(scene, tools.sights, region, region === 0 ? preview : panel, restore, tune, complete);
     if (region === 0) {
-      visit.mode = 'framing';
+      visit.overlay('framing');
       hud.bar.hidden = true;
       hud.modal.classList.add('field__postcard');
     }
@@ -116,7 +114,7 @@ export function createFieldMenus(
     }
     panel(
       'Exit ' + journey.plan.name + '?',
-      h('p', {}, 'Leaving now resets your progress on this trail. Your discoveries are safe.'),
+      h('p', {}, hints.leave),
       key('Stay on trail', restore, 'ui-btn--primary'),
       key('Return to main route', () => {
         restore();
@@ -124,5 +122,5 @@ export function createFieldMenus(
       })
     );
   }
-  return { exitTrail, suspend, panel, restore, photo, sight, destroy };
+  return { exitTrail, suspend, panel, close, restore, photo, sight };
 }

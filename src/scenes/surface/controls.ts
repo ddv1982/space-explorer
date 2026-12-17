@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import { steering } from './steering';
 import { vehicles, type Vehicle } from '@/config/surfaces';
 import { h, releaseFocus } from '@/ui/dom';
@@ -15,7 +16,6 @@ export function controls(
 ) {
   const flying = vehicles[vehicle].lift > 0;
   const drive = steering();
-  let steer: ((dx: number) => void) | undefined;
   let idle = 0;
   function wake() {
     idle = 0;
@@ -108,7 +108,7 @@ export function controls(
         if (pending === 'pointer' + e.pointerId) cancel();
       };
   action.oncontextmenu = (e) => e.preventDefault();
-  action.title = 'Tap to interact · Hold to scan the landscape';
+  action.title = hints.action;
   function hold(text: string, code: string, label: string, hotkey: string) {
     const button = h('button', { className: 'ui-btn', type: 'button' }, text);
     button.setAttribute('aria-label', label);
@@ -164,11 +164,6 @@ export function controls(
     if (!modal.hidden || event.altKey || event.metaKey || event.ctrlKey) return;
     const code = drive.code(event.code);
     if (code) {
-      if (steer && (code === 'Left' || code === 'Right')) {
-        event.preventDefault();
-        if (!event.repeat) steer(code === 'Left' ? -1 : 1);
-        return;
-      }
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))
         return;
       event.preventDefault();
@@ -207,9 +202,6 @@ export function controls(
   window.addEventListener('keyup', up, true);
 
   return {
-    steerWithKeys(fn: (dx: number) => void) {
-      steer = fn;
-    },
     time,
     location,
     telemetry,

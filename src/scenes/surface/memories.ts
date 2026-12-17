@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import Phaser from 'phaser';
 import { getBrowserStorage } from '@/storage/storedPreference';
 import { h } from '@/ui/dom';
@@ -81,7 +82,7 @@ export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => vo
   if (chapter.recording) {
     line(world.line);
     line(world.reply);
-  } else prose.append(h('p', {}, 'Take the main road or linger at your landing site to hear the crew.'));
+  } else prose.append(h('p', {}, hints.memory));
   for (const id of echoes) if (seen & memoryBit(id)) line(id);
   if (seen & memory.safe && !(seen & memoryBit('farShelter'))) line('farShelter');
   if (seen & memory.missing && !(seen & memoryBit('farSilence'))) line('farSilence');

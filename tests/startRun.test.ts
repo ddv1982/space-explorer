@@ -4,7 +4,11 @@ import type Phaser from 'phaser';
 
 mock.module('phaser', () => ({ default: { Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } } }));
 const startScene = mock();
-mock.module('../src/scenes/sceneRegistry', () => ({ startRegisteredScene: startScene }));
+const prepareScene = mock(async () => true);
+mock.module('../src/scenes/sceneRegistry', () => ({
+  startRegisteredScene: startScene,
+  prepareScene,
+}));
 const { startFreshRun, startPreparedRun } = await import('../src/scenes/shared/startRun');
 const { getPlayerState, setPlayerState, getRunSummary, setRunSummary } = await import('../src/systems/PlayerState');
 const { AUTOSAVE_SLOT_ID, createSaveSlotRecord, readSaveSlot, writeSaveSlot } =
@@ -19,7 +23,7 @@ function fixture() {
     },
   };
   const events = new EventEmitter();
-  const scene = { registry, events } as unknown as Phaser.Scene;
+  const scene = { registry, events, scene: { start: startScene } } as unknown as Phaser.Scene;
   return { scene, registry, events };
 }
 
@@ -28,7 +32,7 @@ beforeEach(() => {
 });
 
 describe('canonical new run action', () => {
-  test('resets all run state before starting level 1, without touching unrelated registry data', () => {
+  test('resets all run state before starting level 1, without touching unrelated registry data', async () => {
     const { scene, registry, events } = fixture();
     setPlayerState(registry, {
       level: 8,
@@ -45,7 +49,7 @@ describe('canonical new run action', () => {
     });
     setRunSummary(registry, { finalScore: 16000, levelReached: 8 });
     registry.set('unrelated', 'preserved');
-    startFreshRun(scene);
+    await startFreshRun(scene);
     const freshSeed = getPlayerState(registry).runSeed;
     expect(freshSeed).toBeGreaterThan(0);
     expect(getPlayerState(registry)).toEqual({
@@ -64,28 +68,28 @@ describe('canonical new run action', () => {
     expect(getRunSummary(registry)).toMatchObject({ finalScore: 0, levelReached: 1 });
     expect(registry.get('unrelated')).toBe('preserved');
     expect(startScene).toHaveBeenCalledTimes(1);
-    expect(startScene).toHaveBeenCalledWith(scene, 'Prologue');
+    expect(startScene).toHaveBeenCalledWith('Prologue');
     expect(events.eventNames()).toEqual([]);
   });
 
-  test('prepared starts preserve the state loaded from a checkpoint', () => {
+  test('prepared starts preserve the state loaded from a checkpoint', async () => {
     const { scene, registry } = fixture();
     const loaded = { ...getPlayerState(registry), level: 6, score: 4300 };
     setPlayerState(registry, loaded);
-    startPreparedRun(scene);
+    await startPreparedRun(scene);
     expect(getPlayerState(registry)).toEqual(loaded);
     expect(startScene).toHaveBeenCalledTimes(1);
   });
 
-  test('a retry keeps the lost run seed, and a new run gets a different one', () => {
+  test('a retry keeps the lost run seed, and a new run gets a different one', async () => {
     const { registry, scene } = fixture();
-    startFreshRun(scene, 4242);
+    await startFreshRun(scene, 4242);
     expect(getPlayerState(registry).runSeed).toBe(4242);
-    startFreshRun(scene);
+    await startFreshRun(scene);
     expect(getPlayerState(registry).runSeed).not.toBe(4242);
   });
 
-  test('a new run clears the autosave so the menu never offers the run it replaced', () => {
+  test('a new run clears its autosave only after the scene loads', async () => {
     const values = new Map<string, string>();
     const localStorage = {
       getItem: (key: string) => values.get(key) ?? null,
@@ -100,8 +104,11 @@ describe('canonical new run action', () => {
       writeSaveSlot(createSaveSlotRecord(AUTOSAVE_SLOT_ID, state, getRunSummary(registry)));
       expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.level).toBe(4);
 
-      startFreshRun(scene);
-
+      prepareScene.mockResolvedValueOnce(false);
+      expect(await startFreshRun(scene)).toBe(false);
+      expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.level).toBe(4);
+      expect(startScene).not.toHaveBeenCalled();
+      await startFreshRun(scene);
       expect(readSaveSlot(AUTOSAVE_SLOT_ID)).toBeNull();
     } finally {
       delete globalScope.window;

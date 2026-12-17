@@ -1,3 +1,16 @@
+#scene-load-failure {
+  position: absolute;
+  z-index: 3;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--t-gold);
+  background: var(--sheet-bg);
+  padding: 8px 12px;
+  pointer-events: none;
+  font: 600 16px var(--f-label);
+}
+
 #game-root {
   position: relative;
 }

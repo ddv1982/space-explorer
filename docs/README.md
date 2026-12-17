@@ -23,7 +23,8 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 - **Checkpoints & browser storage:** `src/storage/storedPreference.ts` → `systems/SaveSlotStorage.ts` → `systems/saveSlots/viewModel.ts` → `ui/checkpoints.ts`.
 - **Story, crossings & discoveries:** `PrologueScene` / `PassageScene` → `passage/contacts.ts` & `config/crossings.ts`; discoveries follow `expedition` → `sectorRoute` → `flightLandscape`.
 - **Intermission & undocking:** `PlanetIntermissionScene` → `planetIntermission/refitView.ts`, `hangar.ts`, `undock.ts`, or `planetVisuals.ts`.
-- **Visual effects & budgets:** `EffectsManager` or parallax layer → `config/visualQuality.ts` → `RuntimePerformanceBudget`.
+- **Planetary exploration** — `SurfaceScene` → `surface/expedition.ts` → `visit.ts` and `expeditionFrame.ts`. Progress lives in `systems/exploration/discoveryLedger.ts`.
+- **Visual effects & budgets** — `EffectsManager` or parallax layer → `config/visualQuality.ts` → `RuntimePerformanceBudget`.
 
 ## Runtime map
 

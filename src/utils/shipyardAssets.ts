@@ -1,9 +1,9 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { setLogicalFrameSize } from './generatedTexture';
 import { h, mountUiLayer, setStatus } from '../ui/dom';
 import {
-  SHIPYARD_SPRITES,
   isAlternateHull,
   shipyardFor,
   SPRITE_DENSITY,
@@ -14,7 +14,7 @@ import {
 
 export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor()): void {
   const { normalMapLighting } = getVisualQualityProfile();
-  for (const old of SHIPYARD_SPRITES) {
+  for (const old of fleetCatalog.sprites) {
     if (!roster.includes(old) && scene.textures.exists(old.key)) scene.textures.remove(old.key);
   }
   for (const sprite of roster) {
@@ -44,7 +44,7 @@ function isPackedInCombatAtlas(scene: Phaser.Scene, key: string): boolean {
  * Because Phaser 4 lit batching keys on (glTexture, normalGlTexture), all lit combat sprites share
  * one single WebGL draw call.
  */
-function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES, lit: boolean): void {
+function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof fleetCatalog.sprites, lit: boolean): void {
   if (typeof document === 'undefined') return;
   if (!(scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
   if (scene.textures.exists(COMBAT_ATLAS_KEY)) return;
@@ -56,7 +56,7 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
 
   const sorted = [...entries].sort((a, b) => b.height - a.height || b.width * b.frames - a.width * a.frames);
   const placements: Array<{
-    sprite: (typeof SHIPYARD_SPRITES)[number];
+    sprite: (typeof fleetCatalog.sprites)[number];
     x: number;
     y: number;
     layout: ReturnType<typeof sheetLayout>;
@@ -140,7 +140,7 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof SHIPYARD_SP
  * Validates every sheet and maps each frame to its logical size: Phaser renders the physical cut at
  * source density, while bounds and Arcade bodies use the logical trim dimensions.
  */
-function registerShipyardFrames(scene: Phaser.Scene, roster: typeof SHIPYARD_SPRITES): boolean {
+function registerShipyardFrames(scene: Phaser.Scene, roster: typeof fleetCatalog.sprites): boolean {
   const { normalMapLighting } = getVisualQualityProfile();
   let ready = true;
   for (const sprite of roster) {

@@ -24,14 +24,10 @@ const preference = createStoredPreference<PersonalBests>('space-explorer.persona
  * (storage full or blocked) must not be forgotten either.
  */
 function freshestBests(): PersonalBests {
-  const remembered = preference.get();
-  const stored = preference.reload();
-  return {
-    low: Math.max(remembered.low, stored.low),
-    normal: Math.max(remembered.normal, stored.normal),
-    nightmare: Math.max(remembered.nightmare, stored.nightmare),
-    high: Math.max(remembered.high, stored.high),
-  };
+  return preference.reload((local, stored) => {
+    for (const tier of DIFFICULTIES) stored[tier] = Math.max(local[tier], stored[tier]);
+    return stored;
+  });
 }
 
 export interface RunScoreResult {

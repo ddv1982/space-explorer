@@ -34,6 +34,13 @@ export class Journey {
     if (this.plan.encounter === 'nocturnal') return this.plan.habitat;
     return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
   }
+  floats(elapsed: number, front: { progress: number; x: number }) {
+    return (
+      this.rover.world.event === 'gravity' &&
+      !this.onTrail &&
+      (elapsed < 12 || (front.progress > 0 && front.progress < 1 && Math.abs(front.x - this.rover.x) < 520))
+    );
+  }
   get circuitProgress() {
     return this.lapped
       ? 1

@@ -7,7 +7,8 @@ import { surfaces } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 
 import { journalGoals, site, type Site } from '@/config/discoveries';
-import { routeLegend, clue, title, groups, milestones, markerAt, navigate } from '@/systems/exploration/journal';
+import { hints, groups, milestones } from '@/config/fieldGuide';
+import { routeLegend, clue, title, markerAt, navigate } from '@/systems/exploration/journal';
 import { pin, pinned, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { sights } from '@/config/sights';
 import { regions, type Region } from '@/config/regions';
@@ -69,11 +70,14 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const dialog = h('dialog', { className: 'ui-panel folio', 'aria-label': 'Explorer’s Journal' });
   let playAfterClose = false;
   const hull = visit?.hull ?? getSelectedShipHull();
-  function dismiss() {
+  function destroy() {
     observer.disconnect();
     audioManager.speech.stop();
     dialog.close();
     dialog.remove();
+  }
+  function dismiss() {
+    destroy();
     close?.();
     if (playAfterClose) replay?.();
   }
@@ -107,11 +111,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const observer = new ResizeObserver(drawMap);
   const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));
   const header = h('header', {}, h('div', {}, subtitle, h('h1', {}, name)), key('Close', dismiss));
-  const footer = h(
-    'footer',
-    {},
-    h('span', {}, touchControls() ? 'Hold the action button to sweep.' : 'Hold E to sweep · J closes the Journal.')
-  );
+  const footer = h('footer', {}, h('span', {}, touchControls() ? 'Hold the action button to sweep.' : hints.keys));
   if (visit) {
     const style = key('Immersive HUD', () => {
       setImmersive(!isImmersive());
@@ -226,20 +226,13 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     for (const [needed, reward] of milestones)
       rewards.append(h('p', {}, (total >= needed ? '✓ ' : needed + ' worlds · ') + reward));
     const records = h('div', {}, h('h2', {}, 'Kestrel · ' + total + '/' + atlas.all.length + ' fragments'));
-    rewards.append(h('p', {}, atlas.oriole ? '✓ Oriole' : 'Oriole · Record every memory and finish every side trail.'));
+    rewards.append(h('p', {}, atlas.oriole ? '✓ Oriole' : hints.oriole));
     for (const [i, chapter] of atlas.chapters.entries())
       if (chapter.complete)
         records.append(
           h('p', {}, h('strong', {}, String(i + 1).padStart(2, '0') + '  '), trails[surfaces[i].event].fragment)
         );
-    if (!total)
-      records.append(
-        h(
-          'p',
-          {},
-          'Experience the crew memory, wildlife, hidden wonder, restoration and homecoming to recover a fragment.'
-        )
-      );
+    if (!total) records.append(h('p', {}, hints.fragment));
     if (total >= journalGoals.recording) {
       const line = h('p', {}, story.script.trailArchive[1]);
       records.firstElementChild!.after(
@@ -252,15 +245,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       line.hidden = true;
     }
     if (total >= journalGoals.coordinates)
-      records.append(
-        h(
-          'p',
-          {},
-          total === atlas.all.length
-            ? 'The missing day is ready in the Atlas.'
-            : 'Signal traced to Solenne. Finish the last world to open The missing day in the Atlas.'
-        )
-      );
+      records.append(h('p', {}, total === atlas.all.length ? 'The missing day is ready in the Atlas.' : hints.solenne));
     notes.replaceChildren(rewards, records);
   }
   function tab(label: string, onclick: () => void) {
@@ -309,7 +294,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
         h('small', {}, hours[when] + ' · ' + activities[i] + (album & (1 << i) ? ' · Recorded' : '')),
         h('h2', {}, title),
         h('p', {}, story),
-        h('p', {}, 'Follow the light on the main route. You can change the time at the sight.'),
+        h('p', {}, hints.sight),
         visit &&
           key(
             following ? 'Clear bearing' : 'Track sight',
@@ -352,4 +337,5 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     preventScroll: true,
   });
   observer.observe(map);
+  return destroy;
 }

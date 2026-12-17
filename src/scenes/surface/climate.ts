@@ -51,7 +51,6 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     boltDrawn = false;
   function update(x: number, time: number, restored: boolean, approaching: number) {
     const dt = time - lastTime;
-    forecast.advance(dt * 1000);
     lastTime = time;
     const front = x + Math.sin(time * 0.072) * 680;
     const band = Phaser.Math.SmoothStep(front, 4200, 6200) * (1 - Phaser.Math.SmoothStep(front, 9500, 11500));

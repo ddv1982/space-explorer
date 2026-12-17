@@ -34,15 +34,22 @@ function getMasteryStore(hullId: ShipHullId) {
   return store;
 }
 
+function readMastery(id: ShipHullId) {
+  const store = getMasteryStore(id);
+  let changed = false;
+  const current = store.reload((local, saved, unsaved) => {
+    const sectors = local.sectors | saved.sectors;
+    changed = sectors !== saved.sectors || unsaved;
+    return { sectors, paint: unsaved ? local.paint : saved.paint };
+  });
+  if (changed) store.set(current);
+  return current;
+}
+
 // Older campaign saves already recorded landable worlds per hull.
 export function exploredSectors() {
   let mask = 1;
-  for (const id of SHIP_HULL_IDS) {
-    const store = getMasteryStore(id);
-    const local = store.get();
-    const saved = store.reload();
-    mask |= local.sectors | saved.sectors;
-  }
+  for (const id of SHIP_HULL_IDS) mask |= readMastery(id).sectors;
   return mask;
 }
 
@@ -53,23 +60,14 @@ export function paintAvailable(index: number, count: number, progress?: Atlas) {
 
 // A sector counts once per hull, including when a checkpoint is replayed.
 export function mastery(hullId: ShipHullId) {
-  const store = getMasteryStore(hullId);
-  const local = store.get();
-  const saved = store.reload();
-  const mergedSectors = saved.sectors | local.sectors;
-  const count = surveysFound(mergedSectors);
-  if (mergedSectors !== saved.sectors) {
-    store.set({ ...local, sectors: mergedSectors });
-  }
-  const paintIndex = store.get().paint;
+  const { sectors, paint: paintIndex } = readMastery(hullId);
+  const count = surveysFound(sectors);
   return { count, paint: paintAvailable(paintIndex, count) ? paintIndex : 0 };
 }
 
 export function earnSector(hullId: ShipHullId, level: number): void {
-  mastery(hullId);
-  const store = getMasteryStore(hullId);
-  const current = store.get();
-  store.set({ ...current, sectors: current.sectors | (1 << (level - 1)) });
+  const current = readMastery(hullId);
+  getMasteryStore(hullId).set({ ...current, sectors: current.sectors | (1 << (level - 1)) });
 }
 
 export function paintHull(hullId: ShipHullId, paintIndex: number): void {

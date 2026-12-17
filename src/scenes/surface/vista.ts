@@ -1,6 +1,6 @@
 import type { Frontier } from '@/systems/exploration/frontier';
 import { skyTraffic } from './skyTraffic';
-import type { fieldLog } from './fieldLog';
+import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
 import { arrivalArt } from './arrival';
 import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
@@ -27,19 +27,42 @@ import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { daylight, type LandscapeState } from './light';
 import { vehicle } from './vehicle';
 
-export function surfaceVista(
-  scene: Phaser.Scene,
-  points: number[],
-  hull: ShipHullId,
-  pose: Landing,
-  paint: number,
-  bay: boolean,
-  weather: Weather,
-  trip: FieldTripState,
-  frontier: Frontier,
-  tools: SurveyTools,
-  ports: number
-) {
+export interface VistaFrame {
+  time: number;
+  hour: number;
+  eventTime: number;
+  scanTime: number;
+  boost: boolean;
+  inside: boolean;
+  idle: boolean;
+}
+
+export function surfaceVista({
+  scene,
+  points,
+  hull,
+  pose,
+  paint,
+  run,
+  weather,
+  trip,
+  frontier,
+  tools,
+  log,
+}: {
+  scene: Phaser.Scene;
+  points: number[];
+  hull: ShipHullId;
+  pose: Landing;
+  paint: number;
+  run: boolean;
+  weather: Weather;
+  trip: FieldTripState;
+  frontier: Frontier;
+  tools: SurveyTools;
+  log: Pick<ReturnType<typeof discoveryLedger>, 'journal' | 'mask' | 'networkCount'>;
+}) {
+  const ports = log.networkCount;
   generateEffectsParticleTextures(scene);
   const { rover } = pose;
   const { world } = rover;
@@ -54,7 +77,7 @@ export function surfaceVista(
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
 
-  if (!bay) pilot.image.setTint(hullTint(hull));
+  if (!run) pilot.image.setTint(hullTint(hull));
   const fly = arrivalArt(scene, pose, hull, pilot);
   const drive = vehicle(scene, pose, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
@@ -65,16 +88,7 @@ export function surfaceVista(
   const scenery = trailArt(scene, tools, ports);
   let panorama = 0,
     previousTime = 0;
-  return (
-    time: number,
-    hour: number,
-    eventTime: number,
-    scanTime: number,
-    log: Pick<ReturnType<typeof fieldLog>, 'journal' | 'mask'>,
-    boost: boolean,
-    inside = false,
-    idle = false
-  ) => {
+  return ({ time, hour, eventTime, scanTime, boost, inside, idle }: VistaFrame) => {
     const { width: w, height: h } = scene.scale;
     const mask = log.journal;
     const m = pose;

@@ -1,10 +1,4 @@
-import { undercarriage, gearFrames } from './src/config/undercarriage.ts';
-import { waterMotion } from './src/config/water.ts';
-import { surfaceShaders } from './src/config/surfaceShaders.ts';
-import { surfaces, vehicles, minerals } from './src/config/surfaces.ts';
-import { sights } from './src/config/sights.ts';
-import { regions } from './src/config/regions.ts';
-import { trails } from './src/config/trails.ts';
+import { destinationModules, destinations } from './src/config/destinations.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
 import { shaders } from './src/config/shaders.ts';
@@ -23,12 +17,6 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 // Keep the runtime exports stable for all consumers. Boot fills these containers
 // from one content-hashed request before any scene builds shaders or audio.
 const dataModules = new Map([
-  ['config/undercarriage', 'export const undercarriage={},gearFrames={};'],
-  ['config/water', 'export const waterMotion = {};'],
-  ['config/surfaceShaders', 'export const surfaceShaders = {};'],
-  ['config/sights', 'export const sights = {};'],
-  ['config/regions', 'export const regions = {};'],
-  ['config/trails', 'export const trails = {};'],
   ['config/fleetCatalog', 'export const fleetCatalog = {};'],
   ['config/story/catalog', 'export const story = {};'],
   ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
@@ -38,6 +26,15 @@ const dataModules = new Map([
   ['config/shaders', 'export const shaders = {};'],
   ['systems/audio/sfx/recipes', 'export const SFX = {};'],
 ]);
+const tableImports: string[] = [];
+for (const [module, tables] of Object.entries(destinationModules)) {
+  const entries = Object.entries(tables);
+  tableImports.push(`import { ${Object.keys(tables).join(',')} } from './${module}';`);
+  dataModules.set(
+    'config/' + module,
+    entries.map(([name, value]) => `export const ${name}=${Array.isArray(value) ? '[]' : '{}'};`).join('')
+  );
+}
 const source = path.resolve(import.meta.dirname, 'src');
 
 export default defineConfig({
@@ -50,24 +47,9 @@ export default defineConfig({
       load(id) {
         if (!id.endsWith('.ts')) return;
         const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
-        if (key === 'config/surfaces') {
-          const ref = this.emitFile({
-            type: 'asset',
-            name: 'destinations.json',
-            source: JSON.stringify({
-              surfaces,
-              vehicles,
-              minerals,
-              regions,
-              trails,
-              sights,
-              waterMotion,
-              surfaceShaders,
-              undercarriage,
-              gearFrames,
-            }),
-          });
-          return `export const surfaces = [], vehicles = {}, minerals = {}, surfaceUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
+        if (key === 'config/destinations') {
+          const ref = this.emitFile({ type: 'asset', name: 'destinations.json', source: JSON.stringify(destinations) });
+          return `${tableImports.join('')}export const destinations={${Object.keys(destinations).join(',')}},surfaceUrl=import.meta.ROLLUP_FILE_URL_${ref};`;
         }
         if (key !== 'config/levels/registry') return dataModules.get(key);
         const ref = this.emitFile({
@@ -99,6 +81,15 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
+    // The Atlas has already loaded the app and renderer dependencies.
+    // Avoid a second preload of the entry script in WebKit.
+    modulePreload: {
+      resolveDependencies(url, deps, { hostType }) {
+        if (hostType === 'js' && url.startsWith('assets/Surface-'))
+          return deps.filter((dep) => dep === url || dep.endsWith('.css'));
+        return deps;
+      },
+    },
     // Avoid legacy CSS expansion. Keep fallbacks through Safari 15.
     cssTarget: ['chrome90', 'firefox95', 'safari15'],
     chunkSizeWarningLimit: 1500,
@@ -106,16 +97,29 @@ export default defineConfig({
       output: {
         // Shared chunks are referenced from many import tables. Preserve
         // meaningful names for scenes and the separately budgeted engine.
-        chunkFileNames: ({ name }) =>
-          name.endsWith('Scene') || name === 'phaser' ? 'assets/[name]-[hash].js' : 'assets/[hash].js',
-        manualChunks(id) {
-          if (id.includes('node_modules/phaser')) {
-            return 'phaser';
-          }
-
-          if (id.includes('node_modules')) {
-            return 'vendor';
-          }
+        chunkFileNames: ({ name, moduleIds }) => {
+          if (name.endsWith('Scene') || name === 'phaser') return 'assets/[name]-[hash].js';
+          if (moduleIds.some((id) => id.includes('/scenes/surface/'))) return 'assets/Surface-[name]-[hash].js';
+          return 'assets/[hash].js';
+        },
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'phaser', test: /node_modules\/phaser\// },
+            // Combine the common surface imports shared by the Atlas, films and driving.
+            {
+              name: 'common',
+              test(id) {
+                if (id.includes('/scenes/surface/')) return true;
+                if (id.includes('/systems/exploration/')) return !id.endsWith('/rewards.ts');
+                const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
+                return (
+                  key === 'config/destinations' || (key.startsWith('config/') && key.slice(7) in destinationModules)
+                );
+              },
+              minShareCount: 2,
+            },
+          ],
         },
       },
     },

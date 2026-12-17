@@ -13,7 +13,7 @@ export interface StoredPreference<T> {
    * Re-reads the browser's value, for a value another tab may have changed. Without usable storage the
    * remembered value is kept.
    */
-  reload(): T;
+  reload(merge?: (local: T, stored: T, unsaved: boolean) => T): T;
 }
 
 /** Single access point for browser localStorage, guarded against SSR and blocked storage access. */
@@ -31,6 +31,7 @@ export function getBrowserStorage(): Storage | null {
  * every frame. `parse` turns whatever was stored (possibly nothing, or garbage) into a valid value.
  */
 export function createStoredPreference<T>(key: string, parse: (stored: unknown) => T): StoredPreference<T> {
+  let unsaved = false;
   let remembered: { value: T } | null = null;
 
   const read = (storage: PreferenceStorage | null): T => {
@@ -47,16 +48,26 @@ export function createStoredPreference<T>(key: string, parse: (stored: unknown) 
       remembered ??= { value: read(getBrowserStorage()) };
       return remembered.value;
     },
-    reload() {
+    reload(merge) {
       const storage = getBrowserStorage();
-      if (storage) remembered = { value: read(storage) };
+      if (storage) {
+        const value = read(storage);
+        remembered = { value: remembered && merge ? merge(remembered.value, value, unsaved) : value };
+      }
       return this.get();
     },
     set(value, storage) {
       const browser = storage === undefined;
-      if (browser) remembered = { value };
+      if (browser) {
+        remembered = { value };
+        unsaved = true;
+      }
       try {
-        (browser ? getBrowserStorage() : storage)?.setItem(key, JSON.stringify(value));
+        const target = browser ? getBrowserStorage() : storage;
+        if (target) {
+          target.setItem(key, JSON.stringify(value));
+          if (browser) unsaved = false;
+        }
       } catch {
         // Private browsing or a full quota: the value still applies for this visit.
       }

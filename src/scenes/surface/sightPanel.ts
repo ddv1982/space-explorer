@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import type Phaser from 'phaser';
 import type { Region } from '@/config/regions';
 import type { Sights } from '@/systems/exploration/sights';
@@ -35,12 +36,9 @@ export function sightPanel(
     );
   } else if (region === 1) {
     if (!(sights.recorded & 2)) options.push(key('Start repair', () => tune(complete, name), 'ui-btn--primary'));
-    else options.push(h('p', {}, 'Restored · The change lasts between visits.'));
+    else options.push(h('p', {}, hints.restored));
   } else {
-    options.push(
-      h('p', {}, 'Travel to your landing site. This shortcut restarts an unfinished circuit.'),
-      key('Take shortcut', finish, 'ui-btn--primary')
-    );
+    options.push(h('p', {}, hints.shortcut), key('Take shortcut', finish, 'ui-btn--primary'));
   }
   panel(name, ...options, key(region === 0 ? 'Back' : 'Keep exploring', restore));
 }

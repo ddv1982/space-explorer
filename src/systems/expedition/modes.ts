@@ -30,7 +30,10 @@ export function readVoyage(value: unknown): Voyage | undefined {
 export function departure(mode: Mode, seed: number): Partial<PlayerStateData> {
   const voyage = { mode, seed, leg: 1 };
   if (mode === 'plus')
-    return { voyage: { ...voyage, memory: lastFlight.reload() }, systems: { support: 'surgeCore', late: null } };
+    return {
+      voyage: { ...voyage, memory: lastFlight.reload((local, saved, unsaved) => (unsaved ? local : saved)) },
+      systems: { support: 'surgeCore', late: null },
+    };
   const level = mode === 'daily' ? dailyStart(seed) : 4;
   const upgrades = { hp: 4, damage: 3, fireRate: 3, shield: 2, turrets: 1 };
   return { level, voyage, upgrades, currentShields: 2, systems: { support: 'wingman', late: 'overdrive' } };

@@ -1,3 +1,5 @@
+import { hints } from '@/config/fieldGuide';
+import { pausedCanvas } from '../shared/pausedCanvas';
 import { approachSeconds } from '@/systems/exploration/landing';
 import { flightControls } from './flightControls';
 import { hullTint } from '@/config/mastery';
@@ -55,6 +57,7 @@ export function navigation(
   const options = h('div', { className: 'approach__options' });
   let progress = 0,
     done = false;
+  let screen: ReturnType<typeof pausedCanvas> | undefined;
   let playback: ReturnType<typeof flightControls> | undefined;
   function arrive() {
     if (done) return;
@@ -67,7 +70,8 @@ export function navigation(
       arrive();
       return;
     }
-    playback = flightControls(scene, layer);
+    screen = pausedCanvas(scene);
+    playback = flightControls(screen, layer);
     progress = 0.001;
     root.style.visibility = 'hidden';
     root.inert = true;
@@ -176,14 +180,7 @@ export function navigation(
       ),
       h('h1', {}, title),
       options,
-      rows.length < 3 &&
-        h(
-          'p',
-          { className: 'approach__hint' },
-          rows.length === 1
-            ? 'One continuous world. Explore either way to chart two more landings.'
-            : 'Explore the last region to chart its landing.'
-        ),
+      rows.length < 3 && h('p', { className: 'approach__hint' }, rows.length === 1 ? hints.charted : hints.remote),
       summary,
       h('div', { className: 'approach__actions' }, button, key('Back', exit))
     )
@@ -259,6 +256,7 @@ export function navigation(
     destroy() {
       observer.disconnect();
       playback?.destroy();
+      screen?.destroy();
       window.removeEventListener('keydown', press);
     },
   };

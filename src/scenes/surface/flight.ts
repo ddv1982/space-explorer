@@ -1,17 +1,18 @@
-import type Phaser from 'phaser';
+import type { pausedCanvas } from '../shared/pausedCanvas';
 import { audioManager } from '@/systems/AudioManager';
 import { Landing, landingSeconds } from '@/systems/exploration/landing';
 import { flightSound } from './flightSound';
 import { flightControls } from './flightControls';
 
 export function surfaceFlight(
-  scene: Phaser.Scene,
+  screen: ReturnType<typeof pausedCanvas>,
   layer: HTMLElement,
+  title: HTMLElement,
   pose: Landing,
   still: boolean,
   score: () => void
 ) {
-  const controls = still ? undefined : flightControls(scene, layer);
+  const controls = still ? undefined : flightControls(screen, layer);
   const ground = !pose.rover.spec.lift;
   let sound = still ? undefined : flightSound(ground);
   if (!still) {
@@ -47,6 +48,7 @@ export function surfaceFlight(
         ? Math.max(0, from - (still ? 1 : dt / duration))
         : Math.min(1, from + (still ? 1 : dt / landingSeconds));
       pose.sample(to);
+      if (!pose.leaving) title.hidden = to > 0.25;
       sound?.step(from, to);
       if (from < 0.32 && to >= 0.32) score();
       if (from > 0.34 && to <= 0.34) audioManager.startMusic('ambient');

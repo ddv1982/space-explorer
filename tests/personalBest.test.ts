@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { recordRunScore } from '../src/config/personalBest';
+import { hasHighPersonalBest, recordRunScore } from '../src/config/personalBest';
 
 function createStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -67,6 +67,7 @@ describe('personal best', () => {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage } });
     try {
       recordRunScore(5000, 'high');
+      expect(hasHighPersonalBest()).toBe(true);
       expect(recordRunScore(300, 'high')).toEqual({ best: 5000, isNewBest: false });
     } finally {
       if (descriptor) Object.defineProperty(globalThis, 'window', descriptor);

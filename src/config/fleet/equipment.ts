@@ -1,3 +1,4 @@
+import type { Mineral } from '../surfaces';
 import type {
   MainGunProfile,
   MainGunId,
@@ -198,3 +199,14 @@ export const guns: Record<MainGunId, MainGunProfile> = {
 };
 
 /** The order the swap key steps through: Lance -> Scatter -> Seekers -> Lance. */
+
+export const equipment = {
+  Cryonite: 'Restore one lost shield after 12 seconds',
+  Solarite: 'Signature charges 20% faster',
+  Titanium: 'Repair the first point of hull damage',
+  Resonance: 'Attract nearby pickups',
+  Circuits: 'Recharge special guns 25% faster',
+  Barrier: 'One extra shield at launch',
+  Escort: 'A pilot fires and intercepts shots every 3.2 seconds',
+  Prism: 'Attract pickups and charge signatures 10% faster',
+} satisfies Record<Mineral | 'Barrier' | 'Escort' | 'Prism', string>;

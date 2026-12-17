@@ -1,7 +1,6 @@
 import { shoreMusic, type ShoreCue } from './shoreMusic.ts';
 import type { Line } from './story/chapters';
 
-export const surfaceUrl: string = '';
 const coast = 'Boost, then release both thrust and boost to coast.';
 export const vehicles = {
   Nomad: { speed: 144, lift: 0, acceleration: 330, skillHint: coast },

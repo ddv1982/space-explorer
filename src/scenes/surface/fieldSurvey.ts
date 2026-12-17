@@ -1,3 +1,4 @@
+import type { Steering } from '@/systems/exploration/rover';
 import { stationReply } from '@/systems/narrative/consequences';
 import { activities } from '@/systems/exploration/sights';
 import { touchControls } from './panels';
@@ -15,7 +16,7 @@ import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hiddenPass, type HiddenPass } from '@/systems/exploration/pass';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
-import type { fieldLog } from './fieldLog';
+import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
 import type { notices } from './notices';
 
 interface SurveyActions {
@@ -28,13 +29,23 @@ interface SurveyActions {
 }
 
 export function fieldSurvey(
-  tools: SurveyTools,
-  points: number[],
-  trip: FieldTripState,
-  log: ReturnType<typeof fieldLog>,
-  messages: ReturnType<typeof notices>,
-  history: PlayerStateData | undefined,
-  frontier: Frontier,
+  {
+    tools,
+    points,
+    trip,
+    log,
+    messages,
+    history,
+    frontier,
+  }: {
+    tools: SurveyTools;
+    points: number[];
+    trip: FieldTripState;
+    log: ReturnType<typeof discoveryLedger>;
+    messages: ReturnType<typeof notices>;
+    history?: PlayerStateData;
+    frontier: Frontier;
+  },
   actions: SurveyActions
 ) {
   const { journey } = tools;
@@ -221,11 +232,19 @@ export function fieldSurvey(
     get scanTime() {
       return scanTime;
     },
-    drive(dt: number, hour: number) {
+    get swell() {
+      return (!!frontier.kind && !journey.onTrail && !pass) || story.elapsed < 14;
+    },
+    takeCompletion() {
+      return messages.quiet && story.elapsed >= 14 && log.takeCompletion();
+    },
+    drive(dt: number, hour: number, input: Steering, weather: number) {
+      rover.step(dt, input, journey.floats(story.elapsed, trip), weather);
+
       if (pass) {
         const left = pass.remaining(rover.x);
         if (left <= 0 || left > 695) endPass(left > 695);
-        return;
+        return false;
       }
       const event = journey.step(dt, hour, chime);
       tools.update(dt, hour);
@@ -251,9 +270,11 @@ export function fieldSurvey(
         if (pickup !== undefined) discover(pickup);
       }
       report(event);
+      return Math.abs(rover.speed) < 1 && !input.lift && !journey.onTrail;
     },
     tick(dt: number) {
       story.tick(dt);
+      messages.tick(dt);
       scanTime += dt;
     },
   };

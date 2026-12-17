@@ -1,8 +1,8 @@
+import { sprites as SHIPYARD_SPRITES } from '../src/config/fleet/sprites';
 import { describe, expect, test } from 'bun:test';
 import {
   ASTEROID_VARIANTS,
   BOSS_STYLES,
-  SHIPYARD_SPRITES,
   SPRITE_DENSITY,
   bankToFrame,
   bossTextureKey,

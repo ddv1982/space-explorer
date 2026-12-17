@@ -1,12 +1,11 @@
-import { undercarriage, gearFrames } from '@/config/undercarriage';
-import type { AtlasFeature } from './surface/features';
+import type { SurfaceContext } from './surface/visit';
+import { destinations, surfaceUrl } from '@/config/destinations';
+import type { AtlasFeature } from './surface/atlasFilm';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId, SHIP_HULL_IDS } from '@/config/shipHulls';
 import { speciesUrl } from './surface/wildlife';
-import { waterMotion } from '@/config/water';
-import { surfaceShaders } from '@/config/surfaceShaders';
-import { surfaces, vehicles, minerals, surfaceUrl, type Surface } from '@/config/surfaces';
+import { surfaces, vehicles, type Surface } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
@@ -20,10 +19,10 @@ import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { trails } from '@/config/trails';
-import { sights } from '@/config/sights';
-import { regions, type Region } from '@/config/regions';
+import type { Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
-import { expedition } from './surface/expedition';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { prefersReducedMotion } from '@/utils/device';
 import './surface/surface.css';
 import './surface/hud.css';
 import './surface/driving.css';
@@ -33,24 +32,13 @@ import './surface/cinematics.css';
 
 // Like the campaign catalogue, populate the runtime exports only after the
 // complete versioned file is available. A failed transfer leaves nothing to undo.
-function populate(
-  data:
-    | {
-        surfaceShaders: typeof surfaceShaders;
-        waterMotion: typeof waterMotion;
-        surfaces: typeof surfaces;
-        regions: typeof regions;
-        sights: typeof sights;
-        trails: typeof trails;
-        vehicles: typeof vehicles;
-        minerals: typeof minerals;
-        undercarriage: typeof undercarriage;
-        gearFrames: typeof gearFrames;
-      }
-    | undefined
-) {
+function populate(data: typeof destinations | undefined) {
   if (
     !Array.isArray(data?.surfaces) ||
+    !data.groups?.length ||
+    !data.milestones?.length ||
+    !data.hints?.arrival ||
+    !data.encounters ||
     !data.gearFrames?.ram ||
     !SHIP_HULL_IDS.every((id) => data.undercarriage?.[id]?.mass) ||
     !data.surfaceShaders?.ground ||
@@ -61,7 +49,7 @@ function populate(
     !data.surfaceShaders.landscape ||
     data.surfaces.length !== SECTOR_PATHS.length ||
     !data.surfaces.every(
-      (world: (typeof surfaces)[number]) =>
+      (world: Surface) =>
         world?.history &&
         world.music?.lead?.length &&
         world.music.pulse?.length &&
@@ -80,16 +68,9 @@ function populate(
     )
   )
     return false;
-  Object.assign(undercarriage, data.undercarriage);
-  Object.assign(gearFrames, data.gearFrames);
-  Object.assign(surfaceShaders, data.surfaceShaders);
-  Object.assign(waterMotion, data.waterMotion);
-  Object.assign(regions, data.regions);
-  Object.assign(sights, data.sights);
-  Object.assign(trails, data.trails);
-  Object.assign(vehicles, data.vehicles);
-  Object.assign(minerals, data.minerals);
-  Object.assign(surfaces, data.surfaces);
+  for (const key of Object.keys(destinations) as (keyof typeof destinations)[]) {
+    Object.assign(destinations[key], data[key]);
+  }
   return true;
 }
 
@@ -103,6 +84,18 @@ interface Entry {
   focus?: number;
   feature?: AtlasFeature;
 }
+// Fetch the requested code alongside the artwork. Only create() can
+// mount it after the catalogue and all required textures are ready.
+async function loadPlayback({ feature, region, weather, bay, orbit }: Entry) {
+  if (feature) {
+    const { atlasFilm } = await import('./surface/atlasFilm');
+    return (context: SurfaceContext) => atlasFilm(context, feature);
+  }
+  if (region === undefined || !weather) return;
+  const { expedition } = await import('./surface/expedition');
+  return (context: SurfaceContext) => expedition({ ...context, region, weather, run: !!(bay || orbit) });
+}
+
 const skyAssets = ['surface-air', 'surface-flow'];
 // Request only the sheets used by this visit. A journal thumbnail is a
 // separate DOM image and never needs a GPU texture in the scene.
@@ -127,7 +120,8 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
 export class SurfaceScene extends Phaser.Scene {
   private layer?: HTMLElement;
-  private trip?: ReturnType<typeof expedition>;
+  private trip?: { update(dt: number): void; destroy(): void };
+  private playback?: ReturnType<typeof loadPlayback>;
   private closeAtlas?: () => void;
   private hull!: ShipHullId;
   private level = 0;
@@ -148,6 +142,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.feature = entry.feature;
     this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.feature && entry.region === undefined;
+    if (this.level && !this.choosing && surfaces.length) this.playback = loadPlayback(entry).catch(() => undefined);
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
     this.layer.classList.add('field');
@@ -225,7 +220,7 @@ export class SurfaceScene extends Phaser.Scene {
   }
   create(entry: Entry) {
     const layer = this.layer!;
-    layer.replaceChildren();
+    if (!this.playback) layer.replaceChildren();
     const exit = () => {
       if (entry.orbit) {
         this.scene.wake('Passage');
@@ -235,7 +230,7 @@ export class SurfaceScene extends Phaser.Scene {
       else this.scene.start('Menu');
     };
     const unavailable = () => {
-      layer.append(
+      layer.replaceChildren(
         h(
           'div',
           { className: 'ui-modal' },
@@ -307,9 +302,20 @@ export class SurfaceScene extends Phaser.Scene {
       this.textures.get('surface-basalt').setDataSource(normal.getSourceImage() as HTMLImageElement);
       this.textures.remove('surface-normal');
     }
-    const destination =
-      entry.weather && entry.region !== undefined ? { region: entry.region, weather: entry.weather } : null;
-    this.trip = expedition(this, layer, this.level, this.hull, run, exit, destination, entry.feature);
+    // A restart replaces the layer, so a late import cannot attach to a new visit.
+    void this.playback!.then((start) => {
+      if (this.layer !== layer) return;
+      layer.replaceChildren();
+      if (!start) return unavailable();
+      this.trip = start({
+        scene: this,
+        layer,
+        level: this.level,
+        hull: this.hull,
+        exit,
+        still: prefersReducedMotion() || getBackgroundMotion() === 'still',
+      });
+    });
   }
   update(_time: number, delta: number) {
     this.trip?.update(Math.min(100, delta) / 1000);
@@ -317,6 +323,7 @@ export class SurfaceScene extends Phaser.Scene {
   private cleanup() {
     this.trip?.destroy();
     this.trip = undefined;
+    this.playback = undefined;
     this.closeAtlas?.();
     this.closeAtlas = undefined;
     this.layer?.remove();

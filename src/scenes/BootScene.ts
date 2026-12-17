@@ -37,7 +37,10 @@ export class BootScene extends Phaser.Scene {
         ) ||
         data.story?.chapters?.length !== data.levels.length ||
         !data.story?.opening?.length ||
-        !data.fleetCatalog?.patrols?.wings ||
+        !data.fleetCatalog?.equipment?.Prism ||
+        !data.fleetCatalog.sprites?.length ||
+        data.fleetCatalog.worlds?.length !== data.levels.length ||
+        !data.fleetCatalog.patrols?.wings ||
         !data.fleetCatalog.fittings?.barrage ||
         !data.fleetCatalog.guns?.lance ||
         !data.fleetCatalog.standard ||
@@ -47,6 +50,7 @@ export class BootScene extends Phaser.Scene {
         !data.fleetCatalog.slots?.length ||
         !data.fleetCatalog.resonances ||
         !data.fleetCatalog.echoes?.length ||
+        !data.story.log?.fold ||
         !data.story.script ||
         !data.story.recordings ||
         !data.story.voices ||

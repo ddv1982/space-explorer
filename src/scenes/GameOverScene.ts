@@ -61,16 +61,19 @@ export class GameOverScene extends Phaser.Scene {
     const { best, isNewBest } = finishRun(state, runSummary.finalScore, false);
     const nextGoal = best > 0 ? `NEXT RUN: BEAT ${best}` : `NEXT RUN: CLEAR LEVEL ${runSummary.levelReached}`;
 
-    const activate = (action: TerminalAction): void => {
+    const activate = async (action: TerminalAction) => {
       if (this.transitionQueued) return;
       this.transitionQueued = true;
       audioManager.resumeFromUserGesture();
       audioManager.playUi();
       retry.disabled = menu.disabled = true;
       // RETRY replays the run that was just lost: same waves, same sky (classic for a pre-seed save).
-      if (action === 'retry' && voyage) startExpedition(this, voyage.mode, voyage.seed, state.hull ?? 'vanguard');
-      else if (action === 'retry') startFreshRun(this, state.runSeed, state.hull ?? 'vanguard');
-      else this.scene.start('Menu');
+      if (action === 'menu') return this.scene.start('Menu');
+      const hull = state.hull ?? 'vanguard';
+      const ready = voyage
+        ? await startExpedition(this, voyage.mode, voyage.seed, hull)
+        : await startFreshRun(this, state.runSeed, hull);
+      if (ready === false) this.transitionQueued = retry.disabled = menu.disabled = false;
     };
     const retry = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' }, 'RETRY');
     const menu = h('button', { type: 'button', className: 'ui-btn' }, 'MENU');

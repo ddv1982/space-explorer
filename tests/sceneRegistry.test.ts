@@ -153,8 +153,7 @@ describe('sceneRegistry', () => {
     };
 
     try {
-      startRegisteredScene(scene, 'TestSceneFailure', sceneLoaders);
-      await flushMicrotasks();
+      expect(await startRegisteredScene(scene, 'TestSceneFailure', sceneLoaders)).toBe(false);
 
       expect(state.startCalls).toEqual([]);
       expect(state.missingSceneStartAttempts).toBe(0);

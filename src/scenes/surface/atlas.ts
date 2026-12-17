@@ -1,6 +1,7 @@
+import { hints } from '@/config/fieldGuide';
 import { plateUrl } from './plates';
 import { openJournal } from './journal';
-import type { AtlasFeature } from './features';
+import type { AtlasFeature } from './atlasFilm';
 import { trails } from '@/config/trails';
 import { flags, original, discoveryCount, journalGoals, site } from '@/config/discoveries';
 import { readAtlas, surveyTotal, roverPaint, finishes, paintUnlocked, choosePaint, type Atlas } from '@/config/atlas';
@@ -55,28 +56,11 @@ function records(snapshot: Atlas, local: HTMLElement) {
         site.station * worlds +
         ' landmarks and samples'
     ),
-    h(
-      'p',
-      {},
-      all.filter((m) => m & flags.circuit).length +
-        '/' +
-        worlds +
-        ' circuits for The long way home · Find every landmark and sample for The first lamp.'
-    ),
-    h(
-      'p',
-      {},
-      aurora ? 'Aurora hull paint unlocked.' : 'Record a memory on every world for Aurora hull paint.',
-      ' ',
-      oriole ? 'Oriole unlocked.' : 'Record every memory and finish every side trail for Oriole.'
-    ),
+    h('p', {}, all.filter((m) => m & flags.circuit).length + '/' + worlds + hints.films),
+    h('p', {}, aurora ? 'Aurora hull paint unlocked.' : hints.aurora, ' ', oriole ? 'Oriole unlocked.' : hints.unlock),
     h('h3', {}, 'Rover paint'),
     palette,
-    h(
-      'p',
-      {},
-      'Chart all three landings on one world for Horizon. Remember one world for Explorer. Collect every field record for Zenith.'
-    ),
+    h('p', {}, hints.paint),
     h('h3', {}, 'Survey equipment'),
     ...Object.entries(kit).map(([sample, n]) => h('p', {}, sample + ' × ' + n + ' · ' + minerals[sample as Mineral]))
   );
@@ -103,6 +87,7 @@ export function planetaryAtlas(
   const local = h('p');
   const log = records(snapshot, local);
   let selected = -1;
+  let closeJournal: (() => void) | undefined;
   function showRecords() {
     if (!log.open) return;
     const level = selected + 1;
@@ -148,7 +133,7 @@ export function planetaryAtlas(
             ? plan.fragment
             : world.history
           : level === surfaces.length
-            ? 'Complete the campaign to visit Solenne.'
+            ? hints.finish
             : 'Complete sector ' + level + ' to chart this world.'
       )
     );
@@ -158,7 +143,17 @@ export function planetaryAtlas(
       return;
     }
     const replay = () => visit(level, 'replay');
-    const journal = (recording = false) => openJournal(layer, { level, atlas: snapshot, replay, recording });
+    const journal = (recording = false) => {
+      closeJournal = openJournal(layer, {
+        level,
+        atlas: snapshot,
+        replay,
+        recording,
+        close: () => {
+          closeJournal = undefined;
+        },
+      });
+    };
     const actions = h(
       'div',
       { className: 'atlas__actions' },
@@ -223,5 +218,8 @@ export function planetaryAtlas(
     if (event.code === 'Escape' && !layer.querySelector('dialog[open]')) exit();
   };
   window.addEventListener('keydown', escape);
-  return () => window.removeEventListener('keydown', escape);
+  return () => {
+    closeJournal?.();
+    window.removeEventListener('keydown', escape);
+  };
 }

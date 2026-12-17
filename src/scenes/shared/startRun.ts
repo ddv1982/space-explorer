@@ -9,31 +9,38 @@ import {
   getPlayerMaxHp,
   updatePlayerState,
 } from '../../systems/PlayerState';
-import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../../systems/SaveSlotStorage';
+import { AUTOSAVE_SLOT_ID, deleteSaveSlot, readSaveSlot } from '../../systems/SaveSlotStorage';
 import { createRunSeed } from '../../systems/runVariation';
-import { startRegisteredScene } from '../sceneRegistry';
+import { prepareScene, startRegisteredScene } from '../sceneRegistry';
 
 /** Starts a run from sector 1. Without a seed it gets a new one; RETRY passes the lost run's seed. */
-export function startFreshRun(scene: Phaser.Scene, runSeed?: number, hull: ShipHullId = getSelectedShipHull()): void {
+export async function startFreshRun(scene: Phaser.Scene, runSeed?: number, hull: ShipHullId = getSelectedShipHull()) {
+  const key = runSeed === undefined && radioSetting.get() !== 'off' ? 'Prologue' : 'Game';
+  const previous = readSaveSlot(AUTOSAVE_SLOT_ID)?.savedAt;
+  const ready = await prepareScene(scene, key);
+  if (!ready) return ready;
+  if (previous !== readSaveSlot(AUTOSAVE_SLOT_ID)?.savedAt) return false;
   // A new run replaces the old one, so its autosave would only offer a run the player left behind.
   deleteSaveSlot(AUTOSAVE_SLOT_ID);
   resetPlayerState(scene.registry, runSeed ?? createRunSeed(), hull);
   resetRunSummary(scene.registry);
-  if (runSeed === undefined && radioSetting.get() !== 'off') startRegisteredScene(scene, 'Prologue');
-  else startPreparedRun(scene);
+  scene.scene.start(key);
+  return true;
 }
 
-export function startPreparedRun(scene: Phaser.Scene): void {
-  startRegisteredScene(scene, 'Game');
+export function startPreparedRun(scene: Phaser.Scene) {
+  return startRegisteredScene(scene, 'Game');
 }
 
 /** Bonus flights never replace a campaign autosave. Retry preserves even a previous UTC day's route. */
-export function startExpedition(
+export async function startExpedition(
   scene: Phaser.Scene,
   mode: Mode,
   seed = mode === 'daily' ? utcDay() : createRunSeed(),
   hull: ShipHullId = mode === 'daily' ? 'vanguard' : getSelectedShipHull()
 ) {
+  const ready = await prepareScene(scene, 'Game');
+  if (!ready) return ready;
   const effectiveHull = mode === 'daily' ? 'vanguard' : hull;
   resetPlayerState(scene.registry, seed, effectiveHull);
   resetRunSummary(scene.registry);
@@ -46,5 +53,6 @@ export function startExpedition(
       : {}),
   });
   updatePlayerState(scene.registry, { currentHp: getPlayerMaxHp(state) });
-  startPreparedRun(scene);
+  scene.scene.start('Game');
+  return true;
 }

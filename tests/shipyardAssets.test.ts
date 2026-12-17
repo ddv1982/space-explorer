@@ -1,3 +1,4 @@
+import { sprites as SHIPYARD_SPRITES } from '../src/config/fleet/sprites';
 import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 
@@ -9,7 +10,7 @@ mock.module('../src/ui/dom', () => ({
 }));
 
 const { finishShipyardLoading } = await import('../src/utils/shipyardAssets');
-const { SHIPYARD_SPRITES, SPRITE_DENSITY, sheetLayout } = await import('../src/config/shipyardSprites');
+const { SPRITE_DENSITY, sheetLayout } = await import('../src/config/shipyardSprites');
 
 interface FakeFrame {
   cutWidth: number;

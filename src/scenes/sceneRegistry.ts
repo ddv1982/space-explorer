@@ -87,51 +87,45 @@ export const ensureSceneRegistered = async (
   return loadingTask;
 };
 
-export const startRegisteredScene = (
-  scene: Phaser.Scene,
-  key: string,
-  sceneLoaders: SceneLoaderMap = lazySceneLoaders,
-  data?: object
-): void => {
+/** Commit only while the scene that requested the transition still owns it. */
+export async function prepareScene(scene: Phaser.Scene, key: string, loaders = lazySceneLoaders) {
   const manager = scene.scene?.manager;
-  if (!manager || isManagerDestroyed(manager)) {
-    return;
-  }
-
+  if (!manager || isManagerDestroyed(manager)) return;
   let cancelled = false;
-  const cancelStart = (): void => {
+  const cancel = () => {
     cancelled = true;
   };
-  const cleanupCancellation = (): void => {
-    scene.events?.off?.(Phaser.Scenes.Events.SHUTDOWN, cancelStart);
-    scene.events?.off?.(Phaser.Scenes.Events.DESTROY, cancelStart);
-  };
+  const { SHUTDOWN, DESTROY } = Phaser.Scenes.Events;
+  scene.events.once(SHUTDOWN, cancel);
+  scene.events.once(DESTROY, cancel);
+  let failure: unknown;
+  try {
+    await ensureSceneRegistered(scene, key, loaders);
+  } catch (error) {
+    failure = error;
+  } finally {
+    scene.events.off(SHUTDOWN, cancel);
+    scene.events.off(DESTROY, cancel);
+  }
+  if (cancelled || isManagerDestroyed(manager)) return;
+  if (!hasScene(manager, key)) {
+    announceSceneLoadFailure(key, failure);
+    return false;
+  }
+  globalThis.document?.getElementById('scene-load-failure')?.remove();
+  return true;
+}
 
-  scene.events?.once(Phaser.Scenes.Events.SHUTDOWN, cancelStart);
-  scene.events?.once(Phaser.Scenes.Events.DESTROY, cancelStart);
-
-  void ensureSceneRegistered(scene, key, sceneLoaders)
-    .then(() => {
-      cleanupCancellation();
-      if (cancelled || isManagerDestroyed(manager)) {
-        return;
-      }
-
-      if (!hasScene(manager, key)) {
-        announceSceneLoadFailure(key);
-        return;
-      }
-
-      scene.scene.start(key, data);
-    })
-    .catch((error) => {
-      cleanupCancellation();
-      if (cancelled || isManagerDestroyed(manager)) {
-        return;
-      }
-      announceSceneLoadFailure(key, error);
-    });
-};
+export async function startRegisteredScene(
+  scene: Phaser.Scene,
+  key: string,
+  loaders = lazySceneLoaders,
+  data?: object
+) {
+  const ready = await prepareScene(scene, key, loaders);
+  if (ready) scene.scene.start(key, data);
+  return ready;
+}
 
 function announceSceneLoadFailure(key: string, error?: unknown): void {
   const documentRef = globalThis.document;
@@ -144,7 +138,7 @@ function announceSceneLoadFailure(key: string, error?: unknown): void {
       banner.setAttribute('role', 'alert');
       root.appendChild(banner);
     }
-    banner.textContent = `Unable to open ${key}. Reload and try again.`;
+    banner.textContent = `Unable to open ${key}. Try again or reload.`;
   }
 
   if (error !== undefined) {
