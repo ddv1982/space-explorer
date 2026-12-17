@@ -1,6 +1,7 @@
 import type { Rover } from './rover';
 import type { SurveyTools } from './surveyTools';
-import { navigate, encounters, title } from './journal';
+import { hints, encounters } from '@/config/fieldGuide';
+import { navigate, title } from './journal';
 import { flags, site, journalGoals, type Site } from '@/config/discoveries';
 import { hours, hourForPhase, type FieldTripState } from './fieldTrip';
 import type { Journey } from './journey';
@@ -55,10 +56,8 @@ export function guidance({
   if (pass)
     return { action: 'exit', label: 'Exit', hint: 'Hidden pass  ' + bearing(pass.remaining(x) * pass.direction) };
   if (j.onTrail) {
-    if (j.completed && trip.progress === 1 && j.inRange)
-      return { action: 'pass', label: 'Pass', hint: 'Hidden junction · Take the tunnel across the world' };
-    if (j.completed)
-      return { action: 'exit', label: 'Rejoin', hint: 'Trail complete · Rejoin the road here or continue to the gate' };
+    if (j.completed && trip.progress === 1 && j.inRange) return { action: 'pass', label: 'Pass', hint: hints.junction };
+    if (j.completed) return { action: 'exit', label: 'Rejoin', hint: hints.rejoin };
     const step = j.stepsDone + 1 + '/' + plan.steps.length + ' · ';
     return {
       action: j.canListen ? 'listen' : 'hint',
@@ -95,7 +94,7 @@ export function guidance({
   if (sight) return sight;
   for (const id of [site.station, site.secret]) {
     if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < 430)
-      return { action: 'hint', label: 'Guide', hint: title(world, id) + ' · Release thrust or brake at the light' };
+      return { action: 'hint', label: 'Guide', hint: title(world, id) + hints.coast };
   }
   if (tools && tools.sights.tracked !== undefined) {
     const [at, , name] = tools.sights.places[tools.sights.tracked];
@@ -135,7 +134,7 @@ export function guidance({
     id === site.circuit && !j.restarting
       ? 'Circuit · ' + Math.floor(100 * j.circuitProgress) + '% · Keep going in one direction'
       : id === site.homecoming && !j.departed
-        ? 'Travel more than 50 m away, then return to ' + (rover.spec.lift ? 'dock' : 'board')
+        ? hints.depart + (rover.spec.lift ? 'dock' : 'board')
         : (j.restarting && id === site.circuit ? 'Restart at landing' : title(world, id)) +
           '  ' +
           (precise ? bearing(distance) : (distance < 0 ? '◀ ' : '▶ ') + region);

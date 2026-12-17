@@ -158,3 +158,19 @@ The shared 768 × 768 landing gear atlas costs 44.6 KiB in the optional travel b
 In local Chrome on Apple M4 at 1280 × 720, the final 480-frame boosted runs measured p95 frame gaps of 17.8 ms on Mira Shoal, 17.9 ms on Lumen Gate and 17.9 ms on Vesper Nine. None of the three runs compiled a shader during boost or exceeded 33 ms. The same samples drew no frames with Pause or the Journal open. An earlier Mira Shoal run had a single 375 ms gap without a program creation or image upload. Two immediate repeats and the final run did not reproduce it. Its cause is unknown.
 
 Keep the terrain renderer's spatial batching for meshes with shared geometry. It lets the camera cull individual groups as the road wraps. Keep the two landscape passes shared across hulls. Profile the same seed and viewport before changing those batches or reducing shader detail.
+
+## Clear for Landing (v27.3)
+
+The Atlas and its shared code total 57.87 KiB of raw JavaScript, down from a single 137.96 KiB surface download in v27.2. Opening the Atlas still needs the destination catalogue. Selecting a region and starting the descent adds 77.02 KiB of driving code. An Atlas film instead requests its own 5.48 KiB entry. The scene requests the chosen code in parallel with its textures.
+
+The 138 KiB raw and 58 KiB gzip limits cover the whole playable path, including the Atlas and shared modules. Films have a separate 6 KiB raw and 3 KiB gzip limit. All entries count towards the unchanged 2,052 KiB total JavaScript limit. The full distribution grew from 38,231.27 to 38,242.51 KiB. Most of the extra bytes are authored tables in the two JSON catalogues.
+
+Local Chrome on Apple M4 with Metal, 1280 × 720, 480 boosted frames per planet, with the same inputs on both builds:
+
+| Planet | v27.2 p95 frame gap | v27.3 p95 frame gap |
+|---|---:|---:|
+| Mira Shoal | 17.7 ms | 16.8 ms |
+| Lumen Gate | 17.6 ms | 17.5 ms |
+| Vesper Nine | 17.5 ms | 17.6 ms |
+
+The v27.2 Mira Shoal sample included one 105 ms stall without a shader compile or upload. No v27.3 boosted sample exceeded 33 ms or compiled a shader. Pause and Journal settled at zero draws on both builds. These short desktop samples show comparable pacing. They cannot establish sustained high-refresh performance or thermal behaviour on phones.

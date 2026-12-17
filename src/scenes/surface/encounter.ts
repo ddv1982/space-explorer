@@ -1,5 +1,5 @@
 import type { Frontier } from '@/systems/exploration/frontier';
-import type { fieldLog } from './fieldLog';
+import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import { preloadPortrait } from '../cinematics/radio';
@@ -15,7 +15,7 @@ export function encounter(
   tools: SurveyTools,
   messages: ReturnType<typeof notices>,
   ferry: PlayerStateData['ferry'],
-  log: ReturnType<typeof fieldLog>,
+  log: ReturnType<typeof discoveryLedger>,
   frontier: Frontier
 ) {
   const { journey } = tools;

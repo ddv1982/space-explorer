@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [27.3.0] - 2026-12-17
+
+### Clear for Landing
+
+- Retry an interrupted Atlas or landing download from the game. A new run waits for its first scene before replacing the autosave.
+- Keep personal bests, charted sectors and the latest New Game+ memories for the session when browser storage fills up. Cross the western map seam safely even at fractional coordinates.
+- Open the Atlas without downloading the driving simulation. Films and playable visits load separately. A single visit controller handles pause, photographs, the Journal, boarding and the return to orbit.
+- Keep cut-corner buttons intact at fractional screen positions. Engine lighting now follows the ship’s interpolated position between physics steps.
+
 ## [27.2.0] - 2026-12-17
 
 ### Weight & Motion

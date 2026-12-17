@@ -1,5 +1,7 @@
+import { sprites } from './fleet/sprites.ts';
+import { worlds } from './worlds.ts';
 import { hulls } from './fleet/hulls.ts';
-import { guns, standard, upgrades, slots, resonances } from './fleet/equipment.ts';
+import { equipment, guns, standard, upgrades, slots, resonances } from './fleet/equipment.ts';
 import { fittings, commanders, patrols } from './fleet/opposition.ts';
 
 const echoes = [
@@ -22,6 +24,9 @@ const echoes = [
 // Like the level table, these authoring modules are evaluated once by Vite.
 // Boot populates this object before any scene or save reads the roster.
 export const fleetCatalog = {
+  equipment,
+  sprites,
+  worlds,
   patrols,
   fittings,
   commanders,

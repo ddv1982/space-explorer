@@ -1,25 +1,11 @@
+import { hints, encounters } from '@/config/fieldGuide';
 import { surveysFound } from '@/config/expedition';
-import { flags, site, journalGoals, type Site } from '@/config/discoveries';
+import { flags, site, type Site } from '@/config/discoveries';
 import { trails } from '@/config/trails';
 import { regions } from '@/config/regions';
 import { minerals, type Surface } from '@/config/surfaces';
 import { offsetTo, siteName, regionAt } from './survey';
 import type { Journey } from './journey';
-
-export const groups = [
-  { name: 'Field notes', items: [site.first, site.second, site.relay, site.sampleA, site.sampleB] },
-  { name: 'Wonders & secrets', items: [site.station, site.secret, site.wonder, site.wildlife] },
-  { name: 'Achievements', items: [site.circuit, site.homecoming] },
-] as const;
-export const milestones = [
-  [journalGoals.explorer, 'Explorer rover paint'],
-  [journalGoals.scanner, 'Long-range scanner'],
-  [journalGoals.recording, 'Kestrel recording'],
-  [journalGoals.dawn, 'Dawn ship paint'],
-  [journalGoals.navigation, 'Ancient guidance · reveal the terrain'],
-  [journalGoals.coordinates, 'Solenne coordinates'],
-  [journalGoals.lastFragment, 'The missing day'],
-] as const;
 
 export function title(world: Surface, id: Site) {
   const plan = trails[world.event];
@@ -40,7 +26,7 @@ export function title(world: Surface, id: Site) {
 }
 
 export function studyNote(world: Surface) {
-  return trails[world.event].behaviour + ' Hold the action button on the road to call a guide.';
+  return trails[world.event].behaviour + hints.study;
 }
 
 function entryText(world: Surface, id: Site, mask: number) {
@@ -52,23 +38,16 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.first:
     case site.second:
     case site.relay:
-      return done
-        ? world.log[id]
-        : 'Pass through ' + region[id] + ' on the main road. Your crew records the story as you go.';
+      return done ? world.log[id] : 'Pass through ' + region[id] + hints.roadside;
     case site.sampleA:
     case site.sampleB:
       return done
         ? minerals[world.samples[id - site.sampleA]]
-        : 'Hold the action button to see veins in the rock. ' +
-            (id === site.sampleA
-              ? 'Travel west from the first landing.'
-              : 'Search east of the first landing on the main road. Leave any side trail first.');
+        : hints.minerals + (id === site.sampleA ? 'Travel west from the first landing.' : hints.east);
     case site.station:
-      return done
-        ? trip.result
-        : 'Coast or brake in the heart of ' + region[1] + ' to quiet the weather and open a hidden pass.';
+      return done ? trip.result : 'Coast or brake in the heart of ' + region[1] + hints.weather;
     case site.secret:
-      return done ? region[5] : plan.secret + ' Coast or brake beyond the remote landing, or take the hidden pass.';
+      return done ? region[5] : plan.secret + hints.secret;
     case site.wonder:
       return done
         ? plan.memory
@@ -76,28 +55,15 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.wildlife:
       return done ? studyNote(world) : plan.behaviour + ' ' + encounters[plan.encounter];
     case site.circuit:
-      return done
-        ? 'A complete route around the world.'
-        : 'Circle the planet in either direction in one visit. A pass skips part of the road. Cross your landing to start a fresh lap after a shortcut.';
+      return done ? 'A complete route around the world.' : hints.lap;
     case site.homecoming:
       return done
-        ? 'You returned to the landing site under your own power.'
-        : 'Travel over 50 m away, then return to your landing site and choose ' +
+        ? hints.returned
+        : hints.home +
             (world.vehicle === 'Nomad' || world.vehicle === 'Atlas' ? 'Board' : 'Dock') +
             '. Recall skips this achievement.';
   }
 }
-
-export const encounters = {
-  curious: 'Stop and let the flock come to you.',
-  timid: 'Brake and give the flock a moment to settle.',
-  musical: 'Hold the action button to sing back to the flock.',
-  playful: 'Match their dash with a short boost.',
-  protective: 'Stop beside the young and wait for the parent.',
-  nocturnal: 'Stop beside the flock at night.',
-  migratory: 'Glide beside the flock with thrust released.',
-  ancient: 'Hold the action button to answer their call.',
-};
 
 interface RouteContext {
   world: Surface;
@@ -140,7 +106,7 @@ export function navigate(id: Site, { world, points, journey: j }: RouteContext) 
 export function clue(id: Site, ctx: RouteContext) {
   const { journey: j } = ctx;
   if (id === site.wonder && j?.onTrail && !j.completed) return j.current[2];
-  if (id === site.circuit && j?.restarting) return 'Cross your landing to restart the circuit.';
+  if (id === site.circuit && j?.restarting) return hints.restart;
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
     return (
       'Return to your landing site and ' + (j.rover.spec.lift ? 'dock' : 'board') + '. Recall skips this achievement.'

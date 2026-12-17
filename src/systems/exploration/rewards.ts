@@ -1,4 +1,4 @@
-import type { Mineral } from '@/config/surfaces';
+import { fleetCatalog } from '@/config/fleetCatalog';
 import type { PlayerStateData } from '../playerState/types';
 import { site, flags, type Site, allDiscoveries, fullSurvey, network } from '@/config/discoveries';
 const pointsFor: Record<Site, number> = {
@@ -22,17 +22,7 @@ const legacy = [200, 200, 400, 100, 100, 500, 350, 350, 150, 400, 100];
 const values = Object.values(pointsFor);
 const bonuses = { stories: 300, skills: 300 };
 export type Bonus = keyof typeof bonuses;
-export const equipment = {
-  Cryonite: 'Restore one lost shield after 12 seconds',
-  Solarite: 'Signature charges 20% faster',
-  Titanium: 'Repair the first point of hull damage',
-  Resonance: 'Attract nearby pickups',
-  Circuits: 'Recharge special guns 25% faster',
-  Barrier: 'One extra shield at launch',
-  Escort: 'A pilot fires and intercepts shots every 3.2 seconds',
-  Prism: 'Attract pickups and charge signatures 10% faster',
-} satisfies Record<Mineral | 'Barrier' | 'Escort' | 'Prism', string>;
-export type Equipment = keyof typeof equipment;
+export type Equipment = keyof typeof fleetCatalog.equipment;
 export interface Fieldwork {
   claims: number[];
   // Keep the original schedule on worlds with pre-v26 claims. Bonuses
@@ -68,7 +58,7 @@ export function readFieldwork(raw: unknown, levels: number): Fieldwork | undefin
     kit.sector <= levels &&
     'item' in kit &&
     typeof kit.item === 'string' &&
-    Object.prototype.hasOwnProperty.call(equipment, kit.item)
+    Object.prototype.hasOwnProperty.call(fleetCatalog.equipment, kit.item)
   )
     return { ...work, kit: { sector: kit.sector, item: kit.item as Equipment } };
   return work;

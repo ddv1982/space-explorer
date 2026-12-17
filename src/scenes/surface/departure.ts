@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { resolveHarmonicContext } from '@/systems/audio/procedural/harmony';
 import { site } from '@/config/discoveries';
@@ -5,12 +6,12 @@ import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { h } from '@/ui/dom';
-import type { fieldLog } from './fieldLog';
+import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
 import type { createFieldMenus } from './fieldMenus';
 import type { notices } from './notices';
 import { key } from './key';
 
-type Log = ReturnType<typeof fieldLog>;
+type Log = ReturnType<typeof discoveryLedger>;
 
 // Select equipment before committing to departure. Cancelling leaves the
 // current route, trail and Homecoming claim untouched.
@@ -20,12 +21,23 @@ export function requestDeparture(
   menus: ReturnType<typeof createFieldMenus>,
   depart: () => void
 ) {
-  const choices = log.choices(depart);
+  const choices = log.equipment();
   if (!choices.length) return depart();
   menus.panel(
     'Next sector',
     h('p', {}, 'Equip one bonus for the next mission.'),
-    ...choices,
+    ...choices.map((item) => {
+      const button = key(
+        '',
+        () => {
+          log.equip(item);
+          depart();
+        },
+        'field__kit'
+      );
+      button.append(h('strong', {}, item), h('span', {}, fleetCatalog.equipment[item]));
+      return button;
+    }),
     key(boarding ? 'Board without changing' : 'Recall without changing', depart),
     key('Keep exploring', menus.restore)
   );

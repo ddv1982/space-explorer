@@ -10,6 +10,7 @@ export function flightSound(ground: boolean, pickup = false) {
     ctx = bus.context;
   const out = ctx.createGain();
   out.connect(bus);
+  let stopped = false;
   const playing = new Set<AudioScheduledSourceNode>();
   function cue(seconds: number, from: number, to: number, gain: number, air = false, delay = 0) {
     const at = ctx.currentTime + delay;
@@ -38,6 +39,7 @@ export function flightSound(ground: boolean, pickup = false) {
       source.disconnect();
       level.disconnect();
       playing.delete(source);
+      if (stopped && !playing.size) out.disconnect();
     };
     source.start(at);
     source.stop(at + seconds);
@@ -85,6 +87,8 @@ export function flightSound(ground: boolean, pickup = false) {
       if (rising && ground && cross(touchdown)) audioManager.flight.play('recall');
     },
     stop() {
+      stopped = true;
+      if (!playing.size) return out.disconnect();
       out.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
       for (const source of playing) source.stop(ctx.currentTime + 0.06);
     },

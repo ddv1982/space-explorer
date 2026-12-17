@@ -15,7 +15,7 @@ import { createGameplaySession, type GameplaySession } from './gameScene/gamepla
 
 export class GameScene extends Phaser.Scene {
   session: GameplaySession | null = null;
-  private roster = shipyardFor();
+  private roster!: ReturnType<typeof shipyardFor>;
   private scenery: string[] = [];
 
   constructor() {

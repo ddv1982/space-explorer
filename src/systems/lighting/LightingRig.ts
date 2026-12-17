@@ -103,6 +103,14 @@ export class LightingRig {
     this.applyLighting(object as Lightable);
   };
 
+  // The engine flame and its light follow the same interpolated pose.
+  // Pulses still age only on the gameplay clock.
+  private readonly syncFollowers = () => {
+    for (const follower of this.followers) {
+      if (follower.slot) this.syncFollower(follower.slot.light, follower);
+    }
+  };
+
   constructor(
     private readonly scene: Phaser.Scene,
     budget: LightingBudget
@@ -111,6 +119,7 @@ export class LightingRig {
     scene.lights.enable();
     scene.lights.setAmbientColor(budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
     scene.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.handleAddedToScene);
+    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.syncFollowers);
     for (const child of scene.children.list) this.applyLighting(child as Lightable);
   }
 
@@ -149,11 +158,7 @@ export class LightingRig {
   update(delta: number): void {
     if (!Number.isFinite(delta) || delta <= 0) return;
     for (const slot of this.pool) {
-      if (slot.follow) {
-        this.syncFollower(slot.light, slot.follow);
-        continue;
-      }
-      if (slot.remainingMs <= 0) continue;
+      if (slot.follow || slot.remainingMs <= 0) continue;
       slot.remainingMs = Math.max(0, slot.remainingMs - delta);
       const life = slot.remainingMs / slot.durationMs;
       const intensity = slot.peakIntensity * life * life;
@@ -183,6 +188,7 @@ export class LightingRig {
     if (this.destroyed) return;
     this.destroyed = true;
     this.scene.events.off(Phaser.Scenes.Events.ADDED_TO_SCENE, this.handleAddedToScene);
+    this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.syncFollowers);
     for (const slot of this.pool) {
       if (slot.follow) slot.follow.slot = null;
       this.scene.lights.removeLight(slot.light);

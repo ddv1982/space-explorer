@@ -1,3 +1,5 @@
+import { earnSector, exploredSectors, mastery } from '../src/config/mastery';
+import { lastFlight } from '../src/config/story/memory';
 import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { expect, test } from 'bun:test';
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
@@ -83,5 +85,29 @@ test('planet weather uses elapsed time, holds during pause and repeats on retry'
     weather.advance(4800);
     expect(weather.wind).toBeGreaterThan(wind);
     expect(weather.activity).not.toEqual(activity);
+  }
+});
+
+test('reopening the Atlas and starting New Game+ keep progress when storage fills up', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const localStorage = {
+    getItem: (key: string) =>
+      key.endsWith('lastFlight.v1') ? JSON.stringify({ ending: 'signal', korven: false }) : null,
+    setItem() {
+      throw new Error('quota');
+    },
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage } });
+  try {
+    earnSector('vanguard', 5);
+    exploredSectors();
+    expect(exploredSectors() & 16).toBe(16);
+    expect(mastery('vanguard').count).toBeGreaterThan(0);
+    const memory = { ending: 'home', korven: true } as const;
+    lastFlight.set(memory);
+    expect(departure('plus', 17).voyage?.memory).toEqual(memory);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'window', descriptor);
+    else Reflect.deleteProperty(globalThis, 'window');
   }
 });

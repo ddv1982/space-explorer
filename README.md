@@ -1,139 +1,104 @@
 # Space Explorer
 
-A 2.5D arcade space shooter and planetary exploration game built with [Phaser 4](https://phaser.io), TypeScript, and Vite.
+Six days after the survey ship *Kestrel* vanishes, a weather report arrives in her captain’s voice. It’s dated tomorrow.
 
-Six days after the survey ship **Kestrel** vanishes, you receive a weather report in her captain's voice—dated tomorrow. Follow the signal across **14 worlds and 42 flight paths**, bank through adaptive patrols, explore drifting stations between battles, and bring the lost fleet home.
+**[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
-
-[![Space Explorer v27.2.0](https://img.shields.io/badge/game-v27.2.0-38bdb7)](package.json)
+[![Space Explorer v27.3.0](https://img.shields.io/badge/game-v27.3.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
-[![Phaser 4.3.0](https://img.shields.io/badge/Phaser-4.3.0-61dafb?labelColor=132b44)](package.json)
-[![WebGL and GLSL](https://img.shields.io/badge/WebGL-GLSL-61dafb?labelColor=132b44)](src/config/surfaceShaders.ts)
-[![TypeScript 7.0.2](https://img.shields.io/badge/TypeScript-7.0.2-3178c6?logo=typescript&logoColor=white&labelColor=132b44)](tsconfig.json)
-[![Saves in local storage](https://img.shields.io/badge/Saves-local-45ba80?labelColor=132b44)](src/storage)
-[![High refresh rendering](https://img.shields.io/badge/Rendering-high%20refresh-61dafb?labelColor=132b44)](docs/performance.md)
+[![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net/)
 
-[![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net)
+Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phone. Fight through 14 sectors, rescue stranded ships and follow the signal home. Between battles, take your ship down to the surface or dock and head straight back into the fight.
 
-| The impossible transmission | Quiet flight over Prism Drift |
+## Your first flight
+
+Choose **New Run** on the Command Deck. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Fly alongside it to protect it, then listen for a change in the forecast.
+
+| Break through the patrol | Find a quiet moment in orbit |
 |---|---|
-| ![ECHO investigates a signal over Mira Shoal](docs/screenshots/mira-shoal.webp) | ![Flying through Prism Drift](docs/screenshots/crossing.webp) |
-| ![The first boss, Pyre Herald](docs/screenshots/first-boss.webp) | ![The refit bay and preview of the next approach](docs/screenshots/refit-bay.webp) |
+| ![Pyre Herald fires a spread over Cinderreach](docs/screenshots/first-boss.webp) | ![Prism Drift seen from behind the ship](docs/screenshots/crossing.webp) |
 
-<details>
-<summary>More screenshots across the 14-world campaign</summary>
+- **In combat**, skim past enemy shots to charge your signature. An amber warning marks where a crossfire will land. Once the marker stops, move clear.
+- **Between sectors**, follow the music to a signal, land on the planet or choose **Dock now**. Spend credits in the [refit bay](docs/screenshots/refit-bay.webp) and prepare your ship for the next sector.
+- **On the way home**, look for the crews you helped. Rescues, alliances and discoveries shape four possible endings. The [story guide](docs/story.md) contains spoilers.
 
-| | |
-|---|---|
-| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Choose an expedition](docs/screenshots/expeditions.webp) |
-| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
-| ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
-| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Dogfight over Umbral Rook](docs/screenshots/umbral-rook.webp) |
-| ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
-| ![A pod crossing the approach to Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
+## Controls
 
-</details>
+| Where | Keyboard and mouse | Touch |
+|---|---|---|
+| Combat | WASD or arrows to fly, Space or click to fire | Drag to fly. Autofire starts enabled. |
+| Ship systems | E for your signature, Q to cycle guns from sector 3 | Tap the signature or swap control |
+| Crossing | E to explore, R for another pass, Enter to dock | Tap the planet, **Keep flying** or **Dock now** |
+| Approach and landing | Esc or P to pause, Enter to skip the current sequence | Tap Pause or Skip |
+| Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
+| Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
+| Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |
+| Menus | Esc to pause or go back, Tab to move focus, Enter to confirm | Tap a choice |
 
-## What makes it tick
+**Settings** includes four difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
 
-- **A frontier that remembers.** Watch for a forecast marking a ship in danger. Fly to its projected position and change what happens next. Patrols adapt to how you flew the last sector. Rescue transports like *Halcyon* and *Meridian*, spare surrendering pilots, or earn Commander Veyra's truce—and watch them return when it counts.
-- **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
-- **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
-- **Nine hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
-- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, a recorded main theme (*The Far Side of Dawn*), adaptive Web Audio scores with 261 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
-
-## Six Days of Light
-
-A call from tomorrow marks a shuttle in the first sector. Follow its forked engine trail and stay beside it to change the forecast. At Bastion Fall the shadow of a breaking station intercepts incoming shots. Watch for two separate ships. The convoy you meet at Solenne reflects who made it through and how many worlds you restored.
-
-## In combat
-
-[Incoming transmissions](docs/screenshots/flight-radio.webp) use a taller portrait and caption area. During combat the background dims when a hazard passes through the message. The caption stays readable as you fly.
-
-A moving amber light marks an incoming crossfire lane. Move away from the point it marked. The warning stays put as you steer. Three grazes within 1.35 seconds give a burst of signature and gun charge, with a 2.4-second recovery. Crossing wings trade shoulders twice unless you break their formation. Watch for bosses moving to a flank before an aimed volley.
-
-From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
-
-## Echoes in Orbit
-
-The first five notes of the flight melody return on Lumen Gate, on Solenne and when you board your ship. Each of the 14 planets has its own eight-bar melody. Listen for the glass notes under Mira Shoal’s ice, the slow bowed line on Cinderreach and the ticking counterpoint on Gearhaven. Stop for a while to hear the surroundings alone. Driving or a new encounter brings the score back.
-
-## The Living Frontier
-
-From the third sector, [a carrier](docs/screenshots/carrier-wake.webp) or a breaking station can interrupt an escort. Follow the lit lane to shelter from enemy shots and stay close to the transport. Saving Peregrine in sector five makes Barrier available on Korra Vale, even if you leave before restoring the weather front.
-
-On the surface, watch the sky between conversations. A crew you escorted can fly out to greet you. A station you lost can return as a meteor shower. Open **Journal → Memories** to revisit crew reactions to those events. The results of this campaign shape each arrival, even when your Journal remembers a different outcome.
-
-After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
-
-Take either road, or park and listen. Watch the ice catch your headlights above Mira Shoal’s submerged city, play the three crystals on Vesper Nine or see the last foundry light up on Cinderreach. Each planet has a short crew conversation that unfolds while you stay in control. On Bastion Fall, the shelter remembers what happened to the school ferry.
+## Planetary Atlas
 
 [![Cinderreach in the Planetary Atlas](docs/screenshots/planetary-atlas.webp)](docs/screenshots/atlas-mobile.webp)
 
-**Five experiences tell a world’s story.** Hear the crew on the main road, meet the wildlife, follow the side trail to its hidden wonder, restore the weather front and return to your ship under your own power. You can spread them across visits and do them in any order. A diamond beneath a planet marks a visit. Gold means the world is remembered.
+Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 
-| A voice on the shore | Explorer’s Journal |
+Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music gives way to the landscape.
+
+| Deployment on Lumen Gate | Skimming above Mira Shoal |
 |---|---|
-| ![Remembering the school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) | ![Landscapes, recovered field notes and crew recordings](docs/screenshots/explorers-journal.webp) |
+| ![Nomad rolling down Vanguard’s ramp](docs/screenshots/rollout.webp) | ![A submerged city beneath the ice](docs/screenshots/surface-day.webp) |
 
-| Approach and landing | Deployment and return |
-|---|---|
-| ![Vanguard crossing the atmosphere](docs/screenshots/atmosphere.webp) | ![Nomad rolling out of Vanguard on Lumen Gate](docs/screenshots/rollout.webp) |
-| ![Eclipse on articulated legs at Lumen Gate](docs/screenshots/landing-legs.webp) | ![Vanguard lifting the Nomad from a hillside](docs/screenshots/retrieval.webp) |
-| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
-| ![Crossing the viaduct on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
+### What counts as a discovery?
 
-[Entering the volcanic trail on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
+**Five experiences** complete a world. Hear the crew’s story, meet the wildlife, finish a side trail, restore the weather station and come home under your own power. You can do them in any order across multiple visits.
 
-- **Arrive in your chosen ship.** Follow the approach through atmospheric entry and the cloud deck. On land the legs extend separately, the hull settles under its weight and the illuminated ramp meets the ground. The Nomad buggy or Atlas crawler rolls out on independent suspension. Over water or open sky, take control of your ship directly. Pause or resume the flight with Esc or P. Enter skips the current shot. Still mode and reduced motion take you straight to the surface.
-- **Explore freely.** Drive around 14 continuous worlds with 42 painted regions. Start on the coast. Crossing into either neighbouring region unlocks direct landings there. There’s no fuel limit, timer or damage. Stop for four seconds on the main road to fade the controls and widen the view. Tap, move the pointer or press a key to bring the controls back.
-- **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Release thrust to coast across ice or boost over a crest to jump. The matching controls light up as you hold keys or touch the screen. Travel in the Nomad buggy, Atlas crawler or your chosen ship.
-- **Discover** local history as you travel. Coast or brake near a hidden site to hear its signal. Look for glints in the rock, cracks in the ice or ripples on open water. Cross a mineral seam for equipment. Its light fades after collection and a held sweep reveals it again. Coast or brake in the heart of the middle region’s weather front to quiet the storm and open a hidden pass. Enter near the station, from Pause or at the junction of a completed trail. Take the passage to the far side or choose Exit to turn back.
-- **Open the Journal** from Atlas, Pause or J. Memories pairs landscapes with crew recordings and the stories you’ve uncovered. Choose Wildlife, Hidden wonder, Restoration or Homecoming for a clue and a bearing. The Atlas also opens the recording directly after the encounter. Older relay recordings still count. The Immersive HUD shows directions only while a bearing is pinned.
-- **Interact** by tapping E, F or the displayed action. Guide gives a hint. Hold until the bar fills for a survey sweep that highlights minerals, calls wildlife or answers a trail clue. After changing time at a gate or sight, tap again for the new action. In menus, Tab moves between choices and Enter confirms.
-- **Side trails** start at two low lights on the ground or water. From the landing pad choose Side trail (X) for a direct approach at the opening hour. Crossing your landing again restarts lap credit. Follow the local clues, from drifting over cracks on Mira Shoal to playing crystals on Vesper Nine. Finish at either gate or use Exit trail (X) to turn back.
-- **Sights** are three optional visits on each world. Track one in the Journal to frame a view, repair machinery or take a shortcut home. Remember view keeps a small picture of the game in this browser, replacing the previous picture for that world. Save PNG downloads a separate full-resolution image. Sights are optional and have their own record.
-- **Time and photos.** Use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings.
-- **Return** to your landing site to board or dock. Boarding brings the vehicle back aboard before liftoff. Recall with R works anywhere. On land your ship hovers over the rover and lowers a lift, even on a hillside. Recall skips the Homecoming reward. A full circuit in either direction earns 150 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
-- **Skill bonus.** Boost past cruising speed on the main road. In the Atlas crawler, brake to a complete stop. With the other vehicles, release thrust and boost to coast. Stay low in a flying ship. A smooth buggy landing can also earn the same bonus.
-- **Campaign rewards** pay once per run on each world. The crew story and minerals each earn 300 points, local history 350, wildlife 400, the trail 650, restoration 450, a secret 350, the skill bonus 300, a circuit 150 and boarding 100. That’s **3,350 points**, including **200 spendable credits** from the relay and weather front. Worlds started in older checkpoints keep their original scoring. Choose one bonus for the next sector. Escort fires alongside you and screens a nearby shot every 3.2 seconds. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
-- **[Planetary Atlas](docs/screenshots/atlas-mobile.webp)** offers unscored exploration. The first coast is always available on an unlocked planet. Visit neighbouring regions to chart more landing sites. Select **Expedition records** for your five experiences, eleven field records and three optional sights per planet. The campaign shares memories and unlocks with the Atlas but earns its own points and restores its own passes.
-- **Paint and ships.** Chart all three landings on one world for Horizon paint. Remember one world for Explorer and seven for Dawn. Collect the crew memory on every world to unlock Aurora. Collect all fourteen memories and finish all fourteen side trails to unlock Oriole. Recording all 154 field records earns Zenith rover paint.
-- **Films.** Remember a world to see its finale and recover a Kestrel fragment. Replay it in the Journal. The Transmission tab shows your fragments. Collect all fourteen for *The missing day*. Under **Expedition films**, the original 70 landmarks and samples unlock *The first lamp*, and fourteen full circuits unlock *The long way home*.
+**Eleven field records** track individual finds and achievements on each planet. **Three optional sights** let you frame a view, repair machinery and find a shortcut. Open **Atlas → Expedition records** for the separate counts, or use the [Explorer’s Journal](docs/screenshots/explorers-journal.webp) to pin a destination.
 
-Your rescues, alliances, freed calves, earlier folds and restored worlds determine which of four endings you see. No final selection is needed.
+<details>
+<summary>Field guide · wildlife, shortcuts, rewards and films</summary>
 
-### Wildlife field guide
+- **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. Once studied, an animal can guide you toward a bearing.
+- **Side trails.** Take the direct route from the landing pad with X or look for the twin lamps. Try drifting across cracks on Mira Shoal or playing the crystals on Vesper Nine.
+- **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station and open a hidden pass. A shortcut interrupts lap credit. Cross your landing point to start another circuit.
+- **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
+- **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
+- **Campaign rewards.** A new campaign can earn up to 3,350 points per world, including 200 spendable credits from the relay and station. Claims pay once per run. Pick a bonus for the next sector before leaving. Older checkpoints retain their original scoring on worlds already started.
+- **Paint.** Chart all three landings on one world for Horizon, remember one world for Explorer and seven for Dawn. Hear all 14 crew memories for Aurora. All 154 field records earn Zenith.
+- **Films.** Replay a remembered world’s finale from its Journal. Collect all 14 fragments for *The missing day*, the 70 landmarks and samples for *The first lamp*, and 14 full circuits for *The long way home*.
 
-| The Mist swallow on Lumen Gate | The Cloud calf on Nacre |
-|---|---|
-| ![Mist swallows flying above the waterfall coast](docs/screenshots/swallow.webp) | ![Cloud calves returning to the floating islands](docs/screenshots/cloud-calf.webp) |
+</details>
 
-Every planet has its own species. Try braking near the swallows, gliding beside the migrating pod or answering a Tuning moth with a held scan. Your crew records a species when it responds. Hold the action button on the open road to call a studied animal towards your pinned bearing or a nearby discovery. Open [Controls in Pause](docs/screenshots/field-pause.webp) for the current vehicle’s moves.
+## Modes and checkpoints
 
-## Panoramic flight
+| Mode | Flight | Saving |
+|---|---|---|
+| Campaign | Follow Kestrel through 14 sectors | Autosave on departure plus three manual slots |
+| Daily Expedition | Three sectors with the same ship and route for everyone, changing at midnight UTC | Single run |
+| Endless Frontier | Survive successive waves with two hull points repaired at each stop | Single run |
+| New Game+ | Finish the campaign to unlock a remixed run that remembers your last ending | Manual slots |
 
-[![Lumen Gate in panoramic flight](docs/screenshots/panoramic-flight.webp)](docs/screenshots/panoramic-flight.webp)
+**Continue** launches your latest checkpoint. Choose [Saved flights](docs/screenshots/saved-flights.webp) to load a different one. During play, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save. Starting a new campaign asks before replacing an autosave and leaves manual slots intact.
 
-Combat fills standard 16:9 windows and any window up to 1280 pixels wide. On a 3440 × 1440 display, combat uses the central 1280 pixels, with scenery stretching to both edges. You can [fly up to 80 pixels past either side of the fight](docs/screenshots/flight-buffer.webp). A soft glow builds as your ship slows, and incoming fire and hazards can still reach you. Most enemies arrive near the centre, leaving space to flank them. Between sectors you can explore the full width of the sky. **Background Motion → Still** freezes the scenery without interrupting flight.
+Progress belongs to this browser and device. Clearing site data removes it. If storage fills up, the current session can remember recent progress, but reloading can lose unsaved changes.
 
-## Fleet Command
+## Fleet hangar
 
-[![Fleet hangar showing Oriole](docs/screenshots/fleet-hangar.webp)](docs/screenshots/fleet-mobile.webp)
+[![Oriole in the Fleet hangar](docs/screenshots/fleet-hangar.webp)](docs/screenshots/fleet-mobile.webp)
 
-Open **Fleet hangar** before a new run or **Hangar** at a campaign refit. Inspect a silhouette for its unlock goal. Signed stat differences compare a preview to the equipped ship. In the bay, **Prepare ship** carries your purchased equipment into the next sector. Pick one specialisation for critical hits, another launch shield, faster handling or faster signature charging. Change it at a later refit.
+Choose a hull before a new run or switch at a campaign refit. Select a locked silhouette to see how to earn it. The hangar lets you try each signature and compare its stats with your current ship.
 
-On departure, watch [your selected ship lift off and bank past the station](docs/screenshots/undocking.webp). Press **Enter** or tap **Skip undocking** to fly immediately. **Esc** pauses the sequence. Reduced motion, Still or Story Off replaces the flight with a short fade.
+<details>
+<summary>All nine hulls and how to unlock them</summary>
 
 | Ship | Signature | How to earn it |
 |---|---|---|
 | Vanguard | Starburst sends a fan of piercing shots | Available at launch |
 | Falcon | Slipstream clears shots along your dash | Clear sector 3 |
-| Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or reach Frontier wave 8 |
-| Spectre | Phase cloak breaks pursuit and lets danger pass through | Destroy a campaign command ship |
+| Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or Nightmare, or reach Frontier wave 8 |
+| Spectre | Phase cloak breaks pursuit and lets danger pass through | Destroy a named command ship before it retreats |
 | Kestrel-R | Echo lock sends homing darts after enemies | Reach sector 8 |
 | Tempest | Arc storm chains through up to six targets | Clear sector 9 |
 | Leviathan | Escort wing deploys two drones for eight seconds | Complete the campaign |
@@ -142,30 +107,12 @@ On departure, watch [your selected ship lift off and bank past the station](docs
 
 Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 
-## Checkpoints
+</details>
 
-**[Continue](docs/screenshots/continue.webp)** launches your most recent checkpoint with its saved ship and equipment. Open [Saved flights](docs/screenshots/saved-flights.webp) to review another flight, load it or remove it. Starting a new campaign asks before clearing an autosave. Your manual saves stay in place.
-
-During a campaign or New Game+, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save to one of three slots. Pick an occupied slot for details and actions. Replace and Delete each require confirmation. Only the regular campaign autosaves on departure. Saves stay in this browser.
-
-## Controls
-
-| Input | Action |
-|---|---|
-| `WASD` / Arrows / Touch drag | Momentum flight (tap for fine positioning, drag anywhere on touch) |
-| `Space` / Click | Fire weapons (autofire is toggleable in Settings) |
-| `E` / E button | Activate your ship signature. Kills, grazes and rescues help recharge it. |
-| `Q` / Swap button | Cycle special guns from Sector 3 (`Lance → Scatter → Seekers`) |
-| `Enter` | Continue the latest flight or start a first run, buy focused upgrade, or skip cutscenes / dock |
-| `R` / Keep flying | Make another pass during a crossing |
-| `Esc` / Pause button | Pause, save/load checkpoints, swap ship systems, or adjust settings |
-
-Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare`), **Story** (`Full`, `Text`, `Off`), **Autofire**, **Screen Shake**, **Background Motion** (`Glide` / `Still`), and **Visual Quality** (`Performance` / `Auto` / `Ultra`). Systems requesting reduced motion start with `Still` and screen shake off.
-
-**Auto** sharpens ships, scenery and instruments on high-density screens as frame timing allows. **Ultra** starts at the highest supported detail within a larger pixel budget. Both reduce effects before dropping resolution when the device struggles. **Performance** keeps the original 1× rendering and baked lighting for lower power use. Settings stay on this device. Changing quality in flight takes effect after a reload.
+## Campaign roster
 
 <details>
-<summary>Campaign roster — 14 sectors & bosses</summary>
+<summary>Sector mechanics and boss names · spoilers</summary>
 
 | # | Sector | Environmental hook | Boss |
 |---:|---|---|---|
@@ -186,7 +133,87 @@ Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare
 
 </details>
 
-## Technology
+## Screenshots
+
+<details>
+<summary>More screenshots across the 14-world campaign</summary>
+
+| | |
+|---|---|
+| ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Choose an expedition](docs/screenshots/expeditions.webp) |
+| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
+| ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
+| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Dogfight over Umbral Rook](docs/screenshots/umbral-rook.webp) |
+| ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
+| ![A pod crossing the approach to Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
+
+</details>
+
+<details>
+<summary>Landing, wildlife and planetary trails</summary>
+
+| On the way down | On the surface |
+|---|---|
+| ![Vanguard crossing the atmosphere](docs/screenshots/atmosphere.webp) | ![Nomad rolling out of Vanguard on Lumen Gate](docs/screenshots/rollout.webp) |
+| ![Eclipse on articulated legs at Lumen Gate](docs/screenshots/landing-legs.webp) | ![Vanguard lifting the Nomad from a hillside](docs/screenshots/retrieval.webp) |
+| ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
+| ![Crossing the viaduct on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
+
+[Entering the volcanic trail on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
+
+[Cloud calves on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
+
+</details>
+
+[Panoramic flight](docs/screenshots/panoramic-flight.webp) · [Fleet rescue](docs/screenshots/carrier-wake.webp) · [Radio](docs/screenshots/flight-radio.webp) · [Undocking](docs/screenshots/undocking.webp)
+
+## Development
+
+Use **Node.js 26.x**, **Bun 1.4.5** and a WebGL-capable browser.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open [localhost:5173](http://localhost:5173). To reproduce a particular encounter during development, try [sector 9 with seed 1](http://localhost:5173/?startLevel=9&seed=1). Add `&upgrades=0` for a fresh ship.
+
+### Where to start
+
+| Change | Entry point |
+|---|---|
+| Flight and combat | [GameScene](src/scenes/GameScene.ts) → [gameplay session](src/scenes/gameScene/gameplaySession.ts) |
+| Encounters and bosses | [Level definitions](src/config/levels/definitions) and [level design](docs/level-design.md) |
+| Atlas and landing | [SurfaceScene](src/scenes/SurfaceScene.ts) → [expedition](src/scenes/surface/expedition.ts) → [visit transitions](src/scenes/surface/visit.ts) |
+| Discoveries and equipment | [Discovery ledger](src/systems/exploration/discoveryLedger.ts) and [rewards](src/systems/exploration/rewards.ts) |
+| Graphics and sound | [Art direction](docs/art-direction.md), [shipyard](scripts/shipyard) and [procedural music](docs/procedural-music-system.md) |
+
+See the [documentation map](docs/README.md) for other systems and the [architecture guide](docs/architecture-guidelines.md) for dependency and lifecycle rules.
+
+### Verification
+
+```sh
+bun run typecheck
+bun run lint
+bun run format:check
+bun run test
+bun run check:architecture
+bun run knip
+bun run audit:deps
+bun run build
+bun run bundle:check
+bun run release:check
+```
+
+Install Chromium with `bunx playwright install chromium`, then use `bun run test:e2e` for desktop and mobile layouts. To profile combat against a 120 Hz target, run `bun run perf:profile --level 9 --hz 120`. See [hardware and frame-time measurements](docs/performance.md) for tested configurations.
+
+### Technology
+
+[![Phaser 4.3.0](https://img.shields.io/badge/Phaser-4.3.0-61dafb?labelColor=132b44)](package.json)
+[![WebGL and GLSL](https://img.shields.io/badge/WebGL-GLSL-61dafb?labelColor=132b44)](src/config/surfaceShaders.ts)
+[![TypeScript 7.0.2](https://img.shields.io/badge/TypeScript-7.0.2-3178c6?logo=typescript&logoColor=white&labelColor=132b44)](tsconfig.json)
+[![Saves in local storage](https://img.shields.io/badge/Saves-local-45ba80?labelColor=132b44)](src/storage)
+[![High refresh rendering](https://img.shields.io/badge/Rendering-high%20refresh-61dafb?labelColor=132b44)](docs/performance.md)
 
 [![Vite 8.4.2](https://img.shields.io/badge/Vite-8.4.2-8066dc?logo=vite&logoColor=white&labelColor=132b44)](vite.config.ts)
 [![Bun 1.4.5](https://img.shields.io/badge/Bun-1.4.5-f9f1e1?logo=bun&logoColor=white&labelColor=132b44)](package.json)
@@ -195,62 +222,13 @@ Settings let you tune **Difficulty** (`Explorer`, `Pilot`, `Veteran`, `Nightmare
 [![Three.js offline artwork](https://img.shields.io/badge/Three.js-0.187.0-f9f1e1?logo=threedotjs&logoColor=white&labelColor=132b44)](scripts/shipyard)
 [![ESLint](https://img.shields.io/badge/ESLint-checked-8066dc?logo=eslint&logoColor=white&labelColor=132b44)](eslint.config.js)
 
-| Area | How it works |
-|---|---|
-| Game | Phaser 4 is the only runtime dependency. Arcade Physics advances combat at 60 Hz. [Motion interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. |
-| Graphics | WebGL, GLSL, Phaser World3D terrain, Canvas 2D textures and compressed WebP sprites. [Vehicle shadows](src/scenes/surface/shadow.ts) follow the current hull, sunlight and local terrain. |
-| Interface | HTML dialogs and controls, CSS container queries and shared [design tokens](src/ui/styles/tokens.css). |
-| Sound | Web Audio synthesizes sector, boss and planetary music and effects. The game plays locally hosted voice clips and recorded sounds. |
-| Progress | Browser localStorage stores saves, discoveries, optional in-game postcards, unlocks and preferences. There’s no account, database, analytics or AI service required to play. |
-| Build | TypeScript, Vite, Bun and Node.js. Vite extracts the campaign and planet catalogues into cacheable files. |
-| Offline production | Three.js and Chromium render ship art. Canvas 2D and Three.js vector math animate wildlife. WebP tools encode textures. ElevenLabs and FFmpeg produce voice assets. |
-| Quality and releases | Bun tests, Playwright, ESLint, Prettier, Knip and architecture checks run in GitHub Actions. Verified merges deploy to Vercel and publish GitHub releases. |
+Phaser is the only runtime dependency. Arcade Physics advances combat at 60 Hz. [Render interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. WebGL shaders, World3D terrain and WebP sprites share the scene with [HTML and CSS controls](src/ui/styles/controls.css). Web Audio mixes procedural scores, recorded effects and 261 locally hosted voice lines.
 
-**High refresh.** The renderer follows the browser’s available refresh rate, including 120 Hz where supported. Gameplay speed stays the same. See [measurements and hardware limits](docs/performance.md) for what we’ve verified.
+Vite packages the campaign and [destination tables](src/config/destinations.ts) separately. Opening the Atlas leaves the driving simulation and optional films unloaded. Three.js and Chromium render ship art offline. ElevenLabs and FFmpeg produce voice assets offline. Playing requires no account or external AI service.
 
-## Quick start
+### Releases
 
-Requires **Node.js 26.x** and **Bun 1.4.5** (WebGL-capable browser required).
-
-```bash
-bun install
-bun run dev
-```
-
-Open `http://localhost:5173`. In dev mode, jump straight to any sector with `?startLevel=9` (optionally `&upgrades=3,3,3,2` or `&upgrades=0`, and `&seed=1`).
-
-## Development
-
-```bash
-bun run typecheck           # Type-check source, scripts, and tests
-bun run test                # Run unit & regression suites
-bun run test:e2e            # Run desktop & mobile Playwright browser suite
-bun run lint                # ESLint
-bun run format:check        # Prettier check
-bun run check:architecture  # Enforce layer boundaries, zero runtime cycles, CSS imports
-bun run knip                # Unused files & exports check
-bun run build               # Type-check and production Vite build
-bun run bundle:check        # Enforce production bundle size budgets
-bun run release:check       # Validate version, README badge, and CHANGELOG notes
-bun run perf:profile --level 9 --hz 120  # Compare frame delivery with a 120 Hz target
-bun run art:wildlife        # Rebuild wildlife sheets with Chromium and cwebp
-```
-
-Start reading the code in [`src/scenes/GameScene.ts`](src/scenes/GameScene.ts) and [`src/scenes/gameScene/gameplaySession.ts`](src/scenes/gameScene/gameplaySession.ts).
-
-### Documentation
-
-- [Art direction and wildlife baking](docs/art-direction.md)
-- [`docs/README.md`](docs/README.md) — documentation index and common change paths
-- [`docs/architecture-guidelines.md`](docs/architecture-guidelines.md) — scene/system boundaries, contracts, and performance budgets
-- [`docs/story.md`](docs/story.md) — campaign story, cast, and all four endings
-- [`docs/procedural-music-system.md`](docs/procedural-music-system.md) — procedural audio architecture and authoring
-- [`docs/performance.md`](docs/performance.md) — frame-pacing measurements and draw-call budgets
-- [`CHANGELOG.md`](CHANGELOG.md) — full version history
-
-## Releases
-
-Bump `version` in `package.json`, update the game badge at the top of this README, add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, and verify with `bun run release:check`. Merging to `main` runs the quality gates, deploys to Vercel, and publishes the GitHub release automatically.
+Update the version in [package.json](package.json), the game badge and the [changelog](CHANGELOG.md). Run `bun run release:check`. Verified merges to `main` deploy to Vercel and publish a GitHub release.
 
 ## Acknowledgements
 

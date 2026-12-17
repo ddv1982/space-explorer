@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { regionAt } from '@/systems/exploration/survey';
@@ -32,7 +33,7 @@ export function showPanel(hud: ReturnType<typeof controls>, name: string, parts:
 
 export function postcard(scene: Phaser.Scene, planet: string, light: () => void, hide: () => void, back: () => void) {
   return [
-    h('p', {}, 'Change the light or hide the controls to frame a photo. Tap the view or press Esc to return.'),
+    h('p', {}, hints.camera),
     capture(scene, planet),
     key('Change light', light),
     key('Hide controls', hide),
@@ -76,9 +77,9 @@ export function pauseOptions(
   const flying = vehicle === 'Flight';
   const bearing = journey.home;
   const guide = journey.onTrail
-    ? 'Return to the main route with Exit trail.'
+    ? hints.exit
     : journey.atLaunch
-      ? 'Side trail takes you to ' + journey.plan.name + '. Cross your landing again to start a lap.'
+      ? 'Side trail takes you to ' + journey.plan.name + hints.startLap
       : 'Enter ' + journey.plan.name + ' at the twin lamps.';
   return [
     h(
@@ -129,21 +130,11 @@ export function pauseOptions(
       'details',
       { className: 'field__guide' },
       h('summary', {}, 'Controls', h('span', {}, vehicle === 'Skimming' ? 'Skimmer' : vehicle)),
-      h(
-        'p',
-        {},
-        touch ? 'Hold the arrows to move and Boost for speed.' : 'A / D or arrows to move · Space to boost · S to brake'
-      ),
+      h('p', {}, touch ? hints.steerTouch : hints.steer),
       flying && h('p', {}, touch ? 'Hold ↑ to climb and Brake to descend.' : 'W to climb · S to descend'),
-      h(
-        'p',
-        {},
-        touch
-          ? 'Tap the action to interact. Hold to sweep. Tap the clock to change time.'
-          : 'Tap E to interact · Hold E to sweep · T for time · P for photo · J for Journal · X for trail'
-      ),
+      h('p', {}, touch ? hints.interactTouch : hints.interact),
       h('p', {}, rover.spec.skillHint),
-      h('p', {}, inPass ? 'Follow the lights or turn back with Exit.' : guide)
+      h('p', {}, inPass ? hints.pass : guide)
     ),
     key('Recall ship', recall, 'field__recall'),
   ];

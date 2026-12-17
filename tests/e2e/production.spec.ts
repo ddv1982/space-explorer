@@ -1,3 +1,4 @@
+import { destinations } from '../../src/config/destinations';
 import { fleetCatalog } from '../../src/config/fleetCatalog';
 import { PLANET_INTERMISSION_PROFILES } from '../../src/config/planetProfiles';
 import { shaders } from '../../src/config/shaders';
@@ -38,6 +39,9 @@ test('release campaign recovers from a lost download and boots every expedition'
       })
     )
   );
+  const charts = (await readdir(assets)).filter((name) => /^destinations-.*\.json$/.test(name));
+  expect(charts).toHaveLength(1);
+  expect(JSON.parse(await readFile(join(assets, charts[0]), 'utf8'))).toEqual(JSON.parse(JSON.stringify(destinations)));
   const images = new Set(await readdir(join(assets, 'planets')));
   for (const [i, { paths, weather }] of SECTOR_PATHS.entries()) {
     const level = i + 1;
@@ -52,6 +56,11 @@ test('release campaign recovers from a lost download and boots every expedition'
     if (!address || typeof address === 'string') throw new Error('Preview has no port');
     const url = `http://127.0.0.1:${address.port}/`;
     const errors: string[] = [];
+    const lazy = new Set<string>();
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (/Surface-(expedition|atlasFilm)-/.test(path)) lazy.add(path);
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('response', (response) => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
@@ -74,12 +83,25 @@ test('release campaign recovers from a lost download and boots every expedition'
     ).toBe(false);
     await test.step('Atlas retries a lost destination catalogue without a page reload', async () => {
       const open = page.getByRole('button', { name: 'Planetary Atlas' });
+      await page.route('**/SurfaceScene-*.js', (route) => route.abort());
+      await open.click();
+      const error = page.getByRole('alert').filter({ hasText: 'Unable to open Surface' });
+      await expect(error).toBeVisible();
+      await page.unroute('**/SurfaceScene-*.js');
       await page.route('**/destinations-*.json', (route) => route.abort());
       await open.click();
       await page.getByRole('button', { name: 'Try again' }).waitFor();
+      await expect(error).toBeHidden();
       await page.unroute('**/destinations-*.json');
       await page.getByRole('button', { name: 'Try again' }).click();
-      await expect(page.getByRole('button', { name: 'Land on Lumen Gate' })).toBeVisible();
+      const land = page.getByRole('button', { name: 'Land on Lumen Gate' });
+      await expect(land).toBeVisible();
+      expect(lazy.size).toBe(0);
+      await land.click();
+      await page.getByRole('button', { name: /Fly to / }).click();
+      await page.getByRole('button', { name: 'Skip landing' }).click();
+      await expect(page.getByRole('button', { name: 'Drive right' })).toBeVisible();
+      expect([...lazy]).toEqual([expect.stringContaining('Surface-expedition-')]);
       await page.goto(url);
     });
     await test.step('The opening call has a caption and a decodable voice track', async () => {

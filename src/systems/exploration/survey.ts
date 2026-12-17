@@ -11,7 +11,9 @@ export const extent = westEdge + circumference;
 export const crossings = [5100, 10800, extent] as const;
 export const regionAt = (x: number): Region => (x < crossings[0] ? 0 : x < crossings[1] ? 1 : 2);
 export function longitude(x: number) {
-  return x - circumference * Math.floor((x - westEdge) / circumference);
+  const wrapped = x - circumference * Math.floor((x - westEdge) / circumference);
+  // A tiny step west can round up to the exclusive end of the last terrain strip.
+  return wrapped >= extent ? westEdge : wrapped;
 }
 export function offsetTo(from: number, to: number) {
   const d = to - from;

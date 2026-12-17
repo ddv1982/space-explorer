@@ -20,6 +20,8 @@ const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
 const SURFACE_GZIP_KB = 58;
 const SURFACE_RAW_KB = 138;
+const FILM_RAW_KB = 6;
+const FILM_GZIP_KB = 3;
 
 interface BundleArgs {
   check: boolean;
@@ -245,11 +247,16 @@ async function main() {
   const appJsReport = jsReport.filter((item) => !/\/phaser-[^/]+\.js$/.test(item.file));
   const totalAppJsRawBytes = appJsReport.reduce((sum, item) => sum + item.rawBytes, 0);
   const appGzipBytes = appJsReport.reduce((sum, item) => sum + item.gzipBytes, 0);
-  const surface = appJsReport.filter((item) => /\/SurfaceScene-[^/]+\.js$/.test(item.file));
-  const surfaceRaw = surface.reduce((size, item) => size + item.rawBytes, 0);
-  const surfaceGzip = surface.reduce((size, item) => size + item.gzipBytes, 0);
-  const coreRaw = totalAppJsRawBytes - surfaceRaw;
-  const coreGzip = appGzipBytes - surfaceGzip;
+  const surface = appJsReport.filter((item) => /\/Surface(?:Scene)?-[^/]+\.js$/.test(item.file));
+  const film = surface.filter((item) => item.file.includes('/Surface-atlasFilm-'));
+  const landing = surface.filter((item) => !film.includes(item));
+  const filmRaw = film.reduce((size, item) => size + item.rawBytes, 0);
+  const filmGzip = film.reduce((size, item) => size + item.gzipBytes, 0);
+  const surfaceRaw = landing.reduce((size, item) => size + item.rawBytes, 0);
+  const surfaceGzip = landing.reduce((size, item) => size + item.gzipBytes, 0);
+  const coreRaw = totalAppJsRawBytes - surfaceRaw - filmRaw;
+  const coreGzip = appGzipBytes - surfaceGzip - filmGzip;
+  console.log(`Optional film entry: ${formatKb(filmRaw)} raw / ${formatKb(filmGzip)} gzip`);
   const remaining = maxAppJsKb * 1024 - coreRaw;
   const remainingGzip = maxAppJsGzipKb * 1024 - coreGzip;
   const largestJs = jsReport[0];
@@ -317,6 +324,10 @@ async function main() {
     violations.push(`Total JS size is ${formatKb(totalJsRawBytes)} (max ${maxTotalJsKb.toFixed(2)} KiB)`);
   }
 
+  if (!landing.some((item) => item.file.includes('/Surface-expedition-')) || !film.length)
+    violations.push('Missing production surface bundles');
+  if (filmRaw > FILM_RAW_KB * 1024 || filmGzip > FILM_GZIP_KB * 1024)
+    violations.push('Optional Atlas film code exceeds its lazy JS budget');
   if (surfaceRaw > SURFACE_RAW_KB * 1024 || surfaceGzip > SURFACE_GZIP_KB * 1024)
     violations.push('Surface scene exceeds its lazy JS budget');
   if (coreRaw > maxAppJsKb * 1024) {

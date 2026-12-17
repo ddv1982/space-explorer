@@ -31,7 +31,7 @@ import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
 import { openFlightLog } from './planetIntermission/flightLogView';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
-import { startRegisteredScene } from './sceneRegistry';
+import { prepareScene, startRegisteredScene } from './sceneRegistry';
 
 /** Keys that navigate or modify rather than mean "carry on". */
 const NON_PROCEED_KEYS = new Set([
@@ -98,12 +98,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       levelConfig,
       profile,
       state: this.state,
-      onLand: () => {
-        if (this.transitioning || this.dialog) return;
-        this.transitioning = true;
-        audioManager.playUi();
-        startRegisteredScene(this, 'Surface', undefined, { bay: true });
-      },
+      onLand: () => this.transition('Surface'),
       onFleet: () => {
         this.view?.setInert(true);
         this.dialog = openFleet({
@@ -141,7 +136,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       evaluations: this.evaluate(),
       onBuy: (key) => this.tryBuyUpgrade(key),
       onSwapSystem: (slot) => this.openSystemPick(getShipSystemSlot(slot)),
-      onContinue: () => this.continueToNextLevel(),
+      onContinue: () => this.transition('Game'),
     });
 
     const grid = createIntermissionBackdrop(this, levelConfig, level);
@@ -234,11 +229,11 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * too; arrows, Enter and Space pick and buy upgrades instead. Keys a focused control uses never get here.
    */
   private bindContinueInputs(): void {
-    this.pointerdownHandler = () => this.continueToNextLevel();
+    this.pointerdownHandler = () => this.transition('Game');
     this.keydownHandler = (event: KeyboardEvent) => {
       if (this.transitioning || this.dialog || event.repeat || NON_PROCEED_KEYS.has(event.code)) return;
       if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
-      if (!this.view?.handleUnfocusedKey(event.code)) this.continueToNextLevel();
+      if (!this.view?.handleUnfocusedKey(event.code)) this.transition('Game');
     };
     this.input.on('pointerdown', this.pointerdownHandler);
     this.input.keyboard?.on('keydown', this.keydownHandler);
@@ -278,18 +273,27 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     );
   }
 
-  private continueToNextLevel(): void {
+  private async transition(key: 'Game' | 'Surface') {
     if (this.transitioning || this.dialog || !this.hangar) return;
     this.transitioning = true;
-    this.specialGunIntroClosed = false;
+    this.view?.setInert(true);
     audioManager.playUi();
+    const ready = await prepareScene(this, key);
+    if (ready === undefined) return;
+    if (!ready) {
+      this.transitioning = false;
+      this.view?.setInert(false);
+      return;
+    }
+    if (key === 'Surface') return this.scene.start(key, { bay: true });
+    this.specialGunIntroClosed = false;
     this.view?.leave();
 
     this.hangar.launch(() => {
       const next = advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
       persistCampaignAutosave(this.registry, next);
-      startRegisteredScene(this, 'Game');
+      this.scene.start(key);
     });
   }
 }

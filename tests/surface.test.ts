@@ -1,10 +1,11 @@
+import { Visit } from '../src/scenes/surface/visit';
 import { Landing, rampStart, rampEnd, rollStart, rollEnd } from '../src/systems/exploration/landing';
 import { plateUrl } from '../src/scenes/surface/plates';
 import { describe, expect, test } from 'bun:test';
 import { surfaces, vehicles } from '../src/config/surfaces';
 import { terrain, siteSizes } from '../src/systems/exploration/terrain';
 import { Rover } from '../src/systems/exploration/rover';
-import { cargo, route, sequence, target } from '../src/systems/exploration/survey';
+import { cargo, route, sequence, target, westEdge } from '../src/systems/exploration/survey';
 import { logRegion, atlas, surveyTotal } from '../src/config/atlas';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 
@@ -12,6 +13,7 @@ describe('surface exploration', () => {
   test('every world has reachable, separated discoveries and its own recorded event', async () => {
     expect(await Bun.file('public/assets/regions/atmosphere.webp').exists()).toBe(true);
     expect(surfaces).toHaveLength(getTotalLevels());
+    expect(terrain(surfaces[0], westEdge - 1e-12)).toBe(terrain(surfaces[0], westEdge));
     expect(new Set(surfaces.map((s) => s.event)).size).toBe(14);
     expect(new Set(surfaces.map((s) => s.vehicle)).size).toBe(Object.keys(vehicles).length);
     for (const [i, world] of surfaces.entries()) {
@@ -130,4 +132,36 @@ test('ships pitch up under thrust and down while braking in either direction', (
       rover.step(0.05, { drive: 0, boost: false, brake: true, lift: 0 });
       expect(rover.tilt).toBeLessThan(0);
     }
+});
+
+test('skipping a paused landing and a Homecoming finale each dispatch only their own action', () => {
+  let held = false;
+  const visit = new Visit(10, {
+    pause() {
+      held = true;
+    },
+    resume() {
+      held = false;
+    },
+  });
+  expect(visit.action('pause')).toBe('toggleFlight');
+  expect(visit.action('skip')).toBe('land');
+  visit.drive();
+  expect(visit.action('skip')).toBeUndefined();
+  visit.overlay('panel');
+  expect(held).toBe(true);
+  expect(visit.action('recall')).toBeUndefined();
+  visit.overlay('preview');
+  expect(held).toBe(false);
+  expect(visit.stopped).toBe(true);
+  visit.drive();
+  visit.celebrate(false);
+  visit.endShow();
+  expect(visit.mode).toBe('drive');
+  visit.celebrate(true);
+  expect(visit.action('skip')).toBe('endShow');
+  visit.endShow();
+  expect(visit.action('skip')).toBe('finish');
+  visit.finish();
+  expect(visit.action('skip')).toBeUndefined();
 });

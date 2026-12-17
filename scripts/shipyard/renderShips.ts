@@ -1,3 +1,4 @@
+import { sprites as SHIPYARD_SPRITES } from '../../src/config/fleet/sprites';
 /// <reference types="bun" />
 import { paintGear } from './gear';
 import { gearFrames } from '../../src/config/undercarriage';
@@ -9,7 +10,6 @@ import { LEVELS } from '../../src/config/levels/registry';
 import {
   isAlternateHull,
   shipyardFor,
-  SHIPYARD_SPRITES,
   SPRITE_DENSITY,
   type ShipyardSpriteSpec,
 } from '../../src/config/shipyardSprites';
