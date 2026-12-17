@@ -1,3 +1,4 @@
+import { equip } from './landingKit';
 import * as THREE from 'three';
 import { MATERIALS, box, slab, podY } from './kit';
 import { canopy, engine, onSide, strip, vents, SIDES, type Pt } from './lightCraftParts';
@@ -186,7 +187,7 @@ function build(id: Design) {
     );
   }
   ship.add(canopy(0, 2, 4.5, 2.6, 5.4, 2.1, light), box(0, -7, 4.6, 1.1, 6, 0.45, glow));
-  return ship;
+  return equip(ship, id);
 }
 export const fleetModels = {
   falcon: () => build('falcon'),

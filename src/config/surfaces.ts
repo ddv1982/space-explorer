@@ -2,11 +2,12 @@ import { shoreMusic, type ShoreCue } from './shoreMusic.ts';
 import type { Line } from './story/chapters';
 
 export const surfaceUrl: string = '';
+const coast = 'Boost, then release both thrust and boost to coast.';
 export const vehicles = {
-  Nomad: { speed: 144, lift: 0, acceleration: 330 },
-  Skimming: { speed: 184, lift: 19, acceleration: 245 },
-  Flight: { speed: 168, lift: 50, acceleration: 285 },
-  Atlas: { speed: 123, lift: 0, acceleration: 455 },
+  Nomad: { speed: 144, lift: 0, acceleration: 330, skillHint: coast },
+  Skimming: { speed: 184, lift: 19, acceleration: 245, skillHint: coast },
+  Flight: { speed: 168, lift: 50, acceleration: 285, skillHint: 'Boost low, then release to glide.' },
+  Atlas: { speed: 123, lift: 0, acceleration: 455, skillHint: 'Boost, then brake to a complete stop.' },
 };
 
 export const minerals = {
@@ -45,6 +46,8 @@ export interface Surface {
   relief: number;
   event: Phenomenon;
   music: ShoreCue;
+  dial?: readonly [string, string];
+  switches?: readonly string[];
   line: Line;
   /** A three-note chord and the expedition's tuning order, from low to high. */
   chord: [number, number, number];
@@ -399,4 +402,24 @@ const worlds: Omit<Surface, 'music'>[] = [
   },
 ];
 
-export const surfaces: readonly Surface[] = worlds.map((world) => ({ ...world, music: shoreMusic[world.event] }));
+const sundials = {
+  leviathan: ['The listening dish catches the first crack of thaw.', 'Dawn'],
+  clock: ['All the dock clocks have stopped at noon.', 'Day'],
+  windows: ['The harbour opens when the last light fades.', 'Night'],
+  suns: ['Catch the moment the two suns set together.', 'Dusk'],
+  dawn: ['Recreate the moment the first lamp went dark.', 'Dawn'],
+} as const;
+const circuits = {
+  embers: ['Vent', 'Kiln', 'Coolant'],
+  beacon: ['Shelter', 'Relay', 'Orbit'],
+  sails: ['Spool', 'Loom', 'Sail'],
+  gravity: ['Mass', 'Field', 'Lift'],
+  garden: ['Spring', 'Canal', 'Roots'],
+} as const;
+
+export const surfaces: readonly Surface[] = worlds.map((world) => ({
+  ...world,
+  music: shoreMusic[world.event],
+  dial: sundials[world.event as keyof typeof sundials],
+  switches: circuits[world.event as keyof typeof circuits],
+}));

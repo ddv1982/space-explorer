@@ -228,7 +228,9 @@ async function main() {
 
   const totalRawBytes = report.reduce((sum, item) => sum + item.rawBytes, 0);
   const travel = report.filter((item) =>
-    /assets\/(?:(regions|flight)\/|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(item.file)
+    /assets\/(?:(regions|flight)\/|surfaces\/gear\.webp|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(
+      item.file
+    )
   );
   const frontier = report.filter((item) => /assets\/voice\/far[A-Z]\w+\.mp3$/.test(item.file));
   const frontierBytes = frontier.reduce((n, item) => n + item.rawBytes, 0);

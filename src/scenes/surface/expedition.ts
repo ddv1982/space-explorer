@@ -1,6 +1,5 @@
-import { landingSeconds } from '@/systems/exploration/landing';
-import { flightControls } from './flightControls';
-import { flightSound } from './flightSound';
+import { Landing } from '@/systems/exploration/landing';
+import { surfaceFlight } from './flight';
 import { openJournal } from './journal';
 import { Frontier } from '@/systems/exploration/frontier';
 import { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -55,11 +54,8 @@ export function expedition(
   const still = prefersReducedMotion() || getBackgroundMotion() === 'still';
 
   const visit: Visit = { mode: origin ? 'film' : 'landing', hour: 10 + (level % 5) };
-  const playback = destination && !still ? flightControls(scene, layer) : undefined;
-  let sound: ReturnType<typeof flightSound>;
-  let boarded = false;
   const actions = {
-    toggleFlight: () => playback?.toggle(),
+    toggleFlight: () => passage.controls?.toggle(),
     land,
     finish,
     endShow,
@@ -102,8 +98,7 @@ export function expedition(
   );
   layer.append(title);
 
-  let time = 0,
-    arrival = 0;
+  let time = 0;
   let done = false;
 
   let refresh = 0;
@@ -114,22 +109,19 @@ export function expedition(
     audioManager.startMusic(music.track);
     audioManager.setMusicIntensity(0.35);
   }
-  if (origin || still) score();
-  else audioManager.startMusic('ambient');
+  if (origin) score();
+  else if (!still) audioManager.startMusic('ambient');
 
   hud.bar.hidden = true;
   hud.skip.textContent = origin ? 'Skip film' : 'Skip landing';
   function finish() {
     if (!done) {
       done = true;
-      playback?.hide();
+      if (destination) passage.stop();
       exit();
     }
   }
   function destroy() {
-    audioManager.flight.stop();
-    sound?.stop();
-    playback?.destroy();
     hud.destroy();
     audioManager.setPaused('gameplay', false);
   }
@@ -153,12 +145,8 @@ export function expedition(
   const log = fieldLog(scene, level, run, snapshot, kit, journal);
   hud.telemetry.append(log.score);
 
-  if (!still) {
-    sound = flightSound(!rover.spec.lift);
-    audioManager.flight.prepare('descent');
-    if (!rover.spec.lift) audioManager.flight.prepare('touchdown');
-  }
-  audioManager.flight.prepare('recall');
+  const pose = new Landing(rover, hull);
+  const passage = surfaceFlight(scene, layer, pose, still, score);
   const messages = notices(layer, hud.note);
   const { note } = messages;
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
@@ -168,9 +156,9 @@ export function expedition(
   const weather = destination.weather;
   const draw = surfaceVista(
     scene,
-    rover,
     points,
     hull,
+    pose,
     roverPaint(snapshot).colour,
     run,
     weather,
@@ -268,13 +256,8 @@ export function expedition(
     refresh = 0;
   }
   function land() {
-    if (arrival < 1) audioManager.flight.stop();
-    playback?.hide();
-    sound?.stop();
-    sound = undefined;
+    passage.park();
     hud.clear();
-    score();
-    arrival = 1;
     log.arrive();
     title.hidden = hud.skip.hidden = true;
     hud.bar.hidden = false;
@@ -293,6 +276,7 @@ export function expedition(
     requestDeparture(boarding, log, menus, () => leave(boarding));
   }
   function leave(boarding: boolean, afterShow = false) {
+    const cut = !!survey.pass || journey.onTrail;
     if (survey.pass) survey.endPass(true);
     restore();
     journey.leave();
@@ -303,18 +287,14 @@ export function expedition(
     messages.clear();
     hud.skip.hidden = false;
     hud.skip.textContent = 'Skip departure';
-    boarded = boarding || afterShow;
+    if (cut) rover.relocate(rover.x);
 
     if (boarding) {
       const award = homecoming(kit, log, messages, getShipHull(hull).name, still);
       if (award !== undefined) return startShow('board', award);
     }
     kit.save();
-    if (!still) {
-      if (playback) playback.button.hidden = false;
-      if (boarded) sound = flightSound(!rover.spec.lift);
-      else audioManager.flight.play('recall');
-    }
+    passage.depart(boarding || afterShow, cut);
   }
   function pause() {
     audioManager.setPaused('gameplay', true);
@@ -330,8 +310,6 @@ export function expedition(
       still && survey.eventTime < 14 ? 7 : survey.eventTime,
       still ? 2 : survey.scanTime,
       log,
-      arrival,
-      visit.mode === 'recall',
       boost,
       !!survey.pass,
       hud.idle && visit.mode === 'drive'
@@ -343,7 +321,7 @@ export function expedition(
   }
   function update(dt: number) {
     if (done || visit.mode === 'panel') return;
-    if (playback?.paused) dt = 0;
+    if (passage.controls?.paused) dt = 0;
     if (!still) time += dt;
     let boost = false;
     if (visit.mode === 'show') {
@@ -354,8 +332,6 @@ export function expedition(
         still ? 7 : elapsed,
         2,
         log,
-        arrival,
-        false,
         false,
         !!survey.pass
       );
@@ -363,18 +339,11 @@ export function expedition(
       return;
     }
     if (visit.mode === 'landing') {
-      const before = arrival;
-      arrival = still ? 1 : Math.min(1, arrival + dt / landingSeconds);
-      sound?.step(before, arrival);
-      if (before < 0.32 && arrival >= 0.32) score();
-      title.hidden = arrival > 0.25;
-      if (arrival >= 1) land();
+      const arrived = passage.step(dt);
+      title.hidden = pose.progress > 0.25;
+      if (arrived) land();
     } else if (visit.mode === 'recall') {
-      const before = arrival;
-      arrival = still ? 0 : Math.max(0, arrival - dt / (boarded ? 9 : 3));
-      sound?.step(before, arrival);
-      if (before > 0.34 && arrival <= 0.34) audioManager.startMusic('ambient');
-      if (arrival <= 0) {
+      if (passage.step(dt)) {
         finish();
         return;
       }
@@ -414,6 +383,7 @@ export function expedition(
       kit.save();
       menus.destroy();
       ambience?.destroy();
+      passage.destroy();
       destroy();
     },
   };

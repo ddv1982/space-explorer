@@ -1,7 +1,8 @@
+import { undercarriage, gearFrames } from '@/config/undercarriage';
 import type { AtlasFeature } from './surface/features';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
-import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
+import { getSelectedShipHull, type ShipHullId, SHIP_HULL_IDS } from '@/config/shipHulls';
 import { speciesUrl } from './surface/wildlife';
 import { waterMotion } from '@/config/water';
 import { surfaceShaders } from '@/config/surfaceShaders';
@@ -43,11 +44,15 @@ function populate(
         trails: typeof trails;
         vehicles: typeof vehicles;
         minerals: typeof minerals;
+        undercarriage: typeof undercarriage;
+        gearFrames: typeof gearFrames;
       }
     | undefined
 ) {
   if (
     !Array.isArray(data?.surfaces) ||
+    !data.gearFrames?.ram ||
+    !SHIP_HULL_IDS.every((id) => data.undercarriage?.[id]?.mass) ||
     !data.surfaceShaders?.ground ||
     !data.surfaceShaders.landmark ||
     !data.surfaceShaders.shadow ||
@@ -75,6 +80,8 @@ function populate(
     )
   )
     return false;
+  Object.assign(undercarriage, data.undercarriage);
+  Object.assign(gearFrames, data.gearFrames);
   Object.assign(surfaceShaders, data.surfaceShaders);
   Object.assign(waterMotion, data.waterMotion);
   Object.assign(regions, data.regions);
@@ -108,7 +115,7 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
   if (world.event === 'sails') sheets.push('surface-monuments');
   if (!feature) {
     sheets.push('profile-' + hull, 'surface-basalt');
-    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle');
+    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
     if (world.event === 'beacon') sheets.push('surface-wreck');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
@@ -176,7 +183,6 @@ export class SurfaceScene extends Phaser.Scene {
       'surface-viaduct',
       'surface-ground',
       'surface-wheel',
-      'surface-hold',
       'passage',
       'harbour',
       'passage-' + this.hull,
@@ -212,8 +218,10 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const profile = 'profile-' + this.hull;
     this.load.image(profile, '/assets/surfaces/' + profile + '.webp');
-    if (!vehicles[world.vehicle].lift)
+    if (!vehicles[world.vehicle].lift) {
+      this.load.image('surface-gear', '/assets/surfaces/gear.webp');
       this.load.spritesheet('surface-vehicle', '/assets/surfaces/rovers.webp', { frameWidth: 400, frameHeight: 400 });
+    }
   }
   create(entry: Entry) {
     const layer = this.layer!;

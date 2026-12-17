@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [27.2.0] - 2026-12-17
+
+### Weight & Motion
+
+- Fly all nine updated hulls from the hangar to the surface. The cockpit, wings and drive units follow your chosen craft through combat, crossings, refit and landing.
+- Watch each landing shoe meet the terrain as the struts take the weight. The bay opens and the Nomad or Atlas rolls down a lit ramp on sprung axles.
+- Board at your landing site for a full return flight. Recall calls in a hovering pickup on rough ground. Wildlife keeps moving forward as you leave.
+- Keep the parked ship in view on portrait screens and skip straight to driving with Still or reduced motion. The extra hardware loads only on ground visits.
+
 ## [27.1.0] - 2026-12-17
 
 ### Worlds in Motion

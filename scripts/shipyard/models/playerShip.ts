@@ -1,3 +1,4 @@
+import { equip } from './landingKit';
 import * as THREE from 'three';
 import { MATERIALS, PALETTE, box, slab, podY, mirrored } from './kit';
 import { canopy, engine, onSide, strip, vents, SIDES, type Pt, type Side } from './lightCraftParts';
@@ -170,7 +171,7 @@ export function buildPlayerShip(): THREE.Group {
   ship.add(strip(0, 15, 0, 11.3, 0.57, 3.5, amber));
   ship.add(strip(0, -1.7, 0, -12.5, 0.58, 5.45, cyan));
   for (const side of SIDES) ship.add(strip(side * 2.7, -5, side * 1.35, -11.6, 0.62, 4.39, amber));
-  return ship;
+  return equip(ship, 'vanguard');
 }
 
 // A small, shared overlay sheet. Each fitting has port, neutral and starboard poses.
@@ -369,7 +370,7 @@ export function buildKestrelShip(): THREE.Group {
     strip(0, -1.2, 0, -10.7, 0.53, 4.94, mint)
   );
   for (const side of SIDES) ship.add(strip(side * 2.08, -4.6, side * 0.86, -11.2, 0.49, 4.04, gold));
-  return ship;
+  return equip(ship, 'kestrel');
 }
 
 /** Bastion Mk II. Two long armoured booms straddle a recessed bridge and a deep central radiator. */
@@ -481,5 +482,5 @@ export function buildBastionShip(): THREE.Group {
     strip(0, -4.8, 0, -9.6, 0.58, 6.25, cyan)
   );
   for (const side of SIDES) ship.add(strip(side * 3, -3, side * 2.86, -8.6, 0.55, 5.89, amber));
-  return ship;
+  return equip(ship, 'bastion');
 }

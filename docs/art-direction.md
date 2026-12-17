@@ -154,6 +154,6 @@ Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` 
 
 ### Arrivals and aquatic life
 
-Render the nine individual side profiles with `bun run art:shipyard --profiles`. Match each profile’s belly and leg sockets in `surface/arrival.ts` to the 280 × 175 local frame. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
+Render the nine individual side profiles with `bun run art:shipyard --profiles`. The same command bakes the shared gear sheet. Author the hull’s shoulder armour and vent strips in `scripts/shipyard/models/landingKit.ts`. Use `src/config/undercarriage.ts` for leg sockets, mass, belly clearance, metal colours and the gear atlas layout. Rebuild the combat, hangar, passage and profile views together when changing a model. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
 
 Project swimming wildlife through `submerge` so guides, schools and companions share the waterline at every aspect ratio. Only the scripted breach breaks the surface. Mira Shoal’s cyclone rotates around the eye in each painting’s own coordinates before the reflection pass.
