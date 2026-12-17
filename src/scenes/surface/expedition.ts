@@ -103,7 +103,7 @@ export function expedition(
 
   const music = surfaceScore(config.music.stage, world);
   audioManager.init();
-  audioManager.startMusic(music);
+  audioManager.startMusic(music.track);
   audioManager.setMusicIntensity(0.35);
   hud.bar.hidden = true;
   hud.skip.textContent = origin ? 'Skip film' : 'Skip landing';
@@ -223,6 +223,7 @@ export function expedition(
   function startShow(reason: 'board' | 'discovery' | 'replay', award = '') {
     departing = reason === 'board';
     ambience?.idle();
+    music.reprise();
     visit.mode = 'show';
     show.start(reason === 'replay' ? undefined : snapshot.completed, award);
   }
@@ -275,6 +276,7 @@ export function expedition(
     restore();
     journey.leave();
     ambience?.idle();
+    music.reprise();
     visit.mode = 'recall';
     hud.bar.hidden = true;
     messages.clear();
@@ -294,7 +296,7 @@ export function expedition(
       ...pauseOptions(hud, kit, trip.progress === 1, !!survey.pass, restore, takePass, journal, () => recall())
     );
   }
-  function render(boost = false) {
+  function render(boost = false, dt = 0) {
     const light = draw(
       time,
       visit.hour,
@@ -307,7 +309,10 @@ export function expedition(
       !!survey.pass,
       hud.idle && visit.mode === 'drive'
     );
-    if (visit.mode === 'drive') ambience?.update(light);
+    if (visit.mode === 'drive') {
+      music.update(dt, light, hud.idle, (!!frontier.kind && !journey.onTrail && !survey.pass) || survey.eventTime < 14);
+      ambience?.update(light);
+    }
   }
   function update(dt: number) {
     if (done || visit.mode === 'panel') return;
@@ -367,7 +372,7 @@ export function expedition(
     }
     survey.tick(dt);
     messages.tick(dt);
-    render(boost);
+    render(boost, dt);
   }
   return {
     update,

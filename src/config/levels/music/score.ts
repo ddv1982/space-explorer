@@ -6,8 +6,8 @@ import type {
   MusicTimeSignatureConfig,
   ProceduralMusicTrackConfig,
 } from './types';
+import { grid, type Bar } from './grid.ts';
 
-type Bar = (number | null)[];
 interface Cue {
   tempo: number;
   mode: string;
@@ -78,12 +78,10 @@ const arrangement: MusicArrangementConfig = {
 function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConfig {
   const boss = part === 'boss';
   const cue = score[part];
+  const finalAct = !boss && ['crown', 'mirror', 'migration', 'light', 'eventide'].includes(score.palette);
   const { colour, cutoff, space, kit, kick }: Palette = PALETTES[score.palette];
   const timeSignature = score.meter ?? { beatsPerBar: 4, beatUnit: 4 };
   const steps = (timeSignature.beatsPerBar * 16) / timeSignature.beatUnit;
-  // Pad short bars with silence so a pickup never shifts the following phrase.
-  const grid = (bars: Bar[]) =>
-    bars.flatMap((bar) => Array.from({ length: steps }, (_, i) => (i % 2 === 0 ? (bar[i / 2] ?? null) : null)));
   const rhythm = { division: steps, gate: 1, accentPattern: [0, 6, 12], accentAmount: boss ? 0.15 : 0.09 };
   const drum = <T extends number>(velocity: (i: number) => T) => Array.from({ length: steps }, (_, i) => velocity(i));
   const leadOctave = Math.ceil(Math.log2(330 / score.rootHz));
@@ -105,17 +103,18 @@ function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConf
       },
     },
     bass: {
-      pattern: grid([cue.bass]),
+      pattern: grid(steps, [cue.bass]),
       rhythm,
       waveform: 'triangle',
+      timbre: boss ? undefined : 'warm',
       octaveShift: score.rootHz >= 98 ? -1 : 0,
       durationSteps: boss ? 2.8 : 4.5,
-      gain: boss ? 0.092 : 0.082,
+      gain: boss ? 0.092 : 0.089,
       filterHz: boss ? 650 : 420,
       expression: { envelope: { attack: 0.043, decay: 0.14, sustain: 0.64, release: 0.32, curve: 'hard' } },
     },
     pulse: {
-      pattern: grid(cue.pulse),
+      pattern: grid(steps, cue.pulse),
       rhythm,
       waveform: 'sine',
       timbre: 'bell',
@@ -130,7 +129,7 @@ function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConf
       },
     },
     lead: {
-      pattern: grid(cue.lead),
+      pattern: grid(steps, cue.lead),
       waveform: 'sine',
       timbre: colour,
       octaveShift: leadOctave,
@@ -157,7 +156,12 @@ function compose(score: Score, part: 'stage' | 'boss'): ProceduralMusicTrackConf
       enterAt: 0.48,
       expression: { noiseCharacter: { color: 'pink', texture: 'shimmer', drift: 0.14 } },
     },
-    pad: { gain: boss ? 0.015 : 0.018, filterHz: cutoff, octaveShift: leadOctave - 2 },
+    pad: {
+      gain: finalAct ? 0.021 : boss ? 0.015 : 0.018,
+      filterHz: cutoff,
+      octaveShift: leadOctave - 2,
+      timbre: finalAct ? 'choir' : undefined,
+    },
     drums: {
       kit: boss && kit === 'soft' ? 'tight' : kit,
       gain: boss ? 0.115 : 0.066,

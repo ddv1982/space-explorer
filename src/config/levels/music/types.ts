@@ -127,7 +127,7 @@ export interface ProceduralMusicIntentConfig {
 
 export interface ProceduralMusicLayerConfig {
   waveform: MusicWaveform;
-  timbre?: 'bell' | 'signal' | 'reed' | 'mist';
+  timbre?: 'bell' | 'signal' | 'reed' | 'mist' | 'felt' | 'glass' | 'harp' | 'choir' | 'cello' | 'flute' | 'warm';
   pattern: MusicStep[];
   gain: number;
   durationSteps: number;
@@ -142,6 +142,7 @@ export interface ProceduralMusicLayerConfig {
 
 /** A sustained chord on the current harmony, re-struck every bar. */
 export interface MusicPadConfig {
+  timbre?: ProceduralMusicLayerConfig['timbre'];
   gain: number;
   filterHz: number;
   octaveShift?: number;

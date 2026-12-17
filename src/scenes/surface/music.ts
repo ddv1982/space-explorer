@@ -1,26 +1,87 @@
-import type { ProceduralMusicTrackConfig } from '@/config/LevelsConfig';
+import type { ProceduralMusicLayerConfig, ProceduralMusicTrackConfig } from '@/config/LevelsConfig';
 import type { Surface } from '@/config/surfaces';
+import { getTrackStepsPerBar } from '@/systems/audio/procedural/musicIntent';
+import { grid } from '@/config/levels/music/grid';
 
-// Keep the harmonic language of the orbit above, stripped back to slow pads,
-// a sub octave and widely spaced glass notes. No combat percussion.
-export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface): ProceduralMusicTrackConfig {
-  const [a, b, c] = world.chord;
+type Voice = NonNullable<ProceduralMusicLayerConfig['timbre']>;
+
+// Leave each pluck room to decay. Bowed and breathy voices enter more gradually.
+function phrase(
+  timbre: Voice,
+  pattern: ProceduralMusicLayerConfig['pattern'],
+  octaveShift: number,
+  gain: number,
+  pan: number
+): ProceduralMusicLayerConfig {
+  const plucked = timbre === 'harp' || timbre === 'felt' || timbre === 'glass' || timbre === 'bell';
   return {
+    waveform: 'sine',
+    timbre,
+    pattern,
+    octaveShift,
+    gain,
+    durationSteps: plucked ? 7 : 11,
+    filterHz: plucked ? 2700 : 1550,
+    expression: {
+      envelope: plucked
+        ? { attack: 0.018, decay: 0.4, sustain: 0.26, release: 0.84, curve: 'hard' }
+        : { attack: 0.39, decay: 0.23, sustain: 0.71, release: 0.82, curve: 'hard' },
+      stereo: { pan },
+    },
+  };
+}
+
+// Each visit owns its mix. The scheduler reads new gains at the next onset,
+// preserving the transport, ringing notes and reverb when the weather changes.
+export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface) {
+  const cue = world.music;
+  const steps = getTrackStepsPerBar(stage);
+  const lead = phrase(cue.voice, grid(steps, cue.lead), cue.register, 0.021, -0.17);
+  const pulse = phrase(cue.answer, grid(steps, cue.pulse), cue.register === 2 ? 1 : 2, 0.01, 0.25);
+  const bass: ProceduralMusicLayerConfig = {
+    waveform: 'sine',
+    timbre: 'warm',
+    pattern: grid(steps, [[0]]),
+    durationSteps: steps * 0.78,
+    gain: 0.047,
+    octaveShift: -1,
+    expression: { envelope: { attack: 0.22, sustain: 0.65, release: 0.9, curve: 'hard' } },
+  };
+  const pad = { gain: 0.012, filterHz: 980 };
+  const track: ProceduralMusicTrackConfig = {
     intent: stage.intent,
-    tempo: 52 + (world.gravity % 16),
-    stepsPerBeat: 4,
+    tempo: cue.tempo,
+    stepsPerBeat: stage.stepsPerBeat,
     rootHz: 110,
-    masterGain: 0.75,
-    space: { reverb: 0.76, delay: 0.25 },
-    pad: { gain: 0.014, filterHz: 950 },
-    bass: { waveform: 'sine', pattern: [a, ...Array(15).fill(null)], durationSteps: 12, gain: 0.05, octaveShift: -1 },
-    lead: {
-      waveform: 'sine',
-      timbre: 'bell',
-      pattern: [a, null, null, null, null, b, null, null, null, null, null, c, null, null, null, null],
-      durationSteps: 5,
-      octaveShift: 2,
-      gain: 0.018,
+    masterGain: 0.8,
+    space: { reverb: 0.62, delay: 0.19 },
+    pad,
+    bass,
+    lead,
+    pulse,
+  };
+  let rest = 0;
+  return {
+    track,
+    update(
+      dt: number,
+      light: { day: number; dusk: number; hour: number; storm: number },
+      idle: boolean,
+      swell: boolean
+    ) {
+      const { day, dusk, storm, hour } = light;
+      const dawn = hour < 12 ? dusk : 0;
+      rest = idle && !swell ? Math.min(12, rest + dt) : Math.max(0, rest - 12 * dt);
+      track.masterGain = 0.8 * Math.min(1, (12 - rest) / 8);
+      bass.gain = 0.041 + 0.022 * storm;
+      pad.filterHz = 580 + 460 * day + 380 * dawn;
+      pad.gain = 0.01 + 0.003 * day + 0.003 * dusk + 0.003 * Number(swell);
+      lead.gain = 0.015 + 0.006 * day + 0.004 * dawn + 0.006 * Number(swell);
+      pulse.gain = 0.006 + 0.007 * (1 - day) + 0.006 * storm + 0.007 * Number(swell);
+    },
+    reprise() {
+      rest = 0;
+      track.masterGain = 0.86;
     },
   };
 }

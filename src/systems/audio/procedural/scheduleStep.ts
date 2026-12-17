@@ -90,6 +90,7 @@ export function scheduleTrackStep(
   time: number,
   musicIntensity: number
 ): void {
+  if (!track.masterGain) return;
   const plan = buildSchedulingStepPlan({
     track,
     stepIndex,
