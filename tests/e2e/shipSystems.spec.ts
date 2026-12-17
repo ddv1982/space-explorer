@@ -542,18 +542,18 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
     if (/^\/assets\/(surfaces|regions)\/\d+(-\d+)?\.webp$/.test(path)) paintings.push(path);
   });
   await click('Planetary Atlas');
-  for (const [planet, texture] of [
-    ['Aurelia', 'profile-tempest'],
-    ['Lumen Gate', 'surface-vehicle'],
-  ] as const) {
+  for (const planet of ['Aurelia', 'Lumen Gate']) {
     await click(planet);
     await click('Land on ' + planet);
     await page.getByRole('button', { name: /Fly to / }).click();
     await click('Skip landing');
+    // The DOM skip can finish between frames, before Phaser positions the parked hull.
+    await expect
+      .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'profile-tempest' && o.visible))
+      .toBe(true);
     const { objects } = await snapshot(page);
-    expect(objects.some((o) => o.textureKey === texture && o.visible)).toBe(true);
     if (planet === 'Lumen Gate')
-      expect(objects.some((o) => o.textureKey === 'profile-tempest' && o.visible)).toBe(true);
+      expect(objects.some((o) => o.textureKey === 'surface-vehicle' && o.visible)).toBe(true);
     // The Atlas and approach may preview the two visited worlds. No other region is needed at rest.
     expect(new Set(paintings)).toEqual(new Set(['/assets/surfaces/1.webp', '/assets/surfaces/11.webp']));
     // Both pads are outside the habitat. Newly pooled sprites must not flash at the canvas origin.
