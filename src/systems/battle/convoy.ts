@@ -14,11 +14,9 @@ import { near, clearShots } from './fields';
 import { drawMedicalBeacon } from './markers';
 import { grantBattleShield } from './actions';
 
-type Event = 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
-
-function convoyX(width: number, side: number, t: number) {
-  return width * 0.5 - side * Math.min(width * 0.21, 370) + Math.sin(t * 0.6) * Math.min(55, width * 0.08);
-}
+import { breakwater, convoyX } from './breakwater';
+type Event =
+  'carrier' | 'collapse' | 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
 
 function convoyY(event: Event, t: number) {
   return event === 'landing' ? 0.3 + 0.05 * t : 0.78 - 0.048 * t;
@@ -37,6 +35,8 @@ export class Convoy {
   private readonly drift = getBackgroundMotion() === 'glide' && !prefersReducedMotion();
   private predicted = false;
   private readonly wreck: Phaser.GameObjects.Image[] = [];
+  private readonly surprise: number;
+  private cover?: ReturnType<typeof breakwater>;
   private readonly random: () => number;
   private event: Event = 'evacuation';
   private reserved?: Event;
@@ -49,6 +49,7 @@ export class Convoy {
 
   constructor(private s: ConvoyContext) {
     const { runSeed, level } = getPlayerState(s.scene.registry);
+    this.surprise = createSeededRandom('wake-' + runSeed + '-' + level)();
     this.random = createSeededRandom('distress-' + runSeed + '-' + level);
   }
 
@@ -57,6 +58,8 @@ export class Convoy {
     if (!campaign) return fleet ? 'skirmish' : 'evacuation';
     if (director.splitConvoy) return 'ferry';
     if (director.defector && this.visit === 0 && [5, 9, 11, 13].includes(levelManager.currentLevel)) return 'defection';
+    if (this.visit === 0 && levelManager.currentLevel >= 3 && this.surprise < 0.44)
+      return this.surprise < 0.22 ? 'carrier' : 'collapse';
     if (fleet) return 'skirmish';
     if (levelManager.currentLevel < 3) return 'evacuation';
     const config = levelManager.getLevelConfig();
@@ -91,6 +94,11 @@ export class Convoy {
   begin(fleet: boolean, side: number) {
     const { scene, director, calls, levelManager } = this.s;
     const event = (this.event = this.reserved ?? this.choose(fleet));
+    if (event === 'carrier' || event === 'collapse') {
+      this.cover ??= breakwater(this.s, event === 'carrier');
+      this.cover.start();
+      if (!this.reserved) calls?.post(event === 'carrier' ? 'farCarrier' : 'farHeavy', 7500);
+    }
     this.predicted = !!this.reserved;
     this.reserved = undefined;
     if (event === 'ferry' && !this.wreck.length) {
@@ -104,6 +112,8 @@ export class Convoy {
     director.convoy();
     // A checkpoint can already have Meridian safely away while Lark still needs cover.
     this.first = event === 'ferry' && !director.namedCrew ? 1 : 0;
+    if (event === 'skirmish' && this.s.campaign && !director.namedCrew) calls?.post('farDive', 6500);
+    if (event === 'collapse') director.mark('wrecks');
     if (event === 'landing' && !director.namedCrew) calls?.post('landing', 7400);
     if (event === 'defection' && levelManager.currentLevel === 9) calls?.post('defector', 7200);
     for (let i = 0; i < this.count; i++) {
@@ -202,6 +212,7 @@ export class Convoy {
         }
       }
     }
+    if (this.event === 'carrier' || this.event === 'collapse') this.cover?.draw(t, this.sign, this.drift, ink, shots);
     const guest = this.guest;
     if (!guest) return;
     const p = drift / 10.5;
@@ -316,10 +327,15 @@ export class Convoy {
   end(age: number) {
     if (this.count) {
       this.s.calls?.cancel('landing');
+      if (this.event === 'carrier' || this.event === 'collapse' || this.event === 'skirmish')
+        this.s.calls?.cancel(
+          this.event === 'carrier' ? 'farCarrier' : this.event === 'skirmish' ? 'farDive' : 'farHeavy'
+        );
       this.s.calls?.cancel('twoShips');
       this.s.calls?.cancel('defector');
     }
     if (this.count === 2 && age >= 10000 && !this.vessels[1].saved) this.s.director.ferry(false);
+    this.cover?.hide();
     this.count = 0;
     for (const v of this.vessels) v.hull.setVisible(false);
     for (const ship of this.fleet) ship.setVisible(false);

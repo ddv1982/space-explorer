@@ -35,6 +35,10 @@ export function contactRecords(state: PlayerStateData, level: number) {
     if (wake) {
       stories[0] = 'Two engine trails. The second turns away from the gate.';
     }
+    if (level === 7) {
+      calls[0] = 'farWander';
+      calls[1] = 'farAnswer';
+    }
     if (level === 4) {
       calls[1] = 'counting';
     }

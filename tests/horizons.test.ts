@@ -142,6 +142,10 @@ test('legacy landings, new Atlas entries and campaign claims remain independent 
     expect(claim(state, index)).toBeUndefined();
   }
   expect(readAtlas().all[0]).toBe(allDiscoveries);
+  for (const id of ['stories', 'skills'] as const) {
+    state = normalizePersistedPlayerState({ ...state, ...claim(state, id) });
+    expect(claim(state, id)).toBeUndefined();
+  }
   expect(state.score).toBe(3350);
   expect(getAvailableCredits(state)).toBe(credits + 200);
 });
@@ -255,7 +259,7 @@ test('each species responds to its own clue with starter equipment and forgets a
     if (behaviour === 'ancient' || behaviour === 'musical') tools.pulse();
     for (let n = 0; n < 45 && !tools.friendly; n++) {
       rover.step(0.05, {
-        drive: behaviour === 'migratory' || behaviour === 'playful' ? 1 : 0,
+        drive: (behaviour === 'migratory' && n < 10) || behaviour === 'playful' ? 1 : 0,
         boost: behaviour === 'playful',
         brake: false,
         lift: 0,
@@ -287,4 +291,17 @@ test('a direct trail approach from every pad faces the first clue and suspends l
       expect(journey.restarting).toBe(true);
       expect(journey.lapped).toBe(false);
     }
+});
+
+test('each vehicle can earn a skill bonus with starter equipment after an intentional boost', () => {
+  for (const world of surfaces) {
+    const rover = new Rover(world, cargo([]));
+    let earned = false;
+    for (let i = 0; i < 60; i++) {
+      const drive = i < 38;
+      rover.step(0.05, { drive: drive ? 1 : 0, boost: drive, brake: !drive && world.vehicle === 'Atlas', lift: 0 });
+      if (rover.skill(0.05)) earned = true;
+    }
+    expect(earned, world.event).toBe(true);
+  }
 });

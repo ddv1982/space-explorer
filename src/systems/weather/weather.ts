@@ -69,7 +69,7 @@ export function createWeather(
   const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
     if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
-    const reach = d * 0.58;
+    const reach = d * (f.kind === 4 ? 0.58 : 0.505);
     const visible =
       d > 0 &&
       exposure > 0 &&

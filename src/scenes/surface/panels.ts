@@ -142,6 +142,15 @@ export function pauseOptions(
           ? 'Tap the action to interact. Hold to sweep. Tap the clock to change time.'
           : 'Tap E to interact · Hold E to sweep · T for time · P for photo · J for Journal · X for trail'
       ),
+      h(
+        'p',
+        {},
+        vehicle === 'Atlas'
+          ? 'Boost, then brake to a complete stop.'
+          : flying
+            ? 'Boost low, then release to glide.'
+            : 'Boost, then release both thrust and boost to coast.'
+      ),
       h('p', {}, inPass ? 'Follow the lights or turn back with Exit.' : guide)
     ),
     key('Recall ship', recall, 'field__recall'),

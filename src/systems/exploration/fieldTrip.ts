@@ -16,9 +16,9 @@ export function fieldTrip(world: Surface, x: number, restored: boolean) {
     get progress() {
       return progress;
     },
-    approach(position: number) {
+    approach(position: number, listening = true) {
       if (progress === 1) return false;
-      progress = Math.max(progress, Math.min(1, (600 - Math.abs(position - x)) / 450));
+      progress = Math.max(progress, Math.min(listening ? 1 : 0.9, (600 - Math.abs(position - x)) / 450));
       return progress === 1;
     },
   };

@@ -27,6 +27,9 @@ export interface PlayerStateData {
   passages?: number;
   /** One bit per sector, so replaying a checkpoint cannot farm trust. */
   rescues?: number;
+  convoys?: number;
+  wrecks?: number;
+  flagships?: number;
   duels?: number;
   truce?: boolean;
   halcyonRepaired?: true;

@@ -99,7 +99,7 @@ export interface ConvoyContext {
   readonly player: Player;
   readonly director: Pick<
     CampaignDirector,
-    'splitConvoy' | 'defector' | 'convoy' | 'namedCrew' | 'ferry' | 'saveTransport'
+    'mark' | 'splitConvoy' | 'defector' | 'convoy' | 'namedCrew' | 'ferry' | 'saveTransport'
   >;
   readonly calls?: BattleRadioPort;
   readonly levelManager: Pick<LevelManager, 'currentLevel' | 'getLevelConfig'>;
@@ -116,7 +116,7 @@ export interface TerrainContext {
   readonly scene: Phaser.Scene;
   readonly campaign: boolean;
   readonly player: Player;
-  readonly director: Pick<CampaignDirector, 'freed' | 'freeCalf'>;
+  readonly director: Pick<CampaignDirector, 'freed' | 'freeCalf' | 'mark'>;
   readonly calls?: BattleRadioPort;
   readonly levelManager: Pick<LevelManager, 'travelSeconds'>;
   readonly parallax: Pick<ParallaxBackground, 'optics' | 'sky'>;

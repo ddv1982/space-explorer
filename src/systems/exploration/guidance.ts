@@ -10,7 +10,7 @@ import { offsetTo, target } from './survey';
 // The main road is continuous. Only a mineral seam requires contact.
 export function automaticDiscovery(rover: Rover, points: number[], mask: number) {
   for (let i = 0; i < points.length; i++) {
-    if (i === site.station || mask & (1 << i)) continue;
+    if (i === site.station || (i === site.secret && !rover.listening) || mask & (1 << i)) continue;
     const reach = i === site.sampleA || i === site.sampleB ? 68 : rover.scanRange;
     if (Math.abs(offsetTo(rover.x, points[i])) <= reach) return i;
   }
@@ -93,6 +93,10 @@ export function guidance({
     return { action: 'pass', label: 'Pass', hint: trip.plan.name + ' · Take the hidden pass' };
   const sight = tools?.sights.cue(x, hour);
   if (sight) return sight;
+  for (const id of [site.station, site.secret]) {
+    if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < 430)
+      return { action: 'hint', label: 'Guide', hint: title(world, id) + ' · Release thrust or brake at the light' };
+  }
   if (tools && tools.sights.tracked !== undefined) {
     const [at, , name] = tools.sights.places[tools.sights.tracked];
     const distance = offsetTo(x, at);

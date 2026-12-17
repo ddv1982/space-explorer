@@ -79,11 +79,12 @@ export class MusicManager {
     this.timer = null;
     // Assigning a fresh convolution impulse can block the boss-entry frame.
     // Keep one silent bus ready, without reusing a previous track's tails.
-    this.bus = this.spare ?? createMusicBus(ctx, destination);
+    this.bus = this.spare ?? createMusicBus(ctx);
+    this.bus.output.connect(destination);
     this.spare = null;
     this.cancelWarmup ??= idleWarmup(() => {
       this.cancelWarmup = undefined;
-      if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed') this.spare = createMusicBus(ctx, destination);
+      if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed') this.spare = createMusicBus(ctx);
     });
     this.activeTrack = track;
     this.applyOutputGain(0);

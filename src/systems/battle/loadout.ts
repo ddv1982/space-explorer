@@ -65,7 +65,7 @@ export function loadout(s: LoadoutContext) {
     if (++grazes < 3) return;
     resetStreak(2400);
     shipSystems.adjustCharge(0.08);
-    shipSystems.signature.gain(0.075);
+    shipSystems.signature.gain(0.09);
     createShipLabel(scene, player.x, player.y, 'THREAD THE NEEDLE', '#91f6ff', 900);
   }
   function hit() {

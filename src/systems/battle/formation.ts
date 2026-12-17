@@ -92,6 +92,8 @@ export class Formation {
       label = faction + ' • ' + label;
     }
     if (event === 'ferry') label = this.s.director.namedCrew ? 'TWO SHIPS • SCREEN BOTH' : 'SCREEN LARK';
+    if (event === 'carrier' || event === 'collapse')
+      label = event === 'carrier' ? 'CARRIER WAKE • SCREEN THE SHUTTLE' : 'FALLING STATION • FOLLOW THE LIGHT';
     if (event === 'landing') label = 'DESCENT • FLY ALONGSIDE';
     createShipLabel(this.s.scene, width / 2, Math.max(130, height * 0.32), label, '#ffe5ae', event ? 2100 : 1100);
     this.s.effectsManager.createSpawnWarning(width * this.center);
@@ -167,7 +169,8 @@ export class Formation {
     this.reserves = false;
     const { scene, enemyPool, levelManager } = this.s;
     if (getActiveSection(levelManager.getLevelConfig(), levelManager.progress)?.phase === 'boss-approach') return;
-    const side = -this.sign;
+    const edge = this.hard && this.s.director.pattern === 'edge';
+    const side = edge ? (this.s.player.x < width / 2 ? -1 : 1) : -this.sign;
     const x = width * (0.5 + side * 0.32);
     this.s.effectsManager.createSpawnWarning(x);
     const ship = enemyPool.spawnEnemy('fighter', x, -75);

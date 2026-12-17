@@ -6,7 +6,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 
 [**Play Space Explorer**](https://space-explorer.net) · [Release notes](https://github.com/ddv1982/space-explorer/releases) · [Story & endings](docs/story.md)
 
-[![Space Explorer v25.2.0](https://img.shields.io/badge/game-v25.2.0-38bdb7)](package.json)
+[![Space Explorer v26.0.0](https://img.shields.io/badge/game-v26.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -43,7 +43,7 @@ Six days after the survey ship **Kestrel** vanishes, you receive a weather repor
 - **Peaceful crossings & refit bays.** After each battle, the camera drops behind your hull for a quiet orbital crossing. Follow musical signals to uncover Kestrel's logs, then spend credits on ship upgrades while service drones work on deck.
 - **Tactical environments & authored bosses.** Ride northern lights for shields, shelter behind ice or station shadows, and target boss drives and batteries to expose the core and beat each boss's par time.
 - **Nine hulls, nine resonances, four modes.** Choose a signature ability in the Fleet Hangar, pair Support Systems with Doctrines for named resonances, and fly **Campaign**, **Daily Expedition**, **Endless Frontier**, or **New Game+**.
-- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 233 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
+- **Built for smooth browser play.** Normal-mapped 3D-rendered ship sheets, procedural Web Audio soundtrack (*The Far Side of Dawn*) with 261 locally hosted voice lines, full keyboard/mouse and touch drag support, and local-storage checkpoints with zero tracking.
 
 ## Six Days of Light
 
@@ -57,7 +57,11 @@ A moving amber light marks an incoming crossfire lane. Move away from the point 
 
 From sector three, stronger builds can attract more frequent patrols during active waves and shorter recovery between final-phase boss attacks. Explorer difficulty is unchanged.
 
-## A World Remembered
+## The Living Frontier
+
+From the third sector, [a carrier](docs/screenshots/carrier-wake.webp) or a breaking station can interrupt an escort. Follow the lit lane to shelter from enemy shots and stay close to the transport. Saving Peregrine in sector five makes Barrier available on Korra Vale, even if you leave before restoring the weather front.
+
+On the surface, watch the sky between conversations. A crew you escorted can fly out to greet you. A station you lost can return as a meteor shower. Open **Journal → Memories** to revisit crew reactions to those events. The results of this campaign shape each arrival, even when your Journal remembers a different outcome.
 
 After a Campaign or New Game+ mission, tap the planet during free flight or press **E**. You can also choose **Land** in the refit bay. **Dock now** still skips exploration. After the final escape, visit Solenne before the fleet heads home. Daily and Endless keep their original routes.
 
@@ -69,7 +73,7 @@ Take either road, or park and listen. Watch a mother and calf cross Mira Shoal, 
 
 | A voice on the shore | Explorer’s Journal |
 |---|---|
-| ![A reply over Lumen Gate](docs/screenshots/shore-reply.webp) | ![Landscapes, recovered field notes and crew recordings](docs/screenshots/explorers-journal.webp) |
+| ![Remembering the school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) | ![Landscapes, recovered field notes and crew recordings](docs/screenshots/explorers-journal.webp) |
 
 | Landing and driving | Skimming and flying |
 |---|---|
@@ -80,14 +84,15 @@ Take either road, or park and listen. Watch a mother and calf cross Mira Shoal, 
 
 - **Explore freely.** Drive around 14 continuous worlds with 42 painted regions. Start on the coast. Crossing into either neighbouring region unlocks direct landings there. There’s no fuel limit, timer or damage. Stop for four seconds on the main road to fade the controls and widen the view. Tap, move the pointer or press a key to bring the controls back.
 - **Move** with A/D or the arrows. S brakes and Space boosts. Use W/S to climb or descend on Aurelia, Nacre and Solenne. Release thrust to coast across ice or boost over a crest to jump. Touch controls offer the same moves. Travel in the Nomad buggy, Atlas crawler or your chosen ship.
-- **Discover** local history by passing landmarks and hidden sites in any order. Look for glints in the rock, cracks in the ice or ripples on open water. Cross a mineral seam for equipment. Its light fades after collection and a held sweep reveals it again. Head through the middle region’s weather front to quiet the storm and open a hidden pass. Enter near the station, from Pause or at the junction of a completed trail. Take the passage to the far side or choose Exit to turn back.
+- **Discover** local history as you travel. Coast or brake near a hidden site to hear its signal. Look for glints in the rock, cracks in the ice or ripples on open water. Cross a mineral seam for equipment. Its light fades after collection and a held sweep reveals it again. Coast or brake in the heart of the middle region’s weather front to quiet the storm and open a hidden pass. Enter near the station, from Pause or at the junction of a completed trail. Take the passage to the far side or choose Exit to turn back.
 - **Open the Journal** from Atlas, Pause or J. Memories pairs landscapes with crew recordings and the stories you’ve uncovered. Choose Wildlife, Hidden wonder, Restoration or Homecoming for a clue and a bearing. The Atlas also opens the recording directly after the encounter. Older relay recordings still count. The Immersive HUD shows directions only while a bearing is pinned.
 - **Interact** by tapping E, F or the displayed action. Guide gives a hint. Hold until the bar fills for a survey sweep that highlights minerals, calls wildlife or answers a trail clue. After changing time at a gate or sight, tap again for the new action. In menus, Tab moves between choices and Enter confirms.
 - **Side trails** start at two low lights on the ground or water. From the landing pad choose Side trail (X) for a direct approach at the opening hour. Crossing your landing again restarts lap credit. Follow the local clues, from drifting over cracks on Mira Shoal to playing crystals on Vesper Nine. Finish at either gate or use Exit trail (X) to turn back.
 - **Sights** are three optional visits on each world. Track one in the Journal to frame a view, repair machinery or take a shortcut home. Remember view keeps a small picture of the game in this browser, replacing the previous picture for that world. Save PNG downloads a separate full-resolution image. Sights are optional and have their own record.
 - **Time and photos.** Use T or the clock to change the light. P opens Photo mode, where you can adjust the light, hide controls or save a PNG. Tap the view or press Esc to bring the controls back. Pause offers a wide camera and optional bearings.
-- **Return** to your landing site to board or dock. Recall with R works anywhere. A full circuit in either direction earns 400 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
-- **Campaign rewards** include 2,350 points for the seven original discoveries, 350 for the side trail, 150 for wildlife and 100 for returning in person. With the circuit, that makes 3,350 points per world, including the same 200 spendable credits. Each reward pays once per run. Choose one bonus for the next sector. Escort fires alongside you and screens a nearby shot every 3.2 seconds. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
+- **Return** to your landing site to board or dock. Recall with R works anywhere. A full circuit in either direction earns 150 points. A hidden pass skips part of the road, so start a fresh lap at your landing after using one.
+- **Skill bonus.** Boost past cruising speed on the main road. In the Atlas crawler, brake to a complete stop. With the other vehicles, release thrust and boost to coast. Stay low in a flying ship. A smooth buggy landing can also earn the same bonus.
+- **Campaign rewards** pay once per run on each world. The crew story and minerals each earn 300 points, local history 350, wildlife 400, the trail 650, restoration 450, a secret 350, the skill bonus 300, a circuit 150 and boarding 100. That’s **3,350 points**, including **200 spendable credits** from the relay and weather front. Worlds started in older checkpoints keep their original scoring. Choose one bonus for the next sector. Escort fires alongside you and screens a nearby shot every 3.2 seconds. A restored trail offers Prism for pickup attraction and 10% faster signature charging.
 - **[Planetary Atlas](docs/screenshots/atlas-mobile.webp)** offers unscored exploration. The first coast is always available on an unlocked planet. Visit neighbouring regions to chart more landing sites. Select **Expedition records** for your five experiences, eleven field records and three optional sights per planet. The campaign shares memories and unlocks with the Atlas but earns its own points and restores its own passes.
 - **Paint and ships.** Chart all three landings on one world for Horizon paint. Remember one world for Explorer and seven for Dawn. Collect the crew memory on every world to unlock Aurora. Collect all fourteen memories and finish all fourteen side trails to unlock Oriole. Recording all 154 field records earns Zenith rover paint.
 - **Films.** Remember a world to see its finale and recover a Kestrel fragment. Replay it in the Journal. The Transmission tab shows your fragments. Collect all fourteen for *The missing day*. Under **Expedition films**, the original 70 landmarks and samples unlock *The first lamp*, and fourteen full circuits unlock *The long way home*.

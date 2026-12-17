@@ -177,6 +177,11 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     ...(value.rescues ? { rescues: normalizeBoundedInteger(value.rescues, 0, 2 ** EXPEDITION.length - 1) } : {}),
     ...(storyFlight(voyage)
       ? {
+          ...(value.convoys ? { convoys: normalizeBoundedInteger(value.convoys, 0, 2 ** EXPEDITION.length - 1) } : {}),
+          ...(value.wrecks ? { wrecks: normalizeBoundedInteger(value.wrecks, 0, 2 ** EXPEDITION.length - 1) } : {}),
+          ...(value.flagships
+            ? { flagships: normalizeBoundedInteger(value.flagships, 0, 2 ** EXPEDITION.length - 1) }
+            : {}),
           ...(value.halcyonRepaired === true ? { halcyonRepaired: true as const } : {}),
           ...(value.truce === true ? { truce: true } : {}),
           ...(value.pattern === 'edge' ||

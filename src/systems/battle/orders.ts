@@ -51,6 +51,10 @@ export function destination(
         if (command) return Math.max(34, Math.min(width - 34, command.x + order.side * reach * 0.45));
     }
   }
+  // A veteran heavy covers the space the pilot just vacated. Its
+  // partner commits ahead, leaving time to cut back through the gap.
+  if (hard && order.role === 'heavy' && command && Math.abs(vx) > 85)
+    return Math.max(42, Math.min(width - 42, x - Math.sign(vx) * Math.min(130, width * 0.21)));
   if (order.korven) return Math.max(32, Math.min(width - 32, x + habit * 100 + vx * 0.25));
   // A surviving leader redirects a guard to close the missing wing's lane.
   const regroup = command && casualties > 0 && order.role === 'guard';

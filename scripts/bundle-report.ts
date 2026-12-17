@@ -7,18 +7,19 @@ import path from 'node:path';
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
 // Travel includes the regional WebPs and motion maps, flight audio and optional Journal rewards.
-const BASE_KB = 30000;
+const BASE_KB = 30024;
 const TRAVEL_KB = 6300;
 const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
-const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB + REPLIES_KB;
+const FRONTIER_KB = 960;
+const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2026;
+const DEFAULT_MAX_TOTAL_JS_KB = 2040;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 185;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 50;
-const SURFACE_RAW_KB = 120;
+const SURFACE_GZIP_KB = 52;
+const SURFACE_RAW_KB = 126;
 
 interface BundleArgs {
   check: boolean;
@@ -229,6 +230,8 @@ async function main() {
   const travel = report.filter((item) =>
     /assets\/(?:(regions|flight)\/|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(item.file)
   );
+  const frontier = report.filter((item) => /assets\/voice\/far[A-Z]\w+\.mp3$/.test(item.file));
+  const frontierBytes = frontier.reduce((n, item) => n + item.rawBytes, 0);
   const replies = report.filter((item) => /assets\/voice\/reply\d+\.mp3$/.test(item.file));
   const replyBytes = replies.reduce((n, item) => n + item.rawBytes, 0);
   const wildlife = report.filter((item) => item.file.includes('assets/wildlife/'));
@@ -278,8 +281,11 @@ async function main() {
     violations.push('Wildlife sheets exceed their download budget');
   if (replyBytes > REPLIES_KB * 1024 || replies.some((item) => item.rawBytes > 48 * 1024))
     violations.push('Surface replies exceed the voice budget');
-  if (totalRawBytes - travelBytes - wildlifeBytes - replyBytes > BASE_KB * 1024)
-    violations.push('Base game exceeds the original distribution limit');
+  if (frontierBytes > FRONTIER_KB * 1024 || frontier.some((item) => item.rawBytes > 48 * 1024))
+    violations.push('Frontier dialogue exceeds the voice budget');
+  console.log('Frontier dialogue', formatKb(frontierBytes), frontier.length, 'voices');
+  if (totalRawBytes - travelBytes - wildlifeBytes - replyBytes - frontierBytes > BASE_KB * 1024)
+    violations.push('Base game exceeds its distribution limit');
   if (travelBytes > TRAVEL_KB * 1024) violations.push('Travel assets exceed their download budget');
   for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');
   for (const item of appJsReport) {

@@ -65,7 +65,7 @@ export class SurveyTools {
       case 'migratory':
         return this.matchingSeconds >= 0.28;
       case 'nocturnal':
-        return this.night;
+        return this.night && this.calm >= 0.65;
     }
   }
   private night = false;
@@ -109,9 +109,12 @@ export class SurveyTools {
       this.matchingSeconds = 0;
       this.answer = false;
     } else if (
-      plan.encounter === 'playful' ? speed > rover.cruiseSpeed * 1.12 : speed > 20 && speed <= rover.cruiseSpeed * 1.1
+      plan.encounter === 'playful'
+        ? rover.boosting && speed > rover.cruiseSpeed * 1.12
+        : rover.coasting && speed > 20 && speed <= rover.cruiseSpeed * 1.1
     )
       this.matchingSeconds += dt;
+    else this.matchingSeconds = 0;
   }
   save() {
     if (!this.dirty) return;

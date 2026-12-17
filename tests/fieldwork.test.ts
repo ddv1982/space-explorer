@@ -16,7 +16,7 @@ describe('campaign surface rewards', () => {
         state = normalizePersistedPlayerState(JSON.parse(JSON.stringify({ ...state, ...reward })));
         expect(claim(state, i)).toBeUndefined();
       }
-      expect(state.score).toBe(8100 + level * 2350);
+      expect(state.score).toBe(8100 + level * 1450);
       expect(getAvailableCredits(state)).toBe(7600 + level * 200);
     }
   });
@@ -50,4 +50,16 @@ describe('campaign surface rewards', () => {
     );
     expect(hard.boss!.phases[0]).toEqual(normal.boss!.phases[0]);
   });
+});
+
+test('v25 partial survey keeps its completion bonus and wallet without locking the next planet to legacy scoring', () => {
+  let state = normalizePersistedPlayerState({ level: 1, score: 3000, fieldwork: { claims: [63] } });
+  const balance = getAvailableCredits(state);
+  expect(claim(state, 'stories')).toBeUndefined();
+  expect(claim(state, 'skills')).toBeUndefined();
+  const last = claim(state, 6)!;
+  expect(last.points).toBe(850);
+  state = normalizePersistedPlayerState({ ...state, ...last, level: 2 });
+  expect(getAvailableCredits(state)).toBe(balance);
+  expect(claim(state, 'stories')?.points).toBe(300);
 });

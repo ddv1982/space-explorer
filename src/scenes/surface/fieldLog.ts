@@ -1,7 +1,7 @@
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type Phaser from 'phaser';
 import { getPlayerState, updatePlayerState, setRunSummary } from '@/systems/PlayerState';
-import { claim, equipment, type Equipment } from '@/systems/exploration/rewards';
+import { claim, equipment, type Bonus, type Equipment } from '@/systems/exploration/rewards';
 import { isLastLevel } from '@/config/LevelsConfig';
 import { site } from '@/config/discoveries';
 import { charted, chartRegion, chapter, memory, saveMemory, logRegion, type Atlas } from '@/config/atlas';
@@ -51,11 +51,27 @@ export function fieldLog(
       h('small', {}, run ? getPlayerState(registry).score.toLocaleString('en-US') + ' pts' : 'Free flight')
     );
   }
+  function award(index: number | Bonus) {
+    if (!run) return '';
+    const reward = claim(getPlayerState(registry), index);
+    if (!reward) return '';
+    updatePlayerState(registry, { score: reward.score, fieldwork: reward.fieldwork });
+    setRunSummary(registry, { finalScore: reward.score });
+    mask = reward.fieldwork.claims[level - 1];
+    const gain = '+' + reward.points + ' pts' + (reward.credits ? ' · +100 credits' : '');
+    display();
+    return gain;
+  }
   display();
   return {
+    award,
+    remember: record,
     score,
     arrive: () => record(memory.landed),
-    record,
+    record(bits: number) {
+      record(bits);
+      award('stories');
+    },
     takeCompletion() {
       const fresh = completed;
       completed = false;
@@ -87,29 +103,23 @@ export function fieldLog(
         mask = journal;
         return '';
       }
-      const reward = claim(getPlayerState(registry), index);
-      if (!reward) return '';
-      updatePlayerState(registry, { score: reward.score, fieldwork: reward.fieldwork });
-      setRunSummary(registry, { finalScore: reward.score });
-      mask = reward.fieldwork.claims[level - 1];
-      const gain = '+' + reward.points + ' pts' + (reward.credits ? ' · +100 credits' : '');
-      display();
-      return gain;
+      return award(index);
     },
     choices(leave: () => void) {
       const result: HTMLButtonElement[] = [];
       if (!run || isLastLevel(level)) return result;
       const items: Equipment[] = [...surfaces[level - 1].samples, 'Barrier', 'Escort', 'Prism'];
       items.forEach((item, i) => {
-        if (!(mask & (1 << (site.sampleA + i)))) return;
+        const freight =
+          level === 5 && item === 'Barrier' && (getPlayerState(registry).rescues ?? 0) & (1 << (level - 1));
+        if (!freight && !(mask & (1 << (site.sampleA + i)))) return;
         const button = key(
           '',
           () => {
             const { fieldwork } = getPlayerState(registry);
-            if (fieldwork)
-              updatePlayerState(registry, {
-                fieldwork: { claims: fieldwork.claims, kit: { sector: level + 1, item } },
-              });
+            updatePlayerState(registry, {
+              fieldwork: { ...(fieldwork ?? { claims: [], classic: 0 }), kit: { sector: level + 1, item } },
+            });
             leave();
           },
           'field__kit'

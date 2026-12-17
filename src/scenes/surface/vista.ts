@@ -1,3 +1,5 @@
+import type { Frontier } from '@/systems/exploration/frontier';
+import { skyTraffic } from './skyTraffic';
 import type { fieldLog } from './fieldLog';
 import { castShadow } from './shadow';
 import { regionalLife } from './regionalLife';
@@ -34,6 +36,7 @@ export function surfaceVista(
   bay: boolean,
   weather: Weather,
   trip: FieldTripState,
+  frontier: Frontier,
   tools: SurveyTools,
   ports: number
 ) {
@@ -53,6 +56,7 @@ export function surfaceVista(
   if (!bay) pilot.image.setTint(hullTint(hull));
   const drive = vehicle(scene, rover, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
+  const traffic = skyTraffic(scene, frontier);
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
@@ -82,12 +86,14 @@ export function surfaceVista(
     const speed = time ? Math.min(1, Math.abs(rover.speed) / 300) : 0;
     const dt = Math.min(0.1, time - previousTime);
     previousTime = time;
-    const target = idle ? 1 : 0;
+    const away = inside || journey.onTrail;
+    const power = away || !time || leaving ? 0 : frontier.strength * deploy;
+    const target = idle ? 1 : power * 0.48;
     panorama += (target - panorama) * (1 - Math.exp(-dt * (target ? 0.8 : 3.5)));
     if (Math.abs(target - panorama) < 0.001) panorama = target;
     const lens = (journey.wideView ? 0.75 : 1 - 0.19 * panorama) * (1 - 0.095 * speed);
     let z = Math.max(w / 3900, Math.min(w / 560, h / 640) * lens) * (0.78 + 0.22 * descent);
-    const lead = time ? rover.lookAhead * 0.091 : 0;
+    const lead = time ? rover.lookAhead * 0.104 : 0;
     let left = rover.x - (w * (0.46 - lead)) / z;
     const hill = rover.bridge ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.22 - 0.5 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87) * z;
@@ -95,20 +101,28 @@ export function surfaceVista(
     const station = !!(mask & flags.station);
     landscape.moment = Math.max(0, Math.min(1, eventTime / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
-    landscape.conditions = weatherLayer(rover.x, time, landscape.repaired || station, arrival);
+    landscape.eclipse = frontier.kind === 'eclipse' ? power : 0;
+    if (frontier.kind === 'lights' && power && landscape.moment === 1) landscape.moment = frontier.progress;
+    landscape.conditions = weatherLayer(
+      rover.x,
+      time,
+      landscape.repaired || station,
+      arrival,
+      frontier.kind === 'front' ? power : 0
+    );
     landscape.restore = station ? 1 : trip.progress;
     landscape.entry = 1 - descent;
     landscape.inside = inside;
     landscape.branch = journey.inside;
     landscape.progress = mask & flags.wonder ? 1 : journey.stepsDone / journey.plan.steps.length;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
-    const away = inside || journey.onTrail;
     ({ left, base, z } = land(left, base, z, light, deploy, mask, away));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
     const resonance = skyEvent(time, eventTime, travel, journey.inside);
     life(light, resonance, away);
-    creatures(light, travel, away || resonance > 0);
+    creatures(light, travel, away || resonance > 0 || (frontier.kind === 'flock' && power > 0.15));
+    traffic(time, away || deploy < 1 || leaving, rover.travel, light.detail);
     scenery(left, base, z, light, mask, inside);
     lookout(left, base, z, light, away || deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);

@@ -96,7 +96,13 @@ export class CampaignDirector {
     this.record({ ferry: safe ? 'safe' : 'missing' });
     if (safe) this.radio?.post('larkSafe', 7000, true);
   }
+  mark(kind: 'convoys' | 'wrecks' | 'flagships') {
+    const bit = 1 << (this.level - 1),
+      mask = this.state[kind] ?? 0;
+    if (this.story && !(mask & bit)) this.record({ [kind]: mask | bit });
+  }
   convoy() {
+    this.mark('convoys');
     if (this.splitConvoy) {
       this.record({ ferry: 'searching' });
       if (this.namedCrew) this.radio?.post('twoShips', 8000, true);

@@ -136,3 +136,11 @@ The 14 replies are loaded on demand, with a 48 KiB per-file limit and 512 KiB to
 The opaque Atlas suspends Phaser after the first frame and wakes it before returning to the menu or launching a trip. A resize allows a fresh frame. In Chrome on Apple M4, WebGL clear counts stayed flat across two 600 ms idle samples before and after a resize. Opening and closing the map reuses the Journal’s canvas until the dialog closes. Only a change to the backing dimensions resizes the bitmap.
 
 The lazy destinations catalogue includes the two landscape shader passes, saving two requests on landing. Build-time packing strips shader comments and indentation. The images, normal maps, audio encodings and render resolution are unchanged. Shared chunks use content hashes while scenes and Phaser retain named chunks for budget checks. The JavaScript and asset limits are unchanged.
+
+## The Living Frontier (v26)
+
+On Apple M4 with Chrome and Metal at 1280 × 720, a paired sector 9 run (seed 1, weather on, 120 Hz target) delivered about 100 fps on both versions. Five-second p95 frame gaps were 11.8–12.2 ms before and 12.0–12.2 ms after. CPU p95 was 2.3–2.5 ms before and 2.2–2.5 ms after. Neither run compiled a shader or exceeded 20 ms. One earlier v26 run had a single 23.5 ms gap. GPU timings were unavailable. These samples establish comparable pacing on this machine. Sustained 120 Hz and mobile thermal performance remain unverified.
+
+Across 480 boosted frames each on Lumen Gate, Ilyra and Hive Lathe, p95 gaps in headless Chrome were 17.7, 17.6 and 17.7 ms. The previous release measured 17.8, 17.6 and 17.6 ms. Pause and Journal settled at zero draws on every visit. Returning to the Atlas left 12 buffers and two framebuffers each time.
+
+The 28 additional recordings use 921.73 KiB of a dedicated 960 KiB allowance, with a 48 KiB per-file limit. The distribution cap is 38,496 KiB, including 30,024 KiB for the base game. Total JS is capped at 2,040 KiB. The optional surface chunk uses 123.83 KiB raw and 51.38 KiB gzip against 126 and 52 KiB limits. The core JS limits remain 520 and 185 KiB.

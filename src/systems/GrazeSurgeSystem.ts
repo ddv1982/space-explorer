@@ -62,7 +62,7 @@ export class GrazeSurgeSystem {
 
     for (const bullet of this.callbacks.getEnemyBullets()) {
       if (!bullet.active) {
-        this.tracked.delete(bullet);
+        if (this.tracked.size) this.tracked.delete(bullet);
         continue;
       }
 

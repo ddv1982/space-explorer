@@ -12,7 +12,15 @@ import { clearShots } from './fields';
 
 type CommandContext = Pick<
   BattlefieldContext,
-  'scene' | 'enemyPool' | 'levelManager' | 'player' | 'effectsManager' | 'scoreManager' | 'campaign' | 'shipSystems'
+  | 'scene'
+  | 'enemyPool'
+  | 'levelManager'
+  | 'player'
+  | 'effectsManager'
+  | 'scoreManager'
+  | 'campaign'
+  | 'shipSystems'
+  | 'calls'
 >;
 
 type CommanderClass = 'destroyer' | 'carrier' | 'dreadnought';
@@ -316,7 +324,10 @@ export class CommandWing {
   private deployed = false;
   private readonly plan: readonly CommanderClass[];
 
-  constructor(private readonly context: CommandContext) {
+  constructor(
+    private readonly context: CommandContext,
+    private readonly destroyed?: (x: number, y: number) => void
+  ) {
     this.plan = planCommandWing(context.levelManager.currentLevel);
   }
 
@@ -351,10 +362,14 @@ export class CommandWing {
     }
 
     for (const ship of this.flagships) {
-      if (ship.sprite.active) ship.update(dt, overlay, shots, incoming, held);
+      if (!ship.sprite.active) continue;
+      ship.update(dt, overlay, shots, incoming, held);
+      if (!ship.sprite.active) this.destroyed?.(ship.sprite.x, ship.sprite.y);
     }
 
     if (this.flagships.length > 0 && this.flagships.every((ship) => !ship.sprite.active || ship.retired)) {
+      if (this.context.campaign && this.flagships.some((ship) => ship.retired && ship.sprite.active))
+        this.context.calls?.post('farSpear', 6400);
       this.clear();
     }
 

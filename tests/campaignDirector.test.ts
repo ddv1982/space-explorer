@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test';
+import { Frontier } from '../src/systems/exploration/frontier';
+import { surfaces } from '../src/config/surfaces';
 import { flightLog } from '../src/systems/narrative/flightLog';
 import { surveyBit } from '../src/config/expedition';
 import { finalReply } from '../src/systems/narrative/consequences';
 import { CampaignDirector, reply } from '../src/systems/narrative/CampaignDirector';
 import {
+  normalizePersistedPlayerState,
   getPlayerState,
   resetPlayerState,
   updatePlayerState,
@@ -128,4 +131,18 @@ test('resuming a sector keeps earned clues and crew, without paying twice or inv
   expect(records[1]?.detail).toContain('No reply');
   expect(records[4]?.detail).toContain('Veyra');
   expect(records[3]?.detail).toContain('Two engine trails');
+});
+
+test('a checkpoint carries rescue outcomes to the right shore after the crew finishes speaking', () => {
+  for (const saved of [true, false]) {
+    const state = normalizePersistedPlayerState({ runSeed: 42, level: 5, convoys: 16, rescues: saved ? 16 : 0 });
+    const shore = new Frontier(surfaces[4], 5, 0, 0, state);
+    shore.step(10, 12, 0, 0, false, true);
+    expect(shore.kind).toBeUndefined();
+    expect(shore.step(4, 12, 0, 0, true, true)).toBe(saved ? 'farFreight' : 'farBerth');
+    expect(shore.kind).toBe(saved ? 'arrival' : 'signal');
+    const other = new Frontier(surfaces[5], 6, 0, 0, state);
+    other.step(4, 12, 0, 0, true, true);
+    expect(other.response).toBeUndefined();
+  }
 });

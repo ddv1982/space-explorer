@@ -96,13 +96,14 @@ export function platformWeight(dx: number) {
   const t = Math.max(0, Math.min(1, (255 - Math.abs(dx)) / 156));
   return t * t * (3 - 2 * t);
 }
-export function platformHeight(x: number, time: number) {
+export function platformHeight(x: number, time: number, wheels?: number) {
   const [a, b] = trails.clock.forks;
   const offset = x - (a + b) * 0.5;
   for (const centre of counterweights) {
     const distance = Math.abs(offset - centre);
     if (distance >= 255) continue;
-    return (31 + 28 * Math.sin(time * 1.6 + centre * 0.004)) * platformWeight(distance);
+    const load = wheels === undefined ? 0 : platformWeight(wheels - (a + b) * 0.5 - centre);
+    return (31 + 28 * Math.sin(time * 1.6 + centre * 0.004)) * (1 - 0.24 * load) * platformWeight(distance);
   }
   return 0;
 }

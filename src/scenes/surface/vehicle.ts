@@ -123,7 +123,8 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
         .setPosition(px, py)
         .setDisplaySize((90 + scanTime * 270) * z, 18 * z)
         .setAlpha(1 - scanTime);
-    const angle = spec.lift ? -tilt * direction + rover.lookAhead * 0.065 : -tilt;
+    const amountOfThrust = Math.min(1, Math.abs(speed) / rover.cruiseSpeed);
+    const angle = spec.lift ? -tilt * direction + rover.lookAhead * 0.065 + rover.current * 0.032 : -tilt;
     const rise = spec.lift ? 0 : (crawler ? 11 : 13) + rover.suspension;
     body
       .setPosition(px, py - rise * z)
@@ -172,7 +173,7 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
     jet
       .setPosition(px - 55 * z * direction, py - (rise + 10 + direction * angle * 55) * z)
       .setRotation(angle)
-      .setDisplaySize((boost ? 95 : 47) * z, 24 * z)
+      .setDisplaySize((boost ? 95 : 41 + amountOfThrust * 20) * z, 24 * z)
       .setAlpha(deploy * (spec.lift || boost ? 0.93 : 0.22));
     shadow(
       base,
@@ -238,21 +239,22 @@ export function vehicle(scene: Phaser.Scene, rover: Rover, hull: ShipHullId, pai
 
     const showWake = amount > 0.01 && time > 0 && (spec.lift > 0 || y - floor < 8);
     if (wakeVisible !== showWake || wet !== lastWet) {
-      for (const cloud of wake) cloud.setVisible(showWake).setTint(wet ? 0xbdeeff : world.colour);
+      for (const cloud of wake)
+        cloud.setVisible(showWake).setTint(wet ? (world.event === 'nursery' ? 0x71ffe3 : 0xbdeeff) : world.colour);
       wakeVisible = showWake;
       lastWet = wet;
     }
     if (showWake)
       wake.forEach((cloud, i) => {
         const t = (time * 1.35 + i * 0.618) % 1;
-        const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * 0.8);
+        const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * (crawler ? 1.1 : 0.8));
         if (wet) {
           cloud
             .setPosition(
               px - (40 + t * speed * direction * 0.55) * z * direction,
-              base - floor * z - t * (1 - t) * (24 + i * 3) * z
+              base - floor * z - t * (1 - t) * (24 + i * 3) * (1 + rover.impact + Math.abs(rover.current) * 0.5) * z
             )
-            .setDisplaySize(size * (boost ? 2.8 : 2), size)
+            .setDisplaySize(size * (world.event === 'leviathan' ? 1.2 : boost ? 3.8 : 2), size)
             .setAlpha(amount * (spec.lift ? 0.84 : 0.67) * (1 - t));
           return;
         }

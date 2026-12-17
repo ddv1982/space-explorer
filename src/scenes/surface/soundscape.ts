@@ -1,3 +1,4 @@
+import type { Frontier } from '@/systems/exploration/frontier';
 import { audioManager } from '@/systems/AudioManager';
 import { offsetTo, regionAt } from '@/systems/exploration/survey';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -5,7 +6,7 @@ import type { Light } from './light';
 
 // Keep the voices alive for one visit. Automate the filters at control rate,
 // independently of the graphics tier and the user's motion preference.
-export function soundscape(tools: SurveyTools) {
+export function soundscape(tools: SurveyTools, frontier: Frontier) {
   const effects = audioManager.ambience();
   if (!effects) return;
   const { bus, noise } = effects;
@@ -56,12 +57,17 @@ export function soundscape(tools: SurveyTools) {
   const wind = voice(400),
     local = voice(800),
     drive = voice(380, rover.spec.lift ? 'sine' : 'triangle');
+  const crossing = voice(580, 'sine');
+  const rumble = world.vehicle === 'Atlas';
+  const base = rumble ? 33 : world.vehicle === 'Flight' ? 104 : rover.spec.lift ? 83 : 48;
   const bird = voice(2800, 'sine');
   let next = 0;
+  let ridge = Math.floor(rover.travel / 320);
   return {
     idle() {
       drive(0, 60);
       bird(0, 400);
+      crossing(0, 60);
       next = 0;
     },
     update(light: Light) {
@@ -70,10 +76,31 @@ export function soundscape(tools: SurveyTools) {
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
       const pass = light.inside || journey.onTrail;
+      const column = Math.floor(rover.travel / 320);
+      if (world.event === 'choir' && column !== ridge) {
+        ridge = column;
+        if (!pass)
+          audioManager.playDiscoveryNote(world.chord[Math.abs(column) % 3], 0.29, 0, 'sine', rover.lookAhead * 0.65);
+      }
       const dx = offsetTo(rover.x, tools.sights.places[regionAt(rover.x)][0]) / 950;
       const proximity = Math.max(0, 1 - Math.abs(dx));
       const wildlife = offsetTo(rover.x, journey.habitat) / 820;
-      const air = 0.42 + 0.39 * light.storm + 0.12 * Math.sin(now * 0.55);
+      const { kind, strength, progress } = frontier;
+      const signal = kind === 'signal' || kind === 'wreck';
+      const passing = kind === 'arrival';
+      const level = pass ? 0 : strength;
+      const note = world.chord[Math.min(2, Math.floor(progress * 3))];
+      crossing(
+        level * (signal ? 0.035 * Math.max(0, Math.sin(now * 9)) : 0.024),
+        passing ? 145 - progress * 65 : (signal ? 330 : 82) * 2 ** (note / 12),
+        1 - progress * 2
+      );
+      const air =
+        (kind === 'front' ? 0.45 * level : 0) +
+        0.15 * Math.abs(rover.current) +
+        0.42 +
+        0.39 * light.storm +
+        0.12 * Math.sin(now * 0.55);
       echo.gain.setTargetAtTime(pass ? 0.58 : 0.035, now, 0.17);
       wind(pass ? 0.045 : 0.13 * air, 235 + 1250 * air + 440 * speed, Math.sin(now * 0.25) * 0.21);
       local(
@@ -82,8 +109,8 @@ export function soundscape(tools: SurveyTools) {
         dx
       );
       drive(
-        speed * 0.038 + rover.impact * 0.085,
-        (rover.spec.lift ? 96 : 43) + speed * (rover.spec.lift ? 105 : 65) + (1 - rover.grip) * 14 - rover.impact * 24
+        speed * (rumble ? 0.047 : 0.038) + rover.impact * 0.085,
+        base + speed * (rover.spec.lift ? 105 : 65) + (1 - rover.grip) * 14 - rover.impact * 24
       );
       const chirp = Math.max(0, Math.sin(now * 1.14) - 0.87) * Math.max(0, Math.sin(now * 16));
       bird(

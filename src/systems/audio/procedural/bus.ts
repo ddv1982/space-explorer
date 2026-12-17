@@ -43,7 +43,7 @@ function createImpulseResponse(ctx: BaseAudioContext): AudioBuffer {
   return impulse;
 }
 
-export function createMusicBus(ctx: BaseAudioContext, destination: AudioNode): MusicBus {
+export function createMusicBus(ctx: BaseAudioContext, destination?: AudioNode): MusicBus {
   const dry = ctx.createGain();
   const space = ctx.createGain();
   const fade = ctx.createGain();
@@ -74,7 +74,7 @@ export function createMusicBus(ctx: BaseAudioContext, destination: AudioNode): M
   feedback.connect(delay);
   delayTone.connect(fade);
   fade.connect(output);
-  output.connect(destination);
+  if (destination) output.connect(destination);
 
   const bus: MusicBus = {
     dry,

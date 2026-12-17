@@ -4,6 +4,7 @@ import { touchControls } from './panels';
 import { studyNote } from '@/systems/exploration/journal';
 import { flags, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
+import type { Frontier } from '@/systems/exploration/frontier';
 import { regions, type Region } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
 import { encounter } from './encounter';
@@ -33,6 +34,7 @@ export function fieldSurvey(
   log: ReturnType<typeof fieldLog>,
   messages: ReturnType<typeof notices>,
   history: PlayerStateData | undefined,
+  frontier: Frontier,
   actions: SurveyActions
 ) {
   const { journey } = tools;
@@ -40,7 +42,7 @@ export function fieldSurvey(
   const { world } = rover;
   const { note } = messages;
   let pass: HiddenPass | undefined;
-  const story = encounter(tools, messages, history?.ferry, log.record);
+  const story = encounter(tools, messages, history?.ferry, log, frontier);
   let scanTime = 2;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
@@ -230,13 +232,21 @@ export function fieldSurvey(
       const here = regionAt(rover.x);
       if (!journey.onTrail) {
         log.visit(here);
-        story.step(dt, here);
+        const manoeuvre = rover.skill(dt);
+        if (manoeuvre) {
+          const reward = log.award('skills');
+          if (reward) {
+            chime(2);
+            if (messages.quiet) note(manoeuvre, reward, 2);
+          }
+        }
+        story.step(dt, here, hour);
         if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
           const award = log.recover(site.wildlife);
           chime(1);
           if (messages.quiet) note(plan.species + (award ? ' · ' + award : ''), studyNote(world));
         }
-        if (trip.approach(rover.x)) discover(site.station);
+        if (trip.approach(rover.x, rover.listening)) discover(site.station);
         const pickup = automaticDiscovery(rover, points, log.mask);
         if (pickup !== undefined) discover(pickup);
       }
