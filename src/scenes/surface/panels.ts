@@ -1,3 +1,4 @@
+import { navigate } from '@/ui/navigation';
 import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
@@ -24,6 +25,7 @@ export function showPanel(hud: ReturnType<typeof controls>, name: string, parts:
     h('h2', { className: 'ui-heading' }, name),
     ...parts
   );
+  navigate(card);
   hud.modal.replaceChildren(card);
   // Enter activates the focused choice. Leave focus on the panel for
   // pointer users so opening a panel never scrolls past its instructions.

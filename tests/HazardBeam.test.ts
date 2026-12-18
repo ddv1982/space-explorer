@@ -37,6 +37,7 @@ function createBeamStub(): { beam: BeamStub; body: Record<string, unknown> } {
   beam.setVelocity = mock();
   beam.setVelocityX = mock();
   beam.setFrame = mock();
+  beam.setBlendMode = mock();
   beam.setScale = mock();
   beam.setTint = mock();
   beam.setAlpha = mock();
@@ -76,7 +77,7 @@ describe('HazardBeam', () => {
     expect(beam.setFrame).toHaveBeenCalledWith('warning');
     expect(beam.setScale).toHaveBeenCalledWith(33 / 32, 660 / 128);
     expect(beam.setTint).toHaveBeenCalledWith(0xffb066);
-    expect(beam.setAlpha).toHaveBeenCalledWith(0.46);
+    expect(beam.setAlpha).toHaveBeenCalledWith(0.65);
     expect(beam.isDamageActive()).toBe(false);
     expect(beam.getClearsBullets()).toBe(true);
     expect(beam.getDamage()).toBe(1);

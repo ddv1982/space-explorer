@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { NEON, NEON_FONT, NEON_TEXT, textResolution, neonLabelStyle, neonReadoutStyle } from '../../ui/neonTheme';
-import { getVisualQualityProfile } from '../../config/visualQuality';
+
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
 import { mixColor } from '../../utils/colorUtils';
 import { ensureHudTextures, HUD_CHROME_TEXTURE, HUD_DIGITS_TEXTURE } from './hudTextures';
@@ -102,7 +102,6 @@ function layoutHudSprites(
   pool: HudSpritePool,
   layout: HudLayoutMetrics,
   accentColor: number,
-  showPlates: boolean,
   showGunTrack: boolean
 ): void {
   const clusterTop = layout.hullLabelY - 5;
@@ -111,25 +110,21 @@ function layoutHudSprites(
   const scoreClusterBottom = layout.compact ? layout.levelY + 19 : layout.scoreY + 31;
 
   pool.plateLeft
-    .setVisible(showPlates)
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(layout.hullWidth + 18, hullClusterHeight)
     .setTint(NEON.panel)
-    .setAlpha(0.36);
+    .setAlpha(0.6);
   pool.accentLeft
-    .setVisible(showPlates)
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(2, hullClusterHeight)
     .setTint(accentColor)
     .setAlpha(0.85);
   pool.plateRight
-    .setVisible(showPlates)
     .setPosition(layout.scoreRight + 9 - scoreClusterWidth, clusterTop)
     .setDisplaySize(scoreClusterWidth, scoreClusterBottom - clusterTop)
     .setTint(NEON.panel)
-    .setAlpha(0.36);
+    .setAlpha(0.6);
   pool.accentRight
-    .setVisible(showPlates)
     .setPosition(layout.scoreRight + 7, clusterTop)
     .setDisplaySize(2, scoreClusterBottom - clusterTop)
     .setTint(accentColor)
@@ -348,8 +343,8 @@ export function updateChainSprites(
     .setVisible(true)
     .setPosition(x, y)
     .setDisplaySize(w, h)
-    .setTint(mixColor(NEON.panel, color, 0.2))
-    .setAlpha(0.82);
+    .setTint(mixColor(NEON.panel, color, 0.09))
+    .setAlpha(0.92);
   pool.chainTop
     .setVisible(true)
     .setPosition(x + SLANT, y)
@@ -483,7 +478,7 @@ export function relayoutHudWidgets(
   accentColor: number,
   showGunTrack: boolean
 ): void {
-  layoutHudSprites(widgets.sprites, layout, accentColor, getVisualQualityProfile().menuAtmosphere >= 2, showGunTrack);
+  layoutHudSprites(widgets.sprites, layout, accentColor, showGunTrack);
 
   widgets.hullLabel.setPosition(layout.hullX, layout.hullLabelY);
   widgets.hpText.setPosition(layout.hullX + 42, layout.hullLabelY);

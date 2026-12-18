@@ -60,7 +60,7 @@ export class AudioManager {
   }
 
   /** Menu and button feedback: the press may be the page's first gesture, so audio resumes first. */
-  playUi(id: 'uiClick' | 'uiConfirm' = 'uiClick'): void {
+  playUi(id: 'uiClick' | 'uiConfirm' | 'uiMove' = 'uiClick'): void {
     this.resumeFromUserGesture();
     this.playSfx(id);
   }

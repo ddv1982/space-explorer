@@ -267,7 +267,7 @@ export class SurfaceScene extends Phaser.Scene {
         },
         () => {
           canvas.resume();
-          this.scene.start('Menu');
+          this.scene.start('Menu', { focus: 'atlas' });
         }
       );
       this.closeAtlas = () => {

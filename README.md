@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.0.0](https://img.shields.io/badge/game-v29.0.0-38bdb7)](package.json)
+[![Space Explorer v29.1.0](https://img.shields.io/badge/game-v29.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -14,7 +14,7 @@ Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phon
 
 ## Your first flight
 
-Choose **New Run** on the Command Deck. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Stay close until its bar fills. The first rescue in Lumen Gate pays 2,500 points and can grant a shield.
+Press **Enter** on the Command Deck to start a new run or continue your latest checkpoint. Use the arrow keys to browse ships and settings. Confirm a setting with **Enter**. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Stay close until its bar fills. The first rescue in Lumen Gate pays 2,500 points and can grant a shield.
 
 | Break through the patrol | Find a quiet moment in orbit |
 |---|---|
@@ -35,13 +35,15 @@ Choose **New Run** on the Command Deck. Start with Vanguard and save its Starbur
 | Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
 | Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
 | Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |
-| Menus | Esc to pause or go back, Tab to move focus, Enter to confirm | Tap a choice |
+| Menus | Arrows or WASD to browse, Tab between groups, Enter to confirm, Esc to pause or go back | Tap a choice |
 
-**Settings** lets you mix music, effects, voice, environment and engines separately. It also includes four difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
+**Settings** lets you mix music, effects, voice, environment and engines separately. It also includes five difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
 
 ## Planetary Atlas
 
 [![Cinderreach in the Planetary Atlas](docs/screenshots/planetary-atlas.webp)](docs/screenshots/atlas-mobile.webp)
+
+In the Atlas, use **Left/Right** to preview a world and **Tab** to reach Land on a charted planet. Choose a region with the arrows and press **Enter** to fly.
 
 Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 

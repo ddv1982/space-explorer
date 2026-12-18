@@ -1,3 +1,4 @@
+import { direction } from '@/ui/navigation';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import type { UpgradeEvaluation } from '@/config/UpgradesConfig';
 import {
@@ -137,11 +138,12 @@ function choose<T extends string>(
       else if (current) onPick(current);
       return;
     }
-    const forward =
-      event.code === 'ArrowDown' || event.code === 'ArrowRight' || (event.code === 'Tab' && !event.shiftKey);
-    const backward = event.code === 'ArrowUp' || event.code === 'ArrowLeft' || (event.code === 'Tab' && event.shiftKey);
+    const code = direction(event);
+    const forward = code === 'ArrowDown' || code === 'ArrowRight' || (event.code === 'Tab' && !event.shiftKey);
+    const backward = code === 'ArrowUp' || code === 'ArrowLeft' || (event.code === 'Tab' && event.shiftKey);
     if (!forward && !backward) return;
     event.preventDefault();
+    event.stopPropagation();
     const focused = options.indexOf(document.activeElement as HTMLButtonElement);
     const next = options[(focused + (forward ? 1 : -1) + options.length) % options.length];
     next.focus({ preventScroll: true });

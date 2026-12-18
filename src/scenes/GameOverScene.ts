@@ -1,3 +1,4 @@
+import { navigate } from '@/ui/navigation';
 import { modeNames } from '@/systems/expedition/modes';
 import type { RunScoreResult } from '@/config/personalBest';
 import Phaser from 'phaser';
@@ -119,6 +120,8 @@ export class GameOverScene extends Phaser.Scene {
       )
     );
 
+    navigate(layer);
+    retry.focus({ preventScroll: true });
     const handleKeyDown = (event: KeyboardEvent): void => {
       const action = shortcutFor(event);
       if (!action) return;

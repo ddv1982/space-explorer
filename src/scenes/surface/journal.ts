@@ -1,3 +1,4 @@
+import { choice, navigate as menuNavigation, previewStrip } from '@/ui/navigation';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { h } from '@/ui/dom';
 import { key } from './key';
@@ -134,6 +135,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const frame = h('div', { className: 'ui-frame', 'aria-hidden': 'true' });
   const albumPage = h('div', { hidden: true });
   const scroll = h('div', { className: 'folio__scroll' }, tabs, albumPage, panorama, nav, view, notes);
+  function markTab(index: number) {
+    Array.from(tabs.children).forEach((tab, i) => choice(tab as HTMLElement, i === index));
+  }
   function page(memory = false) {
     audioManager.speech.stop();
     albumPage.hidden = !memory;
@@ -148,7 +152,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
             (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
           })
         );
-      Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === 0)));
+      markTab(0);
     }
   }
   dialog.append(frame, header, scroll, footer);
@@ -162,7 +166,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     const known = !!(mask & (1 << id)),
       tracked = pinned(level) === id;
     const category = groups.findIndex((group) => group.items.some((n) => n === id));
-    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(category + 1 === i)));
+    markTab(category + 1);
     notes.hidden = true;
     view.hidden = false;
     if (dialog.open) drawMap();
@@ -220,7 +224,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     dialog.removeAttribute('data-sights');
     notes.hidden = false;
     view.hidden = true;
-    Array.from(tabs.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === groups.length + 1)));
+    markTab(groups.length + 1);
     const total = atlas.completed;
     const rewards = h('div', {}, h('h2', {}, 'Worlds remembered'));
     for (const [needed, reward] of milestones)
@@ -274,7 +278,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       ' m ' +
       (d < 0 ? 'west' : 'east') +
       (j ? '' : ' of landing');
-    Array.from(tabs.children).forEach((tab) => tab.setAttribute('aria-pressed', String(tab === tabs.lastElementChild)));
+    markTab(tabs.children.length - 1);
     notes.hidden = true;
     view.hidden = false;
     list.replaceChildren(
@@ -322,6 +326,8 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     e.preventDefault();
     dismiss();
   };
+  previewStrip(tabs);
+  menuNavigation(dialog);
   dialog.onkeydown = (e) => {
     if (e.code === 'KeyJ' && !e.repeat) dismiss();
   };

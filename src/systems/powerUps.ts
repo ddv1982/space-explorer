@@ -12,8 +12,8 @@ const POWER_UP_DROP_CHANCE = 0.12;
 const POWER_UP_TYPES: PowerUpType[] = ['health', 'shield', 'rapidfire'];
 
 const POWER_UP_LABELS: Record<PowerUpType, string> = {
-  health: '+HP',
-  shield: '+SHIELD',
+  health: 'HULL REPAIRED',
+  shield: '+1 SHIELD',
   rapidfire: 'RAPID FIRE · 8s',
 };
 
@@ -52,6 +52,7 @@ export function applyPowerUpPickup(
   let label = POWER_UP_LABELS[type];
   switch (type) {
     case 'health':
+      if (player.hp === player.maxHp) label = 'HULL FULL';
       player.hp = Math.min(player.hp + 2, player.maxHp);
       break;
     case 'shield':

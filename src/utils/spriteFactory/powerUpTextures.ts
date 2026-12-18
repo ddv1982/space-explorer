@@ -24,7 +24,29 @@ function paintCargo(c: CanvasRenderingContext2D, kind: PowerUpKind) {
   metal.addColorStop(0.84, '#889aab');
   metal.addColorStop(1, '#243047');
   c.fillStyle = '#06101b';
-  c.fillRect(1, 1, 18, 19);
+  // The casing is part of the silhouette, even without the coloured halo.
+  c.beginPath();
+  if (kind === 'shield') {
+    c.moveTo(-3, 2);
+    c.lineTo(10, -2);
+    c.lineTo(23, 2);
+    c.lineTo(21, 16);
+    c.lineTo(10, 24);
+    c.lineTo(-1, 16);
+  } else if (kind === 'rapidfire') {
+    c.moveTo(10, -4);
+    c.lineTo(24, 10);
+    c.lineTo(10, 24);
+    c.lineTo(-4, 10);
+  } else {
+    c.rect(1, -2, 18, 24);
+    c.rect(-4, 1, 28, 18);
+  }
+  c.closePath();
+  c.strokeStyle = accent;
+  c.lineWidth = 1.4;
+  c.stroke();
+  c.fill();
   c.fillStyle = metal;
   c.fillRect(3, 0, 14, 19);
   c.fillRect(-2, 3, 24, 14);

@@ -189,7 +189,7 @@
   display: none;
 }
 .menu__status[data-tone='idle'] {
-  color: var(--t-muted);
+  color: var(--t-secondary);
 }
 
 .menu-hulls {
@@ -214,4 +214,11 @@
   text-align: center;
   text-wrap: balance;
   letter-spacing: 0.6px;
+}
+
+.menu__launch .ui-btn:focus-visible::before {
+  --edge: #fff1c8;
+}
+.menu__launch .ui-btn:focus-visible {
+  filter: drop-shadow(0 0 5px #ffae525c);
 }

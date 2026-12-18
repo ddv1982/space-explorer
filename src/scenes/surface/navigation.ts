@@ -1,3 +1,5 @@
+import { choice, direction } from '@/ui/navigation';
+import { audioManager } from '@/systems/AudioManager';
 import { hints } from '@/config/fieldGuide';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { approachSeconds } from '@/systems/exploration/landing';
@@ -103,6 +105,7 @@ export function navigation(
       onclick: () => select(i),
       'aria-label': 'Select ' + name,
     });
+    marker.tabIndex = -1;
     map.append(marker);
     const item = key('', () => select(i), 'approach__row');
     item.append(h('div', {}, h('strong', {}, name), h('span', {}, label)), h('span', { 'aria-hidden': 'true' }, '✓'));
@@ -114,6 +117,12 @@ export function navigation(
       element.onfocus = () => show(i);
       element.onblur = () => show(chosen);
     }
+    item.onkeydown = (e) => {
+      if (e.code === 'Enter' && !e.repeat && chosen === i) {
+        e.preventDefault();
+        fly();
+      }
+    };
     options.append(item);
     return { item, marker, n: i };
   });
@@ -126,7 +135,8 @@ export function navigation(
     chosen = i;
     show(i);
     markers.forEach(({ item, marker, n }) => {
-      for (const element of [item, marker]) element.setAttribute('aria-pressed', String(i === n));
+      choice(item, i === n);
+      marker.setAttribute('aria-pressed', String(i === n));
     });
     button.textContent = 'Fly to ' + plan[i];
     const goal = [world.names[0], world.front.name, world.names[2]][i];
@@ -194,12 +204,18 @@ export function navigation(
       return;
     }
     if (e.code === 'Escape') exit();
-    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft')
-      select(rows[(rows.indexOf(chosen) + rows.length - 1) % rows.length]);
-    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(rows[(rows.indexOf(chosen) + 1) % rows.length]);
+    const code = direction(e);
+    if (code) {
+      e.preventDefault();
+      const step = code === 'ArrowUp' || code === 'ArrowLeft' ? -1 : 1;
+      const next = (rows.indexOf(chosen) + rows.length + step) % rows.length;
+      select(rows[next]);
+      if (e.target instanceof HTMLButtonElement) markers[next].item.focus();
+      audioManager.playUi('uiMove');
+    }
     if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) fly();
   };
-  window.addEventListener('keydown', press);
+  window.addEventListener('keydown', press, true);
   let box = measureInGame(scene, map);
   const observer = new ResizeObserver(() => {
     box = measureInGame(scene, map);
@@ -257,7 +273,7 @@ export function navigation(
       observer.disconnect();
       playback?.destroy();
       screen?.destroy();
-      window.removeEventListener('keydown', press);
+      window.removeEventListener('keydown', press, true);
     },
   };
 }

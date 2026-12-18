@@ -37,11 +37,6 @@ const NATIVE_KEYS = new Set([
   'PageDown',
 ]);
 
-function keepNativeKeys(event: KeyboardEvent): void {
-  const target = event.target as HTMLElement | null;
-  if (NATIVE_KEYS.has(event.code) && target?.closest('button, input, summary')) event.stopPropagation();
-}
-
 /**
  * Mounts an HTML UI layer over the game canvas. The layer itself ignores the pointer; its panels and
  * controls opt back in, so canvas input keeps working everywhere else. Escape still reaches the game.
@@ -52,8 +47,27 @@ export function mountUiLayer(): HTMLDivElement {
   const layer = h('div', { className: 'ui-layer' });
   layer.style.setProperty('--ui-glow', String(profile.uiGlowStrength));
   layer.style.setProperty('--ui-halo', profile.menuAtmosphere >= 2 ? '1' : '0');
-  layer.addEventListener('keydown', keepNativeKeys);
-  layer.addEventListener('keyup', keepNativeKeys);
+  // A flight key can come up over a different control after Tab. Only suppress
+  // releases for keys this layer actually consumed, preserving native Space clicks.
+  const native = new Set<string>();
+  layer.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !NATIVE_KEYS.has(event.code) || !target.matches('button,input,summary'))
+      return;
+    if (event.code.startsWith('Arrow') && target !== document.activeElement) return;
+    event.stopPropagation();
+    if (event.repeat && event.code === 'Enter') event.preventDefault();
+    if (!event.repeat) native.add(event.code);
+    if (event.code === 'Enter' || event.code === 'Space') target.toggleAttribute('data-pressed', true);
+  });
+  layer.addEventListener('keyup', (event) => {
+    if (native.delete(event.code)) event.stopPropagation();
+    if (event.code === 'Enter' || event.code === 'Space') (event.target as HTMLElement).removeAttribute('data-pressed');
+  });
+  layer.addEventListener('focusout', (event) => {
+    native.clear();
+    (event.target as HTMLElement).removeAttribute('data-pressed');
+  });
   host.querySelector('canvas')?.setAttribute('aria-hidden', 'true');
   host.append(layer);
   return layer;

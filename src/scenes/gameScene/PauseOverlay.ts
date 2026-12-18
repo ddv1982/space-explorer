@@ -1,3 +1,4 @@
+import { choice, navigate, previewStrip } from '@/ui/navigation';
 import type Phaser from 'phaser';
 import { getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { getPlayerState } from '@/systems/PlayerState';
@@ -194,6 +195,8 @@ export class PauseOverlay {
       this.hint
     );
     layer.append(h('div', { className: 'pause' }, this.panel));
+    previewStrip(tabStrip);
+    navigate(this.panel);
     this.layer = layer;
     this.applyState();
     return this;
@@ -210,7 +213,7 @@ export class PauseOverlay {
     this.applyState();
     if (opening) {
       this.syncSettings?.();
-      this.panel?.focus({ preventScroll: true });
+      this.tabs.get(this.activeSubview)?.tab.focus({ preventScroll: true });
     }
   }
 
@@ -241,7 +244,7 @@ export class PauseOverlay {
     for (const [subview, { tab, view }] of this.tabs) {
       const active = subview === this.activeSubview;
       if (subview === 'systems') tab.hidden = describePickedShipSystems(this.state.systems).length === 0;
-      tab.setAttribute('aria-selected', String(active));
+      choice(tab, active, 'aria-selected');
       view.toggleAttribute('data-inactive', !active);
       view.inert = !active;
     }

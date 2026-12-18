@@ -17,12 +17,19 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
   const keyboard = (e: KeyboardEvent) => {
     if (e.code === 'KeyE' && !e.repeat) request();
   };
+  key.onkeydown = (event) => {
+    if (event.code.startsWith('Arrow')) key.blur();
+  };
   key.onclick = () => {
     key.blur();
     request();
   };
   window.addEventListener('keydown', keyboard);
   layer.append(key);
+  const cue = h('span', { className: 'signature__cue', hidden: true }, name);
+  key.append(cue);
+  let prompted = false;
+  let until = 0;
   let previous = '';
   return {
     consume() {
@@ -30,10 +37,17 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
       requested = false;
       return fire;
     },
-    sync() {
+    sync(crowded: boolean, now: number) {
       const blocked = locked();
       if (blocked) requested = false;
       if (key.hidden !== blocked) key.hidden = blocked;
+      if (meter.charge < 1) prompted = true;
+      if (!blocked && !prompted && crowded) {
+        prompted = true;
+        until = now + 2500;
+      }
+      const show = now < until && meter.charge >= 1;
+      if (show === cue.hidden) cue.hidden = !show;
       const text =
         meter.remaining > 0
           ? Math.ceil(meter.remaining / 1000) + 's'
@@ -41,6 +55,8 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
             ? 'READY'
             : Math.floor(meter.charge * 100) + '%';
       if (text === previous) return;
+      if (text === 'READY' && previous) key.classList.add('recharged');
+      else key.classList.remove('recharged');
       previous = text;
       status.textContent = text;
       key.disabled = meter.charge < 1;

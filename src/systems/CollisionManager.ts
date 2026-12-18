@@ -43,6 +43,7 @@ export class CollisionManager {
   private effectsManager!: EffectsManager;
   private enemyPool!: EnemyPool;
   private asteroidGroup!: Phaser.Physics.Arcade.Group;
+  private firstImpact = true;
   private bulletDamage: number = 1;
   private hazardBeamSystem: HazardBeamSystem | null = null;
   private terminalTransitionActive: boolean = false;
@@ -161,7 +162,10 @@ export class CollisionManager {
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
       const scale = enemy.enemyType === 'boss' ? bullet.bossScale : 1;
       enemy.takeDamage(this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1), bullet.x);
-      if (critical) this.effectsManager.createSparkBurst(bullet.x, bullet.y);
+      if (!shielded && !enemy.standingDown && (critical || this.firstImpact)) {
+        this.firstImpact = false;
+        this.effectsManager.createSparkBurst(bullet.x, bullet.y);
+      }
       if (!enemy.active) {
         this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 1);
       } else if (!enemy.standingDown) {

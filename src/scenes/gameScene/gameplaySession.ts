@@ -229,9 +229,12 @@ export function createGameplaySession(scene: Phaser.Scene) {
       };
     }
   }
+  const battle = new Battlefield(sector, getBoss);
+  const opening = sector.campaign && levelManager.currentLevel === 1;
   showControlsHint(scene, sector.inputManager, {
     mobile: isTouchMobileDevice(),
     gunSwap: shipSystems.getGun() !== null,
+    firstContact: opening ? () => battle.hasContacts : undefined,
     ability: player.hull.ability,
   });
   effectsManager.attachEngine(player);
@@ -251,7 +254,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
     shipSystems.signature,
     () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive
   );
-  const battle = new Battlefield(sector, getBoss);
   const flowContext: GameSceneFlowContext = {
     ...sector,
     registry: scene.registry,
@@ -342,7 +344,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     update(delta: number) {
       const before = gameplayClock.now;
       runGameSceneUpdateFrame(frame, delta, gameplayClock, hitStop);
-      signature.sync();
+      signature.sync(opening && battle.incomingCount >= 6, gameplayClock.now);
       calls?.update(
         gameplayClock.now - before,
         pauseStateController.isGameplayPaused() || flow.isGameplayLocked(),

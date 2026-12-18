@@ -251,11 +251,13 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
 
     playerHit: (result): void => {
       deps.scoreManager.onPlayerHit();
-      if (result.outcome !== 'absorbed') deps.hitStop(HIT_STOP_MS.playerHullHit);
-      else {
+      if (result.outcome !== 'absorbed') {
+        deps.hitStop(HIT_STOP_MS.playerHullHit);
+        runBestEffort(() => createShipLabel(deps.scene, deps.player.x, deps.player.y, 'HULL HIT', '#ff9988'));
+      } else {
         if (deps.player.hull.counterfireMs > 0) {
           runBestEffort(() => createShipLabel(deps.scene, deps.player.x, deps.player.y, 'COUNTERFIRE', '#ffbe6b'));
-        }
+        } else runBestEffort(() => createShipLabel(deps.scene, deps.player.x, deps.player.y, 'BLOCKED', '#9cd6ff'));
         if (deps.shipSystems.getSystems().late === 'bulwark') {
           // Bulwark: the shield that took the hit throws back the shots around the ship.
           const boost =

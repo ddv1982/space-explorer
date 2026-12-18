@@ -46,7 +46,7 @@ export class MenuScene extends Phaser.Scene {
     queueShipyardAssets(this, this.roster);
   }
 
-  create(): void {
+  create(entry: { focus?: 'atlas' | 'hangar' }): void {
     if (!finishShipyardLoading(this, this.roster)) return;
     const menuConfig = getLevelConfig(1);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.handleSceneShutdown, context: this });
@@ -59,12 +59,12 @@ export class MenuScene extends Phaser.Scene {
     // The canvas art (parallax, vista, hero) is sized to the viewport, so a resize rebuilds the scene;
     // blocked while a Game transition load is in flight so a late ensure COMPLETE is not orphaned.
     const deck = menuActions({
-      click: () => {
+      click: (confirm) => {
         audioManager.init();
-        audioManager.playUi();
+        audioManager.playUi(confirm ? 'uiConfirm' : 'uiClick');
       },
       status: (message, error) => this.refreshSaveSlots(message, error),
-      showHull: () => this.scene.restart(),
+      showHull: () => this.scene.restart({ focus: 'hangar' }),
       launch: () => startFreshRun(this),
       atlas: () => startRegisteredScene(this, 'Surface', undefined, {}),
       expedition: (mode, seed) => startExpedition(this, mode, seed),
@@ -76,7 +76,7 @@ export class MenuScene extends Phaser.Scene {
     });
     registerRestartOnResize(this, deck.canRestart);
     this.vista = createMenuVista(this);
-    this.view = createMenuView(deck.handlers);
+    this.view = createMenuView(deck.handlers, entry?.focus);
     this.view.refreshSlots(listSaveSlots());
     this.view.setStatus('');
     this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));

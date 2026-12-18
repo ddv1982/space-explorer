@@ -1,3 +1,4 @@
+import { choice } from '@/ui/navigation';
 import { radioSetting } from '@/config/story/chapters';
 import {
   DIFFICULTIES,
@@ -77,7 +78,7 @@ function createTierSelector<T extends string>(config: {
     setValue(next) {
       value = next;
       if (hint && config.hint) hint.textContent = config.hint(next);
-      buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(config.tiers[index] === next)));
+      buttons.forEach((button, index) => choice(button, config.tiers[index] === next));
     },
   };
   selector.setValue(value);
