@@ -247,3 +247,13 @@
     bottom: -3%;
   }
 }
+
+.approach__preview::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, #020a1699);
+}
+.approach__preview span {
+  z-index: 1;
+}

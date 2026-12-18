@@ -25,9 +25,8 @@ type ShowControlsHintOptions = {
   /** Sector 3 on: the keyboard card adds the special-gun key (touch has its own button). */
   gunSwap?: boolean;
   ability: string;
+  firstContact?: () => boolean;
 };
-
-type SceneWithControlsHint = Phaser.Scene & { __controlsHintCleanup?: () => void };
 
 const CARD_WIDTH = 332;
 const CARD_HEIGHT = 78;
@@ -77,9 +76,6 @@ function drawDragGlyph(graphics: Phaser.GameObjects.Graphics, centerX: number, c
 
 /** Opening control card: a glass panel with an input glyph, shown for the first seconds of a run. */
 export function showControlsHint(scene: Phaser.Scene, controls: InputManager, options: ShowControlsHintOptions): void {
-  const tracked = scene as SceneWithControlsHint;
-  tracked.__controlsHintCleanup?.();
-
   let mobile = options.mobile === true && !isHardwareKeyboardDetected();
 
   const bg = scene.add.graphics();
@@ -108,25 +104,32 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
     .setDepth(HINT_DEPTH + 1)
     .setScrollFactor(0);
 
+  let steered = false,
+    fired = false,
+    contact = false;
   const relayout = (): void => {
     const showSwap = options.gunSwap === true && !mobile;
     const layout = getViewportLayout(scene);
     const compact = layout.height < 460;
     const spacing = compact ? 19 : SWAP_LINE_HEIGHT;
-    const rows = showSwap ? 4 : 3;
-    const cardHeight = compact ? rows * spacing + 14 : CARD_HEIGHT + spacing * (rows - 2);
+    const learn = !!options.firstContact && !showSwap;
+    const teachFire = !learn || mobile || contact || steered;
+    const rows = learn ? (steered || !teachFire ? 1 : 2) : showSwap ? 4 : 3;
+    const cardHeight = compact && rows > 1 ? rows * spacing + 14 : CARD_HEIGHT + spacing * (rows - 2);
     const width = Math.min(CARD_WIDTH, layout.width - 16);
     const cardX = centerHorizontally(layout, width);
     // Reserve the spawn lane even before the first steering gesture.
     const cardY = Math.min(layout.centerY + CARD_DROP - cardHeight / 2, layout.bottom - 112 - cardHeight);
-    const textX = cardX + (width < CARD_WIDTH ? 60 : ICON_COLUMN);
+    const fireOnly = learn && steered;
+    const textX = cardX + (fireOnly ? (width - fireHint.width) / 2 : width < CARD_WIDTH ? 60 : ICON_COLUMN);
     const first = cardY + (cardHeight - (rows - 1) * spacing) / 2;
 
     bg.clear();
     drawNeonFrame(bg, cardX, cardY, width, cardHeight, { fillAlpha: 0.78, cornerCut: 14 });
-    (mobile ? drawDragGlyph : drawKeyCluster)(bg, (cardX + textX) / 2, cardY + cardHeight / 2);
-    title.setPosition(textX, first);
-    fireHint.setPosition(textX, first + spacing);
+    if (!fireOnly) (mobile ? drawDragGlyph : drawKeyCluster)(bg, (cardX + textX) / 2, cardY + cardHeight / 2);
+    title.setPosition(textX, first).setVisible(!learn || !steered);
+    fireHint.setPosition(textX, first + (fireOnly ? 0 : spacing)).setVisible(teachFire);
+    ability.setVisible(!learn);
     ability
       .setText((mobile ? 'Tap E' : 'E') + ' / ' + options.ability)
       .setPosition(textX, first + (rows - 1) * spacing);
@@ -145,9 +148,10 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
   });
 
   // Let pilots who have already steered and fired see the whole flight lane.
-  let steered = false,
-    fired = false;
   const demonstrated = () => {
+    const moved = steered,
+      seen = contact;
+    contact ||= !!options.firstContact?.();
     steered ||=
       controls.isLeft() ||
       controls.isRight() ||
@@ -156,6 +160,7 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
       (mobile && scene.input.activePointer.isDown && scene.input.activePointer.getDistance() > 12);
     fired ||= controls.isFiring();
     if (steered && fired) fade();
+    else if (options.firstContact && (moved !== steered || seen !== contact)) relayout();
   };
   const cleanup = (): void => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, demonstrated);
@@ -163,18 +168,14 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
     scene.scale.off(Phaser.Scale.Events.RESIZE, relayout);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     scene.events.off(Phaser.Scenes.Events.DESTROY, cleanup);
-    if (tracked.__controlsHintCleanup === cleanup) {
-      tracked.__controlsHintCleanup = undefined;
-    }
   };
-  tracked.__controlsHintCleanup = cleanup;
 
   scene.scale.on(Phaser.Scale.Events.RESIZE, relayout);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
   scene.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
   relayout();
 
-  const timer = scene.time.delayedCall(3500, fade);
+  const timer = scene.time.delayedCall(options.firstContact ? 5200 : 3500, fade);
   scene.events.on(Phaser.Scenes.Events.UPDATE, demonstrated);
   function fade() {
     timer.remove();

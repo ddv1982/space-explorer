@@ -1,3 +1,4 @@
+import { navigate } from '@/ui/navigation';
 import { mastery } from '@/config/mastery';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { openFleet } from '@/ui/fleet';
@@ -33,15 +34,16 @@ export interface MenuView {
   destroy: () => void;
 }
 
-export function createMenuView(handlers: MenuViewHandlers): MenuView {
+export function createMenuView(handlers: MenuViewHandlers, focus?: 'atlas' | 'hangar'): MenuView {
   let latest: SavedFlight | undefined;
   let records: SavedFlight[] = [];
   // Read when shown, so the fire part follows an autofire change made in the settings sheet.
+  let touch = isTouchMobileDevice();
   const idleHint = (): string => {
     const autoFire = getAutoFireSettings();
-    return isTouchMobileDevice()
+    return touch
       ? `DRAG TO FLY  ·  ${autoFire.touch ? 'GUNS FIRE AUTOMATICALLY' : 'TOUCH TO FIRE'}`
-      : `ENTER TO ${latest ? 'CONTINUE' : 'START'}  ·  WASD / ARROWS  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
+      : `ENTER TO ${latest ? 'CONTINUE' : 'START'}  ·  ARROWS TO BROWSE  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
   };
 
   const active = getShipHull(getSelectedShipHull());
@@ -147,7 +149,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     lockup.inert = home.inert = true;
     modal.replaceChildren(panel);
     modal.hidden = false;
-    panel.focus({ preventScroll: true });
+    (panel.querySelector<HTMLElement>('button:enabled:not([tabindex="-1"])') ?? panel).focus({ preventScroll: true });
   }
   function dismiss() {
     if (modal.hidden) return;
@@ -198,15 +200,26 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
   };
   close.onclick = done.onclick = dismiss;
 
+  function inputHint(next: boolean) {
+    if (touch === next) return;
+    touch = next;
+    if (status.dataset.tone === 'idle') setStatus(status, idleHint(), 'idle');
+  }
   const startWithKeyboard = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    inputHint(false);
     if (fleet || !modal.hidden || event.repeat || event.code !== 'Enter' || event.target !== document.body) return;
     event.preventDefault();
     launch.click();
   };
-  document.addEventListener('keydown', startWithKeyboard);
+  document.addEventListener('keydown', startWithKeyboard, true);
   const layer = mountUiLayer();
   layer.append(h('div', { className: 'menu' }, lockup, home, status), modal);
 
+  navigate(home);
+  navigate(modal);
+  layer.addEventListener('pointerdown', (e) => inputHint(e.pointerType === 'touch'));
+  (focus === 'atlas' ? atlas : focus === 'hangar' ? hangar : launch).focus({ preventScroll: true });
   return {
     heroSlot,
     refreshSlots(slots) {
@@ -245,7 +258,7 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
     closePanel: dismiss,
     destroy: () => {
       fleet?.destroy();
-      document.removeEventListener('keydown', startWithKeyboard);
+      document.removeEventListener('keydown', startWithKeyboard, true);
       layer.remove();
     },
   };

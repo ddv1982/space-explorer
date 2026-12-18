@@ -168,3 +168,18 @@
     outline: 2px solid Highlight;
   }
 }
+
+.ui-layer :is(.ui-btn, .ui-tab, .atlas__world):enabled:is(:active, [data-pressed]) {
+  filter: brightness(1.24);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-layer :is(.ui-sheet, .fleet, .folio, .pause__panel) {
+    animation: panel-arrive 120ms ease-out;
+  }
+  @keyframes panel-arrive {
+    from {
+      opacity: 0.68;
+    }
+  }
+}

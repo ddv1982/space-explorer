@@ -257,6 +257,8 @@
 
   .menu__status {
     margin-top: 2cqh;
+    font-size: 15px;
+    height: 17px;
     align-self: flex-start;
   }
 }
@@ -281,7 +283,7 @@
 
 @container layer (max-width: 680px) {
   .menu__status {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.6px;
     height: auto;
   }

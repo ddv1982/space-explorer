@@ -1,3 +1,4 @@
+import { choice, navigate, previewStrip } from '@/ui/navigation';
 import { hints } from '@/config/fieldGuide';
 import { plateUrl } from './plates';
 import { openJournal } from './journal';
@@ -113,7 +114,7 @@ export function planetaryAtlas(
       chapter = chapters[index];
     const available = !!(open & (1 << index));
     const name = getLevelConfig(level).planetName;
-    Array.from(strip.children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
+    Array.from(strip.children).forEach((el, i) => choice(el as HTMLElement, i === index));
     const photo = h(
       'div',
       { className: 'atlas__photo' },
@@ -214,6 +215,9 @@ export function planetaryAtlas(
   );
   layer.append(panel);
   select(focus - 1);
+  previewStrip(strip);
+  navigate(panel);
+  (strip.children[selected] as HTMLElement).focus({ preventScroll: true });
   const escape = (event: KeyboardEvent) => {
     if (event.code === 'Escape' && !layer.querySelector('dialog[open]')) exit();
   };

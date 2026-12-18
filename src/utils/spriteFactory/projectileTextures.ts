@@ -127,8 +127,8 @@ function casing(g: Canvas, ...points: number[]) {
   path(g, points);
   g.closePath();
   g.lineJoin = 'round';
-  g.lineWidth = 1.6;
-  g.strokeStyle = '#120819da';
+  g.lineWidth = 2.4;
+  g.strokeStyle = '#100819';
   g.stroke();
   g.fillStyle = '#28091c';
   g.fill();
@@ -250,9 +250,11 @@ function beamFrame(horizontal: boolean, active: boolean): Painter {
       const pos = span / 2 + side * (span / 2 - inset);
       if (horizontal) {
         g.setLineDash([0.65, 0.35]);
+        line(g, '#060b19', 12, 0, pos - side * 5, w, pos - side * 5);
         line(g, white, 8, 0, pos - side * 4, w, pos - side * 4);
       } else {
         g.setLineDash([2, 1.5]);
+        line(g, '#060b19', 3.4, pos, 0, pos, h);
         line(g, white, 1.6, pos, 0, pos, h);
       }
     }

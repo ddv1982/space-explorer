@@ -16,7 +16,7 @@ import type { MenuViewHandlers } from './menuView';
 type Launch = Promise<boolean | undefined>;
 
 interface Deck {
-  click(): void;
+  click(confirm?: boolean): void;
   showHull(hull: ShipHullSpec): void;
   status(message: string, error?: boolean): void;
   launch(): Launch;
@@ -64,7 +64,7 @@ export function menuActions(deck: Deck, io = browser) {
     },
     onAtlas: () =>
       start(() => {
-        deck.click();
+        deck.click(true);
         return deck.atlas();
       }),
     onNewRun(savedAt) {
@@ -73,13 +73,13 @@ export function menuActions(deck: Deck, io = browser) {
         return;
       }
       start(() => {
-        deck.click();
+        deck.click(true);
         return deck.launch();
       });
     },
     onExpedition: (mode, seed) =>
       start(() => {
-        deck.click();
+        deck.click(true);
         return deck.expedition(mode, seed);
       }),
     onTogglePanel: deck.click,

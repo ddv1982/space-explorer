@@ -120,6 +120,11 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
     const bullets = moving.objects.filter((object) => object.active && object.textureKey === 'player-bullet');
     expect(bullets.length).toBeGreaterThan(0);
     expect(bullets.every((bullet) => Math.abs(bullet.rotation) < 0.00001)).toBe(true);
+    if (!touch) {
+      // Changing focus mid-flight must not swallow the releases of already held keys.
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.signature')).toBeFocused();
+    }
     const beforeRelease = (await read())?.frames.length ?? 0;
     if (touch) {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -140,6 +145,7 @@ test('keyboard and touch steer diagonally, glide to rest after release, and fire
     const released = captured.frames.slice(beforeRelease);
     const first = released[0];
     const stopped = released.find(isAtRest);
+    if (!touch) expect(stopped?.firingIntent).toBe(false);
     if (!first || !stopped) throw new Error('Missing release samples');
     // Allow a few frames of input delivery latency in addition to the 2 s glide.
     expect(stopped.gameplayMs - first.gameplayMs).toBeLessThanOrEqual(2300);

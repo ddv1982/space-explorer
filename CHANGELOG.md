@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.0] - 2026-12-18
+
+### Flight Controls
+
+- Browse the Command Deck, hangar, pause tabs and Atlas with arrows or WASD. Tab from a charted world straight to Land. Steering and firing now stop on release even if you tab onto the signature control.
+- Learn movement, firing and your ship’s signature as the first patrol arrives. Fly beside the shuttle to fill its rescue bar.
+- Read hull hits, shield blocks, cargo and warning lanes against brighter skies. The three pickup shapes distinguish repairs, shields and rapid fire even without colour.
+- Hear a soft navigation tick and a separate launch chime. Preview settings freely and press Enter to confirm.
+
 ## [29.0.0] - 2026-12-18
 
 ### Elite Flight

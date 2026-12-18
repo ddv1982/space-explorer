@@ -15,7 +15,7 @@ const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2065;
+const DEFAULT_MAX_TOTAL_JS_KB = 2068;
 const DEFAULT_MAX_APP_JS_KB = 520;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 187;
 // Keep the campaign budgets and reserve the additional code for lazy surface visits.

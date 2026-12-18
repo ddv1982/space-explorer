@@ -243,3 +243,42 @@ test('checkpoint replacement and deletion require fresh confirmation after resum
   expect((await snapshot(page)).physicsPaused).toBe(true);
   assertNoBrowserErrors();
 });
+
+test('keyboard flight from the deck to a charted landing and back @desktop-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('space-explorer.horizons.v1', '[48]'));
+  await openMenu(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await expect(button('NEW RUN')).toBeFocused();
+  await press('ArrowRight');
+  await press('Enter');
+  await expect(button('PILOT')).toBeFocused();
+  await press('d');
+  await expect(button('VETERAN')).toBeFocused();
+  await expect(button('PILOT')).toHaveAttribute('aria-pressed', 'true');
+  await press('Escape');
+  await expect(button('SETTINGS')).toBeFocused();
+  await press('ArrowRight');
+  await press('ArrowRight');
+  await press('Enter');
+  await expect(button('Lumen Gate')).toBeFocused();
+  await press('ArrowRight');
+  await expect(button(/Mira Shoal locked/i)).toHaveAttribute('aria-pressed', 'true');
+  await press('ArrowLeft');
+  await press('Tab');
+  await expect(button('Land on Lumen Gate')).toBeFocused();
+  await press('Enter');
+  await expect(button(/Fly to Waterfall coast/i)).toBeVisible();
+  await press('Tab');
+  await press('ArrowDown');
+  await expect(button(/Tidal fjords.*Aurora rain/i)).toBeFocused();
+  await expect(button(/Fly to Tidal fjords/i)).toBeVisible();
+  await press('Escape');
+  await expect(button('Lumen Gate')).toBeFocused();
+  await press('Escape');
+  await expect(button('Planetary Atlas')).toBeFocused();
+  assertNoBrowserErrors();
+});

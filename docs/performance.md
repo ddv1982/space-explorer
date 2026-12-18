@@ -188,3 +188,11 @@ On Apple M4 with Chrome and Metal at 1280 × 720, the p95 frame gap was 17.7 ms 
 The release build uses 2,062.37 KiB of JavaScript including Phaser and 185.47 KiB of compressed core code. The new limits are 2,065 KiB total and 187 KiB compressed core, up from 2,058 and 185. The raw core, surface, film and asset limits are unchanged. The campaign catalogue carries the refit options and signature timings. Interceptor drones check nearby shots at most ten times per second per mount and wait three seconds after a catch.
 
 Two automated Elite fights ran in Chromium with Metal at 1280 × 720 on Auto. Worldbreaker (4,730 frames) and the Architect (3,783 frames) both measured 18.4 ms at the 95th percentile between frames and 1.9 ms at the 95th percentile for CPU work. Neither compiled shaders during the sample. GPU timer data was unavailable. These desktop runs do not establish phone or 120 Hz performance.
+
+## v29.1 · Flight Controls
+
+Menu navigation measures the visible controls on a direction keypress. It has no frame callback. The first patrol uses the battlefield’s existing active ship and projectile arrays to time the firing and signature hints. Cargo outlines and warning rails are painted once into the existing textures.
+
+In two concurrent 14-second runs on headless Chromium with ANGLE Metal at 1280 × 720, Auto, Elite and seed 1, sector 11 and 14 boss fights both had a 17.6 ms p95 frame interval. Before the changes they measured 17.9 and 18.0 ms. Draw calls at p95 remained 25 and 26 respectively, with no shader compilations in the samples. This is a 60 Hz desktop regression check. GPU timings were unavailable.
+
+The total JavaScript allowance rises from 2,065 to 2,068 KiB for keyboard navigation and flight feedback. Core, surface, film and asset limits stay unchanged.

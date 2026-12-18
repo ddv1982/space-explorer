@@ -1,3 +1,4 @@
+import { navigate, arrowCode } from '@/ui/navigation';
 import { flightLog } from '@/systems/narrative/flightLog';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { starChart } from '@/ui/starChart';
@@ -350,11 +351,12 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   grid.addEventListener('keydown', (event) => {
     // Holding Enter must not buy rank after rank.
     if (event.repeat && (event.code === 'Enter' || event.code === 'Space')) event.preventDefault();
-    else if (moveFocus(event.code)) event.preventDefault();
+    else if (moveFocus(arrowCode(event.code) ?? event.code)) event.preventDefault();
   });
 
   const layer = mountUiLayer();
   layer.append(root);
+  navigate(root);
   cards.forEach((card) => card.fit());
 
   return {
@@ -396,7 +398,7 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       }
     },
     handleUnfocusedKey(code) {
-      if (code !== 'Enter' && code !== 'Space') return moveFocus(code);
+      if (code !== 'Enter' && code !== 'Space') return moveFocus(arrowCode(code) ?? code);
       const first = findLinearFocusIndex(purchasable(), -1, 1);
       focusCard(first);
       cards[first]?.button.click();

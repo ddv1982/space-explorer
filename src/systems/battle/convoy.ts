@@ -280,6 +280,15 @@ export class Convoy {
         this.s.effectsManager.trailDamagedHull(x + side * 14, y + 10);
       if (v.saved || t < 0.7 || t > 10 || arrive < 0.85) continue;
       const close = player.isAlive && near(player, hull, Math.min(98, width * (this.count === 2 ? 0.18 : 0.23)));
+      if (
+        this.visit === 1 &&
+        this.s.campaign &&
+        this.s.levelManager.currentLevel === 1 &&
+        t >= 1 &&
+        age - dt < 1000 &&
+        !close
+      )
+        createShipLabel(scene, x, y, 'FLY BESIDE THE SHUTTLE', '#aaffed', 2100);
       if (close) v.cover += dt;
       for (const shot of shots)
         if (shot.active && near(shot, hull, 30)) {
@@ -315,11 +324,11 @@ export class Convoy {
                 ? crew.toUpperCase()
                 : 'RESCUED';
           const label = name + (grantBattleShield(this.s) ? ' • +1 SHIELD' : '');
-          createShipLabel(scene, x, y, label, '#95ffdd', 1600);
+          createShipLabel(scene, x, y, label, '#95ffdd', 2050);
           if (first && this.s.campaign) {
             const points = firstCall ? 2500 : 1250;
             this.s.scoreManager.addScore(points);
-            this.s.effectsManager.createScorePopup(x, y, points);
+            this.s.effectsManager.createScorePopup(x, y + 22, points);
           }
         }
       }

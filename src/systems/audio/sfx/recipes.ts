@@ -504,6 +504,13 @@ export const SFX = {
     jitter: 0,
     maxVoices: 1,
   },
+  uiMove: {
+    layers: [note(660, 0, 0.035, 0.5, 'sine', { freq: [660, 880] })],
+    gain: 0.11,
+    variants: 1,
+    jitter: 0,
+    maxVoices: 1,
+  },
   uiClick: {
     layers: [
       note(920, 0, 0.045, 0.6, 'sine', { freq: [920, 700] }),

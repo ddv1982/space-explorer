@@ -300,6 +300,12 @@ export class Battlefield {
     this.pass++;
     this.last = mission;
   }
+  get hasContacts() {
+    return this.ships.length > 0;
+  }
+  get incomingCount() {
+    return this.incoming.length;
+  }
   depart() {
     this.command.clear();
     this.s.director.report(this.observation.pattern);

@@ -22,3 +22,23 @@
   --fill: var(--t-gold);
   color: var(--c-ink);
 }
+
+.signature__cue {
+  position: absolute;
+  right: 100%;
+  padding: 6px 9px;
+  background: #04101eee;
+  color: var(--t-signal);
+  font: 700 14px/1 var(--f-label);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signature.recharged {
+    animation: charge-ready 600ms ease-out;
+  }
+  @keyframes charge-ready {
+    from {
+      filter: drop-shadow(0 0 7px var(--t-signal));
+    }
+  }
+}

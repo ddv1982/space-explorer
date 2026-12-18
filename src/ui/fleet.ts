@@ -1,3 +1,4 @@
+import { choice, navigate, previewStrip } from '@/ui/navigation';
 import { readAtlas } from '@/config/atlas';
 import { journalGoals, worlds } from '@/config/discoveries';
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
@@ -60,7 +61,7 @@ export function openFleet(options: FleetOptions) {
     detail.scrollTop = 0;
     const unlocked = isShipHullUnlocked(hull.id);
     const { count, paint, variant } = mastery(hull.id);
-    cards.forEach((card, i) => card.setAttribute('aria-pressed', String(roster[i] === hull)));
+    cards.forEach((card, i) => choice(card, roster[i] === hull));
     // Keep the roster frame on screen until this particular preview is ready.
     const sprite = view(hull);
     const portrait = h('img', { className: 'fleet__ship', alt: '', draggable: false });
@@ -230,6 +231,8 @@ export function openFleet(options: FleetOptions) {
     title,
     h('div', { className: 'fleet__body' }, list, detail)
   );
+  previewStrip(list, true);
+  navigate(dialog);
   dialog.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {

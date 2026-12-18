@@ -20,7 +20,7 @@ export type HazardBeamLaunchConfig = {
   damage?: number;
 };
 
-const WARNING_ALPHA = 0.46;
+const WARNING_ALPHA = 0.65;
 
 type BeamPhase = 'idle' | 'telegraph' | 'active';
 
@@ -43,11 +43,11 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
 
     despawnEntity(this);
     this.setDepth(5);
-    this.setBlendMode(Phaser.BlendModes.ADD);
   }
 
   launch(config: HazardBeamLaunchConfig): void {
     const vertical = config.height >= config.width;
+    this.setBlendMode(Phaser.BlendModes.NORMAL);
     this.setFrame(vertical ? 'warning' : 'crossWarning');
     spawnEntity(this, config.x, config.y);
     this.setScale(config.width / BEAM_TEXTURE_WIDTH, config.height / BEAM_TEXTURE_HEIGHT);
@@ -111,6 +111,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.phase = 'active';
+    this.setBlendMode(Phaser.BlendModes.ADD);
     this.setFrame(config.height >= config.width ? 'active' : 'crossActive');
     this.setAlpha(0.95);
     this.damageActive = true;
