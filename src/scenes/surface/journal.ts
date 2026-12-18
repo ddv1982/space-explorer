@@ -1,4 +1,4 @@
-import { choice, navigate as menuNavigation, previewStrip } from '@/ui/navigation';
+import { choice, navigate as menuNavigation } from '@/ui/navigation';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { h } from '@/ui/dom';
 import { key } from './key';
@@ -326,8 +326,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     e.preventDefault();
     dismiss();
   };
-  previewStrip(tabs);
-  menuNavigation(dialog);
+  menuNavigation(dialog, tabs);
   dialog.onkeydown = (e) => {
     if (e.code === 'KeyJ' && !e.repeat) dismiss();
   };

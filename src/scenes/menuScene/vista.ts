@@ -8,6 +8,7 @@ import { getBackgroundMotion } from '../../config/motionSettings';
 const METEOR_INTERVAL_MS = { min: 2600, max: 6800 } as const;
 
 export interface MenuVista {
+  resize: () => void;
   update: (delta: number) => void;
   destroy: () => void;
 }
@@ -42,23 +43,25 @@ function launchMeteor(scene: Phaser.Scene, width: number, height: number): void 
  * shooting star over the living backdrop. Meteors stop under reduced motion.
  */
 export function createMenuVista(scene: Phaser.Scene): MenuVista {
-  const width = Number(scene.scale.width);
-  const height = Number(scene.scale.height);
-  const update = createMenuOrbit(scene);
+  const orbit = createMenuOrbit(scene);
   const traffic = ambientTraffic(scene, 1, -1);
 
   let meteorTimer: Phaser.Time.TimerEvent | null = null;
   const scheduleMeteor = (): void => {
     meteorTimer = scene.time.delayedCall(Phaser.Math.Between(METEOR_INTERVAL_MS.min, METEOR_INTERVAL_MS.max), () => {
-      if (getBackgroundMotion() === 'glide') launchMeteor(scene, width, height);
+      if (getBackgroundMotion() === 'glide') launchMeteor(scene, scene.scale.width, scene.scale.height);
       scheduleMeteor();
     });
   };
   scheduleMeteor();
 
   return {
+    resize() {
+      orbit.resize();
+      traffic(0);
+    },
     update(delta) {
-      update(delta);
+      orbit.update(delta);
       traffic(delta);
     },
     destroy() {

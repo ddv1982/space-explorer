@@ -1,4 +1,4 @@
-import { choice } from '@/ui/navigation';
+import { choice, choiceRow } from '@/ui/navigation';
 import { radioSetting } from '@/config/story/chapters';
 import {
   DIFFICULTIES,
@@ -82,6 +82,7 @@ function createTierSelector<T extends string>(config: {
     },
   };
   selector.setValue(value);
+  choiceRow(selector.element);
   return selector;
 }
 

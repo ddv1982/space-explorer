@@ -96,7 +96,7 @@ export function ambientTraffic(scene: Phaser.Scene, level: number, side: -1 | 1)
   let elapsed = 0;
   draw(0.5, 0.6);
   return (delta: number) => {
-    if (getBackgroundMotion() === 'still') return;
+    if (delta && getBackgroundMotion() === 'still') return;
     elapsed += Math.min(delta, 100);
     draw(0.5 + Math.sin(elapsed / 24000) * 0.46, 0.6);
   };

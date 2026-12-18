@@ -1,4 +1,4 @@
-import { choice, navigate, previewStrip } from '@/ui/navigation';
+import { choice, choiceRow, navigate } from '@/ui/navigation';
 import { readAtlas } from '@/config/atlas';
 import { journalGoals, worlds } from '@/config/discoveries';
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
@@ -224,6 +224,7 @@ export function openFleet(options: FleetOptions) {
         equip
       )
     );
+    detail.querySelectorAll<HTMLElement>('.fleet__choices').forEach(choiceRow);
   }
   dialog.toggleAttribute('data-still', getBackgroundMotion() === 'still');
   dialog.append(
@@ -231,8 +232,7 @@ export function openFleet(options: FleetOptions) {
     title,
     h('div', { className: 'fleet__body' }, list, detail)
   );
-  previewStrip(list, true);
-  navigate(dialog);
+  navigate(dialog, list);
   dialog.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {

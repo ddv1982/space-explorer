@@ -1,4 +1,4 @@
-import { direction } from '@/ui/navigation';
+import { navigate } from '@/ui/navigation';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import type { UpgradeEvaluation } from '@/config/UpgradesConfig';
 import {
@@ -127,8 +127,8 @@ function choose<T extends string>(
     h('div', { className: 'pick__options' }, ...options)
   );
   const modal = h('div', { className: 'ui-modal' }, sheet);
-  // Arrow keys and Tab cycle through the options and never leave the dialog; Enter and Space
-  // pick the focused one natively.
+  navigate(modal);
+  // Tab stays inside this modal even at either end of the list.
   modal.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && (current || cancel)) {
       // Handled here: the bay behind must not also read Escape as "carry on".
@@ -138,14 +138,11 @@ function choose<T extends string>(
       else if (current) onPick(current);
       return;
     }
-    const code = direction(event);
-    const forward = code === 'ArrowDown' || code === 'ArrowRight' || (event.code === 'Tab' && !event.shiftKey);
-    const backward = code === 'ArrowUp' || code === 'ArrowLeft' || (event.code === 'Tab' && event.shiftKey);
-    if (!forward && !backward) return;
+    if (event.code !== 'Tab') return;
     event.preventDefault();
     event.stopPropagation();
     const focused = options.indexOf(document.activeElement as HTMLButtonElement);
-    const next = options[(focused + (forward ? 1 : -1) + options.length) % options.length];
+    const next = options[(focused + (event.shiftKey ? -1 : 1) + options.length) % options.length];
     next.focus({ preventScroll: true });
     // On a short screen the list scrolls: bring the focused option, ring and all, into view.
     next.scrollIntoView({ block: 'nearest' });

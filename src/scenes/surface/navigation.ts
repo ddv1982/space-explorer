@@ -1,4 +1,4 @@
-import { choice, direction } from '@/ui/navigation';
+import { choice, direction, navigate } from '@/ui/navigation';
 import { audioManager } from '@/systems/AudioManager';
 import { hints } from '@/config/fieldGuide';
 import { pausedCanvas } from '../shared/pausedCanvas';
@@ -174,28 +174,30 @@ export function navigation(
   map.onclick = (e) => {
     if (e.target === map) select(nearest(e));
   };
+  const panel = h(
+    'section',
+    { className: 'approach__panel' },
+    h(
+      'small',
+      {},
+      state
+        ? 'SURFACE SCORE   ·   ' + surfacePoints(state.fieldwork, level - 1).toLocaleString('en-US')
+        : 'ATLAS   /   FREE EXPLORATION'
+    ),
+    h('h1', {}, title),
+    options,
+    rows.length < 3 && h('p', { className: 'approach__hint' }, rows.length === 1 ? hints.charted : hints.remote),
+    summary,
+    h('div', { className: 'approach__actions' }, button, key('Back', exit))
+  );
   const root = h(
     'section',
     { className: 'approach', 'aria-label': 'Landing sites' },
     h('div', { className: 'approach__globe' }, map, preview),
-    h(
-      'section',
-      { className: 'approach__panel' },
-      h(
-        'small',
-        {},
-        state
-          ? 'SURFACE SCORE   ·   ' + surfacePoints(state.fieldwork, level - 1).toLocaleString('en-US')
-          : 'ATLAS   /   FREE EXPLORATION'
-      ),
-      h('h1', {}, title),
-      options,
-      rows.length < 3 && h('p', { className: 'approach__hint' }, rows.length === 1 ? hints.charted : hints.remote),
-      summary,
-      h('div', { className: 'approach__actions' }, button, key('Back', exit))
-    )
+    panel
   );
   layer.append(root);
+  navigate(panel, options);
   const press = (e: KeyboardEvent) => {
     if (e.repeat) return;
     if (progress) {
@@ -205,10 +207,11 @@ export function navigation(
     }
     if (e.code === 'Escape') exit();
     const code = direction(e);
-    if (code) {
+    if (code && !panel.contains(document.activeElement)) {
       e.preventDefault();
       const step = code === 'ArrowUp' || code === 'ArrowLeft' ? -1 : 1;
-      const next = (rows.indexOf(chosen) + rows.length + step) % rows.length;
+      const next = rows.indexOf(chosen) + step;
+      if (!markers[next]) return;
       select(rows[next]);
       if (e.target instanceof HTMLButtonElement) markers[next].item.focus();
       audioManager.playUi('uiMove');
