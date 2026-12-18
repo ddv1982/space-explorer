@@ -1,55 +1,98 @@
-/* ---------- segmented selectors and sliders ---------- */
+/* One choice strip per setting. Selection uses fill, focus uses the shared key edge. */
+.ui-sheet:has(.ui-settings) {
+  --sheet-width: var(--settings-width);
+  --sheet-pad: var(--panel-inset);
+}
 
 .ui-settings {
   container: settings / inline-size;
-  --tier-gap: 4px;
-  --tier-label: 136px;
-  --tier-fs: 13px;
-  --tier-label-fs: 13px;
-  --section-gap: 14px;
-  --slider-gap: var(--control-gap);
-  --slider-col-gap: 28px;
-  display: flex;
-  flex-direction: column;
+  --tier-label: 128px;
+  --slider-col-gap: 24px;
+  --slider-gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 4px var(--slider-col-gap);
   min-height: 0;
+  scroll-padding: var(--control-gap);
 }
 
-/* Gaps sit on whatever follows a tier row, so they hold whether or not the captions are shown. */
-.ui-tier ~ * {
-  margin-top: var(--tier-gap);
+.ui-settings--menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.ui-tier ~ .ui-caption--audio,
-.ui-tier ~ .ui-sliders {
-  margin-top: var(--section-gap);
+.ui-settings > * {
+  grid-column: 1 / -1;
 }
 
-.ui-caption + .ui-tier,
-.ui-caption + .ui-sliders {
-  margin-top: 0;
+.ui-settings .ui-caption {
+  height: auto;
+  padding: 12px 0 2px;
+  color: var(--t-signal);
+}
+.ui-settings .ui-caption:first-child {
+  padding-top: 0;
 }
 
 .ui-tier {
   display: grid;
   grid-template-columns: var(--tier-label) minmax(0, 1fr);
   align-items: center;
-  width: 100%;
-  min-height: var(--control-size);
-  font-size: var(--tier-label-fs);
-  letter-spacing: 1px;
+  font-size: 17px;
+  letter-spacing: 0.015em;
+  color: var(--t-key);
+}
+
+.ui-tier__hint {
+  grid-column: 2;
+  color: var(--t-secondary);
+  font: 600 15px/1.3 var(--f-label);
+  letter-spacing: 0.015em;
+  padding-bottom: 4px;
 }
 
 .ui-tier__options {
   display: flex;
-  gap: 4px;
+  position: relative;
+  isolation: isolate;
 }
-
+/* Clip only the paint. The full 44px button remains tappable. */
+.ui-tier__options::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #102339;
+  clip-path: polygon(
+    0 11px,
+    7px 4px,
+    100% 4px,
+    100% calc(100% - 11px),
+    calc(100% - 7px) calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+}
 .ui-tier__options .ui-btn {
-  --cut: 8px;
-  --pad-y: 3px;
-  --fs: var(--tier-fs);
+  --cut: 7px;
+  --pad-y: 4px;
+  --fs: 14px;
+  --fill: transparent;
+  --sheen: 0;
+  color: var(--t-secondary);
   flex-basis: 0;
   padding: 0;
+  letter-spacing: 0.035em;
+}
+.ui-tier__options .ui-btn:not(:focus-visible)::before {
+  display: none;
+}
+.ui-tier__options .ui-btn[aria-pressed='true'] {
+  --fill: #175061;
+  color: var(--selected-edge);
+}
+.ui-tier__options .ui-btn:focus-visible::before {
+  --edge: var(--t-gold);
 }
 
 .ui-sliders {
@@ -164,7 +207,7 @@
   }
 
   .ui-slider__value {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .ui-slider input {
@@ -173,7 +216,7 @@
 }
 
 .ui-slider input::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 4px;
   border-radius: 3px;
   background:
     linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 3px 1px / max(0px, var(--fill-to) - 6px) 1.5px
@@ -184,7 +227,7 @@
 }
 
 .ui-slider input::-moz-range-track {
-  height: 6px;
+  height: 4px;
   border-radius: 3px;
   background:
     linear-gradient(var(--c-cyan), var(--c-cyan)) 0 0 / var(--fill-to) 100% no-repeat,
@@ -196,11 +239,11 @@
   transform: scale(var(--thumb-scale, 1));
   width: 16px;
   height: 16px;
-  margin-top: -5px;
+  margin-top: -6px;
   border: 2px solid var(--c-cyan);
   border-radius: var(--thumb-radius, 50%);
   background: #eafaff;
-  box-shadow: 0 0 0 5px rgb(var(--c-cyan-rgb) / calc(0.22 * var(--ui-glow)));
+  box-shadow: 0 0 0 3px #102e46;
   appearance: none;
   -webkit-appearance: none;
 }
@@ -212,147 +255,101 @@
   border: 2px solid var(--c-cyan);
   border-radius: var(--thumb-radius, 50%);
   background: #eafaff;
-  box-shadow: 0 0 0 5px rgb(var(--c-cyan-rgb) / calc(0.22 * var(--ui-glow)));
+  box-shadow: 0 0 0 3px #102e46;
 }
 
-/* Full settings sheet */
-.ui-settings--menu {
-  overflow-y: auto;
-}
-@container layer (max-width: 799px) or (max-height: 719px) {
-  .ui-settings--menu {
-    --tier-label: 112px;
-    --tier-fs: 12px;
-    --tier-label-fs: 12px;
-    --slider-gap: 6px;
+/* Pair related controls only when each group keeps a full row of legible choices. */
+@container settings (min-width: 730px) {
+  .ui-tier:not(:has(.ui-tier__hint), [aria-label='Story'], [aria-label='Autofire']) {
+    grid-column: span 3;
   }
 }
-@container layer (max-width: 459px) {
-  .ui-settings--menu {
-    --slider-col-gap: var(--stack-gap);
+@container settings (max-width: 729px) {
+  .ui-tier {
+    font-size: 15px;
+    --tier-label: 110px;
+  }
+  .ui-tier__options .ui-btn {
+    --fs: 13px;
   }
 }
-@container layer (max-height: 660px) {
-  .ui-settings--menu {
-    --section-gap: 11px;
-    --slider-height: var(--control-size);
-    --slider-gap: 0px;
+@container settings (max-width: 515px) {
+  .ui-tier:has(.ui-tier__hint) {
+    grid-template-columns: 1fr;
+    row-gap: 2px;
   }
-}
-@container layer (max-height: 619px) {
-  .ui-settings--menu .ui-caption {
-    display: none;
+  .ui-tier__hint {
+    grid-column: 1;
+    font-size: 13px;
   }
-}
-
-/* In-flight settings share the space allocated to the checkpoint cards. */
-.ui-settings--pause {
-  align-self: center;
-  align-items: center;
-  --tier-gap: 4px;
-  --section-gap: 16px;
-  --slider-col-gap: 16px;
-}
-.ui-settings--pause .ui-sliders {
-  align-self: stretch;
-}
-@container layer (max-width: 519px) or (max-height: 520px) {
-  .ui-settings--pause {
-    --tier-label: 112px;
-    --tier-fs: 12px;
-    --tier-label-fs: 12px;
-  }
-}
-@container layer (max-height: 520px) or ((max-width: 519px) and (max-height: 639px)) {
-  .ui-settings--pause {
-    --tier-gap: 3px;
-    --section-gap: 10px;
-    --slider-gap: 4px;
-    --slider-col-gap: var(--stack-gap);
-  }
-}
-@container layer (max-width: 469px) {
-  .ui-settings--pause {
-    --tier-gap: 3px;
-    --section-gap: var(--control-gap);
-    --slider-gap: 0px;
-    --slider-height: var(--control-size);
-  }
-}
-/* Compact landscape uses one grid in either host. */
-@container layer (min-width: 550px) and (max-height: 539px) {
-  .ui-settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 16px;
-    --tier-label: clamp(105px, 18cqw, 128px);
-    --tier-label-fs: 12px;
-    --tier-gap: 0px;
-    --section-gap: 0px;
-    --slider-height: var(--control-size);
-    --slider-col-gap: var(--stack-gap);
-  }
-  .ui-settings--menu {
-    padding-top: 7px;
+  .ui-tier__options .ui-btn {
+    letter-spacing: 0.01em;
+    --fs: 12px;
   }
   .ui-sliders {
-    grid-column: 1/-1;
+    --slider-col-gap: 18px;
+  }
+}
+@container settings (max-width: 310px) {
+  .ui-tier {
+    --tier-label: 96px;
+    font-size: 14px;
+  }
+  .ui-tier__options .ui-btn {
+    --fs: 11px;
   }
 }
 
-/* Long segment names share the label column on narrow panels. */
-:is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) .ui-btn {
-  letter-spacing: 0.02em;
-  --fs: clamp(12px, 2.5cqw, 14px);
-}
-@container layer (max-width: 579px) or (max-height:539px) {
-  :is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) {
-    grid-template-columns: 1fr;
+/* On short displays keep the actions fixed while the groups scroll together. */
+@container layer (max-height: 650px) or (max-width: 519px) {
+  .ui-settings {
+    row-gap: 0;
+    --slider-height: 46px;
+    --slider-gap: 2px;
   }
-  :is(.ui-tier[aria-label='Difficulty'], .ui-tier[aria-label='Quality']) > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+  .ui-settings .ui-caption {
+    padding-block: var(--stack-gap) 6px;
   }
 }
-@container layer ((max-height:619px) and (min-height:540px)) or ((max-height:539px) and (max-width:549px)) {
-  .ui-settings--menu .ui-tier + .ui-caption + .ui-tier {
-    margin-top: var(--tier-gap);
+@container layer (max-height: 539px) or ((min-width: 680px) and (max-height: 630px)) {
+  .ui-sheet:has(.ui-settings) {
+    --sheet-pad: 14px;
   }
-}
-
-.ui-tier__hint {
-  grid-column: 1 / -1;
-  color: var(--t-secondary);
-  font: 600 14px/1.3 var(--f-label);
-  letter-spacing: 0.2px;
-  padding: 3px 0 6px;
-}
-.ui-tier:has(.ui-tier__hint) {
-  flex: none;
-  align-self: start;
-}
-@container settings (max-width: 486px) {
-  .ui-tier:has(.ui-tier__hint) {
-    grid-template-columns: 1fr;
+  .ui-settings {
+    gap: 2px 16px;
+    --slider-height: 44px;
+    --slider-col-gap: 14px;
   }
-  .ui-tier:has(.ui-tier__hint) > span {
+  .ui-settings .ui-caption {
     display: none;
   }
-}
-@container settings (max-width: 320px) {
-  .ui-tier[aria-label='Difficulty'] .ui-btn {
-    --fs: 11px;
-    letter-spacing: 0;
+  @container settings (min-width: 490px) {
+    .ui-tier:not(:has(.ui-tier__hint)) {
+      grid-column: span 3;
+      --tier-label: 88px;
+      font-size: 14px;
+    }
+    .ui-tier__options .ui-btn {
+      --fs: 12px;
+      letter-spacing: 0;
+    }
+    .ui-tier:has(.ui-tier__hint) {
+      grid-template-columns: 1fr;
+    }
+    .ui-tier:has(.ui-tier__hint) > span {
+      display: none;
+    }
+    .ui-tier__hint {
+      grid-column: 1;
+      font-size: 14px;
+    }
   }
-}
-@container layer (min-width: 550px) and (max-height: 539px) {
-  .ui-tier:has(.ui-tier__hint) {
-    grid-column: 1/-1;
+  @container settings (min-width: 490px) and (max-width: 609px) {
+    .ui-tier > span {
+      padding-right: var(--control-gap);
+      text-wrap: balance;
+    }
   }
-}
-@container layer (max-height: 539px) {
   @container settings (min-width: 610px) {
     .ui-tier:has(.ui-tier__hint) {
       grid-template-columns: minmax(0, 1fr) 225px;
@@ -362,6 +359,16 @@
       grid-column: auto;
       padding: 0;
     }
+    .ui-tier:not(:has(.ui-tier__hint)) {
+      grid-template-columns: 106px minmax(0, 1fr);
+    }
+    .ui-settings:has([aria-label='Touch autofire']) .ui-tier[aria-label='Flight contrast'] ~ .ui-tier {
+      grid-column: span 2;
+      grid-template-columns: 94px minmax(0, 1fr);
+    }
+    .ui-settings:has([aria-label='Touch autofire']) .ui-tier[aria-label='Story'] {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
     .ui-sliders {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -369,5 +376,12 @@
     .ui-slider__label {
       letter-spacing: 0;
     }
+  }
+}
+
+/* A scrolling landscape sheet can give its wrapped labels more room. */
+@container layer (max-height: 350px) and (width < 660px) {
+  .ui-settings {
+    row-gap: var(--stack-gap);
   }
 }

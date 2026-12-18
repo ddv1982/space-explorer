@@ -1,3 +1,4 @@
+import { BLAST_DEPTH } from '@/utils/drawOrder';
 import type { Boss } from '@/entities/enemies/Boss';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../config/visualQuality';
@@ -390,7 +391,7 @@ export class EffectsManager {
       y,
       frame: PARTICLE.flare,
       tint: 0xffe2b0,
-      depth: 8,
+      depth: BLAST_DEPTH,
       fromScaleX: 0.16,
       toScaleX: 0.3,
       durationMs: 90,

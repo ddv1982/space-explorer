@@ -42,12 +42,12 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     despawnEntity(this);
-    this.setDepth(5);
+    // Keep the pilot visible when crossing an active curtain.
+    this.setDepth(4.1);
   }
 
   launch(config: HazardBeamLaunchConfig): void {
     const vertical = config.height >= config.width;
-    this.setBlendMode(Phaser.BlendModes.NORMAL);
     this.setFrame(vertical ? 'warning' : 'crossWarning');
     spawnEntity(this, config.x, config.y);
     this.setScale(config.width / BEAM_TEXTURE_WIDTH, config.height / BEAM_TEXTURE_HEIGHT);
@@ -111,7 +111,6 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.phase = 'active';
-    this.setBlendMode(Phaser.BlendModes.ADD);
     this.setFrame(config.height >= config.width ? 'active' : 'crossActive');
     this.setAlpha(0.95);
     this.damageActive = true;

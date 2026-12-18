@@ -29,7 +29,9 @@
 .approach__panel::before {
   content: '';
   position: absolute;
-  inset: -22px -12px;
+  /* Extend the shade without extending the panel's scrollable area. */
+  inset: 0;
+  box-shadow: 0 0 0 14px #030c19dc;
   z-index: -1;
   background: #030c19dc;
   filter: blur(20px);
@@ -100,7 +102,7 @@
   }
   .approach__panel {
     width: min(100%, 480px);
-    gap: 9px;
+    gap: var(--stack-gap);
   }
   .approach__panel h1 {
     font-size: 26px;
@@ -111,7 +113,7 @@
 }
 @container layer (max-height:520px) and (min-aspect-ratio:1) {
   .approach__panel {
-    gap: 5px;
+    gap: var(--control-gap);
     width: min(50cqw, 400px);
     max-height: 100%;
     overflow: auto;
@@ -156,7 +158,7 @@
     display: none;
   }
   .approach__panel {
-    gap: 4px;
+    gap: 6px;
   }
   .approach .approach__row {
     padding-block: 3px;
@@ -232,7 +234,7 @@
     bottom: 0;
     left: auto;
     right: -14%;
-    width: 45%;
+    width: max(45%, 98px);
     aspect-ratio: 1.75;
   }
   .approach__preview span {
@@ -243,7 +245,7 @@
 @container layer (max-height:520px) and (min-aspect-ratio:1) {
   .approach__preview {
     right: -5%;
-    width: 42%;
+    width: max(42%, 98px);
     bottom: -3%;
   }
 }
@@ -251,8 +253,8 @@
 .approach__preview::after {
   content: '';
   position: absolute;
-  inset: 45% 0 0;
-  background: linear-gradient(transparent, #020a1699);
+  inset: 25% 0 0;
+  background: linear-gradient(transparent, #020a16ed);
 }
 .approach__preview span {
   z-index: 1;

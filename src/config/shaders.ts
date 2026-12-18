@@ -43,8 +43,8 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
         colour += lamp.color * lamp.intensity * falloff *
             (base * facing * 0.83 + polish * (specTint * highlight + 0.24 * rim));
     }
-    // Cool grazing light on the upper facets, independent of the planet behind them.
-    colour += vec3(.12,.2,.26) * max(0., n.y) * (1. - n.z);
+    // Soft sky fill on side and lower bevels. Keep the upper key and the dark outer lip.
+    colour += vec3(.14,.22,.29) * (.46 + .54 * max(0., n.y)) * (1. - n.z);
     return vec4(mix(colour, base * 1.12, hot) * ink.a, ink.a);
 }`;
 

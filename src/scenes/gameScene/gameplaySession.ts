@@ -234,6 +234,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
   showControlsHint(scene, sector.inputManager, {
     mobile: isTouchMobileDevice(),
     gunSwap: shipSystems.getGun() !== null,
+    incoming: () => battle.incomingCount > 0,
     firstContact: opening ? () => battle.hasContacts : undefined,
     ability: player.hull.ability,
   });

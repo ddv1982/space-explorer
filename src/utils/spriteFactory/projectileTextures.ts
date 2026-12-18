@@ -186,6 +186,7 @@ export function ensurePicketBoltTexture(scene: Phaser.Scene): string {
     34,
     centered((g) => {
       halo(g, 0, -1, 8, 15, gold, 0.78);
+      casing(g, 0, -8, 3, -3, 1, 7, -1, 7, -3, -3);
       sides(g, () => shape(g, fade(g, -7, 14, '#ffffdf', '#ffbb30', '#ff642000'), 0, -8, 2.8, -3, 2, 13, 0.8, 2));
       shape(g, white, 0, -7, 1.55, -3, 0, 2, -1.55, -3);
     }),
@@ -228,11 +229,15 @@ function beamFrame(horizontal: boolean, active: boolean): Painter {
         beam.addColorStop(0, '#ffffff00');
         beam.addColorStop(1, '#ffffff00');
       }
-      beam.addColorStop(edge, '#ffffff77');
-      beam.addColorStop(edge + 0.035, '#ffffffcc');
+      // Normal blending keeps the live edge dark even over a sunlit planet.
+      for (const side of [-1, 1]) {
+        const at = (offset: number) => 0.5 + side * (0.5 - edge - offset);
+        if (!horizontal) beam.addColorStop(at(-0.02), '#ffffff66');
+        beam.addColorStop(at(0), '#0a0c21');
+        beam.addColorStop(at(0.02), '#0a0c21');
+        beam.addColorStop(at(0.052), '#ffffffb0');
+      }
       beam.addColorStop(0.5, white);
-      beam.addColorStop(0.965 - edge, '#ffffffcc');
-      beam.addColorStop(1 - edge, '#ffffff77');
       g.fillStyle = beam;
       g.fillRect(0, 0, w, h);
       return;

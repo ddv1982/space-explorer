@@ -13,17 +13,11 @@ mock.module('../src/config/gameplayDifficulty', () => ({
   getGameplayDifficultyTier: () => 'normal',
   setGameplayDifficultyTier,
 }));
+const quality = await import('../src/config/visualQuality');
 mock.module('../src/config/visualQuality', () => ({
+  ...quality,
   getVisualQualityTier: () => 'auto',
-  qualityNames: { low: 'Performance' },
   setVisualQualityTier,
-  getVisualQualityProfile: () => ({
-    tier: 'auto',
-    uiGlowStrength: 0.8,
-    particleBurstScale: 1,
-    particleQuantityScale: 1,
-    menuAtmosphere: 2,
-  }),
 }));
 
 const { PauseStateController } = await import('../src/scenes/gameScene/PauseStateController');

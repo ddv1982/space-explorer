@@ -7,7 +7,7 @@ import { CommandWing, Interception } from './command';
 import { Signature } from './signature';
 import { loadout } from './loadout';
 import { Duel } from './duel';
-import { drawMedicalBeacon, drawWingEdges } from './markers';
+import { drawMedicalBeacon, drawRail, drawWingEdges } from './markers';
 import { near } from './fields';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { LevelConfig } from '@/config/LevelsConfig';
@@ -345,10 +345,7 @@ export class Battlefield {
         drawWingEdges(this.drawInk(), ship);
       if (ship.enemyType === 'lancer') {
         const lock = (ship as Lancer).lock;
-        if (lock)
-          this.drawInk()
-            .lineStyle(1.5, 0xffbf6c, 0.72)
-            .lineBetween(ship.x, ship.y + 18, lock.x, lock.y);
+        if (lock) drawRail(this.drawInk(), ship.x, ship.y + 18, lock.x, lock.y, 0xffbf6c);
       }
     }
     if (!duel && this.duelTime) this.duel.reset();

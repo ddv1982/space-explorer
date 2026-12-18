@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { loadoutPressure } from '@/config/pressure';
 import { activeKit } from '../exploration/rewards';
 import { getPlayerState } from '../PlayerState';
@@ -16,19 +17,6 @@ import { Convoy } from './convoy';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { rosterFor, type Mission, type Order } from './tactics';
 import { resolveBreakaway, destination, protectedByLeader, deployed, repairAtGunship, type Member } from './orders';
-
-const calls: Record<Mission, string> = {
-  scissors: 'CROSSING WING • BREAK THE LEAD',
-  scout: 'STOP THE SCOUT',
-  courier: 'SUPPLY COURIER',
-  intercept: 'PATROL INBOUND',
-  escort: 'STAY CLOSE TO FILL THE BAR',
-  fleet: 'FLEET • ESCORT THE TRANSPORT',
-  hive: 'SHEPHERD • BREAK THE LINK',
-  flock: 'PARASITE • REVERSE TO SHAKE',
-  siege: 'MINE WALL',
-  ambush: 'PHANTOM WING',
-};
 
 export class Formation {
   private readonly specialists: WingSpecialists;
@@ -85,7 +73,7 @@ export class Formation {
     const { height } = this.s.scene.scale;
     // Keep the announced bearing through resizes between the warning and launch.
     this.center = 0.5 + (side * 0.21 * encounterWidth(this.s.scene.scale)) / width;
-    let label = calls[mission];
+    let label = fleetCatalog.patrols.calls[mission];
     if (this.s.campaign && (mission === 'intercept' || mission === 'siege')) {
       const level = this.s.levelManager.currentLevel;
       const faction = level === 13 ? 'HARVESTERS' : level >= 8 ? 'WARDENS' : 'FRONTIER';

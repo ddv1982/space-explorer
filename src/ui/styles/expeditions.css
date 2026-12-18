@@ -2,7 +2,7 @@
   width: min(94cqw, 656px);
   max-height: 94cqh;
   overflow-y: auto;
-  padding: clamp(18px, 4cqw, 34px);
+  padding: var(--panel-inset);
   display: grid;
   gap: clamp(8px, 1.8cqh, 16px);
   text-align: left;
@@ -34,7 +34,7 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--panel-gap);
-  padding: 15px;
+  padding: 16px;
   font: inherit;
 }
 .flight-option strong,

@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
 import type { SkyVariation } from '@/systems/runVariation';
+import { flightContrast } from '@/config/visualQuality';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -33,8 +34,8 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
   const random = createSeededRandom(seed);
   const rocks = Array.from({ length: dense ? 38 : 14 }, (_, i) => {
     const near = i < 3;
-    const sprite = scene.add.image(0, 0, 'asteroid-texture', String(i % 4)).setDepth(near ? -7 : -15);
-    if (!near) sprite.setLighting(false);
+    const sprite = scene.add.image(0, 0, 'asteroid-texture', String(i % 4)).setDepth(near ? -13.5 : -15);
+    sprite.setLighting(false);
     return { sprite, near, side: i % 2 ? 1 : -1, start: random(), lane: random(), angle: random() * Math.PI * 2 };
   });
   return (p: number, w: number, h: number, span: number, eclipse: number, origin: number) => {
@@ -48,10 +49,10 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
       const visible = y + radius > 0 && y - radius < h;
       sprite.setVisible(visible);
       if (visible) {
-        const nearTint = near ? 0x586783 : ice ? 0xb9ddff : 0x99949a;
+        const nearTint = near ? 0x53617b : ice ? 0xb9ddff : 0x99949a;
         sprite
           .setTint(reflect(nearTint, light, 0.24 * t))
-          .setAlpha((0.38 + 0.52 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7))
+          .setAlpha((0.28 + 0.4 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7))
           .setPosition(x, y)
           .setDisplaySize(radius * 2, radius * 2)
           .setRotation(angle + side * t * 0.32);
@@ -65,28 +66,28 @@ function flightShade(scene: Phaser.Scene) {
   const key = withCanvasTexture(scene, 'flight-shade', 512, 256, (g, w, h) => {
     const lateral = g.createLinearGradient(0, 0, w, 0);
     for (const [x, a] of [
-      [0, 0.04],
-      [0.16, 0.04],
-      [0.31, 0.37],
-      [0.43, 0.5],
-      [0.57, 0.5],
-      [0.69, 0.37],
-      [0.84, 0.04],
-      [1, 0.04],
+      [0, 0.24],
+      [0.16, 0.24],
+      [0.31, 0.52],
+      [0.43, 0.69],
+      [0.57, 0.69],
+      [0.69, 0.52],
+      [0.84, 0.24],
+      [1, 0.24],
     ])
       lateral.addColorStop(x, `rgba(1,6,20,${a})`);
     g.fillStyle = lateral;
     g.fillRect(0, 0, w, h);
     const v = g.createLinearGradient(0, 0, 0, h);
-    v.addColorStop(0, '#000410a8');
+    v.addColorStop(0, '#000410d0');
     v.addColorStop(0.24, '#00041000');
     v.addColorStop(0.64, '#00041008');
-    v.addColorStop(1, '#000410ab');
+    v.addColorStop(1, '#000410d8');
     g.fillStyle = v;
     g.fillRect(0, 0, w, h);
   });
-  // Place right behind lit orbital structures (-14.5..-7) so they stay in one lit batch.
-  return scene.add.image(0, 0, key).setDepth(-14.8);
+  // Shade scenery, including drift and structures, but leave survey targets (-12) clear.
+  return scene.add.image(0, 0, key).setDepth(-13);
 }
 
 export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {
@@ -160,6 +161,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const p = progress;
     const w = Number(scene.scale.width),
       h = Number(scene.scale.height);
+    const contrast = flightContrast.get();
+    shade.setAlpha(contrast === 'high' ? 1 : contrast === 'cinematic' ? 0.52 : 0.77);
     if (!glide && w === lastWidth && h === lastHeight) return;
     lastWidth = w;
     lastHeight = h;

@@ -32,11 +32,12 @@
 }
 .atlas__world[data-locked] .chart-planet {
   filter: saturate(0.22);
-  opacity: 0.45;
+  box-shadow:
+    inset 0 0 0 var(--orb) #030b188c,
+    0 0 0 1px #8aaec8;
 }
 .atlas__world:is(:hover, [aria-pressed='true']) .chart-planet {
   box-shadow: 0 0 20px #74eaff77;
-  opacity: 1;
 }
 .atlas__world[data-visited]::after {
   content: '';
@@ -149,7 +150,7 @@
 }
 @container layer (width <= 720px) {
   .atlas {
-    padding-inline: max(6px, 3cqw);
+    padding-inline: var(--panel-inset);
     font-size: 15px;
   }
   .atlas__entry .atlas__actions {
@@ -179,7 +180,7 @@
     font-size: 12px;
   }
   .atlas__entry {
-    gap: 10px;
+    gap: var(--stack-gap);
   }
   .atlas__route {
     flex-basis: 100%;

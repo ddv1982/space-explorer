@@ -154,7 +154,11 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       rgb.b * (1 - lighting.heat * 0.38)
     );
     const highlight = Phaser.Display.Color.GetColor(rgb.r, rgb.g * (1 - 0.18 * dusk), rgb.b * (1 - 0.35 * dusk));
-    body.setTint(direction === side ? shade : highlight, direction === side ? highlight : shade, shade, shade);
+    // A cooler belly separates airborne hulls from sunlit water and clouds.
+    const belly = spec.lift
+      ? Phaser.Display.Color.GetColor(rgb.r * (0.53 + 0.2 * day), rgb.g * (0.65 + 0.15 * day), rgb.b * 0.91)
+      : shade;
+    body.setTint(direction === side ? shade : highlight, direction === side ? highlight : shade, belly, belly);
     rim
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)

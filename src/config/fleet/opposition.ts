@@ -66,7 +66,21 @@ const pursuers: readonly Wing[][] = [
   [gunship, parasite, screen],
 ];
 
+const calls: Record<Mission, string> = {
+  scissors: 'CROSSING WING • BREAK THE LEAD',
+  scout: 'STOP THE SCOUT',
+  courier: 'SUPPLY COURIER',
+  intercept: 'PATROL INBOUND',
+  escort: 'STAY CLOSE TO FILL THE BAR',
+  fleet: 'FLEET • ESCORT THE TRANSPORT',
+  hive: 'SHEPHERD • BREAK THE LINK',
+  flock: 'PARASITE • REVERSE TO SHAKE',
+  siege: 'MINE WALL',
+  ambush: 'PHANTOM WING',
+};
+
 export const patrols = {
+  calls,
   wings,
   pursuers,
   lateIntercept: [gunship, phantom, interceptor, screen],

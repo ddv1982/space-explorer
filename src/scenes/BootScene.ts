@@ -43,6 +43,7 @@ export class BootScene extends Phaser.Scene {
         !data.fleetCatalog.sprites?.length ||
         data.fleetCatalog.worlds?.length !== data.levels.length ||
         !data.fleetCatalog.patrols?.wings ||
+        !data.fleetCatalog.patrols.calls ||
         !data.fleetCatalog.fittings?.barrage ||
         !data.fleetCatalog.guns?.lance ||
         !data.fleetCatalog.standard ||

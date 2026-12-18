@@ -1,4 +1,10 @@
-import { getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
+import { createStoredPreference, getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
+
+// Independent of pixel budget and background motion. Changes apply on resume.
+export const flightContrast = createStoredPreference<'cinematic' | 'balanced' | 'high'>(
+  'space-explorer.flightContrast.v1',
+  (value) => (value === 'cinematic' || value === 'high' ? value : 'balanced')
+);
 
 // Preserve the original storage value for players who chose the battery-saving profile.
 export const qualityNames = { low: 'Performance', auto: 'Auto', ultra: 'Ultra' };

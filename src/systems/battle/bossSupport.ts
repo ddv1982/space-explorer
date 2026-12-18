@@ -1,3 +1,4 @@
+import { drawRail } from './markers';
 import { combatWidth } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import type { LevelConfig } from '@/config/LevelsConfig';
@@ -70,14 +71,16 @@ export class BossSupportController {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
       if ((lost ^ previous) & (side < 0 ? 1 : 2)) effectsManager.createExplosion(boss.x + side * 26 * k, boss.y, 1.05);
       if (health > 0)
-        drawInk()
-          .lineStyle(2, side < 0 ? 0x80eaff : 0xffb079, 0.9)
-          .lineBetween(
-            boss.x + side * 17 * k,
-            boss.y + 30 * k,
-            boss.x + side * (17 + 20 * health) * k,
-            boss.y + 30 * k
-          );
+        drawRail(
+          drawInk(),
+          boss.x + side * 17 * k,
+          boss.y + 30 * k,
+          boss.x + side * (17 + 20 * health) * k,
+          boss.y + 30 * k,
+          side < 0 ? 0x80eaff : 0xffb079,
+          0.95,
+          2
+        );
     }
   }
 

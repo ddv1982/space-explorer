@@ -1,3 +1,4 @@
+import { drawRail } from './markers';
 import type Phaser from 'phaser';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import { combatWidth } from '@/utils/flightFrame';
@@ -49,10 +50,10 @@ export function breakwater(s: ConvoyContext, carrier: boolean) {
       if (fade < 0.5) return;
       const edge = width * 0.29;
       const length = h * 0.9 - y;
-      ink.fillStyle(0x7affed, 0.045 * fade).fillRect(x - edge, y, 2 * edge, length);
+      ink.fillStyle(0x7affed, 0.075 * fade).fillRect(x - edge, y, 2 * edge, length);
       for (let dir = -1; dir <= 1; dir += 2) {
         const px = x + edge * dir;
-        ink.lineStyle(1.5, 0x7affed, 0.32 * fade).lineBetween(px, y, px, h * 0.9);
+        drawRail(ink, px, y, px, h * 0.9, 0x7affed, 0.64 * fade);
         const mark = y + length * ((age * 0.35) % 1);
         ink.lineStyle(3, 0xa7fff6, 0.76 * fade).lineBetween(px, mark, px, Math.min(h * 0.9, mark + length * 0.1));
       }
