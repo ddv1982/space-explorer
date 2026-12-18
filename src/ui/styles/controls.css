@@ -9,7 +9,7 @@
   --sheen: 0.045;
 }
 
-.ui-btn:focus-visible::before,
+.ui-btn--primary:focus-visible::before,
 .menu__launch .ui-btn::before,
 .ui-btn::after,
 .ui-card::after,
@@ -33,7 +33,7 @@
  * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
  * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
  */
-.ui-btn:focus-visible::before,
+.ui-btn--primary:focus-visible::before,
 .menu__launch .ui-btn::before,
 .ui-frame::before {
   --stroke: 1px;
@@ -55,7 +55,8 @@
 .ui-btn::after,
 .ui-card::after {
   z-index: -2;
-  background: linear-gradient(180deg, rgb(255 255 255 / var(--sheen)), transparent), var(--fill);
+  background:
+    var(--key-marker, none), linear-gradient(180deg, rgb(255 255 255 / var(--sheen)), transparent), var(--fill);
 }
 
 /* ---------- buttons ---------- */
@@ -123,13 +124,23 @@
   color: var(--selected-edge);
 }
 
-/* Keyboard focus follows the same silhouette and stays distinct from hover and selection. */
-.ui-btn:focus-visible {
-  outline: none;
-}
-.ui-btn:focus-visible::before {
-  --edge: var(--t-gold);
-  --stroke: 2px;
+/* The marker moves with keyboard focus. A selection keeps its teal fill
+   when focus moves away or the pointer passes over another choice. */
+@media (forced-colors: none) {
+  .ui-layer :is(button, a.ui-btn, summary):focus-visible {
+    outline: none;
+  }
+  .ui-btn:not(.ui-btn--primary):focus-visible {
+    --key-marker: var(--focus-bar);
+  }
+  .ui-layer button:not(.ui-btn, .ui-tab, .atlas__world):focus-visible,
+  .ui-layer summary:focus-visible {
+    box-shadow: inset 3px 0 var(--focus-ink);
+  }
+  .ui-layer button.ui-tab:focus-visible {
+    background: var(--focus-bar), var(--key-focus);
+    color: var(--t-primary);
+  }
 }
 /* On bright controls, use a fixed pair of cuts at the outer corner instead of a dark box. */
 .ui-btn--primary:focus-visible {
@@ -153,16 +164,6 @@
   --fill: var(--key-focus);
 }
 
-.ui-layer button:not(.ui-btn):focus-visible,
-.ui-slider input:focus-visible {
-  outline: 2px solid var(--t-gold);
-  outline-offset: 2px;
-}
-
-.ui-layer .ui-tab:focus-visible {
-  outline-offset: -3px;
-}
-
 /** A small key with a full 44px touch target. */
 .ui-btn--slim {
   --cut: 7px;
@@ -173,7 +174,9 @@
 
 @media (forced-colors: active) {
   .ui-layer button:focus-visible,
-  .ui-layer a.ui-btn:focus-visible {
+  .ui-layer a.ui-btn:focus-visible,
+  .ui-layer summary:focus-visible,
+  .ui-slider input:focus-visible {
     outline: 2px solid Highlight;
   }
 }

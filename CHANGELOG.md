@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [31.0.0] - 2026-12-18
+
+### Spectra
+
+- Choose Auto for adaptive sharpness and full lighting, or Low for a lighter graphics load. Auto can reach the former Ultra resolution on capable displays. Existing Performance preferences stay on Low.
+- Each of the 14 planets has its own sunlight and crossing colours. Dim combat background keeps the action easier to follow without darkening the journey between sectors. Previous High contrast users keep dimming enabled.
+- The Command Deck leaves more room for the rings. New Run and Continue keep their amber glow. Cyan markers follow keyboard focus across the menus.
+- Sustained slow frames now reduce effects before resolution. Auto backs off after repeated unsuccessful increases in detail.
+
 ## [30.1.0] - 2026-12-18
 
 ### Radiance

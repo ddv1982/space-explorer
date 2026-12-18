@@ -5,9 +5,9 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 ## Guardrails
 
 - `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 38 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
-- `RuntimePerformanceBudget` (Auto and Ultra) steps effects down (fewer particles and trails, reduced bloom) when at least 12% of a 120-frame window exceed 132% of the estimated refresh interval, capped at 22 ms, and steps back up after four windows at 2.5% or less. Gaps over 250 ms (tab switches, debugger pauses) are ignored.
-- Performance draws at 1×. Auto starts at up to 2× and can reach 3× after four healthy windows at full effects. Ultra starts at up to 3×. Extra pixels are limited by the display density, a 4096-pixel edge or lower GPU limit and a 3.2 megapixel budget (5 megapixels on Ultra). Round the scale down in 0.25 steps, keeping at least 1× even on large desktops.
-- At pressure 1, keep resolution and reduce effects. At pressure 2, limit Auto to 1.5× and Ultra to 2×. At pressure 3, both return to 1×. These changes resize the drawing buffer without triggering a gameplay resize or reallocating the HUD's glyph textures.
+- Auto measures 120 active frames per window. If 12% miss the estimated interval by more than 32%, trim secondary effects. Sustained intervals over 18 ms roll back earned resolution. A steady 48–50 Hz display keeps base detail and cannot earn extra pixels. Ignore pauses over 250 ms.
+- Low draws at 1×. Auto starts at up to 2× and 3.2 megapixels. At full effects, each four healthy windows earn 0.25× up to 3× and 5 megapixels. Respect the display density and the smaller of the hardware limit and 4096 pixels per edge. A 1× screen keeps its full viewport.
+- At pressure 1, keep resolution and reduce effects. At pressure 2, limit density to 1.5× and halve dynamic lights. At pressure 3, return to 1× and baked brightness. After two failures at a given density, Auto keeps subsequent attempts below that step. Auto uses the full 1776 × 888 sky target throughout a surface visit and scales weather detail separately. The terrain follows the drawing buffer up to 5 megapixels, or 1.6 under pressure.
 
 The budget uses the faster quartile of the raw browser intervals, bounded to 60–144 Hz. One window retains the previous faster cadence when delivery slows. A sustained change of display then settles on its new rate. The physics simulation stays at 60 Hz. At higher refresh rates the camera draws between completed positions, which can add up to one physics tick of visual delay.
 
@@ -196,3 +196,7 @@ Menu navigation measures the visible controls on a direction keypress. It has no
 In two concurrent 14-second runs on headless Chromium with ANGLE Metal at 1280 × 720, Auto, Elite and seed 1, sector 11 and 14 boss fights both had a 17.6 ms p95 frame interval. Before the changes they measured 17.9 and 18.0 ms. Draw calls at p95 remained 25 and 26 respectively, with no shader compilations in the samples. This is a 60 Hz desktop regression check. GPU timings were unavailable.
 
 The total JavaScript allowance rises from 2,065 to 2,068 KiB for keyboard navigation and flight feedback. Core, surface, film and asset limits stay unchanged.
+
+## v31 · Spectra
+
+A local Chromium run on Apple M4 with Metal used sector 9, seed 3, held fire and a 1440 × 810 viewport at 2× density. Auto moved from 2160 × 1215 to 2520 × 1418 and then 2880 × 1620 at about 8 and 16 seconds. The 1,741 sampled frames after the first second had a 16.8 ms p95 raw interval. Low stayed at 1440 × 810 with a 16.7 ms p95 over 661 frames. This is a desktop 60 Hz check. Physical phone thermals and sustained 120 Hz require separate measurements.

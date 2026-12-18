@@ -69,7 +69,8 @@
   text-align: left;
   align-content: center;
   font-family: inherit;
-  padding: 0;
+  padding: 0 0 0 var(--control-gap);
+  margin-inline-start: calc(-1 * var(--control-gap));
   flex: none;
 }
 .field__score strong {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  dimCombat,
   getVisualQualityProfile,
   getVisualQualityTier,
   setVisualQualityTier,
@@ -70,7 +71,7 @@ describe('visual quality profiles', () => {
   test('persists and restores all tiers', () => {
     const storage = new MemoryStorage();
 
-    for (const tier of ['low', 'auto', 'ultra'] as const) {
+    for (const tier of ['low', 'auto'] as const) {
       expect(setVisualQualityTier(tier, storage)).toBe(true);
       expect(storage.getItem(VISUAL_QUALITY_STORAGE_KEY)).toBe(tier);
       expect(getVisualQualityTier(storage)).toBe(tier);
@@ -78,13 +79,22 @@ describe('visual quality profiles', () => {
     }
   });
 
-  test('migrates the retired Standard and High tiers to Auto so players keep the full look', () => {
+  test('migrates retired tiers to Auto so players keep the full look', () => {
     const storage = new MemoryStorage();
 
-    for (const value of ['standard', 'high']) {
+    for (const value of ['standard', 'high', 'ultra']) {
       storage.setItem(VISUAL_QUALITY_STORAGE_KEY, value);
       expect(getVisualQualityTier(storage)).toBe('auto');
     }
+  });
+
+  test('only an explicit high contrast preference carries over as combat dimming', () => {
+    const storage = new MemoryStorage();
+    for (const value of ['high', 'cinematic', 'balanced', 'on', 'off']) {
+      storage.setItem('space-explorer.flightContrast.v1', JSON.stringify(value));
+      expect(dimCombat.get(storage)).toBe(value === 'high' || value === 'on' ? 'on' : 'off');
+    }
+    expect(dimCombat.get(new ThrowingStorage())).toBe('off');
   });
 
   test('ignores malformed and unsupported stored values', () => {

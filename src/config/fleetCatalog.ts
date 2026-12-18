@@ -1,3 +1,4 @@
+import { orbit } from './fleet/orbit.ts';
 import { branches, commander } from './fleet/refits.ts';
 import { sprites } from './fleet/sprites.ts';
 import { worlds } from './worlds.ts';
@@ -30,6 +31,7 @@ export const fleetCatalog = {
   equipment,
   sprites,
   worlds,
+  orbit,
   patrols,
   fittings,
   commanders,

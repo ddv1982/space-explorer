@@ -31,22 +31,18 @@ for (const viewport of [
     await expect(page.getByRole('slider', { name: 'VOICE VOLUME' })).toBeInViewport({ ratio: 1 });
     await expect(tierButton(page, 'Quality', 'AUTO')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Difficulty', 'PILOT')).toHaveAttribute('aria-pressed', 'true');
-    await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toBeInViewport();
-    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText([
-      'PERFORMANCE',
-      'AUTO',
-      'ULTRA',
-    ]);
+    await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
+    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['AUTO', 'LOW']);
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toBeInViewport();
 
     await tierButton(page, 'Difficulty', 'VETERAN').click();
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.gameplayDifficulty.v1'))).toBe('high');
 
-    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'PERFORMANCE').click()]);
+    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'LOW').click()]);
     await waitForScene(page, 'Menu');
     await openMenuSettings(page);
-    await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tierButton(page, 'Quality', 'LOW')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.visualQuality.v1'))).toBe('low');
     expect(new URL(page.url()).searchParams.has('visualQuality')).toBe(false);
 
@@ -210,7 +206,7 @@ test('pause settings persist quality without reloading or leaving the active run
   await expect
     .poll(async () => page.evaluate(() => localStorage.getItem('space-explorer.gameplayDifficulty.v1')))
     .toBe('low');
-  await tierButton(page, 'Quality', 'PERFORMANCE').click();
+  await tierButton(page, 'Quality', 'LOW').click();
   await expect
     .poll(async () => page.evaluate(() => localStorage.getItem('space-explorer.visualQuality.v1')))
     .toBe('low');

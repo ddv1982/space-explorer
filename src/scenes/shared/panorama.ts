@@ -1,4 +1,5 @@
-import { SECTOR_PATHS, type SkyObject } from '@/config/flightPaths';
+import { fleetCatalog } from '@/config/fleetCatalog';
+import { SECTOR_PATHS } from '@/config/flightPaths';
 import Phaser from 'phaser';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getVisualQualityProfile } from '@/config/visualQuality';
@@ -7,21 +8,7 @@ import { createSeededRandom } from '@/utils/seededRandom';
 import { ease } from '@/systems/flight/passage';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
-// Distant traffic uses the existing atlas, never the active pools, collision bodies or gameplay RNG.
-const craft = {
-  ark: ['transit', '0'],
-  hauler: ['transit', '1'],
-  ferry: ['transit', '2'],
-  ice: ['transit', '3'],
-  ore: ['transit', '4'],
-  scaffold: ['frontier', '0'],
-  hulk: ['frontier', '1'],
-  foundry: ['frontier', '2'],
-  dock: ['orbital', '1'],
-  dish: ['orbital', '2'],
-} as const satisfies Record<SkyObject, readonly [string, string]>;
-
-/** Project the same formation on every screen. Wider horizons reveal the trailing ships. */
+/** Project distant traffic from the existing atlas without touching gameplay pools or RNG. */
 export function createPanorama(scene: Phaser.Scene, level: number, seed: number, side: -1 | 1) {
   generateEffectsParticleTextures(scene);
   const [lead, companion, colour] = SECTOR_PATHS[level - 1].traffic;
@@ -29,7 +16,7 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
   const sparse = getVisualQualityProfile().tier === 'low';
   const formation = Array.from({ length: sparse ? 3 : 6 }, (_, i) => {
     const kind = i ? companion : lead;
-    const [texture, frame] = craft[kind];
+    const [texture, frame] = fleetCatalog.orbit.craft[kind];
     const hull = scene.add
       .image(0, 0, texture, frame)
       .setDepth(-15.2)

@@ -16,7 +16,10 @@
   --key-primary: linear-gradient(110deg, #8feaff, #59caee);
   --key-cut: 8px;
   --key-tracking: 0.065em;
-  --key-focus: #19415f;
+  --key-focus: #13445a;
+  --focus-ink: #92f5ff;
+  --focus-bar: linear-gradient(var(--focus-ink) 0 0) 3px center / 3px 55% no-repeat;
+  --deck-fill: linear-gradient(112deg, rgb(15 36 58 / 77%), rgb(7 22 40 / 66%));
   --key-hover: #1d4867;
   --key-edge: #476a85;
   --key-edge-hover: #82e1fa;

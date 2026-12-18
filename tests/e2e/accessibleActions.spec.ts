@@ -79,6 +79,11 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   const checkpoints = page.getByRole('tab', { name: 'CHECKPOINTS' });
   const settings = page.getByRole('tab', { name: 'SETTINGS' });
   await expect(checkpoints).toHaveAttribute('aria-selected', 'true');
+  if (!mobile) {
+    await expect(checkpoints).toBeFocused();
+    await expect(checkpoints).toHaveCSS('outline-style', 'none');
+    await expect(checkpoints).toHaveCSS('background-image', /linear-gradient/);
+  }
   await expect(page.getByRole('button', { name: 'Save to SLOT 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Load SLOT 1' })).toHaveCount(0);
 

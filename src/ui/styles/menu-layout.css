@@ -197,16 +197,18 @@
     grid-area: 1 / 3;
     justify-self: end;
     width: min(100%, 440px);
-    margin: 0;
-    background: radial-gradient(ellipse at center, #020b1eef 30%, transparent 76%);
+    display: grid;
+    justify-items: center;
+    margin: calc((var(--launch-h) - var(--control-size)) / 2) 0 0;
   }
-  .menu-hulls__key.ui-btn {
-    height: var(--launch-h);
+  .menu-hulls__key.ui-btn,
+  .menu-hulls__readout {
+    width: min(100%, clamp(265px, 22cqw, 330px));
   }
   .menu-hulls__readout {
     height: auto;
     min-height: 30px;
-    background: linear-gradient(90deg, transparent, #021126dc 16% 84%, transparent);
+    background: linear-gradient(90deg, transparent, #061427b5 16% 84%, transparent);
   }
   @container layer (max-width: 1139px) {
     .menu__hero {
@@ -225,8 +227,7 @@
   .menu__tools {
     grid-area: 1 / 2;
     width: 100%;
-    height: var(--launch-h);
-    margin: 0;
+    margin: calc((var(--launch-h) - var(--control-size)) / 2) 0 0;
   }
   .menu__chart {
     grid-area: 2 / 1 / auto / span 2;

@@ -55,7 +55,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   await page.reload();
   await waitForScene(page, 'Menu');
   await openMenuSettings(page);
-  await Promise.all([page.waitForEvent('load'), pressControl(tierButton(page, 'Quality', 'PERFORMANCE'))]);
+  await Promise.all([page.waitForEvent('load'), pressControl(tierButton(page, 'Quality', 'LOW'))]);
   await waitForScene(page, 'Menu');
   await openMenuSettings(page);
   await pressControl(tierButton(page, 'Difficulty', 'EXPLORER'));
@@ -115,7 +115,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
   await expect(page.getByRole('button', { name: /^Continue SLOT 1/ })).toBeEnabled();
   await openMenuSettings(page);
   await expect(tierButton(page, 'Difficulty', 'EXPLORER')).toHaveAttribute('aria-pressed', 'true');
-  await expect(tierButton(page, 'Quality', 'PERFORMANCE')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tierButton(page, 'Quality', 'LOW')).toHaveAttribute('aria-pressed', 'true');
   assertNoBrowserErrors();
 });
 

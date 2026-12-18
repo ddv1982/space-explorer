@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Encounter, FlightPath } from '@/config/flightPaths';
@@ -8,15 +9,6 @@ import { createPlanet } from '../shared/orbit';
 
 type Orbit = ReturnType<typeof projectPassage>;
 type Pass = (orbit: Orbit, t: number, alpha: number) => void;
-
-const traffic = {
-  ark: [0, 1, 0.68],
-  convoy: [1, 4, 0.22],
-  terminal: [2, 1, 0.48],
-  glacier: [3, 6, 0.37],
-  crust: [4, 5, 0.42],
-  wreckage: [1, 3, 0.58],
-} as const;
 
 // Reconstruct every pose from distance. Pause, Still, resizes and retries need no clocks or tweens.
 export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: number, left: boolean) {
@@ -114,7 +106,7 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
       };
     }
 
-    const [frame, count, extent] = traffic[kind];
+    const [frame, count, extent] = fleetCatalog.orbit.traffic[kind];
     const pieces = Array.from({ length: count }, (_, i) => {
       const hulk = kind === 'wreckage';
       const body = scene.add

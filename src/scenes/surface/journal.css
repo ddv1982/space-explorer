@@ -127,9 +127,6 @@ dialog.folio {
   color: var(--selected-edge);
   background: var(--selected-fill);
 }
-.ui-layer .folio__list button:focus-visible {
-  outline-offset: -2px;
-}
 .folio__detail {
   background: radial-gradient(ellipse at 18% 50%, #28668542, transparent 58%);
   padding: 10px;

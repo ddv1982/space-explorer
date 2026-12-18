@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getVisualQualityProfile, renderScale } from '@/config/visualQuality';
+import { densityRange, getVisualQualityProfile, renderScale } from '@/config/visualQuality';
 import { runtimePerformanceBudget } from './RuntimePerformanceBudget';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
@@ -13,8 +13,7 @@ const Matrix = Phaser.GameObjects.Components.TransformMatrix;
 export function installRenderResolution(game: Phaser.Game) {
   const { renderer, canvas, scale } = game;
   if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
-  const tier = getVisualQualityProfile().tier;
-  if (tier === 'low') return;
+  if (getVisualQualityProfile().tier === 'low') return;
   const gl = renderer.gl;
   const maxEdge = Math.min(4096, renderer.getMaxTextureSize(), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   const projection = new Matrix();
@@ -24,7 +23,9 @@ export function installRenderResolution(game: Phaser.Game) {
 
   const resize = () => {
     if (renderer.contextLost || !scale.width || !scale.height) return;
-    const density = renderScale(scale, dpr, tier, runtimePerformanceBudget.getSnapshot(), maxEdge);
+    const { base, steps } = densityRange(scale, dpr, maxEdge);
+    runtimePerformanceBudget.fitDensity(steps);
+    const density = renderScale(base, runtimePerformanceBudget.getSnapshot());
     const width = Math.round(scale.width * density),
       height = Math.round(scale.height * density);
     if (canvas.width !== width) canvas.width = width;

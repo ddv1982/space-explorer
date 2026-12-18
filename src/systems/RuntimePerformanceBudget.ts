@@ -2,7 +2,7 @@ import { getVisualQualityProfile } from '@/config/visualQuality';
 
 export interface RuntimePerformanceSnapshot {
   enabled: boolean;
-  headroom: boolean;
+  densitySteps: number;
   pressureLevel: number;
   particleScale: number;
   trailIntervalScale: number;
@@ -26,7 +26,10 @@ const DENSITY_GAP_MS = 18;
 
 export class RuntimePerformanceBudget {
   private pressureLevel = 0;
-  private headroom = false;
+  private densitySteps = 0;
+  private capacity = 0;
+  private densityLimit = 0;
+  private failedSteps = 0;
   private readonly intervals = new Float32Array(SAMPLE_WINDOW);
   private count = 0;
   private frameBudgetMs = 1000 / 60;
@@ -38,6 +41,14 @@ export class RuntimePerformanceBudget {
 
   isEnabled(): boolean {
     return this.enabledResolver();
+  }
+
+  // The renderer supplies the available extra steps when the viewport changes.
+  // Never count a promotion that cannot increase the actual drawing buffer.
+  fitDensity(steps: number) {
+    if (this.capacity === steps) return;
+    this.capacity = this.densityLimit = steps;
+    this.densitySteps = this.failedSteps = this.recoveryWindows = 0;
   }
 
   sampleFrame(deltaMs: number): void {
@@ -60,39 +71,46 @@ export class RuntimePerformanceBudget {
     this.droppedFrameRatio = dropped / SAMPLE_WINDOW;
 
     const sustainedGaps = this.intervals[SAMPLE_WINDOW - Math.ceil(SAMPLE_WINDOW * DEGRADE_RATIO)] > DENSITY_GAP_MS;
+    // A stable 48–50 Hz display can sustain the base profile. Roll back
+    // extra pixels at that cadence, but only shed base detail for missed frames.
+    const missing = this.droppedFrameRatio >= DEGRADE_RATIO;
     if (
-      this.droppedFrameRatio >= DEGRADE_RATIO &&
-      (this.pressureLevel === 0 || sustainedGaps) &&
+      ((missing && !this.pressureLevel) || (sustainedGaps && (missing || this.densitySteps > 0))) &&
       this.pressureLevel < LEVELS.length - 1
     ) {
-      this.pressureLevel += 1;
-      if (this.pressureLevel >= 2) this.headroom = false;
+      this.pressureLevel++;
+      if (this.pressureLevel >= 2 && this.densitySteps) {
+        // Track failures per step, including alternating loads.
+        const bit = 1 << this.densitySteps;
+        if (this.failedSteps & bit) this.densityLimit = this.densitySteps - 1;
+        this.failedSteps |= bit;
+        this.densitySteps = 0;
+      }
       this.recoveryWindows = 0;
       this.emit();
       return;
     }
 
-    const recovered =
-      this.pressureLevel > 1
-        ? this.intervals[SAMPLE_WINDOW - 1 - Math.floor(SAMPLE_WINDOW * RECOVER_RATIO)] <= DENSITY_GAP_MS
-        : this.droppedFrameRatio <= RECOVER_RATIO;
-    if (recovered && (this.pressureLevel > 0 || !this.headroom)) {
-      this.recoveryWindows += 1;
-      if (this.recoveryWindows >= RECOVERY_WINDOWS) {
-        // Only promote beyond the initial density after sustained clean delivery at full effects.
-        if (this.pressureLevel > 0) this.pressureLevel -= 1;
-        else this.headroom = true;
-        this.recoveryWindows = 0;
-        this.emit();
-      }
-    } else {
+    const stable = this.intervals[SAMPLE_WINDOW - 1 - Math.floor(SAMPLE_WINDOW * RECOVER_RATIO)] <= DENSITY_GAP_MS;
+    const reliable = this.droppedFrameRatio <= RECOVER_RATIO;
+    // Restore base detail on a steady slower display. Extra pixels require both.
+    const recovered = this.pressureLevel > 1 ? stable || reliable : reliable && (this.pressureLevel > 0 || stable);
+    if (!recovered) {
       this.recoveryWindows = 0;
+      return;
     }
+    if (!this.pressureLevel && this.densitySteps >= this.densityLimit) return;
+    if (++this.recoveryWindows < RECOVERY_WINDOWS) return;
+    if (this.pressureLevel) this.pressureLevel--;
+    else this.densitySteps++;
+    this.recoveryWindows = 0;
+    this.emit();
   }
 
   reset(): void {
-    const changed = this.pressureLevel !== 0 || this.headroom;
-    this.headroom = false;
+    const changed = this.pressureLevel !== 0 || this.densitySteps !== 0;
+    this.densitySteps = this.failedSteps = 0;
+    this.densityLimit = this.capacity;
     this.pressureLevel = 0;
     this.count = 0;
     this.frameBudgetMs = 1000 / 60;
@@ -112,7 +130,7 @@ export class RuntimePerformanceBudget {
     const level = enabled ? LEVELS[this.pressureLevel] : LEVELS[0];
     return Object.freeze({
       enabled,
-      headroom: enabled && this.headroom,
+      densitySteps: enabled ? this.densitySteps : 0,
       pressureLevel: enabled ? this.pressureLevel : 0,
       ...level,
       sampleCount: this.count,
@@ -124,14 +142,6 @@ export class RuntimePerformanceBudget {
   subscribe(listener: (snapshot: RuntimePerformanceSnapshot) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
-  }
-
-  primeForEnvironment(options: { backingPixelCount: number; reducedMotion: boolean }): void {
-    if (!this.isEnabled() || this.pressureLevel !== 0 || this.count > 0) return;
-    if (options.reducedMotion || options.backingPixelCount > 2_000_000) {
-      this.pressureLevel = 1;
-      this.emit();
-    }
   }
 
   private emit(): void {

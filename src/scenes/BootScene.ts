@@ -35,6 +35,7 @@ export class BootScene extends Phaser.Scene {
         ![data.paths, data.sites, data.crossings, data.planets].every(
           (rows) => Array.isArray(rows) && rows.length === data.levels.length
         ) ||
+        !data.paths.every((path: (typeof SECTOR_PATHS)[number]) => path?.daylight?.length === 3 && path.crossing) ||
         data.story?.chapters?.length !== data.levels.length ||
         !data.story?.opening?.length ||
         !data.fleetCatalog?.branches?.hp ||
@@ -42,6 +43,10 @@ export class BootScene extends Phaser.Scene {
         !data.fleetCatalog.equipment?.Prism ||
         !data.fleetCatalog.sprites?.length ||
         data.fleetCatalog.worlds?.length !== data.levels.length ||
+        !data.fleetCatalog.orbit?.tracks?.horizon ||
+        !data.fleetCatalog.orbit.traffic?.ark ||
+        !data.fleetCatalog.orbit.craft?.ark ||
+        !data.fleetCatalog.orbit.structures?.yard ||
         !data.fleetCatalog.patrols?.wings ||
         !data.fleetCatalog.patrols.calls ||
         !data.fleetCatalog.fittings?.barrage ||

@@ -117,7 +117,7 @@ export class LightingRig {
   ) {
     this.budget = budget;
     scene.lights.enable();
-    scene.lights.setAmbientColor(budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
+    scene.lights.setAmbientColor(budget.lights && budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
     scene.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.handleAddedToScene);
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.syncFollowers);
     for (const child of scene.children.list) this.applyLighting(child as Lightable);
@@ -181,7 +181,7 @@ export class LightingRig {
     for (const registration of this.followers) {
       if (!registration.slot) this.attachFollower(registration);
     }
-    this.scene.lights.setAmbientColor(budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
+    this.scene.lights.setAmbientColor(budget.lights && budget.normalMapLighting ? LIT_AMBIENT : 0xffffff);
   }
 
   destroy(): void {

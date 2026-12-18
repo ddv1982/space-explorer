@@ -6,7 +6,7 @@ import {
   difficultyNames,
   type GameplayDifficultyTier,
 } from '../config/gameplayDifficulty';
-import { flightContrast, qualityNames, type VisualQualityTier } from '../config/visualQuality';
+import { dimCombat, qualityNames, type VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
 import { getBackgroundMotion, setBackgroundMotion, getMotionSettings, setScreenShake } from '../config/motionSettings';
@@ -118,19 +118,19 @@ export function createSettingsForm(config: {
   });
   const quality = createTierSelector({
     label: 'Quality',
-    tiers: ['low', 'auto', 'ultra'],
+    tiers: ['auto', 'low'],
     names: qualityNames,
     value: config.quality,
     onSelect: config.onSelectQuality,
   });
 
   const contrast = createTierSelector({
-    label: 'Flight contrast',
-    tiers: ['cinematic', 'balanced', 'high'],
-    value: flightContrast.get(),
+    label: 'Dim combat background',
+    tiers: ['off', 'on'],
+    value: dimCombat.get(),
     onSelect: (tier) => {
       audioManager.playUi();
-      flightContrast.set(tier);
+      dimCombat.set(tier);
       return true;
     },
   });
@@ -259,7 +259,7 @@ export function createSettingsForm(config: {
       showVolumes(audioManager.getVolumes());
       showAutoFire();
       radio.setValue(radioSetting.get());
-      contrast.setValue(flightContrast.get());
+      contrast.setValue(dimCombat.get());
       background.setValue(getBackgroundMotion());
       screenShake.setValue(getMotionSettings().screenShake ? 'on' : 'off');
     },

@@ -1,3 +1,4 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { CROSSINGS } from '@/config/crossings';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { FlightPath } from '../../config/flightPaths';
@@ -7,17 +8,6 @@ export function ease(t: number) {
   const x = clamp(t);
   return x * x * (3 - 2 * x);
 }
-
-// Perspective from three depths: entering orbit, passing closest, then settling into the boss arena.
-// Sizes are diameters in units of the short edge. Inset measures how much of the world clears the edge.
-const TRACKS = {
-  horizon: { sizes: [1.34, 2.38, 1.98], inset: 0.69, y: 0.75, travel: 0.44 },
-  rings: { sizes: [0.79, 1.28, 1.06], inset: 0.62, y: -0.03, travel: 0.21 },
-  moons: { sizes: [0.55, 0.68, 0.84], inset: 0.59, y: 0.21, travel: 0.19 },
-  orbit: { sizes: [0.83, 1.12, 1.27], inset: 0.7, y: 0.28, travel: 0.28 },
-  eclipse: { sizes: [0.91, 1.2, 1.04], inset: 0.71, y: 0.33, travel: 0.32 },
-  deep: { sizes: [0.4, 0.54, 0.74], inset: 0.53, y: 0.21, travel: 0.19 },
-} as const;
 
 // Project a point moving toward the viewer at a uniform rate along the depth axis.
 export function projectedSize(start: number, end: number, t: number) {
@@ -29,7 +19,7 @@ export function planetOnLeft(path: FlightPath, mirrored: boolean) {
 }
 
 export function projectPassage(path: FlightPath, progress: number, mirrored: boolean, width: number, height: number) {
-  const track = TRACKS[path.track];
+  const track = fleetCatalog.orbit.tracks[path.track];
   const p = clamp(progress);
   const approach = ease(p / path.closest),
     departure = ease((p - path.closest) / (1 - path.closest));
@@ -54,7 +44,9 @@ export function horizonKey(level: number) {
 }
 export function needsHorizon(path: FlightPath, width: number, height: number, limit: number) {
   return (
-    path.track === 'horizon' && limit >= HORIZON_DIAMETER && Math.min(width, height) * TRACKS.horizon.sizes[1] > 1024
+    path.track === 'horizon' &&
+    limit >= HORIZON_DIAMETER &&
+    Math.min(width, height) * fleetCatalog.orbit.tracks.horizon.sizes[1] > 1024
   );
 }
 
