@@ -13,7 +13,7 @@ import {
 } from '../../config/shipSystems';
 import { colorToHexString, mixColor } from '../../utils/colorUtils';
 import { h, liveRegion, mountUiLayer, releaseFocus } from '../../ui/dom';
-import { findArrowFocusIndex, findLinearFocusIndex, findNextPurchasableAfter } from './navigation';
+import { findNextPurchasableAfter } from './navigation';
 import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 
 const UPGRADE_COLORS: Record<UpgradeKey, number> = {
@@ -337,23 +337,9 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   root.style.setProperty('--title-base', colorToHexString(mixColor(0xffffff, accent, 0.45)));
 
   let evaluations = config.evaluations;
-  const purchasable = (): boolean[] => evaluations.map((evaluation) => evaluation.canPurchase);
-  const focusedIndex = (): number => cards.findIndex((card) => card.button === document.activeElement);
-  const focusCard = (index: number): void => cards[index]?.button.focus({ preventScroll: true });
-  const moveFocus = (code: string): boolean => {
-    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    const next = findArrowFocusIndex(code, purchasable(), columns, focusedIndex());
-    if (next === null) return false;
-    focusCard(next);
-    return true;
-  };
-
-  grid.addEventListener('keydown', (event) => {
-    // Holding Enter must not buy rank after rank.
-    if (event.repeat && (event.code === 'Enter' || event.code === 'Space')) event.preventDefault();
-    else if (moveFocus(arrowCode(event.code) ?? event.code)) event.preventDefault();
-  });
-
+  // Keep purchase shortcuts local to the bay. Directional input uses the
+  // same visible rows as other menus, including the full-width last card.
+  navigate(grid);
   const layer = mountUiLayer();
   layer.append(root);
   navigate(root);
@@ -364,7 +350,7 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     refresh(creditsLeft, next, purchased, message) {
       evaluations = next;
       const index = next.findIndex((evaluation) => evaluation.upgrade.key === purchased);
-      const hadFocus = focusedIndex() === index;
+      const hadFocus = cards[index]?.button === document.activeElement;
       cards.forEach((card, cardIndex) => {
         card.refresh(next[cardIndex]);
         card.fit();
@@ -374,7 +360,13 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       if (cards[index]) replay(cards[index].button, 'data-flash');
       status.textContent = message;
       // A card that just capped drops out of the focus order: hand focus to the next one that can buy.
-      if (hadFocus && !next[index].canPurchase) focusCard(findNextPurchasableAfter(purchasable(), index));
+      if (hadFocus && !next[index].canPurchase) {
+        const following = findNextPurchasableAfter(
+          next.map((entry) => entry.canPurchase),
+          index
+        );
+        (cards[following]?.button ?? continueButton).focus();
+      }
     },
     showSystems(systems, hot) {
       if (tune) {
@@ -398,10 +390,12 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       }
     },
     handleUnfocusedKey(code) {
-      if (code !== 'Enter' && code !== 'Space') return moveFocus(arrowCode(code) ?? code);
-      const first = findLinearFocusIndex(purchasable(), -1, 1);
-      focusCard(first);
-      cards[first]?.button.click();
+      const arrow = arrowCode(code);
+      if (!arrow && code !== 'Enter' && code !== 'Space') return false;
+      const available = cards.filter((card) => !card.button.disabled);
+      const first = arrow === 'ArrowLeft' || arrow === 'ArrowUp' ? available[available.length - 1] : available[0];
+      (first?.button ?? continueButton).focus();
+      if (!arrow) first?.button.click();
       return true;
     },
     setInert(inert) {

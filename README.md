@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.1.0](https://img.shields.io/badge/game-v29.1.0-38bdb7)](package.json)
+[![Space Explorer v29.1.1](https://img.shields.io/badge/game-v29.1.1-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -14,7 +14,7 @@ Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phon
 
 ## Your first flight
 
-Press **Enter** on the Command Deck to start a new run or continue your latest checkpoint. Use the arrow keys to browse ships and settings. Confirm a setting with **Enter**. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Stay close until its bar fills. The first rescue in Lumen Gate pays 2,500 points and can grant a shield.
+Press **Enter** on the Command Deck to start a new run or continue your latest checkpoint. Left and Right stay in the current row. Up and Down remember your column across uneven rows. Use **Tab** to move between groups and **Enter** to confirm a setting. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Stay close until its bar fills. The first rescue in Lumen Gate pays 2,500 points and can grant a shield.
 
 | Break through the patrol | Find a quiet moment in orbit |
 |---|---|

@@ -282,3 +282,44 @@ test('keyboard flight from the deck to a charted landing and back @desktop-only'
   await expect(button('Planetary Atlas')).toBeFocused();
   assertNoBrowserErrors();
 });
+
+test('responsive previews follow the focused column across rows and resize @desktop-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await openMenu(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const focused = async (name: RegExp) => {
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  };
+  await page.getByRole('button', { name: 'Fleet hangar' }).press('Enter');
+  await press('ArrowDown');
+  await focused(/^Falcon/i);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.locator('.fleet__list').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    )
+    .toBe(3);
+  await press('ArrowDown');
+  await focused(/^Kestrel-R/i);
+  await press('ArrowRight');
+  await press('ArrowRight');
+  await focused(/^Tempest/i);
+  await expect(page.locator('.fleet__stage')).toHaveAttribute('data-hull', 'tempest');
+  await press('Escape');
+  await expect(page.getByRole('button', { name: 'Fleet hangar' })).toBeFocused();
+  await page.getByRole('button', { name: 'Planetary Atlas' }).press('Enter');
+  await focused(/^Lumen Gate/i);
+  await press('s');
+  await focused(/^Umbral Rook/i);
+  await press('a');
+  await focused(/^Umbral Rook/i);
+  await press('d');
+  await press('w');
+  await focused(/^Mira Shoal/i);
+  await expect(page.getByRole('heading', { name: 'Mira Shoal' })).toBeVisible();
+  assertNoBrowserErrors();
+});

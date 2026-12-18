@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.1] - 2026-12-18
+
+### Menu navigation
+
+- Press Right from Continue to reach Settings on the desktop Command Deck. Left and Right stay on the current row, and vertical moves remember your column across wide buttons.
+- Browse compact hangar and Atlas grids with arrows or WASD. The preview follows the focused ship or planet. Resizing the Command Deck keeps the current dialog open.
+- Stop at the edge of a refit row and skip unavailable upgrades. Tab moves between groups, and browsing settings leaves the chosen value unchanged until confirmation.
+
 ## [29.1.0] - 2026-12-18
 
 ### Flight Controls

@@ -21,7 +21,7 @@ import { startFreshRun, startPreparedRun, startExpedition } from './shared/start
 import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
 import { createRunSeed } from '../systems/runVariation';
 import { rebindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
-import { registerRestartOnResize } from './shared/registerRestartOnResize';
+import { onSceneResize } from './shared/registerRestartOnResize';
 import { resolveDevLevelJump } from './menuScene/devLevelJump';
 import { createMenuHero, placeMenuHero, type MenuHero } from './menuScene/hero';
 import { createMenuVista, type MenuVista } from './menuScene/vista';
@@ -56,8 +56,6 @@ export class MenuScene extends Phaser.Scene {
     audioManager.setMusicIntensity(0.9);
     this.parallax = new ParallaxBackground();
     this.parallax.create(this, 1);
-    // The canvas art (parallax, vista, hero) is sized to the viewport, so a resize rebuilds the scene;
-    // blocked while a Game transition load is in flight so a late ensure COMPLETE is not orphaned.
     const deck = menuActions({
       click: (confirm) => {
         audioManager.init();
@@ -74,12 +72,17 @@ export class MenuScene extends Phaser.Scene {
         return startPreparedRun(this);
       },
     });
-    registerRestartOnResize(this, deck.canRestart);
+    // Keep the live menu, open dialogs and native keyboard focus across breakpoints.
+    onSceneResize(this, deck.canRestart, () => {
+      this.parallax.resize(this.scale.width, this.scale.height);
+      this.vista?.resize();
+      this.placeHero();
+    });
     this.vista = createMenuVista(this);
     this.view = createMenuView(deck.handlers, entry?.focus);
     this.view.refreshSlots(listSaveSlots());
     this.view.setStatus('');
-    this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));
+    this.placeHero();
     this.input.keyboard?.on('keydown-ESC', this.closePanel, this);
     if (!import.meta.env.DEV) this.scheduleSceneWarmup();
     if (import.meta.env.DEV && !this.devLevelJumpConsumed) {
@@ -108,9 +111,12 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** The hero ship flies in the band the HTML layout leaves empty between the title and the launch controls. */
-  private measureHeroBand(slot: HTMLElement) {
+  private placeHero() {
+    if (!this.view) return;
+    this.hero?.destroy();
+    const slot = this.view.heroSlot;
     const maxShipHeight = Number(getComputedStyle(slot).getPropertyValue('--hero-max')) || 230;
-    return placeMenuHero(measureInGame(this, slot), maxShipHeight);
+    this.hero = createMenuHero(this, placeMenuHero(measureInGame(this, slot), maxShipHeight));
   }
 
   private closePanel(): void {
@@ -124,10 +130,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private refreshSaveSlots(message: string, isError = false) {
-    if (this.view?.refreshSlots(listSaveSlots())) {
-      this.hero?.destroy();
-      this.hero = createMenuHero(this, this.measureHeroBand(this.view.heroSlot));
-    }
+    if (this.view?.refreshSlots(listSaveSlots())) this.placeHero();
     this.view?.setStatus(message, isError);
   }
 

@@ -1,3 +1,4 @@
+import { focusTarget } from './focus';
 import { audioManager } from '@/systems/AudioManager';
 
 const directions: Record<string, string> = {
@@ -20,64 +21,70 @@ export function choice(button: HTMLElement, active: boolean, attribute = 'aria-p
   button.setAttribute(attribute, String(active));
 }
 
-export function previewStrip(group: HTMLElement, vertical = false) {
-  group.addEventListener('keydown', (event) => {
-    const code = direction(event);
-    if (!code || vertical !== (code === 'ArrowUp' || code === 'ArrowDown')) return;
-    const items = Array.from(group.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'));
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const step = code === 'ArrowDown' || code === 'ArrowRight' ? 1 : -1;
-    const next = items[(index + step + items.length) % items.length];
-    if (next !== items[index]) {
-      next.focus();
-      next.click();
-      audioManager.playUi('uiMove');
-    }
-  });
+// For choices that require confirmation, keep one Tab stop while browsing.
+// Leaving the row restores the saved selection without applying a preview.
+export function choiceRow(row: HTMLElement) {
+  const buttons = Array.from(row.querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])'));
+  function sync(focus?: EventTarget | null) {
+    const active = focus ?? buttons.find((button) => button.getAttribute('aria-pressed') === 'true') ?? buttons[0];
+    for (const button of buttons) button.tabIndex = button === active ? 0 : -1;
+  }
+  row.addEventListener('focusin', (e) => sync(e.target));
+  row.addEventListener('focusout', () => sync());
+  row.addEventListener('click', () => sync());
+  sync();
 }
 
-// Read layout only on a navigation key. Respect the current breakpoint, hidden
-// panels, disabled actions and native slider controls without per-frame polling.
-export function navigate(root: HTMLElement) {
+function measure(element: HTMLElement) {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { element, x: left + width / 2, y: top + height / 2, height };
+}
+
+// Only preview buttons may activate on a focus move. Purchases, settings and
+// launches always wait for an explicit confirmation.
+export function navigate(root: HTMLElement, previews?: HTMLElement) {
+  let column: number | undefined;
+  let lastX: number | undefined;
+  const reset = () => {
+    column = undefined;
+  };
+  root.addEventListener('focusout', reset);
+  root.addEventListener('pointerdown', reset);
   root.addEventListener('keydown', (event) => {
     const code = direction(event);
     if (!code || event.target instanceof HTMLInputElement) return;
     const from = document.activeElement;
-    if (!from || !root.contains(from)) return;
+    if (!(from instanceof HTMLElement) || !root.contains(from)) return;
     event.preventDefault();
     event.stopPropagation();
-    const horizontal = code === 'ArrowRight' || code === 'ArrowLeft';
-    const sign = code === 'ArrowRight' || code === 'ArrowDown' ? 1 : -1;
-    const a = from.getBoundingClientRect();
-    let best: HTMLElement | undefined;
-    let score = Infinity;
+
+    // Measure on demand so responsive layouts and newly disabled actions take
+    // effect on the next key, without a frame callback or a layout cache.
+    const browsing = previews?.contains(from) ? previews : undefined;
+    const items = [];
     for (const el of root.querySelectorAll<HTMLElement>('button:enabled, input:enabled, summary')) {
-      if (el === from || el.closest('[inert]') || !el.getClientRects().length) continue;
-      const b = el.getBoundingClientRect();
-      if (from === root) {
-        if (el.tabIndex >= 0) {
-          best = el;
-          break;
-        }
-        continue;
-      }
-      const dx = b.left + b.right - a.left - a.right;
-      const dy = b.top + b.bottom - a.top - a.bottom;
-      const forward = sign * (horizontal ? dx : dy);
-      const side = Math.abs(horizontal ? dy : dx);
-      if (forward < 2 || forward < side * 0.35) continue;
-      const distance = forward + side * 2;
-      if (distance < score) {
-        best = el;
-        score = distance;
-      }
+      if (el === from || el.closest('[inert]')) continue;
+      // Return to the selected preview without silently changing ship, tab or world.
+      if (!browsing && previews?.contains(el) && el.tabIndex < 0) continue;
+      const item = measure(el);
+      if (item.height) items.push(item);
     }
-    if (best) {
-      best.focus();
-      audioManager.playUi('uiMove');
+    const origin = measure(from);
+    const vertical = code === 'ArrowUp' || code === 'ArrowDown';
+    const x = origin.x === lastX && column !== undefined ? column : origin.x;
+    const local = browsing ? items.filter((item) => browsing.contains(item.element)) : [];
+    const next =
+      from === root
+        ? items.find((item) => item.element.tabIndex >= 0)
+        : (focusTarget(origin, local, code, x) ?? focusTarget(origin, items, code, x));
+    if (!next) return;
+    next.element.focus();
+    if (browsing?.contains(next.element)) next.element.click();
+    // focusout resets the anchor on Tab, dismissal and horizontal moves.
+    if (vertical && from !== root) {
+      column = x;
+      lastX = next.x;
     }
+    audioManager.playUi('uiMove');
   });
 }

@@ -416,6 +416,18 @@ test('leaving the refit bay autosaves the run, picks included, until the run end
   const autosave = page.getByRole('button', { name: /^Continue AUTOSAVE/ });
   await expect(autosave).toBeVisible();
   await expect(autosave).toContainText('Sector 6');
+  // A wide Continue spans both shortcuts. Going back down should remember the column.
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: /Saved flights/i })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await expect(autosave).toBeFocused();
+  await page.keyboard.press('s');
+  await expect(page.getByRole('button', { name: 'NEW RUN' })).toBeFocused();
+  await page.keyboard.press('w');
+  await page.keyboard.press('d');
+  if (isMobile) await expect(autosave).toBeFocused();
+  else await expect(page.getByRole('button', { name: 'SETTINGS' })).toBeFocused();
   const labels = await page
     .locator('.menu__tools .ui-btn, .menu-hulls__key, .menu__options .ui-btn')
     .evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).color));

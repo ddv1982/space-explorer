@@ -1,4 +1,4 @@
-import { choice, navigate, previewStrip } from '@/ui/navigation';
+import { choice, choiceRow, navigate } from '@/ui/navigation';
 import { hints } from '@/config/fieldGuide';
 import { plateUrl } from './plates';
 import { openJournal } from './journal';
@@ -37,6 +37,7 @@ function records(snapshot: Atlas, local: HTMLElement) {
     palette.append(button);
   });
   repaint();
+  choiceRow(palette);
   const worlds = all.length;
   return h(
     'details',
@@ -215,8 +216,7 @@ export function planetaryAtlas(
   );
   layer.append(panel);
   select(focus - 1);
-  previewStrip(strip);
-  navigate(panel);
+  navigate(panel, strip);
   (strip.children[selected] as HTMLElement).focus({ preventScroll: true });
   const escape = (event: KeyboardEvent) => {
     if (event.code === 'Escape' && !layer.querySelector('dialog[open]')) exit();

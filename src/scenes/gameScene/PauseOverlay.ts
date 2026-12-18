@@ -1,4 +1,4 @@
-import { choice, navigate, previewStrip } from '@/ui/navigation';
+import { choice, navigate } from '@/ui/navigation';
 import type Phaser from 'phaser';
 import { getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { getPlayerState } from '@/systems/PlayerState';
@@ -195,8 +195,7 @@ export class PauseOverlay {
       this.hint
     );
     layer.append(h('div', { className: 'pause' }, this.panel));
-    previewStrip(tabStrip);
-    navigate(this.panel);
+    navigate(this.panel, tabStrip);
     this.layer = layer;
     this.applyState();
     return this;

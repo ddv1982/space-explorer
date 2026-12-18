@@ -147,14 +147,19 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
 }
 
 export function createMenuOrbit(scene: Phaser.Scene) {
-  const { width, height } = scene.scale;
-  const wide = width >= 900 && height >= 560;
-  const d = wide ? Math.min(width * 0.52, height * 0.88) : Math.min(width, height) * 0.81;
-  const x = width * (wide ? 0.858 : 0.91),
-    y = height * (wide ? 0.395 : 0.31);
   const planet = createPlanet(scene, MENU_PLANETS[0], -18.6);
-  planet?.(x, y, d, 0xffffff, 1, 0);
-  createPlanet(scene, MENU_PLANETS[1], -18.2)?.(x - d * 0.29, y + d * 0.44, d * 0.16, 0xffffff);
-  createSunlight(scene, getPlanetIntermissionProfile(MENU_PLANETS[0]).light, false).update(x, y, d, 0.9);
-  return (delta: number) => planet?.advance(delta);
+  const moon = createPlanet(scene, MENU_PLANETS[1], -18.2);
+  const light = createSunlight(scene, getPlanetIntermissionProfile(MENU_PLANETS[0]).light, false);
+  function resize() {
+    const { width, height } = scene.scale;
+    const wide = width >= 900 && height >= 560;
+    const d = wide ? Math.min(width * 0.52, height * 0.88) : Math.min(width, height) * 0.81;
+    const x = width * (wide ? 0.858 : 0.91),
+      y = height * (wide ? 0.395 : 0.31);
+    planet?.(x, y, d, 0xffffff, 1, 0);
+    moon?.(x - d * 0.29, y + d * 0.44, d * 0.16, 0xffffff);
+    light.update(x, y, d, 0.9);
+  }
+  resize();
+  return { resize, update: (delta: number) => planet?.advance(delta) };
 }
