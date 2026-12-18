@@ -8,7 +8,7 @@ import { openFleet } from '@/ui/fleet';
 import { getShipHull, isShipHullUnlocked } from '@/config/shipHulls';
 import { recoveredDrive } from '@/systems/expedition/rewards';
 import { advanceToNextLevel, persistCampaignAutosave } from '@/systems/expedition/progression';
-import { createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
+import { offerSpecialisation, createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import Phaser from 'phaser';
@@ -16,7 +16,7 @@ import Phaser from 'phaser';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createRunVariation } from '@/systems/runVariation';
 import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
-import { evaluateUpgrades, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
+import { refitOptions, type UpgradeEvaluation, type UpgradeKey } from '@/config/UpgradesConfig';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, setPlayerState, getAvailableCredits, type PlayerStateData } from '@/systems/PlayerState';
 import { isTouchMobileDevice } from '@/utils/device';
@@ -107,6 +107,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
         this.dialog = openFleet({
           active: getShipHull(this.state.hull),
           refit: this.state,
+          hot: this.drivePick,
           equip: (ship, discipline) => {
             if (!isShipHullUnlocked(ship.id)) return false;
             if (this.state.level === 2 && ship.id !== getShipHull(this.state.hull).id)
@@ -219,11 +220,12 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   }
 
   private evaluate(): UpgradeEvaluation[] {
-    return evaluateUpgrades(
+    return refitOptions(
       this.state.level,
       getAvailableCredits(this.state),
       this.state.upgrades,
-      getGameplayDifficultyTier()
+      getGameplayDifficultyTier(),
+      this.state.branches
     );
   }
 
@@ -262,18 +264,28 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     const evaluation = this.evaluate().find((entry) => entry.upgrade.key === upgradeKey);
     if (this.transitioning || !evaluation?.canPurchase) return;
 
+    if (evaluation.branch) {
+      this.view?.setInert(true);
+      this.dialog = offerSpecialisation(evaluation, (part) => {
+        this.closeDialog();
+        this.view?.setInert(false);
+        if (!part) return;
+        this.state.branches = { ...this.state.branches, [upgradeKey]: part.id };
+        this.install(evaluation, part.name + ' installed.');
+      });
+      return;
+    }
+    const rank = ++this.state.upgrades[upgradeKey];
+    this.install(evaluation, `${evaluation.upgrade.name} upgraded to level ${rank}.`);
+  }
+
+  private install(evaluation: UpgradeEvaluation, message: string) {
     this.state.creditsSpent += evaluation.cost;
-    this.state.upgrades[upgradeKey] += 1;
     this.hangar?.install();
     setPlayerState(this.registry, this.state);
     audioManager.playUi('uiConfirm');
     const credits = getAvailableCredits(this.state);
-    this.view?.refresh(
-      credits,
-      this.evaluate(),
-      upgradeKey,
-      `${evaluation.upgrade.name} upgraded to level ${this.state.upgrades[upgradeKey]}. ${credits} credits remaining.`
-    );
+    this.view?.refresh(credits, this.evaluate(), evaluation.upgrade.key, `${message} ${credits} credits remaining.`);
   }
 
   private async transition(key: 'Game' | 'Surface') {

@@ -1,7 +1,11 @@
 import { readAtlas } from '@/config/atlas';
 import { journalGoals, worlds } from '@/config/discoveries';
 import { disciplines, isShipHullUnlocked, listShipHulls, type Discipline, type ShipHullSpec } from '@/config/shipHulls';
-import { liveries, mastery, paintHull, paintAvailable } from '@/config/mastery';
+import { fleetCatalog } from '@/config/fleetCatalog';
+import { getMainGunProfile, SPECIAL_GUN_CHARGE } from '@/config/shipSystems';
+import { getPlayerFireRate, getPlayerMaxHp, type PlayerStateData } from '@/systems/PlayerState';
+import { launchShields } from '@/systems/expedition/rewards';
+import { liveries, mastery, paintHull, paintAvailable, rankName, commanderRank } from '@/config/mastery';
 import { PLAYER_CONFIG } from '@/config/playerConfig';
 import { shipyardAssetUrl } from '@/config/shipyardSprites';
 import { h, mountUiLayer } from './dom';
@@ -9,7 +13,8 @@ import { getBackgroundMotion } from '@/config/motionSettings';
 
 interface FleetOptions {
   active: ShipHullSpec;
-  refit?: { discipline?: Discipline };
+  refit?: PlayerStateData;
+  hot?: boolean;
   equip: (hull: ShipHullSpec, discipline?: Discipline) => boolean;
   close: () => void;
 }
@@ -54,7 +59,7 @@ export function openFleet(options: FleetOptions) {
   function preview(hull: ShipHullSpec) {
     detail.scrollTop = 0;
     const unlocked = isShipHullUnlocked(hull.id);
-    const { count, paint } = mastery(hull.id);
+    const { count, paint, variant } = mastery(hull.id);
     cards.forEach((card, i) => card.setAttribute('aria-pressed', String(roster[i] === hull)));
     // Keep the roster frame on screen until this particular preview is ready.
     const sprite = view(hull);
@@ -65,45 +70,82 @@ export function openFleet(options: FleetOptions) {
     for (let i = 0; i < 6; i++) bay.append(h('i', { 'aria-hidden': 'true' }));
     bay.dataset.hull = hull.id;
     bay.toggleAttribute('data-locked', !unlocked);
-    const demo = button('▶  Demo · ' + hull.ability, () => {
+    const demo = button('', () => {
       bay.classList.remove('demo');
       void bay.offsetWidth;
       bay.classList.add('demo');
     });
     const stats = h('div', { className: 'fleet__stats' });
     const active = options.active;
-    const rate = (spec: ShipHullSpec) => Number((1000 / (PLAYER_CONFIG.baseFireRate * spec.cadence)).toFixed(1));
-    for (const [label, value, baseline] of [
-      ['Hull', PLAYER_CONFIG.baseMaxHp + hull.hpDelta, PLAYER_CONFIG.baseMaxHp + active.hpDelta],
-      ['Shield', hull.startingShields, active.startingShields],
-      ['Speed', hull.flight.maxSpeed, active.flight.maxSpeed],
-      ['Shots/s', rate(hull), rate(active)],
-    ] as const) {
-      const diff = Number((value - baseline).toFixed(1));
-      const change = diff
-        ? h(
-            'span',
-            {
-              className: 'fleet__delta',
-              'aria-label': (diff > 0 ? 'plus ' : 'minus ') + Math.abs(diff) + ' versus ' + active.name,
-            },
-            (diff > 0 ? '+' : '') + diff
-          )
-        : null;
-      stats.append(
-        h(
-          'div',
-          {},
-          h('small', {}, label),
-          h('strong', {}, label === 'Shots/s' ? value.toFixed(1) : String(value), change)
-        )
-      );
+    const state = options.refit;
+    const armed = state && state.level + 1 >= SPECIAL_GUN_CHARGE.fromLevel;
+    function values(spec: ShipHullSpec, focus?: Discipline) {
+      const gun = armed ? spec.homeGun : null;
+      const rate = state ? getPlayerFireRate({ ...state, hotLaunch: options.hot }) : PLAYER_CONFIG.baseFireRate;
+      return [
+        state ? getPlayerMaxHp({ ...state, hull: spec.id }) : PLAYER_CONFIG.baseMaxHp + spec.hpDelta,
+        state ? launchShields({ ...state, hull: spec.id, discipline: focus }) : spec.startingShields,
+        Math.round(spec.flight.maxSpeed * (focus === 'flight' ? 1.12 : 1)),
+        Number((1000 / (rate * spec.cadence * getMainGunProfile(gun).cooldownScale)).toFixed(1)),
+      ];
     }
+    const baseline = values(active, state?.discipline);
+    function refreshStats() {
+      stats.replaceChildren();
+      const current = values(hull, discipline);
+      ['Hull', 'Shield', 'Speed', 'Volleys/s'].forEach((label, i) => {
+        const value = current[i],
+          diff = Number((value - baseline[i]).toFixed(1));
+        const change = diff
+          ? h(
+              'span',
+              {
+                className: 'fleet__delta',
+                'aria-label': (diff > 0 ? 'plus ' : 'minus ') + Math.abs(diff) + ' versus ' + active.name,
+              },
+              (diff > 0 ? '+' : '') + diff
+            )
+          : null;
+        stats.append(
+          h('div', {}, h('small', {}, label), h('strong', {}, i === 3 ? value.toFixed(1) : String(value), change))
+        );
+      });
+    }
+    refreshStats();
+    let alternate = !!variant;
+    const { name: altName, description: altDescription } = fleetCatalog.commander[hull.id];
+    const ability = h('div', { className: 'fleet__ability' });
+    const description = h('p');
+    function previewAbility() {
+      description.textContent = alternate ? altDescription : hull.description;
+      demo.textContent = '▶  Demo · ' + (alternate ? altName : hull.ability);
+      bay.toggleAttribute('data-alternate', alternate);
+    }
+    if (unlocked && count >= commanderRank) {
+      const controls = h('div', { className: 'fleet__choices', role: 'group', 'aria-label': 'Signature' });
+      for (const [i, name] of [hull.ability, altName].entries()) {
+        const choice = button(name, () => {
+          alternate = !!i;
+          for (const [index, b] of Array.from(controls.children).entries())
+            b.setAttribute('aria-pressed', String(index === i));
+          previewAbility();
+        });
+        choice.setAttribute('aria-pressed', String(!!i === alternate));
+        controls.append(choice);
+      }
+      ability.append(controls);
+    }
+    ability.append(description);
+    previewAbility();
     const record = h(
       'p',
       { className: 'fleet__record', role: 'status' },
       unlocked
-        ? (count >= 7 ? 'Ace' : count >= 3 ? 'Pathfinder' : 'Mastery') + ' · ' + count + ' sectors'
+        ? rankName(count) +
+            ' · ' +
+            count +
+            '/14' +
+            (count >= 7 && count < commanderRank ? ' · Signature at ' + commanderRank : '')
         : hull.unlockHint
     );
     let scheme = paint;
@@ -119,7 +161,7 @@ export function openFleet(options: FleetOptions) {
           : i === 3
             ? 'Collect all ' + worlds + ' planetary memories'
             : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
-      key.hidden = i >= 3 && key.disabled;
+      key.hidden = (i === 3 || i === 4) && key.disabled;
       return key;
     });
     function repaint() {
@@ -129,7 +171,7 @@ export function openFleet(options: FleetOptions) {
     repaint();
     const equip = button(!unlocked ? 'Locked' : options.refit ? 'Prepare ship' : 'Select ship', () => {
       if (!isShipHullUnlocked(hull.id)) return;
-      paintHull(hull.id, scheme);
+      paintHull(hull.id, scheme, alternate);
       if (options.equip(hull, discipline)) options.close();
     });
     equip.classList.add('ui-btn--primary');
@@ -140,6 +182,7 @@ export function openFleet(options: FleetOptions) {
       for (const id of Object.keys(disciplines) as Discipline[]) {
         const key = button(id, () => {
           discipline = id;
+          refreshStats();
           refresh();
         });
         key.dataset.focus = id;
@@ -162,10 +205,10 @@ export function openFleet(options: FleetOptions) {
           'div',
           { className: 'fleet__title' },
           h('h3', {}, hull.name),
-          h('small', {}, hull.role + '  /  ' + hull.homeGun)
+          h('small', {}, hull.role + '  /  ' + (armed ? '' : 'Standard → ') + hull.homeGun)
         ),
         stats,
-        h('p', { className: 'fleet__ability' }, hull.description),
+        ability,
         record,
         unlocked &&
           h(

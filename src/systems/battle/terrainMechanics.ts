@@ -1,3 +1,4 @@
+import { surveysFound } from '@/config/expedition';
 import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Bullet } from '@/entities/Bullet';
@@ -165,7 +166,13 @@ function updateCalfRescue(
     s.scoreManager.addScore(600);
     s.effectsManager.createSurgePulse(x, y);
     clearShots(incoming, obj, 260);
-    createShipLabel(s.scene, x, y, 'LEVIATHAN FREE +600', '#7fffe8');
+    createShipLabel(
+      s.scene,
+      x,
+      y,
+      surveysFound(s.director.freed) === 1 ? 'CALF FREE 1/2 · +600' : 'FAMILY WILL RETURN · +600',
+      '#7fffe8'
+    );
     state.startled = state.elapsed;
     break;
   }

@@ -107,7 +107,7 @@ test('retry resets a loaded run while preserving checkpoints and settings', asyn
     Object.fromEntries(Object.entries(localStorage))
   );
   expect(storedAfter).toEqual(storedBefore);
-  expect(JSON.parse(personalBest)).toEqual({ low: 9500, normal: 0, high: 0, nightmare: 0 });
+  expect(JSON.parse(personalBest)).toEqual({ low: 9500, normal: 0, high: 0, elite: 0, nightmare: 0 });
   await gameOver(page);
   await expect(gameOverRegion(page).getByRole('status')).toContainText('Final score 0. Reached level 1.');
   await activate(page, 'MENU');

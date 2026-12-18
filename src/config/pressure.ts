@@ -1,6 +1,6 @@
 import type { PlayerUpgradeLevels } from './UpgradesConfig';
 import type { BossAttackConfig, BossConfig, BossShotPattern, LevelConfig } from './LevelsConfig';
-import { getGameplayDifficultyTier, type GameplayDifficultyTier } from './gameplayDifficulty';
+import { difficultyRules, getGameplayDifficultyTier, type GameplayDifficultyTier } from './gameplayDifficulty';
 
 // Measured once on launch. Concentrate the extra pressure on active sections,
 // without changing damage, enemy health, reaction windows or attack patterns.
@@ -98,8 +98,7 @@ export function tuneSector(
 ): LevelConfig {
   if (tier === 'low') return config;
 
-  const tierOffset = tier === 'nightmare' ? 0.21 : tier === 'high' ? 0.12 : 0.045;
-  const intensity = Math.min(0.32, level * 0.012 + tierOffset);
+  const intensity = Math.min(tier === 'elite' ? 0.304 : 0.32, level * 0.012 + difficultyRules[tier].pressure);
 
   const sections = config.sections.map((section) => {
     if (section.phase === 'intro' || section.phase === 'boss-approach') return section;

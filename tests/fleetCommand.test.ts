@@ -10,7 +10,7 @@ import {
 } from '../src/systems/PlayerState';
 import { finishRun } from '../src/systems/expedition/records';
 import { finishCrossing, advanceToNextLevel } from '../src/systems/expedition/progression';
-import { mastery, paintHull } from '../src/config/mastery';
+import { earnSector, mastery, paintHull } from '../src/config/mastery';
 import { SignatureMeter } from '../src/systems/SignatureMeter';
 import { tuneSector } from '../src/config/pressure';
 import { LEVELS } from '../src/config/levels/registry';
@@ -59,6 +59,30 @@ test('hull unlocks require campaign events, mastery counts unique sectors and re
   finishRun(noteRunDifficulty(registry, 'nightmare'), 200, true);
   expect(isShipHullUnlocked('eclipse')).toBe(true);
   expect(getPlayerState(registry).discipline).toBeUndefined();
+});
+
+test('Commander and Legend use distinct sectors on the selected hull', () => {
+  for (let i = 1; i <= 9; i++) earnSector('bastion', i);
+  earnSector('bastion', 9);
+  paintHull('bastion', 0, true);
+  expect(mastery('bastion').variant).toBeUndefined();
+  earnSector('bastion', 10);
+  paintHull('bastion', 0, true);
+  paintHull('bastion', 5);
+  expect(mastery('bastion')).toEqual({ count: 10, paint: 0, variant: true });
+  for (let i = 11; i <= 14; i++) earnSector('bastion', i);
+  paintHull('bastion', 5);
+  expect(mastery('bastion')).toEqual({ count: 14, paint: 5, variant: true });
+});
+
+test('checkpoints reject unearned and mismatched parts and keep challenge flights stock', () => {
+  const data = {
+    upgrades: { damage: 4, hp: 3, shield: 3 },
+    branches: { hp: 'armor', damage: 'burst', shield: 'reflect' },
+  };
+  expect(normalizePersistedPlayerState(data).branches).toEqual({ shield: 'reflect' });
+  for (const mode of ['daily', 'frontier'])
+    expect(normalizePersistedPlayerState({ ...data, voyage: { mode, leg: 1, seed: 77 } }).branches).toBeUndefined();
 });
 
 test('difficulty changes leave authored formations and earlier runs untouched', () => {

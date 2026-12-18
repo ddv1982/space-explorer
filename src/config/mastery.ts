@@ -10,16 +10,31 @@ export const liveries = [
   { name: 'Solstice', sectors: 7, tint: 0xffac69 },
   { name: 'Aurora', sectors: 0, tint: 0xd9a0ff },
   { name: 'Dawn', sectors: 0, tint: 0xff89ad },
+  { name: 'Legend', sectors: 14, tint: 0xffe6a3 },
 ] as const;
+
+export const commanderRank = 10;
+export function rankName(count: number) {
+  return count >= 14
+    ? 'Legend'
+    : count >= commanderRank
+      ? 'Commander'
+      : count >= 7
+        ? 'Ace'
+        : count >= 3
+          ? 'Pathfinder'
+          : 'Mastery';
+}
 
 const SECTOR_BITMASK = 0x3fff;
 const masteryStores = new Map<ShipHullId, ReturnType<typeof createMasteryStore>>();
 
 function createMasteryStore(hullId: ShipHullId) {
   return createStoredPreference('space-explorer.mastery.v1.' + hullId, (raw) => {
-    const { sectors, paint } = storedRecord(raw);
+    const { sectors, paint, variant } = storedRecord(raw);
     return {
       sectors: typeof sectors === 'number' && Number.isInteger(sectors) && sectors > 0 ? sectors & SECTOR_BITMASK : 0,
+      variant: variant === true,
       paint: typeof paint === 'number' && liveries[paint] ? paint : 0,
     };
   });
@@ -40,7 +55,7 @@ function readMastery(id: ShipHullId) {
   const current = store.reload((local, saved, unsaved) => {
     const sectors = local.sectors | saved.sectors;
     changed = sectors !== saved.sectors || unsaved;
-    return { sectors, paint: unsaved ? local.paint : saved.paint };
+    return { ...(unsaved ? local : saved), sectors };
   });
   if (changed) store.set(current);
   return current;
@@ -60,9 +75,13 @@ export function paintAvailable(index: number, count: number, progress?: Atlas) {
 
 // A sector counts once per hull, including when a checkpoint is replayed.
 export function mastery(hullId: ShipHullId) {
-  const { sectors, paint: paintIndex } = readMastery(hullId);
+  const { sectors, paint: paintIndex, variant } = readMastery(hullId);
   const count = surveysFound(sectors);
-  return { count, paint: paintAvailable(paintIndex, count) ? paintIndex : 0 };
+  return {
+    count,
+    ...(count >= commanderRank && variant ? { variant: true } : {}),
+    paint: paintAvailable(paintIndex, count) ? paintIndex : 0,
+  };
 }
 
 export function earnSector(hullId: ShipHullId, level: number): void {
@@ -70,11 +89,12 @@ export function earnSector(hullId: ShipHullId, level: number): void {
   getMasteryStore(hullId).set({ ...current, sectors: current.sectors | (1 << (level - 1)) });
 }
 
-export function paintHull(hullId: ShipHullId, paintIndex: number): void {
+export function paintHull(hullId: ShipHullId, paintIndex: number, variant?: boolean): void {
   const livery = liveries[paintIndex];
-  if (!livery || !paintAvailable(paintIndex, mastery(hullId).count)) return;
+  const { count } = mastery(hullId);
+  if (!livery || !paintAvailable(paintIndex, count)) return;
   const store = getMasteryStore(hullId);
-  store.set({ ...store.get(), paint: paintIndex });
+  store.set({ ...store.get(), paint: paintIndex, variant: count >= commanderRank && (variant ?? store.get().variant) });
 }
 
 export function hullTint(hullId: ShipHullId, gilded = false): number {

@@ -358,8 +358,16 @@ export class Boss extends EnemyBase {
     this.tintController.flashPhaseChange();
   }
 
+  private get exchangeCycle() {
+    return this.getGameplayTime() / 7200;
+  }
+
+  get exchangeCue() {
+    return Math.max(0, (this.exchangeCycle % 1) * 6 - 5);
+  }
+
   private get exchanging() {
-    return Math.floor(this.getGameplayTime() / 7200) % 2 === 1;
+    return Math.floor(this.exchangeCycle) % 2 === 1;
   }
 
   private fireAttack(attack: BossAttackConfig, time: number): void {

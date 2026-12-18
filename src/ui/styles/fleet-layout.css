@@ -247,10 +247,9 @@
     grid-column: 2;
   }
   .fleet__detail:has(.fleet__focus) .fleet__record {
-    grid-row: 1;
-    align-self: start;
-    justify-self: end;
-    font-size: 12px;
+    grid-row: 6;
+    justify-self: start;
+    font-size: 13px;
   }
   .fleet__choices {
     gap: 4px;
@@ -312,11 +311,6 @@
   }
   .fleet__spec .fleet__record {
     font-size: 13px;
-  }
-  .fleet__detail:has(.fleet__focus) .fleet__record {
-    grid-row: 6;
-    grid-column: 2;
-    justify-self: start;
   }
 }
 

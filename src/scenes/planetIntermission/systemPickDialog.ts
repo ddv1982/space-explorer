@@ -1,3 +1,5 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
+import type { UpgradeEvaluation } from '@/config/UpgradesConfig';
 import {
   getSystemResonance,
   setShipSystem,
@@ -53,12 +55,29 @@ export function offerDrive(onPick: (hot: boolean) => void, hot = false, trial = 
   );
 }
 
+export function offerSpecialisation(offer: UpgradeEvaluation, done: (part?: { id: string; name: string }) => void) {
+  const parts = fleetCatalog.branches[offer.upgrade.key];
+  const current = offer.branch?.selected;
+  const caption = offer.cost
+    ? `CHOOSE ONE · ${offer.cost} CR · FREE SWAPS AFTER PURCHASE`
+    : 'SWAP SPECIALISATION · FREE';
+  return choose(
+    [...parts, { id: 'back', name: 'Back', description: 'Keep your current build.' }],
+    current ?? null,
+    (id) => done(id === current ? undefined : parts.find((part) => part.id === id)),
+    caption,
+    offer.upgrade.name,
+    () => done()
+  );
+}
+
 function choose<T extends string>(
   choices: readonly { id: T; name: string; description: string; resonance?: SystemResonance | null }[],
   current: T | null,
   onPick: (id: T) => void,
   caption: string,
-  title: string
+  title: string,
+  cancel?: () => void
 ) {
   const options = choices.map((option) => {
     const description = h('span', { className: 'pick__detail', id: `pick-${option.id}-detail` }, option.description);
@@ -110,11 +129,12 @@ function choose<T extends string>(
   // Arrow keys and Tab cycle through the options and never leave the dialog; Enter and Space
   // pick the focused one natively.
   modal.addEventListener('keydown', (event) => {
-    if (event.code === 'Escape' && current) {
+    if (event.code === 'Escape' && (current || cancel)) {
       // Handled here: the bay behind must not also read Escape as "carry on".
       event.preventDefault();
       event.stopPropagation();
-      onPick(current);
+      if (cancel) cancel();
+      else if (current) onPick(current);
       return;
     }
     const forward =

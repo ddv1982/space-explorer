@@ -1,3 +1,4 @@
+import type { Branches } from '@/config/UpgradesConfig';
 import type { BulletBehaviour, BulletTargetFinder } from '../entities/Bullet';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import {
@@ -19,6 +20,7 @@ export interface MainGunVolley {
   /** Null fires the standard bolt (sectors 1-2). */
   gun: MainGunId | null;
   systems: ShipSystems;
+  branches?: Branches;
   /** Counts volleys since the run began, so the Wingman fires on every Nth. */
   volleyIndex: number;
   chainMultiplier?: number;
@@ -48,10 +50,17 @@ function rotate(direction: Point, degrees: number): Point {
 /** Fires one volley of the current main gun, plus the Wingman's shot when it is due. */
 export function fireMainGunVolley(volley: MainGunVolley): void {
   const profile = getMainGunProfile(volley.gun);
+  const piercing = volley.branches?.damage === 'pierce';
+  const charged = volley.branches?.fireRate === 'burst' && volley.volleyIndex % 5 === 0;
+  // Reward a precise lance hit on large hulls. Scatter retains all three
+  // pellets against groups, with less burst when the same boss catches them.
+  const scale = profile.bossScale ?? 1;
   const behaviour: BulletBehaviour | undefined =
-    profile.pierce || profile.seekDegreesPerSecond > 0
+    volley.gun || piercing || charged
       ? {
-          pierce: profile.pierce,
+          pierce: profile.pierce || piercing,
+          charged,
+          bossScale: scale * (piercing ? 1.15 : 1),
           seekDegreesPerSecond: profile.seekDegreesPerSecond,
           findTarget: profile.seekDegreesPerSecond > 0 ? volley.findTarget : undefined,
         }

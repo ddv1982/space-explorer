@@ -25,6 +25,7 @@ import { resolveSectionMusicIntensity } from '@/systems/sectionIdentity';
 const MUSIC_INTENSITY_UPDATE_THRESHOLD = 0.01;
 
 interface FrameSystems {
+  branches?: MainGunVolley['branches'];
   updateTactics(time: number, delta: number, duel: boolean): boolean;
   updateRoute(delta: number): Flyby | undefined;
   inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
@@ -168,6 +169,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
     volleyIndex += 1;
     fireMainGunVolley({
+      branches: delegate.branches,
       gun,
       systems,
       volleyIndex,

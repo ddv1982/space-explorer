@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { LevelConfig } from '../config/LevelsConfig';
+import type { BossPhaseConfig, LevelConfig } from '../config/LevelsConfig';
 import { colorToHexString, mixColor } from '../utils/colorUtils';
 import { getMainGunProfile, type MainGunId } from '../config/shipSystems';
 import { NEON_TEXT } from '../ui/neonTheme';
@@ -36,6 +36,7 @@ export class HUD {
   private announcementTweens!: HudAnnouncementTweens;
   private accentColor = DEFAULT_ACCENT;
   private bossVisible = false;
+  private phases?: readonly BossPhaseConfig[];
   private bossName = '';
   private currentHp: number | null = null;
   private currentMaxHp: number | null = null;
@@ -55,6 +56,7 @@ export class HUD {
 
   create(scene: Phaser.Scene, levelConfig?: LevelConfig): void {
     this.scene = scene;
+    this.phases = levelConfig?.boss?.phases;
     this.currentHp = null;
     this.currentMaxHp = null;
     this.currentLives = null;
@@ -141,8 +143,11 @@ export class HUD {
     this.bossVisible = true;
     this.widgets.bossNameText.setVisible(true);
     this.bossName = name.toUpperCase();
-    this.widgets.bossNameText.setText(this.bossName);
-    this.fitBossName();
+    if (this.phases?.[0]?.title) this.showBossPhaseAnnouncement(1);
+    else {
+      this.widgets.bossNameText.setText(this.bossName);
+      this.fitBossName();
+    }
     updateBossBarSprites(this.widgets.sprites, true, this.currentBossHp, this.currentBossMaxHp, this.layout);
   }
 
@@ -176,7 +181,7 @@ export class HUD {
     if (this.currentHp !== hp || this.currentMaxHp !== maxHp) {
       this.currentHp = hp;
       this.currentMaxHp = maxHp;
-      this.widgets.hpText.setText(`${hp}/${maxHp}`);
+      this.widgets.hpText.setText(`${Math.round(hp * 100) / 100}/${maxHp}`);
       updateHullSprites(this.widgets.sprites, hp, maxHp, this.layout);
     }
 
@@ -269,7 +274,10 @@ export class HUD {
   }
 
   showBossPhaseAnnouncement(phase: number): void {
-    this.widgets.bossNameText.setText(this.bossName + '  /  PHASE ' + phase);
+    const title = this.phases?.[phase - 1]?.title;
+    this.widgets.bossNameText.setText(
+      this.bossName + '  /  ' + (title ? phase + ' · ' + title.toUpperCase() : 'PHASE ' + phase)
+    );
     this.fitBossName();
   }
 

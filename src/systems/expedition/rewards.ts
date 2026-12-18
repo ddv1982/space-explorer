@@ -1,5 +1,12 @@
+import { getShipHull } from '@/config/shipHulls';
 import { hasSurvey, surveyBit } from '@/config/expedition';
-import { updatePlayerState, setRunSummary, type PlayerStateRegistry, type PlayerStateData } from '../PlayerState';
+import {
+  MAX_CURRENT_SHIELDS,
+  updatePlayerState,
+  setRunSummary,
+  type PlayerStateRegistry,
+  type PlayerStateData,
+} from '../PlayerState';
 
 type Crossing = Pick<PlayerStateData, 'level' | 'passages'>;
 export function earnedLaunchShield({ level, passages = 0 }: Crossing) {
@@ -19,4 +26,15 @@ export function collectContact(registry: PlayerStateRegistry, state: PlayerState
   updatePlayerState(registry, { passages: state.passages, score: state.score });
   setRunSummary(registry, { finalScore: state.score });
   return reward;
+}
+
+export function launchShields(state: PlayerStateData) {
+  return Math.min(
+    MAX_CURRENT_SHIELDS,
+    state.upgrades.shield +
+      getShipHull(state.hull).startingShields +
+      Number(earnedLaunchShield(state)) +
+      Number(state.discipline === 'guard') +
+      Number(state.fieldwork?.kit?.sector === state.level + 1 && state.fieldwork.kit.item === 'Barrier')
+  );
 }

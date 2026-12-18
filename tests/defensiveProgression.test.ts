@@ -1,7 +1,12 @@
 import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { describe, expect, mock, test } from 'bun:test';
 import { getTotalLevels } from '../src/config/LevelsConfig';
-import { evaluateUpgrades, getUpgradeProgressionLimit, type PlayerUpgradeLevels } from '../src/config/UpgradesConfig';
+import {
+  refitOptions,
+  evaluateUpgrades,
+  getUpgradeProgressionLimit,
+  type PlayerUpgradeLevels,
+} from '../src/config/UpgradesConfig';
 
 mock.module('phaser', () => ({ default: {} }));
 const { getPlayerState, setPlayerState } = await import('../src/systems/PlayerState');
@@ -74,6 +79,23 @@ describe('defensive campaign pacing', () => {
     expect(buyAvailable(13, true)).toEqual(buyAvailable(9));
     const offers = evaluateUpgrades(1, 500, stock, 'high');
     expect(offers.filter((o) => o.canPurchase).map((o) => o.upgrade.key)).toEqual(['hp']);
+  });
+
+  test('a capped system charges once and its free swaps survive a checkpoint', () => {
+    const upgrades = buyAvailable(13, true);
+    const hull = (credits: number) => refitOptions(13, credits, upgrades, 'elite').find((o) => o.upgrade.key === 'hp')!;
+    const cost = hull(0).cost;
+    expect(hull(cost - 1).canPurchase).toBe(false);
+    expect(hull(cost).canPurchase).toBe(true);
+    const registry = new Map<string, unknown>();
+    setPlayerState(registry, { ...getPlayerState(registry), level: 13, upgrades, branches: { hp: 'armor' } });
+    const next = advanceToNextLevel(registry);
+    expect(next.currentHp).toBe(12);
+    expect(refitOptions(13, 0, upgrades, 'elite', next.branches).find((o) => o.upgrade.key === 'hp')).toMatchObject({
+      canPurchase: true,
+      cost: 0,
+      branch: { selected: 'armor' },
+    });
   });
 
   test('the first hull upgrade remains affordable after the opening sector', () => {

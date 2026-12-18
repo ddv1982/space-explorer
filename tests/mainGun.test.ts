@@ -1,3 +1,4 @@
+import type { Branches } from '../src/config/UpgradesConfig';
 import { describe, expect, mock, test } from 'bun:test';
 import {
   getMainGunProfile,
@@ -8,10 +9,17 @@ import {
 } from '../src/config/shipSystems';
 import { fireMainGunVolley, resolveMainGunCooldownMs } from '../src/systems/mainGun';
 
-function volley(gun: MainGunId | null, systems: Partial<ShipSystems> = {}, volleyIndex = 1, chainMultiplier = 1) {
+function volley(
+  gun: MainGunId | null,
+  systems: Partial<ShipSystems> = {},
+  volleyIndex = 1,
+  chainMultiplier = 1,
+  branches?: Branches
+) {
   const fire = mock();
   fireMainGunVolley({
     gun,
+    branches,
     systems: { ...NO_SHIP_SYSTEMS, ...systems },
     volleyIndex,
     chainMultiplier,
@@ -48,6 +56,15 @@ describe('main gun', () => {
     expect(left[2]).toBeCloseTo(-right[2]);
     expect(Math.abs(left[2])).toBeGreaterThan(50);
     for (const shot of shots) expect(Math.hypot(shot[2], shot[3])).toBeCloseTo(600);
+  });
+
+  test('charged volleys boost every pellet but never the accompanying drone shot', () => {
+    const loadout = { fireRate: 'burst', damage: 'pierce' } as const;
+    const shots = volley('scatter', { support: 'wingman' }, 10, 1, loadout);
+    expect(shots).toHaveLength(4);
+    for (const shot of shots.slice(0, 3)) expect(shot[4]).toMatchObject({ charged: true, pierce: true });
+    expect(shots[3][4]).toBeUndefined();
+    expect(volley('scatter', {}, 11, 1, loadout)[0][4]).toMatchObject({ charged: false });
   });
 
   test('Wingman adds a plain bolt from the drone on every other volley', () => {

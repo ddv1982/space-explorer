@@ -1,7 +1,7 @@
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { difficultyRules, getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getTotalLevels } from '@/config/LevelsConfig';
 import { earnSector } from '@/config/mastery';
-import { getShipHull, unlockShipHull } from '@/config/shipHulls';
+import { unlockShipHull } from '@/config/shipHulls';
 import { AUTOSAVE_SLOT_ID, createSaveSlotRecord, writeSaveSlot } from '../SaveSlotStorage';
 import { storyFlight, savePolicy } from './modes';
 import { syncHullUnlocks } from './records';
@@ -16,7 +16,7 @@ import {
   type PlayerStateData,
   type PlayerStateRegistry,
 } from '../PlayerState';
-import { earnedLaunchShield } from './rewards';
+import { earnedLaunchShield, launchShields } from './rewards';
 
 export const AUTOSAVE_FAILED_MESSAGE = 'Autosave failed. Browser storage rejected the checkpoint.';
 
@@ -83,19 +83,12 @@ export function finishCrossing(registry: PlayerStateRegistry, state: PlayerState
 export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = false) {
   const state = getPlayerState(registry);
   const hp = getPlayerMaxHp(state);
-  const repaired = getGameplayDifficultyTier() === 'nightmare' ? Math.min(hp, state.currentHp + 2) : hp;
+  const repaired = Math.min(hp, state.currentHp + difficultyRules[getGameplayDifficultyTier()].repair);
   const next = updatePlayerState(registry, {
     level: state.level + 1,
     currentHp: Math.max(1, repaired - Number(hotLaunch)),
     hotLaunch,
-    currentShields: Math.min(
-      MAX_CURRENT_SHIELDS,
-      state.upgrades.shield +
-        getShipHull(state.hull).startingShields +
-        Number(earnedLaunchShield(state)) +
-        Number(state.discipline === 'guard') +
-        Number(state.fieldwork?.kit?.sector === state.level + 1 && state.fieldwork.kit.item === 'Barrier')
-    ),
+    currentShields: launchShields(state),
   });
   syncHullUnlocks(next);
   return next;

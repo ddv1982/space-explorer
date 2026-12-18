@@ -30,7 +30,7 @@ test('buying an upgrade spends credits, not score, and the end screen keeps a pe
   await expect(summary).toContainText(`NEXT RUN: BEAT ${finalScore}`);
   await page.screenshot({ path: test.info().outputPath('game-over-new-best.png') });
   expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem('space-explorer.personalBest.v1')!))).toEqual(
-    { low: 0, normal: finalScore, high: 0, nightmare: 0 }
+    { low: 0, normal: finalScore, high: 0, elite: 0, nightmare: 0 }
   );
   await page.evaluate(() => window.localStorage.removeItem('space-explorer.personalBest.v1'));
   assertNoBrowserErrors();

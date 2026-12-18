@@ -143,6 +143,7 @@ export type BossMovementConfig =
   | { kind: 'pursuit'; speed: number; edgePadding: number; bob?: BossMovementBob };
 
 export interface BossPhaseConfig {
+  title?: string;
   /** The phase begins once the hull falls to this share; the first phase starts at 1. */
   startsAtHull: number;
   style: BossStyle;

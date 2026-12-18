@@ -44,14 +44,6 @@
   --status-rgb: 255 195 110;
 }
 
-.card[data-state='maxed'] {
-  --accent-rgb: 88 213 138;
-  --status-rgb: 101 246 161;
-  --fill: rgb(7 21 15 / 0.9);
-  --detail: #8fc7a6;
-  color: var(--t-success-light);
-}
-
 .card[data-state='locked'] {
   --accent-rgb: 92 111 136;
   --status-rgb: 173 193 215;

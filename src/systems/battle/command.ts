@@ -1,7 +1,7 @@
 import { combatWidth, movementFraction, movementX } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { fleetCatalog } from '@/config/fleetCatalog';
-import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
+import { difficultyRules, getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { unlockShipHull } from '@/config/shipHulls';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
@@ -93,9 +93,9 @@ export class Interception {
       const playerCamped =
         Math.abs(movementX(scene.scale, this.lockedNormX) - player.x) < 48 &&
         Math.abs(this.lockedNormY * height - player.y) < 48;
-      const baseCooldownMs = tier === 'nightmare' ? 3300 : tier === 'high' ? 4100 : 4900;
-      this.cooldownMs = Math.max(2100, baseCooldownMs - level * 115 - (playerCamped ? 1700 : 0));
-      this.warningRemainingMs = this.warningMs = tier === 'nightmare' ? 660 : 920;
+      const { cooldown, warning } = difficultyRules[tier];
+      this.cooldownMs = Math.max(2100, cooldown - level * 115 - (playerCamped ? 1700 : 0));
+      this.warningRemainingMs = this.warningMs = warning;
       if (level === 1 && tier === 'normal' && !this.taught) {
         this.taught = true;
         this.warningRemainingMs = this.warningMs = 1650;

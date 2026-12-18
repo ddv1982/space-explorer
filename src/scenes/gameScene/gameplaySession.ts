@@ -296,6 +296,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
   syncLastLifeHelperWingState();
 
   const frame = createGameplayFrame({
+    branches: checkpoint.branches,
     ...sector,
     pauseStateController,
     getBoss,

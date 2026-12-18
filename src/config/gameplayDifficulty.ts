@@ -1,35 +1,28 @@
 import { getBrowserStorage, type PreferenceStorage } from '../storage/storedPreference';
 
 // Preserve old checkpoint and personal-best keys.
-export const DIFFICULTIES = ['low', 'normal', 'high', 'nightmare'] as const;
+export const DIFFICULTIES = ['low', 'normal', 'high', 'elite', 'nightmare'] as const;
 export type GameplayDifficultyTier = (typeof DIFFICULTIES)[number];
-export const difficultyNames = { low: 'Explorer', normal: 'Pilot', high: 'Veteran', nightmare: 'Nightmare' } as const;
+export const difficultyNames = {
+  low: 'Explorer',
+  normal: 'Pilot',
+  high: 'Veteran',
+  elite: 'Elite',
+  nightmare: 'Nightmare',
+};
 export function isVeteran(tier: GameplayDifficultyTier) {
-  return tier === 'high' || tier === 'nightmare';
-}
-
-export interface GameplayDifficultyProfile {
-  tier: GameplayDifficultyTier;
-  hullDamageMultiplier: number;
+  return tier !== 'normal' && tier !== 'low';
 }
 
 export const GAMEPLAY_DIFFICULTY_STORAGE_KEY = 'space-explorer.gameplayDifficulty.v1';
 
-const PROFILES: Record<GameplayDifficultyTier, GameplayDifficultyProfile> = {
-  low: {
-    tier: 'low',
-    hullDamageMultiplier: 0.75,
-  },
-  normal: {
-    tier: 'normal',
-    hullDamageMultiplier: 1,
-  },
-  nightmare: { tier: 'nightmare', hullDamageMultiplier: 1.55 },
-  high: {
-    tier: 'high',
-    hullDamageMultiplier: 1.25,
-  },
-};
+export const difficultyRules = {
+  low: { damage: 0.75, pickups: 8, repair: Infinity, rank: 0, pressure: 0, warning: 0, cooldown: 0 },
+  normal: { damage: 1, pickups: 5, repair: Infinity, rank: 0, pressure: 0.045, warning: 920, cooldown: 4900 },
+  high: { damage: 1.25, pickups: 4, repair: Infinity, rank: 3, pressure: 0.12, warning: 920, cooldown: 4100 },
+  elite: { damage: 1.35, pickups: 3, repair: 5, rank: 4, pressure: 0.15, warning: 790, cooldown: 3700 },
+  nightmare: { damage: 1.55, pickups: 2, repair: 2, rank: 6, pressure: 0.21, warning: 660, cooldown: 3300 },
+} as const;
 
 export function isGameplayDifficultyTier(value: unknown): value is GameplayDifficultyTier {
   return DIFFICULTIES.includes(value as GameplayDifficultyTier);
@@ -62,16 +55,15 @@ export function setGameplayDifficultyTier(
   }
 }
 
-export function getGameplayDifficultyProfile(
-  storage: PreferenceStorage | null = getBrowserStorage()
-): GameplayDifficultyProfile {
-  return PROFILES[getGameplayDifficultyTier(storage)];
+export function getGameplayDifficultyProfile(storage: PreferenceStorage | null = getBrowserStorage()) {
+  const tier = getGameplayDifficultyTier(storage);
+  return { tier, hullDamageMultiplier: difficultyRules[tier].damage };
 }
 
 /** Capture tactics on deployment. A settings change must never retarget an attack in progress. */
 export function combatTactics(sector: number, tier = getGameplayDifficultyTier()) {
   // The same manoeuvres debut earlier on harder routes. No mid-volley retargeting.
-  const rank = tier === 'low' ? 0 : tier === 'normal' ? sector : tier === 'high' ? sector + 3 : sector + 6;
+  const rank = tier === 'low' ? 0 : sector + difficultyRules[tier].rank;
   return {
     leadSeconds: rank >= 3 ? Math.min(0.28, 0.06 + rank * 0.014) : 0,
     reserveThrust: rank >= 6,

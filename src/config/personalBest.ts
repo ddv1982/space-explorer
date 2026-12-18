@@ -14,6 +14,7 @@ const preference = createStoredPreference<PersonalBests>('space-explorer.persona
     low: readBest(record.low),
     normal: readBest(record.normal),
     high: readBest(record.high),
+    elite: readBest(record.elite),
     nightmare: readBest(record.nightmare),
   };
 });
@@ -37,10 +38,10 @@ export interface RunScoreResult {
   isNewBest: boolean;
 }
 
-/** True when the player has recorded any score on High difficulty in this browser. */
+/** True when the player has recorded any score on Veteran or higher in this browser. */
 export function hasHighPersonalBest(storage?: PreferenceStorage | null): boolean {
   const bests = storage === undefined ? freshestBests() : preference.get(storage);
-  return bests.high > 0;
+  return bests.high > 0 || bests.elite > 0 || bests.nightmare > 0;
 }
 
 /**

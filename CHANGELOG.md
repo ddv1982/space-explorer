@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.0.0] - 2026-12-18
+
+### Elite Flight
+
+- Fly Elite between Veteran and Nightmare. Compare damage, repairs and shield pickups before you launch or from Pause.
+- Specialise each fully upgraded system. Choose between ten parts across five systems and switch your choices for free after purchase. Existing checkpoints keep their ranks.
+- Clear ten different sectors with a hull to unlock its Commander signature. Clear all fourteen for its Legend finish and engine plume. Compare your next launch stats in the hangar.
+- Find a clearer route past the laser lattice, dodge Worldbreaker’s beam after a longer warning and watch for Gemini’s handoff. Rescued leviathans signal their return. The Architect closes the fight with a shifting wall and a reversed spiral.
+- Lance hits bosses harder and Scatter does slightly less damage per pellet against them. Hull readouts fit fractional damage. Boss phase changes and destruction keep the playfield visible.
+
 ## [28.1.0] - 2026-12-18
 
 ### Safe Passage

@@ -39,6 +39,7 @@ function rgb(color: number): string {
 }
 
 function levelText(evaluation: UpgradeEvaluation): string {
+  if (evaluation.branch) return evaluation.branch.name?.toUpperCase() ?? 'MAXED · SPECIALISE';
   if (evaluation.blockReason === 'locked' && evaluation.unlockReason) {
     return evaluation.unlockReason.toUpperCase();
   }
@@ -48,9 +49,8 @@ function levelText(evaluation: UpgradeEvaluation): string {
 }
 
 function costText(evaluation: UpgradeEvaluation): string {
+  if (evaluation.branch?.selected) return 'SWAP';
   switch (evaluation.blockReason) {
-    case 'maxed':
-      return 'MAXED';
     case 'locked':
       return 'LOCKED';
     case 'progression':
@@ -86,7 +86,6 @@ function createUpgradeCard(evaluation: UpgradeEvaluation, onBuy: (key: UpgradeKe
     {
       type: 'button',
       className: 'ui-btn card',
-      'aria-label': `Buy ${name}`,
       'aria-describedby': `${detail.id} ${cost.id}`,
     },
     icon,
@@ -107,6 +106,8 @@ function createUpgradeCard(evaluation: UpgradeEvaluation, onBuy: (key: UpgradeKe
     refresh(next) {
       button.dataset.state = next.blockReason ?? 'live';
       button.disabled = !next.canPurchase;
+      button.setAttribute('aria-label', (next.branch ? 'Specialise ' : 'Buy ') + name);
+
       icon.innerHTML = `<svg viewBox="-18 -18 36 36"><path class="card__tile" d="M-11.5-17.5H17.5V11.5L11.5 17.5H-17.5V-11.5Z"/>${GLYPHS[next.blockReason === 'locked' ? 'locked' : key]}</svg>`;
       detail.textContent = levelText(next);
       cost.textContent = costText(next);
@@ -207,10 +208,16 @@ export interface RefitView {
 export function createRefitView(config: RefitViewConfig): RefitView {
   const accent = config.levelConfig.planetPalette[1];
   const credits = h('span', { className: 'ui-card refit__credits' }, `CREDITS ${config.credits}`);
-  const cards = config.evaluations.map((evaluation) => createUpgradeCard(evaluation, config.onBuy));
+  let opener: HTMLButtonElement | null = null;
+  const cards: UpgradeCard[] = config.evaluations.map((evaluation, i) =>
+    createUpgradeCard(evaluation, (key) => {
+      if (evaluations[i].branch) opener = cards[i].button;
+      config.onBuy(key);
+    })
+  );
   cards.forEach((card, index) => card.refresh(config.evaluations[index]));
   const grid = h('div', { className: 'refit__cards' }, ...cards.map((card) => card.button));
-  let opener: HTMLButtonElement | null = null;
+
   const systemKeys = SYSTEM_SLOTS.map((slot) =>
     createSystemKey(slot, (picked) => {
       opener = systemKeys.find((key) => key.slot === picked)?.button ?? null;

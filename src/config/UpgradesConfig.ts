@@ -24,7 +24,22 @@ export interface UpgradeDef {
 
 type UpgradeBlockReason = 'maxed' | 'locked' | 'progression' | 'credits' | null;
 
+export type Branches = { [K in UpgradeKey]?: (typeof fleetCatalog.branches)[K][number]['id'] };
+type Branch = NonNullable<Branches[UpgradeKey]>;
+
+export function readBranches(raw: unknown, levels: PlayerUpgradeLevels) {
+  if (!raw || typeof raw !== 'object') return;
+  const result: Branches = {};
+  for (const { key, standard } of fleetCatalog.upgrades) {
+    const id = (raw as Record<string, unknown>)[key];
+    if (levels[key] === standard.length && fleetCatalog.branches[key].some((item) => item.id === id))
+      Object.assign(result, { [key]: id });
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
 export interface UpgradeEvaluation {
+  branch?: { selected?: Branch; name?: string };
   upgrade: UpgradeDef;
   currentLevel: number;
   cost: number;
@@ -87,4 +102,25 @@ export function evaluateUpgrades(
       canPurchase: blockReason === null,
     };
   });
+}
+
+// The bay alone offers specialisations. A capped rank stays capped for progression and old saves.
+export function refitOptions(
+  cleared: number,
+  credits: number,
+  levels: PlayerUpgradeLevels,
+  tier: GameplayDifficultyTier,
+  branches: Branches = {}
+) {
+  const offers = evaluateUpgrades(cleared, credits, levels, tier);
+  for (const offer of offers) {
+    if (offer.blockReason !== 'maxed') continue;
+    const key = offer.upgrade.key;
+    const current = fleetCatalog.branches[key].find((item) => item.id === branches[key]);
+    offer.branch = { selected: current?.id, name: current?.name };
+    offer.cost = current ? 0 : isVeteran(tier) ? 50000 : tier === 'normal' ? 18000 : 1800;
+    offer.canPurchase = credits >= offer.cost;
+    offer.blockReason = offer.canPurchase ? null : 'credits';
+  }
+  return offers;
 }
