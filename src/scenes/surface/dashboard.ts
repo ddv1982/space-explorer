@@ -16,7 +16,8 @@ export function refreshDashboard(
   journey: Journey,
   guide: Guidance,
   hour: number,
-  tools: SurveyTools
+  tools: SurveyTools,
+  guidance: string
 ) {
   // The chassis flips before it clears the lower notice area on short screens.
   if (journey.plan.path === 'inversion') layer.toggleAttribute('data-inverted', journey.inside > 0.62);
@@ -43,5 +44,5 @@ export function refreshDashboard(
     tools.pin === undefined &&
     tools.sights.tracked === undefined &&
     !tools.sweep;
-  caption(hud.nav, exploring ? '' : guide.hint);
+  caption(hud.nav, guidance || (exploring ? '' : guide.hint));
 }

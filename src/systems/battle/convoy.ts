@@ -305,10 +305,10 @@ export class Convoy {
           createShipLabel(scene, x, y, 'LARK • FORECAST CHANGED', '#ffe6a8', 1600);
         } else {
           const first = director.saveTransport(this.s.shipSystems.getSystems().support === 'wingman');
-          const firstCall = first && this.predicted && this.s.campaign && this.s.levelManager.currentLevel === 1;
-          if (firstCall) this.s.calls?.post('unsent', 8000, true);
+          const firstCall = first && this.s.campaign && this.s.levelManager.currentLevel === 1;
+          if (firstCall && this.predicted) this.s.calls?.post('unsent', 8000, true);
           const name = firstCall
-            ? 'FORECAST CHANGED'
+            ? 'SHUTTLE SAFE'
             : crew === 'orison'
               ? 'ORISON • FORECAST CHANGED'
               : crew
@@ -317,8 +317,9 @@ export class Convoy {
           const label = name + (grantBattleShield(this.s) ? ' • +1 SHIELD' : '');
           createShipLabel(scene, x, y, label, '#95ffdd', 1600);
           if (first && this.s.campaign) {
-            this.s.scoreManager.addScore(1250);
-            this.s.effectsManager.createScorePopup(x, y, 1250);
+            const points = firstCall ? 2500 : 1250;
+            this.s.scoreManager.addScore(points);
+            this.s.effectsManager.createScorePopup(x, y, points);
           }
         }
       }

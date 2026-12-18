@@ -13,7 +13,8 @@ import { h, mountUiLayer } from '@/ui/dom';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { approachShip } from './passage/vista';
 import { createPlanet, createSunlight } from './shared/orbit';
-import { startRegisteredScene } from './sceneRegistry';
+import type { RunScoreResult } from '@/config/personalBest';
+import { advanceScene } from './sceneRegistry';
 
 import { returnFlight } from '@/systems/narrative/returnFlight';
 import { closingShots } from '@/systems/narrative/epilogue';
@@ -34,7 +35,7 @@ export class EpilogueScene extends Phaser.Scene {
   constructor() {
     super('Epilogue');
   }
-  create() {
+  create(result: RunScoreResult) {
     const state = getPlayerState(this.registry);
     const ending = resolution(state);
     const shots = closingShots(state);
@@ -111,7 +112,7 @@ export class EpilogueScene extends Phaser.Scene {
         return;
       }
       done = true;
-      startRegisteredScene(this, 'Victory');
+      void advanceScene(this, 'Victory', result);
     };
     function key(e: KeyboardEvent) {
       if (e.repeat) return;

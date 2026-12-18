@@ -31,7 +31,8 @@ import { createIntermissionBackdrop } from './planetIntermission/planetVisuals';
 import { openFlightLog } from './planetIntermission/flightLogView';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
-import { prepareScene, startRegisteredScene } from './sceneRegistry';
+import { prepareScene } from './sceneRegistry';
+import { endRun } from './shared/endRun';
 
 /** Keys that navigate or modify rather than mean "carry on". */
 const NON_PROCEED_KEYS = new Set([
@@ -88,7 +89,8 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
     const { level } = this.state;
     if (isLastLevel(level)) {
-      startRegisteredScene(this, 'Epilogue');
+      this.transitioning = true;
+      void endRun(this, 'Epilogue');
       return;
     }
     const credits = getAvailableCredits(this.state);

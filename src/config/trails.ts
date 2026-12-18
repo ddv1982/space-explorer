@@ -31,7 +31,8 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: -900,
     path: 'cave',
     steps: [
-      [-260, 'stop', 'Boost over the lip, then brake beneath the falls.'],
+      [-940, 'boost', 'Boost over the ridge to part the spray.'],
+      [-260, 'stop', 'Stop beneath the falls and listen for the bell.'],
       [240, 'listen', 'Answer the bell to open the crystal grotto.'],
     ],
     crests: [

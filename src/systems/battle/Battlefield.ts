@@ -251,7 +251,11 @@ export class Battlefield {
           scene,
           combatWidth(scene.scale) / 2,
           scene.scale.height * 0.49,
-          early ? 'FLY BESIDE THE SHUTTLE' : director.splitConvoy ? 'FORECAST • COVER LARK' : 'FORECAST • COVER ORISON',
+          early
+            ? 'FOLLOW THE FORKED TRAIL'
+            : director.splitConvoy
+              ? 'FORECAST • COVER LARK'
+              : 'FORECAST • COVER ORISON',
           '#ffdf9a',
           2500
         );

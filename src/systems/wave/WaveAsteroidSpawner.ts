@@ -1,3 +1,4 @@
+import { approachScale } from '@/utils/flightFrame';
 import { asteroidRandom } from '../gameplayRandom';
 import Phaser from 'phaser';
 import type { Asteroid, AsteroidSpawnConfig } from '../../entities/Asteroid';
@@ -49,7 +50,9 @@ export class WaveAsteroidSpawner {
     const leftX = asteroidRandom.between(min, Math.min(max, min + 80));
     const { centerX, height } = getCombatBounds(this.scene);
     const rightX = 2 * centerX - leftX;
-    const fallDistance = height * CROSSFIRE_MEET_HEIGHT - ASTEROID_SPAWN_Y;
+    // On short screens 75% can be the exact spawn point. Keep the
+    // intersection at least 70px ahead of that row, as on desktop.
+    const fallDistance = Math.max(0, Math.min(height * CROSSFIRE_MEET_HEIGHT, height - 150)) - ASTEROID_SPAWN_Y;
 
     this.spawnSingleAsteroid(leftX, leftSpeed, { velocityX: ((centerX - leftX) * leftSpeed) / fallDistance });
     this.spawnSingleAsteroid(rightX, rightSpeed, { velocityX: ((centerX - rightX) * rightSpeed) / fallDistance });
@@ -111,7 +114,9 @@ export class WaveAsteroidSpawner {
 
   private spawnSingleAsteroid(spawnX: number, speed: number, config: AsteroidSpawnConfig = {}): void {
     const asteroid = this.acquireAsteroid(spawnX, ASTEROID_SPAWN_Y);
-    asteroid?.spawn(spawnX, ASTEROID_SPAWN_Y, speed, config);
+    const scale = approachScale(this.scene.scale.getViewPort().height);
+    if (config.velocityX) config.velocityX *= scale;
+    asteroid?.spawn(spawnX, ASTEROID_SPAWN_Y, speed * scale, config);
   }
 
   private acquireAsteroid(x: number, y: number): Asteroid | null {

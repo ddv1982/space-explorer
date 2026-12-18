@@ -53,7 +53,7 @@ export function syncHullUnlocks(
   }
 }
 
-/** Both terminal scenes can be rebuilt on resize, so recording must be idempotent. */
+/** Commit the outcome before loading the epilogue or score screen. */
 export function finishRun(state: PlayerStateData, score: number, victory: boolean) {
   const { voyage, easiestDifficulty } = state;
   const tier = easiestDifficulty ?? getGameplayDifficultyTier();

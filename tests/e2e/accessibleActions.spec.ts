@@ -216,10 +216,17 @@ test('checkpoint replacement and deletion require fresh confirmation after resum
   const button = (name: RegExp) => page.getByRole('button', { name });
   const checkpoint = button(/^SLOT 1, Aurora Threshold/);
   const saved = () => page.evaluate(() => localStorage.getItem('space-explorer.saveSlot.v2.slot-1'));
+  // The slot replays the sector from the beginning. Damage from the
+  // abandoned attempt must not follow the player into the opening wave.
+  const { beforeHp, afterHp } = await page.evaluate(() =>
+    window.__SPACE_EXPLORER_BROWSER_HARNESS__!.probeAcceptedPlayerDamage(1)
+  );
+  expect(afterHp).toBeLessThan(beforeHp);
+  await expect.poll(async () => (await snapshot(page)).physicsPaused).toBe(false);
   await pause();
   await pressControl(button(/^Save to SLOT 1/));
   const original = await saved();
-  expect(original).toBeTruthy();
+  expect(JSON.parse(original!).record.playerState.currentHp).toBe(beforeHp);
   await expect(checkpoint).toBeInViewport({ ratio: 1 });
   await pressControl(checkpoint);
   await pressControl(button(/^replace$/i));

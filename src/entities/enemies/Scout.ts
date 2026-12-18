@@ -20,7 +20,7 @@ export class Scout extends EnemyBase {
     const width = combatWidth(this.scene.cameras.main);
     const { height } = this.scene.cameras.main;
     this.flank = Math.sign(x - width / 2) * Math.min(64, Math.max(0, height - width) * 0.16);
-    this.setVelocityY(this.speed);
+    this.setVelocityY(this.approachSpeed);
   }
 
   updateBehavior(_time: number, delta: number): void {

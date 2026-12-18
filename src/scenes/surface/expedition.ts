@@ -166,7 +166,7 @@ export function expedition({
       },
       trailStep() {
         if (hud.nav.hidden) note(journey.plan.name, journey.current[2]);
-        else messages.clear();
+        else messages.clearNote();
         frame.invalidate();
       },
       board: () => recall(true),
@@ -220,8 +220,8 @@ export function expedition({
     else menus.close();
   }
   function dashboard() {
-    syncHud(hud, kit);
-    refreshDashboard(layer, hud, journey, survey.guide(visit.hour), visit.hour, kit);
+    syncHud(hud, kit, !!messages.guidance);
+    refreshDashboard(layer, hud, journey, survey.guide(visit.hour), visit.hour, kit, messages.guidance);
   }
   function takePass() {
     restore();

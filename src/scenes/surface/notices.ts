@@ -6,19 +6,41 @@ import { receiver } from '../cinematics/radio';
 
 export function notices(layer: HTMLElement, panel: HTMLElement) {
   const radio = receiver();
+  const dismiss = h(
+    'button',
+    { type: 'button', className: 'radio__skip', 'aria-label': 'Skip transmission', onclick: clear },
+    'Skip'
+  );
+  radio.node.append(dismiss);
   layer.append(radio.node);
   let remaining = 0;
+  // During crew dialogue the latest request temporarily occupies the bearing
+  // row. It has its own reading time and never pauses or cancels the voice.
+  let guidance = '',
+    guidanceSeconds = 0;
   function clear() {
     if (!radio.node.hidden) audioManager.speech.stop();
     radio.node.hidden = panel.hidden = true;
-    remaining = 0;
+    remaining = guidanceSeconds = 0;
   }
   return {
     clear,
+    get guidance() {
+      return guidanceSeconds > 0 ? guidance : '';
+    },
+    clearNote() {
+      panel.hidden = true;
+      guidanceSeconds = 0;
+    },
     get quiet() {
       return !!panel.hidden && !!radio.node.hidden;
     },
     note(name: string, body: string, duration = 6) {
+      if (!radio.node.hidden) {
+        guidance = name + ' · ' + body;
+        guidanceSeconds = duration;
+        return;
+      }
       clear();
       panel.replaceChildren(h('strong', {}, name), h('span', {}, body));
       panel.hidden = false;
@@ -30,11 +52,12 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
       remaining = captionMs(line) / 1000;
     },
     tick(dt: number) {
+      if (guidanceSeconds > 0) guidanceSeconds -= dt;
       if (remaining <= 0) return;
       remaining -= dt;
       if (remaining <= 0) {
         if (audioManager.speech.speaking) remaining = 0.25;
-        else clear();
+        else radio.node.hidden = panel.hidden = true;
       }
     },
   };

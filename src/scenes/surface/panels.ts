@@ -52,9 +52,9 @@ export function setImmersive(value: boolean) {
   if (!legacy.get()) legacy.set(true);
   immersive.set(value);
 }
-export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools) {
+export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools, guiding = false) {
   // A pin reveals guidance only until cleared or recovered.
-  const hidden = isImmersive() && tools.pin === undefined && tools.sights.tracked === undefined;
+  const hidden = !guiding && isImmersive() && tools.pin === undefined && tools.sights.tracked === undefined;
   if (hud.nav.hidden !== hidden) {
     hud.nav.hidden = hidden;
     hud.bar.toggleAttribute('data-immersive', hidden);

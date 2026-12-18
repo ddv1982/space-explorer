@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 
 import { getLevelConfig } from '@/config/LevelsConfig';
+import { endRun } from '@/scenes/shared/endRun';
 import { ensureSceneRegistered } from '@/scenes/sceneRegistry';
 import { getPlayerState, setPlayerState } from '@/systems/PlayerState';
 
@@ -14,8 +15,11 @@ function requireActiveScene(game: Phaser.Game): Phaser.Scene {
 
 export function createBrowserHarnessNavigation(game: Phaser.Game) {
   async function routeFrom(active: Phaser.Scene, key: string) {
-    await ensureSceneRegistered(active, key);
-    active.scene.start(key);
+    if (key === 'GameOver' || key === 'Victory') await endRun(active, key);
+    else {
+      await ensureSceneRegistered(active, key);
+      active.scene.start(key);
+    }
     // A forced transition from Pause needs one game step to drain Phaser's scene queue.
     if (game.isPaused) game.resume();
   }

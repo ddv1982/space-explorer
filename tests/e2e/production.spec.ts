@@ -73,6 +73,8 @@ test('release campaign recovers from a lost download and boots every expedition'
     const noon = new Date('2026-12-13T12:00:00Z');
     await context.clock.setFixedTime(noon);
     const page = await context.newPage();
+    // Keep the idle preload from masking an interrupted intro handoff.
+    await page.route('**/GameScene-*.js*', (route) => route.abort());
     await page.route('**/campaign-*.json', (route) => route.abort());
     await page.goto(url);
     await page.getByRole('button', { name: 'Retry campaign' }).waitFor();
@@ -124,6 +126,14 @@ test('release campaign recovers from a lost download and boots every expedition'
         return (await audio.decodeAudioData(data)).duration;
       }, voice.url());
       expect(seconds).toBeGreaterThan(1);
+    });
+    await test.step('Retry the interrupted flight without replaying the introduction', async () => {
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      const retry = page.getByRole('button', { name: 'Retry game' });
+      await retry.waitFor();
+      await page.unroute('**/GameScene-*.js*');
+      await retry.press('Enter');
+      await expect(page.locator('.signature')).toBeVisible({ timeout: 25000 });
     });
     expect(errors).toEqual([]);
     await page.close();

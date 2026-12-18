@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v28.0.0](https://img.shields.io/badge/game-v28.0.0-38bdb7)](package.json)
+[![Space Explorer v28.1.0](https://img.shields.io/badge/game-v28.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -14,7 +14,7 @@ Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phon
 
 ## Your first flight
 
-Choose **New Run** on the Command Deck. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Fly alongside it to protect it, then listen for a change in the forecast.
+Choose **New Run** on the Command Deck. Start with Vanguard and save its Starburst for a crowded lane. Watch the first shuttle’s forked engine trail. Stay close until its bar fills. The first rescue in Lumen Gate pays 2,500 points and can grant a shield.
 
 | Break through the patrol | Find a quiet moment in orbit |
 |---|---|
@@ -46,6 +46,8 @@ Choose **New Run** on the Command Deck. Start with Vanguard and save its Starbur
 Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 
 Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
+
+At **Lumen Gate**, take the side trail, boost over the ridge, stop under the falls and answer the bell. Watch the spray part and the crystals catch the light. You can ask for guidance during a recording, skip it or replay it from the Journal.
 
 Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
 
@@ -82,7 +84,9 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 | Endless Frontier | Survive successive waves with two hull points repaired at each stop | Single run |
 | New Game+ | Finish the campaign to unlock a remixed run that remembers your last ending | Manual slots |
 
-**Continue** launches your latest checkpoint. Choose [Saved flights](docs/screenshots/saved-flights.webp) to load a different one. During play, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save. Starting a new campaign asks before replacing an autosave and leaves manual slots intact.
+**Continue** launches your latest checkpoint. Choose [Saved flights](docs/screenshots/saved-flights.webp) to load a different one. During play, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save the **start of this sector**. Loading restores your entry score, hull, shields, lives and story progress. Ship system changes and the easiest difficulty played are retained. Starting a new campaign asks before replacing an autosave and leaves manual slots intact.
+
+If a scene download fails during a crossing or cinematic, reconnect and press **Retry** or Enter. Campaign completion is saved before the credits load.
 
 Progress belongs to this browser and device. Clearing site data removes it. If storage fills up, the current session can remember recent progress, but reloading can lose unsaved changes.
 

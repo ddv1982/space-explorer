@@ -136,17 +136,18 @@ describe('WaveAsteroidSpawner', () => {
     }
   });
 
-  test('ring crossfire rocks angle inward and cross in the ship row', () => {
-    const { helper, spawnCalls } = createHarness();
-
-    helper.spawnMirroredAsteroids(100, 140);
-
-    expect(spawnCalls).toHaveLength(2);
-    for (const call of spawnCalls) {
-      const velocityX = call.config.velocityX as number;
-      // Reaches the centre line after falling to 75% of the 600 px screen.
-      const secondsToRow = (600 * 0.75 + 50) / call.speed;
-      expect(call.x + velocityX * secondsToRow).toBeCloseTo(400, 6);
+  test('mirrored rocks cross ahead of the spawn row, including on short phones', () => {
+    for (const height of [320, 390, 600, 720]) {
+      const { helper, spawnCalls } = createHarness(800, height);
+      helper.spawnMirroredAsteroids(100, 140);
+      expect(spawnCalls).toHaveLength(2);
+      for (const call of spawnCalls) {
+        const seconds = (400 - call.x) / (call.config.velocityX as number);
+        const row = call.y + seconds * call.speed;
+        expect(row).toBeLessThanOrEqual(height - 80 - 69);
+        expect(row).toBeGreaterThan(height * 0.5);
+        if (height === 600) expect(row).toBeCloseTo(450);
+      }
     }
   });
 });

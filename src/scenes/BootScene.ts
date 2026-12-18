@@ -8,7 +8,7 @@ import { CROSSINGS } from '@/config/crossings';
 import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
 import { LEVELS, campaignUrl } from '@/config/levels/registry';
-import { showLoadRetry } from '@/utils/shipyardAssets';
+import { showLoadRetry } from '@/ui/loadRetry';
 
 export class BootScene extends Phaser.Scene {
   private preloadTransitionStarted = false;

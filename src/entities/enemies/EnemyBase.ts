@@ -1,4 +1,4 @@
-import { combatWidth } from '@/utils/flightFrame';
+import { approachScale, combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Order } from '@/systems/battle/tactics';
 import { bankToFrame } from '@/config/shipyardSprites';
@@ -197,6 +197,10 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     if (this.texture.frameTotal > 2) this.setFrame(this.texture.firstFrame, false, false);
     this.hp = this.maxHp;
     this.clearTint();
+  }
+
+  protected get approachSpeed() {
+    return this.speed * approachScale(this.scene.cameras.main.height);
   }
 
   /** Steer only while approaching. Once close, commit so a last-second dodge works. */

@@ -1,5 +1,5 @@
 import { modeNames } from '@/systems/expedition/modes';
-import { finishRun } from '@/systems/expedition/records';
+import type { RunScoreResult } from '@/config/personalBest';
 import Phaser from 'phaser';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { audioManager } from '../systems/AudioManager';
@@ -35,7 +35,7 @@ export class GameOverScene extends Phaser.Scene {
     super({ key: 'GameOver' });
   }
 
-  create(): void {
+  create(result: RunScoreResult): void {
     audioManager.stopMusic();
     audioManager.playSfx('gameOver');
     this.transitionQueued = false;
@@ -58,7 +58,7 @@ export class GameOverScene extends Phaser.Scene {
     const cause = getDeathCauseText(runSummary.deathCause);
     const state = getPlayerState(this.registry);
     const { voyage } = state;
-    const { best, isNewBest } = finishRun(state, runSummary.finalScore, false);
+    const { best, isNewBest } = result;
     const nextGoal = best > 0 ? `NEXT RUN: BEAT ${best}` : `NEXT RUN: CLEAR LEVEL ${runSummary.levelReached}`;
 
     const activate = async (action: TerminalAction) => {

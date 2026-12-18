@@ -26,7 +26,7 @@ export class Diver extends EnemyBase {
     this.startX = x;
     this.sineTime = 0;
     this.diveY = Phaser.Math.Between(140, 220);
-    this.setVelocityY(this.speed);
+    this.setVelocityY(this.approachSpeed);
     this.setVelocityX(0);
   }
 

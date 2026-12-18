@@ -140,7 +140,7 @@ export function surfaceVista({
     landscape.entry = 1 - descent;
     landscape.inside = inside;
     landscape.branch = journey.inside;
-    landscape.progress = mask & flags.wonder ? 1 : journey.stepsDone / journey.plan.steps.length;
+    landscape.progress = mask & flags.wonder ? 1 : journey.progress;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
     weatherLayer.draw(light, arrival);
     ({ left, base, z } = land(left, base, z, light, deploy, mask, away));

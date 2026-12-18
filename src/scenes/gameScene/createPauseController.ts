@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { PauseStateController, type PauseSaveSlotAdapter, type PauseShipSystemsPort } from './PauseStateController';
 import { audioManager } from '@/systems/AudioManager';
 import type { MobileControls } from '@/systems/MobileControls';
-import { getRunSummary, setPlayerState, setRunSummary, type PlayerStateData } from '@/systems/PlayerState';
+import { getPlayerState, setPlayerState, setRunSummary, type PlayerStateData } from '@/systems/PlayerState';
 import {
   createSaveSlotRecord,
   deleteSaveSlot,
@@ -18,7 +18,7 @@ interface PauseContext {
   scene: Phaser.Scene;
   stopPlayerMotion: () => void;
   mobileControls: MobileControls;
-  captureCurrentRunStateForSave: () => PlayerStateData;
+  checkpoint: PlayerStateData;
   canSaveCurrentRun: () => boolean;
   shipSystems: PauseShipSystemsPort;
 }
@@ -31,8 +31,15 @@ function createPauseSaveSlotAdapter(context: PauseContext, wake: () => void): Pa
     list: () => listSaveSlots(),
     canSave: () => context.canSaveCurrentRun(),
     save: (slotId) => {
-      const playerState = context.captureCurrentRunStateForSave();
-      const record = createSaveSlotRecord(slotId, playerState, getRunSummary(context.scene.registry));
+      // Combat replays from the opening wave. Keep the matching score, hull,
+      // resources and story decisions. Only preferences can change mid-sector.
+      const { easiestDifficulty, systems } = getPlayerState(context.scene.registry);
+      const state = { ...context.checkpoint, easiestDifficulty, systems };
+      const record = createSaveSlotRecord(slotId, state, {
+        finalScore: state.score,
+        levelReached: state.level,
+        deathCause: null,
+      });
       const writtenRecord = writeSaveSlot(record);
 
       if (!writtenRecord) {
@@ -41,7 +48,7 @@ function createPauseSaveSlotAdapter(context: PauseContext, wake: () => void): Pa
 
       return {
         ok: true,
-        message: `Saved ${writtenRecord.label.levelName} checkpoint to slot ${writtenRecord.id.slice(-1)}.`,
+        message: `Saved start of ${writtenRecord.label.levelName} to slot ${writtenRecord.id.slice(-1)}.`,
       };
     },
     load: (slotId) => {

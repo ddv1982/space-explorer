@@ -80,7 +80,7 @@ export function showCheckpoints(host: HTMLElement, slots: SaveSlotViewModel[], a
           h(
             'span',
             { className: 'checkpoint__copy' },
-            h('strong', {}, canSave ? 'Save here' : 'Empty slot'),
+            h('strong', {}, canSave ? 'Save sector start' : 'Empty slot'),
             h('small', {}, name)
           )
         );
@@ -101,7 +101,7 @@ export function showCheckpoints(host: HTMLElement, slots: SaveSlotViewModel[], a
       const remove = verb === 'Delete';
       const prompt = confirmCheckpoint(
         `${verb} ${name}?`,
-        `${slot.levelName} · ${slot.hull}\n${remove ? 'This checkpoint will be removed from this device.' : 'Your current flight will replace this checkpoint.'}`,
+        `${slot.levelName} · ${slot.hull}\n${remove ? 'This checkpoint will be removed from this device.' : 'The start of this sector will replace this checkpoint.'}`,
         verb + ' ' + name,
         () => {
           if (remove) actions.onDeleteSlot(slot.id, slot.savedAt);
@@ -128,7 +128,8 @@ export function showCheckpoints(host: HTMLElement, slots: SaveSlotViewModel[], a
           ' · ',
           slot.score.toLocaleString('en-US'),
           ' pts · ',
-          slot.remainingLives + (slot.remainingLives === 1 ? ' life' : ' lives')
+          slot.remainingLives + (slot.remainingLives === 1 ? ' life' : ' lives'),
+          ' · Restarts sector'
         ),
         slot.systemsLabel && h('p', {}, slot.systemsLabel),
         keys

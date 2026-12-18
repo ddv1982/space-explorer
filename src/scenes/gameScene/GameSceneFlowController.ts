@@ -31,7 +31,7 @@ export interface GameSceneFlowContext {
   leaveSector: (complete: () => void) => void;
   stopPlayerMotion: () => void;
   runBestEffort: (effect: () => void) => void;
-  startScene: (key: string) => void;
+  startScene: (key: 'Passage' | 'GameOver') => void;
   pauseScene: () => void;
   resumeScene: () => void;
   getPlayerRespawnPosition: () => { x: number; y: number };
