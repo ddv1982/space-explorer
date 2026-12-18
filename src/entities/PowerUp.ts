@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MINE_DEPTH } from '../utils/drawOrder';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
 import { ensurePowerUpTextures, POWER_UP_BODY_SIZE } from '../utils/SpriteFactory';
-import { prefersReducedMotion } from '../utils/device';
+import { PICKUP_FALL_SPEED } from '../config/constants';
 
 export type PowerUpType = 'health' | 'shield' | 'rapidfire';
 
@@ -32,8 +32,6 @@ export function resolvePowerUpOverlap(...values: unknown[]): PowerUp | null {
 
 export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   powerUpType: PowerUpType = 'health';
-  private bobTime: number = 0;
-  private pulses = true;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     ensurePowerUpTextures(scene);
@@ -46,7 +44,6 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     (this.body as Phaser.Physics.Arcade.Body | null)?.setSize(POWER_UP_BODY_SIZE, POWER_UP_BODY_SIZE);
     despawnEntity(this);
     this.setDepth(MINE_DEPTH - 0.005);
-    this.pulses = !prefersReducedMotion();
   }
 
   spawn(x: number, y: number, type: PowerUpType): void {
@@ -55,25 +52,12 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     // A ship can break up just beyond the playable area while leaving the formation.
     const edge = POWER_UP_BODY_SIZE / 2 + 5;
     spawnEntity(this, Phaser.Math.Clamp(x, edge, this.scene.physics.world.bounds.width - edge), y);
-    this.setVelocityY(60);
-    this.bobTime = 0;
-    this.setAlpha(1);
+    this.setVelocity(0, PICKUP_FALL_SPEED);
   }
 
   preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
-    if (isArcadeSimulationPaused(this.scene)) {
-      return;
-    }
-
-    if (!this.active) return;
-
-    // Gentle bobbing motion
-    this.bobTime += delta;
-    this.x += Math.sin(this.bobTime * 0.005) * 0.3 * (delta / (1000 / 60));
-    if (this.pulses) this.setAlpha(0.86 + Math.sin(this.bobTime * 0.008) * 0.14);
-
-    // Go off screen
+    if (!this.active || isArcadeSimulationPaused(this.scene)) return;
     if (this.y > this.scene.scale.gameSize.height + 30) {
       this.kill();
     }

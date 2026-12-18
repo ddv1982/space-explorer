@@ -15,7 +15,6 @@ function createMockOverlayScene() {
     y: number;
     width: number;
     alpha: number;
-    scale: number;
     visible: boolean;
     style: { color: string };
     setText: ReturnType<typeof mock>;
@@ -44,7 +43,6 @@ function createMockOverlayScene() {
           y,
           width: value.length * 10,
           alpha: 1,
-          scale: 1,
           visible: true,
           style: { color: initialColor },
           setOrigin() {
@@ -58,16 +56,8 @@ function createMockOverlayScene() {
             this.y = ny;
             return this;
           },
-          setY(ny: number) {
-            this.y = ny;
-            return this;
-          },
           setAlpha(alpha: number) {
             this.alpha = alpha;
-            return this;
-          },
-          setScale(scale: number) {
-            this.scale = scale;
             return this;
           },
           setVisible(visible: boolean) {
@@ -149,6 +139,23 @@ describe('OverlayPool ship labels', () => {
 
     pool.destroy();
     expect(createdTexts[0]!.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  test('simultaneous Magnet pickups get separate fixed lines clear of the ship', () => {
+    const { scene, createdTexts } = createMockOverlayScene();
+    const pool = new OverlayPool(scene);
+    for (const y of [180, 400]) {
+      createShipLabel(scene, 200, y, 'HULL REPAIRED', '#5dffa0');
+      createShipLabel(scene, 200, y, '+1 SHIELD', '#9cd6ff');
+      const [first, second] = createdTexts;
+      expect(Math.abs(first.y - second.y)).toBeGreaterThanOrEqual(20);
+      expect(Math.abs(second.y - y)).toBeGreaterThanOrEqual(30);
+      const positions = [first.y, second.y];
+      pool.update(500);
+      expect([first.y, second.y]).toEqual(positions);
+      pool.update(500);
+    }
+    pool.destroy();
   });
 
   test('caps the label pool at 12 active texts by recycling the oldest entry', () => {

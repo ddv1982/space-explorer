@@ -17,10 +17,9 @@ describe('applyPowerUpPickup', () => {
   test('caps live shield charges at the named maximum', () => {
     const player = { hp: 5, maxHp: 5, fireRate: 180, shields: MAX_CURRENT_SHIELDS, x: 0, y: 0 };
     const effectsManager = {
-      createSparkBurst: mock(),
-      createPowerUpBurst: mock(),
+      createPickupGlow: mock(),
     };
-    const label = { setOrigin: () => label, setDepth: () => label, setScale: () => label };
+    const label = { setOrigin: () => label, setDepth: () => label };
     const scene = {
       scale: { getViewPort: () => ({ x: 0, y: 0, width: 800, height: 600 }) },
       add: { text: () => label },

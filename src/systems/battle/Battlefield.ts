@@ -187,7 +187,9 @@ export class Battlefield {
     if (rewards.closeRangeBonus > 0) {
       scoreManager.addScore(rewards.closeRangeBonus);
       shipSystems.adjustCharge(rewards.closeRangeCharge);
-      effectsManager.createScorePopup(player.x, player.y, rewards.closeRangeBonus);
+      // Keep the stationary bonus clear of the hull and the pickup label above it.
+      const offset = player.x < combatWidth(scene.scale) / 2 ? 48 : -48;
+      effectsManager.createScorePopup(player.x + offset, player.y, rewards.closeRangeBonus);
     }
   };
   private detonate() {

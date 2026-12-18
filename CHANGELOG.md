@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.4] - 2026-12-18
+
+### Steady pickups
+
+- Repairs, shields and rapid fire keep a steady glow as they fall. Collecting one leaves a soft glow in its colour, with lower intensity for reduced motion.
+- Rewards and scores fade in and out at a fixed size. Simultaneous Magnet pickups use separate lines so both rewards are readable.
+- Buying a refit keeps the credit counter still and briefly highlights the chosen upgrade. Reduced motion skips the highlight.
+
 ## [29.1.3] - 2026-12-18
 
 ### Audio navigation hints

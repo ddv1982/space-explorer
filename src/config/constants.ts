@@ -12,6 +12,7 @@ export const BULLET_POOL_SIZE = 100;
 export const ENEMY_BULLET_SPEED = 300;
 export const LANCER_BOLT_SPEED = 520;
 export const MINE_DRIFT_SPEED = 40;
+export const PICKUP_FALL_SPEED = 60;
 
 // Core enemies
 export const SCOUT_SPEED = 150;

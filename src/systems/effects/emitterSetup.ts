@@ -12,7 +12,6 @@ export interface EmitterBurstState {
   intensity: number;
   palette: readonly number[];
   exhaustIntensity: number;
-  burstColor: number;
   trailAngle: number;
 }
 
@@ -38,7 +37,6 @@ const EMITTERS = {
   exhaust: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
   trail: { frame: PARTICLE.glow, depth: 3.9, reserve: 96, maxAlive: 96 },
   enemyTrail: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
-  burst: { frame: PARTICLE.glow, depth: 8, reserve: 32, maxAlive: 32 },
 } as const satisfies Record<string, { frame: ParticleFrame; depth: number; reserve: number; maxAlive: number }>;
 
 export type EmitterName = keyof typeof EMITTERS;
@@ -154,14 +152,6 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
       blendMode: Phaser.BlendModes.ADD,
       tint: [0xff275a, 0xff8069],
       alpha: { start: 0.7, end: 0 },
-    },
-    burst: {
-      speed: { min: 60, max: 180 },
-      angle: { min: 0, max: 360 },
-      scale: { start: burstScale(0.22), end: 0 },
-      lifespan: { min: 320, max: 640 },
-      blendMode: Phaser.BlendModes.ADD,
-      tint: { onEmit: () => (Math.random() < 0.5 ? 0xffffff : state.burstColor) },
     },
   };
 }

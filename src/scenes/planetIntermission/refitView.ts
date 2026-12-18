@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/utils/device';
 import { navigate, arrowCode } from '@/ui/navigation';
 import { flightLog } from '@/systems/narrative/flightLog';
 import type { PlayerStateData } from '@/systems/PlayerState';
@@ -59,13 +60,6 @@ function costText(evaluation: UpgradeEvaluation): string {
     default:
       return `${evaluation.cost} CR`;
   }
-}
-
-/** Restarts a one-shot CSS animation keyed off a data attribute. */
-function replay(element: HTMLElement, attribute: string): void {
-  element.removeAttribute(attribute);
-  void element.offsetWidth;
-  element.setAttribute(attribute, '');
 }
 
 interface UpgradeCard {
@@ -356,8 +350,8 @@ export function createRefitView(config: RefitViewConfig): RefitView {
         card.fit();
       });
       credits.textContent = `CREDITS ${creditsLeft}`;
-      replay(credits, 'data-pulse');
-      if (cards[index]) replay(cards[index].button, 'data-flash');
+      if (!prefersReducedMotion())
+        cards[index]?.button.animate([{ filter: 'brightness(1.16)' }, { filter: 'none' }], 260);
       status.textContent = message;
       // A card that just capped drops out of the focus order: hand focus to the next one that can buy.
       if (hadFocus && !next[index].canPurchase) {

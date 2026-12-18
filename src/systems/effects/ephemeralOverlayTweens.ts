@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { NEON_TEXT, neonLabelStyle } from '../../ui/neonTheme';
-import { prefersReducedMotion } from '../../utils/device';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 import { getCombatBounds } from '../../utils/layout';
 
@@ -16,10 +15,10 @@ const SPAWN_WARNING_KEY = 'spawn-warning';
 const SPAWN_WARNING_SIZE = 28;
 const SPAWN_WARNING_Y = 30;
 const SHIP_LABEL_FONT_SIZE = 16;
-const SHIP_LABEL_RISE = 34;
+const SHIP_LABEL_OFFSET = 34;
 const MAX_POOLED_LABELS = 12;
 
-/** Keeps floating text clear of the status bar and the screen edges for its whole flight. */
+/** Keeps text clear of the status bar and the screen edges. */
 const HUD_CLEARANCE = 132;
 const EDGE_MARGIN = 34;
 const FLOAT_DEPTH = 50;
@@ -55,10 +54,9 @@ function ensureSpawnWarningTexture(scene: Phaser.Scene): void {
   withCanvasTexture(scene, SPAWN_WARNING_KEY, SPAWN_WARNING_SIZE, SPAWN_WARNING_SIZE, paintSpawnWarning, 2);
 }
 
-function backOut(t: number): number {
-  const s = 1.70158;
-  const u = t - 1;
-  return u * u * ((s + 1) * u + s) + 1;
+// Fade in over the first tenth, hold steady, then fade out over the last third.
+function popupAlpha(progress: number): number {
+  return Math.min(1, progress * 10, (1 - progress) * 3);
 }
 
 interface PooledWarning {
@@ -67,25 +65,31 @@ interface PooledWarning {
   active: boolean;
 }
 
-interface PooledScore {
-  sprite: Phaser.GameObjects.Image;
-  startY: number;
-  rise: number;
+type PopupSprite = Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+interface Popup<T extends PopupSprite> {
+  sprite: T;
   duration: number;
   elapsed: number;
-  animateScale: boolean;
   active: boolean;
 }
 
-interface PooledLabel {
-  text: Phaser.GameObjects.Text;
+interface PooledLabel extends Popup<Phaser.GameObjects.Text> {
   lastLabel: string;
   lastColor: string;
-  startY: number;
-  duration: number;
-  elapsed: number;
-  animateScale: boolean;
-  active: boolean;
+}
+
+function updatePopups(entries: Popup<PopupSprite>[], delta: number) {
+  for (const entry of entries) {
+    if (!entry.active) continue;
+    entry.elapsed += delta;
+    if (entry.elapsed >= entry.duration) {
+      entry.active = false;
+      entry.sprite.setVisible(false);
+    } else {
+      const alpha = popupAlpha(entry.elapsed / entry.duration);
+      if (alpha !== entry.sprite.alpha) entry.sprite.setAlpha(alpha);
+    }
+  }
 }
 
 const sceneOverlayPools = new WeakMap<Phaser.Scene, OverlayPool>();
@@ -96,7 +100,7 @@ const sceneOverlayPools = new WeakMap<Phaser.Scene, OverlayPool>();
  */
 export class OverlayPool {
   private readonly warnings: PooledWarning[] = [];
-  private readonly scores: PooledScore[] = [];
+  private readonly scores: Popup<Phaser.GameObjects.Image>[] = [];
   private readonly labels: PooledLabel[] = [];
   private readonly scoreTextures = new Map<number, Phaser.Textures.Texture>();
   private warningReady = false;
@@ -131,33 +135,24 @@ export class OverlayPool {
     const viewport = getCombatBounds(this.scene);
     const startX = Math.min(Math.max(x, viewport.left + EDGE_MARGIN), viewport.right - EDGE_MARGIN);
     const startY = Math.max(y, viewport.top + HUD_CLEARANCE);
-    const animateScale = !prefersReducedMotion();
 
     let slot = this.scores.find((entry) => !entry.active);
     if (!slot) {
       const sprite = this.scene.add.image(startX, startY, texture).setOrigin(0.5).setDepth(FLOAT_DEPTH);
-      slot = { sprite, startY, rise: look.rise, duration: look.duration, elapsed: 0, animateScale, active: false };
+      slot = { sprite, duration: look.duration, elapsed: 0, active: false };
       this.scores.push(slot);
     } else if (slot.sprite.texture !== texture) {
       slot.sprite.setTexture(texture.key);
     }
     slot.active = true;
     slot.elapsed = 0;
-    slot.startY = startY;
-    slot.rise = look.rise;
     slot.duration = look.duration;
-    slot.animateScale = animateScale;
-    slot.sprite
-      .setPosition(startX, startY)
-      .setAlpha(1)
-      .setScale(animateScale ? 0.55 : 1)
-      .setVisible(true);
+    slot.sprite.setPosition(startX, startY).setAlpha(0).setVisible(true);
   }
 
   spawnLabel(x: number, y: number, label: string, color: string, duration = 900): void {
     const viewport = getCombatBounds(this.scene);
-    const startY = Math.max(y - SHIP_LABEL_RISE, viewport.top + HUD_CLEARANCE);
-    const animateScale = !prefersReducedMotion();
+    const top = viewport.top + HUD_CLEARANCE;
 
     // Prefer an inactive slot that already holds the exact same rendered glyph texture.
     let slot =
@@ -167,22 +162,15 @@ export class OverlayPool {
     if (!slot) {
       if (this.labels.length < MAX_POOLED_LABELS) {
         const text = this.scene.add
-          .text(
-            x,
-            startY,
-            label,
-            labelStyle({ fontSize: SHIP_LABEL_FONT_SIZE, color, rise: SHIP_LABEL_RISE, duration })
-          )
+          .text(x, y, label, labelStyle({ fontSize: SHIP_LABEL_FONT_SIZE, color, duration }))
           .setOrigin(0.5)
           .setDepth(FLOAT_DEPTH);
         slot = {
-          text,
+          sprite: text,
           lastLabel: label,
           lastColor: color,
-          startY,
           duration,
           elapsed: 0,
-          animateScale,
           active: false,
         };
         this.labels.push(slot);
@@ -195,29 +183,43 @@ export class OverlayPool {
     if (slot.lastLabel !== label) {
       if (slot.lastColor !== color) {
         // Assign colour before setText so Canvas2D redraws and uploads only once when text also changes.
-        slot.text.style.color = color;
+        slot.sprite.style.color = color;
         slot.lastColor = color;
       }
-      slot.text.setText(label);
+      slot.sprite.setText(label);
       slot.lastLabel = label;
     } else if (slot.lastColor !== color) {
       // Phaser's setText skips updateText() when the string is unchanged, so call setColor() to redraw.
-      slot.text.setColor(color);
+      slot.sprite.setColor(color);
       slot.lastColor = color;
     }
 
-    const half = Math.min(viewport.width / 2, slot.text.width / 2 + 6);
+    const half = Math.min(viewport.width / 2, slot.sprite.width / 2 + 6);
     const clampedX = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
+    // A Magnet can collect several items on one frame. Assign a free line once,
+    // leaving earlier messages where the player started reading them.
+    const spacing = SHIP_LABEL_FONT_SIZE + 8;
+    const below = Math.max(top, y + SHIP_LABEL_OFFSET);
+    let line = y - SHIP_LABEL_OFFSET;
+    if (line < top) line = below;
+    while (
+      this.labels.some(
+        (other) =>
+          other !== slot &&
+          other.active &&
+          Math.abs(other.sprite.y - line) < spacing &&
+          Math.abs(other.sprite.x - clampedX) < half + other.sprite.width / 2
+      )
+    ) {
+      // Stack above the hull first, then below it if the HUD is in the way.
+      const next = line < y ? line - spacing : line + spacing;
+      if (next > viewport.bottom - spacing) break;
+      line = next < top ? below : next;
+    }
     slot.active = true;
     slot.elapsed = 0;
-    slot.startY = startY;
     slot.duration = duration;
-    slot.animateScale = animateScale;
-    slot.text
-      .setPosition(clampedX, startY)
-      .setAlpha(1)
-      .setScale(animateScale ? 0.55 : 1)
-      .setVisible(true);
+    slot.sprite.setPosition(clampedX, line).setAlpha(0).setVisible(true);
   }
 
   reframe(scaleX: number) {
@@ -240,48 +242,15 @@ export class OverlayPool {
       entry.sprite.setAlpha(inv * inv * inv);
     }
 
-    for (let i = 0; i < this.scores.length; i += 1) {
-      const entry = this.scores[i]!;
-      if (!entry.active) continue;
-      entry.elapsed += delta;
-      if (entry.elapsed >= entry.duration) {
-        entry.active = false;
-        entry.sprite.setVisible(false);
-        continue;
-      }
-      const p = entry.elapsed / entry.duration;
-      const eased = p * p * p;
-      entry.sprite.setY(entry.startY - entry.rise * eased).setAlpha(1 - eased);
-      if (entry.animateScale) {
-        const s = entry.elapsed >= 170 ? 1 : 0.55 + 0.45 * backOut(entry.elapsed / 170);
-        entry.sprite.setScale(s);
-      }
-    }
-
-    for (let i = 0; i < this.labels.length; i += 1) {
-      const entry = this.labels[i]!;
-      if (!entry.active) continue;
-      entry.elapsed += delta;
-      if (entry.elapsed >= entry.duration) {
-        entry.active = false;
-        entry.text.setVisible(false);
-        continue;
-      }
-      const p = entry.elapsed / entry.duration;
-      const eased = p * p * p;
-      entry.text.setY(entry.startY - SHIP_LABEL_RISE * eased).setAlpha(1 - eased);
-      if (entry.animateScale) {
-        const s = entry.elapsed >= 170 ? 1 : 0.55 + 0.45 * backOut(entry.elapsed / 170);
-        entry.text.setScale(s);
-      }
-    }
+    updatePopups(this.scores, delta);
+    updatePopups(this.labels, delta);
   }
 
   destroy(): void {
     if (sceneOverlayPools.get(this.scene) === this) sceneOverlayPools.delete(this.scene);
     for (const entry of this.warnings) entry.sprite.destroy();
     for (const entry of this.scores) entry.sprite.destroy();
-    for (const entry of this.labels) entry.text.destroy();
+    for (const entry of this.labels) entry.sprite.destroy();
     this.warnings.length = 0;
     this.scores.length = 0;
     this.labels.length = 0;
@@ -289,21 +258,20 @@ export class OverlayPool {
   }
 }
 
-interface FloatingLabelLook {
+interface LabelLook {
   fontSize: number;
   color: string;
-  rise: number;
   duration: number;
 }
 
 /** Bigger awards (heavy hulls, chain multipliers, bosses) read bigger, brighter and for longer. */
-function scorePopupLook(score: number): FloatingLabelLook {
-  if (score >= 1000) return { fontSize: 28, color: '#fff3cf', rise: 54, duration: 1100 };
-  if (score >= 300) return { fontSize: 22, color: '#ffe09a', rise: 46, duration: 950 };
-  return { fontSize: 17, color: NEON_TEXT.gold, rise: 38, duration: 800 };
+function scorePopupLook(score: number): LabelLook {
+  if (score >= 1000) return { fontSize: 28, color: '#fff3cf', duration: 1100 };
+  if (score >= 300) return { fontSize: 22, color: '#ffe09a', duration: 950 };
+  return { fontSize: 17, color: NEON_TEXT.gold, duration: 800 };
 }
 
-function labelStyle(look: FloatingLabelLook) {
+function labelStyle(look: LabelLook) {
   return {
     ...neonLabelStyle(look.fontSize, look.color, 1),
     stroke: INK_STROKE,
@@ -311,31 +279,19 @@ function labelStyle(look: FloatingLabelLook) {
   };
 }
 
-function floatLabel(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  value: string,
-  look: FloatingLabelLook,
-  rowOffset = 0
-): void {
+function fadeLabel(scene: Phaser.Scene, x: number, y: number, value: string, look: LabelLook, rowOffset = 0): void {
   const viewport = getCombatBounds(scene);
   const startY = Math.max(y, viewport.top + HUD_CLEARANCE) + rowOffset;
   const text = scene.add.text(x, startY, value, labelStyle(look)).setOrigin(0.5).setDepth(FLOAT_DEPTH);
   const half = Math.min(viewport.width / 2, text.width / 2 + 6);
   text.x = Math.min(viewport.right - half, Math.max(viewport.left + half, x));
 
-  if (!prefersReducedMotion()) {
-    text.setScale(0.55);
-    scene.tweens.add({ targets: text, scale: 1, duration: 170, ease: 'Back.easeOut' });
-  }
-
+  text.alpha = 0;
   scene.tweens.add({
     targets: text,
-    y: startY - look.rise,
-    alpha: { from: 1, to: 0 },
+    alpha: 1,
     duration: look.duration,
-    ease: 'Cubic.easeIn',
+    ease: popupAlpha,
     onComplete: destroyTweenTargets,
   });
 }
@@ -343,10 +299,10 @@ function floatLabel(
 /** The bonus for killing a boss under par, labelled so it reads apart from the kill's own score. */
 export function createFastKillPopup(scene: Phaser.Scene, x: number, y: number, bonus: number): void {
   // Offset after clamping so both labels stay separate when the boss is near the HUD.
-  floatLabel(scene, x, y, `FAST KILL +${bonus}`, scorePopupLook(bonus), 38);
+  fadeLabel(scene, x, y, `FAST KILL +${bonus}`, scorePopupLook(bonus), 38);
 }
 
-/** Short tracked label lifted off the ship: a pickup in its own colour, or the gun just swapped in. */
+/** Short label above the ship: a pickup in its own colour, or the gun just swapped in. */
 export function createShipLabel(
   scene: Phaser.Scene,
   x: number,
@@ -360,10 +316,9 @@ export function createShipLabel(
     pool.spawnLabel(x, y, label, color, duration);
     return;
   }
-  floatLabel(scene, x, y - SHIP_LABEL_RISE, label, {
+  fadeLabel(scene, x, y - SHIP_LABEL_OFFSET, label, {
     fontSize: SHIP_LABEL_FONT_SIZE,
     color,
-    rise: SHIP_LABEL_RISE,
     duration,
   });
 }
