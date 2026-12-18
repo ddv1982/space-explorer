@@ -35,6 +35,7 @@ export function applyVolumeSetting(channel: VolumeChannel, value: number): Audio
 
 interface SettingsForm {
   element: HTMLElement;
+  volumeHint: HTMLElement;
   /** Re-reads the volumes, autofire and motion settings, which the other screen may have changed. */
   sync: () => void;
 }
@@ -179,6 +180,12 @@ export function createSettingsForm(config: {
     },
   });
 
+  const volumeHint = h(
+    'span',
+    { className: 'ui-volume-hint', id: 'volume-keys-' + config.surface },
+    '←→ Adjust  ·  ↑↓ Move',
+    h('span', {}, '  ·  Tab Next')
+  );
   const sliders = new Map<VolumeChannel, { input: HTMLInputElement; readout: HTMLOutputElement }>();
   const showVolumes = (values: AudioVolumes): void => {
     for (const [key, { input, readout }] of sliders) {
@@ -190,7 +197,14 @@ export function createSettingsForm(config: {
     }
   };
   const sliderCells = VOLUME_SLIDERS.map(([key, label]) => {
-    const input = h('input', { type: 'range', min: '0', max: '100', step: '1', 'aria-label': label });
+    const input = h('input', {
+      type: 'range',
+      min: '0',
+      max: '100',
+      step: '1',
+      'aria-label': label,
+      'aria-describedby': volumeHint.id,
+    });
     const readout = h('output', { className: 'ui-slider__value' });
     input.addEventListener('input', () => showVolumes(applyVolumeSetting(key, Number(input.value) / 100)));
     // A short preview on release, so the effects level can be judged without starting a run.
@@ -214,9 +228,10 @@ export function createSettingsForm(config: {
     config.surface === 'menu' ? h('p', { className: `ui-caption ${modifier}` }, text) : null;
 
   return {
+    volumeHint,
     element: h(
       'div',
-      { className: `ui-settings ui-settings--${config.surface}` },
+      { className: `ui-settings ui-settings--${config.surface}`, 'data-nav-group': '' },
       caption('GAMEPLAY'),
       difficulty.element,
       ...autoFire.map(({ selector }) => selector.element),

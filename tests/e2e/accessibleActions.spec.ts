@@ -31,6 +31,15 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await pressControl(volume, 'ArrowLeft');
   await expect(volume).toHaveValue(String(before - 1));
   await expect(volume).toHaveAttribute('aria-valuetext', `${before - 1}%`);
+  await page.keyboard.press('ArrowUp');
+  await expect(sheet.getByRole('group', { name: 'Story' }).getByRole('button', { name: 'FULL' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(volume).toBeFocused();
+  await expect(volume).toHaveValue(String(before - 1));
+  await page.keyboard.press('d');
+  await expect(sheet.getByRole('slider', { name: 'SFX VOLUME' })).toBeFocused();
+  await page.keyboard.press('a');
+  await expect(volume).toBeFocused();
   const track = await volume.boundingBox();
   await page.mouse.click((track?.x ?? 0) + 2, (track?.y ?? 0) + (track?.height ?? 0) / 2);
   await expect(volume).toHaveValue('0');
@@ -77,6 +86,10 @@ test('menu and pause are native, named HTML controls with no second painted UI',
   await expect(page.getByText('Quality applies after restart.')).toBeVisible();
   const pauseVolume = page.getByRole('slider', { name: 'MUSIC VOLUME' });
   await pressControl(pauseVolume, 'ArrowRight');
+  await page.keyboard.press('s');
+  await expect(page.getByRole('slider', { name: mobile ? 'VOICE VOLUME' : 'ENVIRONMENT' })).toBeFocused();
+  await page.keyboard.press('w');
+  await expect(pauseVolume).toBeFocused();
   await expect(pauseVolume).toHaveValue('1');
   expect((await snapshot(page)).physicsPaused).toBe(true);
 
@@ -321,5 +334,24 @@ test('responsive previews follow the focused column across rows and resize @desk
   await press('w');
   await focused(/^Mira Shoal/i);
   await expect(page.getByRole('heading', { name: 'Mira Shoal' })).toBeVisible();
+  assertNoBrowserErrors();
+});
+
+test('volume navigation reaches every row above the fixed Done button @desktop-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openMenu(page);
+  await page.getByRole('button', { name: 'SETTINGS', exact: true }).press('Enter');
+  const sliders = page.getByRole('slider');
+  await sliders.first().focus();
+  for (let i = 1; i < 5; i++) {
+    await page.keyboard.press('ArrowDown');
+    await expect(sliders.nth(i)).toBeFocused();
+    await expect(sliders.nth(i)).toBeInViewport();
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'DONE' })).toBeFocused();
   assertNoBrowserErrors();
 });

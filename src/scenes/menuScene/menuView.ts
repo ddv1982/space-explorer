@@ -120,6 +120,7 @@ export function createMenuView(handlers: MenuViewHandlers, focus?: 'atlas' | 'ha
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
     h('h2', { className: 'ui-heading', id: 'menu-settings-title' }, 'SETTINGS'),
+    settings.volumeHint,
     settings.element,
     done
   );

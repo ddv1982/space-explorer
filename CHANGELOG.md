@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.2] - 2026-12-18
+
+### Volume controls
+
+- In Settings and Pause, use Left and Right to adjust the focused slider. Up, Down and WASD move between controls without changing the mix.
+- A highlighted slider and a short keyboard hint show which channel you’re adjusting. On small screens you can move through every audio row before reaching the buttons below.
+
 ## [29.1.1] - 2026-12-18
 
 ### Menu navigation

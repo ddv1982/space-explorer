@@ -113,13 +113,25 @@
   color: var(--t-muted);
 }
 
+.pause__status,
+.pause__panel > .ui-volume-hint {
+  min-height: 36px;
+}
+
 .pause__status {
   display: grid;
   place-items: center;
-  min-height: 36px;
   font-size: 14px;
   letter-spacing: 0.8px;
   --status-info: var(--c-cyan);
+}
+
+/* Use the existing note slot without displacing actions or hiding an error. */
+.pause__body:has(.ui-slider input:focus-visible) + .pause__status:not([data-tone='error']) {
+  display: none;
+}
+.pause__body:has(.ui-slider input:focus-visible) + .pause__status:not([data-tone='error']) + .ui-volume-hint {
+  display: flex;
 }
 
 .pause__actions {
@@ -198,7 +210,8 @@
     margin-top: 8px;
   }
 
-  .pause__status {
+  .pause__status,
+  .pause__panel > .ui-volume-hint {
     min-height: 24px;
   }
 
