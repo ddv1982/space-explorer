@@ -95,7 +95,7 @@
 
 .ui-volume-hint {
   display: none;
-  color: var(--t-signal);
+  color: var(--t-secondary);
   font: 600 15px/1.2 var(--f-label);
   letter-spacing: 0.4px;
   white-space: pre;
@@ -103,21 +103,25 @@
   justify-content: center;
 }
 
-.ui-sheet:has(.ui-slider input:focus-visible) > .ui-volume-hint {
-  display: flex;
-  position: absolute;
-  top: var(--sheet-pad);
-  right: var(--sheet-pad);
-  height: var(--heading-size, 26px);
+.ui-volume-hint b {
+  color: var(--c-cyan-bright);
+  letter-spacing: 1px;
 }
 
-@container layer (max-width: 575px) {
-  .ui-sheet > .ui-volume-hint {
-    font-size: 13px;
-  }
-  .ui-sheet > .ui-volume-hint span {
-    display: none;
-  }
+/* Keep the keyboard cue in view when the settings list scrolls. */
+.ui-settings--menu + .ui-volume-hint {
+  display: flex;
+  flex: none;
+  height: clamp(26px, 5cqh, 36px);
+  visibility: hidden;
+}
+
+.ui-settings--menu:has(.ui-slider input:focus-visible) + .ui-volume-hint {
+  visibility: visible;
+}
+
+.ui-volume-hint + .ui-sheet__done {
+  --done-gap: 0px;
 }
 
 .ui-slider:has(input:focus-visible) {

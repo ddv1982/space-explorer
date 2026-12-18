@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.3] - 2026-12-18
+
+### Audio navigation hints
+
+- The Command Deck now highlights WASD for browsing. When a volume slider has keyboard focus, Settings and Pause both show “WASD Navigate · ← → Adjust volume” below the sliders.
+
 ## [29.1.2] - 2026-12-18
 
 ### Volume controls
