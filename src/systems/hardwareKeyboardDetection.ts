@@ -15,7 +15,7 @@ const handlers = new Set<HardwareKeyboardDetectedHandler>();
 
 const handleKeydown = (): void => {
   detected = true;
-  armedTarget?.removeEventListener('keydown', handleKeydown, true);
+  armedTarget?.removeEventListener('keydown', handleKeydown);
   armedTarget = null;
 
   const pending = [...handlers];
@@ -29,8 +29,7 @@ export function initHardwareKeyboardDetection(target: EventTarget): void {
   }
 
   armedTarget = target;
-  // Focused native buttons consume the event before it bubbles to the window.
-  armedTarget.addEventListener('keydown', handleKeydown, true);
+  armedTarget.addEventListener('keydown', handleKeydown);
 }
 
 export function isHardwareKeyboardDetected(): boolean {
@@ -55,7 +54,7 @@ export function onHardwareKeyboardDetected(handler: HardwareKeyboardDetectedHand
 }
 
 export function resetHardwareKeyboardDetectionForTests(): void {
-  armedTarget?.removeEventListener('keydown', handleKeydown, true);
+  armedTarget?.removeEventListener('keydown', handleKeydown);
   armedTarget = null;
   handlers.clear();
   detected = false;

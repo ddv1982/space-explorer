@@ -5,7 +5,7 @@ import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MenuScene } from './scenes/MenuScene';
 import { audioManager } from './systems/AudioManager';
-import { initHardwareKeyboardDetection, onHardwareKeyboardDetected } from './systems/hardwareKeyboardDetection';
+import { initHardwareKeyboardDetection } from './systems/hardwareKeyboardDetection';
 import { runtimePerformanceBudget } from './systems/RuntimePerformanceBudget';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -82,7 +82,9 @@ if (game && typeof window !== 'undefined') {
   const recoveryTimeouts = new Set<number>();
   const visualViewport = window.visualViewport;
   const gameRoot = document.getElementById('game-root');
-  const stopKeyHints = onHardwareKeyboardDetected(() => gameRoot?.toggleAttribute('data-keyboard', true));
+  // A key consumed by a menu reveals cinematic shortcuts without changing combat steering.
+  const showKeyHints = () => gameRoot?.toggleAttribute('data-keyboard', true);
+  window.addEventListener('keydown', showKeyHints, { capture: true, once: true });
   const sampleRuntimePerformance = (): void => {
     // Phaser smooths simulation delta. Only the raw clock shows missed refreshes.
     if (!document.hidden) runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
@@ -198,7 +200,7 @@ if (game && typeof window !== 'undefined') {
 
   game.events.once(Phaser.Core.Events.DESTROY, () => {
     destroyed = true;
-    stopKeyHints();
+    window.removeEventListener('keydown', showKeyHints, true);
     window.removeEventListener('resize', handleWindowResize);
     window.removeEventListener('orientationchange', handleWindowResize);
     window.removeEventListener('focus', scheduleRecoveryScaleRefresh);
