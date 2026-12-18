@@ -182,3 +182,9 @@ The environment clips total 1,251.31 KiB on disk. They have a separate 1,280 KiB
 Total JavaScript grew from 2,051.61 to 2,056.17 KiB. The total limit is 2,058 KiB and the surface gzip limit is 60 KiB. The core, raw surface, film and travel caps are unchanged. The production build measured 137.75 KiB raw and 59.08 KiB gzip for the playable surface path.
 
 On Apple M4 with Chrome and Metal at 1280 × 720, the p95 frame gap was 17.7 ms on each of Mira Shoal, Lumen Gate and Vesper Nine over 480 boosted frames per planet. No boosted frame exceeded 22 ms or compiled a shader. Pause and Journal settled at zero draws. These are short desktop samples with no physical phone or 120 Hz measurements.
+
+## Elite Flight (v29.0.0)
+
+The release build uses 2,062.37 KiB of JavaScript including Phaser and 185.47 KiB of compressed core code. The new limits are 2,065 KiB total and 187 KiB compressed core, up from 2,058 and 185. The raw core, surface, film and asset limits are unchanged. The campaign catalogue carries the refit options and signature timings. Interceptor drones check nearby shots at most ten times per second per mount and wait three seconds after a catch.
+
+Two automated Elite fights ran in Chromium with Metal at 1280 × 720 on Auto. Worldbreaker (4,730 frames) and the Architect (3,783 frames) both measured 18.4 ms at the 95th percentile between frames and 1.9 ms at the 95th percentile for CPU work. Neither compiled shaders during the sample. GPU timer data was unavailable. These desktop runs do not establish phone or 120 Hz performance.

@@ -83,7 +83,13 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
   });
 
   const picketTurrets = new PicketTurretSystem();
-  picketTurrets.create({ scene, effectsManager, enemyPool, tier: state.upgrades.turrets });
+  picketTurrets.create({
+    scene,
+    effectsManager,
+    enemyPool,
+    tier: state.upgrades.turrets,
+    branch: state.branches?.turrets,
+  });
 
   const hazardBeamSystem = new HazardBeamSystem();
   hazardBeamSystem.create(scene);

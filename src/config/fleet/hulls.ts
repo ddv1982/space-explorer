@@ -118,7 +118,7 @@ export const hulls: Record<ShipHullId, ShipHullSpec> = {
     cadence: 0.9,
     ability: 'Time fold',
     description: 'Slow hostile shots for five seconds while you fly at full speed.',
-    unlockHint: 'Finish the campaign on Veteran or Nightmare.',
+    unlockHint: 'Finish the campaign on Veteran or higher.',
   },
 };
 

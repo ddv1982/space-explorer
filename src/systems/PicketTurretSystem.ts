@@ -1,3 +1,5 @@
+import type { EnemyBullet } from '../entities/EnemyBullet';
+import type { Branches } from '@/config/UpgradesConfig';
 import { picketTarget } from './picketTarget';
 import Phaser from 'phaser';
 import { prefersReducedMotion } from '../utils/device';
@@ -26,6 +28,7 @@ interface PicketTurretSystemContext {
   enemyPool: EnemyPool;
   effectsManager: EffectsManager;
   tier: number;
+  branch?: Branches['turrets'];
 }
 
 interface PicketMount {
@@ -34,6 +37,8 @@ interface PicketMount {
   nextFireTime: number;
   tracking?: EnemyBase | null;
   lastTurn: number;
+  drone?: Phaser.GameObjects.Image;
+  interceptAt: number;
 }
 
 const TRACK_MS = 160;
@@ -55,6 +60,7 @@ export class PicketTurretSystem {
 
   private readonly steady = prefersReducedMotion();
   private tier = 0;
+  private branch?: Branches['turrets'];
   private fireIntervalMs = 0;
   private onlineAnnouncementPending = false;
   private onlineAnnounceAtTime = 0;
@@ -68,6 +74,7 @@ export class PicketTurretSystem {
     this.enemyPool = context.enemyPool;
     this.effectsManager = context.effectsManager;
     this.tier = normalizePicketTier(context.tier);
+    this.branch = context.branch;
     this.mounts = [];
     this.targetGroups = [];
     this.boltGroup = null;
@@ -121,6 +128,17 @@ export class PicketTurretSystem {
     }
 
     for (const mount of this.mounts) {
+      if (mount.drone && time >= mount.interceptAt) {
+        mount.interceptAt = time + 100;
+        for (const member of this.enemyPool.getEnemyBulletGroup().children) {
+          const shot = member as EnemyBullet;
+          if (!shot.active || Math.hypot(shot.x - mount.drone.x, shot.y - mount.drone.y) > 125) continue;
+          shot.kill();
+          this.effectsManager.createGrazeSpark(shot.x, shot.y);
+          mount.interceptAt = time + 3000;
+          break;
+        }
+      }
       const remaining = mount.nextFireTime - time;
       if (remaining > 0) {
         if (!this.steady && remaining <= TRACK_MS) {
@@ -188,6 +206,9 @@ export class PicketTurretSystem {
         sprite,
         side,
         lastTurn: now,
+        interceptAt: 0,
+        drone:
+          this.branch === 'drones' ? this.scene.add.image(0, 0, 'helper-ship').setScale(0.6).setDepth(3.05) : undefined,
         // Stagger the mounts so the pair never volleys on the same frame.
         nextFireTime: now + Math.floor(this.fireIntervalMs * (0.5 + index * 0.5)),
       });
@@ -202,6 +223,10 @@ export class PicketTurretSystem {
       const anchorX =
         mount.side < 0 ? viewport.left + PICKET_HARDPOINT_EDGE_INSET_X : viewport.right - PICKET_HARDPOINT_EDGE_INSET_X;
       mount.sprite.setPosition(anchorX, anchorY);
+      mount.drone?.setPosition(
+        anchorX - mount.side * Math.min(viewport.width * 0.2, 240),
+        anchorY + viewport.height * 0.2
+      );
     }
   }
 
@@ -236,13 +261,28 @@ export class PicketTurretSystem {
       return;
     }
 
-    const heading = bearing(mount.sprite, target);
+    const missile = this.branch === 'missiles';
+    const lead =
+      missile && target.body
+        ? Math.min(
+            0.6,
+            Phaser.Math.Distance.Between(mount.sprite.x, mount.sprite.y, target.x, target.y) / PICKET_BOLT_SPEED
+          )
+        : 0;
+    const heading = lead
+      ? Math.atan2(
+          target.y + target.body!.velocity.y * lead - mount.sprite.y,
+          target.x + target.body!.velocity.x * lead - mount.sprite.x
+        ) -
+        Math.PI / 2
+      : bearing(mount.sprite, target);
     mount.sprite.rotation = heading;
     const angle = heading + Math.PI / 2;
     const muzzleX = mount.sprite.x + Math.cos(angle) * 10;
     const muzzleY = mount.sprite.y + Math.sin(angle) * 10;
 
     bolt.fire(muzzleX, muzzleY, Math.cos(angle) * PICKET_BOLT_SPEED, Math.sin(angle) * PICKET_BOLT_SPEED);
+    if (missile) bolt.setTint(0xffc767).setScale(1.35);
     this.effectsManager.createMuzzleFlash(muzzleX, muzzleY);
     audioManager.playSfx('picketShot');
   }
@@ -265,7 +305,7 @@ export class PicketTurretSystem {
     }
 
     bolt.kill();
-    enemy.takeDamage(PICKET_BOLT_DAMAGE);
+    enemy.takeDamage(this.branch === 'missiles' ? 2 * PICKET_BOLT_DAMAGE : PICKET_BOLT_DAMAGE);
 
     if (!enemy.active) {
       this.effectsManager.createEnemyExplosion(enemy.x, enemy.y, enemy.enemyType, 0.9);
@@ -315,6 +355,7 @@ export class PicketTurretSystem {
   private destroyMounts(): void {
     for (const mount of this.mounts) {
       try {
+        mount.drone?.destroy();
         mount.sprite.destroy();
       } catch (_error) {
         // Mount sprites may already be destroyed by a scene transition.

@@ -4,7 +4,8 @@ import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
 import { getShipHull, type ShipHullSpec } from '../config/shipHulls';
-import { hullTint } from '@/config/mastery';
+import { fleetCatalog } from '@/config/fleetCatalog';
+import { mastery, liveries } from '@/config/mastery';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
 import type { FlightParams } from '../systems/flight/flightModel';
 import { edgePressure, keyboardCoastDrag, keyboardDesiredVelocity, stepFlight } from '../systems/flight/flightModel';
@@ -35,6 +36,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private hullSpec: ShipHullSpec = getShipHull('vanguard');
   private flight: FlightParams = FLIGHT_CONFIG;
 
+  variant = false;
   get hull(): ShipHullSpec {
     return this.hullSpec;
   }
@@ -82,6 +84,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   thrustY = 0;
   private coastDrag = FLIGHT_CONFIG.drag;
   private bank = 0;
+  legendary = false;
   private finishTint = 0xffffff;
   private restoreFinish() {
     if (this.finishTint && this.finishTint !== 0xffffff) {
@@ -124,9 +127,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.maxHp = getPlayerMaxHp(state);
     this.hp = state.currentHp > 0 ? Math.min(state.currentHp, this.maxHp) : this.maxHp;
     this.damage = getPlayerDamage(state);
-    this.finishTint = hullTint(this.hullSpec.id, state.voyage?.mode === 'plus');
+    const { paint, variant } = mastery(this.hullSpec.id);
+    this.variant = !!variant && (!state.voyage || state.voyage.mode === 'plus');
+    if (this.variant) this.hullSpec = { ...this.hullSpec, ability: fleetCatalog.commander[this.hullSpec.id].name };
+    this.legendary = liveries[paint].name === 'Legend';
+    if (this.legendary) this.hullSpec = { ...this.hullSpec, engineTint: 0xff9951, coreTint: 0x9ffff6 };
+    this.finishTint = state.voyage?.mode === 'plus' && !paint ? 0xffda91 : liveries[paint].tint;
     this.restoreFinish();
-    this.baseFireRate = getPlayerFireRate(state) * this.hullSpec.cadence * (state.hotLaunch ? 0.88 : 1);
+    this.baseFireRate = getPlayerFireRate(state) * this.hullSpec.cadence;
     this.rapidFireMs = 0;
     this.counterfireMs = 0;
     this.siphonBurstMs = 0;
@@ -183,7 +191,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const { x, y } = this.body!.velocity;
     const length = Math.hypot(x, y);
     const width = combatWidth(this.scene.scale);
-    const distance = Math.min(210, width * 0.36);
+    const distance = Math.min(210, width * 0.36) * (this.variant ? 0.65 : 1);
     const dx = length > 20 ? x / length : 0,
       dy = length > 20 ? y / length : -1;
     this.body!.reset(
@@ -193,9 +201,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dragAnchorGeneration++;
     this.setInvulnerable(Math.max(this.invulnerableTimer, 420));
   }
-  brace() {
-    this.setInvulnerable(3000);
-    this.counterfireMs = 3000;
+  brace(duration = 3000) {
+    this.setInvulnerable(duration);
+    this.counterfireMs = duration;
   }
 
   private shouldIgnoreDamage(): boolean {
@@ -216,7 +224,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private applyHullDamage(context: PlayerDamageContext): PlayerDamageResult {
     const hullDamage = Math.min(this.hp, context.amount);
-    this.hp -= context.amount;
+    this.hp = Math.round((this.hp - context.amount) * 100) / 100;
 
     if (this.hp <= 0) {
       this.hp = 0;

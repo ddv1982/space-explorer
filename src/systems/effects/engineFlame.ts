@@ -15,6 +15,7 @@ export interface EngineFlameTarget {
   isAlive: boolean;
   hp: number;
   maxHp: number;
+  legendary?: boolean;
   engineTint?: number;
   coreTint?: number;
   body?: { velocity: { y: number } } | null;
@@ -142,8 +143,8 @@ export class EngineFlame {
     for (let index = 0; index < this.cores.length; index += 1) {
       const side = index === 0 ? -1 : 1;
       this.cores[index]!.setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
-        .setDisplaySize(4.4, 22 * length)
-        .setRotation(exhaustAngle)
+        .setDisplaySize(4.4, (target.legendary ? 35 : 22) * length)
+        .setRotation(exhaustAngle - (target.legendary ? side * 0.11 : 0))
         .setAlpha(target.alpha)
         .setVisible(visible);
     }

@@ -15,6 +15,8 @@ This document describes the scene boundaries, system contracts, and coding rules
 
 Start in `src/scenes/GameScene.ts`. Follow `createGameplaySession` in `gameScene/gameplaySession.ts` to see how a sector starts, runs and ends. `createPoolsAndGameplaySystems.ts` builds combat systems in dependency order.
 
+- Keep rank gates in `evaluateUpgrades`. The bay uses `refitOptions` to offer a one-time purchase or a free swap on each completed track. Checkpoint loading validates the installed parts against the ship's ranks. The hangar and sector launch share the same hull, shield and cooldown calculations.
+- Campaign and New Game+ read the selected signature from per-hull mastery on launch. Daily and Frontier use standard signatures. Repair and shield timers advance on the sector clock in `battle/refitEffects.ts`.
 - Keep sector resources in the session. Bind combat events before activating the last-life wing so its first announcement reaches the HUD.
 - Run the frame through `updateFrame.ts`. Only active frames advance the gameplay clock. A rival duel also holds route and encounter progress while the player keeps flying.
 - Keep flyby timing and discovery eligibility in `systems/flight/sectorRoute.ts`. The landscape draws those sites and applies rewards. `systems/flight/passage.ts` projects the scenery using sector progress. Keep steering inputs out of that calculation. A resize reprojects the same route.
@@ -155,7 +157,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom, the dynamic light budget and WebGL resolution. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
 - Pressure changes use sampled windows and asymmetric recovery hysteresis. Do not react to isolated slow frames, tab restoration deltas, pauses, or debugger stalls.
 - `renderResolution.ts` owns the WebGL target and projects the camera only during drawing. Keep camera scroll, layout, HUD hit areas and physics in logical pixels. Select detailed ring and horizon textures using backing dimensions when loading the scene.
-- Auto and Ultra allow up to eight lights regardless of input method. Both reduce bloom before lights. Explorer, Pilot, Veteran and Nightmare in the difficulty menu control gameplay separately.
+- Auto and Ultra allow up to eight lights regardless of input method. Both reduce bloom before lights. Explorer, Pilot, Veteran, Elite and Nightmare in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 

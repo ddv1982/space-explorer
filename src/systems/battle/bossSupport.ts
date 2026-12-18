@@ -91,7 +91,22 @@ export class BossSupportController {
   ): void {
     const { effectsManager } = this.s;
     this.drawHardpoints(boss, drawInk);
-    if (boss.twin?.active) this.drawHardpoints(boss.twin, drawInk);
+    if (boss.twin?.active) {
+      const other = boss.twin;
+      this.drawHardpoints(other, drawInk);
+      const cue = boss.exchangeCue;
+      if (cue > 0) {
+        // Two travelling lights meet just as the pilots exchange firing patterns.
+        const ink = drawInk();
+        const dx = (other.x - boss.x) * cue * 0.5,
+          dy = (other.y - boss.y) * cue * 0.5;
+        ink.lineStyle(1, 0x93faff, cue * 0.5).lineBetween(boss.x, boss.y, other.x, other.y);
+        ink
+          .fillStyle(0xd2fcff, cue)
+          .fillCircle(boss.x + dx, boss.y + dy, 4)
+          .fillCircle(other.x - dx, other.y - dy, 4);
+      }
+    }
 
     if (this.config.bossAbility === 'siphon') {
       // A siphon is powered by surviving skiffs. Cut the link by taking either end out.

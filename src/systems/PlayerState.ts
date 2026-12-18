@@ -4,12 +4,12 @@ import { maxSurveys, EXPEDITION } from '@/config/expedition';
 import {
   DIFFICULTIES,
   isGameplayDifficultyTier,
-  isVeteran,
+  difficultyRules,
   getGameplayDifficultyTier,
   type GameplayDifficultyTier,
 } from '@/config/gameplayDifficulty';
 import { normalizeDeathCause } from './PlayerDamage';
-import { normalizeUpgradeLevel } from '../config/UpgradesConfig';
+import { readBranches, normalizeUpgradeLevel } from '../config/UpgradesConfig';
 import { NO_SHIP_SYSTEMS, normalizeShipSystems } from '@/config/shipSystems';
 import { isDiscipline, getShipHull, normalizeShipHull, type ShipHullId } from '@/config/shipHulls';
 import { normalizeAuthoredLevelNumber } from '../config/levels/selectors';
@@ -42,8 +42,7 @@ export const MAX_CURRENT_SHIELDS = 8;
 /** Changing difficulty or loading a legacy ship never strips banked charges. */
 export function collectShield(player: { shields: number }): boolean {
   const tier = getGameplayDifficultyTier();
-  if (player.shields >= (tier === 'nightmare' ? 2 : isVeteran(tier) ? 4 : tier === 'normal' ? 5 : MAX_CURRENT_SHIELDS))
-    return false;
+  if (player.shields >= difficultyRules[tier].pickups) return false;
   player.shields++;
   return true;
 }
@@ -155,18 +154,21 @@ export function normalizePersistedPlayerState(value: unknown): PlayerStateData {
     turrets: normalizeUpgradeLevel('turrets', upgradesInput.turrets, defaultState.upgrades.turrets),
   };
   const hull = normalizeShipHull(value.hull);
-  const maxHp = getMaxHpForHullTier(upgrades.hp, hull);
+
   const maxShields = upgrades.shield + getShipHull(hull).startingShields;
   const currentShieldsInput = normalizeFiniteNumber(value.currentShields, maxShields);
 
   const score = normalizePersistedScore(value.score, defaultState.score);
   const voyage = readVoyage(value.voyage);
+  const branches = storyFlight(voyage) ? readBranches(value.branches, upgrades) : undefined;
+  const maxHp = getPlayerMaxHp({ upgrades, hull, branches });
   const fieldwork = storyFlight(voyage) ? readFieldwork(value.fieldwork, EXPEDITION.length) : undefined;
 
   return {
     ...(hull !== 'vanguard' ? { hull } : {}),
     ...(voyage ? { voyage } : {}),
     ...(fieldwork ? { fieldwork } : {}),
+    ...(branches ? { branches } : {}),
     ...(isDiscipline(value.discipline) ? { discipline: value.discipline } : {}),
     ...(value.hotLaunch === true ? { hotLaunch: true } : {}),
     level: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.level, defaultState.level), defaultState.level),
@@ -305,16 +307,23 @@ export function resetRunSummary(registry: PlayerStateRegistry): void {
   registry.set(RUN_SUMMARY_KEYS.levelReached, DEFAULT_RUN_SUMMARY.levelReached);
 }
 
-export function getPlayerMaxHp(state: PlayerStateData): number {
-  return getMaxHpForHullTier(normalizeUpgradeLevel('hp', state.upgrades.hp), state.hull);
+export function getPlayerMaxHp(state: Pick<PlayerStateData, 'hull' | 'upgrades' | 'branches'>): number {
+  return (
+    getMaxHpForHullTier(normalizeUpgradeLevel('hp', state.upgrades.hp), state.hull) +
+    (state.branches?.hp === 'armor' ? 2 : 0)
+  );
 }
 
 export function getPlayerDamage(state: PlayerStateData): number {
   return 1 + state.upgrades.damage;
 }
 
-export function getPlayerFireRate(state: PlayerStateData): number {
-  return PLAYER_CONFIG.baseFireRate - state.upgrades.fireRate * 15;
+export function getPlayerFireRate(state: Pick<PlayerStateData, 'upgrades' | 'branches' | 'hotLaunch'>): number {
+  return (
+    (PLAYER_CONFIG.baseFireRate - state.upgrades.fireRate * 15) *
+    (state.hotLaunch ? 0.88 : 1) *
+    (state.branches?.fireRate === 'sustain' ? 0.88 : 1)
+  );
 }
 
 /**

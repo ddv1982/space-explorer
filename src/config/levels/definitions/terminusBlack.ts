@@ -207,7 +207,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       hazardEvents: [
         {
           type: 'solar-flare',
-          cadenceMs: 3600,
+          cadenceMs: 4600,
           intensity: 0.5,
         },
       ],
@@ -238,7 +238,8 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       hazardEvents: [
         {
           type: 'laser-lattice',
-          cadenceMs: 3400,
+          cadenceMs: 4300,
+          durationMs: 9000,
           intensity: 0.55,
         },
       ],

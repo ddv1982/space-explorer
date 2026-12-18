@@ -37,7 +37,9 @@ export class BootScene extends Phaser.Scene {
         ) ||
         data.story?.chapters?.length !== data.levels.length ||
         !data.story?.opening?.length ||
-        !data.fleetCatalog?.equipment?.Prism ||
+        !data.fleetCatalog?.branches?.hp ||
+        !data.fleetCatalog.commander?.vanguard ||
+        !data.fleetCatalog.equipment?.Prism ||
         !data.fleetCatalog.sprites?.length ||
         data.fleetCatalog.worlds?.length !== data.levels.length ||
         !data.fleetCatalog.patrols?.wings ||

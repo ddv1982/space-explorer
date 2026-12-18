@@ -1,3 +1,5 @@
+import { refitEffects } from './refitEffects';
+import type { PlayerHitResult } from '../PlayerDamage';
 import { combatTactics } from '@/config/gameplayDifficulty';
 import { fieldSupport } from './fieldSupport';
 import { combatWidth } from '@/utils/flightFrame';
@@ -62,6 +64,8 @@ export class Battlefield {
   private duelTime = 0;
   private phase = 1;
   private readonly support: ReturnType<typeof fieldSupport>;
+  private readonly refits?: ReturnType<typeof refitEffects>;
+  private readonly explosive: boolean;
   private repairGlow = 0;
   constructor(
     private s: BattlefieldContext,
@@ -71,6 +75,8 @@ export class Battlefield {
     const state = getPlayerState(scene.registry);
     const { level, runSeed } = state;
     this.support = fieldSupport(s, state);
+    this.explosive = state.branches?.damage === 'blast';
+    if (state.branches) this.refits = refitEffects(s, state.branches);
     this.level = level;
     this.next = level === 1 ? 9800 : 5100;
     this.equipment = loadout(s);
@@ -149,7 +155,8 @@ export class Battlefield {
     }
     return this.ink;
   }
-  private hit = () => {
+  private hit = (result?: PlayerHitResult) => {
+    this.refits?.hit(result);
     this.equipment.hit();
     const { player, calls } = this.s;
     if (this.level >= 7 && player.hp > 0 && player.hp <= player.maxHp * 0.3) calls?.post('worried', 6500, true);
@@ -176,7 +183,7 @@ export class Battlefield {
       enemyType: ship.enemyType,
       closeRangeKill: player.isAlive && near(player, ship, CLOSE_RANGE_KILL_RADIUS),
     });
-    if (rewards.triggersSecondaryBlast) this.blast(ship.x, ship.y);
+    if (rewards.triggersSecondaryBlast || (this.explosive && rewards.credited)) this.blast(ship.x, ship.y);
     if (rewards.closeRangeBonus > 0) {
       scoreManager.addScore(rewards.closeRangeBonus);
       shipSystems.adjustCharge(rewards.closeRangeCharge);
@@ -310,6 +317,7 @@ export class Battlefield {
     for (const child of bulletPool.getGroup().children) if (child.active) shots.push(child as Bullet);
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
     if (this.blasts.length) this.detonate();
+    this.refits?.update(dt);
     this.equipment.update(dt);
     this.support?.(dt, incoming);
     const { player, director } = this.s;

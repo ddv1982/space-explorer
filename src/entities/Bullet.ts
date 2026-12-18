@@ -11,6 +11,8 @@ import type { PlayerShotLook } from '../config/shipSystems';
 export type BulletTargetFinder = (x: number, y: number) => { x: number; y: number } | null;
 
 export interface BulletBehaviour {
+  charged?: boolean;
+  bossScale?: number;
   /** Pierces: passes through ships, damaging each one once. */
   pierce?: boolean;
   /** Seeks: turns toward the target `findTarget` returns, at this many degrees per second. */
@@ -21,6 +23,8 @@ export interface BulletBehaviour {
 export class Bullet extends Phaser.Physics.Arcade.Sprite {
   private static readonly trailIntervalMs = 150;
   private lastTrailTime = 0;
+  charged = false;
+  bossScale = 1;
   private pierce = false;
   private seekRadiansPerMs = 0;
   private findTarget: BulletTargetFinder | null = null;
@@ -54,6 +58,12 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
     this.setFrame(look);
     spawnEntity(this, x, y);
     this.lastTrailTime = 0;
+    if (this.charged !== !!behaviour.charged) {
+      this.charged = !!behaviour.charged;
+      if (this.charged) this.setTint(0xffcb70);
+      else this.clearTint();
+    }
+    this.bossScale = behaviour.bossScale ?? 1;
     this.pierce = behaviour.pierce === true;
     this.seekRadiansPerMs = Phaser.Math.DegToRad(behaviour.seekDegreesPerSecond ?? 0) / 1000;
     this.findTarget = behaviour.findTarget ?? null;

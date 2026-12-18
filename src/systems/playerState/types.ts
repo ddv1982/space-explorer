@@ -1,5 +1,5 @@
 import type { DamageSource } from '../PlayerDamage';
-import type { PlayerUpgradeLevels } from '@/config/UpgradesConfig';
+import type { Branches, PlayerUpgradeLevels } from '@/config/UpgradesConfig';
 import type { GameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import type { ShipSystems } from '@/config/shipSystems';
 import type { ShipHullId, Discipline } from '@/config/shipHulls';
@@ -47,6 +47,7 @@ export interface PlayerStateData {
   currentShields: number;
   remainingLives: number;
   upgrades: PlayerUpgradeLevels;
+  branches?: Branches;
   /** Free picks from the refit bay that change how the ship plays. */
   systems: ShipSystems;
   helperWing: PersistentHelperWingState;

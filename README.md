@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v28.1.0](https://img.shields.io/badge/game-v28.1.0-38bdb7)](package.json)
+[![Space Explorer v29.0.0](https://img.shields.io/badge/game-v29.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -90,6 +90,30 @@ If a scene download fails during a crossing or cinematic, reconnect and press **
 
 Progress belongs to this browser and device. Clearing site data removes it. If storage fills up, the current session can remember recent progress, but reloading can lose unsaved changes.
 
+## Difficulty and refits
+
+Try **Pilot** for a first flight. **Elite** gives you less time to dodge a lock than Veteran and repairs up to five hull points between sectors. On Nightmare, a bad crossing can follow you into the next fight.
+
+| Difficulty | Incoming hull damage | Campaign repair | Shield pickup limit |
+|---|---:|---:|---:|
+| Explorer | 0.75× | Full | 8 |
+| Pilot | 1× | Full | 5 |
+| Veteran | 1.25× | Full | 4 |
+| Elite | 1.35× | +5 | 3 |
+| Nightmare | 1.55× | +2 | 2 |
+
+Change difficulty in **Settings** or **Pause**. The easiest tier you played determines the score table. Launch bonuses can put you above the pickup limit. You keep those shields until you take a hit.
+
+The refit bay offers 18 ranks across five systems. Once a system reaches its last rank, select it again to specialise. The first choice **per system** costs 1,800 credits on Explorer, 18,000 on Pilot or 50,000 on Veteran and above. Swap between its two options for free at any later refit. Spending credits leaves your score intact.
+
+| System | First option | Second option |
+|---|---|---|
+| Hull | Regain one hull point every 15 seconds without a hit | Raise maximum hull by two |
+| Weapons | Pierce ships and deal 15% extra boss damage | Chain explosions through nearby ships |
+| Fire rate | Shorten the main gun cooldown by 12% | Double the damage of every fifth volley |
+| Shield | Restore one charge every 18 seconds up to the pickup limit | Return three piercing shots when a shield absorbs a hit |
+| Aegis picket | Intercept nearby shots with two drones | Lead moving targets with double-damage missiles |
+
 ## Fleet hangar
 
 [![Oriole in the Fleet hangar](docs/screenshots/fleet-hangar.webp)](docs/screenshots/fleet-mobile.webp)
@@ -103,15 +127,17 @@ Choose a hull before a new run or switch at a campaign refit. Select a locked si
 |---|---|---|
 | Vanguard | Starburst sends a fan of piercing shots | Available at launch |
 | Falcon | Slipstream clears shots along your dash | Clear sector 3 |
-| Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or Nightmare, or reach Frontier wave 8 |
+| Bastion Mk II | Aegis clears nearby shots and grants armoured counterfire | Escort transports in two sectors, win on Veteran or higher, or reach Frontier wave 8 |
 | Spectre | Phase cloak breaks pursuit and lets danger pass through | Destroy a named command ship before it retreats |
 | Kestrel-R | Echo lock sends homing darts after enemies | Reach sector 8 |
 | Tempest | Arc storm chains through up to six targets | Clear sector 9 |
 | Leviathan | Escort wing deploys two drones for eight seconds | Complete the campaign |
-| Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or Nightmare |
+| Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or higher |
 | Oriole | Sunline clears nearby fire and sends three piercing volleys | Collect the crew memory and finish the side trail on every world |
 
-Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
+Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. At ten, **Commander** lets you choose a second signature in the hangar. Clear all fourteen for the **Legend** finish with twin turquoise cores and a gold plume. Select the ship to keep your choices. Campaign and New Game+ use your chosen signature. Daily and Frontier use the original ability.
+
+Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 
 </details>
 

@@ -149,10 +149,9 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
   };
 
   const playBossPhaseChangeEffects = (): void => {
-    runBestEffort(() => deps.scene.cameras.main.flash(120, 255, 196, 96, false));
     runBestEffort(() => shakeCamera(deps.scene, 160, 0.006));
     runBestEffort(() =>
-      deps.effectsManager.pulseCameraColor({ brightness: 1.12, contrast: 0.14, saturation: 0.18 }, 320)
+      deps.effectsManager.pulseCameraColor({ brightness: 1.04, contrast: 0.05, saturation: 0.08 }, 220)
     );
   };
 
@@ -170,7 +169,6 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       deps.effectsManager.createExplosion(boss.x, boss.y, BOSS_EXPLOSION_INTENSITY);
       deps.effectsManager.splitHull(boss);
       runBestEffort(() => deps.effectsManager.createSurgePulse(boss.x, boss.y));
-      runBestEffort(() => deps.scene.cameras.main.flash(130, 255, 220, 180, false));
       runBestEffort(() => shakeCamera(deps.scene, 320, 0.012));
       runBestEffort(() => audioManager.playSfx('explosionBoss', stereoPan(deps.scene, boss.x)));
       deps.hud.hideBossBar();

@@ -106,7 +106,7 @@ export function reinforcements(s: ReinforcementsContext, support: NonNullable<Le
     if (!adult || boss.phase < (support === 'leviathan' ? 2 : 3) || song >= 5200) return;
     if (!song) {
       audioManager.playDiscoveryNote(-17, 1);
-      createShipLabel(scene, w / 2, h * 0.42, 'THE MIGRATION ANSWERS', '#87ffe6');
+      createShipLabel(scene, w / 2, h * 0.42, 'THE RESCUED FAMILY RETURNS', '#87ffe6');
     }
     song += dt;
     const t = song / 5200;

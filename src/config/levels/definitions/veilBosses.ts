@@ -1,9 +1,16 @@
 import type { BossConfig, BossPhaseConfig, BossStyle, BossAttackConfig, BossShotPattern, EnemyType } from '../types';
 
-function phase(style: BossStyle, startsAtHull: number, speed: number, attacks: BossAttackConfig[]): BossPhaseConfig {
+function phase(
+  style: BossStyle,
+  startsAtHull: number,
+  speed: number,
+  attacks: BossAttackConfig[],
+  title?: string
+): BossPhaseConfig {
   return {
     style,
     startsAtHull,
+    title,
     movement: {
       kind: speed < 0 ? 'pursuit' : 'patrol',
       speed: Math.abs(speed),
@@ -29,6 +36,8 @@ function launch(...escorts: EnemyType[]): BossShotPattern {
   return { kind: 'summon', escorts };
 }
 const beam: BossShotPattern = { kind: 'beam', width: 38, telegraphMs: 810, activeMs: 680, originY: 25 };
+// The next cooldown starts when the warning appears. Leave the firing lane readable even past par.
+const siege: BossShotPattern = { ...beam, telegraphMs: 1000, activeMs: 480 };
 const rampart: BossShotPattern = {
   kind: 'wall',
   cycle: 'rampart',
@@ -51,14 +60,14 @@ export const breaker: BossConfig = {
       volley(1280, fan(7, 74)),
     ]),
     phase('breaker', 0.68, -142, [
-      { ...volley(1480, rampart), shielded: true },
+      { ...volley(2400, rampart), shielded: true },
       volley(1600, fan(5, 58)),
-      volley(1300, beam),
+      volley(1300, siege),
     ]),
     phase('breaker', 0.34, 168, [
       volley(1250, spiral(9, 124), salvo(3)),
-      volley(940, beam, fan(5, 50)),
-      volley(1180, fan(9, 94)),
+      volley(1250, siege),
+      volley(2680, fan(9, 94)),
     ]),
   ],
 };
@@ -109,28 +118,48 @@ export const architect: BossConfig = {
   maxHp: 1780,
   parSeconds: 75,
   phases: [
-    phase('architect', 1, 96, [
-      { ...volley(1450, rampart), shielded: true },
-      volley(1700, launch('gunship'), fan(5, 60)),
-      volley(1240, spiral(12, 109)),
-    ]),
-    phase('architect', 0.75, -186, [
-      volley(1190, fan(7, 65)),
-      { ...volley(960, beam), anchor: { x: 0.24, y: 119 } },
-      volley(1230, salvo(4)),
-      { ...volley(1060, spiral(10, 148)), anchor: { x: 0.76, y: 88 } },
-    ]),
-    phase('architect', 0.5, -155, [
-      volley(1270, salvo(5)),
-      volley(1030, spiral(10, 121, true)),
-      volley(940, fan(9, 83), launch('fighter')),
-    ]),
-    phase('architect', 0.25, -174, [
-      volley(1350, beam, spiral(7, 103)),
-      volley(960, fan(11, 89)),
-      volley(1050, spiral(11, 138, true)),
-      volley(1100, salvo(5)),
-      volley(1650, rampart),
-    ]),
+    phase(
+      'architect',
+      1,
+      96,
+      [
+        { ...volley(1450, rampart), shielded: true },
+        volley(1700, launch('gunship'), fan(5, 60)),
+        volley(1240, spiral(12, 109)),
+      ],
+      'Rampart'
+    ),
+    phase(
+      'architect',
+      0.75,
+      -186,
+      [
+        volley(1190, fan(7, 65)),
+        { ...volley(960, beam), anchor: { x: 0.24, y: 119 } },
+        volley(1230, salvo(4)),
+        { ...volley(1060, spiral(10, 148)), anchor: { x: 0.76, y: 88 } },
+      ],
+      'Crossfire'
+    ),
+    phase(
+      'architect',
+      0.5,
+      -155,
+      [volley(1270, salvo(5)), volley(1030, spiral(10, 121, true)), volley(940, fan(9, 83), launch('fighter'))],
+      'Pursuit'
+    ),
+    phase(
+      'architect',
+      0.25,
+      -174,
+      [
+        volley(1350, { ...rampart, gaps: [0.5, 0.3, 0.7], gapWidth: 160 }),
+        volley(960, fan(11, 89)),
+        volley(1050, spiral(11, 138, true)),
+        volley(1100, salvo(5)),
+        volley(1650, beam, spiral(7, -103)),
+      ],
+      'Collapse'
+    ),
   ],
 };

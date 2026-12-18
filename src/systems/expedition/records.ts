@@ -14,7 +14,7 @@ import { storyFlight, savePolicy, type Voyage } from './modes';
 const bests: Record<string, { seed: number; score: number }> = {};
 const records = createStoredPreference('space-explorer.expeditionBests.v1', (value) => {
   for (const [key, item] of Object.entries(storedRecord(value))) {
-    if (!/^(daily|frontier|plus)-(low|normal|high|nightmare)$/.test(key)) continue;
+    if (!/^(daily|frontier|plus)-(low|normal|high|elite|nightmare)$/.test(key)) continue;
     const { seed, score } = storedRecord(item);
     if (typeof seed !== 'number' || typeof score !== 'number' || !Number.isFinite(score) || score < 0) continue;
     const prior = bests[key];

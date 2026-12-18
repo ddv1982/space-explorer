@@ -1,5 +1,10 @@
 import { radioSetting } from '@/config/story/chapters';
-import { DIFFICULTIES, difficultyNames, type GameplayDifficultyTier } from '../config/gameplayDifficulty';
+import {
+  DIFFICULTIES,
+  difficultyRules,
+  difficultyNames,
+  type GameplayDifficultyTier,
+} from '../config/gameplayDifficulty';
 import { qualityNames, type VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
@@ -43,11 +48,13 @@ function createTierSelector<T extends string>(config: {
   label: string;
   tiers: readonly T[];
   names?: Record<T, string>;
+  hint?: (value: T) => string;
   value: T;
   onSelect: (tier: T) => boolean;
 }): TierSelector<T> {
   let value = config.value;
   const caption = h('span', { 'aria-hidden': 'true' }, config.label.toUpperCase());
+  const hint = config.hint && h('small', { className: 'ui-tier__hint', 'aria-live': 'polite' });
   const buttons = config.tiers.map((tier) => {
     const label = (config.names?.[tier] ?? tier).toUpperCase();
     const button = h('button', { type: 'button', className: 'ui-btn' }, label);
@@ -64,10 +71,12 @@ function createTierSelector<T extends string>(config: {
       'div',
       { className: 'ui-tier', role: 'group', 'aria-label': config.label },
       caption,
-      h('div', { className: 'ui-tier__options' }, ...buttons)
+      h('div', { className: 'ui-tier__options' }, ...buttons),
+      hint
     ),
     setValue(next) {
       value = next;
+      if (hint && config.hint) hint.textContent = config.hint(next);
       buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(config.tiers[index] === next)));
     },
   };
@@ -90,6 +99,17 @@ export function createSettingsForm(config: {
     label: 'Difficulty',
     tiers: DIFFICULTIES,
     names: difficultyNames,
+    hint: (tier) => {
+      const { damage, repair, pickups } = difficultyRules[tier];
+      return (
+        damage +
+        '× damage · ' +
+        (isFinite(repair) ? '+' + repair + ' HP' : 'Full repair') +
+        ' at refit · Pickups up to ' +
+        pickups +
+        ' shields'
+      );
+    },
     value: config.difficulty,
     onSelect: config.onSelectDifficulty,
   });

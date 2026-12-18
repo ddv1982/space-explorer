@@ -1,3 +1,5 @@
+import { mastery } from '@/config/mastery';
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { openFleet } from '@/ui/fleet';
 import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { expeditions } from './expeditions';
@@ -85,7 +87,11 @@ export function createMenuView(handlers: MenuViewHandlers): MenuView {
       'div',
       { className: 'menu-hulls' },
       hangar,
-      h('p', { className: 'menu-hulls__readout' }, active.role + '  ·  ' + active.ability)
+      h(
+        'p',
+        { className: 'menu-hulls__readout' },
+        active.role + '  ·  ' + (mastery(active.id).variant ? fleetCatalog.commander[active.id].name : active.ability)
+      )
     ),
     h('div', { className: 'menu__run' }, h('div', { className: 'menu__launch' }, launch), options),
     h('div', { className: 'menu__tools' }, settingsButton, flights, atlas),

@@ -123,6 +123,7 @@ export interface MainGunProfile {
   look: PlayerShotLook;
   /** Multiplies the fire cooldown. */
   cooldownScale: number;
+  bossScale?: number;
   /** Shot directions in degrees off straight ahead. */
   spreadDegrees: readonly number[];
   pierce: boolean;
