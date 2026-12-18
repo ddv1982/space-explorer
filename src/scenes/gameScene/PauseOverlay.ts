@@ -191,6 +191,7 @@ export class PauseOverlay {
       h('div', { className: 'pause__header' }, h('h2', { className: 'ui-title pause__title' }, 'PAUSED'), tabStrip),
       h('div', { className: 'pause__body' }, views.checkpoints, views.systems, views.settings),
       this.status,
+      settings.volumeHint,
       h('div', { className: 'pause__actions' }, this.resume, mainMenu),
       this.hint
     );

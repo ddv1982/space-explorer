@@ -52,7 +52,13 @@ export function navigate(root: HTMLElement, previews?: HTMLElement) {
   root.addEventListener('pointerdown', reset);
   root.addEventListener('keydown', (event) => {
     const code = direction(event);
-    if (!code || event.target instanceof HTMLInputElement) return;
+    if (!code) return;
+    // Let the range handle horizontal arrows natively. A/D still navigate.
+    if (
+      event.target instanceof HTMLInputElement &&
+      (event.target.type !== 'range' || event.code === 'ArrowLeft' || event.code === 'ArrowRight')
+    )
+      return;
     const from = document.activeElement;
     if (!(from instanceof HTMLElement) || !root.contains(from)) return;
     event.preventDefault();
@@ -72,7 +78,9 @@ export function navigate(root: HTMLElement, previews?: HTMLElement) {
     const origin = measure(from);
     const vertical = code === 'ArrowUp' || code === 'ArrowDown';
     const x = origin.x === lastX && column !== undefined ? column : origin.x;
-    const local = browsing ? items.filter((item) => browsing.contains(item.element)) : [];
+    // A scrollable group can extend behind the fixed footer. Finish its rows first.
+    const group = browsing ?? from.closest('[data-nav-group]');
+    const local = group ? items.filter((item) => group.contains(item.element)) : [];
     const next =
       from === root
         ? items.find((item) => item.element.tabIndex >= 0)
