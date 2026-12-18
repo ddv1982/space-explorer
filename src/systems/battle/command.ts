@@ -1,3 +1,4 @@
+import { drawRail } from './markers';
 import { combatWidth, movementFraction, movementX } from '@/utils/flightFrame';
 import type Phaser from 'phaser';
 import { fleetCatalog } from '@/config/fleetCatalog';
@@ -121,9 +122,7 @@ export class Interception {
     const stop = Math.max(0, 1 - 24 / length);
     const front = (1 - Math.max(0, this.warningRemainingMs) / this.warningMs) * stop;
     const back = Math.max(0, front - 65 / length);
-    overlay
-      .lineStyle(1, 0xff985b, 0.42)
-      .lineBetween(originX, originY, originX + dx * stop, originY + dy * stop)
+    drawRail(overlay, originX, originY, originX + dx * stop, originY + dy * stop, 0xff985b, 0.68)
       .lineStyle(2, 0xffdd97, 0.95)
       .lineBetween(originX + dx * back, originY + dy * back, originX + dx * front, originY + dy * front)
       .fillStyle(0xff9951, 1)
@@ -302,7 +301,7 @@ class Flagship {
 
     const targetX = movementX(scene.scale, this.lockedAim.normX);
     const targetY = this.lockedAim.normY * height;
-    overlay.lineStyle(1.5, 0xff8751, 0.7).lineBetween(x, muzzleY, targetX, targetY);
+    drawRail(overlay, x, muzzleY, targetX, targetY, 0xff8751);
     if (this.fireCooldownMs > 0) return;
 
     this.lockedAim = undefined;

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [30.0.0] - 2026-12-18
+
+### Clear Skies
+
+- Keep sight of enemy shots, bombs and mines through explosions. Beam edges stay visible when firing, and aiming lines and cover lanes stand out over bright planets.
+- Choose Cinematic, Balanced or High flight contrast in Settings. Ship silhouettes stay clearer after damage and during phasing. Distant debris recedes from the flight lane.
+- Settings and Pause share grouped controls, with a continuous strip for each choice and a separate keyboard focus cue.
+- Keyboard focus stands out on New Run and Continue. The opening controls fade when hostile fire arrives.
+- Improved daylight shading on flying wildlife and vehicles, the Atlas planet strip, flight instruments and cinematic labels.
+
 ## [29.1.5] - 2026-12-18
 
 ### Cinematic controls

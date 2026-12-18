@@ -113,7 +113,7 @@ function layoutHudSprites(
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(layout.hullWidth + 18, hullClusterHeight)
     .setTint(NEON.panel)
-    .setAlpha(0.6);
+    .setAlpha(0.74);
   pool.accentLeft
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(2, hullClusterHeight)
@@ -123,7 +123,7 @@ function layoutHudSprites(
     .setPosition(layout.scoreRight + 9 - scoreClusterWidth, clusterTop)
     .setDisplaySize(scoreClusterWidth, scoreClusterBottom - clusterTop)
     .setTint(NEON.panel)
-    .setAlpha(0.6);
+    .setAlpha(0.74);
   pool.accentRight
     .setPosition(layout.scoreRight + 7, clusterTop)
     .setDisplaySize(2, scoreClusterBottom - clusterTop)

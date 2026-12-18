@@ -37,7 +37,7 @@ export function openFleet(options: FleetOptions) {
   const detail = h('div', { className: 'fleet__detail' });
   const list = h('div', { className: 'fleet__list', role: 'group', 'aria-label': 'Ship hull' });
   const close = button('Close', options.close);
-  const title = h('header', {}, h('h2', { className: 'ui-heading' }, 'Fleet hangar'), close);
+  const title = h('header', {}, h('h2', { className: 'ui-heading ui-heading--marked' }, 'Fleet hangar'), close);
   const roster = listShipHulls();
   const progress = readAtlas();
   const cards = roster.map((hull) => {

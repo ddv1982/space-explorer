@@ -99,9 +99,9 @@
   letter-spacing: 0.12em;
   color: var(--c-cyan-bright);
   text-transform: uppercase;
-  text-shadow:
-    0 1px 3px #010613,
-    0 0 5px #010613;
+  padding: 3px 6px;
+  background: linear-gradient(90deg, transparent, #010613d9 6%, #010613d9 94%, transparent);
+  text-shadow: 0 1px 3px #010613;
 }
 
 @container layer (width < 560px) {

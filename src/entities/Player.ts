@@ -185,7 +185,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
   set phased(value: boolean) {
     this.cloaked = value;
-    if (this.isAlive) this.setAlpha(value ? 0.34 : 1);
+    if (this.isAlive) this.showHull();
+  }
+
+  private showHull() {
+    this.setAlpha(this.cloaked ? 0.56 : this.invulnerable ? 0.76 : 1);
   }
   dash() {
     const { x, y } = this.body!.velocity;
@@ -241,7 +245,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private setInvulnerable(duration: number): void {
     this.invulnerable = true;
     this.invulnerableTimer = duration;
-    this.setAlpha(0.5);
+    this.showHull();
   }
 
   private flashWhite(): void {
@@ -363,7 +367,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnerableTimer -= delta;
     if (this.invulnerableTimer <= 0) {
       this.invulnerable = false;
-      this.setAlpha(this.cloaked ? 0.34 : 1);
+      this.showHull();
     }
   }
 

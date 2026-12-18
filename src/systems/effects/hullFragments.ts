@@ -1,7 +1,7 @@
 import type { Boss } from '@/entities/enemies/Boss';
 import type Phaser from 'phaser';
 import { MECHANISMS } from '@/config/shipyardSprites';
-import { MINE_DEPTH } from '@/utils/drawOrder';
+import { FRAGMENT_DEPTH } from '@/utils/drawOrder';
 
 const LIFE = 760;
 const CAPACITY = 18;
@@ -13,10 +13,7 @@ export class HullFragments {
 
   constructor(scene: Phaser.Scene) {
     this.pieces = Array.from({ length: CAPACITY }, () => ({
-      image: scene.add
-        .image(0, 0, 'mechanisms', '0')
-        .setDepth(MINE_DEPTH - 0.01)
-        .setVisible(false),
+      image: scene.add.image(0, 0, 'mechanisms', '0').setDepth(FRAGMENT_DEPTH).setVisible(false),
       age: LIFE,
       vx: 0,
       vy: 0,
@@ -74,7 +71,7 @@ export class HullFragments {
       piece.ignite = count >= 6 && (i === 1 || i === 4 || i === 8) ? 105 + Math.abs(piece.spin) * 32 : 0;
       piece.image
         .setTexture('mechanisms', String(split ? 1 : i % MECHANISMS.length))
-        .setDepth(MINE_DEPTH - 0.01)
+        .setDepth(FRAGMENT_DEPTH)
         .setPosition(x + side * spread * (split ? 5 : 3), y)
         .setRotation(angle)
         .setVisible(true)

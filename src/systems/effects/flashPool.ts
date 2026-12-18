@@ -1,3 +1,4 @@
+import { BLAST_DEPTH } from '@/utils/drawOrder';
 import Phaser from 'phaser';
 import { PARTICLE, PARTICLE_ATLAS, type ParticleFrame } from './particleTextureFactory';
 
@@ -114,7 +115,7 @@ export class FlashPool {
       const image = scene.add
         .image(0, 0, PARTICLE_ATLAS, 'glow')
         .setBlendMode(Phaser.BlendModes.ADD)
-        .setDepth(8)
+        .setDepth(BLAST_DEPTH)
         .setVisible(false)
         .setActive(false);
       this.slots.push({
@@ -141,7 +142,7 @@ export class FlashPool {
       y,
       frame: PARTICLE.flare,
       tint: 0xffffff,
-      depth: 8,
+      depth: BLAST_DEPTH,
       fromScaleX: 0.3 * intensity,
       toScaleX: 0.9 * intensity,
       durationMs: 160,
@@ -153,7 +154,7 @@ export class FlashPool {
       y,
       frame: PARTICLE.glow,
       tint: 0xffd59a,
-      depth: 8,
+      depth: BLAST_DEPTH,
       fromScaleX: (0.5 + 0.3 * bloom) * intensity,
       toScaleX: (1.8 + 0.85 * bloom) * intensity,
       durationMs: 260,
@@ -165,7 +166,7 @@ export class FlashPool {
       y,
       frame: PARTICLE.ring,
       tint: style.ringTint,
-      depth: 8,
+      depth: BLAST_DEPTH,
       fromScaleX: 0.08 * intensity * style.ringScaleX,
       toScaleX: 0.7 * intensity * style.ringScaleX,
       fromScaleY: 0.08 * intensity * style.ringScaleY,

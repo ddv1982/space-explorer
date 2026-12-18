@@ -62,6 +62,20 @@
   color: var(--t-title);
 }
 
+.ui-heading--marked {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  --heading-size: clamp(21px, 2.2vw, 28px);
+}
+.ui-heading--marked::before {
+  content: '';
+  width: 24px;
+  height: 14px;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, var(--t-gold) 0 5px, transparent 5px 9px);
+}
+
 .ui-status {
   min-height: 1em;
   font-size: 12px;

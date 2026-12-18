@@ -6,7 +6,7 @@ import {
   difficultyNames,
   type GameplayDifficultyTier,
 } from '../config/gameplayDifficulty';
-import { qualityNames, type VisualQualityTier } from '../config/visualQuality';
+import { flightContrast, qualityNames, type VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
 import { getBackgroundMotion, setBackgroundMotion, getMotionSettings, setScreenShake } from '../config/motionSettings';
@@ -55,7 +55,7 @@ function createTierSelector<T extends string>(config: {
   onSelect: (tier: T) => boolean;
 }): TierSelector<T> {
   let value = config.value;
-  const caption = h('span', { 'aria-hidden': 'true' }, config.label.toUpperCase());
+  const caption = h('span', { 'aria-hidden': 'true' }, config.label);
   const hint = config.hint && h('small', { className: 'ui-tier__hint', 'aria-live': 'polite' });
   const buttons = config.tiers.map((tier) => {
     const label = (config.names?.[tier] ?? tier).toUpperCase();
@@ -88,8 +88,8 @@ function createTierSelector<T extends string>(config: {
 }
 
 /**
- * The settings shared by the menu sheet and the pause panel: difficulty, autofire, visual quality,
- * motion and the volume sliders. Touch devices get a touch autofire row too, since a keyboard may join later. The full sheet groups controls under three headings.
+ * The Command Deck and Pause share this form. Touch devices also offer keyboard autofire
+ * because a keyboard may connect later.
  */
 export function createSettingsForm(config: {
   surface: 'menu' | 'pause';
@@ -124,6 +124,16 @@ export function createSettingsForm(config: {
     onSelect: config.onSelectQuality,
   });
 
+  const contrast = createTierSelector({
+    label: 'Flight contrast',
+    tiers: ['cinematic', 'balanced', 'high'],
+    value: flightContrast.get(),
+    onSelect: (tier) => {
+      audioManager.playUi();
+      flightContrast.set(tier);
+      return true;
+    },
+  });
   const autoFireRows: ReadonlyArray<[AutoFireInput, string]> = isTouchMobileDevice()
     ? [
         ['touch', 'Touch autofire'],
@@ -226,8 +236,7 @@ export function createSettingsForm(config: {
   });
   showVolumes(audioManager.getVolumes());
 
-  const caption = (text: string, modifier = ''): HTMLElement | null =>
-    config.surface === 'menu' ? h('p', { className: `ui-caption ${modifier}` }, text) : null;
+  const caption = (text: string) => h('p', { className: 'ui-caption' }, text);
 
   return {
     volumeHint,
@@ -239,16 +248,18 @@ export function createSettingsForm(config: {
       ...autoFire.map(({ selector }) => selector.element),
       caption('VISUALS'),
       quality.element,
+      contrast.element,
       screenShake.element,
       background.element,
+      caption('AUDIO'),
       radio.element,
-      caption('AUDIO', 'ui-caption--audio'),
       h('div', { className: 'ui-sliders' }, ...sliderCells)
     ),
     sync: () => {
       showVolumes(audioManager.getVolumes());
       showAutoFire();
       radio.setValue(radioSetting.get());
+      contrast.setValue(flightContrast.get());
       background.setValue(getBackgroundMotion());
       screenShake.setValue(getMotionSettings().screenShake ? 'on' : 'off');
     },

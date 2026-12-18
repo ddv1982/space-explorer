@@ -1,6 +1,6 @@
 /* One roster, preview and outfitting panel. Reflow the same controls for a short bridge or a phone. */
 .fleet.ui-panel {
-  --room: clamp(16px, 2.4vmin, 28px);
+  --room: var(--panel-inset);
   --column: clamp(14px, 2vw, 28px);
   position: fixed;
   inset: 0;
@@ -48,19 +48,6 @@
   grid-column: 1/-1;
   padding-bottom: calc(var(--room) * 0.72);
   border-bottom: 1px solid #28465e;
-}
-.fleet .ui-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  --heading-size: clamp(21px, 2.2vw, 28px);
-}
-.fleet .ui-heading::before {
-  content: '';
-  width: 24px;
-  height: 14px;
-  transform: skewX(-24deg);
-  background: repeating-linear-gradient(90deg, var(--t-gold) 0 5px, transparent 5px 9px);
 }
 .fleet .ui-btn {
   --fs: 14px;
@@ -170,6 +157,8 @@
   font: 800 clamp(23px, 2.4vw, 32px)/1.1 var(--f-display);
 }
 .fleet__title small {
+  display: block;
+  text-wrap: balance;
   color: var(--c-cyan);
 }
 .fleet__stats {

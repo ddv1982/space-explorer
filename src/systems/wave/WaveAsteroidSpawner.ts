@@ -81,7 +81,7 @@ export class WaveAsteroidSpawner {
       blocksEnemyProjectiles: hazard.blocksEnemyProjectiles ?? false,
       hp: hazard.coverHp,
       scoreValue: 0,
-      tint: 0x7a4a2e,
+      tint: 0xb68b69,
       depth: 3,
       scaleRange: { min: 1.7, max: 2.3 },
       angularVelocityRange: { min: -0.9, max: 0.9 },

@@ -4,6 +4,24 @@ import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 // Draw all the short-lived flight cues into the existing tactical overlay.
 type Ink = Phaser.GameObjects.Graphics;
 
+/** A dark under-stroke keeps fine guidance readable across clouds and glare. */
+export function drawRail(
+  ink: Ink,
+  x: number,
+  y: number,
+  endX: number,
+  endY: number,
+  color: number,
+  alpha = 0.84,
+  width = 1.5
+) {
+  return ink
+    .lineStyle(width + 2, 0x030a14, alpha)
+    .lineBetween(x, y, endX, endY)
+    .lineStyle(width, color, alpha)
+    .lineBetween(x, y, endX, endY);
+}
+
 export function drawShieldCharge(ink: Ink, x: number, y: number, progress: number) {
   ink
     .lineStyle(3, 0x82ffda, 1)

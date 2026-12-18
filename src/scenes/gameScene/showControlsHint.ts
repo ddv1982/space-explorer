@@ -25,6 +25,7 @@ type ShowControlsHintOptions = {
   /** Sector 3 on: the keyboard card adds the special-gun key (touch has its own button). */
   gunSwap?: boolean;
   ability: string;
+  incoming: () => boolean;
   firstContact?: () => boolean;
 };
 
@@ -159,7 +160,7 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
       controls.isDown() ||
       (mobile && scene.input.activePointer.isDown && scene.input.activePointer.getDistance() > 12);
     fired ||= controls.isFiring();
-    if (steered && fired) fade();
+    if ((steered && fired) || options.incoming()) fade();
     else if (options.firstContact && (moved !== steered || seen !== contact)) relayout();
   };
   const cleanup = (): void => {

@@ -7,7 +7,7 @@
 .field__hud {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#010817ea, transparent 26%, transparent 71%, #02091cb8);
+  background: linear-gradient(#010817ed, #01081799 10%, transparent 26%, transparent 71%, #02091cb8);
 }
 .field__hud[data-idle] {
   opacity: 0;

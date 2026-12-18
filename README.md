@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.1.5](https://img.shields.io/badge/game-v29.1.5-38bdb7)](package.json)
+[![Space Explorer v30.0.0](https://img.shields.io/badge/game-v30.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -24,6 +24,12 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 - **Pickups** drift straight down until drawn toward your ship. Look for an emerald cross to repair the hull, a blue shield for protection and an amber bolt for eight seconds of rapid fire.
 - **Between sectors**, follow the music to a signal, land on the planet or choose **Dock now**. Spend credits in the [refit bay](docs/screenshots/refit-bay.webp) and prepare your ship for the next sector.
 - **On the way home**, look for the crews you helped. Rescues, alliances and discoveries shape four possible endings. The [story guide](docs/story.md) contains spoilers.
+
+## Flight visibility
+
+Open **Settings → Flight contrast** from the Command Deck or Pause. **Balanced** is the default. Choose **Cinematic** for a brighter view of the planets or **High** to quiet the scenery behind the fight. Your choice is saved on this device and works with Still, Glide and every quality setting.
+
+Enemy shots stay visible through explosions. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
 
 ## Controls
 

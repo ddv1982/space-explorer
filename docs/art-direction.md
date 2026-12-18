@@ -43,6 +43,14 @@ The vehicle and parked hull cast from the alpha of their current frame. The shad
 2. **Bounded authored assets** — shipyard sheets are compressed WebP generated from code under a download budget, with retained source density and explicit cache ownership. The retired 25 MB painterly background pack stays retired.
 3. **Readable pressure** — the center gameplay lane stays dark and calm. Bullets, enemies, hazards, and pickups win attention with saturated neon cores; scenery never crosses their luminance in the lane.
 
+## Flight contrast
+
+The cached flight shade sits above decorative structures and drifting rocks, below survey targets. Its opacity changes independently of background motion. Cinematic, Balanced and High share one texture. Keep threats readable on all three, including Performance with baked hull lighting.
+
+Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band.
+
+Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
+
 ## Palette System
 
 Global base (from `scenes/shared/neonUiTheme.ts`):

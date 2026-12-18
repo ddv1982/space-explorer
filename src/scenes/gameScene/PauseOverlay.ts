@@ -188,7 +188,12 @@ export class PauseOverlay {
         tabIndex: -1,
       },
       h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-      h('div', { className: 'pause__header' }, h('h2', { className: 'ui-title pause__title' }, 'PAUSED'), tabStrip),
+      h(
+        'div',
+        { className: 'pause__header' },
+        h('h2', { className: 'ui-heading ui-heading--marked pause__title' }, 'PAUSED'),
+        tabStrip
+      ),
       h('div', { className: 'pause__body' }, views.checkpoints, views.systems, views.settings),
       this.status,
       settings.volumeHint,

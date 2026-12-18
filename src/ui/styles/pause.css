@@ -4,8 +4,7 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  --pad: 28px;
-  --title-size: 36px;
+  --pad: var(--panel-inset);
 
   --row-h: 60px;
   --row-gap: var(--control-gap);
@@ -20,7 +19,7 @@
 .pause__panel {
   display: flex;
   flex-direction: column;
-  width: min(680px, 100%);
+  width: min(var(--settings-width), 100%);
   max-height: 100%;
   padding: 18px var(--pad) 14px;
   outline: none;
@@ -33,9 +32,13 @@
 }
 
 .pause__title {
-  display: grid;
-  place-items: center;
-  height: calc(var(--title-size) + 30px);
+  justify-content: center;
+  height: calc(var(--heading-size) + 24px);
+}
+
+.ui-layer .pause__header .ui-tab:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--t-gold);
 }
 
 .pause__header .ui-tabs {
@@ -52,15 +55,16 @@
 .pause__body {
   min-height: 0;
   overflow-y: auto;
-  margin-top: 16px;
+  margin-top: var(--panel-gap);
+  scroll-padding: var(--control-gap);
   container: slots / inline-size;
 }
 
 .pause__body > .checkpoints {
-  min-height: min(250px, 40cqh);
+  min-height: min(228px, 40cqh);
 }
 .pause__body > .ui-settings {
-  padding: 5px 3px;
+  padding-block: 4px;
 }
 
 .pause__body > [data-inactive] {
@@ -137,7 +141,7 @@
 .pause__actions {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  gap: var(--stack-gap);
 }
 
 .pause__actions .ui-btn {
@@ -169,7 +173,6 @@
 @container layer (max-width: 443px) {
   .pause {
     --pad: 14px;
-    --title-size: 40px;
   }
 }
 
@@ -192,22 +195,21 @@
 @container layer (max-height: 520px) or ((max-width: 519px) and (max-height: 639px)) {
   .pause {
     --pad: 14px;
-    --title-size: 22px;
 
     --row-gap: 4px;
     --row-h: clamp(32px, (min(174px, 100cqh - 148px) - 8px) / 3, 56px);
   }
 
   .pause__panel {
-    padding: 6px var(--pad) 8px;
+    padding: var(--control-gap) var(--pad) var(--stack-gap);
   }
 
   .pause__title {
-    height: 30px;
+    height: var(--control-size);
   }
 
   .pause__body {
-    margin-top: 8px;
+    margin-top: var(--control-gap);
   }
 
   .pause__status,
@@ -222,27 +224,23 @@
   .pause__hint {
     display: none;
   }
+}
 
-  @container layer (min-width: 452px) {
-    .pause {
-      --title-size: 26px;
-    }
+@container layer (min-width: 560px) {
+  .pause__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-    .pause__header {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
+  .pause__title {
+    height: auto;
+  }
 
-    .pause__title {
-      height: auto;
-    }
-
-    .pause__header .ui-tab {
-      flex: none;
-      width: auto;
-      padding: 0 16px;
-    }
+  .pause__header .ui-tab {
+    flex: none;
+    width: auto;
+    padding: 0 16px;
   }
 }
 

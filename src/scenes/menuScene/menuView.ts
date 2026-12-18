@@ -119,7 +119,7 @@ export function createMenuView(handlers: MenuViewHandlers, focus?: 'atlas' | 'ha
       tabIndex: -1,
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-    h('h2', { className: 'ui-heading', id: 'menu-settings-title' }, 'SETTINGS'),
+    h('h2', { className: 'ui-heading ui-heading--marked', id: 'menu-settings-title' }, 'SETTINGS'),
     settings.element,
     settings.volumeHint,
     done

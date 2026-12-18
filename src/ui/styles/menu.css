@@ -216,9 +216,6 @@
   letter-spacing: 0.6px;
 }
 
-.menu__launch .ui-btn:focus-visible::before {
-  --edge: #fff1c8;
-}
 .menu__launch .ui-btn:focus-visible {
   filter: drop-shadow(0 0 5px #ffae525c);
 }

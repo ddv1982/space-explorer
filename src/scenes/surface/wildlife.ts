@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { trails } from '@/config/trails';
@@ -56,6 +56,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
 
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
+    const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
+    const belly = Phaser.Display.Color.GetColor(172 - 64 * day, 197 - 58 * day, 231 - 52 * day);
     for (let i = 0; i < creatures.length; i++) {
       const actor = creatures[i],
         lead = i === 0;
@@ -121,8 +123,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const altitude =
         120 + response + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 26 + startled * (90 + i * 15) - storm * 45;
       actor.y = Math.min(base - z * altitude, base - (rover.y + 56) * z - size * 0.32);
-      const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
-      actor.setTint(tint, tint, 0xacc5e7, 0xacc5e7);
+      actor.setTint(tint, tint, belly, belly);
     }
   };
 }
