@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.1.2](https://img.shields.io/badge/game-v29.1.2-38bdb7)](package.json)
+[![Space Explorer v29.1.3](https://img.shields.io/badge/game-v29.1.3-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -35,8 +35,8 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 | Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
 | Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
 | Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |
-| Volume sliders | Left/Right adjust by 1%, Home/End jump to 0% or 100%. Up/Down and WASD move focus. Tab and Shift+Tab step through channels. | Drag the slider or tap its track |
-| Menus | Arrows or WASD to browse, Tab between groups, Enter to confirm, Esc to pause or go back | Tap a choice |
+| Volume sliders | WASD to navigate, Left/Right to adjust by 1%. Up/Down move between rows, Tab and Shift+Tab step through channels. Home/End jump to 0% or 100%. | Drag the slider or tap its track |
+| Menus | WASD or arrows to browse, Tab between groups, Enter to confirm, Esc to pause or go back | Tap a choice |
 
 **Settings** lets you mix music, effects, voice, environment and engines separately. It also includes five difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
 

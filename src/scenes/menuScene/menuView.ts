@@ -43,7 +43,7 @@ export function createMenuView(handlers: MenuViewHandlers, focus?: 'atlas' | 'ha
     const autoFire = getAutoFireSettings();
     return touch
       ? `DRAG TO FLY  ·  ${autoFire.touch ? 'GUNS FIRE AUTOMATICALLY' : 'TOUCH TO FIRE'}`
-      : `ENTER TO ${latest ? 'CONTINUE' : 'START'}  ·  ARROWS TO BROWSE  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
+      : `WASD TO BROWSE  ·  ENTER TO ${latest ? 'CONTINUE' : 'START'}  ·  ${autoFire.keyboard ? 'GUNS FIRE AUTOMATICALLY' : 'SPACE TO FIRE'}  ·  ESC TO PAUSE`;
   };
 
   const active = getShipHull(getSelectedShipHull());
@@ -120,8 +120,8 @@ export function createMenuView(handlers: MenuViewHandlers, focus?: 'atlas' | 'ha
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
     h('h2', { className: 'ui-heading', id: 'menu-settings-title' }, 'SETTINGS'),
-    settings.volumeHint,
     settings.element,
+    settings.volumeHint,
     done
   );
   const modal = h('div', { className: 'ui-modal', hidden: true });

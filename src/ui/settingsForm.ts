@@ -183,8 +183,10 @@ export function createSettingsForm(config: {
   const volumeHint = h(
     'span',
     { className: 'ui-volume-hint', id: 'volume-keys-' + config.surface },
-    '←→ Adjust  ·  ↑↓ Move',
-    h('span', {}, '  ·  Tab Next')
+    h('b', {}, 'WASD'),
+    ' Navigate  ·  ',
+    h('b', {}, '← →'),
+    ' Adjust volume'
   );
   const sliders = new Map<VolumeChannel, { input: HTMLInputElement; readout: HTMLOutputElement }>();
   const showVolumes = (values: AudioVolumes): void => {
