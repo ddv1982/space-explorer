@@ -19,11 +19,20 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); the contact sheet is generated locally. Run `bun run art:shipyard --passage` for the rear views, docking ring and deck.
 - Run `bun run art:shipyard --hangar` for the Fleet Hangar’s 432 × 528 level poses. Only the inspected ship loads its portrait. The small roster icons still use combat sheets.
 
+### Radiance asset notes · 18 December 2026
+
+The two revised paintings use OpenAI image generation with the existing game art as the reference. Cinderreach keeps its caldera, lava channels and lightning with open sky behind the plume. The cutout on Bastion Fall shows a buried hull. The WebP exports use quality 87. The parent images are in revision `fe1ba199`.
+
+| Game asset | Export dimensions | SHA-256 |
+| --- | --- | --- |
+| `surfaces/3.webp` | 1774 × 887 | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
+| `surfaces/wreck.webp` | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
+
 ## Wildlife and shadows
 
 Run `bun run art:wildlife` with Playwright Chromium and `cwebp` installed. Pass event names such as `shoal migration` to rebuild a subset. The offline illustrator projects a jointed wing, layers feathers or fins, and draws each pose at four times the final resolution. It checks every frame for clipping. Commit the encoded files in `public/assets/wildlife/`.
 
-The Journal shows the first pose. A visit shares one four-column sheet of twelve 256 × 160 frames between the habitat, guide, reflections and regional events. The trail’s `beat` controls the rate in cycles per second. Vary timing and depth across the flock, and preserve a clear space around the active vehicle. Still motion freezes the pose.
+The Journal shows the first pose. A visit shares one four-column sheet of twelve frames (336 × 210 for the three large escorts, 256 × 160 elsewhere) between the habitat, guide, reflections and regional events. The trail’s `beat` controls the rate in cycles per second. Vary timing and depth across the flock, and preserve a clear space around the active vehicle. Still motion freezes the pose.
 
 The vehicle and parked hull cast from the alpha of their current frame. The shadow shader samples a short terrain profile on either side of the projected position and adds wheel contact for ground vehicles. The sun changes the projection, clouds dim it and altitude softens it. Keep the water reflection separate. The parked ship lights the ground directly beneath its engines.
 
@@ -45,7 +54,7 @@ The vehicle and parked hull cast from the alpha of their current frame. The shad
 
 ## Flight contrast
 
-The cached flight shade sits above decorative structures and drifting rocks, below survey targets. Its opacity changes independently of background motion. Cinematic, Balanced and High share one texture. Keep threats readable on all three, including Performance with baked hull lighting.
+The cached flight shade sits above decorative structures and drifting rocks, below survey targets. Cinematic, Balanced and High share one texture and tune the mask, sunlight and planetary exposure independently of motion and pixel budget. Keep the solar world below the ordinary exposure ceiling. Use the existing lighting passes for an HDR-like look on standard displays. Keep threats readable on all three, including Performance with baked hull lighting.
 
 Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band.
 
@@ -110,7 +119,7 @@ The menu loads full portraits for worlds 1 and 6. The menu and refit charts use 
 Canvas styling lives in `scenes/shared/neonUiTheme.ts`. HTML controls share the cascade in `ui/ui.css`. The component styles live under `ui/styles/`.
 
 - **Shape.** Every panel, card and button is a rectangle with its top-left and bottom-right corners cut (`drawAngledRectPath`). `drawNeonFrame` paints the glass panel: a dark translucent body with a top sheen, a hairline outline, a bright accent rail along the top edge and a bracket on the cut bottom-right corner.
-- **Actions.** The launch button on the Command Deck uses amber. Primary actions elsewhere use cyan. Secondary buttons share ice-white labels, navy fills and a fine blue-grey edge following both cut corners. Hover brightens the edge, selection uses teal and keyboard focus thickens the edge. Preserve 44 px touch targets on compact layouts.
+- **Actions.** The launch button on the Command Deck uses amber. Primary actions elsewhere use cyan. Secondary buttons share ice-white labels and a cut-corner navy fill. Hover lifts the fill, selection uses teal and keyboard focus adds a gold edge. Bright actions use two contrasting corner marks for keyboard focus. Preserve 44 px touch targets on compact layouts.
 - **Type.** Orbitron (`NEON_FONT.display`) for titles and card names; Rajdhani (`NEON_FONT.label`, via `neonLabelStyle`) for labels, buttons and body copy, uppercase and tracked, never below 12px on phones; Share Tech Mono (`NEON_FONT.mono`, via `neonReadoutStyle`) only for tabular numbers that change. All three are bundled woff2 files.
 - **Titles.** `addNeonTitle` is a single text object: letters cool from white toward the accent at the baseline over a canvas shadow glow. The glow pads the text bounds, so layout tests measure order and centres, not edge gaps.
 - **Colour roles.** The pilot uses cyan, rewards use gold, success uses teal and danger uses red. The quality profile controls glow strength.
@@ -152,7 +161,7 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 
 Each world uses a 2:1 coastal WebP in `public/assets/surfaces/` and two neighbours in `public/assets/regions/`. The Atlas, approach and in-game renderer share those files. In `scripts/surfaceMotion/landscapes.ts`, place falls, mist, wind, light and lava paths in 500 × 250 painting coordinates. Match the vents and machinery in `ambient.ts`. Keep the separate 360 × 180 skyline and light profiles in `scripts/surfaceMotion/atmosphere.ts` aligned with each painting.
 
-Each trail can select one grounded landmark from its three Journal illustrations. Leave it unset on open water. Keep vegetation in the regional painting and rocks in the relief mesh. Use the existing water and flow masks for ice, mist and lava. Put playable objects at their actual trail steps. The crystals and sail share the landmark shader, which bends only their base with the local grade. The wreck, crystal and floating stone load individually on the worlds that use them. Mark mineral sites and hidden passages with terrain seams or reflected light. Keep the fork lights low enough to leave the skyline clear.
+Each trail can select one grounded landmark from its three Journal illustrations. Leave it unset on open water. Keep vegetation in the regional painting and rocks in the relief mesh. Use the existing water and flow masks for ice, mist and lava. Put playable objects at their actual trail steps. The crystals and sail share the landmark shader, which bends only their base with the local grade. The wreck, crystal and floating stone load individually on the worlds that use them. Mark mineral sites and hidden passages with terrain seams or reflected light. The road enters each wonder without a gate. Keep the step light close to the terrain and fade the atmosphere at both ends of the span.
 
 Tune swell per landing and stream speed per world in `src/config/water.ts`. Skimmers select the water material independently of swell, so zero produces a calm surface. Use the generated `WORLD_*` identifiers in the landscape shaders. They follow the event names in the surface catalogue. Weather changes the wave amplitude while the clock runs continuously. The offline brush varies the travel time of adjacent streams and adds spray where falls meet the shoreline. Call `sea` before `falls` when they share a painting.
 

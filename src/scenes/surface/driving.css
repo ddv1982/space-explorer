@@ -1,12 +1,8 @@
 .field__bottom {
   bottom: var(--pad);
 }
-.field__course {
-  min-width: 0;
-  justify-content: center;
-}
-.field__course .ui-btn,
 .field__drive {
+  margin-left: auto;
   flex: none;
 }
 .field__bearing {
@@ -17,8 +13,6 @@
 }
 .field__drive .ui-btn {
   min-width: var(--control-size);
-  min-height: 46px;
-  --cut: 7px;
   touch-action: none;
   user-select: none;
 }
@@ -41,14 +35,12 @@
   }
 }
 .field .field__drive .ui-btn:is([data-held], :active) {
-  --edge: var(--c-cyan-bright);
   --sheen: 0.12;
   --fill: #84edff;
   color: var(--c-ink);
 }
 .field .field__drive .ui-btn--primary[data-held] {
   --fill: var(--t-gold);
-  --edge: var(--t-gold);
 }
 @media (prefers-reduced-motion: no-preference) {
   .field__drive .ui-btn {
@@ -62,7 +54,7 @@
   }
 }
 .field__drive .ui-btn--primary {
-  min-width: clamp(var(--control-size), 12cqw, 96px);
+  min-width: clamp(var(--control-size), 12cqw, 120px);
 }
 @container layer (max-width: 890px) {
   .field__bottom {
@@ -71,11 +63,8 @@
     gap: 6px;
     bottom: 12px;
   }
-  .field__course .ui-btn {
-    --fs: 13px;
-    padding-inline: 10px;
-  }
   .field__drive {
+    margin-left: 0;
     justify-content: center;
     gap: clamp(4px, 1.55cqw, 9px);
   }
@@ -113,9 +102,6 @@
   }
 }
 @container layer (max-height: 479px) {
-  .field__drive .ui-btn {
-    min-height: var(--control-size);
-  }
   .field__bottom {
     bottom: 8px;
   }

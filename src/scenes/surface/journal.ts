@@ -1,3 +1,5 @@
+import { plateUrl } from './plates';
+import { trails } from '@/config/trails';
 import { choice, navigate as menuNavigation } from '@/ui/navigation';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { h } from '@/ui/dom';
@@ -5,7 +7,6 @@ import { key } from './key';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
-import { trails } from '@/config/trails';
 
 import { journalGoals, site, type Site } from '@/config/discoveries';
 import { hints, groups, milestones } from '@/config/fieldGuide';
@@ -19,7 +20,6 @@ import { route, offsetTo, landings, longitude, circumference, westEdge } from '@
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
-import { landmarkFrame } from './landmarks';
 import { routeMap } from './routeMap';
 import { isImmersive, setImmersive, touchControls } from './panels';
 import { memoryPage, speciesPortrait } from './memories';
@@ -43,8 +43,13 @@ function illustration(level: number, id: Site, known: boolean, hull: ShipHullId)
       id === site.homecoming
         ? 'url(/assets/shipyard/hangar-' + hull + '.webp)'
         : 'url(/assets/planets/planet-' + String(level).padStart(2, '0') + '.webp)';
+  } else if (known && (id === site.wonder || id === site.secret || id === site.station)) {
+    const region = id === site.station ? 1 : id === site.secret ? 2 : 0;
+    art.classList.add('folio__scene');
+    art.style.backgroundImage = 'url(' + plateUrl(level, region) + ')';
   } else {
-    const frame = id === site.wonder ? 2 : landmarkFrame(world, id);
+    const relics: readonly number[] = trails[world.event].relics;
+    const frame = relics[id] ?? (id === site.station ? 1 : id >= site.secret ? 2 : id);
     art.style.backgroundImage = 'url(/assets/surfaces/' + (frame < 6 ? 'relics' : 'monuments') + '.webp)';
     art.style.backgroundSize = '300% 200%';
     art.style.backgroundPosition = (frame % 3) * 50 + '% ' + Math.floor((frame % 6) / 3) * 100 + '%';
@@ -55,7 +60,6 @@ function illustration(level: number, id: Site, known: boolean, hull: ShipHullId)
 
 export function openJournal(layer: HTMLElement, { level, atlas, visit, close, replay, recording }: BookOptions) {
   const world = surfaces[level - 1],
-    plan = trails[world.event],
     mask = atlas.all[level - 1];
   const name = getLevelConfig(level).planetName;
   const j = visit?.tools.journey;
@@ -92,7 +96,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     !!(mask & (1 << id)) ||
     id === site.homecoming ||
     id === site.circuit ||
-    (!!j?.onTrail && id === site.wonder);
+    (!!j?.inWonder && id === site.wonder);
   let viewpoint: number | undefined;
   const drawMap = () =>
     !panorama.hidden &&
@@ -107,7 +111,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       position: j?.rover.x,
       storm: visit?.storm,
       full,
-      forks: plan.forks,
+      wonder: navigate(site.wonder, context).at,
     });
   const observer = new ResizeObserver(drawMap);
   const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));

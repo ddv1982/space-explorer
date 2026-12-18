@@ -84,7 +84,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   // Use the same screen-space transition as the shader for moving silhouettes.
   function weight(region: number, x: number) {
     const u = Phaser.Math.Clamp((x - view[2]) / view[0], 0, 1) * 0.62;
-    const a = Phaser.Math.SmoothStep(place[2] + u, 0.28, 0.72);
+    const a = Phaser.Math.SmoothStep(place[2] + u, 0.36, 0.64);
     return region === place[1] ? 1 - a : region === (place[1] + 1) % 3 ? a : 0;
   }
   const frame = {
@@ -190,7 +190,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     // Keep cloud shadows continuous across the wrap and across quality tiers.
     const wind = time * 0.24 + level;
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
-    frame.shade = 1 - 0.34 * eclipse - (0.19 + 0.15 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
+    frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
     effects[0] = frame.shade;
     effects[1] = surge;
     effects[2] = Number(repaired);

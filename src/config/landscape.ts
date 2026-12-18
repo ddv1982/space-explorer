@@ -11,7 +11,7 @@ uniform float uTunnel;
 uniform float uCovered;
 uniform float uSweep;
 uniform float uCave;
-uniform vec4 uTrail; // side trail intensity, world, memory, longitude
+uniform vec4 uTrail; // wonder intensity, world, memory, longitude
 uniform vec3 uWeather; // entry haze, rainbow, eruption
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
@@ -51,7 +51,7 @@ void main(){
   }
   float day=uLight.x, dusk=uLight.y;
   vec2 d=(vec2(uv.x,1.-uv.y)-vec2(uLight.z,0.27+0.27*dusk))*vec2(uLight.w,1.);
-  float haze=(.14+.66*dusk)*day/(1.+dot(d,d)*52.);
+  float haze=(.10+.51*dusk)*day/(1.+dot(d,d)*52.);
 
   sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*
        haze*(.45+dot(sky,vec3(.27,.58,.15)));
@@ -65,14 +65,14 @@ void main(){
       float x=(uv.x-.5)*uLight.w;
       float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
       float spray=air(vec2(at.x*2.7,uv.y*.19+t*.052)).r;
-      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.25+.53*spray)*(.35+.65*day));
+      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.04+.26*spray*spray)*(.35+.65*day));
     }
     if(uCave>.5){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
       vec3 mineral=world==WORLD_EMBERS?vec3(1.,.28,.04):vec3(.25,.87,1.);
-      c*=.43+.32*awake;
+      c*=.74+.19*awake;
       c=mix(c,vec3(.025,.046,.09)+mineral*grain*.18,smoothstep(lip-.025,lip,uv.y));
-      c+=mineral*(grain+.24)*exp(-25.*abs(uv.y-lip));
+      c+=mineral*(grain+.18)*.72*exp(-25.*abs(uv.y-lip));
       if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
     if(world==WORLD_SHOAL || world==WORLD_CHOIR){
@@ -93,7 +93,7 @@ void main(){
     }
     if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
-      c*=.23+.6*awake;
+      c*=.52+.39*awake;
       c+=vec3(.62,.54,.88)*windows*(.12+awake*.48);
     }
     if(world==WORLD_SUNS) {
@@ -102,7 +102,7 @@ void main(){
     }
     if(world==WORLD_BEACON){
       float dust=air(vec2(at.x*.7-t*.15,uv.y*1.7+grain*.1)).r;
-      c=mix(c,vec3(.94,.56,.27),(.14+.53*dust)*(1.-awake));
+      c=mix(c,vec3(.94,.56,.27),(.05+.27*dust)*(1.-awake));
     }
     if(world==WORLD_NURSERY||world==WORLD_MIGRATION||world==WORLD_DAWN){
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
@@ -140,6 +140,8 @@ void main(){
     sky+=vec3(1.,.75,.38)*answer*sqrt(echo)*(.12+.46*edges);
     sky+=vec3(.11,.62,.7)*(edges*.34+wave)*sweep;
   }
-  gl_FragColor=vec4(sky,1.);
+  // Compress only the brightest shafts and glints, leaving dark colours intact.
+  vec3 peak=max(sky-.88,0.);
+  gl_FragColor=vec4(sky-peak+peak/(1.+7.*peak),1.);
 }
 `);

@@ -85,7 +85,6 @@
 .field__actions .ui-btn {
   min-width: 74px;
   padding: 0 14px;
-  min-height: 46px;
 }
 .field__actions .ui-btn:first-child {
   min-width: 118px;
@@ -97,13 +96,13 @@
   .field__hud kbd {
     display: inline-grid;
     place-items: center;
-    padding: 3px 5px;
-    min-width: 20px;
-    background: color-mix(in srgb, currentColor 12%, transparent);
-    border-radius: 4px;
-    opacity: 0.8;
-    font: 12px/1 var(--f-mono);
+    color: var(--t-signal);
+    font: 13px/1 var(--f-mono);
     letter-spacing: 0;
+  }
+  .field__hud .ui-btn--primary kbd,
+  .field__hud [data-held] kbd {
+    color: #093d54;
   }
   @container layer (max-width: 999px) {
     .field__hud .ui-btn:not(.ui-btn--primary) kbd,
@@ -115,10 +114,6 @@
     .field__drive .ui-btn--primary {
       flex-direction: column;
       gap: 2px;
-    }
-    .field__drive .ui-btn--primary kbd {
-      padding: 0;
-      background: none;
     }
   }
 }
@@ -238,7 +233,6 @@
     padding: 0 10px;
     --fs: 13px;
     letter-spacing: 0.5px;
-    min-height: var(--control-size);
   }
   .field__note,
   .field .radio {

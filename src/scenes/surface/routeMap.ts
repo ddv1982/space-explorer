@@ -1,6 +1,7 @@
 import { circumference, westEdge, crossings, landings, longitude } from '@/systems/exploration/survey';
 import { sectors, cell } from '@/systems/exploration/surveyTools';
-import { terrain } from '@/systems/exploration/terrain';
+import { trails } from '@/config/trails';
+import { deckHeight, terrain } from '@/systems/exploration/terrain';
 import type { Surface } from '@/config/surfaces';
 import { flags } from '@/config/discoveries';
 
@@ -17,11 +18,11 @@ interface MapView {
   position?: number;
   storm?: number;
   full: boolean;
-  forks: [number, number];
+  wonder: number;
 }
 export function routeMap(
   canvas: HTMLCanvasElement,
-  { world, mask, visited, ports, points, focus, land, position, storm = 1, full, forks }: MapView
+  { world, mask, visited, ports, points, focus, land, position, storm = 1, full, wonder }: MapView
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -35,14 +36,14 @@ export function routeMap(
   }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.setLineDash([]);
   const style = getComputedStyle(canvas);
   const color = (key: string) => style.getPropertyValue(key).trim();
   const gold = color('--t-gold'),
     ink = color('--t-primary'),
     mint = color('--selected-edge');
   const px = (x: number) => ((longitude(x) - westEdge) * w) / circumference;
-  const y = (x: number) => h * 0.62 - (terrain(world, x) * h) / 520;
+  const bridge = trails[world.event].path === 'bridge';
+  const y = (x: number) => h * 0.62 - ((terrain(world, x) + (bridge ? deckHeight(world, x) : 0)) * h) / 520;
   const tint = '#' + world.colour.toString(16).padStart(6, '0');
 
   const fill = ctx.createLinearGradient(0, h * 0.35, 0, h);
@@ -67,15 +68,6 @@ export function routeMap(
       ctx.fillStyle = '#a8cded4a';
       ctx.fillRect(x + 1, h * (0.58 + Math.sin(i * 0.65) * 0.05), w / sectors - 3, 1);
     }
-  }
-  if (mask & flags.wonder || known(forks[0]) || known(forks[1])) {
-    const [west, east] = forks;
-    ctx.beginPath();
-    ctx.strokeStyle = mask & flags.wonder ? mint : color('--t-secondary');
-    ctx.setLineDash([5, 4]);
-    ctx.moveTo(px(west), y(west));
-    ctx.quadraticCurveTo(px((west + east) / 2), h * 0.08, px(east), y(east));
-    ctx.stroke();
   }
   const centre = (px(crossings[0]) + px(crossings[1])) / 2;
   const radius = w * 0.15;
@@ -104,7 +96,7 @@ export function routeMap(
       ctx.fillRect(px(x) - 0.7, y(x) - 16, 1.4, 16);
       ctx.fillRect(px(x), y(x) - 16, 7, 4);
     }
-  for (const [i, x] of points.entries())
+  for (const [i, x] of [...points, wonder].entries())
     if (mask & (1 << i) || known(x)) {
       ctx.save();
       ctx.translate(px(x), y(x));

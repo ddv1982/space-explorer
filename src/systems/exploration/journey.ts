@@ -1,6 +1,5 @@
 import type { Rover } from './rover';
-import { flags } from '@/config/discoveries';
-import { trails } from '@/config/trails';
+import { trails, type Trail } from '@/config/trails';
 import { circumference, offsetTo } from './survey';
 import { hours, phase } from './fieldTrip';
 
@@ -12,11 +11,23 @@ export class Journey {
   get departed() {
     return this.leftHome;
   }
-  private entered = 0;
+  private approach = 0;
   private held = 0;
   private stage = 0;
+  // An echo can be played anywhere. While active it owns the move timer.
+  private echoStep = -1;
+  private outbound = 0;
+  get riding() {
+    return this.echoStep >= 0;
+  }
+  get echoHint() {
+    return this.echoStep + 1 + '/2 · ' + this.plan.echo[this.echoStep][1];
+  }
+  toggleEcho() {
+    this.echoStep = this.riding ? -1 : 0;
+    this.held = 0;
+  }
   wideView = false;
-  onTrail = false;
   lapped = false;
   readonly plan;
   readonly heart: number;
@@ -26,7 +37,7 @@ export class Journey {
     hour = 12
   ) {
     this.plan = trails[rover.world.event];
-    this.heart = (this.plan.forks[0] + this.plan.forks[1]) / 2;
+    this.heart = (this.plan.span[0] + this.plan.span[1]) / 2;
     this.habitat = this.refuge(hour);
   }
   private refuge(hour: number) {
@@ -37,7 +48,7 @@ export class Journey {
   floats(elapsed: number, front: { progress: number; x: number }) {
     return (
       this.rover.world.event === 'gravity' &&
-      !this.onTrail &&
+      !this.inWonder &&
       (elapsed < 12 || (front.progress > 0 && front.progress < 1 && Math.abs(front.x - this.rover.x) < 520))
     );
   }
@@ -58,24 +69,15 @@ export class Journey {
     return this.leftHome && Math.abs(this.home) < 120;
   }
   get atLaunch() {
-    return !this.leftHome && !this.onTrail && Math.abs(this.home) < 105;
+    return !this.leftHome && Math.abs(this.home) < 105;
   }
-  approachTrail() {
-    const [a, b] = this.plan.forks;
-    const west = Math.abs(offsetTo(this.rover.x, a)) <= Math.abs(offsetTo(this.rover.x, b));
-    this.shortcut();
-    this.rover.relocate(west ? a : b);
-  }
-  get fork() {
-    const [a, b] = this.plan.forks;
-    return Math.abs(this.rover.x - a) < 155 ? 0 : Math.abs(this.rover.x - b) < 155 ? 1 : -1;
-  }
-  open(hour: number, mask: number) {
-    return !this.plan.opens || !!(mask & flags.wonder) || this.plan.opens === hours[phase(hour)].toLowerCase();
+  get inWonder() {
+    const [a, b] = this.plan.span;
+    return !this.rover.pass && this.rover.x >= a && this.rover.x <= b;
   }
   get inside() {
-    const [a, b] = this.plan.forks;
-    return this.onTrail ? Math.max(0, Math.min(1, (this.rover.x - a) / 480, (b - this.rover.x) / 480)) : 0;
+    const [a, b] = this.plan.span;
+    return this.inWonder ? Math.min(1, (this.rover.x - a) / 480, (b - this.rover.x) / 480) : 0;
   }
   get stepsDone() {
     return this.stage;
@@ -88,7 +90,10 @@ export class Journey {
   }
   stepX(i: number) {
     const [offset, action] = this.plan.steps[i];
-    return this.heart + (action !== 'note' && this.entered === 1 ? -offset : offset);
+    // Mirror the sequence for a westbound approach, then keep the target
+    // fixed through reversals and missed steps. The crystals have fixed pitches.
+    const direction = this.approach || Math.sign(offsetTo(this.rover.x, this.heart)) || 1;
+    return this.heart + (action === 'note' ? offset : direction * offset);
   }
   get goal() {
     return this.completed ? this.heart : this.stepX(this.stage);
@@ -98,34 +103,27 @@ export class Journey {
     return Math.abs(this.rover.x - this.goal) < reach;
   }
   get canListen() {
-    return this.onTrail && this.current?.[1] === 'listen' && this.inRange;
+    return this.inWonder && this.current?.[1] === 'listen' && this.inRange;
   }
   shortcut() {
     this.measuring = false;
-    this.leave();
-  }
-  enter() {
-    this.entered = this.fork;
-    this.onTrail = true;
-    this.stage = this.held = 0;
-    this.rover.speed = 0;
-    this.rover.direction = this.entered ? -1 : 1;
-    this.rover.bridge = this.plan.path === 'bridge';
-  }
-  leave() {
-    this.onTrail = false;
-    this.rover.bridge = false;
+    this.echoStep = -1;
+    this.held = 0;
   }
   private get duration() {
     const action = this.current[1];
     return action === 'note' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45;
   }
   get progress() {
-    return this.completed ? 1 : (this.stage + this.held / this.duration) / this.plan.steps.length;
+    return this.completed ? 1 : (this.stage + (this.riding ? 0 : this.held / this.duration)) / this.plan.steps.length;
   }
-  private ready(hour: number) {
+  private ready(hour: number, action: Trail['steps'][number][1] | Trail['echo'][number][0]) {
     const { speed, cruiseSpeed, altitude, coasting } = this.rover;
-    switch (this.current[1]) {
+    switch (action) {
+      case 'cruise':
+        return !this.rover.boosting && Math.abs(speed) > 0.75 * cruiseSpeed;
+      case 'reverse':
+        return speed * this.outbound < -35;
       case 'stop':
         return Math.abs(speed) < 10;
       case 'boost':
@@ -142,7 +140,7 @@ export class Journey {
       case 'listen':
         return false;
       default:
-        return this.current[1] === hours[phase(hour)].toLowerCase();
+        return action === hours[phase(hour)].toLowerCase();
     }
   }
   advance(ring: (i: number) => void) {
@@ -166,14 +164,28 @@ export class Journey {
       this.lapped = true;
       return 'circuit';
     }
-    if (!this.onTrail) return;
-    const [a, b] = this.plan.forks;
-    if (x < a - (this.entered === 0 ? 165 : 0) || x > b + (this.entered === 1 ? 165 : 0)) {
-      this.leave();
-      return 'exit';
+    if (this.inWonder && !this.approach) this.approach = x > this.heart ? -1 : 1;
+    if (this.riding) {
+      const action = this.plan.echo[this.echoStep][0];
+      this.held = this.ready(hour, action) ? this.held + dt : 0;
+      if (this.held < (action === 'drift' ? 0.16 : 0.4)) return;
+      this.held = 0;
+      if (this.echoStep === 0) {
+        this.outbound = this.rover.direction;
+        this.echoStep++;
+        ring(1);
+        return 'answer';
+      }
+      this.echoStep = -1;
+      return 'echo';
+    }
+    if (!this.inWonder) {
+      this.held = 0;
+      if (!this.stage) this.approach = 0;
+      return;
     }
     if (this.completed) return;
-    this.held = this.inRange && this.ready(hour) ? this.held + dt : 0;
+    this.held = this.inRange && this.ready(hour, this.current[1]) ? this.held + dt : 0;
     if (this.held >= this.duration) return this.advance(ring);
   }
 }

@@ -22,7 +22,7 @@ export function showPanel(hud: ReturnType<typeof controls>, name: string, parts:
       className: 'ui-panel ui-sheet field__panel',
     },
     h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-    h('h2', { className: 'ui-heading' }, name),
+    h('h2', { className: 'ui-heading ui-heading--marked' }, name),
     ...parts
   );
   navigate(card);
@@ -78,16 +78,11 @@ export function pauseOptions(
   const vehicle = rover.world.vehicle;
   const flying = vehicle === 'Flight';
   const bearing = journey.home;
-  const guide = journey.onTrail
-    ? hints.exit
-    : journey.atLaunch
-      ? 'Side trail takes you to ' + journey.plan.name + hints.startLap
-      : 'Enter ' + journey.plan.name + ' at the twin lamps.';
   return [
     h(
       'div',
       { className: 'field__position' },
-      h('span', {}, inPass ? 'Hidden pass' : journey.onTrail ? journey.plan.name : hud.location.textContent),
+      h('span', {}, inPass ? 'Hidden pass' : hud.location.textContent),
       h(
         'span',
         {},
@@ -119,7 +114,7 @@ export function pauseOptions(
         }
       )
     ),
-    ...(!journey.onTrail && restored
+    ...(restored
       ? [
           key(
             inPass ? 'Leave pass' : regionAt(rover.x) === 2 ? 'Return through the pass' : 'Take the hidden pass',
@@ -136,7 +131,7 @@ export function pauseOptions(
       flying && h('p', {}, touch ? 'Hold ↑ to climb and Brake to descend.' : 'W to climb · S to descend'),
       h('p', {}, touch ? hints.interactTouch : hints.interact),
       h('p', {}, rover.spec.skillHint),
-      h('p', {}, inPass ? hints.pass : guide)
+      h('p', {}, inPass ? hints.pass : hints.arrival)
     ),
     key('Recall ship', recall, 'field__recall'),
   ];

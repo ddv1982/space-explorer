@@ -49,9 +49,7 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.secret:
       return done ? region[5] : plan.secret + hints.secret;
     case site.wonder:
-      return done
-        ? plan.memory
-        : 'Enter between the twin lamps' + (plan.opens ? ' at ' + plan.opens : '') + '. ' + plan.steps[0][2];
+      return done ? plan.memory : plan.steps[0][2];
     case site.wildlife:
       return done ? studyNote(world) : plan.behaviour + ' ' + encounters[plan.encounter];
     case site.circuit:
@@ -72,21 +70,24 @@ interface RouteContext {
   journey?: Journey;
 }
 
+function wonderAt([a, b]: [number, number], journey?: Journey) {
+  return journey?.goal ?? (a + b) / 2;
+}
+
 // Markers describe places. A moving habitat follows the local clock.
 export function markerAt(x: number, { world, points, journey }: RouteContext) {
   const plan = trails[world.event];
-  const places = [...points, ...plan.forks, journey?.habitat ?? plan.habitat, journey?.rover.landing ?? 0];
+  const places = [
+    ...points,
+    wonderAt(plan.span, journey),
+    journey?.habitat ?? plan.habitat,
+    journey?.rover.landing ?? 0,
+  ];
   const index = places.reduce(
     (best, at, i) => (Math.abs(offsetTo(x, at)) < Math.abs(offsetTo(x, places[best])) ? i : best),
     0
   );
-  return index < points.length
-    ? (index as Site)
-    : index < points.length + 2
-      ? site.wonder
-      : index === points.length + 2
-        ? site.wildlife
-        : site.homecoming;
+  return index < points.length ? (index as Site) : [site.wonder, site.wildlife, site.homecoming][index - points.length];
 }
 
 export function navigate(id: Site, { world, points, journey: j }: RouteContext) {
@@ -94,10 +95,7 @@ export function navigate(id: Site, { world, points, journey: j }: RouteContext) 
     from = j?.rover.x ?? 0;
   let at = points[id] ?? j?.rover.landing ?? 0;
   if (id === site.wildlife) at = j?.habitat ?? plan.habitat;
-  if (id === site.wonder) {
-    const [a, b] = plan.forks;
-    at = j?.onTrail ? j.goal : Math.abs(offsetTo(from, a)) <= Math.abs(offsetTo(from, b)) ? a : b;
-  }
+  if (id === site.wonder) at = wonderAt(plan.span, j);
   const landing = id === site.circuit || id === site.homecoming;
   const region = regions[world.event][regionAt(at)];
   return { id, at, distance: offsetTo(from, at), region, landing };
@@ -105,7 +103,7 @@ export function navigate(id: Site, { world, points, journey: j }: RouteContext) 
 
 export function clue(id: Site, ctx: RouteContext) {
   const { journey: j } = ctx;
-  if (id === site.wonder && j?.onTrail && !j.completed) return j.current[2];
+  if (id === site.wonder && j && !j.completed && !(ctx.mask & flags.wonder)) return j.current[2];
   if (id === site.circuit && j?.restarting) return hints.restart;
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
     return (

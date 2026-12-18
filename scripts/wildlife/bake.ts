@@ -24,13 +24,28 @@ try {
   const page = await browser.newPage();
   await page.addScriptTag({ type: 'module', content: await bundle.outputs[0].text() });
   await page.waitForFunction(() => !!window.renderSpecies);
-  for (const { event } of surfaces) {
+  for (const { event, speciesFrame } of surfaces) {
     if (process.argv.length > 2 && !process.argv.includes(event)) continue;
-    const png = await page.evaluate((id) => window.renderSpecies(id), event);
+    const png = await page.evaluate((spec) => window.renderSpecies(spec), { event, speciesFrame });
     const output = directory + '/' + event + '.webp';
-    const result = Bun.spawnSync(['cwebp', '-quiet', '-q', '88', '-m', '6', '-sharp_yuv', '-o', output, '--', '-'], {
-      stdin: Buffer.from(png.split(',')[1], 'base64'),
-    });
+    const result = Bun.spawnSync(
+      [
+        'cwebp',
+        '-quiet',
+        '-q',
+        speciesFrame.frameWidth > 256 ? '83' : '88',
+        '-m',
+        '6',
+        '-sharp_yuv',
+        '-o',
+        output,
+        '--',
+        '-',
+      ],
+      {
+        stdin: Buffer.from(png.split(',')[1], 'base64'),
+      }
+    );
     if (result.exitCode) throw new Error(result.stderr.toString());
     console.log(event, Bun.file(output).size);
   }

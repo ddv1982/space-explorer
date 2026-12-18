@@ -22,10 +22,13 @@ const coats: Record<Species, Coat> = {
 };
 const { sin, cos, PI } = Math;
 const axis = new Vector3(1, 0, 0);
-export function render(id: Species) {
+export function render({
+  event: id,
+  speciesFrame: { frameWidth: w, frameHeight: h },
+}: Pick<Surface, 'event' | 'speciesFrame'>) {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 480;
+  canvas.width = 4 * w;
+  canvas.height = 3 * h;
   const atlas = canvas.getContext('2d')!;
   const tile = document.createElement('canvas');
   tile.width = 1024;
@@ -284,12 +287,12 @@ export function render(id: Species) {
     if (sea) marine(t);
     else bird(t);
     c.restore();
-    atlas.drawImage(tile, (frame % 4) * 256, Math.floor(frame / 4) * 160, 256, 160);
+    atlas.drawImage(tile, (frame % 4) * w, Math.floor(frame / 4) * h, w, h);
   }
-  const rgba = atlas.getImageData(0, 0, 1024, 480).data;
-  for (let y = 0; y < 480; y++)
-    for (let x = 0; x < 1024; x++) {
-      if ((x % 256 < 2 || x % 256 > 253 || y % 160 < 2 || y % 160 > 157) && rgba[(y * 1024 + x) * 4 + 3] > 3)
+  const rgba = atlas.getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let y = 0; y < canvas.height; y++)
+    for (let x = 0; x < canvas.width; x++) {
+      if ((x % w < 2 || x % w > w - 3 || y % h < 2 || y % h > h - 3) && rgba[(y * canvas.width + x) * 4 + 3] > 3)
         throw new Error(id + ' clipped at ' + x + ',' + y);
     }
   return canvas.toDataURL();

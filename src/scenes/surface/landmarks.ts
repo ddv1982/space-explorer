@@ -1,6 +1,5 @@
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { trails } from '@/config/trails';
-import { site } from '@/config/discoveries';
 import Phaser from 'phaser';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Surface } from '@/config/surfaces';
@@ -24,15 +23,12 @@ const bounds = [
   [297, 198],
 ];
 
-export function landmarkFrame(world: Surface, i: number) {
-  return i < 3 ? trails[world.event].relics[i] : i === site.station ? 1 : i === site.secret ? 2 : i;
-}
 export function landmarks(scene: Phaser.Scene, world: Surface, points: number[]) {
-  const i = trails[world.event].landmark;
+  const { landmark: i, relics } = trails[world.event];
   if (i === undefined) return;
   const x = points[i];
   const y = terrain(world, x);
-  const draw = groundedArt(scene, world, landmarkFrame(world, i), siteSizes[i]);
+  const draw = groundedArt(scene, world, relics[i], siteSizes[i]);
   return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number, inside: boolean) => {
     draw(offsetTo(left, x) * z, base - y * z, z, sky, lamp, Number(!!(mask & (1 << i))), inside ? 0 : 1);
   };

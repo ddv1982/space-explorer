@@ -1,6 +1,7 @@
 .field__panel {
   gap: var(--stack-gap);
-  max-width: 470px;
+  --sheet-pad: var(--panel-inset);
+  width: min(100%, 460px);
   line-height: 1.45;
   overflow-y: auto;
 }
@@ -106,7 +107,8 @@
 .field__position {
   font: 14px/1.2 var(--f-mono);
   color: var(--t-gold);
-  margin-bottom: var(--control-gap);
+  padding-bottom: var(--stack-gap);
+  border-bottom: 1px solid var(--rule);
 }
 .field__position span:last-child {
   white-space: nowrap;
@@ -124,6 +126,7 @@
 }
 .field__guide summary {
   min-height: var(--control-size);
+  padding-inline: var(--control-gap);
   color: var(--t-key);
   text-transform: uppercase;
   font-weight: 700;
@@ -151,14 +154,13 @@
   transform: rotate(225deg);
 }
 .field__guide summary:focus-visible {
-  outline: 2px solid var(--c-cyan-bright);
+  outline: 2px solid var(--t-gold);
 }
 .field__guide p {
   margin-block: var(--control-gap);
 }
 .field__recall.ui-btn {
   margin-top: var(--control-gap);
-  --fill: rgb(7 20 34 / 94%);
 }
 
 /* Keep Recall in the first view on landscape phones. The expanded guide
@@ -176,6 +178,9 @@
   .field__views + button:has(+ details),
   .field__guide[open] + .field__recall {
     grid-column: 1 / -1;
+  }
+  .field__position {
+    padding-bottom: 4px;
   }
   .field__position,
   .field__recall.ui-btn {

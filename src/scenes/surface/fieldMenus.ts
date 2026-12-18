@@ -1,4 +1,3 @@
-import { hints } from '@/config/fieldGuide';
 import type Phaser from 'phaser';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Region } from '@/config/regions';
@@ -6,7 +5,6 @@ import { audioManager } from '@/systems/AudioManager';
 import { nextHour } from '@/systems/exploration/fieldTrip';
 import type { controls } from './controls';
 import { instrument } from './instruments';
-import { h } from '@/ui/dom';
 import { key } from './key';
 import { postcard, showPanel } from './panels';
 import { sightPanel } from './sightPanel';
@@ -106,21 +104,5 @@ export function createFieldMenus(
     }
   }
 
-  function exitTrail(leave: () => void) {
-    const { journey } = tools;
-    if (journey.completed || !journey.stepsDone) {
-      hud.clear();
-      return leave();
-    }
-    panel(
-      'Exit ' + journey.plan.name + '?',
-      h('p', {}, hints.leave),
-      key('Stay on trail', restore, 'ui-btn--primary'),
-      key('Return to main route', () => {
-        restore();
-        leave();
-      })
-    );
-  }
-  return { exitTrail, suspend, panel, close, restore, photo, sight };
+  return { suspend, panel, close, restore, photo, sight };
 }

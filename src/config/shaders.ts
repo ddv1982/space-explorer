@@ -23,7 +23,7 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
     float hot = smoothstep(0.69, 0.96, surface.b);
     vec3 base = ink.rgb / ink.a;
     vec3 colour = base * uAmbientLightColor;
-    float shininess = mix(9., 54., polish);
+    float shininess = mix(9., 64., polish);
     vec3 specTint = mix(vec3(0.55), base + 0.28, 0.55);
     for (int i = 0; i < kMaxLights; ++i) {
         if (i >= uLightCount) break;
@@ -41,10 +41,10 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
         float highlight = pow(max(dot(n, halfVector), 0.0), shininess);
         float rim = (1.0 - n.z) * facing;
         colour += lamp.color * lamp.intensity * falloff *
-            (base * facing * 0.83 + polish * (specTint * highlight + 0.24 * rim));
+            (base * facing * 0.83 + polish * (specTint * highlight * 1.18 + 0.3 * rim));
     }
     // Soft sky fill on side and lower bevels. Keep the upper key and the dark outer lip.
-    colour += vec3(.14,.22,.29) * (.46 + .54 * max(0., n.y)) * (1. - n.z);
+    colour += vec3(.15,.24,.32) * (.46 + .54 * max(0., n.y)) * (1. - n.z);
     return vec4(mix(colour, base * 1.12, hot) * ink.a, ink.a);
 }`;
 

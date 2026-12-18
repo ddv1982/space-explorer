@@ -7,7 +7,7 @@ import { offsetTo } from '@/systems/exploration/survey';
 import type { Light } from './light';
 
 export function speciesUrl(world: Surface) {
-  return '/assets/wildlife/' + world.event + '.webp';
+  return '/assets/wildlife/' + world.event + '.webp?w=' + world.speciesFrame.frameWidth;
 }
 
 // A missing optional sheet must never block a landing or hide a survey target.
@@ -45,11 +45,11 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const alarm =
       journey.plan.encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
     startled += ((alarm ? 1 : 0) - startled) * Math.min(1, dt * 2);
-    const farewell = studied && journey.canBoard && !journey.onTrail;
-    const following = studied && !journey.onTrail && !farewell && Math.abs(speed) > 20;
+    const farewell = studied && journey.canBoard;
+    const following = studied && !farewell && Math.abs(speed) > 20;
     const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / (following ? 1350 : 640));
     const bond = studied || tools.friendly;
-    const guide = !journey.onTrail && !light.inside && tools.companion;
+    const guide = !light.inside && tools.companion;
     const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
     if (!active && !guide && !visible) return;
     visible = active || !!guide;

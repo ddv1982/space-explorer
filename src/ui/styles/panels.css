@@ -52,9 +52,7 @@
   letter-spacing: 1.26px;
   width: min(180px, 50%);
   height: var(--tab-h, var(--control-size));
-  margin-bottom: -1px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--t-muted);
   font-size: 14px;
@@ -64,9 +62,8 @@
 }
 
 .ui-tab:is([aria-selected='true'], [aria-pressed='true']) {
-  border-bottom-color: var(--c-cyan-bright);
-  background: rgb(var(--c-cyan-rgb) / calc(0.1 * var(--ui-glow)));
-  color: var(--t-primary);
+  background: var(--selected-fill);
+  color: var(--selected-edge);
 }
 
 @media (hover: hover) {

@@ -32,7 +32,7 @@ import { soundscape } from './soundscape';
 import { surfaceVista } from './vista';
 import { createFieldMenus } from './fieldMenus';
 import { Visit, type SurfaceContext } from './visit';
-import { syncHud, touchControls, pauseOptions } from './panels';
+import { syncHud, pauseOptions } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
 
@@ -68,18 +68,6 @@ export function expedition({
     scan,
     restore: () => menus.restore(),
     photo: () => menus.photo(config.planetName),
-    trail() {
-      if (journey.onTrail)
-        menus.exitTrail(() => {
-          survey.leaveTrail();
-          dashboard();
-        });
-      else if (journey.atLaunch && !survey.pass) {
-        hud.clear();
-        survey.launchTrail(visit.hour);
-        dashboard();
-      }
-    },
     sweep() {
       survey.sweep(visit.hour);
       frame.invalidate();
@@ -164,7 +152,7 @@ export function expedition({
       setHour: (value) => {
         visit.hour = value;
       },
-      trailStep() {
+      wonderStep() {
         if (hud.nav.hidden) note(journey.plan.name, journey.current[2]);
         else messages.clearNote();
         frame.invalidate();
@@ -220,7 +208,7 @@ export function expedition({
     else menus.close();
   }
   function dashboard() {
-    syncHud(hud, kit, !!messages.guidance);
+    syncHud(hud, kit, journey.riding || !!messages.guidance);
     refreshDashboard(layer, hud, journey, survey.guide(visit.hour), visit.hour, kit, messages.guidance);
   }
   function takePass() {
@@ -229,9 +217,7 @@ export function expedition({
     dashboard();
   }
   function scan() {
-    const onTrail = journey.onTrail;
     survey.interact(visit.hour);
-    if (!onTrail && journey.onTrail) hud.clear();
     frame.invalidate();
   }
   function land() {
@@ -243,20 +229,15 @@ export function expedition({
     visit.drive();
     kit.update(0, visit.hour);
     dashboard();
-    note(
-      regions[world.event][regionAt(rover.x)],
-      touchControls() ? 'Explore freely or tap Side trail for ' + journey.plan.name + '.' : hints.arrival,
-      3.5
-    );
+    note(regions[world.event][regionAt(rover.x)], hints.arrival, 3.5);
   }
   function recall(boarding = false) {
     requestDeparture(boarding, log, menus, () => leave(boarding));
   }
   function leave(boarding: boolean) {
-    const cut = !!survey.pass || journey.onTrail;
+    const cut = !!survey.pass || (journey.plan.path === 'inversion' && journey.inWonder);
     if (survey.pass) survey.endPass(true);
     menus.close();
-    journey.leave();
     ambience?.idle();
     music.reprise();
     messages.clear();

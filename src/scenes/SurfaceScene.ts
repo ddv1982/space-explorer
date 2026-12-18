@@ -54,6 +54,9 @@ function populate(data: typeof destinations | undefined) {
     !data.surfaces.every(
       (world: Surface) =>
         world?.history &&
+        world.strata &&
+        world.speciesFrame?.frameWidth &&
+        world.speciesFrame.frameHeight &&
         data.local?.[world.event] &&
         world.music?.lead?.length &&
         world.music.pulse?.length &&
@@ -64,11 +67,12 @@ function populate(data: typeof destinations | undefined) {
         world.reply &&
         data.trails?.[world.event]?.steps?.length &&
         Array.isArray(data.trails[world.event].crests) &&
-        data.trails[world.event].forks?.length === 2 &&
+        data.trails[world.event].span?.length === 2 &&
+        data.trails[world.event].echo?.length === 2 &&
         data.trails[world.event].beat > 0 &&
         data.trails[world.event].relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
-        world.samples?.every((k) => data.minerals?.[k])
+        world.samples?.every((k) => data.minerals?.[k] && data.veins?.[k]?.length === 3)
     )
   )
     return false;
@@ -208,7 +212,7 @@ export class SurfaceScene extends Phaser.Scene {
     for (const id of ['stone', 'wreck', 'crystal'])
       if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
     if (!this.feature || this.feature === 'replay')
-      this.load.spritesheet('surface-species', speciesUrl(world), { frameWidth: 256, frameHeight: 160 });
+      this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
     if (this.feature) return;
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {

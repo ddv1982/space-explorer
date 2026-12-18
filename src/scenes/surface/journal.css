@@ -6,7 +6,7 @@ dialog.folio {
   max-width: none;
   max-height: calc(100dvh - 16px);
   margin: auto;
-  padding: clamp(12px, 2.4vmin, 26px);
+  padding: var(--panel-inset);
   background: var(--sheet-bg);
   color: var(--t-primary);
   font: 600 17px/1.35 var(--f-label);
@@ -124,12 +124,11 @@ dialog.folio {
   background: var(--key-hover);
 }
 .folio__list button[aria-pressed='true'] {
-  color: var(--t-primary);
+  color: var(--selected-edge);
   background: var(--selected-fill);
 }
-.folio__list button:focus-visible {
-  color: var(--c-cyan-bright);
-  background: var(--key-focus);
+.ui-layer .folio__list button:focus-visible {
+  outline-offset: -2px;
 }
 .folio__detail {
   background: radial-gradient(ellipse at 18% 50%, #28668542, transparent 58%);
@@ -148,6 +147,11 @@ dialog.folio {
   width: 100%;
   aspect-ratio: 8/5;
   background-size: 400% 300%;
+}
+.folio__scene {
+  background-size: cover;
+  aspect-ratio: 4/3;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 .folio__art[data-unknown] {
   filter: brightness(0.13) saturate(0.4) drop-shadow(0 0 8px #80c4ec77);
@@ -384,13 +388,6 @@ dialog.folio {
   }
   .folio__story {
     grid-row: 1;
-  }
-}
-@media (forced-colors: none) {
-  .ui-layer .folio .ui-tab:focus-visible {
-    outline: none;
-    background: var(--key-focus);
-    color: var(--t-primary);
   }
 }
 .folio__album figure:not(:first-child) img {

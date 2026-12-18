@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v30.0.0](https://img.shields.io/badge/game-v30.0.0-38bdb7)](package.json)
+[![Space Explorer v30.1.0](https://img.shields.io/badge/game-v30.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -27,7 +27,7 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 
 ## Flight visibility
 
-Open **Settings → Flight contrast** from the Command Deck or Pause. **Balanced** is the default. Choose **Cinematic** for a brighter view of the planets or **High** to quiet the scenery behind the fight. Your choice is saved on this device and works with Still, Glide and every quality setting.
+Open **Settings → Flight contrast** from the Command Deck or Pause. **Balanced** keeps a darker flight lane with bright planetary rims. Choose **Cinematic** for stronger sunlight and lighter scenery or **High** for subdued backgrounds. Your choice is saved on this device and works with Still, Glide and every quality setting.
 
 Enemy shots stay visible through explosions. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
 
@@ -42,7 +42,7 @@ Enemy shots stay visible through explosions. Dashed rails warn of incoming beams
 | Approach, landing and departure | Esc or P to pause, Enter to skip the current sequence | Tap Pause or Skip |
 | Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
 | Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
-| Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |
+| Exploration tools | J for the Journal, T for time, P for photos, R for Recall | Use the Journal, clock, Photo or Recall controls |
 | Volume sliders | WASD to navigate, Left/Right to adjust by 1%. Up/Down move between rows, Tab and Shift+Tab step through channels. Home/End jump to 0% or 100%. | Drag the slider or tap its track |
 | Menus | WASD or arrows to browse, Tab between groups, Enter to confirm, Esc to pause or go back | Tap a choice |
 
@@ -58,7 +58,7 @@ Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for
 
 Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
 
-At **Lumen Gate**, take the side trail, boost over the ridge, stop under the falls and answer the bell. Watch the spray part and the crystals catch the light. You can ask for guidance during a recording, skip it or replay it from the Journal.
+At **Lumen Gate**, head east from Waterfall Coast. Boost over the ridge, stop under the falls and answer the bell. Watch the spray part and the crystals catch the light. You can ask for guidance during a recording, skip it or replay it from the Journal.
 
 Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
 
@@ -68,7 +68,7 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 
 ### What counts as a discovery?
 
-**Five experiences** complete a world. Hear the crew’s story, meet the wildlife, finish a side trail, restore the weather station and come home under your own power. You can do them in any order across multiple visits.
+**Five experiences** complete a world. Hear the crew’s story, meet the wildlife, uncover a hidden wonder, restore the weather station and come home under your own power. You can do them in any order across multiple visits.
 
 **Eleven field records** track individual finds and achievements on each planet. **Three optional sights** let you frame a view, repair machinery and find a shortcut. Open **Atlas → Expedition records** for the separate counts, or use the [Explorer’s Journal](docs/screenshots/explorers-journal.webp) to pin a destination.
 
@@ -76,7 +76,8 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 <summary>Field guide · wildlife, shortcuts, rewards and films</summary>
 
 - **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. Once studied, an animal can guide you toward a bearing.
-- **Side trails.** Take the direct route from the landing pad with X or look for the twin lamps. Try drifting across cracks on Mira Shoal or playing the crystals on Vesper Nine.
+- **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
+- **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time.
 - **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station and open a hidden pass. A shortcut interrupts lap credit. Cross your landing point to start another circuit.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
 - **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
@@ -144,7 +145,7 @@ Choose a hull before a new run or switch at a campaign refit. Select a locked si
 | Tempest | Arc storm chains through up to six targets | Clear sector 9 |
 | Leviathan | Escort wing deploys two drones for eight seconds | Complete the campaign |
 | Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or higher |
-| Oriole | Sunline clears nearby fire and sends three piercing volleys | Collect the crew memory and finish the side trail on every world |
+| Oriole | Sunline clears nearby fire and sends three piercing volleys | Collect the crew memory and uncover the hidden wonder on every world |
 
 Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. At ten, **Commander** lets you choose a second signature in the hangar. Clear all fourteen for the **Legend** finish with twin turquoise cores and a gold plume. Select the ship to keep your choices. Campaign and New Game+ use your chosen signature. Daily and Frontier use the original ability.
 
@@ -193,16 +194,16 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 </details>
 
 <details>
-<summary>Landing, wildlife and planetary trails</summary>
+<summary>Landing, wildlife and planetary wonders</summary>
 
 | On the way down | On the surface |
 |---|---|
 | ![Vanguard crossing the atmosphere](docs/screenshots/atmosphere.webp) | ![Nomad rolling out of Vanguard on Lumen Gate](docs/screenshots/rollout.webp) |
 | ![Eclipse on articulated legs at Lumen Gate](docs/screenshots/landing-legs.webp) | ![Vanguard lifting the Nomad from a hillside](docs/screenshots/retrieval.webp) |
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
-| ![Crossing the viaduct on Gearhaven’s elevated side trail](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
+| ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
 
-[Entering the volcanic trail on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
+[Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
 [Cloud calves on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
 

@@ -4,7 +4,7 @@ import { site, worlds } from '../src/config/discoveries';
 import { isShipHullUnlocked } from '../src/config/shipHulls';
 import { paintAvailable } from '../src/config/mastery';
 
-test('legacy relays retain credit, new landings distinguish a visit from a recording, and side trails unlock Oriole', () => {
+test('legacy relays retain credit, new landings distinguish a visit from a recording, and wonders unlock Oriole', () => {
   logRegion(1, site.relay);
   const old = readAtlas();
   expect(old.chapters[0].recording).toBe(true);

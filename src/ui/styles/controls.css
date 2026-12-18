@@ -9,7 +9,8 @@
   --sheen: 0.045;
 }
 
-.ui-btn::before,
+.ui-btn:focus-visible::before,
+.menu__launch .ui-btn::before,
 .ui-btn::after,
 .ui-card::after,
 .ui-frame::before,
@@ -32,7 +33,8 @@
  * positioned to border-box and clipped to padding-box: every side stays uniformly 1px even on
  * fractional flex widths at 1x DPR, with zero double-alpha overlap or bleed into translucent fills.
  */
-.ui-btn::before,
+.ui-btn:focus-visible::before,
+.menu__launch .ui-btn::before,
 .ui-frame::before {
   --stroke: 1px;
   --diagonal: calc(50% + var(--stroke) + 0.15px);
@@ -41,6 +43,7 @@
   box-sizing: border-box;
   border: var(--stroke) solid var(--edge);
   background:
+    var(--focus-mark, none) right bottom / 16px 18px no-repeat,
     linear-gradient(to bottom right, var(--edge) var(--diagonal), transparent var(--diagonal)) 0 0 / var(--cut)
       var(--cut) no-repeat,
     linear-gradient(to top left, var(--edge) var(--diagonal), transparent var(--diagonal)) 100% 100% / var(--cut)
@@ -58,7 +61,6 @@
 /* ---------- buttons ---------- */
 
 .ui-btn {
-  --edge: var(--key-edge);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -83,20 +85,17 @@
 }
 
 .ui-btn--primary {
-  --edge: var(--c-cyan-bright);
-  --fill: rgb(91 216 255 / 0.94);
+  --fill: var(--key-primary);
   --sheen: 0.1;
   color: var(--c-ink);
 }
 
 .ui-btn--danger {
-  --edge: #9c545b;
   --fill: rgb(44 15 25 / 0.85);
   color: #ffe1dc;
 }
 
 .ui-btn:disabled {
-  --edge: var(--key-edge-muted);
   --fill: rgb(7 17 30 / 0.88);
   --sheen: 0;
   color: var(--t-muted);
@@ -105,24 +104,20 @@
 
 @media (hover: hover) {
   .ui-btn:not(:disabled):hover {
-    --edge: var(--key-edge-hover);
     --fill: var(--key-hover);
     filter: drop-shadow(0 0 3px rgb(var(--c-cyan-rgb) / calc(0.35 * var(--ui-glow))));
   }
 
   .ui-btn--primary:enabled:hover {
-    --edge: white;
     --fill: var(--c-cyan-bright);
   }
 
   .ui-btn--danger:enabled:hover {
-    --edge: var(--t-danger);
     --fill: rgb(90 31 42 / 0.92);
   }
 }
 
 .ui-btn[aria-pressed='true']:not(:disabled) {
-  --edge: var(--selected-edge);
   --fill: var(--selected-fill);
   --sheen: 0;
   color: var(--selected-edge);
@@ -133,16 +128,26 @@
   outline: none;
 }
 .ui-btn:focus-visible::before {
-  --edge: white;
+  --edge: var(--t-gold);
   --stroke: 2px;
 }
-/* Draw one clipped edge. A rectangular inset shadow breaks the chamfers. */
+/* On bright controls, use a fixed pair of cuts at the outer corner instead of a dark box. */
 .ui-btn--primary:focus-visible {
-  --fill: var(--c-cyan-bright);
+  --fill: linear-gradient(110deg, #ddfaff, #82e4ff);
   --sheen: 0;
 }
 .ui-btn--primary:focus-visible::before {
-  --edge: var(--c-ink);
+  --stroke: 1px;
+  --edge: #edfcff;
+  --mark: #125273;
+  --focus-mark: linear-gradient(
+    125deg,
+    transparent 44%,
+    var(--mark) 45% 52%,
+    transparent 53% 58%,
+    var(--mark) 59% 66%,
+    transparent 67%
+  );
 }
 .ui-btn:focus-visible:not(.ui-btn--primary, .ui-btn--danger, [aria-pressed='true']) {
   --fill: var(--key-focus);
@@ -150,8 +155,12 @@
 
 .ui-layer button:not(.ui-btn):focus-visible,
 .ui-slider input:focus-visible {
-  outline: 2px solid var(--c-cyan-bright);
+  outline: 2px solid var(--t-gold);
   outline-offset: 2px;
+}
+
+.ui-layer .ui-tab:focus-visible {
+  outline-offset: -3px;
 }
 
 /** A small key with a full 44px touch target. */

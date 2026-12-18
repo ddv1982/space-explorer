@@ -55,7 +55,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
       y = 0,
       slope = 0;
     return (left: number, base: number, z: number, sky: Light, lamp: Headlight, power: number, awake: boolean) => {
-      // Only a new approach from the opposite fork can move the sail.
+      // Only a new approach from the opposite direction can move the sail.
       const at = journey.stepX(i);
       if (x !== at) {
         x = at;
@@ -117,7 +117,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
         .setDisplaySize(17 * z, 11 * z)
         .setAlpha(power * (0.64 + 0.3 * Math.sin(t * 1.6 - i)));
     }
-    cue.setVisible(power > 0 && !journey.completed && gx > -60 * z && gx < w + 60 * z);
+    cue.setVisible(power > 0 && !journey.riding && !journey.completed && gx > -60 * z && gx < w + 60 * z);
     if (cue.visible) {
       const y = base - (rover.surface(goal) + 6) * z;
       cue
@@ -152,17 +152,17 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
       mote
         .setPosition(x, y)
         .setDisplaySize(size, size * (spray ? 1.55 : 1))
-        .setAlpha(power * Math.sin(Math.PI * f) * (spray || dust ? 0.14 : ash ? 0.8 : 0.59));
+        .setAlpha(power * Math.sin(Math.PI * f) * (spray || dust ? 0.095 : ash ? 0.8 : 0.59));
     }
     if (vessel?.visible) {
       const lift = awake ? 1 : progress;
       vessel
         .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)
-        .setDisplaySize((dust ? 488 : 320) * z, (dust ? 405 : 265) * z)
+        .setDisplaySize((dust ? 454 : 320) * z, (dust ? 415 : 265) * z)
         .setTint(
           dust ? Phaser.Display.Color.GetColor(133 + 122 * sky.day, 151 + 62 * sky.day, 188 - 23 * sky.day) : 0xffe6ac
         )
-        .setAlpha(power * (0.47 + 0.4 * lift) * (dust ? 0.6 + 0.4 * sky.shade : 1));
+        .setAlpha(power * (0.62 + 0.34 * lift) * (dust ? 0.6 + 0.4 * sky.shade : 1));
     }
   };
 }

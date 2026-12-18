@@ -1,3 +1,4 @@
+import { veins } from '@/config/surfaces';
 import type Phaser from 'phaser';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { offsetTo } from '@/systems/exploration/survey';
@@ -14,13 +15,13 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
   const { world } = rover;
   const water = world.vehicle === 'Skimming';
   const sites = points.map((x, i) => {
+    const raised = journey.plan.path === 'bridge' && x >= journey.plan.span[0] && x <= journey.plan.span[1];
     const y = terrain(world, x);
     const mineral = i === site.sampleA || i === site.sampleB;
-    const colour = mineral ? (i === site.sampleA ? 0x84f5ff : 0xffc570) : world.colour;
+    const [colour, reach, spacing] = mineral ? veins[world.samples[i - site.sampleA]] : [world.colour, 106, 3];
     const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4).setTint(colour);
-    const seam = i < site.sampleA ? undefined : scene.add.graphics().setDepth(4).setBlendMode(1);
+    const seam = i < site.sampleA || raised ? undefined : scene.add.graphics().setDepth(4).setBlendMode(1);
     const ripple = water && world.event !== 'leviathan';
-    const reach = mineral ? 74 : 106;
     if (seam)
       for (let side = -1; side <= 1; side += 2) {
         let ax = 0,
@@ -36,22 +37,22 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
             seam.lineStyle(1.6, colour, alpha).lineBetween(start, dy, start + side * (8 + 10 * alpha), dy);
           } else {
             seam.lineStyle(mineral ? 1.7 : 2.6, colour, alpha).lineBetween(ax, ay, dx, dy);
-            if (n % 3 === 0)
+            if (n % spacing === 0)
               seam.lineStyle(1, colour, alpha * 0.8).lineBetween(dx, dy, dx + side * 13, dy + 7 + grain * 6);
             ax = dx;
             ay = dy;
           }
         }
       }
-    return { x, y, glow, seam, mineral };
+    return { x, y, glow, seam, mineral, raised };
   });
   return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
     const power = Math.sin(tools.sweep * Math.PI);
     const width = scene.scale.width;
     for (let i = 0; i < sites.length; i++) {
-      const { x, y, glow, seam, mineral } = sites[i];
+      const { x, y, glow, seam, mineral, raised } = sites[i];
       const px = offsetTo(left, x) * z;
-      const visible = deploy === 1 && !light.inside && !journey.onTrail && px >= -120 * z && px < width + 120 * z;
+      const visible = deploy === 1 && !light.inside && px >= -120 * z && px < width + 120 * z;
       if (visible !== glow.visible) {
         glow.setVisible(visible);
         seam?.setVisible(visible);
@@ -63,7 +64,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const pass = (i === site.station || i === site.secret) && !!(mask & flags.station);
       const shimmer = 0.83 + 0.17 * Math.sin(light.time * 2 + i);
       const energy = Math.min(1, near * power + (pass ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
-      const py = base - y * z;
+      const py = base - (raised ? rover.surface(x) : y) * z;
       const drift = water ? Math.sin(light.time * 1.25 + i) * 7 : 0;
       glow
         .setPosition(px + drift * z, py + 4 * z)
