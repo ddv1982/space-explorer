@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [29.1.5] - 2026-12-18
+
+### Cinematic controls
+
+- Cinematic buttons show keyboard shortcuts and brighten when activated. On touch screens the hints appear when you use a keyboard.
+- Enter advances the current scene even while paused. Clicking Resume during approach, landing or departure now leaves Enter free to skip. Tab still lets you choose a button explicitly.
+
 ## [29.1.4] - 2026-12-18
 
 ### Steady pickups

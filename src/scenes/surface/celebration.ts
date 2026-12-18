@@ -5,6 +5,7 @@ import { trails } from '@/config/trails';
 import { surfaces } from '@/config/surfaces';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
+import { relabel } from '@/ui/cinematic';
 import { h } from '@/ui/dom';
 import type { controls as fieldControls } from './controls';
 import type { notices } from './notices';
@@ -45,7 +46,7 @@ export function celebration(
       messages.clear();
       hud.bar.hidden = true;
       hud.skip.hidden = photo.hidden = title.hidden = false;
-      hud.skip.textContent = 'Skip finale';
+      relabel(hud.skip, 'Skip finale');
       titleCard(title, level, completed, award);
       audioManager.setMusicIntensity(0.85);
       layer.setAttribute('data-celebrating', '');

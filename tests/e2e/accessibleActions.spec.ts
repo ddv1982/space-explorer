@@ -56,8 +56,13 @@ test('menu and pause are native, named HTML controls with no second painted UI',
     .evaluateAll((buttons) => buttons.map((b) => [b.clientWidth, b.clientHeight]));
   expect(cinema).toHaveLength(2);
   expect(cinema[0]).toEqual(cinema[1]);
+  await expect(skip.locator('kbd')).toHaveText('Enter');
+  await expect(skip.locator('kbd')).toBeVisible();
+  await pressControl(page.getByRole('button', { name: 'Pause', exact: true }));
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeFocused();
   await pressControl(skip);
   await waitForScene(page, 'Game');
+  expect((await snapshot(page)).audioPauseReasons).toEqual([]);
 
   const mobile = test.info().project.name.includes('mobile');
   if (mobile) {

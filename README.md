@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.1.4](https://img.shields.io/badge/game-v29.1.4-38bdb7)](package.json)
+[![Space Explorer v29.1.5](https://img.shields.io/badge/game-v29.1.5-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -31,8 +31,9 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 |---|---|---|
 | Combat | WASD or arrows to fly, Space or click to fire | Drag to fly. Autofire starts enabled. |
 | Ship systems | E for your signature, Q to cycle guns from sector 3 | Tap the signature or swap control |
+| Cinematics | Enter to advance or skip, even while paused. Esc to pause or resume where available. | Tap the action shown or Pause |
 | Crossing | E to explore, R for another pass, Enter to dock | Tap the planet, **Keep flying** or **Dock now** |
-| Approach and landing | Esc or P to pause, Enter to skip the current sequence | Tap Pause or Skip |
+| Approach, landing and departure | Esc or P to pause, Enter to skip the current sequence | Tap Pause or Skip |
 | Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
 | Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
 | Exploration tools | X for the side trail, J for the Journal, T for time, P for photos, R for Recall | Use the trail, Journal, clock, Photo or Recall controls |

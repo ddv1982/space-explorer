@@ -9,6 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
+import { filmButtons, relabel } from '@/ui/cinematic';
 import { h, mountUiLayer } from '@/ui/dom';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { approachShip } from './passage/vista';
@@ -82,28 +83,12 @@ export class EpilogueScene extends Phaser.Scene {
     const credit = h('small'),
       line = h('h1'),
       card = h('div', { className: 'end-title', 'aria-live': 'polite' }, credit, line);
-    const skip = h('button', { className: 'ui-btn crossing__action' }, 'Credits');
-    const pause = h('button', { className: 'ui-btn crossing__action' }, 'Pause');
-    const root = h(
-      'section',
-      { className: 'epilogue', 'aria-label': ending.title },
-      card,
-      h('footer', {}, pause, skip)
-    );
-    layer.append(root);
     let elapsed = 0,
       previous = -1,
       paused = false,
       done = false,
       width = 0,
       height = 0;
-    function toggle() {
-      paused = !paused;
-      pause.textContent = paused ? 'Resume' : 'Pause';
-      skip.disabled = paused;
-      pause.blur();
-      audioManager.setPaused('gameplay', paused);
-    }
     const advance = () => {
       if (paused || done) return;
       audioManager.speech.stop();
@@ -114,14 +99,18 @@ export class EpilogueScene extends Phaser.Scene {
       done = true;
       void advanceScene(this, 'Victory', result);
     };
-    function key(e: KeyboardEvent) {
-      if (e.repeat) return;
-      if (e.code === 'Escape') toggle();
-      if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) advance();
-    }
-    skip.onclick = advance;
-    pause.onclick = toggle;
-    window.addEventListener('keydown', key);
+    const buttons = filmButtons(layer, 'Credits', advance, (active) => {
+      paused = active;
+      audioManager.setPaused('gameplay', active);
+    });
+    layer.append(
+      h(
+        'section',
+        { className: 'epilogue', 'aria-label': ending.title },
+        card,
+        h('footer', {}, buttons.freeze, buttons.skip)
+      )
+    );
     const draw = (_time: number, delta: number) => {
       if (done) return;
       if (!paused) elapsed += Math.min(100, delta) * 0.001;
@@ -167,7 +156,7 @@ export class EpilogueScene extends Phaser.Scene {
           if (creditIndex === 0) audioManager.startMusic('ambient');
           [credit.textContent, line.textContent] = credits[creditIndex];
           if (creditIndex === 3 && state.voyage?.mode === 'plus') line.textContent = 'The gate remembers your name.';
-          skip.textContent = 'Skip credits';
+          relabel(buttons.skip, 'Skip credits');
           const root = [-1, 0, 7, 12][creditIndex];
           audioManager.playDiscoveryNote(root, 0.62);
           audioManager.playDiscoveryNote(root - 24, 0.42, 0.25);
@@ -256,7 +245,7 @@ export class EpilogueScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.UPDATE, draw);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.UPDATE, draw);
-      window.removeEventListener('keydown', key);
+      buttons.destroy();
       if (paused) audioManager.setPaused('gameplay', false);
       audioManager.speech.clear();
       stars.destroy();

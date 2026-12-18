@@ -199,7 +199,7 @@ export class PassageScene extends Phaser.Scene {
       const site = vista.region(pointer.x, pointer.y);
       if (pointer.getDistance() < 9 && site !== undefined) explore(site);
     });
-    const underWay = 'Steer with WASD, arrows or drag   ·   Enter to dock';
+    const underWay = 'Steer with WASD, arrows or drag';
     const landing =
       level === 10
         ? 'Kestrel   /   “We can still reach them.”'
@@ -323,7 +323,7 @@ export class PassageScene extends Phaser.Scene {
           : next || dailyEnd
             ? 'The crossing is clear.'
             : 'The hangar is open. Your crew is waiting.';
-        prompt = (home ? homeAction + ' in ' : 'Dock in ') + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s   ·   R to stay';
+        prompt = (home ? homeAction + ' in ' : 'Dock in ') + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s';
       } else {
         const active = contacts.update(elapsed, dt, px, py, view, discover);
         if (active) ({ caption, prompt, resonance } = active);
