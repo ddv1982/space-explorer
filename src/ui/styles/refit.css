@@ -171,10 +171,6 @@
   color: var(--t-gold);
 }
 
-.refit__credits[data-pulse] {
-  animation: ui-pulse 280ms ease-out;
-}
-
 .refit__caption.ui-caption {
   height: auto;
   margin-top: var(--m-caption);

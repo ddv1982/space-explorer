@@ -63,8 +63,7 @@ export function applyPowerUpPickup(
       break;
   }
 
-  effectsManager.createSparkBurst(player.x, player.y);
-  effectsManager.createPowerUpBurst(player.x, player.y, POWER_UP_TINTS[type]);
+  effectsManager.createPickupGlow(player.x, player.y, POWER_UP_TINTS[type]);
 
   createShipLabel(scene, player.x, player.y, label, colorToHexString(POWER_UP_TINTS[type]));
 }

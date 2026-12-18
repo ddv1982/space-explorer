@@ -53,9 +53,6 @@ function createMockText(label: string) {
     setPosition() {
       return this;
     },
-    setScale() {
-      return this;
-    },
     destroy: mock(),
   };
 }

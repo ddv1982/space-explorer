@@ -58,10 +58,6 @@
   }
 }
 
-.card[data-flash] {
-  animation: ui-flash 360ms ease-out;
-}
-
 .card__icon {
   grid-area: icon;
   width: var(--icon);
@@ -212,17 +208,5 @@
 
   .refit-system__name {
     font-family: var(--f-label);
-  }
-}
-
-@keyframes ui-flash {
-  from {
-    filter: brightness(2.2);
-  }
-}
-
-@keyframes ui-pulse {
-  from {
-    transform: scale(1.14);
   }
 }

@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v29.1.3](https://img.shields.io/badge/game-v29.1.3-38bdb7)](package.json)
+[![Space Explorer v29.1.4](https://img.shields.io/badge/game-v29.1.4-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -21,6 +21,7 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 | ![Pyre Herald fires a spread over Cinderreach](docs/screenshots/first-boss.webp) | ![Prism Drift seen from behind the ship](docs/screenshots/crossing.webp) |
 
 - **In combat**, skim past enemy shots to charge your signature. An amber warning marks where a crossfire will land. Once the marker stops, move clear.
+- **Pickups** drift straight down until drawn toward your ship. Look for an emerald cross to repair the hull, a blue shield for protection and an amber bolt for eight seconds of rapid fire.
 - **Between sectors**, follow the music to a signal, land on the planet or choose **Dock now**. Spend credits in the [refit bay](docs/screenshots/refit-bay.webp) and prepare your ship for the next sector.
 - **On the way home**, look for the crews you helped. Rescues, alliances and discoveries shape four possible endings. The [story guide](docs/story.md) contains spoilers.
 

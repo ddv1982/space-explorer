@@ -1,3 +1,4 @@
+import { PICKUP_FALL_SPEED } from '@/config/constants';
 import { getFrameDampingAlpha } from '@/utils/frameDamping';
 import { companionX, clampFlightX } from '@/utils/flightFrame';
 import { SignatureMeter } from './SignatureMeter';
@@ -14,8 +15,6 @@ import {
 } from '../config/shipSystems';
 import { updatePlayerState, type PlayerStateRegistry } from './PlayerState';
 
-/** Speed a pickup falls at when nothing pulls it (matches `PowerUp.spawn`). */
-const PICKUP_FALL_SPEED = 60;
 /** The drone trails the ship a little, so it reads as a companion and not part of the hull. */
 const WINGMAN_FOLLOW = 0.2;
 const WINGMAN_DEPTH = 5;

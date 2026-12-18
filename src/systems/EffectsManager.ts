@@ -53,7 +53,6 @@ export class EffectsManager {
     intensity: 1,
     palette: NEUTRAL_EXPLOSION_STYLE.palette,
     exhaustIntensity: 1,
-    burstColor: 0xffee88,
     trailAngle: 90,
   };
   readonly shockwave = { x: 0, y: 0, age: 1, size: 0 };
@@ -399,9 +398,21 @@ export class EffectsManager {
     });
   }
 
-  createPowerUpBurst(x: number, y: number, color: number = 0xffee88): void {
-    this.burstState.burstColor = color;
-    this.burst('burst', 14, x, y);
+  // One fixed pool sprite behind the hull. Its colour matches the collected cargo.
+  createPickupGlow(x: number, y: number, tint: number): void {
+    this.flashPool?.spawn({
+      x,
+      y,
+      tint,
+      frame: PARTICLE.glow,
+      depth: 4.9,
+      fromScaleX: 1.65,
+      toScaleX: 1.65,
+      fromScaleY: 0.9,
+      toScaleY: 0.9,
+      fromAlpha: prefersReducedMotion() ? 0.2 : 0.42,
+      durationMs: 320,
+    });
   }
 
   createAsteroidDebris(x: number, y: number): void {
