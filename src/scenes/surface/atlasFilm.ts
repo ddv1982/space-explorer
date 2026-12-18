@@ -14,6 +14,7 @@ import type { ShipHullId } from '@/config/shipHulls';
 import { audioManager } from '@/systems/AudioManager';
 import { generateEffectsParticleTextures, PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { ease } from '@/systems/flight/passage';
+import { advanceKey, cinematicButton } from '@/ui/cinematic';
 import { h } from '@/ui/dom';
 import { dialogue, receiver } from '../cinematics/radio';
 import { approachShip } from '../passage/vista';
@@ -217,15 +218,17 @@ export function atlasFilm({ scene, layer, level, hull, still, exit }: SurfaceCon
     exit();
   }
   let steer: ((direction: number) => void) | undefined;
+  const skip = cinematicButton('Skip film', 'Enter', finish, 'field__skip');
   function press(event: KeyboardEvent) {
     const { code } = event;
     if (event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
-    if (code === 'Escape' || (code === 'Enter' && !(event.target instanceof HTMLButtonElement))) finish();
+    if (code === 'Escape') skip.click();
+    advanceKey(event, skip);
     if (code === 'ArrowLeft' || code === 'KeyA') steer?.(-1);
     if (code === 'ArrowRight' || code === 'KeyD') steer?.(1);
   }
   window.addEventListener('keydown', press, true);
-  layer.append(key('Skip film', finish, 'field__skip'));
+  layer.append(skip);
   const title = h(
     'div',
     { className: 'field__title' },

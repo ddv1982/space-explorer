@@ -23,6 +23,7 @@ import { fieldLog } from './fieldLog';
 import type { Weather } from './navigation';
 import { Rover } from '@/systems/exploration/rover';
 import { cargo, route, landings, regionAt } from '@/systems/exploration/survey';
+import { relabel } from '@/ui/cinematic';
 import { h } from '@/ui/dom';
 import { key } from './key';
 import { controls } from './controls';
@@ -57,7 +58,7 @@ export function expedition({
   });
   const visit = new Visit(10 + (level % 5), screen);
   const actions = {
-    toggleFlight: () => passage.controls?.toggle(),
+    toggleFlight: () => passage.controls?.button.click(),
     land,
     finish,
     endShow,
@@ -109,7 +110,6 @@ export function expedition({
   if (!still) audioManager.startMusic('ambient');
 
   hud.bar.hidden = true;
-  hud.skip.textContent = 'Skip landing';
   function finish() {
     if (!visit.finish()) return;
     passage.stop();
@@ -272,7 +272,7 @@ export function expedition({
   function depart(boarding: boolean, cut: boolean) {
     hud.bar.hidden = true;
     hud.skip.hidden = false;
-    hud.skip.textContent = 'Skip departure';
+    relabel(hud.skip, 'Skip departure');
     kit.save();
     passage.depart(boarding, cut);
   }

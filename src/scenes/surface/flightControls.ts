@@ -1,6 +1,6 @@
 import { audioManager } from '@/systems/AudioManager';
 import type { pausedCanvas } from '../shared/pausedCanvas';
-import { key } from './key';
+import { cinematicButton, relabel } from '@/ui/cinematic';
 
 // A cinematic can be skipped while frozen. Wake Phaser before handing
 // control to another scene, even when the skip was a DOM click.
@@ -8,16 +8,15 @@ export function flightControls(screen: ReturnType<typeof pausedCanvas>, layer: H
   let paused = false;
   function toggle() {
     paused = !paused;
-    button.textContent = paused ? 'Resume' : 'Pause';
+    relabel(button, paused ? 'Resume' : 'Pause');
     audioManager.setPaused('gameplay', paused);
     if (paused) screen.pause();
     else screen.resume();
   }
-  const button = key('Pause', toggle, 'field__flight-pause');
+  const button = cinematicButton('Pause', 'Escape P', toggle, 'field__flight-pause');
   layer.append(button);
   return {
     button,
-    toggle,
     get paused() {
       return paused;
     },

@@ -35,6 +35,29 @@
   letter-spacing: 0.02em;
   margin: 0 0 0.45em;
 }
+.cinema-key {
+  gap: 8px;
+}
+.cinema-key kbd {
+  color: var(--t-signal);
+  font: 13px/1 var(--f-mono);
+  letter-spacing: 0;
+}
+@media (pointer: coarse) {
+  #game-root:not([data-keyboard]) .cinema-key kbd {
+    display: none;
+  }
+}
+@container layer (width < 840px) {
+  .cinema-key {
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+/* Enter activates a deliberately focused control, including Save PNG and the Atlas flight controls. */
+.ui-layer:has(button:focus-visible) .cinema-key[aria-keyshortcuts='Enter']:not(:focus) kbd {
+  visibility: hidden;
+}
 .crossing__action {
   --fs: 15px;
   flex: none;

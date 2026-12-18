@@ -19,11 +19,12 @@ import { surfaces } from '@/config/surfaces';
 import { forecast } from '@/systems/weather/forecast';
 import { sitePoints, surfacePoints } from '@/systems/exploration/rewards';
 import type { PlayerStateData } from '@/systems/PlayerState';
-import { h, measureInGame } from '@/ui/dom';
+import { h, measureInGame, releaseFocus } from '@/ui/dom';
 import { createPlanet } from '../shared/orbit';
 import { approachShip } from '../passage/vista';
 import type { ShipHullId } from '@/config/shipHulls';
 import { plateUrl } from './plates';
+import { advanceKey, cinematicButton } from '@/ui/cinematic';
 import { key } from './key';
 import './navigation.css';
 
@@ -67,6 +68,7 @@ export function navigation(
     playback?.hide();
     visit(chosen, model);
   }
+  const skip = cinematicButton('Skip approach', 'Enter', arrive, 'field__skip');
   function fly() {
     if (progress || getBackgroundMotion() === 'still' || prefersReducedMotion()) {
       arrive();
@@ -75,9 +77,10 @@ export function navigation(
     screen = pausedCanvas(scene);
     playback = flightControls(screen, layer);
     progress = 0.001;
+    releaseFocus(root);
     root.style.visibility = 'hidden';
     root.inert = true;
-    layer.append(key('Skip approach', arrive, 'field__skip'));
+    layer.append(skip);
   }
   const button = key('', fly, 'ui-btn--primary');
   const summary = h('p', { className: 'approach__summary', role: 'status' });
@@ -199,10 +202,10 @@ export function navigation(
   layer.append(root);
   navigate(panel, options);
   const press = (e: KeyboardEvent) => {
-    if (e.repeat) return;
+    if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (progress) {
-      if (e.code === 'Escape' || e.code === 'KeyP') playback?.toggle();
-      if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) arrive();
+      if (e.code === 'Escape' || e.code === 'KeyP') playback?.button.click();
+      advanceKey(e, skip);
       return;
     }
     if (e.code === 'Escape') exit();

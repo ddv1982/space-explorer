@@ -82,6 +82,9 @@ if (game && typeof window !== 'undefined') {
   const recoveryTimeouts = new Set<number>();
   const visualViewport = window.visualViewport;
   const gameRoot = document.getElementById('game-root');
+  // A key consumed by a menu reveals cinematic shortcuts without changing combat steering.
+  const showKeyHints = () => gameRoot?.toggleAttribute('data-keyboard', true);
+  window.addEventListener('keydown', showKeyHints, { capture: true, once: true });
   const sampleRuntimePerformance = (): void => {
     // Phaser smooths simulation delta. Only the raw clock shows missed refreshes.
     if (!document.hidden) runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
@@ -197,6 +200,7 @@ if (game && typeof window !== 'undefined') {
 
   game.events.once(Phaser.Core.Events.DESTROY, () => {
     destroyed = true;
+    window.removeEventListener('keydown', showKeyHints, true);
     window.removeEventListener('resize', handleWindowResize);
     window.removeEventListener('orientationchange', handleWindowResize);
     window.removeEventListener('focus', scheduleRecoveryScaleRefresh);

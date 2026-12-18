@@ -1,3 +1,6 @@
+.field .cinema-key {
+  min-width: min(158px, 42cqw);
+}
 .field__skip {
   position: absolute;
   bottom: var(--pad);
@@ -76,6 +79,7 @@
     padding: 5px;
   }
   .field[data-echo] .field__skip {
+    min-width: 100px;
     max-width: 100px;
     --fs: 12px;
   }

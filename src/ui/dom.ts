@@ -22,6 +22,12 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+export function shortcut(button: HTMLButtonElement, key: string, label = key) {
+  button.setAttribute('aria-keyshortcuts', key);
+  button.append(h('kbd', { 'aria-hidden': 'true' }, label));
+  return button;
+}
+
 /** Keys a focused control handles natively; Phaser listens on window and would otherwise swallow them. */
 const NATIVE_KEYS = new Set([
   'Enter',

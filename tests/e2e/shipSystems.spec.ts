@@ -519,7 +519,12 @@ test('landing uses the campaign hull and returns to the same refit before advanc
   await land.click();
   await waitForScene(page, 'Surface');
   await page.getByRole('button', { name: /Fly to / }).click();
-  await page.getByRole('button', { name: 'Skip landing' }).click();
+  await page.getByRole('button', { name: 'Skip landing' }).waitFor();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  // Pointer focus must not turn Enter into a second Pause.
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Recall', exact: true })).toBeVisible();
   expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-spectre')).toBe(true);
   await page.getByRole('button', { name: 'Recall', exact: true }).click();
   await page.getByRole('button', { name: 'Skip departure' }).click();

@@ -1,7 +1,8 @@
 import { hints } from '@/config/fieldGuide';
 import { steering } from './steering';
 import { vehicles, type Vehicle } from '@/config/surfaces';
-import { h, releaseFocus } from '@/ui/dom';
+import { advanceKey, cinematicButton } from '@/ui/cinematic';
+import { h, releaseFocus, shortcut } from '@/ui/dom';
 import { key } from './key';
 
 const sweepMs = 420;
@@ -34,11 +35,6 @@ export function controls(
       h('small', {}, (flying ? hull : vehicle) + ' / ', location)
     )
   );
-  function shortcut(button: HTMLButtonElement, key: string) {
-    button.setAttribute('aria-keyshortcuts', key);
-    button.append(h('kbd', { 'aria-hidden': 'true' }, key));
-    return button;
-  }
   const recall = shortcut(
     key('Recall', () => act('recall')),
     'R'
@@ -134,7 +130,7 @@ export function controls(
   trail.hidden = true;
   const course = h('div', { className: 'field__course' }, nav, trail);
   const bottom = h('div', { className: 'field__bottom' }, course, moving);
-  const skip = key('Skip landing', () => act('skip'), 'field__skip');
+  const skip = cinematicButton('Skip landing', 'Enter', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
   // Release pointer focus before a dialog remembers its opener. Otherwise
   // Space can activate the restored button instead of boosting after close.
@@ -178,7 +174,7 @@ export function controls(
         act(tap[0]);
       }
       if ((event.code === 'KeyE' || event.code === 'KeyF') && !hud.hidden && !hud.inert) begin(event.code);
-      if (event.code === 'Enter' && !skip.hidden && !(event.target instanceof HTMLButtonElement)) act('skip');
+      if (!skip.hidden) advanceKey(event, skip);
     }
   }
   function up(event: KeyboardEvent) {

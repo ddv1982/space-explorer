@@ -1,4 +1,5 @@
 import { audioManager } from '@/systems/AudioManager';
+import { cinematicButton, filmButtons, relabel } from '@/ui/cinematic';
 import { receiver } from '../cinematics/radio';
 import { h, mountUiLayer } from '@/ui/dom';
 
@@ -17,45 +18,30 @@ export function crossingView(
   const label = h('div', { className: 'crossing__label', 'aria-hidden': 'true' });
   const hint = h('span', { className: 'crossing__hint' });
   const gauge = h('div', { className: 'crossing__progress' });
-  const stay = h('button', { type: 'button', className: 'ui-btn crossing__action', hidden: true }, 'Keep flying');
-  stay.onclick = () => {
+  const stay = cinematicButton('Keep flying', 'R', () => {
     stay.hidden = true;
     repeat?.();
-  };
-  const advance = h('button', { type: 'button', className: 'ui-btn crossing__action' }, action);
-  const freeze = h('button', { type: 'button', className: 'ui-btn crossing__action' }, 'Pause');
+  });
+  stay.hidden = true;
+  const buttons = filmButtons(
+    layer,
+    action,
+    skip,
+    (paused) => {
+      root.toggleAttribute('data-paused', paused);
+      pause(paused);
+    },
+    stay
+  );
   const root = h(
     'section',
     { className: 'crossing', 'aria-label': title },
-    h('header', {}, h('div', {}, h('small', {}, log), heading), freeze),
+    h('header', {}, h('div', {}, h('small', {}, log), heading), buttons.freeze),
     label,
-    h('footer', {}, radio.node, caption, h('div', { className: 'crossing__controls' }, hint, stay, advance)),
+    h('footer', {}, radio.node, caption, h('div', { className: 'crossing__controls' }, hint, stay, buttons.skip)),
     gauge
   );
   layer.append(root);
-  function toggle() {
-    const stopped = root.toggleAttribute('data-paused');
-    freeze.textContent = stopped ? 'Resume' : 'Pause';
-    if (!stopped) freeze.blur();
-    advance.disabled = stopped;
-    stay.disabled = stopped;
-    pause(stopped);
-  }
-  freeze.onclick = toggle;
-  advance.onclick = skip;
-  function key(e: KeyboardEvent) {
-    if (e.repeat || layer.hidden) return;
-    if (e.code === 'KeyR' && !stay.hidden) stay.click();
-    if (e.code === 'Escape') {
-      e.preventDefault();
-      toggle();
-    }
-    if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      skip();
-    }
-  }
-  window.addEventListener('keydown', key);
   return {
     speak: radio.speak,
     suspend(hidden: boolean) {
@@ -87,11 +73,10 @@ export function crossingView(
     action(text: string) {
       audioManager.speech.stop();
       radio.node.hidden = true;
-      advance.blur();
-      advance.textContent = text;
+      relabel(buttons.skip, text);
     },
     destroy() {
-      window.removeEventListener('keydown', key);
+      buttons.destroy();
       audioManager.speech.clear();
       layer.remove();
     },

@@ -109,7 +109,7 @@ export function passageContacts(
               : 'Something is moving out there.';
       let label = labels[i];
 
-      let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate   ·   Enter to dock';
+      let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate';
       const near = close < 0.145 && age > 0.55;
       if (home) {
         if (approaching !== i) {
