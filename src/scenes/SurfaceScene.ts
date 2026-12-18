@@ -39,6 +39,9 @@ function populate(data: typeof destinations | undefined) {
     !data.milestones?.length ||
     !data.hints?.arrival ||
     !data.encounters ||
+    !data.roaming?.length ||
+    !data.scenes?.farWake ||
+    !data.chatter?.front ||
     !data.gearFrames?.ram ||
     !SHIP_HULL_IDS.every((id) => data.undercarriage?.[id]?.mass) ||
     !data.surfaceShaders?.ground ||
@@ -51,6 +54,7 @@ function populate(data: typeof destinations | undefined) {
     !data.surfaces.every(
       (world: Surface) =>
         world?.history &&
+        data.local?.[world.event] &&
         world.music?.lead?.length &&
         world.music.pulse?.length &&
         data.regions?.[world.event] &&

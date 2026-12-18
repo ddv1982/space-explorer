@@ -1,5 +1,5 @@
 import { homecoming } from '@/systems/narrative/flightLog';
-import { finishRun } from '@/systems/expedition/records';
+import type { RunScoreResult } from '@/config/personalBest';
 import { resolution } from '@/systems/narrative/consequences';
 import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
@@ -54,7 +54,7 @@ export class VictoryScene extends Phaser.Scene {
     super({ key: 'Victory' });
   }
 
-  create(): void {
+  create(result: RunScoreResult): void {
     audioManager.init();
     audioManager.startMusic('ambient');
     audioManager.setMusicIntensity(0.7);
@@ -73,7 +73,7 @@ export class VictoryScene extends Phaser.Scene {
       this.scene.start('Menu');
     };
     bindProceedOnInput(this, continueToMenu);
-    const layer = this.createSummary(continueToMenu);
+    const layer = this.createSummary(continueToMenu, result);
     this.createAtmosphere(layer.querySelector('.summary__title'));
 
     audioManager.playSfx('victory');
@@ -120,7 +120,7 @@ export class VictoryScene extends Phaser.Scene {
   }
 
   /** Title, final score, one lit pip per sector and the continue prompt, in HTML over the canvas art. */
-  private createSummary(onContinue: () => void): HTMLElement {
+  private createSummary(onContinue: () => void, result: RunScoreResult): HTMLElement {
     const finalScore = getRunSummary(this.registry).finalScore;
     const state = getPlayerState(this.registry);
     const discoveries =
@@ -129,7 +129,7 @@ export class VictoryScene extends Phaser.Scene {
       (state.fieldwork?.claims.reduce((n, m) => n + surveysFound(m), 0) ?? 0);
     const daily = state.voyage?.mode === 'daily';
     const totalLevels = daily ? 3 : getTotalLevels();
-    const { best, isNewBest } = finishRun(state, finalScore, true);
+    const { best, isNewBest } = result;
     const score = statCell('FINAL SCORE', formatScore(finalScore), '255 210 122', bestScoreNote(best, isNewBest));
     countUp(score.value, finalScore, 450);
 

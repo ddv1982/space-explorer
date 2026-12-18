@@ -33,7 +33,6 @@ interface HudAnnouncement {
 }
 
 const WARNING = 0xff4d5e;
-const CAUTION = 0xffc36e;
 const ALLY = 0x6af6ff;
 const ELITE = 0xc99bff;
 
@@ -99,10 +98,6 @@ export class HudAnnouncementTweens {
       duration: 1600,
       offset: 'boss',
     });
-  }
-
-  showBossPhaseAnnouncement(phase: number): void {
-    this.show({ text: `BOSS PHASE ${phase}`, color: CAUTION, duration: 1400, offset: -8, exit: -34 });
   }
 
   showHelperWingAnnouncement(helperCount: number): void {

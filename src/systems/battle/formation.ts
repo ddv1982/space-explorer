@@ -22,7 +22,7 @@ const calls: Record<Mission, string> = {
   scout: 'STOP THE SCOUT',
   courier: 'SUPPLY COURIER',
   intercept: 'PATROL INBOUND',
-  escort: 'FLY BESIDE THE TRANSPORT',
+  escort: 'STAY CLOSE TO FILL THE BAR',
   fleet: 'FLEET • ESCORT THE TRANSPORT',
   hive: 'SHEPHERD • BREAK THE LINK',
   flock: 'PARASITE • REVERSE TO SHAKE',

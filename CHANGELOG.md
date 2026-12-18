@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [28.1.0] - 2026-12-18
+
+### Safe Passage
+
+- Retry an interrupted flight, crossing or ending without reloading. The game records the result before downloading the ending or score screen.
+- Manual checkpoints restore the start of the sector, keeping its score, hull, lives and story decisions together. Existing saves remain playable.
+- Short screens give approaching enemies and shots more travel time. Crossing rocks meet ahead of the ship. Compact hints leave the starting lane clear and boss phases appear beside the health bar.
+- Learn to dodge the first amber lock on Pilot. Follow the forked trail and protect the first shuttle for 2,500 points.
+- Guide and Sweep leave crew transmissions playing. Skip a line or replay it in the Journal. Boost over the ridge, stop beneath the falls and answer the bell on Lumen Gate.
+- Shared flight code loads separately from the Command Deck. No graphics settings or bundle limits changed.
+
 ## [28.0.0] - 2026-12-17
 
 ### The Sound of Worlds

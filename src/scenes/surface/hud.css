@@ -268,3 +268,22 @@
   visibility: hidden;
   --carrier-state: paused;
 }
+
+.field .radio__skip {
+  align-self: stretch;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--t-secondary);
+  font: 700 14px var(--f-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.field .radio__skip:is(:hover, :focus-visible) {
+  color: var(--c-cyan-bright);
+}
+.field[data-celebrating] .radio__skip {
+  display: none;
+}

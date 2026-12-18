@@ -16,13 +16,14 @@ import { InputManager } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { MobileControls } from '@/systems/MobileControls';
 import { ParallaxBackground } from '@/systems/ParallaxBackground';
-import { consumeAutosaveWarning, noteRunDifficulty, setRunSummary, updatePlayerState } from '@/systems/PlayerState';
+import { consumeAutosaveWarning, noteRunDifficulty, getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
 import { isTouchMobileDevice } from '@/utils/device';
 import { runBestEffort } from '@/utils/runBestEffort';
-import { ensureSceneRegistered, startRegisteredScene } from '../sceneRegistry';
+import { endRun } from '../shared/endRun';
+import { ensureSceneRegistered, advanceScene } from '../sceneRegistry';
 import { NEON_TEXT } from '@/ui/neonTheme';
 import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneFlowController';
 import { bindSceneEvents, createCombatHandlers } from './combatFeedbackHandlers';
@@ -163,6 +164,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
   const gameplayClock = new GameplayClock();
   const unbindMotion = bindRenderMotion(scene);
   const flight = createSector(scene, () => gameplayClock.now);
+  const checkpoint = getPlayerState(scene.registry);
   const calls = transmissions(flight);
   const sector = { ...flight, calls, director: new CampaignDirector(scene.registry, calls) };
   const {
@@ -197,18 +199,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     mobileControls,
     stopPlayerMotion,
     canSaveCurrentRun: () => savePolicy(sector.voyage) !== 'none' && !flow.isGameplayLocked() && player.isAlive,
-    captureCurrentRunStateForSave: () => {
-      const state = updatePlayerState(scene.registry, {
-        level: levelManager.currentLevel,
-        score: scoreManager.getScore(),
-        currentHp: player.hp,
-        currentShields: player.shields,
-        remainingLives: flow.getRemainingLives(),
-        helperWing: lastLifeHelperWing.capturePersistentState(),
-      });
-      setRunSummary(scene.registry, { finalScore: state.score, levelReached: state.level });
-      return state;
-    },
+    checkpoint,
     shipSystems,
   });
   mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
@@ -280,7 +271,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       scene.time.delayedCall(740, () => scene.cameras.main.fadeOut(480, 0, 0, 12));
       scene.time.delayedCall(1220, complete);
     },
-    startScene: (key) => startRegisteredScene(scene, key),
+    startScene: (key) => (key === 'GameOver' ? endRun(scene, key) : advanceScene(scene, key)),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
   const persistHelperWingState = () =>

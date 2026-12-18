@@ -4,7 +4,7 @@ import { CROSSINGS } from '@/config/crossings';
 import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
 import { ease } from '@/systems/flight/passage';
-import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
+import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { crossingView } from './passage/view';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { createVista, approachShip, queueFilm } from './passage/vista';
@@ -27,7 +27,7 @@ export class PrologueScene extends Phaser.Scene {
     const skip = () => {
       if (done || stopped) return;
       done = true;
-      startRegisteredScene(this, 'Game');
+      advanceScene(this, 'Game');
     };
     const view = crossingView('The last transmission', 'Skip intro', skip, (paused) => {
       stopped = paused;

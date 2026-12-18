@@ -78,6 +78,18 @@ void main(){
     if(world==WORLD_SHOAL || world==WORLD_CHOIR){
       float crystal=pow(.5+.5*cos(at.x*48.+grain*3.),5.);
       c+=vec3(.11,.7,1.)*crystal*awake*.36*smoothstep(.35,.91,uv.y);
+      if(world==WORLD_SHOAL){
+        // The ridge parts the spray. The bell lights successive facets in the vault.
+        float column=(at.x+.065*uv.y)*11.;
+        float cell=floor(column), facet=fract(column)-.5;
+        float depth=.09+.16*fract(sin(cell*31.7)*193.);
+        float edge=.94-depth+.26*abs(facet)+.07*grain;
+        float echo=.5+.5*sin(cell*1.4+t*1.6+uv.y*4.);
+        float light=smoothstep(.34,1.,awake)*smoothstep(edge-.008,edge+.004,uv.y);
+        vec3 quartz=mix(vec3(.06,.18,.38),vec3(.29,.8,.98),.27+.38*step(.01,facet)+grain*.29);
+        c=mix(c,quartz*(.62+.49*echo),light*.68);
+        c+=vec3(.33,.9,1.)*light*exp(-48.*abs(uv.y-edge))*echo;
+      }
     }
     if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);

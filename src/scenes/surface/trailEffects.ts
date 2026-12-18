@@ -95,7 +95,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
       ?.setVisible(power > 0)
       .setPosition((heart - left) * z, base)
       .setScale(z)
-      .setAlpha(power * (0.55 + 0.28 * Math.sin(sky.time * 2)));
+      .setAlpha(power * (0.34 + 0.4 * journey.progress + 0.2 * Math.sin(sky.time * 2)));
     const t = sky.time;
     const { width: w, height: h } = scene.scale;
     for (let i = 0; i < travellers.length; i++) {
@@ -128,7 +128,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
     }
     const mid = (heart - left) * z;
     vessel?.setVisible(power > 0 && mid > -300 * z && mid < w + 300 * z);
-    const stage = journey.stepsDone;
+    const progress = journey.progress;
 
     const focus = journey.completed ? journey.stepX(plan.steps.length - 1) : journey.goal;
     const cx = (focus - left) * z;
@@ -155,7 +155,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
         .setAlpha(power * Math.sin(Math.PI * f) * (spray || dust ? 0.14 : ash ? 0.8 : 0.59));
     }
     if (vessel?.visible) {
-      const lift = awake ? 1 : stage ? 0.68 : 0;
+      const lift = awake ? 1 : progress;
       vessel
         .setPosition(mid, base - (rover.surface(heart) + lift * 124 - 28) * z)
         .setDisplaySize((dust ? 488 : 320) * z, (dust ? 405 : 265) * z)

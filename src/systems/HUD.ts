@@ -36,6 +36,7 @@ export class HUD {
   private announcementTweens!: HudAnnouncementTweens;
   private accentColor = DEFAULT_ACCENT;
   private bossVisible = false;
+  private bossName = '';
   private currentHp: number | null = null;
   private currentMaxHp: number | null = null;
   private currentLives: number | null = null;
@@ -102,6 +103,7 @@ export class HUD {
     this.layout = layout;
     relayoutHudWidgets(this.widgets, layout, this.accentColor, this.currentGun !== null);
     this.announcementTweens.relayout(layout);
+    this.fitBossName();
     this.syncGunLabel();
     updateScoreDigits(this.widgets.sprites, this.currentScore ?? 0);
     updateHullSprites(this.widgets.sprites, this.currentHp, this.currentMaxHp, layout);
@@ -138,8 +140,15 @@ export class HUD {
 
     this.bossVisible = true;
     this.widgets.bossNameText.setVisible(true);
-    this.widgets.bossNameText.setText(name.toUpperCase());
+    this.bossName = name.toUpperCase();
+    this.widgets.bossNameText.setText(this.bossName);
+    this.fitBossName();
     updateBossBarSprites(this.widgets.sprites, true, this.currentBossHp, this.currentBossMaxHp, this.layout);
+  }
+
+  private fitBossName() {
+    const label = this.widgets.bossNameText;
+    label.setScale(Math.min(1, this.layout.announcementMaxWidth / label.width));
   }
 
   hideBossBar(): void {
@@ -260,7 +269,8 @@ export class HUD {
   }
 
   showBossPhaseAnnouncement(phase: number): void {
-    this.announcementTweens.showBossPhaseAnnouncement(phase);
+    this.widgets.bossNameText.setText(this.bossName + '  /  PHASE ' + phase);
+    this.fitBossName();
   }
 
   showHelperWingAnnouncement(helperCount: number): void {

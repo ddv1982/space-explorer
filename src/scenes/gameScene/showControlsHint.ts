@@ -110,22 +110,27 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
 
   const relayout = (): void => {
     const showSwap = options.gunSwap === true && !mobile;
-    const cardHeight = CARD_HEIGHT + SWAP_LINE_HEIGHT + (showSwap ? SWAP_LINE_HEIGHT : 0);
     const layout = getViewportLayout(scene);
-    const cardX = centerHorizontally(layout, CARD_WIDTH);
-    const cardCenterY = layout.centerY + CARD_DROP;
-    const cardY = cardCenterY - cardHeight / 2;
-    const textTop = cardCenterY - SWAP_LINE_HEIGHT / 2 - (showSwap ? SWAP_LINE_HEIGHT / 2 : 0);
+    const compact = layout.height < 460;
+    const spacing = compact ? 19 : SWAP_LINE_HEIGHT;
+    const rows = showSwap ? 4 : 3;
+    const cardHeight = compact ? rows * spacing + 14 : CARD_HEIGHT + spacing * (rows - 2);
+    const width = Math.min(CARD_WIDTH, layout.width - 16);
+    const cardX = centerHorizontally(layout, width);
+    // Reserve the spawn lane even before the first steering gesture.
+    const cardY = Math.min(layout.centerY + CARD_DROP - cardHeight / 2, layout.bottom - 112 - cardHeight);
+    const textX = cardX + (width < CARD_WIDTH ? 60 : ICON_COLUMN);
+    const first = cardY + (cardHeight - (rows - 1) * spacing) / 2;
 
     bg.clear();
-    drawNeonFrame(bg, cardX, cardY, CARD_WIDTH, cardHeight, { fillAlpha: 0.78, cornerCut: 14 });
-    (mobile ? drawDragGlyph : drawKeyCluster)(bg, cardX + ICON_COLUMN / 2 + 4, cardCenterY);
-    title.setPosition(cardX + ICON_COLUMN, textTop - 12);
-    fireHint.setPosition(cardX + ICON_COLUMN, textTop + 12);
+    drawNeonFrame(bg, cardX, cardY, width, cardHeight, { fillAlpha: 0.78, cornerCut: 14 });
+    (mobile ? drawDragGlyph : drawKeyCluster)(bg, (cardX + textX) / 2, cardY + cardHeight / 2);
+    title.setPosition(textX, first);
+    fireHint.setPosition(textX, first + spacing);
     ability
       .setText((mobile ? 'Tap E' : 'E') + ' / ' + options.ability)
-      .setPosition(cardX + ICON_COLUMN, textTop + 12 + SWAP_LINE_HEIGHT * (showSwap ? 2 : 1));
-    swapHint.setPosition(cardX + ICON_COLUMN, textTop + 12 + SWAP_LINE_HEIGHT).setVisible(showSwap);
+      .setPosition(textX, first + (rows - 1) * spacing);
+    swapHint.setPosition(textX, first + 2 * spacing).setVisible(showSwap);
   };
 
   const stopKeyboardWatch = onHardwareKeyboardDetected(() => {

@@ -1,3 +1,4 @@
+import { scenes, local, chatter, roaming, type SkyEvent } from '@/config/frontierEvents';
 import { memoryBit, type Echo } from '@/config/atlas';
 import { flags, network } from '@/config/discoveries';
 import type { Line } from '@/config/story/chapters';
@@ -5,44 +6,6 @@ import type { Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { PlayerStateData } from '../playerState/types';
 import { phase } from './fieldTrip';
-
-type Scene = 'arrival' | 'signal' | 'shower' | 'flock' | 'lights' | 'eclipse' | 'front' | 'wreck';
-const scenes: Record<Echo, Scene> = {
-  farWake: 'arrival',
-  farBerth: 'signal',
-  farDebris: 'shower',
-  farPod: 'flock',
-  farFreight: 'arrival',
-  farAce: 'arrival',
-  farWing: 'arrival',
-  farTower: 'lights',
-  farShelter: 'lights',
-  farSilence: 'signal',
-  farEnd: 'lights',
-};
-const local: Record<Surface['event'], Scene> = {
-  shoal: 'lights',
-  leviathan: 'flock',
-  embers: 'shower',
-  clock: 'arrival',
-  nursery: 'flock',
-  beacon: 'front',
-  choir: 'lights',
-  windows: 'eclipse',
-  sails: 'arrival',
-  gravity: 'wreck',
-  garden: 'front',
-  suns: 'eclipse',
-  migration: 'flock',
-  dawn: 'lights',
-};
-const chatter: Partial<Record<Scene, Line>> = {
-  eclipse: 'farEclipse',
-  shower: 'farShower',
-  front: 'farStorm',
-  wreck: 'farSalvage',
-};
-const roaming: Scene[] = ['flock', 'arrival', 'front', 'shower', 'wreck', 'lights', 'eclipse'];
 
 function consequences(level: number, state?: PlayerStateData) {
   const queue: Echo[] = [];
@@ -74,8 +37,8 @@ export class Frontier {
   private regional = true;
   private readonly returning;
   private debris = false;
-  private previous?: Scene;
-  kind?: Scene;
+  private previous?: SkyEvent;
+  kind?: SkyEvent;
   response?: Echo;
   progress = 0;
   strength = 0;

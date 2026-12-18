@@ -1,3 +1,4 @@
+import { endRun } from './shared/endRun';
 import { flags } from '@/config/discoveries';
 import { returnFleet } from './passage/returnFleet';
 import { passageContacts } from './passage/contacts';
@@ -9,7 +10,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
-import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
+import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
 import { crossingView } from './passage/view';
@@ -78,7 +79,9 @@ export class PassageScene extends Phaser.Scene {
       if (stopped || done) return;
       done = true;
       const target = finishCrossing(this.registry, state);
-      startRegisteredScene(this, target === 'Epilogue' && radioSetting.get() === 'off' ? 'Victory' : target);
+      if (target === 'Victory' || target === 'Epilogue')
+        void endRun(this, radioSetting.get() === 'off' ? 'Victory' : target);
+      else void advanceScene(this, target);
     };
     const homeAction = 'Finish crossing';
     const enterOrbit = () => {

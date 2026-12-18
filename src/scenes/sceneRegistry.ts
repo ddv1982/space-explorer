@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { showLoadRetry } from '@/ui/loadRetry';
 
 type SceneConstructor = new () => Phaser.Scene;
 type SceneLoader = () => Promise<SceneConstructor>;
@@ -88,7 +89,7 @@ export const ensureSceneRegistered = async (
 };
 
 /** Commit only while the scene that requested the transition still owns it. */
-export async function prepareScene(scene: Phaser.Scene, key: string, loaders = lazySceneLoaders) {
+export async function prepareScene(scene: Phaser.Scene, key: string, loaders = lazySceneLoaders, retry?: () => void) {
   const manager = scene.scene?.manager;
   if (!manager || isManagerDestroyed(manager)) return;
   let cancelled = false;
@@ -109,7 +110,8 @@ export async function prepareScene(scene: Phaser.Scene, key: string, loaders = l
   }
   if (cancelled || isManagerDestroyed(manager)) return;
   if (!hasScene(manager, key)) {
-    announceSceneLoadFailure(key, failure);
+    if (retry) showLoadRetry(scene, key, retry);
+    else announceSceneLoadFailure(key, failure);
     return false;
   }
   globalThis.document?.getElementById('scene-load-failure')?.remove();
@@ -125,6 +127,13 @@ export async function startRegisteredScene(
   const ready = await prepareScene(scene, key, loaders);
   if (ready) scene.scene.start(key, data);
   return ready;
+}
+
+// A one-way exit has no live menu left to press again. Retry only the
+// download and startup, never the crossing, awards or departure sequence.
+export async function advanceScene(scene: Phaser.Scene, key: string, data?: object) {
+  const ready = await prepareScene(scene, key, undefined, () => void advanceScene(scene, key, data));
+  if (ready) scene.scene.start(key, data);
 }
 
 function announceSceneLoadFailure(key: string, error?: unknown): void {

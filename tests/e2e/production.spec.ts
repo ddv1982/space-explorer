@@ -69,9 +69,6 @@ test('release campaign recovers from a lost download and boots every expedition'
     context.on('response', (response) => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
     });
-    // Keep the UTC route stable even if the CI job spans midnight.
-    const noon = new Date('2026-12-13T12:00:00Z');
-    await context.clock.setFixedTime(noon);
     const page = await context.newPage();
     await page.route('**/campaign-*.json', (route) => route.abort());
     await page.goto(url);
@@ -110,26 +107,44 @@ test('release campaign recovers from a lost download and boots every expedition'
       await page.getByRole('button', { name: 'Recall', exact: true }).click();
       await page.getByRole('button', { name: 'Skip departure' }).click();
       await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.getByRole('button', { name: 'NEW RUN' }).waitFor();
     });
+    await page.close();
+
+    // Give each launch a fresh WebGL page. SwiftShader can stall on the
+    // first combat frame after the Atlas has rendered a 3D landing.
+    const campaign = await context.newPage();
+    // Block the idle preload too. Keep this page alive across the failed import and retry.
+    await campaign.route('**/GameScene-*.js*', (route) => route.abort());
+    await campaign.goto(url);
     await test.step('The opening call has a caption and a decodable voice track', async () => {
       const [voice] = await Promise.all([
-        page.waitForResponse((response) => new URL(response.url()).pathname === '/assets/voice/launch1.mp3'),
-        page.getByRole('button', { name: 'NEW RUN' }).click(),
+        campaign.waitForResponse((response) => new URL(response.url()).pathname === '/assets/voice/launch1.mp3'),
+        campaign.getByRole('button', { name: 'NEW RUN' }).click(),
       ]);
       expect(voice.ok()).toBe(true);
-      await expect(page.locator('.radio p')).toContainText('Control, this is Kestrel');
-      const seconds = await page.evaluate(async (url) => {
+      await expect(campaign.locator('.radio p')).toContainText('Control, this is Kestrel');
+      const seconds = await campaign.evaluate(async (url) => {
         const audio = new OfflineAudioContext(1, 1, 32000);
         const data = await (await fetch(url)).arrayBuffer();
         return (await audio.decodeAudioData(data)).duration;
       }, voice.url());
       expect(seconds).toBeGreaterThan(1);
     });
+    await test.step('Retry the interrupted flight without replaying the introduction', async () => {
+      await campaign.getByRole('button', { name: 'Skip intro' }).click();
+      const retry = campaign.getByRole('button', { name: 'Retry game' });
+      await retry.waitFor();
+      await campaign.unroute('**/GameScene-*.js*');
+      await retry.press('Enter');
+      await expect(campaign.locator('.signature')).toBeVisible({ timeout: 25000 });
+    });
     expect(errors).toEqual([]);
-    await page.close();
+    await campaign.close();
 
-    // Keep the UTC clock and unlocks, but give each launch a fresh WebGL page.
-    // Navigating away from an active renderer can stall software Chromium.
+    // Only the daily route depends on the date. Let the intro use real retry timestamps.
+    const noon = new Date('2026-12-13T12:00:00Z');
+    await context.clock.setFixedTime(noon);
     const launches = [
       ['Daily Expedition', dailyStart(utcDay(noon))],
       ['Endless Frontier', 4],

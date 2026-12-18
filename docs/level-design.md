@@ -61,7 +61,7 @@ Run `bun scripts/analyzeEncounterRhythm.ts` to inspect authored wave, hazard and
 - HUD readout next to the score: "CHAIN x3" with a pulse on tier-up; hidden at x1.
 - Chain kills feed the spectacle: tier-ups trigger a subtle screen-edge shimmer.
 
-Direct contact still destroys fragile ships and can break formations. It never advances a timed kill wave, adds charge, pays a proximity bonus or generates random loot. Guaranteed drops remain. Campaign rescues pay 1,250 points on the first transport in each sector. The rescue bit prevents another payout after resuming.
+Direct contact still destroys fragile ships and can break formations. It never advances a timed kill wave, adds charge, pays a proximity bonus or generates random loot. Guaranteed drops remain. The first campaign transport saved pays 2,500 points in sector one and 1,250 in each later sector. The rescue bit prevents a second payout within that sector. A manual checkpoint restores the entry score and its matching rescue history.
 
 ### Graze Surge
 

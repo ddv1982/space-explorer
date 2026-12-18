@@ -6,6 +6,12 @@ interface Size {
 /** Half the logical hull width, shared by touch steering, dash and automatic braking. */
 export const FLIGHT_EDGE_MARGIN = 18;
 
+// The pilot starts a fixed distance above the bottom. Scale incoming
+// motion at launch, never the player, reward values or authored timers.
+export function approachScale(height: number) {
+  return height < 600 ? Math.max(0.56, height / 600) : Math.min(1.14, Math.max(1, height / 740));
+}
+
 const MAX_FLIGHT_BUFFER = 80;
 const PANORAMIC_WIDTH = 1280;
 const MIN_ENCOUNTER_WIDTH = 1024;

@@ -119,7 +119,7 @@ test('a nearby fork takes priority over an unrelated mineral, including after pa
   expect(guide()).toMatchObject({ action: 'enter', label: 'Enter trail' });
   journey.enter();
   expect(guide()).toMatchObject({ action: 'hint', label: 'Scan' });
-  expect(guide().hint).toContain('1/2');
+  expect(guide().hint).toContain('1/3');
 });
 test('legacy landings, new Atlas entries and campaign claims remain independent after reload', () => {
   expect(charted(0)).toBe(1);
@@ -224,6 +224,11 @@ test('the return leg and active side trail follow the current objective', () => 
   journey.enter();
   rover.relocate(journey.goal);
   journey.step(0.5, 12, quiet);
+  expect(journey.stepsDone).toBe(0);
+  for (let n = 0; n < 18; n++) {
+    rover.step(0.05, { drive: 1, boost: true, lift: 0, brake: false });
+    journey.step(0.05, 12, quiet);
+  }
   expect(clue(site.wonder, state)).toBe(journey.plan.steps[1][2]);
 });
 

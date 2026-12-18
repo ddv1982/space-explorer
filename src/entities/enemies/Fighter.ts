@@ -29,7 +29,7 @@ export class Fighter extends EnemyBase {
     this.setVelocityX(0);
     this.returning = this.secondRun = false;
     this.lastFireTime = 0;
-    this.setVelocityY(this.speed);
+    this.setVelocityY(this.approachSpeed);
   }
 
   updateBehavior(time: number, delta: number): void {
@@ -55,7 +55,7 @@ export class Fighter extends EnemyBase {
       if (this.returning) {
         this.secondRun = true;
         this.lastFireTime = time;
-        this.setVelocityY(this.speed);
+        this.setVelocityY(this.approachSpeed);
       }
     }
     // Strafe across the pilot's course, line up, then hold the heading through the volley.

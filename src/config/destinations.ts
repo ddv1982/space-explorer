@@ -1,3 +1,4 @@
+import * as frontierEvents from './frontierEvents.ts';
 import * as surfaces from './surfaces.ts';
 import * as regions from './regions.ts';
 import * as sights from './sights.ts';
@@ -18,6 +19,7 @@ export const destinationModules = {
   surfaceShaders,
   undercarriage,
   fieldGuide,
+  frontierEvents,
 };
 type Tables = (typeof destinationModules)[keyof typeof destinationModules];
 type Combine<T> = (T extends unknown ? (value: T) => void : never) extends (value: infer U) => void ? U : never;

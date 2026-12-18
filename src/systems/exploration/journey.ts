@@ -116,6 +116,13 @@ export class Journey {
     this.onTrail = false;
     this.rover.bridge = false;
   }
+  private get duration() {
+    const action = this.current[1];
+    return action === 'note' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45;
+  }
+  get progress() {
+    return this.completed ? 1 : (this.stage + this.held / this.duration) / this.plan.steps.length;
+  }
   private ready(hour: number) {
     const { speed, cruiseSpeed, altitude, coasting } = this.rover;
     switch (this.current[1]) {
@@ -167,8 +174,6 @@ export class Journey {
     }
     if (this.completed) return;
     this.held = this.inRange && this.ready(hour) ? this.held + dt : 0;
-    const action = this.current[1];
-    if (this.held >= (action === 'note' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45))
-      return this.advance(ring);
+    if (this.held >= this.duration) return this.advance(ring);
   }
 }

@@ -61,6 +61,7 @@ function fireAimedBolt(
 
 /** A crossfire locks on a position once. The pilot has the whole warning to move. */
 export class Interception {
+  private taught = false;
   private warningRemainingMs = 0;
   private warningMs = 0;
   private lockedNormX = 0;
@@ -95,6 +96,11 @@ export class Interception {
       const baseCooldownMs = tier === 'nightmare' ? 3300 : tier === 'high' ? 4100 : 4900;
       this.cooldownMs = Math.max(2100, baseCooldownMs - level * 115 - (playerCamped ? 1700 : 0));
       this.warningRemainingMs = this.warningMs = tier === 'nightmare' ? 660 : 920;
+      if (level === 1 && tier === 'normal' && !this.taught) {
+        this.taught = true;
+        this.warningRemainingMs = this.warningMs = 1650;
+        createShipLabel(scene, width / 2, height * 0.42, 'DODGE THE AMBER LINE', '#ffdf9a', 1500);
+      }
       this.lockedNormX = movementFraction(scene.scale, player.x);
       this.lockedNormY = player.y / height;
       this.originSide = this.originSide === 1 ? -1 : 1;

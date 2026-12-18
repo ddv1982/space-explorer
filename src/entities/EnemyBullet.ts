@@ -1,4 +1,4 @@
-import { outsideFlightArea } from '@/utils/flightFrame';
+import { approachScale, outsideFlightArea } from '@/utils/flightFrame';
 import { audioManager } from '../systems/AudioManager';
 import { stereoPan } from '../utils/layout';
 import Phaser from 'phaser';
@@ -33,7 +33,9 @@ export class EnemyBullet extends Phaser.Physics.Arcade.Sprite {
     spawnEntity(this, x, y);
     this.lastTrailTime = 0;
     audioManager.playSfx('enemyShot', stereoPan(this.scene, x));
-    this.setVelocity(vx, vy);
+    // Use one factor for the entire volley so fans and spirals keep their shape.
+    const scale = Math.min(1, approachScale(this.scene.cameras.main.height));
+    this.setVelocity(vx * scale, vy * scale);
   }
 
   private folded = false;

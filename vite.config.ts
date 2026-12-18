@@ -35,6 +35,8 @@ for (const [module, tables] of Object.entries(destinationModules)) {
     entries.map(([name, value]) => `export const ${name}=${Array.isArray(value) ? '[]' : '{}'};`).join('')
   );
 }
+const boot = new Set<string>();
+const consumers = new Map<string, number>();
 const source = path.resolve(import.meta.dirname, 'src');
 
 export default defineConfig({
@@ -42,8 +44,54 @@ export default defineConfig({
   // separately cached asset, keeping the generators out of the browser's module graph.
   plugins: [
     {
+      name: 'retry-scene-imports',
+      apply: 'build',
+      enforce: 'post',
+      renderChunk(code, chunk) {
+        if (!chunk.dynamicImports.length) return;
+        // WebKit can cache a failed module fetch for the lifetime of the page.
+        // Leave Vite's normal static import (and CSS preload) intact. Only a
+        // subsequent call for that failed entry gets a fresh module URL.
+        for (const file of chunk.dynamicImports) {
+          const url = JSON.stringify('./' + path.posix.relative(path.posix.dirname(chunk.fileName), file));
+          const call = 'import(' + url + ')';
+          if (!code.includes(call)) this.error('Missing dynamic import for ' + file);
+          code = code.replaceAll(call, `loadEntry(${url},()=>${call})`);
+        }
+        return (
+          `const entries=new Map();
+          function loadEntry(url, first) {
+            const previous=entries.get(url);
+            if(previous) return previous;
+            const request=previous===null ? import(url+'?retry='+Date.now()) : first();
+            entries.set(url,request);
+            return request.catch(error=>{entries.set(url,null);throw error});
+          }
+` + code
+        );
+      },
+    },
+    {
       name: 'campaign-data',
       apply: 'build',
+      buildEnd() {
+        // Keep shared flight code lazy. Following static edges only avoids
+        // pulling cinematics or exploration into the Command Deck.
+        boot.clear();
+        consumers.clear();
+        for (const id of this.getModuleIds()) {
+          const info = this.getModuleInfo(id);
+          if (!info || (!info.isEntry && !info.dynamicImporters.length)) continue;
+          const seen = info.isEntry ? boot : new Set<string>();
+          const visit = (file: string) => {
+            if (seen.has(file)) return;
+            seen.add(file);
+            consumers.set(file, (consumers.get(file) ?? 0) + 1);
+            this.getModuleInfo(file)?.importedIds.forEach(visit);
+          };
+          visit(id);
+        }
+      },
       load(id) {
         if (!id.endsWith('.ts')) return;
         const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
@@ -110,6 +158,7 @@ export default defineConfig({
             {
               name: 'common',
               test(id) {
+                if ((consumers.get(id) ?? 0) < 2) return false;
                 if (id.includes('/scenes/surface/')) return true;
                 if (id.includes('/systems/exploration/')) return !id.endsWith('/rewards.ts');
                 const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
@@ -117,7 +166,11 @@ export default defineConfig({
                   key === 'config/destinations' || (key.startsWith('config/') && key.slice(7) in destinationModules)
                 );
               },
+            },
+            {
+              name: 'flight',
               minShareCount: 2,
+              test: (id) => id.startsWith(source + path.sep) && id.endsWith('.ts') && !boot.has(id),
             },
           ],
         },
