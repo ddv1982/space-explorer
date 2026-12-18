@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v30.1.0](https://img.shields.io/badge/game-v30.1.0-38bdb7)](package.json)
+[![Space Explorer v31.0.0](https://img.shields.io/badge/game-v31.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -27,7 +27,9 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 
 ## Flight visibility
 
-Open **Settings → Flight contrast** from the Command Deck or Pause. **Balanced** keeps a darker flight lane with bright planetary rims. Choose **Cinematic** for stronger sunlight and lighter scenery or **High** for subdued backgrounds. Your choice is saved on this device and works with Still, Glide and every quality setting.
+**Auto** starts with full lighting and increases sharpness when your device has frames to spare. Choose **Low** for 1× rendering, baked lighting and fewer effects. Changing quality on the Command Deck reloads the game. A change in Pause takes effect on the next launch.
+
+For a quieter flight lane, turn on **Dim combat background** in [Settings](docs/screenshots/settings.webp). It takes effect when you return to combat. The sky between sectors keeps each planet’s colours. You can independently freeze background motion or disable screen shake.
 
 Enemy shots stay visible through explosions. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
 
@@ -46,7 +48,7 @@ Enemy shots stay visible through explosions. Dashed rails warn of incoming beams
 | Volume sliders | WASD to navigate, Left/Right to adjust by 1%. Up/Down move between rows, Tab and Shift+Tab step through channels. Home/End jump to 0% or 100%. | Drag the slider or tap its track |
 | Menus | WASD or arrows to browse, Tab between groups, Enter to confirm, Esc to pause or go back | Tap a choice |
 
-**Settings** lets you mix music, effects, voice, environment and engines separately. It also includes five difficulties, story audio or captions, separate autofire options, screen shake and background motion. **Auto** adapts detail to the device. **Ultra** allows a larger pixel budget. **Performance** uses baked lighting at 1× resolution. Changing quality during a flight takes effect after a reload.
+**Settings** lets you mix music, effects, voice, environment and engines separately. It also includes five difficulties, story audio or captions, separate autofire options, screen shake and background motion.
 
 ## Planetary Atlas
 

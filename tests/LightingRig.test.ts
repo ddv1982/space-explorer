@@ -79,9 +79,8 @@ describe('lighting budget', () => {
     expect(budgetFor('high')).toEqual(budgetFor('auto'));
   });
 
-  test('both adaptive tiers shed bloom before lights under pressure', () => {
-    expect(budgetFor('ultra')).toEqual(budgetFor('auto'));
-    expect(budgetFor('ultra', { ...healthy, pressureLevel: 1 }).bloom).toBe('soft');
+  test('Auto sheds bloom before lights under pressure', () => {
+    expect(budgetFor('auto', { ...healthy, pressureLevel: 1 }).bloom).toBe('soft');
     expect(budgetFor('auto', { ...healthy, pressureLevel: 2 })).toMatchObject({ lights: 4, bloom: 'off' });
     expect(budgetFor('auto', { ...healthy, pressureLevel: 3 }).lights).toBe(0);
   });

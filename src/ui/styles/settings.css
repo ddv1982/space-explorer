@@ -1,4 +1,4 @@
-/* One choice strip per setting. Selection uses fill, focus uses the shared key edge. */
+/* One choice strip per setting. Selection uses fill, focus uses the shared marker. */
 .ui-sheet:has(.ui-settings) {
   --sheet-width: var(--settings-width);
   --sheet-pad: var(--panel-inset);
@@ -44,6 +44,11 @@
   color: var(--t-key);
 }
 
+.ui-tier > span {
+  padding-inline-end: var(--control-gap);
+  text-wrap: balance;
+  line-height: 1.15;
+}
 .ui-tier__hint {
   grid-column: 2;
   color: var(--t-secondary);
@@ -334,12 +339,6 @@
       font-size: 14px;
     }
   }
-  @container settings (min-width: 490px) and (max-width: 609px) {
-    .ui-tier > span {
-      padding-right: var(--control-gap);
-      text-wrap: balance;
-    }
-  }
   @container settings (min-width: 610px) {
     .ui-tier:has(.ui-tier__hint) {
       grid-template-columns: minmax(0, 1fr) 225px;
@@ -352,7 +351,7 @@
     .ui-tier:not(:has(.ui-tier__hint)) {
       grid-template-columns: 106px minmax(0, 1fr);
     }
-    .ui-settings:has([aria-label='Touch autofire']) .ui-tier[aria-label='Flight contrast'] ~ .ui-tier {
+    .ui-settings:has([aria-label='Touch autofire']) .ui-tier[aria-label='Dim combat background'] ~ .ui-tier {
       grid-column: span 2;
       grid-template-columns: 94px minmax(0, 1fr);
     }

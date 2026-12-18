@@ -1,3 +1,4 @@
+import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createPanorama } from '../shared/panorama';
 import { getPlayerState } from '@/systems/PlayerState';
 import { hullTint } from '@/config/mastery';
@@ -206,7 +207,7 @@ export function createVista(
         .setDisplaySize(size, size * 0.85)
         .setAlpha(0.86);
     });
-    world?.(x, y, d, 0xaac0e0, secret ? 0 : 1 - 0.54 * dawn);
+    world?.(x, y, d, SECTOR_PATHS[level - 1].crossing, secret ? 0 : 1 - 0.54 * dawn);
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
     next?.(
       w * 0.135,

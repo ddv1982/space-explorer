@@ -1,10 +1,11 @@
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { createPanorama } from '../shared/panorama';
 import { combatWidth, flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
-import { SECTOR_PATHS, type FlightPath } from '@/config/flightPaths';
+import { SECTOR_PATHS } from '@/config/flightPaths';
 import type { SkyVariation } from '@/systems/runVariation';
-import { flightContrast } from '@/config/visualQuality';
+import { dimCombat } from '@/config/visualQuality';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -13,14 +14,6 @@ import { withCanvasTexture } from '@/utils/generatedTexture';
 import { flightMoon } from '../planetIntermission/planetPortraits';
 import { createEncounters } from './orbitalEncounters';
 import { createPlanet, createSunlight } from '../shared/orbit';
-
-const STRUCTURES: Partial<Record<FlightPath['landmark'], [string, string]>> = {
-  yard: ['frontier', '0'],
-  wreck: ['frontier', '1'],
-  refinery: ['frontier', '2'],
-  station: ['orbital', '0'],
-  telescope: ['orbital', '2'],
-};
 
 // A small amount of local skylight reaches the shadow side of distant hulls.
 export function reflect(base: number, light: number, amount: number) {
@@ -92,7 +85,11 @@ function flightShade(scene: Phaser.Scene) {
 
 export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {
   const { terrain } = getLevelConfig(level);
-  const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
+  const sector = SECTOR_PATHS[level - 1];
+  const path = sector.paths[sky.pathIndex];
+  const [red, green, blue] = sector.daylight;
+  // Preserve hue at peak exposure. An overflowing channel wraps in Phaser's packed tint.
+  const ceiling = Math.min(1.05, 255 / Math.max(red, green, blue));
   const { track, landmark, light } = path;
   const mirror = sky.mirrored;
   const left = planetOnLeft(path, mirror);
@@ -139,7 +136,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
           .setDepth(-18.05)
           .setAngle(left ? 12 : -12)
       : null;
-  const model = STRUCTURES[landmark];
+  const model = fleetCatalog.orbit.structures[landmark];
   const structure = model ? scene.add.image(0, 0, ...model) : null;
   structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
   const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || terrain === 'nest';
@@ -149,8 +146,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   let progress = getBackgroundMotion() === 'still' ? 0.49 : 0;
   let pose: ReturnType<typeof projectPassage>;
   // The gold solar tiles already approach white. Preserve their surface detail.
-  const solar = SECTOR_PATHS[level - 1].weather.field === 'solar';
-  let lastContrast: ReturnType<typeof flightContrast.get> | undefined;
+  const solar = sector.weather.field === 'solar';
+  let lastContrast: ReturnType<typeof dimCombat.get> | undefined;
   let lastProgress = 0,
     lastWidth = 0,
     lastHeight = 0;
@@ -164,12 +161,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const p = progress;
     const w = Number(scene.scale.width),
       h = Number(scene.scale.height);
-    const contrast = flightContrast.get();
+    const contrast = dimCombat.get();
     if (!glide && w === lastWidth && h === lastHeight && contrast === lastContrast) return;
     lastContrast = contrast;
-    const high = contrast === 'high';
-    const vivid = contrast === 'cinematic';
-    shade.setAlpha(high ? 1 : vivid ? 0.52 : 0.7);
+    const dim = contrast === 'on';
+    shade.setAlpha(dim ? 1 : 0.52);
     lastWidth = w;
     lastHeight = h;
     const origin = -flightInset(scene.scale);
@@ -179,12 +175,12 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const opposite = origin + (left ? w : 0);
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
-    const gain = high ? 0.85 : solar ? (vivid ? 1.05 : 0.98) : vivid ? 1.23 : 1.14;
-    const exposure = Math.min(1.05, (0.9 + 0.1 * transit) * illumination * gain);
+    const gain = dim ? 0.85 : solar ? 1.05 : 1.23;
+    const exposure = Math.min(ceiling, (0.9 + 0.1 * transit) * illumination * gain) * (1 - 0.63 * eclipse);
     const tint = Phaser.Display.Color.GetColor(
-      Math.round((216 - 139 * eclipse) * exposure),
-      Math.round((224 - 159 * eclipse) * exposure),
-      Math.round((242 - 162 * eclipse) * exposure)
+      Math.round(red * exposure),
+      Math.round(green * exposure),
+      Math.round(blue * exposure)
     );
     world?.(x, y, d, tint);
     // The departure world falls away more slowly in the distance than the ships in front of it.
@@ -295,6 +291,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     singularity,
     pose: () => pose,
     updateWeather,
-    weatherTint: SECTOR_PATHS[level - 1].weather.tint,
+    weatherTint: sector.weather.tint,
   };
 }

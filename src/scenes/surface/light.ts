@@ -1,3 +1,4 @@
+import { getVisualQualityProfile } from '@/config/visualQuality';
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
 import { circumference, landings, offsetTo, regionAt } from '@/systems/exploration/survey';
@@ -29,8 +30,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
 
   // One bounded sky pass feeds the view and all water. Phaser owns the
   // render texture and destroys it with its shader on scene shutdown.
-  const full = surfaceDetail();
-  const width = full ? 1776 : 1024;
+  // The target survives the entire visit. Transient load only changes the
+  // weather detail, so a busy arrival cannot leave a permanently soft sky.
+  const width = getVisualQualityProfile().tier === 'low' ? 1024 : 1776;
   const landing = plates.findIndex((key) => scene.textures.exists(key));
   const initial = plates[landing];
   const dome = scene.add

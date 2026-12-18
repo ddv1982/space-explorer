@@ -153,11 +153,11 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 - The gameplay session binds render interpolation before it creates attachments. Arcade motion stays authoritative. The scene applies visual offsets in PRE_RENDER and restores positions in RENDER. The engine flame and follower lights sample that same pose in PRE_RENDER. Keep aiming, damage and saves outside this window.
 - The game still targets ES2020. TypeScript emits field assignments to avoid a property-definition helper on every field. Avoid defining instance fields that shadow an inherited accessor.
 
-- `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. Auto and Ultra use the same frame windows. Performance keeps the baked profile.
+- `RuntimePerformanceBudget` is the single owner of adaptive visual pressure. Auto samples active flight, passage and surface frames. Low keeps the baked profile.
 - Adaptation may change particle quantity, projectile-trail cadence, secondary effects, bloom, the dynamic light budget and WebGL resolution. It must never change simulation delta, physics, firing cadence, damage, encounter timing, or input behavior.
 - Pressure changes use sampled windows and asymmetric recovery hysteresis. Do not react to isolated slow frames, tab restoration deltas, pauses, or debugger stalls.
 - `renderResolution.ts` owns the WebGL target and projects the camera only during drawing. Keep camera scroll, layout, HUD hit areas and physics in logical pixels. Select detailed ring and horizon textures using backing dimensions when loading the scene.
-- Auto and Ultra allow up to eight lights regardless of input method. Both reduce bloom before lights. Explorer, Pilot, Veteran, Elite and Nightmare in the difficulty menu control gameplay separately.
+- Auto allows up to eight lights regardless of input method. Reduce bloom before lights and restore baked brightness when the light budget reaches zero. Explorer, Pilot, Veteran, Elite and Nightmare in the difficulty menu control gameplay separately.
 - Browser performance evidence should record canvas backing/CSS dimensions, device-pixel ratio, the active adaptive pressure level, effect-event counts, particles, bodies, tweens, and update/render-submission cost.
 - The browser harness is development-only instrumentation. Keep its dynamic import behind `import.meta.env.DEV` so diagnostic APIs and probes are excluded from production bundles.
 
@@ -165,6 +165,7 @@ The modules in `src/systems/expedition/` own the rules shared by gameplay and me
 
 `src/ui/ui.css` collects the shared styles. SurfaceScene loads its own shared field styles, HUD, driving controls, Atlas, panels and cinematics with the lazy scene. Load tokens, shared components and then screens. Keep each screen’s responsive rules with its styles or in its adjacent layout file. The menu and refit layouts load after their components.
 
+- `controls.css` owns keyboard focus, pressed states and forced colours. Keep the cyan marker distinct from teal selection. Limit translucent secondary fills to the Command Deck.
 - `panels.css` owns modal surfaces, sheets, frames, tabs and headings shared by several scenes.
 - `settings.css` owns both settings forms. Use the menu and pause modifiers for spacing. The form’s available width determines how many sliders fit.
 - `star-chart.css` and `radio.css` are shared components. The game reads the reserved radio corner from CSS on resize, keeping layout measurements out of the steady frame loop. Keep the crossing, epilogue and credit layout in `cinematics.css`.
@@ -179,9 +180,9 @@ The session owns `EffectsManager`, including the engine flame, light subscriptio
 
 ### Weather
 
-- `config/flightPaths.ts` assigns a field, tint and speed to each world. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
+- `config/flightPaths.ts` owns each world’s daylight channels, crossing tint and weather. Cap exposure at the brightest channel’s remaining headroom before packing the tint. The campaign catalogue holds the shared orbit profiles, sprite references and formation sizes in `fleetCatalog.orbit`. `scripts/renderWeather.ts` uses the same offline noise and WebP tools as the planet bake. The left tile carries the base relief and the right tile carries emission.
 - `systems/weather/forecast.ts` uses an independent seeded clock. Its renderer projects the tiles between the disc and the front rings, in the same orientation as the sun. The active flight owns one atlas. Its crossing and refit reuse that texture. Missing weather leaves the original planet visible.
-- Keep effects off the combat plane. Performance mode, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
+- Keep effects off the combat plane. Low quality, reduced motion and sustained pressure suppress lightning. The campaign formation clock governs ion interference independently of the renderer. Still mode freezes the field. Measure frame pacing and draw calls with a fixed seed before and after a weather change.
 
 ## Fleet Command
 

@@ -148,6 +148,13 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
+/* Let the orbit show through idle navigation. Keep the amber launch
+   and the focus, hover and pressed states on the shared control palette. */
+.menu__deck .ui-btn:where(:enabled:not(.ui-btn--primary, .ui-btn--danger)) {
+  --fill: var(--deck-fill);
+  --sheen: 0.036;
+  text-shadow: 0 1px 3px #010817;
+}
 .menu__options,
 .menu__tools {
   display: flex;

@@ -87,7 +87,11 @@ if (game && typeof window !== 'undefined') {
   window.addEventListener('keydown', showKeyHints, { capture: true, once: true });
   const sampleRuntimePerformance = (): void => {
     // Phaser smooths simulation delta. Only the raw clock shows missed refreshes.
-    if (!document.hidden) runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
+    if (
+      !document.hidden &&
+      (game.scene.isActive('Game') || game.scene.isActive('Surface') || game.scene.isActive('Passage'))
+    )
+      runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
   };
   game.events.on(Phaser.Core.Events.STEP, sampleRuntimePerformance);
   let lastViewportWidth = 0;
@@ -146,10 +150,6 @@ if (game && typeof window !== 'undefined') {
       lastViewportWidth = queuedViewportWidth;
       lastViewportHeight = queuedViewportHeight;
       game.scale.refresh();
-      runtimePerformanceBudget.primeForEnvironment({
-        backingPixelCount: game.canvas.width * game.canvas.height,
-        reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-      });
     });
   };
 

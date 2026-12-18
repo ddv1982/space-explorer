@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { renderScale } from '../src/config/visualQuality';
+import { densityRange, renderScale } from '../src/config/visualQuality';
 import { RuntimePerformanceBudget } from '../src/systems/RuntimePerformanceBudget';
 
 function sampleWindow(budget: RuntimePerformanceBudget, delta: number): void {
@@ -66,18 +66,44 @@ describe('RuntimePerformanceBudget', () => {
 
   test('dense displays earn native detail, shed effects before pixels and recover gradually', () => {
     const budget = new RuntimePerformanceBudget(() => true);
-    const scale = () => renderScale({ width: 390, height: 844 }, 3, 'auto', budget.getSnapshot(), 4096);
+    const { base, steps } = densityRange({ width: 390, height: 844 }, 3, 4096);
+    budget.fitDensity(steps);
+    const scale = () => renderScale(base, budget.getSnapshot());
     expect(scale()).toBe(2);
-    for (let i = 0; i < 4; i++) sampleWindow(budget, 16);
-    expect(scale()).toBe(3);
+    for (const step of [2.25, 2.5, 2.75, 3]) {
+      for (let i = 0; i < 4; i++) sampleWindow(budget, 16);
+      expect(scale()).toBe(step);
+    }
     for (const expected of [3, 1.5, 1]) {
       sampleWindow(budget, 30);
       expect(scale()).toBe(expected);
     }
-    for (const expected of [1.5, 2, 2, 3]) {
+    for (const expected of [1.5, 2, 2, 2.25]) {
       for (let i = 0; i < 4; i++) sampleWindow(budget, 16);
       expect(scale()).toBe(expected);
     }
+  });
+
+  test('steady 50 fps cannot earn extra pixels, and repeated failed promotions back off', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    const { base, steps } = densityRange({ width: 1440, height: 810 }, 2, 4096);
+    budget.fitDensity(steps);
+    const scale = () => renderScale(base, budget.getSnapshot());
+    const windows = (n: number, ms: number) => {
+      for (let i = 0; i < n; i++) sampleWindow(budget, ms);
+    };
+    windows(4, 20);
+    expect(budget.pressure).toBe(0);
+    expect(scale()).toBe(1.5);
+    for (const step of [2, 1, 2]) {
+      windows(step * 4, 16);
+      expect(scale()).toBe(1.5 + step / 4);
+      windows(2, 20);
+      expect(scale()).toBe(1.5);
+      windows(8, 16);
+    }
+    windows(24, 16);
+    expect(scale()).toBe(1.75);
   });
 
   test('ignores invalid, paused, and debugger-sized deltas', () => {
@@ -96,15 +122,5 @@ describe('RuntimePerformanceBudget', () => {
     unsubscribe();
     sampleWindow(budget, 30);
     expect(levels).toEqual([1]);
-  });
-
-  test('primes large canvases and reduced-motion environments without user-agent detection', () => {
-    const largeCanvas = new RuntimePerformanceBudget(() => true);
-    largeCanvas.primeForEnvironment({ backingPixelCount: 2_000_001, reducedMotion: false });
-    expect(largeCanvas.getSnapshot().pressureLevel).toBe(1);
-
-    const reducedMotion = new RuntimePerformanceBudget(() => true);
-    reducedMotion.primeForEnvironment({ backingPixelCount: 1, reducedMotion: true });
-    expect(reducedMotion.getSnapshot().pressureLevel).toBe(1);
   });
 });

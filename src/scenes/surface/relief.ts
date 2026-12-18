@@ -15,7 +15,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   function renderRatio(w: number, h: number) {
     return Math.min(
       scene.game.canvas.width / w,
-      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : 3200000) / (w * h))
+      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : 5000000) / (w * h))
     );
   }
   const { width, height: viewHeight } = scene.scale;

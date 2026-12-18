@@ -97,9 +97,9 @@ test('screen shake can be turned off and the choice survives a reload', async ({
   await expect(
     page.getByRole('group', { name: 'Screen shake', exact: true }).getByRole('button', { name: 'ON', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
-  const contrast = page.getByRole('group', { name: 'Flight contrast' });
-  await expect(contrast.getByRole('button', { name: 'Balanced' })).toHaveAttribute('aria-pressed', 'true');
-  await contrast.getByRole('button', { name: 'High' }).click();
+  const contrast = page.getByRole('group', { name: 'Dim combat background' });
+  await expect(contrast.getByRole('button', { name: 'OFF' })).toHaveAttribute('aria-pressed', 'true');
+  await contrast.getByRole('button', { name: 'ON' }).click();
   const off = page.getByRole('group', { name: 'Screen shake' }).getByRole('button', { name: 'OFF', exact: true });
   await expect(off).toBeInViewport();
   await off.click();
@@ -113,7 +113,7 @@ test('screen shake can be turned off and the choice survives a reload', async ({
   await page.reload();
   await openMenuSettings(page);
   await expect(off).toHaveAttribute('aria-pressed', 'true');
-  await expect(contrast.getByRole('button', { name: 'High' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(contrast.getByRole('button', { name: 'ON' })).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByRole('group', { name: 'Background', exact: true }).getByRole('button', { name: 'STILL', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
