@@ -56,7 +56,7 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     }
     sun[0] = slope;
     sun[1] = clearance;
-    sun[2] = strength * (0.21 + 0.53 * light.day * light.shade) * (light.inside ? 0.52 : 1);
+    sun[2] = strength * (0.26 + 0.55 * light.day * light.shade) * (light.inside ? 0.52 : 1);
     sun[3] = rise;
     const inverted = ceiling > 0.5;
     const y = base - floor * z + 24 * z;
@@ -68,6 +68,7 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
       .setUniform('uSun', sun)
       .setUniform('uWest', west)
       .setUniform('uEast', east)
-      .setUniform('uWheels', Number(wheels));
+      .setUniform('uWheels', Number(wheels))
+      .setUniform('uDeck', Number(rover.bridge));
   };
 }

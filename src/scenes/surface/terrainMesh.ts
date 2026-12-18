@@ -50,20 +50,7 @@ function stoneGeometry(world: World, tint: ReturnType<typeof terrainPalette>) {
   return world.createGeometry('salt', v, uv, tri, undefined, c);
 }
 function terrainPalette(surface: Surface) {
-  // Blend the local bedrock with the mineral colour once per visit.
-  const blend = (a: number, b: number, t: number) => {
-    const channel = (shift: number) => Math.round(Phaser.Math.Linear((a >> shift) & 255, (b >> shift) & 255, t));
-    return Phaser.Display.Color.GetColor(channel(16), channel(8), channel(0));
-  };
-  const accent =
-    surface.event === 'shoal' || surface.event === 'garden' ? 0x7f9d65 : blend(surface.rock, surface.colour, 0.51);
-  const track = blend(0xe4d8c6, accent, 0.37),
-    shoulder = blend(track, accent, 0.63);
-  const rim = blend(accent, surface.rock, 0.09),
-    bank = blend(accent, surface.rock, 0.36);
-  const cliff = blend(accent, surface.rock, 0.56),
-    stone = blend(cliff, 0x101c27, 0.4),
-    deep = blend(stone, 0x02091b, 0.62);
+  const { track, shoulder, rim, bank, cliff, stone, deep } = surface.strata;
   return (verge: number, grit: number, depth: number) => {
     if (verge < 24) return track;
     if (verge < 35 + grit) return shoulder;
@@ -98,9 +85,12 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
       const verge = Math.abs(d);
       const grit = (rng() - 0.5) * 8;
       v.push((local - half) * 0.01, y * 0.01, d * 0.01);
-      // Stretch the texels along the receding road to compensate for the
-      // shallow camera angle. Increase detail down the near cliff.
-      uv.push(x / 1024, d / 1940 - y / 475);
+      // A periodic offset breaks up repeating ledges without seams at strip edges or wrap.
+      // Increase texel density on the exposed banks, leaving the foreshortened road calm.
+      uv.push(
+        (25 * x) / circumference,
+        d / 1940 + Math.max(0, d - 82) / 880 - y / 390 + Math.sin(x * frequencies[0]) * 0.036
+      );
       color.push(tint(verge, grit, d));
       const a = v.length / 3 - 1,
         b = a - columns - 1;

@@ -36,11 +36,6 @@
   height: calc(var(--heading-size) + 24px);
 }
 
-.ui-layer .pause__header .ui-tab:focus-visible {
-  outline-offset: -3px;
-  outline-color: var(--t-gold);
-}
-
 .pause__header .ui-tabs {
   border-bottom: 0;
 }

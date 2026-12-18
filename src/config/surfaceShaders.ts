@@ -36,7 +36,7 @@ void main(){
   float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
   vec2 uv=vec2(p.x*(10./uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
-  grain=.7*grain+.3*texture2D(uStone,abs(fract(uv*vec2(-1.8,1.51)+.38)*2.-1.)).r;
+  grain=.62*grain+.38*texture2D(uStone,abs(fract(uv*vec2(-2.3,1.87)+.38)*2.-1.)).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
@@ -162,6 +162,7 @@ uniform vec4 uSun;
 uniform vec4 uWest;
 uniform vec4 uEast;
 uniform float uWheels;
+uniform float uDeck;
 float maskAt(vec2 uv){
   return texture2D(uHull,uCell.xy+clamp(uv,.004,.996)*uCell.zw).a;
 }
@@ -171,6 +172,8 @@ void main(){
   float floorY=dot(road-vec4(0.,road.xyz),clamp(abs(p.x)/32.-vec4(0.,1.,2.,3.),0.,1.));
   float d=p.y+24.-floorY;
   if(d<0.) discard;
+  // The narrow deck catches only the contact shadow. Open air below stays clear.
+  if(uDeck>.5 && d>10.) discard;
   float height=(d-uSun.y*.13)/.52;
   float x=p.x-uSun.x*height;
   float cosine=cos(uPose.w),sine=sin(uPose.w);
@@ -185,7 +188,7 @@ void main(){
     ink=max(ink,1.-smoothstep(11.-softness,13.+softness,wheel));
     ink=max(ink,(1.-smoothstep(37.,42.,abs(x)))*(1.-smoothstep(3.,6.,abs(height-15.))));
   }
-  float contact=exp(-d*.26)*(1.-smoothstep(23.,57.,abs(p.x)))*.46;
+  float contact=exp(-d*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.58;
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
   a*=smoothstep(-softness,softness,height)*(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
   gl_FragColor=vec4(vec3(.006,.014,.045)*a,a);

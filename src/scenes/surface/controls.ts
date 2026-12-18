@@ -7,7 +7,7 @@ import { key } from './key';
 
 const sweepMs = 420;
 
-export type Action = 'trail' | 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
+export type Action = 'journal' | 'sweep' | 'scan' | 'recall' | 'pause' | 'photo' | 'clock' | 'skip';
 export function controls(
   layer: HTMLElement,
   name: string,
@@ -56,7 +56,7 @@ export function controls(
   const nav = h('span', { className: 'field__bearing' });
   const scan = h('span', {}, 'Scan');
   // Delay only the contextual action until release. A held press fires
-  // a sweep once, and its release must never board, enter a trail or collect.
+  // a sweep once, and its release must never board or interact.
   const gauge = h('span', { hidden: true, className: 'field__charge', 'aria-hidden': 'true' });
   gauge.style.animationDuration = sweepMs + 'ms';
   let pending = '',
@@ -121,15 +121,7 @@ export function controls(
     hold('Boost', 'Boost', 'Boost', 'Space'),
     action
   );
-  const trailLabel = h('span');
-  const trail = shortcut(
-    key('', () => act('trail')),
-    'X'
-  );
-  trail.prepend(trailLabel);
-  trail.hidden = true;
-  const course = h('div', { className: 'field__course' }, nav, trail);
-  const bottom = h('div', { className: 'field__bottom' }, course, moving);
+  const bottom = h('div', { className: 'field__bottom' }, nav, moving);
   const skip = cinematicButton('Skip landing', 'Enter', () => act('skip'), 'field__skip');
   const hud = h('div', { className: 'field__hud' }, top, bottom);
   // Release pointer focus before a dialog remembers its opener. Otherwise
@@ -145,7 +137,6 @@ export function controls(
   const modal = h('div', { className: 'ui-modal', hidden: true });
   layer.append(hud, note, skip, modal);
   const taps: Record<string, [Action, HTMLElement?]> = {
-    KeyX: ['trail', trail],
     KeyJ: ['journal'],
     KeyT: ['clock', time],
     KeyP: ['photo', photo],
@@ -169,7 +160,7 @@ export function controls(
       if (tap) {
         if (!hud.hidden && !hud.inert) {
           const button = tap[1] ?? telemetry.querySelector('button');
-          button?.animate([{ filter: 'brightness(1.65)' }, { filter: 'none' }], { duration: 175 });
+          button?.animate([{ filter: 'brightness(1.24)' }, { filter: 'none' }], { duration: 150 });
         }
         act(tap[0]);
       }
@@ -202,8 +193,6 @@ export function controls(
     location,
     telemetry,
     nav,
-    trail,
-    trailLabel,
     scan,
     actionKey,
     bar: hud,

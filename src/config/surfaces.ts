@@ -18,6 +18,14 @@ export const minerals = {
 };
 
 export type Mineral = keyof typeof minerals;
+// Emission colour, spread and spacing between crystal branches.
+export const veins: Record<Mineral, [number, number, number]> = {
+  Cryonite: [0x9feaff, 82, 3],
+  Solarite: [0xffc86b, 61, 2],
+  Titanium: [0xcae0ff, 66, 6],
+  Resonance: [0xd6a4ff, 92, 4],
+  Circuits: [0x76ffc9, 70, 2],
+};
 export type Vehicle = keyof typeof vehicles;
 type Phenomenon =
   | 'shoal'
@@ -45,6 +53,8 @@ export interface Surface {
   relief: number;
   event: Phenomenon;
   music: ShoreCue;
+  strata: ReturnType<typeof strata>;
+  speciesFrame: { frameWidth: number; frameHeight: number };
   dial?: readonly [string, string];
   switches?: readonly string[];
   line: Line;
@@ -58,7 +68,7 @@ export interface Surface {
 }
 
 // The survey follows the first lighthouse crew. Each stop can be read independently.
-const worlds: Omit<Surface, 'music'>[] = [
+const worlds: Omit<Surface, 'music' | 'speciesFrame' | 'strata'>[] = [
   {
     title: 'The whistling shore',
     history: 'Long before the gate opened, ferry crews found their way home by the whistle of sand beneath the falls.',
@@ -416,9 +426,36 @@ const circuits = {
   garden: ['Spring', 'Canal', 'Roots'],
 } as const;
 
+function strata(surface: Pick<Surface, 'event' | 'colour' | 'rock'>) {
+  // Blend the local bedrock with the mineral colour at build time.
+  const blend = (a: number, b: number, t: number) => {
+    const channel = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+    return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+  };
+  const accent =
+    surface.event === 'shoal'
+      ? 0x698e73
+      : surface.event === 'garden'
+        ? 0x96a96c
+        : blend(surface.rock, surface.colour, 0.51);
+  const track = blend(0xe4d8c6, accent, 0.37),
+    shoulder = blend(track, accent, 0.63);
+  const rim = blend(accent, surface.rock, 0.09),
+    bank = blend(accent, surface.rock, 0.36);
+  const cliff = blend(accent, surface.rock, 0.56),
+    stone = blend(cliff, 0x101c27, 0.4),
+    deep = blend(stone, 0x02091b, 0.62);
+  return { track, shoulder, rim, bank, cliff, stone, deep };
+}
+
 export const surfaces: readonly Surface[] = worlds.map((world) => ({
   ...world,
   music: shoreMusic[world.event],
+  strata: strata(world),
+  // These three escorts pass close to the camera. The baker uses the same dimensions.
+  speciesFrame: ['migration', 'leviathan', 'nursery'].includes(world.event)
+    ? { frameWidth: 336, frameHeight: 210 }
+    : { frameWidth: 256, frameHeight: 160 },
   dial: sundials[world.event as keyof typeof sundials],
   switches: circuits[world.event as keyof typeof circuits],
 }));

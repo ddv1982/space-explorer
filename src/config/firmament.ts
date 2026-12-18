@@ -106,7 +106,7 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
       float scatter=day*(1.-shade)*(.4+.6*uSun.y);
       vapour+=vec3(.34,.22,.11)*scatter*smoothstep(.22,.62,drift);
     }
-    c=mix(c,vapour,stream.b*drift*(.24+.17*storm));
+    c=mix(c,vapour,stream.b*drift*(.17+.13*storm));
   }
   return c;
 }
@@ -153,13 +153,16 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   vec3 base=weatherArt(art,uv,row);
   float brightness=dot(base,vec3(.27,.58,.15));
+  // Restore colour in midtones; snow, stars and volcanic highlights keep their hue.
+  float vivid=w==WORLD_DAWN?.035:w==WORLD_LEVIATHAN||w==WORLD_SUNS?.065:.105;
+  base=max(vec3(0.),base+(base-brightness)*vivid*(1.-brightness));
 
   // Preserve daylight pigment. At night, emissive sources retain their hue
   // while diffuse light and water shift towards silver and deep blue.
   vec3 sunset=vec3(1.13,.77,.59);
   vec3 lit=base*mix(vec3(1.),sunset,dusk*.69);
   vec3 moon=vec3(.009,.021,.062)+brightness*vec3(.18,.34,.63);
-  float emissive=glow*.69+sky*.25;
+  float emissive=glow*.78+sky*.24;
   if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
   if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
   if(w==WORLD_SHOAL)emissive+=sky*smoothstep(.08,.39,base.g-base.r)*.6;
@@ -174,10 +177,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     glow*=mix(1.,day,solar);
   }
   vec3 c=mix(night,lit,day);
-  c*=mix(uEffects.x,1.,sky)*(1.-(.075+.24*storm)*shade);
+  c*=mix(uEffects.x,1.,sky)*(1.-(.055+.19*storm)*shade);
   vec3 sun=mix(vec3(.99,.97,.87),sunset,dusk);
   float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
-  float scatter=(.07+.135*dusk+.046*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
+  float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
   c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam));
   if(uEclipse>0.){
     float shadow=smoothstep(.0,.48,uEclipse*1.6-abs(q.x-uSun.z));
@@ -187,12 +190,12 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   if(sky>.0){
     float cloud=smoothstep(.49-.14*storm,.83,weather.r+.19*weather.g);
     vec3 airlight=mix(vec3(.08,.14,.29),sun*(.47+.4*weather.g),day);
-    c=mix(c,airlight,sky*cloud*(.13+.48*storm));
+    c=mix(c,airlight,sky*cloud*(.09+.36*storm));
     float stars=air(q+vec2(uClimate.y,w*.18)).b;
     c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
     if(w==WORLD_SHOAL || (w==WORLD_CHOIR && row==2.)){
       float ray=air(vec2(q.x*4.-t*.033,.2*q.y+.031*sin(7.*q.x+t*.46))).g;
-      c+=base*sky*max(.0,base.g+base.b-base.r)*(.042+.39*sq(ray))*(1.-.44*day);
+      c+=base*sky*max(.0,base.g+base.b-base.r)*(.055+.44*sq(ray))*(1.-.44*day);
     }
   }
   if(dot(field.xy,field.xy)>.0001){
@@ -225,7 +228,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c+=vec3(1.,.84,.49)*smoothstep(.0,.02,along)*exp(-6.*abs(d.x)-108.*abs(d.y+.24*d.x*sweep))*(.31+.51*uEffects.z);
   }
   float glint=.5+.5*sin(1.7*t-q.x*19.+weather.g*2.);
-  float power=.12+.48*glint+.38*uEffects.z+.21*uClimate.w;
+  float power=.16+.5*glint+.38*uEffects.z+.21*uClimate.w;
+  if(w==WORLD_NURSERY||w==WORLD_CHOIR||w==WORLD_WINDOWS)power+=.23*(1.-day);
+  if(w==WORLD_DAWN)power*=.72;
   c+=base*glow*power*(1.-.55*base);
   if(uEffects.z>.0 && (w==WORLD_BEACON || w==WORLD_GRAVITY || w==WORLD_MIGRATION)){
     // The survey repairs reveal shelter lights, crystal seams and warm
@@ -246,7 +251,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
         vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);
         vec3 reflection=weatherArt(art,mirror,row);
         reflection=mix(vec3(dot(reflection,vec3(.27,.58,.15))),reflection,day);
-        c+=sea*reflection*(.055+.065*crest)*shine;
+        c+=sea*reflection*(.045+.085*crest)*shine;
       }
       if(uWater.w>.5 && storm>.01){
         vec2 cell=q*vec2(79.,117.);
@@ -293,13 +298,17 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
 
 void main(){
   vec2 q=vec2(outTexCoord.x*uView.x+uView.z,1.-outTexCoord.y);
-  float blend=smoothstep(.28,.72,uWorld.z+outTexCoord.x*.62);
+  // A shorter dissolve passes over distant sky first and near ground last.
+  // Keep the centre line in sync with the silhouette weights in daylight().
+  float blend=smoothstep(.36,.64,uWorld.z+outTexCoord.x*.62+(.5-q.y)*.105);
   vec3 colour;
   if(blend<1.)colour=region(uSky,q,uWorld.y,uWater.x);
   if(blend>0.){
     vec3 next=region(uNext,q,mod(uWorld.y+1.,3.),uWater.y);
     colour=blend==1.?next:mix(colour,next,blend);
   }
-  gl_FragColor=vec4(colour,1.);
+  // Leave headroom for the second pass instead of clipping bright mist to white.
+  vec3 peak=max(colour-.82,0.);
+  gl_FragColor=vec4(colour-peak+peak/(1.+4.*peak),1.);
 }
 `);

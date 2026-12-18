@@ -2,12 +2,16 @@ import type { Surface } from './surfaces';
 
 type TrailAction =
   'sweep' | 'stop' | 'drift' | 'boost' | 'climb' | 'descend' | 'listen' | 'note' | 'day' | 'dusk' | 'night' | 'dawn';
+type EchoMove = [
+  action: 'boost' | 'drift' | 'stop' | 'cruise' | 'reverse' | 'climb' | 'descend' | 'night' | 'dusk' | 'dawn',
+  clue: string,
+];
 export type Trail = {
+  echo: [EchoMove, EchoMove];
   name: string;
-  forks: [number, number];
+  span: [number, number];
   habitat: number;
   path: 'bridge' | 'cave' | 'channel' | 'inversion' | 'sky';
-  opens?: 'day' | 'dusk' | 'night' | 'dawn';
   steps: [offset: number, action: TrailAction, clue: string][];
   // Sculpted rises use the same longitude and height units as the road.
   crests: [centre: number, rise: number, halfSpan: number][];
@@ -26,8 +30,12 @@ export type Trail = {
 
 export const trails: Record<Surface['event'], Trail> = {
   shoal: {
+    echo: [
+      ['boost', 'Drive with Boost to ring the ferry bell.'],
+      ['drift', 'Release drive and Boost. Coast for the reply.'],
+    ],
     name: 'Veil of glass',
-    forks: [2000, 5300],
+    span: [2000, 5300],
     habitat: -900,
     path: 'cave',
     steps: [
@@ -53,8 +61,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'The flock nests on the dry side of falling water.',
   },
   leviathan: {
+    echo: [
+      ['cruise', 'Skim at cruising speed to follow the calf.'],
+      ['stop', 'Brake to a stop and listen beneath the ice.'],
+    ],
     name: 'Breathing ice',
-    forks: [9430, 12800],
+    span: [9430, 12800],
     habitat: 2460,
     path: 'channel',
     steps: [
@@ -78,8 +90,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'A warm wake beneath the ice betrays the glider before its fins appear.',
   },
   embers: {
+    echo: [
+      ['boost', 'Race the lava with Boost.'],
+      ['stop', 'Brake to cool the glass and read the kiln ledger.'],
+    ],
     name: 'Obsidian run',
-    forks: [1700, 4750],
+    span: [1700, 4750],
     habitat: 10050,
     path: 'cave',
     steps: [
@@ -106,11 +122,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It circles where the rising ash is warmest, folding its wings before each eruption.',
   },
   clock: {
+    echo: [
+      ['cruise', 'Drive at cruising speed to wind the clock.'],
+      ['reverse', 'Drive back the other way to recover the lost minute.'],
+    ],
     name: 'The escapement',
-    forks: [9900, 14100],
+    span: [1730, 4920],
     habitat: -1360,
     path: 'bridge',
-    opens: 'day',
     steps: [
       [-580, 'stop', 'Brake and ride the rising counterweight.'],
       [0, 'boost', 'Boost across the moving gear teeth.'],
@@ -134,8 +153,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It returns to the same gear every twelfth revolution.',
   },
   nursery: {
+    echo: [
+      ['drift', 'Build speed, then coast with the hatchling.'],
+      ['boost', 'Lead it to open water with Boost.'],
+    ],
     name: 'Nursery lights',
-    forks: [2170, 5030],
+    span: [2170, 5030],
     habitat: 10320,
     path: 'channel',
     steps: [
@@ -159,11 +182,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'A parent dims its light to let the smallest hatchling lead.',
   },
   beacon: {
+    echo: [
+      ['cruise', 'Drive at cruising speed to tune the rescue mast.'],
+      ['dusk', 'Set the clock to dusk for the school roll call.'],
+    ],
     name: 'Buried quarter',
-    forks: [9450, 12910],
+    span: [9450, 12910],
     habitat: 2850,
     path: 'cave',
-    opens: 'night',
     steps: [
       [-310, 'sweep', 'Hold the action button to uncover a ship buried in the storm.'],
       [370, 'stop', 'Brake at the wreck to light the shelter cable.'],
@@ -186,8 +212,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It shelters under the hull when the dust rises.',
   },
   choir: {
+    echo: [
+      ['drift', 'Drive, then coast to sound the first note.'],
+      ['stop', 'Stop and listen for the missing note.'],
+    ],
     name: 'Cathedral of sound',
-    forks: [1640, 4800],
+    span: [1640, 4800],
     habitat: 10000,
     path: 'cave',
     steps: [
@@ -212,11 +242,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Its wings vibrate in sympathy with the crystal nearest the ground.',
   },
   windows: {
+    echo: [
+      ['cruise', 'Drive at cruising speed to follow the ferries.'],
+      ['night', 'Set Night to light the lantern stair.'],
+    ],
     name: 'The long eclipse',
-    forks: [14150, 16900],
+    span: [14150, 16900],
     habitat: -1230,
     path: 'bridge',
-    opens: 'dusk',
     steps: [
       [-220, 'dusk', 'Set the clock to dusk in the shadow.'],
       [315, 'listen', 'Answer the lantern signal to guide the ferry.'],
@@ -239,11 +272,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It navigates by the last sliver of sunlight around the moon.',
   },
   sails: {
+    echo: [
+      ['cruise', 'Drive steadily without Boost to unfurl the sail.'],
+      ['boost', 'Catch the solar wind with Boost.'],
+    ],
     name: 'Sailmaker’s reach',
-    forks: [1890, 5370],
+    span: [1890, 5370],
     habitat: 9860,
     path: 'bridge',
-    opens: 'day',
     steps: [
       [-430, 'day', 'Set Day to charge the first solar mirror.'],
       [0, 'sweep', 'Hold the action button to turn the beam towards the next mirror.'],
@@ -267,8 +303,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Thin metallic scales turn with the sun like tiny mirrors.',
   },
   gravity: {
+    echo: [
+      ['boost', 'Break free of the anchor with Boost.'],
+      ['reverse', 'Drive in the opposite direction to turn the tide.'],
+    ],
     name: 'The upside down',
-    forks: [9250, 11200],
+    span: [9250, 11200],
     habitat: -890,
     path: 'inversion',
     steps: [
@@ -291,8 +331,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It dives up into the stone and falls back into the sky.',
   },
   garden: {
+    echo: [
+      ['climb', 'Climb above the old orchard.'],
+      ['descend', 'Dive below the falls to find the seeds.'],
+    ],
     name: 'Houses in the rain',
-    forks: [1810, 5380],
+    span: [1810, 5380],
     habitat: 9990,
     path: 'sky',
     steps: [
@@ -318,11 +362,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It carries the seeds of an entire forest between the floating islands.',
   },
   suns: {
+    echo: [
+      ['drift', 'Build speed, then coast to still your reflection.'],
+      ['dusk', 'Set Dusk to align the two suns.'],
+    ],
     name: 'Between sunsets',
-    forks: [13830, 16650],
+    span: [13830, 16650],
     habitat: 2510,
     path: 'channel',
-    opens: 'dusk',
     steps: [
       [-250, 'dusk', 'Find the red reflection at dusk.'],
       [320, 'boost', 'Ride the bright crest with Boost.'],
@@ -347,8 +394,12 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Its reflection turns a fraction of a second before it does.',
   },
   migration: {
+    echo: [
+      ['climb', 'Climb to meet the youngest calf.'],
+      ['drift', 'Release thrust while moving to join its slipstream.'],
+    ],
     name: 'The long flight',
-    forks: [9380, 12670],
+    span: [9380, 12670],
     habitat: 1760,
     path: 'sky',
     steps: [
@@ -373,11 +424,14 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Young calves learn their routes by flying in the wake of a larger shadow.',
   },
   dawn: {
+    echo: [
+      ['descend', 'Dive to find the keeper’s window.'],
+      ['dawn', 'Set Dawn to answer the first light.'],
+    ],
     name: 'All the way home',
-    forks: [1990, 4840],
+    span: [1990, 4840],
     habitat: 9810,
     path: 'sky',
-    opens: 'dawn',
     steps: [
       [-250, 'climb', 'Climb above the keeper’s window.'],
       [260, 'dawn', 'Answer the fleet at dawn.'],

@@ -1,3 +1,4 @@
+import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
 import { platformWeight, counterweights, deckHeight, terrain } from '@/systems/exploration/terrain';
@@ -14,7 +15,7 @@ const trim = [
 // world coordinates, so both rendering tiers agree at the bridge ends.
 export function viaduct(scene: Phaser.Scene, journey: Journey) {
   const { world } = journey.rover;
-  const [start, end] = journey.plan.forks;
+  const [start, end] = journey.plan.span;
   const width = end - start;
   // Fit the painted strip to the actual profile. Spend the pixels on
   // the rail and its supports, not empty sky above the tallest span.
@@ -86,12 +87,21 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         ctx.strokeStyle = colour;
         ctx.stroke(road);
       }
+      // Feather the rail into solid ground at both ends of the approach.
+      const join = ctx.createLinearGradient(0, 0, width, 0);
+      join.addColorStop(0, 'transparent');
+      join.addColorStop(120 / width, 'black');
+      join.addColorStop(1 - 120 / width, 'black');
+      join.addColorStop(1, 'transparent');
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = join;
+      ctx.fillRect(0, 0, width, height);
     }
   );
   const deck = scene.add.image(0, 0, key).setDepth(2.4).setOrigin(0);
   // Static road samples and the platform envelope are cached once. Only
   // the piston stroke changes every frame.
-  const lifts = journey.rover.movingDeck ? scene.add.graphics().setDepth(2.5) : undefined;
+  const lifts = world.event === 'clock' ? scene.add.graphics().setDepth(2.5) : undefined;
   const rails = lifts
     ? counterweights.map((offset) => {
         const x = journey.heart + offset;
@@ -103,8 +113,11 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       })
     : [];
   return (left: number, base: number, z: number, day: number) => {
-    if (lifts && (deck.visible || journey.onTrail)) lifts.clear();
-    if (lifts && journey.onTrail) {
+    // Use the nearest copy of the bridge when the camera straddles the date line.
+    left = start - offsetTo(left, start);
+    const visible = !journey.rover.pass && end >= left && start <= left + scene.scale.width / z;
+    if (lifts && (deck.visible || visible)) lifts.clear();
+    if (lifts && visible) {
       lifts.setPosition(-left * z, base).setScale(z);
       for (const rail of rails) {
         if (rail.x < left - 255 || rail.x > left + scene.scale.width / z + 255) continue;
@@ -127,7 +140,7 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         }
       }
     }
-    deck.setVisible(journey.onTrail);
+    deck.setVisible(visible);
     if (deck.visible)
       deck
         .setPosition((start - left) * z, base - top * z)

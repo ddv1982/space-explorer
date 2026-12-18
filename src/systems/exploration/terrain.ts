@@ -72,7 +72,7 @@ export function terrain(world: Surface, x: number) {
 // The viaduct eases into the main road at both ends. Physics and
 // the visible road sample the same raised profile.
 export function deckHeight(world: Surface, x: number) {
-  const [a, b] = trails[world.event].forks;
+  const [a, b] = trails[world.event].span;
   const u = Math.min(1, Math.max(0, Math.min(x - a, b - x) / 650));
   return u * u * (3 - 2 * u) * (88 + 12 * Math.sin((x - a) * 0.008));
 }
@@ -84,7 +84,7 @@ export function platformWeight(dx: number) {
   return t * t * (3 - 2 * t);
 }
 export function platformHeight(x: number, time: number, wheels?: number) {
-  const [a, b] = trails.clock.forks;
+  const [a, b] = trails.clock.span;
   const offset = x - (a + b) * 0.5;
   for (const centre of counterweights) {
     const distance = Math.abs(offset - centre);

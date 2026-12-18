@@ -155,7 +155,10 @@ test('clearing sector 2 explains the special guns once, with nothing to pick; se
   await expect(done).toBeFocused();
   await expect(done).toHaveCSS('outline-style', 'none');
   await expect(done).toHaveCSS('text-decoration-line', 'none');
-  expect(await done.evaluate((button) => getComputedStyle(button, '::before').borderTopWidth)).toBe('2px');
+  // Bright actions signal keyboard focus with a corner mark instead of a heavy dark edge.
+  expect(
+    await done.evaluate((button) => getComputedStyle(button, '::before').getPropertyValue('--focus-mark'))
+  ).toContain('linear-gradient');
   await expect(card).toContainText('LANCE');
   await expect(card).toContainText(isMobile ? 'Tap the swap key' : 'Press Q');
   await expect(card).not.toContainText(isMobile ? 'Press Q' : 'Tap the swap key');
@@ -633,11 +636,14 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       await expect(clock).toHaveText(/^Dusk/);
       await clock.press('Space');
       await expect(clock).toHaveText(/^Night/);
-      if (isMobile) await click('Side trail');
-      else await page.keyboard.press('x');
-      await expect(page.locator('.field__identity small')).toContainText('Veil of glass');
-      await click('Exit trail');
-      await expect(page.locator('.field__note')).toContainText('Main route');
+      await click('Pause');
+      await click('Clear bearing');
+      await expect(controls.last()).toContainText('Ride echo');
+      if (isMobile) await controls.last().click();
+      else await page.keyboard.press('e');
+      await expect(page.locator('.field__bearing')).toContainText('1/2');
+      await controls.last().click();
+      await expect(page.locator('.field__bearing')).toBeHidden();
       const right = page.getByRole('button', { name: 'Drive right' });
       const boost = page.getByRole('button', { name: 'Boost', exact: true });
       await page.keyboard.down('d');

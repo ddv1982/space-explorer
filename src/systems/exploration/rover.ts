@@ -1,3 +1,5 @@
+import type { HiddenPass } from './pass';
+import { trails } from '@/config/trails';
 import { vehicles, type Surface } from '@/config/surfaces';
 import { longitude, type cargo } from './survey';
 import { terrain, deckHeight, platformHeight } from './terrain';
@@ -19,7 +21,12 @@ export class Rover {
   get rotation() {
     return this.travel / 12.5;
   }
-  bridge = false;
+  pass?: HiddenPass;
+  private readonly deck?: [number, number];
+  get bridge() {
+    // Include both axles on the approach so the leading wheel meets the ramp.
+    return !!this.deck && !this.pass && this.x >= this.deck[0] - 64 && this.x <= this.deck[1] + 64;
+  }
   coasting = false;
   boosting = false;
   private braking = false;
@@ -59,10 +66,12 @@ export class Rover {
     return this.bridge && this.world.event === 'clock';
   }
   platform(x: number) {
-    return this.movingDeck ? platformHeight(x, this.liftTime, this.x) : 0;
+    return this.world.event === 'clock' ? platformHeight(x, this.liftTime, this.x) : 0;
   }
   surface(x: number) {
-    return terrain(this.world, x) + (this.bridge ? deckHeight(this.world, x) + this.platform(x) : 0);
+    const ground = terrain(this.world, x);
+    if (!this.deck || this.pass || x < this.deck[0] || x > this.deck[1]) return ground;
+    return ground + deckHeight(this.world, x) + this.platform(x);
   }
   impact = 0;
   private liftTime = 0;
@@ -111,6 +120,8 @@ export class Rover {
     public kit: ReturnType<typeof cargo>,
     readonly landing = 0
   ) {
+    const plan = trails[world.event];
+    if (plan.path === 'bridge') this.deck = plan.span;
     this.spec = vehicles[world.vehicle];
     this.relocate(landing);
   }

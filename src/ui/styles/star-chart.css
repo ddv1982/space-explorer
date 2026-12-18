@@ -21,7 +21,16 @@
   height: var(--orb);
   background: url('/assets/planets/chart.webp') 0 0 / 100% auto no-repeat;
   border-radius: 50%;
+  position: relative;
   box-shadow: 0 0 0 1px #bde8ff80;
+}
+/* A cool rim keeps eclipsed worlds legible, including in the gold launch control. */
+.chart-planet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 65% 70%, transparent 48%, #81bfff50 73%, #bbe9ffbd);
 }
 .star-chart [data-visited] span {
   box-shadow: 0 0 0 1px #7ceee2;

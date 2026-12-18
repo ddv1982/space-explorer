@@ -66,23 +66,23 @@ function flightShade(scene: Phaser.Scene) {
   const key = withCanvasTexture(scene, 'flight-shade', 512, 256, (g, w, h) => {
     const lateral = g.createLinearGradient(0, 0, w, 0);
     for (const [x, a] of [
-      [0, 0.24],
-      [0.16, 0.24],
-      [0.31, 0.52],
+      [0, 0.09],
+      [0.16, 0.09],
+      [0.31, 0.42],
       [0.43, 0.69],
       [0.57, 0.69],
-      [0.69, 0.52],
-      [0.84, 0.24],
-      [1, 0.24],
+      [0.69, 0.42],
+      [0.84, 0.09],
+      [1, 0.09],
     ])
       lateral.addColorStop(x, `rgba(1,6,20,${a})`);
     g.fillStyle = lateral;
     g.fillRect(0, 0, w, h);
     const v = g.createLinearGradient(0, 0, 0, h);
-    v.addColorStop(0, '#000410d0');
+    v.addColorStop(0, '#000410b0');
     v.addColorStop(0.24, '#00041000');
     v.addColorStop(0.64, '#00041008');
-    v.addColorStop(1, '#000410d8');
+    v.addColorStop(1, '#000410cb');
     g.fillStyle = v;
     g.fillRect(0, 0, w, h);
   });
@@ -148,6 +148,9 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   // Freeze the current composition when switched off. Re-enabling advances from that exact pose.
   let progress = getBackgroundMotion() === 'still' ? 0.49 : 0;
   let pose: ReturnType<typeof projectPassage>;
+  // The gold solar tiles already approach white. Preserve their surface detail.
+  const solar = SECTOR_PATHS[level - 1].weather.field === 'solar';
+  let lastContrast: ReturnType<typeof flightContrast.get> | undefined;
   let lastProgress = 0,
     lastWidth = 0,
     lastHeight = 0;
@@ -162,8 +165,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const w = Number(scene.scale.width),
       h = Number(scene.scale.height);
     const contrast = flightContrast.get();
-    shade.setAlpha(contrast === 'high' ? 1 : contrast === 'cinematic' ? 0.52 : 0.77);
-    if (!glide && w === lastWidth && h === lastHeight) return;
+    if (!glide && w === lastWidth && h === lastHeight && contrast === lastContrast) return;
+    lastContrast = contrast;
+    const high = contrast === 'high';
+    const vivid = contrast === 'cinematic';
+    shade.setAlpha(high ? 1 : vivid ? 0.52 : 0.7);
     lastWidth = w;
     lastHeight = h;
     const origin = -flightInset(scene.scale);
@@ -173,7 +179,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const opposite = origin + (left ? w : 0);
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
-    const exposure = Math.min(1, (0.9 + 0.1 * transit) * illumination);
+    const gain = high ? 0.85 : solar ? (vivid ? 1.05 : 0.98) : vivid ? 1.23 : 1.14;
+    const exposure = Math.min(1.05, (0.9 + 0.1 * transit) * illumination * gain);
     const tint = Phaser.Display.Color.GetColor(
       Math.round((216 - 139 * eclipse) * exposure),
       Math.round((224 - 159 * eclipse) * exposure),
@@ -199,7 +206,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     );
     const encounter = encounters(pose, p);
     storm = encounter.storm;
-    const glare = illuminate(x, y, d, (track === 'rings' ? 0.54 : 0.79) * illumination, eclipse);
+    const glare = illuminate(x, y, d, (track === 'rings' ? 0.54 : 0.79) * illumination * gain, eclipse);
     // Reflected light rises at periapsis, and falls back into shadow during an eclipse.
     baseStrength = (strength * (1 + 0.38 * transit) + encounter.boost) * illumination;
 
@@ -223,7 +230,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     sunrise
       .setPosition(sun.x, sun.y)
       .setDisplaySize(span * 0.29, span * 0.29)
-      .setAlpha((landmark === 'sun' ? 0.81 : 0.37) * (1 - eclipse) * glare);
+      .setAlpha((landmark === 'sun' ? 0.78 : 0.41) * (1 - eclipse) * glare);
     mist
       .setPosition(opposite + side * 0.12 * w, h * 0.41)
       .setDisplaySize(span * 1.57, span * 1.43)

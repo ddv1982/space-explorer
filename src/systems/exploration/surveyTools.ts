@@ -81,7 +81,7 @@ export class SurveyTools {
   }
   pulse() {
     this.sweep = 1;
-    if (this.close && !this.journey.onTrail) this.answer = true;
+    if (this.close) this.answer = true;
   }
   update(dt: number, hour: number) {
     const { rover, plan } = this.journey;
@@ -95,7 +95,6 @@ export class SurveyTools {
     if (
       flight &&
       ((flight.remaining -= dt) <= 0 ||
-        this.journey.onTrail ||
         this.pin !== flight.pin ||
         (flight.goal - rover.travel) * flight.direction <= 96)
     )
@@ -103,7 +102,7 @@ export class SurveyTools {
     this.sweep = Math.max(0, this.sweep - dt / 3);
     this.night = phase(hour) === 3;
     const speed = Math.abs(rover.speed);
-    const nearby = this.close && !this.journey.onTrail;
+    const nearby = this.close;
     this.calm = nearby && speed < 10 ? this.calm + dt : 0;
     if (!nearby) {
       this.matchingSeconds = 0;

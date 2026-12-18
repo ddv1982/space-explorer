@@ -84,7 +84,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       if (now < next) return;
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
-      const pass = light.inside || journey.onTrail;
+      const pass = light.inside || (journey.inWonder && journey.plan.path === 'cave');
       if (pass && !sheltered) weather.shelter();
       sheltered = pass;
       motor.update();

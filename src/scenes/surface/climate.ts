@@ -79,7 +79,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const { time, detail, storm: power, flash, cyclone, eyeX, eyeY, turn } = light;
     const active = power > 0.001;
     cloud.setVisible(active);
-    if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.4 + 0.3 * (1 - arrival)));
+    if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.22 + 0.38 * (1 - arrival)));
     const cx = w * light.strikeX;
     const cy = h * Phaser.Math.Linear(0.27, eyeY, cyclone);
     const strike = flash > 0.16;

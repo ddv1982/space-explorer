@@ -15,7 +15,7 @@ export const sights: Record<Surface['event'], [Sight, Sight, Sight]> = {
     [14100, 3, 'Ice chute', 'Slip through the crack left in the shelf.'],
   ],
   embers: [
-    [2250, 2, 'Crater fire', 'Frame the falling embers against the eclipse.'],
+    [2250, 2, 'Crater fire', 'Frame the falling embers against the ash plume.'],
     [10400, 3, 'Basalt veins', 'Release the coolant. The brightest channels crust over.'],
     [12700, 0, 'Kiln road', 'A hollow lava tube leads under the caldera.'],
   ],
@@ -51,7 +51,7 @@ export const sights: Record<Surface['event'], [Sight, Sight, Sight]> = {
   ],
   gravity: [
     [1350, 3, 'The suspended sea', 'Catch the debris moving against the stars.'],
-    [9800, 1, 'Keel stone', 'Balance the field. The floating rocks settle into orbit.'],
+    [8040, 1, 'Keel stone', 'Balance the field. The floating rocks settle into orbit.'],
     [12700, 2, 'Inverted arch', 'Dust falling upwards reveals the path.'],
   ],
   garden: [

@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [30.1.0] - 2026-12-18
+
+### Radiance
+
+- Drive or fly one continuous loop on each planet. Hidden wonders unfold along the way. Pass by freely, turn back or pin the next step. The former side route buttons and X shortcut are retired.
+- Choose Ride echo at landing to uncover a local secret through two moves. Mineral seams reflect their material. Journal entries for wonders, restorations and secrets show the planet’s scenery. Existing records, rewards and unlocks carry over.
+- Restore colour and reflected light in flight. Cinematic, Balanced and High tune sunlight and planet exposure alongside the flight lane. Keep Solenne’s sunlit tiles in check.
+- See more of the landscape through waterfalls, dust and storms. Regional changes travel from sky to foreground, with gentler highlights and finer cliff textures.
+- Clear the eclipse behind Cinderreach’s volcano. Sharpen the buried wreck on Bastion Fall and the large creatures on Mira Shoal, Korra Vale and Nacre.
+- Use matching cut-corner buttons across flight and exploration. Keyboard focus on Continue and New Run brightens the gold and marks the corner. Touch targets and hold timing stay the same.
+
 ## [30.0.0] - 2026-12-18
 
 ### Clear Skies

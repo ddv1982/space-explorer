@@ -2,16 +2,15 @@ import Phaser from 'phaser';
 import { regionAt, offsetTo } from '@/systems/exploration/survey';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { terrain } from '@/systems/exploration/terrain';
 import { phase } from '@/systems/exploration/fieldTrip';
 import type { Light } from './light';
 
 // Only one of the three sites can be within a camera span. Position its
-// light from the terrain, keeping the skyline clear of floating UI.
+// light on the driving surface, keeping the skyline clear of floating UI.
 export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
   const { rover } = tools.journey;
   const { sights } = tools;
-  const heights = sights.places.map(([x]) => terrain(rover.world, x));
+  const heights = sights.places.map(([x]) => rover.surface(x));
   const pool = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const shards = Array.from({ length: 7 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4)

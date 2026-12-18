@@ -75,7 +75,6 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
   let previousTime = 0;
   let underpass: ReturnType<typeof tireTracks> | undefined;
-  let trailTracks: ReturnType<typeof tireTracks> | undefined;
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
   const reflection =
     world.vehicle !== 'Skimming'
@@ -236,14 +235,12 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(alpha);
     if (tracks) {
       if (lighting.inside) underpass ??= tireTracks(scene, rover);
-      if (branch) trailTracks ??= tireTracks(scene, rover);
       const grounded =
         !pose.pickup && (deploying ? distance > rampEnd : y - floor < 7) && !inverted && !rover.movingDeck;
       const erosion = ((time - previousTime) * lighting.storm) / 55;
       previousTime = time;
-      tracks(left, base, z, grounded, !lighting.inside && !branch, erosion, x - deploying);
+      tracks(left, base, z, grounded, !lighting.inside && !inverted, erosion, x - deploying);
       underpass?.(left, base, z, grounded, lighting.inside, 0);
-      trailTracks?.(left, base, z, grounded, !!branch && !inverted, erosion);
     }
     forecast?.draw(left, base, z, deploy);
     const amount = Math.max(cruise * (1 - altitude), rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;

@@ -84,16 +84,6 @@
   padding: 0;
   letter-spacing: 0.035em;
 }
-.ui-tier__options .ui-btn:not(:focus-visible)::before {
-  display: none;
-}
-.ui-tier__options .ui-btn[aria-pressed='true'] {
-  --fill: #175061;
-  color: var(--selected-edge);
-}
-.ui-tier__options .ui-btn:focus-visible::before {
-  --edge: var(--t-gold);
-}
 
 .ui-sliders {
   display: flex;

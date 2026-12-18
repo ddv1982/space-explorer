@@ -1,7 +1,7 @@
 .field {
   pointer-events: auto;
   touch-action: none;
-  --pad: clamp(15px, 3cqmin, 36px);
+  --pad: var(--panel-inset);
   --glass: linear-gradient(115deg, #051326f5, #061728d9);
   font-size: 16px;
   line-height: 1.28;
@@ -45,7 +45,6 @@
 }
 .field__top,
 .field__bottom,
-.field__course,
 .field__drive,
 .field__tones,
 .atlas header,

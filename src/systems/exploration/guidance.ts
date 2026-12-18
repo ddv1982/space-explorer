@@ -3,9 +3,8 @@ import type { SurveyTools } from './surveyTools';
 import { hints, encounters } from '@/config/fieldGuide';
 import { navigate, title } from './journal';
 import { flags, site, journalGoals, type Site } from '@/config/discoveries';
-import { hours, hourForPhase, type FieldTripState } from './fieldTrip';
+import type { FieldTripState } from './fieldTrip';
 import type { Journey } from './journey';
-import type { HiddenPass } from './pass';
 import { offsetTo, target } from './survey';
 
 // The main road is continuous. Only a mineral seam requires contact.
@@ -21,9 +20,8 @@ const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.ro
 
 export type Guidance = { label: string; hold?: boolean; hint: string; distance?: number; guideDistance?: number } & (
   | NonNullable<ReturnType<SurveyTools['sights']['cue']>>
-  | { action: 'clock'; hour: number }
   | {
-      action: 'hint' | 'enter' | 'study' | 'board' | 'exit' | 'listen' | 'pass';
+      action: 'echo' | 'hint' | 'study' | 'board' | 'exit' | 'listen' | 'pass';
     }
 );
 
@@ -35,7 +33,6 @@ interface GuideContext {
   mask: number;
   trip: FieldTripState;
   hour: number;
-  pass?: HiddenPass;
   journal?: number;
   sweeping?: boolean;
   tools?: SurveyTools;
@@ -46,42 +43,17 @@ export function guidance({
   mask,
   hour,
   trip,
-  pass,
   journal = mask,
   sweeping = false,
   tools,
 }: GuideContext): Guidance {
   const { rover, plan } = j;
-  const { x, world } = rover;
+  const { x, world, pass } = rover;
   if (pass)
     return { action: 'exit', label: 'Exit', hint: 'Hidden pass  ' + bearing(pass.remaining(x) * pass.direction) };
-  if (j.onTrail) {
-    if (j.completed && trip.progress === 1 && j.inRange) return { action: 'pass', label: 'Pass', hint: hints.junction };
-    if (j.completed) return { action: 'exit', label: 'Rejoin', hint: hints.rejoin };
-    const step = j.stepsDone + 1 + '/' + plan.steps.length + ' · ';
-    return {
-      action: j.canListen ? 'listen' : 'hint',
-      label: j.canListen ? 'Answer' : 'Scan',
-      hold: j.current[1] === 'sweep' && j.inRange,
-      hint: step + j.current[2] + '  ' + (j.inRange ? '· In range' : bearing(j.goal - x)),
-      distance: j.goal - x,
-    };
-  }
+  if (!sweeping && j.riding) return { action: 'echo', label: 'End echo', hint: j.echoHint };
   if (j.canBoard)
     return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: 'Landing site · Return to orbit' };
-  const entrance = j.fork;
-  if (entrance >= 0) {
-    if (!j.open(hour, journal)) {
-      const index = hours.findIndex((time) => time.toLowerCase() === plan.opens);
-      return {
-        action: 'clock',
-        hour: hourForPhase(index),
-        label: 'Set ' + plan.opens,
-        hint: plan.name + ' · Trail opens at ' + plan.opens,
-      };
-    }
-    return { action: 'enter', label: 'Enter trail', hint: 'Side trail · ' + plan.name + (entrance ? ' ◀' : ' ▶') };
-  }
   const animal = offsetTo(x, j.habitat);
   if (Math.abs(animal) < 185 && !(sweeping && mask & flags.wildlife)) {
     if (tools && !(mask & flags.wildlife) && !tools.friendly)
@@ -92,6 +64,27 @@ export function guidance({
     return { action: 'pass', label: 'Pass', hint: trip.plan.name + ' · Take the hidden pass' };
   const sight = tools?.sights.cue(x, hour);
   if (sight) return sight;
+  // A missed first cue fades behind a passing pilot. A pin or a started
+  // sequence keeps the next step visible, including intentional reversals.
+  const exploring = !(mask & flags.wonder) && tools?.pin === undefined && tools?.sights.tracked === undefined;
+  const invited = exploring && (j.stepsDone > 0 || j.inRange || (j.goal - x) * rover.direction > 0);
+  if (j.inWonder && !j.completed && !j.riding && (tools?.pin === site.wonder || invited)) {
+    return {
+      action: j.canListen ? 'listen' : 'hint',
+      label: j.canListen ? 'Answer' : 'Scan',
+      hold: j.current[1] === 'sweep' && j.inRange,
+      hint:
+        j.stepsDone +
+        1 +
+        '/' +
+        plan.steps.length +
+        ' · ' +
+        j.current[2] +
+        '  ' +
+        (j.inRange ? '· In range' : bearing(j.goal - x)),
+      distance: j.goal - x,
+    };
+  }
   for (const id of [site.station, site.secret]) {
     if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < 430)
       return { action: 'hint', label: 'Guide', hint: title(world, id) + hints.coast };
@@ -109,10 +102,9 @@ export function guidance({
   }
 
   const next = target(points, x, mask);
-  const fork = Math.min(Math.abs(offsetTo(x, plan.forks[0])), Math.abs(offsetTo(x, plan.forks[1])));
   const entry =
     tools?.pin ??
-    (!(mask & flags.wonder) && (fork < 445 || next < 0)
+    (!(mask & flags.wonder) && (Math.abs(offsetTo(x, j.goal)) < 445 || next < 0)
       ? site.wonder
       : !(mask & flags.wildlife) && (Math.abs(animal) < 395 || next < 0)
         ? site.wildlife
@@ -141,5 +133,21 @@ export function guidance({
   // A studied species can lead a sweep toward the same destination as
   // the bearing. Circuit and boarding advice are not directions to follow.
   const guideDistance = !landing && (journal & flags.wildlife) !== 0 ? distance : 0;
+  // The echo is an alternative way to hear the secret. Preserve its
+  // physical bearing for pilots who prefer to follow their animal guide.
+  if (
+    j.atLaunch &&
+    !(mask & flags.secret) &&
+    tools &&
+    (tools.pin === undefined || tools.pin === site.secret) &&
+    !sweeping
+  )
+    return {
+      action: 'echo',
+      label: 'Ride echo',
+      hint: tools.pin === site.secret ? hint : hints.ride,
+      distance,
+      guideDistance,
+    };
   return { action: 'hint', label: 'Guide', hint, distance, guideDistance };
 }

@@ -126,6 +126,7 @@
   gap: 10px;
   padding-inline: 6px;
   --edge: #ffdf9a;
+  --cut: 10px;
   --fill: linear-gradient(110deg, #ffdf96, #ffa54e);
   --sheen: 0;
   --fs: calc(var(--launch-h) * 0.36);
@@ -217,5 +218,10 @@
 }
 
 .menu__launch .ui-btn:focus-visible {
-  filter: drop-shadow(0 0 5px #ffae525c);
+  --fill: linear-gradient(108deg, #fff1bc, #ffc060 70%, #ffb25f);
+  filter: drop-shadow(0 0 7px #ffb13b60);
+}
+.menu__launch .ui-btn:focus-visible::before {
+  --edge: #fff0ba;
+  --mark: #874316;
 }
