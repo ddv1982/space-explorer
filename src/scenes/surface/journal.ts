@@ -41,12 +41,12 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const map = h('canvas', { 'aria-label': 'Route around ' + name });
   const details = h('section', { className: 'folio__detail', 'aria-live': 'polite' });
   const list = h('div', { className: 'folio__list' });
-  const tabs = h('div', { className: 'ui-tabs folio__tabs', 'aria-label': 'Discovery categories', role: 'group' });
+  const tabs = h('div', { className: 'ui-tabs folio__tabs', 'aria-label': hints.categories, role: 'group' });
   const notes = h('div', { className: 'folio__notes' });
   const view = h('div', { className: 'folio__body' }, list, details);
   const panorama = h('div', { className: 'folio__map' }, map);
   const nav = h('p', { className: 'folio__legend' });
-  const dialog = h('dialog', { className: 'ui-panel folio', 'aria-label': 'Explorer’s Journal' });
+  const dialog = h('dialog', { className: 'ui-panel folio', 'aria-label': hints.journal });
   let playAfterClose = false;
   const hull = visit?.hull ?? getSelectedShipHull();
   function destroy() {
@@ -74,7 +74,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const album = recordedSights(level);
   const photoPage = h('div', { className: 'folio__photo', hidden: true });
   const shot = photo(level);
-  if (shot) photoPage.append(h('img', { src: shot, alt: 'Your photograph of ' + name, decoding: 'async' }));
+  if (shot) photoPage.append(h('img', { src: shot, alt: hints.photoOf + name, decoding: 'async' }));
   const places = sights[world.event];
   const sightMarkers = places.map(([at], id) => ({ at, id }));
   const markers = routeMarkers(context).filter(
@@ -101,7 +101,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       station: points[site.station],
     });
   const observer = new ResizeObserver(drawMap);
-  const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));
+  const subtitle = h('small', {}, hints.heading + String(level).padStart(2, '0'));
   const header = h('header', {}, h('div', {}, subtitle, h('h1', {}, name)), key('Close', dismiss));
   const footer = h('footer', {}, h('span', {}, touchControls() ? hints.sweep : hints.keys));
   if (visit) {
@@ -118,7 +118,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   if (atlas.chapters[level - 1].complete && replay)
     footer.append(
-      key('Replay finale', () => {
+      key(hints.finale, () => {
         playAfterClose = true;
         dismiss();
       })
@@ -147,7 +147,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
             (id) => {
               select(id);
               scroll.scrollTop = 0;
-              (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
+              focusSelected(list);
             },
             showSight
           )
@@ -201,7 +201,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     }
     rows.forEach((n, i) => list.children[i].setAttribute('aria-pressed', String(n === id)));
     const action = key(
-      tracked ? 'Clear bearing' : 'Set bearing',
+      tracked ? hints.clearPin : hints.setPin,
       () => {
         if (visit) visit.tools.sights.tracked = undefined;
         pin(level, tracked ? undefined : id);
@@ -211,7 +211,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     );
     let status = known ? 'RECOVERED' : 'FIELD CLUE';
     const repeat = visit && known && !(visit.mask & (1 << id));
-    if (repeat) status += ' · Available this run';
+    if (repeat) status += hints.available;
     const replaying = tracked && id === site.wonder && j && !j.completed;
     const hint = clue(id, context);
     details.replaceChildren(
@@ -236,7 +236,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     view.hidden = true;
     markTab(groups.length);
     const total = atlas.completed;
-    const rewards = h('div', {}, h('h2', {}, 'Worlds remembered'));
+    const rewards = h('div', {}, h('h2', {}, hints.worlds));
     for (const [needed, reward] of milestones)
       rewards.append(h('p', {}, (total >= needed ? '✓ ' : needed + ' worlds · ') + reward));
     const records = h('div', {}, h('h2', {}, 'Kestrel · ' + total + '/' + atlas.all.length + ' fragments'));
@@ -250,7 +250,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (total >= journalGoals.recording) {
       const line = h('p', {}, story.script.trailArchive[1]);
       records.firstElementChild!.after(
-        key('Lost recording', () => {
+        key(hints.lost, () => {
           line.hidden = false;
           if (radioSetting.get() === 'full') audioManager.speech.play('trailArchive');
         }),
@@ -260,7 +260,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     }
     if (total >= journalGoals.coordinates)
       records.append(h('p', {}, total === atlas.all.length ? hints.ready : hints.solenne));
-    const back = key('Back to journey', () => returnTo(site.circuit));
+    const back = key(hints.back, () => returnTo(site.circuit));
     rewards.prepend(back);
     notes.replaceChildren(rewards, records);
     back.focus();
@@ -290,7 +290,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       Math.round(Math.abs(d) / 10) +
       ' m ' +
       (d < 0 ? 'west' : 'east') +
-      (j ? '' : ' of first landing');
+      (j ? '' : hints.first);
     markTab(1);
     notes.hidden = true;
     view.hidden = false;
@@ -305,7 +305,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       )
     );
     list.append(
-      key(letterScroll === undefined ? 'Back to landscapes' : 'Back to Memories', () => {
+      key(letterScroll === undefined ? hints.landscapes : hints.memories, () => {
         if (letterScroll === undefined) {
           select(current);
           (list.lastElementChild as HTMLElement).focus();
@@ -326,7 +326,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
         h('p', {}, i === 2 ? hints.listen : hints.sight),
         visit &&
           key(
-            following ? 'Clear bearing' : 'Track sight',
+            following ? hints.clearPin : 'Track sight',
             () => {
               pin(level);
               visit.tools.sights.tracked = following ? undefined : (i as Region);
@@ -372,9 +372,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   else if (pinned(level) !== undefined) select(current);
   else page(true);
   dialog.showModal();
-  ((albumPage.hidden ? list : tabs).querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({
-    preventScroll: true,
-  });
+  function focusSelected(parent: HTMLElement) {
+    parent.querySelector<HTMLButtonElement>('[aria-pressed=true]')!.focus({ preventScroll: true });
+  }
+  focusSelected(albumPage.hidden ? list : tabs);
   observer.observe(map);
   return destroy;
 }

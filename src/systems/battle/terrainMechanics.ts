@@ -74,6 +74,7 @@ function updateBeltField(
       if (state.ride > 0) drawShieldCharge(ink, player.x, player.y - 36, state.ride / 700);
       if (state.ride >= 700) {
         state.ride = -Infinity;
+        s.landscape.reflectSite?.(player.x, player.y, obj.rotation);
         createShipLabel(scene, obj.x, obj.y, grantBattleShield(s) ? 'SHIELD +1' : 'SHIELD FULL', '#8afada');
       }
     }
@@ -130,7 +131,10 @@ function updateDestructibleStructure(
     state.hp -= s.player.damage;
     if (state.hp > 0) continue;
     s.effectsManager.createExplosion(x, y, 1.3);
-    if (s.campaign && kind === 'ruin') s.director.mark('wrecks');
+    if (kind === 'ruin') {
+      s.landscape.reflectSite?.(x, y, obj.rotation);
+      if (s.campaign) s.director.mark('wrecks');
+    }
     s.scoreManager.addScore(150);
     s.effectsManager.createScorePopup(x, y, 150);
     for (const ship of ships) if (ship.active && near(ship, obj, 190)) damageEnemy(s, ship, 10);
@@ -200,6 +204,7 @@ function updateCoverHazard(
       effectsManager.createShieldImpact(x, y);
       if (!state.absorbed && kind === 'ice') createShipLabel(scene, x, y, 'ICE COVER', '#9bfaff', 1500);
       state.absorbed += intercepted;
+      if (kind === 'wreck') s.landscape.reflectSite?.(x, y, obj.rotation);
     }
     if (s.campaign && state.absorbed >= 3 && (state.detonation || state.elapsed < 8300)) {
       if (!state.detonation) {
@@ -222,6 +227,7 @@ function updateCoverHazard(
     if (inside) state.velocity = 285;
     state.push += state.velocity * dt * 0.001;
     state.velocity *= Math.exp(-dt * 0.00085);
+    if (state.velocity > 70) s.landscape.reflectSite?.(x, y, obj.rotation, state.push);
     if (state.push > 30)
       for (const ship of ships)
         if (ship.active && near(ship, obj, r)) {

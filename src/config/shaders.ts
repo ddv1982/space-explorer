@@ -1,3 +1,4 @@
+import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
 import { RING } from './planetSelectors.ts';
 
@@ -50,6 +51,7 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
 
 // One bounded quad over the surface, below the near rings. The same program also
 // renders distant atmospheres without sampling the regional sheet.
+const light = (hue: number) => `vec3(${hue >> 16}.,${(hue >> 8) & 255}.,${hue & 255}.)/255.`;
 const atmosphere = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -61,9 +63,9 @@ uniform sampler2D uWind;
 uniform sampler2D uRegion;
 uniform vec4 uSun;     // unit light vector, cloudiness
 uniform vec4 uRing;    // plane normal, incidence
-uniform vec4 uWorld;   // mirror, exposure, field type, latitude tilt
+uniform vec4 uWorld;   // mirror, exposure, field type, signal strength
 uniform vec4 uTime;    // wind, cyclone rotation, intensity, regional emission
-uniform vec3 uCue; // sector, lead time or blade phase, bearing
+uniform vec4 uCue; // sector, lead time or blade phase, bearing, site response
 uniform vec4 uCell;    // terrain swell, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
@@ -119,7 +121,24 @@ void main(){
    float shadow=smoothstep(.44,.8,shade)*.43*uSun.w*edge*day;
    float alpha=cover+haze*(1.-cover);
    vec3 snow=uAir.rgb*(.06+day*(.8+.45*(deck.r-shade)+.22*high.r));
+   // Reuse the cloud shadow to separate thick blue interiors from
+   // thin sunlit edges. Preserve portraits and the Mira and Omega skies.
+   if(uTint.w>0. && uCue.x>0. && uCue.x!=2. && uCue.x!=10.){
+     float thickness=smoothstep(.48,.98,density+.18*shade);
+     float silver=(1.-thickness)*max(0.,deck.r-shade)*day;
+     snow=mix(snow,snow*vec3(.69,.8,.93),thickness*(1.-.6*day));
+     snow+=silver*vec3(.5,.4,.22);
+   }
    layer=vec4(snow*alpha,alpha+shadow*(1.-alpha));
+   // The reflection follows a high cloud contour inside the limb.
+   // The only rideable belt is the separate foreground object.
+   if(uTint.w>0. && uCue.x==1.){
+     float fold=abs(q.y-.29+.19*q.x*q.x+.062*curl.g+.038*sin(12.*q.x));
+     float shape=1.-smoothstep(.0,.038,fold);
+     float front=1.-smoothstep(.0,.26,abs(q.x+.86-1.08*(1.-uCue.w)));
+     float swell=.26+.36*uWorld.w+.27*uCell.x+1.6*front*uCue.w;
+     layer.rgb+=uTint.rgb*swell*(shape+.26*exp(-fold*10.))*(.21*edge+alpha)*(1.-smoothstep(-.24,.15,q.x));
+   }
  }
  // Tangent frame at the centre of a weather system. Differential rotation
  // winds the eyewall faster than the outer rain bands.
@@ -140,6 +159,7 @@ void main(){
      vec4 glow=texture2D(uRegion,vec2(.5+.5*tile.x,tile.y));
      float a=(1.-smoothstep(.84,1.,radius))*uTint.w*uTime.z;
      if(field!=4.)a*=edge;
+     if(uCue.x==6.)a*=1.-uCue.w*.73;
      bool luminous=field>=2.;
      vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
      // A hint of the approaching terrain travels through the weather
@@ -173,6 +193,22 @@ void main(){
        colour+=uCell.x*uTint.rgb*(.12+.96*light)*(.31*base.rgb+glow.rgb);
      }
      layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
+   }
+ }
+ // The final dust clears around an asymmetric pair of windows.
+ // Scale in projected planet radii and mirror with the painted scar.
+ if(uTint.w>0. && uCue.w>0.){
+   if(uCue.x==6.){
+     vec2 b=p+vec2(.72,.12);
+     float big=length(b*vec2(.67,1.));
+     float small=length((b-vec2(.09,-.025))*vec2(.78,1.));
+     float lamps=1.-smoothstep(.0,.031,big)+.86*(1.-smoothstep(.0,.019,small));
+     float haze=exp(-19.*big)+.61*exp(-26.*small);
+     layer.rgb+=${light(signals.beacon.hue)}*edge*uCue.w*(.76+.65*uWorld.w)*(lamps+.31*haze);
+   }else if(uCue.x==11.){
+     // A flash from below, through the ochre dust, after a ruin breaks.
+     vec2 b=(p+vec2(.57,.3))*vec2(1.,4.);
+     layer.rgb+=${light(signals.garden.hue)}*edge*uCue.w*.39*(1.-smoothstep(.0,.43,length(b)));
    }
  }
  // Discharges light only the cloud underneath them. A different ridge is

@@ -1,3 +1,4 @@
+import { signals, type Signal } from './recognition.ts';
 import type { Surface } from './surfaces';
 
 type TrailAction =
@@ -19,6 +20,7 @@ type EchoMove = [
   clue: string,
 ];
 export type Trail = {
+  signal?: Signal;
   arrival: string;
   reveal: [action: TrailAction | 'cruise', invitation: string];
   echo: [EchoMove, EchoMove];
@@ -44,6 +46,7 @@ export type Trail = {
 
 export const trails: Record<Surface['event'], Trail> = {
   shoal: {
+    signal: signals.shoal,
     arrival: 'Follow the swallows through the falls. Stop at the lamp to hear the ferryman.',
     reveal: ['drift', 'Coast over the singing sand'],
     echo: [
@@ -208,6 +211,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'A parent dims its light to let the smallest hatchling lead.',
   },
   beacon: {
+    signal: signals.beacon,
     arrival: 'Ride the moving dune. Brake to hold it still and see what the wind uncovers.',
     reveal: ['dusk', 'Set Dusk for the roll call'],
     echo: [
@@ -365,6 +369,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It dives up into the stone and falls back into the sky.',
   },
   garden: {
+    signal: signals.garden,
     arrival: 'Ride the spray up the falls. Dive through the quiet centre to find the orchard roots.',
     reveal: ['climb', 'Climb above the orchard'],
     echo: [

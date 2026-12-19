@@ -1,3 +1,5 @@
+import { signalLight } from '@/systems/flight/signal';
+import { ease } from '@/systems/flight/passage';
 import { terrain } from '@/systems/exploration/terrain';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import type Phaser from 'phaser';
@@ -18,13 +20,7 @@ function coaches(scene: Phaser.Scene) {
     for (let i = 0; i < 6; i++) {
       const x = 106 * i;
       ctx.fillStyle = side;
-      ctx.beginPath();
-      ctx.moveTo(x, 30);
-      ctx.lineTo(x + 5, 7);
-      ctx.lineTo(x + 83, 7);
-      ctx.lineTo(x + 101, i === 5 ? 25 : 10);
-      ctx.lineTo(x + 101, 30);
-      ctx.fill();
+      ctx.fill(new Path2D(`M${x} 30l5-23h78l18 ${i === 5 ? 18 : 3}V30Z`));
       ctx.fillStyle = '#191626';
       ctx.fillRect(x + 11, 30, 74, 8);
       ctx.fillStyle = '#f9c881';
@@ -35,12 +31,20 @@ function coaches(scene: Phaser.Scene) {
 }
 
 export function crossings(scene: Phaser.Scene, journey: Journey) {
-  const { rover, heart } = journey;
+  const {
+    rover,
+    heart,
+    ferry,
+    cycleMs: cycle,
+    plan: { signal },
+  } = journey;
   const { event } = rover.world;
   const clock = event === 'clock';
-  const train = clock || event === 'beacon';
-  const cabin = event === 'shoal' || event === 'suns' || event === 'beacon';
-  if (!train && !cabin) return;
+  const station = event === 'beacon';
+  const tower = event === 'shoal';
+  const dome = event === 'suns';
+  const train = clock || station;
+  if (!train && !dome && !tower) return;
   const cars = train ? coaches(scene) : undefined;
   const rail = train
     ? scene.add
@@ -58,11 +62,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
             ctx.fillRect(59, 0, 10, 256);
             ctx.strokeStyle = shade;
             ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(6, 5);
-            ctx.lineTo(64, 58);
-            ctx.lineTo(122, 5);
-            ctx.stroke();
+            ctx.stroke(new Path2D('M6 5L64 58 122 5'));
             ctx.fillStyle = '#ffb767';
             ctx.fillRect(0, 1, 128, 1);
             ctx.fillRect(59, 8, 2, 68);
@@ -71,39 +71,72 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
         .setOrigin(0.5, 0)
         .setDepth(-0.6)
     : undefined;
-  const dome = event === 'suns';
-  const ferry = event === 'shoal';
-  const house = cabin
-    ? scene.add
-        .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : ferry ? 0 : 1)
-        .setDepth(-1)
-        .setOrigin(0.5, 0.88)
-    : undefined;
-  const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(-0.4).setTint(0xffbf65).setBlendMode(1);
+  const building = () =>
+    scene.add
+      .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : tower ? 0 : 1)
+      .setDepth(-1)
+      .setTint(dome ? 0xaaa1dd : 0xdfb394)
+      .setOrigin(0.5, 0.88);
+  function lamp() {
+    const glow = scene.add
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+      .setDepth(-0.4)
+      .setTint(station ? signal!.hue : 0xffbf65)
+      .setBlendMode(1);
+    return (x: number, y: number, width: number, height: number, alpha: number) =>
+      glow.setPosition(x, y).setDisplaySize(width, height).setAlpha(alpha);
+  }
+  const house = !clock && building();
+  const far = station && ferry === 'safe' && building();
+  const glow = lamp(),
+    door = station && lamp(),
+    answer = far && lamp();
   // Keep the far track above the moving deck or the highest dune.
   const railY = clock ? rover.surface(heart) + 70 : terrain(rover.world, heart) + 158;
-  const pier = dome ? heart + 430 : journey.stepX(1);
+  const pier = dome ? heart + 430 : heart;
   const sill = terrain(rover.world, pier);
   return (left: number, base: number, z: number, sky: Light, power: number, awake: boolean) => {
     const { width: w } = scene.scale;
     const { response } = rover.wonder;
     const t = sky.time;
-    const opening = ferry ? 1 - response * 0.28 : response;
+    const { atLamp, lampMs } = journey;
+    const opening = tower ? 1 - response * 0.28 : response;
     const strength = power * Math.max(awake ? 0.68 : 0, 0.16 + 0.84 * opening);
     const y = base - (railY + (clock ? 55 * opening : 0)) * z;
     if (house) {
       const px = (pier - left) * z;
       const foot = train ? y + 14 * z : base - (sill - (dome ? 30 : 12)) * z;
       const size = (dome ? 180 : train ? 146 : 174) * z;
+      const age = t ? lampMs : 0;
+      const held = station && ferry === 'missing' && atLamp ? (t ? ease((age - cycle * 0.5) / 650) : 1) : 0;
+      const pulse = signal && atLamp && (!tower || age < cycle) ? signalLight(signal, age) : 0;
+      const lit = strength * (dome ? 0.86 : 0.18 + 0.82 * Math.max(pulse, held));
       house
         .setPosition(px, foot)
-        .setDisplaySize(size, size)
-        .setTint(dome ? 0xaaa1dd : 0xdfb394)
-        .setAlpha(strength * 0.79);
-      glow
-        .setPosition(px, foot - size * (ferry ? 0.65 : 0.29))
-        .setDisplaySize(size * (ferry && awake ? 1.24 : 0.7), size * 0.39)
-        .setAlpha(strength * 0.86);
+        .setScale(size / 320)
+        .setAlpha(strength * 0.87);
+      // The glass is left of the door. Keep both panes readable in Still.
+      glow(
+        px - (train ? 42 * z : 0),
+        foot - size * (tower ? 0.65 : dome ? 0.29 : 0.23),
+        size * (train ? 0.47 : 0.74),
+        size * 0.35,
+        lit
+      );
+      if (door) door(px + 21 * z, foot - 42 * z, 36 * z, 22 * z, lit * (1 - held));
+      if (far && answer) {
+        far
+          .setPosition(px + 143 * z, y + 9 * z)
+          .setScale(z * 0.27)
+          .setAlpha(strength * 0.67);
+        answer(
+          px + 118 * z,
+          y - 11 * z,
+          45 * z,
+          32 * z,
+          atLamp ? strength * signalLight(signal!, age ? age + cycle * 0.5 : 0) : 0
+        );
+      }
     }
     if (rail && cars) {
       const head = t ? ((t * 0.075) % 1) * (w + 380 * z) - 30 * z : w * 0.7;
@@ -117,11 +150,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
         .setScale(z)
         .setAlpha(clock ? power * 0.46 : strength * 0.62);
       rail.tilePositionX = left;
-      if (!house)
-        glow
-          .setPosition(head - 4 * z, y - 1 * z)
-          .setDisplaySize(78 * z, 20 * z)
-          .setAlpha(strength);
+      if (!house) glow(head - 4 * z, y - z, 78 * z, 20 * z, strength);
     }
   };
 }

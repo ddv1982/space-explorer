@@ -8,19 +8,14 @@ import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import { dimCombat } from '@/config/visualQuality';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { flightMoon } from '../planetIntermission/planetPortraits';
 import { createEncounters } from './orbitalEncounters';
-import { createPlanet, createSunlight } from '../shared/orbit';
-
-// A small amount of local skylight reaches the shadow side of distant hulls.
-export function reflect(base: number, light: number, amount: number) {
-  const channel = (shift: number) =>
-    Math.round(((base >> shift) & 255) * (1 - amount) + ((light >> shift) & 255) * amount);
-  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
-}
+import { createPlanet, createSunlight, expose, glint } from '../shared/orbit';
+import { mixColor } from '@/utils/colorUtils';
+import { prefersReducedMotion } from '@/utils/device';
 
 // Depth increases towards the pilot. Only the two outer strips receive near-field objects.
 function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boolean, light: number) {
@@ -31,23 +26,34 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
     sprite.setLighting(false);
     return { sprite, near, side: i % 2 ? 1 : -1, start: random(), lane: random(), angle: random() * Math.PI * 2 };
   });
-  return (p: number, w: number, h: number, span: number, eclipse: number, origin: number) => {
+  return (
+    p: number,
+    w: number,
+    h: number,
+    span: number,
+    eclipse: number,
+    origin: number,
+    bearing: number,
+    visibility: number
+  ) => {
     for (const { sprite, near, side, start, lane, angle } of rocks) {
-      const t = (start + p * (near ? 1.38 : 0.85)) % 1;
+      // A single ribbon crossing the two outer strips. The omitted middle
+      // frames the physical hull, even on a phone. Keep its axis on the
+      // bearing of this pass while the near edge overtakes the far end.
+      const offset = bearing ? 0.21 + start * 0.15 - side * bearing * 0.44 : start;
+      const t = (offset + p * (near ? 1.38 : 0.85)) % 1;
       const z = 1 / (1 - 0.61 * t);
       const radius = Math.min(128, span * (near ? 0.075 : 0.009 + lane * 0.014) * z);
-      const inset = near ? 0.026 : 0.055 + lane * 0.21;
+      const inset = near ? 0.026 : bearing ? 0.03 + lane * 0.08 : 0.055 + lane * 0.21;
       const x = origin + w / 2 + side * (w / 2 - span * (inset + 0.045 * (1 - t)) + radius * 0.36);
       const y = h * (t * 1.52 - 0.26);
-      const visible = y + radius > 0 && y - radius < h;
+      const visible = y + radius > 0 && y - radius < h && !(bearing && near && w < h);
       sprite.setVisible(visible);
       if (visible) {
         const nearTint = near ? 0x53617b : ice ? 0xb9ddff : 0x99949a;
-        sprite
-          .setTint(reflect(nearTint, light, 0.24 * t))
-          .setAlpha((0.28 + 0.4 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7))
-          .setPosition(x, y)
-          .setDisplaySize(radius * 2, radius * 2)
+        const fade = (0.28 + 0.4 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7);
+        expose(sprite, x, y, radius * 2, radius * 2, visibility * fade)
+          ?.setTint(mixColor(nearTint, light, 0.24 * t))
           .setRotation(angle + side * t * 0.32);
       }
     }
@@ -101,13 +107,16 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   const traffic = createPanorama(scene, level, seed, left ? 1 : -1);
   const moon = moonLevel ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
   const encounters = createEncounters(scene, path, seed, left);
-  const { sun, update: illuminate } = createSunlight(scene, light, left, true);
-  const shine = (key: string, depth: number, frame?: string) =>
-    scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
-  const mist = shine(PARTICLE_ATLAS, -21.5, PARTICLE.glow).setTint(light);
-  const binary = terrain === 'mirror' ? shine(PARTICLE_ATLAS, -18.28, PARTICLE.flare).setTint(0xffafd7) : null;
-  const sunrise = shine(PARTICLE_ATLAS, -18.27, PARTICLE.glow).setTint(light);
-  const corona = track === 'eclipse' ? shine(PARTICLE_ATLAS, -18.94, PARTICLE.glow).setTint(light) : null;
+  const { signal } = sector;
+  const wreck = terrain === 'wreck';
+  const escape = signal ? [0.41, 0.7, 0.92][sky.pathIndex] : 1;
+  const { sun, update: illuminate } = createSunlight(scene, light, left, escape);
+  const shine = (key: string, depth: number) =>
+    scene.add.image(0, 0, key).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+  const mist = glint(scene, -21.5, light);
+  const binary = terrain === 'mirror' ? glint(scene, -18.28, 0xffafd7, PARTICLE.flare) : null;
+  const sunrise = glint(scene, -18.27, light);
+  const corona = track === 'eclipse' ? glint(scene, -18.94, light) : null;
   // A buried arcology clears the near ring as the camera passes its edge.
   const spire =
     track === 'rings' && seed % 2 === 0
@@ -116,7 +125,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   const band =
     track === 'rings' && scene.textures.exists('ice-plane') ? shine('ice-plane', -16).setFlipX(mirror) : null;
   const aurora =
-    (landmark === 'aurora' || terrain === 'aurora') && scene.textures.exists('aurora')
+    terrain !== 'aurora' && landmark === 'aurora' && scene.textures.exists('aurora')
       ? shine('aurora', -16).setFlipX(left)
       : null;
   const cloud =
@@ -130,7 +139,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
           .setDepth(-18.05)
           .setAngle(left ? 12 : -12)
       : null;
-  const model = fleetCatalog.orbit.structures[landmark];
+  const model = landmark === 'wreck' && signal ? null : fleetCatalog.orbit.structures[landmark];
   const structure = model ? scene.add.image(0, 0, ...model) : null;
   structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
   const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || terrain === 'nest';
@@ -145,7 +154,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   let lastProgress = 0,
     lastWidth = 0,
     lastHeight = 0;
-  function layout(actual: number, illumination: number) {
+  function layout(actual: number, illumination: number, bearing: number, visibility: number) {
     const glide = getBackgroundMotion() === 'glide';
     if (glide && actual > lastProgress) {
       const rate = Math.min(1, (1 - progress) / (1 - lastProgress));
@@ -203,37 +212,37 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     baseStrength = (strength * (1 + 0.38 * transit) + encounter.boost) * illumination;
 
     sun.radius = Math.max(w, h) * 1.28;
-    binary
-      ?.setPosition(sun.x - side * 0.13 * span, sun.y + span * 0.07)
-      .setDisplaySize(span * 0.42, span * 0.09)
-      .setAlpha((0.8 - 0.5 * eclipse) * glare);
-    sunrise
-      .setPosition(sun.x, sun.y)
-      .setDisplaySize(span * 0.29, span * 0.29)
-      .setAlpha((landmark === 'sun' ? 0.78 : 0.41) * (1 - eclipse) * glare);
-    mist
-      .setPosition(opposite + side * 0.12 * w, h * 0.41)
-      .setDisplaySize(span * 1.57, span * 1.43)
-      .setAlpha(0.2 * illumination);
-    corona
-      ?.setPosition(x, y)
-      .setDisplaySize(d * 2.35, d * 2.35)
-      .setAlpha(0.36 + 0.62 * eclipse);
+    expose(
+      binary,
+      sun.x - side * 0.13 * span,
+      sun.y + span * 0.07,
+      span * 0.42,
+      span * 0.09,
+      (0.8 - 0.5 * eclipse) * glare
+    );
+    expose(sunrise, sun.x, sun.y, span * 0.29, span * 0.29, (landmark === 'sun' ? 0.78 : 0.41) * (1 - eclipse) * glare);
+    expose(mist, opposite + side * 0.12 * w, h * 0.41, span * 1.57, span * 1.43, 0.2 * illumination);
+    expose(corona, x, y, d * 2.35, d * 2.35, 0.36 + 0.62 * eclipse);
     const beltWidth = Math.max(w * 1.12, h * 1.4);
-    band
-      ?.setPosition(origin + w * 0.5, h * (0.38 + 0.85 * approach))
-      .setDisplaySize(beltWidth, (beltWidth * 360) / 1536)
-      .setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de)
-      .setAlpha((0.68 + 0.28 * transit) * (1 - ease((p - 0.68) / 0.32)));
-    aurora
-      ?.setPosition(x - side * d * 0.32, y - d * 0.29)
-      .setDisplaySize(d * 0.85, d * 0.34)
-      .setRotation(side * -0.54)
-      .setAlpha(0.42 + 0.32 * transit);
-    cloud
-      ?.setPosition(opposite + side * w * 0.11, h * (0.19 + 0.57 * approach))
-      .setDisplaySize(span * 1.91, span * 1.17)
-      .setAlpha(0.72 + 0.22 * transit);
+    expose(
+      band,
+      origin + w * 0.5,
+      h * (0.38 + 0.85 * approach),
+      beltWidth,
+      (beltWidth * 360) / 1536,
+      (0.68 + 0.28 * transit) * (1 - ease((p - 0.68) / 0.32))
+    )?.setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de);
+    expose(aurora, x - side * d * 0.32, y - d * 0.29, d * 0.85, d * 0.34, 0.42 + 0.32 * transit)?.setRotation(
+      side * -0.54
+    );
+    expose(
+      cloud,
+      opposite + side * w * 0.11,
+      h * (0.19 + 0.57 * approach),
+      span * 1.91,
+      span * 1.17,
+      0.72 + 0.22 * transit
+    );
     const lensWidth = span * (track === 'deep' ? 1.26 : 1.04) * (0.8 + 0.24 * approach);
     singularity
       ?.setPosition(combatWidth(scene.scale) * (side > 0 ? 0.21 : 0.79), h * (0.35 + 0.24 * approach))
@@ -241,36 +250,80 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     if (structure) {
       const depth = projectedSize(0.19, 0.62, approach) * sky.landmarkScale;
       const width = Math.min(span * depth, structure.frame.cutWidth);
-      structure
-        .setPosition(opposite + side * span * (0.18 - 0.14 * approach), h * (0.28 + 0.92 * approach))
-        .setDisplaySize(width, (width * structure.height) / structure.width)
-        .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
-        .setTint(reflect(0xb9c9de, light, 0.38 - 0.24 * approach))
-        .setAlpha((0.43 + 0.4 * transit) * illumination * (1 - 0.42 * eclipse));
+      expose(
+        structure,
+        opposite + side * span * (0.18 - 0.14 * approach),
+        h * (0.28 + 0.92 * approach),
+        width,
+        (width * structure.height) / structure.width,
+        (0.43 + 0.4 * transit) * illumination * (1 - 0.42 * eclipse)
+      )
+        ?.setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
+        .setTint(mixColor(0xb9c9de, light, 0.38 - 0.24 * approach));
     }
     if (spire) {
       const rise = ease((p - 0.19) / 0.42);
       const size = Math.min(368, span * (0.25 + rise * 0.28));
-      spire
-        .setPosition(origin + w * 0.5 - side * w * (0.26 - 0.1 * rise), h * (0.69 - 0.45 * rise))
-        .setDisplaySize(size, size * 0.81)
-        .setRotation(side * 0.18)
-        .setAlpha(0.79 * rise * ease((0.88 - p) / 0.28) * illumination);
+      expose(
+        spire,
+        origin + w * 0.5 - side * w * (0.26 - 0.1 * rise),
+        h * (0.69 - 0.45 * rise),
+        size,
+        size * 0.81,
+        0.79 * rise * ease((0.88 - p) / 0.28) * illumination
+      )?.setRotation(side * 0.18);
     }
-    drift(p, w, h, span, eclipse, origin);
+    drift(p, w, h, span, eclipse, origin, wreck ? bearing * (mirror ? -1 : 1) : 0, wreck && glide ? visibility : 1);
     shade.setPosition(origin + w * 0.5, h * 0.5).setDisplaySize(w, h);
   }
   let baseStrength = 1,
     storm = 0;
-  function updateWeather(delta: number, signal: number) {
+  // Anchor the reflection to the triggering contact in world space.
+  // Keep the two lobes in the existing additive batch below the flight shade.
+  const gleams = signal
+    ? [-1, 1].map(() => glint(scene, -16, signal.hue, wreck ? PARTICLE.smoke : PARTICLE.glow).setAlpha(0))
+    : [];
+  const reduce = prefersReducedMotion();
+  let atX = 0,
+    atY = 0,
+    slope = 0,
+    energy = 0,
+    wake = 0;
+  function reflectSite(x: number, y: number, angle: number, push = 0) {
+    atX = x;
+    atY = y;
+    slope = angle;
+    wake = Math.min(110, push);
+    energy = push ? Math.max(energy, 0.45) : 1;
+  }
+  function updateWeather(delta: number, swell: number) {
+    if (energy) {
+      energy = Math.max(0, energy - delta / 1300);
+      const moving = !reduce && getBackgroundMotion() === 'glide';
+      const open = moving ? 1 - energy : 0.4;
+      const distance = wreck ? 38 + wake * 0.5 : 12 + open * (level === 1 ? 230 : 84);
+      for (let i = 0; i < gleams.length; i++) {
+        const offset = (i ? 1 : -1) * distance;
+        expose(
+          gleams[i],
+          atX + offset * Math.cos(slope),
+          atY + offset * Math.sin(slope) + wake * 0.5,
+          wreck ? 130 : 180,
+          wreck ? 104 + wake : 32,
+          energy * 0.78
+        )?.setRotation(slope);
+      }
+      if (!wreck && world?.cue) world.cue[3] = moving ? energy : energy ? 0.68 : 0;
+    }
     previous?.advance(delta);
     moon?.advance(delta);
-    const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm, signal) ?? 0;
+    const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm, swell) ?? 0;
     sun.strength = baseStrength + pulse * 0.17;
     return pulse;
   }
   return {
     layout,
+    reflectSite,
     sun,
     singularity,
     pose: () => pose,

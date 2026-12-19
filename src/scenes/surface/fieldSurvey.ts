@@ -60,12 +60,16 @@ export function fieldSurvey(
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
+  function stepChime(i: number) {
+    // At the ferry and shelter the lamp itself plays the stop cue.
+    if (!journey.atLamp || journey.riding || journey.lampMs >= journey.cycleMs) chime(i);
+  }
   function guide(hour: number, sweeping = false) {
     return guidance({ journey, points, mask: log.mask, hour, trip, sweeping, journal: log.journal, tools });
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) story.reveal();
+    if (index === site.wonder || index === site.secret) story.reveal(index !== site.wonder || !plan.signal);
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -134,7 +138,7 @@ export function fieldSurvey(
         chime(1);
         return note(plan.species, studyNote(world));
       case 'listen':
-        return report(journey.advance(chime));
+        return report(journey.advance(stepChime));
       case 'hint':
         chime(0);
         return note('Bearing', focus.hint, 4);
@@ -173,7 +177,7 @@ export function fieldSurvey(
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
 
-      const event = journey.step(dt, hour, chime);
+      const event = journey.step(dt, hour, stepChime);
       tools.update(dt, hour);
       const here = regionAt(rover.x);
       log.visit(here);
@@ -181,7 +185,7 @@ export function fieldSurvey(
       if (manoeuvre) {
         const reward = log.award('skills');
         if (reward) {
-          chime(2);
+          stepChime(2);
           if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }

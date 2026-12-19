@@ -1,3 +1,5 @@
+import { signals, type Signal } from './recognition.ts';
+
 /** A sector's three approaches share its destination, patrols and discovery timetable. */
 type Track = 'horizon' | 'rings' | 'moons' | 'orbit' | 'eclipse' | 'deep';
 type Landmark =
@@ -48,6 +50,7 @@ export interface WeatherProfile {
 export type SkyObject = 'ark' | 'hauler' | 'ferry' | 'ice' | 'ore' | 'scaffold' | 'hulk' | 'foundry' | 'dock' | 'dish';
 
 interface SectorPaths {
+  signal?: Signal;
   // Multipliers for the sunlit body in combat, then the quieter crossing tint.
   daylight: readonly [red: number, green: number, blue: number];
   crossing: number;
@@ -59,10 +62,11 @@ interface SectorPaths {
 export const SECTOR_PATHS: readonly SectorPaths[] = [
   {
     world: 'aurora',
+    signal: signals.shoal,
     daylight: [212, 234, 255],
     crossing: 0xbad8f7,
     traffic: ['ark', 'hauler', 0x69edff],
-    weather: { field: 'curtain', tint: 0x64ffbe, speed: 0.8 },
+    weather: { field: 'curtain', tint: signals.shoal.hue, speed: 0.8 },
     paths: [
       path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff, 0.46, 'ark', 'diamond'),
       path('Orbital station', 'orbit', 'station', 0x89d7fe, 0.62, 'moonrise', 'convoy'),
@@ -119,6 +123,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'debris',
+    signal: signals.beacon,
     daylight: [240, 227, 206],
     crossing: 0xe2d1bd,
     traffic: ['hulk', 'hulk', 0xff845e],
@@ -179,6 +184,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
   },
   {
     world: 'crown',
+    signal: signals.garden,
     daylight: [240, 225, 206],
     crossing: 0xdfc9af,
     traffic: ['hulk', 'scaffold', 0xffbc8e],

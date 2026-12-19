@@ -30,7 +30,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   world.setCulling(10);
   const target = (world.shadowTarget = new Phaser.Math.Vector3());
   const lamp = world.addSpotLight(0, 0, 0, 2.1, 0xffd692, 1.8, 1.55, 0.76);
-  const wet = surface.event === 'shoal' || surface.event === 'garden' || surface.event === 'choir';
+  const { wet } = surface.strata;
   const ash = surface.event === 'embers';
   // Drive the emitter from the surface clock. Pausing an instrument, opening
   // the camera or using Still mode must also pause the GPU simulation.
@@ -57,7 +57,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const chunks = buildTerrain(world, surface, protectedSites, wet);
+  const chunks = buildTerrain(world, surface, protectedSites);
   // Only solid architecture casts a local pool of light. Seams and
   // weather signals are lit by the surface effects at their real depth.
   const site = trails[surface.event].landmark;
@@ -154,13 +154,15 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       .update();
     const { day, dusk, sun } = lighting;
     if (wet && world.environment?.texture !== lighting.reflection) world.setEnvironment(lighting.reflection);
-    world.normalStrength = lighting.detail ? 0.56 : 0;
+    world.normalStrength = lighting.detail ? surface.strata.normal : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;
     spray.visible = !rover.inverted && !rover.spec.lift && lighting.detail && then > 0;
     if (spray.visible && dt > 0) {
-      spray.setPosition(x - rover.direction * 0.34, y + 0.04, 0.07);
-      spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < y * 100 + 10;
+      const bank = surface.strata.cuts ? rover.wheels[1 - rover.direction] * 0.01 : y;
+      spray.setPosition(x - rover.direction * 0.34, bank + 0.04, 0.07);
+      spray.emitting =
+        deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < (rover.wonder.wave[1] ? rover.wheels[1] : y * 100) + 10;
       spray.active = true;
       spray.update(dt);
       spray.active = false;

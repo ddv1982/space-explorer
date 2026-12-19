@@ -7,23 +7,35 @@ import { audioManager } from '@/systems/AudioManager';
 import { offsetTo, regionAt } from '@/systems/exploration/survey';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Light } from './light';
+import type { notices } from './notices';
 
 // Keep the voices alive for one visit. Automate the filters at control rate,
 // independently of the graphics tier and the user's motion preference.
-export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number) {
+export function soundscape(
+  tools: SurveyTools,
+  frontier: Frontier,
+  ports: number,
+  messages: Pick<ReturnType<typeof notices>, 'onAir'>
+) {
   const effects = audioManager.ambience();
   if (!effects) return;
   const { environment: bus, engines, noise } = effects;
   const ctx = bus.context;
   const { journey } = tools;
   const { rover } = journey;
-  const { world } = rover;
+  const { world, wonder } = rover;
+  const { event, chord } = world;
+  const beat = journey.plan.signal?.beat;
+  const falls = event === 'shoal';
+  const dawn = event === 'dawn';
+  const garden = event === 'garden';
+  const beacon = event === 'beacon';
   const motor = vehicleSound(rover, engines, noise);
   const weather = weatherSound(bus, world);
-  const place = landscapeLoop(bus, world.event);
-  const sea = world.vehicle === 'Skimming' || world.event === 'garden' || world.event === 'shoal';
-  const volcano = world.event === 'embers';
-  const works = world.event === 'clock' || world.event === 'sails' || world.event === 'windows';
+  const place = landscapeLoop(bus, event);
+  const sea = world.vehicle === 'Skimming' || garden || falls;
+  const volcano = event === 'embers';
+  const works = event === 'clock' || event === 'sails' || event === 'windows';
   const sources: AudioScheduledSourceNode[] = [];
   const out = ctx.createGain();
   out.gain.value = 0;
@@ -70,9 +82,9 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
     sheltered = false;
   let ridge = Math.floor(rover.travel / 320);
   let landing = 0;
-  const falls = world.event === 'shoal';
-  let ringAt = 0;
-  const choir = world.event === 'choir';
+  let ringAt = 0,
+    bell = 0;
+  const choir = event === 'choir';
   return {
     idle() {
       motor.idle();
@@ -80,6 +92,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
       bird(0, 400);
       crossing(0, 60);
       next = 0;
+      bell = beat?.length ?? 0;
       wind(0.018, 420);
       local(0, 400);
       place.mix(0.053, 1200, 1);
@@ -89,30 +102,43 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
       if (now < next) return;
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
-      const valley = falls && journey.inWonder;
-      const edge = valley ? beyondFalls(rover.x) : -710;
+      const { inWonder, atLamp, lampMs } = journey;
+      const edge = falls && inWonder ? beyondFalls(rover.x) : -710;
       const rush = Math.max(0, 1 - Math.abs(edge) / 410);
-      const enclosed = rover.inverted || (journey.inWonder && journey.plan.path === 'cave' && (!falls || edge > 0));
+      const enclosed =
+        rover.inverted ||
+        (inWonder &&
+          (falls
+            ? edge > 0
+            : beacon
+              ? atLamp || wonder.response > 0.55
+              : garden
+                ? journey.stepsDone > 0 && wonder.response < 0.24
+                : journey.plan.path === 'cave'));
       if (enclosed && !sheltered) weather.shelter();
       sheltered = enclosed;
       motor.update();
-      const column = valley
-        ? Math.floor(valleyPosition(rover.x) * 3 + 0.5)
-        : world.event === 'dawn'
-          ? Math.floor(((rover.x - journey.plan.span[0]) * (ports + 1)) / (journey.plan.span[1] - journey.plan.span[0]))
-          : Math.floor(rover.travel / 320);
+      const column = dawn
+        ? Math.floor(((rover.x - journey.plan.span[0]) * (ports + 1)) / (journey.plan.span[1] - journey.plan.span[0]))
+        : Math.floor(rover.travel / 320);
       // A landing rings once, including after a long, low-gravity arc.
-      const struck = choir && rover.wonder.chime > landing;
-      landing = rover.wonder.chime;
-      if (struck || (column !== ridge && ((choir && !enclosed) || (world.event === 'dawn' && journey.inWonder)))) {
-        const tone = world.chord[Math.abs(column) % 3];
+      const struck = choir && wonder.chime > landing;
+      landing = wonder.chime;
+      if (struck || (column !== ridge && ((choir && !enclosed) || (dawn && inWonder)))) {
+        const tone = chord[Math.abs(column) % 3];
         audioManager.playDiscoveryNote(tone, struck ? 0.37 : 0.22, 0, 'sine', rover.lookAhead * 0.65);
         if (struck) audioManager.playDiscoveryNote(tone + 12, 0.12, 0.48, 'sine', -rover.lookAhead * 0.65);
       }
-      // Landmarks sound on a crossing, never on a stationary timer.
-      if (valley && ridge !== column && speed && now >= ringAt && Math.abs(column) <= 4) {
-        ringAt = now + 0.55;
-        audioManager.playDiscoveryNote(world.chord[Math.abs(column) % 3], 0.19, 0, 'sine', -0.55 * rover.direction);
+      // Play one phrase per stop. Never queue a note beyond the next
+      // control tick, so dialogue or leaving the lamp can cancel the rest.
+      if (!atLamp) bell = ringAt = 0;
+      else if (beat) {
+        if (messages.onAir || journey.riding) bell = beat.length;
+        if (bell < beat.length && lampMs >= ringAt + 120) {
+          if (lampMs < ringAt + beat[bell]) audioManager.playDiscoveryNote(chord[bell / 2], bell ? 0.18 : 0.28);
+          ringAt += beat[bell] + beat[bell + 1];
+          bell += 2;
+        }
       }
       ridge = column;
       const region = regionAt(rover.x);
@@ -123,7 +149,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
       const signal = kind === 'signal' || kind === 'wreck';
       const passing = kind === 'arrival';
       const level = enclosed ? 0 : strength;
-      const note = world.chord[Math.min(2, Math.floor(progress * 3))];
+      const note = chord[Math.min(2, Math.floor(progress * 3))];
       crossing(
         level * (signal ? 0.018 * Math.max(0, Math.sin(now * 9)) : 0.011),
         passing ? 145 - progress * 65 : (signal ? 330 : 82) * 2 ** (note / 12),
@@ -136,7 +162,12 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
       if (!enclosed) weather.update(light, storm);
       const air = 0.32 + 0.69 * storm + 0.09 * gust;
       echo.gain.setTargetAtTime(enclosed ? 0.43 : 0.026, now, 0.17);
-      wind(enclosed ? 0.019 : 0.069 * air + (rover.airborne ? 0.021 * speed : 0), 235 + 1250 * air + 310 * speed, pan);
+      const hush = beat && enclosed;
+      wind(
+        enclosed ? (hush ? 0.009 : 0.019) : 0.069 * air + (rover.airborne ? 0.021 * speed : 0),
+        hush ? 230 : 235 + 1250 * air + 310 * speed,
+        pan
+      );
       const surge = volcano ? light.surge : sea ? light.swell : 0;
       // The coast opens out, the weather corridor exposes higher frequencies
       // and the outpost sounds more distant. Glide across region boundaries.

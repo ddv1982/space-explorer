@@ -1,12 +1,13 @@
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { glint, expose } from './orbit';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { ease } from '@/systems/flight/passage';
-import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 /** Project distant traffic from the existing atlas without touching gameplay pools or RNG. */
 export function createPanorama(scene: Phaser.Scene, level: number, seed: number, side: -1 | 1) {
@@ -28,10 +29,8 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
     hull.setTint(debris ? 0x8795ac : 0xb9cbe1);
     return { hull, scale, tilt, lift, debris };
   });
-  const lamp = (frame: string) =>
-    scene.add.image(0, 0, PARTICLE_ATLAS, frame).setDepth(-16).setBlendMode(Phaser.BlendModes.ADD).setTint(colour);
-  const wake = lamp(PARTICLE.flare);
-  const lights = lamp(PARTICLE.glow);
+  const wake = glint(scene, -16, colour, PARTICLE.flare);
+  const lights = glint(scene, -16, colour);
   const heading = level % 2 ? 1 : -1;
   return (progress: number, visibility = 1) => {
     const { width, height } = scene.scale;
@@ -65,15 +64,8 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
     if (!leadVisible) return;
     const size = formation[0].hull.displayWidth;
     const signal = 0.36 + 0.64 * Math.pow(Math.cos(progress * 22), 12);
-    lights
-      .setPosition(x, y)
-      .setDisplaySize(size * 1.52, size * 0.74)
-      .setAlpha(opacity * 0.21);
-    wake
-      .setPosition(x, y)
-      .setDisplaySize(size * 1.11, size * 0.064)
-      .setAlpha(opacity * signal * 0.67)
-      .setAngle(-side * 13);
+    expose(lights, x, y, size * 1.52, size * 0.74, opacity * 0.21);
+    expose(wake, x, y, size * 1.11, size * 0.064, opacity * signal * 0.67)?.setAngle(-side * 13);
   };
 }
 

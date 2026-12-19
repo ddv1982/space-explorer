@@ -29,10 +29,11 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { journey } = tools;
   const { rover } = journey;
   const { world } = rover;
+  const { event } = world;
   const { beat, encounter } = journey.plan;
   const aquatic = world.vehicle === 'Skimming';
-  const ice = world.event === 'leviathan';
-  const large = ice || world.event === 'migration';
+  const ice = event === 'leviathan';
+  const large = ice || event === 'migration';
   // The lead flies in front of the parked lander, behind the active vehicle.
   const creatures = Array.from({ length: 6 }, (_, i) => ({
     actor: creature(scene, i ? 0.2 : 6.6),
@@ -51,10 +52,10 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
-    const nursery = world.event === 'nursery';
+    const nursery = event === 'nursery';
     const slip = rover.wonder.response;
-    const tern = world.event === 'gravity';
-    const swallow = world.event === 'shoal' && branch > 0;
+    const tern = event === 'gravity';
+    const swallow = event === 'shoal' && branch > 0;
     const escort = swallow || (branch > 0 && (large || tern || nursery));
     const distance = offsetTo(x, journey.habitat);
     const alarm =
@@ -150,7 +151,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       animateWing(actor, motion.cycles);
       if (escort && !guiding && !home) {
         if (ice || nursery) offset += motion.bank * slip * (nursery && i === 1 ? 258 : lead ? 132 : 80) * branch;
-        if (world.event === 'migration') {
+        if (event === 'migration') {
           offset += motion.bank * branch * (lead ? 142 : 60);
           height += branch * (slip * lane * 39 - (lead ? 58 : 0));
           angle += facing * (rover.tilt * 54 - slip * branch * (lead ? 13 : 7));
@@ -198,7 +199,7 @@ export const underwater = 2.85;
 export function submerge(actor: Phaser.GameObjects.Image, light: Light, depth: number) {
   const h = actor.scene.scale.height;
   const surface = Math.max(0.61, 0.5 + 0.1 / light.view[1]);
-  const dive = Math.max(0, Math.min(1, depth));
+  const dive = Clamp(depth, 0, 1);
   const top = h * surface;
   const half = Math.min(actor.displayHeight * 0.48, h * 0.13);
   actor.y = top + half + Math.max(0, h * 0.93 - top - 2 * half) * dive;

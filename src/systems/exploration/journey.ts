@@ -1,3 +1,4 @@
+import type { PlayerStateData } from '../PlayerState';
 import { depth } from './forces';
 import type { Rover } from './rover';
 import { trails, type Trail } from '@/config/trails';
@@ -29,15 +30,23 @@ export class Journey {
   wideView = false;
   lapped = false;
   readonly plan;
+  readonly cycleMs: number = 0;
   readonly heart: number;
   habitat: number;
   constructor(
     readonly rover: Rover,
-    hour = 12
+    hour = 12,
+    readonly ferry?: PlayerStateData['ferry']
   ) {
     this.plan = trails[rover.world.event];
+    if (this.plan.signal) for (const ms of this.plan.signal.beat) this.cycleMs += ms;
     this.heart = rover.wonder.centre;
     this.habitat = habitat(this.plan, hour);
+  }
+  // The lamp runs on driving time, independent of the survey and Listen.
+  lampMs = 0;
+  get atLamp() {
+    return !!this.cycleMs && Math.abs(this.rover.x - this.heart) < range && Math.abs(this.rover.speed) < 10;
   }
   get circuitProgress() {
     return this.lapped ? 1 : Math.min(0.99, Math.abs(this.rover.travel) / circumference);
@@ -132,6 +141,7 @@ export class Journey {
   advance(ring: (i: number) => void) {
     const [offset, action] = this.current;
     if (action === 'note') this.rover.wonder.response = 1;
+    if (action === 'sweep' && this.rover.world.event === 'beacon') this.rover.wonder.chime = 1;
     ring(action === 'note' ? Math.sign(offset) + 1 : this.stage);
     this.stage++;
     this.held = 0;
@@ -139,6 +149,7 @@ export class Journey {
   }
   step(dt: number, hour: number, ring: (i: number) => void) {
     const { x, travel } = this.rover;
+    this.lampMs = this.atLamp ? this.lampMs + dt * 1000 : 0;
     // The local clock guides the flock even with motion disabled. Changing
     // the hour shifts the habitat along a safe stretch of road.
     this.habitat = habitat(this.plan, hour);

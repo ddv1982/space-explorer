@@ -4,6 +4,7 @@ import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
+import { ease } from '@/systems/flight/passage';
 import { createSectorRoute, rotorAngle, terrainTime } from '@/systems/flight/sectorRoute';
 import { updatePlayerState, type PlayerStateData } from '@/systems/PlayerState';
 import type { EffectsManager } from '@/systems/EffectsManager';
@@ -12,10 +13,12 @@ import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { Player } from '@/entities/Player';
 import { audioManager } from '@/systems/AudioManager';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { createOrbitalPassage, reflect } from './orbitalPassage';
+import { mixColor } from '@/utils/colorUtils';
+import { glint, expose } from '../shared/orbit';
+import { createOrbitalPassage } from './orbitalPassage';
 import { neonLabelStyle } from '@/ui/neonTheme';
 
 export function createFlightLandscape(
@@ -41,22 +44,12 @@ export function createFlightLandscape(
       .setDepth(-12)
       .setLighting(false)
       .setAlpha(0.82)
-      .setTint(reflect(0x92a6c1, orbit.sun.colour, 0.25));
-    const lamp = scene.add
-      .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(-6.5)
-      .setTint(echo && index === 1 ? 0xffcc79 : config.planetPalette[1]);
+      .setTint(mixColor(0x92a6c1, orbit.sun.colour, 0.25));
+    const lamp = glint(scene, -6.5, echo && index === 1 ? 0xffcc79 : config.planetPalette[1], PARTICLE.flare);
     return { point, body, lamp };
   });
   // Local engine wash only when reaching the flight limit. No rails across the panorama.
-  const wash = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setDepth(-6.5)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0x64dfff)
-    .setDisplaySize(78, 180)
-    .setVisible(false);
+  const wash = glint(scene, -6.5, 0x64dfff).setDisplaySize(78, 180).setVisible(false);
   const signal = surveySignal(scene, -2);
   const hint = scene.add
     .text(0, 0, 'FLY CLOSE TO SCAN', neonLabelStyle(13, '#afffe9', 0.5))
@@ -103,7 +96,15 @@ export function createFlightLandscape(
     const seconds = level.travelSeconds;
     const progress = Math.min(1, level.progress / approach);
     const size = route.layout(width, height, seconds, level.hasBossSpawned());
-    orbit.layout(progress, parallax.lightLevel);
+    // Drift fades all the way out before realigning with the next
+    // site. Use route time, so arena and duel clocks cannot translate it.
+    const [first, second, third] = route.landmarks;
+    const pass = seconds < second.site.start - 4 ? first : seconds < third.site.start - 4 ? second : third;
+    const age = seconds - pass.site.start;
+    const rescue = ease((seconds - third.site.start + 4) / 4);
+    if (number === 6 && orbit.cue) orbit.cue[3] = rescue;
+    const drift = ease((pass === first ? seconds : age + 4) / 3) * ease((17 - age) / 2);
+    orbit.layout(progress, parallax.lightLevel, pass.bearing, drift * (1 - 0.87 * rescue));
     let target = 0;
     localLight.visible = false;
     signal.hide();
@@ -128,10 +129,7 @@ export function createFlightLandscape(
         .setPosition(px, py)
         .setScale(size / 134)
         .setRotation(angle + spin);
-      lamp
-        .setPosition(px, py)
-        .setDisplaySize(size * 0.46, size * 0.18)
-        .setAlpha(0.38);
+      expose(lamp, px, py, size * 0.46, size * 0.18, 0.38);
       const age = seconds - point.site.start;
       if (!point.surveyed && age >= 0 && py < height) {
         const y = py - size * 0.32;
@@ -192,6 +190,7 @@ export function createFlightLandscape(
 
   return {
     weather,
+    reflectSite: orbit.reflectSite,
     forecast: orbit.forecast,
     landmarks: route.landmarks,
     sun: orbit.sun,

@@ -49,16 +49,31 @@ void main(){
     if(world==WORLD_GARDEN){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
-      float gap=.15+.21*(1.-uResponse);
+      // Travel chooses which falls can open. Lift from a thermal alone
+      // does not change uResponse, which follows pilot altitude.
+      float rise=smoothstep(.32,.68,uResponse);
+      float dive=step(1.,awake)*(1.-smoothstep(.05,.29,uResponse));
+      float orchard=max(0.,awake-1.)*rise;
+      float gap=.13+.21*(1.-uResponse)+.32*dive+.21*orchard;
       // The spray anticipates the same rising columns as LocalForces.
       float shaft=sin((uTrail.w-${((trails.garden.span[0] + trails.garden.span[1]) / 2).toFixed(1)})/245.);
       c+=vec3(.09,.19,.24)*shaft*shaft*grain*exp(-abs(x)*5.);
       float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
+      float bank=smoothstep(.21,.81,uv.y+grain*.32-.21*rise);
+      vec3 cloud=mix(vec3(.12,.25,.41),vec3(.8,.92,1.),day);
+      c=mix(c,cloud,(.08+.48*rise)*(.26+.74*grain)*bank*(1.-orchard)*(1.-dive));
       float spray=air(vec2(at.x*3.7,uv.y*.21-t*.087)).r;
       float rising=shaft*shaft*exp(-abs(x)*7.);
       spray=mix(spray,air(vec2(at.x*3.7,uv.y*.21+t*.12)).r,rising);
       float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
-      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.06+.45*foam)*(.35+.65*day));
+      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.11+.53*foam)*(.35+.65*day)*(1.-dive));
+      // Reveal the old arches in the dive, then pick out the foliage
+      // with slanting sunlight at the far fall. Keep midnight moonlit.
+      float vault=exp(-9.*abs(p.y-.61));
+      c+=vec3(.08,.19,.28)*vault*dive*(1.-c);
+      float fruit=smoothstep(.04,.34,sky.r-sky.b);
+      float ray=air(vec2(p.x*3.1-p.y*.68,.17-t*.009)).g;
+      c+=mix(vec3(.23,.44,.74),vec3(1.,.72,.29),day)*orchard*(fruit+.7*ray*ray)*(.25+.47*vault)*(1.-c);
       float root=.96-.08*grain-.07*sin(at.x*14.);
       float vine=pow(.5+.5*cos(at.x*90.+grain*9.+sin(uv.y*17.)),16.);
       float canopy=smoothstep(root-.03,root+.04,uv.y+vine*.16);
@@ -99,7 +114,8 @@ void main(){
       c=rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit);
       c+=frost*vec3(.24,.65,.79)*note*(.22+.73*(1.-uResponse));
       c+=lit*vec3(.41,.21,.08)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
-      c+=sheet*(.26+flow.r*.39)*vec3(.34,.79,1.);
+      c+=sheet*(.26+flow.r*.39)*vec3(.34,.92,.79);
+      c+=vec3(.08,.52,.33)*frost*note*(.3+grain)*smoothstep(.12,.82,abs(uTrail.w));
     }
     if(world==WORLD_WINDOWS) {
       float mist=grain*(1.-uResponse)*smoothstep(.24,.62,uv.y);

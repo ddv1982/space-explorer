@@ -111,6 +111,19 @@ void main(){
     float spec=pow(grain,4.)*edge;
     c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
     c+=sun*direct*(grain*.43*edge+spec*1.3);
+    // On Low the same shelf descends through a cross-section of the
+    // bank. Water seeps through the roots below the orchard.
+    if(uWater.w>0. && uWater.z==0.){
+      float arch=sin(p.x*(36.*6.2831853/uStrip.y));
+      float bank=depth+grain*21.+arch*9.;
+      float fall=smoothstep(.68,.96,arch+.16*grain);
+      c+=mix(vec3(.48,.32,.073),vec3(.13,.25,.07),smoothstep(8.,32.,bank))*(.21+grain)*(.32+.68*uDay.z)*(1.-smoothstep(28.,67.,bank));
+      c+=vec3(.12,.48,.64)*fall*smoothstep(29.,50.,bank)*(.25+.75*grain);
+    }
+    if(uWater.z==-3.){
+      float vein=cos(p.x*(61.*6.2831853/uStrip.y)-.055*depth+1.6*grain);
+      c+=vec3(.09,.29,.37)*smoothstep(.72,1.,vein)*(.35+grain)*(.32+.68*uDay.z);
+    }
   }
   if(uRock.w==0. && uWater.z<0.){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
@@ -121,8 +134,11 @@ void main(){
       float wake=exp(-.009*abs(d+60.))*uWater.y;
       float riffle=sin(depth*1.28+grain*13.+uTime*2.+wake*4.);
       float line=exp(-.25*depth);
+      float fold=sin(p.x*(23.*6.2831853/uStrip.y));
+      float sheen=1.-smoothstep(.0,7.,abs(depth-10.-6.*fold-3.*riffle));
       surface=mix(vec3(.048,.21,.16),vec3(.07,.43,.56),wet)*(.27+.77*grain);
       surface+=vec3(.3,.72,.82)*wet*(line*.39+.38*wake)*(.59+.39*riffle);
+      surface+=vec3(.39,1.,.75)*wet*sheen*(.16+.75*uWater.w)*(.5+.5*riffle);
       // The ferry wick breaks into amber flecks in the wet ford. Lead
       // towards the pier from either curtain and yield to the real lamp.
       float pier=${((trails.shoal.span[0] + trails.shoal.span[1]) / 2).toFixed(1)}-uLamp.x;
@@ -132,14 +148,33 @@ void main(){
       surface+=vec3(1.,.51,.14)*1.48*path*wick*smoothstep(160.,600.,abs(pier))*(1.-uWater.y);
       fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
     }else if(uWater.z==-1.){
-      float ripples=sin(p.x*.095+grain*5.+depth*.18);
-      surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
-      surface+=vec3(.27,.18,.08)*ripples*edge*uWater.y;
-      float exposed=uWater.y*(1.-smoothstep(12.,50.,tide));
-      float sleepers=smoothstep(.62,.85,cos(p.x*.22))*smoothstep(1.,5.,depth)*(1.-smoothstep(14.,21.,depth));
-      surface=mix(surface,vec3(.21,.105,.044),sleepers*exposed*.75);
-      surface+=vec3(.64,.42,.18)*exposed*exp(-abs(depth-5.)*.9);
-      fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
+      // Windward ridges follow the shifting dune. The railway remains
+      // on bedrock, even when the crest passes high above the sleepers.
+      float bed=depth-tide;
+      float arc=p.x*(6.2831853/uStrip.y);
+      float ridge=sin(23.*arc+.21*depth+sin(57.*arc)+grain);
+      float sand=.16+.72*grain+.11*ridge+.045*sin(depth*.44+37.*arc);
+      float bank=smoothstep(-28.,36.,bed+grain*15.+5.*ridge);
+      surface=mix(vec3(.31,.11,.08),vec3(1.,.67,.33),sand)*(.39+.5*uDay.z+.26*edge);
+      surface*=mix(vec3(1.),vec3(.62,.42,.55),bank);
+      float shelter=p.x-${((trails.beacon.span[0] + trails.beacon.span[1]) / 2).toFixed(1)};
+      float reach=1.-smoothstep(350.,830.,abs(shelter));
+      float reveal=smoothstep(0.,120.,uWater.y*770.-abs(d));
+      // Sand collects on the lee side. Only the worn lip of one rail
+      // catches the sun, with the sleepers appearing as the drift clears.
+      float drift=tide+30.*(grain-.5)+12.*ridge+14.*sin(86.*arc+.06*bed);
+      float cut=reach*(1.-smoothstep(6.,49.,drift-14.*reveal));
+      float trench=1.-smoothstep(5.,18.,abs(bed-14.)+4.*grain);
+      surface*=1.-trench*cut*.23;
+      float tie=mod(shelter+.21*bed+16.,32.)-16.;
+      float beam=(1.-smoothstep(3.,5.,abs(tie)))*(1.-smoothstep(10.,13.,abs(bed-14.)));
+      surface=mix(surface,vec3(.09,.041,.046)+vec3(.39,.21,.09)*smoothstep(1.,4.,tie),beam*reveal*cut);
+      float steel=abs(bed-13.)-6.;
+      surface*=1.-.55*cut*(1.-smoothstep(1.,3.,abs(steel)));
+      surface+=vec3(.93,.57,.29)*cut*(1.-smoothstep(.15,2.1,abs(bed-6.5)))*(.23+.82*grain);
+      fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(0.,14.,bed)));
+      fade=max(fade,uWater.x*reach*(1.-smoothstep(24.,38.,bed)));
+      if(uOverlay==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
       // catch the light as the incandescent surface cools.

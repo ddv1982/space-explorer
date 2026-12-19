@@ -42,12 +42,10 @@ function skyline(scene: Phaser.Scene, world: Surface, heightsOnly: boolean) {
 // The inversion route projects the same height field above the pilot.
 export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const { world } = rover;
-  const sand = world.event === 'beacon';
-  const glass = world.event === 'embers';
-  const falls = world.event === 'shoal';
+  const { material } = world.strata;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const skimming = world.vehicle === 'Skimming';
-  const cap = sand ? 208 : skimming ? 152 : 128;
+  const cap = skimming ? 152 : material === -1 ? 208 : 128;
   const floor = scene.add
     .shader(
       {
@@ -69,11 +67,11 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
-    water = [0, 0, world.event === 'nursery' ? -1 : Number(world.event === 'leviathan'), 0];
+    water = [0, 0, material, Number(world.event === 'garden')];
   // A single offscreen pixel warms the shader before the first ford, dune or inversion.
   let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
-    if (sand || glass || falls) water[0] = Clamp(depth(world, rover.x) / 480, 0, 1);
+    if (!skimming && material < 0) water[0] = Clamp(depth(world, rover.x) / 480, 0, 1);
     if (ceiling === 0 || (overlay && !water[0])) {
       floor.setVisible(cold);
       cold = false;
@@ -87,10 +85,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[2] = light.day;
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
-    if (sand || glass || falls) {
-      water[1] = rover.wonder.response;
-      water[2] = sand ? -1 : glass ? -2 : -3;
-    }
+    water[1] = rover.wonder.response;
+    if (material === -3) water[3] = light.fold;
     if (ceiling) water[2] = 1 + light.restored;
     // Only the trailing side carries foam when the pilot reverses.
     if (skimming) {
@@ -131,7 +127,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     runtimePerformanceBudget.pressure < 3
   ) {
     const land = relief(scene, rover, [...sites, ...landings]);
-    if (world.event !== 'beacon' && world.event !== 'embers' && world.event !== 'shoal') return land;
+    if (world.strata.material >= 0) return land;
     const skin = rockFace(scene, rover, true);
     return (left: number, base: number, z: number, light: Light, deploy: number, mask: number) => {
       const view = land(left, base, z, light, deploy, mask);

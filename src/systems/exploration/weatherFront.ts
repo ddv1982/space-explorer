@@ -1,11 +1,7 @@
 import type { Surface } from '@/config/surfaces';
 import type { forecast } from '../weather/forecast';
 import { beyondFalls } from './forces';
-
-function ease(x: number) {
-  const t = Math.max(0, Math.min(1, x));
-  return t * t * (3 - 2 * t);
-}
+import { ease } from '../flight/passage';
 
 // One sample per simulation tick. The local wind is independent of particle
 // quality and camera motion. Repainting a paused scene never advances it.

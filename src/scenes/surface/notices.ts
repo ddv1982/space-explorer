@@ -40,6 +40,9 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
         guidanceSeconds = 2;
       }
     },
+    get onAir() {
+      return !radio.node.hidden;
+    },
     get quiet() {
       return !!panel.hidden && !!radio.node.hidden;
     },
