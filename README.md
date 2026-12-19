@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v36.1.0](https://img.shields.io/badge/game-v36.1.0-38bdb7)](package.json)
+[![Space Explorer v36.2.0](https://img.shields.io/badge/game-v36.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -80,7 +80,7 @@ Rest under open sky at **Night** for six seconds. Night falls naturally as you e
 
 At Lumen Gate, someone has folded a map into a paper bird. Open **Journal → Memories** to see the first wing and learn where to find the reply. Each of the seven drawings joins two letters. Find them in either order, in the campaign or in free exploration. Check **Expedition records** in the Atlas for progress.
 
-Once you find a local letter, choose **View sight** below it to see a related place on that planet. On Mira Shoal, the calf’s call leads to Ice choir. During a visit, **Track sight** gives you a bearing. You can close the Journal and keep exploring without setting one.
+Once you find a local letter, choose **View sight** below it to see a related place on that planet. On Mira Shoal, the calf’s call leads to Ice choir. During a visit, **Track sight** gives you a bearing. Choose **Back to Memories** to return to the letter, or close the Journal and keep exploring without setting a bearing.
 
 ![The completed paper bird in Solenne’s Journal](docs/screenshots/night-letters.webp)
 
@@ -111,7 +111,7 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 **Eleven field records** track individual finds and achievements on each planet. **Three optional sights** let you frame a view, repair machinery and listen to a local story. Open **Atlas → Expedition records** for the separate counts, or use the [Explorer’s Journal](docs/screenshots/explorers-journal.webp) to pin a destination.
 
-**Inside the Journal**, start with **Memories** to hear the crew and see what counts towards completion. Open **Landscapes → Sights** to track a view, repair or listening spot. **Wildlife** explains how to meet the local species. **Discoveries** covers minerals, restoration and secrets. **Journey** holds your photograph, circuit, homecoming and the Kestrel transmissions. A nearby action takes priority over a distant bearing. The bearing returns when you move on.
+**Inside the Journal**, start with **Memories** to hear the crew and see what counts towards completion. Open **Landscapes → Sights** to track a view, repair or listening spot. **Wildlife** explains how to meet the local species. **Discoveries** covers minerals, restoration and secrets. **Journey** holds your photograph, circuit, homecoming and the Kestrel transmissions. Your chosen bearing stays visible when you pass another encounter. The action button still works for the nearby stop. At your chosen sight it offers that sight’s activity, even near wildlife. Change or clear the destination to dismiss a guide. Hold the action button again to call it for a new route.
 
 Atlas directions start at the first landing. Once you land, the Journal uses your position, approach direction and local time. Each of the 42 histories has a clue about the landscape. Pass through the area to log it. In a new campaign, the current instruction appears above the story you saved earlier.
 

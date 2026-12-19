@@ -16,7 +16,8 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
   let remaining = 0;
   // During crew dialogue the latest request temporarily occupies the bearing
   // row. It has its own reading time and never pauses or cancels the voice.
-  let guidance = '',
+  let receipt = false,
+    guidance = '',
     guidanceSeconds = 0;
   function clear() {
     if (!radio.node.hidden) audioManager.speech.stop();
@@ -25,15 +26,16 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
   }
   return {
     clear,
-    get guidance() {
-      return guidanceSeconds > 0 ? guidance : '';
+    guidance(local: boolean) {
+      return guidanceSeconds > 0 && !(receipt && local) ? guidance : '';
     },
     clearNote() {
       panel.hidden = true;
       guidanceSeconds = 0;
     },
     recorded(name: string) {
-      if (!guidanceSeconds) {
+      if (guidanceSeconds <= 0) {
+        receipt = true;
         guidance = 'Journal · ' + name;
         guidanceSeconds = 2;
       }
@@ -43,6 +45,7 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
     },
     note(name: string, body: string, duration = 6, letter = false) {
       if (!radio.node.hidden) {
+        receipt = false;
         guidance = name + ' · ' + body;
         guidanceSeconds = duration;
         return;

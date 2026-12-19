@@ -1,5 +1,6 @@
+import { Linear, SmoothStep, Wrap } from './math';
 import type { Light } from './light';
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { type Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -55,10 +56,8 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const dt = time - lastTime;
     lastTime = time;
     const front = x + Math.sin(time * 0.072) * 680;
-    const band = Phaser.Math.SmoothStep(front, 4200, 6200) * (1 - Phaser.Math.SmoothStep(front, 9500, 11500));
-    const squall = time
-      ? Phaser.Math.SmoothStep(Math.cos(time * 0.108 - (x * Math.PI) / 5120 + world.gravity), 0.53, 1)
-      : 0;
+    const band = SmoothStep(front, 4200, 6200) * (1 - SmoothStep(front, 9500, 11500));
+    const squall = time ? SmoothStep(Math.cos(time * 0.108 - (x * Math.PI) / 5120 + world.gravity), 0.53, 1) : 0;
     const target = restored ? 0.42 : 1;
     calm = time === dt ? target : calm + (target - calm) * (1 - Math.exp(-dt * 0.5));
     const power = Math.max(approaching * 0.92, band * forecast.activity, 0.54 * squall) * calm;
@@ -81,7 +80,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     cloud.setVisible(active);
     if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.22 + 0.38 * (1 - arrival)));
     const cx = w * light.strikeX;
-    const cy = h * Phaser.Math.Linear(0.27, eyeY, cyclone);
+    const cy = h * Linear(0.27, eyeY, cyclone);
     const strike = flash > 0.16;
     if (strike || boltDrawn) {
       bolt.clear();
@@ -90,7 +89,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     if (strike) {
       let bx = cx;
       const step = h * 0.038,
-        top = Phaser.Math.Linear(h * 0.076, cy, cyclone);
+        top = Linear(h * 0.076, cy, cyclone);
       for (let i = 0; i < 8; i++) {
         const next = bx + step * Math.sin(i * 17 + forecast.fork * 72);
         bolt.lineStyle(2, 0xecfcff, Math.min(0.78, flash)).lineBetween(bx, top + i * step, next, top + (i + 1) * step);
@@ -114,8 +113,8 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       const theta = phase * 6.28 - turn * (0.44 + speed);
       const radius = 0.07 + u * 0.36;
       const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
-      const px = Phaser.Math.Wrap(u * w + wind * (dust ? 140 : 48), -size, w + size);
-      const py = Phaser.Math.Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
+      const px = Wrap(u * w + wind * (dust ? 140 : 48), -size, w + size);
+      const py = Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
       sprite
         .setPosition(
           orbit

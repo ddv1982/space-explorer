@@ -1,4 +1,5 @@
-import Phaser from 'phaser';
+import { SmoothStep, Wrap } from './math';
+import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { animateWing, creature } from './wildlife';
@@ -44,7 +45,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
     const { time: t, restored, storm, day, surge } = light;
     const { width: w, height: h } = scene.scale;
     if (away) hiddenAt = t;
-    const fade = Phaser.Math.SmoothStep(t - hiddenAt, 0, 1.35);
+    const fade = SmoothStep(t - hiddenAt, 0, 1.35);
     const span = Math.min(w, h);
     particles.forEach((s, i) => {
       const visible =
@@ -53,7 +54,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       if (!visible) return;
       const seed = i * 0.618;
       const rate = drifting ? 0.023 : dust ? 0.063 : stone || ash ? 0.098 : 0.051;
-      const p = Phaser.Math.Wrap(t * rate + seed + travel * (0.00004 + 0.000009 * (i % 3)), 0, 1);
+      const p = Wrap(t * rate + seed + travel * (0.00004 + 0.000009 * (i % 3)), 0, 1);
       const envelope = Math.sin(Math.PI * p);
       let x = p,
         y: number,
@@ -68,7 +69,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         opacity *= 0.72;
         ratio = 0.625;
       } else if (stone) {
-        x = Phaser.Math.Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
+        x = Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
         if (restored === 1) {
           x = 0.5 + 0.36 * Math.cos(t * 0.17 + i * 2.4);
           y = 0.46 + 0.11 * Math.sin(t * 0.17 + i * 2.4);
@@ -77,12 +78,12 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         s.setRotation(i + t * 0.48);
         opacity *= 0.56 + 0.2 * day;
       } else if (ash) {
-        x = Phaser.Math.Wrap(seed + 0.06 * Math.sin(i + 3 * p) + p * (0.12 + storm * 0.16), 0, 1);
+        x = Wrap(seed + 0.06 * Math.sin(i + 3 * p) + p * (0.12 + storm * 0.16), 0, 1);
         y = 0.72 - p * (0.25 + 0.3 * (seed % 1));
         size = 0.005 + 0.008 * (seed % 1);
         opacity *= 0.34 + 0.59 * surge;
       } else if (garden && i % 3 === 0) {
-        x = Phaser.Math.Wrap(seed + 0.06 * Math.sin(10 * p + i) + p * (0.18 + storm * 0.19), 0, 1);
+        x = Wrap(seed + 0.06 * Math.sin(10 * p + i) + p * (0.18 + storm * 0.19), 0, 1);
         y = p * 0.8;
         size = 0.014 + 0.01 * (seed % 1);
         ratio = 0.14 + 0.36 * Math.abs(Math.sin(t * 1.94 + i));
@@ -94,7 +95,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         ratio = 0.36;
         opacity *= (0.18 + 0.5 * storm) * (1 - restored * 0.84);
       } else if (bloom) {
-        x = Phaser.Math.Wrap(seed - p * 0.21 + Math.sin(t * 0.87 + i) * 0.04, 0, 1);
+        x = Wrap(seed - p * 0.21 + Math.sin(t * 0.87 + i) * 0.04, 0, 1);
         y = p;
         size = 0.005 + 0.009 * (seed % 1);
         ratio = 0.26 + 0.4 * Math.abs(Math.sin(t * 2.7 + i));
@@ -102,7 +103,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         opacity *= 0.81;
       } else {
         y = 0.14 + p * 0.49;
-        x = Phaser.Math.Wrap(seed + p * 0.2, 0, 1);
+        x = Wrap(seed + p * 0.2, 0, 1);
         size = 0.006;
         ratio = event === 'choir' ? 12 : 1;
         s.setRotation(-0.56);

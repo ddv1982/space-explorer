@@ -57,7 +57,9 @@ export function controls(
       recall
     )
   );
-  const nav = h('span', { className: 'field__bearing' });
+  const route = h('span');
+  const prompt = h('span');
+  const nav = h('span', { className: 'field__bearing' }, route, prompt);
   const scan = h('span', {}, 'Scan');
   // Delay only the contextual action until release. A held press fires
   // a sweep once, and its release must never board or interact.
@@ -197,6 +199,8 @@ export function controls(
     location,
     telemetry,
     nav,
+    route,
+    prompt,
     scan,
     actionKey,
     bar: hud,

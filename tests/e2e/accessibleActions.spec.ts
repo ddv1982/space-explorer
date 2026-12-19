@@ -331,6 +331,10 @@ test('keyboard flight from the deck to a charted landing and back @desktop-only'
   await expect(book.getByRole('button', { name: /View sight.*tide bell/i })).toBeFocused();
   await press('Enter');
   await expect(book.getByRole('button', { name: /tide bell/i })).toBeFocused();
+  await press('Tab');
+  await expect(book.getByRole('button', { name: 'Back to Memories' })).toBeFocused();
+  await press('Enter');
+  await expect(book.getByRole('button', { name: /View sight.*tide bell/i })).toBeFocused();
   await press('Escape');
   await expect(button('Journal')).toBeFocused();
   await press('Escape');

@@ -1,3 +1,4 @@
+import { Clamp } from './math';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
@@ -72,7 +73,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   // A single offscreen pixel warms the shader before the first ford, dune or inversion.
   let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
-    if (sand || glass || falls) water[0] = Phaser.Math.Clamp(depth(world, rover.x) / 480, 0, 1);
+    if (sand || glass || falls) water[0] = Clamp(depth(world, rover.x) / 480, 0, 1);
     if (ceiling === 0 || (overlay && !water[0])) {
       floor.setVisible(cold);
       cold = false;

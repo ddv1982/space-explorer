@@ -1,3 +1,4 @@
+import { bearing } from '@/systems/exploration/guidance';
 import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
@@ -41,7 +42,7 @@ export function setImmersive(value: boolean) {
 }
 export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools, guiding = false) {
   // A pin reveals guidance only until cleared or recovered.
-  const hidden = !guiding && isImmersive() && tools.pin === undefined && tools.sights.tracked === undefined;
+  const hidden = !guiding && isImmersive() && !tools.tracking;
   if (hud.nav.hidden !== hidden) {
     hud.nav.hidden = hidden;
     hud.bar.toggleAttribute('data-immersive', hidden);
@@ -59,19 +60,13 @@ export function pauseOptions(
   const touch = touchControls();
   const vehicle = rover.world.vehicle;
   const flying = vehicle === 'Flight';
-  const bearing = journey.home;
+  const home = journey.home;
   return [
     h(
       'div',
       { className: 'field__position' },
       h('span', {}, hud.location.textContent),
-      h(
-        'span',
-        {},
-        Math.abs(bearing) < 5
-          ? 'At landing'
-          : 'Ship ' + (bearing < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(bearing) / 10) + ' m'
-      )
+      h('span', {}, Math.abs(home) < 5 ? 'At landing' : 'Ship ' + bearing(home))
     ),
     key('Resume', restore, 'ui-btn--primary'),
     h(
@@ -81,20 +76,13 @@ export function pauseOptions(
         journey.wideView = !journey.wideView;
         restore();
       }),
-      key(
-        tools.pin !== undefined || tools.sights.tracked !== undefined
-          ? 'Clear bearing'
-          : hud.nav.hidden
-            ? 'Show bearings'
-            : 'Hide bearings',
-        () => {
-          if (tools.sights.tracked !== undefined) tools.sights.tracked = undefined;
-          else if (tools.pin !== undefined) pin(tools.level);
-          else setImmersive(!hud.nav.hidden);
-          syncHud(hud, tools);
-          restore();
-        }
-      )
+      key(tools.tracking ? 'Clear bearing' : hud.nav.hidden ? 'Show bearings' : 'Hide bearings', () => {
+        if (tools.sights.tracked !== undefined) tools.sights.tracked = undefined;
+        else if (tools.pin !== undefined) pin(tools.level);
+        else setImmersive(!hud.nav.hidden);
+        syncHud(hud, tools);
+        restore();
+      })
     ),
     key('Explorer’s Journal', journal),
     h(

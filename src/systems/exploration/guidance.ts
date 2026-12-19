@@ -23,9 +23,17 @@ export function automaticDiscovery(journey: Journey, points: number[], mask: num
   }
 }
 
-const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
+export const bearing = (distance: number) => (distance < 0 ? '◀ ' : '▶ ') + Math.round(Math.abs(distance) / 10) + ' m';
 
-export type Guidance = { label: string; hold?: boolean; hint: string; distance?: number; guideDistance?: number } & (
+export type Guidance = {
+  bearing?: string;
+  site?: Site;
+  label: string;
+  hold?: boolean;
+  hint: string;
+  distance?: number;
+  guideDistance?: number;
+} & (
   | NonNullable<ReturnType<SurveyTools['sights']['cue']>>
   | {
       action: 'echo' | 'hint' | 'study' | 'board' | 'listen' | 'station';
@@ -44,37 +52,51 @@ interface GuideContext {
   sweeping?: boolean;
   tools?: SurveyTools;
 }
-export function guidance({
-  journey: j,
-  points,
-  mask,
-  hour,
-  trip,
-  journal = mask,
-  sweeping = false,
-  tools,
-}: GuideContext): Guidance {
+export function guidance(ctx: GuideContext): Guidance {
+  const local = nearby(ctx);
+  if (!local) return destination(ctx);
+  const { tools } = ctx;
+  // A local action can borrow the button without displacing a chosen route.
+  if (tools?.tracking && !ctx.sweeping) {
+    const here =
+      local.action === 'sight'
+        ? tools.sights.tracked === local.region
+        : local.site !== undefined && tools.pin === local.site;
+    if (!here) local.bearing = destination(ctx).hint;
+  }
+  return local;
+}
+
+function nearby({ journey: j, points, mask, hour, trip, sweeping, tools }: GuideContext): Guidance | undefined {
   const { rover, plan } = j;
   const { x, world } = rover;
-  if (!sweeping && j.riding) return { action: 'echo', label: 'End echo', hint: j.echoHint };
-  if (j.canBoard) return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: hints.dock };
+  if (!sweeping && j.riding) return { site: site.secret, action: 'echo', label: 'End echo', hint: j.echoHint };
+  if (j.canBoard)
+    return { site: site.homecoming, action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: hints.dock };
+  const sight = tools?.sights.cue(x, hour);
+  if (sight && sight.region === tools?.sights.tracked) return sight;
   const animal = offsetTo(x, j.habitat);
   if (Math.abs(animal) < 185 && !(sweeping && mask & flags.wildlife)) {
     if (tools && !(mask & flags.wildlife) && !tools.friendly)
-      return { action: 'hint', label: 'Scan', hint: encounters[plan.encounter] };
-    return { action: 'study', label: 'Review', hint: plan.species + ' · In sight' };
+      return {
+        site: site.wildlife,
+        action: 'hint',
+        label: 'Scan',
+        hint: plan.species + ' · ' + encounters[plan.encounter],
+      };
+    return { site: site.wildlife, action: 'study', label: 'Review', hint: plan.species + ' · In sight' };
   }
-  const sight = tools?.sights.cue(x, hour);
   if (sight) return sight;
   // A missed first cue fades behind a passing pilot. A pin or a started
   // sequence keeps the next step visible, including intentional reversals.
-  const exploring = tools?.pin === undefined && tools?.sights.tracked === undefined;
+  const exploring = !tools?.tracking;
   const local = j.canListen || (j.current?.[1] === 'sweep' && j.inRange);
   const invited =
     !(mask & flags.wonder) &&
     (local || (exploring && (j.stepsDone > 0 || j.inRange || (j.goal - x) * rover.direction > 0)));
   if (j.inWonder && !j.completed && !j.riding && (tools?.pin === site.wonder || invited)) {
     return {
+      site: site.wonder,
       action: j.canListen ? 'listen' : 'hint',
       label: j.canListen ? 'Answer' : 'Scan',
       hold: j.current[1] === 'sweep' && j.inRange,
@@ -84,22 +106,28 @@ export function guidance({
         '/' +
         plan.steps.length +
         ' · ' +
-        (j.current[1] === 'drift' && Math.abs(j.goal - x) > 245 ? 'Follow the wake to the light.' : j.current[2]) +
+        (j.current[1] === 'drift' && Math.abs(j.goal - x) > 245 ? hints.wake : j.current[2]) +
         '  ' +
         (j.inRange ? '· In range' : bearing(j.goal - x)),
       distance: j.goal - x,
     };
   }
   if (trip.progress === 1 && Math.abs(trip.x - x) < rover.scanRange)
-    return { action: 'station', label: 'Review', hint: trip.plan.name + ' · Station restored' };
+    return { site: site.station, action: 'station', label: 'Review', hint: trip.plan.name + ' · Station restored' };
   for (const id of [site.station, site.secret]) {
     if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < invitation)
       return {
+        site: id,
         action: 'hint',
         label: 'Guide',
         hint: title(world, id) + (id === site.secret ? ' · ' + plan.reveal[1] : hints.coast),
       };
   }
+}
+
+function destination({ journey: j, points, mask, journal = mask, tools, sweeping }: GuideContext): Guidance {
+  const { rover } = j;
+  const { x, world } = rover;
   if (tools && tools.sights.tracked !== undefined) {
     const [at, , name] = tools.sights.places[tools.sights.tracked];
     const distance = offsetTo(x, at);
@@ -117,7 +145,7 @@ export function guidance({
     tools?.pin ??
     (!(mask & flags.wonder) && (Math.abs(offsetTo(x, j.goal)) < 445 || next < 0)
       ? site.wonder
-      : !(mask & flags.wildlife) && (Math.abs(animal) < 395 || next < 0)
+      : !(mask & flags.wildlife) && (Math.abs(offsetTo(x, j.habitat)) < 395 || next < 0)
         ? site.wildlife
         : next >= 0
           ? (next as Site)
@@ -135,7 +163,7 @@ export function guidance({
     Math.abs(distance) <= tools.range * (tools.sweep ? 1 : 0.45);
   const hint =
     id === site.circuit
-      ? 'Circuit · ' + Math.floor(100 * j.circuitProgress) + '% · Keep going in one direction'
+      ? 'Circuit · ' + Math.floor(100 * j.circuitProgress) + hints.circuit
       : id === site.homecoming && !j.departed
         ? hints.depart + (rover.spec.lift ? 'dock' : 'board')
         : title(world, id) + '  ' + (precise ? bearing(distance) : (distance < 0 ? '◀ ' : '▶ ') + region);

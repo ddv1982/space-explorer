@@ -102,7 +102,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   const observer = new ResizeObserver(drawMap);
   const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));
   const header = h('header', {}, h('div', {}, subtitle, h('h1', {}, name)), key('Close', dismiss));
-  const footer = h('footer', {}, h('span', {}, touchControls() ? 'Hold the action button to sweep.' : hints.keys));
+  const footer = h('footer', {}, h('span', {}, touchControls() ? hints.sweep : hints.keys));
   if (visit) {
     const style = key('Immersive HUD', () => {
       setImmersive(!isImmersive());
@@ -110,7 +110,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     });
     function mode() {
       style.setAttribute('aria-pressed', String(isImmersive()));
-      style.title = 'Toggle immersive controls';
+      style.title = hints.immersive;
     }
     mode();
     footer.append(style);
@@ -129,6 +129,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     Array.from(tabs.children).forEach((tab, i) => choice(tab as HTMLElement, i === index));
   }
   function page(memory = false) {
+    viewpoint = undefined;
     audioManager.speech.stop();
     photoPage.hidden = true;
     albumPage.hidden = !memory;
@@ -162,7 +163,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   function select(id: Site) {
     page();
-    viewpoint = undefined;
     current = id;
     const known = !!(mask & (1 << id)),
       tracked = pinned(level) === id;
@@ -230,7 +230,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   function archive() {
     page();
-    viewpoint = undefined;
     panorama.hidden = nav.hidden = true;
     notes.hidden = false;
     view.hidden = true;
@@ -259,7 +258,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       line.hidden = true;
     }
     if (total >= journalGoals.coordinates)
-      records.append(h('p', {}, total === atlas.all.length ? 'The missing day is ready in the Atlas.' : hints.solenne));
+      records.append(h('p', {}, total === atlas.all.length ? hints.ready : hints.solenne));
     const back = key('Back to journey', () => returnTo(site.circuit));
     rewards.prepend(back);
     notes.replaceChildren(rewards, records);
@@ -273,8 +272,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     tab(group.name, () => select(group.items.find((i) => !(mask & (1 << i))) ?? group.items[0]));
   }
 
+  let letterScroll: number | undefined;
   function showSight(i: number) {
-    const refocus = list.contains(document.activeElement) || albumPage.contains(document.activeElement);
+    if (viewpoint === undefined) letterScroll = albumPage.hidden ? undefined : scroll.scrollTop;
+    const refocus = list.contains(document.activeElement) || !albumPage.hidden;
     page();
     dialog.setAttribute('data-sights', '');
     const following = visit?.tools.sights.tracked === i;
@@ -302,7 +303,18 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
         )
       )
     );
-    list.append(key('Back to landscapes', () => returnTo(site.first)));
+    list.append(
+      key(letterScroll === undefined ? 'Back to landscapes' : 'Back to Memories', () => {
+        if (letterScroll === undefined) {
+          select(current);
+          (list.lastElementChild as HTMLElement).focus();
+        } else {
+          page(true);
+          scroll.scrollTop = letterScroll;
+          albumPage.querySelector<HTMLElement>('.folio__related')!.focus();
+        }
+      })
+    );
     details.replaceChildren(
       h(
         'div',

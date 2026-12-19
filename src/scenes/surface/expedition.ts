@@ -192,8 +192,10 @@ export function expedition({
     else menus.close();
   }
   function dashboard() {
-    syncHud(hud, kit, journey.riding || !!messages.guidance);
-    refreshDashboard(layer, hud, journey, survey.guide(visit.hour), visit.hour, kit, messages.guidance);
+    const guide = survey.guide(visit.hour);
+    const notice = messages.guidance(!!guide.bearing);
+    syncHud(hud, kit, journey.riding || !!notice);
+    refreshDashboard(layer, hud, journey, guide, visit.hour, kit, notice);
   }
   function scan() {
     survey.interact(visit.hour);
