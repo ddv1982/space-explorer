@@ -2,7 +2,7 @@ import { getVisualQualityProfile } from '@/config/visualQuality';
 import { beyondFalls, valleyPosition } from '@/systems/exploration/forces';
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
-import { circumference, landings, offsetTo, regionAt } from '@/systems/exploration/survey';
+import { circumference, landings, offsetTo, nearestLanding } from '@/systems/exploration/survey';
 import { backdrop, coastline, plates } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
@@ -53,7 +53,10 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setRenderToTexture('surface-sky-light');
   const stream = coastline(scene, level, dome, landing);
   window.addEventListener('online', stream.reconnect);
-  dome.once(Phaser.GameObjects.Events.DESTROY, () => window.removeEventListener('online', stream.reconnect));
+  dome.once(Phaser.GameObjects.Events.DESTROY, () => {
+    window.removeEventListener('online', stream.reconnect);
+    stream.destroy();
+  });
   const turn = [0, 0],
     eyes = [0.455, 0.192, 0.502, 0.286];
   let previous = 0;
@@ -155,7 +158,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const orbit = travel / circumference;
     // On a portrait screen the natural travelling crop can miss the
     // subject entirely. Ease onto it before the Frame action is available.
-    const region = regionAt(travel);
+    const region = nearestLanding(travel);
     const arrival = region === 1 && world.event === 'shoal' ? 0.73 : 0.5;
     const centre = Phaser.Math.Clamp(arrival - view[0] * 0.5, 0, 1 - view[0]);
     const drift = (1 - view[0]) * (0.5 - 0.36 * Math.sin(orbit * Math.PI * 6));

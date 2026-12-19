@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [34.2.0] - 2026-12-19
+
+### Quiet Crossings
+
+- Stop to take in the view. Studied companions glide past once, then birds bank away and swimmers dive. Move on to meet the flock again. A guide keeps its bearing and wonder escorts stay with you.
+- Cross regional boundaries without the background jumping towards the next landing. The camera eases into bridge approaches and Omega Spire’s hanging road in either direction.
+- The next landscape prepares in the background at full resolution. Mineral glints and crystal instruments prepare during landing to reduce first-use hitches.
+
 ## [34.1.0] - 2026-12-19
 
 ### The Field Guide

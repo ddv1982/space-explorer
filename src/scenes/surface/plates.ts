@@ -15,16 +15,39 @@ export const backdrop = (first: string, last: string) => [first, 'surface-flow',
 
 // Let the browser decode the compressed plate away from the render step.
 // The callback only hands over pixels. A late response cannot touch Phaser.
-type PlateReader = (url: string, ready: (image: HTMLImageElement | null) => void) => void;
-const readPlate: PlateReader = (url, ready) => {
+type Plate = HTMLImageElement | ImageBitmap;
+type PlateReader = (url: string, ready: (image: Plate | null) => void, signal: AbortSignal) => void;
+
+async function decode(url: string, signal: AbortSignal): Promise<Plate> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(url);
+  const blob = await response.blob();
+  if (typeof createImageBitmap === 'function') {
+    try {
+      // ImageBitmap ignores the unpack flip Phaser applies to HTML images.
+      return await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'premultiply' });
+    } catch {
+      /* Fall back to the browser's image decoder using the same bytes. */
+    }
+  }
   const image = new Image();
-  image.decoding = 'async';
-  image.src = url;
-  image.decode().then(
-    () => ready(image),
-    () => ready(null)
-  );
+  image.src = URL.createObjectURL(blob);
+  try {
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+}
+
+const readPlate: PlateReader = (url, ready, signal) => {
+  void decode(url, signal).then(ready, () => ready(null));
 };
+
+// WebGL needs the source until texture eviction for context restoration.
+function release(image?: Plate | null) {
+  if (image && 'close' in image) image.close();
+}
 
 // Land with a single painting. Within a transition always protect both
 // neighbours, even if the pilot stops or reverses while a file is in flight.
@@ -39,9 +62,12 @@ export function coastline(
   let last = first;
   let previous: number | undefined;
   let incoming = -1;
-  let decoded: HTMLImageElement | null | undefined;
-  const receive = (image: HTMLImageElement | null) => {
-    decoded = image;
+  const request = new AbortController();
+  const resident: (Plate | undefined)[] = [];
+  let decoded: Plate | null | undefined;
+  const receive = (image: Plate | null) => {
+    if (request.signal.aborted) release(image);
+    else decoded = image;
   };
   let failed = -1;
   let attempts = 0;
@@ -59,7 +85,11 @@ export function coastline(
     const here = regionAt(x);
     // Swap only on the next live frame so a paused shader never samples an evicted texture.
     if (decoded !== undefined) {
-      if (decoded) scene.textures.addImage(plates[incoming], decoded);
+      if (decoded) {
+        // Phaser accepts a WebGL image source but types addImage as HTMLImageElement.
+        if (scene.textures.addImage(plates[incoming], decoded as HTMLImageElement)) resident[incoming] = decoded;
+        else release(decoded);
+      }
       decoded = undefined;
       if (!scene.textures.exists(plates[incoming])) {
         failed = incoming;
@@ -74,8 +104,10 @@ export function coastline(
         first = before ? keep : incoming;
         last = before ? incoming : keep;
         sky.setTextures(backdrop(plates[first], plates[last]));
-        const old = plates[(last + 1) % 3];
-        if (scene.textures.exists(old)) scene.textures.remove(old);
+        const old = (last + 1) % 3;
+        if (scene.textures.exists(plates[old])) scene.textures.remove(plates[old]);
+        release(resident[old]);
+        resident[old] = undefined;
       }
       incoming = -1;
     }
@@ -93,12 +125,17 @@ export function coastline(
     if (failed >= 0 && next !== failed) resetRetry();
     if (incoming < 0 && next >= 0 && next !== first && next !== last && scene.time.now >= retryAt) {
       incoming = next;
-      read(plateUrl(level, next), receive);
+      read(plateUrl(level, next), receive, request.signal);
     }
     state.pair = first;
     state.blend = first === last ? -1 : 0.19 + offsetTo(crossings[first], x) / 1240;
     return state;
   }
   stream.reconnect = resetRetry;
+  stream.destroy = () => {
+    request.abort();
+    release(decoded);
+    resident.forEach(release);
+  };
   return stream;
 }

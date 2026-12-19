@@ -12,7 +12,7 @@ import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { surveyLights } from './surveyLights';
 import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
-import { beyondFalls, vault } from '@/systems/exploration/forces';
+import { anticipation, beyondFalls, vault } from '@/systems/exploration/forces';
 import { ease } from '@/systems/flight/passage';
 import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
@@ -124,8 +124,10 @@ export function surfaceVista({
     const hill = rover.bridge || rover.wonder.wave[1] ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.65 - 0.93 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87 * (1 - roof)) * z;
     if (time) base += z * (rover.impact * 2 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
-    if (time && !rover.spec.lift && !rover.bridge && !roof && speed > 0)
-      base += z * speed * 0.19 * (terrain(world, rover.x + rover.lookAhead * 154) - hill);
+    if (time && !rover.spec.lift && speed > 0) {
+      const weight = anticipation(world, rover.x);
+      if (weight) base += weight * z * speed * 0.19 * (terrain(world, rover.x + rover.lookAhead * 154) - hill);
+    }
     if (roof) base += roof * (Math.max(h * 0.704, (h + vault * z) / 2) - base);
     const station = !!(mask & flags.station);
     // Reveal the region as the ship clears the clouds. This clock is

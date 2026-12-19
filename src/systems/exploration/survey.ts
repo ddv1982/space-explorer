@@ -21,6 +21,15 @@ export function offsetTo(from: number, to: number) {
   return d - circumference * Math.round(d / circumference);
 }
 
+// Camera framing follows the closest pad, even across a region boundary.
+// At the midpoint both pads are well outside the framing radius.
+export function nearestLanding(x: number) {
+  let nearest = 0;
+  for (let i = 1; i < landings.length; i++)
+    if (Math.abs(offsetTo(x, landings[i])) < Math.abs(offsetTo(x, landings[nearest]))) nearest = i;
+  return nearest;
+}
+
 // Atlas previews use the first landing. Live visits remember which edge
 // the pilot entered, even when a step involves turning back.
 export function stepPosition(plan: Trail, centre: number, index: number, from: number, approach = 0) {

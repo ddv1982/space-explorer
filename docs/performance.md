@@ -223,3 +223,16 @@ The Lumen Gate expedition and its Journal entry use one additional 226.82 KiB We
 Removing the hidden passes, their separate tyre tracks and the tunnel shader kept the optional surface bundle at 140.64 KiB raw and 60.97 KiB gzip, within the original 142/62 limits. Total JavaScript measured 2,051.83 KiB against 2,068 KiB.
 
 A local 1280 × 720 Chromium run held east and Boost for 18.4 seconds from Waterfall Coast on Auto. The v33 build delivered 1,105 animation intervals with a 16.7 ms p95. The v34 build delivered 1,104 with a 16.8 ms p95. Both had a 16.8 ms p99 and zero WebGL shader compiles during the drive. These are single desktop runs at 60 Hz. Phone hardware and 120 Hz still need separate measurements.
+
+## Quiet Crossings (v34.2)
+
+I compared v34.1 and v34.2 in instrumented Chromium on an Apple M4 with Metal at 1280 × 720, Auto and 60 Hz. Each of the 14 planets started on a fresh page with the same equipment and seed. The pilot held east and Boost from longitude 2220 to 5550, crossing the first image upload and the first region boundary. Each row pools the intervals between Phaser post-render callbacks across one run per planet. These measure CPU-side timing. They cannot establish when a physical display presented a frame.
+
+| Build | Intervals | Median | p95 | p99 | Worst | Above 20 ms | Median upload |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v34.1 | 8,830 | 16.7 ms | 17.6 ms | 18.1 ms | 38.5 ms | 22 | 17.7 ms |
+| v34.2 | 8,829 | 16.7 ms | 18.4 ms | 18.8 ms | 20.8 ms | 2 | 0.9 ms |
+
+The worst interval improved on every planet. The p95 and p99 rose slightly in this run. The same full-size WebPs now decode into bitmaps before upload. The bitmap decoder flips the image vertically because WebGL ignores Phaser’s unpack flip for bitmaps. Gearhaven’s two streamed textures matched the original image path byte for byte after GPU upload in Chromium, Firefox and WebKit. The existing strokes and site shaders draw offscreen during descent, moving 16 observed shader compiles out of the drive. The optional landing code has 143 KiB raw and 62 KiB gzip available. One KiB moved from core to landing within the existing combined 658 KiB raw limit. The total JS, compressed and asset budgets are unchanged.
+
+On Gearhaven, the first boundary moved the sky crop by about 42 CSS pixels in one boosted frame in either direction. It now moves by about 0.57 px. At 390 × 844, comparing positions one unit either side of the boundary, the shift dropped from 177 to 1.06 px. The 120 Hz checks used simulated time. Phone hardware and physical high-refresh displays still need separate measurements.

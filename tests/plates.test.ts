@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { coastline, plates, plateUrl } from '../src/scenes/surface/plates';
-import { crossings, landings, longitude } from '../src/systems/exploration/survey';
+import { crossings, landings, longitude, nearestLanding } from '../src/systems/exploration/survey';
 
 function loader(initial: number) {
   const resident = new Set([plates[initial]]);
   const queued: string[] = [];
   const time = { now: 0 };
-  let send: (image: HTMLImageElement | null) => void;
+  let send: (image: HTMLImageElement | ImageBitmap | null) => void;
   const scene = {
     time,
     textures: {
@@ -34,9 +34,9 @@ function loader(initial: number) {
     stream,
     queued,
     resident,
-    deliver(success = true) {
+    deliver(success = true, image: HTMLImageElement | ImageBitmap = {} as HTMLImageElement) {
       queued.shift();
-      send(success ? ({} as HTMLImageElement) : null);
+      send(success ? image : null);
     },
   };
 }
@@ -101,4 +101,32 @@ test('a missed painting recovers without turning back and persistent failures st
   deliver();
   expect(stream(6100).blend).toBeGreaterThan(0.72);
   expect(resident).toContain(plates[1]);
+});
+
+test('the camera keeps the same framing anchor across a region switch', () => {
+  for (const [i, x] of crossings.entries()) {
+    expect(nearestLanding(longitude(x - 1))).toBe((i + 1) % 3);
+    expect(nearestLanding(longitude(x + 1))).toBe((i + 1) % 3);
+  }
+});
+
+test('streamed bitmaps survive while resident and close on eviction or late delivery', () => {
+  const { stream, deliver } = loader(0);
+  const closed: string[] = [];
+  const bitmap = (id: string) => ({ close: () => closed.push(id) }) as unknown as ImageBitmap;
+  stream(4900);
+  deliver(true, bitmap('front'));
+  stream(5100);
+  stream(10600);
+  deliver(true, bitmap('refuge'));
+  stream(10800);
+  expect(closed).toEqual([]);
+  stream(17000);
+  deliver(true, bitmap('coast'));
+  stream(17200);
+  expect(closed).toEqual(['front']);
+  stream(4800);
+  stream.destroy();
+  deliver(true, bitmap('late'));
+  expect(closed.sort()).toEqual(['coast', 'front', 'late', 'refuge']);
 });
