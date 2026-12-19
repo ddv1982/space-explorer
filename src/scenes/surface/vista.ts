@@ -176,8 +176,8 @@ export function surfaceVista({
           : journey.progress;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
     weatherLayer(light, arrival, wonder.response * branch);
-    // Skimmers always use the unaltered 2D projection. Project the calf
-    // before uploading the water uniforms, avoiding a frame of wake lag.
+    // Skimmers use the unaltered 2D projection. Stage the calf and survey
+    // lights before uploading the water uniforms. Land requires the mesh projection.
     const studied = !!(mask & flags.wildlife);
     const { rig } = light;
     // The calm-water blend is shared by the sky and its reflection.
@@ -189,8 +189,12 @@ export function surfaceVista({
           : event === 'migration'
             ? (spec.lift - rover.y) / 240
             : journey.reply;
-    if (skimming) flock(left, base, z, light, branch, studied, leaving, reveal);
+    if (skimming) {
+      flock(left, base, z, light, branch, studied, leaving, reveal);
+      scanner(left, base, z, light, log.mask, deploy);
+    }
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
+    if (!skimming) scanner(left, base, z, light, log.mask, deploy);
     const travel = rover.travel * scale;
     // Bind to the actual deck after projection. The sail and its mirror
     // use the accepted approach, so reversing cannot swap the two ends.
@@ -244,7 +248,6 @@ export function surfaceVista({
       front.rainbow
     );
     lookout(left, base, z, light, deploy < 1);
-    scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(
       left,
       base,

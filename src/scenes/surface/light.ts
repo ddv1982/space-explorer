@@ -123,6 +123,11 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     swell: 0,
     // Logical pixels at the young animal and the intensity of its wake.
     school: [0, 0, 0],
+    // Survey radiance (RGB) and distance from the left edge in road units.
+    sites: [
+      [0, 0, 0, -256],
+      [0, 0, 0, -256],
+    ],
     ice: [0, 0, 0, 0],
     rig: [0, 0, 0, 0],
     breach: 0,

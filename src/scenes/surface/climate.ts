@@ -36,6 +36,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setDepth(i % 3 ? 5 : 9),
   }));
   let shown = particles.length;
+  let cold = true;
   let boltDrawn = false;
   function draw(light: Light, arrival: number, response: number) {
     const { width: w, height: h } = scene.scale;
@@ -46,10 +47,11 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     const cx = w * light.strikeX;
     const cy = h * Linear(0.27, eyeY, cyclone);
     const strike = flash > 0.16;
-    if (strike || boltDrawn) {
-      bolt.clear();
-      boltDrawn = strike;
-    }
+    if (strike || boltDrawn) bolt.clear();
+    // Prime the shape program during descent, even on open water without seams.
+    if (cold && !strike) bolt.lineStyle(1, colour).lineBetween(-4, -4, -2, -2);
+    boltDrawn = strike || cold;
+    cold = false;
     if (strike) {
       let bx = cx;
       const step = h * 0.038,
