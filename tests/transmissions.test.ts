@@ -7,26 +7,40 @@ function show() {
   node.hidden = false;
 }
 const speak = mock(show);
+const tip = mock(show);
 const speech = { preload() {}, speaking: false, stop: mock(() => {}), clear() {} };
 mock.module('../src/scenes/cinematics/radio', () => ({
-  flightReceiver: () => ({ node, bounds: () => ({ right: 400, top: 600 }), speak, show, destroy() {} }),
+  flightReceiver: () => ({ node, bounds: () => ({ right: 400, top: 600 }), speak, tip, show, destroy() {} }),
   preloadPortrait() {},
 }));
 mock.module('../src/systems/AudioManager', () => ({ audioManager: { speech } }));
 const { transmissions } = await import('../src/scenes/gameScene/transmissions');
 
-test('hazards soften the backdrop once without interrupting the caption, and urgent traffic waits for the last syllable', () => {
+function setup(currentLevel: number) {
+  const levelManager = { currentLevel, travelSeconds: 7 };
+  speak.mockClear();
+  tip.mockClear();
+  speech.stop.mockClear();
+  node.toggleAttribute.mockClear();
   const ship = { enable: false, left: 100, bottom: 690 };
-  let beams = 0,
-    bullets = 0;
+  const traffic = { beams: 0, bullets: 0 };
   const calls = transmissions({
     campaign: true,
-    levelManager: { currentLevel: 1, travelSeconds: 7 },
-    scene: { scale: { width: 1280, height: 720 }, physics: { world: { bodies: [ship] } } },
-    enemyPool: { getEnemyBulletGroup: () => ({ countActive: () => bullets }) },
-    hazardBeamSystem: { getGroup: () => ({ countActive: () => beams }) },
+    levelManager,
+    scene: {
+      registry: { get: () => undefined },
+      scale: { width: 1280, height: 720 },
+      physics: { world: { bodies: [ship] } },
+    },
+    enemyPool: { getEnemyBulletGroup: () => ({ countActive: () => traffic.bullets }) },
+    hazardBeamSystem: { getGroup: () => ({ countActive: () => traffic.beams }) },
   } as unknown as Flight)!;
   const tick = (ms: number) => calls.update(ms, false, false);
+  return { calls, tick, levelManager, ship, traffic };
+}
+
+test('hazards soften the backdrop once without interrupting the caption, and urgent traffic waits for the last syllable', () => {
+  const { calls, tick, ship, traffic } = setup(1);
   tick(0);
   expect(speak).toHaveBeenLastCalledWith('sector1', Infinity);
   speech.speaking = true;
@@ -35,14 +49,14 @@ test('hazards soften the backdrop once without interrupting the caption, and urg
   expect(node.hidden).toBe(false);
   ship.enable = false;
   // A beam telegraph is already visible while its physics body is disabled.
-  beams = 1;
+  traffic.beams = 1;
   tick(100);
   expect(node.hidden).toBe(false);
-  beams = 0;
-  bullets = 13;
+  traffic.beams = 0;
+  traffic.bullets = 13;
   tick(100);
   expect(node.hidden).toBe(false);
-  bullets = 0;
+  traffic.bullets = 0;
   tick(200);
   expect(node.hidden).toBe(false);
   expect(node.toggleAttribute.mock.calls).toEqual([
@@ -57,11 +71,11 @@ test('hazards soften the backdrop once without interrupting the caption, and urg
   tick(400);
   expect(speech.stop).not.toHaveBeenCalled();
   speech.speaking = false;
-  beams = 1;
+  traffic.beams = 1;
   tick(16);
   expect(node.hidden).toBe(false);
   expect(speak).toHaveBeenCalledTimes(1);
-  beams = 0;
+  traffic.beams = 0;
   tick(16);
   expect(node.hidden).toBe(false);
   expect(speak).toHaveBeenCalledTimes(2);
@@ -75,5 +89,28 @@ test('hazards soften the backdrop once without interrupting the caption, and urg
   expect(node.hidden).toBe(false);
   tick(1100);
   expect(node.hidden).toBe(true);
+  calls.destroy();
+});
+
+test('flight tips expire behind traffic, run once and yield to urgent calls', () => {
+  const { calls, tick, levelManager, traffic } = setup(8);
+  tick(0);
+  tick(10000);
+  traffic.beams = 1;
+  levelManager.travelSeconds = 19;
+  tick(3000);
+  traffic.beams = 0;
+  levelManager.travelSeconds = 26;
+  tick(7000);
+  expect(tip).not.toHaveBeenCalled();
+  levelManager.travelSeconds = 51;
+  tick(25000);
+  expect(tip).toHaveBeenCalledWith(expect.stringContaining('shadow'));
+  calls.post('drive', 8000, true);
+  tick(16);
+  expect(speak).toHaveBeenLastCalledWith('drive', 8000 - 16 - recordings.drive[1]);
+  tick(10000);
+  tick(2000);
+  expect(tip).toHaveBeenCalledTimes(1);
   calls.destroy();
 });

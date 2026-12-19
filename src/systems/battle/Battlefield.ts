@@ -58,6 +58,7 @@ export class Battlefield {
   private forecastSide = 0;
   private alert = true;
   private relief = 0;
+  private nextBlastNote = 0;
   private readonly observation: PilotObservation;
   private readonly path: FlightPath;
   private notes = 3;
@@ -192,7 +193,7 @@ export class Battlefield {
       effectsManager.createScorePopup(player.x + offset, player.y, rewards.closeRangeBonus);
     }
   };
-  private detonate() {
+  private detonate(time: number) {
     const { enemyPool, effectsManager } = this.s;
     // Process breadth-first, never inside another collision callback or the original death event.
     const count = Math.min(this.blasts.length, 4);
@@ -201,7 +202,8 @@ export class Battlefield {
       effectsManager.createSparkBurst(at.x, at.y);
       if (this.s.campaign) {
         for (const b of this.incoming) if (b.active && near(b, at, 74)) b.kill();
-        if (!i)
+        if (time >= this.nextBlastNote) {
+          this.nextBlastNote = time + 120;
           audioManager.playDiscoveryNote(
             -17,
             0.32,
@@ -209,6 +211,7 @@ export class Battlefield {
             'triangle',
             Math.max(-1, Math.min(1, (2 * at.x) / combatWidth(this.s.scene.scale) - 1))
           );
+        }
       }
       // Despawning a pooled hazard leaves group membership unchanged.
       for (let g = 0; g < 2; g++) {
@@ -324,7 +327,7 @@ export class Battlefield {
     for (const child of enemyPool.getEnemyBulletGroup().children) if (child.active) incoming.push(child as EnemyBullet);
     for (const child of bulletPool.getGroup().children) if (child.active) shots.push(child as Bullet);
     this.signature.update(dt, activate, this.ships, incoming, this.getBoss(), () => this.drawInk());
-    if (this.blasts.length) this.detonate();
+    if (this.blasts.length) this.detonate(time);
     this.refits?.update(dt);
     this.equipment.update(dt);
     this.support?.(dt, incoming);

@@ -1,4 +1,3 @@
-import { navigate } from '@/ui/navigation';
 import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
@@ -6,26 +5,13 @@ import { regionAt } from '@/systems/exploration/survey';
 import Phaser from 'phaser';
 import { h } from '@/ui/dom';
 import type { controls } from './controls';
-import { key } from './key';
+import { fieldPanel, key } from './key';
 
 export function showPanel(hud: ReturnType<typeof controls>, name: string, parts: HTMLElement[]) {
   hud.clear();
   hud.bar.inert = true;
   hud.modal.hidden = false;
-  const card = h(
-    'section',
-    {
-      role: 'dialog',
-      'aria-label': name,
-      'aria-modal': 'true',
-      tabIndex: -1,
-      className: 'ui-panel ui-sheet field__panel',
-    },
-    h('div', { className: 'ui-frame', 'aria-hidden': 'true' }),
-    h('h2', { className: 'ui-heading ui-heading--marked' }, name),
-    ...parts
-  );
-  navigate(card);
+  const card = fieldPanel(name, parts);
   hud.modal.replaceChildren(card);
   // Enter activates the focused choice. Leave focus on the panel for
   // pointer users so opening a panel never scrolls past its instructions.

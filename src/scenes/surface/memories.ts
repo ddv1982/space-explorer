@@ -90,7 +90,7 @@ export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => vo
     prose.append(
       h(
         'button',
-        { type: 'button', className: 'folio__moment', onclick: () => select(id) },
+        { type: 'button', className: 'ui-btn folio__moment', onclick: () => select(id) },
         id === site.wildlife && done && speciesPortrait(level),
         h('span', {}, h('small', {}, label), name),
         h('strong', { 'aria-label': done ? 'Remembered' : 'View clue' }, done ? '✓' : '›')

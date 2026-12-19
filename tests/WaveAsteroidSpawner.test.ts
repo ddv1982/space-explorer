@@ -115,24 +115,20 @@ describe('WaveAsteroidSpawner', () => {
     }
   });
 
-  test('spawnEdgeAsteroids can mark corridor asteroids as breakable projectile-blocking cover', () => {
+  test('every Eclipse Narrows wall stops shots and survives a fully upgraded bolt', async () => {
+    const { getLevelConfig } = await import('../src/config/LevelsConfig');
     const { helper, spawnCalls } = createHarness();
-
-    helper.spawnEdgeAsteroids({
-      type: 'rock-corridor',
-      laneCount: 1,
-      corridorWidth: 210,
-      damage: 1,
-      blocksEnemyProjectiles: true,
-      coverHp: 5,
-      coverIndestructible: false,
-    });
-
-    expect(spawnCalls.length).toBeGreaterThanOrEqual(2);
+    const walls = getLevelConfig(8).sections.flatMap(
+      (section) => section.hazardEvents?.filter((hazard) => hazard.type === 'rock-corridor') ?? []
+    );
+    expect(walls).toHaveLength(3);
+    for (const wall of walls) helper.spawnEdgeAsteroids(wall);
+    expect(spawnCalls.length).toBeGreaterThan(0);
     for (const call of spawnCalls) {
       expect(call.config.blocksEnemyProjectiles).toBe(true);
-      expect(call.config.hp).toBe(5);
+      expect(call.config.hp).toBe(6);
       expect(call.config.indestructible).toBe(false);
+      expect(call.config.scoreValue).toBe(0);
     }
   });
 

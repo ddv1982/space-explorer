@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v31.0.0](https://img.shields.io/badge/game-v31.0.0-38bdb7)](package.json)
+[![Space Explorer v31.1.0](https://img.shields.io/badge/game-v31.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -54,7 +54,9 @@ Enemy shots stay visible through explosions. Dashed rails warn of incoming beams
 
 [![Cinderreach in the Planetary Atlas](docs/screenshots/planetary-atlas.webp)](docs/screenshots/atlas-mobile.webp)
 
-In the Atlas, use **Left/Right** to preview a world and **Tab** to reach Land on a charted planet. Choose a region with the arrows and press **Enter** to fly.
+In the Atlas, use **WASD** or the **arrow keys** to preview a world. The selected planet stays teal as the cyan focus marker moves. Press **Tab** to reach **Land** on a charted planet.
+
+On the landing screen, **Fly** starts focused if there’s only one site. With several, use **W/S** or **Up/Down** to choose a site and **Enter** to fly. **Tab** moves from the selected site to **Fly**. Press **D** or **Right** for **Back**, or **Esc** to return immediately.
 
 Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 
@@ -169,13 +171,15 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | 5 | Shatter Reef | Deflect fire around violet crystal fields | Reef Stalker |
 | 6 | Debris Gauntlet | Push drifting wreckage into pursuers | Bastion Bulwark |
 | 7 | Hollow Choir | Recharge special guns inside an ion storm | Choir Regent |
-| 8 | Eclipse Narrows | Slip into a station's shadow to break radar lock | Umbral Ark |
+| 8 | Eclipse Narrows | Shelter behind breakable rock walls or slip into a station’s shadow to break radar lock | Umbral Ark |
 | 9 | Swarmfront | Destroy brood nests before they hatch | Hive Maelstrom |
 | 10 | Eventide Engine | Curve shots around the gravitational lens | Omega Null |
 | 11 | Shattered Crown | Overload wreck reactors near pursuing wings | Worldbreaker |
 | 12 | Mirror Sea | Split shots through crystals against echo dodgers | Gemini |
 | 13 | Leviathan Migration | Break orange clamps to free trapped calves | The Harvester |
 | 14 | First Light | Shatter solar sails to clear lanes and recharge | The Architect |
+
+**Flying Eclipse Narrows.** The warm brown walls stop incoming shots and bombs. Leave a rock intact for shelter, then shoot it to open a lane. A fresh rock survives one fully upgraded shot. Collisions still hurt. When the Umbral Ark arrives, aim at the amber hardpoint on the right to stop reinforcements. Use the pause before its next gunship launch to line up your shots.
 
 </details>
 
@@ -189,7 +193,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Choose an expedition](docs/screenshots/expeditions.webp) |
 | ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
 | ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
-| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Dogfight over Umbral Rook](docs/screenshots/umbral-rook.webp) |
+| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Bombs hitting the rock walls over Umbral Rook](docs/screenshots/umbral-rook.webp) |
 | ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
 | ![A pod crossing the approach to Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
 

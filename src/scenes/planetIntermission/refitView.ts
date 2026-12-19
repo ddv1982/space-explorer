@@ -166,6 +166,7 @@ interface RefitViewConfig {
   onLog: () => void;
   onFleet: () => void;
   onLand: () => void;
+  returnToLand: boolean;
   onTune?: () => void;
   credits: number;
   nextApproach: string;
@@ -211,7 +212,8 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     })
   );
   cards.forEach((card, index) => card.refresh(config.evaluations[index]));
-  const grid = h('div', { className: 'refit__cards' }, ...cards.map((card) => card.button));
+  // Prefer adjacent upgrades, then let focus leave the grid at its edges.
+  const grid = h('div', { className: 'refit__cards', 'data-nav-group': '' }, ...cards.map((card) => card.button));
 
   const systemKeys = SYSTEM_SLOTS.map((slot) =>
     createSystemKey(slot, (picked) => {
@@ -277,7 +279,11 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     },
     'Land'
   );
-  land.onclick = config.onLand;
+  if (config.returnToLand) opener = land;
+  land.onclick = () => {
+    opener = land;
+    config.onLand();
+  };
   const planetSlot = h(
     'div',
     { className: 'refit__planet' },
@@ -331,9 +337,6 @@ export function createRefitView(config: RefitViewConfig): RefitView {
   root.style.setProperty('--title-base', colorToHexString(mixColor(0xffffff, accent, 0.45)));
 
   let evaluations = config.evaluations;
-  // Keep purchase shortcuts local to the bay. Directional input uses the
-  // same visible rows as other menus, including the full-width last card.
-  navigate(grid);
   const layer = mountUiLayer();
   layer.append(root);
   navigate(root);

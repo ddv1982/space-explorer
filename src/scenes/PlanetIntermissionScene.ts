@@ -58,6 +58,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
    * cleared on leaving, so the next run that reaches this bay sees it once more.
    */
   private specialGunIntroClosed = false;
+  private returnToLand = false;
   private drivePick?: boolean;
   private transitioning = false;
   private pointerdownHandler?: () => void;
@@ -102,6 +103,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       profile,
       state: this.state,
       onLand: () => this.transition('Surface'),
+      returnToLand: this.returnToLand,
       onFleet: () => {
         this.view?.setInert(true);
         this.dialog = openFleet({
@@ -143,6 +145,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       onContinue: () => this.transition('Game'),
     });
 
+    this.returnToLand = false;
     const grid = createIntermissionBackdrop(this, levelConfig, level);
     this.hangar = createHangar(this, this.state, this.view.planetSlot, profile.light, grid);
     this.bindContinueInputs();
@@ -300,7 +303,10 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       this.view?.setInert(false);
       return;
     }
-    if (key === 'Surface') return this.scene.start(key, { bay: true });
+    if (key === 'Surface') {
+      this.returnToLand = true;
+      return this.scene.start(key, { bay: true });
+    }
     this.specialGunIntroClosed = false;
     this.view?.leave();
 

@@ -92,10 +92,15 @@ test('release campaign recovers from a lost download and boots every expedition'
       await page.unroute('**/SurfaceScene-*.js');
       await page.route('**/destinations-*.json', (route) => route.abort());
       await open.click();
-      await page.getByRole('button', { name: 'Try again' }).waitFor();
+      const retry = page.getByRole('button', { name: 'Try again' });
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('s');
+      await expect(page.getByRole('button', { name: 'Return', exact: true })).toBeFocused();
       await expect(error).toBeHidden();
       await page.unroute('**/destinations-*.json');
-      await page.getByRole('button', { name: 'Try again' }).click();
+      await page.keyboard.press('ArrowUp');
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Enter');
       const land = page.getByRole('button', { name: 'Land on Lumen Gate' });
       await expect(land).toBeVisible();
       expect(lazy.size).toBe(0);

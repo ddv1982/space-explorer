@@ -40,6 +40,24 @@ function measure(element: HTMLElement) {
   return { element, x: left + width / 2, y: top + height / 2, height };
 }
 
+const controls = 'button:enabled, input:enabled, summary, a[href]';
+
+// WebKit can skip buttons on Tab. Follow the menu's Tab stops in DOM order,
+// leaving the browser in charge at either end unless a modal is open.
+function tabWithin(root: HTMLElement, event: KeyboardEvent) {
+  const from = document.activeElement;
+  const stops = Array.from(root.querySelectorAll<HTMLElement>(controls)).filter(
+    (el) => el.tabIndex >= 0 && el.offsetHeight && !el.closest('[inert]')
+  );
+  if (!stops.length) return;
+  const index = stops.indexOf(from as HTMLElement);
+  const next = index + (event.shiftKey ? -1 : 1);
+  if (!stops[next] && !from?.closest('dialog, [aria-modal=true]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  (stops[next] ?? stops[event.shiftKey ? stops.length - 1 : 0]).focus();
+}
+
 // Only preview buttons may activate on a focus move. Purchases, settings and
 // launches always wait for an explicit confirmation.
 export function navigate(root: HTMLElement, previews?: HTMLElement) {
@@ -50,8 +68,10 @@ export function navigate(root: HTMLElement, previews?: HTMLElement) {
   };
   root.addEventListener('focusout', reset);
   root.addEventListener('pointerdown', reset);
-  root.addEventListener('keydown', (event) => {
-    const code = direction(event);
+  function move(event: KeyboardEvent, code = direction(event)) {
+    if (event.code === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.defaultPrevented) {
+      return tabWithin(root, event);
+    }
     if (!code) return;
     // Let the range handle horizontal arrows natively. A/D still navigate.
     if (
@@ -68,7 +88,7 @@ export function navigate(root: HTMLElement, previews?: HTMLElement) {
     // effect on the next key, without a frame callback or a layout cache.
     const browsing = previews?.contains(from) ? previews : undefined;
     const items = [];
-    for (const el of root.querySelectorAll<HTMLElement>('button:enabled, input:enabled, summary')) {
+    for (const el of root.querySelectorAll<HTMLElement>(controls)) {
       if (el === from || el.closest('[inert]')) continue;
       // Return to the selected preview without silently changing ship, tab or world.
       if (!browsing && previews?.contains(el) && el.tabIndex < 0) continue;
@@ -94,5 +114,7 @@ export function navigate(root: HTMLElement, previews?: HTMLElement) {
       lastX = next.x;
     }
     audioManager.playUi('uiMove');
-  });
+  }
+  root.addEventListener('keydown', move);
+  return move;
 }
