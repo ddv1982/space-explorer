@@ -17,6 +17,16 @@ export function beyondFalls(x: number) {
   return (1 - Math.abs(valleyPosition(x))) * -trails.shoal.steps[0][0];
 }
 
+// The bridge contact region includes both axles. Ease the camera's terrain
+// look-ahead to zero before entering that region or the inverted road.
+export const axleMargin = 64;
+export function anticipation(world: Surface, x: number) {
+  const path = trails[world.event].path;
+  if (path !== 'bridge' && path !== 'inversion') return 1;
+  const u = Math.max(0, Math.min(1, (-depth(world, x) - (path === 'bridge' ? axleMargin : 0)) / 230));
+  return u * u * (3 - 2 * u);
+}
+
 export const vault = 340;
 
 // The same speed band opens the last shaft of light and lightens the buggy.

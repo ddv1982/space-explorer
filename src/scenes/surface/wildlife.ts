@@ -74,14 +74,15 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       }
       farewell += dt;
     }
-    // Meet the flock first. After it joins, slowing down must not despawn it.
+    // Once joined, the flock can accompany the pilot beyond its habitat.
     const near = 1 - Math.min(1, Math.abs(distance) / (joined ? 1350 : 640));
     joined = studied && near > (joined ? 0 : 1 / 3);
     const bond = studied || tools.friendly;
     const active = home ? farewell < 3 : escort || (near > 0 && (studied || tools.awake || tools.sweep > 0));
     if (!active && !guide && !visible) return;
-    visible = active || !!guide;
+    visible = false;
 
+    const count = home ? 1 : escort && (ice || tern || swallow) ? 2 : light.detail ? creatures.length : 3;
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
     const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
@@ -91,10 +92,10 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const lead = i === 0;
       const guiding = lead ? guide : 0;
       const fresh = !actor.visible || !time;
-      actor.setVisible(
-        !!guiding || (active && (home ? lead : escort && (ice || tern || swallow) ? i < 2 : i < 3 || light.detail))
-      );
-      if (!actor.visible) continue;
+      if (!guiding && (!active || i >= count)) {
+        actor.setVisible(false);
+        continue;
+      }
       const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
       const spacing = escort && large ? span * (ice ? 0.35 : 0.29) : 120 * z;
@@ -114,11 +115,16 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       let alpha = escort ? branch : Math.min(1, near * 3);
       let angle = 8 * Math.cos(p * 1.3) - startled * 14;
       if (studied || escort) {
-        motion.step(dt, guiding || (swallow && lead ? rover.direction : 0), altitude, p, fresh);
+        motion.step(dt, guiding || (swallow && lead ? rover.direction : 0), altitude, p, fresh, escort || home);
+        if (!motion.opacity && !home) {
+          actor.setVisible(false);
+          continue;
+        }
+        alpha *= motion.opacity;
         offset = motion.x;
         height = motion.y;
         facing = motion.facing;
-        angle = facing * angle - 15 * (facing - motion.bank);
+        angle = facing * (angle - Math.min(18, motion.lift * 0.2)) - 15 * (facing - motion.bank);
         if (home) {
           facing = outbound;
           angle = -12 * outbound;
@@ -135,6 +141,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         motion.y = height;
         motion.cycles = time * motion.beat + i * 0.27;
       }
+      actor.setVisible(true);
+      visible = true;
       animateWing(actor, motion.cycles);
       if (escort && !guiding && !home) {
         if (ice || nursery) offset += motion.bank * slip * (nursery && i === 1 ? 258 : lead ? 132 : 80) * branch;
@@ -150,7 +158,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         .setAngle(angle)
         .setFlipX(facing < 0)
         .setDisplaySize(size, size * 0.625)
-        .setAlpha(guiding ? 0.92 : alpha * (ice && escort ? 0.78 : lead ? 0.97 : 0.78 - i * 0.075));
+        .setAlpha(guiding ? 0.92 * motion.opacity : alpha * (ice && escort ? 0.78 : lead ? 0.97 : 0.78 - i * 0.075));
       if (aquatic) {
         const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45;
         submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2);

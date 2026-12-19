@@ -49,14 +49,19 @@ export function trailArt(scene: Phaser.Scene, journey: Journey) {
   const falls = journey.rover.world.event === 'shoal' ? curtains(scene, journey) : undefined;
   const deck = journey.plan.path === 'bridge' ? viaduct(scene, journey) : undefined;
   let effects: ReturnType<typeof trailEffects> | undefined;
+  // The crystals and sail use the site shader. Give them an initial
+  // draw and a hide frame at landing, before an encounter is visible.
+  const event = journey.rover.world.event;
+  let prime = event === 'choir' || event === 'sails';
   let wasVisible = false;
   return (left: number, base: number, z: number, sky: Light, mask: number, power: number, lamp: Headlight) => {
     falls?.(left, base, z, sky, power);
     deck?.(left, base, z, sky.day);
     const awake = journey.completed || !!(mask & flags.wonder);
-    if (!power && !wasVisible) return;
-    wasVisible = power > 0;
-    if (power) effects ??= trailEffects(scene, journey);
-    effects?.(left, base, z, sky, power, awake, lamp);
+    if (!power && !wasVisible && !prime) return;
+    wasVisible = power > 0 || prime;
+    prime = false;
+    effects ??= trailEffects(scene, journey);
+    effects(left, base, z, sky, power, awake, lamp);
   };
 }

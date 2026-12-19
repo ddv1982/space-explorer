@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v34.1.0](https://img.shields.io/badge/game-v34.1.0-38bdb7)](package.json)
+[![Space Explorer v34.2.0](https://img.shields.io/badge/game-v34.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -106,7 +106,7 @@ Atlas directions start at the first landing. Once you land, the Journal uses you
 <details>
 <summary>Field guide · wildlife, sights, rewards and films</summary>
 
-- **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during a boost, circle when you stop and make a farewell pass at home.
+- **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during Boost. A brief stop lets them glide past. Stay parked and birds bank away while swimmers dive. Travel on to meet them again or call a guide with a sweep. Wildlife helping you through a wonder stays nearby.
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
 - **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for lights in the rock or wildlife returning to the route.
 - **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time. An echo records the secret. Travel into the region to chart its landing. Older saves keep their unlocked landings.

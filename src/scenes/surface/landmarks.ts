@@ -28,16 +28,17 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
   const art = scene.add
     .shader(
       { name: 'SurfaceSite', fragmentSource: surfaceShaders.landmark, initialUniforms: { uArt: 0, uStone: 1 } },
-      0,
-      0,
+      -2,
+      -2,
       1,
       1,
       [crystal ? 'surface-crystal' : frame < 6 ? 'surface-relics' : 'surface-monuments', 'surface-basalt']
     )
     .setDepth(2.1)
-    .setVisible(false)
     .setUniform('uCell', crystal ? [0, 0, foot, size] : [frame % 3, 1 - Math.floor((frame % 6) / 3), foot, size])
     .setUniform('uSoil', [r / 255, g / 255, b / 255, width * size * 0.5]);
+  // An offscreen pixel prepares the site shader on the first frame.
+  let cold = true;
   const light = [0, 0, 0, 0],
     beam = [0, 0, 0, 0],
     ground = [0, 0, 0, Number(crystal)];
@@ -54,7 +55,8 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
   ) => {
     const span = size * z;
     const visible = opacity > 0 && px > -span * 0.5 && px < scene.scale.width + span * 0.5;
-    art.setVisible(visible);
+    art.setVisible(cold || visible);
+    cold = false;
     if (!visible) return;
     ground[0] = slope;
     ground[1] = opacity;

@@ -1,5 +1,5 @@
 import { WonderMotion } from './wonderMotion';
-import { LocalForces, gravityAt, vault, depth, roll } from './forces';
+import { axleMargin, LocalForces, gravityAt, vault, depth, roll } from './forces';
 import { trails } from '@/config/trails';
 import { vehicles, type Surface } from '@/config/surfaces';
 import { longitude, type cargo } from './survey';
@@ -25,7 +25,7 @@ export class Rover {
   private readonly deck?: [number, number];
   get bridge() {
     // Include both axles on the approach so the leading wheel meets the ramp.
-    return !!this.deck && this.x >= this.deck[0] - 64 && this.x <= this.deck[1] + 64;
+    return !!this.deck && this.x >= this.deck[0] - axleMargin && this.x <= this.deck[1] + axleMargin;
   }
   coasting = false;
   boosting = false;

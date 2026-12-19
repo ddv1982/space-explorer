@@ -20,6 +20,7 @@ import {
   circumference,
   offsetTo,
 } from '../src/systems/exploration/survey';
+import { anticipation, axleMargin } from '../src/systems/exploration/forces';
 import { terrain } from '../src/systems/exploration/terrain';
 import { claim } from '../src/systems/exploration/rewards';
 import { normalizePersistedPlayerState, getAvailableCredits } from '../src/systems/PlayerState';
@@ -295,6 +296,40 @@ test('a companion falls back under boost, catches up and crosses over at rest', 
   rover.speed = 0;
   advance(60);
   expect(bird.x).toBeGreaterThan(0);
+  advance(240);
+  expect(bird.opacity).toBe(0);
+  rover.speed = rover.cruiseSpeed;
+  advance(10);
+  expect(bird.opacity).toBe(0);
+  rover.travel += 200;
+  bird.step(1 / 60, 0, 100, 0, true);
+  expect(bird.opacity).toBeGreaterThan(0);
+  expect(bird.opacity).toBeLessThan(1);
+});
+
+test('a stopped guide stays on the bearing while casual swimmers dive away', () => {
+  const rover = new Rover(surfaces[1], cargo([]));
+  const animal = new Companion(rover, 1, 0);
+  for (let n = 0; n < 240; n++) animal.step(1 / 120, 0, 100, n / 120, !n);
+  expect(animal.lift).toBeLessThan(0);
+  for (let n = 0; n < 300; n++) animal.step(1 / 60, -1, 100, n / 60, false);
+  expect(animal.facing).toBe(-1);
+  expect(animal.x).toBeLessThan(0);
+  expect(animal.opacity).toBe(1);
+});
+
+test('bridge and inversion framing fades before either contact boundary', () => {
+  for (const world of surfaces) {
+    const plan = new Journey(new Rover(world, cargo([]))).plan;
+    if (plan.path !== 'bridge' && plan.path !== 'inversion') continue;
+    for (const side of [-1, 1]) {
+      const x = plan.span[side < 0 ? 0 : 1] + side * (plan.path === 'bridge' ? axleMargin : 0);
+      expect(anticipation(world, x)).toBe(0);
+      expect(anticipation(world, x + side * 6)).toBeLessThan(0.01);
+      expect(anticipation(world, x + side * 100)).toBeGreaterThan(0);
+      expect(anticipation(world, x + side * 100)).toBeLessThan(1);
+    }
+  }
 });
 
 test('the return leg and hidden wonder follow the current objective', () => {

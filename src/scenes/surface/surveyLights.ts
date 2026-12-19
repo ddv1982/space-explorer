@@ -48,6 +48,8 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       }
     return { x, y, glow, seam, mineral, raised, glint };
   });
+  // Prime the shape program with an existing stroke off camera during descent.
+  let cold = true;
   return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
     const power = Math.sin(tools.sweep * Math.PI);
     const width = scene.scale.width;
@@ -55,9 +57,12 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const { x, y, glow, seam, mineral, raised, glint } = sites[i];
       const px = offsetTo(left, x) * z;
       const visible = deploy === 1 && px >= -120 * z && px < width + 120 * z;
-      if (visible !== glow.visible) {
-        glow.setVisible(visible);
-        seam?.setVisible(visible);
+      if (visible !== glow.visible) glow.setVisible(visible);
+      if (seam) {
+        if (cold && !visible) seam.setPosition(-200, 0);
+        const draw = visible || cold;
+        if (seam.visible !== draw) seam.setVisible(draw);
+        cold = false;
       }
       if (!visible) continue;
       const distance = Math.abs(offsetTo(rover.x, x));
