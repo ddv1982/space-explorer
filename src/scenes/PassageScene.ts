@@ -196,7 +196,7 @@ export class PassageScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', (event: KeyboardEvent) => {
       if (!event.repeat) explore(hovering);
     });
-    const name = getLevelConfig(level).planetName;
+    const { planetName: name, terrain } = getLevelConfig(level);
     const landingPrompt = name + crossing.explore;
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const site = vista.region(pointer.x, pointer.y);
@@ -257,7 +257,7 @@ export class PassageScene extends Phaser.Scene {
         );
         view.say(
           home ? crossing.escape : dailyEnd ? 'Daily route complete.' : next ? crossing.resupply : crossing.dock,
-          getLevelConfig(level).planetName
+          name
         );
         view.progress(t);
         return;
@@ -290,7 +290,7 @@ export class PassageScene extends Phaser.Scene {
         dock();
         return;
       }
-      if (level === 6 && answer < 2 && elapsed >= 0.45 + answer * 1.28) {
+      if (terrain === 'wreck' && answer < 2 && elapsed >= 0.45 + answer * 1.28) {
         if (!audioManager.speech.speaking) audioManager.playDiscoveryNote(answer ? -2 : -9, answer ? 0.23 : 0.35);
         answer++;
       }

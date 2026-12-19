@@ -74,6 +74,18 @@ test('release campaign recovers from a lost download and boots every expedition'
     await page.goto(url);
     await page.getByRole('button', { name: 'Retry campaign' }).waitFor();
     await page.unroute('**/campaign-*.json');
+    // A valid but stale catalogue must also fail before a single table is installed.
+    await page.route('**/campaign-*.json', async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      data.sites[0].log = 'stale';
+      await route.fulfill({ response, json: data });
+    });
+    const first = await page.getByRole('button', { name: 'Retry campaign' }).elementHandle();
+    await first.click();
+    await first.waitForElementState('hidden');
+    await page.getByRole('button', { name: 'Retry campaign' }).waitFor();
+    await page.unroute('**/campaign-*.json');
     await page.getByRole('button', { name: 'Retry campaign' }).click();
     await expect(page.getByRole('button', { name: 'NEW RUN' })).toBeVisible();
     expect(

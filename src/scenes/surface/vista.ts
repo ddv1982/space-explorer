@@ -12,7 +12,7 @@ import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { surveyLights } from './surveyLights';
 import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
-import { anticipation, beyondFalls, vault } from '@/systems/exploration/forces';
+import { anticipation, beyondFalls, depth, vault } from '@/systems/exploration/forces';
 import { ease } from '@/systems/flight/passage';
 import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
@@ -72,6 +72,7 @@ export function surfaceVista({
   const { world, spec, wonder } = rover;
   const { event } = world;
   const ice = event === 'leviathan';
+  const skimming = world.vehicle === 'Skimming';
   const { journey } = tools;
   const creatures = regionalLife(scene, rover.world);
   const lookout = overlook(scene, tools);
@@ -136,7 +137,7 @@ export function surfaceVista({
     // visual only; discovery, scoring and dialogue start after deployment.
     const arrivalEvent = !ice && !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
     const reveal = arrivalEvent ? (arrival - 0.39) * 28 : eventTime;
-    landscape.response = wonder.response;
+    landscape.response = event === 'migration' ? wonder.response * (1 - journey.fall) : wonder.response;
     landscape.moment = Math.max(0, Math.min(1, reveal / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
     landscape.eclipse = Math.max(
@@ -159,15 +160,36 @@ export function surfaceVista({
           : journey.progress;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
     weatherLayer(light, arrival, wonder.response * branch);
+    // Skimmers always use the unaltered 2D projection. Project the calf
+    // before uploading the water uniforms, avoiding a frame of wake lag.
+    const studied = !!(mask & flags.wildlife);
+    if (skimming) flock(left, base, z, light, branch, studied, leaving);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * scale;
+    // Bind to the actual deck after projection. The sail and its mirror
+    // use the accepted approach, so reversing cannot swap the two ends.
+    const { rig } = light;
+    if (branch && (event === 'sails' || event === 'clock')) {
+      const sail = event === 'sails';
+      const x = sail ? journey.stepX(2) : rover.x;
+      rig[0] = ((x - left) * z) / w;
+      rig[1] = 1 - (base - rover.surface(x) * z) / h;
+      rig[2] = sail ? ((journey.heart - left) * z) / w : wonder.balance;
+    }
+    rig[3] = event === 'choir' ? journey.stepsDone : journey.reply;
     light.scan(time ? tools.sweep : 0);
     const sheltered = event === 'shoal' && beyondFalls(rover.x) > 0;
     // Give the guide, the local pod and the wave escort priority over a flyby.
     const distance = ice ? Math.abs(offsetTo(rover.x, journey.habitat)) : 0;
     const busy = ice && (leaving || !!tools.companion);
     const cover = ice ? Math.max(branch, 1 - ease((distance - 640) / 420)) : branch;
-    const resonance = skyEvent(light, sheltered || busy ? 14 : reveal, travel, cover);
+    const resonance = skyEvent(
+      light,
+      sheltered || busy ? 14 : reveal,
+      travel,
+      cover,
+      roof ? ease((depth(world, rover.x) - 350) / 185) : 0
+    );
     life(light, resonance, sheltered || arrival < 0.43);
     const escort = branch > 0 && event === 'migration';
     creatures?.(
@@ -199,7 +221,7 @@ export function surfaceVista({
       m.height,
       1 - ease((arrival - 0.48) / 0.52)
     );
-    flock(left, base, z, light, branch, !!(mask & flags.wildlife), leaving);
+    if (!skimming) flock(left, base, z, light, branch, studied, leaving);
     scenery(left, base, z, light, mask, branch, lamp);
     sites?.(left, base, z, light, lamp, mask);
     beacon(left, base, z, light, deploy === 1 && light.detail);

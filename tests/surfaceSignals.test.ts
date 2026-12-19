@@ -111,5 +111,41 @@ test('coast and sweep uncover the rails on either approach without changing the 
     rover.step(0.1, { ...parked, drive: -side, brake: false });
     expect(rover.wonder.response).toBeGreaterThan(revealed);
     expect(rover.wonder.response).toBeLessThan(1);
+    rover.relocate(journey.heart);
+    for (let frame = 0; frame < 24; frame++) {
+      rover.step(0.1, parked);
+      journey.step(0.1, 12, quiet);
+    }
+    expect(rover.wonder.chime).toBe(1);
+  }
+});
+
+test('a late mirror sweep cannot miss the reply when the next tick is already out of range', () => {
+  for (const side of [-1, 1]) {
+    const rover = new Rover(surfaces[8], cargo([]));
+    const journey = new Journey(rover);
+    rover.relocate(journey.heart - side * 430);
+    journey.step(0.5, 12, quiet);
+    expect(journey.stepsDone).toBe(1);
+    expect(journey.reply).toBe(0);
+    rover.relocate(journey.heart + side * 151);
+    journey.advance(quiet);
+    rover.relocate(journey.heart + side * 170);
+    journey.step(0.1, 12, quiet);
+    expect(journey.reply).toBeGreaterThan(0.09);
+    const atPause = journey.reply;
+    journey.step(0, 12, quiet);
+    expect(journey.reply).toBe(atPause);
+    expect(Math.sign(journey.goal - journey.heart)).toBe(side);
+    rover.relocate(0);
+    journey.step(0.1, 12, quiet);
+    expect(journey.reply).toBe(0);
+    rover.relocate(journey.heart);
+    rover.speed = -240 * side;
+    journey.step(0.1, 12, quiet);
+    expect(journey.reply).toBe(0);
+    rover.speed = 0;
+    journey.step(0.1, 12, quiet);
+    expect(journey.reply).toBeGreaterThan(0);
   }
 });

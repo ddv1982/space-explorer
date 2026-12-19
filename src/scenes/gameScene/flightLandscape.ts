@@ -102,7 +102,7 @@ export function createFlightLandscape(
     const pass = seconds < second.site.start - 4 ? first : seconds < third.site.start - 4 ? second : third;
     const age = seconds - pass.site.start;
     const rescue = ease((seconds - third.site.start + 4) / 4);
-    if (number === 6 && orbit.cue) orbit.cue[3] = rescue;
+    if (config.terrain === 'wreck' && orbit.cue) orbit.cue[3] = rescue;
     const drift = ease((pass === first ? seconds : age + 4) / 3) * ease((17 - age) / 2);
     orbit.layout(progress, parallax.lightLevel, pass.bearing, drift * (1 - 0.87 * rescue));
     let target = 0;
@@ -114,9 +114,10 @@ export function createFlightLandscape(
       // feature. Duels and bosses update weather without advancing the route.
       const lead = terrainTime(point.site.start, config.terrain === 'shadow') - seconds;
       // On migration passes the visitor replaces the usual terrain.
-      if (lead > -1 && lead < 5 && !(config.migration && point === route.landmarks[1])) {
+      if (lead > -1 && lead < 5 && !(config.migration && point === second)) {
         target = 1 - ((lead - 2) / 3) ** 2;
-        if (orbit.cue) {
+        // Keep the live rotor angle and clamp altitude through contact.
+        if (orbit.cue && !(orbit.cue[3] && (config.terrain === 'rotor' || config.terrain === 'calf'))) {
           orbit.cue[1] = config.terrain === 'rotor' ? rotorAngle(-lead) : lead;
           orbit.cue[2] = Math.sign(point.bearing);
         }
@@ -191,6 +192,7 @@ export function createFlightLandscape(
   return {
     weather,
     reflectSite: orbit.reflectSite,
+    siteLight: orbit.siteLight,
     forecast: orbit.forecast,
     landmarks: route.landmarks,
     sun: orbit.sun,

@@ -33,7 +33,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { beat, encounter } = journey.plan;
   const aquatic = world.vehicle === 'Skimming';
   const ice = event === 'leviathan';
-  const large = ice || event === 'migration';
+  const wings = event === 'migration';
+  const large = ice || wings;
   // The lead flies in front of the parked lander, behind the active vehicle.
   const creatures = Array.from({ length: 6 }, (_, i) => ({
     actor: creature(scene, i ? 0.2 : 6.6),
@@ -48,12 +49,14 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     launch = 0,
     leadAlpha = 0;
   return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean, leaving: boolean) => {
-    const { time, storm, day } = light;
+    const { time, storm, day, school } = light;
+    school[2] = 0;
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
     const nursery = event === 'nursery';
     const slip = rover.wonder.response;
+    const caught = Math.min(1, journey.reply / 0.72);
     const tern = event === 'gravity';
     const swallow = event === 'shoal' && branch > 0;
     const escort = swallow || (branch > 0 && (large || tern || nursery));
@@ -102,7 +105,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       }
       const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-      const spacing = escort && large ? span * (ice ? 0.35 : 0.29) : 120 * z;
+      let spacing = 120 * z;
       const size =
         guiding || fading
           ? 92 * z
@@ -110,7 +113,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
             ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.23))
             : escort && ice
               ? span * 0.19
-              : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
+              : z *
+                (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? (i === 1 ? 64 : 105 - i * 5) : 68 - i * 5);
       const response =
         encounter === 'musical' ? tools.sweep * 42 : encounter === 'protective' && !bond ? i * 14 : bond ? -22 : 0;
       const altitude =
@@ -150,10 +154,24 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       visible = true;
       animateWing(actor, motion.cycles);
       if (escort && !guiding && !home) {
-        if (ice || nursery) offset += motion.bank * slip * (nursery && i === 1 ? 258 : lead ? 132 : 80) * branch;
-        if (event === 'migration') {
-          offset += motion.bank * branch * (lead ? 142 : 60);
-          height += branch * (slip * lane * 39 - (lead ? 58 : 0));
+        // Bank is continuous through a reversal. Keep the young ahead
+        // on either approach without mirroring the shoal in one frame.
+        const side = motion.bank * branch;
+        if (ice) {
+          spacing = side * span * (0.16 + 0.19 * caught);
+          offset += side * slip * (lead ? 132 : 80);
+        }
+        if (nursery) {
+          spacing = side * z * (i === 1 ? 65 + 166 * slip : 80 - 50 * slip);
+          offset += side * slip * 48;
+          if (i !== 1) alpha *= 1 - 0.41 * slip;
+        }
+        if (wings) {
+          const { fall } = journey;
+          spacing = side * span * (0.22 + 0.1 * slip + fall);
+          alpha *= (1 - fall) * (0.58 + 0.42 * slip);
+          offset += side * (lead ? 142 + 620 * fall : 60);
+          height += branch * (slip * lane * 39 - (lead ? 58 : 0) + fall * 84);
           angle += facing * (rover.tilt * 54 - slip * branch * (lead ? 13 : 7));
         }
       }
@@ -178,6 +196,12 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
               base - rover.surface(left + actor.x / z) * z + actor.displayHeight * 0.48
             );
             actor.setTint(0xa6fff6, 0xc0fff1, 0x4dc7b6, 0x4ca0aa);
+          }
+          if (i === 1 && !home) {
+            school[0] = sx;
+            school[1] = actor.y;
+            school[2] = branch * (ice ? (time ? caught * Clamp(2 - journey.reply, 0, 1) : Number(!!caught)) : slip);
+            actor.setAlpha(actor.alpha + school[2] * (1 - actor.alpha) * 0.68);
           }
         }
         continue;

@@ -40,7 +40,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   // Reserve contact highlights for the visit so ambient motes never teleport.
   const glints = event === 'leviathan' ? 12 : 0;
   let visible = false;
-  return (light: Light, elapsed: number, travel: number, branch = 0) => {
+  return (light: Light, elapsed: number, travel: number, branch = 0, pull = 0) => {
     const time = light.time;
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
@@ -50,10 +50,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       if (!light.visible) return;
       const rain = event === 'garden';
       const rise = rain ? -10 : event === 'leviathan' ? -2 : event === 'beacon' ? 0.18 : 1;
+      const free = Wrap(y * h - time * size * rise, -12, h + 12);
       light
         .setPosition(
           Wrap(x * w - travel * ((i % 4) + 1) * 0.14 + time * size * (event === 'beacon' ? 8 : 1), -15, w + 15),
-          Wrap(y * h - time * size * rise, -12, h + 12)
+          event === 'gravity' && branch
+            ? free + branch * (h * (0.57 + y * 0.2 - 0.36 * pull + 0.035 * Math.sin(i + time)) - free)
+            : free
         )
         .setDisplaySize(rain ? 2 : size, rain ? size * 2 : size)
         .setAlpha(0.38 + 0.26 * Math.sin(i + time));
@@ -120,6 +123,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           break;
         }
         case 'gravity':
+          alpha *= 1 - branch;
           size = span * (0.024 + a * 0.082);
           y = h * (0.75 - b * 0.6 * Math.sin(t * Math.PI));
           image.setAngle(i * 30 + elapsed * 15).setTint(0x8879ae);
@@ -131,6 +135,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           ratio = 0.34;
           break;
         case 'choir':
+          alpha *= 1 - branch;
           x = w * offset;
           y = h * (0.5 + 0.1 * Math.sin(offset * 15));
           size = span * 0.22;

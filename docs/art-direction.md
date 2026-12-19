@@ -111,7 +111,15 @@ Keep the destination recognisable as it grows. Give passing moons and ring plane
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
-The menu loads full portraits for worlds 1 and 6. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu pair, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption, star or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small drawing buffers and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
+The menu loads full portraits for worlds 1 and 6. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu pair, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small drawing buffers and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
+
+### Six Days of Light · v39
+
+Each sector beyond Lumen Gate has its own cloud shape. Compose in the flight view before baking the image. Keep the vertical flip on every third sector and test both mirrors after the crop. Match a pale shape with a darker gap where a scout, shield belt or real piece of cover can appear. A quiet sky still needs a readable distance.
+
+At Bastion, trace the dust to a pair of amber lights. On the road let sand cover the sleepers and keep the far window quiet unless Lark returned. On Lumen, carry the green of the shield belt into the waterfall reflections. On Aurelia, the ochre shell hides all but short sections of the watercourse. Leave the warmth of the final climb inside the orchard.
+
+The art is procedural and original. `scripts/renderWorlds.ts` defines the source palettes, density functions and deterministic nebula seeds. The planet and sky WebPs replace the existing assets in place. The lens uses the tidal event’s light directly, so it needs no second sun sprite. The title still uses the launch dust, original world thumbnails and original Lumen and Bastion portraits.
 
 ## VFX
 

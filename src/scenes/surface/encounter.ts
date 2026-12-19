@@ -36,7 +36,7 @@ export function encounter(
   function reveal(chime = true) {
     elapsed = 0;
     audioManager.setMusicIntensity(0.75);
-    if (chime) world.chord.forEach((tone, i) => audioManager.playDiscoveryNote(tone, 0.24, i * 0.7));
+    if (chime && !messages.onAir) world.chord.forEach((tone, i) => audioManager.playDiscoveryNote(tone, 0.24, i * 0.7));
   }
   return {
     reveal,
@@ -74,7 +74,7 @@ export function encounter(
       age += dt;
       if (!started && age >= 1 && (journey.departed || age >= 7)) {
         started = true;
-        reveal(!journey.plan.signal);
+        reveal(false);
         const outcome = after ? (ferry === 'safe' ? memory.safe : ferry === 'missing' ? memory.missing : 0) : 0;
         log.record((1 << region) | outcome);
         if (radioSetting.get() !== 'off') messages.speak(world.line);

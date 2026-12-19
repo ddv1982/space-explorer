@@ -31,14 +31,14 @@ export function field(x: number, y: number, gain = 0.56) {
   return f;
 }
 
-export function bake(name: string, width: number, height: number, shade: (x: number, y: number) => number[]) {
+export function bake(name: string | null, width: number, height: number, shade: (x: number, y: number) => number[]) {
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       rgba.set(shade((2 * x + 1 - width) / width, (2 * y + 1 - height) / height), (x + y * width) * 4);
     }
   const pixels = new Uint8Array(rgba.buffer);
-  writeWebP(name, width, height, pixels);
+  if (name) writeWebP(name, width, height, pixels);
   return pixels;
 }
 

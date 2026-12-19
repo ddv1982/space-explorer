@@ -109,7 +109,7 @@ export function memoryPage(
     'div',
     { className: 'folio__story' },
     h('small', {}, chapter.recording ? hints.recording : hints.planet),
-    h('h2', {}, plan.spectacle),
+    h('h2', {}, chapter.wonder ? plan.spectacle : world.title),
     h(
       'small',
       {},

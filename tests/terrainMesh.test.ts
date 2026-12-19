@@ -28,8 +28,10 @@ test('the shared outcrop uses valid triangle and palette indices on every world'
 });
 
 for (const [index, surface] of surfaces.entries()) {
-  if (!surface.strata.cuts) continue;
+  if (surface.vehicle === 'Skimming') continue;
   test(surface.event + ' keeps the wheel lane, pads and strip joins clear', () => {
+    expect(surface.strata.cuts).toBeGreaterThan(0);
+    expect(Number.isInteger(surface.strata.cuts)).toBe(true);
     const pads = [...route(index + 1), ...landings];
     const strips: { v: number[]; uv: number[]; color: number[] }[] = [];
     let stones = 0;
@@ -84,8 +86,9 @@ for (const [index, surface] of surfaces.entries()) {
   });
 }
 
-test('the 2D and overlay passes receive the same moving dune and reflected light', async () => {
-  const { rockFace } = await import('../src/scenes/surface/ground');
+const { rockFace } = await import('../src/scenes/surface/ground');
+const still = { time: 0, fold: 1, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
+function groundProbe() {
   const uniforms = new Map<string, number | number[]>();
   const shader = new Proxy(
     {},
@@ -101,6 +104,11 @@ test('the 2D and overlay passes receive the same moving dune and reflected light
     textures: { exists: () => true },
     scale: { width: 1280, height: 720 },
   } as unknown as Phaser.Scene;
+  return { scene, uniforms };
+}
+
+test('the 2D and overlay passes receive the same moving dune and reflected light', () => {
+  const { scene, uniforms } = groundProbe();
   for (const level of [6, 1]) {
     const rover = new Rover(surfaces[level - 1], cargo([]));
     rover.relocate(rover.wonder.centre);
@@ -110,10 +118,50 @@ test('the 2D and overlay passes receive the same moving dune and reflected light
     for (const overlay of [true, false]) {
       uniforms.clear();
       const draw = rockFace(scene, rover, overlay);
-      draw(rover.x - 640, 450, 1, { time: 0, fold: 1, day: 1, heat: 0 } as Light, 1);
+      draw(rover.x - 640, 450, 1, still, 1);
       expect(uniforms.get('uOverlay')).toBe(Number(overlay));
       expect(uniforms.get('uWave')).toEqual(rover.wonder.wave);
-      expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, level === 6 ? 0 : 1]);
+      expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, 1]);
     }
+  }
+});
+
+test('a stopped crawler leaves the rail buried until a sweep, and a boost jet follows the real ground clearance', () => {
+  const { scene, uniforms } = groundProbe();
+  for (const overlay of [true, false]) {
+    for (const level of [6, 3]) {
+      const rover = new Rover(surfaces[level - 1], cargo([]));
+      rover.relocate(rover.wonder.centre);
+      rover.step(0.1, { drive: 0, brake: true, boost: false, lift: 0 });
+      const draw = rockFace(scene, rover, overlay);
+      const response = () => {
+        draw(rover.x - 640, 450, 1, still, 1);
+        return (uniforms.get('uWater') as number[])[3];
+      };
+      expect(response()).toBe(0);
+      if (level === 6) {
+        rover.wonder.chime = 1;
+        expect(response()).toBe(1);
+      } else {
+        rover.boosting = true;
+        rover.y = rover.wheels[1] + 24;
+        expect(response()).toBeCloseTo(25, 6);
+      }
+    }
+  }
+});
+
+test('ceiling dust settles under the reversed gravity field ahead of the wheels', () => {
+  const { scene, uniforms } = groundProbe();
+  const rover = new Rover(surfaces[9], cargo([]));
+  const draw = rockFace(scene, rover);
+  for (const [x, expected] of [
+    [7000, 0],
+    [7200, 1],
+    [11000, 0],
+  ]) {
+    rover.relocate(x);
+    draw(x - 640, 450, 1, { ...still, restored: 1 }, 1, 1);
+    expect((uniforms.get('uWater') as number[])[3]).toBe(expected);
   }
 });

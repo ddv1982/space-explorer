@@ -13,7 +13,12 @@ import type { Light } from '../src/scenes/surface/light';
 
 const starts: [number, number][] = [];
 const shelter = mock(() => {});
-const outside = mock(() => {});
+let exposure = 0;
+const outside = mock((_light: Light, power: number) => {
+  exposure = power;
+});
+const gains: number[] = [];
+const pans: number[] = [];
 const filters: number[] = [];
 const parameter = { setTargetAtTime() {} };
 function node() {
@@ -22,8 +27,16 @@ function node() {
     disconnect() {},
     start() {},
     stop() {},
-    gain: parameter,
-    pan: parameter,
+    gain: {
+      setTargetAtTime(v: number) {
+        gains.push(v);
+      },
+    },
+    pan: {
+      setTargetAtTime(v: number) {
+        pans.push(v);
+      },
+    },
     delayTime: parameter,
     playbackRate: parameter,
     frequency: {
@@ -64,7 +77,9 @@ mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false 
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
 const { soundscape } = await import('../src/scenes/surface/soundscape');
 const light = { eyeX: 0, cyclone: 0, turn: 0, storm: 1, day: 1, breach: 0, swell: 0 } as Light;
-function visit(level: number, ferry?: Journey['ferry']) {
+function visit(level: number, ferry?: Journey['ferry'], ports = 0) {
+  gains.length = pans.length = 0;
+  exposure = 0;
   starts.length = 0;
   filters.length = 0;
   context.currentTime = 0;
@@ -75,7 +90,7 @@ function visit(level: number, ferry?: Journey['ferry']) {
   const radio = { onAir: false };
   const tools = new SurveyTools(journey, 0);
   const frontier = new Frontier(rover.world, level, 0, 0);
-  const mix = soundscape(tools, frontier, 0, radio)!;
+  const mix = soundscape(tools, frontier, ports, radio)!;
   rover.relocate(journey.heart);
   function drive(ms: number) {
     for (let i = 0; i < ms; i += 10) {
@@ -146,29 +161,34 @@ test('Aurelia shelters a dive after the climb, then opens the weather on ascent'
   mix.destroy();
 });
 
+function surveyVisit(level: number) {
+  const { journey, mix, tools, frontier, rover } = visit(level);
+  const snapshot = readAtlas();
+  const log = discoveryLedger(new Map(), tools, snapshot, false, () => {});
+  const points = route(level);
+  const trip = fieldTrip(rover.world, points[site.station], false);
+  const messages = {
+    quiet: false,
+    onAir: false,
+    clear() {},
+    guidance: () => '',
+    clearNote() {},
+    recorded() {},
+    note() {},
+    speak() {},
+    tick() {},
+  };
+  const survey = fieldSurvey(
+    { tools, frontier, snapshot, log, points, trip, messages },
+    { board() {}, wonderStep() {}, sight() {}, setHour() {} }
+  );
+  const brake = { drive: 0, brake: true, boost: false, lift: 0 };
+  return { journey, mix, survey, brake, log, rover };
+}
+
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
   for (const level of [1, 6]) {
-    const { journey, mix, tools, frontier, rover } = visit(level);
-    const snapshot = readAtlas();
-    const log = discoveryLedger(new Map(), tools, snapshot, false, () => {});
-    const points = route(level);
-    const trip = fieldTrip(rover.world, points[site.station], false);
-    const messages = {
-      quiet: false,
-      onAir: false,
-      clear() {},
-      guidance: () => '',
-      clearNote() {},
-      recorded() {},
-      note() {},
-      speak() {},
-      tick() {},
-    };
-    const survey = fieldSurvey(
-      { tools, frontier, snapshot, log, points, trip, messages },
-      { board() {}, wonderStep() {}, sight() {}, setHour() {} }
-    );
-    const brake = { drive: 0, brake: true, boost: false, lift: 0 };
+    const { journey, mix, survey, brake, log } = surveyVisit(level);
     // Finish the approach step first and then let real physics hold the brake.
     journey.advance(() => {});
     expect(log.mask & flags.wonder).toBe(0);
@@ -181,6 +201,103 @@ test('A first stop and an early Answer record discoveries without doubling the l
     }
     expect(log.mask & flags.wonder).toBe(flags.wonder);
     expect(starts.map(([, tone]) => tone)).toEqual(level === 1 ? [0, 7, 14] : [-9, -2]);
+    mix.destroy();
+  }
+});
+
+test('Vesper accepts only low, high, middle despite a jump and a missed crystal', () => {
+  const { journey, mix, survey, brake, rover } = surveyVisit(7);
+  for (const step of [2, 0, 2, 1, 2]) {
+    rover.relocate(journey.stepX(step));
+    rover.wonder.chime = 1;
+    context.currentTime += 0.1;
+    survey.drive(0.02, 12, brake, 0);
+    mix.update(light);
+  }
+  expect(journey.completed).toBe(true);
+  expect(starts.map(([, tone]) => tone)).toEqual([0, 15, 7]);
+  mix.destroy();
+});
+
+test('Weather follows the wake, tide, eclipse, counterweight and flight formation in either direction', () => {
+  for (const level of [2, 4, 5, 8, 12, 13]) {
+    const { drive, rover, journey, mix } = visit(level);
+    drive(100);
+    expect(exposure).toBe(1);
+    rover.wonder.response = 1;
+    drive(100);
+    expect(exposure).toBeCloseTo(0.32);
+    if (level === 13) {
+      journey.advance(() => {});
+      journey.advance(() => {});
+      rover.altitude = -20;
+      drive(100);
+      expect(exposure).toBe(1);
+    }
+    if (level === 4) {
+      for (const side of [-0.8, 0.8]) {
+        rover.wonder.balance = side;
+        drive(100);
+        expect(pans).toContain(side);
+      }
+    }
+    rover.relocate(journey.plan.span[0] - 400);
+    drive(100);
+    expect(exposure).toBe(1);
+    expect(starts).toEqual([]);
+    mix.destroy();
+  }
+});
+
+test('The glass cools on braking and the gravity field thins wind before the wheels turn', () => {
+  const glass = visit(3);
+  glass.rover.speed = glass.rover.cruiseSpeed;
+  glass.drive(100);
+  expect(gains).toContain(0.065);
+  glass.rover.speed = 0;
+  glass.rover.wonder.response = 1;
+  gains.length = 0;
+  glass.drive(100);
+  expect(gains).not.toContain(0.065);
+  glass.mix.destroy();
+  const gravity = visit(10);
+  gravity.rover.relocate(gravity.journey.plan.span[0] + 480);
+  gravity.drive(100);
+  expect(gravity.rover.inverted).toBe(false);
+  expect(exposure).toBeLessThan(1);
+  gravity.mix.destroy();
+});
+
+test('The calf, sail and lighthouse have a single response, longer for restored ports and silent under dialogue', () => {
+  for (const [level, ports] of [
+    [2, 0],
+    [9, 0],
+    [14, 0],
+    [14, 6],
+  ]) {
+    const { drive, rover, mix, journey, radio } = visit(level, undefined, ports);
+    const pitch = 220 * 2 ** (rover.world.chord[level === 9 ? 1 : 0] / 12);
+    journey.step(0, 12, () => {});
+    rover.relocate(journey.stepX(1));
+    drive(500);
+    expect(filters).not.toContain(pitch);
+    journey.advance(() => {});
+    journey.advance(() => {});
+    radio.onAir = true;
+    drive(100);
+    expect(filters).not.toContain(pitch);
+    radio.onAir = false;
+    drive(400);
+    expect(filters).toContain(pitch);
+    drive(1200);
+    filters.length = 0;
+    drive(180);
+    expect(filters.includes(pitch)).toBe(ports > 0);
+    drive(4000);
+    filters.length = 0;
+    drive(500);
+    expect(filters).not.toContain(pitch);
+    expect(starts).toEqual([]);
     mix.destroy();
   }
 });

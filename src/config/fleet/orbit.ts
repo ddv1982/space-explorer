@@ -18,7 +18,6 @@ const craft = {
   ice: ['transit', '3'],
   ore: ['transit', '4'],
   scaffold: ['frontier', '0'],
-  hulk: ['frontier', '1'],
   foundry: ['frontier', '2'],
   dock: ['orbital', '1'],
   dish: ['orbital', '2'],
@@ -30,13 +29,10 @@ const traffic = {
   terminal: [2, 1, 0.48],
   glacier: [3, 6, 0.37],
   crust: [4, 5, 0.42],
-  wreckage: [1, 3, 0.58],
 } as const;
 
 const structures: Partial<Record<FlightPath['landmark'], [string, string]>> = {
   yard: ['frontier', '0'],
-  wreck: ['frontier', '1'],
-  refinery: ['frontier', '2'],
   station: ['orbital', '0'],
   telescope: ['orbital', '2'],
 };

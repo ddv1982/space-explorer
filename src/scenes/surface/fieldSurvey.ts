@@ -69,7 +69,7 @@ export function fieldSurvey(
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) story.reveal(index !== site.wonder || !plan.signal);
+    if (index === site.wonder || index === site.secret) story.reveal(index === site.secret);
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -124,7 +124,7 @@ export function fieldSurvey(
         actions.sight(region, () => {
           tools.sights.record(region);
           if (region === 1) story.reveal();
-          chime(region);
+          else chime(region);
           note(title, region === 0 ? hints.view : detail);
         });
         return;
@@ -150,6 +150,7 @@ export function fieldSurvey(
       tools.pulse();
       const focus = guide(hour, true);
       if (focus.guideDistance || !tools.tracking) tools.guideTo(focus.guideDistance);
+      if (focus.hold) return report(journey.advance(chime));
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,
@@ -158,8 +159,7 @@ export function fieldSurvey(
         'sine',
         Math.max(-1, Math.min(1, direction / tools.range))
       );
-      if (focus.hold) report(journey.advance(chime));
-      else note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
+      note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
     get eventTime() {

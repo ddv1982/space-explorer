@@ -1,4 +1,4 @@
-import { beyondFalls, valleyPosition } from '@/systems/exploration/forces';
+import { beyondFalls, gravityAt, valleyPosition } from '@/systems/exploration/forces';
 import { landscapeLoop } from '@/systems/audio/landscape';
 import { vehicleSound } from './vehicleSound';
 import { weatherSound } from './weatherSound';
@@ -33,9 +33,11 @@ export function soundscape(
   const motor = vehicleSound(rover, engines, noise);
   const weather = weatherSound(bus, world);
   const place = landscapeLoop(bus, event);
-  const sea = world.vehicle === 'Skimming' || garden || falls;
+  const skim = world.vehicle === 'Skimming';
+  const sea = skim || garden || falls;
   const volcano = event === 'embers';
-  const works = event === 'clock' || event === 'sails' || event === 'windows';
+  const sail = event === 'sails';
+  const works = event === 'clock' || sail || event === 'windows';
   const sources: AudioScheduledSourceNode[] = [];
   const out = ctx.createGain();
   out.gain.value = 0;
@@ -80,8 +82,6 @@ export function soundscape(
   const bird = voice(2800, 'sine');
   let next = 0,
     sheltered = false;
-  let ridge = Math.floor(rover.travel / 320);
-  let landing = 0;
   let ringAt = 0,
     bell = 0;
   const choir = event === 'choir';
@@ -102,7 +102,8 @@ export function soundscape(
       if (now < next) return;
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
-      const { inWonder, atLamp, lampMs } = journey;
+      const { inWonder, atLamp, lampMs, reply } = journey;
+      const { response, balance, compression } = wonder;
       const edge = falls && inWonder ? beyondFalls(rover.x) : -710;
       const rush = Math.max(0, 1 - Math.abs(edge) / 410);
       const enclosed =
@@ -111,24 +112,12 @@ export function soundscape(
           (falls
             ? edge > 0
             : beacon
-              ? atLamp || wonder.response > 0.55
+              ? atLamp || response > 0.55
               : garden
-                ? journey.stepsDone > 0 && wonder.response < 0.24
+                ? journey.stepsDone > 0 && response < 0.24
                 : journey.plan.path === 'cave'));
       if (enclosed && !sheltered) weather.shelter();
       sheltered = enclosed;
-      motor.update();
-      const column = dawn
-        ? Math.floor(((rover.x - journey.plan.span[0]) * (ports + 1)) / (journey.plan.span[1] - journey.plan.span[0]))
-        : Math.floor(rover.travel / 320);
-      // A landing rings once, including after a long, low-gravity arc.
-      const struck = choir && wonder.chime > landing;
-      landing = wonder.chime;
-      if (struck || (column !== ridge && ((choir && !enclosed) || (dawn && inWonder)))) {
-        const tone = chord[Math.abs(column) % 3];
-        audioManager.playDiscoveryNote(tone, struck ? 0.37 : 0.22, 0, 'sine', rover.lookAhead * 0.65);
-        if (struck) audioManager.playDiscoveryNote(tone + 12, 0.12, 0.48, 'sine', -rover.lookAhead * 0.65);
-      }
       // Play one phrase per stop. Never queue a note beyond the next
       // control tick, so dialogue or leaving the lamp can cancel the rest.
       if (!atLamp) bell = ringAt = 0;
@@ -140,7 +129,6 @@ export function soundscape(
           bell += 2;
         }
       }
-      ridge = column;
       const region = regionAt(rover.x);
       const dx = offsetTo(rover.x, tools.sights.places[region][0]) / 950;
       const proximity = Math.max(0, 1 - Math.abs(dx));
@@ -150,19 +138,36 @@ export function soundscape(
       const passing = kind === 'arrival';
       const level = enclosed ? 0 : strength;
       const note = chord[Math.min(2, Math.floor(progress * 3))];
-      crossing(
-        level * (signal ? 0.018 * Math.max(0, Math.sin(now * 9)) : 0.011),
-        passing ? 145 - progress * 65 : (signal ? 330 : 82) * 2 ** (note / 12),
-        1 - progress * 2
-      );
+      // Reuse the encounter oscillator while the channel is free. The
+      // swell follows the calf, mirror reflection or chain of port lights.
+      const duration = dawn ? 0.72 + 0.34 * ports : sail || event === 'leviathan' ? 1.44 : 0;
+      const phase = duration && reply / duration;
+      const swell = phase > 0 && phase < 1 ? Math.sin(phase * Math.PI) : 0;
+      if (swell && !kind && !messages.onAir && !journey.riding)
+        crossing(0.009 * swell, 220 * 2 ** (chord[sail ? 1 : 0] / 12), phase * 1.6 - 0.8);
+      else
+        crossing(
+          level * (signal ? 0.018 * Math.max(0, Math.sin(now * 9)) : 0.011),
+          passing ? 145 - progress * 65 : (signal ? 330 : 82) * 2 ** (note / 12),
+          1 - progress * 2
+        );
+      // Reduce wind, rain and spray together while the local recording
+      // stays audible. Brake and impact levels stay independent.
+      let lee = 0;
+      if (sail || dawn) lee = swell;
+      else if (event === 'gravity') lee = Math.min(1, Math.max(rover.turn, 0.5 - gravityAt(rover.x)));
+      else if (event === 'migration') lee = response * (1 - journey.fall);
+      else if (works || skim) lee = Math.max(response, compression, swell);
+      const airScale = 1 - 0.68 * journey.inside * lee;
+      motor.update(airScale);
       const eye = Math.max(0, 1 - Math.abs(light.eyeX - 0.5) * 5) * light.cyclone;
-      const storm = light.storm * (1 - 0.69 * eye);
+      const storm = light.storm * (1 - 0.69 * eye) * airScale;
       const gust = Math.sin(now * 0.55) + 0.45 * Math.sin(now * 1.17);
       const pan = light.cyclone ? Math.sin(light.turn * 2.4) * 0.68 : Math.sin(now * 0.25) * 0.37;
       if (!enclosed) weather.update(light, storm);
-      const air = 0.32 + 0.69 * storm + 0.09 * gust;
+      const air = (0.32 + 0.09 * gust) * airScale + 0.69 * storm;
       echo.gain.setTargetAtTime(enclosed ? 0.43 : 0.026, now, 0.17);
-      const hush = beat && enclosed;
+      const hush = enclosed && (falls || beacon || garden);
       wind(
         enclosed ? (hush ? 0.009 : 0.019) : 0.069 * air + (rover.airborne ? 0.021 * speed : 0),
         hush ? 230 : 235 + 1250 * air + 310 * speed,
@@ -177,9 +182,17 @@ export function soundscape(
         0.88 + 0.06 * region + 0.05 * light.day + 0.04 * surge
       );
       local(
-        0.043 * light.breach + 0.135 * rush + (enclosed ? 0 : 0.012 + 0.05 * proximity + 0.043 * storm),
-        volcano ? 125 : sea ? 1850 + 530 * speed : works ? 320 : 600 + storm * 1050,
-        rush ? (-Math.sign(valleyPosition(rover.x)) * edge) / 410 : dx
+        0.043 * light.breach +
+          0.135 * rush +
+          (enclosed
+            ? volcano
+              ? 0.065 * speed * (1 - response)
+              : choir
+                ? 0.05 * wonder.chime
+                : 0
+            : (0.012 + 0.05 * proximity + 0.043 * storm) * airScale + 0.05 * Math.abs(balance)),
+        volcano ? 125 + 450 * speed : sea ? 1850 + 530 * speed : works ? 320 : 600 + storm * 1050,
+        rush ? (-Math.sign(valleyPosition(rover.x)) * edge) / 410 : balance || dx
       );
       const chirp = Math.max(0, Math.sin(now * 1.14) - 0.87) * Math.max(0, Math.sin(now * 16));
       bird(

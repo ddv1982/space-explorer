@@ -65,7 +65,8 @@ uniform vec4 uSun;     // unit light vector, cloudiness
 uniform vec4 uRing;    // plane normal, incidence
 uniform vec4 uWorld;   // mirror, exposure, field type, signal strength
 uniform vec4 uTime;    // wind, cyclone rotation, intensity, regional emission
-uniform vec4 uCue; // sector, lead time or blade phase, bearing, site response
+uniform vec4 uCue; // sector, lead time, blade phase or clamp ordinate, bearing, site response
+uniform vec3 uSignature; // width, reach and contrast in the tangent frame
 uniform vec4 uCell;    // terrain swell, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
@@ -143,9 +144,20 @@ void main(){
  // Tangent frame at the centre of a weather system. Differential rotation
  // winds the eyewall faster than the outer rain bands.
  if(uTint.w>0.){
+   float site=uCue.x, phase=uCue.y, activeSite=uCue.w;
+   float width=uSignature.x, reach=uSignature.y, contrast=uSignature.z;
+   float reveal=max(uCell.x,activeSite);
    vec2 local=rotateCS(uRot.zw,p)+vec2(uCell.y,0.);
    vec2 uv=vec2(-local.y,local.x/uCell.w)/uCell.z;
    float radius=length(uv);
+   // Nacre parts the cloud deck at the clamp's projected height, even
+   // when the clamp is far outside the little regional weather cell.
+   float shelf=1.;
+   if(site==13. && activeSite>0.){
+     float gap=abs(p.y-phase+.055*sin(p.x*7.)-.036*p.x*p.x);
+     shelf=mix(1.-contrast,1.,smoothstep(width,reach,gap));
+     layer*=shelf;
+   }
    if(radius<1.){
      vec2 flow=wind(.37*uv+vec2(t*.012,-.006*t)).rg-.5;
      if(field==1.){
@@ -162,33 +174,72 @@ void main(){
      if(uCue.x==6.)a*=1.-uCue.w*.73;
      bool luminous=field>=2.;
      vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
-     // A hint of the approaching terrain travels through the weather
-     // painting. Keep the opaque limb and the playable field separate.
-     if(uCell.x>.001){
-       // Paint within the existing cloud alpha. Never project a second piece of cover.
-       float site=uCue.x, lead=uCue.y;
-       vec2 q=vec2(uv.x*uCue.z,uv.y);
-       float sweep=q.x+.3*lead-.58;
-       float light=1.-smoothstep(.0,.48,abs(sweep));
-       if(site==1. || site==7.){
-         float band=q.y+.32*q.x+.15*sin(4.*q.x+flow.x)+.14*lead-.34;
+     // Wind distorts the fractured ice. The rotor uses the original
+     // tangent frame for alignment with its actual blades.
+     vec2 q=vec2(uv.x*(uCue.z==0.?1.:uCue.z),uv.y);
+     float mask=1.-smoothstep(.66,1.,radius);
+     if(site==2.){
+       // A translucent dark moat separates the cyclone and the outer ice.
+       float gap=smoothstep(width*.66,width,radius)*(1.-smoothstep(.63,reach,radius));
+       colour*=1.-gap*contrast;
+       colour+=uTint.rgb*activeSite*(1.-smoothstep(.0,.08,abs(radius-width)))*.32;
+       layer.rgb*=1.-gap*.28;
+     }else if(site==3.){
+       float vein=abs(q.y+flow.x*.32+reach*sin(q.x*4.));
+       float split=mask*activeSite*(1.-smoothstep(.0,width,vein));
+       layer*=1.-contrast*split;
+       a*=1.-.6*split;
+       if(activeSite>.99){
+         float sparks=smoothstep(.15,.43,flow.y+.13*sin(q.x*54.));
+         colour+=vec3(1.,.72,.35)*sparks*split*1.35;
+       }
+     }else if(site==4. && reveal>.0){
+       vec2 axis=rotateCS(vec2(uRot.z,-uRot.w),local);
+       vec2 arm=rotateBy(-phase)*vec2(axis.x*uWorld.x,axis.y)/uCell.z;
+       float gap=mask*reveal*smoothstep(.05,reach,abs(arm.y))*(1.-smoothstep(.0,width,abs(arm.x)));
+       layer*=1.-contrast*gap;
+       a*=1.-gap;
+     }else if(site==5. && uCell.x>.001 && activeSite==0.){
+       float stem=q.y+.19*q.x+.14*flow.x;
+       float twig=abs(stem)-reach*max(0.,q.x+.24);
+       float line=min(abs(stem),abs(twig)+.08*max(0.,-q.x-.24));
+       colour+=uTint.rgb*mask*reveal*contrast*(1.-smoothstep(.0,width,line));
+     }else if(site==7.){
+       // No distant belt on the visitor pass. Only the approaching
+       // storm gathers into a single violet fold above the gas bands.
+       float fold=abs(q.y+reach*q.x+.09*sin(5.*q.x+flow.x));
+       a*=contrast*uCell.x*(1.-smoothstep(width,2.*width,fold));
+     }else if(site==8.){
+       // A stationary silver edge. Cast no secondary moving shadow.
+       float rim=1.-smoothstep(.0,width,abs(z-reach));
+       colour*=contrast*(.58+rim);
+       luminous=true;
+     }else if(site==9. && activeSite>.0){
+       float slit=activeSite*mask*(1.-smoothstep(width,width*1.8,abs(q.y-.07*q.x)));
+       slit*=1.-smoothstep(.55,reach,abs(q.x));
+       colour*=1.-contrast*slit;
+       layer.rgb*=1.-contrast*slit;
+     }else if(site==10.){
+       // Recess the background vortex behind the single playable lens.
+       colour*=1.-contrast*(1.-smoothstep(width,reach,radius));
+     }else if(site==12. && reveal>.0){
+       float split=abs(abs(q.x)-reach*(.45+.32*q.y))+.09*abs(flow.x);
+       float glint=mask*reveal;
+       layer.rgb*=1.-glint*.32;
+       colour*=1.-glint*.5;
+       colour+=uTint.rgb*contrast*glint*(1.-smoothstep(.0,width,split));
+     }else if(site==13.){
+       a*=shelf;
+     }else if(site==14.){
+       float seam=abs(fract((q.x+.17*q.y)/reach)-.5);
+       colour*=1.-contrast*(.65+.35*reveal)*(1.-smoothstep(width,width*2.7,seam));
+     }else if(uCell.x>.001 && (site==1. || site==6. || site==11.)){
+       float light=1.-smoothstep(.0,.48,abs(q.x+.3*phase-.58));
+       if(site==1.){
+         float band=q.y+.32*q.x+.15*sin(4.*q.x+flow.x)+.14*phase-.34;
          light=exp(-abs(band)*8.);
-         if(site==7.)light*=.63+.37*cos(lead*3.14);
-       }else if(site==2. || site==3.){
-         float seam=abs(flow.x+.35*sweep+.08*sin(q.y*13.));
-         light=1.-smoothstep(.0,.12,seam);
-       }else if(site==4.){
-         vec2 axis=rotateCS(vec2(uRot.z,-uRot.w),local);
-         vec2 arm=rotateBy(-lead)*vec2(axis.x*uWorld.x,axis.y)/uCell.z;
-         light=(.25+.75*smoothstep(.22,.62,abs(arm.x)))*exp(-6.*abs(arm.y));
-       }else if(site==5. || site==11.){
-         light=pow(.5+.5*cos(17.*q.y/(1.4+q.x)+lead),3.);
-       }else if(site==9. || site==14.){
-         light*=.6+.4*cos(32.*q.x+6.*q.y);
-       }else if(site==12.){
-         light=exp(-9.*abs(abs(q.x)-.13*abs(lead)));
-       }else if(site==13.){
-         light=exp(-8.*abs(q.y-.48*sweep*sweep+.27));
+       }else if(site==11.){
+         light=pow(.5+.5*cos(17.*q.y/(1.4+q.x)+phase),3.);
        }
        colour+=uCell.x*uTint.rgb*(.12+.96*light)*(.31*base.rgb+glow.rgb);
      }

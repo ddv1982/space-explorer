@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [39.0.0] - 2026-12-19
+
+### Six Days of Light · The Answer
+
+- Follow the same sky through battle, chapter films and the pullback into orbit. Thirteen new nebulae frame the route beyond the familiar launch sky.
+- Ride Lumen’s aurora, use wrecks for cover at Bastion and watch light break through the ruins of Aurelia. Find the same signals on the road, in the spray and beneath the clouds.
+- Coast to uncover the buried railway. Stop by the shelter and listen for its answer. Lark’s return changes the view.
+- Look for new terrain and movement cues on all fourteen worlds, from tracks in volcanic glass to grit falling towards the ceiling. Your controls and saved journeys carry over.
+- Keep shots steady after an impact even when the next frame is late. The campaign now rejects a stale download before starting the game and offers Retry.
+- The compressed core limit grows by 1 KiB. Optional exploration gains 2 KiB raw and 1 KiB compressed. The total JavaScript and download limits stay fixed.
+
 ## [38.0.0] - 2026-12-19
 
 ### Living Skies

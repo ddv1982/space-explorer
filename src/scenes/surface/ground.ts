@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
 import { circumference, landings } from '@/systems/exploration/survey';
-import { depth } from '@/systems/exploration/forces';
+import { depth, gravityAt } from '@/systems/exploration/forces';
 import { terrain } from '@/systems/exploration/terrain';
 import { relief } from './relief';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
@@ -42,7 +42,7 @@ function skyline(scene: Phaser.Scene, world: Surface, heightsOnly: boolean) {
 // The inversion route projects the same height field above the pilot.
 export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const { world } = rover;
-  const { material } = world.strata;
+  const { material, cuts, pitch, vein } = world.strata;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const skimming = world.vehicle === 'Skimming';
   const cap = skimming ? 152 : material === -1 ? 208 : 128;
@@ -60,14 +60,16 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
       [skyline(scene, world, skimming || overlay), 'surface-basalt', 'surface-sky-light']
     )
     .setDepth(2)
-    .setUniform('uStrip', [spacing / 2, circumference])
+    .setUniform('uStrip', [spacing / 2, circumference, cuts, pitch])
+    .setUniform('uVein', vein)
     .setUniform('uLanding', rover.landing)
     .setUniform('uOverlay', Number(overlay));
   const lamp = [0, 0, 0, 0],
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
-    water = [0, 0, material, Number(world.event === 'garden')];
+    water = [0, 0, material, Number(world.event === 'garden')],
+    school = [0, 0, 0];
   // A single offscreen pixel warms the shader before the first ford, dune or inversion.
   let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
@@ -86,14 +88,23 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
     water[1] = rover.wonder.response;
-    if (material === -3) water[3] = light.fold;
-    if (ceiling) water[2] = 1 + light.restored;
     // Only the trailing side carries foam when the pilot reverses.
     if (skimming) {
       water[0] = light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
       water[1] = light.swell;
       water[3] = rover.wonder.response;
-    }
+      // Inverse projection of the youngster in the same frame as the wake.
+      school[0] = left + light.school[0] / z;
+      school[1] = (light.school[1] - base) / z;
+      school[2] = light.school[2];
+      floor.setUniform('uSchool', school);
+    } else if (ceiling) {
+      water[2] = 1 + light.restored;
+      water[3] = Clamp(-gravityAt(rover.x), 0, 1);
+    } else if (material === -3) water[3] = light.fold;
+    else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
+    else if (material === -1)
+      water[3] = Math.max(rover.coasting ? Math.min(1, Math.abs(rover.speed) / 80) : 0, rover.wonder.chime);
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = (h - top) / h;

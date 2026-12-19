@@ -191,7 +191,12 @@ test('shipyard sheet alpha and later-level entry remain valid', async ({ page, a
 
 loaderTest('missing shipyard artwork blocks gameplay and retries successfully', async ({ page }) => {
   await page.route('**/assets/shipyard/player.webp', (route) => route.abort());
-  await page.goto('/?browserHarness=1&startLevel=1');
+  // Phaser retries for about three seconds. Measure the error screen from
+  // the failed request so startup and shader compilation don't consume that window.
+  await Promise.all([
+    page.waitForEvent('requestfailed', (request) => request.url().endsWith('/assets/shipyard/player.webp')),
+    page.goto('/?browserHarness=1&startLevel=1'),
+  ]);
   await expect(page.getByRole('region', { name: 'Artwork loading' })).toBeVisible();
   await expect(page.getByText('Artwork could not be loaded.')).toHaveAttribute('aria-live', 'assertive');
   // The harness installs through a dynamic import that can land after the artwork error appears.

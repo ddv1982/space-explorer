@@ -1,3 +1,4 @@
+import { ease } from '@/systems/flight/passage';
 import { crossings } from './crossings';
 import { groundedArt } from './landmarks';
 import type { Headlight } from './vehicle';
@@ -24,7 +25,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     let x = NaN,
       y = 0,
       slope = 0;
-    return (left: number, base: number, z: number, sky: Light, lamp: Headlight, power: number, awake: boolean) => {
+    return (left: number, base: number, z: number, sky: Light, lamp: Headlight, power: number) => {
       // Only a new approach from the opposite direction can move the sail.
       const at = journey.stepX(i);
       if (x !== at || rover.movingDeck) {
@@ -32,27 +33,19 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         y = rover.surface(x);
         slope = (rover.surface(x + 32) - rover.surface(x - 32)) / 64;
       }
-      const charge =
-        awake || i < journey.stepsDone ? 1 : i === journey.stepsDone ? 0.48 + 0.23 * Math.cos(sky.time * 2.6) : 0;
+      // The sail opens as the reflection reaches it. The bridge itself
+      // still follows pressure. Only accepted notes can charge a crystal.
       const sail = event === 'sails';
-      draw(
-        (x - left) * z,
-        base - y * z,
-        z,
-        sky,
-        lamp,
-        Math.max(charge, (sail ? 1 : 0.34) * Math.max(rover.wonder.chime, 1 - Math.abs(rover.x - x) / 180)),
-        power,
-        slope,
-        sail ? 0.35 + 0.65 * rover.wonder.response : 1
-      );
+      const open = sky.time ? ease((journey.reply - 0.75) / 0.65) : Number(!!journey.reply);
+      const charge = sail ? open : i < journey.stepsDone ? 1 : i === journey.stepsDone ? 0.32 : 0;
+      draw((x - left) * z, base - y * z, z, sky, lamp, charge, power, slope, sail ? 0.35 + 0.65 * open : 1);
     };
   }
   const instruments =
     event === 'choir'
       ? plan.steps.map((_, i) => instrument(i, 'crystal', 104 + i * 14))
       : event === 'sails'
-        ? [instrument(plan.steps.length - 1, 9, 126)]
+        ? [instrument(plan.steps.length - 1, 9, 178)]
         : [];
   const cue = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const frame = ash ? PARTICLE.fire : dust || spray ? PARTICLE.smoke : PARTICLE.spark;
@@ -72,7 +65,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     scenery?.(left, base, z, sky, power, awake);
     const goal = journey.goal;
     const gx = (goal - left) * z;
-    for (const draw of instruments) draw(left, base, z, sky, lamp, power, awake);
+    for (const draw of instruments) draw(left, base, z, sky, lamp, power);
     cue.setVisible(power > 0 && !journey.riding && !journey.completed && gx > -60 * z && gx < w + 60 * z);
     if (cue.visible) {
       const y = base - (rover.surface(goal) + 6) * z;

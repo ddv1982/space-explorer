@@ -37,7 +37,7 @@ export function vehicleSound(rover: Rover, bus: GainNode, noise: AudioBuffer) {
   }
   return {
     idle,
-    update() {
+    update(exposure: number) {
       const now = ctx.currentTime;
       const speed = Math.abs(rover.speed) / rover.cruiseSpeed;
       if (!speed && !rover.impact) {
@@ -60,7 +60,8 @@ export function vehicleSound(rover: Rover, bus: GainNode, noise: AudioBuffer) {
       filter.frequency.setTargetAtTime(texture * (0.62 + speed * 0.45) + 470 * thrust, now, 0.11);
       road.playbackRate.setTargetAtTime(0.68 + 0.36 * speed, now, 0.14);
       surface.gain.setTargetAtTime(
-        (contact ? speed * (0.043 + 0.016 * ripple) + 0.055 * Math.max(0, -delta) : 0) + 0.125 * rover.impact,
+        (contact ? speed * (0.043 + 0.016 * ripple) * (lift ? exposure : 1) + 0.055 * Math.max(0, -delta) : 0) +
+          0.125 * rover.impact,
         now,
         0.075
       );

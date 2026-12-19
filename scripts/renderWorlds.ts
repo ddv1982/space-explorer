@@ -8,6 +8,7 @@ import { createSeededRandom } from '../src/utils/seededRandom';
 import { bake, writeWebP, clamp, smooth, mix, random, noise, field, samples } from './worldBake';
 
 import { worlds } from '../src/config/worlds';
+import { signals } from '../src/config/recognition';
 
 // Impact bowls and raised rims at three scales on the airless moons.
 function craters(u: number, v: number) {
@@ -26,19 +27,24 @@ function craters(u: number, v: number) {
 }
 
 // Distance to a fault between two neighbouring plates, in a warped surface chart.
-function fault(x: number, y: number) {
+function fault(x: number, y: number, divide?: number) {
   let first = 8,
     second = 8;
   for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++)
     for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
       const n = i + j * 256;
       const d = (x - i - 0.5 - samples[n & 65535] * 0.39) ** 2 + (y - j - 0.5 - samples[(n + 93) & 65535] * 0.39) ** 2;
-      if (d < first) {
+      // Following the boundary between two rows traces one continuous chain
+      // of existing faults, including corners where three plates meet.
+      if (divide !== undefined) {
+        if (j < divide) first = Math.min(first, d);
+        else second = Math.min(second, d);
+      } else if (d < first) {
         second = first;
         first = d;
       } else if (d < second) second = d;
     }
-  return Math.sqrt(second) - Math.sqrt(first);
+  return Math.abs(Math.sqrt(second) - Math.sqrt(first));
 }
 
 // Contiguous industrial districts connected by trunk lines, projected onto the sphere.
@@ -72,7 +78,7 @@ function photosphere(u: number, v: number, z: number, basin: number, ridge: numb
   return (0.12 + 0.53 * plasma) * Math.exp(gap * 19) + sparks + 0.31 * Math.exp(-edge * 9);
 }
 
-function bakeWorld(i: number, detail: boolean) {
+function bakeWorld(i: number, detail: boolean, chart = false) {
   const [kind, low, high, phase] = worlds[i];
   const gas = kind === 'gas',
     ocean = kind === 'ocean',
@@ -88,7 +94,7 @@ function bakeWorld(i: number, detail: boolean) {
   const tilt = ((i % 3) - 1) * 0.26 + 0.09;
   // A low pass exposes only the sunward half. Evaluate the original height field at 3x density.
   const key = detail ? horizonKey(i + 1) : `planet-${String(i + 1).padStart(2, '0')}`;
-  return bake(key, detail ? size / 2 : size, size, (uScreen, y) => {
+  return bake(chart ? null : key, detail ? size / 2 : size, size, (uScreen, y) => {
     const x = detail ? (uScreen - 1) * 0.5 : uScreen;
     const r = Math.hypot(x, y);
     if (r > 1) return [0, 0, 0, 0];
@@ -106,10 +112,9 @@ function bakeWorld(i: number, detail: boolean) {
     const land = basin + 0.19 * drift - (i === 1 ? 0.27 : i === 4 ? 0.14 : 0.135);
     const sea = ocean ? clamp(-land * 120) : 0;
     const glacier = i === 1 || i === 11 ? smooth(clamp((Math.abs(v) + 0.29 * basin + drift * 0.25 - 0.46) * 7)) : 0;
-    const seam =
-      kind === 'fracture' || glacier > 0
-        ? fault((u + 0.06 * basin) * (i === 4 ? 3.1 : 14), (b + 0.04 * drift) * (i === 4 ? 4.1 : 17))
-        : 1;
+    const plateX = (u + 0.06 * basin) * (i === 4 ? 3.1 : 14);
+    const plateY = (b + 0.04 * drift) * (i === 4 ? 4.1 : 17);
+    const seam = kind === 'fracture' || glacier > 0 ? fault(plateX, plateY) : 1;
     const core = i === 4 ? Math.hypot(x + 0.29, y + 0.18) + basin * 0.12 : 1;
     const rift =
       i === 10
@@ -117,7 +122,15 @@ function bakeWorld(i: number, detail: boolean) {
         : i === 4
           ? smooth(clamp((0.092 - seam + 0.18 * clamp(1 - core * 2.7)) * 14))
           : 0;
-    if (i === 10 && seam < 0.023 + 0.013 * basin) return [0, 0, 0, 0];
+    // Let the evacuation tunnels show through a short stretch of Aurelia's
+    // broken shell. Both planet resolutions use the same surface coordinates.
+    const garden =
+      i === 10 && !chart && Math.abs(plateY + 4) < 1
+        ? smooth(clamp((0.31 - Math.abs(x + 0.56)) * 14)) *
+          smooth(clamp(0.7 + 1.65 * noise(x * 15 + drift * 0.21, 12))) *
+          smooth(clamp(1 - fault(plateX, plateY, -4) / (0.064 + 0.03 * basin)))
+        : 0;
+    if (i === 10 && garden < 0.1 && seam < 0.023 + 0.013 * basin) return [0, 0, 0, 0];
     const snow = glacier
       ? glacier * (1 - 0.8 * Math.exp(-seam * 28))
       : ocean
@@ -188,7 +201,12 @@ function bakeWorld(i: number, detail: boolean) {
                       ? 0xffb452
                       : 0xff5a12
         ) * emission;
-      return [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
+      const shell =
+        [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
+      if (!garden) return shell;
+      // Only a narrow daylight reflection escapes the broken roof of the tunnel.
+      const reflection = mix(channel(0x377977), channel(signals.garden.hue), 0.37 * mountain);
+      return mix(shell, reflection * (0.68 + 0.47 * day), smooth(clamp(garden * 1.32)));
     });
     return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
   });
@@ -196,7 +214,8 @@ function bakeWorld(i: number, detail: boolean) {
 const portraits = worlds.map((_, i) => {
   const portrait = bakeWorld(i, false);
   if (SECTOR_PATHS[i].paths.some((p) => p.track === 'horizon')) bakeWorld(i, true);
-  return portrait;
+  // The Command Deck chart keeps its original miniature, without the discovery.
+  return i === 10 ? bakeWorld(i, false, true) : portrait;
 });
 // Stack the original pixels vertically so cwebp downsamples the whole chart in one pass.
 writeWebP('chart', 1024, 1024 * worlds.length, Buffer.concat(portraits), ['-resize', '96', '0']);
@@ -335,50 +354,204 @@ bake('storm', 768, 512, (x, y) => {
   return [light * 139, light * 172, light * 380, 255];
 });
 
-// A stripped star and the tidal stream feeding the accretion disc.
-bake('tidal-star', 1024, 512, (x, v) => {
-  const y = v / 2,
-    r = Math.hypot(x + 0.48, y);
-  const grain = field(x * 19, y * 22, 0.69);
-  const jet = y - 0.17 * Math.sin((x + 0.48) * 3) + 0.037 * grain;
-  const stream = Math.exp(-Math.abs(jet) * 17) * clamp((x + 0.48) * 5) * (0.7 + field(x * 3, jet * 69) * 0.95);
-  const corona = Math.exp(-Math.max(0, r - 0.126) * 12) * (1 + grain * 0.65);
-  const light = (stream + corona + clamp((0.14 - r) * 140)) * smooth(clamp((1 - x * x - v * v) * 1.45));
-  return [light * 489, light * 191, light * 127, 255];
-});
+// Compose in flight coordinates (+Y down, unmirrored), before any route overscan.
+// The gap is a falloff in density. Black paint over an additive texture cannot cast a shadow.
+type Cloud = (
+  x: number,
+  y: number,
+  curl: number,
+  turbulence: number,
+  filament: number
+) => [density: number, heat: number, veil?: number];
+const falloff = (offset: number, width: number) => Math.exp(-((offset / width) ** 2));
+const clouds: Record<number, Cloud> = {
+  // Mira. Pale, wind-shorn ice islands flank the open water of the cyclone.
+  2(x, y, curl, turbulence, filament) {
+    const floe = y + 0.21 + 0.39 * x + 0.3 * curl + 0.18 * turbulence;
+    const arch = falloff(floe, 0.43) * smooth(clamp(3.1 * (Math.abs(x + 0.14 * curl) - 0.17)));
+    const curlBack = field(6 * x + 1.8 * turbulence, 8 * floe + 1.5 * curl);
+    const ridge = falloff(floe - 0.13 + 0.16 * curlBack, 0.068);
+    const ice = clamp(0.39 + 0.62 * curlBack + 0.49 * filament + 0.47 * turbulence);
+    return [arch * (0.12 + ice * (1.08 + 0.27 * ridge)), ice * (0.46 + ridge * 0.4)];
+  },
+  // Cinderreach. A rolling ash front, lit underneath. Hot sparks belong to the vent.
+  3(x, y, curl, turbulence, filament) {
+    const billow = y + 0.42 - 0.26 * Math.cos(5.2 * x + 2.8) + 0.27 * curl + 0.21 * turbulence;
+    const soot = field(7 * x - 1.7 * turbulence, 9 * billow + curl, 0.65);
+    const rim = falloff(billow + 0.092 * soot, 0.13);
+    const ash = falloff(billow + 0.27, 0.48) * clamp(0.46 + 0.47 * filament + 0.38 * turbulence);
+    const heat = clamp(0.55 + soot * 0.81 + 0.39 * filament);
+    const smoke = falloff(billow - 0.15 + 0.39 * curl, 0.62);
+    return [(ash * 0.92 + rim * heat) * (1 - 0.7 * falloff(x, 0.4)), 0.71 * rim * heat, 0.61 * smoke];
+  },
+  // Gearhaven. A swept arc of brass-coloured gas with gaps at regular angles.
+  4(x, y, curl, turbulence, filament) {
+    const arc = y + 0.46 - 0.75 * x * x + 0.09 * turbulence;
+    const phase = 10 * x - 4.1 * arc + curl * 1.77 + turbulence * 0.96;
+    const slots = 0.24 + 0.76 * smooth(clamp((Math.abs(Math.sin(phase)) - 0.16) * 1.55));
+    const sweep = field(phase, 4 * arc + curl);
+    const brass = clamp(0.48 + 0.4 * sweep + 0.46 * filament + 0.54 * turbulence);
+    const vanes = falloff(arc, 0.36) * slots + 0.34 * falloff(arc - 0.22, 0.07);
+    return [vanes * (0.17 + brass) * smooth(clamp(4 * Math.abs(x) - 0.48)), brass * slots];
+  },
+  // Korra. Branches in the distant vapour disperse at the tips. Leave the sharp
+  // fracture to the live prism, which can be absent on a migration pass.
+  5(x, y, curl, turbulence, filament) {
+    const run = x + 0.87;
+    const trunk = y + 0.81 * run + 0.12 * curl + 0.1 * turbulence;
+    const fork = trunk - Math.max(0, run - 0.14) * 1.22;
+    const spur = fork + Math.max(0, run - 0.44) * 0.78;
+    const reef = falloff(trunk, 0.16) + 0.76 * falloff(fork, 0.11) + 0.59 * falloff(spur, 0.091);
+    const haze = clamp(0.55 + 0.54 * turbulence + 0.57 * filament + 0.27 * curl);
+    const scatter = 0.46 * falloff(trunk - 0.28, 0.57);
+    const density = (reef + scatter) * (0.17 + haze) * smooth(clamp(1.79 - 1.53 * run));
+    const spume = falloff(y + 0.07 + 0.45 * curl - 0.33 * x, 0.45) * falloff(x + 0.13, 0.68);
+    return [density / (1 + density * 0.29), haze * 0.88, 0.82 * spume];
+  },
+  // Bastion. Shear cold, fine ejecta out from the impact. A heavier, silver lip
+  // traces one side of the gap. Dust streaks run along the rays.
+  6(x, y, curl, turbulence, filament) {
+    const spread = 1.26 - x;
+    const ray = (y + 0.56 + 0.06 * curl + 0.035 * turbulence) / spread;
+    const grain = field(4 * x + turbulence, 39 * ray + 0.4 * filament, 0.63);
+    const dust = ray + 0.016 * grain;
+    const cold = falloff(dust - 0.71, 0.17) + 0.4 * falloff(dust - 0.6, 0.04);
+    const lip = falloff(dust - 0.21, 0.035);
+    const silver = falloff(dust - 0.12, 0.16) + 0.72 * lip;
+    const knots = clamp(0.52 + grain * 0.43 + turbulence * 0.39 + filament * 0.34);
+    const fade = smooth(clamp(spread - 0.29)) * (1 - smooth(clamp((y - 0.29) * 1.6)));
+    const density = fade * (0.76 * cold + silver * (1 - 0.49 * falloff(x + 0.05, 0.31))) * (0.12 + 0.79 * knots);
+    const wake = falloff(ray - 0.73 + 0.12 * turbulence, 0.25) + 0.74 * falloff(ray, 0.22);
+    return [density / (1 + density * 0.55), clamp(knots * (0.19 + lip + silver * 0.13)), wake];
+  },
+  // Vesper. A single twisted streamer draped into the still violet sky.
+  7(x, y, curl, turbulence, filament) {
+    const veil = x + 0.6 - 0.17 * y + 0.1 * Math.sin(4 * y) + 0.12 * turbulence;
+    const folds = field(veil * 18 + curl, 4 * y + turbulence, 0.61);
+    const crest = falloff(veil + 0.04 * folds, 0.072);
+    const vapor = clamp(0.52 + 0.52 * folds + 0.46 * filament + 0.31 * curl);
+    const tail = falloff(y + 0.28, 0.88);
+    const trailing = falloff(veil + 0.23 * curl, 0.54) * falloff(y + 0.25, 0.73);
+    return [tail * (0.49 * falloff(veil, 0.38) + crest * 0.6) * vapor, crest * vapor * 0.69, 0.59 * trailing];
+  },
+  // Umbral Rook. Barely lit high cirrus, no shaped shadow to hide in.
+  8(x, y, curl, turbulence, filament) {
+    const latitude = y + 0.47 - 0.29 * x + 0.16 * curl + 0.08 * turbulence;
+    const mist = field(2 * x + turbulence, 15 * latitude + 0.7 * curl);
+    const frost = clamp(0.43 + 0.46 * mist + 0.42 * filament - 0.32 * turbulence);
+    const night = 0.71 * falloff(latitude - 0.31 + 0.3 * turbulence, 0.59);
+    return [falloff(latitude, 0.39) * (0.21 + 0.71 * frost), frost ** 2, night];
+  },
+  // Hive Lathe. A thin furnace haze receding through the upper corner.
+  9(x, y, curl, turbulence, filament) {
+    const depth = 1.24 + x;
+    const slit = (y + 0.54 - 0.27 * depth + 0.094 * turbulence) / depth;
+    const ribs = field(16 * Math.log(depth) + slit + curl, 5 * slit);
+    const smoke = clamp(0.55 + 0.47 * ribs + 0.34 * filament - 0.39 * turbulence);
+    const edge = falloff(Math.abs(slit) - 0.14 + 0.045 * ribs, 0.085);
+    const foundry = 0.64 * falloff(slit, 0.59) + edge * 0.8;
+    return [foundry * smoke * smooth(clamp(1.62 - depth)), smoke * edge];
+  },
+  // Omega. The lens owns the dark field. Leave only receding traces at its edges.
+  10(x, y, curl, turbulence, filament) {
+    const edge = Math.abs(y - 0.29 * x + 0.2 * turbulence) - 0.29;
+    const mist = clamp(0.47 + 0.38 * curl + 0.44 * filament + 0.31 * turbulence);
+    const veil = smooth(clamp(1.8 * (edge + 0.36))) * falloff(edge - 0.1, 0.42);
+    return [smooth(clamp(edge * 3.2)) * mist, 0.64 * mist, veil];
+  },
+  // Aurelia. Broken strata of ochre gas edge-on, with torn sunlit rims.
+  11(x, y, curl, turbulence, filament) {
+    const fold = y + 0.52 - x * x * 0.46 + 0.16 * curl + 0.074 * turbulence;
+    const grain = field(x * 6 + turbulence, fold * 21, 0.63);
+    const stratum = fold + grain * 0.037;
+    const fissure = smooth(clamp(6 * (Math.abs(x + 0.12 + 0.18 * turbulence) - 0.11)));
+    const shelf = falloff(stratum, 0.12) + 0.65 * falloff(stratum + 0.28, 0.19);
+    const rim = falloff(stratum - 0.08, 0.025) + 0.8 * falloff(stratum + 0.19, 0.045);
+    const dust = clamp(0.42 + 0.53 * turbulence + 0.48 * grain + 0.45 * filament);
+    const density = (0.21 + 0.79 * fissure) * (shelf + rim) * (0.13 + 0.96 * dust);
+    return [density, dust * (0.18 + 0.74 * rim)];
+  },
+  // Ilyra. The same rippled light reflected above and below a tilted plane.
+  12(x, y, curl, turbulence, filament) {
+    const tide = Math.abs(y + 0.22 - 0.26 * x) - 0.17;
+    const waves = field(6 * x, tide * 11);
+    const split = tide + 0.09 * waves + 0.04 * turbulence;
+    const edge = falloff(split, 0.085);
+    const frost = clamp(0.46 + 0.59 * waves + 0.35 * filament + 0.27 * curl);
+    const fade = smooth(clamp(-x * 1.32 + 0.36));
+    const ice = 0.81 * falloff(tide + 0.25 * curl, 0.31) + 0.25 * falloff(tide - 0.22, 0.53);
+    return [fade * (0.46 * edge + 0.71 * falloff(split, 0.26)) * (0.12 + frost), frost * edge, ice];
+  },
+  // Nacre. A wide, quiet strait between two tiers of rolling cloud.
+  13(x, y, curl, turbulence, filament) {
+    const channel = y + 0.06 + 0.11 * Math.sin(3 * x + 0.7);
+    const distance = Math.abs(channel) - 0.48 - 0.14 * curl - 0.09 * turbulence;
+    const spray = field(9 * x + turbulence, 13 * distance + curl, 0.66);
+    const lip = falloff(distance + 0.06 * spray, 0.13);
+    const foam = clamp(0.52 + 0.53 * spray + 0.44 * filament - 0.36 * turbulence);
+    const deck = falloff(distance - 0.23, 0.28) * 0.7 + 0.87 * lip;
+    return [deck * foam * (0.4 + 0.66 * Math.abs(x)), foam * lip * (channel < 0 ? 0.86 : 0.48)];
+  },
+  // Solenne. Broad sunlit sheets of gas with narrow seams of darkness.
+  14(x, y, curl, turbulence, filament) {
+    const run = (x - 0.64) / (1.84 - y) + 0.041 * curl;
+    const seam = Math.abs(Math.sin(15.3 * run + 0.44 * turbulence));
+    const shadow = 0.12 + 0.88 * smooth(clamp((seam - 0.06) * 3.7));
+    const silk = field(17 * run, 2 * y + curl);
+    const veil = clamp(0.41 + 0.38 * silk + 0.35 * turbulence + 0.32 * filament);
+    const dawn = falloff(y + 0.59 - 0.24 * x - 0.19 * turbulence, 0.39);
+    const backlight = falloff(seam - 0.35, 0.22) * 0.46 + 0.71;
+    const flare = falloff(y + 0.29 - 0.47 * x + 0.21 * curl, 0.56) * (0.26 + 0.74 * shadow);
+    return [dawn * shadow * backlight * (0.11 + 0.76 * veil), veil * backlight, 0.6 * flare];
+  },
+};
 
 // A different emission nebula behind each sector. Colour the hot knots separately from the outer gas.
 // Lumen Gate keeps the launch sky, so leaving the menu does not change the view of home.
 const nebulae = [
-  [0x126599, 0x68fff4, 0.83, 0.22], // Mira Shoal
-  [0xa12a1d, 0xffac43, -0.46, 0.68],
-  [0x264472, 0xf6b370, 0.19, -0.49],
-  [0x135e68, 0xff9653, -0.8, 0.3],
-  [0x383c60, 0xc3b7ab, 0.34, 0.34],
-  [0x592577, 0xc899ff, -0.29, -0.62],
-  [0x202c55, 0x7292be, 0.64, -0.15],
-  [0x734127, 0xffb84f, -0.19, 0.39],
-  [0x341766, 0x9681f2, 0.42, 0.27],
-  [0x683129, 0xffcb77, -0.43, -0.36],
-  [0x194d7a, 0xe69dff, 0.31, 0.52],
-  [0x432282, 0x62ffe0, -0.27, 0.24],
-  [0x742f2a, 0xffda82, 0.45, -0.63],
+  [0x135e88, 0x88f8fa],
+  [0xaa2d1f, 0xffc267, 0xd73222],
+  [0x264472, 0xcd985d],
+  [0x114061, 0x64dec6, 0xee935d],
+  [0x494489, 0xadc2db, 0x6799ee],
+  [0x592577, 0xc899ff, 0x90369e],
+  [0x192c6b, 0x73a9c6, 0x565597],
+  [0x734127, 0xecad58],
+  [0x341766, 0x9681f2, 0x812ebf],
+  [0x894637, 0xffcb77],
+  [0x154e98, 0xe7beff, 0x9c6cd9],
+  [0x432282, 0x62ffe0],
+  [0x952425, 0xffdd85, 0xe76635],
 ];
-nebulae.forEach(([gas, hot, slope, offset], index) => {
+nebulae.forEach(([gas, hot, distant = 0], index) => {
   const dust = createSeededRandom(`nebula-${index}`);
-  bake(`nebula-${index + 2}`, 1920, 1280, (x, y) => {
+  const level = index + 2;
+  const flipY = level % 3 === 0;
+  const cloud = clouds[level];
+  bake(`nebula-${level}`, 1920, 1280, (x, y) => {
     const u = x * 3 + index * 7,
       v = y * 2;
     const curl = field(u, v),
       turbulence = field(u + curl, v + field(v, u), 0.64);
     const filament = field(4 * u + 2 * turbulence, 4 * v + curl, 0.68);
-    const distance = Math.abs(y - x * slope - offset + 0.46 * turbulence + 0.29 * curl);
-    const drift = Math.exp(-distance * 2.6);
-    const knots = clamp(0.35 + 0.61 * filament + 0.72 * turbulence + 0.42 * curl);
-    const density = drift * (0.16 + 1.3 * knots);
-    const star = dust() ** 105 * density;
+    const [density, heat, veil = 0] = cloud(x, flipY ? -y : y, curl, turbulence, filament);
+    // Let a second, cooler or warmer bank show through the thin edges of the gas.
+    // Break the light up into curled wisps, with no point highlights behind the ship.
+    let light = 0;
+    if (veil) {
+      const drift = field(1.7 * u + 2.4 * curl, 1.7 * v + 1.6 * turbulence, 0.6);
+      const tendril = falloff(drift + 0.34 * curl + 0.18 * filament, 0.25);
+      const transmission = (1 - 0.44 * clamp(density)) * (1 - 0.56 * falloff(x, 0.29));
+      light = veil * transmission * (0.09 + tendril * 0.32 + 0.42 * clamp(0.44 + drift + 0.57 * filament));
+    }
+    const star = distant ? 0 : dust() ** 105 * density;
     return [
-      ...[16, 8, 0].map((shift) => density * mix((gas >> shift) & 255, (hot >> shift) & 255, knots ** 2) + star * 118),
+      ...[16, 8, 0].map(
+        (shift) =>
+          density * mix((gas >> shift) & 255, (hot >> shift) & 255, heat) +
+          light * ((distant >> shift) & 255) +
+          star * 118
+      ),
       255,
     ];
   });

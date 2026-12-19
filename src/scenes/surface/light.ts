@@ -116,6 +116,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     turn: 0,
     swell: 0,
     fold: 0,
+    // Logical pixels at the young animal and the intensity of its wake.
+    school: [0, 0, 0],
+    rig: [0, 0, 0, 0],
     breach: 0,
     surge: 0,
     lightning: 0,
@@ -125,7 +128,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     restored: 0,
     reflection: scene.textures.get('surface-sky-light'),
     scan(power: number) {
-      sky.setUniform('uSweep', power);
+      sky.setUniform('uSweep', power).setUniform('uRig', frame.rig);
     },
     coverGround(top: number) {
       sky.setUniform('uCovered', top);
@@ -173,6 +176,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const focus = Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
     const approach = SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
+    // Hold the landmark in the portrait crop throughout the playable span.
+    const focal = trails[event].focus;
+    if (focal) view[2] += branch * (Clamp(focal - view[0] * 0.5, 0, 1 - view[0]) - view[2]);
     const peak = moment < 1 ? Math.sin(moment * Math.PI) ** 2 : 0;
     const surge =
       lava && time > 0

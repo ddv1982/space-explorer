@@ -55,6 +55,7 @@ export function createWeather(
   const tilt = (orbit.orbitTilt * RING.tiltScale * Math.PI) / 180;
   const slope = RING.aspect / Math.sqrt(1 - RING.aspect ** 2);
   const incidence = sy * Math.cos(tilt) - sx * Math.sin(tilt) - slope * phase;
+  layer.setUniform('uSignature', profile.signature ?? [0, 0, 0]);
   layer.setUniform('uSun', [sx, sy, phase, clouds]);
   layer.setUniform('uRing', [-Math.sin(tilt), Math.cos(tilt), -slope, orbit.rings ? incidence : 0]);
   layer.setUniform('uTint', [...rgb(profile.tint), Number(detail)]);
@@ -87,6 +88,9 @@ export function createWeather(
     world[1] = exposure;
     if (pattern && detail) world[3] = signalLight(pattern, motion ? f.elapsed : 0);
     cell[0] = motion ? signal : 0;
+    // In Still the real rotor still turns, but the cloud opening holds.
+    if (!motion && (profile.field === 'bands' || profile.field === 'current'))
+      cue[1] = profile.field === 'bands' ? 0.6 : -0.2;
     rot[2] = Math.cos(-f.angle);
     rot[3] = Math.sin(-f.angle);
     time[0] = f.wind;

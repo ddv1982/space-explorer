@@ -3,7 +3,7 @@ import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createPanorama } from '../shared/panorama';
 import { getPlayerState } from '@/systems/PlayerState';
 import { hullTint } from '@/config/mastery';
-import { isLastLevel } from '@/config/LevelsConfig';
+import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
 import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
 import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
 import { surveysFound } from '@/config/expedition';
@@ -144,10 +144,12 @@ export function createVista(
   const side = left ? -1 : 1;
   const frames = sceneryFrames(route.vista);
   const traffic = frames.length ? createPanorama(scene, level, seed, left ? 1 : -1) : undefined;
-  const starfield = new Starfield(scene, route.colour, -20, sky.starOffsets);
+  const prologue = nextLevel === undefined;
+  const config = getLevelConfig(level);
+  const starfield = new Starfield(scene, prologue ? route.colour : config.planetPalette[1], -20, sky.starOffsets);
   const dust = nebula(scene, level, sky);
   // The opening film is framed independently of the campaign approach.
-  if (!handoff) dust.setDepth(-22).setBlendMode(Phaser.BlendModes.NORMAL).setFlip(false, false);
+  if (prologue) dust.setDepth(-22).setBlendMode(Phaser.BlendModes.NORMAL).setFlip(false, false);
   let planetX = 0,
     planetY = 0,
     radius = 0;
@@ -188,6 +190,9 @@ export function createVista(
     spin: random() - 0.5,
   }));
   const escorts = Array.from({ length: returning ? 0 : 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
+  // Chapter cuts and Skip can change the local progress. The distant sky
+  // keeps pulling back from the last flight framing through either.
+  let distance = handoff ? 0 : 1;
   let oldW = 0,
     oldH = 0;
   let arrival: ReturnType<typeof projectPassage> | undefined;
@@ -211,7 +216,8 @@ export function createVista(
     const d = Linear(arrival.diameter, size, blend);
     const x = Linear(arrival.x, w / 2 + side * offset, blend);
     const y = Linear(arrival.y, h * 0.42 + size * 0.08, blend);
-    const pullback = !handoff || secret ? 1 : blend;
+    const pullback = secret ? 1 : ease(distance);
+    if (motion && distance < 1) distance += delta / 10500;
     farSky(dust, sky, w, h, handoff?.travel ?? 0, 0, pullback);
     dust.setAlpha(Linear(handoff?.alpha ?? 0.82, 0.82, pullback)).setTint(secret ? 0xa881ff : sky.tint);
     planetX = x;
@@ -231,7 +237,7 @@ export function createVista(
     world?.(x, y, d, SECTOR_PATHS[level - 1].crossing, secret ? 0 : 1 - 0.54 * dawn);
     if (world?.cue) {
       world.cue[0] = opening ? 0 : level;
-      if (level === 6) world.cue[3] = 1;
+      if (config.terrain === 'wreck') world.cue[3] = 1;
     }
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
     next?.(

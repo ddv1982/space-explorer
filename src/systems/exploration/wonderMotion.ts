@@ -90,8 +90,8 @@ export class WonderMotion {
         break;
       case 'nursery':
       case 'migration':
-        // Draw a faint wake under thrust before the young turn to follow.
-        target = coast || brake ? 1 : pace * 0.3;
+        // A gliding pilot opens the formation. Parked animals settle.
+        target = coast ? Math.min(1, pace * 5) : 0;
         break;
       case 'dawn':
         target = Math.min(1, 0.36 * pace + Math.max(0, altitude) / 96);

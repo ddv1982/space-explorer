@@ -62,6 +62,9 @@ export function createPlanet(
   const rings = track !== 'rings' ? createIceRings(scene, getPlanetIntermissionProfile(level), depth) : [];
   if (flip) for (const ring of rings) ring.setAngle(-ring.angle);
   const weather = createWeather(scene, level, seed ?? 0, depth, flip, track === 'rings', seed !== undefined, shared);
+  // Forecast-only portraits cannot claim a gameplay site. The crossing
+  // supplies its sector explicitly while it is showing the journey.
+  if (!track && weather) weather.cue[0] = 0;
   // The route can stop moving during a duel. Keep each atmosphere on its
   // last projection while its own clock continues.
   let cx = 0,

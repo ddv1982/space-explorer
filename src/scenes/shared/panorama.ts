@@ -22,7 +22,7 @@ export function createPanorama(scene: Phaser.Scene, level: number, seed: number,
       .image(0, 0, texture, frame)
       .setDepth(-15.2)
       .setFlipX(side < 0);
-    const debris = kind === 'ice' || kind === 'ore' || kind === 'hulk';
+    const debris = kind === 'ice' || kind === 'ore';
     const tilt = debris ? random() * Math.PI : (random() - 0.5) * 0.38;
     const scale = i ? 0.045 + random() * 0.06 : debris ? 0.24 : 0.29;
     const lift = (i % 2 ? 1 : -1) * random() * 0.12;

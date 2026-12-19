@@ -159,7 +159,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     then = lighting.time;
     spray.visible = !rover.inverted && !rover.spec.lift && lighting.detail && then > 0;
     if (spray.visible && dt > 0) {
-      const bank = surface.strata.cuts ? rover.wheels[1 - rover.direction] * 0.01 : y;
+      const bank = rover.bridge ? y : rover.wheels[1 - rover.direction] * 0.01;
       spray.setPosition(x - rover.direction * 0.34, bank + 0.04, 0.07);
       spray.emitting =
         deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < (rover.wonder.wave[1] ? rover.wheels[1] : y * 100) + 10;
