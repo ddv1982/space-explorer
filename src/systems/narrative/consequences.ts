@@ -1,3 +1,4 @@
+import { story } from '@/config/story/catalog';
 import { network } from '@/config/discoveries';
 import { hasSurvey, surveyBit, surveysFound } from '@/config/expedition';
 import { getTotalLevels } from '@/config/LevelsConfig';
@@ -21,11 +22,11 @@ export function returningCrew({ level, rescues = 0, ferry }: Pick<PlayerStateDat
   if (level === 14 && rescued(rescues, 9)) return 'ORISON';
 }
 export function stationReply(mask = 0) {
-  if (rescued(mask, 9)) return 'Orison · Your beacon came through. We’re bringing the fleet in.';
-  if (rescued(mask, 6)) return 'Meridian · We can see your lights from orbit. We’re clear.';
-  if (rescued(mask, 5)) return 'Peregrine · We’re following your signal through the storm.';
-  if (rescued(mask, 2)) return 'Halcyon · We’ve got your signal. The ward is watching.';
-  return 'Station online. The weather is clearing.';
+  if (rescued(mask, 9)) return story.replies[0];
+  if (rescued(mask, 6)) return story.replies[1];
+  if (rescued(mask, 5)) return story.replies[2];
+  if (rescued(mask, 2)) return story.replies[3];
+  return story.replies[4];
 }
 export function finalReply(state: History): Line | undefined {
   const mask = state.rescues ?? 0;
@@ -69,29 +70,6 @@ function routeHistory(state: History) {
   return { network: stations >= 3, fold, fleet, family: surveysFound(state.freed ?? 0) >= 2 };
 }
 
-const finales = {
-  home: {
-    title: 'Homecoming',
-    reply: 'home',
-    last: 'Every window in the harbour lights up.',
-  },
-  guardian: {
-    title: 'The Guardian',
-    reply: 'guardian',
-    last: 'The next lost ship hears your voice.',
-  },
-  signal: {
-    title: 'The Last Signal',
-    reply: 'signal',
-    last: 'For the first time, tomorrow is quiet.',
-  },
-  dawn: {
-    title: 'Eternal Dawn',
-    reply: 'dawn',
-    last: 'Two worlds wake under the same dawn.',
-  },
-} as const;
-
 // Final contacts provide memories and points. No last-minute signal or
 // menu overrides the network, family and crew the pilot brought here.
 export function resolution(state: History) {
@@ -110,5 +88,5 @@ export function resolution(state: History) {
     id = 'guardian';
     call = network ? 'stationCall' : 'keeperCall';
   }
-  return { id, call, ...finales[id] };
+  return { id, call, ...story.finales[id] };
 }
