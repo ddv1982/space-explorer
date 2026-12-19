@@ -1,4 +1,5 @@
-import Phaser from 'phaser';
+import { SmoothStep } from './math';
+import type Phaser from 'phaser';
 import { regionAt, offsetTo } from '@/systems/exploration/survey';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -29,7 +30,7 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const road = base - (rover.surface(at) + 2) * z;
     const y = inverted ? scene.scale.height - road : road;
     // The light gathers as the vehicle approaches. A recorded sight settles.
-    const proximity = found ? 0 : 1 - Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, at)), sightRange, 720);
+    const proximity = found ? 0 : 1 - SmoothStep(Math.abs(offsetTo(rover.x, at)), sightRange, 720);
     const t = light.time;
     if (visible)
       pool

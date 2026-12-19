@@ -1,3 +1,4 @@
+import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { beyondFalls, valleyPosition } from '@/systems/exploration/forces';
 import { sights } from '@/config/sights';
@@ -90,8 +91,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const weather = [0, 0, 0];
   // Use the same screen-space transition as the shader for moving silhouettes.
   function weight(region: number, x: number) {
-    const u = Phaser.Math.Clamp((x - view[2]) / view[0], 0, 1) * 0.62;
-    const a = Phaser.Math.SmoothStep(place[2] + u, 0.36, 0.64);
+    const u = Clamp((x - view[2]) / view[0], 0, 1) * 0.62;
+    const a = SmoothStep(place[2] + u, 0.36, 0.64);
     return region === place[1] ? 1 - a : region === (place[1] + 1) % 3 ? a : 0;
   }
   const frame = {
@@ -146,10 +147,10 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();
-    const shelter = valley && branch ? Phaser.Math.SmoothStep(beyondFalls(travel), -170, 170) : 0;
+    const shelter = valley && branch ? SmoothStep(beyondFalls(travel), -170, 170) : 0;
     const flash = (conditions?.flash ?? 0) * (1 - shelter);
     const angle = ((hour - 6) * Math.PI) / 12;
-    const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
+    const day = Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
     const { pair, blend } = stream(travel);
@@ -161,12 +162,12 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     // subject entirely. Ease onto it before the Frame action is available.
     const region = nearestLanding(travel);
     const arrival = region === 1 && world.event === 'shoal' ? 0.73 : 0.5;
-    const centre = Phaser.Math.Clamp(arrival - view[0] * 0.5, 0, 1 - view[0]);
+    const centre = Clamp(arrival - view[0] * 0.5, 0, 1 - view[0]);
     const drift = (1 - view[0]) * (0.5 - 0.36 * Math.sin(orbit * Math.PI * 6));
-    const away = Phaser.Math.SmoothStep(Math.abs(offsetTo(landings[region], travel)), 90, 1550);
+    const away = SmoothStep(Math.abs(offsetTo(landings[region], travel)), 90, 1550);
     const pan = centre + (drift - centre) * away;
-    const focus = Phaser.Math.Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
-    const approach = Phaser.Math.SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
+    const focus = Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
+    const approach = SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
     const peak = moment < 1 ? Math.sin(moment * Math.PI) ** 2 : 0;
     const surge =
@@ -198,7 +199,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     // Keep cloud shadows continuous across the wrap and across quality tiers.
     const wind = time * 0.24 + level;
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
-    frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * Phaser.Math.SmoothStep(coverAtRover, 0.08, 1);
+    frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * SmoothStep(coverAtRover, 0.08, 1);
     effects[0] = frame.shade;
     effects[1] = surge;
     effects[2] = Number(repaired);
@@ -209,7 +210,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const strength = calm + climate[2] * (1.7 - calm);
     water[0] = motion[pair] * strength;
     water[1] = motion[(pair + 1) % 3] * strength;
-    frame.swell = Phaser.Math.Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
+    frame.swell = Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
     if (world.event === 'leviathan') {
       const dt = time - previous;
       previous = time;
@@ -255,7 +256,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.surge = surge;
     frame.lightning = (conditions?.lightning ?? 0) * (1 - shelter);
     const fork = conditions?.fork ?? 0.5;
-    frame.strikeX = Phaser.Math.Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
+    frame.strikeX = Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     frame.flash = flash;
     frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;
 

@@ -4,6 +4,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 
 ## Current docs
 
+- [Following a discovery from the Journal to the road](./next-flight-plan.md) — v36.2 navigation checks and the independent playtest plan.
 - [First flight and planetary exploration plan](./first-flight-and-planetary-exploration.md) — priorities after v35, visual references, release decisions and playtests.
 - [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, storage, and rendering boundaries.
 - [`art-direction.md`](./art-direction.md) — shipyard hulls, planet rendering, lighting, VFX, and UI conventions.

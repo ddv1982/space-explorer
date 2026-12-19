@@ -106,6 +106,15 @@
     bottom: 8px;
   }
 }
-.field__bearing:empty {
+.field__bearing > span {
+  display: block;
+}
+.field__bearing > :first-child {
+  color: var(--t-signal);
+}
+.field__bearing > :not(:empty) + :not(:empty) {
+  margin-top: 2px;
+}
+.field__bearing:has(> :empty + :empty) {
   display: none;
 }

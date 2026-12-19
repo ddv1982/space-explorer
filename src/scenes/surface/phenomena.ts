@@ -1,3 +1,4 @@
+import { Clamp, SmoothStep, Wrap } from './math';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Light } from './light';
@@ -51,17 +52,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       const rise = rain ? -10 : event === 'leviathan' ? -2 : event === 'beacon' ? 0.18 : 1;
       light
         .setPosition(
-          Phaser.Math.Wrap(
-            x * w - travel * ((i % 4) + 1) * 0.14 + time * size * (event === 'beacon' ? 8 : 1),
-            -15,
-            w + 15
-          ),
-          Phaser.Math.Wrap(y * h - time * size * rise, -12, h + 12)
+          Wrap(x * w - travel * ((i % 4) + 1) * 0.14 + time * size * (event === 'beacon' ? 8 : 1), -15, w + 15),
+          Wrap(y * h - time * size * rise, -12, h + 12)
         )
         .setDisplaySize(rain ? 2 : size, rain ? size * 2 : size)
         .setAlpha(0.38 + 0.26 * Math.sin(i + time));
     });
-    const k = Phaser.Math.Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1);
+    const k = Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1);
     if (visible !== k > 0) {
       visible = k > 0;
       for (const { image } of lights) image.setVisible(visible);
@@ -79,7 +76,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         case 'leviathan': {
           // Cross beneath the hull. Come up on its far side, the calf one beat later.
           const lane = (time ? 1.3 - 1.6 * t : 0.22) + i * 0.19;
-          const rise = Phaser.Math.SmoothStep(lane, 0.03, 0.2) * (1 - Phaser.Math.SmoothStep(lane, 0.22, 0.46));
+          const rise = SmoothStep(lane, 0.03, 0.2) * (1 - SmoothStep(lane, 0.22, 0.46));
           size = Math.min(world.speciesFrame.frameWidth, span * (i ? 0.21 : 0.46));
           alpha *= 1 - branch;
           animateWing(image, time * (i ? 0.58 : trails[event].beat) + offset);

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [36.2.0] - 2026-12-19
+
+### True Bearing
+
+- Your destination stays visible while you pass other sights, hear the crew or stop for a repair. At Basalt veins, tracking the site lets you set the hour and start repairs even when a Cinder kite is nearby.
+- A wildlife guide stays with you through incidental finds. Change or clear your bearing to dismiss it, then sweep to call it again.
+- Open a sight from a Night Letter and choose Back to Memories to resume reading in the same place. Opening from Landscapes returns to the selected record.
+
 ## [36.1.0] - 2026-12-19
 
 ### Return Signals

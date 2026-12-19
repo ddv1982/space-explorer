@@ -38,8 +38,10 @@ export function refreshDashboard(
     guide.label === 'Guide' &&
     guide.action === 'hint' &&
     guide.distance !== undefined &&
-    tools.pin === undefined &&
-    tools.sights.tracked === undefined &&
+    !tools.tracking &&
     !tools.sweep;
-  caption(hud.nav, guidance || (exploring ? '' : guide.hint));
+  const route = guide.bearing ?? (tools.tracking ? guide.hint : '');
+  const prompt = guidance || (exploring ? '' : guide.hint);
+  caption(hud.route, route);
+  caption(hud.prompt, prompt === route ? '' : prompt);
 }

@@ -28,6 +28,13 @@ export const encounters = {
 };
 
 export const hints = {
+  sweep: 'Hold the action button to sweep.',
+  immersive: 'Toggle immersive controls',
+  ready: 'The missing day is ready in the Atlas.',
+  wake: 'Follow the wake to the light.',
+  circuit: '% · Keep going in one direction',
+  sightAction: ['Frame the view', 'Local machinery', 'Listen to the landscape'],
+  sightNext: ['frame the view', 'start repairs', 'listen to the landscape'],
   centre: 'Coast or brake in the heart of ',
   circled: 'A complete route around the world.',
   recall: '. Recall skips this achievement.',

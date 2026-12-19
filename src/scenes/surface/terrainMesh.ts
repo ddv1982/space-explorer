@@ -1,10 +1,11 @@
+import { SmoothStep } from './math';
 import { circumference, westEdge, extent, offsetTo } from '@/systems/exploration/survey';
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 import type { Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
 type World = Phaser.GameObjects.World3D;
-const smooth = (t: number) => Phaser.Math.SmoothStep(t, 0, 1);
+const smooth = (t: number) => SmoothStep(t, 0, 1);
 const frequencies = [72, 170, 355].map((n) => (n * 2 * Math.PI) / circumference);
 // The centre lane and foundations use the same height as the physics sampler.
 // Only the shoulders change with depth. One World3D unit is 100 game pixels.

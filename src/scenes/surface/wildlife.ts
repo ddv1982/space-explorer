@@ -1,3 +1,4 @@
+import { Clamp } from './math';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { filmImage } from '@/systems/flight/filmSprites';
@@ -92,27 +93,30 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const lead = i === 0;
       const guiding = lead ? guide : 0;
       const fresh = !actor.visible || !time;
-      if (!guiding && (!active || i >= count)) {
+      // Away from the habitat, let a dismissed guide glide out of view.
+      const fading = lead && studied && !home && !active && !guiding && !fresh && leadAlpha > 0;
+      if (!guiding && !fading && (!active || i >= count)) {
         actor.setVisible(false);
         continue;
       }
       const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
       const spacing = escort && large ? span * (ice ? 0.35 : 0.29) : 120 * z;
-      const size = guiding
-        ? 92 * z
-        : escort && large && lead
-          ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.5))
-          : escort && ice
-            ? span * 0.19
-            : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
+      const size =
+        guiding || fading
+          ? 92 * z
+          : escort && large && lead
+            ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.5))
+            : escort && ice
+              ? span * 0.19
+              : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
       const response =
         encounter === 'musical' ? tools.sweep * 42 : encounter === 'protective' && !bond ? i * 14 : bond ? -22 : 0;
       const altitude =
         120 + response + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 21 + startled * (90 + i * 15) - storm * 45;
       let offset: number, facing: number;
       let height = altitude;
-      let alpha = escort ? branch : Math.min(1, near * 3);
+      let alpha = fading ? Math.max(0, leadAlpha - dt * 3) : escort ? branch : Math.min(1, near * 3);
       let angle = 8 * Math.cos(p * 1.3) - startled * 14;
       if (studied || escort) {
         motion.step(dt, guiding || (swallow && lead ? rover.direction : 0), altitude, p, fresh, escort || home);
@@ -154,7 +158,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       }
       const sx = centre + offset * z + lane * spacing;
       actor
-        .setX(guiding ? Phaser.Math.Clamp(sx, size / 2, scene.scale.width - size / 2) : sx)
+        .setX(guiding ? Clamp(sx, size / 2, scene.scale.width - size / 2) : sx)
         .setAngle(angle)
         .setFlipX(facing < 0)
         .setDisplaySize(size, size * 0.625)

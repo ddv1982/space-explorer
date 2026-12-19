@@ -27,9 +27,10 @@ export class SurveyTools {
   private matchingSeconds = 0;
   private answer = false;
   sweep = 0;
-  private flight?: { goal: number; pin?: Site; remaining: number; direction: number };
+  private flight?: { goal: number; pin?: Site; sight?: Sights['tracked']; remaining: number; direction: number };
   get companion() {
-    return this.flight?.direction ?? 0;
+    const flight = this.flight;
+    return flight && flight.pin === this.pin && flight.sight === this.sights.tracked ? flight.direction : 0;
   }
   mapped: number;
   readonly level: number;
@@ -47,6 +48,9 @@ export class SurveyTools {
   }
   get pin() {
     return pinned(this.level);
+  }
+  get tracking() {
+    return this.pin !== undefined || this.sights.tracked !== undefined;
   }
   get close() {
     return Math.abs(offsetTo(this.journey.rover.x, this.journey.habitat)) < 185;
@@ -76,7 +80,13 @@ export class SurveyTools {
   // unrelated habitat can temporarily take over the interaction button.
   guideTo(distance = 0) {
     this.flight = distance
-      ? { goal: this.journey.rover.travel + distance, pin: this.pin, remaining: 12, direction: Math.sign(distance) }
+      ? {
+          goal: this.journey.rover.travel + distance,
+          pin: this.pin,
+          sight: this.sights.tracked,
+          remaining: 12,
+          direction: Math.sign(distance),
+        }
       : undefined;
   }
   pulse() {
@@ -94,9 +104,7 @@ export class SurveyTools {
     if (flight && rover.speed * flight.direction > 10) flight.remaining = 12;
     if (
       flight &&
-      ((flight.remaining -= dt) <= 0 ||
-        this.pin !== flight.pin ||
-        (flight.goal - rover.travel) * flight.direction <= 96)
+      ((flight.remaining -= dt) <= 0 || !this.companion || (flight.goal - rover.travel) * flight.direction <= 96)
     )
       this.flight = undefined;
     this.sweep = Math.max(0, this.sweep - dt / 3);
@@ -121,7 +129,7 @@ export class SurveyTools {
     this.dirty = false;
   }
   recover(id: number) {
-    if (this.pin === undefined || this.pin === id) this.flight = undefined;
+    if (!this.tracking || this.pin === id) this.flight = undefined;
     if (this.pin === id) pin(this.level);
     if (id === site.circuit) {
       this.dirty = true;

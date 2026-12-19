@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import { planetJournal } from '@/config/atlas';
 import { sights } from '@/config/sights';
 import { surfaces } from '@/config/surfaces';
@@ -33,10 +34,7 @@ export class Sights {
     const known = !!(this.recorded & (1 << region));
     const wait = !known && phase(hour) !== when;
     const label = wait ? 'Set ' + hours[when] : known && region === 1 ? 'Review' : activities[region];
-    const hint =
-      title +
-      ' · ' +
-      (wait ? 'Best at ' + hours[when] : ['Frame the view', 'Local machinery', 'Listen to the landscape'][region]);
+    const hint = title + ' · ' + (wait ? 'Best at ' + hours[when] : hints.sightAction[region]);
     return { action: 'sight' as const, region, label, hint, wait };
   }
 }

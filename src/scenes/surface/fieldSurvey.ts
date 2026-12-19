@@ -108,12 +108,7 @@ export function fieldSurvey(
         rover.speed = 0;
         if (focus.wait) {
           actions.setHour(hourForPhase(when));
-          note(
-            title,
-            (region === 2 ? '' : detail + ' ') +
-              nextAction(activities[region], ['frame the view', 'start repairs', 'listen to the landscape'][region]),
-            5
-          );
+          note(title, (region === 2 ? '' : detail + ' ') + nextAction(activities[region], hints.sightNext[region]), 5);
           return;
         }
         if (region === 2) {
@@ -150,7 +145,7 @@ export function fieldSurvey(
     sweep(hour: number) {
       tools.pulse();
       const focus = guide(hour, true);
-      tools.guideTo(focus.guideDistance);
+      if (focus.guideDistance || !tools.tracking) tools.guideTo(focus.guideDistance);
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,

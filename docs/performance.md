@@ -265,3 +265,17 @@ On an Apple M4 with Chromium and Metal at 1280 × 720, Auto, I started at Lumen 
 Nearest rank, one local sample per build. Neither animation timestamp series had a gap above 20 ms. Callback timing describes main-thread scheduling and cannot establish physical display latency. After warmup, eight alternating visits to Mira Shoal and Lumen Gate returned to 33 live WebGL textures, two framebuffers, 12 buffers, two renderbuffers and one canvas in the Atlas. This short run cannot establish long-term phone behaviour.
 
 The packaged game uses 2,058.54 KiB of JavaScript including Phaser. Optional landing code uses 145.80 KiB raw and 63.35 KiB gzip. All budgets remain unchanged.
+
+## True Bearing · v36.2
+
+On an Apple M4 on AC power, I ran the packaged game at 1280 × 720 on Auto in Chromium with Metal. Another game was running on the machine. Each build had one 18-second eastbound boost at each landing with no selection, then one with a sight selected. The crew radio stayed on. The probe counted WebGL draw calls between animation callbacks and grouped callback intervals by nearest rank. Each drive contributed 1,080 or 1,081 intervals. The table compares v36.1 with the final release candidate.
+
+| Route | v36.1 p99, free / tracked | v36.2 p99, free / tracked | Peak draws, both builds |
+|---|---:|---:|---:|
+| Lumen Gate, Waterfall coast | 18.3 / 18.3 ms | 18.3 / 18.3 ms | 22 |
+| Mira Shoal, Cyclone eye | 18.0 / 18.2 ms | 18.3 / 18.3 ms | 16 |
+| Omega Spire, second landing | 18.7 / 18.3 ms | 18.5 / 18.4 ms | 21 |
+
+Across these twelve drives, no animation timestamp gap exceeded 16.8 ms and no shaders compiled during driving. The longest main-thread callback interval was 32.8 ms on Mira Shoal on the baseline and 28.2 ms on Omega Spire on the candidate. The latter was 8.45 seconds into an untracked drive and did not recur at that point in the two earlier candidate runs. These short measurements cannot attribute an isolated delay to a single cause or establish physical presentation latency.
+
+The HUD keeps the existing 80 ms update interval. Its two caption nodes are created once. The optional landing bundle shares Phaser’s existing math functions and loads the sight instructions with the field guide. It uses 145.80 KiB raw and 63.53 KiB gzip, under the existing 146 and 64 KiB limits.

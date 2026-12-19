@@ -174,6 +174,7 @@ test('either approach reaches the same ferry lamp and a local answer keeps the r
       trip: fieldTrip(rover.world, points[site.station], false),
     };
     expect(guidance(state).action).toBe('listen');
+    expect(guidance(state).bearing).toContain(tools.sights.places[1][2]);
     expect(journey.advance(quiet)).toBe('wonder');
     expect(guidance(state).hint).toContain(tools.sights.places[1][2]);
   }
@@ -258,6 +259,41 @@ test('a studied guide follows the pinned route across the seam and stops at arri
   } finally {
     pin(1);
   }
+});
+
+test('a sight guide ignores incidental finds but retires on a new or cleared bearing', () => {
+  const tools = new SurveyTools(new Journey(new Rover(surfaces[0], cargo([]))), 0);
+  tools.sights.tracked = 2;
+  tools.guideTo(-6830);
+  tools.recover(site.first);
+  expect(tools.companion).toBe(-1);
+  tools.sights.tracked = 0;
+  expect(tools.companion).toBe(0);
+  tools.update(1 / 60, 12);
+  tools.guideTo(1250);
+  tools.sights.tracked = undefined;
+  tools.update(1 / 60, 12);
+  expect(tools.companion).toBe(0);
+});
+
+test('tracking Basalt veins gives its clock action priority over the nearby Cinder kite', () => {
+  const rover = new Rover(surfaces[2], cargo([]));
+  const journey = new Journey(rover);
+  const tools = new SurveyTools(journey, 0);
+  const points = route(3);
+  const state = {
+    journey,
+    tools,
+    points,
+    trip: fieldTrip(rover.world, points[site.station], false),
+    hour: 12,
+    mask: 0,
+  };
+  rover.relocate(tools.sights.places[1][0]);
+  journey.step(0, 12, quiet);
+  expect(guidance(state).label).toBe('Scan');
+  tools.sights.tracked = 1;
+  expect(guidance(state).label).toBe('Set Night');
 });
 
 test('a westbound guide follows east without changing the bearing, then leads on the return', () => {
