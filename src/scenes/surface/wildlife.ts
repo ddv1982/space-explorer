@@ -102,7 +102,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const size = guiding
         ? 92 * z
         : escort && large && lead
-          ? span * (ice ? 0.46 : 0.5)
+          ? ice
+            ? Math.min(world.speciesFrame.frameWidth, span * 0.46)
+            : span * 0.5
           : escort && ice
             ? span * 0.19
             : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
@@ -186,6 +188,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   };
 }
 
+// Keep aquatic silhouettes below both the hull shadow and its reflection.
+export const underwater = 2.85;
+
 // Project the water through the same changing crop as the painted horizon.
 // The near school swims behind the ship, with fins clear of the skyline.
 export function submerge(actor: Phaser.GameObjects.Image, light: Light, depth: number) {
@@ -195,7 +200,7 @@ export function submerge(actor: Phaser.GameObjects.Image, light: Light, depth: n
   const top = h * surface;
   const half = Math.min(actor.displayHeight * 0.48, h * 0.13);
   actor.y = top + half + Math.max(0, h * 0.93 - top - 2 * half) * dive;
-  if (actor.depth !== 3.1) actor.setDepth(3.1);
+  if (actor.depth !== underwater) actor.setDepth(underwater);
   actor
     .setTint(0x9deaff, 0x9deaff, 0x356fac, 0x356fac)
     .setAlpha(actor.alpha * (0.55 + 0.33 * light.day) * (1 - 0.53 * dive));

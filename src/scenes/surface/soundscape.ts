@@ -146,15 +146,17 @@ export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number
         0.88 + 0.06 * region + 0.05 * light.day + 0.04 * surge
       );
       local(
-        0.135 * rush + (enclosed ? 0 : 0.012 + 0.05 * proximity + 0.043 * storm),
+        0.043 * light.breach + 0.135 * rush + (enclosed ? 0 : 0.012 + 0.05 * proximity + 0.043 * storm),
         volcano ? 125 : sea ? 1850 + 530 * speed : works ? 320 : 600 + storm * 1050,
         rush ? (-Math.sign(valleyPosition(rover.x)) * edge) / 410 : dx
       );
       const chirp = Math.max(0, Math.sin(now * 1.14) - 0.87) * Math.max(0, Math.sin(now * 16));
       bird(
-        tools.awake ? 0.092 * chirp * Math.max(0, 1 - Math.abs(wildlife)) : 0,
-        (light.day > 0.4 ? 720 : 400) + world.gravity + Math.sin(now * 13) * 80,
-        wildlife
+        light.breach ? 0.014 * light.breach : tools.awake ? 0.092 * chirp * Math.max(0, 1 - Math.abs(wildlife)) : 0,
+        light.breach
+          ? 115 + light.breach * 37
+          : (light.day > 0.4 ? 720 : 400) + world.gravity + Math.sin(now * 13) * 80,
+        light.breach ? -0.5 : wildlife
       );
     },
     destroy() {

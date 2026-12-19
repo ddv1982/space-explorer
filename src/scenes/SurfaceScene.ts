@@ -198,7 +198,6 @@ export class SurfaceScene extends Phaser.Scene {
       'surface-species',
       'surface-viaduct',
       'surface-rail',
-      'surface-stars',
       'surface-coaches',
       'surface-ground',
       'surface-wheel',

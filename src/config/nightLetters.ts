@@ -1,5 +1,5 @@
-// Each sky holds one voice and one stroke of the same drawing, in a 320 × 144 field.
-type Voice = [level: number, letter: string, stars: [number, number][]];
+// Each planet contributes one voice and one stroke of the same drawing, in a 320 × 144 field.
+export type Voice = [level: number, letter: string, stars: [number, number][]];
 export const constellations: [string, Voice, Voice][] = [
   [
     'The paper bird',
@@ -36,30 +36,26 @@ export const constellations: [string, Voice, Voice][] = [
       2,
       'The little one keeps singing to the ice. She waits a whole minute between calls.',
       [
-        [66, 83],
-        [40, 68],
-        [75, 69],
-        [113, 49],
-        [157, 54],
-        [174, 70],
-        [127, 85],
-        [66, 83],
-        [51, 102],
+        [41, 58],
+        [68, 80],
+        [105, 52],
+        [144, 45],
+        [165, 54],
+        [176, 71],
+        [144, 85],
+        [112, 82],
       ],
     ],
     [
       13,
       'We heard her through the reef tonight. Tell her the pause is just the distance.',
       [
-        [198, 94],
-        [182, 81],
-        [202, 86],
-        [235, 71],
-        [268, 80],
-        [277, 95],
-        [236, 104],
-        [198, 94],
-        [190, 110],
+        [190, 79],
+        [204, 94],
+        [234, 74],
+        [257, 73],
+        [277, 88],
+        [251, 99],
       ],
     ],
   ],

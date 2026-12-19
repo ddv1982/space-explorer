@@ -111,6 +111,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     cyclone: 0,
     turn: 0,
     swell: 0,
+    breach: 0,
     surge: 0,
     lightning: 0,
     strikeX: 0.5,

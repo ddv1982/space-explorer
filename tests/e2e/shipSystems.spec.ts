@@ -655,13 +655,15 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
         await expect(resume).toBeHidden();
       }
       const clock = page.getByRole('button', { name: 'Change local time' });
+      await expect(clock).toHaveAttribute('aria-keyshortcuts', 'T');
       await clock.click();
-      await expect(clock).toHaveText(/^Dusk/);
+      await expect(clock).toHaveAccessibleDescription(/^Dusk/);
       await page.keyboard.press('Space');
       await expect(clock).not.toBeFocused();
       await expect(clock).toHaveText(/^Dusk/);
       await clock.press('Space');
-      await expect(clock).toHaveText(/^Night/);
+      await expect(clock).toHaveAccessibleDescription(/^Night/);
+      await expect(clock.locator('kbd')).toHaveText('T');
       await click('Pause');
       await click('Clear bearing');
       await expect(controls.last()).toContainText('Ride echo');

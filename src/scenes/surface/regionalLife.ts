@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { animateWing, creature, submerge } from './wildlife';
+import { animateWing, creature } from './wildlife';
 import { trails } from '@/config/trails';
 import type { Light } from './light';
 
@@ -9,20 +9,18 @@ import type { Light } from './light';
 // cross a panorama seam without teleporting when the back plate changes.
 export function regionalLife(scene: Phaser.Scene, world: Surface) {
   const { event, colour } = world;
-  const ice = event === 'leviathan';
   const garden = event === 'garden';
   const bloom = event === 'nursery' || garden || event === 'shoal';
-  const drifting = event === 'migration' || ice;
-  if (event === 'clock' || event === 'sails' || event === 'windows' || event === 'dawn') return;
+  const drifting = event === 'migration';
+  // Mira's guide, encounter and escort already share the water. Leave a quiet gap between them.
+  if (event === 'leviathan' || event === 'clock' || event === 'sails' || event === 'windows' || event === 'dawn')
+    return;
   const stone = event === 'gravity';
   const ash = event === 'embers';
   const dust = event === 'beacon';
   const count = drifting ? 3 : stone || ash ? 10 : 24;
   const particles = Array.from({ length: count }, (_, i) => {
-    if (drifting)
-      return creature(scene, -2)
-        .setFlipX(true)
-        .setTint(ice ? 0x082746 : 0xb6fff2);
+    if (drifting) return creature(scene, -2).setFlipX(true).setTint(0xb6fff2);
     if (stone) return scene.add.image(0, 0, 'surface-stone').setDepth(-2).setTint(0x9b85cd);
     if (ash)
       return scene.add
@@ -62,11 +60,9 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       if (drifting) {
         animateWing(s, t * trails[event].beat + seed);
         x = 1 - p;
-        y = (ice ? 0.61 : 0.3) + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
+        y = 0.3 + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
         size = (i ? 0.15 : 0.37) * (1 + 0.1 * Math.sin(t * 0.81));
-        // Tint the submerged pod with the water column. Deeper calves
-        // disappear gently into refraction instead of hitting the wave edge.
-        opacity *= ice ? (0.25 + day * 0.22) * (1 - Phaser.Math.SmoothStep(y, 0.63, 0.735)) : 0.72;
+        opacity *= 0.72;
         ratio = 0.625;
       } else if (stone) {
         x = Phaser.Math.Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
@@ -112,7 +108,6 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       s.setPosition(x * w, y * h)
         .setDisplaySize(size * span, size * span * ratio)
         .setAlpha(opacity);
-      if (ice) submerge(s, light, 0.25 + 0.22 * i + 0.12 * Math.sin(t * 0.7 + i));
     });
   };
 }

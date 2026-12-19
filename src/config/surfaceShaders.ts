@@ -73,7 +73,7 @@ void main(){
       c+=vec3(.09,.83,1.)*exp(-abs(line)*.075)*(.08+.69*dots)*smoothstep(20.,60.,uWave.z);
     }
     // Break the specular headlight path into travelling crests.
-    c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
+    c+=vec3(1.,.81,.51)*uLamp.w*near*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
     // Fine seams stay fixed in world space. Only the light travels
     // under the ice. Integral harmonics keep the return crossing seamless.
     if(uWater.z>0. && depth<88.){
@@ -139,7 +139,7 @@ void main(){
     float awake=max(uWater.z-1.,1.-smoothstep(100.,520.,abs(d)));
     c+=district*smoothstep(.47,.67,lit)*(.14+.86*awake)*vec3(1.,.64,.26)*(window+.21*exp(-dot(q,q)*9.));
   }
-  c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;
+  c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w*(uRock.w>0.?smoothstep(0.,9.,depth):1.);
   if(uRock.w==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
   gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
 }`;

@@ -382,8 +382,11 @@ dialog.folio {
   .folio__memories {
     grid-template-columns: 1fr;
   }
-  .folio__story {
-    grid-row: 1;
+  .folio__pictures {
+    display: contents;
+  }
+  .folio__album {
+    order: 1;
   }
 }
 .folio__album figure:not(:first-child) img {
@@ -455,4 +458,14 @@ dialog.folio {
   .folio__list button {
     min-height: 40px;
   }
+}
+.folio__stars {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  background:
+    radial-gradient(ellipse at 75% 124%, #18afc676, transparent 58%),
+    radial-gradient(ellipse at 12% -12%, #425ab475, transparent 60%),
+    linear-gradient(155deg, #10264a, #060f25 48%, #112445);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }

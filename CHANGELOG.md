@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [36.0.0] - 2026-12-19
+
+### Quiet Skies
+
+- Scouts, fighters and divers carry brighter wing edges with a dark backing to help you follow the first wave across planetary rings.
+- The clock shows its T shortcut on keyboards with room for it. You can still wait for nightfall or tap the clock.
+- On Mira Shoal, the mother surfaces away from the hull and the calf follows. Look for ripples on the ice and listen for their calls. Skimming reflections now sit above the wildlife.
+- Night Letters now draw their constellations in Journal → Memories. The landscape stays clear, and each reply completes the illustration. Existing letters and Starlight paint carry over.
+
 ## [35.0.0] - 2026-12-19
 
 ### Lights Across the Dark

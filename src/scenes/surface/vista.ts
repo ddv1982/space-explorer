@@ -17,6 +17,7 @@ import { ease } from '@/systems/flight/passage';
 import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
 import { landmarks } from './landmarks';
+import { offsetTo } from '@/systems/exploration/survey';
 import { terrain } from '@/systems/exploration/terrain';
 import { climate } from './climate';
 import type { Weather } from './navigation';
@@ -67,6 +68,7 @@ export function surfaceVista({
   generateEffectsParticleTextures(scene);
   const { rover } = pose;
   const { world } = rover;
+  const ice = world.event === 'leviathan';
   const { journey } = tools;
   const creatures = regionalLife(scene, rover.world);
   const lookout = overlook(scene, tools);
@@ -132,7 +134,7 @@ export function surfaceVista({
     const station = !!(mask & flags.station);
     // Reveal the region as the ship clears the clouds. This clock is
     // visual only; discovery, scoring and dialogue start after deployment.
-    const arrivalEvent = !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
+    const arrivalEvent = !ice && !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
     const reveal = arrivalEvent ? (arrival - 0.39) * 28 : eventTime;
     landscape.response = rover.wonder.response;
     landscape.moment = Math.max(0, Math.min(1, reveal / 14));
@@ -158,14 +160,18 @@ export function surfaceVista({
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
     const sheltered = world.event === 'shoal' && beyondFalls(rover.x) > 0;
-    const resonance = skyEvent(light, sheltered ? 14 : reveal, travel, branch);
+    // Give the guide, the local pod and the wave escort priority over a flyby.
+    const distance = ice ? Math.abs(offsetTo(rover.x, journey.habitat)) : 0;
+    const busy = ice && (leaving || !!tools.companion);
+    const cover = ice ? Math.max(branch, 1 - ease((distance - 640) / 420)) : branch;
+    const resonance = skyEvent(light, sheltered || busy ? 14 : reveal, travel, cover);
     life(light, resonance, sheltered || arrival < 0.43);
     creatures?.(
       light,
       travel,
       sheltered || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
     );
-    traffic(light, sheltered || deploy < 1 || leaving, rover.travel);
+    traffic(light, sheltered || deploy < 1 || leaving || (ice && (cover > 0 || busy || reveal < 18)), rover.travel);
     lookout(left, base, z, light, deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(
