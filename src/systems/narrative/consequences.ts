@@ -19,7 +19,7 @@ export function stationReply(mask = 0) {
   if (rescued(mask, 6)) return 'Meridian · We can see your lights from orbit. We’re clear.';
   if (rescued(mask, 5)) return 'Peregrine · We’re following your signal through the storm.';
   if (rescued(mask, 2)) return 'Halcyon · We’ve got your signal. The ward is watching.';
-  return 'Hidden pass open in Pause.';
+  return 'Station online. The weather is clearing.';
 }
 export function finalReply(state: History): Line | undefined {
   const mask = state.rescues ?? 0;

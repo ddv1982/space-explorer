@@ -50,7 +50,13 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   // Compile the particle program during descent, before the first thrust.
   if (!rover.spec.lift) spray.emitParticle(1, 0, -200, 0);
   let then = 0;
-  const chunks = buildTerrain(world, surface, pads, wet);
+  const protectedSites =
+    surface.event === 'shoal'
+      ? [...pads, rover.wonder.centre]
+      : surface.event === 'choir'
+        ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
+        : pads;
+  const chunks = buildTerrain(world, surface, protectedSites, wet);
   // Only solid architecture casts a local pool of light. Seams and
   // weather signals are lit by the surface effects at their real depth.
   const site = trails[surface.event].landmark;
@@ -75,7 +81,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
     lastHeight = viewHeight;
-  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0, away = false) => {
+  return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return projection;
     const ratio = renderRatio(w, h);
@@ -88,7 +94,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       lastWidth = w;
       lastHeight = h;
     }
-    const emission = away || site === undefined ? 0 : mask & (1 << site) ? 2 : 1;
+    const emission = site === undefined ? 0 : mask & (1 << site) ? 2 : 1;
     const settled =
       lastX === rover.x &&
       lastY === rover.y &&

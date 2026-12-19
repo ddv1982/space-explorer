@@ -8,7 +8,8 @@ const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
 // Travel includes the regional WebPs and motion maps, flight audio and optional Journal rewards.
 const BASE_KB = 30024;
-const TRAVEL_KB = 6300;
+// One additional 227 KiB painting loads only on Lumen Gate or its Journal.
+const TRAVEL_KB = 6500;
 const LANDSCAPE_KB = 1280;
 const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
@@ -16,8 +17,7 @@ const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 2068;
-// Move 4 KiB from core to the optional landing path. Core + surface
-// still share 658 KiB raw, and the total distribution limit stays fixed.
+// Core and the optional landing path share 658 KiB raw.
 const DEFAULT_MAX_APP_JS_KB = 516;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 187;
 const SURFACE_GZIP_KB = 62;

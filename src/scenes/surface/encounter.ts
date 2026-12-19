@@ -9,7 +9,7 @@ import { audioManager } from '@/systems/AudioManager';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { notices } from './notices';
 
-// The clock belongs to the drive. A menu, tunnel or echo must never spend
+// The clock belongs to the drive. A menu or echo must never spend
 // the player's listening time or start a conversation behind a prompt.
 export function encounter(
   tools: SurveyTools,

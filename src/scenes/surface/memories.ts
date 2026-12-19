@@ -1,3 +1,4 @@
+import { surveysFound } from '@/config/expedition';
 import { hints } from '@/config/fieldGuide';
 import Phaser from 'phaser';
 import { getBrowserStorage } from '@/storage/storedPreference';
@@ -8,11 +9,13 @@ import { regions } from '@/config/regions';
 import { site, original, type Site } from '@/config/discoveries';
 import { memory, echoes, memoryBit, type Atlas } from '@/config/atlas';
 import { speciesUrl } from './wildlife';
-import { surfaces } from '@/config/surfaces';
+import { surfaces, veins } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 import { audioManager } from '@/systems/AudioManager';
 import { key } from './key';
-import { plateUrl } from './plates';
+import type { ShipHullId } from '@/config/shipHulls';
+import { regionAt } from '@/systems/exploration/survey';
+import { grotto, plateUrl } from './plates';
 
 const photoKey = (level: number) => 'space-explorer.view.v1.' + level;
 
@@ -37,7 +40,7 @@ export function rememberView(scene: Phaser.Scene, level: number) {
   });
 }
 
-function photo(level: number) {
+export function photo(level: number) {
   try {
     const url = getBrowserStorage()?.getItem(photoKey(level));
     if (url?.startsWith('data:image/jpeg;base64,')) return url;
@@ -52,20 +55,56 @@ export function speciesPortrait(level: number) {
   return portrait;
 }
 
-export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => void) {
+export function illustration(level: number, id: Site, known: boolean, hull: ShipHullId, at: number) {
+  const world = surfaces[level - 1];
+  const art = h('div', { className: 'folio__art', 'aria-hidden': 'true' });
+  if (id === site.wildlife) {
+    art.append(speciesPortrait(level));
+  } else if (id === site.homecoming || id === site.circuit) {
+    art.style.backgroundImage =
+      id === site.homecoming
+        ? 'url(/assets/shipyard/hangar-' + hull + '.webp)'
+        : 'url(/assets/planets/planet-' + String(level).padStart(2, '0') + '.webp)';
+  } else if (id === site.sampleA || id === site.sampleB) {
+    const [colour, length, spacing] = veins[world.samples[id - site.sampleA]];
+    art.style.color = '#' + colour.toString(16);
+    for (let i = -1; i <= 1; i++) {
+      const facet = h('span', { className: 'folio__mineral' });
+      facet.style.transform = 'rotate(' + i * (16 + spacing * 3) + 'deg) scaleY(' + (i ? length / 120 : 1) + ')';
+      art.append(facet);
+    }
+  } else if (id !== trails[world.event].landmark) {
+    art.classList.add('folio__scene');
+    art.style.backgroundImage =
+      'url(' + (id === site.wonder && world.event === 'shoal' ? grotto : plateUrl(level, regionAt(at))) + ')';
+  } else {
+    const frame = trails[world.event].relics[id];
+    art.style.backgroundImage = 'url(/assets/surfaces/' + (frame < 6 ? 'relics' : 'monuments') + '.webp)';
+    art.style.backgroundSize = '300% 200%';
+    art.style.backgroundPosition = (frame % 3) * 50 + '% ' + Math.floor((frame % 6) / 3) * 100 + '%';
+  }
+  art.toggleAttribute('data-unknown', !known);
+  return art;
+}
+
+export function memoryPage(level: number, atlas: Atlas, sights: number, select: (id: Site) => void) {
   const index = level - 1,
     mask = atlas.all[index],
     seen = atlas.history[index],
     chapter = atlas.chapters[index];
   const world = surfaces[index],
     plan = trails[world.event];
-  const view = photo(level);
   const album = h('div', { className: 'folio__album' });
   const prose = h(
     'div',
     { className: 'folio__story' },
     h('small', {}, chapter.recording ? 'CREW RECORDING' : 'PLANETARY MEMORY'),
-    h('h2', {}, plan.spectacle)
+    h('h2', {}, plan.spectacle),
+    h(
+      'small',
+      {},
+      chapter.count + '/5 experiences · ' + surveysFound(mask) + '/11 records · ' + surveysFound(sights) + '/3 sights'
+    )
   );
   function line(id: Line) {
     const [speaker, text] = story.script[id];
@@ -104,13 +143,12 @@ export function memoryPage(level: number, atlas: Atlas, select: (id: Site) => vo
   for (let i = 0; i < 3; i++) {
     if (!((atlas.ports[index] | seen) & (1 << i))) continue;
     const name = regions[world.event][i];
-    const shot = i === 0 && view;
     album.append(
       h(
         'figure',
         {},
-        h('img', { src: shot || plateUrl(level, i), alt: name, decoding: 'async', loading: 'lazy' }),
-        h('figcaption', {}, h('strong', {}, name), mask & (1 << i) ? world.log[i] : shot ? 'Your photograph' : '')
+        h('img', { src: plateUrl(level, i), alt: name, decoding: 'async', loading: 'lazy' }),
+        h('figcaption', {}, h('strong', {}, name), mask & (1 << i) ? world.log[i] : '')
       )
     );
   }

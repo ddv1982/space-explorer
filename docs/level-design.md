@@ -149,4 +149,4 @@ The third scheduled formation reserves its convoy before the warning on Lumen Ga
 
 The existing loadout pressure can shorten the interval between committed turns by up to 8% for advanced campaign formations. Crews facing repeated seeker use can split around their commander. Existing warnings and boss hitboxes stay fixed.
 
-Each world defines a weather front in `src/config/surfaces.ts`. On the main road, approaching within 600 world units begins to restore the station. Reaching 150 from either side earns 500 points, including 100 credits. Returning through the hidden pass leads back to the station. Permanent Atlas records and current campaign claims remain separate.
+Each world defines a weather front in `src/config/surfaces.ts`. On the main road, approaching within 600 world units begins to restore the station. Coasting or braking within 150 units from either side earns 500 points, including 100 credits. A restored station offers a local report. The third sight in each world records a listening moment at its appointed hour. Both preserve signed travel and keep the vehicle on the road. Permanent Atlas records and current campaign claims remain separate.

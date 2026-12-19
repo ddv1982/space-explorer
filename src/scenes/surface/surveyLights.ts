@@ -52,7 +52,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
     for (let i = 0; i < sites.length; i++) {
       const { x, y, glow, seam, mineral, raised } = sites[i];
       const px = offsetTo(left, x) * z;
-      const visible = deploy === 1 && !light.inside && px >= -120 * z && px < width + 120 * z;
+      const visible = deploy === 1 && px >= -120 * z && px < width + 120 * z;
       if (visible !== glow.visible) {
         glow.setVisible(visible);
         seam?.setVisible(visible);
@@ -61,9 +61,9 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const distance = Math.abs(offsetTo(rover.x, x));
       const near = Math.max(0, 1 - distance / tools.range);
       const found = !!(mask & (1 << i));
-      const pass = (i === site.station || i === site.secret) && !!(mask & flags.station);
+      const restored = i === site.station && !!(mask & flags.station);
       const shimmer = 0.83 + 0.17 * Math.sin(light.time * 2 + i);
-      const energy = Math.min(1, near * power + (pass ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
+      const energy = Math.min(1, near * power + (restored ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
       const inverted = world.event === 'gravity' && (i === site.station || i === site.second);
       const road = base - (raised || rover.wonder.wave[1] ? rover.surface(x) : y) * z;
       const py = inverted ? scene.scale.height - road : road;
@@ -71,7 +71,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       glow
         .setPosition(px + drift * z, py + 4 * z)
         .setAlpha(energy * 0.6)
-        .setDisplaySize((pass ? 185 : 112) * z, (water ? 16 : 31) * z);
+        .setDisplaySize((restored ? 185 : 112) * z, (water ? 16 : 31) * z);
       seam
         ?.setPosition(px + drift * z, py)
         .setScale(z, inverted ? -z : z)

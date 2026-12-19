@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [34.0.0] - 2026-12-19
+
+### The Valley Behind the Falls
+
+- Follow the Mist swallows into Lumen Gate’s crystal valley. Drive through either waterfall, jump the wet ridge with Boost or take it slowly. Stop at the ferry lamp and answer the bell to leave the crystals glowing on future visits.
+- All 14 planets now have one continuous road. Review restored weather stations and listen to a local story at the third sight without leaving the route. The hidden passes are gone. Your recorded sights, rewards and equipment carry over. Recall still works anywhere.
+- The Explorer’s Journal separates the five experiences, eleven records and three optional sights. Follow a sight from the map, find a mineral from any landing or answer a nearby wonder while another destination is pinned.
+- The terrain leaves more room for Vesper’s playable crystals. Repeated foreground structures have been cleared from four landscapes, and the railway sits further back.
+- Keep the entire hull in view at the upper and lower edges of combat. Orbital stations leave more of the planet visible and retain their original survey range.
+
 ## [33.0.0] - 2026-12-19
 
 ### Wonders of the Frontier

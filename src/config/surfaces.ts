@@ -141,8 +141,8 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     relief: 1.28,
     event: 'embers',
     front: {
-      name: 'The glass tunnel',
-      result: 'The lava sets into a black glass tunnel. Above you, a foundry lights its first furnace.',
+      name: 'The glass furnace',
+      result: 'The lava cools into black glass. Across the valley, a foundry lights its first furnace.',
     },
     line: 'shore3',
     reply: 'reply3',

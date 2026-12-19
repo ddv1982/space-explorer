@@ -215,3 +215,11 @@ Local 1280 × 720 Chromium runs on v32, the first v33 gameplay build and the fin
 | Aurelia | 17.8 ms | 17.6 ms | 18.5 ms | 14 / 13 |
 
 The final run averaged 16.64–16.65 ms per frame. The 95th percentile increased by 0.7 ms on all four routes compared with v32. These short samples do not establish the cause. No shader compilations were observed in these sampling windows. The moving railway adds draws on both industrial routes. The skimmer material skips rock lighting and the landing bake omits its horizon search. Bridge strokes reuse geometry until the piston position changes.
+
+## The Valley Behind the Falls (v34)
+
+The Lumen Gate expedition and its Journal entry use one additional 226.82 KiB WebP. The travel allowance rises from 6,300 to 6,500 KiB. No other world requests the painting. The landscape shader samples it inside the valley. Two bounded strips place the spray in front of the vehicle. Their shader warms during landing. The sound transition reuses the existing mixer and noise source.
+
+Removing the hidden passes, their separate tyre tracks and the tunnel shader kept the optional surface bundle at 140.64 KiB raw and 60.97 KiB gzip, within the original 142/62 limits. Total JavaScript measured 2,051.83 KiB against 2,068 KiB.
+
+A local 1280 × 720 Chromium run held east and Boost for 18.4 seconds from Waterfall Coast on Auto. The v33 build delivered 1,105 animation intervals with a 16.7 ms p95. The v34 build delivered 1,104 with a 16.8 ms p95. Both had a 16.8 ms p99 and zero WebGL shader compiles during the drive. These are single desktop runs at 60 Hz. Phone hardware and 120 Hz still need separate measurements.

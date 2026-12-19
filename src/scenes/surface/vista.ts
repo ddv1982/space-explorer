@@ -12,7 +12,7 @@ import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { surveyLights } from './surveyLights';
 import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
-import { vault } from '@/systems/exploration/forces';
+import { beyondFalls, vault } from '@/systems/exploration/forces';
 import { ease } from '@/systems/flight/passage';
 import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
 
@@ -35,7 +35,6 @@ export interface VistaFrame {
   eventTime: number;
   scanTime: number;
   boost: boolean;
-  inside: boolean;
   idle: boolean;
 }
 
@@ -91,7 +90,7 @@ export function surfaceVista({
   const scenery = trailArt(scene, journey);
   let panorama = 0,
     previousTime = 0;
-  return ({ time, hour, eventTime, scanTime, boost, inside, idle }: VistaFrame) => {
+  return ({ time, hour, eventTime, scanTime, boost, idle }: VistaFrame) => {
     const { width: w, height: h } = scene.scale;
     const mask = log.journal;
     const m = pose;
@@ -102,7 +101,7 @@ export function surfaceVista({
     const dt = Math.min(0.1, time - previousTime);
     previousTime = time;
     const branch = m.cut ? 0 : journey.inside;
-    const power = inside || !time || leaving ? 0 : frontier.strength * deploy;
+    const power = !time || leaving ? 0 : frontier.strength * deploy;
     const target = idle ? 1 : power * 0.48;
     panorama += (target - panorama) * (1 - Math.exp(-dt * (target ? 0.8 : 3.5)));
     if (Math.abs(target - panorama) < 0.001) panorama = target;
@@ -119,7 +118,7 @@ export function surfaceVista({
     const lead = time ? rover.lookAhead * (0.104 + 0.024 * speed) : 0;
     // Keep the parked ship in frame on portrait screens. Release the
     // extra framing gradually as the player drives away.
-    const home = rover.spec.lift || inside || m.pickup ? 0 : ease((410 - Math.abs(journey.home)) / 370);
+    const home = rover.spec.lift || m.pickup ? 0 : ease((410 - Math.abs(journey.home)) / 370);
     const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
     let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
     const hill = rover.bridge || rover.wonder.wave[1] ? terrain(world, rover.x) : rover.wheels[1];
@@ -149,23 +148,23 @@ export function surfaceVista({
     );
     landscape.restore = station ? 1 : trip.progress;
     landscape.entry = 1 - descent;
-    landscape.inside = inside;
     landscape.branch = branch;
     landscape.progress = mask & flags.wonder ? 1 : journey.progress;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
     weatherLayer.draw(light, arrival);
-    ({ left, base, z } = land(left, base, z, light, deploy, mask, inside));
+    ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);
-    const resonance = skyEvent(light, reveal, travel, branch);
-    life(light, resonance, inside || arrival < 0.43);
+    const sheltered = world.event === 'shoal' && beyondFalls(rover.x) > 0;
+    const resonance = skyEvent(light, sheltered ? 14 : reveal, travel, branch);
+    life(light, resonance, sheltered || arrival < 0.43);
     creatures?.(
       light,
       travel,
-      inside || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
+      sheltered || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
     );
-    traffic(light, inside || deploy < 1 || leaving, rover.travel);
-    lookout(left, base, z, light, inside || deploy < 1);
+    traffic(light, sheltered || deploy < 1 || leaving, rover.travel);
+    lookout(left, base, z, light, deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(
       left,
@@ -182,9 +181,9 @@ export function surfaceVista({
     );
     flock(left, base, z, light, branch, !!(mask & flags.wildlife), leaving);
     scenery(left, base, z, light, mask, branch, lamp);
-    sites?.(left, base, z, light, lamp, mask, inside);
-    beacon(left, base, z, light, deploy === 1 && light.detail, inside);
-    fly(left, base, z, light, inside);
+    sites?.(left, base, z, light, lamp, mask);
+    beacon(left, base, z, light, deploy === 1 && light.detail);
+    fly(left, base, z, light);
     return light;
   };
 }

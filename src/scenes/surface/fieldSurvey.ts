@@ -7,14 +7,13 @@ import { studyNote } from '@/systems/exploration/journal';
 import { flags, site } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Frontier } from '@/systems/exploration/frontier';
-import { regions, type Region } from '@/config/regions';
+import { regions } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
 import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
-import { hiddenPass } from '@/systems/exploration/pass';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
@@ -24,9 +23,7 @@ interface SurveyActions {
   setHour(hour: number): void;
   wonderStep(): void;
   board(): void;
-  junction(): void;
-  sight(region: Region, complete: () => void): void;
-  resetTrack(): void;
+  sight(region: 0 | 1, complete: () => void): void;
 }
 
 export function fieldSurvey(
@@ -66,32 +63,6 @@ export function fieldSurvey(
     if (index === site.wonder || index === site.secret) story.reveal();
     note(name + (award ? '  /  ' + award : ''), text);
   }
-  function endPass(back: boolean) {
-    const { pass } = rover;
-    if (!pass) return;
-    const goal = back ? pass.from : pass.destination;
-    const home = pass.destination === rover.landing;
-    if (home && !back) tools.sights.record(2);
-    rover.pass = undefined;
-    rover.relocate(goal);
-    actions.resetTrack();
-    note(regions[world.event][regionAt(goal)], back ? hints.mainRoad : home ? hints.waiting : hints.beyond);
-  }
-  function takePass(home = false) {
-    if (rover.pass) return endPass(true);
-    tools.sweep = 0;
-    tools.guideTo();
-    journey.shortcut();
-    const pass = hiddenPass(rover.x, points, home ? rover.landing : undefined);
-    rover.pass = pass;
-    rover.relocate(pass.mouth);
-    rover.direction = pass.direction;
-    actions.resetTrack();
-    note(
-      home ? 'Way home' : trip.plan.name,
-      'Follow the light ' + (pass.direction > 0 ? 'east' : 'west') + '. Exit turns back.'
-    );
-  }
   function report(event: ReturnType<Journey['step']>) {
     if (event === 'answer') tools.sweep = 1;
     if (event === 'echo') recover(site.secret, regions[world.event][4], regions[world.event][5]);
@@ -108,8 +79,8 @@ export function fieldSurvey(
     if (mineral) rover.kit = cargo(log.book);
     chime(index);
     // Keep recording while the crew talks. Reading a road sign never stops the vehicle.
-    if (!messages.quiet) return;
     const name = index === site.station ? trip.plan.name : siteName(world, index);
+    if (!messages.quiet) return messages.recorded(name);
     const text = mineral
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station
@@ -134,29 +105,31 @@ export function fieldSurvey(
           actions.setHour(hourForPhase(when));
           note(
             title,
-            detail +
-              ' ' +
-              nextAction(activities[region], ['frame the view', 'start repairs', 'see the shortcut'][region]),
+            (region === 2 ? '' : detail + ' ') +
+              nextAction(activities[region], ['frame the view', 'start repairs', 'listen to the landscape'][region]),
             5
           );
           return;
         }
+        if (region === 2) {
+          tools.sights.record(region);
+          story.reveal();
+          return note(title, detail);
+        }
         if (region === 0) story.reveal();
         actions.sight(region, () => {
-          if (region !== 2) tools.sights.record(region);
-          if (region !== 0) story.reveal();
+          tools.sights.record(region);
+          if (region === 1) story.reveal();
           chime(region);
-          if (region === 2) takePass(true);
-          else note(title, region === 0 ? hints.view : detail);
+          note(title, region === 0 ? hints.view : detail);
         });
         return;
       }
-      case 'exit':
-        return endPass(true);
       case 'board':
         return actions.board();
-      case 'pass':
-        return actions.junction();
+      case 'station':
+        chime(site.station);
+        return note(trip.plan.name, trip.plan.result);
       case 'study':
         chime(1);
         return note(plan.species, studyNote(world));
@@ -170,7 +143,6 @@ export function fieldSurvey(
   return {
     guide,
     sweep(hour: number) {
-      if (rover.pass) return note('Hidden pass', touchControls() ? hints.returnTouch : hints.returnKey, 3);
       tools.pulse();
       const focus = guide(hour, true);
       tools.guideTo(focus.guideDistance);
@@ -186,11 +158,6 @@ export function fieldSurvey(
       else note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
-    takePass,
-    endPass,
-    get pass() {
-      return rover.pass;
-    },
     get eventTime() {
       return story.elapsed;
     },
@@ -198,7 +165,7 @@ export function fieldSurvey(
       return scanTime;
     },
     get swell() {
-      return (!!frontier.kind && !rover.pass) || story.elapsed < 14;
+      return !!frontier.kind || story.elapsed < 14;
     },
     takeCompletion() {
       return messages.quiet && story.elapsed >= 14 && log.takeCompletion();
@@ -206,12 +173,6 @@ export function fieldSurvey(
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
 
-      const { pass } = rover;
-      if (pass) {
-        const left = pass.remaining(rover.x);
-        if (left <= 0 || left > 695) endPass(left > 695);
-        return false;
-      }
       const event = journey.step(dt, hour, chime);
       tools.update(dt, hour);
       const here = regionAt(rover.x);

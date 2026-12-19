@@ -1,7 +1,6 @@
 import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
-import { regionAt } from '@/systems/exploration/survey';
 import Phaser from 'phaser';
 import { h } from '@/ui/dom';
 import type { controls } from './controls';
@@ -51,10 +50,7 @@ export function syncHud(hud: ReturnType<typeof controls>, tools: SurveyTools, gu
 export function pauseOptions(
   hud: ReturnType<typeof controls>,
   tools: SurveyTools,
-  restored: boolean,
-  inPass: boolean,
   restore: () => void,
-  takePass: () => void,
   journal: () => void,
   recall: () => void
 ) {
@@ -68,7 +64,7 @@ export function pauseOptions(
     h(
       'div',
       { className: 'field__position' },
-      h('span', {}, inPass ? 'Hidden pass' : hud.location.textContent),
+      h('span', {}, hud.location.textContent),
       h(
         'span',
         {},
@@ -100,14 +96,6 @@ export function pauseOptions(
         }
       )
     ),
-    ...(restored
-      ? [
-          key(
-            inPass ? 'Leave pass' : regionAt(rover.x) === 2 ? 'Return through the pass' : 'Take the hidden pass',
-            takePass
-          ),
-        ]
-      : []),
     key('Explorer’s Journal', journal),
     h(
       'details',
@@ -117,7 +105,7 @@ export function pauseOptions(
       flying && h('p', {}, touch ? hints.flyTouch : hints.fly),
       h('p', {}, touch ? hints.interactTouch : hints.interact),
       h('p', {}, rover.spec.skillHint),
-      h('p', {}, inPass ? hints.pass : hints.arrival)
+      h('p', {}, hints.arrival)
     ),
     key('Recall ship', recall, 'field__recall'),
   ];

@@ -1,6 +1,5 @@
 import type Phaser from 'phaser';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
-import type { Region } from '@/config/regions';
 import { audioManager } from '@/systems/AudioManager';
 import { nextHour } from '@/systems/exploration/fieldTrip';
 import type { controls } from './controls';
@@ -94,7 +93,7 @@ export function createFieldMenus(
     preview(task, device, key('Keep exploring', restore));
   }
 
-  function sight(region: Region, complete: () => void) {
+  function sight(region: 0 | 1, complete: () => void) {
     actions.clearNotice();
     sightPanel(scene, tools.sights, region, region === 0 ? preview : panel, restore, tune, complete);
     if (region === 0) {

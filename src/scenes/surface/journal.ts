@@ -1,4 +1,3 @@
-import { plateUrl } from './plates';
 import { trails } from '@/config/trails';
 import { choice, navigate as menuNavigation } from '@/ui/navigation';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
@@ -8,21 +7,21 @@ import { getLevelConfig } from '@/config/LevelsConfig';
 import { type Atlas } from '@/config/atlas';
 import { surfaces } from '@/config/surfaces';
 
-import { journalGoals, site, type Site } from '@/config/discoveries';
+import { journalGoals, flags, site, type Site } from '@/config/discoveries';
 import { hints, groups, milestones } from '@/config/fieldGuide';
-import { routeLegend, clue, title, markerAt, navigate } from '@/systems/exploration/journal';
-import { pin, pinned, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
+import { routeLegend, clue, title, routeMarkers, markerAt, navigate } from '@/systems/exploration/journal';
+import { pin, pinned, cell, explored, type SurveyTools } from '@/systems/exploration/surveyTools';
 import { sights } from '@/config/sights';
 import { regions, type Region } from '@/config/regions';
 import { hours } from '@/systems/exploration/fieldTrip';
 import { activities, recordedSights } from '@/systems/exploration/sights';
-import { route, offsetTo, landings, longitude, circumference, westEdge } from '@/systems/exploration/survey';
+import { route, offsetTo, longitude, circumference, westEdge } from '@/systems/exploration/survey';
 import { audioManager } from '@/systems/AudioManager';
 import { radioSetting } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import { routeMap } from './routeMap';
 import { isImmersive, setImmersive, touchControls } from './panels';
-import { memoryPage, speciesPortrait } from './memories';
+import { memoryPage, illustration, photo } from './memories';
 import './journal.css';
 
 interface BookOptions {
@@ -33,31 +32,6 @@ interface BookOptions {
   replay?: () => void;
   recording?: boolean;
 }
-function illustration(level: number, id: Site, known: boolean, hull: ShipHullId) {
-  const world = surfaces[level - 1];
-  const art = h('div', { className: 'folio__art', 'aria-hidden': 'true' });
-  if (id === site.wildlife) {
-    art.append(speciesPortrait(level));
-  } else if (id === site.homecoming || id === site.circuit) {
-    art.style.backgroundImage =
-      id === site.homecoming
-        ? 'url(/assets/shipyard/hangar-' + hull + '.webp)'
-        : 'url(/assets/planets/planet-' + String(level).padStart(2, '0') + '.webp)';
-  } else if (known && (id === site.wonder || id === site.secret || id === site.station)) {
-    const region = id === site.station ? 1 : id === site.secret ? 2 : 0;
-    art.classList.add('folio__scene');
-    art.style.backgroundImage = 'url(' + plateUrl(level, region) + ')';
-  } else {
-    const relics: readonly number[] = trails[world.event].relics;
-    const frame = relics[id] ?? (id === site.station ? 1 : id >= site.secret ? 2 : id);
-    art.style.backgroundImage = 'url(/assets/surfaces/' + (frame < 6 ? 'relics' : 'monuments') + '.webp)';
-    art.style.backgroundSize = '300% 200%';
-    art.style.backgroundPosition = (frame % 3) * 50 + '% ' + Math.floor((frame % 6) / 3) * 100 + '%';
-  }
-  art.toggleAttribute('data-unknown', !known);
-  return art;
-}
-
 export function openJournal(layer: HTMLElement, { level, atlas, visit, close, replay, recording }: BookOptions) {
   const world = surfaces[level - 1],
     mask = atlas.all[level - 1];
@@ -97,7 +71,18 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     id === site.homecoming ||
     id === site.circuit ||
     (!!j?.inWonder && id === site.wonder);
+  const album = recordedSights(level);
+  const photoPage = h('div', { className: 'folio__photo', hidden: true });
+  const shot = photo(level);
+  if (shot) photoPage.append(h('img', { src: shot, alt: 'Your photograph of ' + name, decoding: 'async' }));
+  const places = sights[world.event];
+  const sightMarkers = places.map(([at], id) => ({ at, id }));
+  const markers = routeMarkers(context).filter(
+    ({ at, id }) => full || mask & (flags.circuit | (1 << id)) || visited & (1 << cell(at))
+  );
+  const destinations = [...markers, { at: routeStart, id: site.homecoming }];
   let viewpoint: number | undefined;
+  const target = () => viewpoint ?? (exact(current) ? navigate(current, context).at : undefined);
   const drawMap = () =>
     !panorama.hidden &&
     routeMap(map, {
@@ -105,13 +90,14 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       mask,
       visited,
       ports: atlas.ports[level - 1],
-      points,
-      focus: viewpoint ?? (exact(current) ? navigate(current, context).at : undefined),
+      markers: viewpoint === undefined ? markers : sightMarkers,
+      recorded: viewpoint === undefined ? mask : album,
+      focus: target(),
       land: routeStart,
       position: j?.rover.x,
       storm: visit?.storm,
       full,
-      wonder: navigate(site.wonder, context).at,
+      station: points[site.station],
     });
   const observer = new ResizeObserver(drawMap);
   const subtitle = h('small', {}, 'EXPLORER’S JOURNAL   /   ' + String(level).padStart(2, '0'));
@@ -138,19 +124,20 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     );
   const frame = h('div', { className: 'ui-frame', 'aria-hidden': 'true' });
   const albumPage = h('div', { hidden: true });
-  const scroll = h('div', { className: 'folio__scroll' }, tabs, albumPage, panorama, nav, view, notes);
+  const scroll = h('div', { className: 'folio__scroll' }, tabs, albumPage, panorama, nav, view, photoPage, notes);
   function markTab(index: number) {
     Array.from(tabs.children).forEach((tab, i) => choice(tab as HTMLElement, i === index));
   }
   function page(memory = false) {
     audioManager.speech.stop();
+    photoPage.hidden = true;
     albumPage.hidden = !memory;
     panorama.hidden = nav.hidden = memory;
     if (memory) {
       notes.hidden = view.hidden = true;
       if (!albumPage.childElementCount)
         albumPage.append(
-          memoryPage(level, atlas, (id) => {
+          memoryPage(level, atlas, album, (id) => {
             select(id);
             scroll.scrollTop = 0;
             (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
@@ -162,6 +149,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   dialog.append(frame, header, scroll, footer);
   let groupIndex = -1;
   let current: Site = pinned(level) ?? site.first;
+  function returnTo(id: Site) {
+    select(id);
+    (list.firstElementChild as HTMLElement).focus();
+  }
   function select(id: Site) {
     page();
     dialog.removeAttribute('data-sights');
@@ -177,6 +168,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
 
     nav.textContent = routeLegend(id, context, exact(id), atlas.ports[level - 1]);
     const rows = groups[category].items;
+    photoPage.hidden = !shot || rows[0] !== site.circuit;
     if (groupIndex !== category) {
       groupIndex = category;
       list.replaceChildren(
@@ -196,6 +188,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
           );
         })
       );
+      if (rows[0] === site.first)
+        list.append(key('Sights', () => showSight([0, 1, 2].find((i) => !(album & (1 << i))) ?? 0)));
+      if (rows[0] === site.circuit) list.append(key('Transmission', archive));
     }
     rows.forEach((n, i) => list.children[i].setAttribute('aria-pressed', String(n === id)));
     const action = key(
@@ -211,7 +206,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (visit && known && !(visit.mask & (1 << id))) status += ' · Available this run';
     const hint = clue(id, context);
     details.replaceChildren(
-      illustration(level, id, known, hull),
+      illustration(level, id, known, hull, navigate(id, context).at),
       h(
         'div',
         { className: 'folio__copy' },
@@ -225,11 +220,11 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   function archive() {
     page();
     viewpoint = undefined;
-    if (dialog.open) drawMap();
+    panorama.hidden = nav.hidden = true;
     dialog.removeAttribute('data-sights');
     notes.hidden = false;
     view.hidden = true;
-    markTab(groups.length + 1);
+    markTab(groups.length);
     const total = atlas.completed;
     const rewards = h('div', {}, h('h2', {}, 'Worlds remembered'));
     for (const [needed, reward] of milestones)
@@ -255,7 +250,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     }
     if (total >= journalGoals.coordinates)
       records.append(h('p', {}, total === atlas.all.length ? 'The missing day is ready in the Atlas.' : hints.solenne));
+    const back = key('Back to journey', () => returnTo(site.circuit));
+    rewards.prepend(back);
     notes.replaceChildren(rewards, records);
+    back.focus();
   }
   function tab(label: string, onclick: () => void) {
     tabs.append(h('button', { type: 'button', className: 'ui-tab', onclick }, label));
@@ -264,26 +262,24 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   for (const group of groups) {
     tab(group.name, () => select(group.items.find((i) => !(mask & (1 << i))) ?? group.items[0]));
   }
-  tab('Transmission', archive);
-  const album = recordedSights(level);
+
   function showSight(i: number) {
     page();
     dialog.setAttribute('data-sights', '');
     const refocus = list.contains(document.activeElement);
     const following = visit?.tools.sights.tracked === i;
     groupIndex = -1;
-    const places = sights[world.event];
     const [at, when, title, story] = places[i];
     viewpoint = at;
-    const d = offsetTo(j?.rover.x ?? landings[i], at);
+    const d = offsetTo(j?.rover.x ?? routeStart, at);
     nav.textContent =
       regions[world.event][i] +
       ' · ' +
       Math.round(Math.abs(d) / 10) +
       ' m ' +
       (d < 0 ? 'west' : 'east') +
-      (j ? '' : ' of landing');
-    markTab(tabs.children.length - 1);
+      (j ? '' : ' of first landing');
+    markTab(1);
     notes.hidden = true;
     view.hidden = false;
     list.replaceChildren(
@@ -296,14 +292,15 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
         )
       )
     );
+    list.append(key('Back to landscapes', () => returnTo(site.first)));
     details.replaceChildren(
       h(
         'div',
         { className: 'folio__copy' },
         h('small', {}, hours[when] + ' · ' + activities[i] + (album & (1 << i) ? ' · Recorded' : '')),
         h('h2', {}, title),
-        h('p', {}, story),
-        h('p', {}, hints.sight),
+        (i !== 2 || !!(album & 4)) && h('p', {}, story),
+        h('p', {}, i === 2 ? hints.listen : hints.sight),
         visit &&
           key(
             following ? 'Clear bearing' : 'Track sight',
@@ -319,11 +316,13 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     if (refocus) (list.children[i] as HTMLButtonElement).focus({ preventScroll: true });
     if (dialog.open) drawMap();
   }
-  tab('Sights', () => showSight([0, 1, 2].find((i) => !(album & (1 << i))) ?? 0));
   map.onclick = (e) => {
     const box = map.getBoundingClientRect();
     const x = longitude(westEdge + ((e.clientX - box.left) / box.width) * circumference);
-    select(markerAt(x, context));
+    if (viewpoint !== undefined) return showSight(markerAt(x, sightMarkers));
+    const at = target();
+    const i = markerAt(x, at === undefined ? destinations : [{ at, id: current }, ...destinations]);
+    select(i as Site);
   };
   // Finish teardown in the input event. Waiting for the queued close event
   // would clear movement keys pressed immediately after the dialog closed.

@@ -5,6 +5,7 @@ interface Size {
 
 /** Half the logical hull width, shared by touch steering, dash and automatic braking. */
 export const FLIGHT_EDGE_MARGIN = 18;
+export const HULL_HALF_HEIGHT = 22;
 
 // The pilot starts a fixed distance above the bottom. Scale incoming
 // motion at launch, never the player, reward values or authored timers.

@@ -101,7 +101,16 @@ void main(){
   if(uRock.w==0. && uWater.z<0.){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
     vec3 surface;
-    if(uWater.z==-1.){
+    if(uWater.z==-3.){
+      // A moss bank gives way to a shallow ford. Tyres leave a broken wake.
+      float wet=smoothstep(.06,.98,uWater.x)*smoothstep(.05,.7,grain+.24*sin(.014*p.x));
+      float wake=exp(-.009*abs(d+60.))*uWater.y;
+      float riffle=sin(depth*1.28+grain*13.+uTime*2.+wake*4.);
+      float line=exp(-.25*depth);
+      surface=mix(vec3(.048,.21,.16),vec3(.07,.43,.56),wet)*(.27+.77*grain);
+      surface+=vec3(.3,.72,.82)*wet*(line*.39+.38*wake)*(.59+.39*riffle);
+      fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
+    }else if(uWater.z==-1.){
       float ripples=sin(p.x*.095+grain*5.+depth*.18);
       surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
@@ -244,7 +253,34 @@ void main(){
   gl_FragColor=vec4(vec3(.006,.014,.045)*a,a);
 }`;
 
+// A narrow world-space strip across the road. Fine threads fall at two
+// speeds and dissolve into mist at the contact line.
+const waterfall = `precision highp float;
+varying vec2 outTexCoord;
+uniform sampler2D uAir;
+uniform vec3 uFall; // clock, height, opacity
+vec3 noiseAt(vec2 p){
+  return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
+}
+void main(){
+  float x=outTexCoord.x;
+  float y=outTexCoord.y*uFall.y-38.;
+  float t=uFall.x;
+  vec3 mist=noiseAt(vec2(x*.49+t*.034,y*.003-t*.12));
+  float foam=1.-smoothstep(0.,126.,abs(y)+mist.g*35.);
+  float drift=x+(.03+.1*foam)*(mist.r-.5);
+  float veil=noiseAt(vec2(drift*.94,y*.00041+t*.38)).r;
+  float strand=noiseAt(vec2(drift*3.1,y*.00072+t*.67)).g;
+  float band=1.-smoothstep(.10,.48,abs(drift-.5)+.1*(veil-.46));
+  float froth=foam*smoothstep(.23,.71,mist.b)*(1.-smoothstep(.25,.5,abs(x-.5)));
+  float a=band*(.05+.38*veil+.44*strand*strand)+.47*froth;
+  a=min(a,.67)*uFall.z*smoothstep(-36.,9.,y+mist.r*26.);
+  vec3 water=mix(vec3(.18,.58,.78),vec3(.88,.99,1.),min(1.,.6*veil+.45*strand+froth));
+  gl_FragColor=vec4(water*a,a);
+}`;
+
 export const surfaceShaders = {
+  waterfall: shaderSource(waterfall),
   shadow: shaderSource(shadow),
   ground: shaderSource(ground),
   landmark: shaderSource(landmark),

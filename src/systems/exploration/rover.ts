@@ -1,6 +1,5 @@
 import { WonderMotion } from './wonderMotion';
 import { LocalForces, gravityAt, vault, depth, roll } from './forces';
-import type { HiddenPass } from './pass';
 import { trails } from '@/config/trails';
 import { vehicles, type Surface } from '@/config/surfaces';
 import { longitude, type cargo } from './survey';
@@ -23,11 +22,10 @@ export class Rover {
   get rotation() {
     return this.travel / 12.5;
   }
-  pass?: HiddenPass;
   private readonly deck?: [number, number];
   get bridge() {
     // Include both axles on the approach so the leading wheel meets the ramp.
-    return !!this.deck && !this.pass && this.x >= this.deck[0] - 64 && this.x <= this.deck[1] + 64;
+    return !!this.deck && this.x >= this.deck[0] - 64 && this.x <= this.deck[1] + 64;
   }
   coasting = false;
   boosting = false;
@@ -39,7 +37,7 @@ export class Rover {
   }
   inverted = false;
   get turn() {
-    return this.world.event === 'gravity' && !this.pass && depth(this.world, this.x) > 0
+    return this.world.event === 'gravity' && depth(this.world, this.x) > 0
       ? roll(this.y, this.inverted, this.wheels[1])
       : 0;
   }
@@ -76,7 +74,7 @@ export class Rover {
   }
   surface(x: number) {
     const ground = terrain(this.world, x) + (this.wonder.wave[1] ? this.wonder.height(x) : 0);
-    if (!this.deck || this.pass || x < this.deck[0] || x > this.deck[1]) return ground;
+    if (!this.deck || x < this.deck[0] || x > this.deck[1]) return ground;
     return ground + deckHeight(this.world, x) + this.platform(x);
   }
   impact = 0;
@@ -128,7 +126,7 @@ export class Rover {
     this.charged = this.clean = false;
     this.release = this.airtime = this.forces.flow = 0;
     this.x = longitude(x);
-    this.inverted = this.world.event === 'gravity' && !this.pass && gravityAt(this.x) < 0;
+    this.inverted = this.world.event === 'gravity' && gravityAt(this.x) < 0;
     this.wonder.reset();
     this.lastX = NaN;
     this.impact = 0;
@@ -154,8 +152,7 @@ export class Rover {
     return 155 + this.kit.Resonance * 14;
   }
   get cruiseSpeed() {
-    const field =
-      this.world.event === 'gravity' && !this.pass ? Math.min(1, Math.max(0, depth(this.world, this.x) / 470)) : 0;
+    const field = this.world.event === 'gravity' ? Math.min(1, Math.max(0, depth(this.world, this.x) / 470)) : 0;
     return this.spec.speed * (1 + 0.035 * this.kit.Circuits) * (1 - 0.25 * field);
   }
   step(dt: number, input: Steering, weather = 0, hour = 12) {
@@ -193,7 +190,7 @@ export class Rover {
       const distance = this.speed * h;
       this.travel += distance;
       this.x = longitude(this.x + distance);
-      if (!this.pass) this.wonder.step(h, this.x, this.speed, this.coasting, input.brake, this.altitude, hour);
+      this.wonder.step(h, this.x, this.speed, this.coasting, input.brake, this.altitude, hour);
       const floor = this.floor();
       const grade = (this.wheels[2] - this.wheels[0]) / 64;
       const slope = Math.atan(grade);
@@ -218,7 +215,7 @@ export class Rover {
         // A rolling chassis pitches over a crest. Braking in flight damps
         // the pitch without modifying the landing target or gravity.
         let pull = this.world.gravity * field.weight;
-        if (event === 'gravity' && !this.pass) {
+        if (event === 'gravity') {
           pull *= gravityAt(this.x) * (this.inverted ? -1 : 1);
         }
         this.vertical -= pull * h;
@@ -227,12 +224,7 @@ export class Rover {
       this.y += this.vertical * h;
       // Integrate in the local wheel frame. Crossing the midplane changes
       // coordinates, preserving world position and signed momentum.
-      if (
-        event === 'gravity' &&
-        !this.pass &&
-        this.y > vault / 2 &&
-        (this.inverted || depth(this.world, this.x) > 160)
-      ) {
+      if (event === 'gravity' && this.y > vault / 2 && (this.inverted || depth(this.world, this.x) > 160)) {
         this.inverted = !this.inverted;
         this.y = vault - this.y;
         this.vertical = -this.vertical;
@@ -240,8 +232,7 @@ export class Rover {
       }
       if (!hover && this.y > floor + 4) this.airtime += h;
       if (this.y <= floor) {
-        if (event === 'choir' && this.airtime > 0.16 && !this.pass && depth(this.world, this.x) > 0)
-          this.wonder.chime = 1;
+        if (event === 'choir' && this.airtime > 0.16 && depth(this.world, this.x) > 0) this.wonder.chime = 1;
         if (vehicle === 'Nomad' && this.airtime > 0.16 && Math.abs(this.tilt - slope) < 0.22 && this.vertical > -150)
           this.clean = true;
         this.airtime = 0;

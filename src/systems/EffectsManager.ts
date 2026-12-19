@@ -90,7 +90,7 @@ export class EffectsManager {
   }
 
   followStation(target: { x: number; y: number; visible: boolean }) {
-    this.lighting?.follow(target, 0x57baff, 350, 1.1);
+    this.lighting?.follow(target, 0x57baff, 275, 0.68);
   }
 
   /** Advances dynamic light pulses and pooled flashes on gameplay time; not called while paused. */

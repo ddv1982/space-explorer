@@ -1,7 +1,19 @@
 import type { Surface } from './surfaces';
 
 type TrailAction =
-  'sweep' | 'stop' | 'drift' | 'boost' | 'climb' | 'descend' | 'listen' | 'note' | 'day' | 'dusk' | 'night' | 'dawn';
+  | 'cross'
+  | 'sweep'
+  | 'stop'
+  | 'drift'
+  | 'boost'
+  | 'climb'
+  | 'descend'
+  | 'listen'
+  | 'note'
+  | 'day'
+  | 'dusk'
+  | 'night'
+  | 'dawn';
 type EchoMove = [
   action: 'boost' | 'drift' | 'stop' | 'cruise' | 'reverse' | 'climb' | 'descend' | 'night' | 'dusk' | 'dawn',
   clue: string,
@@ -32,7 +44,7 @@ export type Trail = {
 
 export const trails: Record<Surface['event'], Trail> = {
   shoal: {
-    arrival: 'Boost to part the waterfall. Slow down to see the light at the ferry landing.',
+    arrival: 'Follow the swallows through the falls. Stop at the lamp to hear the ferryman.',
     reveal: ['drift', 'Coast over the singing sand'],
     echo: [
       ['boost', 'Drive with Boost to ring the ferry bell.'],
@@ -43,20 +55,22 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: -900,
     path: 'cave',
     steps: [
-      [-940, 'boost', 'Boost over the ridge to part the spray.'],
-      [-260, 'stop', 'Park by the ferry lamp and listen for the bell.'],
-      [240, 'listen', 'Answer the bell to open the crystal grotto.'],
+      [-940, 'cross', 'Drive through the falls. Boost to jump the ridge.'],
+      [0, 'stop', 'Park by the ferry lamp and listen for the bell.'],
+      [0, 'listen', 'Answer the bell to light the valley.'],
     ],
     crests: [
+      [1840, 27, 278],
       [2730, 40, 107],
       [4620, 34, 105],
+      [5330, 19, 255],
       [9300, 42, 118],
       [14200, 39, 110],
     ],
     beat: 1.7,
     relics: [1, 5, 0],
     landmark: 2,
-    memory: 'A path of blue crystals leads to a cabin carved into the spray. The ferryman kept a lamp here.',
+    memory: 'The ferryman rang once for each boat still out at sea. The crystals have kept the last note alive.',
     species: 'Mist swallow',
     encounter: 'curious',
     fragment: 'At first we thought the bell was a buoy. Then it rang six days before the tide.',
@@ -280,7 +294,6 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 0.78,
     relics: [2, 1, 5],
-    landmark: 2,
     memory: 'The whole waterfront lights up. The windows are signals from a night ferry.',
     species: 'Penumbra owl',
     encounter: 'nocturnal',
@@ -313,7 +326,6 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 2.15,
     relics: [7, 1, 9],
-    landmark: 2,
     memory: 'Sunlight fills the gold sail. The seams trace a chart of the whole system.',
     species: 'Golden skater',
     encounter: 'playful',
@@ -376,7 +388,6 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 0.32,
     relics: [5, 10, 5],
-    landmark: 1,
     memory: 'The falls split around floating gardens. A gardener waves from a bridge of roots.',
     species: 'Petal whale',
     encounter: 'curious',
@@ -475,7 +486,6 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 1.12,
     relics: [5, 8, 0],
-    landmark: 2,
     memory: 'A reply arrives from every harbour you restored. For once the signal is exactly on time.',
     species: 'Dawn messenger',
     encounter: 'ancient',

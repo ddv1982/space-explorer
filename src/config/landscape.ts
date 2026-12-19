@@ -7,7 +7,6 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 outTexCoord;
-uniform float uTunnel;
 uniform float uCovered;
 uniform float uSweep;
 uniform float uResponse;
@@ -18,6 +17,7 @@ uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
 uniform vec4 uView;
 
+uniform sampler2D uGrotto;
 uniform sampler2D uAir;
 uniform sampler2D uDome;
 vec3 air(vec2 p){
@@ -34,22 +34,6 @@ void main(){
     vec3 spectral=1.-smoothstep(vec3(.001),vec3(.014),abs(arc-vec3(.505,.495,.485)));
     sky+=spectral*uLight.x*uWeather.y*.51;
   }
-  if (uTunnel>0.) {
-    // Layered basalt follows the vehicle, independent of the ambient clock.
-    vec2 wall=vec2(uv.x*uLight.w,uv.y);
-    vec3 gleam=mix(vec3(.21,.83,1.),vec3(1.,.43,.12),float(uTrail.y==WORLD_EMBERS));
-    sky*=.47;
-    for(int i=0;i<3;i++){
-      float layer=float(i);
-      vec2 at=wall*(.73+.19*layer)+vec2(uTunnel*(.00045+.00042*layer),layer*.27);
-      float rock=air(at).r;
-      float far=.54+.145*layer+.084*sin(at.x*10.)+.063*sin(at.x*17.+layer)+rock*.092;
-      float edge=smoothstep(far-.008,far+.005,uv.y);
-      vec3 stone=vec3(.11,.135,.18)*rock*(1.4-.31*layer);
-      stone+=gleam*(.12+rock)*exp(-17.*abs(uv.y-far));
-      sky=mix(sky,stone,edge);
-    }
-  }
   float day=uLight.x, dusk=uLight.y;
   vec2 d=(vec2(uv.x,1.-uv.y)-vec2(uLight.z,0.27+0.27*dusk))*vec2(uLight.w,1.);
   float haze=(.10+.51*dusk)*day/(1.+dot(d,d)*52.);
@@ -58,26 +42,23 @@ void main(){
        haze*(.45+dot(sky,vec3(.27,.58,.15)));
   if(uTrail.x>0.){
     float world=uTrail.y, awake=uTrail.z, t=uClimate.x;
-    vec2 at=vec2(uv.x*uLight.w+uTrail.w*.00054,uv.y);
+    vec2 at=vec2(uv.x*uLight.w+uTrail.w*(world==WORLD_SHOAL?.5:.00054),uv.y);
     float grain=air(at*.73).r;
     vec3 c=sky;
-    if(world==WORLD_SHOAL || world==WORLD_GARDEN){
+    if(world==WORLD_GARDEN){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
-      bool falls=world==WORLD_SHOAL;
-      float gap=falls?.06+.32*uResponse:.15+.21*(1.-uResponse);
+      float gap=.15+.21*(1.-uResponse);
       float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
-      float spray=air(vec2(at.x*3.7,uv.y*.21+t*(falls?.095:-.087))).r;
+      float spray=air(vec2(at.x*3.7,uv.y*.21-t*.087)).r;
       float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
       c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.06+.45*foam)*(.35+.65*day));
-      if(!falls){
-        float root=.96-.08*grain-.07*sin(at.x*14.);
-        float vine=pow(.5+.5*cos(at.x*90.+grain*9.+sin(uv.y*17.)),16.);
-        float canopy=smoothstep(root-.03,root+.04,uv.y+vine*.16);
-        c=mix(c,c*vec3(.34,.72,.44)+grain*vec3(.14,.28,.13),canopy*(1.-uResponse)*.71);
-      }
+      float root=.96-.08*grain-.07*sin(at.x*14.);
+      float vine=pow(.5+.5*cos(at.x*90.+grain*9.+sin(uv.y*17.)),16.);
+      float canopy=smoothstep(root-.03,root+.04,uv.y+vine*.16);
+      c=mix(c,c*vec3(.34,.72,.44)+grain*vec3(.14,.28,.13),canopy*(1.-uResponse)*.71);
     }
-    if(uCave>.5){
+    if(uCave>.5 && world!=WORLD_SHOAL){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
       vec3 mineral=world==WORLD_EMBERS?vec3(1.,.28,.04):vec3(.25,.87,1.);
       c*=.74+.19*awake;
@@ -85,21 +66,28 @@ void main(){
       c+=mineral*(grain+.18)*.72*exp(-25.*abs(uv.y-lip));
       if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
-    if(world==WORLD_SHOAL || world==WORLD_CHOIR){
+    if(world==WORLD_CHOIR){
       float crystal=pow(.5+.5*cos(at.x*48.+grain*3.),5.);
       c+=vec3(.11,.7,1.)*crystal*max(awake,uResponse)*.36*smoothstep(.35,.91,uv.y);
-      if(world==WORLD_SHOAL){
-        // The ridge parts the spray. The bell lights successive facets in the vault.
-        float column=(at.x+.065*uv.y)*11.;
-        float cell=floor(column), facet=fract(column)-.5;
-        float depth=.09+.16*fract(sin(cell*31.7)*193.);
-        float edge=.94-depth+.26*abs(facet)+.07*grain;
-        float echo=.5+.5*sin(cell*1.4+t*1.6+uv.y*4.);
-        float light=smoothstep(.34,1.,awake)*smoothstep(edge-.008,edge+.004,uv.y);
-        vec3 quartz=mix(vec3(.06,.18,.38),vec3(.29,.8,.98),.27+.38*step(.01,facet)+grain*.29);
-        c=mix(c,quartz*(.62+.49*echo),light*.68);
-        c+=vec3(.33,.9,1.)*light*exp(-48.*abs(uv.y-edge))*echo;
-      }
+    }
+    if(world==WORLD_SHOAL){
+      // A level horizon, with shallow parallax on the far shore. Refract the
+      // image through the two lips of water and disturb only the lake below.
+      float pos=clamp(.5+uTrail.w*.41,.05,.95);
+      vec2 lake=vec2(uv.x*uView.x+pos*(1.-uView.x),uv.y*uView.y+.012);
+      float ripples=1.-smoothstep(.19,.28,lake.y);
+      float sheet=4.*uTrail.x*(1.-uTrail.x);
+      vec2 flow=air(lake*vec2(5.,.36)+vec2(0.,t*.38)).rg-.5;
+      lake+=flow*.049*sheet;
+      lake.x+=ripples*.009*sin(lake.y*417.+t*2.+4.*grain);
+      vec3 rock=texture2D(uGrotto,clamp(lake,.001,.999)).rgb;
+      float lit=smoothstep(.71,1.,awake);
+      float note=exp(-abs(lake.x-pos)*19.);
+      float frost=smoothstep(.14,.66,rock.b-rock.r);
+      c=rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit);
+      c+=frost*vec3(.24,.65,.79)*note*(.22+.73*uResponse);
+      c+=lit*vec3(.41,.21,.08)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
+      c+=sheet*(.26+flow.r*.39)*vec3(.34,.79,1.);
     }
     if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);

@@ -1,4 +1,4 @@
-import { circumference, westEdge, crossings, landings, longitude } from '@/systems/exploration/survey';
+import { circumference, westEdge, landings, longitude } from '@/systems/exploration/survey';
 import { sectors, cell } from '@/systems/exploration/surveyTools';
 import { trails } from '@/config/trails';
 import { deckHeight, terrain } from '@/systems/exploration/terrain';
@@ -12,17 +12,18 @@ interface MapView {
   mask: number;
   visited: number;
   ports: number;
-  points: number[];
+  markers: { at: number; id: number }[];
+  recorded: number;
   focus?: number;
   land: number;
   position?: number;
   storm?: number;
   full: boolean;
-  wonder: number;
+  station: number;
 }
 export function routeMap(
   canvas: HTMLCanvasElement,
-  { world, mask, visited, ports, points, focus, land, position, storm = 1, full, wonder }: MapView
+  { world, mask, visited, ports, markers, recorded, focus, land, position, storm = 1, full, station }: MapView
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -40,10 +41,12 @@ export function routeMap(
   const color = (key: string) => style.getPropertyValue(key).trim();
   const gold = color('--t-gold'),
     ink = color('--t-primary'),
+    muted = color('--t-muted'),
     mint = color('--selected-edge');
   const px = (x: number) => ((longitude(x) - westEdge) * w) / circumference;
   const bridge = trails[world.event].path === 'bridge';
-  const y = (x: number) => h * 0.62 - ((terrain(world, x) + (bridge ? deckHeight(world, x) : 0)) * h) / 520;
+  const y = (x: number) =>
+    Math.min(h - 15, Math.max(17, h * 0.62 - ((terrain(world, x) + (bridge ? deckHeight(world, x) : 0)) * h) / 520));
   const tint = '#' + world.colour.toString(16).padStart(6, '0');
 
   const fill = ctx.createLinearGradient(0, h * 0.35, 0, h);
@@ -69,7 +72,7 @@ export function routeMap(
       ctx.fillRect(x + 1, h * (0.58 + Math.sin(i * 0.65) * 0.05), w / sectors - 3, 1);
     }
   }
-  const centre = (px(crossings[0]) + px(crossings[1])) / 2;
+  const centre = px(station);
   const radius = w * 0.15;
   const front = ctx.createRadialGradient(centre, h * 0.28, 0, centre, h * 0.28, radius);
   front.addColorStop(0, gold + '66');
@@ -96,15 +99,14 @@ export function routeMap(
       ctx.fillRect(px(x) - 0.7, y(x) - 16, 1.4, 16);
       ctx.fillRect(px(x), y(x) - 16, 7, 4);
     }
-  for (const [i, x] of [...points, wonder].entries())
-    if (mask & (1 << i) || known(x)) {
-      ctx.save();
-      ctx.translate(px(x), y(x));
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = mask & (1 << i) ? mint : color('--t-muted');
-      ctx.fillRect(-2.5, -2.5, 5, 5);
-      ctx.restore();
-    }
+  for (const { id: i, at: x } of markers) {
+    ctx.save();
+    ctx.translate(px(x), y(x));
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = recorded & (1 << i) ? mint : muted;
+    ctx.fillRect(-2.5, -2.5, 5, 5);
+    ctx.restore();
+  }
   const mark = (x: number, colour: string, dir: number) => {
     const at = px(x);
     const top = y(x) - dir * 6;

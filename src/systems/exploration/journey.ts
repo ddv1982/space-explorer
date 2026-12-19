@@ -6,8 +6,6 @@ import { hours, phase } from './fieldTrip';
 
 const range = 152;
 export class Journey {
-  private start = 0;
-  private measuring = true;
   private leftHome = false;
   get departed() {
     return this.leftHome;
@@ -47,14 +45,7 @@ export class Journey {
     return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
   }
   get circuitProgress() {
-    return this.lapped
-      ? 1
-      : this.measuring
-        ? Math.min(0.99, Math.abs(this.rover.travel - this.start) / circumference)
-        : 0;
-  }
-  get restarting() {
-    return !this.measuring && !this.lapped;
+    return this.lapped ? 1 : Math.min(0.99, Math.abs(this.rover.travel) / circumference);
   }
   get home() {
     return offsetTo(this.rover.x, this.rover.landing);
@@ -66,12 +57,13 @@ export class Journey {
     return !this.leftHome && Math.abs(this.home) < 105;
   }
   get inWonder() {
-    return !this.rover.pass && depth(this.rover.world, this.rover.x) >= 0;
+    return depth(this.rover.world, this.rover.x) >= 0;
   }
   get inside() {
-    return this.rover.pass
-      ? 0
-      : Math.max(0, Math.min(1, depth(this.rover.world, this.rover.x) / (this.plan.path === 'inversion' ? 240 : 480)));
+    return Math.max(
+      0,
+      Math.min(1, depth(this.rover.world, this.rover.x) / (this.plan.path === 'inversion' ? 240 : 480))
+    );
   }
   get stepsDone() {
     return this.stage;
@@ -99,14 +91,9 @@ export class Journey {
   get canListen() {
     return this.inWonder && this.current?.[1] === 'listen' && this.inRange;
   }
-  shortcut() {
-    this.measuring = false;
-    this.echoStep = -1;
-    this.held = 0;
-  }
   private get duration() {
     const action = this.current[1];
-    return action === 'note' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45;
+    return action === 'note' || action === 'cross' ? 0.01 : action === 'drift' || action === 'boost' ? 0.22 : 0.45;
   }
   get progress() {
     return this.completed ? 1 : (this.stage + (this.riding ? 0 : this.held / this.duration)) / this.plan.steps.length;
@@ -118,6 +105,8 @@ export class Journey {
   private ready(hour: number, action: Trail['steps'][number][1] | Trail['echo'][number][0]) {
     const { speed, cruiseSpeed, altitude, coasting } = this.rover;
     switch (action) {
+      case 'cross':
+        return Math.abs(speed) > 1;
       case 'cruise':
         return !this.rover.boosting && Math.abs(speed) > 0.75 * cruiseSpeed;
       case 'reverse':
@@ -159,11 +148,7 @@ export class Journey {
     // the hour shifts the habitat along a safe stretch of road.
     this.habitat = this.refuge(hour);
     if (Math.abs(this.home) > 500) this.leftHome = true;
-    if (!this.measuring && Math.abs(this.home) < 35) {
-      this.start = travel + this.home;
-      this.measuring = true;
-    }
-    if (this.measuring && !this.lapped && Math.abs(travel - this.start) >= circumference - 120 && this.canBoard) {
+    if (!this.lapped && Math.abs(travel) >= circumference - 120 && this.canBoard) {
       this.lapped = true;
       return 'circuit';
     }

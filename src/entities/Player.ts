@@ -1,4 +1,4 @@
-import { clampFlightX, combatWidth, FLIGHT_EDGE_MARGIN, movementBuffer } from '@/utils/flightFrame';
+import { clampFlightX, combatWidth, FLIGHT_EDGE_MARGIN, HULL_HALF_HEIGHT, movementBuffer } from '@/utils/flightFrame';
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
@@ -200,7 +200,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       dy = length > 20 ? y / length : -1;
     this.body!.reset(
       clampFlightX(this.scene.scale, this.x + dx * distance, FLIGHT_EDGE_MARGIN),
-      Phaser.Math.Clamp(this.y + dy * distance, 22, this.scene.scale.height - 22)
+      Phaser.Math.Clamp(this.y + dy * distance, HULL_HALF_HEIGHT, this.scene.scale.height - HULL_HALF_HEIGHT)
     );
     this.dragAnchorGeneration++;
     this.setInvulnerable(Math.max(this.invulnerableTimer, 420));

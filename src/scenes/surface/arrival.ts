@@ -36,12 +36,12 @@ export function arrivalArt(
       );
   }
   let resting = false;
-  return (left: number, base: number, z: number, sky: Light, away: boolean) => {
+  return (left: number, base: number, z: number, sky: Light) => {
     const { width: w, height: h } = scene.scale,
       span = Math.min(w, h);
     const m = pose;
     const t = m.progress;
-    const pad = dock?.(left, base, z, sky, away);
+    const pad = dock?.(left, base, z, sky);
     if (t === 1 && resting) return;
     resting = t === 1;
     if (resting) {
