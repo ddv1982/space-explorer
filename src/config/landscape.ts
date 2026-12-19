@@ -1,3 +1,4 @@
+import { trails } from './trails.ts';
 import { shaderSource } from './shaderSource.ts';
 
 export const landscape = shaderSource(`
@@ -49,6 +50,9 @@ void main(){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
       float gap=.15+.21*(1.-uResponse);
+      // The spray anticipates the same rising columns as LocalForces.
+      float shaft=sin((uTrail.w-${((trails.garden.span[0] + trails.garden.span[1]) / 2).toFixed(1)})/245.);
+      c+=vec3(.09,.19,.24)*shaft*shaft*grain*exp(-abs(x)*5.);
       float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
       float spray=air(vec2(at.x*3.7,uv.y*.21-t*.087)).r;
       float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
@@ -85,7 +89,7 @@ void main(){
       float note=exp(-abs(lake.x-pos)*19.);
       float frost=smoothstep(.14,.66,rock.b-rock.r);
       c=rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit);
-      c+=frost*vec3(.24,.65,.79)*note*(.22+.73*uResponse);
+      c+=frost*vec3(.24,.65,.79)*note*(.22+.73*(1.-uResponse));
       c+=lit*vec3(.41,.21,.08)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
       c+=sheet*(.26+flow.r*.39)*vec3(.34,.79,1.);
     }
@@ -94,7 +98,7 @@ void main(){
       float lastLight=exp(-19.*abs((uv.x-.5)*uLight.w+(.35-uResponse*.46)+grain*.1));
       c*=.52+.39*awake;
       c+=vec3(.67,.37,.09)*lastLight*(.42+.41*grain);
-      c+=vec3(.62,.54,.88)*windows*(.12+awake*.48);
+      c+=vec3(.62,.54,.88)*windows*(.12+awake*.48+.23*uResponse);
     }
     if(world==WORLD_SUNS) {
       float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
@@ -102,21 +106,28 @@ void main(){
     }
     if(world==WORLD_SAILS){
       float reflection=exp(-35.*abs(uv.y-.44-.1*grain+.07*sin(at.x*6.)));
-      c+=vec3(.85,.52,.14)*reflection*uResponse*(.33+.67*day);
+      c+=vec3(.85,.52,.14)*reflection*(.12+uResponse)*(.33+.67*day)*(.68+.32*cos(at.x*10.-uTrail.w*.009));
     }
     if(world==WORLD_BEACON){
       float dust=air(vec2(at.x*.7-t*.15,uv.y*1.7+grain*.1)).r;
       c=mix(c,vec3(.94,.56,.27),(.09+.45*dust)*(1.-max(awake,uResponse)));
     }
+    if(world==WORLD_CLOCK){
+      float brass=smoothstep(.15,.55,c.r-c.b);
+      c+=vec3(.32,.23,.09)*brass*uResponse*(1.-c);
+    }
     if(world==WORLD_DAWN){
       // Warm only the sunlit edges already present in the painting.
       float gold=smoothstep(.15,.55,c.r-c.b);
       c+=gold*c*(1.-clamp(c,0.,1.))*vec3(.48,.28,.10)*(.35+.65*uClimate.w)*uResponse;
+      float reply=1.-smoothstep(.0,.18,abs(p.x-uResponse));
+      c+=vec3(.36,.21,.08)*gold*reply*(.24+.76*uClimate.w)*(1.-c);
     }
     if(world==WORLD_NURSERY||world==WORLD_MIGRATION){
       float lane=abs(uv.x-.5)*uLight.w;
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
       float bloom=exp(-11.*abs(lane-.28*uResponse-.13*grain));
+      if(world==WORLD_MIGRATION)bloom*=.5+.5*shaft;
       c+=vec3(.09,.49,.39)*bloom*uResponse*(.52+.48*grain);
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }

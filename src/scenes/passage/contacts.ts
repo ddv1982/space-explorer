@@ -35,10 +35,8 @@ export function passageContacts(
   }
   const archive = ['ice', 'city', 'eclipse', 'fleet'].includes(route.vista);
   const echo = scene.add.image(0, 0, archive ? 'orbital' : 'transit', archive ? '2' : '0').setDepth(-4);
-  const sight =
-    route.vista === 'choir' || route.vista === 'reef' || route.vista === 'aurora'
-      ? filmImage(scene, 3, -4)
-      : scene.add.image(0, 0, 'orbital', '1').setDepth(-4);
+  const receiver = route.vista === 'choir' || route.vista === 'reef' || route.vista === 'aurora';
+  const sight = scene.add.image(0, 0, 'orbital', receiver ? '2' : '1').setDepth(-4);
   const portal = filmImage(scene, 4, -4).setTint(0xbe9dff);
 
   const objects = [echo, sight, portal];

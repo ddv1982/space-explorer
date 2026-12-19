@@ -4,7 +4,7 @@ import { combatWidth, flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import type { SkyVariation } from '@/systems/runVariation';
+import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import { dimCombat } from '@/config/visualQuality';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
@@ -83,7 +83,8 @@ function flightShade(scene: Phaser.Scene) {
   return scene.add.image(0, 0, key).setDepth(-13);
 }
 
-export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: SkyVariation, seed: number) {
+export function createOrbitalPassage(scene: Phaser.Scene, level: number, parallax: ParallaxBackground, seed: number) {
+  const { sky } = parallax;
   const { terrain } = getLevelConfig(level);
   const sector = SECTOR_PATHS[level - 1];
   const path = sector.paths[sky.pathIndex];
@@ -105,16 +106,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     scene.add.image(0, 0, key, frame).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   const mist = shine(PARTICLE_ATLAS, -21.5, PARTICLE.glow).setTint(light);
   const binary = terrain === 'mirror' ? shine(PARTICLE_ATLAS, -18.28, PARTICLE.flare).setTint(0xffafd7) : null;
-  const migration =
-    terrain === 'calf' && scene.textures.exists('passage')
-      ? Array.from({ length: 7 }, (_, i) =>
-          scene.add
-            .image(0, 0, 'passage', '3')
-            .setTint(i % 2 ? 0x8fffee : 0xb8a5ff)
-            .setDepth(-17.1)
-            .setFlipX(left)
-        )
-      : [];
   const sunrise = shine(PARTICLE_ATLAS, -18.27, PARTICLE.glow).setTint(light);
   const corona = track === 'eclipse' ? shine(PARTICLE_ATLAS, -18.94, PARTICLE.glow).setTint(light) : null;
   // A buried arcology clears the near ring as the camera passes its edge.
@@ -124,7 +115,10 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       : null;
   const band =
     track === 'rings' && scene.textures.exists('ice-plane') ? shine('ice-plane', -16).setFlipX(mirror) : null;
-  const aurora = landmark === 'aurora' && scene.textures.exists('aurora') ? shine('aurora', -16).setFlipX(left) : null;
+  const aurora =
+    (landmark === 'aurora' || terrain === 'aurora') && scene.textures.exists('aurora')
+      ? shine('aurora', -16).setFlipX(left)
+      : null;
   const cloud =
     (landmark === 'ash' || landmark === 'dust') && scene.textures.exists('plume')
       ? shine('plume', -16).setTint(light).setFlipX(!left)
@@ -175,6 +169,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
     const opposite = origin + (left ? w : 0);
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
+    parallax.pan(approach);
     const gain = dim ? 0.85 : solar ? 1.05 : 1.23;
     const exposure = Math.min(ceiling, (0.9 + 0.1 * transit) * illumination * gain) * (1 - 0.63 * eclipse);
     const tint = Phaser.Display.Color.GetColor(
@@ -193,12 +188,13 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       0xa2b4d7,
       (moon ? 0.5 : 0.94) * (1 - recession)
     );
-    traffic(p, illumination);
+    traffic(p, illumination * (1 - 0.8 * ease((p - 0.64) / 0.32)));
     moon?.(
       opposite + side * span * 0.02,
-      h * (0.53 + 0.34 * approach),
-      span * projectedSize(0.5 + (level % 4) * 0.07, 1.27, approach),
-      light
+      h * (0.53 + 0.67 * approach),
+      span * projectedSize(0.5 + (level % 4) * 0.07, 0.86, approach),
+      light,
+      1 - ease((p - 0.63) / 0.34)
     );
     const encounter = encounters(pose, p);
     storm = encounter.storm;
@@ -211,18 +207,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       ?.setPosition(sun.x - side * 0.13 * span, sun.y + span * 0.07)
       .setDisplaySize(span * 0.42, span * 0.09)
       .setAlpha((0.8 - 0.5 * eclipse) * glare);
-    for (const [i, ray] of migration.entries()) {
-      const t = (p * 0.85 + i * 0.147) % 1;
-      const size = span * (i === 0 ? 0.85 : 0.22 + i * 0.035);
-      ray
-        .setPosition(
-          origin + w * (0.5 + side * (t * 1.6 - 0.8)),
-          h * (0.12 + i * 0.11 + 0.11 * Math.sin(6 * t + i * 3.1))
-        )
-        .setAngle(side * (19 + 8 * Math.sin(8 * t)))
-        .setDisplaySize(size, size)
-        .setAlpha(ease(t * 6) * ease((1 - t) * 6) * (i === 0 ? 0.36 : 0.6));
-    }
     sunrise
       .setPosition(sun.x, sun.y)
       .setDisplaySize(span * 0.29, span * 0.29)
@@ -237,15 +221,15 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       .setAlpha(0.36 + 0.62 * eclipse);
     const beltWidth = Math.max(w * 1.12, h * 1.4);
     band
-      ?.setPosition(origin + w * 0.5, h * (0.38 + 0.48 * approach))
+      ?.setPosition(origin + w * 0.5, h * (0.38 + 0.85 * approach))
       .setDisplaySize(beltWidth, (beltWidth * 360) / 1536)
       .setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de)
-      .setAlpha(0.68 + 0.28 * transit);
+      .setAlpha((0.68 + 0.28 * transit) * (1 - ease((p - 0.68) / 0.32)));
     aurora
       ?.setPosition(x - side * d * 0.32, y - d * 0.29)
       .setDisplaySize(d * 0.85, d * 0.34)
       .setRotation(side * -0.54)
-      .setAlpha(0.46 + 0.39 * transit);
+      .setAlpha(0.42 + 0.32 * transit);
     cloud
       ?.setPosition(opposite + side * w * 0.11, h * (0.19 + 0.57 * approach))
       .setDisplaySize(span * 1.91, span * 1.17)
@@ -258,11 +242,11 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
       const depth = projectedSize(0.19, 0.62, approach) * sky.landmarkScale;
       const width = Math.min(span * depth, structure.frame.cutWidth);
       structure
-        .setPosition(opposite + side * span * (0.18 - 0.14 * approach), h * (0.28 + 0.65 * approach))
+        .setPosition(opposite + side * span * (0.18 - 0.14 * approach), h * (0.28 + 0.92 * approach))
         .setDisplaySize(width, (width * structure.height) / structure.width)
         .setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
         .setTint(reflect(0xb9c9de, light, 0.38 - 0.24 * approach))
-        .setAlpha((0.43 + 0.4 * approach) * illumination * (1 - 0.42 * eclipse));
+        .setAlpha((0.43 + 0.4 * transit) * illumination * (1 - 0.42 * eclipse));
     }
     if (spire) {
       const rise = ease((p - 0.19) / 0.42);
@@ -278,10 +262,10 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, sky: Sk
   }
   let baseStrength = 1,
     storm = 0;
-  function updateWeather(delta: number) {
+  function updateWeather(delta: number, signal: number) {
     previous?.advance(delta);
     moon?.advance(delta);
-    const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm) ?? 0;
+    const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm, signal) ?? 0;
     sun.strength = baseStrength + pulse * 0.17;
     return pulse;
   }

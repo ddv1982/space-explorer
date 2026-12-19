@@ -20,8 +20,10 @@ export interface FlightPath {
   track: Track;
   landmark: Landmark;
   light: number;
-  /** Time of closest approach, then the two overlapping background encounters. */
+  /** Closest pass of the foreground, where reflected light peaks. */
   closest: number;
+  /** The original solar path determines playable shadow cover until the last station clears. */
+  cover?: readonly [start: number, peak: number, end: number, y: number, travel: number];
   encounters: readonly [Encounter, Encounter];
 }
 function path(
@@ -31,9 +33,10 @@ function path(
   light: number,
   closest: number,
   first: Encounter,
-  second: Encounter
+  second: Encounter,
+  cover?: FlightPath['cover']
 ): FlightPath {
-  return { name, track, landmark, light, closest, encounters: [first, second] };
+  return { name, track, landmark, light, closest, cover, encounters: [first, second] };
 }
 export interface WeatherProfile {
   field:
@@ -145,9 +148,9 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     traffic: ['ark', 'ferry', 0x82a1ff],
     weather: { field: 'shadow', tint: 0x97beff, speed: 0.6 },
     paths: [
-      path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5, 0.48, 'moonrise', 'diamond'),
-      path('Dark orbit', 'deep', 'telescope', 0x878ddd, 0.58, 'diamond', 'convoy'),
-      path('Silver crescent', 'horizon', 'ice', 0xb2d0ff, 0.63, 'meteor', 'diamond'),
+      path('Solar eclipse', 'eclipse', 'sun', 0xffd6a5, 0.48, 'moonrise', 'diamond', [0.91, 1.2, 1.04, 0.33, 0.32]),
+      path('Dark orbit', 'deep', 'telescope', 0x878ddd, 0.58, 'diamond', 'convoy', [0.4, 0.54, 0.74, 0.21, 0.19]),
+      path('Silver crescent', 'horizon', 'ice', 0xb2d0ff, 0.63, 'meteor', 'diamond', [1.34, 2.38, 1.98, 0.75, 0.44]),
     ],
   },
   {
@@ -207,7 +210,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     paths: [
       path('Nursery clouds', 'rings', 'aurora', 0x5bffd5, 0.44, 'storm', 'crust'),
       path('Night current', 'deep', 'dust', 0xa383ff, 0.57, 'ark', 'moonrise'),
-      path('Whale song', 'horizon', 'aurora', 0x73caff, 0.64, 'diamond', 'storm'),
+      path('Cloud song', 'horizon', 'aurora', 0x73caff, 0.64, 'diamond', 'storm'),
     ],
   },
   {

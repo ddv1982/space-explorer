@@ -37,7 +37,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         z,
         sky,
         lamp,
-        Math.max(charge, rover.wonder.chime),
+        Math.max(charge, rover.wonder.chime, 1 - Math.abs(rover.x - x) / 180),
         power,
         slope,
         sail ? 0.35 + 0.65 * rover.wonder.response : 1

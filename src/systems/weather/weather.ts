@@ -66,7 +66,7 @@ export function createWeather(
   const time = [0, 0, 0, 0],
     cell = [0, f.radius, f.span, f.aspect],
     strike = [0, 0, 0, 0];
-  const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0) => {
+  const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0, signal = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
     if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
     const reach = d * (f.kind === 4 ? 0.58 : 0.505);
@@ -83,7 +83,7 @@ export function createWeather(
     if (layer.scaleX !== 2 * reach) layer.setScale(2 * reach);
     const lit = motion && detail && !speedTier && runtimePerformanceBudget.pressure < 2;
     world[1] = exposure;
-    cell[0] = f.angle;
+    cell[0] = motion ? signal : 0;
     rot[2] = Math.cos(-f.angle);
     rot[3] = Math.sin(-f.angle);
     time[0] = f.wind;

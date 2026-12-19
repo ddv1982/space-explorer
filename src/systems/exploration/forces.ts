@@ -88,7 +88,8 @@ export class LocalForces {
       case 'nursery':
         this.flow = wave * 0.64;
         this.drag = 1 - strength * 0.69;
-        this.lift = moving * strength * wave * 10;
+        // Releasing thrust lets the ray's swell carry the skimmer.
+        this.lift = moving * strength * wave * (coasting ? 24 : 10);
         break;
       case 'beacon':
         this.flow = (0.45 + weather) * wave;

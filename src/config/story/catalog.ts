@@ -1,6 +1,30 @@
 import { chapters, opening, script, voices } from './chapters.ts';
 import { recordings } from './recordings.ts';
 
+const crossing = {
+  repeatHome: 'One more pass. The convoy will wait.',
+  repeat: 'Another sweep. You can dock at any time.',
+  lamp: 'The station answers. A new light on ',
+  error: 'Unable to open the planet. Try again.',
+  explore: '   ·   Click to explore',
+  steer: 'Steer with WASD, arrows or drag',
+  kestrel: 'Kestrel   /   “We can still reach them.”',
+  clear: 'The guns have fallen silent. Explore at your own pace.',
+  escape: 'Kestrel is clear of the gate.',
+  resupply: 'Resupply complete. Returning to flight.',
+  dock: 'Docking clamps ready. Welcome aboard.',
+  sail: 'Slip between the solar sails.',
+  bonus: 'Steer through the gaps for a bonus',
+  resume: 'The passage opens again.',
+  convoy: 'Kestrel is clear. The convoy is checking in.',
+  fleet: 'Listen for the fleet or explore Solenne',
+  fold: 'An artificial sun. No motion. No transmissions.',
+  countdown: 'Uncharted region   ·   Returning in ',
+  last: 'The last transport is through.',
+  hangar: 'The hangar is open. Your crew is waiting.',
+  company: 'Steer among the returning ships',
+};
+
 const log = {
   fold: 'Space falls silent. A star is burning inside the ring.',
   school: 'A child on Lark is counting every ship that comes through.',
@@ -25,4 +49,4 @@ const log = {
 };
 
 // Vite supplies this data in the same versioned asset as the level definitions.
-export const story = { chapters, opening, script, voices, recordings, log };
+export const story = { chapters, opening, script, voices, recordings, log, crossing };

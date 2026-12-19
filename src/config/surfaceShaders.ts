@@ -64,11 +64,17 @@ void main(){
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     if(uWave.y>0.){
       float lip=exp(-depth*.085)*(.5+grain);
+      if(uWater.z==0.){
+        // Each side of the standing tide reflects a different sun.
+        float face=sin((p.x-uWave.x)*uWave.y)*uWave.z;
+        c+=mix(vec3(.18,.48,.95),vec3(1.,.34,.14),smoothstep(-30.,30.,face))*lip*.006*abs(tide);
+      }
       c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(uWater.z==0.))*lip*(.36+.006*abs(tide));
     }
     // A ribbon of lights runs between the calf and its parent.
     if(uWater.z>0. && uWave.y>0.){
       float line=depth-64.-26.*sin(p.x*.012);
+      c+=vec3(.09,.31,.52)*edge*max(0.,tide)*.009;
       float dots=pow(.5+.5*cos(.102*p.x+grain*5.),6.);
       c+=vec3(.09,.83,1.)*exp(-abs(line)*.075)*(.08+.69*dots)*smoothstep(20.,60.,uWave.z);
     }
@@ -113,6 +119,7 @@ void main(){
     }else if(uWater.z==-1.){
       float ripples=sin(p.x*.095+grain*5.+depth*.18);
       surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
+      surface+=vec3(.27,.18,.08)*ripples*edge*uWater.y;
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
@@ -121,7 +128,9 @@ void main(){
       float cut=abs(depth-10.-6.*sin(p.x*.014));
       float tread=(1.-smoothstep(.6,2.,abs(cut-4.)))*smoothstep(.25,.65,sin(p.x*.64));
       float cracks=pow(max(0.,1.-abs(grain-.43)*11.),3.);
-      surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
+      // This is the same spatial wave that lifts the tracks in LocalForces.
+      float vent=pow(max(0.,sin(p.x*(3.14159265/512.)+${surfaces.find((w) => w.event === 'embers')!.gravity.toFixed(1)})),6.);
+      surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge+vent*(.46+grain)*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
     }
     if(uOverlay>0.){gl_FragColor=vec4(surface*fade,fade);return;}
     c=mix(c,surface,fade);
@@ -258,7 +267,7 @@ void main(){
 const waterfall = `precision highp float;
 varying vec2 outTexCoord;
 uniform sampler2D uAir;
-uniform vec3 uFall; // clock, height, opacity
+uniform vec4 uFall; // clock, height, opacity, opening
 vec3 noiseAt(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
@@ -274,6 +283,8 @@ void main(){
   float band=1.-smoothstep(.10,.48,abs(drift-.5)+.1*(veil-.46));
   float froth=foam*smoothstep(.23,.71,mist.b)*(1.-smoothstep(.25,.5,abs(x-.5)));
   float a=band*(.05+.38*veil+.44*strand*strand)+.47*froth;
+  float part=(1.-smoothstep(.0,.32,abs(drift-.5)))*(1.-smoothstep(70.,310.,y));
+  a*=1.-.86*part*uFall.w;
   a=min(a,.67)*uFall.z*smoothstep(-36.,9.,y+mist.r*26.);
   vec3 water=mix(vec3(.18,.58,.78),vec3(.88,.99,1.),min(1.,.6*veil+.45*strand+froth));
   gl_FragColor=vec4(water*a,a);

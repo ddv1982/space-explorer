@@ -7,6 +7,8 @@ import { getBackgroundMotion } from '../config/motionSettings';
 import { Starfield, type StarOptics } from './parallax/Starfield';
 import { updateHazardOverlay as updateHazardOverlayRuntime } from './parallax/hazardOverlay';
 
+const { Clamp, Linear } = Phaser.Math;
+
 interface SectionAtmosphereTargets {
   atmosphereAlpha: number;
   atmosphereDrift: number;
@@ -45,9 +47,9 @@ export function resolveSectionAtmosphereTargets(
     };
   }
 
-  const progress = Phaser.Math.Clamp(sectionProgress, 0, 1);
+  const progress = Clamp(sectionProgress, 0, 1);
   const musicIntensity = section.musicIntensity ?? 0.5;
-  const tension = Phaser.Math.Clamp(section.tension ?? 0.4, 0, 1);
+  const tension = Clamp(section.tension ?? 0.4, 0, 1);
   const visualModifiers = section.visualModifiers;
   const atmosphereScale = visualModifiers?.atmosphereAlpha ?? 1;
   const driftScale = visualModifiers?.driftScale ?? 1;
@@ -57,25 +59,20 @@ export function resolveSectionAtmosphereTargets(
   const phaseBias = getSectionPhaseAtmosphereBias(section.phase);
 
   let atmosphereAlpha =
-    Phaser.Math.Clamp(0.94 + musicIntensity * 0.14 + tension * 0.08 + progress * 0.04 + phaseBias.alpha, 0.82, 1.14) *
+    Clamp(0.94 + musicIntensity * 0.14 + tension * 0.08 + progress * 0.04 + phaseBias.alpha, 0.82, 1.14) *
     atmosphereScale;
-  atmosphereAlpha = Phaser.Math.Clamp(atmosphereAlpha, 0.8, 1.18);
+  atmosphereAlpha = Clamp(atmosphereAlpha, 0.8, 1.18);
 
-  let atmosphereDrift =
-    Phaser.Math.Clamp(0.95 + musicIntensity * 0.08 + tension * 0.08 + phaseBias.drift, 0.9, 1.16) * driftScale;
-  atmosphereDrift = Phaser.Math.Clamp(atmosphereDrift, 0.88, 1.2);
+  let atmosphereDrift = Clamp(0.95 + musicIntensity * 0.08 + tension * 0.08 + phaseBias.drift, 0.9, 1.16) * driftScale;
+  atmosphereDrift = Clamp(atmosphereDrift, 0.88, 1.2);
 
-  const landmarkAlpha = Phaser.Math.Clamp((0.94 + tension * 0.12 + progress * 0.05) * landmarkScale, 0.78, 1.22);
+  const landmarkAlpha = Clamp((0.94 + tension * 0.12 + progress * 0.05) * landmarkScale, 0.78, 1.22);
 
   const hazardIntensity =
     activeHazards.length === 0
       ? 0
-      : Phaser.Math.Clamp(
-          activeHazards.reduce((sum, hazard) => sum + (hazard.intensity ?? 0.5), 0) / activeHazards.length,
-          0,
-          1.2
-        );
-  const hazardOverlayAlpha = Phaser.Math.Clamp(hazardIntensity * 0.18 * hazardResponseScale, 0, 0.22);
+      : Clamp(activeHazards.reduce((sum, hazard) => sum + (hazard.intensity ?? 0.5), 0) / activeHazards.length, 0, 1.2);
+  const hazardOverlayAlpha = Clamp(hazardIntensity * 0.18 * hazardResponseScale, 0, 0.22);
 
   return {
     atmosphereAlpha,
@@ -96,6 +93,9 @@ export class ParallaxBackground {
   private elapsed = 0;
   private currentWidth = 0;
   private currentHeight = 0;
+  private travel = 0;
+  private marginX = 0;
+  private marginY = 0;
   private atmosphereAlpha = 1;
   private targetAtmosphereAlpha = 1;
   private atmosphereDrift = 1;
@@ -136,10 +136,23 @@ export class ParallaxBackground {
     this.currentHeight = height;
     this.stars.resize(width, height, -inset);
     const span = Math.max(width, height * 1.5) * (1.08 + this.sky.pathIndex * 0.13);
+    this.marginX = span - width;
+    this.marginY = span / 1.5 - height;
+    this.dust?.setDisplaySize(span, span / 1.5);
+    // A second resize event can leave the orbital pose cached in Still.
+    this.pan(this.travel);
+  }
+
+  // Move only within the overscan already paid for by the nebula texture.
+  // The planet advances faster. Neither layer follows the player's steering.
+  pan(travel: number) {
+    this.travel = travel;
     const [u, v] = this.sky.starOffsets[0];
-    this.dust
-      ?.setPosition(this.currentWidth / 2 + (span - width) * (u - 0.5), height / 2 + (span / 1.5 - height) * (v - 0.5))
-      .setDisplaySize(span, span / 1.5);
+    const x = Linear(u, this.sky.mirrored ? 0.8 : 0.2, travel * 0.32);
+    this.dust?.setPosition(
+      this.currentWidth / 2 + this.marginX * (x - 0.5),
+      this.currentHeight / 2 + this.marginY * (Linear(v, 1, travel * 0.48) - 0.5)
+    );
   }
 
   destroy(): void {
@@ -165,6 +178,7 @@ export class ParallaxBackground {
 
   private resetRuntimeFieldState(): void {
     this.elapsed = 0;
+    this.travel = 0;
     this.currentWidth = 0;
     this.currentHeight = 0;
     this.atmosphereAlpha = 1;
@@ -190,9 +204,9 @@ export class ParallaxBackground {
 
   private updateAtmosphereState(delta: number): void {
     const alpha = getFrameDampingAlpha(0.08, delta);
-    this.atmosphereAlpha = Phaser.Math.Linear(this.atmosphereAlpha, this.targetAtmosphereAlpha, alpha);
-    this.atmosphereDrift = Phaser.Math.Linear(this.atmosphereDrift, this.targetAtmosphereDrift, alpha);
-    this.landmarkAlpha = Phaser.Math.Linear(this.landmarkAlpha, this.targetLandmarkAlpha, alpha);
+    this.atmosphereAlpha = Linear(this.atmosphereAlpha, this.targetAtmosphereAlpha, alpha);
+    this.atmosphereDrift = Linear(this.atmosphereDrift, this.targetAtmosphereDrift, alpha);
+    this.landmarkAlpha = Linear(this.landmarkAlpha, this.targetLandmarkAlpha, alpha);
   }
 
   private updateHazardOverlay(delta: number): number {

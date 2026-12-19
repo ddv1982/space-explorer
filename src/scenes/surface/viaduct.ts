@@ -130,7 +130,8 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       lifts.clear();
       for (const rail of rails) {
         const height = journey.rover.platform(rail.x);
-        lifts.lineStyle(5, 0x263646, 1);
+        // Polished piston rods catch the light as the opposite end rises.
+        lifts.lineStyle(5, 0xa57945, Math.min(1, 0.25 + height / 120));
         for (let i = 2; i < rail.points.length - 2; i += 3) {
           const pt = rail.points[i];
           const top = -pt.y - height * pt.weight;

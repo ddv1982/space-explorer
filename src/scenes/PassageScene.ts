@@ -9,6 +9,7 @@ import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
+import { story as narrative } from '@/config/story/catalog';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
@@ -39,6 +40,7 @@ export class PassageScene extends Phaser.Scene {
   create() {
     const state = getPlayerState(this.registry);
     const { level, runSeed } = state;
+    const { crossing } = narrative;
     const route = CROSSINGS[level - 1];
     // Warm the next sky during free flight. Game still requests it on a cache miss.
     const destination = crossingDestination(state);
@@ -97,7 +99,7 @@ export class PassageScene extends Phaser.Scene {
       elapsed = 0;
       fleetClock = 0;
       contacts.reset();
-      message = home ? 'One more pass. The convoy will wait.' : 'Another sweep. You can dock at any time.';
+      message = home ? crossing.repeatHome : crossing.repeat;
       messageUntil = clock + 3;
     };
     let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
@@ -171,7 +173,7 @@ export class PassageScene extends Phaser.Scene {
             state.fieldwork = current.fieldwork;
             if (newlyLit) {
               vista.relight();
-              message = 'The station answers. A new light on ' + name + '.';
+              message = crossing.lamp + name + '.';
               messageUntil = clock + 4;
               audioManager.playDiscoveryNote(7, 0.45);
             }
@@ -184,7 +186,7 @@ export class PassageScene extends Phaser.Scene {
         .catch(() => {
           visiting = false;
           view.suspend(false);
-          message = 'Unable to open the planet. Try again.';
+          message = crossing.error;
           messageUntil = clock + 4;
         });
     };
@@ -194,16 +196,13 @@ export class PassageScene extends Phaser.Scene {
       if (!event.repeat) explore(hovering);
     });
     const name = getLevelConfig(level).planetName;
-    const landingPrompt = name + '   ·   Click to explore';
+    const landingPrompt = name + crossing.explore;
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const site = vista.region(pointer.x, pointer.y);
       if (pointer.getDistance() < 9 && site !== undefined) explore(site);
     });
-    const underWay = 'Steer with WASD, arrows or drag';
-    const landing =
-      level === 10
-        ? 'Kestrel   /   “We can still reach them.”'
-        : 'The guns have fallen silent. Explore at your own pace.';
+    const underWay = crossing.steer;
+    const landing = level === 10 ? crossing.kestrel : crossing.clear;
     function discover(text: string, fold: boolean) {
       message = text;
       messageUntil = clock + 4.8;
@@ -253,13 +252,7 @@ export class PassageScene extends Phaser.Scene {
           1 - ease((t - 0.86) / 0.14)
         );
         view.say(
-          home
-            ? 'Kestrel is clear of the gate.'
-            : dailyEnd
-              ? 'Daily route complete.'
-              : next
-                ? 'Resupply complete. Returning to flight.'
-                : 'Docking clamps ready. Welcome aboard.',
+          home ? crossing.escape : dailyEnd ? 'Daily route complete.' : next ? crossing.resupply : crossing.dock,
           getLevelConfig(level).planetName
         );
         view.progress(t);
@@ -277,10 +270,7 @@ export class PassageScene extends Phaser.Scene {
           message = 'Clear passage   +250';
           messageUntil = clock + 1;
         }
-        view.say(
-          clock < messageUntil ? message : 'Slip between the solar sails.',
-          'Steer through the gaps for a bonus'
-        );
+        view.say(clock < messageUntil ? message : crossing.sail, crossing.bonus);
         view.progress(elapsed / 12);
         return;
       }
@@ -288,7 +278,7 @@ export class PassageScene extends Phaser.Scene {
         secret = Math.max(0, secret - dt / 1000);
         if (!secret) {
           view.title(route.name);
-          message = 'The passage opens again.';
+          message = crossing.resume;
           messageUntil = clock + 3;
         }
       } else if (!fleet || fleetClock >= 6.5) elapsed += dt / 1000;
@@ -309,20 +299,16 @@ export class PassageScene extends Phaser.Scene {
         .setDisplaySize(unit * 0.36, unit * 0.288);
       contacts.hide();
       view.extend(elapsed > 34);
-      let caption = home ? 'Kestrel is clear. The convoy is checking in.' : landing;
-      let prompt = home ? 'Listen for the fleet or explore Solenne' : underWay;
+      let caption = home ? crossing.convoy : landing;
+      let prompt = home ? crossing.fleet : underWay;
       let resonance = 0;
 
       if (secret > 0) {
-        caption = 'An artificial sun. No motion. No transmissions.';
-        prompt = 'Uncharted region   ·   Returning in ' + Math.ceil(secret) + ' s';
+        caption = crossing.fold;
+        prompt = crossing.countdown + Math.ceil(secret) + ' s';
         resonance = 0.7;
       } else if (elapsed > 34) {
-        caption = home
-          ? 'The last transport is through.'
-          : next || dailyEnd
-            ? 'The crossing is clear.'
-            : 'The hangar is open. Your crew is waiting.';
+        caption = home ? crossing.last : next || dailyEnd ? 'The crossing is clear.' : crossing.hangar;
         prompt = (home ? homeAction + ' in ' : 'Dock in ') + Math.ceil(FLIGHT_SECONDS - elapsed) + ' s';
       } else {
         const active = contacts.update(elapsed, dt, px, py, view, discover);
@@ -345,7 +331,7 @@ export class PassageScene extends Phaser.Scene {
         if (site !== undefined && clock - hoverSince > 0.36 && elapsed <= 34 && !resonance) prompt = landingPrompt;
       }
       if (secret || elapsed > 34) view.identify('');
-      if (fleet && fleetClock < 6.5) prompt = 'Steer among the returning ships';
+      if (fleet && fleetClock < 6.5) prompt = crossing.company;
       view.say(rollCall || (clock < messageUntil || audioManager.speech.speaking ? message : caption), prompt);
       view.progress(t);
     };

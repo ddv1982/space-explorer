@@ -63,7 +63,7 @@ uniform vec4 uSun;     // unit light vector, cloudiness
 uniform vec4 uRing;    // plane normal, incidence
 uniform vec4 uWorld;   // mirror, exposure, field type, latitude tilt
 uniform vec4 uTime;    // wind, cyclone rotation, intensity, regional emission
-uniform vec4 uCell;    // azimuth, distance, span, aspect
+uniform vec4 uCell;    // terrain swell, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
 uniform vec4 uAir;     // high-cloud colour, atmospheric shear
@@ -141,6 +141,9 @@ void main(){
      if(field!=4.)a*=edge;
      bool luminous=field>=2.;
      vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
+     // A hint of the approaching terrain travels through the weather
+     // painting. Keep the opaque limb and the playable field separate.
+     colour+=uCell.x*uTint.rgb*(.25*base.rgb+.68*glow.rgb);
      layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
    }
  }

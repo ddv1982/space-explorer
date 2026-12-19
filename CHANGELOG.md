@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [37.0.0] - 2026-12-19
+
+### The Journey Between Worlds
+
+- The planet grows ahead of you on all 42 approaches. Neighbouring moons, rings and structures pass by as the sky changes. The destination keeps its side of the sky on the way into orbit.
+- Watch for a swell in the planet’s weather before a terrain encounter. Umbral Rook keeps its familiar station shadows and Omega Spire keeps its gravitational lens.
+- Slow down under the falls on Lumen Gate. Ride a stronger wake at Mira Shoal and release thrust to feel the swell on Korra Vale. Look for hot glass above vents, polished counterweights, answering crystals and the reflections of Ilyra’s two suns.
+- Nacre’s cloud rays ride the wind on swept wings. Petal gliders carry seeds over Aurelia. The quiet crossings leave room for the sky, with the calls of migrating families picked up at receivers.
+- The road, controls, saves and optional discoveries stay familiar. Still keeps the flight background steady.
+
 ## [36.2.0] - 2026-12-19
 
 ### True Bearing

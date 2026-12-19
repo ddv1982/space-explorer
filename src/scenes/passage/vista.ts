@@ -11,10 +11,13 @@ import { type Crossing } from '@/config/crossings';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { Starfield } from '@/systems/parallax/Starfield';
 import { PARTICLE, PARTICLE_ATLAS, generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
-import { ease, projectedSize } from '@/systems/flight/passage';
+import { createRunVariation } from '@/systems/runVariation';
+import { ease, projectedSize, planetOnLeft, projectPassage } from '@/systems/flight/passage';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { FILM_KEY, filmImage } from '@/systems/flight/filmSprites';
 import { createPlanet, createSunlight } from '../shared/orbit';
+
+const { Linear } = Phaser.Math;
 
 // The original sheet also carries the ray and the other pilot in the contact scene.
 function rearKey(id: ShipHullId) {
@@ -87,26 +90,36 @@ export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
   };
 }
 
-function panorama(route: Crossing['vista'], i: number): [string, string] {
-  switch (route) {
-    case 'aurora':
-    case 'choir':
-      return [FILM_KEY, '3'];
+// Keep the aurora, reef and choir unobstructed. A transmission from
+// the surface is heard at a receiver, never illustrated with a swarm.
+function sceneryFrames(vista: Crossing['vista']): [string, string][] {
+  switch (vista) {
     case 'ice':
-      return ['transit', '3'];
+      return [['transit', '3']];
     case 'ash':
-      return ['transit', '4'];
+      return [['transit', '4']];
     case 'city':
-      return ['frontier', i % 3 === 0 ? '2' : '0'];
-    case 'reef':
-      return i % 2 ? [FILM_KEY, '3'] : ['transit', '4'];
+      return [
+        ['frontier', '2'],
+        ['frontier', '0'],
+      ];
     case 'wreck':
-      return ['frontier', '1'];
+      return [['frontier', '1']];
     case 'eclipse':
-      return ['orbital', String(i % 3)];
+      return [
+        ['orbital', '0'],
+        ['orbital', '1'],
+        ['orbital', '2'],
+      ];
     case 'fleet':
     case 'home':
-      return ['transit', i % 3 === 0 ? '0' : '1'];
+      return [
+        ['transit', '0'],
+        ['transit', '1'],
+        ['transit', '1'],
+      ];
+    default:
+      return [];
   }
 }
 
@@ -122,16 +135,21 @@ export function createVista(
   generateEffectsParticleTextures(scene);
   const motion = getBackgroundMotion() === 'glide';
   const random = createSeededRandom(`passage-${seed}-${level}`);
-  const traffic = createPanorama(scene, level, seed, -1);
+  const { sky } = createRunVariation(seed, level);
+  const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
+  const left = planetOnLeft(path, sky.mirrored);
+  const side = left ? -1 : 1;
+  const frames = sceneryFrames(route.vista);
+  const traffic = frames.length ? createPanorama(scene, level, seed, left ? 1 : -1) : undefined;
   const starfield = new Starfield(scene, route.colour, -20);
   const backdrop = scene.textures.exists('nebula-' + level) ? 'nebula-' + level : 'stellar-dust';
   const dust = scene.add.image(0, 0, backdrop).setDepth(-22).setAlpha(0.82);
   let planetX = 0,
     planetY = 0,
     radius = 0;
-  const world = createPlanet(scene, level, -16, false, undefined, seed);
-  const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, true);
-  const light = createSunlight(scene, route.colour, false);
+  const world = createPlanet(scene, level, -16, left, undefined, seed);
+  const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, !left);
+  const light = createSunlight(scene, route.colour, left);
   const halo = (depth: number, tint: number) =>
     scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
@@ -159,26 +177,23 @@ export function createVista(
       : null;
   const gates = [0, 1, 2].map(() => filmImage(scene, 4, -8));
   const fleet = ['fleet', 'home'].includes(route.vista);
-  const scenery = Array.from({ length: returning ? 0 : fleet ? 20 : 11 }, (_, i) => {
-    const [key, frame] = panorama(route.vista, i);
-    const art = key === FILM_KEY ? filmImage(scene, 3, -12) : scene.add.image(0, 0, key, frame).setDepth(-12);
-    const living = key === FILM_KEY;
-    return {
-      art,
-      living,
-      phase: (i + random()) / (fleet ? 20 : 11),
-      bend: random() * 0.2,
-      side: i % 2 ? 1 : -1,
-      spin: random() - 0.5,
-    };
-  });
+  const count = returning || !frames.length ? 0 : fleet ? 9 : 6;
+  const scenery = Array.from({ length: count }, (_, i) => ({
+    art: scene.add.image(0, 0, ...frames[i % frames.length]).setDepth(-12),
+    phase: (i + random()) / count,
+    bend: random() * 0.2,
+    side: i % 2 ? 1 : -1,
+    spin: random() - 0.5,
+  }));
   const escorts = Array.from({ length: returning ? 0 : 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
   let oldW = 0,
     oldH = 0;
+  let arrival: ReturnType<typeof projectPassage> | undefined;
   function draw(delta: number, progress: number, secret: boolean, opening: boolean, found = 0) {
     const { width: w, height: h } = scene.scale,
       unit = Math.min(w, h);
-    if (w !== oldW || h !== oldH) {
+    if (!arrival || w !== oldW || h !== oldH) {
+      arrival = projectPassage(path, 1, sky.mirrored, w, h);
       oldW = w;
       oldH = h;
       starfield.resize(w, h);
@@ -187,11 +202,15 @@ export function createVista(
     }
     const p = motion ? progress : 0.48;
     if (motion) starfield.scroll(delta * 1.8);
-    traffic(p, secret ? 0 : opening ? 0.55 : 0.78);
+    traffic?.(p, secret ? 0 : opening ? 0.55 : 0.78);
     const dawn = route.vista === 'eclipse' ? Math.sin(p * Math.PI) ** 4 : 0;
-    const d = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
-    const x = w * 0.86 + d * 0.14 - Math.max(0, w - h * 1.8) * 0.09,
-      y = h * 0.42 + d * 0.08;
+    // Start on the combat limb, then widen to reveal the next world.
+    const blend = opening ? 1 : ease(p * 4);
+    const size = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
+    const offset = w * 0.36 + size * 0.14 - Math.max(0, w - h * 1.8) * 0.09;
+    const d = Linear(arrival.diameter, size, blend);
+    const x = Linear(arrival.x, w / 2 + side * offset, blend);
+    const y = Linear(arrival.y, h * 0.42 + size * 0.08, blend);
     dust.setTint(secret ? 0xa881ff : 0xffffff);
     planetX = x;
     planetY = y;
@@ -203,14 +222,14 @@ export function createVista(
       const a = 2.7 + 0.13 * i;
       const size = d * (0.024 + 0.016 * Math.sin(i * 37 + p * 17));
       lamp
-        .setPosition(x + Math.cos(a) * radius * 0.84, y + Math.sin(a) * radius * 0.83)
+        .setPosition(x + side * Math.cos(a) * radius * 0.84, y + Math.sin(a) * radius * 0.83)
         .setDisplaySize(size, size * 0.85)
         .setAlpha(0.86);
     });
     world?.(x, y, d, SECTOR_PATHS[level - 1].crossing, secret ? 0 : 1 - 0.54 * dawn);
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
     next?.(
-      w * 0.135,
+      w * (left ? 0.865 : 0.135),
       h * 0.29,
       unit * (0.23 + 0.43 * ease(p)),
       0xd8e6ff,
@@ -219,28 +238,28 @@ export function createVista(
     );
     light.update(x, y, d, secret ? 0 : 0.72, dawn);
     limb
-      .setPosition(w * 0.62, h * 0.44)
+      .setPosition(w * (left ? 0.38 : 0.62), h * 0.44)
       .setDisplaySize(w * 1.45, unit * 0.68)
       .setAlpha(secret ? 0 : 0.17);
     aurora
       ?.setVisible(!secret && (level === 1 || level === 7 || level === 13))
-      .setPosition(w * 0.64, h * 0.39)
+      .setPosition(w * (left ? 0.36 : 0.64), h * 0.39)
       .setDisplaySize(unit * 1.16, unit * 0.44)
-      .setAngle(-13)
+      .setAngle(-13 * side)
       .setTint(route.colour)
       .setAlpha(0.78);
     plane
       ?.setVisible(!secret && [2, 4, 7, 9, 11, 12].includes(level))
       .setPosition(w * 0.5, h * (0.58 + 0.21 * p))
       .setDisplaySize(w * 1.6, unit * 0.35)
-      .setRotation(-0.13)
+      .setRotation(-0.13 * side)
       .setTint(route.colour)
       .setAlpha(0.5);
     fires
       ?.setVisible(!secret)
-      .setPosition(x - d * 0.4, y - d * 0.34)
+      .setPosition(x - side * d * 0.4, y - d * 0.34)
       .setDisplaySize(d * 0.65, d * 0.43)
-      .setRotation(-0.82)
+      .setRotation(-0.82 * side)
       .setAlpha(0.72);
     star
       .setVisible(secret)
@@ -268,18 +287,18 @@ export function createVista(
         .setAlpha(0.82 * ease(t * 5) * ease((1 - t) * 5))
         .setTint(secret ? 0xbc96ff : 0x958176);
     }
-    for (const { art, phase, bend, side, spin, living } of scenery) {
+    for (const { art, phase, bend, side, spin } of scenery) {
       art.setVisible(!opening && !secret);
       if (!art.visible) continue;
       const t = (phase + p * (fleet ? 0.42 : 1.1)) % 1;
       const z = projectedSize(0.16, 1, t);
-      const width = Math.min(art.frame.cutWidth, unit * z * (living ? 0.68 : fleet ? 0.26 : 0.52));
+      const width = Math.min(art.frame.cutWidth, unit * z * (fleet ? 0.2 : 0.36));
       art
         .setPosition(w * (0.5 + side * (0.06 + 1.12 * z * (bend + 0.44))), h * (0.33 + z * (0.6 + spin * 0.6)))
         .setDisplaySize(width, (width * art.height) / art.width)
-        .setAlpha(ease(t * 7) * ease((1 - t) * 7) * (0.48 + 0.48 * t))
-        .setRotation(living ? side * 0.36 + 0.14 * Math.sin(t * 12) : fleet ? spin * 0.21 : spin * (2 + t))
-        .setTint(living ? 0xe1ecff : 0x9eaec7);
+        .setAlpha(ease(t * 7) * ease((1 - t) * 7) * (0.35 + 0.42 * t))
+        .setRotation(fleet ? spin * 0.21 : spin * (2 + t))
+        .setTint(0x9eaec7);
     }
     const company = surveysFound(found);
     escorts.forEach((ship, i) =>
@@ -305,7 +324,7 @@ export function createVista(
       if (
         f &&
         Math.hypot(
-          (x - planetX) / radius + f.radius * Math.cos(f.angle),
+          (side * (x - planetX)) / radius + f.radius * Math.cos(f.angle),
           (y - planetY) / radius + f.radius * Math.sin(f.angle)
         ) < f.span
       )

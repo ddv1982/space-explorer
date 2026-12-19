@@ -52,7 +52,7 @@ export class WonderMotion {
         this.phase += speed * h * 0.006 * (1 - this.response);
         this.wave[0] = x + Math.sin(this.phase) * 285 * (1 - this.response);
         this.wave[1] = 0.007;
-        this.wave[2] = strength * (20 * Math.min(1, pace * 2) + 48 * this.response);
+        this.wave[2] = strength * (26 * Math.min(1, pace * 2) + 42 * this.response);
         break;
       case 'suns':
         // Equal waves travelling in opposite directions form a standing
@@ -85,7 +85,11 @@ export class WonderMotion {
         break;
       case 'nursery':
       case 'migration':
-        target = coast || brake ? 1 : 0;
+        // Draw a faint wake under thrust before the young turn to follow.
+        target = coast || brake ? 1 : pace * 0.3;
+        break;
+      case 'dawn':
+        target = Math.min(1, 0.36 * pace + Math.max(0, altitude) / 96);
         break;
       case 'garden':
         target = Math.max(0, Math.min(1, (altitude + 28) / 95));

@@ -4,13 +4,19 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v36.2.0](https://img.shields.io/badge/game-v36.2.0-38bdb7)](package.json)
+[![Space Explorer v37.0.0](https://img.shields.io/badge/game-v37.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
 [![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net/)
 
 Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phone. Fight through 14 sectors, rescue stranded ships and follow the signal home. Between battles, take your ship down to the surface or dock and head straight back into the fight.
+
+## The Journey Between Worlds
+
+Watch the planet ahead as you fly. On Lumen Gate the aurora brightens before a shield belt passes through your lane. Fly through the bright belt to recharge. Near Mira Shoal, look for ice that can shelter you from fire. At Umbral Rook, slip into the shadow cast by a station to break radar contact.
+
+Each sector has three possible approaches. The same planet stays on your side of the screen as you enter orbit. You can head straight for the dock or land and take your time. Try easing off the throttle under the falls, riding the swell beside a calf, or climbing into Solenne’s dawn. The landscape responds even if you leave the Journal closed.
 
 ## Your first flight
 
@@ -235,7 +241,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
 | ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Bombs hitting the rock walls over Umbral Rook](docs/screenshots/umbral-rook.webp) |
 | ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
-| ![A pod crossing the approach to Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
+| ![Entering the rings above Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
 
 </details>
 
@@ -251,7 +257,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 
 [Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
-[Cloud calves on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
+[Cloud rays on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
 
 </details>
 
