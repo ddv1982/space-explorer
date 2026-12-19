@@ -24,6 +24,27 @@ function createIceRings(scene: Phaser.Scene, profile: PlanetIntermissionProfile,
   );
 }
 
+/** These sprites already share a material. Keep placement and opacity together
+ * so that a hidden pass can be restored directly at any distance. */
+export function expose(
+  image: Phaser.GameObjects.Image | null,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  alpha: number
+) {
+  return image?.setPosition(x, y).setDisplaySize(width, height).setAlpha(alpha);
+}
+
+export function glint(scene: Phaser.Scene, depth: number, colour: number, frame: string = PARTICLE.glow) {
+  return scene.add
+    .image(0, 0, PARTICLE_ATLAS, frame)
+    .setDepth(depth)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setTint(colour);
+}
+
 /** Orient the whole system together so shadows, visible ice and sun all agree. */
 export function createPlanet(
   scene: Phaser.Scene,
@@ -83,10 +104,9 @@ export function createPlanet(
   return Object.assign(place, { advance, forecast: weather?.forecast, cue: weather?.cue });
 }
 
-export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, combat = false) {
+export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, escape = 0) {
   generateEffectsParticleTextures(scene);
-  const image = (key: string, depth: number, frame?: string) => scene.add.image(0, 0, key, frame).setDepth(depth);
-  const halo = image(PARTICLE_ATLAS, -18.9, PARTICLE.glow).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
+  const halo = glint(scene, -18.9, accent);
   // Grazing sunlight scatters along the lit limb. Keep the unlit half of the sky black.
   const scatterKey = withCanvasTexture(scene, 'limb-scatter', 768, 768, (ctx, size) => {
     const c = size / 2;
@@ -110,9 +130,13 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, size, size);
   });
-  const scatter = image(scatterKey, -18.31).setTint(accent).setBlendMode(Phaser.BlendModes.ADD);
-  const dawn = image(PARTICLE_ATLAS, -18.3, PARTICLE.flare).setBlendMode(Phaser.BlendModes.ADD);
-  const arc = image(PARTICLE_ATLAS, -18.3, PARTICLE.glow).setTint(0xffbb78).setBlendMode(Phaser.BlendModes.ADD);
+  const scatter = scene.add
+    .image(0, 0, scatterKey)
+    .setDepth(-18.31)
+    .setTint(accent)
+    .setBlendMode(Phaser.BlendModes.ADD);
+  const dawn = glint(scene, -18.3, 0xffffff, PARTICLE.flare);
+  const arc = glint(scene, -18.3, 0xffbb78);
   scatter.setFlipX(flip);
   const sun = { x: 0, y: 0, colour: accent, strength: 1, radius: 1 };
   const update = (x: number, y: number, d: number, brightness: number, eclipse = 0) => {
@@ -123,26 +147,14 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
     // Keep a bright limb at the edges but roll off the flare stack in the flight lane.
     const { height } = scene.scale;
     const width = combatWidth(scene.scale);
-    const glare = combat ? 1 - 0.54 * ease(Math.min(sx, width - sx) / (width * 0.26)) * ease(sy / (height * 0.25)) : 1;
+    const glare = escape ? 1 - 0.54 * ease(Math.min(sx, width - sx) / (width * 0.26)) * ease(sy / (height * 0.25)) : 1;
     brightness *= glare;
-    halo
-      .setPosition(x, y)
-      .setDisplaySize(d * 1.65, d * 1.65)
-      .setAlpha(brightness * 0.72);
-    scatter
-      .setPosition(x, y)
-      .setDisplaySize(d * 1.13, d * 1.13)
-      .setAlpha(brightness);
-    const flare = brightness * (1 - eclipse);
+    expose(halo, x, y, d * 1.65, d * 1.65, brightness * 0.72);
+    expose(scatter, x, y, d * 1.13, d * 1.13, brightness);
+    const flare = brightness * (1 - eclipse) * (escape || 1);
     const disc = Math.min(d, scene.scale.width * 0.86, scene.scale.height * 0.95);
-    dawn
-      .setPosition(sx, sy)
-      .setDisplaySize(disc * 0.67, disc * 0.11)
-      .setAlpha(flare);
-    arc
-      .setPosition(sx, sy)
-      .setDisplaySize(disc * 0.24, disc * 0.24)
-      .setAlpha(flare * 0.62);
+    expose(dawn, sx, sy, disc * 0.67 * (escape || 1), disc * 0.11, flare);
+    expose(arc, sx, sy, disc * 0.24, disc * 0.24, flare * 0.62);
     return glare;
   };
   return { sun, update };

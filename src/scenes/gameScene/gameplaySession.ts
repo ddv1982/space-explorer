@@ -285,7 +285,9 @@ export function createGameplaySession(scene: Phaser.Scene) {
       scene.time.delayedCall(1220, complete);
     },
     startScene: (key) =>
-      key === 'GameOver' ? endRun(scene, key) : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed }),
+      key === 'GameOver'
+        ? endRun(scene, key)
+        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff() }),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
   const persistHelperWingState = () =>

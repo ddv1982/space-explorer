@@ -1,3 +1,4 @@
+import type { SkyHandoff } from '@/systems/flight/farSky';
 import { endRun } from './shared/endRun';
 import { flags } from '@/config/discoveries';
 import { returnFleet } from './passage/returnFleet';
@@ -37,7 +38,7 @@ export class PassageScene extends Phaser.Scene {
     queuePlanetPortrait(this, crossingDestination(state).planet);
   }
 
-  create({ elapsed: weatherTime }: { elapsed?: number } = {}) {
+  create({ elapsed: weatherTime, sky: handoff }: { elapsed?: number; sky?: SkyHandoff } = {}) {
     const state = getPlayerState(this.registry);
     const { level, runSeed } = state;
     const { crossing } = narrative;
@@ -55,7 +56,7 @@ export class PassageScene extends Phaser.Scene {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
-    const vista = createVista(this, level, route, runSeed, destination.planet, home, weatherTime);
+    const vista = createVista(this, level, route, runSeed, destination.planet, home, weatherTime, handoff);
     const fleet = home ? returnFleet(this, state, vista.motion) : undefined;
     if ((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) vista.relight();
     const pilot = createPilot(this);
@@ -213,6 +214,9 @@ export class PassageScene extends Phaser.Scene {
       audioManager.playDiscoveryNote(7, 0.13, 0.11, 'triangle');
       view.title('The Silent Expanse');
     }
+    // The railway answers twice after the flight log. Drive this from
+    // crossing time so docking, pausing and skipping leave no queued tone.
+    let answer = 0;
     const step = (_time: number, delta: number) => {
       if (stopped || done || visiting) return;
       const dt = Math.min(100, delta);
@@ -285,6 +289,10 @@ export class PassageScene extends Phaser.Scene {
       if (elapsed >= FLIGHT_SECONDS) {
         dock();
         return;
+      }
+      if (level === 6 && answer < 2 && elapsed >= 0.45 + answer * 1.28) {
+        if (!audioManager.speech.speaking) audioManager.playDiscoveryNote(answer ? -2 : -9, answer ? 0.23 : 0.35);
+        answer++;
       }
       const t = elapsed / FLIGHT_SECONDS;
       const py = pilot.y * h;
