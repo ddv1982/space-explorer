@@ -36,7 +36,7 @@ export function render({
   const c = tile.getContext('2d')!;
   c.scale(4, 4);
   const [dark, mid, rim, pale, glint] = coats[id];
-  const sea = ['migration', 'garden', 'leviathan', 'nursery', 'suns'].includes(id);
+  const sea = ['leviathan', 'nursery', 'suns'].includes(id);
   const moth = id === 'choir',
     owl = id === 'windows',
     metal = id === 'clock';
@@ -96,7 +96,7 @@ export function render({
     const count = metal ? 7 : owl ? 14 : id === 'sails' ? 5 : 10;
     for (let i = 0; i < count; i++) {
       const u = i / (count - 1);
-      const long = id === 'dawn' || id === 'shoal' || id === 'gravity';
+      const long = id === 'garden' || id === 'dawn' || id === 'shoal' || id === 'gravity';
       const span = spread * (1 - 0.94 * u ** 1.45);
       const x = dx * (1 - u) - (long ? 62 + 35 * u : 33 + 58 * u) + (near ? 1 : -1) * tip.z * 0.19;
       const y = dy * span - 10 * wrist * span + (near ? 7 : -6) * u;
@@ -134,12 +134,12 @@ export function render({
     const wave = sin(t - 0.5);
     if (!moth)
       for (const side of [-1, 1]) {
-        const length = id === 'gravity' || id === 'dawn' ? 97 : owl ? 38 : metal ? 60 : 76;
+        const length = id === 'gravity' || id === 'dawn' || id === 'garden' ? 97 : owl ? 38 : metal ? 60 : 76;
         c.save();
         c.translate(109, 82);
         c.scale(length / 82, side);
         for (let i = 0; i < (owl ? 5 : 3); i++) {
-          const end = (owl ? 23 : id === 'shoal' ? 32 : 18) - i * 6 + wave * 7;
+          const end = (owl ? 23 : id === 'garden' ? 37 : id === 'shoal' ? 32 : 18) - i * 6 + wave * 7;
           shape(
             'M6 -3 Q-37 ' + end * 0.1 + ' -91 ' + end + ' Q-45 ' + (end + 2) + ' 9 2Z',
             wash(-88, 0, 91, 0, pale, rim, mid, dark)
@@ -189,22 +189,62 @@ export function render({
     }
     wing(t, true);
   }
+  // Nacre's cloud rays ride rising air. Long, swept wings flex at the
+  // wrist and two narrow streamers trail the turn, without a swimming tail.
+  function glider(t: number) {
+    for (const side of [-1, 1]) {
+      const end = 81 + side * 13 + 6 * sin(t - 1);
+      shape(
+        `M130 80 Q95 70 53 ${end} Q29 ${end + 4} 9 ${end - 6} Q46 ${end + 12} 83 ${end - 1} L136 87Z`,
+        wash(10, 80, 113, 0, pale, rim, mid, dark)
+      );
+    }
+    function sail(near: boolean) {
+      // The far wing is foreshortened. Both wrists rise together.
+      const offset = near ? 1 : -1;
+      const tip = offset * 37 - 31 * cos(t - 0.65);
+      const elbow = offset * 28 - 21 * cos(t);
+      const x = near ? -119 : -76;
+      c.save();
+      c.translate(173, 80);
+      shape(
+        `M30 0 Q-3 ${elbow * 1.6} ${x} ${tip} C${x + 48} ${tip * 0.9} -74 ${elbow * 0.45} -97 0 Q-33 ${-5 * offset} 30 0`,
+        wash(0, 0, x, tip, dark, near ? mid : dark, mid, rim, pale)
+      );
+      shape(`M30 0 Q-3 ${elbow * 1.6} ${x} ${tip} Q-10 ${elbow * 1.35} 30 0`, pale);
+      for (let j = 1; j <= 6; j++) {
+        const u = j / 7;
+        const y = 2 * (1 - u) * u * elbow * 1.6 + u * u * tip;
+        const dx = 30 * (1 - u) ** 2 - 6 * u * (1 - u) + u * u * x;
+        shape(`M${dx} ${y} Q${dx - 4} ${y * 0.6} -84 0 Q${dx - 7} ${y * 0.62} ${dx} ${y}`, rim + '8c');
+        oval(dx - 2, y * 0.77, 2, 1.1, glint);
+      }
+      c.restore();
+    }
+    sail(false);
+    shape(
+      'M64 82 C115 80 157 55 206 70 L237 78 Q213 79 207 84 Q178 101 132 87Z',
+      wash(0, 64, 0, 29, pale, rim, mid, dark, pale)
+    );
+    shape('M130 78 Q174 67 204 76 L238 66 Q207 82 192 81Z', wash(132, 70, 102, 0, mid, rim, pale));
+    sail(true);
+    fire(204, 78, 2.1);
+  }
   function marine(t: number) {
     const ray = id === 'nursery' || id === 'suns',
-      flower = id === 'garden',
       ice = id === 'leviathan';
     const flex = sin(t - 0.6) * 12;
     const fin = (near: boolean) => {
       c.save();
       c.translate(155, 80);
       c.rotate((near ? -1 : 1) * (0.2 + 0.42 * cos(t)));
-      c.scale(ray ? 1.27 : flower ? 1.4 : ice ? 0.93 : 1.55, near ? -1 : 1);
+      c.scale(ray ? 1.27 : 0.93, near ? -1 : 1);
       const wave = sin(t - 0.8) * 11;
       if (ray) shape('M41 0 Q15 -41 -76 -44 Q-23 -16 -81 -7 L-29 7Z', wash(0, 0, 0, -49, dark, mid, rim, pale));
-      const n = flower ? 7 : ice ? 4 : ray ? 3 : 1;
+      const n = ice ? 4 : 3;
       for (let i = 0; i < n; i++) {
-        const d = wave - 29 + i * (flower ? 4 : 6);
-        const x = flower ? -39 - i * 5 : -43 - i * 6;
+        const d = wave - 29 + i * 6;
+        const x = -43 - i * 6;
         shape(
           'M' + (16 - i * 6) + ' 0 Q-10 ' + d + ' ' + x + ' ' + d + ' Q-38 7 -8 7Z',
           wash(0, 0, x, d, dark, mid, rim, pale)
@@ -226,7 +266,7 @@ export function render({
         c.restore();
       }
     c.restore();
-    if (ice || flower)
+    if (ice)
       for (let i = 0; i < 8; i++) {
         const x = 89 + i * 11;
         shape(
@@ -241,13 +281,7 @@ export function render({
             ' Q122 78 149 64 Q184 53 219 76 L236 67 L224 83 L235 91 Q216 84 186 96 Q140 96 43 ' +
             (86 + flex) +
             'Z'
-        : id === 'migration'
-          ? 'M45 ' +
-            (82 + flex) +
-            ' C110 88 117 44 177 46 Q232 44 236 76 Q241 90 223 97 Q215 123 161 113 Q128 100 104 94 L45 ' +
-            (86 + flex) +
-            'Z'
-          : 'M47 ' +
+        : 'M47 ' +
             (82 + flex) +
             ' C104 ' +
             (83 + flex) +
@@ -284,7 +318,8 @@ export function render({
     c.translate(128, 80 + sin(t) * 1.6);
     c.scale(0.95, sea ? 0.79 : 0.76);
     c.translate(-128, -80);
-    if (sea) marine(t);
+    if (id === 'migration') glider(t);
+    else if (sea) marine(t);
     else bird(t);
     c.restore();
     atlas.drawImage(tile, (frame % 4) * w, Math.floor(frame / 4) * h, w, h);

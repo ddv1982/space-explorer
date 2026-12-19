@@ -1,7 +1,7 @@
 import { Clamp } from './math';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
-import { filmImage } from '@/systems/flight/filmSprites';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { Companion } from '@/systems/exploration/companion';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { offsetTo } from '@/systems/exploration/survey';
@@ -16,7 +16,7 @@ export function creature(scene: Phaser.Scene, depth: number) {
   return (
     scene.textures.exists('surface-species')
       ? scene.add.image(0, 0, 'surface-species', 0).setDepth(depth)
-      : filmImage(scene, 3, depth)
+      : scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.spark).setDepth(depth)
   ).setVisible(false);
 }
 
@@ -83,7 +83,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     if (!active && !guide && !visible) return;
     visible = false;
 
-    const count = home ? 1 : escort && (ice || tern || swallow) ? 2 : light.detail ? creatures.length : 3;
+    const count = home ? 1 : escort && (large || tern || swallow) ? 2 : light.detail ? creatures.length : 3;
     const centre = (x - left) * z;
     const span = Math.min(scene.scale.height, scene.scale.width);
     const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
@@ -106,7 +106,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         guiding || fading
           ? 92 * z
           : escort && large && lead
-            ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.5))
+            ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.23))
             : escort && ice
               ? span * 0.19
               : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
@@ -151,7 +151,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       if (escort && !guiding && !home) {
         if (ice || nursery) offset += motion.bank * slip * (nursery && i === 1 ? 258 : lead ? 132 : 80) * branch;
         if (world.event === 'migration') {
-          offset += motion.bank * branch * (lead ? 204 : 60);
+          offset += motion.bank * branch * (lead ? 142 : 60);
           height += branch * (slip * lane * 39 - (lead ? 58 : 0));
           angle += facing * rover.tilt * 54;
         }

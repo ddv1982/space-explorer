@@ -279,3 +279,18 @@ On an Apple M4 on AC power, I ran the packaged game at 1280 × 720 on Auto in Ch
 Across these twelve drives, no animation timestamp gap exceeded 16.8 ms and no shaders compiled during driving. The longest main-thread callback interval was 32.8 ms on Mira Shoal on the baseline and 28.2 ms on Omega Spire on the candidate. The latter was 8.45 seconds into an untracked drive and did not recur at that point in the two earlier candidate runs. These short measurements cannot attribute an isolated delay to a single cause or establish physical presentation latency.
 
 The HUD keeps the existing 80 ms update interval. Its two caption nodes are created once. The optional landing bundle shares Phaser’s existing math functions and loads the sight instructions with the field guide. It uses 145.80 KiB raw and 63.53 KiB gzip, under the existing 146 and 64 KiB limits.
+
+## The Journey Between Worlds · v37
+
+The larger horizon uses the existing planet, light, rings and weather. It fills more pixels even though the number of layers stays the same. The nebula moves inside its existing texture margins. The two revised flight species are baked into the usual 12 frames. All wildlife sheets together take 670.28 KiB, down from 685.30 KiB. No new shader program or save format.
+
+For a short fill-rate check I held the Lumen Gate background at 92% of Atmospheric sunrise during the opening patrol, with autofire and seed 3. Each desktop Chromium window on the M4 sampled 1,202 rendered frames over 20 seconds using Auto. The smaller viewport emulates portrait framing. GPU timing was unavailable.
+
+| Logical viewport | Mean frame interval | p95 / p99 | Longest | Peak draws | Mid-play shader compiles |
+|---|---:|---:|---:|---:|---:|
+| 1280 × 720 | 16.66 ms | 17.7 / 18.4 ms | 21.6 ms | 21 | 0 |
+| 390 × 844 | 16.67 ms | 17.6 / 18.3 ms | 20.6 ms | 22 | 0 |
+
+These samples cover the large planet during play. They do not measure display latency, battery use, thermal limits or a late boss fight. The regular render checks still exercise sectors 5 and 9 with the 38-draw ceiling. After warmup, eight alternating Nacre and Aurelia visits returned to 33 textures, 2 framebuffers, 12 buffers, 2 renderbuffers and a single canvas in the Atlas.
+
+The packaged game uses 2,058.41 KiB of JavaScript including Phaser. The optional landing bundle uses 145.79 KiB raw and 63.49 KiB gzip. All limits are unchanged.

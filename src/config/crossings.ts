@@ -16,7 +16,7 @@ export const CROSSINGS: readonly Crossing[] = [
     colour: 0x5dffe1,
     signal: 'Survey launch',
     echo: 'Tomorrow’s weather. The forecast is signed with ECHO’s serial number.',
-    sight: 'Migrant pod',
+    sight: 'Migration signal',
     encounter: 'The rays follow our engine note.',
   },
   {
@@ -52,7 +52,7 @@ export const CROSSINGS: readonly Crossing[] = [
     colour: 0x72ffdb,
     signal: 'Crystalline ark',
     echo: 'The crystal holds an image of a living pilot.',
-    sight: 'Reef nursery',
+    sight: 'Nursery relay',
     encounter: 'Young rays are learning the long route home.',
   },
   {
@@ -70,7 +70,7 @@ export const CROSSINGS: readonly Crossing[] = [
     colour: 0xc2a0ff,
     signal: 'Choir relay',
     echo: 'That harmony is a map of the eclipse.',
-    sight: 'Matriarch',
+    sight: 'The matriarch’s call',
     encounter: 'The oldest ray answers with our own call sign.',
   },
   {
@@ -115,7 +115,7 @@ export const CROSSINGS: readonly Crossing[] = [
     colour: 0x96edff,
     signal: 'Broken shell',
     echo: 'Still warm. Something has just hatched.',
-    sight: 'Newborn ray',
+    sight: 'First song',
     encounter: 'It sings the first two notes. ECHO takes the third.',
   },
   {

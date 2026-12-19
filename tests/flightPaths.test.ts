@@ -124,3 +124,37 @@ test('both companion shots start in bounds when hugging either edge', () => {
     }
   }
 });
+
+test('every destination grows and its centre stays in the upper three quarters at arrival', () => {
+  const reach = (pose: ReturnType<typeof projectPassage>, width: number) =>
+    pose.diameter / 2 - Math.abs(pose.x - width / 2);
+  for (const { paths } of SECTOR_PATHS)
+    for (const path of paths)
+      for (const [w, h] of [
+        [390, 844],
+        [844, 390],
+        [1280, 720],
+        [3440, 1440],
+      ]) {
+        const first = projectPassage(path, 0, false, w, h);
+        const last = projectPassage(path, 1, false, w, h);
+        expect(last.diameter, path.name).toBeGreaterThan(first.diameter);
+        expect(last.y, path.name).toBeLessThan(h * 0.75);
+        expect(reach(last, w), path.name).toBeGreaterThan(reach(first, w));
+      }
+});
+
+test('Umbral Rook keeps the station shadow at the third pass on all three approaches', () => {
+  // At 55% of travel the transponder is crossing the lane. Its off-radar
+  // zone is cast away from this sun position, measured before the reframe.
+  const suns = [
+    [827.11, 155.65],
+    [925.12, 132.89],
+    [898.49, 307.91],
+  ];
+  for (const [i, path] of SECTOR_PATHS[7].paths.entries()) {
+    const { x, y, diameter } = projectPassage(path, 0.55, false, 1280, 720);
+    expect(x - diameter * 0.432, path.name).toBeCloseTo(suns[i][0], 1);
+    expect(y - diameter * 0.25, path.name).toBeCloseTo(suns[i][1], 1);
+  }
+});

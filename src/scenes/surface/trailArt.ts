@@ -24,7 +24,7 @@ function curtains(scene: Phaser.Scene, journey: Journey) {
         ['surface-air']
       )
       .setDepth(8.5);
-    return { x, floor, water, fall: [0, 1, 0] };
+    return { x, floor, water, fall: [0, 1, 0, 0] };
   });
   return (left: number, base: number, z: number, sky: Light, power: number) => {
     for (const { x, floor, water, fall } of sheets) {
@@ -36,6 +36,8 @@ function curtains(scene: Phaser.Scene, journey: Journey) {
       fall[0] = sky.time;
       fall[1] = h / z;
       fall[2] = power;
+      // The spray closes behind a passing vehicle. Slowing opens a wider view.
+      fall[3] = Math.max(0, 1 - Math.abs(journey.rover.x - x) / 280) * (1 - journey.rover.wonder.response);
       water
         .setUniform('uFall', fall)
         .setPosition(visible ? px : 1, visible ? h / 2 : 1)

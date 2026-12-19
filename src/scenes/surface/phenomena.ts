@@ -22,7 +22,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
     size: 3 + random() ** 3 * 16,
   }));
   const rays =
-    event === 'migration' ? 8 : event === 'leviathan' ? 2 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
+    event === 'migration' ? 5 : event === 'leviathan' ? 2 : event === 'nursery' ? 6 : event === 'shoal' ? 14 : 0;
   const count = rays || (skyCounts[event] ?? 42);
   const lights = Array.from({ length: count }, (_, i) => {
     const image = rays
@@ -105,7 +105,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         case 'nursery':
         case 'shoal': {
           const large = event === 'migration';
-          size = span * (large ? (i > 1 ? 0.07 + 0.12 * a : i ? 0.23 : 0.68) : event === 'shoal' ? 0.067 : 0.18);
+          size = span * (large ? (i > 1 ? 0.05 + 0.065 * a : i ? 0.14 : 0.28) : event === 'shoal' ? 0.067 : 0.18);
           if (large) size = Math.min(world.speciesFrame.frameWidth, size);
           x = w * (1.3 - 1.6 * t + (large ? (i > 1 ? a * 0.48 - 0.24 : i * 0.14) : offset * 0.32));
           y =

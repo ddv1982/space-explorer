@@ -47,8 +47,8 @@ export function createPlanet(
     cy = 0,
     diameter = 0,
     opacity = 0;
-  const advance = (dt: number, exposure = opacity * 0.82, storm = 0) =>
-    weather?.(cx, cy, diameter, dt, exposure, storm) ?? 0;
+  const advance = (dt: number, exposure = opacity * 0.82, storm = 0, signal = 0) =>
+    weather?.(cx, cy, diameter, dt, exposure, storm, signal) ?? 0;
   const place = (x: number, y: number, d: number, tint: number, alpha = 1, delta?: number) => {
     cx = x;
     cy = y;
@@ -71,12 +71,14 @@ export function createPlanet(
       .setDisplaySize(close ? d * 0.5 : d, d)
       .setTint(tint)
       .setAlpha(alpha);
+    // Let the foreground ring recede before it crosses the portrait firing lane.
+    const ice = track === 'horizon' ? 1 - 0.62 * ease(d / scene.scale.width - 1) : 1;
     for (const ring of rings)
       ring
         .setPosition(x, y)
         .setScale((d * RING.span) / (2 * ring.width))
         .setTint(tint)
-        .setAlpha(0.82 * alpha);
+        .setAlpha(0.82 * alpha * ice);
   };
   return Object.assign(place, { advance, forecast: weather?.forecast });
 }

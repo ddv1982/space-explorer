@@ -24,14 +24,26 @@ export function projectPassage(path: FlightPath, progress: number, mirrored: boo
   const approach = ease(p / path.closest),
     departure = ease((p - path.closest) / (1 - path.closest));
   const span = Math.min(width, height);
-  const [start, near, end] = track.sizes;
-  const diameter =
-    span * (p < path.closest ? projectedSize(start, near, approach) : projectedSize(near, end, departure));
+  const travel = ease(p);
+  const portrait = path.track === 'horizon' ? ease((1.45 - width / height) / 0.8) : 0;
+  const [start, end] = track.sizes;
+  const maxInset = Math.min(width * 0.46, span * track.inset);
+  let diameter = span * projectedSize(start, end, travel);
+  let inset = maxInset * (1 - (1 - track.entry + portrait * 0.1) * (1 - travel));
+  let y = height * (track.y + track.travel * travel - portrait * (0.22 - 0.05 * travel));
+  // Even switching from Still (0.49) to Glide at launch cannot pass 0.82
+  // before the last cover window ends at 61 of 97 travel seconds.
+  if (path.cover) {
+    const [far, near, exit, top, dy] = path.cover;
+    const hold = 1 - ease((p - 0.82) / 0.18);
+    const size = p < path.closest ? projectedSize(far, near, approach) : projectedSize(near, exit, departure);
+    diameter = hold * span * size + (1 - hold) * diameter;
+    inset = hold * maxInset * (0.88 + 0.12 * approach) + (1 - hold) * inset;
+    y = hold * height * (top + dy * travel) + (1 - hold) * y;
+  }
   const left = planetOnLeft(path, mirrored);
   const side = left ? -1 : 1;
-  const inset = Math.min(width * 0.46, span * track.inset) * (0.88 + 0.12 * approach);
   const x = (left ? 0 : width) + side * (diameter * 0.5 - inset);
-  const y = height * (track.y + track.travel * ease(p));
   const eclipse = path.track === 'eclipse' ? ease(p / 0.4) * (1 - ease((p - 0.55) / 0.4)) : 0;
   const shade = path.track === 'rings' ? Math.sin(p * Math.PI * 3) ** 4 * 0.38 : 0;
   const strength = (0.76 + 0.34 * approach - 0.21 * departure) * (1 - 0.82 * eclipse) * (1 - shade);

@@ -2,8 +2,6 @@ import { SmoothStep, Wrap } from './math';
 import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { animateWing, creature } from './wildlife';
-import { trails } from '@/config/trails';
 import type { Light } from './light';
 
 // A single small pool per visit. Near actors use camera space so they can
@@ -12,16 +10,21 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
   const { event, colour } = world;
   const garden = event === 'garden';
   const bloom = event === 'nursery' || garden || event === 'shoal';
-  const drifting = event === 'migration';
-  // Mira's guide, encounter and escort already share the water. Leave a quiet gap between them.
-  if (event === 'leviathan' || event === 'clock' || event === 'sails' || event === 'windows' || event === 'dawn')
+  // On Mira and Nacre the family encounters and guides already fill the scene.
+  if (
+    event === 'migration' ||
+    event === 'leviathan' ||
+    event === 'clock' ||
+    event === 'sails' ||
+    event === 'windows' ||
+    event === 'dawn'
+  )
     return;
   const stone = event === 'gravity';
   const ash = event === 'embers';
   const dust = event === 'beacon';
-  const count = drifting ? 3 : stone || ash ? 10 : 24;
+  const count = stone || ash ? 10 : 24;
   const particles = Array.from({ length: count }, (_, i) => {
-    if (drifting) return creature(scene, -2).setFlipX(true).setTint(0xb6fff2);
     if (stone) return scene.add.image(0, 0, 'surface-stone').setDepth(-2).setTint(0x9b85cd);
     if (ash)
       return scene.add
@@ -48,12 +51,11 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
     const fade = SmoothStep(t - hiddenAt, 0, 1.35);
     const span = Math.min(w, h);
     particles.forEach((s, i) => {
-      const visible =
-        fade > 0 && i < count * (light.detail ? 1 : 0.5) * (bloom || drifting ? 0.43 + 0.57 * restored : 1);
+      const visible = fade > 0 && i < count * (light.detail ? 1 : 0.5) * (bloom ? 0.43 + 0.57 * restored : 1);
       s.setVisible(visible);
       if (!visible) return;
       const seed = i * 0.618;
-      const rate = drifting ? 0.023 : dust ? 0.063 : stone || ash ? 0.098 : 0.051;
+      const rate = dust ? 0.063 : stone || ash ? 0.098 : 0.051;
       const p = Wrap(t * rate + seed + travel * (0.00004 + 0.000009 * (i % 3)), 0, 1);
       const envelope = Math.sin(Math.PI * p);
       let x = p,
@@ -61,14 +63,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         size: number,
         ratio = 1,
         opacity = envelope;
-      if (drifting) {
-        animateWing(s, t * trails[event].beat + seed);
-        x = 1 - p;
-        y = 0.3 + 0.038 * Math.sin(t * 0.7 + i) + i * 0.041;
-        size = (i ? 0.15 : 0.37) * (1 + 0.1 * Math.sin(t * 0.81));
-        opacity *= 0.72;
-        ratio = 0.625;
-      } else if (stone) {
+      if (stone) {
         x = Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
         if (restored === 1) {
           x = 0.5 + 0.36 * Math.cos(t * 0.17 + i * 2.4);
@@ -109,7 +104,6 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         s.setRotation(-0.56);
         opacity *= 1 - 0.56 * day;
       }
-      if (drifting) size = Math.min(size, world.speciesFrame.frameWidth / span);
       s.setPosition(x * w, y * h)
         .setDisplaySize(size * span, size * span * ratio)
         .setAlpha(opacity * fade);

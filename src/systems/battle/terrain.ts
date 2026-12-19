@@ -1,3 +1,4 @@
+import { terrainTime } from '../flight/sectorRoute';
 import { combatWidth } from '@/utils/flightFrame';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { scenery, type Site } from './scenery';
@@ -113,7 +114,7 @@ export class Terrain {
   private approach(site: Site) {
     const { landmarks } = this.s.landscape;
     const point = landmarks[this.state.pass];
-    if (point && this.s.levelManager.travelSeconds >= point.site.start + (site === 'shadow' ? -2 : 2)) {
+    if (point && this.s.levelManager.travelSeconds >= terrainTime(point.site.start, site === 'shadow')) {
       this.state.pass++;
       this.enter(this.state.pass === 2 && this.config.migration ? 'leviathan' : site, point.bearing);
     }

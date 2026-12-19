@@ -1,14 +1,14 @@
 import type { FlightPath, SkyObject } from '../flightPaths';
 
-// Perspective from three depths: entering orbit, passing closest, then settling into the boss arena.
-// Sizes are diameters in units of the short edge. Inset measures how much of the world clears the edge.
+// Diameters and maximum limb inset are fractions of the short edge.
+// Each track moves from a distant first view to its own framing in orbit.
 const tracks = {
-  horizon: { sizes: [1.34, 2.38, 1.98], inset: 0.69, y: 0.75, travel: 0.44 },
-  rings: { sizes: [0.79, 1.28, 1.06], inset: 0.62, y: -0.03, travel: 0.21 },
-  moons: { sizes: [0.55, 0.68, 0.84], inset: 0.59, y: 0.21, travel: 0.19 },
-  orbit: { sizes: [0.83, 1.12, 1.27], inset: 0.7, y: 0.28, travel: 0.28 },
-  eclipse: { sizes: [0.91, 1.2, 1.04], inset: 0.71, y: 0.33, travel: 0.32 },
-  deep: { sizes: [0.4, 0.54, 0.74], inset: 0.53, y: 0.21, travel: 0.19 },
+  horizon: { sizes: [1.18, 2.28], inset: 0.69, entry: 0.65, y: 0.6, travel: 0.09 },
+  rings: { sizes: [0.79, 1.36], inset: 0.64, entry: 0.78, y: -0.03, travel: 0.36 },
+  moons: { sizes: [0.55, 1.1], inset: 0.66, entry: 0.79, y: 0.21, travel: 0.19 },
+  orbit: { sizes: [0.83, 1.32], inset: 0.7, entry: 0.8, y: 0.28, travel: 0.28 },
+  eclipse: { sizes: [0.91, 1.32], inset: 0.71, entry: 0.76, y: 0.33, travel: 0.27 },
+  deep: { sizes: [0.4, 1.03], inset: 0.53, entry: 0.84, y: 0.21, travel: 0.19 },
 } as const;
 
 const craft = {

@@ -4,7 +4,7 @@ import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
-import { createSectorRoute } from '@/systems/flight/sectorRoute';
+import { createSectorRoute, terrainTime } from '@/systems/flight/sectorRoute';
 import { updatePlayerState, type PlayerStateData } from '@/systems/PlayerState';
 import type { EffectsManager } from '@/systems/EffectsManager';
 import type { LevelManager } from '@/systems/LevelManager';
@@ -30,7 +30,7 @@ export function createFlightLandscape(
   const number = level.currentLevel;
   const config = level.getLevelConfig();
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
-  const orbit = createOrbitalPassage(scene, number, parallax.sky, state.runSeed);
+  const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
   const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
@@ -70,9 +70,10 @@ export function createFlightLandscape(
     .setStroke('#020718', 5)
     .setDepth(-1)
     .setVisible(false);
-  let lastPulse = 0,
+  let swell = 0,
+    lastPulse = 0,
     resonant = false;
-  function weather(delta: number) {
+  function weather(delta: number, signal = 0) {
     const width = combatWidth(scene.scale);
     const pressure = player.isAlive ? player.edgePressure : 0;
     wash.setVisible(pressure !== 0);
@@ -80,7 +81,9 @@ export function createFlightLandscape(
       const buffer = movementBuffer(scene.scale, width);
       wash.setPosition(pressure < 0 ? -buffer : width + buffer, player.y).setAlpha(0.65 * Math.abs(pressure));
     }
-    const pulse = orbit.updateWeather(delta);
+    // A duel can interrupt a rise. Let it ebb and return on the game clock.
+    swell += (signal - swell) * (1 - Math.exp(-delta / 300));
+    const pulse = orbit.updateWeather(delta, swell);
     if (pulse > 0.45 && lastPulse <= 0.45 && !level.hasBossSpawned()) {
       audioManager.playDiscoveryNote(-12, 0.18);
       audioManager.playDiscoveryNote(-5, 0.1, 0.24, 'triangle');
@@ -101,11 +104,15 @@ export function createFlightLandscape(
     const progress = Math.min(1, level.progress / approach);
     const size = route.layout(width, height, seconds, level.hasBossSpawned());
     orbit.layout(progress, parallax.lightLevel);
-    weather(delta);
+    let target = 0;
     localLight.visible = false;
     signal.hide();
     hint.setVisible(false);
     for (const { body, lamp, point } of landmarks) {
+      // A slow swell in the planet's own weather anticipates each passing
+      // feature. Duels and bosses update weather without advancing the route.
+      const lead = terrainTime(point.site.start, config.terrain === 'shadow') - seconds;
+      if (lead > -1 && lead < 5) target = 1 - ((lead - 2) / 3) ** 2;
       const { x: px, y: py, angle, visible } = point;
       body.setVisible(visible);
       lamp.setVisible(visible);
@@ -129,6 +136,7 @@ export function createFlightLandscape(
       localLight.x = px;
       localLight.y = py;
     }
+    weather(delta, config.terrain === 'lens' || level.hasBossSpawned() ? 0 : target);
     log.setPosition(width / 2, height - 40);
     if (log.visible) log.setScale(Math.min(1, (width - 24) / log.width));
   };

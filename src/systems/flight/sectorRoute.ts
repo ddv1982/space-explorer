@@ -1,6 +1,9 @@
 import { EXPEDITION, FLYBY_SECONDS, hasSurvey, surveyBit } from '@/config/expedition';
 import type { RandomSource } from '@/utils/seededRandom';
 
+// Shared by the atmospheric lead-in and the playable pass.
+export const terrainTime = (start: number, shadow: boolean) => start + (shadow ? -2 : 2);
+
 /** Discovery sites pass on fixed bearings. Moving the ship never pushes a site away. */
 export function createSectorRoute(level: number, surveys: number, random: RandomSource) {
   const sites = EXPEDITION[level - 1].sites;
