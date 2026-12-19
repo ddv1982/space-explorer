@@ -370,6 +370,10 @@ dialog.folio {
   margin-block: var(--stack-gap);
   font-size: clamp(16px, 1.5vw, 19px);
 }
+.folio__story p > span {
+  display: block;
+  margin-top: 6px;
+}
 .folio__story .ui-btn {
   display: flex;
   margin-bottom: 6px;

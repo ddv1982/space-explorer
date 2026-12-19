@@ -41,13 +41,14 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
     get quiet() {
       return !!panel.hidden && !!radio.node.hidden;
     },
-    note(name: string, body: string, duration = 6) {
+    note(name: string, body: string, duration = 6, letter = false) {
       if (!radio.node.hidden) {
         guidance = name + ' · ' + body;
         guidanceSeconds = duration;
         return;
       }
       clear();
+      panel.toggleAttribute('data-letter', letter);
       panel.replaceChildren(h('strong', {}, name), h('span', {}, body));
       panel.hidden = false;
       remaining = duration;

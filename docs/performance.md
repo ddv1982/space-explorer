@@ -236,3 +236,11 @@ I compared v34.1 and v34.2 in instrumented Chromium on an Apple M4 with Metal at
 The worst interval improved on every planet. The p95 and p99 rose slightly in this run. The same full-size WebPs now decode into bitmaps before upload. The bitmap decoder flips the image vertically because WebGL ignores Phaser’s unpack flip for bitmaps. Gearhaven’s two streamed textures matched the original image path byte for byte after GPU upload in Chromium, Firefox and WebKit. The existing strokes and site shaders draw offscreen during descent, moving 16 observed shader compiles out of the drive. The optional landing code has 143 KiB raw and 62 KiB gzip available. One KiB moved from core to landing within the existing combined 658 KiB raw limit. The total JS, compressed and asset budgets are unchanged.
 
 On Gearhaven, the first boundary moved the sky crop by about 42 CSS pixels in one boosted frame in either direction. It now moves by about 0.57 px. At 390 × 844, comparing positions one unit either side of the boundary, the shift dropped from 177 to 1.06 px. The 120 Hz checks used simulated time. Phone hardware and physical high-refresh displays still need separate measurements.
+
+## Lights Across the Dark · v35
+
+The packaged game uses 2,057.35 KiB of JavaScript including Phaser. The fourteen letters and their star coordinates travel in the existing destinations download. On landing the game paints two frames in one 1,280 × 288 texture (1.41 MiB of RGBA pixels before mipmaps). The surface scene releases it on exit. Resting changes sprite opacity without updating terrain, uploading new pixels or writing progress each frame. A first find writes one local record.
+
+The optional surface bundle measures 144.96 KiB raw and 63.18 KiB gzip. Its limits move from 143/62 to 146/64 KiB to cover the drawing, Journal and drive logic. The returning crew check and hangar unlock bring core to 513.94 KiB raw and 187.25 KiB gzip. Its compressed allowance moves from 187 to 188 KiB. The raw core, total JavaScript, distribution, film and asset limits stay fixed.
+
+Convoy cover uses the tactical overlay and the current list of live projectiles for up to 1.8 seconds per eligible sector attempt. No new physics bodies or shaders are needed.

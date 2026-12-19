@@ -1,0 +1,201 @@
+// Each sky holds one voice and one stroke of the same drawing, in a 320 × 144 field.
+type Voice = [level: number, letter: string, stars: [number, number][]];
+export const constellations: [string, Voice, Voice][] = [
+  [
+    'The paper bird',
+    [
+      1,
+      'I folded your last map into a bird. I hope you still know the way home.',
+      [
+        [154, 81],
+        [116, 45],
+        [57, 27],
+        [93, 71],
+        [131, 88],
+        [101, 118],
+      ],
+    ],
+    [
+      14,
+      'Keep folding them. I can see the wings from here.',
+      [
+        [101, 118],
+        [166, 96],
+        [203, 65],
+        [239, 63],
+        [209, 52],
+        [185, 63],
+        [246, 20],
+        [154, 81],
+      ],
+    ],
+  ],
+  [
+    'Two voices',
+    [
+      2,
+      'The little one keeps singing to the ice. She waits a whole minute between calls.',
+      [
+        [66, 83],
+        [40, 68],
+        [75, 69],
+        [113, 49],
+        [157, 54],
+        [174, 70],
+        [127, 85],
+        [66, 83],
+        [51, 102],
+      ],
+    ],
+    [
+      13,
+      'We heard her through the reef tonight. Tell her the pause is just the distance.',
+      [
+        [198, 94],
+        [182, 81],
+        [202, 86],
+        [235, 71],
+        [268, 80],
+        [277, 95],
+        [236, 104],
+        [198, 94],
+        [190, 110],
+      ],
+    ],
+  ],
+  [
+    'The sun sail',
+    [
+      3,
+      'We hammered the last gold thin enough to let the morning through.',
+      [
+        [60, 88],
+        [139, 76],
+        [155, 23],
+        [175, 83],
+        [139, 76],
+      ],
+    ],
+    [
+      9,
+      'Your foil caught the sun. We sailed the whole way without waking the children.',
+      [
+        [155, 23],
+        [227, 84],
+        [175, 83],
+        [258, 92],
+        [211, 113],
+        [103, 116],
+        [60, 88],
+      ],
+    ],
+  ],
+  [
+    'The borrowed minute',
+    [
+      4,
+      'I stopped the station clock when you waved. Just for a minute.',
+      [
+        [82, 29],
+        [149, 36],
+        [218, 26],
+        [163, 70],
+        [82, 29],
+      ],
+    ],
+    [
+      12,
+      'That minute reached us six days late. I was still on the platform. I waved back.',
+      [
+        [163, 70],
+        [229, 109],
+        [151, 119],
+        [97, 103],
+        [163, 70],
+      ],
+    ],
+  ],
+  [
+    'The first leaf',
+    [
+      5,
+      'The roots are through the floor of the nursery. Shall I cut them back?',
+      [
+        [162, 111],
+        [147, 70],
+        [108, 48],
+        [58, 52],
+        [95, 78],
+        [147, 70],
+      ],
+    ],
+    [
+      11,
+      'Lift the boards. We found a forest under ours.',
+      [
+        [147, 70],
+        [175, 43],
+        [243, 24],
+        [217, 68],
+        [184, 83],
+        [147, 70],
+      ],
+    ],
+  ],
+  [
+    'The kitchen window',
+    [
+      6,
+      'I left a lamp in the kitchen. The sand has taken the road again.',
+      [
+        [88, 69],
+        [150, 22],
+        [217, 63],
+        [246, 61],
+        [204, 41],
+        [200, 25],
+      ],
+    ],
+    [
+      8,
+      'We found you. All twelve of us. Put the big kettle on.',
+      [
+        [88, 69],
+        [107, 112],
+        [165, 104],
+        [159, 73],
+        [184, 76],
+        [189, 103],
+        [223, 99],
+        [217, 63],
+      ],
+    ],
+  ],
+  [
+    'The last string',
+    [
+      7,
+      'When the engines went quiet I could hear a single string humming in the hold.',
+      [
+        [65, 28],
+        [98, 47],
+        [151, 39],
+        [208, 53],
+        [242, 33],
+      ],
+    ],
+    [
+      10,
+      'We strung the old bridge like a harp. You heard the tide turn.',
+      [
+        [98, 47],
+        [113, 92],
+        [161, 115],
+        [195, 96],
+        [208, 53],
+        [161, 115],
+        [151, 39],
+      ],
+    ],
+  ],
+];

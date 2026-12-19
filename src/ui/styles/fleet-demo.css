@@ -4,6 +4,9 @@
 .fleet__stage[data-paint='2'] .fleet__ship {
   filter: sepia(1) saturate(3);
 }
+.fleet__stage[data-paint='6'] .fleet__ship {
+  filter: sepia(1) saturate(3) hue-rotate(95deg);
+}
 .fleet__pulse {
   position: absolute;
   width: 60%;

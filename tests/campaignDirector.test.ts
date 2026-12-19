@@ -3,7 +3,7 @@ import { Frontier } from '../src/systems/exploration/frontier';
 import { surfaces } from '../src/config/surfaces';
 import { flightLog } from '../src/systems/narrative/flightLog';
 import { surveyBit } from '../src/config/expedition';
-import { finalReply } from '../src/systems/narrative/consequences';
+import { finalReply, returningCrew } from '../src/systems/narrative/consequences';
 import { CampaignDirector, reply } from '../src/systems/narrative/CampaignDirector';
 import {
   normalizePersistedPlayerState,
@@ -145,4 +145,14 @@ test('a checkpoint carries rescue outcomes to the right shore after the crew fin
     other.step(4, 12, 0, 0, true, true);
     expect(other.response).toBeUndefined();
   }
+});
+
+test('the next convoy hears only crews saved on this flight, including the independent ferry', () => {
+  expect(returningCrew({ level: 6 })).toBeUndefined();
+  expect(returningCrew({ level: 6, rescues: 2 })).toBe('HALCYON');
+  expect(returningCrew({ level: 6, rescues: 18 })).toBe('PEREGRINE');
+  expect(returningCrew({ level: 9, rescues: 32 })).toBe('MERIDIAN');
+  expect(returningCrew({ level: 9, ferry: 'safe' })).toBe('LARK');
+  expect(returningCrew({ level: 14, rescues: 32, ferry: 'safe' })).toBeUndefined();
+  expect(returningCrew({ level: 14, rescues: 256 })).toBe('ORISON');
 });

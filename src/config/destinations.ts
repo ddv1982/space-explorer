@@ -1,3 +1,4 @@
+import * as nightLetters from './nightLetters.ts';
 import * as frontierEvents from './frontierEvents.ts';
 import * as surfaces from './surfaces.ts';
 import * as regions from './regions.ts';
@@ -20,6 +21,7 @@ export const destinationModules = {
   undercarriage,
   fieldGuide,
   frontierEvents,
+  nightLetters,
 };
 type Tables = (typeof destinationModules)[keyof typeof destinationModules];
 type Combine<T> = (T extends unknown ? (value: T) => void : never) extends (value: infer U) => void ? U : never;

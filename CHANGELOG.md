@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [35.0.0] - 2026-12-19
+
+### Lights Across the Dark
+
+- Set the local clock to Night and rest under open sky for six seconds. Fourteen worlds tell seven stories in pairs. A second letter completes a constellation on both planets.
+- Read the correspondence in Journal → Memories. Expedition records track the collection separately from surveys and campaign rewards. Find all fourteen letters to earn Starlight paint for Ace hulls.
+- Fly alongside a convoy at Bastion Fall, Hive Lathe or Solenne. A crew you saved earlier in the campaign can open a brief lane of cover against enemy bullets.
+
 ## [34.2.0] - 2026-12-19
 
 ### Quiet Crossings

@@ -32,6 +32,7 @@ const landmarks = planetJournal('atlas', original);
 const legacySecret = 2;
 const regions = planetJournal('regional', 3);
 const secrets = planetJournal('secrets', 1);
+export const letters = planetJournal('letters', 1);
 const horizons = planetJournal('horizons', 63);
 export const atlas = landmarks.read;
 // Bits 0–2 are the original recorded regions. Distinguish an actual visit
@@ -96,6 +97,7 @@ export function readAtlas() {
   const chapters = all.map((mask, i) => chapter(mask, history[i]));
   return {
     book,
+    letters: letters.read(),
     all,
     ports,
     history,

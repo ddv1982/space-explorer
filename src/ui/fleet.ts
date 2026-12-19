@@ -157,12 +157,14 @@ export function openFleet(options: FleetOptions) {
       });
       key.disabled = !paintAvailable(i, count, progress);
       key.title =
-        i === 4
-          ? 'Remember ' + journalGoals.dawn + ' worlds in the Journal'
-          : i === 3
-            ? 'Collect all ' + worlds + ' planetary memories'
-            : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
-      key.hidden = (i === 3 || i === 4) && key.disabled;
+        i === 6
+          ? 'Find all Night Letters and reach Ace on this hull'
+          : i === 4
+            ? 'Remember ' + journalGoals.dawn + ' worlds in the Journal'
+            : i === 3
+              ? 'Collect all ' + worlds + ' planetary memories'
+              : item.name + ' · clear ' + item.sectors + ' distinct sectors with this hull';
+      key.hidden = (i === 3 || i === 4 || i === 6) && key.disabled;
       return key;
     });
     function repaint() {

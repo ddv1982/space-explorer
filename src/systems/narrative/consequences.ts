@@ -14,6 +14,12 @@ export function rescueCall(level: number, mask: number) {
 export function rescued(mask: number, sector: keyof typeof crews) {
   return (mask & (1 << (sector - 1))) !== 0;
 }
+// A saved crew can answer the next convoy, once per sector attempt.
+export function returningCrew({ level, rescues = 0, ferry }: Pick<PlayerStateData, 'level' | 'rescues' | 'ferry'>) {
+  if (level === 6) return rescued(rescues, 5) ? 'PEREGRINE' : rescued(rescues, 2) ? 'HALCYON' : undefined;
+  if (level === 9) return ferry === 'safe' ? 'LARK' : rescued(rescues, 6) ? 'MERIDIAN' : undefined;
+  if (level === 14 && rescued(rescues, 9)) return 'ORISON';
+}
 export function stationReply(mask = 0) {
   if (rescued(mask, 9)) return 'Orison · Your beacon came through. We’re bringing the fleet in.';
   if (rescued(mask, 6)) return 'Meridian · We can see your lights from orbit. We’re clear.';

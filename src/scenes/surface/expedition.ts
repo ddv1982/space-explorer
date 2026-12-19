@@ -1,3 +1,4 @@
+import { starlight } from './starlight';
 import { expeditionFrame } from './expeditionFrame';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
@@ -240,7 +241,19 @@ export function expedition({
     panel(world.title, ...pauseOptions(hud, kit, restore, journal, () => recall()));
   }
   const frame = expeditionFrame(
-    { visit, still, hud, passage, survey, music, ambience, weather, draw, show },
+    {
+      visit,
+      still,
+      hud,
+      passage,
+      survey,
+      music,
+      ambience,
+      weather,
+      draw,
+      show,
+      stars: starlight(scene, level, snapshot, journey, messages),
+    },
     { dashboard, land, finish, endShow, celebrate: () => startShow('discovery') }
   );
   return {

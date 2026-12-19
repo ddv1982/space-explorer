@@ -2,6 +2,11 @@ import { expect, test } from 'bun:test';
 import { readAtlas, saveMemory, memory, logRegion, finishes, paintUnlocked } from '../src/config/atlas';
 import { site, worlds } from '../src/config/discoveries';
 import { isShipHullUnlocked } from '../src/config/shipHulls';
+import { letterPair, nightSky } from '../src/systems/exploration/nightSky';
+import { surfaces } from '../src/config/surfaces';
+import { Journey } from '../src/systems/exploration/journey';
+import { Rover } from '../src/systems/exploration/rover';
+import { cargo } from '../src/systems/exploration/survey';
 import { paintAvailable } from '../src/config/mastery';
 
 test('legacy relays retain credit, new landings distinguish a visit from a recording, and wonders unlock Oriole', () => {
@@ -37,4 +42,33 @@ test('legacy relays retain credit, new landings distinguish a visit from a recor
       first
     )
   ).toBe(false);
+});
+
+test('night letters pair both ways and persist separately from surveys and per-hull Ace rank', () => {
+  const atlas = readAtlas();
+  const prior = atlas.all.slice();
+  for (const [i, world] of surfaces.entries()) {
+    const level = i + 1;
+    const { other, local } = letterPair(level);
+    expect(local[0]).toBe(level);
+    expect(other[0]).not.toBe(level);
+    expect(letterPair(other[0]).other).toBe(local);
+    const journey = new Journey(new Rover(world, cargo([])), 0);
+    const sky = nightSky(level, atlas, journey);
+    expect(sky.step(6, 12, true)).toBe(false);
+    if (world.event === 'shoal' || world.event === 'gravity') {
+      journey.rover.relocate(journey.heart);
+      expect(sky.step(6, 0, true)).toBe(false);
+      journey.rover.relocate(0);
+    }
+    sky.step(5, 0, true);
+    sky.step(1, 0, false);
+    expect(sky.step(5, 0, true)).toBe(false);
+    expect(paintAvailable(6, 7, atlas)).toBe(false);
+    expect(sky.step(1, 0, true)).toBe(true);
+    expect(sky.step(6, 0, true)).toBe(false);
+  }
+  expect(paintAvailable(6, 6)).toBe(false);
+  expect(paintAvailable(6, 7)).toBe(true);
+  expect(readAtlas().all).toEqual(prior);
 });
