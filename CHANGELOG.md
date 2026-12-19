@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [38.0.0] - 2026-12-19
+
+### Living Skies
+
+- The weather you fly through carries into orbit and down to the road. Watch the clouds before a flyby, the cracks in Mira’s ice and the turn of Gearhaven’s blades.
+- The middle landing leads into each planet’s weather front. Repair local machinery to see the front ease, or restore its station. The Journal distinguishes the two. Local wind now affects the ice and dunes where you actually feel it.
+- Follow the amber reflection through the falls at Lumen Gate. Settle on Gearhaven’s counterweight before boosting up the raised centre ramp. Follow ash above the vents, spores around a ray and rising spray over the garden.
+- Sound each crystal separately on Vesper Nine. Ilyra’s reflections can be aligned without turning back. Existing discoveries, controls and saved journeys carry over.
+
 ## [37.0.0] - 2026-12-19
 
 ### The Journey Between Worlds

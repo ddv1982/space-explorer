@@ -130,7 +130,8 @@ export function createVista(
   route: Crossing,
   seed: number,
   nextLevel?: number,
-  returning = false
+  returning = false,
+  weatherTime = 0
 ) {
   generateEffectsParticleTextures(scene);
   const motion = getBackgroundMotion() === 'glide';
@@ -148,6 +149,9 @@ export function createVista(
     planetY = 0,
     radius = 0;
   const world = createPlanet(scene, level, -16, left, undefined, seed);
+  // Only the elapsed phase crosses scenes. The local projection owns its
+  // latitude and a visit must not advance a sleeping crossing.
+  world?.forecast?.advance(weatherTime);
   const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, !left);
   const light = createSunlight(scene, route.colour, left);
   const halo = (depth: number, tint: number) =>
@@ -324,8 +328,8 @@ export function createVista(
       if (
         f &&
         Math.hypot(
-          (side * (x - planetX)) / radius + f.radius * Math.cos(f.angle),
-          (y - planetY) / radius + f.radius * Math.sin(f.angle)
+          (side * (x - planetX)) / radius + f.radius * Math.cos(f.latitude),
+          (y - planetY) / radius + f.radius * Math.sin(f.latitude)
         ) < f.span
       )
         return 1;

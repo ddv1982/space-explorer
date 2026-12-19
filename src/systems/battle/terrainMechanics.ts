@@ -327,6 +327,13 @@ export function interactTerrainSite(
       bend(incoming, obj, r, dt, 'repulsion', 'incoming');
       return false;
     case 'ice':
+      if (state.absorbed && s.campaign) {
+        const { x, y } = obj;
+        ink.lineStyle(2, state.detonation ? 0xffc98d : 0xb9f7ff, 0.88).lineBetween(x - r * 0.5, y - r * 0.48, x, y + 3);
+        if (state.absorbed > 1) ink.lineBetween(x, y + 3, x + r * 0.43, y - 5);
+        if (state.detonation) ink.lineBetween(x, y + 3, x - 6, y + r * 0.61);
+      }
+      return updateCoverHazard(s, kind, r, dt, inside, state, sprites, ships, shots, incoming);
     case 'wreck':
     case 'nest':
     case 'leviathan':

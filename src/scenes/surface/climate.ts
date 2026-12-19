@@ -16,17 +16,6 @@ export function hasRain(event: Surface['event']) {
   return event === 'garden' || event === 'shoal' || event === 'migration';
 }
 
-export interface Conditions {
-  detail: boolean;
-  storm: number;
-  flash: number;
-  lightning: number;
-  fork: number;
-  rainbow: number;
-}
-
-// The selected front occupies the middle corridor. Lighter squalls
-// travel around the circuit. Activity follows the orbital weather clock.
 export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) {
   const random = createSeededRandom(world.title);
   const { event, colour } = world;
@@ -47,33 +36,8 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setDepth(i % 3 ? 5 : 9),
   }));
   let shown = particles.length;
-  const conditions: Conditions = { detail: false, storm: 0, flash: 0, fork: 0, lightning: 0, rainbow: 0 };
-  let clearing = 0,
-    calm = 1;
-  let lastTime = 0,
-    boltDrawn = false;
-  function update(x: number, time: number, restored: boolean, approaching: number) {
-    const dt = time - lastTime;
-    lastTime = time;
-    const front = x + Math.sin(time * 0.072) * 680;
-    const band = SmoothStep(front, 4200, 6200) * (1 - SmoothStep(front, 9500, 11500));
-    const squall = time ? SmoothStep(Math.cos(time * 0.108 - (x * Math.PI) / 5120 + world.gravity), 0.53, 1) : 0;
-    const target = restored ? 0.42 : 1;
-    calm = time === dt ? target : calm + (target - calm) * (1 - Math.exp(-dt * 0.5));
-    const power = Math.max(approaching * 0.92, band * forecast.activity, 0.54 * squall) * calm;
-    clearing = Math.max(0, clearing - dt * 0.043, power);
-    const detail = surfaceDetail();
-    // A strike is weather. Only its visible flash depends on rendering quality.
-    conditions.lightning =
-      power * Math.max(forecast.echo * band, approaching * Math.max(0, Math.sin(time * 2.7)) ** 14 * 0.6);
-    conditions.fork = forecast.fork;
-    conditions.detail = detail;
-    conditions.storm = power;
-    conditions.flash = detail && time > 0 ? conditions.lightning : 0;
-    conditions.rainbow = rain ? Math.max(0, clearing - power) : 0;
-    return conditions;
-  }
-  function draw(light: Light, arrival: number) {
+  let boltDrawn = false;
+  function draw(light: Light, arrival: number, response: number) {
     const { width: w, height: h } = scene.scale;
     const { time, detail, storm: power, flash, cyclone, eyeX, eyeY, turn } = light;
     const active = power > 0.001;
@@ -115,17 +79,24 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
       const px = Wrap(u * w + wind * (dust ? 140 : 48), -size, w + size);
       const py = Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
+      const x = orbit
+        ? eyeX * w + Math.cos(theta) * radius * h
+        : px + (event === 'gravity' ? Math.sin(phase * 6 + time * 2) * 44 : 0);
+      const shelter =
+        event === 'migration' || event === 'leviathan' || event === 'nursery' || event === 'windows'
+          ? response * (1 - SmoothStep(Math.abs(x / w - 0.46), 0.07, 0.34))
+          : 0;
       sprite
-        .setPosition(
-          orbit
-            ? eyeX * w + Math.cos(theta) * radius * h
-            : px + (event === 'gravity' ? Math.sin(phase * 6 + time * 2) * 44 : 0),
-          orbit ? eyeY * h + Math.sin(theta) * radius * h * 0.5 : py
-        )
+        .setPosition(x, orbit ? eyeY * h + Math.sin(theta) * radius * h * 0.5 : py)
         .setRotation(rain ? -0.28 : wind * 0.26)
         .setDisplaySize(size, rain ? speed * 55 : size)
-        .setAlpha(power * (orbit ? cyclone * 0.58 : dust ? 0.28 : 0.68) * (0.7 + 0.3 * Math.sin(time + phase * 6)));
+        .setAlpha(
+          power *
+            (1 - 0.88 * shelter) *
+            (orbit ? cyclone * 0.58 : dust ? 0.28 : 0.68) *
+            (0.7 + 0.3 * Math.sin(time + phase * 6))
+        );
     }
   }
-  return { update, draw };
+  return draw;
 }

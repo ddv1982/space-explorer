@@ -63,6 +63,7 @@ uniform vec4 uSun;     // unit light vector, cloudiness
 uniform vec4 uRing;    // plane normal, incidence
 uniform vec4 uWorld;   // mirror, exposure, field type, latitude tilt
 uniform vec4 uTime;    // wind, cyclone rotation, intensity, regional emission
+uniform vec3 uCue; // sector, lead time or blade phase, bearing
 uniform vec4 uCell;    // terrain swell, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
@@ -143,7 +144,34 @@ void main(){
      vec3 colour=(base.rgb*(luminous?1.:.29+.82*day)+glow.rgb*uTime.w)*uTint.rgb;
      // A hint of the approaching terrain travels through the weather
      // painting. Keep the opaque limb and the playable field separate.
-     colour+=uCell.x*uTint.rgb*(.25*base.rgb+.68*glow.rgb);
+     if(uCell.x>.001){
+       // Paint within the existing cloud alpha. Never project a second piece of cover.
+       float site=uCue.x, lead=uCue.y;
+       vec2 q=vec2(uv.x*uCue.z,uv.y);
+       float sweep=q.x+.3*lead-.58;
+       float light=1.-smoothstep(.0,.48,abs(sweep));
+       if(site==1. || site==7.){
+         float band=q.y+.32*q.x+.15*sin(4.*q.x+flow.x)+.14*lead-.34;
+         light=exp(-abs(band)*8.);
+         if(site==7.)light*=.63+.37*cos(lead*3.14);
+       }else if(site==2. || site==3.){
+         float seam=abs(flow.x+.35*sweep+.08*sin(q.y*13.));
+         light=1.-smoothstep(.0,.12,seam);
+       }else if(site==4.){
+         vec2 axis=rotateCS(vec2(uRot.z,-uRot.w),local);
+         vec2 arm=rotateBy(-lead)*vec2(axis.x*uWorld.x,axis.y)/uCell.z;
+         light=(.25+.75*smoothstep(.22,.62,abs(arm.x)))*exp(-6.*abs(arm.y));
+       }else if(site==5. || site==11.){
+         light=pow(.5+.5*cos(17.*q.y/(1.4+q.x)+lead),3.);
+       }else if(site==9. || site==14.){
+         light*=.6+.4*cos(32.*q.x+6.*q.y);
+       }else if(site==12.){
+         light=exp(-9.*abs(abs(q.x)-.13*abs(lead)));
+       }else if(site==13.){
+         light=exp(-8.*abs(q.y-.48*sweep*sweep+.27));
+       }
+       colour+=uCell.x*uTint.rgb*(.12+.96*light)*(.31*base.rgb+glow.rgb);
+     }
      layer=layer*(1.-(luminous?0.:a*base.a))+vec4(colour*a,luminous?0.:base.a*a);
    }
  }

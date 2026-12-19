@@ -22,12 +22,14 @@ export function forecast(profile: WeatherProfile, seed: number, level: number, r
   const span = vortex ? 0.38 : field === 'solar' ? 0.29 : 0.56;
   const radius = field === 'solar' ? 0.98 : 0.7;
   const aspect = vortex ? 0.68 : field === 'solar' ? 0.74 : 0.46;
-  let time = 0;
+
   return {
     span,
     aspect,
     radius,
     kind: field === 'solar' ? 4 : emission ? 2 : vortex ? 1 : 0,
+    elapsed: 0,
+    latitude,
     angle: latitude,
     turn: 0,
     glow: 0,
@@ -38,7 +40,8 @@ export function forecast(profile: WeatherProfile, seed: number, level: number, r
     cellY: 0,
     fork: 0,
     advance(deltaMs: number, storm = 0) {
-      time += deltaMs * 0.001 * speed;
+      this.elapsed += deltaMs;
+      const time = this.elapsed * 0.001 * speed;
       const t = time + phase;
       this.wind = time + phase * 18;
       this.angle = latitude + 0.045 * Math.sin(t * 0.16);

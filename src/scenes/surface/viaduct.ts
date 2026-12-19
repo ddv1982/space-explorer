@@ -112,7 +112,8 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         return { x, points };
       })
     : [];
-  let stroke = NaN;
+  let stroke = NaN,
+    piston = NaN;
   return (left: number, base: number, z: number, day: number) => {
     // Use the nearest copy of the bridge when the camera straddles the date line.
     left = start - offsetTo(left, start);
@@ -125,13 +126,15 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
     // a piston changes by at least a fraction of a world pixel.
     const motion = journey.rover.wonder;
     const next = Math.round((world.event === 'clock' ? motion.balance : motion.response) * 512);
-    if (lifts && visible && stroke !== next) {
+    const load = Math.round(motion.compression * 512);
+    if (lifts && visible && (stroke !== next || piston !== load)) {
+      piston = load;
       stroke = next;
       lifts.clear();
       for (const rail of rails) {
         const height = journey.rover.platform(rail.x);
         // Polished piston rods catch the light as the opposite end rises.
-        lifts.lineStyle(5, 0xa57945, Math.min(1, 0.25 + height / 120));
+        lifts.lineStyle(5, 0xa57945, Math.min(1, 0.25 + height / 120 + motion.compression * 0.28));
         for (let i = 2; i < rail.points.length - 2; i += 3) {
           const pt = rail.points[i];
           const top = -pt.y - height * pt.weight;

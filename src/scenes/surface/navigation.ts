@@ -33,7 +33,7 @@ export function navigation(
   layer: HTMLElement,
   level: number,
   state: PlayerStateData | undefined,
-  weather: Weather | undefined,
+  elapsed: number | undefined,
   visit: (r: Region, f: Weather) => void,
   exit: () => void,
   initial: Region = 0,
@@ -43,7 +43,8 @@ export function navigation(
     plan = regions[world.event];
   const profile = SECTOR_PATHS[level - 1].weather;
   const seed = state?.runSeed ?? 0;
-  const model = weather ?? forecast(profile, seed, level, false, state?.voyage?.mode === 'plus');
+  const model = forecast(profile, seed, level, false, state?.voyage?.mode === 'plus');
+  model.advance(elapsed ?? 0);
   const stars = new Starfield(scene, world.colour, -4);
   const craft = approachShip(scene, hull);
   if (!state) craft.image.setTint(hullTint(hull));
@@ -128,9 +129,11 @@ export function navigation(
     options.append(item);
     return { item, marker, n: i };
   });
+  // The storm can move within its region without moving the hit target.
+  const radius = Math.min(0.415, model.radius * 0.5);
   const target = [
     [0.66, 0.35],
-    [0.2, 0.35],
+    [0.5 - Math.cos(model.latitude) * radius, 0.5 - Math.sin(model.latitude) * radius],
     [0.46, 0.75],
   ];
   function select(i: Region) {
@@ -270,16 +273,6 @@ export function navigation(
           alpha
         );
         return;
-      }
-      if (!(ports & 2)) return;
-      const r = Math.min(0.415, model.radius * 0.5);
-      // A thousandth of the map is less than a pixel even at its largest size.
-      const px = Math.round((0.5 - Math.cos(model.angle) * r) * 1000) / 1000;
-      const py = Math.round((0.5 - Math.sin(model.angle) * r) * 1000) / 1000;
-      if (target[1][0] !== px || target[1][1] !== py) {
-        target[1][0] = px;
-        target[1][1] = py;
-        place(1);
       }
     },
     destroy() {

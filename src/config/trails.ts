@@ -79,7 +79,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'The flock nests on the dry side of falling water.',
   },
   leviathan: {
-    arrival: 'Release thrust and Boost to ride the mother’s wave. Brake and watch the calf catch up.',
+    arrival: 'Let go of thrust and Boost to ride the mother’s wave. Brake and watch the calf catch up.',
     reveal: ['cruise', 'Match the calf at cruising speed'],
     echo: [
       ['cruise', 'Skim at cruising speed to follow the calf.'],
@@ -121,8 +121,8 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: 10050,
     path: 'cave',
     steps: [
-      [-380, 'stop', 'Brake by the steam vent to cool the road.'],
-      [325, 'boost', 'Boost across the hot glass on the ridge.'],
+      [-380, 'stop', 'Brake on the dark glass to cool the road.'],
+      [325, 'boost', 'Follow the rising ash. Boost across the hot glass.'],
       [610, 'sweep', 'Stop or sweep to trace the convoy in the glass.'],
     ],
     crests: [
@@ -410,7 +410,7 @@ export const trails: Record<Surface['event'], Trail> = {
     steps: [
       [-250, 'dusk', 'Find the red reflection at dusk.'],
       [320, 'boost', 'Ride the bright crest with Boost.'],
-      [80, 'sweep', 'Turn back and stop or sweep where the suns align.'],
+      [80, 'sweep', 'Stop or sweep where the reflections meet.'],
     ],
     crests: [
       [2270, 27, 176],
@@ -526,7 +526,7 @@ export const clockFaces = [
   [2, 251, 65, 21],
 ];
 export const skyCounts: Partial<Record<Surface['event'], number>> = {
-  suns: 2,
+  suns: 0,
   clock: 0,
   windows: 0,
   dawn: 0,

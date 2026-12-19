@@ -294,3 +294,13 @@ For a short fill-rate check I held the Lumen Gate background at 92% of Atmospher
 These samples cover the large planet during play. They do not measure display latency, battery use, thermal limits or a late boss fight. The regular render checks still exercise sectors 5 and 9 with the 38-draw ceiling. After warmup, eight alternating Nacre and Aurelia visits returned to 33 textures, 2 framebuffers, 12 buffers, 2 renderbuffers and a single canvas in the Atlas.
 
 The packaged game uses 2,058.41 KiB of JavaScript including Phaser. The optional landing bundle uses 145.79 KiB raw and 63.49 KiB gzip. All limits are unchanged.
+
+## Living Skies · v38
+
+On an Apple M4 with Chromium and Metal, the same opening patrol and late planet pose used for v37 ran for 20 seconds at each viewport. The development harness recorded 1,202 frames per run. At 1280 × 720, p95 and p99 were 17.8 and 18.5 ms, with a 24.3 ms maximum and 21 peak draws. At 390 × 844 they were 17.7 and 18.4 ms, with a 21.9 ms maximum and 22 peak draws. Both runs averaged 16.67 ms and compiled zero shaders during play. GPU timings were unavailable.
+
+A 25-second drive holding Boost from Lumen Gate's first landing on the packaged game yielded 1,501 intervals. Callback p95 was 17.6 ms, p99 was 17.9 ms and the longest interval was 18.4 ms. One streamed painting uploaded at 8.48 seconds. No shader compiled during the drive. A separate run during concurrent browser tests had 1,500 intervals and an 18.3 ms maximum. These short desktop runs do not establish thermal or physical phone performance.
+
+One parallel browser test recorded a 70-unit shot step after hit-stop with a 21-unit limit. Three isolated reruns passed. Keep the existing assertion and recheck with physics steps and raw frame deltas under sustained load.
+
+The package uses 2,058.83 KiB of JavaScript including Phaser. The optional landing bundle uses 145.49 KiB raw and 63.44 KiB gzip. Core headroom is 0.11 KiB raw and 0.21 KiB gzip. The limits are unchanged.

@@ -80,7 +80,7 @@ export function createPlanet(
         .setTint(tint)
         .setAlpha(0.82 * alpha * ice);
   };
-  return Object.assign(place, { advance, forecast: weather?.forecast });
+  return Object.assign(place, { advance, forecast: weather?.forecast, cue: weather?.cue });
 }
 
 export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, combat = false) {

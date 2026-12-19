@@ -55,6 +55,8 @@ void main(){
       c+=vec3(.09,.19,.24)*shaft*shaft*grain*exp(-abs(x)*5.);
       float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
       float spray=air(vec2(at.x*3.7,uv.y*.21-t*.087)).r;
+      float rising=shaft*shaft*exp(-abs(x)*7.);
+      spray=mix(spray,air(vec2(at.x*3.7,uv.y*.21+t*.12)).r,rising);
       float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
       c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.06+.45*foam)*(.35+.65*day));
       float root=.96-.08*grain-.07*sin(at.x*14.);
@@ -71,6 +73,12 @@ void main(){
       if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
     if(world==WORLD_CHOIR){
+      // A brief, fine streak above the crystals follows the last played note.
+      if(t>0. && uResponse>.01){
+        float trail=uv.x-(.84-.5*(1.-uResponse));
+        float line=abs(uv.y-.18+.24*(uv.x-.5));
+        c+=vec3(.44,.8,1.)*exp(-line*330.-abs(trail)*12.)*uResponse;
+      }
       float crystal=pow(.5+.5*cos(at.x*48.+grain*3.),5.);
       c+=vec3(.11,.7,1.)*crystal*max(awake,uResponse)*.36*smoothstep(.35,.91,uv.y);
     }
@@ -94,6 +102,8 @@ void main(){
       c+=sheet*(.26+flow.r*.39)*vec3(.34,.79,1.);
     }
     if(world==WORLD_WINDOWS) {
+      float mist=grain*(1.-uResponse)*smoothstep(.24,.62,uv.y);
+      c=mix(c,vec3(.21,.24,.39),mist*.34);
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
       float lastLight=exp(-19.*abs((uv.x-.5)*uLight.w+(.35-uResponse*.46)+grain*.1));
       c*=.52+.39*awake;
@@ -105,6 +115,8 @@ void main(){
       c+=vec3(.63,.24,.065)*gold*dusk;
     }
     if(world==WORLD_SAILS){
+      float part=1.-smoothstep(.0,.23,abs(uv.x-uResponse));
+      c*=1.-.24*(1.-part)*uClimate.z*grain;
       float reflection=exp(-35.*abs(uv.y-.44-.1*grain+.07*sin(at.x*6.)));
       c+=vec3(.85,.52,.14)*reflection*(.12+uResponse)*(.33+.67*day)*(.68+.32*cos(at.x*10.-uTrail.w*.009));
     }
@@ -113,6 +125,8 @@ void main(){
       c=mix(c,vec3(.94,.56,.27),(.09+.45*dust)*(1.-max(awake,uResponse)));
     }
     if(world==WORLD_CLOCK){
+      float train=smoothstep(.5,.91,uResponse)*smoothstep(.36,.88,c.r);
+      c+=vec3(.22,.14,.05)*train*grain;
       float brass=smoothstep(.15,.55,c.r-c.b);
       c+=vec3(.32,.23,.09)*brass*uResponse*(1.-c);
     }
@@ -120,14 +134,18 @@ void main(){
       // Warm only the sunlit edges already present in the painting.
       float gold=smoothstep(.15,.55,c.r-c.b);
       c+=gold*c*(1.-clamp(c,0.,1.))*vec3(.48,.28,.10)*(.35+.65*uClimate.w)*uResponse;
-      float reply=1.-smoothstep(.0,.18,abs(p.x-uResponse));
+      float harbour=floor(p.x*12.)/12.;
+      float reply=1.-smoothstep(.0,.18,abs(harbour-uResponse));
       c+=vec3(.36,.21,.08)*gold*reply*(.24+.76*uClimate.w)*(1.-c);
     }
     if(world==WORLD_NURSERY||world==WORLD_MIGRATION){
       float lane=abs(uv.x-.5)*uLight.w;
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
       float bloom=exp(-11.*abs(lane-.28*uResponse-.13*grain));
-      if(world==WORLD_MIGRATION)bloom*=.5+.5*shaft;
+      if(world==WORLD_MIGRATION){
+        bloom*=.5+.5*shaft;
+        c+=vec3(.09,.17,.19)*uResponse*exp(-lane*6.)*smoothstep(.2,.8,grain);
+      }
       c+=vec3(.09,.49,.39)*bloom*uResponse*(.52+.48*grain);
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }

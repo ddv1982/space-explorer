@@ -18,12 +18,13 @@ interface MapView {
   land: number;
   position?: number;
   storm?: number;
+  repaired: boolean;
   full: boolean;
   station: number;
 }
 export function routeMap(
   canvas: HTMLCanvasElement,
-  { world, mask, visited, ports, markers, recorded, focus, land, position, storm = 1, full, station }: MapView
+  { world, mask, visited, ports, markers, recorded, focus, land, position, storm = 1, repaired, full, station }: MapView
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -92,7 +93,7 @@ export function routeMap(
     ctx.fillText(text, x, top ? 13 : h - 4);
     ctx.restore();
   };
-  caption(mask & flags.station ? 'CALM' : 'FRONT', centre, true);
+  caption(mask & flags.station ? 'CALM' : repaired ? 'EASING' : 'FRONT', centre, true);
   for (const [i, x] of landings.entries())
     if (ports & (1 << i)) {
       ctx.fillStyle = ink;

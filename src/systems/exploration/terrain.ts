@@ -91,7 +91,9 @@ export function platformHeight(x: number, motion: WonderMotion) {
     if (distance >= 255) continue;
     const lift =
       motion.world.event === 'clock'
-        ? 47 - (43 * motion.balance * centre) / 600
+        ? centre === 0
+          ? 47 + 32 * motion.compression
+          : 47 - (43 * motion.balance * centre) / 600
         : motion.response * (74 - 0.045 * Math.abs(centre));
     return lift * platformWeight(distance);
   }

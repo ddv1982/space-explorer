@@ -1,6 +1,6 @@
 import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
-import { beyondFalls, valleyPosition } from '@/systems/exploration/forces';
+import { valleyPosition } from '@/systems/exploration/forces';
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
 import { circumference, landings, offsetTo, nearestLanding } from '@/systems/exploration/survey';
@@ -9,10 +9,11 @@ import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
-import { hasRain, surfaceDetail, type Conditions } from './climate';
+import type { WeatherFront } from '@/systems/exploration/weatherFront';
+import { hasRain, surfaceDetail } from './climate';
 
 export interface LandscapeState {
-  conditions?: Conditions;
+  conditions?: WeatherFront;
   restore?: number;
   entry?: number;
   branch?: number;
@@ -146,9 +147,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     }: LandscapeState = calmSky
   ) => {
     const { width: w, height: h } = scene.scale;
-    const detail = conditions?.detail ?? surfaceDetail();
-    const shelter = valley && branch ? SmoothStep(beyondFalls(travel), -170, 170) : 0;
-    const flash = (conditions?.flash ?? 0) * (1 - shelter);
+    const detail = surfaceDetail();
+    const shelter = branch ? (conditions?.shelter ?? 0) : 0;
+    const flash = detail && time ? (conditions?.lightning ?? 0) : 0;
     const angle = ((hour - 6) * Math.PI) / 12;
     const day = Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
@@ -180,7 +181,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     light[2] = sun;
     light[3] = w / h;
     weather[0] = entry;
-    weather[1] = conditions?.rainbow ?? 0;
+    weather[1] = water[3] && time ? (conditions?.rainbow ?? 0) : 0;
     weather[2] = surge;
     trail[0] = valley ? shelter : branch;
     trail[2] = progress;
@@ -191,7 +192,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     solar[3] = Math.sin(angle);
     climate[0] = time;
     climate[1] = orbit;
-    climate[2] = (conditions?.storm ?? 0) * (1 - shelter);
+    climate[2] = conditions?.storm ?? 0;
     climate[3] = world.event === 'dawn' ? ports / surfaces.length : restore;
     place[1] = pair;
     place[2] = blend;
@@ -254,8 +255,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.time = time;
     frame.storm = climate[2];
     frame.surge = surge;
-    frame.lightning = (conditions?.lightning ?? 0) * (1 - shelter);
-    const fork = conditions?.fork ?? 0.5;
+    frame.lightning = conditions?.lightning ?? 0;
+    const fork = conditions?.model.fork ?? 0.5;
     frame.strikeX = Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     frame.flash = flash;
     frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;

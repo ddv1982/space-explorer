@@ -274,6 +274,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     sun,
     singularity,
     pose: () => pose,
+    forecast: world?.forecast,
+    cue: world?.cue,
     updateWeather,
     weatherTint: sector.weather.tint,
   };

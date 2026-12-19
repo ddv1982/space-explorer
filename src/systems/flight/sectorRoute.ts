@@ -2,6 +2,7 @@ import { EXPEDITION, FLYBY_SECONDS, hasSurvey, surveyBit } from '@/config/expedi
 import type { RandomSource } from '@/utils/seededRandom';
 
 // Shared by the atmospheric lead-in and the playable pass.
+export const rotorAngle = (seconds: number) => seconds * 1.1;
 export const terrainTime = (start: number, shadow: boolean) => start + (shadow ? -2 : 2);
 
 /** Discovery sites pass on fixed bearings. Moving the ship never pushes a site away. */

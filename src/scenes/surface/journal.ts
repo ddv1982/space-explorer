@@ -95,7 +95,8 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       focus: target(),
       land: routeStart,
       position: j?.rover.x,
-      storm: visit?.storm,
+      storm: visit?.storm ?? (album & 2 ? 0.68 : 1),
+      repaired: !!(album & 2),
       full,
       station: points[site.station],
     });

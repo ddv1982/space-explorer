@@ -4,7 +4,7 @@ import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
-import { createSectorRoute, terrainTime } from '@/systems/flight/sectorRoute';
+import { createSectorRoute, rotorAngle, terrainTime } from '@/systems/flight/sectorRoute';
 import { updatePlayerState, type PlayerStateData } from '@/systems/PlayerState';
 import type { EffectsManager } from '@/systems/EffectsManager';
 import type { LevelManager } from '@/systems/LevelManager';
@@ -112,7 +112,14 @@ export function createFlightLandscape(
       // A slow swell in the planet's own weather anticipates each passing
       // feature. Duels and bosses update weather without advancing the route.
       const lead = terrainTime(point.site.start, config.terrain === 'shadow') - seconds;
-      if (lead > -1 && lead < 5) target = 1 - ((lead - 2) / 3) ** 2;
+      // On migration passes the visitor replaces the usual terrain.
+      if (lead > -1 && lead < 5 && !(config.migration && point === route.landmarks[1])) {
+        target = 1 - ((lead - 2) / 3) ** 2;
+        if (orbit.cue) {
+          orbit.cue[1] = config.terrain === 'rotor' ? rotorAngle(-lead) : lead;
+          orbit.cue[2] = Math.sign(point.bearing);
+        }
+      }
       const { x: px, y: py, angle, visible } = point;
       body.setVisible(visible);
       lamp.setVisible(visible);
@@ -185,6 +192,7 @@ export function createFlightLandscape(
 
   return {
     weather,
+    forecast: orbit.forecast,
     landmarks: route.landmarks,
     sun: orbit.sun,
     layout,
