@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import type { Surface } from '@/config/surfaces';
+import { trails } from '@/config/trails';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
@@ -6,7 +8,10 @@ import { creature, animateWing, submerge } from './wildlife';
 
 // Camera-space actors pass in front of both regional paintings. Allocate
 // each little flock only on its first appearance and keep it for this visit.
-export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boolean) {
+export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, world: Surface) {
+  const aquatic = world.vehicle === 'Skimming';
+  const pod = world.event === 'leviathan';
+  const beat = trails[world.event].beat;
   const pools = new Map<string, Phaser.GameObjects.Image[]>();
   let shown: Phaser.GameObjects.Image[] | undefined;
   return (light: Light, hidden: boolean, travel: number) => {
@@ -21,7 +26,7 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boo
     const flock = next === 'flock',
       meteor = next === 'shower';
     if (!actors) {
-      const count = flock ? 7 : meteor ? 12 : 1;
+      const count = flock ? (pod ? 2 : 7) : meteor ? 12 : 1;
       actors = Array.from({ length: count }, () =>
         flock
           ? creature(scene, -2)
@@ -53,9 +58,9 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boo
       if (flock) {
         x = p * 1.3 - 0.16 + 0.26 * (k - 0.5);
         y = 0.27 + 0.08 * k + 0.05 * Math.sin(t * 0.85 + i);
-        size = i ? 0.03 + 0.04 * k : 0.09;
+        size = pod ? (i ? 0.21 : 0.12) : i ? 0.03 + 0.04 * k : 0.09;
         ratio = 0.625;
-        animateWing(actor, t * (0.85 + 0.22 * k) + i);
+        animateWing(actor, t * beat * (0.9 + 0.22 * k) + i);
       } else if (meteor) {
         const u = (p * 2.7 + k) % 1;
         x = 0.18 + k - 0.45 * u;

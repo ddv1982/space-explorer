@@ -330,11 +330,39 @@ dialog.folio {
 .folio__tabs {
   margin: var(--stack-gap) 0;
 }
-.folio__memories {
+.folio__memories,
+.folio__pair {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: clamp(14px, 2.4vw, 30px);
   padding: 0 0 var(--stack-gap);
+}
+.folio__pair {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--rule);
+}
+.folio__letter p {
+  margin: 8px 0;
+  color: var(--t-secondary);
+}
+.folio__letter strong {
+  color: var(--t-primary);
+}
+.folio__related {
+  margin-top: 6px;
+  width: 100%;
+  white-space: normal;
+  padding: 6px 10px;
+}
+@media (max-height: 520px) {
+  .folio__letter p {
+    margin: 6px 0;
+    line-height: 1.22;
+    font-size: 15px;
+  }
+  .folio__related {
+    margin-top: 2px;
+  }
 }
 .folio__album {
   display: grid;
@@ -345,13 +373,15 @@ dialog.folio {
 .folio__album figure {
   margin: 0;
 }
-.folio__album figure:first-child {
+.folio__album figure:first-child,
+.folio__album figure:nth-child(2):last-of-type {
   grid-column: span 2;
 }
 .folio__album img {
   width: 100%;
   display: block;
-  max-height: 22vh;
+  aspect-ratio: 2;
+  max-height: max(100px, 22vh);
   object-fit: cover;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
 }
@@ -370,27 +400,22 @@ dialog.folio {
   margin-block: var(--stack-gap);
   font-size: clamp(16px, 1.5vw, 19px);
 }
-.folio__story p > span {
-  display: block;
-  margin-top: 6px;
-}
 .folio__story .ui-btn {
   display: flex;
   margin-bottom: 6px;
 }
 @media (max-width: 720px) {
-  .folio__memories {
-    grid-template-columns: 1fr;
-  }
-  .folio__pictures {
-    display: contents;
+  .folio__memories,
+  .folio__pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
   .folio__album {
     order: 1;
   }
 }
 .folio__album figure:not(:first-child) img {
-  max-height: 12vh;
+  max-height: max(76px, 12vh);
 }
 
 .folio__photo img {
@@ -461,9 +486,12 @@ dialog.folio {
 }
 .folio__stars {
   display: block;
-  width: 100%;
-  margin: 8px 0 0;
+  width: min(100%, 96dvh);
+  justify-self: center;
+  margin-top: 4px;
   background:
+    radial-gradient(ellipse 52% 38% at 31% -16%, transparent 64%, #42eddf25 78%, #51ffcf3d 84%, transparent 88%),
+    radial-gradient(ellipse 54% 46% at 72% -26%, transparent 45%, #68b7ff3d 79%, transparent 82%),
     radial-gradient(ellipse at 75% 124%, #18afc676, transparent 58%),
     radial-gradient(ellipse at 12% -12%, #425ab475, transparent 60%),
     linear-gradient(155deg, #10264a, #060f25 48%, #112445);

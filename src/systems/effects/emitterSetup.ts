@@ -1,3 +1,4 @@
+import { BLAST_DEPTH } from '@/utils/drawOrder';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import { PARTICLE, PARTICLE_ATLAS, type ParticleFrame } from './particleTextureFactory';
@@ -29,9 +30,9 @@ function pickFromPalette(palette: readonly number[]): number {
  */
 const EMITTERS = {
   smoke: { frame: PARTICLE.smoke, depth: 3.35, reserve: 48, maxAlive: 48 },
-  fire: { frame: PARTICLE.fire, depth: 6, reserve: 84, maxAlive: 84 },
-  ember: { frame: PARTICLE.glow, depth: 6, reserve: 84, maxAlive: 84 },
-  spark: { frame: PARTICLE.spark, depth: 7, reserve: 96, maxAlive: 112 },
+  fire: { frame: PARTICLE.fire, depth: BLAST_DEPTH, reserve: 84, maxAlive: 84 },
+  ember: { frame: PARTICLE.glow, depth: BLAST_DEPTH, reserve: 84, maxAlive: 84 },
+  spark: { frame: PARTICLE.spark, depth: BLAST_DEPTH, reserve: 96, maxAlive: 112 },
   debris: { frame: PARTICLE.debris, depth: 3.35, reserve: 48, maxAlive: 48 },
   muzzle: { frame: PARTICLE.flare, depth: 6, reserve: 16, maxAlive: 16 },
   exhaust: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
@@ -41,28 +42,30 @@ const EMITTERS = {
 
 export type EmitterName = keyof typeof EMITTERS;
 
-const FIRE_SCALE_RATIO = 0.8 / 0.44 - 1;
+const FIRE_SCALE = 0.26;
+const FIRE_SCALE_RATIO = 0.63 / FIRE_SCALE - 1;
 const SMOKE_SCALE_RATIO = 0.95 / 0.3 - 1;
 
 function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, EmitterConfig> {
   return {
     fire: {
-      speed: { onEmit: () => Phaser.Math.FloatBetween(8, 62 * state.intensity) },
+      speed: { onEmit: () => Phaser.Math.FloatBetween(24, 84 * state.intensity) },
       angle: { min: 0, max: 360 },
       scale: {
         onEmit: (particle) => {
-          const base = burstScale(0.44 * state.intensity);
+          const base = burstScale(FIRE_SCALE * state.intensity);
           if (particle) (particle as ScaledParticle).__baseScale = base;
           return base;
         },
         onUpdate: (particle, _key, t) =>
-          ((particle as ScaledParticle | undefined)?.__baseScale ?? 0.44) * (1 + FIRE_SCALE_RATIO * t),
+          ((particle as ScaledParticle | undefined)?.__baseScale ?? FIRE_SCALE) * (1 + FIRE_SCALE_RATIO * t),
       },
-      alpha: { start: 0.75, end: 0 },
+      alpha: { start: 0.43, end: 0 },
       rotate: { min: 0, max: 360 },
       lifespan: { min: 360, max: 720 },
       blendMode: Phaser.BlendModes.ADD,
-      color: [0xffffff, 0xfff0c0, 0xffb050, 0xe05020, 0x501408],
+      // The flare supplies the white flash. Stacked fire starts warm even on a large kill.
+      color: [0xff7623, 0xff5e15, 0xea4819, 0x972109, 0x501408],
       colorEase: 'Linear',
     },
     smoke: {
@@ -173,9 +176,18 @@ export function createPooledEmitters(
     });
     emitter.setDepth(depth);
     emitter.reserve(reserve);
+    if (name === 'fire' || name === 'ember') {
+      // Start puffs along their outgoing paths. Co-located additive sprites clip to a white disc.
+      emitter.onParticleEmit((particle: Phaser.GameObjects.Particles.Particle) => {
+        particle.x += particle.velocityX * 0.075;
+        particle.y += particle.velocityY * 0.075;
+      });
+    }
     if (name === 'spark') {
       // Sparks move in straight lines: orient each streak once at emission instead of calling atan2 every frame.
       emitter.onParticleEmit((particle: Phaser.GameObjects.Particles.Particle) => {
+        particle.x += particle.velocityX * 0.016;
+        particle.y += particle.velocityY * 0.016;
         particle.rotation = Math.atan2(particle.velocityY, particle.velocityX);
         particle.angle = Phaser.Math.RadToDeg(particle.rotation);
       });

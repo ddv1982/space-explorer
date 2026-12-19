@@ -13,10 +13,11 @@ export function drawRail(
   endY: number,
   color: number,
   alpha = 0.84,
-  width = 1.5
+  width = 1.5,
+  backing = 2
 ) {
   return ink
-    .lineStyle(width + 2, 0x030a14, alpha)
+    .lineStyle(width + backing, 0x030a14, alpha)
     .lineBetween(x, y, endX, endY)
     .lineStyle(width, color, alpha)
     .lineBetween(x, y, endX, endY);
@@ -58,7 +59,7 @@ export function drawWingEdges(ink: Ink, ship: EnemyBase) {
   const root = scout ? 7 : dive ? 4 : 12;
   const top = scout ? -8 : -4;
   const bottom = scout ? -1 : dive ? 9 : 4;
-  const colour = scout ? 0xff9285 : dive ? 0xff7789 : 0xffb773;
+  const colour = scout ? 0xffad94 : dive ? 0xff90a0 : 0xffc583;
   const c = Math.cos(ship.rotation),
     s = Math.sin(ship.rotation);
   for (let side = -1; side <= 1; side += 2) {
@@ -69,8 +70,9 @@ export function drawWingEdges(ink: Ink, ship: EnemyBase) {
       ship.x + side * root * c - bottom * s,
       ship.y + side * root * s + bottom * c,
       colour,
-      0.96,
-      2
+      1,
+      2,
+      3
     );
   }
 }

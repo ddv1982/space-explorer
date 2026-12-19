@@ -78,19 +78,17 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
   const heights = Array.from({ length: columns + 1 }, (_, i) => surfaceHeight(surface, start + i * CHUNK_STEP));
   for (let row = 0; row < DEPTHS.length; row++) {
     const d = DEPTHS[row];
+    const verge = Math.abs(d);
+    const vOffset = d / 1940 + Math.max(0, d - 82) / 880;
     for (let i = 0; i <= columns; i++) {
       const local = i * CHUNK_STEP;
       const x = start + local,
         y = terrain(surface, x, d, heights[i]);
-      const verge = Math.abs(d);
       const grit = (rng() - 0.5) * 8;
       v.push((local - half) * 0.01, y * 0.01, d * 0.01);
       // A periodic offset breaks up repeating ledges without seams at strip edges or wrap.
       // Increase texel density on the exposed banks, leaving the foreshortened road calm.
-      uv.push(
-        (25 * x) / circumference,
-        d / 1940 + Math.max(0, d - 82) / 880 - y / 390 + Math.sin(x * frequencies[0]) * 0.036
-      );
+      uv.push((25 * x) / circumference, vOffset - y / 390 + Math.sin(x * frequencies[0]) * 0.036);
       color.push(tint(verge, grit, d));
       const a = v.length / 3 - 1,
         b = a - columns - 1;

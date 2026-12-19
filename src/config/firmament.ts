@@ -231,7 +231,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float power=.16+.5*glint+.38*uEffects.z+.21*uClimate.w;
   if(w==WORLD_NURSERY||w==WORLD_CHOIR||w==WORLD_WINDOWS)power+=.23*(1.-day);
   if(w==WORLD_DAWN)power*=.72;
-  c+=base*glow*power*(1.-.55*base);
+  // At dusk restored settlements answer along the painted windows and channels.
+  // Leave the sky and the painted sun discs alone.
+  float awake=max(uEffects.z,uClimate.w);
+  float settled=awake*(1.-sky)*(1.-day*.85);
+  c+=base*glow*(power+settled*(.28+.32*glint))*(1.-.55*base);
   if(uEffects.z>.0 && (w==WORLD_BEACON || w==WORLD_GRAVITY || w==WORLD_MIGRATION)){
     // The survey repairs reveal shelter lights, crystal seams and warm
     // updrafts even in still mode, where the weather clock stays at zero.
@@ -246,6 +250,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       vec3 shine=mix(vec3(.58,.75,1.),sun,day);
       float path=horizon.b*(.18+.28*dusk);
       c+=sea*shine*(crest*(.039+.15*brightness+path)+foam*(.16+.2*storm));
+      c+=sea*crest*settled*horizon.b*vec3(.11,.18,.19);
       if(w==WORLD_NURSERY)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
       if(uWorld.w>.5){
         vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);

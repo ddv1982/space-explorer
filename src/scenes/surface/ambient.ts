@@ -42,8 +42,13 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       .setTint(colour)
       .setDepth(-3);
   });
+  let last = 0,
+    powered = 0;
   return (lighting: Light, resonance: number, inside: boolean) => {
     const { time } = lighting;
+    // Accumulate the change in speed without rephasing the whole visit.
+    powered += (time - last) * lighting.restored;
+    last = time;
     const quiet = inside || resonance > 0 || time === 0;
     const { width: w, height: h } = scene.scale;
     const [sx, sy, ox, oy] = lighting.view;
@@ -58,7 +63,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         .setVisible(opacity > 0)
         .setPosition((x - ox) * width, (y - oy) * height)
         .setScale(radius)
-        .setRotation(time * (region === 1 ? -0.21 : 0.12) * (1 + lighting.restored))
+        .setRotation((time + powered) * (region === 1 ? -0.21 : 0.12))
         .setAlpha(opacity * (0.33 + 0.21 * lighting.day + 0.44 * resonance));
       halo
         .setVisible(resonance * opacity > 0)
@@ -94,7 +99,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         size = height * (0.004 + 0.008 * (seed % 1));
         sprite.setAlpha((1 - t) * strength);
       } else {
-        const a = time * (0.18 - 0.09 * lighting.restored) + i * 2.094;
+        const a = time * 0.18 - 0.09 * powered + i * 2.094;
         x = (0.5 - ox + 0.31 * Math.cos(a)) * width;
         y = (0.4 - oy + 0.072 * Math.sin(a)) * height;
         size = span * (0.037 + 0.021 * Math.sin(a));

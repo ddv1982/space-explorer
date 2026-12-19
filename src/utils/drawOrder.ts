@@ -7,8 +7,10 @@
 export const ENEMY_DEPTH = 3;
 export const FRAGMENT_DEPTH = 3.19;
 export const PICKUP_DEPTH = 3.195;
-export const BLAST_DEPTH = 8;
-// Keep live threats above even white-hot blast flashes (8), below score and HUD text.
+// Composite the blast behind both the pilot's shots (4) and beam rails.
+export const BLAST_DEPTH = 3.98;
+export const BEAM_DEPTH = 4.1;
+// Keep live projectiles above impact effects, below score and HUD text.
 export const MINE_DEPTH = 9;
 export const BOMB_DEPTH = 9.1;
 export const ENEMY_BULLET_DEPTH = 9.2;

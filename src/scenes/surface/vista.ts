@@ -84,7 +84,7 @@ export function surfaceVista({
   const fly = arrivalArt(scene, pose, hull, pilot);
   const drive = vehicle(scene, pose, hull, rover.spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
-  const traffic = skyTraffic(scene, frontier, world.vehicle === 'Skimming');
+  const traffic = skyTraffic(scene, frontier, world);
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
@@ -166,12 +166,21 @@ export function surfaceVista({
     const cover = ice ? Math.max(branch, 1 - ease((distance - 640) / 420)) : branch;
     const resonance = skyEvent(light, sheltered || busy ? 14 : reveal, travel, cover);
     life(light, resonance, sheltered || arrival < 0.43);
+    const escort = branch > 0 && world.event === 'migration';
     creatures?.(
       light,
       travel,
-      sheltered || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
+      sheltered || escort || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
     );
-    traffic(light, sheltered || deploy < 1 || leaving || (ice && (cover > 0 || busy || reveal < 18)), rover.travel);
+    traffic(
+      light,
+      sheltered ||
+        deploy < 1 ||
+        leaving ||
+        (escort && frontier.kind === 'flock') ||
+        (ice && (cover > 0 || busy || reveal < 18)),
+      rover.travel
+    );
     lookout(left, base, z, light, deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);
     const lamp = drive(

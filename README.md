@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v36.0.0](https://img.shields.io/badge/game-v36.0.0-38bdb7)](package.json)
+[![Space Explorer v36.1.0](https://img.shields.io/badge/game-v36.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -33,7 +33,7 @@ For a quieter flight lane, turn on **Dim combat background** in [Settings](docs/
 
 If a rescued pilot calls **Covering you**, the mint lane alongside the convoy intercepts enemy bullets. Bombs, beams and collisions still hurt. Watch for returning crews at Bastion Fall, Hive Lathe and Solenne.
 
-Enemy shots stay visible through explosions. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
+Explosions break into short bursts of sparks behind enemy shots and beam markings. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
 
 ## Controls
 
@@ -79,6 +79,8 @@ On Mira Shoal, pause by the shore to [watch the mother and calf surface](docs/sc
 Rest under open sky at **Night** for six seconds. Night falls naturally as you explore. To change the time yourself, tap the clock or press **T**. Use the clock with Still backgrounds.
 
 At Lumen Gate, someone has folded a map into a paper bird. Open **Journal → Memories** to see the first wing and learn where to find the reply. Each of the seven drawings joins two letters. Find them in either order, in the campaign or in free exploration. Check **Expedition records** in the Atlas for progress.
+
+Once you find a local letter, choose **View sight** below it to see a related place on that planet. On Mira Shoal, the calf’s call leads to Ice choir. During a visit, **Track sight** gives you a bearing. You can close the Journal and keep exploring without setting one.
 
 ![The completed paper bird in Solenne’s Journal](docs/screenshots/night-letters.webp)
 

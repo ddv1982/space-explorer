@@ -102,9 +102,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const size = guiding
         ? 92 * z
         : escort && large && lead
-          ? ice
-            ? Math.min(world.speciesFrame.frameWidth, span * 0.46)
-            : span * 0.5
+          ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.5))
           : escort && ice
             ? span * 0.19
             : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);

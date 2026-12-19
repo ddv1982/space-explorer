@@ -16,7 +16,7 @@ const tileWidth = 2048;
 const spacing = circumference / tileWidth;
 // Pack height and the steepest angle to the horizon on either side into a strip.
 // A shadow query at any hour then costs one lookup, including on mobile.
-function skyline(scene: Phaser.Scene, world: Surface) {
+function skyline(scene: Phaser.Scene, world: Surface, heightsOnly: boolean) {
   return withCanvasTexture(scene, 'surface-ground', tileWidth, 1, (ctx) => {
     const row = ctx.createImageData(tileWidth, 1);
     const heights = Float32Array.from({ length: tileWidth }, (_, i) => terrain(world, i * spacing));
@@ -24,7 +24,7 @@ function skyline(scene: Phaser.Scene, world: Surface) {
       const y = heights[i];
       row.data[i * 4] = 128 + y;
       row.data[i * 4 + 3] = 255;
-      if (world.vehicle === 'Skimming') continue;
+      if (heightsOnly) continue;
       for (const side of [-1, 1]) {
         let slope = 0;
         for (let distance = spacing; distance < 820; distance += spacing) {
@@ -54,11 +54,11 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
         fragmentSource: surfaceShaders.ground,
         initialUniforms: { uProfile: 0, uStone: 1, uDome: 2 },
       },
-      0,
-      0,
+      -2,
+      -2,
       1,
       1,
-      [skyline(scene, world), 'surface-basalt', 'surface-sky-light']
+      [skyline(scene, world, skimming || overlay), 'surface-basalt', 'surface-sky-light']
     )
     .setDepth(2)
     .setUniform('uStrip', [spacing / 2, circumference])
@@ -69,9 +69,13 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
     water = [0, 0, world.event === 'nursery' ? -1 : Number(world.event === 'leviathan')];
+  // A single offscreen pixel warms the shader before the first ford, dune or inversion.
+  let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
-    if (ceiling === 0) {
-      floor.setVisible(false);
+    if (sand || glass || falls) water[0] = Phaser.Math.Clamp(depth(world, rover.x) / 480, 0, 1);
+    if (ceiling === 0 || (overlay && !water[0])) {
+      floor.setVisible(cold);
+      cold = false;
       return;
     }
     const { width: w, height: h } = scene.scale;
@@ -83,13 +87,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
     if (sand || glass || falls) {
-      water[0] = Phaser.Math.Clamp(depth(world, rover.x) / 480, 0, 1);
       water[1] = rover.wonder.response;
       water[2] = sand ? -1 : glass ? -2 : -3;
-      if (overlay && !water[0]) {
-        floor.setVisible(false);
-        return;
-      }
     }
     if (ceiling) water[2] = 1 + light.restored;
     // Only the trailing side carries foam when the pilot reverses.
@@ -105,7 +104,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     patch[1] = (h - top) / z;
     patch[2] = left;
     patch[3] = -cap;
-    floor.setVisible(top < h);
+    floor.setVisible(cold || top < h);
+    cold = false;
     if (top < h)
       floor
         .setPosition(w / 2, ceiling ? (h - top) / 2 - (1 - ceiling) * h : (h + top) / 2)

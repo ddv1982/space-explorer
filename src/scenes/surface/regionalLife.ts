@@ -39,13 +39,16 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
       .setBlendMode(dust ? 0 : 1)
       .setTint(dust ? 0xeac098 : bloom && i % 2 ? 0xffba8b : colour);
   });
+  let hiddenAt = 0;
   return (light: Light, travel: number, away: boolean) => {
     const { time: t, restored, storm, day, surge } = light;
     const { width: w, height: h } = scene.scale;
+    if (away) hiddenAt = t;
+    const fade = Phaser.Math.SmoothStep(t - hiddenAt, 0, 1.35);
     const span = Math.min(w, h);
     particles.forEach((s, i) => {
       const visible =
-        !away && t > 0 && i < count * (light.detail ? 1 : 0.5) * (bloom || drifting ? 0.43 + 0.57 * restored : 1);
+        fade > 0 && i < count * (light.detail ? 1 : 0.5) * (bloom || drifting ? 0.43 + 0.57 * restored : 1);
       s.setVisible(visible);
       if (!visible) return;
       const seed = i * 0.618;
@@ -105,9 +108,10 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         s.setRotation(-0.56);
         opacity *= 1 - 0.56 * day;
       }
+      if (drifting) size = Math.min(size, world.speciesFrame.frameWidth / span);
       s.setPosition(x * w, y * h)
         .setDisplaySize(size * span, size * span * ratio)
-        .setAlpha(opacity);
+        .setAlpha(opacity * fade);
     });
   };
 }

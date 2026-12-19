@@ -91,14 +91,14 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
             .setAlpha(alpha * (0.25 + 0.16 * light.day + 0.36 * rise));
           if (!time || !rise || !alpha) return;
           light.breach = Math.max(light.breach, rise * alpha * (i ? 0.54 : 1));
-          // Reuse a few glints. Each drifts out from the contact and fades in place.
+          // Keep each glint close to the moving crest as it spreads and fades.
           for (let j = i; j < glints; j += 2) {
             const drop = dust[j];
             const age = (time * 0.8 + drop.y) % 1;
             const dx = (drop.x - 0.5) * size * (0.6 + age * 0.38);
             drop.light
               .setVisible(true)
-              .setPosition(0.2 * w + dx, h * 0.665 + i * size * 0.14 - size * (0.09 + 0.045 * drop.y))
+              .setPosition(image.x + dx, image.y - size * (0.09 + 0.045 * drop.y))
               .setAlpha(alpha * rise * rise * 0.87 * Math.sin(age * Math.PI))
               .setDisplaySize(size * (0.06 + drop.y * 0.13), 2 + drop.x * 2);
           }
@@ -109,6 +109,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         case 'shoal': {
           const large = event === 'migration';
           size = span * (large ? (i > 1 ? 0.07 + 0.12 * a : i ? 0.23 : 0.68) : event === 'shoal' ? 0.067 : 0.18);
+          if (large) size = Math.min(world.speciesFrame.frameWidth, size);
           x = w * (1.3 - 1.6 * t + (large ? (i > 1 ? a * 0.48 - 0.24 : i * 0.14) : offset * 0.32));
           y =
             h *

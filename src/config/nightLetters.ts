@@ -1,5 +1,8 @@
+import type { Region } from './regions';
+
 // Each planet contributes one voice and one stroke of the same drawing, in a 320 × 144 field.
-export type Voice = [level: number, letter: string, stars: [number, number][]];
+// The last value points to an existing local sight. A letter never claims or tracks it.
+export type Voice = [level: number, letter: string, stars: [number, number][], sight: Region];
 export const constellations: [string, Voice, Voice][] = [
   [
     'The paper bird',
@@ -14,6 +17,7 @@ export const constellations: [string, Voice, Voice][] = [
         [131, 88],
         [101, 118],
       ],
+      2,
     ],
     [
       14,
@@ -28,6 +32,7 @@ export const constellations: [string, Voice, Voice][] = [
         [246, 20],
         [154, 81],
       ],
+      0,
     ],
   ],
   [
@@ -45,6 +50,7 @@ export const constellations: [string, Voice, Voice][] = [
         [144, 85],
         [112, 82],
       ],
+      2,
     ],
     [
       13,
@@ -57,6 +63,7 @@ export const constellations: [string, Voice, Voice][] = [
         [277, 88],
         [251, 99],
       ],
+      2,
     ],
   ],
   [
@@ -71,6 +78,7 @@ export const constellations: [string, Voice, Voice][] = [
         [175, 83],
         [139, 76],
       ],
+      2,
     ],
     [
       9,
@@ -84,6 +92,7 @@ export const constellations: [string, Voice, Voice][] = [
         [103, 116],
         [60, 88],
       ],
+      0,
     ],
   ],
   [
@@ -98,6 +107,7 @@ export const constellations: [string, Voice, Voice][] = [
         [163, 70],
         [82, 29],
       ],
+      0,
     ],
     [
       12,
@@ -109,6 +119,7 @@ export const constellations: [string, Voice, Voice][] = [
         [97, 103],
         [163, 70],
       ],
+      0,
     ],
   ],
   [
@@ -124,6 +135,7 @@ export const constellations: [string, Voice, Voice][] = [
         [95, 78],
         [147, 70],
       ],
+      1,
     ],
     [
       11,
@@ -136,6 +148,7 @@ export const constellations: [string, Voice, Voice][] = [
         [184, 83],
         [147, 70],
       ],
+      1,
     ],
   ],
   [
@@ -151,6 +164,7 @@ export const constellations: [string, Voice, Voice][] = [
         [204, 41],
         [200, 25],
       ],
+      1,
     ],
     [
       8,
@@ -165,6 +179,7 @@ export const constellations: [string, Voice, Voice][] = [
         [223, 99],
         [217, 63],
       ],
+      1,
     ],
   ],
   [
@@ -179,6 +194,7 @@ export const constellations: [string, Voice, Voice][] = [
         [208, 53],
         [242, 33],
       ],
+      2,
     ],
     [
       10,
@@ -192,6 +208,7 @@ export const constellations: [string, Voice, Voice][] = [
         [161, 115],
         [151, 39],
       ],
+      2,
     ],
   ],
 ];

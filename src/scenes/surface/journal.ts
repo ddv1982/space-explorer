@@ -133,15 +133,22 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     photoPage.hidden = true;
     albumPage.hidden = !memory;
     panorama.hidden = nav.hidden = memory;
+    dialog.removeAttribute('data-sights');
     if (memory) {
       notes.hidden = view.hidden = true;
       if (!albumPage.childElementCount)
         albumPage.append(
-          memoryPage(level, atlas, album, (id) => {
-            select(id);
-            scroll.scrollTop = 0;
-            (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
-          })
+          memoryPage(
+            level,
+            atlas,
+            album,
+            (id) => {
+              select(id);
+              scroll.scrollTop = 0;
+              (list.querySelector('[aria-pressed=true]') as HTMLButtonElement).focus({ preventScroll: true });
+            },
+            showSight
+          )
         );
       markTab(0);
     }
@@ -155,7 +162,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
   function select(id: Site) {
     page();
-    dialog.removeAttribute('data-sights');
     viewpoint = undefined;
     current = id;
     const known = !!(mask & (1 << id)),
@@ -226,7 +232,6 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
     page();
     viewpoint = undefined;
     panorama.hidden = nav.hidden = true;
-    dialog.removeAttribute('data-sights');
     notes.hidden = false;
     view.hidden = true;
     markTab(groups.length);
@@ -269,9 +274,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   }
 
   function showSight(i: number) {
+    const refocus = list.contains(document.activeElement) || albumPage.contains(document.activeElement);
     page();
     dialog.setAttribute('data-sights', '');
-    const refocus = list.contains(document.activeElement);
     const following = visit?.tools.sights.tracked === i;
     groupIndex = -1;
     const [at, when, title, story] = places[i];
@@ -318,7 +323,10 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
           )
       )
     );
-    if (refocus) (list.children[i] as HTMLButtonElement).focus({ preventScroll: true });
+    if (refocus) {
+      scroll.scrollTop = 0;
+      (list.children[i] as HTMLButtonElement).focus();
+    }
     if (dialog.open) drawMap();
   }
   map.onclick = (e) => {
