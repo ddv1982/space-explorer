@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v34.0.0](https://img.shields.io/badge/game-v34.0.0-38bdb7)](package.json)
+[![Space Explorer v34.1.0](https://img.shields.io/badge/game-v34.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -101,13 +101,15 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 **Inside the Journal**, start with **Memories** to hear the crew and see what counts towards completion. Open **Landscapes → Sights** to track a view, repair or listening spot. **Wildlife** explains how to meet the local species. **Discoveries** covers minerals, restoration and secrets. **Journey** holds your photograph, circuit, homecoming and the Kestrel transmissions. A nearby action takes priority over a distant bearing. The bearing returns when you move on.
 
+Atlas directions start at the first landing. Once you land, the Journal uses your position, approach direction and local time. Each of the 42 histories has a clue about the landscape. Pass through the area to log it. In a new campaign, the current instruction appears above the story you saved earlier.
+
 <details>
 <summary>Field guide · wildlife, sights, rewards and films</summary>
 
 - **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during a boost, circle when you stop and make a farewell pass at home.
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
 - **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for lights in the rock or wildlife returning to the route.
-- **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time.
+- **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time. An echo records the secret. Travel into the region to chart its landing. Older saves keep their unlocked landings.
 - **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station. Choose **Review** to read how the world has changed. Continue in the same direction to complete a circuit back at your ship.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
 - **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.

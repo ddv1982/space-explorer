@@ -156,6 +156,9 @@ dialog.folio {
   color: var(--t-secondary);
   max-width: 48ch;
 }
+.folio__copy .folio__instruction {
+  color: var(--t-signal);
+}
 .folio__copy small,
 .folio__notes strong {
   color: var(--t-gold);
@@ -182,6 +185,10 @@ dialog.folio {
   .folio__legend {
     font-size: 11px;
     letter-spacing: 0.03em;
+  }
+  .folio__copy:has(.folio__instruction) p {
+    margin: 5px 0;
+    line-height: 1.18;
   }
   .folio__map {
     margin-top: 10px;

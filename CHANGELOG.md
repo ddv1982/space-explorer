@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [34.1.0] - 2026-12-19
+
+### The Field Guide
+
+- Pin a wonder from the Atlas to find its first step from the first landing. The Journal follows your approach, the next step and the local wildlife as you travel.
+- Read a fresh clue for each of the 42 histories. Returning pilots can see the current campaign instruction alongside a recovered story.
+- Find Elara’s cup on Mira Shoal and the Chorus of lamps on Solenne. Look for mineral glints on the bridges of Gearhaven and Hive Lathe.
+- Frame the noon train from Gearhaven’s bridge. Approach Bastion Fall’s school shelter from either direction and stop beneath its window.
+- Ride Echo still recovers a secret. Visit the region to unlock its landing. Previously charted landings and saved discoveries carry over.
+
 ## [34.0.0] - 2026-12-19
 
 ### The Valley Behind the Falls

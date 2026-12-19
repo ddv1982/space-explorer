@@ -122,7 +122,7 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     steps: [
       [-380, 'stop', 'Brake by the steam vent to cool the road.'],
-      [325, 'boost', 'Boost through the arch as the crater erupts.'],
+      [325, 'boost', 'Boost across the hot glass on the ridge.'],
       [610, 'sweep', 'Stop or sweep to trace the convoy in the glass.'],
     ],
     crests: [
@@ -145,7 +145,7 @@ export const trails: Record<Surface['event'], Trail> = {
   },
   clock: {
     arrival: 'Park on one end of the bridge to raise the railway. Reverse to tip the balance.',
-    reveal: ['stop', 'Rest beside the stopped clock'],
+    reveal: ['stop', 'Stop beside the light in the floating docks'],
     echo: [
       ['cruise', 'Drive at cruising speed to wind the clock.'],
       ['reverse', 'Drive back the other way to recover the lost minute.'],
@@ -168,7 +168,7 @@ export const trails: Record<Surface['event'], Trail> = {
     beat: 1.85,
     relics: [7, 1, 8],
     landmark: 2,
-    memory: 'The first train in six days rolls past. The engineer is still keeping two timetables.',
+    memory: 'The engineer answers your signal with a light. Six days on, she still keeps two timetables.',
     species: 'Brass swift',
     encounter: 'playful',
     fragment: 'Every clock in the city lost the same minute. Only the ship kept time.',
@@ -220,7 +220,7 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     steps: [
       [-310, 'sweep', 'Coast or sweep to uncover the railway.'],
-      [370, 'stop', 'Brake by the railway to light the school shelter.'],
+      [0, 'stop', 'Stop at the railway shelter to light its window.'],
     ],
     crests: [
       [2010, 46, 120],
@@ -304,7 +304,7 @@ export const trails: Record<Surface['event'], Trail> = {
   },
   sails: {
     arrival: 'Cross the golden ribs and watch the sail open in the sunlight.',
-    reveal: ['day', 'Try Day beneath the sail'],
+    reveal: ['day', 'Set Day above the last loom'],
     echo: [
       ['cruise', 'Drive steadily without Boost to unfurl the sail.'],
       ['boost', 'Catch the solar wind with Boost.'],
@@ -376,7 +376,7 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: 9990,
     path: 'sky',
     steps: [
-      [-350, 'climb', 'Rise over the high aqueduct.'],
+      [-350, 'climb', 'Climb into the rising spray.'],
       [0, 'descend', 'Dive behind the first waterfall.'],
       [390, 'climb', 'Rise through the second curtain into the garden.'],
     ],
@@ -398,7 +398,7 @@ export const trails: Record<Surface['event'], Trail> = {
   },
   suns: {
     arrival: 'Set Dusk to ride the twin tide. Look in the trough beside the crest for the observatory.',
-    reveal: ['dusk', 'Try Dusk on the mirror ocean'],
+    reveal: ['dusk', 'Set Dusk on the twin-sun coast'],
     echo: [
       ['drift', 'Build speed, then coast to still your reflection.'],
       ['dusk', 'Set Dusk to align the two suns.'],
@@ -474,8 +474,8 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: 9810,
     path: 'sky',
     steps: [
-      [-250, 'climb', 'Climb above the keeper’s window.'],
-      [260, 'dawn', 'Answer the lighthouse at dawn.'],
+      [-250, 'climb', 'Climb towards the dawn light.'],
+      [260, 'dawn', 'Set Dawn to answer the lighthouse.'],
       [525, 'sweep', 'Dive or sweep to retrieve the flight recorder.'],
     ],
     crests: [
