@@ -80,6 +80,7 @@ function populate(data: typeof destinations | undefined) {
         data.trails[world.event].beat > 0 &&
         data.trails[world.event].relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
+        world.clues?.length === 3 &&
         world.samples?.every((k) => data.minerals?.[k] && data.veins?.[k]?.length === 3)
     )
   )

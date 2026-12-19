@@ -21,7 +21,7 @@ import { regions, type Region } from '@/config/regions';
 import { fieldLog } from './fieldLog';
 import type { Weather } from './navigation';
 import { Rover } from '@/systems/exploration/rover';
-import { cargo, route, landings, regionAt } from '@/systems/exploration/survey';
+import { arrivalHour, cargo, route, landings, regionAt } from '@/systems/exploration/survey';
 import { relabel } from '@/ui/cinematic';
 import { h } from '@/ui/dom';
 import { controls } from './controls';
@@ -54,7 +54,7 @@ export function expedition({
   const screen = pausedCanvas(scene, () => {
     if (visit.stopped) redraw();
   });
-  const visit = new Visit(10 + (level % 5), screen);
+  const visit = new Visit(arrivalHour(level), screen);
   const actions = {
     toggleFlight: () => passage.controls?.button.click(),
     land,

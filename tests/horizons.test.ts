@@ -7,11 +7,19 @@ import { groups } from '../src/config/fieldGuide';
 import { markerAt, routeMarkers, navigate, clue } from '../src/systems/exploration/journal';
 import { guidance, automaticDiscovery } from '../src/systems/exploration/guidance';
 import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
-import { route } from '../src/systems/exploration/survey';
 import { Companion } from '../src/systems/exploration/companion';
 import { Rover } from '../src/systems/exploration/rover';
 import { Journey } from '../src/systems/exploration/journey';
-import { cargo, extent, westEdge, landings, circumference, offsetTo } from '../src/systems/exploration/survey';
+import {
+  cargo,
+  route,
+  arrivalHour,
+  extent,
+  westEdge,
+  landings,
+  circumference,
+  offsetTo,
+} from '../src/systems/exploration/survey';
 import { terrain } from '../src/systems/exploration/terrain';
 import { claim } from '../src/systems/exploration/rewards';
 import { normalizePersistedPlayerState, getAvailableCredits } from '../src/systems/PlayerState';
@@ -130,6 +138,16 @@ test('skipping the falls keeps the road open and preserves the next step on retu
   }
   expect(guidance(state).hint).toContain('2/3');
 });
+test('the Atlas previews the first objective and wildlife from the first landing on every world', () => {
+  for (const [i, world] of surfaces.entries()) {
+    const preview = { world, points: route(i + 1), mask: 0 };
+    const journey = new Journey(new Rover(world, cargo([])), arrivalHour(i + 1));
+    expect(navigate(site.wonder, preview).at, world.event).toBe(journey.goal);
+    expect(navigate(site.wildlife, preview).at, world.event).toBe(journey.habitat);
+    expect(clue(site.wonder, preview)).toBe(journey.current[2]);
+  }
+});
+
 test('either approach reaches the same ferry lamp and a local answer keeps the remote bearing', () => {
   for (const drive of [-1, 1]) {
     const rover = new Rover(surfaces[0], cargo([]));
@@ -163,7 +181,10 @@ test('either approach reaches the same ferry lamp and a local answer keeps the r
 test('legacy landings, new Atlas entries and campaign claims remain independent after reload', () => {
   expect(charted(0)).toBe(1);
   expect(charted(32)).toBe(3);
-  expect(charted(64)).toBe(5);
+  expect(charted(flags.secret)).toBe(1);
+  logRegion(1, site.secret);
+  expect(readAtlas().all[0]).toBe(flags.secret);
+  expect(readAtlas().ports[0]).toBe(1);
   chartRegion(1, 2);
   chartRegion(1, 1);
   expect(readAtlas().ports[0]).toBe(7);

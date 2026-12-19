@@ -25,7 +25,7 @@ export const sights: Record<Surface['event'], [Sight, Sight, Sight]> = {
     [12700, 0, 'Kiln song', 'Air whistles across a cooled lava tube. The foundry tuned its shift horn to that note.'],
   ],
   clock: [
-    [1500, 1, 'The noon train', 'Catch the afternoon light on the rails across the harbour.'],
+    [2340, 1, 'The noon train', 'Frame the train on the high rail above the bridge.'],
     [7900, 2, 'Lost minute', 'Restart the escapement. The docks light up one by one.'],
     [
       12950,

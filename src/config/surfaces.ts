@@ -74,6 +74,7 @@ export interface Surface {
   /** A three-note chord and the expedition's tuning order, from low to high. */
   chord: [number, number, number];
   names: [string, string, string];
+  clues: [string, string, string];
   samples: [Mineral, Mineral];
   log: [string, string, string];
   reply: Line;
@@ -100,6 +101,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [0, 7, 14],
     names: ['Salt antenna', 'Tidal station', 'North light'],
     samples: ['Circuits', 'Resonance'],
+    clues: [
+      'Follow the shore where the sand starts to sing.',
+      'Cross the fjord below the curtain of water.',
+      'Look for the green lamp on the crystal shore.',
+    ],
     log: [
       'A shell is wired into the antenna. Even on a still day it hums.',
       'Survey One left fourteen empty spaces in its logbook. The first is full of sand.',
@@ -122,8 +128,13 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     line: 'shore2',
     reply: 'reply2',
     chord: [-5, 2, 9],
-    names: ['Listening hole', 'Frozen observatory', 'Glass organ'],
+    names: ['Listening hole', 'Elara’s cup', 'Glass organ'],
     samples: ['Cryonite', 'Resonance'],
+    clues: [
+      'Skim the ice above the drowned city.',
+      'Follow the shelf beneath the eye of the storm.',
+      'Trace the blue light under the ice at the sanctuary.',
+    ],
     log: [
       'A drill bit bends away from the water. Something below pushed back.',
       'Elara left a listening cup against the glass. It is still warm.',
@@ -149,6 +160,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-7, 0, 5],
     names: ['Ash gauge', 'Glassworks', 'Cooling tower'],
     samples: ['Titanium', 'Solarite'],
+    clues: [
+      'Follow the dark ground between the lava flows.',
+      'Drive along the rim above the glow of the kilns.',
+      'Pass the tower against the furnace glow.',
+    ],
     log: [
       'The crew measured each eruption in loaves of bread baked.',
       'Every porthole on Survey One has been replaced with a blanket.',
@@ -173,6 +189,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-2, 5, 12],
     names: ['Counterweight', 'Dock nine', 'Tomorrow clock'],
     samples: ['Circuits', 'Titanium'],
+    clues: [
+      'Follow the road below the great wheel.',
+      'Cross the banks beneath the harbour clocks.',
+      'Pass the brass clock on the floating docks.',
+    ],
     log: [
       'A counterweight hangs above the clouds, heavier by exactly one passenger.',
       'A berth was booked here before its builder was born.',
@@ -197,6 +218,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [2, 8, 15],
     names: ['Spore well', 'Coral hatchery', 'Reef lantern'],
     samples: ['Cryonite', 'Solarite'],
+    clues: [
+      'Skim the reflections of the lantern trees.',
+      'Follow the coral through the shallows.',
+      'Glide over the light where the young rays gather.',
+    ],
     log: [
       'Each seed carries a tiny piece of sky in its shell.',
       'Someone threaded lights through the coral to teach the calves a safe route.',
@@ -221,6 +247,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-9, -2, 7],
     names: ['Torn airlock', 'Shelter six', 'Rescue mast'],
     samples: ['Titanium', 'Circuits'],
+    clues: [
+      'Drive past the wrecks at the edge of the sand.',
+      'Look for the low roof in the buried settlement.',
+      'Follow the canyon floor beneath the cliffs.',
+    ],
     log: [
       'A row of small boots points towards the ridge.',
       'A paw print in the dust. Beside it, a fresh bowl of water.',
@@ -245,6 +276,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [0, 7, 15],
     names: ['Tuning fork', 'Quiet chamber', 'Choir relay'],
     samples: ['Resonance', 'Cryonite'],
+    clues: [
+      'Follow the first echoes across the valley floor.',
+      'Pass the pale glow in the singing caves.',
+      'Cross the ridge by the crystal spires.',
+    ],
     log: [
       'A vibration travels through the wheels. The next crystal answers a fifth above.',
       'The explorers turned their engines off here. In the silence, a third note.',
@@ -270,6 +306,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-5, 2, 7],
     names: ['Night gate', 'Shutter house', 'Secret quay'],
     samples: ['Solarite', 'Circuits'],
+    clues: [
+      'Follow the road below the city in shadow.',
+      'Pass the lights along the harbour wall.',
+      'Trace the shore under the cathedral windows.',
+    ],
     log: [
       'The gate has no sign. Its hinges are polished from use.',
       'A family has written the name of every ship on the shutters.',
@@ -294,6 +335,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-2, 1, 8],
     names: ['Thread counter', 'Sail loft', 'Launch gantry'],
     samples: ['Titanium', 'Solarite'],
+    clues: [
+      'Start below the first bank of golden sails.',
+      'Cross the valley between the collectors.',
+      'Follow the old launch road through the ruins.',
+    ],
     log: [
       'A spool holds a kilometre of sunlight-thin wire.',
       'The first sail pattern was drawn on the back of a passenger manifest.',
@@ -319,6 +365,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-12, -5, 2],
     names: ['Pendulum', 'Future track', 'Gravity engine'],
     samples: ['Circuits', 'Resonance'],
+    clues: [
+      'Follow the valley floor below the floating rock.',
+      'Follow the ceiling road through the hanging city.',
+      'Cross the broken skyline beyond the gravity field.',
+    ],
     log: [
       'A plumb line points up. The surveyors used it to find the safest path.',
       'A projection of your trail arrives ahead of you. No dust has actually moved.',
@@ -343,6 +394,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [3, 10, 17],
     names: ['Rain collector', 'Orchard vault', 'High aqueduct'],
     samples: ['Cryonite', 'Titanium'],
+    clues: [
+      'Fly beside the first hanging gardens.',
+      'Follow the mist along the waterfall city.',
+      'Fly across the flooded gardens beyond the city.',
+    ],
     log: [
       'A bronze bowl catches rain even as the city falls away beneath it.',
       'Fourteen packets of seeds. Each bears the same small handprint.',
@@ -367,6 +423,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [0, 4, 11],
     names: ['Twin sundial', 'Silver laboratory', 'Memory prism'],
     samples: ['Resonance', 'Solarite'],
+    clues: [
+      'Follow the twin reflections on the open water.',
+      'Skim the channel between the crystal islands.',
+      'Follow the coast under both suns.',
+    ],
     log: [
       'The shadows on the dial belong to different days.',
       'Two computers signed the same log. One has crossed out the word “copy”.',
@@ -392,6 +453,11 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     chord: [-5, 2, 10],
     names: ['Cloud anchor', 'Windbreak', 'Sanctuary'],
     samples: ['Cryonite', 'Resonance'],
+    clues: [
+      'Glide along the edge of the nursery clouds.',
+      'Fly with the current along the migration route.',
+      'Pass above the clouds where the calves sleep.',
+    ],
     log: [
       'A feather of shell, longer than the rover, floats on a column of warm air.',
       'Survey One spent a winter following a mother and her calf.',
@@ -414,8 +480,13 @@ const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
     line: 'shore14',
     reply: 'reply14',
     chord: [0, 7, 12],
-    names: ['East window', 'Watch book', 'First lighthouse'],
+    names: ['East window', 'Watch book', 'Chorus of lamps'],
     samples: ['Circuits', 'Titanium'],
+    clues: [
+      'Fly past the dawn glow below the lighthouse.',
+      'Follow the light across the temple terraces.',
+      'Trace the sunrise along the floor of Dawn valley.',
+    ],
     log: [
       'The glass is scratched at the height of a child’s eyes.',
       'The last page holds a diagram of fourteen lamps, each facing the next.',

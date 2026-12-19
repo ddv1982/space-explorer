@@ -27,7 +27,11 @@ export function planetJournal(key: string, limit: number) {
   };
 }
 const landmarks = planetJournal('atlas', original);
+// Regional bit 1 (mask 2) used to grant both the secret and its landing.
+// Older tabs reject regional values above 3, so keep new secrets separate.
+const legacySecret = 2;
 const regions = planetJournal('regional', 3);
+const secrets = planetJournal('secrets', 1);
 const horizons = planetJournal('horizons', 63);
 export const atlas = landmarks.read;
 // Bits 0–2 are the original recorded regions. Distinguish an actual visit
@@ -74,18 +78,18 @@ export function surveyTotal(book: number[]) {
   return book.reduce((sum, mask) => sum + surveysFound(mask), 0);
 }
 export function charted(prior: number, chart = 0) {
-  return (
-    1 | (chart << 1) | (prior & (flags.second | flags.station) ? 2 : 0) | (prior & (flags.relay | flags.secret) ? 4 : 0)
-  );
+  return 1 | (chart << 1) | (prior & (flags.second | flags.station) ? 2 : 0) | (prior & flags.relay ? 4 : 0);
 }
 export function readAtlas() {
   const book = atlas(),
     regional = regions.read(),
+    found = secrets.read(),
     extra = horizons.read();
   const all = book.map(
-    (mask, i) => mask | (regional[i] << site.station) | ((extra[i] << site.wonder) & allDiscoveries)
+    (mask, i) =>
+      mask | (regional[i] << site.station) | (found[i] << site.secret) | ((extra[i] << site.wonder) & allDiscoveries)
   );
-  const ports = all.map((mask, i) => charted(mask, extra[i] >> 4));
+  const ports = all.map((mask, i) => charted(mask, (extra[i] >> 4) | (regional[i] & legacySecret)));
   // Older saves unlocked the recording at the third landmark. Preserve
   // that entitlement without giving a new relay a story it hasn't played.
   const history = memories.read().map((bits, i) => bits || (all[i] & flags.relay ? 4 : 0));
@@ -117,7 +121,8 @@ export function chartRegion(level: number, region: number) {
 }
 export function logRegion(level: number, index: number) {
   if (index < site.station) landmarks.add(level, 1 << index);
-  else if (index < site.wonder) regions.add(level, 1 << (index - site.station));
+  else if (index === site.station) regions.add(level, 1);
+  else if (index === site.secret) secrets.add(level, 1);
   else horizons.add(level, 1 << (index - site.wonder));
 }
 

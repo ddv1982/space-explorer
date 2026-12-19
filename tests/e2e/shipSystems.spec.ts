@@ -569,6 +569,8 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
   await page.addInitScript(() => {
     localStorage.setItem('space-explorer.homecoming.v1', 'true');
     localStorage.setItem('space-explorer.hulls.v1', JSON.stringify({ selected: 'tempest', tempest: true }));
+    // A legacy secret on Aurelia also charted the remote landing.
+    localStorage.setItem('space-explorer.regional.v1', JSON.stringify([...Array(10).fill(0), 2]));
   });
   await openMenu(page);
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -581,6 +583,8 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
   for (const planet of ['Aurelia', 'Lumen Gate']) {
     await click(planet);
     await click('Land on ' + planet);
+    if (planet === 'Aurelia')
+      await expect(page.getByRole('button', { name: /Flooded sanctuary.*Remote outpost/ })).toBeVisible();
     await page.getByRole('button', { name: /Fly to / }).click();
     if (planet === 'Lumen Gate') {
       await page.getByRole('button', { name: 'Skip landing' }).waitFor();

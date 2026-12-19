@@ -1,7 +1,7 @@
 import { veins } from '@/config/surfaces';
 import type Phaser from 'phaser';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
-import { offsetTo } from '@/systems/exploration/survey';
+import { offsetTo, onDeck } from '@/systems/exploration/survey';
 import { terrain } from '@/systems/exploration/terrain';
 import { site, flags } from '@/config/discoveries';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
@@ -15,11 +15,13 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
   const { world } = rover;
   const water = world.vehicle === 'Skimming';
   const sites = points.map((x, i) => {
-    const raised = journey.plan.path === 'bridge' && x >= journey.plan.span[0] && x <= journey.plan.span[1];
+    const raised = onDeck(journey.plan, x);
     const y = terrain(world, x);
     const mineral = i === site.sampleA || i === site.sampleB;
     const [colour, reach, spacing] = mineral ? veins[world.samples[i - site.sampleA]] : [world.colour, 106, 3];
     const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4).setTint(colour);
+    const glint = raised && mineral;
+    if (glint) glow.setFrame(PARTICLE.flare);
     const seam = i < site.sampleA || raised ? undefined : scene.add.graphics().setDepth(3.95).setBlendMode(1);
     const ripple = water && world.event !== 'leviathan';
     if (seam)
@@ -44,13 +46,13 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
           }
         }
       }
-    return { x, y, glow, seam, mineral, raised };
+    return { x, y, glow, seam, mineral, raised, glint };
   });
   return (left: number, base: number, z: number, light: Light, mask: number, deploy: number) => {
     const power = Math.sin(tools.sweep * Math.PI);
     const width = scene.scale.width;
     for (let i = 0; i < sites.length; i++) {
-      const { x, y, glow, seam, mineral, raised } = sites[i];
+      const { x, y, glow, seam, mineral, raised, glint } = sites[i];
       const px = offsetTo(left, x) * z;
       const visible = deploy === 1 && px >= -120 * z && px < width + 120 * z;
       if (visible !== glow.visible) {
@@ -70,8 +72,8 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const drift = water ? Math.sin(light.time * 1.25 + i) * 7 : 0;
       glow
         .setPosition(px + drift * z, py + 4 * z)
-        .setAlpha(energy * 0.6)
-        .setDisplaySize((restored ? 185 : 112) * z, (water ? 16 : 31) * z);
+        .setAlpha(energy * (glint ? 1 : 0.6))
+        .setDisplaySize((glint ? 54 : restored ? 185 : 112) * z, (glint ? 12 : water ? 16 : 31) * z);
       seam
         ?.setPosition(px + drift * z, py)
         .setScale(z, inverted ? -z : z)

@@ -17,13 +17,13 @@ export const milestones = [
 ] as const;
 
 export const encounters = {
-  curious: 'Stop and let the flock come to you.',
-  timid: 'Brake and give the flock a moment to settle.',
+  curious: 'Stop nearby and let it approach.',
+  timid: 'Brake and give it two seconds to settle.',
   musical: 'Hold the action button to sing back to the flock.',
   playful: 'Match their dash with a short boost.',
   protective: 'Stop beside the young and wait for the parent.',
-  nocturnal: 'Stop beside the flock at night.',
-  migratory: 'Glide beside the flock with thrust released.',
+  nocturnal: 'Set Night and stop beside it.',
+  migratory: 'Let go of thrust and Boost. Glide beside the rays at cruising speed.',
   ancient: 'Hold the action button to answer their call.',
 };
 
@@ -46,12 +46,12 @@ export const hints = {
   board: 'Board without changing',
   dock: 'Landing site · Return to orbit',
   study: ' Hold the action button on the road to call a guide.',
-  roadside: ' on the main road. Your crew records the story as you go.',
+  bridge: 'Cross the glint on the bridge deck to collect a sample. ',
   minerals: 'Cross the glowing seam to collect a sample. ',
   ripple: 'Skim across the glint on the water to collect a sample. ',
-  weather: ' to restore the station and quiet the weather.',
+  weather: ' to restore the station and calm the weather.',
   ride: 'Ride an echo · Two moves reveal a secret',
-  secret: ' Or ride an echo at your landing site before setting out.',
+  secret: ' Or ride an echo before leaving your landing site.',
   lap: 'Circle the planet in either direction in one visit. Return to your landing site to finish the circuit.',
   returned: 'You returned to the landing site under your own power.',
   home: 'Travel over 50 m away, then return to your landing site and choose ',
@@ -74,7 +74,7 @@ export const hints = {
   finish: 'Complete the campaign to visit Solenne.',
   memory: 'Take the main road or linger at your landing site to hear the crew.',
   charted: 'One continuous world. Explore either way to chart two more landings.',
-  remote: 'Explore the last region to chart its landing.',
+  chart: ' to chart its landing.',
   restored: 'Restored · The change lasts between visits.',
   action: 'Tap to interact · Hold to scan the landscape',
   arrival: 'Follow the road either way. Pin a hidden wonder in your Journal for directions.',

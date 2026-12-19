@@ -1,3 +1,4 @@
+import type { Trail } from '@/config/trails';
 import { type Mineral, type Surface, surfaces } from '@/config/surfaces';
 import { regions, type Region } from '@/config/regions';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -18,6 +19,20 @@ export function longitude(x: number) {
 export function offsetTo(from: number, to: number) {
   const d = to - from;
   return d - circumference * Math.round(d / circumference);
+}
+
+// Atlas previews use the first landing. Live visits remember which edge
+// the pilot entered, even when a step involves turning back.
+export function stepPosition(plan: Trail, centre: number, index: number, from: number, approach = 0) {
+  const [offset, action] = plan.steps[index];
+  const direction = approach || Math.sign(offsetTo(from, centre)) || 1;
+  return centre + (action === 'note' ? offset : direction * offset);
+}
+
+export const onDeck = (plan: Trail, x: number) => plan.path === 'bridge' && x >= plan.span[0] && x <= plan.span[1];
+export const arrivalHour = (level: number) => 10 + (level % 5);
+export function habitat(plan: Trail, hour: number) {
+  return plan.encounter === 'nocturnal' ? plan.habitat : plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
 }
 
 export function route(level: number) {

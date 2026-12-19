@@ -203,7 +203,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       'ui-btn--primary'
     );
     let status = known ? 'RECOVERED' : 'FIELD CLUE';
-    if (visit && known && !(visit.mask & (1 << id))) status += ' · Available this run';
+    const repeat = visit && known && !(visit.mask & (1 << id));
+    if (repeat) status += ' · Available this run';
+    const replaying = tracked && id === site.wonder && j && !j.completed;
     const hint = clue(id, context);
     details.replaceChildren(
       illustration(level, id, known, hull, navigate(id, context).at),
@@ -212,6 +214,9 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
         { className: 'folio__copy' },
         h('small', {}, status),
         h('h2', {}, title(world, id)),
+        known &&
+          (repeat || replaying) &&
+          h('p', { className: 'folio__instruction' }, clue(id, { ...context, mask: 0 })),
         h('p', {}, hint),
         action
       )

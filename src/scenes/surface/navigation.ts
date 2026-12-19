@@ -189,7 +189,12 @@ export function navigation(
     ),
     h('h1', {}, title),
     options,
-    rows.length < 3 && h('p', { className: 'approach__hint' }, rows.length === 1 ? hints.charted : hints.remote),
+    rows.length < 3 &&
+      h(
+        'p',
+        { className: 'approach__hint' },
+        rows.length === 1 ? hints.charted : 'Explore ' + plan[ports & 2 ? 2 : 1] + hints.chart
+      ),
     summary,
     h('div', { className: 'approach__actions' }, button, key('Back', exit))
   );

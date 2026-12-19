@@ -1,7 +1,7 @@
 import { depth } from './forces';
 import type { Rover } from './rover';
 import { trails, type Trail } from '@/config/trails';
-import { circumference, offsetTo } from './survey';
+import { circumference, offsetTo, stepPosition, habitat } from './survey';
 import { hours, phase } from './fieldTrip';
 
 const range = 152;
@@ -37,12 +37,7 @@ export class Journey {
   ) {
     this.plan = trails[rover.world.event];
     this.heart = rover.wonder.centre;
-    this.habitat = this.refuge(hour);
-  }
-  private refuge(hour: number) {
-    // The pilot is prompted to switch time while parked beside a nocturnal nest.
-    if (this.plan.encounter === 'nocturnal') return this.plan.habitat;
-    return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
+    this.habitat = habitat(this.plan, hour);
   }
   get circuitProgress() {
     return this.lapped ? 1 : Math.min(0.99, Math.abs(this.rover.travel) / circumference);
@@ -75,11 +70,7 @@ export class Journey {
     return this.plan.steps[this.stage];
   }
   stepX(i: number) {
-    const [offset, action] = this.plan.steps[i];
-    // Mirror the sequence for a westbound approach, then keep the target
-    // fixed through reversals and missed steps. The crystals have fixed pitches.
-    const direction = this.approach || Math.sign(offsetTo(this.rover.x, this.heart)) || 1;
-    return this.heart + (action === 'note' ? offset : direction * offset);
+    return stepPosition(this.plan, this.heart, i, this.rover.x, this.approach);
   }
   get goal() {
     return this.completed ? this.heart : this.stepX(this.stage);
@@ -146,7 +137,7 @@ export class Journey {
     const { x, travel } = this.rover;
     // The local clock guides the flock even with motion disabled. Changing
     // the hour shifts the habitat along a safe stretch of road.
-    this.habitat = this.refuge(hour);
+    this.habitat = habitat(this.plan, hour);
     if (Math.abs(this.home) > 500) this.leftHome = true;
     if (!this.lapped && Math.abs(travel) >= circumference - 120 && this.canBoard) {
       this.lapped = true;
