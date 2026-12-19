@@ -165,7 +165,17 @@ export class Rover {
     // Limit acceleration steps on slow frames, including a return from a hidden tab.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
-      field.sample(this.world, this.x, hour, weather, this.coasting, this.speed);
+      field.sample(
+        this.world,
+        this.x,
+        hour,
+        weather,
+        this.coasting,
+        this.speed,
+        input.brake,
+        this.y - this.wheels[1],
+        this.vertical
+      );
       const cruise = this.cruiseSpeed;
       const { spec, kit } = this;
       this.impact = Math.max(0, this.impact - h * 3.4);
@@ -216,7 +226,15 @@ export class Rover {
         // the pitch without modifying the landing target or gravity.
         let pull = this.world.gravity * field.weight;
         if (event === 'gravity') {
-          pull *= gravityAt(this.x) * (this.inverted ? -1 : 1);
+          // Coasting catches a crossing near the midplane. A second
+          // weightless pocket opens over the central roofs in either direction.
+          if (
+            this.wonder.balance &&
+            depth(this.world, this.x) > 540 &&
+            (this.y > 100 || Math.abs(this.x - this.wonder.centre) < 620)
+          ) {
+            pull = (this.y - vault / 2) * 15 + this.vertical * 8;
+          } else pull *= gravityAt(this.x) * (this.inverted ? -1 : 1);
         }
         this.vertical -= pull * h;
         this.rebound(h, crawler, delta / h);

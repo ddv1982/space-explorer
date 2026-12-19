@@ -1,15 +1,9 @@
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
-import { platformWeight, counterweights, deckHeight, terrain } from '@/systems/exploration/terrain';
+import { petalTilt, platformWeight, counterweights, deckHeight, terrain } from '@/systems/exploration/terrain';
+import { plateCentres, plateLift, plateLock } from '@/systems/exploration/geography/clock';
 import { withCanvasTexture } from '@/utils/generatedTexture';
-
-const trim = [
-  [13, 0x132334],
-  [8, 0xb78050],
-  [4, 0x443423],
-  [1.5, 0xffdb87],
-] as const;
 
 // One strip, created only for a raised route. The wheels and road share
 // world coordinates, so both rendering tiers agree at the bridge ends.
@@ -32,12 +26,25 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
   top += 12;
   const height = Math.ceil(top - bottom + 18);
   const gold = world.event !== 'windows';
+  const hive = world.event === 'sails';
+  const pixels = Math.min(2048, Math.ceil(width * 0.6));
+  const ramps = world.event === 'clock' ? plateCentres : [];
+  // Keep the steel bearer continuous. A plate spans 17 samples either
+  // side of its centre. Paint one extra pixel at each end for filtering
+  // and leave a four-pixel gutter between cells below the bridge.
+  const plates = ramps.map((x, i) => {
+    const centre = (x - start) / 5;
+    const run = profile.slice(centre - 17, centre + 18).map((p) => p.y);
+    const roof = Math.max(...run) + 10;
+    return { x, frame: i + 1, cell: 99 + 176 * i, roof, height: Math.ceil(roof - Math.min(...run) + 26), centre };
+  });
   const key = withCanvasTexture(
     scene,
     'surface-viaduct',
-    Math.min(2048, Math.ceil(width * 0.6)),
-    height,
-    (ctx, pixels) => {
+    pixels,
+    height + (gold ? Math.max(36, ...plates.map((p) => p.height)) + 4 : 0),
+    (ctx) => {
+      ctx.save();
       ctx.scale(pixels / width, 1);
       const steel = ctx.createLinearGradient(0, 0, 0, height);
       steel.addColorStop(0, gold ? '#846043' : '#59607d');
@@ -53,16 +60,29 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
           foot = top - profile[i].floor;
         if (i === 0) road.moveTo(x, y);
         else road.lineTo(x, y);
-        if (i % 24 || foot - y < 12) continue;
+        const bay = plates.find((p) => Math.abs(p.centre - i) <= 17);
+        if ((bay ? i !== bay.centre : i % 24) || foot - y < 12) continue;
         // Anchor both braces to the curved deck, including the ramps.
         const reach = Math.min(10, Math.floor((foot - y) / 4), i, profile.length - 1 - i);
         ctx.beginPath();
         ctx.moveTo(x - reach * 5, top - profile[i - reach].y + 5);
-        ctx.lineTo(x, Math.min(foot, y + 49));
-        ctx.lineTo(x + reach * 5, top - profile[i + reach].y + 5);
+        const right = top - profile[i + reach].y + 5;
+        if (hive) {
+          ctx.quadraticCurveTo(x, y, x, foot);
+          ctx.quadraticCurveTo(x, y, x + reach * 5, right);
+        } else {
+          ctx.lineTo(x, Math.min(foot, y + 49));
+          ctx.lineTo(x + reach * 5, right);
+        }
         ctx.lineWidth = 6;
         ctx.strokeStyle = steel;
         ctx.stroke();
+        if (hive) {
+          ctx.strokeStyle = '#e3ac60';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          continue;
+        }
         ctx.fillStyle = steel;
         ctx.fillRect(x - 6, y, 12, foot - y + 3);
         ctx.fillStyle = gold ? '#9e7148' : '#687795';
@@ -76,17 +96,21 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         ctx.fillRect(-22, -22, 44, 44);
         ctx.restore();
       }
-      ctx.lineJoin = 'round';
-      for (const [size, colour] of [
-        [15, '#111422'],
-        [10, gold ? '#a47950' : '#707994'],
-        [5, '#212337'],
-        [1.5, gold ? '#ffcd76' : '#aad4ff'],
-      ] as const) {
-        ctx.lineWidth = size;
-        ctx.strokeStyle = colour;
-        ctx.stroke(road);
+      function rail(path: Path2D, plate = false) {
+        ctx.lineJoin = 'round';
+        for (const [size, colour, offset] of [
+          [plate ? 23 : 15, '#111422'],
+          [plate ? 18 : 10, gold ? '#a47950' : '#707994'],
+          [plate ? 13 : 5, hive ? '#ffd777' : plate ? '#593939' : '#212337'],
+          [plate ? 3 : 1.5, hive ? '#fffde8' : gold ? '#ffcd76' : '#aad4ff', plate ? -5 : 0],
+        ] as const) {
+          if (offset) ctx.translate(0, offset);
+          ctx.lineWidth = size;
+          ctx.strokeStyle = colour;
+          ctx.stroke(path);
+        }
       }
+      rail(road);
       // Feather the rail into solid ground at both ends of the approach.
       const join = ctx.createLinearGradient(0, 0, width, 0);
       join.addColorStop(0, 'transparent');
@@ -96,63 +120,165 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       ctx.globalCompositeOperation = 'destination-in';
       ctx.fillStyle = join;
       ctx.fillRect(0, 0, width, height);
-    }
-  );
-  const deck = scene.add.image(0, 0, key).setDepth(2.4).setOrigin(0);
-  // Static road samples and the platform envelope are cached once. Only
-  // the piston stroke changes every frame.
-  const lifts = world.event !== 'windows' ? scene.add.graphics().setDepth(2.5) : undefined;
-  const rails = lifts
-    ? counterweights.map((offset) => {
-        const x = journey.heart + offset;
-        const points = Array.from({ length: 35 }, (_, i) => {
-          const at = x - 255 + 15 * i;
-          return { x: at, y: terrain(world, at) + deckHeight(world, at), weight: platformWeight(at - x) };
-        });
-        return { x, points };
-      })
-    : [];
-  let stroke = NaN,
-    piston = NaN;
-  return (left: number, base: number, z: number, day: number) => {
-    // Use the nearest copy of the bridge when the camera straddles the date line.
-    left = start - offsetTo(left, start);
-    const visible = end >= left && start <= left + scene.scale.width / z;
-    lifts
-      ?.setVisible(visible)
-      .setPosition(-left * z, base)
-      .setScale(z);
-    // Translate the retained strokes while driving. Rebuild only when
-    // a piston changes by at least a fraction of a world pixel.
-    const motion = journey.rover.wonder;
-    const next = Math.round((world.event === 'clock' ? motion.balance : motion.response) * 512);
-    const load = Math.round(motion.compression * 512);
-    if (lifts && visible && (stroke !== next || piston !== load)) {
-      piston = load;
-      stroke = next;
-      lifts.clear();
-      for (const rail of rails) {
-        const height = journey.rover.platform(rail.x);
-        // Polished piston rods catch the light as the opposite end rises.
-        lifts.lineStyle(5, 0xa57945, Math.min(1, 0.25 + height / 120 + motion.compression * 0.28));
-        for (let i = 2; i < rail.points.length - 2; i += 3) {
-          const pt = rail.points[i];
-          const top = -pt.y - height * pt.weight;
-          lifts.lineBetween(pt.x - 8, -pt.y, pt.x, top).lineBetween(pt.x + 8, -pt.y, pt.x, top);
-        }
-        for (const [size, tint] of trim) {
-          lifts.lineStyle(size, tint, 1).beginPath();
-          for (let j = 0; j < rail.points.length; j++) {
-            const pt = rail.points[j],
-              y = -pt.y - height * pt.weight + 4;
-            if (!j) lifts.moveTo(pt.x, y);
-            else lifts.lineTo(pt.x, y);
-          }
-          lifts.strokePath();
-        }
+      ctx.restore();
+      if (!gold) return;
+      ctx.translate(0, height + 2);
+      rail(new Path2D('M0 10h68'));
+      const brass = ctx.createLinearGradient(0, 20, 0, 36);
+      brass.addColorStop(0, '#161520');
+      brass.addColorStop(0.23, '#ffcf80');
+      brass.addColorStop(0.4, '#a26538');
+      brass.addColorStop(0.8, '#392532');
+      brass.addColorStop(1, '#161520');
+      ctx.fillStyle = brass;
+      ctx.fillRect(0, 20, 68, 16);
+      // A dark machined knuckle with a square bolt head.
+      ctx.fillStyle = '#242130';
+      ctx.fill(new Path2D('M72 7l7-7h10l7 7v10l-7 7H79l-7-7Z'));
+      ctx.fillStyle = '#cb965f';
+      ctx.fillRect(79, 7, 10, 10);
+      for (const p of plates) {
+        ctx.save();
+        ctx.translate(p.cell, 0);
+        ctx.beginPath();
+        ctx.rect(0, 0, 172, p.height);
+        ctx.clip();
+        ctx.translate(start - p.x + 86, p.roof - top + 4);
+        rail(road, true);
+        ctx.restore();
       }
     }
-    deck.setVisible(visible);
+  );
+
+  const atlas = scene.textures.get(key);
+  atlas.add('deck', 0, 0, 0, pixels, height);
+  const deck = scene.add.image(0, 0, key, 'deck').setDepth(2.4).setOrigin(0);
+  if (gold) {
+    atlas.add('beam', 0, 2, height + 4, 64, 16);
+    atlas.add('rod', 0, 2, height + 22, 64, 16);
+    atlas.add('pin', 0, 72, height + 2, 24, 24);
+  }
+  function part(group: Phaser.GameObjects.Container, frame: string | number, x: number, y: number) {
+    const image = scene.add.image(x, y, key, frame);
+    group.add(image);
+    return image;
+  }
+  function piston(group: Phaser.GameObjects.Container, x: number, y: number) {
+    return part(group, 'rod', x, y)
+      .setOrigin(0, 0.5)
+      .setRotation(-Math.PI / 2);
+  }
+  // The hinges fold under the plate. Both links are rigid and
+  // equal, so the elbow stays on the perpendicular bisector.
+  const cranks = plates.map((p) => {
+    const { x, frame, centre } = p;
+    const group = scene.add.container().setDepth(2.5);
+    const y = profile[centre].y;
+    const slope = profile[centre - 10].y - profile[centre + 10].y;
+    const side = slope < 0 ? 1 : -1;
+    const seat = Math.atan(slope / 100);
+    const guides = [-16, 16].map((k) => piston(group, k * 5, y - profile[centre + k].y + 5));
+    const link = part(group, 'rod', 0, 32).setOrigin(0, 0.5).setDisplaySize(56, 22);
+    const arm = part(group, 'rod', 0, 0).setOrigin(0, 0.5).setDisplaySize(56, 17);
+    const elbow = part(group, 'pin', 0, 0);
+
+    atlas.add(frame, 0, p.cell, height + 2, 172, p.height);
+    const plate = part(group, frame, 0, 0).setOrigin(0.5, 0);
+    const latch = part(group, 'rod', 0, 13).setOrigin(0, 0.5).setDisplaySize(42, 15);
+    part(group, 'pin', 0, 13);
+    return {
+      x,
+      group,
+      update(time: number) {
+        const lift = time ? plateLift(x, journey.rover.x) : 0;
+        const half = (24 + lift) / 2;
+        const reach = side * Math.sqrt(56 * 56 - half * half);
+        const angle = Math.atan2(half, reach);
+        for (const guide of guides) guide.setDisplaySize(lift, 8);
+        link.rotation = -angle;
+        arm.setY(8 - lift).setRotation(angle);
+        elbow.setPosition(reach, 32 - half).setRotation(angle);
+        // The catch swings out from the pier after the plate lands.
+        const locked = time ? plateLock(x, journey.rover.x) : 1;
+        latch.rotation = Math.PI / 2 + (seat + (side * Math.PI) / 2) * locked;
+        plate.y = y - p.roof - lift;
+      },
+      y,
+      radius: 90,
+    };
+  });
+  // Each balancing rail has a fixed number of articulated sections.
+  // Change their transforms only, with the same samples as the wheels.
+  const rails = gold
+    ? counterweights.map((offset) => {
+        const x = journey.heart + offset;
+        const group = scene.add.container().setDepth(2.5);
+        const points = Array.from({ length: 35 }, (_, i) => {
+          const dx = 15 * i - 255;
+          const y = -(terrain(world, x + dx) + deckHeight(world, x + dx)) + 5;
+          return {
+            dx,
+            y,
+            weight: platformWeight(dx),
+            piston: i % 3 === 2 && i < 33 ? piston(group, dx, y) : undefined,
+          };
+        });
+        const sections = points.slice(1).map(() => part(group, 'beam', 0, 0));
+        let last = NaN,
+          angle = 0;
+        return {
+          x,
+          group,
+          y: 0,
+          radius: 270,
+          update() {
+            const lift = journey.rover.platform(x);
+            const tilt = petalTilt(journey.rover.wonder);
+            if (lift === last && angle === tilt) return;
+            last = lift;
+            angle = tilt;
+            let y = points[0].y;
+            for (let j = 1; j < points.length; j++) {
+              const { dx, y: road, piston, weight } = points[j];
+              const rise = (lift + dx * tilt) * weight;
+              const next = road - rise;
+              if (hive) {
+                const dy = points[17].y - next;
+                piston
+                  ?.setPosition(0, points[17].y)
+                  .setDisplaySize(Math.hypot(dx, dy), 6)
+                  .setRotation(Math.atan2(-dy, dx));
+                // A gold highlight tracks the petal's tilt. Fade the tint
+                // to the fixed rail at each end of the fan.
+                const shade = Math.min(1, Math.abs(dx - tilt * 980) / 95);
+                sections[j - 1].setTint(0xffffff - Math.round(55 * shade * weight) * 258);
+              } else piston?.setDisplaySize(rise, 9);
+              sections[j - 1]
+                .setPosition(dx - 7.5, (y + next) / 2)
+                .setDisplaySize(Math.hypot(15, next - y) + 2, 15)
+                .setRotation(Math.atan2(next - y, 15));
+              y = next;
+            }
+          },
+        };
+      })
+    : [];
+  const moving = [...cranks, ...rails];
+  return (left: number, base: number, z: number, day: number, time: number) => {
+    // Use the nearest copy of the bridge when the camera straddles the date line.
+    left = start - offsetTo(left, start);
+    const right = left + scene.scale.width / z;
+    for (const piece of moving) {
+      const { x, y, radius, group } = piece;
+      group.setVisible(x + radius >= left && x - radius <= right);
+      if (!group.visible) continue;
+      group
+        .setPosition((x - left) * z, base - y * z)
+        .setScale(z)
+        .setAlpha(0.82 + 0.18 * day);
+      piece.update(time);
+    }
+    deck.setVisible(end >= left && start <= right);
     if (deck.visible)
       deck
         .setPosition((start - left) * z, base - top * z)

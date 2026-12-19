@@ -68,6 +68,18 @@ for (const [index, surface] of surfaces.entries()) {
     for (const [i, { v, uv, color }] of strips.entries()) {
       const next = strips[(i + 1) % strips.length];
       const centre = westEdge + (i + 0.5) * CHUNK_SPAN;
+      // Project the very front of each strip as in relief(). A wide lens on a
+      // tall phone previously showed sky below the ground at the summit.
+      if (surface.event === 'embers' || surface.event === 'clock') {
+        const near = v[v.length - 1];
+        const distance = 22 / (2 * Math.tan(0.292));
+        for (let j = v.length - 3; j >= 0 && v[j + 2] === near; j -= 3) {
+          const dy = v[j + 1] + 1; // camera looks at y = -100 in road units
+          const depth = distance - dy * Math.sin(0.236) - near * Math.cos(0.236);
+          const down = near * Math.sin(0.236) - dy * Math.cos(0.236);
+          expect(down).toBeGreaterThan(depth * Math.tan(0.292));
+        }
+      }
       let k = 0;
       for (let j = 0; j < color.length; j++) {
         const x = v[j * 3] * 100;
@@ -86,7 +98,28 @@ for (const [index, surface] of surfaces.entries()) {
   });
 }
 
-const { rockFace } = await import('../src/scenes/surface/ground');
+const { rockFace, packSkyline } = await import('../src/scenes/surface/ground');
+
+test('both horizon rows preserve the road through every shelf and valley', () => {
+  const width = 2048;
+  const strip = new Uint8ClampedArray(width * 2 * 4);
+  const height = (i: number) => strip[i * 4] * 8 + strip[i * 4 + 1] / 32 - 1024;
+  for (const world of surfaces) {
+    packSkyline(world, world.vehicle === 'Skimming', strip);
+    let sampleError = 0,
+      interpolatedError = 0;
+    for (let i = 0; i < width; i++) {
+      const x = (i * circumference) / width;
+      const y = terrain(world, x);
+      sampleError = Math.max(sampleError, Math.abs(y - height(i)), Math.abs(y - height(i + width)));
+      const middle = (height(i) + height((i + 1) % width)) * 0.5;
+      interpolatedError = Math.max(interpolatedError, Math.abs(middle - terrain(world, x + circumference / width / 2)));
+    }
+    expect(sampleError).toBeLessThan(0.016);
+    expect(interpolatedError).toBeLessThan(0.4);
+  }
+});
+
 const still = { time: 0, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
 function groundProbe() {
   const uniforms = new Map<string, number | number[]>();

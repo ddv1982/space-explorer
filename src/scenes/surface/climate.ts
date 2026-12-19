@@ -65,7 +65,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       charge
         .setPosition(cx, cy)
         .setDisplaySize(w * 0.95, h * 0.91)
-        .setAlpha(power * 0.21 + flash * 0.57);
+        .setAlpha((power * 0.21 + flash * 0.57) * (1 - 0.62 * cyclone));
     const count = power <= 0.01 ? 0 : detail ? particles.length : 36;
     for (let i = count; i < shown; i++) particles[i].sprite.setVisible(false);
     for (let i = shown; i < count; i++) particles[i].sprite.setVisible(true);

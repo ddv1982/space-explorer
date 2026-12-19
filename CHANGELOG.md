@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [40.0.0] - 2026-12-19
+
+### The Living Frontier · Beyond the Ridge
+
+- Drive the same continuous roads across fourteen reshaped worlds. Descend into Cinderreach’s canyon, coast on volcanic heat, watch the road lock together on Gearhaven and follow a vast shadow under Mira’s ice.
+- Try stopping on Ilyra, diving beneath Nacre’s clouds or coasting between floor and ceiling on Omega Spire. Look for visitors, tracks and meteor showers along the way. These encounters need no extra controls and add no checklist or save requirements.
+- See steadier northern lights and waterfalls at Lumen Gate. Wait facing the lighthouse at night for a quiet reply. Night skies retain more detail around bright clouds and city lights.
+- Follow projectiles past a smaller, cooler black hole in Sector 10. Its gravitational pull and the paths of shots stay the same.
+- Allow an extra 7 KiB raw and 4 KiB compressed for optional exploration code. Total JavaScript and download limits stay fixed.
+
 ## [39.0.0] - 2026-12-19
 
 ### Six Days of Light · The Answer

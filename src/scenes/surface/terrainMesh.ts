@@ -31,8 +31,10 @@ function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surfa
 export const CHUNK_SPAN = 2048;
 const CHUNK_STEP = 16;
 const turn = (Math.PI * 2) / circumference;
+// Continue the near bank below the frame, including an uphill portrait
+// view from the gantry. The extra row shares the strip and its material.
 const DEPTHS = [
-  -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496,
+  -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496, 1580,
 ];
 
 function strip(world: World, surface: Surface, start: number) {

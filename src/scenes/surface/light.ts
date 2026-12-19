@@ -1,3 +1,4 @@
+import { canyon } from '@/systems/exploration/geography/embers';
 import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { valleyPosition } from '@/systems/exploration/forces';
@@ -22,6 +23,7 @@ export interface LandscapeState {
   moment?: number;
   response?: number;
   eclipse?: number;
+  reply?: number;
 }
 const calmSky: LandscapeState = {};
 
@@ -70,18 +72,23 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     climate = [0, 0, 0, 0],
     place = [level, 0, 0, 0];
   const valley = event === 'shoal' && scene.textures.exists('surface-grotto');
+  const interior = valley
+    ? 'surface-grotto'
+    : lava && scene.textures.exists('surface-basalt')
+      ? 'surface-basalt'
+      : null;
   const sky = scene.add
     .shader(
       {
         name: 'SurfaceDay',
         fragmentSource: surfaceShaders.worldIds + surfaceShaders.landscape,
-        initialUniforms: { uAir: 0, uDome: 1, uGrotto: valley ? 2 : 1 },
+        initialUniforms: { uAir: 0, uDome: 1, uInterior: interior ? 2 : 1 },
       },
       0,
       0,
       1,
       1,
-      valley ? ['surface-air', 'surface-sky-light', 'surface-grotto'] : ['surface-air', 'surface-sky-light']
+      interior ? ['surface-air', 'surface-sky-light', interior] : ['surface-air', 'surface-sky-light']
     )
     .setDepth(-5);
 
@@ -116,6 +123,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     swell: 0,
     // Logical pixels at the young animal and the intensity of its wake.
     school: [0, 0, 0],
+    ice: [0, 0, 0, 0],
     rig: [0, 0, 0, 0],
     breach: 0,
     surge: 0,
@@ -148,6 +156,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       moment = 1,
       response = 0,
       eclipse = 0,
+      reply = 0,
     }: LandscapeState = calmSky
   ) => {
     const { width: w, height: h } = scene.scale;
@@ -155,6 +164,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const shelter = branch ? (conditions?.shelter ?? 0) : 0;
     const flash = detail && time ? (conditions?.lightning ?? 0) : 0;
     const angle = ((hour - 6) * Math.PI) / 12;
+    const gorge = lava && conditions && interior ? canyon(travel) : 0;
     const day = Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
@@ -209,7 +219,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
     frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * SmoothStep(coverAtRover, 0.08, 1);
     effects[0] = frame.shade;
-    effects[1] = surge;
+    const lamp = (0.568 - view[2]) / view[0];
+    effects[1] =
+      event === 'shoal' && lamp > 0 && lamp < 1 && (lamp - 0.46) * reply > 0 ? Math.abs(reply) * (1 - day) : surge;
     effects[2] = Number(repaired);
     effects[3] = flash;
     // Modulate amplitude, never elapsed time. Changing weather or crossing
@@ -243,6 +255,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       .setUniform('uWorld', place)
       .setUniform('uView', view);
     sky
+      .setUniform('uCanyon', gorge)
       .setUniform('uTrail', trail)
       .setUniform('uResponse', response)
       .setUniform('uWeather', weather)
@@ -254,8 +267,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.restored = repaired || restore === 1 ? 1 : 0.35 * restore;
     frame.hour = hour;
     frame.sun = sun;
-    frame.day = day * (1 - 0.76 * shelter);
-    frame.shade *= 1 - 0.25 * shelter;
+    frame.day = day * (1 - 0.76 * shelter - 0.66 * gorge);
+    frame.shade *= 1 - 0.25 * shelter - 0.54 * gorge;
     frame.dusk = dusk;
     frame.angle = Math.max(0, Math.sin(angle));
     frame.detail = detail;

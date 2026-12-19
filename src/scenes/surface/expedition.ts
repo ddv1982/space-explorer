@@ -119,7 +119,7 @@ export function expedition({
   const messages = notices(layer, hud.note);
   const { note } = messages;
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
-  const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history);
+  const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history, messages, snapshot);
   const ambience = soundscape(kit, frontier, log.networkCount, messages);
   weather.advance(0);
   const front = new WeatherFront(world, weather);

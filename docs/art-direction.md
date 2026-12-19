@@ -113,6 +113,14 @@ Steering has no effect on the projection. Glide moves scenery forward slowly. St
 
 The menu loads full portraits for worlds 1 and 6. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu pair, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small drawing buffers and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
 
+### Beyond the Ridge · v40
+
+Compose the route from the cockpit. Check the same place in both directions while driving, coasting and parked. Gearhaven needs a visible sequence from arm to plate to latch. Hive Lathe catches low sunlight on a fan of gold ribs. On Mira Shoal, keep the shadow behind nearer life and let the tail disappear into the water. Reserve a clear view for the mother and calf.
+
+On Lumen Gate the rhythm belongs to the ferry lamp. Keep the northern lights and falling water continuous. Give the lantern a narrow return beam when the pilot stops facing it at night. Check the cavern separately from the coast. On Solenne, preserve the painted sunrise and keep the travelling light narrow enough to show the valley below it.
+
+In Sector 10 the baked lens shares the violet sky palette. Its soft gas lanes and dark core leave hostile fire visible. Keep the 1920 × 1152 framing and sprite transform when revising the bake. Star displacement and combat gravity both use the displayed width.
+
 ### Six Days of Light · v39
 
 Each sector beyond Lumen Gate has its own cloud shape. Compose in the flight view before baking the image. Keep the vertical flip on every third sector and test both mirrors after the crop. Match a pale shape with a darker gap where a scout, shield belt or real piece of cover can appear. A quiet sky still needs a readable distance.

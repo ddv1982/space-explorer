@@ -1,3 +1,5 @@
+import { ease } from '../flight/passage';
+import { elevation } from './geography/profile';
 import type { WonderMotion } from './wonderMotion';
 import { trails } from '@/config/trails';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -10,7 +12,7 @@ function profile(world: Surface) {
   const level = surfaces.indexOf(world) + 1;
   const scale = (world.vehicle === 'Skimming' ? 0.28 : 1) * world.relief;
   const phase = level * 3.13;
-  const { crests } = trails[world.event];
+  const { crests, shelves } = trails[world.event];
   // Integer harmonics meet with a common slope at the date line.
   function natural(x: number) {
     const a = x * ((2 * Math.PI) / circumference);
@@ -20,13 +22,15 @@ function profile(world: Surface) {
       const u = (x - crest[0]) / crest[2];
       if (Math.abs(u) < 1) rise += crest[1] * (0.5 + 0.5 * Math.cos(Math.PI * u));
     }
-    return (
+    return elevation(
+      shelves,
+      x,
       rise +
-      scale *
-        (39 * Math.sin(a * 19 + phase) +
-          15 * Math.sin(a * 40 + world.gravity) +
-          6 * Math.cos(a * 66 + phase) +
-          23 * Math.sin(a * 5 - phase))
+        scale *
+          (39 * Math.sin(a * 19 + phase) +
+            15 * Math.sin(a * 40 + world.gravity) +
+            6 * Math.cos(a * 66 + phase) +
+            23 * Math.sin(a * 5 - phase))
     );
   }
   const pads = route(level).map((x, i) => ({ x, r: siteSizes[i] * 0.56, y: natural(x) }));
@@ -74,15 +78,19 @@ export function terrain(world: Surface, x: number) {
 // the visible road sample the same raised profile.
 export function deckHeight(world: Surface, x: number) {
   const [a, b] = trails[world.event].span;
-  const u = Math.min(1, Math.max(0, Math.min(x - a, b - x) / 650));
-  return u * u * (3 - 2 * u) * (88 + 12 * Math.sin((x - a) * 0.008));
+  const u = Math.min(x - a, b - x) / 650;
+  return ease(u) * (88 + 12 * Math.sin((x - a) * 0.008));
 }
 // Three counterweights rise out of the Gearhaven viaduct. Smooth ramps
 // join the moving tops to the fixed road at either end of each platform.
 export const counterweights = [-600, 0, 600];
 export function platformWeight(dx: number) {
-  const t = Math.max(0, Math.min(1, (255 - Math.abs(dx)) / 156));
-  return t * t * (3 - 2 * t);
+  return ease((255 - Math.abs(dx)) / 156);
+}
+// All three solar collectors share the same angle. The smooth skirt
+// joins the tilted face to the fixed road beneath each hinge.
+export function petalTilt(motion: WonderMotion) {
+  return motion.world.event === 'sails' ? motion.response * motion.balance * 0.12 : 0;
 }
 export function platformHeight(x: number, motion: WonderMotion) {
   const offset = x - motion.centre;
@@ -94,8 +102,8 @@ export function platformHeight(x: number, motion: WonderMotion) {
         ? centre === 0
           ? 47 + 32 * motion.compression
           : 47 - (43 * motion.balance * centre) / 600
-        : motion.response * (74 - 0.045 * Math.abs(centre));
-    return lift * platformWeight(distance);
+        : motion.response * (74 - 0.03 * Math.abs(centre) + motion.balance * centre * 0.04);
+    return (lift + (offset - centre) * petalTilt(motion)) * platformWeight(distance);
   }
   return 0;
 }

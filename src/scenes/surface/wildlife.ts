@@ -4,8 +4,10 @@ import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { Companion } from '@/systems/exploration/companion';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
+import type { Rover } from '@/systems/exploration/rover';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Light } from './light';
+import { iceLife } from './expeditions/leviathan';
 
 export function speciesUrl(world: Surface) {
   return '/assets/wildlife/' + world.event + '.webp?w=' + world.speciesFrame.frameWidth;
@@ -33,6 +35,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { beat, encounter } = journey.plan;
   const aquatic = world.vehicle === 'Skimming';
   const ice = event === 'leviathan';
+  const shoal = ice && iceLife(rover);
   const wings = event === 'migration';
   const large = ice || wings;
   // The lead flies in front of the parked lander, behind the active vehicle.
@@ -48,13 +51,24 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     outbound = 1,
     launch = 0,
     leadAlpha = 0;
-  return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean, leaving: boolean) => {
+  return (
+    left: number,
+    base: number,
+    z: number,
+    light: Light,
+    branch: number,
+    studied: boolean,
+    leaving: boolean,
+    reveal = 14
+  ) => {
     const { time, storm, day, school } = light;
     school[2] = 0;
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
     const nursery = event === 'nursery';
+    // Let the garden finish turning toward the beam after a reversal.
+    if (nursery) light.ice[3] += (rover.direction - light.ice[3]) * (time ? 1 - Math.exp(-dt * 6) : 1);
     const slip = rover.wonder.response;
     const caught = Math.min(1, journey.reply / 0.72);
     const tern = event === 'gravity';
@@ -68,6 +82,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const finishing = farewell > 0 && (leaving || farewell < 3);
     // Let an existing pass fade out before a new sweep reuses the lead.
     const guide = leaving || finishing ? 0 : tools.companion;
+    if (shoal) shoal(time, light.ice, !!guide || leaving || reveal < 14 || escort);
     const home = studied && !guide && (journey.canBoard || (leaving && visible) || finishing);
     if (!home) farewell = 0;
     else {
@@ -184,12 +199,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         .setAlpha(guiding ? 0.92 * motion.opacity : alpha * (ice && escort ? 0.78 : lead ? 0.97 : 0.78 - i * 0.075));
       if (aquatic) {
         const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45;
-        submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2);
+        submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2, rover, left, base, z);
         if (escort) {
-          if (ice) {
-            const waterline = base - rover.surface(left + actor.x / z) * z;
-            actor.y = Math.max(actor.y, waterline + actor.displayHeight * 0.38);
-          }
           if (nursery) {
             actor.y = Math.max(
               actor.y + branch * slip * lane * 9 * z,
@@ -206,6 +217,11 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         }
         continue;
       }
+      if (wings && escort) {
+        // The calf banks up the far wall before the pilot reaches the climb.
+        height = Math.max(height, rover.surface(left + actor.x / z) + (size * 0.38) / z);
+        actor.angle -= Clamp(light.rig[3], 0, 1) * motion.bank * (lead ? 8 : 17);
+      }
       actor.y = base - Math.max(height * z, (rover.y + 56) * z + size * 0.32);
       if (tern && branch)
         actor.y += branch * (scene.scale.height * (0.5 + 0.05 * Math.sin(p) + 0.055 * lane) - actor.y);
@@ -220,13 +236,25 @@ export const underwater = 2.85;
 
 // Project the water through the same changing crop as the painted horizon.
 // The near school swims behind the ship, with fins clear of the skyline.
-export function submerge(actor: Phaser.GameObjects.Image, light: Light, depth: number) {
+export function submerge(
+  actor: Phaser.GameObjects.Image,
+  light: Light,
+  depth: number,
+  rover?: Rover,
+  left = 0,
+  base = 0,
+  z = 1
+) {
   const h = actor.scene.scale.height;
   const surface = Math.max(0.61, 0.5 + 0.1 / light.view[1]);
   const dive = Clamp(depth, 0, 1);
   const top = h * surface;
   const half = Math.min(actor.displayHeight * 0.48, h * 0.13);
   actor.y = top + half + Math.max(0, h * 0.93 - top - 2 * half) * dive;
+  if (rover) {
+    const waterline = base - rover.surface(left + actor.x / z) * z;
+    actor.y = Math.max(actor.y, waterline + actor.displayHeight * 0.38);
+  }
   if (actor.depth !== underwater) actor.setDepth(underwater);
   actor
     .setTint(0x9deaff, 0x9deaff, 0x356fac, 0x356fac)

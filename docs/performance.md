@@ -327,3 +327,18 @@ Short paired samples on the same Apple M4 used Chromium with Metal, Auto quality
 In the packaged game the Atlas used 31 textures at first, 34 after visiting Bastion, Lumen and Aurelia, and 34 after returning from Bastion again. Two additional worlds brought it to 36. Three later Bastion visits at different sizes held 36 textures and 12 buffers, matching v38. The 25-second Lumen Gate boost delivered 1,500 intervals. Callback p95, p99 and max were 17.5, 17.7 and 18.0 ms, compared with 17.6, 18.0 and 18.8 ms on the paired v38 run. One regional upload happened 8.49 seconds into the drive. The sample recorded zero shader compiles and zero animation gaps above 20 ms. Percentiles use nearest rank. These are short local samples and emulated viewport sizes. GPU time, a sustained thermal run and physical handsets remain unmeasured.
 
 The core compressed budget changes from 188 to 189 KiB. Optional exploration moves from 146/64 to 148/65 KiB raw/compressed. The effects share the existing sky, terrain and atmosphere passes. The procedural art replaces 15 textures in place and the single lens takes over the retired tidal-star image’s light. Total JavaScript, distribution, individual asset and draw budgets stay fixed.
+
+## Beyond the Ridge · v40
+
+Compare the release builds on the same Apple M4 with Chromium using ANGLE Metal. The nine visits cover Cinderreach, Mira Shoal and Gearhaven at 1280 × 720 and 390 × 844, with repeated visits to check cleanup. Both sizes use a device pixel ratio of 1. The narrow viewport measures the portrait layout on this machine. It does not predict physical phone performance.
+
+| Active drive across nine visits | v39 | v40 |
+|---|---:|---:|
+| Callback interval p95, range | 17.5–17.8 ms | 17.4–17.5 ms |
+| Callback interval p99, worst visit | 18.2 ms | 17.7 ms |
+| Draw calls p95, Cinderreach / Mira / Gearhaven | 16 / 14 / 19 | 16 / 14 / 18 |
+| Atlas textures after repeat visits | 34 | 34 |
+
+Across 1,902 active intervals in v40 there were no intervals over 20 ms. No shader compiled during the measured drives or region changes. Each of three pause samples drew zero frames over 38 callbacks. The returning Atlas held 12 buffers and two framebuffers. Sub-millisecond timing differences are within run-to-run variation.
+
+The release uses 2,066.79 KiB of JavaScript including Phaser. Optional exploration uses 154.12 KiB raw and 67.88 KiB compressed, against 155 and 69 KiB. That raises only the optional exploration ceilings by 7 and 4 KiB respectively. The 2,068 KiB JavaScript limit, core, film, distribution and combat draw budgets are unchanged. The rebaked lens shrinks from 419,282 to 205,428 bytes at the original resolution.

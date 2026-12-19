@@ -66,10 +66,13 @@ export class WonderMotion {
         target = Math.max(0, -this.height(x) / 68);
         break;
       case 'beacon': {
-        if (!brake) this.phase += h * pace * 0.92;
+        if (!brake) this.phase += h * speed * (coast ? 0.016 : 0.0046);
         this.wave[0] = this.centre + this.phase * 147;
         this.wave[1] = 1 / 147;
-        this.wave[2] = this.wave[3] = strength * 35;
+        // A shallow sand bed remains at the trough. Even on that side
+        // of a moving dune the road sinks when the pilot eases off.
+        this.wave[2] = strength * (35 - 30 * this.response);
+        this.wave[3] = 1.8 * this.wave[2];
         // A sweep parts sand progressively even if thrust resumes immediately.
         target = coast || brake || pace < 0.05 || this.chime > 0 ? 1 : 0;
         break;
@@ -85,7 +88,14 @@ export class WonderMotion {
       case 'windows':
         target = lastLight(speed);
         break;
+      case 'gravity':
+        // Only a coast begun in motion can hold a float. Releasing
+        // Brake on either road must never unseat a parked vehicle.
+        this.balance = target = coast && (pace || this.balance) ? 1 : 0;
+        break;
       case 'sails':
+        // Smooth a manual clock change before tipping the two outer leaves.
+        this.balance += (Math.sin(((hour - 12) * Math.PI) / 12) - this.balance) * h * 2;
         target = Math.max(0, 1 - Math.abs(at) / 1120);
         break;
       case 'nursery':

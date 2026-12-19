@@ -6,6 +6,7 @@ import type { Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { PlayerStateData } from '../playerState/types';
 import { phase } from './fieldTrip';
+import { unprompted } from './unprompted';
 
 function consequences(level: number, state?: PlayerStateData) {
   const queue: Echo[] = [];
@@ -28,6 +29,7 @@ function consequences(level: number, state?: PlayerStateData) {
 // One clock per visit. A blocked radio can delay an entrance but never
 // stretches an animation. No wall-clock time, timers or frame-dependent rolls.
 export class Frontier {
+  readonly moments;
   private readonly roll;
   private readonly queue;
   private wait = 4;
@@ -47,9 +49,13 @@ export class Frontier {
     level: number,
     region: number,
     private history: number,
-    state?: PlayerStateData
+    state?: PlayerStateData,
+    messages?: { readonly quiet: boolean },
+    snapshot?: { readonly letters: readonly number[] }
   ) {
-    this.roll = createSeededRandom([world.event, region, history, state?.runSeed ?? 0].join('-'));
+    const seed = [world.event, region, history, state?.runSeed ?? 0].join('-');
+    this.roll = createSeededRandom(seed);
+    this.moments = unprompted(seed, messages, snapshot);
     this.queue = consequences(level, state);
     // Replay the visible consequence, but leave previously heard lines
     // in the Journal and bring fresh encounters forward.

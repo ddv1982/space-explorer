@@ -1,3 +1,6 @@
+import { stillWater, gardenWater } from './shoals.ts';
+import { embersGround } from './embers.ts';
+import { leviathanGround } from './leviathan.ts';
 import { firmament } from './firmament.ts';
 import { landscape } from './landscape.ts';
 import { shaderSource } from './shaderSource.ts';
@@ -25,6 +28,7 @@ uniform float uLanding;
 uniform vec4 uWave; // anchor, spatial frequency, amplitude, mean
 uniform vec4 uStrip; // half a height sample, circumference, cuts per lap, pitch
 uniform vec4 uVein; // exposed mineral colour, grain repeats per lap
+uniform vec4 uIce;
 uniform vec3 uSchool; // youngster's position in road coordinates and response
 uniform float uTime;
 uniform float uShade;
@@ -35,11 +39,12 @@ uniform vec4 uRock; // bedrock colour and water material flag
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
-  vec3 row=texture2D(uProfile,vec2(fract((p.x+uStrip.x)/uStrip.y),.5)).rgb;
+  vec3 row=texture2D(uProfile,vec2(fract((p.x+uStrip.x)/uStrip.y),.75-.5*step(.5,uDay.x))).rgb;
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
-  float depth=p.y+row.r*255.-128.+tide;
-  if(depth<0. || (uOverlay>0. && depth>tide+54.)) discard;
+  float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
+  float skin=uWater.z==-2.?260.:54.;
+  if(depth<0. || (uOverlay>0. && depth>tide+skin)) discard;
   bool cliff=uOverlay==0. && uRock.w==0.;
   vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
@@ -127,8 +132,15 @@ void main(){
       if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
+    if(uWater.z>0.){
+      ${leviathanGround}
+    }else if(uWater.z<0.){
+      ${gardenWater}
+    }else{
+      ${stillWater}
+    }
   }else if(uOverlay==0.){
-    float horizon=mix(row.g,row.b,step(.5,uDay.x));
+    float horizon=row.b;
     float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
     float spec=pow(grain,4.)*edge;
     c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
@@ -148,7 +160,7 @@ void main(){
     float grade=smoothstep(.61,.99,fault)*(.38+grain)*(.31+.69*uDay.z);
     c+=(uVein.rgb/255.)*grade*(.18+.3*edge)*(1.-smoothstep(96.,213.,depth));
   }
-  if(uRock.w==0. && uWater.z<0. && (uWater.z==-1. || (depth<=54. && uWater.x>0.))){
+  if(uRock.w==0. && uWater.z<0. && (uWater.z==-1. || (depth<=skin && uWater.x>0.))){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
     vec3 surface;
     if(uWater.z==-3.){
@@ -205,14 +217,13 @@ void main(){
       float cut=abs(depth-10.-6.*sin(p.x*.014));
       float tread=(1.-smoothstep(.6,2.,abs(cut-4.)))*smoothstep(.25,.65,sin(p.x*.64));
       float cracks=pow(max(0.,1.-abs(grain-.43)*11.),3.);
-      // This is the same spatial wave that lifts the tracks in LocalForces.
-      float vent=pow(max(0.,sin(p.x*(3.14159265/512.)+${surfaces.find((w) => w.event === 'embers')!.gravity.toFixed(1)})),6.);
-      surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge+vent*(.46+grain)*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
+      surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
       // Fused glass picks up the sky, distorted along the bed. The
       // boost jet skims the rear of the crawler and falls away in a jump.
       vec2 sky=vec2(outTexCoord.x,.43+depth*.003+grain*.052);
       vec3 mirror=texture2D(uDome,sky).rgb;
       surface=mix(surface,mirror*vec3(.52,.65,.82),.46*cold);
+      ${embersGround}
       float lift=min(56.,uWater.w);
       float jet=depth-10.-.37*lift+3.*grain;
       float trail=1.-smoothstep(2.,59.,abs(d+41.+.62*lift));
@@ -260,8 +271,10 @@ uniform vec4 uSoil;    // Local bedrock colour and half-width of footing
 void main(){
   vec2 uv=outTexCoord;
   // Only the root follows the slope. The crown remains upright.
-  float grade=(uv.x-.5)*uGround.x;
+  float contactWeight=min(1.,2.-uGround.w);
+  float grade=(uv.x-.5)*uGround.x*contactWeight;
   vec2 root=uv-vec2(0.,grade*(1.-smoothstep(.0,.32,uv.y-uCell.z)));
+  if(uGround.w<0.)root.x+=(root.y-uCell.z)*(.24+uGround.w);
   vec2 grid=uGround.w>0.?vec2(1.):vec2(3.,2.);
   vec4 art=texture2D(uArt,(uCell.xy+clamp(root,.002,.998))/grid);
   if(root.y<0.)art=vec4(0.);
@@ -287,10 +300,14 @@ void main(){
     float facets=smoothstep(.04,.31,art.b-art.g);
     c*=mix(vec3(.44,.45,.66),vec3(.83,.88,1.),smoothstep(.0,.23,root.y-uCell.z));
     c+=facets*(.08+.68*uLight.w)*art.rgb*vec3(.66,.93,1.);
+    // A little reflected light catches the upper edges as the stone lifts.
+    // Keep the rim inside the silhouette and off the dark rock underneath.
+    float rim=1.-texture2D(uArt,root+vec2(.009,.015)).a;
+    c+=vec3(.17,.14,.27)*rim*art.a*(1.-contactWeight)*(1.-day)*smoothstep(.18,.4,root.y);
   }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
   float edge=abs(p.x)/uSoil.w;
-  float shade=(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
-  float contact=exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
+  float shade=contactWeight*(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
+  float contact=contactWeight*exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
   c*=1.-.39*contact;
   c+=art.rgb*vec3(.09,.14,.18)*uv.y*(1.-day);
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;

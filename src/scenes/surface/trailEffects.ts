@@ -1,4 +1,6 @@
 import { ease } from '@/systems/flight/passage';
+import { crystalRise } from '@/systems/exploration/geography/choir';
+import { ventPositions } from '@/config/vents';
 import { crossings } from './crossings';
 import { groundedArt } from './landmarks';
 import type { Headlight } from './vehicle';
@@ -13,10 +15,6 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
   const { rover, plan } = journey;
   const { event, colour } = rover.world;
   const ash = event === 'embers';
-  // The positive maxima of the same sine used by LocalForces. Keep
-  // all three plumes anchored when the next survey instruction changes.
-  const peak = 256 - (rover.world.gravity * 512) / Math.PI;
-  const first = peak + 1024 * Math.ceil((plan.span[0] - peak) / 1024);
   const dust = event === 'beacon';
   const spray = event === 'shoal' || event === 'garden' || event === 'suns';
   const scenery = crossings(scene, journey);
@@ -38,7 +36,19 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
       const sail = event === 'sails';
       const open = sky.time ? ease((journey.reply - 0.75) / 0.65) : Number(!!journey.reply);
       const charge = sail ? open : i < journey.stepsDone ? 1 : i === journey.stepsDone ? 0.32 : 0;
-      draw((x - left) * z, base - y * z, z, sky, lamp, charge, power, slope, sail ? 0.35 + 0.65 * open : 1);
+      const rise = sail ? 0 : crystalRise(journey, i);
+      draw(
+        (x - left) * z,
+        base - (y + rise) * z,
+        z,
+        sky,
+        lamp,
+        charge,
+        power,
+        slope,
+        sail ? 0.35 + 0.65 * open : 1,
+        sail ? -0.24 - 0.21 * rover.wonder.balance * rover.wonder.response : rise
+      );
     };
   }
   const instruments =
@@ -51,7 +61,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
   const frame = ash ? PARTICLE.fire : dust || spray ? PARTICLE.smoke : PARTICLE.spark;
   const tint = ash ? 0xff822c : spray ? 0xc1faff : dust ? 0xffc690 : colour;
   const motes = Array.from({ length: 24 }, (_, i) => ({
-    vent: first + (i % 3) * 1024,
+    vent: ventPositions[i % ventPositions.length],
     side: Math.sin(i * 37),
     sprite: scene.add
       .image(0, 0, PARTICLE_ATLAS, frame)
@@ -80,6 +90,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     const visible = power && (ash || (cx > -340 * z && cx < w + 340 * z));
     const n = visible ? (sky.detail ? motes.length : 9) : 0;
     const ground = visible ? base - rover.surface(focus) * z : 0;
+    const opacity = power * (event === 'suns' ? 1 - sky.rig[3] : 1);
 
     for (let i = 0; i < motes.length; i++) {
       const { sprite: mote, side, vent } = motes[i];
@@ -87,18 +98,18 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
       mote.setVisible(i < n && origin > -340 * z && origin < w + 340 * z);
       if (!mote.visible) continue;
       const f = (t * (ash ? 0.61 : spray ? 0.44 : 0.26) + i * 0.618) % 1;
-      const spread = spray || dust ? 160 : 85;
+      const spread = spray || dust ? 160 : ash ? 51 : 85;
       const x = origin + z * (side * spread * (0.5 + f) + f * sky.storm * 60);
       let y = (ash ? base - rover.surface(vent) * z : ground) - z * (10 + f * (ash ? 235 : dust ? 80 : 120));
       if (event === 'gravity') y = scene.scale.height * power - y;
       if (event === 'garden') y = ground - f * 310 * z;
       if (event === 'suns') y = base - (rover.surface(left + x / z) + Math.sin(f * Math.PI) * 18) * z;
       const size =
-        z * (event === 'suns' ? 22 + 25 * f : spray || dust ? 45 + 83 * f : ash ? 28 - 19 * f : 6 + 4 * side);
+        z * (event === 'suns' ? 22 + 25 * f : spray || dust ? 45 + 83 * f : ash ? 18 - 14 * f : 6 + 4 * side);
       mote
         .setPosition(x, y)
         .setDisplaySize(size, size * (spray ? 1.55 : 1))
-        .setAlpha(power * Math.sin(Math.PI * f) * (spray || dust ? 0.095 : ash ? 0.8 : 0.59));
+        .setAlpha(opacity * Math.sin(Math.PI * f) * (spray || dust ? 0.095 : ash ? 0.8 : 0.59));
     }
   };
 }

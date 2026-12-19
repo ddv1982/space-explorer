@@ -4,13 +4,21 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v39.0.0](https://img.shields.io/badge/game-v39.0.0-38bdb7)](package.json)
+[![Space Explorer v40.0.0](https://img.shields.io/badge/game-v40.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
 [![Flying through the aurora over Lumen Gate](docs/screenshots/first-light.webp)](https://space-explorer.net/)
 
 Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phone. Fight through 14 sectors, rescue stranded ships and follow the signal home. Between battles, take your ship down to the surface or dock and head straight back into the fight.
+
+## Beyond the Ridge
+
+Take the road in either direction. On Cinderreach, ease off the throttle over a lava channel and let the heat carry you. On Gearhaven, look one plate ahead as the bridge folds into place. On Mira Shoal, stop over the clear ice and watch the water beneath your headlights.
+
+On Omega Spire, enter the gravity shift at speed and let go of thrust. You can hang between the roads. Brake to settle again. On Ilyra the sea turns to a mirror when you stop. At night on Lumen Gate, park facing the lighthouse and give it a few seconds.
+
+These moments are optional. A visitor may settle beside you, or a meteor shower may cross a clear sky. You can keep driving without losing a Journal entry or a reward.
 
 ## Six Days of Light
 
@@ -262,9 +270,9 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | ![Vanguard crossing the atmosphere](docs/screenshots/atmosphere.webp) | ![Nomad rolling out of Vanguard on Lumen Gate](docs/screenshots/rollout.webp) |
 | ![Eclipse on articulated legs at Lumen Gate](docs/screenshots/landing-legs.webp) | ![Vanguard lifting the Nomad from a hillside](docs/screenshots/retrieval.webp) |
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
-| ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![Following the migration above Nacre](docs/screenshots/nacre.webp) |
+| ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![Diving below the clouds on Nacre](docs/screenshots/nacre.webp) |
 
-[Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
+[Life under the ice on Mira Shoal](docs/screenshots/mira-shoal.webp) · [Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
 [Cloud rays on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
 
