@@ -38,6 +38,10 @@ function populate(data: typeof destinations | undefined) {
     !data.groups?.length ||
     !data.milestones?.length ||
     !data.hints?.arrival ||
+    !Array.isArray(data.constellations) ||
+    !data.surfaces.every((_, i) =>
+      data.constellations.some((pair) => pair?.[1]?.[0] === i + 1 || pair?.[2]?.[0] === i + 1)
+    ) ||
     !data.encounters ||
     !data.bounds?.length ||
     !data.vents?.length ||
@@ -194,6 +198,7 @@ export class SurfaceScene extends Phaser.Scene {
       'surface-species',
       'surface-viaduct',
       'surface-rail',
+      'surface-stars',
       'surface-coaches',
       'surface-ground',
       'surface-wheel',

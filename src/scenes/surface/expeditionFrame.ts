@@ -7,8 +7,10 @@ import type { soundscape } from './soundscape';
 import type { surfaceVista, VistaFrame } from './vista';
 import type { Visit } from './visit';
 import type { Weather } from './navigation';
+import type { starlight } from './starlight';
 
 interface Session {
+  stars: ReturnType<typeof starlight>;
   visit: Visit;
   still: boolean;
   hud: ReturnType<typeof controls>;
@@ -32,7 +34,7 @@ interface Transitions {
 // Only driving can advance the survey. A resize can repaint a stopped visit
 // without advancing the forecast, triggering a reward or resuming audio.
 export function expeditionFrame(
-  { visit, still, hud, passage, survey, music, ambience, weather, draw, show }: Session,
+  { visit, still, hud, passage, survey, music, ambience, weather, draw, show, stars }: Session,
   actions: Transitions
 ) {
   const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false };
@@ -46,6 +48,7 @@ export function expeditionFrame(
     view.boost = boost;
     view.idle = visit.mode === 'drive' && hud.idle;
     const light = draw(view);
+    stars.draw(view.hour, view.time, dt);
     if (visit.mode === 'drive') {
       music.update(dt, light, hud.idle, survey.swell);
       ambience?.update(light);
@@ -71,6 +74,7 @@ export function expeditionFrame(
       boost = input.boost;
       const quiet = survey.drive(dt, visit.hour, input, weather.activity);
       hud.rest(dt, quiet);
+      stars.step(dt, visit.hour, quiet);
       if (!still) visit.hour = (visit.hour + dt / 15) % 24;
       refresh -= dt;
       if (refresh <= 0) {

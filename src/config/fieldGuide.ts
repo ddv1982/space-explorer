@@ -67,6 +67,8 @@ export const hints = {
   listen: 'Stop at the light and listen for a sound the crew remembered. You can set the hour here.',
   sight: 'Follow the light on the main route. You can change the time at the sight.',
   films: ' circuits for The long way home · Find every history and sample for The first lamp.',
+  letters: ' Night Letters · Join all seven pairs for Starlight paint on Ace hulls.',
+  readSky: 'Set the clock to Night and rest under open sky for six seconds.',
   aurora: 'Record a memory on every world for Aurora hull paint.',
   unlock: 'Record every memory and find every hidden wonder for Oriole.',
   paint:
@@ -77,7 +79,8 @@ export const hints = {
   chart: ' to chart its landing.',
   restored: 'Restored · The change lasts between visits.',
   action: 'Tap to interact · Hold to scan the landscape',
-  arrival: 'Follow the road either way. Pin a hidden wonder in your Journal for directions.',
+  arrival:
+    'Follow the road either way. Pin a wonder in your Journal. At Night, rest under open sky for six seconds to find a letter.',
   coast: ' · Release thrust or brake at the light',
   depart: 'Travel more than 50 m away, then return to ',
 };

@@ -1,3 +1,5 @@
+import { getLevelConfig } from '@/config/LevelsConfig';
+import { letterPair } from '@/systems/exploration/nightSky';
 import { surveysFound } from '@/config/expedition';
 import { hints } from '@/config/fieldGuide';
 import Phaser from 'phaser';
@@ -106,6 +108,23 @@ export function memoryPage(level: number, atlas: Atlas, sights: number, select: 
       chapter.count + '/5 experiences · ' + surveysFound(mask) + '/11 records · ' + surveysFound(sights) + '/3 sights'
     )
   );
+  const { name, first, last } = letterPair(level);
+  const count = atlas.letters.filter(Boolean).length;
+  const found = atlas.letters[first[0] - 1] || atlas.letters[last[0] - 1];
+  const letter = h(
+    'p',
+    {},
+    h('strong', {}, 'Night Letters · ' + count + '/' + atlas.letters.length + (found ? ' · ' + name : ''))
+  );
+  if (!found) letter.append(hints.readSky);
+  else
+    for (const [where, text] of [first, last]) {
+      const planet = getLevelConfig(where).planetName;
+      letter.append(h('span', {}, planet + ' · ' + (atlas.letters[where - 1] ? text : hints.readSky)));
+    }
+  if (count === atlas.letters.length)
+    letter.append(h('span', {}, 'Starlight paint is available for every Ace hull in the Hangar.'));
+  prose.append(letter);
   function line(id: Line) {
     const [speaker, text] = story.script[id];
     const name = story.voices[speaker].name;

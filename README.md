@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v34.2.0](https://img.shields.io/badge/game-v34.2.0-38bdb7)](package.json)
+[![Space Explorer v35.0.0](https://img.shields.io/badge/game-v35.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -30,6 +30,8 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 **Auto** starts with full lighting and increases sharpness when your device has frames to spare. Choose **Low** for 1× rendering, baked lighting and fewer effects. Changing quality on the Command Deck reloads the game. A change in Pause takes effect on the next launch.
 
 For a quieter flight lane, turn on **Dim combat background** in [Settings](docs/screenshots/settings.webp). It takes effect when you return to combat. The sky between sectors keeps each planet’s colours. You can independently freeze background motion or disable screen shake.
+
+If a rescued pilot calls **Covering you**, the mint lane alongside the convoy intercepts enemy bullets. Bombs, beams and collisions still hurt. Watch for returning crews at Bastion Fall, Hive Lathe and Solenne.
 
 Enemy shots stay visible through explosions. Dashed rails warn of incoming beams. When the edges turn solid, keep clear of the band between them. The soft glow outside a vertical beam is safe.
 
@@ -71,6 +73,14 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 | Deployment on Lumen Gate | Skimming above Mira Shoal |
 |---|---|
 | ![Nomad rolling down Vanguard’s ramp](docs/screenshots/rollout.webp) | ![A submerged city beneath the ice](docs/screenshots/surface-day.webp) |
+
+### Night Letters
+
+At Lumen Gate, tap the clock or press **T** until it reads **Night**. Rest under open sky for six seconds. Someone has folded a map into a paper bird. Look up to see one wing.
+
+Open **Journal → Memories** to see where the reply comes from. Visit the other world in either order and the drawing stays in both night skies. There are seven exchanges across fourteen worlds. Find them in the campaign or free exploration, even with Still backgrounds. Check **Expedition records** in the Atlas for progress.
+
+![The paper bird over Solenne](docs/screenshots/night-letters.webp)
 
 ### What can you try on each planet?
 
@@ -179,7 +189,7 @@ Choose a hull before a new run or switch at a campaign refit. Select a locked si
 | Eclipse | Time fold slows hostile projectiles | Complete the campaign on Veteran or higher |
 | Oriole | Sunline clears nearby fire and sends three piercing volleys | Collect the crew memory and uncover the hidden wonder on every world |
 
-Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. At ten, **Commander** lets you choose a second signature in the hangar. Clear all fourteen for the **Legend** finish with twin turquoise cores and a gold plume. Select the ship to keep your choices. Campaign and New Game+ use your chosen signature. Daily and Frontier use the original ability.
+Clear three distinct campaign sectors with one hull for **Pathfinder** and its Glacier livery, then seven for **Ace** and Solstice. Collect all fourteen Night Letters to unlock **Starlight** on each hull that reaches Ace. At ten, **Commander** lets you choose a second signature in the hangar. Clear all fourteen for the **Legend** finish with twin turquoise cores and a gold plume. Select the ship to keep your choices. Campaign and New Game+ use your chosen signature. Daily and Frontier use the original ability.
 
 Unlocks, mastery and scores stay in this browser. Checkpoint replays count each sector once per hull.
 

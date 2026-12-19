@@ -14,7 +14,9 @@ import { near, clearShots } from './fields';
 import { drawMedicalBeacon } from './markers';
 import { grantBattleShield } from './actions';
 
-import { breakwater, convoyX } from './breakwater';
+import { audioManager } from '../AudioManager';
+import { returningCrew } from '../narrative/consequences';
+import { lifeline, breakwater, convoyX } from './breakwater';
 type Event =
   'carrier' | 'collapse' | 'evacuation' | 'landing' | 'skirmish' | 'defection' | 'flare' | 'migration' | 'ferry';
 
@@ -33,6 +35,8 @@ export class Convoy {
   private readonly vessels: Vessel[] = [];
   private readonly fleet: Phaser.GameObjects.Image[] = [];
   private readonly drift = getBackgroundMotion() === 'glide' && !prefersReducedMotion();
+  private ally?: string;
+  private answering = 0;
   private predicted = false;
   private readonly wreck: Phaser.GameObjects.Image[] = [];
   private readonly surprise: number;
@@ -48,7 +52,9 @@ export class Convoy {
   private volley = 0;
 
   constructor(private s: ConvoyContext) {
-    const { runSeed, level } = getPlayerState(s.scene.registry);
+    const state = getPlayerState(s.scene.registry);
+    const { runSeed, level } = state;
+    if (s.campaign) this.ally = returningCrew(state);
     this.surprise = createSeededRandom('wake-' + runSeed + '-' + level)();
     this.random = createSeededRandom('distress-' + runSeed + '-' + level);
   }
@@ -107,6 +113,7 @@ export class Convoy {
     }
     this.visit++;
     this.sign = side;
+    this.answering = 0;
     this.volley = 0;
     this.count = event === 'ferry' ? 2 : 1;
     director.convoy();
@@ -250,6 +257,13 @@ export class Convoy {
     const { height } = scene.scale;
     const t = Math.min(10.5, age / 1000);
     this.backdrop(t, ink, shots);
+    if (this.answering && t < 10.5 && age - this.answering < 1800) {
+      const level = this.s.levelManager.currentLevel;
+      const strength = Math.min(1, (1800 - age + this.answering) / 350, (10.5 - t) * 3);
+      const y = height * convoyY(this.event, t);
+      if (level !== 9) lifeline(ink, shots, y, width, false, strength);
+      if (level !== 6) lifeline(ink, shots, convoyX(width, this.sign, t), height, true, strength);
+    }
     for (let i = this.first; i < this.count; i++) {
       const v = this.vessels[i];
       const side = i ? -this.sign : this.sign;
@@ -290,6 +304,13 @@ export class Convoy {
       )
         createShipLabel(scene, x, y, 'FLY BESIDE THE SHUTTLE', '#aaffed', 2100);
       if (close) v.cover += dt;
+      if (this.ally && close && v.cover >= 350 && t < 9) {
+        this.answering = age;
+        audioManager.playDiscoveryNote(2, 0.3);
+        audioManager.playDiscoveryNote(9, 0.23, 0.25);
+        createShipLabel(scene, width / 2, height * 0.36, this.ally + ' • COVERING YOU', '#94ffdd', 1450);
+        this.ally = undefined;
+      }
       for (const shot of shots)
         if (shot.active && near(shot, hull, 30)) {
           shot.kill();

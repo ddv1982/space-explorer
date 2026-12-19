@@ -11,6 +11,7 @@ export const liveries = [
   { name: 'Aurora', sectors: 0, tint: 0xd9a0ff },
   { name: 'Dawn', sectors: 0, tint: 0xff89ad },
   { name: 'Legend', sectors: 14, tint: 0xffe6a3 },
+  { name: 'Starlight', sectors: 7, tint: 0x8dffc8 },
 ] as const;
 
 export const commanderRank = 10;
@@ -69,6 +70,7 @@ export function exploredSectors() {
 }
 
 export function paintAvailable(index: number, count: number, progress?: Atlas) {
+  if (index === 6) return count >= liveries[index].sectors && (progress ?? readAtlas()).letters.every(Boolean);
   if (index === 4) return (progress ?? readAtlas()).completed >= journalGoals.dawn;
   return index === 3 ? (progress ?? readAtlas()).aurora : count >= liveries[index].sectors;
 }

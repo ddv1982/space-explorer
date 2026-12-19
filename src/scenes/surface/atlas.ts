@@ -59,6 +59,7 @@ function records(snapshot: Atlas, local: HTMLElement) {
         ' histories and samples'
     ),
     h('p', {}, all.filter((m) => m & flags.circuit).length + '/' + worlds + hints.films),
+    h('p', {}, snapshot.letters.filter(Boolean).length + '/' + worlds + hints.letters),
     h('p', {}, aurora ? 'Aurora hull paint unlocked.' : hints.aurora, ' ', oriole ? 'Oriole unlocked.' : hints.unlock),
     h('h3', {}, 'Rover paint'),
     palette,
@@ -103,7 +104,8 @@ export function planetaryAtlas(
       discoveryCount +
       ' field records · ' +
       surveysFound(recordedSights(level)) +
-      '/3 optional sights';
+      '/3 optional sights · ' +
+      (snapshot.letters[selected] ? 'Night Letter found' : 'Night Letter unseen');
   }
   log.ontoggle = showRecords;
   function select(index: number) {

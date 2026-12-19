@@ -127,6 +127,13 @@
   font: 600 17px/1.35 var(--f-label);
   pointer-events: none;
 }
+/* Leave the other half of the sky clear for the constellation. */
+@container layer (aspect-ratio >= 1/1) {
+  .field__note[data-letter] {
+    left: 28%;
+    width: min(46%, 480px);
+  }
+}
 .field__note:empty {
   display: none;
 }

@@ -5,6 +5,32 @@ import { combatWidth } from '@/utils/flightFrame';
 import { audioManager } from '../AudioManager';
 import type { ConvoyContext } from './contracts';
 
+// The first rescue attempt opens a rolling lane along the convoy's course.
+// The same bounds drive the friendly rails and enemy projectile absorption.
+export function lifeline(
+  ink: Phaser.GameObjects.Graphics,
+  shots: readonly EnemyBullet[],
+  centre: number,
+  length: number,
+  vertical: boolean,
+  strength: number
+) {
+  const edge = centre - 42;
+  ink.fillStyle(0x7affed, 0.12 * strength);
+  if (vertical) ink.fillRect(edge, 0, 84, length);
+  else ink.fillRect(0, edge, length, 84);
+  for (let side = -1; side <= 1; side += 2) {
+    const n = centre + side * 42;
+    if (vertical) drawRail(ink, n, 0, n, length, 0x7affed, 0.7 * strength);
+    else drawRail(ink, 0, n, length, n, 0x7affed, 0.7 * strength);
+  }
+  for (const shot of shots) {
+    if (!shot.active || Math.abs((vertical ? shot.x : shot.y) - centre) >= 42) continue;
+    const along = vertical ? shot.y : shot.x;
+    if (along >= 0 && along <= length) shot.kill();
+  }
+}
+
 export function convoyX(width: number, side: number, t: number) {
   return width * 0.5 - side * Math.min(width * 0.21, 370) + Math.sin(t * 0.6) * Math.min(55, width * 0.08);
 }
