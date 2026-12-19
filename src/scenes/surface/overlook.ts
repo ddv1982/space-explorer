@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { regionAt, offsetTo } from '@/systems/exploration/survey';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { sightRange } from '@/systems/exploration/sights';
 import { phase } from '@/systems/exploration/fieldTrip';
 import type { Light } from './light';
 
@@ -27,23 +28,25 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const inverted = rover.world.event === 'gravity' && region === 1;
     const road = base - (rover.surface(at) + 2) * z;
     const y = inverted ? scene.scale.height - road : road;
+    // The light gathers as the vehicle approaches. A recorded sight settles.
+    const proximity = found ? 0 : 1 - Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, at)), sightRange, 720);
     const t = light.time;
     if (visible)
       pool
         .setPosition(x, y)
         .setTint(tint)
-        .setAlpha(0.3 + 0.08 * Math.sin(t * 2))
+        .setAlpha((found ? 0.2 : 0.29 + proximity * 0.18) + 0.06 * Math.sin(t * 2))
         .setDisplaySize(130 * z, 23 * z);
     shards.forEach((s, i) => {
       s.setVisible(visible && (light.detail || i < 4));
       if (!s.visible) return;
       const p = (t * 0.27 + i * 0.618) % 1;
-      const dx = Math.sin(i * 17 + t * 0.24) * 48;
+      const dx = Math.sin(i * 17 + t * 0.24) * (48 + (1 - proximity) * 40);
       const water = rover.world.vehicle === 'Skimming';
       const rise = water ? -p * 21 : 4 + p * 23;
       s.setTint(tint)
         .setPosition(x + dx * z, y + (inverted ? rise : -rise) * z)
-        .setAlpha(Math.sin(p * Math.PI) * (awake ? 0.85 : 0.46))
+        .setAlpha(Math.sin(p * Math.PI) * (found ? 0.44 : (awake ? 0.66 : 0.34) + 0.22 * proximity))
         .setDisplaySize((water ? 22 : 6) * z, (water ? 3 : 6) * z);
     });
   };

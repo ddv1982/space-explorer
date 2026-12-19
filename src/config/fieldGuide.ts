@@ -68,6 +68,7 @@ export const hints = {
   sight: 'Follow the light on the main route. You can change the time at the sight.',
   films: ' circuits for The long way home · Find every history and sample for The first lamp.',
   letters: ' Night Letters · Join all seven pairs for Starlight paint on Ace hulls.',
+  starlight: 'Starlight paint is available for every Ace hull in the Hangar.',
   readSky: 'Rest under open sky at Night for six seconds. Tap the clock or press T to change time.',
   aurora: 'Record a memory on every world for Aurora hull paint.',
   unlock: 'Record every memory and find every hidden wonder for Oriole.',

@@ -1,6 +1,7 @@
 import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { despawnEntity, isArcadeSimulationPaused, spawnEntity } from '../utils/entityUtils';
+import { BEAM_DEPTH } from '@/utils/drawOrder';
 import { ensureBeamTexture } from '../utils/SpriteFactory';
 import { BEAM_HIT_FRACTION, BEAM_TEXTURE_HEIGHT, BEAM_TEXTURE_WIDTH, LATTICE_CORE_SPACING } from './hazardBeamGeometry';
 
@@ -43,7 +44,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
 
     despawnEntity(this);
     // Keep the pilot visible when crossing an active curtain.
-    this.setDepth(4.1);
+    this.setDepth(BEAM_DEPTH);
   }
 
   launch(config: HazardBeamLaunchConfig): void {

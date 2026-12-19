@@ -2,13 +2,14 @@ import { getLevelConfig } from '@/config/LevelsConfig';
 import { starChart } from './starChart';
 import { letterPair } from '@/systems/exploration/nightSky';
 import { surveysFound } from '@/config/expedition';
+import { sights } from '@/config/sights';
 import { hints } from '@/config/fieldGuide';
 import Phaser from 'phaser';
 import { getBrowserStorage } from '@/storage/storedPreference';
 import { h } from '@/ui/dom';
 import { story } from '@/config/story/catalog';
 import { radioSetting, type Line } from '@/config/story/chapters';
-import { regions } from '@/config/regions';
+import { regions, type Region } from '@/config/regions';
 import { site, original, type Site } from '@/config/discoveries';
 import { memory, echoes, memoryBit, type Atlas } from '@/config/atlas';
 import { speciesUrl } from './wildlife';
@@ -90,7 +91,13 @@ export function illustration(level: number, id: Site, known: boolean, hull: Ship
   return art;
 }
 
-export function memoryPage(level: number, atlas: Atlas, sights: number, select: (id: Site) => void) {
+export function memoryPage(
+  level: number,
+  atlas: Atlas,
+  sightings: number,
+  select: (id: Site) => void,
+  showSight: (i: Region) => void
+) {
   const index = level - 1,
     mask = atlas.all[index],
     seen = atlas.history[index],
@@ -106,27 +113,42 @@ export function memoryPage(level: number, atlas: Atlas, sights: number, select: 
     h(
       'small',
       {},
-      chapter.count + '/5 experiences · ' + surveysFound(mask) + '/11 records · ' + surveysFound(sights) + '/3 sights'
+      chapter.count +
+        '/5 experiences · ' +
+        surveysFound(mask) +
+        '/11 records · ' +
+        surveysFound(sightings) +
+        '/3 sights'
     )
   );
-  const { name, first, last } = letterPair(level);
+  const { name, first, last, local } = letterPair(level);
   const count = atlas.letters.filter(Boolean).length;
-  const found = atlas.letters[first[0] - 1] || atlas.letters[last[0] - 1];
+  const found = !!(atlas.letters[first[0] - 1] || atlas.letters[last[0] - 1]);
   const letter = h(
-    'p',
-    {},
-    h('strong', {}, 'Night Letters · ' + count + '/' + atlas.letters.length + (found ? ' · ' + name : ''))
+    'div',
+    { className: 'folio__letter' },
+    h('small', {}, 'Night Letters · ' + count + '/' + atlas.letters.length),
+    found && h('h2', {}, name)
   );
-  if (!found) letter.append(hints.readSky);
+  if (!found) letter.append(h('p', {}, hints.readSky));
   else {
     for (const [where, text] of [first, last]) {
       const planet = getLevelConfig(where).planetName;
-      letter.append(h('span', {}, planet + ' · ' + (atlas.letters[where - 1] ? text : hints.readSky)));
+      letter.append(h('p', {}, h('strong', {}, planet + ' · '), atlas.letters[where - 1] ? text : hints.readSky));
     }
   }
-  if (count === atlas.letters.length)
-    letter.append(h('span', {}, 'Starlight paint is available for every Ace hull in the Hangar.'));
-  prose.append(letter);
+  if (atlas.letters[index]) {
+    const [, , , i] = local;
+    letter.append(
+      key(
+        (sightings & (1 << i) ? '✓ ' : '') + 'View sight · ' + sights[world.event][i][2] + ' ›',
+        () => showSight(i),
+        'folio__related'
+      )
+    );
+  }
+  if (count === atlas.letters.length) letter.append(h('p', {}, hints.starlight));
+  if (!found) prose.append(letter);
   function line(id: Line) {
     const [speaker, text] = story.script[id];
     const name = story.voices[speaker].name;
@@ -178,11 +200,11 @@ export function memoryPage(level: number, atlas: Atlas, sights: number, select: 
     album.append(
       h('a', { className: 'ui-btn', href: plateUrl(level, 0), download: world.event + '.webp' }, 'Postcard')
     );
-  const pictures = h(
-    'div',
-    { className: 'folio__pictures' },
+  return h(
+    'section',
+    { className: 'folio__memories' },
+    found ? h('div', { className: 'folio__pair' }, starChart(first, last, atlas.letters), letter) : null,
     album,
-    found ? starChart(first, last, atlas.letters) : null
+    prose
   );
-  return h('section', { className: 'folio__memories' }, pictures, prose);
 }

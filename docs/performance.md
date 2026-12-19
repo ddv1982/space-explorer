@@ -252,3 +252,16 @@ The landing path drops the 1.41 MiB star texture, two sprites and their frame up
 In two local Chromium runs on an M4 with Metal, I skipped landing on Mira Shoal, selected Night and stayed still for 24.8 seconds per build at 1280 × 720 on Auto. The v35 run covered 1,489 intervals and the v36 candidate covered 1,488. Callback p95/p99 were 17.5/17.9 ms and 17.4/17.8 ms respectively, using nearest rank. Neither run recorded a frame timestamp gap above 20 ms or an in-play shader compile. These short desktop samples cover the letter and family encounter. They do not measure physical phone or 120 Hz presentation.
 
 The build uses 2,058.24 KiB of JavaScript including Phaser. The optional landing bundle uses 145.73 KiB raw and 63.22 KiB gzip. Budget limits remain unchanged.
+
+## Return Signals · v36.1
+
+On an Apple M4 with Chromium and Metal at 1280 × 720, Auto, I started at Lumen Gate, skipped descent and held right and Boost for 25 seconds. The v36 run and the first candidate both compiled the terrain vertex and fragment shaders during the drive. A trace placed the two compiles 6.58 seconds into the run as the vehicle entered the ford. The final implementation primes that program with a single offscreen pixel on the first frame. Thin overlays also skip the horizon search and solid-rock lighting because their colour comes from the material layer alone.
+
+| Run | Intervals | Callback p95 | Callback p99 | Longest callback interval | Mid-drive shader compiles |
+|---|---:|---:|---:|---:|---:|
+| v36 | 1,500 | 17.9 ms | 18.3 ms | 31.5 ms | 2 |
+| With terrain warmup | 1,500 | 17.8 ms | 18.3 ms | 20.5 ms | 0 |
+
+Nearest rank, one local sample per build. Neither animation timestamp series had a gap above 20 ms. Callback timing describes main-thread scheduling and cannot establish physical display latency. After warmup, eight alternating visits to Mira Shoal and Lumen Gate returned to 33 live WebGL textures, two framebuffers, 12 buffers, two renderbuffers and one canvas in the Atlas. This short run cannot establish long-term phone behaviour.
+
+The packaged game uses 2,058.54 KiB of JavaScript including Phaser. Optional landing code uses 145.80 KiB raw and 63.35 KiB gzip. All budgets remain unchanged.

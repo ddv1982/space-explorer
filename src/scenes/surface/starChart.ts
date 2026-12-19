@@ -8,20 +8,7 @@ export function starChart(first: Voice, last: Voice, letters: number[]) {
   const ctx = page.getContext('2d');
   if (!ctx) return '';
   ctx.scale(3, 3);
-  // A faint curtain of light in the margin, away from the ink.
-  const wash = ctx.createLinearGradient(0, -46, 0, 0);
-  wash.addColorStop(0, '#31d4df00');
-  wash.addColorStop(0.88, '#39ecdb44');
-  wash.addColorStop(1, '#67f9ff00');
-  ctx.fillStyle = wash;
-  for (let x = 0; x < 320; x++) {
-    const y = 19 + 13 * Math.cos(x * 0.038) + 6 * Math.sin(x * 0.09);
-    ctx.setTransform(3, 0, 0, 3, 3 * x, 3 * y);
-    ctx.globalAlpha = 0.6 + 0.19 * Math.sin(x * 11) + 0.16 * Math.sin(x * 0.37);
-    ctx.fillRect(0, -46, 1, 46);
-  }
-  ctx.globalAlpha = 1;
-  ctx.setTransform(3, 0, 0, 3, 0, 0);
+  const glint = new Path2D('M-14 0L-.6 -.5 0 -16 .6 -.5 14 0 .6 .5 0 16 -.6 .5Z');
   ctx.fillStyle = '#d1eeff88';
   for (let i = 1; i < 200; i++) {
     const r = i % 7 ? 0.48 : 0.95;
@@ -47,16 +34,11 @@ export function starChart(first: Voice, last: Voice, letters: number[]) {
       ctx.fillStyle = light;
       ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
       ctx.fillStyle = '#fffe';
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.74, y);
-      ctx.lineTo(x - 0.65, y - 0.45);
-      ctx.lineTo(x, y - r * 0.85);
-      ctx.lineTo(x + 0.55, y - 0.4);
-      ctx.lineTo(x + r * 0.74, y);
-      ctx.lineTo(x + 0.6, y + 0.5);
-      ctx.lineTo(x, y + r * 0.85);
-      ctx.lineTo(x - 0.55, y + 0.5);
-      ctx.fill();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(r / 19, r / 19);
+      ctx.fill(glint);
+      ctx.restore();
     }
   }
   return page;

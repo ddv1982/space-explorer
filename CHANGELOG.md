@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [36.1.0] - 2026-12-19
+
+### Return Signals
+
+- Wing markings stand out against bright planets. Destruction flashes are shorter and nearby blasts share the initial flash. Warning rails, active beams and shots stay visible over the fire.
+- Night Letters now open beside their drawings, even in a full album. Each local letter offers an optional link to a sight. Tracking is always a separate choice.
+- Look for the glow of restored windows after dark and watch the light gather as you approach a sight. Dawn and dusk blend across the terrain. Nacre’s escort has clearer skies and Mira’s ripples follow the surfacing pair.
+- The terrain shader prepares during descent to prevent a first-use hitch while boosting into a new region.
+
 ## [36.0.0] - 2026-12-19
 
 ### Quiet Skies

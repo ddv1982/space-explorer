@@ -8,7 +8,7 @@ import { offsetTo, regionAt } from './survey';
 const album = planetJournal('sights', 7);
 export const recordedSights = (level: number) => album.read()[level - 1];
 export const activities = ['Frame', 'Repair', 'Listen'] as const;
-const sightRange = 155;
+export const sightRange = 155;
 
 export class Sights {
   readonly places;

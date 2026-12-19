@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   BLAST_DEPTH,
+  BEAM_DEPTH,
   FRAGMENT_DEPTH,
   PICKUP_DEPTH,
   BOMB_DEPTH,
@@ -29,7 +30,8 @@ describe('gameplay draw order', () => {
     }
     expect(FRAGMENT_DEPTH).toBeLessThan(PICKUP_DEPTH);
     expect(PICKUP_DEPTH).toBeLessThan(BLAST_DEPTH);
-    expect(BLAST_DEPTH).toBeLessThan(MINE_DEPTH);
+    expect(BLAST_DEPTH).toBeLessThan(BEAM_DEPTH);
+    expect(BEAM_DEPTH).toBeLessThan(MINE_DEPTH);
     expect(MINE_DEPTH).toBeLessThan(BOMB_DEPTH);
     expect(BOMB_DEPTH).toBeLessThan(ENEMY_BULLET_DEPTH);
   });

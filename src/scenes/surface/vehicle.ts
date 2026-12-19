@@ -171,7 +171,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         .setFlipX(direction < 0)
         .setDisplaySize(126 * z * deploy, height * 0.67 * z * deploy)
         .setRotation(-angle)
-        .setAlpha(0.28 * deploy * (1 - altitude));
+        .setAlpha((0.28 - 0.1 * lighting.storm) * deploy * (1 - altitude));
     const bx = px + 54 * z * direction,
       by = py - (rise + 13 - direction * angle * 52) * z;
     beam

@@ -1,5 +1,6 @@
 import { trails } from '@/config/trails';
 import { circumference, westEdge, offsetTo } from '@/systems/exploration/survey';
+import { mixColor } from '@/utils/colorUtils';
 import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 
@@ -75,7 +76,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastScale = NaN,
     lastLeft = NaN,
     lastEmission = -1,
-    lastSun = 0,
+    lastHour = 0,
     held = 0;
 
   const q = new Phaser.Math.Vector3();
@@ -95,6 +96,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       lastHeight = h;
     }
     const emission = site === undefined ? 0 : mask & (1 << site) ? 2 : 1;
+    // Compare with the last redraw. Normal clock drift over a 65 ms hold
+    // stays below 0.01 h. A manual noon-to-midnight change keeps the same sun X.
     const settled =
       lastX === rover.x &&
       lastY === rover.y &&
@@ -103,7 +106,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       deploy === 1 &&
       lastEmission === emission &&
       lighting.flash < 0.001 &&
-      Math.abs(lastSun - lighting.sun) < 0.002;
+      Math.abs(lastHour - lighting.hour) < 0.01;
     const now = scene.time.now;
     if (!settled || !quiet) quiet = now;
     if (now - quiet > 2500 && now - held < 65) {
@@ -123,7 +126,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastScale = z;
     lastLeft = left;
     lastEmission = emission;
-    lastSun = lighting.sun;
+    lastHour = lighting.hour;
     const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);
     if (index !== sector) {
       sector = index;
@@ -165,7 +168,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     const rgb = Phaser.Display.Color.GetColor;
     // Radial fog should begin beyond the road, including its widescreen edges.
     const fog = Math.max(distance + 1.6, Math.hypot(distance, w / (200 * z)) + 0.18);
-    world.setFog(day > 0.6 ? surface.colour : 0x233555, fog, fog + 6.1);
+    world.setFog(mixColor(0x233555, surface.colour, day), fog, fog + 6.1);
     world.setAmbientColor(
       rgb(40 + day * 86 + lighting.heat * 84, 54 + day * 111 + lighting.heat * 17, 93 + day * 97 + lighting.flash * 48)
     );
@@ -173,7 +176,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,
       0.4,
-      day < 0.15 ? 0x94bcff : dusk > 0.6 ? 0xffab68 : 0xffe4bd,
+      mixColor(0x94bcff, mixColor(0xffe4bd, 0xffab68, dusk), Math.min(1, day * 2)),
       0.43 + day * 0.87 * lighting.shade
     );
     target.set(x, y, 0);

@@ -39,8 +39,8 @@ function populate(data: typeof destinations | undefined) {
     !data.milestones?.length ||
     !data.hints?.arrival ||
     !Array.isArray(data.constellations) ||
-    !data.surfaces.every((_, i) =>
-      data.constellations.some((pair) => pair?.[1]?.[0] === i + 1 || pair?.[2]?.[0] === i + 1)
+    !data.constellations.every((pair) =>
+      [pair?.[1], pair?.[2]].every((voice) => voice && [0, 1, 2].includes(voice[3]))
     ) ||
     !data.encounters ||
     !data.bounds?.length ||
@@ -60,9 +60,11 @@ function populate(data: typeof destinations | undefined) {
     !data.surfaceShaders.firmament ||
     !data.surfaceShaders.landscape ||
     data.surfaces.length !== SECTOR_PATHS.length ||
-    !data.surfaces.every(
-      (world: Surface) =>
+    !data.surfaces.every((world: Surface, i) => {
+      const plan = data.trails?.[world?.event];
+      return (
         world?.history &&
+        data.constellations.some((pair) => pair?.[1]?.[0] === i + 1 || pair?.[2]?.[0] === i + 1) &&
         world.grip > 0 &&
         world.strata &&
         world.speciesFrame?.frameWidth &&
@@ -75,18 +77,19 @@ function populate(data: typeof destinations | undefined) {
         data.sights?.[world.event]?.length === 3 &&
         world.front?.result &&
         world.reply &&
-        data.trails?.[world.event]?.arrival &&
-        data.trails[world.event].reveal?.length === 2 &&
-        data.trails[world.event].steps?.length &&
-        Array.isArray(data.trails[world.event].crests) &&
-        data.trails[world.event].span?.length === 2 &&
-        data.trails[world.event].echo?.length === 2 &&
-        data.trails[world.event].beat > 0 &&
-        data.trails[world.event].relics?.length === 3 &&
+        plan?.arrival &&
+        plan.reveal?.length === 2 &&
+        plan.steps?.length &&
+        Array.isArray(plan.crests) &&
+        plan.span?.length === 2 &&
+        plan.echo?.length === 2 &&
+        plan.beat > 0 &&
+        plan.relics?.length === 3 &&
         data.vehicles?.[world.vehicle] &&
         world.clues?.length === 3 &&
         world.samples?.every((k) => data.minerals?.[k] && data.veins?.[k]?.length === 3)
-    )
+      );
+    })
   )
     return false;
   for (const key of Object.keys(destinations) as (keyof typeof destinations)[]) {

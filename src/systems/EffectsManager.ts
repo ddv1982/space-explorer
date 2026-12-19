@@ -23,7 +23,7 @@ const BLAST_COALESCE_MS = 36;
 const BLAST_COALESCE_DIST_SQ = 44 * 44;
 const RECENT_BLAST_SLOTS = 6;
 
-/** Coalesce smoke from adjacent explosions without allocating on repeated hits. */
+/** Coalesce flashes and smoke from adjacent explosions without allocating on repeated hits. */
 class BlastHistory {
   private readonly slots = Array.from({ length: RECENT_BLAST_SLOTS }, () => ({ x: 0, y: 0, time: -Infinity }));
   private cursor = 0;
@@ -200,7 +200,7 @@ export class EffectsManager {
   };
 
   /**
-   * Layered blast: a white flash and flare, a billowing fireball cooling from white to red, sparks and
+   * A brief flare sits over a warm fireball cooling to red. The burst includes sparks and
    * embers in the hull's accent, a shockwave ring, lingering smoke and (for heavy hulls) debris, plus a
    * dynamic light pulse that shades nearby lit sprites.
    */
@@ -213,13 +213,13 @@ export class EffectsManager {
     this.burstState.intensity = intensity;
     this.burstState.palette = style.palette;
 
-    this.burst('fire', Math.max(1, Math.round(scaled(12) * puffScale)), x, y);
+    this.burst('fire', Math.max(1, Math.round(scaled(8) * puffScale)), x, y);
     this.burst('spark', scaled(12), x, y);
     this.burst('ember', scaled(7), x, y);
     const secondary = shouldRenderRuntimeSecondaryEffects();
     if (secondary) {
       this.burst('smoke', Math.max(1, Math.round(scaled(style.heavy ? 7 : 4) * puffScale)), x, y);
-      this.flashPool?.spawnBlast(x, y, intensity, style, this.lighting?.bloomStrength ?? 0);
+      if (!clustered) this.flashPool?.spawnBlast(x, y, intensity, style, this.lighting?.bloomStrength ?? 0);
     }
     if (style.heavy && intensity >= 0.9) {
       if (!clustered && this.fragments && secondary) {

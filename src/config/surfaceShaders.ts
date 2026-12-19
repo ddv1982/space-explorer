@@ -44,7 +44,7 @@ void main(){
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
   vec3 sun=mix(vec3(1.,.98,.93),vec3(1.,.57,.22),uDay.w);
-  vec3 c;
+  vec3 c=vec3(0.);
   if(uRock.w>0.){
     // A skimmer samples the same rendered horizon as the distant water.
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
@@ -91,7 +91,7 @@ void main(){
       if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
-  }else{
+  }else if(uOverlay==0.){
     float horizon=mix(row.g,row.b,step(.5,uDay.x));
     float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
     float spec=pow(grain,4.)*edge;

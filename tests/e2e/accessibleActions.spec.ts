@@ -275,7 +275,10 @@ test('keyboard flight from the deck to a charted landing and back @desktop-only'
   page,
   assertNoBrowserErrors,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('space-explorer.horizons.v1', '[48]'));
+  await page.addInitScript(() => {
+    localStorage.setItem('space-explorer.horizons.v1', '[48]');
+    localStorage.setItem('space-explorer.letters.v1', '[1]');
+  });
   await openMenu(page);
   const press = (key: string) => page.keyboard.press(key);
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -317,6 +320,19 @@ test('keyboard flight from the deck to a charted landing and back @desktop-only'
   await expect(button(/Tidal fjords.*Aurora rain/i)).toBeFocused();
   await press('Escape');
   await expect(button('Lumen Gate')).toBeFocused();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await press('Tab');
+  await press('Tab');
+  await expect(button('Journal')).toBeFocused();
+  await press('Enter');
+  const book = page.getByRole('dialog', { name: 'Explorer’s Journal' });
+  await expect(book.locator('.folio__stars')).toBeInViewport({ ratio: 0.99 });
+  await press('Tab');
+  await expect(book.getByRole('button', { name: /View sight.*tide bell/i })).toBeFocused();
+  await press('Enter');
+  await expect(book.getByRole('button', { name: /tide bell/i })).toBeFocused();
+  await press('Escape');
+  await expect(button('Journal')).toBeFocused();
   await press('Escape');
   await expect(button('Planetary Atlas')).toBeFocused();
   assertNoBrowserErrors();
