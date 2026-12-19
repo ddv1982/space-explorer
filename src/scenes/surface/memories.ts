@@ -1,4 +1,5 @@
 import { getLevelConfig } from '@/config/LevelsConfig';
+import { starChart } from './starChart';
 import { letterPair } from '@/systems/exploration/nightSky';
 import { surveysFound } from '@/config/expedition';
 import { hints } from '@/config/fieldGuide';
@@ -117,11 +118,12 @@ export function memoryPage(level: number, atlas: Atlas, sights: number, select: 
     h('strong', {}, 'Night Letters · ' + count + '/' + atlas.letters.length + (found ? ' · ' + name : ''))
   );
   if (!found) letter.append(hints.readSky);
-  else
+  else {
     for (const [where, text] of [first, last]) {
       const planet = getLevelConfig(where).planetName;
       letter.append(h('span', {}, planet + ' · ' + (atlas.letters[where - 1] ? text : hints.readSky)));
     }
+  }
   if (count === atlas.letters.length)
     letter.append(h('span', {}, 'Starlight paint is available for every Ace hull in the Hangar.'));
   prose.append(letter);
@@ -176,5 +178,11 @@ export function memoryPage(level: number, atlas: Atlas, sights: number, select: 
     album.append(
       h('a', { className: 'ui-btn', href: plateUrl(level, 0), download: world.event + '.webp' }, 'Postcard')
     );
-  return h('section', { className: 'folio__memories' }, album, prose);
+  const pictures = h(
+    'div',
+    { className: 'folio__pictures' },
+    album,
+    found ? starChart(first, last, atlas.letters) : null
+  );
+  return h('section', { className: 'folio__memories' }, pictures, prose);
 }

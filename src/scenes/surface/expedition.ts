@@ -1,4 +1,3 @@
-import { starlight } from './starlight';
 import { expeditionFrame } from './expeditionFrame';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
@@ -146,7 +145,7 @@ export function expedition({
   });
   const { panel, restore } = menus;
   const survey = fieldSurvey(
-    { tools: kit, points, trip, log, messages, history, frontier },
+    { tools: kit, points, trip, log, messages, history, frontier, snapshot },
     {
       setHour: (value) => {
         visit.hour = value;
@@ -252,7 +251,6 @@ export function expedition({
       weather,
       draw,
       show,
-      stars: starlight(scene, level, snapshot, journey, messages),
     },
     { dashboard, land, finish, endShow, celebrate: () => startShow('discovery') }
   );

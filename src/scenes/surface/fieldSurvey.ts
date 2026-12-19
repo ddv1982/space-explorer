@@ -1,3 +1,4 @@
+import type { Atlas } from '@/config/atlas';
 import { hints } from '@/config/fieldGuide';
 import type { Steering } from '@/systems/exploration/rover';
 import { stationReply } from '@/systems/narrative/consequences';
@@ -9,6 +10,7 @@ import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { regions } from '@/config/regions';
 import { minerals } from '@/config/surfaces';
+import { nightLetter } from './nightLetter';
 import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
 import type { Journey } from '@/systems/exploration/journey';
@@ -35,6 +37,7 @@ export function fieldSurvey(
     messages,
     history,
     frontier,
+    snapshot,
   }: {
     tools: SurveyTools;
     points: number[];
@@ -43,6 +46,7 @@ export function fieldSurvey(
     messages: ReturnType<typeof notices>;
     history?: PlayerStateData;
     frontier: Frontier;
+    snapshot: Atlas;
   },
   actions: SurveyActions
 ) {
@@ -51,6 +55,7 @@ export function fieldSurvey(
   const { world } = rover;
   const { note } = messages;
   const story = encounter(tools, messages, history?.ferry, log, frontier);
+  const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
@@ -196,7 +201,9 @@ export function fieldSurvey(
       if (pickup === site.secret) report('echo');
       else if (pickup !== undefined) discover(pickup);
       report(event);
-      return Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
+      const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
+      listen(dt, hour, quiet);
+      return quiet;
     },
     tick(dt: number) {
       story.tick(dt);

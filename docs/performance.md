@@ -244,3 +244,11 @@ The packaged game uses 2,057.35 KiB of JavaScript including Phaser. The fourteen
 The optional surface bundle measures 144.96 KiB raw and 63.18 KiB gzip. Its limits move from 143/62 to 146/64 KiB to cover the drawing, Journal and drive logic. The returning crew check and hangar unlock bring core to 513.94 KiB raw and 187.25 KiB gzip. Its compressed allowance moves from 187 to 188 KiB. The raw core, total JavaScript, distribution, film and asset limits stay fixed.
 
 Convoy cover uses the tactical overlay and the current list of live projectiles for up to 1.8 seconds per eligible sector attempt. No new physics bodies or shaders are needed.
+
+## Quiet Skies · v36
+
+The landing path drops the 1.41 MiB star texture, two sprites and their frame updates. The illustrated Journal creates one 960 × 432 canvas only on a Memories page with a known letter. On Mira Shoal the surfacing pair reuses existing frames and ambient glints. The environment mixer modulates existing voices. The first wave uses the same tactical overlay as later formations.
+
+In two local Chromium runs on an M4 with Metal, I skipped landing on Mira Shoal, selected Night and stayed still for 24.8 seconds per build at 1280 × 720 on Auto. The v35 run covered 1,489 intervals and the v36 candidate covered 1,488. Callback p95/p99 were 17.5/17.9 ms and 17.4/17.8 ms respectively, using nearest rank. Neither run recorded a frame timestamp gap above 20 ms or an in-play shader compile. These short desktop samples cover the letter and family encounter. They do not measure physical phone or 120 Hz presentation.
+
+The build uses 2,058.24 KiB of JavaScript including Phaser. The optional landing bundle uses 145.73 KiB raw and 63.22 KiB gzip. Budget limits remain unchanged.

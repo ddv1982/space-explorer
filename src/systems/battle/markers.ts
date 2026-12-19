@@ -51,10 +51,26 @@ export function drawMedicalBeacon(ink: Ink, x: number, y: number) {
 
 export function drawWingEdges(ink: Ink, ship: EnemyBase) {
   const dive = ship.enemyType === 'diver';
-  const edge = dive ? 9 : 14;
-  ink.lineStyle(1.6, dive ? 0xff7789 : 0xffb773, 0.94);
+  const scout = ship.enemyType === 'scout';
+  // The ink is behind the hull. Keep a sliver of light outside each wing,
+  // even when a scout peels away or a diver changes its attack angle.
+  const tip = scout ? 11 : dive ? 10 : 15;
+  const root = scout ? 7 : dive ? 4 : 12;
+  const top = scout ? -8 : -4;
+  const bottom = scout ? -1 : dive ? 9 : 4;
+  const colour = scout ? 0xff9285 : dive ? 0xff7789 : 0xffb773;
+  const c = Math.cos(ship.rotation),
+    s = Math.sin(ship.rotation);
   for (let side = -1; side <= 1; side += 2) {
-    const x = ship.x + side * edge;
-    ink.lineBetween(x, ship.y - 4, x - side * (dive ? 6 : 3), ship.y + (dive ? 9 : 4));
+    drawRail(
+      ink,
+      ship.x + side * tip * c - top * s,
+      ship.y + side * tip * s + top * c,
+      ship.x + side * root * c - bottom * s,
+      ship.y + side * root * s + bottom * c,
+      colour,
+      0.96,
+      2
+    );
   }
 }

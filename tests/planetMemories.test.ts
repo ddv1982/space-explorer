@@ -55,18 +55,18 @@ test('night letters pair both ways and persist separately from surveys and per-h
     expect(letterPair(other[0]).other).toBe(local);
     const journey = new Journey(new Rover(world, cargo([])), 0);
     const sky = nightSky(level, atlas, journey);
-    expect(sky.step(6, 12, true)).toBe(false);
+    expect(sky(6, 12, true)).toBe(false);
     if (world.event === 'shoal' || world.event === 'gravity') {
       journey.rover.relocate(journey.heart);
-      expect(sky.step(6, 0, true)).toBe(false);
+      expect(sky(6, 0, true)).toBe(false);
       journey.rover.relocate(0);
     }
-    sky.step(5, 0, true);
-    sky.step(1, 0, false);
-    expect(sky.step(5, 0, true)).toBe(false);
+    sky(5, 0, true);
+    sky(1, 0, false);
+    expect(sky(5, 0, true)).toBe(false);
     expect(paintAvailable(6, 7, atlas)).toBe(false);
-    expect(sky.step(1, 0, true)).toBe(true);
-    expect(sky.step(6, 0, true)).toBe(false);
+    expect(sky(1, 0, true)).toBe(true);
+    expect(sky(6, 0, true)).toBe(false);
   }
   expect(paintAvailable(6, 6)).toBe(false);
   expect(paintAvailable(6, 7)).toBe(true);

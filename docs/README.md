@@ -4,6 +4,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 
 ## Current docs
 
+- [First flight and planetary exploration plan](./first-flight-and-planetary-exploration.md) — priorities after v35, visual references, release decisions and playtests.
 - [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, storage, and rendering boundaries.
 - [`art-direction.md`](./art-direction.md) — shipyard hulls, planet rendering, lighting, VFX, and UI conventions.
 - [`level-design.md`](./level-design.md) — campaign pacing, enemy/boss mechanics, upgrades, and Fleet Command tactics.

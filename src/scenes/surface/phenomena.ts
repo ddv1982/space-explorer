@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Light } from './light';
-import { animateWing, creature, submerge } from './wildlife';
+import { animateWing, creature, submerge, underwater } from './wildlife';
 import { trails, skyCounts } from '@/config/trails';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -29,10 +29,15 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       : event === 'gravity'
         ? scene.add.image(0, 0, 'surface-stone')
         : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
-    return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
+    return {
+      image: image.setDepth(event === 'leviathan' ? underwater : -2).setVisible(false),
+      a: random(),
+      b: random(),
+      offset: i / count,
+    };
   });
-  const surfacing =
-    event === 'leviathan' ? mote(PARTICLE.ring).setDepth(3.15).setTint(0xbdefff).setVisible(false) : undefined;
+  // Reserve contact highlights for the visit so ambient motes never teleport.
+  const glints = event === 'leviathan' ? 12 : 0;
   let visible = false;
   return (light: Light, elapsed: number, travel: number, branch = 0) => {
     const time = light.time;
@@ -40,7 +45,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
     const span = Math.min(w, h);
     const extra = shouldRenderRuntimeSecondaryEffects();
     dust.forEach(({ light, x, y, size }, i) => {
-      light.setVisible(extra || i < 24);
+      light.setVisible(i >= glints && (extra || i < 24));
       if (!light.visible) return;
       const rain = event === 'garden';
       const rise = rain ? -10 : event === 'leviathan' ? -2 : event === 'beacon' ? 0.18 : 1;
@@ -61,7 +66,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       visible = k > 0;
       for (const { image } of lights) image.setVisible(visible);
     }
-    surfacing?.setVisible(false);
+    light.breach = 0;
     if (!visible) return 0;
     const t = elapsed / 14;
     lights.forEach(({ image, a, b, offset }, i) => {
@@ -71,22 +76,49 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         alpha = k;
       let ratio = 1;
       switch (event) {
-        case 'leviathan':
+        case 'leviathan': {
+          // Cross beneath the hull. Come up on its far side, the calf one beat later.
+          const lane = (time ? 1.3 - 1.6 * t : 0.22) + i * 0.19;
+          const rise = Phaser.Math.SmoothStep(lane, 0.03, 0.2) * (1 - Phaser.Math.SmoothStep(lane, 0.22, 0.46));
+          size = Math.min(world.speciesFrame.frameWidth, span * (i ? 0.21 : 0.46));
+          alpha *= 1 - branch;
+          animateWing(image, time * (i ? 0.58 : trails[event].beat) + offset);
+          image
+            .setAngle(-9 * Math.sin((lane - 0.2) * 9))
+            .setPosition(w * lane, h * (0.835 - 0.17 * rise) + i * size * 0.14)
+            .setDisplaySize(size, size * 0.625)
+            .setTint(0xb4faff, 0xb4faff, 0x356fac, 0x356fac)
+            .setAlpha(alpha * (0.25 + 0.16 * light.day + 0.36 * rise));
+          if (!time || !rise || !alpha) return;
+          light.breach = Math.max(light.breach, rise * alpha * (i ? 0.54 : 1));
+          // Reuse a few glints. Each drifts out from the contact and fades in place.
+          for (let j = i; j < glints; j += 2) {
+            const drop = dust[j];
+            const age = (time * 0.8 + drop.y) % 1;
+            const dx = (drop.x - 0.5) * size * (0.6 + age * 0.38);
+            drop.light
+              .setVisible(true)
+              .setPosition(0.2 * w + dx, h * 0.665 + i * size * 0.14 - size * (0.09 + 0.045 * drop.y))
+              .setAlpha(alpha * rise * rise * 0.87 * Math.sin(age * Math.PI))
+              .setDisplaySize(size * (0.06 + drop.y * 0.13), 2 + drop.x * 2);
+          }
+          return;
+        }
         case 'migration':
         case 'nursery':
         case 'shoal': {
-          const large = event === 'migration' || event === 'leviathan';
+          const large = event === 'migration';
           size = span * (large ? (i > 1 ? 0.07 + 0.12 * a : i ? 0.23 : 0.68) : event === 'shoal' ? 0.067 : 0.18);
           x = w * (1.3 - 1.6 * t + (large ? (i > 1 ? a * 0.48 - 0.24 : i * 0.14) : offset * 0.32));
           y =
             h *
-            ((event === 'leviathan' ? 0.46 : event === 'shoal' ? 0.4 : 0.26) +
+            ((event === 'shoal' ? 0.4 : 0.26) +
               (large ? (i > 1 ? b * 0.4 - 0.17 : i * 0.14) : b * 0.18) +
               0.049 * Math.sin(i + 6 * t));
           if (event === 'nursery' && i === lights.length - 1) x += w * 0.13 * Math.sin(t * Math.PI * 2);
           animateWing(image, time * trails[event].beat + offset);
           image.setAngle(9 * Math.sin(5 * t + i));
-          alpha *= (event === 'leviathan' ? 0.62 : 1) * (1 - branch);
+          alpha *= 1 - branch;
           break;
         }
         case 'gravity':
@@ -134,26 +166,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       if (rays && world.vehicle === 'Skimming') {
         const breach = Math.max(0, 1 - Math.abs(t - 0.52) * 5);
         submerge(image, light, i ? 0.42 + 0.28 * Math.sin(i + time * 0.8) : 0.46 * (1 - breach));
-        if (!i && surfacing && breach && time && !branch) {
-          const lift = breach * image.displayHeight * 0.28;
-          image.y -= lift;
-          const y = image.y + lift - image.displayHeight * 0.27;
-          surfacing
-            .setVisible(true)
-            .setPosition(x, y)
-            .setDisplaySize(size * (0.53 + t), size * 0.077)
-            .setAlpha(0.68 * breach);
-          // Borrow a few already animated spray motes for this crest.
-          for (let j = 0; j < 16; j++) {
-            const drop = dust[j];
-            const phase = (time * 1.6 + drop.y) % 1;
-            const dx = (drop.x - 0.5) * size * (0.6 + 0.25 * phase);
-            drop.light
-              .setPosition(x + dx, y - 4 * lift * phase * (1 - phase) * drop.y)
-              .setAlpha(breach * 0.85 * (1 - phase))
-              .setDisplaySize(6, 13);
-          }
-        }
       }
     });
     return k;

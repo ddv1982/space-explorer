@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v35.0.0](https://img.shields.io/badge/game-v35.0.0-38bdb7)](package.json)
+[![Space Explorer v36.0.0](https://img.shields.io/badge/game-v36.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -68,7 +68,7 @@ At **Lumen Gate**, drive east from Waterfall Coast or west from Tidal Fjords. Fo
 
 At **Omega Spire**, drive west from Inverted ruins or east from Floating islands. Watch the dust rise as you enter the hanging city. Keep steering in the same direction while the buggy rolls onto the ceiling. You can brake halfway across, let gravity take over or turn around and drive back. The horizon stays level.
 
-Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
+On Mira Shoal, pause by the shore to [watch the mother and calf surface](docs/screenshots/mira-family.webp). Try **Cyclone eye**. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
 
 | Deployment on Lumen Gate | Skimming above Mira Shoal |
 |---|---|
@@ -76,11 +76,11 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 
 ### Night Letters
 
-At Lumen Gate, tap the clock or press **T** until it reads **Night**. Rest under open sky for six seconds. Someone has folded a map into a paper bird. Look up to see one wing.
+Rest under open sky at **Night** for six seconds. Night falls naturally as you explore. To change the time yourself, tap the clock or press **T**. Use the clock with Still backgrounds.
 
-Open **Journal → Memories** to see where the reply comes from. Visit the other world in either order and the drawing stays in both night skies. There are seven exchanges across fourteen worlds. Find them in the campaign or free exploration, even with Still backgrounds. Check **Expedition records** in the Atlas for progress.
+At Lumen Gate, someone has folded a map into a paper bird. Open **Journal → Memories** to see the first wing and learn where to find the reply. Each of the seven drawings joins two letters. Find them in either order, in the campaign or in free exploration. Check **Expedition records** in the Atlas for progress.
 
-![The paper bird over Solenne](docs/screenshots/night-letters.webp)
+![The completed paper bird in Solenne’s Journal](docs/screenshots/night-letters.webp)
 
 ### What can you try on each planet?
 

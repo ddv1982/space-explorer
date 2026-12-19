@@ -344,7 +344,11 @@ export class Battlefield {
     this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {
       if (!ship.active) continue;
-      if ((ship.enemyType === 'fighter' || ship.enemyType === 'diver') && !ship.standingDown && !ship.order?.retreat)
+      if (
+        (ship.enemyType === 'scout' || ship.enemyType === 'fighter' || ship.enemyType === 'diver') &&
+        !ship.standingDown &&
+        !ship.order?.retreat
+      )
         drawWingEdges(this.drawInk(), ship);
       if (ship.enemyType === 'lancer') {
         const lock = (ship as Lancer).lock;

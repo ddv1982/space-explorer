@@ -22,8 +22,12 @@ export function controls(
     idle = 0;
     if (hud.hasAttribute('data-idle')) hud.removeAttribute('data-idle');
   }
-  const time = key('', () => act('clock'));
-  time.setAttribute('aria-label', 'Change local time');
+  const time = h('span', { id: 'local-time' });
+  const clock = key('', () => act('clock'));
+  clock.setAttribute('aria-label', 'Change local time');
+  clock.setAttribute('aria-describedby', time.id);
+  clock.append(time);
+  shortcut(clock, 'T');
   const location = h('span');
   const telemetry = h(
     'div',
@@ -47,7 +51,7 @@ export function controls(
     h(
       'div',
       { className: 'field__actions' },
-      time,
+      clock,
       photo,
       key('Pause', () => act('pause')),
       recall
@@ -138,7 +142,7 @@ export function controls(
   layer.append(hud, note, skip, modal);
   const taps: Record<string, [Action, HTMLElement?]> = {
     KeyJ: ['journal'],
-    KeyT: ['clock', time],
+    KeyT: ['clock', clock],
     KeyP: ['photo', photo],
     KeyR: ['recall', recall],
   };
