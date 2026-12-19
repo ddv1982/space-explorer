@@ -3,7 +3,6 @@ import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
 import { surfaceFlight } from './flight';
 import { openJournal } from './journal';
-import { hints } from '@/config/fieldGuide';
 import { WeatherFront } from '@/systems/exploration/weatherFront';
 import { Frontier } from '@/systems/exploration/frontier';
 import { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -107,7 +106,8 @@ export function expedition({
   const snapshot = readAtlas();
 
   const rover = new Rover(world, cargo(snapshot.book), landings[region]);
-  const journey = new Journey(rover, visit.hour);
+  const history = run ? getPlayerState(scene.registry) : undefined;
+  const journey = new Journey(rover, visit.hour, history?.ferry);
   const kit = new SurveyTools(journey, snapshot.completed);
   const saveMap = () => kit.save();
   window.addEventListener('pagehide', saveMap);
@@ -119,9 +119,8 @@ export function expedition({
   const messages = notices(layer, hud.note);
   const { note } = messages;
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
-  const history = run ? getPlayerState(scene.registry) : undefined;
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history);
-  const ambience = soundscape(kit, frontier, log.networkCount);
+  const ambience = soundscape(kit, frontier, log.networkCount, messages);
   weather.advance(0);
   const front = new WeatherFront(world, weather);
   function sampleWeather(dt: number) {
@@ -231,7 +230,7 @@ export function expedition({
       region === 1
         ? log.journal & flags.station
           ? world.front.result
-          : area[3] + ' · ' + hints.weatherArrival
+          : area[3]
         : region === 2
           ? world.clues[2]
           : journey.plan.arrival,

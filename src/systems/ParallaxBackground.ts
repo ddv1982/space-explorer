@@ -1,3 +1,4 @@
+import { farSky, nebula } from './flight/farSky';
 import { getFrameDampingAlpha } from '../utils/frameDamping';
 import Phaser from 'phaser';
 import { resolveRunVariation, type SkyVariation } from './runVariation';
@@ -94,8 +95,7 @@ export class ParallaxBackground {
   private currentWidth = 0;
   private currentHeight = 0;
   private travel = 0;
-  private marginX = 0;
-  private marginY = 0;
+  private inset = 0;
   private atmosphereAlpha = 1;
   private targetAtmosphereAlpha = 1;
   private atmosphereDrift = 1;
@@ -114,16 +114,7 @@ export class ParallaxBackground {
     const { accentColor, planetPalette } = getLevelConfig(level);
     this.accentColor = accentColor;
     this.stars = new Starfield(scene, planetPalette[1], -20, sky.starOffsets);
-    const skyKey = scene.textures.exists(`nebula-${level}`) ? `nebula-${level}` : 'stellar-dust';
-    if (scene.textures.exists(skyKey)) {
-      this.dust = scene.add
-        .image(0, 0, skyKey)
-        .setDepth(-21)
-        .setBlendMode(Phaser.BlendModes.ADD)
-        .setFlip(sky.mirrored, level % 3 === 0)
-        .setTint(sky.tint)
-        .setAlpha(0.65);
-    }
+    this.dust = nebula(scene, level, sky);
     this.resize(scene.cameras.main.width, scene.cameras.main.height, inset);
 
     // Additive layered strokes deliver neon hazard glow without a full-screen Glow blur FBO pass.
@@ -135,10 +126,7 @@ export class ParallaxBackground {
     this.currentWidth = width - 2 * inset;
     this.currentHeight = height;
     this.stars.resize(width, height, -inset);
-    const span = Math.max(width, height * 1.5) * (1.08 + this.sky.pathIndex * 0.13);
-    this.marginX = span - width;
-    this.marginY = span / 1.5 - height;
-    this.dust?.setDisplaySize(span, span / 1.5);
+    this.inset = inset;
     // A second resize event can leave the orbital pose cached in Still.
     this.pan(this.travel);
   }
@@ -147,12 +135,12 @@ export class ParallaxBackground {
   // The planet advances faster. Neither layer follows the player's steering.
   pan(travel: number) {
     this.travel = travel;
-    const [u, v] = this.sky.starOffsets[0];
-    const x = Linear(u, this.sky.mirrored ? 0.8 : 0.2, travel * 0.32);
-    this.dust?.setPosition(
-      this.currentWidth / 2 + this.marginX * (x - 0.5),
-      this.currentHeight / 2 + this.marginY * (Linear(v, 1, travel * 0.48) - 0.5)
-    );
+    if (this.dust)
+      farSky(this.dust, this.sky, this.currentWidth + 2 * this.inset, this.currentHeight, travel, this.inset);
+  }
+
+  handoff() {
+    return { travel: this.travel, alpha: this.atmosphereAlpha * 0.65 };
   }
 
   destroy(): void {

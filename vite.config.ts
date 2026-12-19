@@ -1,18 +1,10 @@
+import { campaign, checkCampaign } from './scripts/checkCampaign.ts';
 import { createHash } from 'node:crypto';
 import { checkDestinations } from './scripts/checkDestinations.ts';
 import * as math from './scripts/nativeMath.ts';
 import { destinationModules, destinations } from './src/config/destinations.ts';
-import { fleetCatalog } from './src/config/fleetCatalog.ts';
-import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
-import { shaders } from './src/config/shaders.ts';
-import { SFX } from './src/systems/audio/sfx/recipes.ts';
-import { SECTOR_PATHS } from './src/config/flightPaths.ts';
-import { EXPEDITION } from './src/config/sites.ts';
-import { CROSSINGS } from './src/config/crossings.ts';
 import { defineConfig } from 'vite';
 import path from 'path';
-import { story } from './src/config/story/catalog.ts';
-import { LEVELS } from './src/config/levels/registry.ts';
 
 // Browser tests run against the dev server (the harness is dev-only); keep their pages stable.
 const e2e = process.env.SPACE_EXPLORER_E2E === '1';
@@ -108,22 +100,11 @@ export default defineConfig({
           return `${tableImports.join('')}export const destinations={${Object.keys(destinations).join(',')}},surfaceIntegrity='sha256-${integrity}',surfaceUrl=import.meta.ROLLUP_FILE_URL_${ref};`;
         }
         if (key !== 'config/levels/registry') return dataModules.get(key);
-        const ref = this.emitFile({
-          type: 'asset',
-          name: 'campaign.json',
-          source: JSON.stringify({
-            levels: LEVELS,
-            fleetCatalog,
-            story,
-            paths: SECTOR_PATHS,
-            sites: EXPEDITION,
-            crossings: CROSSINGS,
-            shaders,
-            sounds: SFX,
-            planets: PLANET_INTERMISSION_PROFILES,
-          }),
-        });
-        return `export const LEVELS = []; export const campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
+        checkCampaign(campaign);
+        const data = JSON.stringify(campaign);
+        const integrity = createHash('sha256').update(data).digest('base64');
+        const ref = this.emitFile({ type: 'asset', name: 'campaign.json', source: data });
+        return `export const LEVELS = [], campaignIntegrity='sha256-${integrity}', campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
       },
     },
   ],

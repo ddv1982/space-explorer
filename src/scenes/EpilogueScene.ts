@@ -25,13 +25,6 @@ import { radioSetting } from '@/config/story/chapters';
 
 // Three bars per shot at 80 BPM.
 const seconds = 9;
-const credits = [
-  ['Space Explorer   /   Created by', 'Douwe de Vries'],
-  ['Original score   /   Space Explorer', 'The Far Side of Dawn'],
-  ['Built with Phaser and Three.js', 'Voices by ElevenLabs'],
-  ['To the pilot who brought us home', 'Thank you for flying.'],
-];
-
 export class EpilogueScene extends Phaser.Scene {
   constructor() {
     super('Epilogue');
@@ -40,6 +33,7 @@ export class EpilogueScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const ending = resolution(state);
     const shots = closingShots(state);
+    const { credits } = story;
     const history = returnFlight(state);
     const guardian = ending.id === 'guardian',
       signal = ending.id === 'signal',

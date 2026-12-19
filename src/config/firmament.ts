@@ -1,4 +1,10 @@
+import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
+
+// Author the shader tints from the same pigments as the flight.
+function pigment(hue: number) {
+  return 'vec3(' + [16, 8, 0].map((shift) => (((hue >> shift) & 255) / 255).toFixed(3)).join(',') + ')';
+}
 
 export const firmament = shaderSource(`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -14,7 +20,7 @@ uniform sampler2D uFlow;
 uniform vec4 uEyes; // centres of the two painted cyclones
 uniform vec2 uTurn; // inner and outer circulation
 uniform float uMoment;
-uniform vec4 uEffects; // incident light, eruption, repair, lightning
+uniform vec4 uEffects; // incident light, eruption or aurora, repair, lightning
 uniform float uEclipse;
 uniform vec4 uSun; // daylight, twilight, sun x, altitude
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
@@ -237,6 +243,29 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float plume=smoothstep(0.,.07,rise)*(1.-smoothstep(.01,.06+.33*max(0.,rise),abs(dx+.055*(smoke-.5))));
     c=mix(c,vec3(.108,.065,.09)+vec3(1.,.27,.04)*exp(-11.*max(0.,rise))*(.4+uEffects.y),plume*smoke*.72);
     c+=vec3(1.,.39,.082)*uEffects.y*exp(-19.*abs(rise)-30.*abs(dx));
+  }
+  if(w==WORLD_SHOAL){
+    // Pick up green along the painted aurora. The same rippling fold
+    // breaks into spray and lake glints, leaving the cliffs untouched.
+    float arc=.21+.08*sin(q.x*10.+weather.g)+.07*sin(5.*q.x);
+    float ribbon=exp(-19.*abs(arc-q.y))*(.21+.79*weather.g);
+    float path=exp(-14.*abs(q.x-.41-.09*sin(q.y*13.+wave*.47)));
+    float green=smoothstep(.04,.31,base.g-base.r);
+    float fold=sky*(ribbon+.43*green)+sea*(.18+.82*crest)*(path+.48*green);
+    fold+=max(stream.r,stream.b)*(.21+.41*shade);
+    c+=${pigment(signals.shoal.hue)}*fold*(.12+.32*uEffects.y)*(1.-.6*c);
+  }
+  if(w==WORLD_GARDEN && row<2.){
+    // The broken aqueduct runs from the city across two islands. A
+    // narrow blue rim stops at each end of the actual stone span.
+    float path=row==0.?.392+.061*(q.x-.7):.415;
+    float run=1.-smoothstep(.052,.073,abs(q.x-.736));
+    if(row==1. && q.x<.5){
+      path=.366;
+      run=1.-smoothstep(.053,.081,abs(q.x-.192));
+    }
+    float seam=run*exp(-245.*abs(q.y-path));
+    c+=${pigment(signals.garden.hue)}*(seam*(.48+.38*weather.g)+stream.r*.13);
   }
   if(w==WORLD_SHOAL && row==0.){
     vec2 d=q-vec2(.568,.336);

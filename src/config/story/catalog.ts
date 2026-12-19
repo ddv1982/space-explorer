@@ -48,5 +48,68 @@ const log = {
   defector: 'You gave a patrol pilot a way out.',
 };
 
+const finales = {
+  home: {
+    title: 'Homecoming',
+    reply: 'home',
+    last: 'Every window in the harbour lights up.',
+  },
+  guardian: {
+    title: 'The Guardian',
+    reply: 'guardian',
+    last: 'The next lost ship hears your voice.',
+  },
+  signal: {
+    title: 'The Last Signal',
+    reply: 'signal',
+    last: 'For the first time, tomorrow is quiet.',
+  },
+  dawn: {
+    title: 'Eternal Dawn',
+    reply: 'dawn',
+    last: 'Two worlds wake under the same dawn.',
+  },
+} as const;
+
+const replies = [
+  'Orison · Your beacon came through. We’re bringing the fleet in.',
+  'Meridian · We can see your lights from orbit. We’re clear.',
+  'Peregrine · We’re following your signal through the storm.',
+  'Halcyon · We’ve got your signal. The ward is watching.',
+  'Station online. The weather is clearing.',
+];
+
+const credits = [
+  ['Space Explorer   /   Created by', 'Douwe de Vries'],
+  ['Original score   /   Space Explorer', 'The Far Side of Dawn'],
+  ['Built with Phaser and Three.js', 'Voices by ElevenLabs'],
+  ['To the pilot who brought us home', 'Thank you for flying.'],
+];
+
+const harbour = {
+  charts: {
+    view: 'harbour',
+    label: 'The long way home',
+    text: 'Fourteen complete charts. The next ships can find their way home without a forecast.',
+  },
+  trails: {
+    view: 'harbour',
+    label: 'The survey crews',
+    text: 'The first lights to answer belong to the pilots who followed your trails.',
+  },
+} as const;
+
 // Vite supplies this data in the same versioned asset as the level definitions.
-export const story = { chapters, opening, script, voices, recordings, log, crossing };
+export const story = {
+  chapters,
+  opening,
+  script,
+  voices,
+  recordings,
+  log,
+  crossing,
+  finales,
+  replies,
+  credits,
+  harbour,
+};

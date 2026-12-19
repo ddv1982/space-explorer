@@ -245,7 +245,17 @@ export function createGameplaySession(scene: Phaser.Scene) {
   const hitStop = new HitStop({
     isPaused: () => scene.physics.world.isPaused,
     pause: pauseScene,
-    resume: resumeScene,
+    resume() {
+      // A missed display frame at release would otherwise feed a large delta
+      // into both following steps. Flush only the smoothing window so physics
+      // and the gameplay clock resume on the same delivered intervals.
+      const loop = scene.game.loop;
+      const normal = loop.panicMax;
+      loop.panicMax = loop.deltaSmoothingMax;
+      loop.resetDelta();
+      loop.panicMax = normal;
+      resumeScene();
+    },
     isHeldElsewhere: () => pauseStateController.isGameplayPaused() || flow.isRespawnScenePaused(),
   });
   let dueling = false;
@@ -275,7 +285,9 @@ export function createGameplaySession(scene: Phaser.Scene) {
       scene.time.delayedCall(1220, complete);
     },
     startScene: (key) =>
-      key === 'GameOver' ? endRun(scene, key) : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed }),
+      key === 'GameOver'
+        ? endRun(scene, key)
+        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff() }),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
   const persistHelperWingState = () =>

@@ -68,12 +68,16 @@ function updateBeltField(
   if (kind === 'storm' && s.campaign) enemyPool.masked = riding;
   if (riding) {
     sprites.light.setAlpha(0.84);
-    if (kind === 'storm') shipSystems.adjustCharge(dt * 0.00028);
+    if (kind === 'storm') {
+      sprites.light.setPosition(player.x, player.y).setDisplaySize(116, 88);
+      shipSystems.adjustCharge(dt * 0.00028);
+    }
     if (kind === 'aurora') {
       state.ride += dt;
       if (state.ride > 0) drawShieldCharge(ink, player.x, player.y - 36, state.ride / 700);
       if (state.ride >= 700) {
         state.ride = -Infinity;
+        s.landscape.reflectSite?.(player.x, player.y, obj.rotation);
         createShipLabel(scene, obj.x, obj.y, grantBattleShield(s) ? 'SHIELD +1' : 'SHIELD FULL', '#8afada');
       }
     }
@@ -94,6 +98,7 @@ function updateVentEruption(
   const hot = phase > 2100;
   const range = r * 1.65;
   const charge = Math.min(1, phase / 2100);
+  s.landscape.siteLight?.(hot ? 1 : charge * 0.66);
   sprites.vent
     ?.setVisible(true)
     .setPosition(x, y - r * 0.45)
@@ -130,7 +135,10 @@ function updateDestructibleStructure(
     state.hp -= s.player.damage;
     if (state.hp > 0) continue;
     s.effectsManager.createExplosion(x, y, 1.3);
-    if (s.campaign && kind === 'ruin') s.director.mark('wrecks');
+    if (kind === 'ruin') {
+      s.landscape.reflectSite?.(x, y, obj.rotation);
+      if (s.campaign) s.director.mark('wrecks');
+    }
     s.scoreManager.addScore(150);
     s.effectsManager.createScorePopup(x, y, 150);
     for (const ship of ships) if (ship.active && near(ship, obj, 190)) damageEnemy(s, ship, 10);
@@ -200,6 +208,7 @@ function updateCoverHazard(
       effectsManager.createShieldImpact(x, y);
       if (!state.absorbed && kind === 'ice') createShipLabel(scene, x, y, 'ICE COVER', '#9bfaff', 1500);
       state.absorbed += intercepted;
+      if (kind === 'wreck') s.landscape.reflectSite?.(x, y, obj.rotation);
     }
     if (s.campaign && state.absorbed >= 3 && (state.detonation || state.elapsed < 8300)) {
       if (!state.detonation) {
@@ -222,6 +231,7 @@ function updateCoverHazard(
     if (inside) state.velocity = 285;
     state.push += state.velocity * dt * 0.001;
     state.velocity *= Math.exp(-dt * 0.00085);
+    if (state.velocity > 70) s.landscape.reflectSite?.(x, y, obj.rotation, state.push);
     if (state.push > 30)
       for (const ship of ships)
         if (ship.active && near(ship, obj, r)) {
@@ -302,15 +312,28 @@ export function interactTerrainSite(
       updateVentEruption(s, r, state, sprites, ships);
       return false;
     case 'rotor':
+      s.landscape.siteLight?.(1, obj.rotation);
       sweepRotor(obj, r, shots);
       sweepRotor(obj, r, incoming);
       return false;
     case 'ruin':
     case 'sail':
+      if (kind === 'sail') s.landscape.siteLight?.(1);
       return updateDestructibleStructure(s, kind, r, state, sprites, ships, shots, incoming);
-    case 'mirror':
+    case 'mirror': {
+      const { x, y } = obj;
+      const ready = state.elapsed >= state.pulse;
+      s.landscape.siteLight?.(ready ? 1 : 0);
+      if (ready) {
+        const height = r * 0.7,
+          split = (height * 215) / 558;
+        ink
+          .lineStyle(2, 0xaaf6ff, 0.9)
+          .lineBetween(x, y, x - split, y - height)
+          .lineBetween(x, y, x + split, y - height);
+      }
       bend(incoming, obj, r, dt, 'repulsion', 'incoming');
-      if (state.elapsed < state.pulse) return false;
+      if (!ready) return false;
       for (const b of shots) {
         if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
         state.pulse = state.elapsed + 240;
@@ -319,16 +342,28 @@ export function interactTerrainSite(
         break;
       }
       return false;
+    }
     case 'calf':
       updateCalfRescue(s, r, dt, state, sprites, shots, incoming);
+      s.landscape.siteLight?.(state.hp ? 1 : 0, sprites.clamp?.y);
       return false;
-    case 'prism':
+    case 'prism': {
+      const { x, y } = obj;
+      s.landscape.siteLight?.(1);
+      ink
+        .lineStyle(1.7, 0xc9ffec, 0.85)
+        .lineBetween(x - r * 0.48, y + r * 0.48, x, y)
+        .lineBetween(x, y, x - r * 0.19, y - r * 0.64)
+        .lineBetween(x, y, x + r * 0.57, y - r * 0.2);
       bend(shots, obj, r, dt, 'repulsion', 'friendly');
       bend(incoming, obj, r, dt, 'repulsion', 'incoming');
       return false;
+    }
     case 'ice':
       if (state.absorbed && s.campaign) {
         const { x, y } = obj;
+        sprites.light.setAlpha(Math.min(0.8, 0.3 + 0.15 * state.absorbed));
+        s.landscape.siteLight?.(Math.min(1, state.absorbed / 3));
         ink.lineStyle(2, state.detonation ? 0xffc98d : 0xb9f7ff, 0.88).lineBetween(x - r * 0.5, y - r * 0.48, x, y + 3);
         if (state.absorbed > 1) ink.lineBetween(x, y + 3, x + r * 0.43, y - 5);
         if (state.detonation) ink.lineBetween(x, y + 3, x - 6, y + r * 0.61);

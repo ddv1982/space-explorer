@@ -103,7 +103,7 @@ export function clue(id: Site, ctx: RouteContext) {
       entryText(id, ctx) +
       region +
       (Math.abs(distance) < 68 ? '' : distance < 0 ? ' · West' : ' · East') +
-      (j ? '' : ' of the first landing') +
+      (j ? '' : hints.first) +
       '.'
     );
   }
@@ -119,13 +119,13 @@ export function routeLegend(id: Site, context: RouteContext, precise: boolean, p
   const { distance, region } = navigate(id, context);
   const progress = j
     ? Math.round(j.circuitProgress * 100) + '% of this lap'
-    : 'From first landing · ' + surveysFound(ports) + '/3 landings';
+    : hints.landing + surveysFound(ports) + '/3 landings';
   if (!precise) return 'Search   ·   ' + region + '   ·   ' + progress;
   let bearing =
     Math.abs(distance) < 10
       ? 'At target'
       : (distance < 0 ? 'West' : 'East') + ' ' + Math.round(Math.abs(distance) / 10) + ' m';
-  if (id === site.homecoming && !(context.mask & flags.homecoming) && j && !j.departed) bearing = 'Travel 50 m out';
-  if (id === site.circuit) bearing = 'Either direction';
-  return (j ? '▼ Target   ▲ You' : '▼ Target') + '   ·   ' + bearing + '   ·   ' + progress;
+  if (id === site.homecoming && !(context.mask & flags.homecoming) && j && !j.departed) bearing = hints.out;
+  if (id === site.circuit) bearing = hints.either;
+  return (j ? hints.target : '▼ Target') + '   ·   ' + bearing + '   ·   ' + progress;
 }

@@ -17,11 +17,11 @@ const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 2068;
-// Night Letters load on demand. Keep the overall JS and download limits fixed.
+// The material, wildlife and sound responses load with a landing. Keep total JS and downloads fixed.
 const DEFAULT_MAX_APP_JS_KB = 515;
-const DEFAULT_MAX_APP_JS_GZIP_KB = 188;
-const SURFACE_GZIP_KB = 64;
-const SURFACE_RAW_KB = 146;
+const DEFAULT_MAX_APP_JS_GZIP_KB = 189;
+const SURFACE_GZIP_KB = 65;
+const SURFACE_RAW_KB = 148;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 

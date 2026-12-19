@@ -1,3 +1,4 @@
+import { ease } from '../flight/passage';
 import type { Surface } from '@/config/surfaces';
 import { trails } from '@/config/trails';
 import { depth, lastLight } from './forces';
@@ -31,8 +32,7 @@ export class WonderMotion {
     const [anchor, frequency, amplitude, base] = this.wave;
     // Fade the wave at the sampled position, independent of where the
     // pilot is. SurfaceRock uses this same smoothstep at the landing.
-    const u = Math.max(0, Math.min(1, (Math.abs(x - this.landing) - 320) / 320));
-    return (base + amplitude * Math.cos((x - anchor) * frequency)) * u * u * (3 - 2 * u);
+    return (base + amplitude * Math.cos((x - anchor) * frequency)) * ease((Math.abs(x - this.landing) - 320) / 320);
   }
   step(h: number, x: number, speed: number, coast: boolean, brake: boolean, altitude: number, hour: number) {
     const { event } = this.world;
@@ -70,7 +70,8 @@ export class WonderMotion {
         this.wave[0] = this.centre + this.phase * 147;
         this.wave[1] = 1 / 147;
         this.wave[2] = this.wave[3] = strength * 35;
-        target = brake || pace < 0.05 ? 1 : 0;
+        // A sweep parts sand progressively even if thrust resumes immediately.
+        target = coast || brake || pace < 0.05 || this.chime > 0 ? 1 : 0;
         break;
       }
       case 'clock':
@@ -89,8 +90,8 @@ export class WonderMotion {
         break;
       case 'nursery':
       case 'migration':
-        // Draw a faint wake under thrust before the young turn to follow.
-        target = coast || brake ? 1 : pace * 0.3;
+        // A gliding pilot opens the formation. Parked animals settle.
+        target = coast ? Math.min(1, pace * 5) : 0;
         break;
       case 'dawn':
         target = Math.min(1, 0.36 * pace + Math.max(0, altitude) / 96);

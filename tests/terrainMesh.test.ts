@@ -1,0 +1,167 @@
+import { expect, mock, test } from 'bun:test';
+import type Phaser from 'phaser';
+import { outcrop, surfaces } from '../src/config/surfaces';
+import { cargo, circumference, landings, offsetTo, route, westEdge } from '../src/systems/exploration/survey';
+import { Rover } from '../src/systems/exploration/rover';
+import type { Light } from '../src/scenes/surface/light';
+import { terrain } from '../src/systems/exploration/terrain';
+
+const Clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+function SmoothStep(n: number, a: number, b: number) {
+  const t = Clamp((n - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+mock.module('phaser', () => ({
+  default: { Math: { Clamp, SmoothStep }, Display: { Color: { IntegerToRGB: () => ({ r: 1, g: 1, b: 1 }) } } },
+}));
+const { buildTerrain, CHUNK_SPAN } = await import('../src/scenes/surface/terrainMesh');
+
+test('the shared outcrop uses valid triangle and palette indices on every world', () => {
+  const { vertices, uv, indices, bands } = outcrop;
+  expect(vertices).toHaveLength(3 * bands.length);
+  expect(uv).toHaveLength(2 * bands.length);
+  expect(indices.length % 3).toBe(0);
+  expect(indices.every((i) => i >= 0 && i < bands.length)).toBe(true);
+  for (const { strata } of surfaces) {
+    expect(bands.every((i) => Number.isInteger(strata.palette[i]))).toBe(true);
+  }
+});
+
+for (const [index, surface] of surfaces.entries()) {
+  if (surface.vehicle === 'Skimming') continue;
+  test(surface.event + ' keeps the wheel lane, pads and strip joins clear', () => {
+    expect(surface.strata.cuts).toBeGreaterThan(0);
+    expect(Number.isInteger(surface.strata.cuts)).toBe(true);
+    const pads = [...route(index + 1), ...landings];
+    const strips: { v: number[]; uv: number[]; color: number[] }[] = [];
+    let stones = 0;
+    const world = {
+      createGeometry(name: string, v: number[], uv: number[], _tri: number[], _normal: undefined, color: number[]) {
+        if (name.startsWith('coast')) strips.push({ v, uv, color });
+        return name;
+      },
+      addMesh(x: number, _y: number, d: number, name: string) {
+        if (name === 'salt') {
+          stones++;
+          expect(Math.min(...pads.map((p) => Math.abs(offsetTo(x * 100, p))))).toBeGreaterThanOrEqual(166);
+        }
+        return {
+          setTextureRepeat() {
+            return this;
+          },
+          setReflection() {},
+          setRotation() {
+            return this;
+          },
+          setScale(_width: number, _height: number, depth: number) {
+            // Reserve room for the wide face to turn without crossing the lane.
+            expect(Math.abs(d) - depth * 2).toBeGreaterThanOrEqual(0.42 - 1e-10);
+            return this;
+          },
+        };
+      },
+    };
+    buildTerrain(world as unknown as Phaser.GameObjects.World3D, surface, pads);
+    expect(stones).toBeGreaterThan(0);
+    expect(stones).toBeLessThan(490);
+    expect(strips.length * CHUNK_SPAN).toBe(circumference);
+    for (const [i, { v, uv, color }] of strips.entries()) {
+      const next = strips[(i + 1) % strips.length];
+      const centre = westEdge + (i + 0.5) * CHUNK_SPAN;
+      let k = 0;
+      for (let j = 0; j < color.length; j++) {
+        const x = v[j * 3] * 100;
+        if (x === -CHUNK_SPAN / 2) k = j;
+        if (Math.abs(v[j * 3 + 2]) < 0.42) {
+          expect(v[j * 3 + 1] * 100).toBeCloseTo(terrain(surface, centre + x), 9);
+        }
+        if (x !== CHUNK_SPAN / 2) continue;
+        expect(color[j]).toBe(next.color[k]);
+        expect(v[j * 3 + 1]).toBeCloseTo(next.v[k * 3 + 1], 9);
+        expect(uv[j * 2 + 1]).toBeCloseTo(next.uv[k * 2 + 1], 9);
+        const delta = uv[j * 2] - next.uv[k * 2];
+        expect(delta).toBeCloseTo(Math.round(delta), 9);
+      }
+    }
+  });
+}
+
+const { rockFace } = await import('../src/scenes/surface/ground');
+const still = { time: 0, fold: 1, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
+function groundProbe() {
+  const uniforms = new Map<string, number | number[]>();
+  const shader = new Proxy(
+    {},
+    {
+      get: (_target, method, self) => (name: string, value: number | number[]) => {
+        if (method === 'setUniform') uniforms.set(name, value);
+        return self;
+      },
+    }
+  );
+  const scene = {
+    add: { shader: () => shader },
+    textures: { exists: () => true },
+    scale: { width: 1280, height: 720 },
+  } as unknown as Phaser.Scene;
+  return { scene, uniforms };
+}
+
+test('the 2D and overlay passes receive the same moving dune and reflected light', () => {
+  const { scene, uniforms } = groundProbe();
+  for (const level of [6, 1]) {
+    const rover = new Rover(surfaces[level - 1], cargo([]));
+    rover.relocate(rover.wonder.centre);
+    rover.speed = 100;
+    rover.step(0.1, { drive: 0, boost: false, brake: false, lift: 0 });
+    expect(rover.wonder.response).toBeGreaterThan(0);
+    for (const overlay of [true, false]) {
+      uniforms.clear();
+      const draw = rockFace(scene, rover, overlay);
+      draw(rover.x - 640, 450, 1, still, 1);
+      expect(uniforms.get('uOverlay')).toBe(Number(overlay));
+      expect(uniforms.get('uWave')).toEqual(rover.wonder.wave);
+      expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, 1]);
+    }
+  }
+});
+
+test('a stopped crawler leaves the rail buried until a sweep, and a boost jet follows the real ground clearance', () => {
+  const { scene, uniforms } = groundProbe();
+  for (const overlay of [true, false]) {
+    for (const level of [6, 3]) {
+      const rover = new Rover(surfaces[level - 1], cargo([]));
+      rover.relocate(rover.wonder.centre);
+      rover.step(0.1, { drive: 0, brake: true, boost: false, lift: 0 });
+      const draw = rockFace(scene, rover, overlay);
+      const response = () => {
+        draw(rover.x - 640, 450, 1, still, 1);
+        return (uniforms.get('uWater') as number[])[3];
+      };
+      expect(response()).toBe(0);
+      if (level === 6) {
+        rover.wonder.chime = 1;
+        expect(response()).toBe(1);
+      } else {
+        rover.boosting = true;
+        rover.y = rover.wheels[1] + 24;
+        expect(response()).toBeCloseTo(25, 6);
+      }
+    }
+  }
+});
+
+test('ceiling dust settles under the reversed gravity field ahead of the wheels', () => {
+  const { scene, uniforms } = groundProbe();
+  const rover = new Rover(surfaces[9], cargo([]));
+  const draw = rockFace(scene, rover);
+  for (const [x, expected] of [
+    [7000, 0],
+    [7200, 1],
+    [11000, 0],
+  ]) {
+    rover.relocate(x);
+    draw(x - 640, 450, 1, { ...still, restored: 1 }, 1, 1);
+    expect((uniforms.get('uWater') as number[])[3]).toBe(expected);
+  }
+});

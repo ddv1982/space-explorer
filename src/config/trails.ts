@@ -1,3 +1,4 @@
+import { signals, type Signal } from './recognition.ts';
 import type { Surface } from './surfaces';
 
 type TrailAction =
@@ -19,6 +20,9 @@ type EchoMove = [
   clue: string,
 ];
 export type Trail = {
+  signal?: Signal;
+  // Horizontal centre of the painted feature while traversing its wonder.
+  focus?: number;
   arrival: string;
   reveal: [action: TrailAction | 'cruise', invitation: string];
   echo: [EchoMove, EchoMove];
@@ -44,6 +48,7 @@ export type Trail = {
 
 export const trails: Record<Surface['event'], Trail> = {
   shoal: {
+    signal: signals.shoal,
     arrival: 'Follow the swallows through the falls. Stop at the lamp to hear the ferryman.',
     reveal: ['drift', 'Coast over the singing sand'],
     echo: [
@@ -144,6 +149,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It circles where the rising ash is warmest, folding its wings before each eruption.',
   },
   clock: {
+    focus: 0.52,
     arrival: 'Park on one end of the bridge to raise the railway. Reverse to tip the balance.',
     reveal: ['stop', 'Stop beside the light in the floating docks'],
     echo: [
@@ -208,6 +214,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'A parent dims its light to let the smallest hatchling lead.',
   },
   beacon: {
+    signal: signals.beacon,
     arrival: 'Ride the moving dune. Brake to hold it still and see what the wind uncovers.',
     reveal: ['dusk', 'Set Dusk for the roll call'],
     echo: [
@@ -240,7 +247,8 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It shelters under the hull when the dust rises.',
   },
   choir: {
-    arrival: 'Play the valley with your wheels. Take a long jump and listen for the echo.',
+    focus: 0.533,
+    arrival: 'Play the crystals with your wheels. The ridge remembers each note.',
     reveal: ['boost', 'Boost over the singing ridge'],
     echo: [
       ['drift', 'Drive, then coast to sound the first note.'],
@@ -272,7 +280,8 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Its wings vibrate in sympathy with the crystal nearest the ground.',
   },
   windows: {
-    arrival: 'Cruise in the last sunlight to float over the rooftops. Slow down to see the ferry lights.',
+    focus: 0.5,
+    arrival: 'Cruise in the last sunlight to float over the rooftops and see the windows light up.',
     reveal: ['night', 'Try Night at the lantern stair'],
     echo: [
       ['cruise', 'Drive at cruising speed to follow the ferries.'],
@@ -303,7 +312,8 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It navigates by the last sliver of sunlight around the moon.',
   },
   sails: {
-    arrival: 'Cross the golden ribs and watch the sail open in the sunlight.',
+    focus: 0.49,
+    arrival: 'Turn the mirror to send sunlight along the golden ribs to the sail.',
     reveal: ['day', 'Set Day above the last loom'],
     echo: [
       ['cruise', 'Drive steadily without Boost to unfurl the sail.'],
@@ -365,6 +375,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'It dives up into the stone and falls back into the sky.',
   },
   garden: {
+    signal: signals.garden,
     arrival: 'Ride the spray up the falls. Dive through the quiet centre to find the orchard roots.',
     reveal: ['climb', 'Climb above the orchard'],
     echo: [
@@ -463,6 +474,7 @@ export const trails: Record<Surface['event'], Trail> = {
     behaviour: 'Young calves learn their routes by flying in the wake of a larger shadow.',
   },
   dawn: {
+    focus: 0.617,
     arrival: 'Climb into the sunrise. Listen for the harbours you helped.',
     reveal: ['descend', 'Descend towards the keeper’s window'],
     echo: [
@@ -486,11 +498,11 @@ export const trails: Record<Surface['event'], Trail> = {
     ],
     beat: 1.12,
     relics: [5, 8, 0],
-    memory: 'A reply arrives from every harbour you restored. For once the signal is exactly on time.',
+    memory: 'The keeper flashes a reply. For once the signal is exactly on time.',
     species: 'Dawn messenger',
     encounter: 'ancient',
     fragment: 'It was your voice. You had already flown the route I was trying to show you.',
-    spectacle: 'The fourteen harbours answer',
+    spectacle: 'The keeper answers',
     secret: 'The keeper watched the whole journey through one window.',
     behaviour: 'It follows the first departing ship until its light is lost in the sun.',
   },

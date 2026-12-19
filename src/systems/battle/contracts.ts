@@ -28,6 +28,8 @@ interface BattleLandmark {
 }
 
 interface BattleLandscapePort {
+  readonly siteLight?: (amount: number, phase?: number) => void;
+  readonly reflectSite?: (x: number, y: number, angle: number, push?: number) => void;
   readonly landmarks: readonly BattleLandmark[];
   readonly sun: { readonly x: number; readonly y: number };
 }

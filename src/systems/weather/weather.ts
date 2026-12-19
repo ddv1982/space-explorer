@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '@/utils/device';
 import { getPlanetIntermissionProfile, RING } from '@/config/planetSelectors';
 import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
 import { getPlayerState } from '../PlayerState';
+import { signalLight } from '../flight/signal';
 import { forecast } from './forecast';
 import { atmosphere } from './atmosphere';
 
@@ -41,7 +42,7 @@ export function createWeather(
   const key = keyFor(level);
   const detail = regional && scene.textures.exists(key);
   if (!detail && !clouds) return;
-  const profile = SECTOR_PATHS[level - 1].weather;
+  const { weather: profile, signal: pattern } = SECTOR_PATHS[level - 1];
   const ionized = detail && getPlayerState(scene.registry).voyage?.mode === 'plus';
   const f = shared ?? forecast(profile, seed, level, rings, ionized);
   const layer = atmosphere(scene, detail ? key : 'atmosphere')
@@ -54,6 +55,7 @@ export function createWeather(
   const tilt = (orbit.orbitTilt * RING.tiltScale * Math.PI) / 180;
   const slope = RING.aspect / Math.sqrt(1 - RING.aspect ** 2);
   const incidence = sy * Math.cos(tilt) - sx * Math.sin(tilt) - slope * phase;
+  layer.setUniform('uSignature', profile.signature ?? [0, 0, 0]);
   layer.setUniform('uSun', [sx, sy, phase, clouds]);
   layer.setUniform('uRing', [-Math.sin(tilt), Math.cos(tilt), -slope, orbit.rings ? incidence : 0]);
   layer.setUniform('uTint', [...rgb(profile.tint), Number(detail)]);
@@ -61,12 +63,12 @@ export function createWeather(
   const speedTier = getVisualQualityProfile().tier === 'low';
   const reduce = prefersReducedMotion();
   const latTilt = (((level - 1) % 3) - 1) * 0.26 + 0.09;
-  const world = [flip ? -1 : 1, 0, f.kind, latTilt];
+  const world = [flip ? -1 : 1, 0, f.kind, 0];
   const rot = [Math.cos(latTilt), Math.sin(latTilt), 1, 0];
   const time = [0, 0, 0, 0],
     cell = [0, f.radius, f.span, f.aspect],
     strike = [0, 0, 0, 0];
-  const cue = [level, 0, 0];
+  const cue = [level, 0, 0, 0];
   const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0, signal = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
     if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
@@ -84,7 +86,11 @@ export function createWeather(
     if (layer.scaleX !== 2 * reach) layer.setScale(2 * reach);
     const lit = motion && detail && !speedTier && runtimePerformanceBudget.pressure < 2;
     world[1] = exposure;
+    if (pattern && detail) world[3] = signalLight(pattern, motion ? f.elapsed : 0);
     cell[0] = motion ? signal : 0;
+    // In Still the real rotor still turns, but the cloud opening holds.
+    if (!motion && (profile.field === 'bands' || profile.field === 'current'))
+      cue[1] = profile.field === 'bands' ? 0.6 : -0.2;
     rot[2] = Math.cos(-f.angle);
     rot[3] = Math.sin(-f.angle);
     time[0] = f.wind;

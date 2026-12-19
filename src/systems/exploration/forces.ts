@@ -1,3 +1,4 @@
+import { ease } from '../flight/passage';
 import { trails } from '@/config/trails';
 import type { Surface } from '@/config/surfaces';
 
@@ -23,8 +24,7 @@ export const axleMargin = 64;
 export function anticipation(world: Surface, x: number) {
   const path = trails[world.event].path;
   if (path !== 'bridge' && path !== 'inversion') return 1;
-  const u = Math.max(0, Math.min(1, (-depth(world, x) - (path === 'bridge' ? axleMargin : 0)) / 230));
-  return u * u * (3 - 2 * u);
+  return ease((-depth(world, x) - (path === 'bridge' ? axleMargin : 0)) / 230);
 }
 
 export const vault = 340;
@@ -46,8 +46,7 @@ export function gravityAt(x: number) {
 // axle height for the turn so braking never freezes a vehicle in the air.
 export function roll(height: number, inverted: boolean, road: number) {
   const lip = Math.max(60, road + 18);
-  const u = Math.min(1, Math.max(0, (height - lip) / (vault - 2 * lip)));
-  const turn = u * u * (3 - 2 * u);
+  const turn = ease((height - lip) / (vault - 2 * lip));
   return inverted ? 1 - turn : turn;
 }
 

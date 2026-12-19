@@ -1,3 +1,4 @@
+import { signalLight } from '@/systems/flight/signal';
 import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { valleyPosition } from '@/systems/exploration/forces';
@@ -26,10 +27,11 @@ export interface LandscapeState {
 const calmSky: LandscapeState = {};
 
 export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
+  const { event } = world;
   const level = surfaces.indexOf(world) + 1;
-  const viewpoint = sights[world.event][0][0];
-  const subject = world.event === 'shoal' ? 0.21 : world.event === 'suns' ? 0.527 : 0.5;
-  const lava = world.event === 'embers';
+  const viewpoint = sights[event][0][0];
+  const subject = event === 'shoal' ? 0.21 : event === 'suns' ? 0.527 : 0.5;
+  const lava = event === 'embers';
 
   // One bounded sky pass feeds the view and all water. Phaser owns the
   // render texture and destroys it with its shader on scene shutdown.
@@ -62,13 +64,13 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const turn = [0, 0],
     eyes = [0.455, 0.192, 0.502, 0.286];
   let previous = 0;
-  const motion = waterMotion[world.event];
-  const water = [0, 0, motion[3], Number(hasRain(world.event))];
+  const motion = waterMotion[event];
+  const water = [0, 0, motion[3], Number(hasRain(event))];
   const effects = [0, 0, 0, 0];
   const solar = [0, 0, 0, 0],
     climate = [0, 0, 0, 0],
     place = [level, 0, 0, 0];
-  const valley = world.event === 'shoal' && scene.textures.exists('surface-grotto');
+  const valley = event === 'shoal' && scene.textures.exists('surface-grotto');
   const sky = scene.add
     .shader(
       {
@@ -85,7 +87,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setDepth(-5);
 
   const trail = [0, level, 0, 0];
-  const path = trails[world.event].path;
+  const { path, signal } = trails[event];
   sky.setUniform('uCave', Number(path === 'cave' || path === 'inversion'));
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
@@ -113,6 +115,10 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     cyclone: 0,
     turn: 0,
     swell: 0,
+    fold: 0,
+    // Logical pixels at the young animal and the intensity of its wake.
+    school: [0, 0, 0],
+    rig: [0, 0, 0, 0],
     breach: 0,
     surge: 0,
     lightning: 0,
@@ -122,7 +128,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     restored: 0,
     reflection: scene.textures.get('surface-sky-light'),
     scan(power: number) {
-      sky.setUniform('uSweep', power);
+      sky.setUniform('uSweep', power).setUniform('uRig', frame.rig);
     },
     coverGround(top: number) {
       sky.setUniform('uCovered', top);
@@ -162,7 +168,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     // On a portrait screen the natural travelling crop can miss the
     // subject entirely. Ease onto it before the Frame action is available.
     const region = nearestLanding(travel);
-    const arrival = region === 1 && world.event === 'shoal' ? 0.73 : 0.5;
+    const arrival = region === 1 && event === 'shoal' ? 0.73 : 0.5;
     const centre = Clamp(arrival - view[0] * 0.5, 0, 1 - view[0]);
     const drift = (1 - view[0]) * (0.5 - 0.36 * Math.sin(orbit * Math.PI * 6));
     const away = SmoothStep(Math.abs(offsetTo(landings[region], travel)), 90, 1550);
@@ -170,6 +176,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const focus = Clamp(subject - view[0] * 0.5, 0, 1 - view[0]);
     const approach = SmoothStep(Math.abs(travel - viewpoint), 155, 1250);
     view[2] = focus + (pan - focus) * approach;
+    // Hold the landmark in the portrait crop throughout the playable span.
+    const focal = trails[event].focus;
+    if (focal) view[2] += branch * (Clamp(focal - view[0] * 0.5, 0, 1 - view[0]) - view[2]);
     const peak = moment < 1 ? Math.sin(moment * Math.PI) ** 2 : 0;
     const surge =
       lava && time > 0
@@ -193,7 +202,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     climate[0] = time;
     climate[1] = orbit;
     climate[2] = conditions?.storm ?? 0;
-    climate[3] = world.event === 'dawn' ? ports / surfaces.length : restore;
+    climate[3] = event === 'dawn' ? ports / surfaces.length : restore;
     place[1] = pair;
     place[2] = blend;
     place[3] = Number(detail && time > 0);
@@ -202,7 +211,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
     frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * SmoothStep(coverAtRover, 0.08, 1);
     effects[0] = frame.shade;
-    effects[1] = surge;
+    frame.fold = event === 'shoal' ? signalLight(signal!, time * 1000) : 0;
+    effects[1] = surge || frame.fold;
     effects[2] = Number(repaired);
     effects[3] = flash;
     // Modulate amplitude, never elapsed time. Changing weather or crossing
@@ -212,7 +222,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     water[0] = motion[pair] * strength;
     water[1] = motion[(pair + 1) % 3] * strength;
     frame.swell = Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
-    if (world.event === 'leviathan') {
+    if (event === 'leviathan') {
       const dt = time - previous;
       previous = time;
       turn[0] += dt * (0.115 + 0.28 * climate[2]);

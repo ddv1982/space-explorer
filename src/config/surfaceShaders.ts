@@ -23,7 +23,9 @@ uniform vec4 uPatch;
 uniform float uOverlay;
 uniform float uLanding;
 uniform vec4 uWave; // anchor, spatial frequency, amplitude, mean
-uniform vec2 uStrip; // half a height sample, circumference
+uniform vec4 uStrip; // half a height sample, circumference, cuts per lap, pitch
+uniform vec4 uVein; // exposed mineral colour, grain repeats per lap
+uniform vec3 uSchool; // youngster's position in road coordinates and response
 uniform float uTime;
 uniform float uShade;
 uniform vec4 uWater; // wake, swell, material, local response
@@ -38,9 +40,10 @@ void main(){
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+row.r*255.-128.+tide;
   if(depth<0. || (uOverlay>0. && depth>tide+54.)) discard;
-  vec2 uv=vec2(p.x*(10./uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
+  bool cliff=uOverlay==0. && uRock.w==0.;
+  vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
-  grain=.62*grain+.38*texture2D(uStone,abs(fract(uv*vec2(-2.3,1.87)+.38)*2.-1.)).r;
+  grain=.62*grain+.38*texture2D(uStone,abs(fract(uv*vec2(cliff?-2.:-2.3,1.87)+.38)*2.-1.)).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
@@ -63,19 +66,38 @@ void main(){
     vec3 deep=mix(uRock.rgb*(.18+.34*uDay.z),vec3(.008,.025,.066),night);
     c=mix(dome,deep,near*.31);
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
-    if(uWater.z<0. && uWater.w>0.){
-      // A trail of plankton in the lee of the coasting hull.
-      float wake=exp(-abs(depth-34.-swell*6.)*.11)*smoothstep(-230.,-35.,d)*(1.-smoothstep(-45.,40.,d));
-      c+=vec3(.11,.84,.64)*wake*uWater.w*smoothstep(.43,.64,grain)*.75;
+    if(uSchool.z>0.){
+      vec2 gap=p-uSchool.xy;
+      if(uWater.z<0.){
+        // The reef brightens from the young ray's trailing edge on
+        // either approach, leaving the water at the hull untouched.
+        float aft=-gap.x*clamp((uSchool.x-uLamp.x)/82.,-1.,1.);
+        float bloom=smoothstep(12.,69.,aft)*(1.-smoothstep(80.,315.,aft));
+        float fan=abs(gap.y-7.*swell-.055*aft);
+        float branches=abs(fan-.14*aft);
+        float plankton=smoothstep(.35,.68,grain+.085*ripple);
+        c+=vec3(.09,.89,.64)*near*bloom*uSchool.z*plankton*(.6*exp(-.13*branches)+.28*exp(-.065*fan));
+      }else if(uWater.z>0.){
+        // Ice scatters the cyclone's colour only around the calf.
+        vec2 shelf=gap/vec2(134.,59.);
+        float pool=(1.-smoothstep(.1,1.3,dot(shelf,shelf)))*uSchool.z;
+        c+=vec3(.19,.89,.94)*pool*(.16+.38*grain+.21*crest)*smoothstep(1.,16.,depth);
+      }
     }
     if(uWave.y>0.){
       float lip=exp(-depth*.085)*(.5+grain);
       if(uWater.z==0.){
-        // Each side of the standing tide reflects a different sun.
+        // The two colours meet on one broken column of light, never
+        // on a second horizontal edge above or below the waterline.
         float face=sin((p.x-uWave.x)*uWave.y)*uWave.z;
         float frost=smoothstep(.48,.65,grain)*smoothstep(20.,62.,tide);
+        float aligned=smoothstep(22.,64.,uWave.z);
+        float column=abs(p.x-uWave.x+14.*ripple+9.*swell);
+        float path=1.-smoothstep(5.,54.+.24*depth,column);
+        vec3 reflection=mix(vec3(.25,.55,1.),vec3(1.,.39,.17),smoothstep(-30.,30.,face));
         c+=vec3(.53,.73,.92)*lip*frost*(.68-.53*smoothstep(0.,.9,uWater.w));
-        c+=mix(vec3(.18,.48,.95),vec3(1.,.34,.14),smoothstep(-30.,30.,face))*lip*.006*abs(tide);
+        c+=reflection*lip*.006*abs(tide)*(1.-aligned);
+        c+=mix(reflection,vec3(1.,.81,.59),.74)*path*aligned*(.075+.54*crest)*exp(-depth*.008);
       }
       c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(uWater.z==0.))*lip*(.36+.006*abs(tide));
     }
@@ -111,8 +133,22 @@ void main(){
     float spec=pow(grain,4.)*edge;
     c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
     c+=sun*direct*(grain*.43*edge+spec*1.3);
+    // On Low the same shelf descends through a cross-section of the
+    // bank. Water seeps through the roots below the orchard.
+    if(uWater.w>0. && uWater.z==0.){
+      float arch=sin(p.x*(36.*6.2831853/uStrip.y));
+      float bank=depth+grain*21.+arch*9.;
+      float fall=smoothstep(.68,.96,arch+.16*grain);
+      c+=mix(vec3(.48,.32,.073),vec3(.13,.25,.07),smoothstep(8.,32.,bank))*(.21+grain)*(.32+.68*uDay.z)*(1.-smoothstep(28.,67.,bank));
+      c+=vec3(.12,.48,.64)*fall*smoothstep(29.,50.,bank)*(.25+.75*grain);
+    }
+    // Sample the mesh's mineral beds in cross-section on the Low route.
+    float arc=p.x*(6.2831853/uStrip.y);
+    float fault=cos(arc*uStrip.z+(depth+58.)*uStrip.w+1.6*grain+.44*sin(72.*arc));
+    float grade=smoothstep(.61,.99,fault)*(.38+grain)*(.31+.69*uDay.z);
+    c+=(uVein.rgb/255.)*grade*(.18+.3*edge)*(1.-smoothstep(96.,213.,depth));
   }
-  if(uRock.w==0. && uWater.z<0.){
+  if(uRock.w==0. && uWater.z<0. && (uWater.z==-1. || (depth<=54. && uWater.x>0.))){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
     vec3 surface;
     if(uWater.z==-3.){
@@ -121,8 +157,11 @@ void main(){
       float wake=exp(-.009*abs(d+60.))*uWater.y;
       float riffle=sin(depth*1.28+grain*13.+uTime*2.+wake*4.);
       float line=exp(-.25*depth);
+      float fold=sin(p.x*(23.*6.2831853/uStrip.y));
+      float sheen=1.-smoothstep(.0,7.,abs(depth-10.-6.*fold-3.*riffle));
       surface=mix(vec3(.048,.21,.16),vec3(.07,.43,.56),wet)*(.27+.77*grain);
       surface+=vec3(.3,.72,.82)*wet*(line*.39+.38*wake)*(.59+.39*riffle);
+      surface+=vec3(.39,1.,.75)*wet*sheen*(.16+.75*uWater.w)*(.5+.5*riffle);
       // The ferry wick breaks into amber flecks in the wet ford. Lead
       // towards the pier from either curtain and yield to the real lamp.
       float pier=${((trails.shoal.span[0] + trails.shoal.span[1]) / 2).toFixed(1)}-uLamp.x;
@@ -132,24 +171,52 @@ void main(){
       surface+=vec3(1.,.51,.14)*1.48*path*wick*smoothstep(160.,600.,abs(pier))*(1.-uWater.y);
       fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
     }else if(uWater.z==-1.){
-      float ripples=sin(p.x*.095+grain*5.+depth*.18);
-      surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
-      surface+=vec3(.27,.18,.08)*ripples*edge*uWater.y;
-      float exposed=uWater.y*(1.-smoothstep(12.,50.,tide));
-      float sleepers=smoothstep(.62,.85,cos(p.x*.22))*smoothstep(1.,5.,depth)*(1.-smoothstep(14.,21.,depth));
-      surface=mix(surface,vec3(.21,.105,.044),sleepers*exposed*.75);
-      surface+=vec3(.64,.42,.18)*exposed*exp(-abs(depth-5.)*.9);
-      fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
+      // Windward ridges follow the shifting dune. The railway remains
+      // on bedrock, even when the crest passes high above the sleepers.
+      float bed=depth-tide;
+      float arc=p.x*(6.2831853/uStrip.y);
+      float ridge=sin(23.*arc+.21*depth+sin(57.*arc)+grain);
+      float sand=.16+.72*grain+.11*ridge+.045*sin(depth*.44+37.*arc);
+      float bank=smoothstep(-28.,36.,bed+grain*15.+5.*ridge);
+      surface=mix(vec3(.31,.11,.08),vec3(1.,.67,.33),sand)*(.39+.5*uDay.z+.26*edge);
+      surface*=mix(vec3(1.),vec3(.62,.42,.55),bank);
+      float shelter=p.x-${((trails.beacon.span[0] + trails.beacon.span[1]) / 2).toFixed(1)};
+      float reach=1.-smoothstep(350.,830.,abs(shelter));
+      float reveal=smoothstep(0.,120.,uWater.y*(180.+590.*uWater.w)-abs(d))*(.24+.76*uWater.w);
+      // Sand collects on the lee side. Only the worn lip of one rail
+      // catches the sun, with the sleepers appearing as the drift clears.
+      float drift=tide+30.*(grain-.5)+12.*ridge+14.*sin(86.*arc+.06*bed);
+      float cut=reach*(1.-smoothstep(6.,49.,drift-57.*reveal))*(.2+.8*reveal);
+      float trench=1.-smoothstep(5.,18.,abs(bed-14.)+4.*grain);
+      surface*=1.-trench*cut*.23;
+      float tie=mod(shelter+.21*bed+16.,32.)-16.;
+      float beam=(1.-smoothstep(3.,5.,abs(tie)))*(1.-smoothstep(10.,13.,abs(bed-14.)));
+      surface=mix(surface,vec3(.09,.041,.046)+vec3(.39,.21,.09)*smoothstep(1.,4.,tie),beam*reveal*cut);
+      float steel=abs(bed-13.)-6.;
+      surface*=1.-.55*cut*(1.-smoothstep(1.,3.,abs(steel)));
+      surface+=vec3(.53,.38,.28)*cut*(1.-smoothstep(.15,2.1,abs(bed-6.5)))*(.19+.62*grain);
+      fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(0.,14.,bed)));
+      fade=max(fade,uWater.x*reach*(1.-smoothstep(24.,38.,bed)));
+      if(uOverlay==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
       // catch the light as the incandescent surface cools.
-      float cold=(1.-smoothstep(80.,490.,abs(d)))*uWater.y;
+      float cold=(1.-smoothstep(58.,304.,abs(d)+32.*grain))*uWater.y;
       float cut=abs(depth-10.-6.*sin(p.x*.014));
       float tread=(1.-smoothstep(.6,2.,abs(cut-4.)))*smoothstep(.25,.65,sin(p.x*.64));
       float cracks=pow(max(0.,1.-abs(grain-.43)*11.),3.);
       // This is the same spatial wave that lifts the tracks in LocalForces.
       float vent=pow(max(0.,sin(p.x*(3.14159265/512.)+${surfaces.find((w) => w.event === 'embers')!.gravity.toFixed(1)})),6.);
       surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge+vent*(.46+grain)*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
+      // Fused glass picks up the sky, distorted along the bed. The
+      // boost jet skims the rear of the crawler and falls away in a jump.
+      vec2 sky=vec2(outTexCoord.x,.43+depth*.003+grain*.052);
+      vec3 mirror=texture2D(uDome,sky).rgb;
+      surface=mix(surface,mirror*vec3(.52,.65,.82),.46*cold);
+      float lift=min(56.,uWater.w);
+      float jet=depth-10.-.37*lift+3.*grain;
+      float trail=1.-smoothstep(2.,59.,abs(d+41.+.62*lift));
+      surface+=vec3(.35,.78,1.)*trail*min(1.,uWater.w)*exp(-abs(jet)*.17)*(.28+grain);
     }
     if(uOverlay>0.){gl_FragColor=vec4(surface*fade,fade);return;}
     c=mix(c,surface,fade);
@@ -166,6 +233,8 @@ void main(){
     float window=1.-smoothstep(.07,.21,max(q.x,q.y*1.35));
     float awake=max(uWater.z-1.,1.-smoothstep(100.,520.,abs(d)));
     c+=district*smoothstep(.47,.67,lit)*(.14+.86*awake)*vec3(1.,.64,.26)*(window+.21*exp(-dot(q,q)*9.));
+    float grit=smoothstep(.55,.72,grain)*(1.-smoothstep(1.,18.,depth));
+    c+=vec3(.52,.61,.89)*grit*uWater.w;
   }
   c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w*(uRock.w>0.?smoothstep(0.,9.,depth):1.);
   if(uRock.w==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);

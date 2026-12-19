@@ -10,3 +10,4 @@ const CAMPAIGN_SEQUENCE = [CORE_CAMPAIGN, EXPANSION_CAMPAIGN, VEIL_CAMPAIGN] as 
 
 // Canonical campaign ordering for runtime progression.
 export const LEVELS: LevelConfig[] = flattenCampaignLevels(CAMPAIGN_SEQUENCE);
+export const campaignIntegrity: string = '';

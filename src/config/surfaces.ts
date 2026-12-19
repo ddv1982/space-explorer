@@ -1,3 +1,4 @@
+import { createSeededRandom } from '../utils/seededRandom.ts';
 import { shoreMusic, type ShoreCue } from './shoreMusic.ts';
 import type { Line } from './story/chapters';
 
@@ -510,26 +511,188 @@ const circuits = {
   garden: ['Spring', 'Canal', 'Roots'],
 } as const;
 
-function strata(surface: Pick<Surface, 'event' | 'colour' | 'rock'>) {
-  // Blend the local bedrock with the mineral colour at build time.
-  const blend = (a: number, b: number, t: number) => {
-    const channel = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
-    return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+// One shared stone in the destinations catalogue. Index the cut faces
+// into the local cliff palette when the terrain is first constructed.
+export const outcrop = (() => {
+  const strata = [5, 4, 3, 1];
+  const vertices = [],
+    uv = [],
+    indices = [],
+    bands = [];
+  const sides = 8;
+  const rand = createSeededRandom('boulder');
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i < sides; i++) {
+      const a = (2 * Math.PI * i) / sides;
+      const r = [0.65, 0.96, 0.78, 0.42][row] * (0.8 + rand() * 0.36);
+      vertices.push(Math.cos(a) * r, row * 0.44 - 0.38 + rand() * 0.19, Math.sin(a) * r);
+      uv.push((Math.cos(a) * r + 1) * 0.5, 0.9 - row * 0.23);
+      bands.push(strata[row]);
+      const a0 = row * sides + i,
+        b = row * sides + ((i + 1) % sides);
+      if (row > 0) indices.push(a0 - sides, a0, b, b, b - sides, a0 - sides);
+      if (row === 3 && i >= 1 && i < sides - 1) indices.push(24, b, a0);
+    }
+  return { vertices, uv, indices, bands };
+})();
+
+function strata(surface: Pick<Surface, 'event' | 'rock'>) {
+  // Negative materials coat solid ground. Skimmers use the same
+  // channel for plankton (-1), twin tide (0) and ice (1).
+  const material: Partial<Record<Phenomenon, number>> = {
+    beacon: -1,
+    embers: -2,
+    shoal: -3,
+    nursery: -1,
+    leviathan: 1,
   };
-  const accent =
-    surface.event === 'shoal'
-      ? 0x698e73
-      : surface.event === 'garden'
-        ? 0x96a96c
-        : blend(surface.rock, surface.colour, 0.51);
-  const track = blend(0xe4d8c6, accent, 0.37),
-    shoulder = blend(track, accent, 0.63);
-  const rim = blend(accent, surface.rock, 0.09),
-    bank = blend(accent, surface.rock, 0.36);
-  const cliff = blend(accent, surface.rock, 0.56),
-    stone = blend(cliff, 0x101c27, 0.4),
-    deep = blend(stone, 0x02091b, 0.62);
-  return { track, shoulder, rim, bank, cliff, stone, deep };
+  // The three skimmers never build a terrain mesh. Their water shader
+  // reflects the same horizon at all quality settings.
+  const ocean = {
+    palette: Array<number>(8).fill(surface.rock),
+    grain: 0,
+    cuts: 0,
+    pitch: 0,
+    normal: 0,
+    spread: 0,
+    rise: 0,
+    gaps: 1,
+  };
+  // From the contact strip out to the deep cliff. The eighth colour
+  // is a seam of exposed rock interrupting the bank and the cliff.
+  // Grain and cuts are integral repeats per lap. Pitch is the angle
+  // through the face, spread and rise shape the exposed outcrops.
+  const beds: Record<Phenomenon, typeof ocean> = {
+    leviathan: ocean,
+    nursery: ocean,
+    suns: ocean,
+    // Glass atop folded iron-rich lava.
+    embers: {
+      palette: [0xb69b90, 0x765259, 0x59303c, 0x381c31, 0x2d1f2c, 0x221829, 0x0d0e20, 0xce5432],
+      grain: 20,
+      cuts: 44,
+      pitch: -0.049,
+      normal: 0.27,
+      spread: 1.24,
+      rise: 0.66,
+      gaps: 0.27,
+    },
+    // A regular cut through tarnished copper and green oxide.
+    clock: {
+      palette: [0xdbcb9e, 0xb28b56, 0x8e613b, 0x5c4335, 0x3e3336, 0x272536, 0x121323, 0x5b908a],
+      grain: 32,
+      cuts: 80,
+      pitch: 0.006,
+      normal: 0.36,
+      spread: 0.86,
+      rise: 0.84,
+      gaps: 0.12,
+    },
+    // Pale facets and steep crystal heads.
+    choir: {
+      palette: [0xebdcff, 0xbda2f4, 0x8669bf, 0x514386, 0x383063, 0x241d47, 0x111028, 0xbd9eff],
+      grain: 39,
+      cuts: 51,
+      pitch: -0.019,
+      normal: 0.38,
+      spread: 0.59,
+      rise: 1.58,
+      gaps: 0.38,
+    },
+    // The harbour's bed has long, nearly black, silver-edged shelves.
+    windows: {
+      palette: [0x94a9c5, 0x677697, 0x454667, 0x292f54, 0x202041, 0x14162e, 0x090c1e, 0x58638d],
+      grain: 12,
+      cuts: 19,
+      pitch: 0.055,
+      normal: 0.22,
+      spread: 1.68,
+      rise: 0.45,
+      gaps: 0.51,
+    },
+    // Bright ribs in a darker mass of slag.
+    sails: {
+      palette: [0xffe6a1, 0xd18d46, 0x94572f, 0x4c3434, 0x372a36, 0x231e30, 0x110e21, 0xd99239],
+      grain: 27,
+      cuts: 64,
+      pitch: -0.035,
+      normal: 0.32,
+      spread: 1.21,
+      rise: 0.71,
+      gaps: 0.36,
+    },
+    // The rim and its inverted twin share the same silvery dust.
+    gravity: {
+      palette: [0xbebbd9, 0x9b95b6, 0x665995, 0x423e68, 0x2d2a4b, 0x1e1a3b, 0x0d0b1c, 0x8c86bc],
+      grain: 24,
+      cuts: 33,
+      pitch: 0.027,
+      normal: 0.29,
+      spread: 1.08,
+      rise: 0.83,
+      gaps: 0.13,
+    },
+    // The cloud shelf slopes into long, pale, widely spaced plates.
+    migration: {
+      palette: [0xd6f6ec, 0x83cbd0, 0x469ba7, 0x326980, 0x1a465f, 0x143050, 0x0c1834, 0x9dd8dc],
+      grain: 8,
+      cuts: 14,
+      pitch: -0.044,
+      normal: 0.17,
+      spread: 1.7,
+      rise: 0.48,
+      gaps: 0.64,
+    },
+    // Sunlit limestone over a dark plum escarpment.
+    dawn: {
+      palette: [0xffedbd, 0xdeb27c, 0xb97851, 0x834c46, 0x513345, 0x322541, 0x171328, 0xffc971],
+      grain: 16,
+      cuts: 27,
+      pitch: 0.039,
+      normal: 0.24,
+      spread: 1.29,
+      rise: 0.87,
+      gaps: 0.32,
+    },
+    beacon: {
+      palette: [0xffdda4, 0xf9b471, 0xd78049, 0xad4f32, 0x743c36, 0x49303c, 0x1f182d, 0xf29954],
+      grain: 9,
+      cuts: 23,
+      pitch: 0.058,
+      normal: 0.19,
+      spread: 1.8,
+      rise: 0.39,
+      gaps: 0.62,
+    },
+    shoal: {
+      palette: [0xc1dbce, 0x8dbbaa, 0x417469, 0x1d4855, 0x213457, 0x162643, 0x091830, 0x60b5bd],
+      grain: 34,
+      cuts: 61,
+      pitch: -0.023,
+      normal: 0.41,
+      spread: 0.84,
+      rise: 1.2,
+      gaps: -0.32,
+    },
+    garden: {
+      palette: [0xffecb2, 0xd7b66b, 0x939345, 0x45623c, 0x274448, 0x1c313d, 0x0d1a2c, 0x74c9dc],
+      grain: 17,
+      cuts: 36,
+      pitch: 0.034,
+      normal: 0.28,
+      spread: 1.48,
+      rise: 0.58,
+      gaps: 0.18,
+    },
+  };
+  const bed = beds[surface.event];
+  const seam = bed.palette[7];
+  return {
+    material: material[surface.event] ?? 0,
+    wet: ['shoal', 'garden', 'choir'].includes(surface.event),
+    vein: [seam >> 16, (seam >> 8) & 255, seam & 255, bed.grain],
+    ...bed,
+  };
 }
 
 export const surfaces: readonly Surface[] = worlds.map((world) => ({

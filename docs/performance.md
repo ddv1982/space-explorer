@@ -304,3 +304,26 @@ A 25-second drive holding Boost from Lumen Gate's first landing on the packaged 
 One parallel browser test recorded a 70-unit shot step after hit-stop with a 21-unit limit. Three isolated reruns passed. Keep the existing assertion and recheck with physics steps and raw frame deltas under sustained load.
 
 The package uses 2,058.83 KiB of JavaScript including Phaser. The optional landing bundle uses 145.49 KiB raw and 63.44 KiB gzip. Core headroom is 0.11 KiB raw and 0.21 KiB gzip. The limits are unchanged.
+
+## Six Days of Light · v39
+
+The flight and passage scenes now draw the same seeded dust image with the same mirror, tint and crop. The projection uses the combat inset only in flight. Its pullback clock is independent of chapter cuts and Skip. A three-viewport sweep compared the final combat pose with the first crossing draw on all 42 approaches. With the earlier implementation the 18 paths with films jumped to the wide crop. With the independent pullback all 42 agreed within 0.001 logical pixel.
+
+A separate warm Chromium probe delayed the first live frame after a hull hit. There were no physics steps while frozen. After the same 150 ms delay, two frames used to run five steps each. Resetting Phaser’s delta history at release with a cooldown of one history window yielded one step on each frame. This deliberately drops the missed interval at release. The normal step policy elsewhere stays unchanged. The resumed-shot test passed 20 times with three workers and its original threshold.
+
+Short paired samples on the same Apple M4 used Chromium with Metal, Auto quality and seed 3. Peak WebGL calls during 2.5 seconds of active combat are measured below. Each side ran the same instrumented development workflow. None of these windows compiled a shader or exceeded 20 ms between animation timestamps. The separate browser suite exercises longer combat windows against a 38-draw ceiling.
+
+| Combat sample | v38 peak draws | v39 peak draws | v38 callback p95 | v39 callback p95 |
+|---|---:|---:|---:|---:|
+| Lumen Gate, 1280 × 720 | 22 | 22 | 17.7 ms | 17.6 ms |
+| Mira Shoal, 1280 × 720 | 22 | 22 | 17.8 ms | 17.6 ms |
+| Bastion Fall, 1280 × 720 | 25 | 22 | 17.5 ms | 17.6 ms |
+| Omega Spire, 1280 × 720 | 29 | 26 | 18.2 ms | 17.7 ms |
+| Aurelia, 1280 × 720 | 27 | 25 | 18.1 ms | 17.6 ms |
+| Bastion Fall, 390 × 844 | 25 | 22 | 18.3 ms | 17.7 ms |
+| Bastion Fall, 844 × 390 | 24 | 21 | 18.0 ms | 17.6 ms |
+| Bastion Fall, 3440 × 1440 | 27 | 24 | 17.8 ms | 17.6 ms |
+
+In the packaged game the Atlas used 31 textures at first, 34 after visiting Bastion, Lumen and Aurelia, and 34 after returning from Bastion again. Two additional worlds brought it to 36. Three later Bastion visits at different sizes held 36 textures and 12 buffers, matching v38. The 25-second Lumen Gate boost delivered 1,500 intervals. Callback p95, p99 and max were 17.5, 17.7 and 18.0 ms, compared with 17.6, 18.0 and 18.8 ms on the paired v38 run. One regional upload happened 8.49 seconds into the drive. The sample recorded zero shader compiles and zero animation gaps above 20 ms. Percentiles use nearest rank. These are short local samples and emulated viewport sizes. GPU time, a sustained thermal run and physical handsets remain unmeasured.
+
+The core compressed budget changes from 188 to 189 KiB. Optional exploration moves from 146/64 to 148/65 KiB raw/compressed. The effects share the existing sky, terrain and atmosphere passes. The procedural art replaces 15 textures in place and the single lens takes over the retired tidal-star image’s light. Total JavaScript, distribution, individual asset and draw budgets stay fixed.

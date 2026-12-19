@@ -2,22 +2,37 @@ import { fleetCatalog } from '@/config/fleetCatalog';
 import { flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import type { Encounter, FlightPath } from '@/config/flightPaths';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { ease, projectedSize, type projectPassage } from '@/systems/flight/passage';
 import { createSeededRandom } from '@/utils/seededRandom';
-import { createPlanet } from '../shared/orbit';
+import { createPlanet, glint, expose } from '../shared/orbit';
 
 type Orbit = ReturnType<typeof projectPassage>;
 type Pass = (orbit: Orbit, t: number, alpha: number) => void;
 
 // Reconstruct every pose from distance. Pause, Still, resizes and retries need no clocks or tweens.
-export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: number, left: boolean) {
+export function createEncounters(
+  scene: Phaser.Scene,
+  path: FlightPath,
+  seed: number,
+  left: boolean,
+  lightOnly: boolean
+) {
   const random = createSeededRandom(`sky-${seed}-${path.name}`);
-  const glow = (frame: string, tint: number) =>
-    scene.add.image(0, 0, PARTICLE_ATLAS, frame).setDepth(-16).setBlendMode(Phaser.BlendModes.ADD).setTint(tint);
+  const glow = (frame: string, tint: number) => glint(scene, -16, tint, frame);
 
   function createPass(kind: Encounter, late: boolean): Pass {
     const tilt = random() * 0.32 - 0.16;
+    // The tidal star is seen in the existing lens, and wrecks cast a
+    // shadow through the dust. Neither needs another silhouette.
+    if (kind === 'tidal-star' || kind === 'wreckage')
+      return (_pose, _t, alpha) => {
+        weather[kind] = alpha;
+      };
+    if (lightOnly)
+      return (_pose, _t, alpha) => {
+        weather.transmission *= 1 - alpha * 0.38;
+      };
     if (kind === 'moonrise') {
       const moon = createPlanet(scene, 6, -19, left);
       const direction = path.track === 'rings' || path.track === 'deep' ? 1 : -1;
@@ -55,45 +70,24 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
       };
     }
     if (kind === 'diamond') {
-      const glint = glow(PARTICLE.flare, 0xfff4db);
+      const streak = glow(PARTICLE.flare, 0xfff4db);
       const halo = glow(PARTICLE.glow, 0xffcb8b);
       return ({ x, y, side, diameter: d, span }, t, alpha) => {
         const angle = Math.PI / 6;
         const sx = x - side * 0.5 * d * Math.cos(angle),
           sy = y - 0.5 * d * Math.sin(angle);
         const size = Math.min(d, span) * (0.43 + 0.48 * Math.sin(t * Math.PI) ** 2);
-        glint
-          .setPosition(sx, sy)
-          .setDisplaySize(size, size * 0.18)
-          .setAlpha(alpha);
-        halo
-          .setPosition(sx, sy)
-          .setDisplaySize(size * 0.38, size * 0.38)
-          .setAlpha(0.86 * alpha);
+        expose(streak, sx, sy, size, size * 0.18, alpha);
+        expose(halo, sx, sy, size * 0.38, size * 0.38, 0.86 * alpha);
       };
     }
     if (kind === 'storm')
       return (_pose, _t, alpha) => {
         weather.storm = alpha;
       };
-    if (kind === 'eruption' || kind === 'tidal-star') {
+    if (kind === 'eruption') {
       if (!scene.textures.exists(kind)) return () => {};
-      const image = scene.add
-        .image(0, 0, kind)
-        .setDepth(kind === 'eruption' ? -18.72 : -18.12)
-        .setBlendMode(Phaser.BlendModes.ADD);
-      if (kind === 'tidal-star') {
-        return ({ side, span }, t, alpha) => {
-          const size = Math.min(1024, span * (0.8 - 0.4 * ease(t)));
-          const { width: w, height: h } = scene.scale;
-          image
-            .setFlipX(side > 0)
-            .setPosition(w * (0.5 - side * 0.29) - flightInset(scene.scale) + side * size * 0.27, h * (0.21 + 0.31 * t))
-            .setDisplaySize(size, size * 0.5)
-            .setRotation(-side * 0.68)
-            .setAlpha(alpha);
-        };
-      }
+      const image = scene.add.image(0, 0, kind).setDepth(-18.72).setBlendMode(Phaser.BlendModes.ADD);
       image.setOrigin(0.5, 0.76);
       return ({ x, y, diameter: d, side, span }, t, alpha) => {
         const angle = 0.63 + tilt;
@@ -106,17 +100,14 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
       };
     }
 
+    const ice = kind === 'glacier';
     const [frame, count, extent] = fleetCatalog.orbit.traffic[kind];
     const pieces = Array.from({ length: count }, (_, i) => {
-      const hulk = kind === 'wreckage';
-      const body = scene.add
-        .image(0, 0, hulk ? 'frontier' : 'transit', String(frame))
-        .setDepth(-14.5)
-        .setTint(hulk ? 0xa38c93 : 0xb9c6db);
-      const lamp = hulk ? glow(PARTICLE.glow, 0xff5922).setDepth(-14.4) : null;
+      const body = ice
+        ? glow(PARTICLE.smoke, 0x9addee)
+        : scene.add.image(0, 0, 'transit', String(frame)).setDepth(-14.5).setTint(0xb9c6db);
       return {
         body,
-        lamp,
         bearing: i ? random() * 0.23 : 0.12,
         offset: i ? (i % 2 ? 1 : -1) * (0.1 + 0.085 * i) : 0,
         angle: kind === 'convoy' || count === 1 ? tilt : random() * 6.28,
@@ -125,34 +116,36 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
     });
     const cable =
       kind === 'terminal' ? scene.add.image(0, 0, '__WHITE').setTint(0xffcc88).setDepth(-14.6).setOrigin(0.5, 0) : null;
-    return ({ side, span }, t, alpha) => {
+    return (pose, t, alpha) => {
+      const { side, span } = pose;
       const { width: w, height: h } = scene.scale;
       const edge = late ? -side : side;
       const depth = projectedSize(0.48, 1.42, t);
-      for (const { body, lamp, bearing, offset, angle, scale } of pieces) {
-        const width = Math.min(body.frame.cutWidth, span * extent * depth * scale);
+      for (const { body, bearing, offset, angle, scale } of pieces) {
+        const width = Math.min(ice ? 280 : body.frame.cutWidth, span * extent * depth * scale);
         const x = (edge > 0 ? w : 0) - flightInset(scene.scale) - edge * span * (bearing + 0.065 - 0.12 * t);
         const y = h * (0.16 + 0.74 * t + offset);
-        body
-          .setPosition(x, y)
-          .setDisplaySize(width, (width * body.height) / body.width)
-          .setFlipX(edge > 0)
-          .setRotation(angle + edge * (t - 0.5) * 0.35)
-          .setAlpha(alpha * 0.81);
-        lamp
-          ?.setPosition(x, y)
-          .setDisplaySize(width * 0.16, width * 0.16)
-          .setAlpha(alpha * (0.56 + 0.25 * Math.sin(t * 37 + angle)));
-        cable
-          ?.setPosition(x, y)
-          .setDisplaySize(1.4, h)
-          .setRotation(edge * 0.21)
-          .setAlpha(alpha * 0.59);
+        if (ice) {
+          // Edge-on, on either side of a clear interval at cyclone latitude.
+          const cellY = pose.y - 0.16 * pose.diameter;
+          expose(
+            body,
+            x,
+            cellY + (offset < 0 ? -1 : 1) * span * (0.17 + Math.abs(offset) * 0.24),
+            width,
+            width * 0.18,
+            alpha * 0.57
+          )?.setRotation(tilt - edge * 0.3);
+        } else
+          expose(body, x, y, width, (width * body.height) / body.width, alpha * 0.81)
+            ?.setFlipX(edge > 0)
+            .setRotation(angle + edge * (t - 0.5) * 0.35);
+        expose(cable, x, y, 1.4, h, alpha * 0.59)?.setRotation(edge * 0.21);
       }
     };
   }
 
-  const weather = { storm: 0, boost: 0 };
+  const weather = { storm: 0, boost: 0, wreckage: 0, 'tidal-star': 0, transmission: 1 };
   const passes = path.encounters.map((kind, index) => {
     const draw = createPass(kind, index === 1);
     const duration = kind === 'meteor' ? 0.12 : 0.64;
@@ -161,11 +154,12 @@ export function createEncounters(scene: Phaser.Scene, path: FlightPath, seed: nu
   });
   return (pose: Orbit, p: number) => {
     let boost = 0;
+    weather.transmission = 1;
     for (const { draw, start, kind, duration } of passes) {
       const t = Math.max(0, Math.min(1, (p - start) / duration));
       const alpha = ease(t * 4.6) * ease((1 - t) * 4.6);
       draw(pose, t, alpha);
-      if (kind === 'diamond' || kind === 'eruption' || kind === 'tidal-star') boost += 0.23 * alpha;
+      if (kind === 'diamond' || kind === 'eruption') boost += 0.23 * alpha;
     }
     weather.boost = boost;
     return weather;

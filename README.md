@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v38.0.0](https://img.shields.io/badge/game-v38.0.0-38bdb7)](package.json)
+[![Space Explorer v39.0.0](https://img.shields.io/badge/game-v39.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -12,11 +12,19 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phone. Fight through 14 sectors, rescue stranded ships and follow the signal home. Between battles, take your ship down to the surface or dock and head straight back into the fight.
 
-## The Journey Between Worlds
+## Six Days of Light
+
+A signal can reach you six days before anyone sends it. Look for a pair of amber lights in the dust over Bastion Fall. Take cover behind a wreck, then fly close enough to nudge it towards a patrol. Once the guns fall silent, land on Bastion and follow the dunes to the railway. Release thrust to uncover the sleepers. Stop at the shelter and watch the windows. If Lark made it home, look a little farther along the line.
+
+On Aurelia, look for a thread of blue inside the cracked shell. Climb through the spray, dive behind the first waterfall and rise into the light above the orchard. You can fly straight past or turn back for another look.
 
 Watch the planet ahead as you fly. On Lumen Gate the aurora brightens before a shield belt passes through your lane. Fly through the bright belt to recharge. Near Mira Shoal, look for ice that can shelter you from fire. At Umbral Rook, slip into the shadow cast by a station to break radar contact.
 
 Each sector has three possible approaches. The same planet stays on your side of the screen as you enter orbit. You can head straight for the dock or land and take your time. Try easing off the throttle under the falls, riding the swell beside a calf, or climbing into Solenne’s dawn. The landscape responds even if you leave the Journal closed.
+
+| The trail of impact dust | The railway under the dunes |
+|---|---|
+| ![Bastion Fall seen through the outer dust lanes](docs/screenshots/bastion-orbit.webp) | ![A crawler stopped at the school shelter, with sleepers visible in the sand](docs/screenshots/bastion-rail.webp) |
 
 ## Your first flight
 
@@ -221,7 +229,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | 8 | Eclipse Narrows | Shelter behind breakable rock walls or slip into a station’s shadow to break radar lock | Umbral Ark |
 | 9 | Swarmfront | Destroy brood nests before they hatch | Hive Maelstrom |
 | 10 | Eventide Engine | Curve shots around the gravitational lens | Omega Null |
-| 11 | Shattered Crown | Overload wreck reactors near pursuing wings | Worldbreaker |
+| 11 | Shattered Crown | Break a ruin to clear nearby shots and damage pursuing wings | Worldbreaker |
 | 12 | Mirror Sea | Split shots through crystals against echo dodgers | Gemini |
 | 13 | Leviathan Migration | Break orange clamps to free trapped calves | The Harvester |
 | 14 | First Light | Shatter solar sails to clear lanes and recharge | The Architect |

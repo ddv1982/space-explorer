@@ -86,7 +86,7 @@ export const sights: Record<Surface['event'], [Sight, Sight, Sight]> = {
   ],
   suns: [
     [1300, 2, 'Parallel sunsets', 'Frame both suns at the edge of the mirror ocean.'],
-    [8050, 1, 'Split light', 'Align the mirrors. Two paths of light reach the islands.'],
+    [8050, 1, 'Split light', 'Align the mirrors. The reflections meet in one bright path.'],
     [14350, 0, 'Prism lake', 'As the suns rise, the ice sings twice. The second note shimmers against the first.'],
   ],
   migration: [
@@ -96,7 +96,7 @@ export const sights: Record<Surface['event'], [Sight, Sight, Sight]> = {
   ],
   dawn: [
     [1450, 0, 'The answering light', 'Catch the moment dawn reaches the lighthouse.'],
-    [7650, 1, 'Last mirror', 'Focus the final beam. The restored harbours answer together.'],
+    [7650, 1, 'Last mirror', 'Focus the final beam. The keeper sends it on from harbour to harbour.'],
     [
       12800,
       2,

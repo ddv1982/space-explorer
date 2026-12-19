@@ -74,6 +74,7 @@ export class Terrain {
     for (const blade of this.blades) blade.setVisible(false);
     this.s.enemyPool.masked = false;
     this.clamp?.setVisible(false);
+    this.s.landscape.siteLight?.(0);
     this.site = undefined;
   }
 
@@ -99,15 +100,17 @@ export class Terrain {
       }
     } else if (!this.site) this.approach(this.config.terrain);
     if (!this.site) return;
-    const t = (this.state.elapsed += dt) * 0.001;
-    if (t >= 10 || (this.state.startled && this.state.elapsed - this.state.startled >= 800)) return this.clear();
+    const { state } = this;
+    const t = (state.elapsed += dt) * 0.001;
+    if (t >= 10 || (state.startled && state.elapsed - state.startled >= 800)) return this.clear();
     const r = this.position(this.site, t);
-    if (this.state.startled || t < 0.75 || t > 9.25) {
+    if (state.startled || t < 0.75 || t > 9.25) {
       this.vent?.setVisible(false);
+      this.s.landscape.siteLight?.(0);
       this.s.enemyPool.masked = false;
       return;
     }
-    if (interactTerrainSite(this.s, this.site, r, dt, this.state, this.sprites, ink, ships, shots, incoming)) {
+    if (interactTerrainSite(this.s, this.site, r, dt, state, this.sprites, ink, ships, shots, incoming)) {
       this.clear();
     }
   }
@@ -122,24 +125,25 @@ export class Terrain {
   }
 
   private enter(kind: Site, bearing: number) {
+    const { state, s } = this;
     this.site = kind;
-    this.state.absorbed = this.state.detonation = 0;
-    this.state.elapsed = this.state.push = this.state.ride = this.state.velocity = this.state.startled = 0;
-    this.bearing = bearing * (this.s.parallax.sky.mirrored ? -1 : 1);
-    if (kind === 'aurora' && this.state.pass === 1)
+    state.absorbed = state.detonation = 0;
+    state.elapsed = state.push = state.ride = state.velocity = state.startled = 0;
+    this.bearing = bearing * (s.parallax.sky.mirrored ? -1 : 1);
+    if (kind === 'aurora' && state.pass === 1)
       createShipLabel(
-        this.s.scene,
-        combatWidth(this.s.scene.scale) / 2,
-        this.s.scene.scale.height * 0.42,
+        s.scene,
+        combatWidth(s.scene.scale) / 2,
+        s.scene.scale.height * 0.42,
         'RIDE THE LIGHTS • +1 SHIELD',
         '#91ffdd',
         2000
       );
     const [key, frame, color, , hp] = scenery[kind];
-    this.state.pulse = kind === 'mirror' ? 0 : 1900;
-    this.state.hp = hp;
-    if (kind === 'calf' && this.s.director.freed & (1 << (this.state.pass - 1))) this.state.hp = 0;
-    const fallback = key === 'passage' && !this.s.scene.textures.exists(key);
+    state.pulse = kind === 'mirror' ? 0 : 1900;
+    state.hp = hp;
+    if (kind === 'calf' && s.director.freed & (1 << (state.pass - 1))) state.hp = 0;
+    const fallback = key === 'passage' && !s.scene.textures.exists(key);
     const emission = kind === 'aurora' || kind === 'storm';
     this.object
       .setVisible(true)
@@ -148,14 +152,15 @@ export class Terrain {
       .setBlendMode(emission ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
       .setFlipX(kind === 'leviathan' && this.bearing < 0)
       .setDepth(emission ? -8 : 1.7)
-      .setTint(kind === 'shadow' || kind === 'prism' ? color : this.s.parallax.sky.tint);
+      .setTint(kind === 'shadow' || kind === 'prism' || kind === 'storm' ? color : s.parallax.sky.tint);
     this.light.setVisible(true).setTint(color);
   }
 
   private position(kind: Site, t: number) {
+    const { state, s } = this;
     const [, , , radius] = scenery[kind];
-    const width = combatWidth(this.s.scene.scale);
-    const { height } = this.s.scene.scale;
+    const width = combatWidth(s.scene.scale);
+    const { height } = s.scene.scale;
     const progress = t * 0.1;
     const side = Math.sign(this.bearing);
     const air = kind === 'aurora' || kind === 'storm';
@@ -164,16 +169,14 @@ export class Terrain {
     // Cross the flight plane with the same bearing and direction as the passing structures.
     const x = width * 0.5 + this.bearing * Math.min(width, 1000) * (1.12 - progress * 1.75);
     const y =
-      height * (progress * 1.2 - 0.1) -
-      this.state.push -
-      (this.state.startled ? (this.state.elapsed - this.state.startled) * 0.26 : 0);
+      height * (progress * 1.2 - 0.1) - state.push - (state.startled ? (state.elapsed - state.startled) * 0.26 : 0);
     const obj = this.object.setPosition(x, y);
-    const fade = Math.min(1, t, 10 - t, this.state.startled ? 1 - (this.state.elapsed - this.state.startled) / 800 : 1);
+    const fade = Math.min(1, t, 10 - t, state.startled ? 1 - (state.elapsed - state.startled) / 800 : 1);
     if (kind === 'shadow') {
       obj.setAlpha(0.96 * fade);
       // A passing structure shields the side facing away from the sector sun.
-      const { landmarks, sun } = this.s.landscape;
-      const station = landmarks[this.state.pass - 1];
+      const { landmarks, sun } = s.landscape;
+      const station = landmarks[state.pass - 1];
       const dir = Math.atan2(station.y - sun.y, station.x - sun.x);
       const length = r * 1.5;
       obj
@@ -210,24 +213,25 @@ export class Terrain {
         .setPosition(x, y + r * 0.24)
         .setDisplaySize(39, 39)
         .setAlpha(fade)
-        .setVisible(this.state.hp > 0);
-      if (t >= 0.75 && this.state.pulse === 1900 && this.state.hp > 0) {
-        this.state.pulse = 0;
-        createShipLabel(this.s.scene, x, y + 55, 'BREAK THE CLAMP', '#ffd887');
+        .setVisible(state.hp > 0);
+      if (t >= 0.75 && state.pulse === 1900 && state.hp > 0) {
+        state.pulse = 0;
+        createShipLabel(s.scene, x, y + 55, 'BREAK THE CLAMP', '#ffd887');
       }
     }
     // Preserve the interactive clamp at full strength while the creature recedes under a pickup.
     let opacity = air ? 0.6 : 0.96;
     if (kind === 'calf' || kind === 'leviathan') {
       opacity = 0.8;
-      for (const pickup of this.s.powerUpGroup.children as Set<Phaser.Physics.Arcade.Sprite>) {
+      for (const pickup of s.powerUpGroup.children as Set<Phaser.Physics.Arcade.Sprite>) {
         if (pickup.active)
           opacity = Math.min(opacity, Phaser.Math.Clamp(Math.hypot(pickup.x - x, pickup.y - y) / span, 0.42, 0.8));
       }
     }
     if (kind === 'nest') {
-      const wake = this.s.player.y > y + 160 ? 1 - Math.abs(this.state.pulse - this.state.elapsed) / 750 : 0;
-      obj.setTint(mixColor(this.s.parallax.sky.tint, 0xff9b73, wake));
+      const wake = s.player.y > y + 160 ? 1 - Math.abs(state.pulse - state.elapsed) / 750 : 0;
+      obj.setTint(mixColor(s.parallax.sky.tint, 0xff9b73, wake));
+      s.landscape.siteLight?.(Math.max(0, wake));
     }
     obj.setAlpha(opacity * fade);
     this.light

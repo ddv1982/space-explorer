@@ -2,8 +2,9 @@ import { SmoothStep } from './math';
 import { circumference, westEdge, extent, offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
-import type { Surface } from '@/config/surfaces';
+import { outcrop, type Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
+import { mixColor } from '@/utils/colorUtils';
 type World = Phaser.GameObjects.World3D;
 const smooth = (t: number) => SmoothStep(t, 0, 1);
 const frequencies = [72, 170, 355].map((n) => (n * 2 * Math.PI) / circumference);
@@ -27,55 +28,21 @@ function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surfa
     y + n * (0.87 * rim + shore) - Math.max(0, d - 102) * 0.53 - Math.max(0, -d - 73) * 0.29 + Math.sin(d * 0.06) * 0.35
   );
 }
-function stoneGeometry(world: World, tint: ReturnType<typeof terrainPalette>) {
-  // The cut faces expose the same strata as the cliffs below the road.
-  const strata = [tint(110, 0, 180), tint(110, 0, 110), tint(70, 0, 70), tint(32, 0, 32)];
-  const v = [],
-    uv = [],
-    tri = [],
-    c = [];
-  const sides = 8;
-  const rand = createSeededRandom('boulder');
-  for (let row = 0; row < 4; row++)
-    for (let i = 0; i < sides; i++) {
-      const a = (2 * Math.PI * i) / sides;
-      const r = [0.65, 0.96, 0.78, 0.42][row] * (0.8 + rand() * 0.36);
-      v.push(Math.cos(a) * r, row * 0.44 - 0.38 + rand() * 0.19, Math.sin(a) * r);
-      uv.push((Math.cos(a) * r + 1) * 0.5, 0.9 - row * 0.23);
-      c.push(strata[row]);
-      const a0 = row * sides + i,
-        b = row * sides + ((i + 1) % sides);
-      if (row > 0) tri.push(a0 - sides, a0, b, b, b - sides, a0 - sides);
-      if (row === 3 && i >= 1 && i < sides - 1) tri.push(24, b, a0);
-    }
-  return world.createGeometry('salt', v, uv, tri, undefined, c);
-}
-function terrainPalette(surface: Surface) {
-  const { track, shoulder, rim, bank, cliff, stone, deep } = surface.strata;
-  return (verge: number, grit: number, depth: number) => {
-    if (verge < 24) return track;
-    if (verge < 35 + grit) return shoulder;
-    if (verge < 68 + grit) return rim;
-    if (verge < 95) return bank;
-    if (depth > 241) return deep;
-    return depth > 145 ? stone : cliff;
-  };
-}
-
 export const CHUNK_SPAN = 2048;
 const CHUNK_STEP = 16;
+const turn = (Math.PI * 2) / circumference;
 const DEPTHS = [
   -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496,
 ];
 
-function strip(world: World, surface: Surface, start: number, tint: ReturnType<typeof terrainPalette>) {
+function strip(world: World, surface: Surface, start: number) {
+  const { palette, grain, cuts, pitch } = surface.strata;
   const v = [],
     uv = [],
     tri = [],
     color = [];
   const columns = CHUNK_SPAN / CHUNK_STEP;
   const half = CHUNK_SPAN * 0.5;
-  const rng = createSeededRandom('cliff' + start);
   const heights = Array.from({ length: columns + 1 }, (_, i) => surfaceHeight(surface, start + i * CHUNK_STEP));
   for (let row = 0; row < DEPTHS.length; row++) {
     const d = DEPTHS[row];
@@ -85,12 +52,19 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
       const local = i * CHUNK_STEP;
       const x = start + local,
         y = terrain(surface, x, d, heights[i]);
-      const grit = (rng() - 0.5) * 8;
+      const fold = Math.sin(x * frequencies[0]);
+      const grit = fold * 4;
       v.push((local - half) * 0.01, y * 0.01, d * 0.01);
       // A periodic offset breaks up repeating ledges without seams at strip edges or wrap.
       // Increase texel density on the exposed banks, leaving the foreshortened road calm.
-      uv.push((25 * x) / circumference, vOffset - y / 390 + Math.sin(x * frequencies[0]) * 0.036);
-      color.push(tint(verge, grit, d));
+      uv.push((grain * x) / circumference, vOffset * 2.4 - y / 1140 + fold * 0.009);
+      const band =
+        verge < 24 ? 0 : verge < 35 + grit ? 1 : verge < 68 + grit ? 2 : verge < 95 ? 3 : d > 241 ? 6 : d > 145 ? 5 : 4;
+      // Short, steep faults at the fjord. Long slanting beds in the
+      // desert. Integer cycles close both the material and the scatter.
+      const vein =
+        verge > 42 && verge < 240 ? SmoothStep(Math.cos(x * turn * cuts + d * pitch + fold * 0.44), 0.62, 1) : 0;
+      color.push(vein ? mixColor(palette[band], palette[7], vein * 0.64) : palette[band]);
       const a = v.length / 3 - 1,
         b = a - columns - 1;
       if (row && i) tri.push(b - 1, a - 1, b, b, a - 1, a);
@@ -99,11 +73,19 @@ function strip(world: World, surface: Surface, start: number, tint: ReturnType<t
   const geo = world.createGeometry('coast' + start, v, uv, tri, undefined, color);
   return world.addMesh((start + half) * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
 }
-export function buildTerrain(world: World, surface: Surface, pads: number[], wet: boolean) {
+export function buildTerrain(world: World, surface: Surface, pads: number[]) {
   const height = (x: number, d: number) => terrain(surface, x, d);
   const rand = createSeededRandom(surface.title + ' rim');
-  const tint = terrainPalette(surface);
-  const geometry = stoneGeometry(world, tint);
+  const { palette, spread, rise, gaps, cuts, wet } = surface.strata;
+  const { vertices, uv, indices, bands } = outcrop;
+  const geometry = world.createGeometry(
+    'salt',
+    vertices,
+    uv,
+    indices,
+    undefined,
+    bands.map((i) => palette[i])
+  );
   // Each object belongs to one strip. Move the far strip to the other side
   // only when the camera enters the next one. Never rebuild a mesh on a lap.
   const chunks = Array.from({ length: circumference / CHUNK_SPAN }, (_, i) => ({
@@ -115,22 +97,24 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], wet
     chunks[Math.floor((x - westEdge) / CHUNK_SPAN)].meshes.push(mesh);
   }
   for (let x = westEdge; x < extent; x += CHUNK_SPAN) {
-    const road = strip(world, surface, x, tint);
+    const road = strip(world, surface, x);
     attach(x, road);
     if (wet) road.setReflection(0.085);
   }
   function rock(x: number, d: number, size: number) {
+    size = Math.min(size, (Math.abs(d) - 42) * 0.5);
     const y = Math.min(height(x, d), height(x - size * 0.55, d), height(x + size * 0.55, d));
     const mesh = world
       .addMesh(x * 0.01, (y - 2) * 0.01, d * 0.01, geometry, 'surface-basalt')
-      .setScale(size * 0.013, size * 0.008 * (0.45 + rand() * 0.8), size * 0.01)
-      .setRotation(0, rand() * 6.28, rand() * 0.51 - 0.255);
+      .setScale(size * 0.013 * spread, size * 0.008 * rise * (0.45 + rand() * 0.8), size * 0.01)
+      .setRotation(0, rand() * 0.36, (rand() * 0.51 - 0.255) * rise);
     attach(x, mesh);
   }
   for (let i = 0; i < 980; i++) {
     const x = westEdge + rand() * circumference;
     const front = rand() > 0.51;
     const d = (front ? 1 : -1) * (48 + rand() * 106);
+    if (Math.abs(d) < 70 || Math.cos(x * turn * cuts) < gaps) continue;
     if (pads.some((s) => Math.abs(offsetTo(x, s)) < 166)) continue;
     rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.3) : 49));
   }

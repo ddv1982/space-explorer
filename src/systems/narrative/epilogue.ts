@@ -24,18 +24,8 @@ export function closingShots(state: PlayerStateData): Shot[] {
   say('cradle', ending.call, ending.title);
   say('departure', ending.reply, 'Kestrel   /   Open channel');
   const trails = state.fieldwork?.claims ?? [];
-  if (trails.length === 14 && trails.every((m) => m & flags.circuit))
-    shots.push({
-      view: 'harbour',
-      label: 'The long way home',
-      text: 'Fourteen complete charts. The next ships can find their way home without a forecast.',
-    });
-  else if (trails.filter((m) => m & flags.wonder).length >= 3)
-    shots.push({
-      view: 'harbour',
-      label: 'The survey crews',
-      text: 'The first lights to answer belong to the pilots who followed your trails.',
-    });
+  if (trails.length === 14 && trails.every((m) => m & flags.circuit)) shots.push(story.harbour.charts);
+  else if (trails.filter((m) => m & flags.wonder).length >= 3) shots.push(story.harbour.trails);
   if (state.fieldwork?.skills && trails.some((m) => m & flags.station)) say('harbour', 'farEnd');
   else if (state.rescues && state.convoys) say('harbour', 'farEscort');
   switch (ending.id) {

@@ -60,12 +60,16 @@ export function fieldSurvey(
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
+  function stepChime(i: number) {
+    // At the ferry and shelter the lamp itself plays the stop cue.
+    if (!journey.atLamp || journey.riding || journey.lampMs >= journey.cycleMs) chime(i);
+  }
   function guide(hour: number, sweeping = false) {
     return guidance({ journey, points, mask: log.mask, hour, trip, sweeping, journal: log.journal, tools });
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) story.reveal();
+    if (index === site.wonder || index === site.secret) story.reveal(index === site.secret);
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -120,7 +124,7 @@ export function fieldSurvey(
         actions.sight(region, () => {
           tools.sights.record(region);
           if (region === 1) story.reveal();
-          chime(region);
+          else chime(region);
           note(title, region === 0 ? hints.view : detail);
         });
         return;
@@ -134,7 +138,7 @@ export function fieldSurvey(
         chime(1);
         return note(plan.species, studyNote(world));
       case 'listen':
-        return report(journey.advance(chime));
+        return report(journey.advance(stepChime));
       case 'hint':
         chime(0);
         return note('Bearing', focus.hint, 4);
@@ -146,6 +150,7 @@ export function fieldSurvey(
       tools.pulse();
       const focus = guide(hour, true);
       if (focus.guideDistance || !tools.tracking) tools.guideTo(focus.guideDistance);
+      if (focus.hold) return report(journey.advance(chime));
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,
@@ -154,8 +159,7 @@ export function fieldSurvey(
         'sine',
         Math.max(-1, Math.min(1, direction / tools.range))
       );
-      if (focus.hold) report(journey.advance(chime));
-      else note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
+      note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
     get eventTime() {
@@ -173,7 +177,7 @@ export function fieldSurvey(
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
 
-      const event = journey.step(dt, hour, chime);
+      const event = journey.step(dt, hour, stepChime);
       tools.update(dt, hour);
       const here = regionAt(rover.x);
       log.visit(here);
@@ -181,7 +185,7 @@ export function fieldSurvey(
       if (manoeuvre) {
         const reward = log.award('skills');
         if (reward) {
-          chime(2);
+          stepChime(2);
           if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }

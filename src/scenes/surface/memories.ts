@@ -108,17 +108,12 @@ export function memoryPage(
   const prose = h(
     'div',
     { className: 'folio__story' },
-    h('small', {}, chapter.recording ? 'CREW RECORDING' : 'PLANETARY MEMORY'),
-    h('h2', {}, plan.spectacle),
+    h('small', {}, chapter.recording ? hints.recording : hints.planet),
+    h('h2', {}, chapter.wonder ? plan.spectacle : world.title),
     h(
       'small',
       {},
-      chapter.count +
-        '/5 experiences · ' +
-        surveysFound(mask) +
-        '/11 records · ' +
-        surveysFound(sightings) +
-        '/3 sights'
+      chapter.count + hints.experiences + surveysFound(mask) + hints.records + surveysFound(sightings) + '/3 sights'
     )
   );
   const { name, first, last, local } = letterPair(level);
@@ -182,7 +177,7 @@ export function memoryPage(
   entry(site.wildlife, 'Wildlife', chapter.wildlife, plan.species);
   entry(site.wonder, 'Hidden wonder', chapter.wonder, plan.name);
   entry(site.station, 'Restoration', chapter.restored, world.front.name);
-  entry(site.homecoming, 'Homecoming', chapter.home, chapter.home ? 'Returned to the ship' : 'Find your way home');
+  entry(site.homecoming, 'Homecoming', chapter.home, chapter.home ? hints.foundHome : hints.findHome);
   for (let i = 0; i < 3; i++) {
     if (!((atlas.ports[index] | seen) & (1 << i))) continue;
     const name = regions[world.event][i];

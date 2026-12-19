@@ -1,3 +1,4 @@
+import type { PlayerStateData } from '../PlayerState';
 import { depth } from './forces';
 import type { Rover } from './rover';
 import { trails, type Trail } from '@/config/trails';
@@ -29,15 +30,29 @@ export class Journey {
   wideView = false;
   lapped = false;
   readonly plan;
+  readonly cycleMs: number = 0;
   readonly heart: number;
   habitat: number;
   constructor(
     readonly rover: Rover,
-    hour = 12
+    hour = 12,
+    readonly ferry?: PlayerStateData['ferry']
   ) {
     this.plan = trails[rover.world.event];
+    if (this.plan.signal) for (const ms of this.plan.signal.beat) this.cycleMs += ms;
     this.heart = rover.wonder.centre;
     this.habitat = habitat(this.plan, hour);
+  }
+  // Time since the second accepted step drives the mirror, lighthouse
+  // and calf. Re-entering on a return lap requires another close pass.
+  reply = 0;
+  // The lamp runs on driving time, independent of the survey and Listen.
+  lampMs = 0;
+  get atLamp() {
+    return !!this.cycleMs && Math.abs(this.rover.x - this.heart) < range && Math.abs(this.rover.speed) < 10;
+  }
+  get fall() {
+    return this.stage >= 2 ? Math.min(1, Math.max(0, (12 - this.rover.altitude) / 17)) : 0;
   }
   get circuitProgress() {
     return this.lapped ? 1 : Math.min(0.99, Math.abs(this.rover.travel) / circumference);
@@ -132,13 +147,27 @@ export class Journey {
   advance(ring: (i: number) => void) {
     const [offset, action] = this.current;
     if (action === 'note') this.rover.wonder.response = 1;
+    if (action === 'sweep' && this.rover.world.event === 'beacon') this.rover.wonder.chime = 1;
     ring(action === 'note' ? Math.sign(offset) + 1 : this.stage);
     this.stage++;
+    // Zero is dormant. Start on acceptance so a sweep at the last
+    // reachable pixel cannot miss the response on the following tick.
+    if (this.stage === 2) this.reply = 0.001;
     this.held = 0;
     return this.completed ? 'wonder' : 'next';
   }
   step(dt: number, hour: number, ring: (i: number) => void) {
     const { x, travel } = this.rover;
+    if (this.stage >= 2) {
+      this.reply =
+        this.inWonder &&
+        (this.reply || (Math.abs(x - this.stepX(1)) < range && this.ready(hour, this.plan.steps[1][1])))
+          ? this.reply + dt
+          : 0;
+    }
+    this.lampMs = this.atLamp ? this.lampMs + dt * 1000 : 0;
+    // Keep the exposed rail visible while the pilot listens at the shelter.
+    if (this.lampMs && this.stage && this.rover.world.event === 'beacon') this.rover.wonder.chime = 1;
     // The local clock guides the flock even with motion disabled. Changing
     // the hour shifts the habitat along a safe stretch of road.
     this.habitat = habitat(this.plan, hour);
