@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [40.0.1] - 2026-12-20
+
+### Light on the Water
+
+- Look for a soft glow under Korra Vale’s reef and glints travelling along Ilyra’s waves. These replace the straight bars that appeared beneath the ship.
+- Follow finer cracks in rock and ice. Restored weather stations now settle to a faint light on all fourteen worlds. A survey sweep still lights up nearby discoveries.
+
 ## [40.0.0] - 2026-12-19
 
 ### The Living Frontier · Beyond the Ridge

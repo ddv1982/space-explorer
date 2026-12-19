@@ -106,6 +106,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
       school[0] = left + light.school[0] / z;
       school[1] = (light.school[1] - base) / z;
       school[2] = light.school[2];
+      floor.setUniform('uSite', light.sites[0]).setUniform('uOtherSite', light.sites[1]);
       floor.setUniform('uSchool', school).setUniform('uIce', light.ice);
     } else if (ceiling) {
       water[2] = 1 + light.restored;

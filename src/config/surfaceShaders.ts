@@ -29,6 +29,8 @@ uniform vec4 uWave; // anchor, spatial frequency, amplitude, mean
 uniform vec4 uStrip; // half a height sample, circumference, cuts per lap, pitch
 uniform vec4 uVein; // exposed mineral colour, grain repeats per lap
 uniform vec4 uIce;
+uniform vec4 uSite;
+uniform vec4 uOtherSite;
 uniform vec3 uSchool; // youngster's position in road coordinates and response
 uniform float uTime;
 uniform float uShade;
@@ -132,12 +134,24 @@ void main(){
       if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
+    float waterDepth=depth;
     if(uWater.z>0.){
       ${leviathanGround}
     }else if(uWater.z<0.){
       ${gardenWater}
     }else{
       ${stillWater}
+    }
+    // Keep the true water depth even where Ilyra's mirror fades the fog.
+    float x=outTexCoord.x*uPatch.x;
+    vec4 site=abs(x-uSite.w)<abs(x-uOtherSite.w)?uSite:uOtherSite;
+    float dx=x-site.w;
+    if(abs(dx)<120. && waterDepth<80.){
+      float glow=uWater.z<0.
+        ? .26+.69*smoothstep(.34,.66,grain+.11*ripple+.07*swell)
+        : min(1.,1.45*crest+.19*smoothstep(-.35,.8,ripple));
+      vec2 q=vec2(dx+12.*swell+6.*ripple,waterDepth-31.+7.*swell)/vec2(83.,39.);
+      c+=site.rgb*glow*(1.-smoothstep(0.,1.,dot(q,q)))*smoothstep(0.,16.,waterDepth)*max(vec3(0.),1.-.7*c);
     }
   }else if(uOverlay==0.){
     float horizon=row.b;
