@@ -28,7 +28,7 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boo
         ship
           ? filmImage(scene, 1, -2).setTint(i ? 0x9bbee5 : 0xffe6bf)
           : flock
-            ? creature(scene, -2).setFlipX(true)
+            ? creature(scene, -2)
             : scene.add
                 .image(0, 0, PARTICLE_ATLAS, meteor ? PARTICLE.flare : PARTICLE.glow)
                 .setDepth(-2)

@@ -5,6 +5,7 @@ import { arrivalArt } from './arrival';
 import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
 import { overlook } from './overlook';
+import { wildlifeView } from './wildlife';
 import { trailArt } from './trailArt';
 import { flags } from '@/config/discoveries';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -85,7 +86,8 @@ export function surfaceVista({
   const skyEvent = phenomena(scene, world);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
-  const scenery = trailArt(scene, tools, ports);
+  const flock = wildlifeView(scene, tools);
+  const scenery = trailArt(scene, journey, ports);
   let panorama = 0,
     previousTime = 0;
   return ({ time, hour, eventTime, scanTime, boost, inside, idle }: VistaFrame) => {
@@ -165,6 +167,7 @@ export function surfaceVista({
       m.height,
       1 - ease((arrival - 0.48) / 0.52)
     );
+    flock(left, base, z, light, branch, !!(mask & flags.wildlife), leaving);
     scenery(left, base, z, light, mask, branch, lamp);
     sites?.(left, base, z, light, lamp, mask, inside);
     beacon(left, base, z, light, deploy === 1 && light.detail, inside);

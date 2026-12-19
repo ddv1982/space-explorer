@@ -8,6 +8,7 @@ import { markerAt, navigate, clue } from '../src/systems/exploration/journal';
 import { guidance, automaticDiscovery } from '../src/systems/exploration/guidance';
 import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
+import { Companion } from '../src/systems/exploration/companion';
 import { Rover } from '../src/systems/exploration/rover';
 import { Journey } from '../src/systems/exploration/journey';
 import { cargo, extent, westEdge, landings, circumference, offsetTo } from '../src/systems/exploration/survey';
@@ -211,6 +212,44 @@ test('a studied guide follows the pinned route across the seam and stops at arri
   } finally {
     pin(1);
   }
+});
+
+test('a westbound guide follows east without changing the bearing, then leads on the return', () => {
+  const rover = new Rover(surfaces[8], cargo([]));
+  const journey = new Journey(rover);
+  const tools = new SurveyTools(journey, 0);
+  tools.guideTo(-2200);
+  const bird = new Companion(rover, journey.plan.beat, 0);
+  bird.step(0, tools.companion, 100, 0, true);
+  expect(bird.facing).toBe(-1);
+  for (const drive of [1, -1]) {
+    for (let frame = 0; frame < 120; frame++) {
+      rover.step(1 / 60, { drive, brake: false, boost: false, lift: 0 });
+      tools.update(1 / 60, 12);
+      bird.step(1 / 60, tools.companion, 100, 0, false);
+    }
+    expect(tools.companion).toBe(-1);
+    expect(bird.x).toBeLessThan(0);
+    expect(bird.facing).toBe(drive);
+  }
+});
+
+test('a companion falls back under boost, catches up and crosses over at rest', () => {
+  const rover = new Rover(surfaces[8], cargo([]));
+  const bird = new Companion(rover, new Journey(rover).plan.beat, 0);
+  bird.step(0, 0, 100, 0, true);
+  const start = bird.x;
+  rover.speed = rover.cruiseSpeed * 1.5;
+  const advance = (frames: number) => {
+    for (let i = 0; i < frames; i++) bird.step(1 / 60, 0, 100, 0, false);
+  };
+  advance(15);
+  expect(bird.x).toBeLessThan(start - 20);
+  advance(150);
+  expect(bird.x).toBeCloseTo(start, 0);
+  rover.speed = 0;
+  advance(60);
+  expect(bird.x).toBeGreaterThan(0);
 });
 
 test('the return leg and hidden wonder follow the current objective', () => {
