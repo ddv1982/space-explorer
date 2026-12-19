@@ -130,12 +130,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           size = 42;
           ratio = 0.34;
           break;
-        case 'suns':
-          x = w * (i ? 0.62 : 0.38);
-          y = h * (0.24 + 0.32 * t);
-          size = span * 0.43;
-          image.setTint(i ? 0xffbe94 : 0xff7cba);
-          break;
         case 'choir':
           x = w * offset;
           y = h * (0.5 + 0.1 * Math.sin(offset * 15));

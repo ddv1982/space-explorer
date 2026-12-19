@@ -10,6 +10,8 @@ export class WonderMotion {
   readonly wave = [0, 0, 0, 0];
   response = 0;
   private load = 0;
+  // Pressure accumulates on either end plate, then bleeds away over the crossing.
+  compression = 0;
   balance = 0;
   chime = 0;
   private phase = 0;
@@ -23,7 +25,7 @@ export class WonderMotion {
   }
   reset() {
     this.wave.fill(0);
-    this.phase = this.tide = this.response = this.load = this.balance = this.chime = 0;
+    this.compression = this.phase = this.tide = this.response = this.load = this.balance = this.chime = 0;
   }
   height(x: number) {
     const [anchor, frequency, amplitude, base] = this.wave;
@@ -36,7 +38,7 @@ export class WonderMotion {
     const { event } = this.world;
     const edge = depth(this.world, x);
     if (edge <= 0) {
-      if (this.response || this.wave[1] || this.load || this.chime) this.reset();
+      if (this.compression || this.response || this.wave[1] || this.load || this.chime) this.reset();
       return;
     }
     const at = x - this.centre;
@@ -76,6 +78,8 @@ export class WonderMotion {
         this.load += (Math.min(1, Math.max(-1, at / 520)) - this.load) * h * 1.65;
         this.balance = this.load * strength;
         target = Math.abs(this.balance) * (1 - pace);
+        if (Math.abs(Math.abs(at) - 600) < 150 && pace < 0.1) this.compression += (1 - this.compression) * h * 2;
+        else this.compression *= 1 - h * 0.27;
         break;
       case 'windows':
         target = lastLight(speed);

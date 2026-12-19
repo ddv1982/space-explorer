@@ -69,7 +69,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
-    water = [0, 0, world.event === 'nursery' ? -1 : Number(world.event === 'leviathan')];
+    water = [0, 0, world.event === 'nursery' ? -1 : Number(world.event === 'leviathan'), 0];
   // A single offscreen pixel warms the shader before the first ford, dune or inversion.
   let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
@@ -96,6 +96,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     if (skimming) {
       water[0] = light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
       water[1] = light.swell;
+      water[3] = rover.wonder.response;
     }
     lamp[0] = rover.x;
     lamp[1] = rover.direction;

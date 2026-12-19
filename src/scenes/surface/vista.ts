@@ -47,6 +47,7 @@ export function surfaceVista({
   paint,
   run,
   weather,
+  front,
   trip,
   frontier,
   tools,
@@ -59,6 +60,7 @@ export function surfaceVista({
   paint: number;
   run: boolean;
   weather: Weather;
+  front: import('@/systems/exploration/weatherFront').WeatherFront;
   trip: FieldTripState;
   frontier: Frontier;
   tools: SurveyTools;
@@ -76,7 +78,7 @@ export function surfaceVista({
   const sky = daylight(scene, world, ports);
   const weatherLayer = climate(scene, world, weather);
   // This state travels from the simulation to the two shader passes every frame.
-  const landscape: LandscapeState = {};
+  const landscape: LandscapeState = { conditions: front };
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
 
@@ -144,18 +146,12 @@ export function surfaceVista({
       world.event === 'windows' ? branch * (0.92 - 0.45 * rover.wonder.response) : 0
     );
     if (frontier.kind === 'lights' && power && landscape.moment === 1) landscape.moment = frontier.progress;
-    landscape.conditions = weatherLayer.update(
-      rover.x,
-      time,
-      landscape.repaired || station,
-      frontier.kind === 'front' ? power : 0
-    );
     landscape.restore = station ? 1 : trip.progress;
     landscape.entry = 1 - descent;
     landscape.branch = branch;
     landscape.progress = mask & flags.wonder ? 1 : journey.progress;
     const light = sky(hour, rover.x, 1.12 - 0.1 * descent - 0.1 * panorama, time, landscape);
-    weatherLayer.draw(light, arrival);
+    weatherLayer(light, arrival, rover.wonder.response * branch);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * Math.min(w / 560, h / 640);
     light.scan(time ? tools.sweep : 0);

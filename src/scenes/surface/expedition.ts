@@ -3,6 +3,8 @@ import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
 import { surfaceFlight } from './flight';
 import { openJournal } from './journal';
+import { hints } from '@/config/fieldGuide';
+import { WeatherFront } from '@/systems/exploration/weatherFront';
 import { Frontier } from '@/systems/exploration/frontier';
 import { SurveyTools } from '@/systems/exploration/surveyTools';
 import { celebration } from './celebration';
@@ -121,6 +123,18 @@ export function expedition({
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history);
   const ambience = soundscape(kit, frontier, log.networkCount);
   weather.advance(0);
+  const front = new WeatherFront(world, weather);
+  function sampleWeather(dt: number) {
+    front.step(
+      dt,
+      rover.x,
+      !!(log.journal & flags.station),
+      !!(kit.sights.recorded & 2),
+      frontier.kind === 'front' ? frontier.strength : 0
+    );
+    return front.storm;
+  }
+  sampleWeather(0);
   const draw = surfaceVista({
     scene,
     points,
@@ -128,6 +142,7 @@ export function expedition({
     pose,
     paint: roverPaint(snapshot).colour,
     run,
+    front,
     weather: still ? { ...weather } : weather,
     trip,
     frontier,
@@ -170,7 +185,7 @@ export function expedition({
     closeJournal = openJournal(layer, {
       level,
       atlas: snapshot,
-      visit: { hull, tools: kit, mask: log.mask, storm: weather.activity },
+      visit: { hull, tools: kit, mask: log.mask, storm: front.regional },
       close: () => {
         closeJournal = undefined;
         restore();
@@ -210,7 +225,18 @@ export function expedition({
     visit.drive();
     kit.update(0, visit.hour);
     dashboard();
-    note(regions[world.event][regionAt(rover.x)], journey.plan.arrival, 5);
+    const area = regions[world.event];
+    note(
+      area[regionAt(rover.x)],
+      region === 1
+        ? log.journal & flags.station
+          ? world.front.result
+          : area[3] + ' · ' + hints.weatherArrival
+        : region === 2
+          ? world.clues[2]
+          : journey.plan.arrival,
+      5
+    );
   }
   function recall(boarding = false) {
     requestDeparture(boarding, log, menus, () => leave(boarding));
@@ -251,6 +277,7 @@ export function expedition({
       music,
       ambience,
       weather,
+      sampleWeather,
       draw,
       show,
     },

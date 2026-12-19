@@ -17,6 +17,7 @@ interface Session {
   music: ReturnType<typeof surfaceScore>;
   ambience: ReturnType<typeof soundscape>;
   weather: Weather;
+  sampleWeather(dt: number): number;
   draw: ReturnType<typeof surfaceVista>;
   show: ReturnType<typeof celebration>;
 }
@@ -32,7 +33,7 @@ interface Transitions {
 // Only driving can advance the survey. A resize can repaint a stopped visit
 // without advancing the forecast, triggering a reward or resuming audio.
 export function expeditionFrame(
-  { visit, still, hud, passage, survey, music, ambience, weather, draw, show }: Session,
+  { visit, still, hud, passage, survey, music, ambience, weather, sampleWeather, draw, show }: Session,
   actions: Transitions
 ) {
   const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false };
@@ -61,6 +62,8 @@ export function expeditionFrame(
       if (show.finished) actions.endShow();
       return;
     }
+    if (!still || visit.mode === 'drive') weather.advance(dt * 1000);
+    const local = sampleWeather(dt);
     let boost = false;
     if (visit.mode === 'landing') {
       if (passage.step(dt)) actions.land();
@@ -69,7 +72,7 @@ export function expeditionFrame(
     } else if (visit.mode === 'drive') {
       const input = hud.read();
       boost = input.boost;
-      const quiet = survey.drive(dt, visit.hour, input, weather.activity);
+      const quiet = survey.drive(dt, visit.hour, input, local);
       hud.rest(dt, quiet);
       if (!still) visit.hour = (visit.hour + dt / 15) % 24;
       refresh -= dt;
@@ -80,7 +83,6 @@ export function expeditionFrame(
       if (survey.takeCompletion()) return actions.celebrate();
     }
     survey.tick(dt);
-    if (!still || visit.mode === 'drive') weather.advance(dt * 1000);
     render(dt, boost);
   }
   return {

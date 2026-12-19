@@ -153,7 +153,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         if (world.event === 'migration') {
           offset += motion.bank * branch * (lead ? 142 : 60);
           height += branch * (slip * lane * 39 - (lead ? 58 : 0));
-          angle += facing * rover.tilt * 54;
+          angle += facing * (rover.tilt * 54 - slip * branch * (lead ? 13 : 7));
         }
       }
       const sx = centre + offset * z + lane * spacing;

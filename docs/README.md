@@ -4,6 +4,7 @@ Start here when changing the game. Release history lives in [`CHANGELOG.md`](../
 
 ## Current docs
 
+- [Weather and environmental gameplay](./environmental-gameplay-plan.md) — Living Skies implementation, v37 findings and acceptance tests for all 14 worlds.
 - [Following a discovery from the Journal to the road](./next-flight-plan.md) — v36.2 navigation checks and the independent playtest plan.
 - [First flight and planetary exploration plan](./first-flight-and-planetary-exploration.md) — priorities after v35, visual references, release decisions and playtests.
 - [`architecture-guidelines.md`](./architecture-guidelines.md) — ownership, dependency, lifecycle, storage, and rendering boundaries.

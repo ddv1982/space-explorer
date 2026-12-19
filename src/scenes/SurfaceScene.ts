@@ -1,9 +1,9 @@
 import type { SurfaceContext } from './surface/visit';
-import { destinations, surfaceUrl } from '@/config/destinations';
+import { destinations, surfaceUrl, surfaceIntegrity } from '@/config/destinations';
 import type { AtlasFeature } from './surface/atlasFilm';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
-import { getSelectedShipHull, type ShipHullId, SHIP_HULL_IDS } from '@/config/shipHulls';
+import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { speciesUrl } from './surface/wildlife';
 import { surfaces, vehicles, type Surface } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
@@ -30,79 +30,12 @@ import './surface/atlas.css';
 import './surface/panels.css';
 import './surface/cinematics.css';
 
-// Like the campaign catalogue, populate the runtime exports only after the
-// complete versioned file is available. A failed transfer leaves nothing to undo.
-function populate(data: typeof destinations | undefined) {
-  if (
-    !Array.isArray(data?.surfaces) ||
-    !data.groups?.length ||
-    !data.milestones?.length ||
-    !data.hints?.arrival ||
-    !Array.isArray(data.constellations) ||
-    !data.constellations.every((pair) =>
-      [pair?.[1], pair?.[2]].every((voice) => voice && [0, 1, 2].includes(voice[3]))
-    ) ||
-    !data.encounters ||
-    !data.bounds?.length ||
-    !data.vents?.length ||
-    !data.clockFaces?.length ||
-    !data.skyCounts ||
-    !data.roaming?.length ||
-    !data.scenes?.farWake ||
-    !data.chatter?.front ||
-    !data.gearFrames?.ram ||
-    !SHIP_HULL_IDS.every((id) => data.undercarriage?.[id]?.mass) ||
-    !data.surfaceShaders?.ground ||
-    !data.surfaceShaders.landmark ||
-    !data.surfaceShaders.shadow ||
-    !data.surfaceShaders.waterfall ||
-    !data.surfaceShaders.worldIds ||
-    !data.surfaceShaders.firmament ||
-    !data.surfaceShaders.landscape ||
-    data.surfaces.length !== SECTOR_PATHS.length ||
-    !data.surfaces.every((world: Surface, i) => {
-      const plan = data.trails?.[world?.event];
-      return (
-        world?.history &&
-        data.constellations.some((pair) => pair?.[1]?.[0] === i + 1 || pair?.[2]?.[0] === i + 1) &&
-        world.grip > 0 &&
-        world.strata &&
-        world.speciesFrame?.frameWidth &&
-        world.speciesFrame.frameHeight &&
-        data.local?.[world.event] &&
-        world.music?.lead?.length &&
-        world.music.pulse?.length &&
-        data.regions?.[world.event] &&
-        data.waterMotion?.[world.event]?.length === 4 &&
-        data.sights?.[world.event]?.length === 3 &&
-        world.front?.result &&
-        world.reply &&
-        plan?.arrival &&
-        plan.reveal?.length === 2 &&
-        plan.steps?.length &&
-        Array.isArray(plan.crests) &&
-        plan.span?.length === 2 &&
-        plan.echo?.length === 2 &&
-        plan.beat > 0 &&
-        plan.relics?.length === 3 &&
-        data.vehicles?.[world.vehicle] &&
-        world.clues?.length === 3 &&
-        world.samples?.every((k) => data.minerals?.[k] && data.veins?.[k]?.length === 3)
-      );
-    })
-  )
-    return false;
-  for (const key of Object.keys(destinations) as (keyof typeof destinations)[]) {
-    Object.assign(destinations[key], data[key]);
-  }
-  return true;
-}
-
 interface Entry {
   bay?: boolean;
   orbit?: boolean;
   initial?: Region;
   region?: Region;
+  elapsed?: number;
   weather?: Weather;
   level?: number;
   focus?: number;
@@ -175,7 +108,6 @@ export class SurfaceScene extends Phaser.Scene {
   preload() {
     if (surfaceUrl && !surfaces.length) {
       this.layer?.append(h('p', { className: 'field__loading', role: 'status' }, 'Charting the route…'));
-      this.load.json('destinations', surfaceUrl);
       return;
     }
     if (!this.level) return;
@@ -247,7 +179,7 @@ export class SurfaceScene extends Phaser.Scene {
   }
   create(entry: Entry) {
     const layer = this.layer!;
-    if (!this.playback) layer.replaceChildren();
+    if (!this.playback && surfaces.length) layer.replaceChildren();
     const exit = () => {
       if (entry.orbit) {
         this.scene.wake('Passage');
@@ -266,10 +198,21 @@ export class SurfaceScene extends Phaser.Scene {
       retry.focus();
     };
     if (surfaceUrl && !surfaces.length) {
-      const data = this.cache.json.get('destinations');
-      this.cache.json.remove('destinations');
-      if (!populate(data)) return unavailable();
-      return this.scene.restart(entry);
+      // A stale or incomplete response fails before any shared table changes.
+      void fetch(surfaceUrl, { integrity: surfaceIntegrity })
+        .then((response) => response.json())
+        .then(
+          (data: typeof destinations) => {
+            if (this.layer !== layer) return;
+            for (const key of Object.keys(destinations) as (keyof typeof destinations)[])
+              Object.assign(destinations[key], data[key]);
+            this.scene.restart(entry);
+          },
+          () => {
+            if (this.layer === layer) unavailable();
+          }
+        );
+      return;
     }
     if (!this.level) {
       audioManager.startMusic('ambient');
@@ -302,7 +245,7 @@ export class SurfaceScene extends Phaser.Scene {
         layer,
         this.level,
         run ? getPlayerState(this.registry) : undefined,
-        entry.weather,
+        entry.elapsed,
         (region, weather) => {
           // Keep the selected hull alive across the camera cut and release it on departure.
           this.carry = this.release.filter((key) => key.startsWith('passage') || key === 'harbour');

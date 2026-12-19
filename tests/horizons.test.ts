@@ -111,6 +111,24 @@ test('wonders can be passed at speed or solved from either direction with starte
       if (world.event === 'choir') expect(notes).toEqual([0, 2, 1]);
     }
 });
+test('Vesper Nine needs a real return to the middle crystal at every cadence', () => {
+  for (const hz of [30, 60, 120]) {
+    const rover = new Rover(surfaces[6], cargo([]));
+    const journey = new Journey(rover);
+    const notes: number[] = [];
+    function drive(direction: number, target: number) {
+      for (let n = 0; n < hz * 30 && (target - rover.x) * direction > 0; n++) {
+        rover.step(1 / hz, { drive: direction, brake: false, boost: false, lift: 0 });
+        journey.step(1 / hz, 12, (i) => notes.push(i));
+      }
+    }
+    drive(1, journey.heart + 400);
+    expect(notes).toEqual([0, 2]);
+    drive(-1, journey.heart);
+    expect(notes).toEqual([0, 2, 1]);
+  }
+});
+
 test('skipping the falls keeps the road open and preserves the next step on return', () => {
   const rover = new Rover(surfaces[0], cargo([]));
   const journey = new Journey(rover),
@@ -596,6 +614,7 @@ test('the loaded end of Gearhaven’s bridge sinks while the opposite end rises'
     rover.relocate(mid + side * 600);
     for (let i = 0; i < 120; i++) rover.step(1 / 60, { drive: 0, boost: false, brake: true, lift: 0 });
     expect(rover.platform(rover.x)).toBeLessThan(12);
+    expect(rover.platform(mid)).toBeGreaterThan(70);
     expect(rover.platform(mid - side * 600)).toBeGreaterThan(80);
     expect(rover.wheels[1]).toBeCloseTo(rover.surface(rover.x), 4);
   }

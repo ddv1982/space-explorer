@@ -56,6 +56,7 @@ export const hints = {
   bridge: 'Cross the glint on the bridge deck to collect a sample. ',
   minerals: 'Cross the glowing seam to collect a sample. ',
   ripple: 'Skim across the glint on the water to collect a sample. ',
+  weatherArrival: 'Coast by the station to calm the weather.',
   weather: ' to restore the station and calm the weather.',
   ride: 'Ride an echo · Two moves reveal a secret',
   secret: ' Or ride an echo before leaving your landing site.',

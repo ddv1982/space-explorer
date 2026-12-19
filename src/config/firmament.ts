@@ -191,6 +191,23 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float cloud=smoothstep(.49-.14*storm,.83,weather.r+.19*weather.g);
     vec3 airlight=mix(vec3(.08,.14,.29),sun*(.47+.4*weather.g),day);
     c=mix(c,airlight,sky*cloud*(.09+.36*storm));
+    // A trace of the next front stays on the far horizon. Its shape
+    // follows the cloud mask so the painting keeps its open sky.
+    float bank=sky*cloud*smoothstep(.0,.42,q.y)*(.07+.28*storm);
+    if(w==WORLD_LEVIATHAN || w==WORLD_SUNS)
+      c=mix(c,vec3(.68,.87,.96)*(.31+.69*day),bank*.86);
+    if(w==WORLD_BEACON || w==WORLD_EMBERS)
+      c=mix(c,vec3(.84,.43,.20)*(.32+.68*day),bank);
+    if(w==WORLD_CLOCK || w==WORLD_SAILS || w==WORLD_DAWN){
+      float seam=1.-smoothstep(.0,.09,abs(weather.g-.52));
+      c+=bank*seam*mix(vec3(.58,.78,1.),vec3(1.,.59,.18),step(WORLD_SAILS,w));
+    }
+    if(w==WORLD_CHOIR && t>0. && storm>.1){
+      float age=fract(t*.13+row*.43);
+      vec2 meteor=q-vec2(.82-age*.63,.11+.27*age);
+      float tail=exp(-abs(meteor.y+meteor.x*.43)*520.)*exp(-abs(meteor.x)*18.);
+      c+=sky*vec3(.65,.82,1.)*tail*storm*sq(sin(3.14159*age));
+    }
     float stars=air(q+vec2(uClimate.y,w*.18)).b;
     c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
     if(w==WORLD_SHOAL || (w==WORLD_CHOIR && row==2.)){

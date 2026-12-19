@@ -1,4 +1,5 @@
-import { terrainTime } from '../flight/sectorRoute';
+import { rotorAngle, terrainTime } from '../flight/sectorRoute';
+import { mixColor } from '@/utils/colorUtils';
 import { combatWidth } from '@/utils/flightFrame';
 import type { LevelConfig } from '@/config/LevelsConfig';
 import { scenery, type Site } from './scenery';
@@ -187,7 +188,7 @@ export class Terrain {
     }
     const span = air ? Math.min(width * 1.35, 840) : kind === 'leviathan' ? r * 3 : r * 2.7;
     obj.setDisplaySize(span, (span * obj.frame.cutHeight) / obj.frame.cutWidth);
-    const angle = t * 1.1;
+    const angle = rotorAngle(t);
 
     if (kind === 'rotor') {
       obj.setRotation(angle);
@@ -223,6 +224,10 @@ export class Terrain {
         if (pickup.active)
           opacity = Math.min(opacity, Phaser.Math.Clamp(Math.hypot(pickup.x - x, pickup.y - y) / span, 0.42, 0.8));
       }
+    }
+    if (kind === 'nest') {
+      const wake = this.s.player.y > y + 160 ? 1 - Math.abs(this.state.pulse - this.state.elapsed) / 750 : 0;
+      obj.setTint(mixColor(this.s.parallax.sky.tint, 0xff9b73, wake));
     }
     obj.setAlpha(opacity * fade);
     this.light

@@ -12,6 +12,10 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
   const { rover, plan } = journey;
   const { event, colour } = rover.world;
   const ash = event === 'embers';
+  // The positive maxima of the same sine used by LocalForces. Keep
+  // all three plumes anchored when the next survey instruction changes.
+  const peak = 256 - (rover.world.gravity * 512) / Math.PI;
+  const first = peak + 1024 * Math.ceil((plan.span[0] - peak) / 1024);
   const dust = event === 'beacon';
   const spray = event === 'shoal' || event === 'garden' || event === 'suns';
   const scenery = crossings(scene, journey);
@@ -37,7 +41,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         z,
         sky,
         lamp,
-        Math.max(charge, rover.wonder.chime, 1 - Math.abs(rover.x - x) / 180),
+        Math.max(charge, (sail ? 1 : 0.34) * Math.max(rover.wonder.chime, 1 - Math.abs(rover.x - x) / 180)),
         power,
         slope,
         sail ? 0.35 + 0.65 * rover.wonder.response : 1
@@ -54,6 +58,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
   const frame = ash ? PARTICLE.fire : dust || spray ? PARTICLE.smoke : PARTICLE.spark;
   const tint = ash ? 0xff822c : spray ? 0xc1faff : dust ? 0xffc690 : colour;
   const motes = Array.from({ length: 24 }, (_, i) => ({
+    vent: first + (i % 3) * 1024,
     side: Math.sin(i * 37),
     sprite: scene.add
       .image(0, 0, PARTICLE_ATLAS, frame)
@@ -79,18 +84,19 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     }
     const focus = journey.completed ? journey.stepX(plan.steps.length - 1) : journey.goal;
     const cx = (focus - left) * z;
-    const visible = power && cx > -340 * z && cx < scene.scale.width + 340 * z;
+    const visible = power && (ash || (cx > -340 * z && cx < w + 340 * z));
     const n = visible ? (sky.detail ? motes.length : 9) : 0;
     const ground = visible ? base - rover.surface(focus) * z : 0;
 
     for (let i = 0; i < motes.length; i++) {
-      const { sprite: mote, side } = motes[i];
-      mote.setVisible(i < n);
+      const { sprite: mote, side, vent } = motes[i];
+      const origin = ash ? (vent - left) * z : cx;
+      mote.setVisible(i < n && origin > -340 * z && origin < w + 340 * z);
       if (!mote.visible) continue;
       const f = (t * (ash ? 0.61 : spray ? 0.44 : 0.26) + i * 0.618) % 1;
       const spread = spray || dust ? 160 : 85;
-      const x = cx + z * (side * spread * (0.5 + f) + f * sky.storm * 60);
-      let y = ground - z * (10 + f * (ash ? 235 : dust ? 80 : 120));
+      const x = origin + z * (side * spread * (0.5 + f) + f * sky.storm * 60);
+      let y = (ash ? base - rover.surface(vent) * z : ground) - z * (10 + f * (ash ? 235 : dust ? 80 : 120));
       if (event === 'gravity') y = scene.scale.height * power - y;
       if (event === 'garden') y = ground - f * 310 * z;
       if (event === 'suns') y = base - (rover.surface(left + x / z) + Math.sin(f * Math.PI) * 18) * z;

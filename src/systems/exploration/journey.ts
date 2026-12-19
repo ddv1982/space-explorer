@@ -76,7 +76,10 @@ export class Journey {
     return this.completed ? this.heart : this.stepX(this.stage);
   }
   get inRange() {
-    const reach = this.current?.[1] === 'boost' && this.rover.world.vehicle === 'Skimming' ? 285 : range;
+    // Adjacent notes are 300 units apart. Leave a gap so the last note
+    // needs a return towards the middle even on high refresh displays.
+    const action = this.current?.[1];
+    const reach = action === 'note' ? 105 : action === 'boost' && this.rover.world.vehicle === 'Skimming' ? 285 : range;
     return Math.abs(this.rover.x - this.goal) < reach;
   }
   get canListen() {
@@ -128,6 +131,7 @@ export class Journey {
   }
   advance(ring: (i: number) => void) {
     const [offset, action] = this.current;
+    if (action === 'note') this.rover.wonder.response = 1;
     ring(action === 'note' ? Math.sign(offset) + 1 : this.stage);
     this.stage++;
     this.held = 0;

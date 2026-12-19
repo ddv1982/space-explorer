@@ -1,9 +1,11 @@
+import { surfaces } from '../src/config/surfaces';
 import { earnSector, exploredSectors, mastery } from '../src/config/mastery';
 import { lastFlight } from '../src/config/story/memory';
 import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { expect, test } from 'bun:test';
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
 import { SECTOR_PATHS } from '../src/config/flightPaths';
+import { WeatherFront } from '../src/systems/exploration/weatherFront';
 import { forecast } from '../src/systems/weather/forecast';
 import { dailyStart, utcDay, departure } from '../src/systems/expedition/modes';
 import { expeditionLevel } from '../src/systems/expedition/encounters';
@@ -86,6 +88,40 @@ test('planet weather uses elapsed time, holds during pause and repeats on retry'
     expect(weather.wind).toBeGreaterThan(wind);
     expect(weather.activity).not.toEqual(activity);
   }
+});
+
+test('a ring flight carries its phase into orbit without moving the landing site or sharing the clock', () => {
+  const profile = SECTOR_PATHS[1].weather;
+  const flight = forecast(profile, 42, 2, true);
+  flight.advance(72341);
+  const orbit = forecast(profile, 42, 2);
+  const landing = orbit.latitude;
+  orbit.advance(flight.elapsed);
+  expect(orbit.wind).toBe(flight.wind);
+  expect(orbit.activity).toBe(flight.activity);
+  expect(orbit.latitude).not.toBe(flight.latitude);
+  orbit.advance(2000);
+  expect(orbit.latitude).toBe(landing);
+  expect(flight.elapsed).toBe(72341);
+});
+
+test('a repaired front eases locally and the valley shelters the rover without changing the orbital forecast', () => {
+  const model = forecast(SECTOR_PATHS[0].weather, 0, 1);
+  model.advance(0);
+  const local = new WeatherFront(surfaces[0], model);
+  local.step(0, 8000, false, false, 1);
+  const peak = local.storm;
+  local.step(0, 8000, false, true, 1);
+  expect(local.storm).toBe(peak);
+  for (let i = 0; i < 900; i++) local.step(1 / 60, 8000, false, true, 1);
+  expect(local.storm).toBeCloseTo(peak * 0.68, 3);
+  for (let i = 0; i < 900; i++) local.step(1 / 60, 8000, true, true, 1);
+  expect(local.storm).toBeCloseTo(peak * 0.42, 3);
+  local.step(1 / 60, 3650, true, true, 1);
+  expect(local.storm).toBe(0);
+  expect(local.regional).toBeCloseTo(model.activity * 0.42, 3);
+  expect(local.lightning).toBe(0);
+  expect(model.elapsed).toBe(0);
 });
 
 test('reopening the Atlas and starting New Game+ keep progress when storage fills up', () => {

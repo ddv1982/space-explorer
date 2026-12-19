@@ -1,6 +1,7 @@
 import { firmament } from './firmament.ts';
 import { landscape } from './landscape.ts';
 import { shaderSource } from './shaderSource.ts';
+import { trails } from './trails.ts';
 import { surfaces } from './surfaces.ts';
 
 // Generate the same identifiers for both passes from the atlas row order.
@@ -25,7 +26,7 @@ uniform vec4 uWave; // anchor, spatial frequency, amplitude, mean
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
 uniform float uShade;
-uniform vec3 uWater; // wake, swell, water type or ceiling settlement
+uniform vec4 uWater; // wake, swell, material, local response
 uniform vec4 uLamp;
 uniform vec4 uDay;
 uniform vec4 uRock; // bedrock colour and water material flag
@@ -62,11 +63,18 @@ void main(){
     vec3 deep=mix(uRock.rgb*(.18+.34*uDay.z),vec3(.008,.025,.066),night);
     c=mix(dome,deep,near*.31);
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
+    if(uWater.z<0. && uWater.w>0.){
+      // A trail of plankton in the lee of the coasting hull.
+      float wake=exp(-abs(depth-34.-swell*6.)*.11)*smoothstep(-230.,-35.,d)*(1.-smoothstep(-45.,40.,d));
+      c+=vec3(.11,.84,.64)*wake*uWater.w*smoothstep(.43,.64,grain)*.75;
+    }
     if(uWave.y>0.){
       float lip=exp(-depth*.085)*(.5+grain);
       if(uWater.z==0.){
         // Each side of the standing tide reflects a different sun.
         float face=sin((p.x-uWave.x)*uWave.y)*uWave.z;
+        float frost=smoothstep(.48,.65,grain)*smoothstep(20.,62.,tide);
+        c+=vec3(.53,.73,.92)*lip*frost*(.68-.53*smoothstep(0.,.9,uWater.w));
         c+=mix(vec3(.18,.48,.95),vec3(1.,.34,.14),smoothstep(-30.,30.,face))*lip*.006*abs(tide);
       }
       c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(uWater.z==0.))*lip*(.36+.006*abs(tide));
@@ -115,11 +123,22 @@ void main(){
       float line=exp(-.25*depth);
       surface=mix(vec3(.048,.21,.16),vec3(.07,.43,.56),wet)*(.27+.77*grain);
       surface+=vec3(.3,.72,.82)*wet*(line*.39+.38*wake)*(.59+.39*riffle);
+      // The ferry wick breaks into amber flecks in the wet ford. Lead
+      // towards the pier from either curtain and yield to the real lamp.
+      float pier=${((trails.shoal.span[0] + trails.shoal.span[1]) / 2).toFixed(1)}-uLamp.x;
+      float lead=(p.x-uLamp.x)*sign(pier);
+      float path=smoothstep(18.,95.,lead)*(1.-smoothstep(130.,330.,lead));
+      float wick=smoothstep(.42,.82,grain+.25*riffle)*exp(-.10*depth);
+      surface+=vec3(1.,.51,.14)*1.48*path*wick*smoothstep(160.,600.,abs(pier))*(1.-uWater.y);
       fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
     }else if(uWater.z==-1.){
       float ripples=sin(p.x*.095+grain*5.+depth*.18);
       surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
       surface+=vec3(.27,.18,.08)*ripples*edge*uWater.y;
+      float exposed=uWater.y*(1.-smoothstep(12.,50.,tide));
+      float sleepers=smoothstep(.62,.85,cos(p.x*.22))*smoothstep(1.,5.,depth)*(1.-smoothstep(14.,21.,depth));
+      surface=mix(surface,vec3(.21,.105,.044),sleepers*exposed*.75);
+      surface+=vec3(.64,.42,.18)*exposed*exp(-abs(depth-5.)*.9);
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions

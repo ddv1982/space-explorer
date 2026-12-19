@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { checkDestinations } from './scripts/checkDestinations.ts';
 import * as math from './scripts/nativeMath.ts';
 import { destinationModules, destinations } from './src/config/destinations.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
@@ -99,8 +101,11 @@ export default defineConfig({
         if (!id.endsWith('.ts')) return;
         const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
         if (key === 'config/destinations') {
-          const ref = this.emitFile({ type: 'asset', name: 'destinations.json', source: JSON.stringify(destinations) });
-          return `${tableImports.join('')}export const destinations={${Object.keys(destinations).join(',')}},surfaceUrl=import.meta.ROLLUP_FILE_URL_${ref};`;
+          checkDestinations(destinations);
+          const data = JSON.stringify(destinations);
+          const integrity = createHash('sha256').update(data).digest('base64');
+          const ref = this.emitFile({ type: 'asset', name: 'destinations.json', source: data });
+          return `${tableImports.join('')}export const destinations={${Object.keys(destinations).join(',')}},surfaceIntegrity='sha256-${integrity}',surfaceUrl=import.meta.ROLLUP_FILE_URL_${ref};`;
         }
         if (key !== 'config/levels/registry') return dataModules.get(key);
         const ref = this.emitFile({

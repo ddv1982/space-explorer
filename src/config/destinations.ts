@@ -27,3 +27,4 @@ type Tables = (typeof destinationModules)[keyof typeof destinationModules];
 type Combine<T> = (T extends unknown ? (value: T) => void : never) extends (value: infer U) => void ? U : never;
 export const destinations: Combine<Tables> = Object.assign({}, ...Object.values(destinationModules));
 export const surfaceUrl: string = '';
+export const surfaceIntegrity: string = '';

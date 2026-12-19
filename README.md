@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v37.0.0](https://img.shields.io/badge/game-v37.0.0-38bdb7)](package.json)
+[![Space Explorer v38.0.0](https://img.shields.io/badge/game-v38.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -128,7 +128,8 @@ Atlas directions start at the first landing. Once you land, the Journal uses you
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
 - **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for lights in the rock or wildlife returning to the route.
 - **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time. An echo records the secret. Travel into the region to chart its landing. Older saves keep their unlocked landings.
-- **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station. Choose **Review** to read how the world has changed. Continue in the same direction to complete a circuit back at your ship.
+- **Living Skies.** Approach a planet and look for the local weather ahead of each encounter. The forecast continues into orbit and descent. The middle landing takes you into the strongest weather. On Mira Shoal and Bastion Fall, local conditions affect the current and wind.
+- **Weather.** Repair the middle sight to ease the front. Coast or brake at the centre of the middle region’s weather front to restore the station. Choose **Review** to read how the world has changed. Continue in the same direction to complete a circuit back at your ship.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
 - **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
 - **Campaign rewards.** A new campaign can earn up to 3,350 points per world, including 200 spendable credits from the relay and station. Claims pay once per run. Pick a bonus for the next sector before leaving. Older checkpoints retain their original scoring on worlds already started.

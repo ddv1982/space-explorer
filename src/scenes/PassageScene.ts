@@ -37,7 +37,7 @@ export class PassageScene extends Phaser.Scene {
     queuePlanetPortrait(this, crossingDestination(state).planet);
   }
 
-  create() {
+  create({ elapsed: weatherTime }: { elapsed?: number } = {}) {
     const state = getPlayerState(this.registry);
     const { level, runSeed } = state;
     const { crossing } = narrative;
@@ -55,7 +55,7 @@ export class PassageScene extends Phaser.Scene {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
-    const vista = createVista(this, level, route, runSeed, destination.planet, home);
+    const vista = createVista(this, level, route, runSeed, destination.planet, home, weatherTime);
     const fleet = home ? returnFleet(this, state, vista.motion) : undefined;
     if ((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) vista.relight();
     const pilot = createPilot(this);
@@ -180,7 +180,7 @@ export class PassageScene extends Phaser.Scene {
             audioManager.startMusic('ambient');
             if (elapsed > 34) elapsed = 34;
           });
-          this.scene.launch('Surface', { orbit: true, weather: vista.forecast, initial });
+          this.scene.launch('Surface', { orbit: true, elapsed: vista.forecast?.elapsed, initial });
           this.scene.sleep();
         })
         .catch(() => {
