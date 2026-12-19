@@ -28,7 +28,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
   private blocksProjectiles = false;
   private scoreValue = 50;
   private baseTint: number | null = null;
-  private visualFlashToken = 0;
+  private flashMs = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'asteroid-texture');
@@ -42,7 +42,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
   }
 
   spawn(x: number, y: number, speed: number = 80, config: AsteroidSpawnConfig = {}): void {
-    this.visualFlashToken += 1;
+    this.flashMs = 0;
     spawnEntity(this, x, y);
 
     this.maxHp = config.hp ?? ASTEROID_HP;
@@ -64,12 +64,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
     );
     this.setScale(Phaser.Math.FloatBetween(config.scaleRange?.min ?? 0.8, config.scaleRange?.max ?? 1.4));
 
-    if (this.baseTint !== null) {
-      this.setTint(this.baseTint);
-      this.setTintMode(Phaser.TintModes.MULTIPLY);
-    } else {
-      this.clearTint();
-    }
+    this.restoreTint();
   }
 
   getCollisionDamage(): number {
@@ -86,17 +81,10 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    const flashToken = ++this.visualFlashToken;
-    this.setTint(0xffaa66);
-    this.setTintMode(Phaser.TintModes.FILL);
-    this.scene.time.delayedCall(80, this.restoreTintAfterCollisionFlash, [flashToken], this);
+    this.flash(0xffaa66, Phaser.TintModes.FILL);
   }
 
-  private restoreTintAfterCollisionFlash(flashToken: number): void {
-    if (!this.active || flashToken !== this.visualFlashToken) {
-      return;
-    }
-
+  private restoreTint(): void {
     if (this.baseTint !== null) {
       this.setTint(this.baseTint);
       this.setTintMode(Phaser.TintModes.MULTIPLY);
@@ -111,17 +99,15 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.hp -= amount;
-    this.flashHit();
-    if (this.hp <= 0) {
-      this.die();
-    }
+    if (this.hp <= 0) return this.die();
+    // Keep the rock texture visible under volleys, reserving solid orange for collisions.
+    this.flash(0xffffff, this.blocksProjectiles ? Phaser.TintModes.MULTIPLY : Phaser.TintModes.FILL);
   }
 
-  private flashHit(): void {
-    const flashToken = ++this.visualFlashToken;
-    this.setTint(0xffffff);
-    this.setTintMode(Phaser.TintModes.FILL);
-    this.scene.time.delayedCall(80, this.restoreTintAfterCollisionFlash, [flashToken], this);
+  private flash(colour: number, mode: number): void {
+    this.flashMs = 80;
+    this.setTint(colour);
+    this.setTintMode(mode);
   }
 
   die(): void {
@@ -146,6 +132,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
+    if (this.flashMs > 0 && (this.flashMs -= delta) <= 0) this.restoreTint();
     this.angle += this.rotSpeed * (delta / (1000 / 60));
     if (this.y > this.scene.cameras.main.height + 80) {
       this.deactivate();
@@ -153,7 +140,7 @@ export class Asteroid extends Phaser.Physics.Arcade.Sprite {
   }
 
   private deactivate(): void {
-    this.visualFlashToken += 1;
+    this.flashMs = 0;
     despawnEntity(this);
     this.setScale(1);
     this.setDepth(2);

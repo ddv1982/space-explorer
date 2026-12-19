@@ -69,13 +69,16 @@ export function receiver() {
     node.hidden = false;
   }
   function speak(line: Line, startWindowMs?: number) {
-    const [id, message] = story.script[line];
     audioManager.speech.play(line, startWindowMs);
+    const [id, message] = story.script[line];
+    display(id, message, line);
+  }
+  function display(id: Voice, message: string, line?: Line) {
     const speaker = story.voices[id];
     channel.textContent =
       line === 'firstEcho'
         ? 'Kestrel · original computer'
-        : id === 'elara' && live(line)
+        : id === 'elara' && line && live(line)
           ? 'Kestrel · open channel'
           : speaker.channel;
     name.textContent = line === 'firstEcho' ? 'ECHO  /  Kestrel' : speaker.name;
@@ -88,7 +91,7 @@ export function receiver() {
     } else if (node.hidden) show();
     text.textContent = message;
   }
-  return { node, speak, show };
+  return { node, speak, show, tip: (message: string) => display('echo', message) };
 }
 
 // The lane keeps its dimensions while the receiver is hidden. Measure only

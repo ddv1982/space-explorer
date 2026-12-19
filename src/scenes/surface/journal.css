@@ -101,31 +101,24 @@ dialog.folio {
   display: none;
 }
 .folio__list {
+  gap: 6px;
   display: flex;
   flex-direction: column;
 }
-.folio__list button {
+.folio__list button,
+.folio__moment {
+  justify-content: flex-start;
   text-align: left;
-  min-height: var(--control-size);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  color: var(--t-secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: 0.025em;
   font: 600 16px/1.2 var(--f-label);
-  display: flex;
-  align-items: center;
   gap: 9px;
-  padding: 8px;
+  padding: 8px 12px;
 }
 .folio__list button span {
   color: var(--t-success);
-}
-.folio__list button:hover {
-  background: var(--key-hover);
-}
-.folio__list button[aria-pressed='true'] {
-  color: var(--selected-edge);
-  background: var(--selected-fill);
 }
 .folio__detail {
   background: radial-gradient(ellipse at 18% 50%, #28668542, transparent 58%);
@@ -200,12 +193,13 @@ dialog.folio {
   }
   .folio__tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
   }
 
   .folio__tabs .ui-tab {
-    font-size: 13px;
+    font-size: 12px;
+    padding-inline: 2px;
     border-top: 1px solid var(--rule);
   }
   .folio__body,
@@ -217,7 +211,7 @@ dialog.folio {
   }
   .folio__list {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .folio__list button {
     font-size: 15px;
@@ -292,6 +286,7 @@ dialog.folio {
     display: flex;
   }
   .folio__tabs .ui-tab {
+    flex: 1 1 min-content;
     font-size: 12px;
   }
   .folio__list {
@@ -370,18 +365,10 @@ dialog.folio {
 .folio__story .ui-btn {
   display: flex;
   margin-bottom: 6px;
-  color: var(--t-signal);
 }
 @media (max-width: 720px) {
   .folio__memories {
     grid-template-columns: 1fr;
-  }
-  .folio__tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .folio__tabs .ui-tab {
-    font-size: 12px;
-    overflow-wrap: anywhere;
   }
   .folio__story {
     grid-row: 1;
@@ -398,19 +385,7 @@ dialog.folio {
 }
 
 .folio__moment {
-  display: flex;
-  align-items: center;
-  text-align: left;
   width: 100%;
-  padding: 7px 4px;
-  gap: 12px;
-  font: 600 16px/1.2 var(--f-label);
-  color: var(--t-primary);
-  background: none;
-  cursor: pointer;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  min-height: var(--control-size);
 }
 .folio__moment small {
   display: block;
@@ -425,9 +400,7 @@ dialog.folio {
   color: var(--t-success);
   font-size: 20px;
 }
-.folio__moment:is(:hover, :focus-visible) {
-  background: var(--key-hover);
-}
+
 .folio__album p,
 .folio__album a {
   grid-column: span 2;

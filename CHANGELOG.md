@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [31.1.0] - 2026-12-19
+
+### Clear Passage
+
+- The Planetary Atlas and Journal now use the same cut-corner controls as the landing screen. A cyan marker shows keyboard focus, and the selected planet stays teal.
+- On the landing screen, start on Fly when there’s one site or on your selected region when there are several. Move between Fly and Back with A/D or the arrows. Back returns focus to Land in the refit bay.
+- Move beyond the upgrade grid with the keyboard. Tab stays within menu dialogs and Escape closes the Journal. If a surface download fails, use the keyboard to retry or return.
+- In Eclipse Narrows, the warm rock walls stop enemy fire. Shelter behind them or shoot through. Watch for ECHO’s tips on cover, radar shadows and the Ark’s hangar.
+- The Umbral Ark leaves a longer opening before each second-phase gunship launch. Its hull, attack patterns and moving gaps are unchanged.
+- Across the campaign, rock walls that stop shots have a warmer tint and keep their texture under fire. Closely spaced blasts share a sound cue.
+
 ## [31.0.0] - 2026-12-18
 
 ### Spectra

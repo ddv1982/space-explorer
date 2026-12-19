@@ -35,16 +35,31 @@ describe('pooled visual callback guards', () => {
     expect(clear).toHaveBeenCalledTimes(1);
   });
   test('an old collision flash cannot replace a reused asteroid’s tint', () => {
-    const { scene, finishFlash } = flashScene();
+    const { scene } = arcadeScene();
     const rock = new Asteroid(scene, 0, 0);
-    rock.spawn(0, 0, 80, { destroyOnPlayerImpact: false, tint: 0x446688 });
+    rock.spawn(0, 0, 80, { destroyOnPlayerImpact: false, blocksEnemyProjectiles: true, tint: 0x446688 });
     rock.onPlayerCollision();
     expect(rock.setTint).toHaveBeenLastCalledWith(0xffaa66);
     rock.clear();
     rock.spawn(20, 40, 80, { tint: 0x99ccff });
-    finishFlash();
+    expect(rock.blocksEnemyProjectiles()).toBe(false);
+    rock.preUpdate(100, 100);
     expect(rock.setTint).toHaveBeenLastCalledWith(0x99ccff);
     expect(rock.clearTint).toHaveBeenCalledTimes(1);
+    rock.takeDamage(1);
+    expect(rock.setTint).toHaveBeenLastCalledWith(0xffffff);
+    rock.preUpdate(200, 100);
+    expect(rock.setTint).toHaveBeenLastCalledWith(0x99ccff);
+  });
+  test('a fresh cover rock survives five damage and breaks without a score or pickup event', () => {
+    const { scene, emit } = arcadeScene();
+    const rock = new Asteroid(scene, 0, 0);
+    rock.spawn(0, 0, 120, { blocksEnemyProjectiles: true, hp: 6, scoreValue: 0 });
+    rock.takeDamage(5);
+    expect(rock.active).toBe(true);
+    rock.takeDamage(1);
+    expect(rock.active).toBe(false);
+    expect(emit).not.toHaveBeenCalled();
   });
   test('a flash from a previous life cannot clear the new shield flash', () => {
     const { scene, finishFlash } = flashScene();

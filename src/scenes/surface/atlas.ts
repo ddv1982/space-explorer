@@ -42,7 +42,7 @@ function records(snapshot: Atlas, local: HTMLElement) {
   return h(
     'details',
     { className: 'atlas__cargo' },
-    h('summary', {}, 'Expedition records'),
+    h('summary', { className: 'ui-btn' }, 'Expedition records'),
     local,
     h(
       'p',
@@ -186,7 +186,7 @@ export function planetaryAtlas(
       'button',
       {
         type: 'button',
-        className: 'atlas__world',
+        className: 'ui-btn atlas__world',
         onclick: () => select(i),
         title: name,
         'aria-label': name + (open & (1 << i) ? '' : ' locked'),
@@ -211,7 +211,7 @@ export function planetaryAtlas(
     h('header', {}, h('h1', {}, 'Planetary Atlas'), key('Menu', exit)),
     strip,
     detail,
-    films.childElementCount > 0 && h('details', {}, h('summary', {}, 'Expedition films'), films),
+    films.childElementCount > 0 && h('details', {}, h('summary', { className: 'ui-btn' }, 'Expedition films'), films),
     log
   );
   layer.append(panel);

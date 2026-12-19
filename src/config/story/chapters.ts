@@ -295,6 +295,8 @@ type Feature = 'drifter' | 'contact' | 'city' | 'veil' | 'rescue' | 'cradle';
 interface Chapter {
   call: Line;
   reprise: Line;
+  /** Caption-only flight computer cues, in seconds of sector travel. */
+  tips?: readonly [from: number, until: number, message: string][];
   film?: { title: string; feature: Feature; seconds: number; lines: readonly Line[] };
 }
 export const chapters: readonly Chapter[] = [
@@ -347,6 +349,11 @@ export const chapters: readonly Chapter[] = [
   {
     call: 'sector8',
     reprise: 'reprise8',
+    tips: [
+      [18, 24, 'The rock walls block enemy fire. Shoot a path through.'],
+      [47, 53, 'Fly into the station’s shadow to break radar lock.'],
+      [89, 94, 'Hit the Ark’s right hangar to stop its launches.'],
+    ],
   },
   {
     call: 'sector9',

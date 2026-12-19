@@ -128,7 +128,6 @@ function choose<T extends string>(
   );
   const modal = h('div', { className: 'ui-modal' }, sheet);
   navigate(modal);
-  // Tab stays inside this modal even at either end of the list.
   modal.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && (current || cancel)) {
       // Handled here: the bay behind must not also read Escape as "carry on".
@@ -136,16 +135,7 @@ function choose<T extends string>(
       event.stopPropagation();
       if (cancel) cancel();
       else if (current) onPick(current);
-      return;
     }
-    if (event.code !== 'Tab') return;
-    event.preventDefault();
-    event.stopPropagation();
-    const focused = options.indexOf(document.activeElement as HTMLButtonElement);
-    const next = options[(focused + (event.shiftKey ? -1 : 1) + options.length) % options.length];
-    next.focus({ preventScroll: true });
-    // On a short screen the list scrolls: bring the focused option, ring and all, into view.
-    next.scrollIntoView({ block: 'nearest' });
   });
 
   // The dialog lives in its own layer above the refit bay; the scene makes the bay inert meanwhile.

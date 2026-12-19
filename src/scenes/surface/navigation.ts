@@ -1,5 +1,4 @@
 import { choice, direction, navigate } from '@/ui/navigation';
-import { audioManager } from '@/systems/AudioManager';
 import { hints } from '@/config/fieldGuide';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { approachSeconds } from '@/systems/exploration/landing';
@@ -176,6 +175,7 @@ export function navigation(
   map.onpointerleave = () => show(chosen);
   map.onclick = (e) => {
     if (e.target === map) select(nearest(e));
+    entry().focus({ preventScroll: true });
   };
   const panel = h(
     'section',
@@ -200,7 +200,10 @@ export function navigation(
     panel
   );
   layer.append(root);
-  navigate(panel, options);
+  const move = navigate(panel, options);
+  // With no alternative site, put Fly and Back one horizontal move apart.
+  const entry = () => (rows.length === 1 ? button : markers[rows.indexOf(chosen)].item);
+  entry().focus({ preventScroll: true });
   const press = (e: KeyboardEvent) => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (progress) {
@@ -210,14 +213,13 @@ export function navigation(
     }
     if (e.code === 'Escape') exit();
     const code = direction(e);
-    if (code && !panel.contains(document.activeElement)) {
-      e.preventDefault();
-      const step = code === 'ArrowUp' || code === 'ArrowLeft' ? -1 : 1;
-      const next = rows.indexOf(chosen) + step;
-      if (!markers[next]) return;
-      select(rows[next]);
-      if (e.target instanceof HTMLButtonElement) markers[next].item.focus();
-      audioManager.playUi('uiMove');
+    if (code) {
+      // Reclaim focus after a background click without losing the first move.
+      const outside = !panel.contains(document.activeElement);
+      if (outside) entry().focus();
+      if (options.contains(document.activeElement) && (code === 'ArrowLeft' || code === 'ArrowRight')) {
+        move(e, code === 'ArrowLeft' ? 'ArrowUp' : 'ArrowDown');
+      } else if (outside) move(e);
     }
     if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) fly();
   };

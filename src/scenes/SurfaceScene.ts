@@ -12,7 +12,7 @@ import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
 import { plateUrl, plates } from './surface/plates';
-import { key } from './surface/key';
+import { fieldPanel, key } from './surface/key';
 import { pausedCanvas } from './shared/pausedCanvas';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
@@ -235,22 +235,16 @@ export class SurfaceScene extends Phaser.Scene {
         this.scene.stop();
       } else if (entry.bay) this.scene.start('PlanetIntermission');
       else if (this.level) this.scene.restart({ focus: this.level });
-      else this.scene.start('Menu');
+      else this.scene.start('Menu', { focus: 'atlas' });
     };
     const unavailable = () => {
-      layer.replaceChildren(
-        h(
-          'div',
-          { className: 'ui-modal' },
-          h(
-            'div',
-            { className: 'field__panel' },
-            'Surface unavailable',
-            key('Try again', () => this.scene.restart(entry)),
-            key('Return', exit)
-          )
-        )
-      );
+      const retry = key('Try again', () => this.scene.restart(entry), 'ui-btn--primary');
+      const panel = fieldPanel('Surface unavailable', [retry, key('Return', exit)]);
+      layer.replaceChildren(h('div', { className: 'ui-modal' }, panel));
+      panel.onkeydown = (event) => {
+        if (event.code === 'Escape' && !event.repeat) exit();
+      };
+      retry.focus();
     };
     if (surfaceUrl && !surfaces.length) {
       const data = this.cache.json.get('destinations');

@@ -186,6 +186,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
             'button',
             {
               type: 'button',
+              className: 'ui-btn',
               onclick: () => select(n),
               'aria-label': title(world, n) + (done ? ', discovered' : ', missing'),
             },
@@ -289,7 +290,7 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
       ...places.map((s, k) =>
         h(
           'button',
-          { type: 'button', onclick: () => showSight(k), 'aria-pressed': String(i === k) },
+          { type: 'button', className: 'ui-btn', onclick: () => showSight(k), 'aria-pressed': String(i === k) },
           h('span', {}, album & (1 << k) ? '✓' : '·'),
           s[2]
         )
@@ -332,7 +333,11 @@ export function openJournal(layer: HTMLElement, { level, atlas, visit, close, re
   };
   menuNavigation(dialog, tabs);
   dialog.onkeydown = (e) => {
-    if (e.code === 'KeyJ' && !e.repeat) dismiss();
+    if (e.code !== 'KeyJ' && e.code !== 'Escape') return;
+    // The flight keyboard can cancel native Escape. Keep the Atlas underneath open.
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) dismiss();
   };
   layer.append(dialog);
   if (recording) {

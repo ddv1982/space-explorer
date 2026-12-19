@@ -1,5 +1,5 @@
 import { wave } from '../wave.ts';
-import type { BossMovementConfig, BossShotPattern, LevelConfig } from '../types';
+import type { BossMovementConfig, BossShotPattern, LevelConfig, ScriptedHazardConfig } from '../types';
 import { createScore } from '../music/score.ts';
 
 /** Two fans from the hangar decks, each turned in so they cross below the hull. */
@@ -15,6 +15,11 @@ const ARK_PATROL: BossMovementConfig = {
   edgePadding: 90,
   bob: { amplitude: 10, periodMs: 2417 },
 };
+
+// The strongest standard shot deals five damage. A fresh rock survives it.
+function corridor(corridorWidth: number, cadenceMs = 3000, intensity = 0.5): ScriptedHazardConfig {
+  return { type: 'rock-corridor', cadenceMs, corridorWidth, intensity, blocksEnemyProjectiles: true, coverHp: 6 };
+}
 
 export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
   name: 'Eclipse Narrows',
@@ -65,7 +70,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
         style: 'carrier',
         movement: { ...ARK_PATROL, speed: 75 },
         attacks: [
-          { cooldownMs: 1100, volley: [{ kind: 'summon', escorts: ['gunship'] }, ...ARK_BROADSIDE] },
+          { cooldownMs: 1700, volley: [{ kind: 'summon', escorts: ['gunship'] }, ...ARK_BROADSIDE] },
           { cooldownMs: 900, volley: [ARK_FLAK] },
           { cooldownMs: 900, volley: [{ kind: 'spiral', shots: 5, degreesPerSecond: 192, speed: 1.04, originY: 30 }] },
         ],
@@ -131,7 +136,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
         wave(21000, 'dodger', 'pincer', 2, 3),
       ],
       hazardEvents: [
-        { type: 'rock-corridor', cadenceMs: 3000, corridorWidth: 196, laneCount: 2, damage: 1, intensity: 0.5 },
+        corridor(196),
         {
           type: 'ring-crossfire',
           cadenceMs: 2300,
@@ -154,7 +159,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
         wave(19000, 'dodger', 'braid', 4, 3),
       ],
       hazardEvents: [
-        { type: 'rock-corridor', cadenceMs: 3000, corridorWidth: 188, laneCount: 2, damage: 1, intensity: 0.5 },
+        corridor(188),
         { type: 'ring-crossfire', cadenceMs: 2400, intensity: 0.55 },
         { type: 'debris-surge', cadenceMs: 3600, intensity: 0.4 },
       ],
@@ -185,10 +190,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       spawnRateMultiplier: 2.06,
-      hazardEvents: [
-        { type: 'rock-corridor', cadenceMs: 2700, corridorWidth: 182, laneCount: 2, damage: 1, intensity: 0.6 },
-        { type: 'ring-crossfire', cadenceMs: 2200, intensity: 0.6 },
-      ],
+      hazardEvents: [corridor(182, 2700, 0.6), { type: 'ring-crossfire', cadenceMs: 2200, intensity: 0.6 }],
       musicIntensity: 0.94,
       tensionArc: 'buildRelease',
       tension: 0.88,

@@ -133,8 +133,7 @@
   .ui-btn:not(.ui-btn--primary):focus-visible {
     --key-marker: var(--focus-bar);
   }
-  .ui-layer button:not(.ui-btn, .ui-tab, .atlas__world):focus-visible,
-  .ui-layer summary:focus-visible {
+  .ui-layer :is(button, summary):not(.ui-btn, .ui-tab):focus-visible {
     box-shadow: inset 3px 0 var(--focus-ink);
   }
   .ui-layer button.ui-tab:focus-visible {
@@ -181,7 +180,7 @@
   }
 }
 
-.ui-layer :is(.ui-btn, .ui-tab, .atlas__world):enabled:is(:active, [data-pressed]) {
+.ui-layer :is(.ui-btn, .ui-tab):not(:disabled):is(:active, [data-pressed]) {
   filter: brightness(1.24);
 }
 

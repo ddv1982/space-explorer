@@ -521,7 +521,15 @@ test('landing uses the campaign hull and returns to the same refit before advanc
   const land = page.getByRole('button', { name: 'Land on Vesper Nine' });
   await land.click();
   await waitForScene(page, 'Surface');
-  await page.getByRole('button', { name: /Fly to / }).click();
+  const fly = page.getByRole('button', { name: /Fly to / });
+  await expect(fly).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(land).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(fly).toBeFocused();
+  await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Skip landing' }).waitFor();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
@@ -529,6 +537,14 @@ test('landing uses the campaign hull and returns to the same refit before advanc
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Recall', exact: true })).toBeVisible();
   expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-spectre')).toBe(true);
+  // A campaign landing inherits Phaser's Escape capture from combat.
+  await page.keyboard.press('j');
+  const journal = page.getByRole('dialog', { name: 'Explorer’s Journal' });
+  await expect(journal).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(journal.getByRole('button', { name: /Wildlife.*View clue/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(journal).toBeHidden();
   await page.getByRole('button', { name: 'Recall', exact: true }).click();
   await page.getByRole('button', { name: 'Skip departure' }).click();
   await expect(land).toBeVisible();

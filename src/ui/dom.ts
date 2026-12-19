@@ -58,7 +58,11 @@ export function mountUiLayer(): HTMLDivElement {
   const native = new Set<string>();
   layer.addEventListener('keydown', (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLElement) || !NATIVE_KEYS.has(event.code) || !target.matches('button,input,summary'))
+    if (
+      !(target instanceof HTMLElement) ||
+      !NATIVE_KEYS.has(event.code) ||
+      !target.matches('button,input,summary,a[href]')
+    )
       return;
     if (event.code.startsWith('Arrow') && target !== document.activeElement) return;
     event.stopPropagation();

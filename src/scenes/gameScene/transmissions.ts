@@ -19,10 +19,11 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   let age = 0,
     gap = 0,
     index = 0,
+    tipIndex = 0,
     next = levelManager.currentLevel === 1 ? 4 : 6;
   type Call = { line: Line; latestStart: number; urgent: boolean };
   let pending: Call | undefined;
-  let active: Call | undefined;
+  let active: Line | 'tip' | undefined;
   let remaining = 0;
   let voiceUntil = 0;
   let clearBackdrop = false;
@@ -36,16 +37,23 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     void audioManager.speech.preload(line);
     preloadPortrait(story.script[line][0]);
   }
-  function start(call: Call) {
-    active = call;
+  function start(call: Call | string) {
+    clearBackdrop = false;
+    const view = receiver();
+    view.node.toggleAttribute('data-clear', false);
+    if (typeof call === 'string') {
+      active = 'tip';
+      remaining = 5000;
+      voiceUntil = age;
+      view.tip(call);
+      return;
+    }
+    active = call.line;
     pending = undefined;
     used.add(call.line);
     // The extra reading time must not delay the opening wave or tactical calls.
     voiceUntil = age + Math.max(2150, story.recordings[call.line][1]);
     remaining = captionMs(call.line);
-    clearBackdrop = false;
-    const view = receiver();
-    view.node.toggleAttribute('data-clear', false);
     view.speak(call.line, call.latestStart - age);
   }
   function finish() {
@@ -71,7 +79,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   }
   function cancel(line: Line) {
     if (pending?.line === line) pending = undefined;
-    if (active?.line === line) audioManager.speech.cancelPending();
+    if (active === line) audioManager.speech.cancelPending();
   }
   function update(dt: number, blocked: boolean, combat: boolean) {
     age += dt;
@@ -108,6 +116,15 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
     if (blocked || (!pending?.urgent && (combat || gap > 0))) return;
     const now = levelManager.travelSeconds;
     if (!pending) {
+      // Never queue a lesson behind dialogue once its encounter has passed.
+      const tip = chapter.tips?.[tipIndex];
+      if (tip && now >= tip[0]) {
+        if (now > tip[1]) tipIndex++;
+        else if (!unsafe(false)) {
+          tipIndex++;
+          return start(tip[2]);
+        }
+      }
       if (index >= 2 || now < next) return;
       const line = index === 0 ? intro : reply(getPlayerState(scene.registry));
       if (!line) {
@@ -124,7 +141,7 @@ export function transmissions({ scene, voyage, campaign, levelManager, enemyPool
   return {
     update,
     get introducing() {
-      return active?.line === intro && (age < voiceUntil + 850 || audioManager.speech.speaking);
+      return active === intro && (age < voiceUntil + 850 || audioManager.speech.speaking);
     },
     post,
     cancel,

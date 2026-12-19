@@ -197,10 +197,14 @@ test('native intermission buttons purchase only their named upgrade and continue
     creditsSpent: 800,
     upgrades: { hp: 0, damage: 1, fireRate: 0 },
   });
-  await page.getByRole('button', { name: 'Buy HULL ARMOR', exact: true }).focus();
+  const armor = page.getByRole('button', { name: 'Buy HULL ARMOR', exact: true });
+  await armor.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('button:focus')).toHaveAccessibleName(/Flight log|Tune drive/i);
+  await armor.focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Continue to Tideglass Shallows', exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Buy HULL ARMOR', exact: true }).focus();
+  await armor.focus();
   await page.keyboard.press('Space');
   await flushKeyboardQueue(page);
   expect(await readPersistedRun(page)).toMatchObject({
@@ -295,10 +299,22 @@ test('keyboard flight from the deck to a charted landing and back @desktop-only'
   await expect(button('Land on Lumen Gate')).toBeFocused();
   await press('Enter');
   await expect(button(/Fly to Waterfall coast/i)).toBeVisible();
-  await press('Tab');
+  await expect(button(/Waterfall coast.*Calm approach/i)).toBeFocused();
   await press('ArrowDown');
   await expect(button(/Tidal fjords.*Aurora rain/i)).toBeFocused();
-  await expect(button(/Fly to Tidal fjords/i)).toBeVisible();
+  await press('s');
+  await press('ArrowDown');
+  await expect(button(/Fly to Crystal beach/i)).toBeFocused();
+  await press('d');
+  await expect(button('Back')).toBeFocused();
+  await press('ArrowUp');
+  await expect(button(/Crystal beach.*Remote outpost/i)).toBeFocused();
+  await press('w');
+  await press('Tab');
+  await expect(button(/Fly to Tidal fjords/i)).toBeFocused();
+  await button('Select Waterfall coast').click();
+  await press('d');
+  await expect(button(/Tidal fjords.*Aurora rain/i)).toBeFocused();
   await press('Escape');
   await expect(button('Lumen Gate')).toBeFocused();
   await press('Escape');
