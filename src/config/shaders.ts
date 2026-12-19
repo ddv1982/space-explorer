@@ -137,7 +137,7 @@ void main(){
      float fold=abs(q.y-.29+.19*q.x*q.x+.062*curl.g+.038*sin(12.*q.x));
      float shape=1.-smoothstep(.0,.038,fold);
      float front=1.-smoothstep(.0,.26,abs(q.x+.86-1.08*(1.-uCue.w)));
-     float swell=.26+.36*uWorld.w+.27*uCell.x+1.6*front*uCue.w;
+     float swell=.36+.27*uCell.x+1.6*front*uCue.w;
      layer.rgb+=uTint.rgb*swell*(shape+.26*exp(-fold*10.))*(.21*edge+alpha)*(1.-smoothstep(-.24,.15,q.x));
    }
  }

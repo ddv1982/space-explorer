@@ -1,4 +1,6 @@
 import { beyondFalls, gravityAt, valleyPosition } from '@/systems/exploration/forces';
+import { canyon, channel } from '@/systems/exploration/geography/embers';
+import { crystalRise } from '@/systems/exploration/geography/choir';
 import { landscapeLoop } from '@/systems/audio/landscape';
 import { vehicleSound } from './vehicleSound';
 import { weatherSound } from './weatherSound';
@@ -45,7 +47,7 @@ export function soundscape(
   out.connect(bus);
   const delay = ctx.createDelay(0.4);
   const echo = ctx.createGain();
-  delay.delayTime.value = 0.21;
+  delay.delayTime.value = volcano ? 0.052 : 0.21;
   echo.gain.value = 0;
   delay.connect(echo).connect(out);
   function voice(hz: number, wave?: OscillatorType, rate = 1) {
@@ -78,6 +80,7 @@ export function soundscape(
   }
   const wind = voice(400, undefined, 0.66),
     local = voice(800);
+  const roar = volcano && voice(130, undefined, 0.42);
   const crossing = voice(580, 'sine');
   const bird = voice(2800, 'sine');
   let next = 0,
@@ -95,6 +98,7 @@ export function soundscape(
       bell = beat?.length ?? 0;
       wind(0.018, 420);
       local(0, 400);
+      if (roar) roar(0, 130);
       place.mix(0.053, 1200, 1);
     },
     update(light: Light) {
@@ -106,9 +110,12 @@ export function soundscape(
       const { response, balance, compression } = wonder;
       const edge = falls && inWonder ? beyondFalls(rover.x) : -710;
       const rush = Math.max(0, 1 - Math.abs(edge) / 410);
+      const wall = volcano ? canyon(rover.x) : 0;
       const enclosed =
         rover.inverted ||
-        (inWonder &&
+        wall > 0.8 ||
+        (!volcano &&
+          inWonder &&
           (falls
             ? edge > 0
             : beacon
@@ -143,7 +150,10 @@ export function soundscape(
       const duration = dawn ? 0.72 + 0.34 * ports : sail || event === 'leviathan' ? 1.44 : 0;
       const phase = duration && reply / duration;
       const swell = phase > 0 && phase < 1 ? Math.sin(phase * Math.PI) : 0;
-      if (swell && !kind && !messages.onAir && !journey.riding)
+      if (choir && inWonder && !messages.onAir && !journey.riding) {
+        const height = Math.max(crystalRise(journey, 0), crystalRise(journey, 1), crystalRise(journey, 2));
+        crossing(height * 0.00005, 165 + height);
+      } else if (swell && !kind && !messages.onAir && !journey.riding)
         crossing(0.009 * swell, 220 * 2 ** (chord[sail ? 1 : 0] / 12), phase * 1.6 - 0.8);
       else
         crossing(
@@ -158,7 +168,7 @@ export function soundscape(
       else if (event === 'gravity') lee = Math.min(1, Math.max(rover.turn, 0.5 - gravityAt(rover.x)));
       else if (event === 'migration') lee = response * (1 - journey.fall);
       else if (works || skim) lee = Math.max(response, compression, swell);
-      const airScale = 1 - 0.68 * journey.inside * lee;
+      const airScale = 1 - 0.68 * journey.inside * lee - 0.76 * wall;
       motor.update(airScale);
       const eye = Math.max(0, 1 - Math.abs(light.eyeX - 0.5) * 5) * light.cyclone;
       const storm = light.storm * (1 - 0.69 * eye) * airScale;
@@ -166,12 +176,21 @@ export function soundscape(
       const pan = light.cyclone ? Math.sin(light.turn * 2.4) * 0.68 : Math.sin(now * 0.25) * 0.37;
       if (!enclosed) weather.update(light, storm);
       const air = (0.32 + 0.09 * gust) * airScale + 0.69 * storm;
-      echo.gain.setTargetAtTime(enclosed ? 0.43 : 0.026, now, 0.17);
+      echo.gain.setTargetAtTime(volcano ? 0.026 + 0.56 * wall : enclosed ? 0.43 : 0.026, now, 0.17);
+      // Air and lava part in stereo as the same 205-unit pass opens on
+      // either approach. Keep the glass hiss separate so braking cools it.
+      const valley = volcano ? journey.inside * (1 - wall) : 0;
+      const heat = volcano ? channel(rover.x) : 0;
+      if (roar) roar(valley * (0.117 + 0.037 * heat), 126 + 42 * heat, -0.57 * valley);
       const hush = enclosed && (falls || beacon || garden);
       wind(
-        enclosed ? (hush ? 0.009 : 0.019) : 0.069 * air + (rover.airborne ? 0.021 * speed : 0),
-        hush ? 230 : 235 + 1250 * air + 310 * speed,
-        pan
+        enclosed && !volcano
+          ? hush
+            ? 0.009
+            : 0.019
+          : 0.069 * air + (rover.airborne ? 0.021 * speed : 0) + 0.015 * valley,
+        hush ? 230 : 235 + 1250 * air + 310 * speed + 860 * heat,
+        pan + 0.55 * valley
       );
       const surge = volcano ? light.surge : sea ? light.swell : 0;
       // The coast opens out, the weather corridor exposes higher frequencies
@@ -184,7 +203,7 @@ export function soundscape(
       local(
         0.043 * light.breach +
           0.135 * rush +
-          (enclosed
+          (enclosed || (volcano && inWonder)
             ? volcano
               ? 0.065 * speed * (1 - response)
               : choir

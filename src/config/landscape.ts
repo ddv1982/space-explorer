@@ -1,5 +1,11 @@
 import { trails } from './trails.ts';
+import { aureliaSky } from './aurelia.ts';
+import { embersSky } from './embers.ts';
+import { shoalsSky } from './shoals.ts';
+import { geology } from './geology.ts';
 import { shaderSource } from './shaderSource.ts';
+
+const centre = ([a, b]: readonly number[]) => ((a + b) / 2).toFixed(1);
 
 export const landscape = shaderSource(`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -19,7 +25,8 @@ uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
 uniform vec4 uView;
 
-uniform sampler2D uGrotto;
+uniform sampler2D uInterior;
+uniform float uCanyon;
 uniform sampler2D uAir;
 uniform sampler2D uDome;
 vec3 air(vec2 p){
@@ -48,47 +55,14 @@ void main(){
     float grain=air(at*.73).r;
     vec3 c=sky;
     if(world==WORLD_GARDEN){
-      // A curtain of falling spray parts around the newly opened harbour.
-      float x=(uv.x-.5)*uLight.w;
-      // Travel chooses which falls can open. Lift from a thermal alone
-      // does not change uResponse, which follows pilot altitude.
-      float rise=smoothstep(.32,.68,uResponse);
-      float dive=step(1.,awake)*(1.-smoothstep(.05,.29,uResponse));
-      // Restrict both the clearing and sunlight to the garden terrace.
-      float terrace=length((p-vec2(.476,.626))*vec2(5.8,9.7));
-      float orchard=max(0.,awake-1.)*rise*(1.-smoothstep(.42,1.,terrace));
-      float gap=.13+.21*(1.-uResponse)+.32*dive+.21*orchard;
-      // The spray anticipates the same rising columns as LocalForces.
-      float shaft=sin((uTrail.w-${((trails.garden.span[0] + trails.garden.span[1]) / 2).toFixed(1)})/245.);
-      c+=vec3(.09,.19,.24)*shaft*shaft*grain*exp(-abs(x)*5.);
-      float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
-      float bank=smoothstep(.21,.81,uv.y+grain*.32-.21*rise);
-      vec3 cloud=mix(vec3(.12,.25,.41),vec3(.8,.92,1.),day);
-      c=mix(c,cloud,(.08+.48*rise)*(.26+.74*grain)*bank*(1.-orchard)*(1.-dive));
-      float spray=air(vec2(at.x*3.7,uv.y*.21-t*.087)).r;
-      float rising=shaft*shaft*exp(-abs(x)*7.);
-      spray=mix(spray,air(vec2(at.x*3.7,uv.y*.21+t*.12)).r,rising);
-      float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
-      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.11+.53*foam)*(.35+.65*day)*(1.-dive));
-      // Reveal the old arches in the dive, then pick out the foliage
-      // with slanting sunlight at the far fall. Keep midnight moonlit.
-      float vault=exp(-9.*abs(p.y-.61));
-      c+=vec3(.08,.19,.28)*vault*dive*(1.-c);
-      float fruit=smoothstep(.04,.34,sky.r-sky.b);
-      float ray=air(vec2(p.x*3.1-p.y*.68,.17-t*.009)).g;
-      c+=mix(vec3(.23,.44,.74),vec3(1.,.72,.29),day)*orchard*fruit*(.5+.45*ray*ray)*(1.-c);
-      float root=.96-.08*grain-.07*sin(at.x*14.);
-      float vine=pow(.5+.5*cos(at.x*90.+grain*9.+sin(uv.y*17.)),16.);
-      float canopy=smoothstep(root-.03,root+.04,uv.y+vine*.16);
-      c=mix(c,c*vec3(.34,.72,.44)+grain*vec3(.14,.28,.13),canopy*(1.-uResponse)*.71);
+      ${aureliaSky}
     }
-    if(uCave>.5 && world!=WORLD_SHOAL){
+    if(uCave>.5 && world!=WORLD_SHOAL && world!=WORLD_EMBERS){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
-      vec3 mineral=world==WORLD_EMBERS?vec3(1.,.28,.04):vec3(.25,.87,1.);
+      vec3 mineral=vec3(.25,.87,1.);
       c*=.74+.19*awake;
       c=mix(c,vec3(.025,.046,.09)+mineral*grain*.18,smoothstep(lip-.025,lip,uv.y));
       c+=mineral*(grain+.18)*.72*exp(-25.*abs(uv.y-lip));
-      if(world==WORLD_EMBERS)c+=mineral*(1.-awake*.83)*uWeather.z*pow(1.-uv.y,2.)*1.6;
     }
     if(world==WORLD_CHOIR){
       // Accepted low, high, middle. The three peaks share the positions
@@ -110,15 +84,23 @@ void main(){
       vec2 flow=air(lake*vec2(5.,.36)+vec2(0.,t*.38)).rg-.5;
       lake+=flow*.049*sheet;
       lake.x+=ripples*.009*sin(lake.y*417.+t*2.+4.*grain);
-      vec3 rock=texture2D(uGrotto,clamp(lake,.001,.999)).rgb;
+      vec3 rock=texture2D(uInterior,clamp(lake,.001,.999)).rgb;
       float lit=smoothstep(.71,1.,awake);
       float note=exp(-abs(lake.x-pos)*19.);
       float frost=smoothstep(.14,.66,rock.b-rock.r);
-      c=rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit);
-      c+=frost*vec3(.24,.65,.79)*note*(.22+.73*(1.-uResponse));
-      c+=lit*vec3(.41,.21,.08)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
-      c+=sheet*(.26+flow.r*.39)*vec3(.34,.92,.79);
+      // Only the crystals keep their own light at night. The roof and
+      // shafts receive cool skylight instead of the full noon painting.
+      float facets=frost*smoothstep(.57,.98,rock.b);
+      vec3 moon=rock*vec3(.27,.53,.73)+facets*vec3(.06,.17,.19);
+      c=mix(moon*(.68+.32*lit),rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit),day);
+      c+=frost*vec3(.24,.65,.79)*note*(.22+.73*(1.-uResponse))*(1.-.84*(1.-day)*c);
+      // Collect the moonlight on the brightest blue faces, leaving the roof dark.
+      c+=vec3(.38,.56,.14)*facets*smoothstep(.55,.88,rock.g)*(1.-day);
+      c+=lit*mix(vec3(.01,.08,.07),vec3(.41,.21,.08),day)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
+      c+=sheet*(.26+flow.r*(.14+.25*day))*vec3(.34,.92,.79)*(1.31-.31*day);
       c+=vec3(.08,.52,.33)*frost*note*(.3+grain)*smoothstep(.12,.82,abs(uTrail.w));
+      vec3 excess=max(c-.87,0.);
+      c-=(1.-day)*excess*(1.-1./(1.+6.*excess));
     }
     if(world==WORLD_WINDOWS) {
       float mist=grain*(1.-uResponse)*smoothstep(.24,.62,uv.y);
@@ -141,6 +123,23 @@ void main(){
       c+=vec3(.63,.24,.065)*gold*dusk;
     }
     if(world==WORLD_SAILS){
+      // The raised collector darkens the lower workshops. Its reflected
+      // light picks out the gold leaf overhead on the opposite side.
+      float azimuth=uLight.z-.5;
+      float pitch=uResponse*azimuth;
+      float path=(uTrail.w-${centre(trails.sails.span)})*.00031;
+      float crosswind=p.x-.49-path+pitch*.45+(.58-p.y)*azimuth;
+      float shade=1.-smoothstep(.056,.17,abs(crosswind)+.029*(grain-.5));
+      float valley=1.-smoothstep(.51,.68,p.y+.029*grain);
+      float gold=smoothstep(.15,.55,sky.r-sky.b);
+      float under=shade*valley*(.3+.7*uResponse);
+      c*=1.-under*(.55+.18*day)*(1.-.7*gold);
+      // The glassworkers' windows stay warm as each workshop falls into shade.
+      float windows=gold*smoothstep(.22,.62,sky.g);
+      c+=vec3(.69,.31,.05)*windows*under*(1.-c);
+      float seam=p.x-.49+.31*path-.49*(p.y-.65)-pitch*.32;
+      float sunlit=exp(-19.*abs(seam))*gold*uResponse;
+      c+=vec3(.69,.46,.13)*sunlit*(.35+.65*day)*(1.-c);
       // Follow a single reflection over the ribs into the physical sail.
       // The endpoint is the same on the return trip, even after braking.
       if(uRig.w>0.){
@@ -173,15 +172,36 @@ void main(){
       c+=vec3(.26,.17,.045)*smoothstep(.17,.55,c.r-c.b)*uResponse*(1.-c);
     }
     if(world==WORLD_DAWN){
+      // Through the valley the keeper follows the aircraft. Mist catches
+      // the widening light, and the painted rivers shine through it.
+      vec2 keeper=(p-vec2(.619,.645))*vec2(2.,1.);
+      vec2 path=(uRig.xy*uView.xy+uView.zw-vec2(.619,.645))*vec2(2.,1.);
+      float descent=1.-smoothstep(.0,1400.,abs(uTrail.w-${centre(trails.dawn.span)}));
+      float reach=.19+.68*descent+.13*uResponse;
+      float along=clamp(dot(keeper,path)/max(.001,dot(path,path)),0.,reach);
+      float breadth=.009+(.013+.061*along)*reach;
+      vec2 offset=keeper-along*path;
+      float beam=exp(-dot(offset,offset)/(breadth*breadth));
+      float glow=exp(-length(keeper)*48./reach);
+      float mist=air(vec2(p.x*1.6,p.y*3.+t*.008)).r;
+      float valley=1.-smoothstep(.49,.65,p.y+.035*(mist-.5));
+      float thread=smoothstep(.16,.66,c.r-c.b);
+      float shade=valley*(.24+.52*descent)*(1.-.57*beam)*(1.-.61*smoothstep(.53,.91,c.g));
+      c*=mix(vec3(1.),vec3(.17,.21,.45),shade);
+      vec3 gold=vec3(1.,.53,.14);
+      c+=gold*(glow*.52+beam*(.055+.135*mist+.46*thread))*(1.-c);
+      // A few points of light climb out of the mist on the exposed banks.
+      vec2 bank=vec2(p.x*1.1,p.y*2.8-.026*t);
+      float lights=air(bank+mist*.008).b;
+      c+=gold*lights*beam*valley*(.34+.42*mist);
       // The east keeper answers even on the first flight. Each restored
       // port lights one more aperture on alternating sides of the arch.
       if(uRig.w>0.){
         float age=t==0.?6.:uRig.w;
-        vec2 keeper=(p-vec2(.619,.645))*vec2(2.,1.);
         float lens=exp(-length(keeper)*29.);
-        float beam=exp(-abs(keeper.y-.13*keeper.x)*195.-abs(keeper.x)*7.);
+        float flash=exp(-abs(keeper.y-.13*keeper.x)*195.-abs(keeper.x)*7.);
         float lit=smoothstep(.0,.26,age);
-        c+=vec3(1.,.77,.4)*lit*(1.1*lens+.59*beam)*(1.-.78*c);
+        c+=vec3(1.,.77,.4)*lit*(1.1*lens+.59*flash)*(1.-.78*c);
         float dx=abs(p.x-.5);
         float slot=clamp(floor((dx-.14)/.047),0.,6.);
         float port=2.*slot+2.-step(.5,p.x);
@@ -205,8 +225,11 @@ void main(){
       c+=vec3(.09,.49,.39)*bloom*uResponse*(.52+.48*grain);
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }
+    ${geology}
     sky=mix(sky,c,uTrail.x);
   }
+  ${embersSky}
+  ${shoalsSky}
   if(uWeather.x>0.){
     // A curved limb gives way to two cloud decks at different depths.
     float entry=uWeather.x;

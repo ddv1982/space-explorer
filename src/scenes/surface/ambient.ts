@@ -11,23 +11,13 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
     event === 'clock'
       ? clockFaces.map(([region, x, y, r]) => {
           const wheel = scene.add.graphics().setDepth(-4);
-          wheel.lineStyle(0.055, 0xffcb76, 0.83);
-          for (let i = 0; i < 24; i++) {
-            const a = (i * Math.PI) / 12;
-            wheel.lineBetween(0.84 * Math.sin(a), 0.84 * Math.cos(a), Math.sin(a), Math.cos(a));
-          }
-          // Counterweight and inner spokes rotate against the stationary rim.
+          // Only the inner spokes rotate against the painted rim.
           wheel.lineStyle(0.022, 0xffdb94, 0.6);
           for (let i = 0; i < 8; i++) {
             const a = (i * Math.PI) / 4;
             wheel.lineBetween(0.24 * Math.sin(a), 0.24 * Math.cos(a), 0.84 * Math.sin(a), 0.84 * Math.cos(a));
           }
-          const halo = scene.add
-            .image(0, 0, PARTICLE_ATLAS, PARTICLE.ring)
-            .setDepth(-3)
-            .setBlendMode(Phaser.BlendModes.ADD)
-            .setTint(colour);
-          return { wheel, halo, region, x: x / 500, y: y / 250, r: r / 250 };
+          return { wheel, region, x: x / 500, y: y / 250, r: r / 250 };
         })
       : [];
 
@@ -55,21 +45,15 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
     const width = w / sx,
       height = h / sy;
     const span = Math.min(w, h);
-    for (const { wheel, halo, region, x, y, r } of wheels) {
+    for (const { wheel, region, x, y, r } of wheels) {
       const opacity = inside ? 0 : lighting.weight(region, x);
       const radius = r * height;
-      const diameter = radius * (2.5 + 0.45 * Math.sin(time * 3));
       wheel
         .setVisible(opacity > 0)
         .setPosition((x - ox) * width, (y - oy) * height)
         .setScale(radius)
         .setRotation((time + powered) * (region === 1 ? -0.21 : 0.12))
-        .setAlpha(opacity * (0.33 + 0.21 * lighting.day + 0.44 * resonance));
-      halo
-        .setVisible(resonance * opacity > 0)
-        .setPosition(wheel.x, wheel.y)
-        .setDisplaySize(diameter, diameter)
-        .setAlpha(resonance * opacity * 0.55);
+        .setAlpha(opacity * (0.23 + 0.12 * lighting.day));
     }
     actors.forEach((sprite, i) => {
       sprite.setVisible(!quiet && (lighting.detail || i < count * 0.44));

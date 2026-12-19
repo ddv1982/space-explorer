@@ -20,8 +20,8 @@ const DEFAULT_MAX_TOTAL_JS_KB = 2068;
 // The material, wildlife and sound responses load with a landing. Keep total JS and downloads fixed.
 const DEFAULT_MAX_APP_JS_KB = 515;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 189;
-const SURFACE_GZIP_KB = 65;
-const SURFACE_RAW_KB = 148;
+const SURFACE_GZIP_KB = 69;
+const SURFACE_RAW_KB = 155;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 

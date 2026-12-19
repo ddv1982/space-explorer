@@ -31,6 +31,11 @@ export type Trail = {
   habitat: number;
   path: 'bridge' | 'cave' | 'channel' | 'inversion' | 'sky';
   steps: [offset: number, action: TrailAction, clue: string][];
+  // Road elevations with smooth approaches. Damping reduces the local
+  // hills underneath a shelf without moving the seeded flats or pads.
+  shelves: [start: number, top: number, end: number, foot: number, height: number, damping?: number][];
+  // Render bounds below and above zero, including any moving surface.
+  range: [number, number];
   // Sculpted rises use the same longitude and height units as the road.
   crests: [centre: number, rise: number, halfSpan: number][];
   beat: number; // Wing or fin cycles per second
@@ -64,6 +69,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'stop', 'Park by the ferry lamp and listen for the bell.'],
       [0, 'listen', 'Answer the bell to light the valley.'],
     ],
+    range: [130, 280],
+    shelves: [[1010, 2350, 4500, 5760, 195]],
     crests: [
       [1840, 27, 278],
       [2730, 40, 107],
@@ -98,6 +105,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [-315, 'drift', 'Let go of thrust and Boost to ride the crest.'],
       [320, 'stop', 'Brake and let the calf catch up.'],
     ],
+    range: [130, 186],
+    shelves: [[6250, 6900, 7350, 7950, 170]],
     crests: [
       [2010, 17, 156],
       [10100, 23, 180],
@@ -129,6 +138,11 @@ export const trails: Record<Surface['event'], Trail> = {
       [-380, 'stop', 'Brake on the dark glass to cool the road.'],
       [325, 'boost', 'Follow the rising ash. Boost across the hot glass.'],
       [610, 'sweep', 'Stop or sweep to trace the convoy in the glass.'],
+    ],
+    range: [380, 128],
+    shelves: [
+      [800, 2800, 4170, 6100, -354],
+      [700, 1900, 5420, 6100, 0, 0.87],
     ],
     crests: [
       [2150, 55, 115],
@@ -165,6 +179,13 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'boost', 'Boost over the centre of the balance bridge.'],
       [240, 'listen', 'Sound the brass signal for the train.'],
     ],
+    range: [130, 270],
+    shelves: [
+      [990, 1670, 4980, 5660, 0, 0.8],
+      [1100, 1640, 5010, 5550, 84],
+      [1780, 2270, 4380, 4870, 84],
+      [2650, 3090, 3560, 4000, 84],
+    ],
     crests: [
       [2260, 41, 108],
       [5430, 45, 113],
@@ -197,6 +218,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [-300, 'drift', 'Let go of thrust and Boost to follow the ray.'],
       [290, 'stop', 'Stop under the last lantern.'],
     ],
+    range: [206, 152],
+    shelves: [[1250, 2730, 4160, 5640, -151, 0.65]],
     crests: [
       [2110, 14, 180],
       [2880, 22, 141],
@@ -229,6 +252,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [-310, 'sweep', 'Coast or sweep to uncover the railway.'],
       [0, 'stop', 'Stop at the railway shelter to light its window.'],
     ],
+    range: [206, 224],
+    shelves: [[9050, 10650, 11340, 12930, -172, 0.73]],
     crests: [
       [2010, 46, 120],
       [5540, 42, 116],
@@ -263,6 +288,12 @@ export const trails: Record<Surface['event'], Trail> = {
       [300, 'note', 'Answer with the high crystal on the right.'],
       [0, 'note', 'Return to the middle crystal.'],
     ],
+    range: [130, 270],
+    shelves: [
+      [1310, 1760, 4830, 5390, 76, 0.78],
+      [1950, 2440, 4160, 4610, 76],
+      [2590, 3060, 3620, 4050, 76],
+    ],
     crests: [
       [2520, 16, 155],
       [3900, 17, 162],
@@ -295,6 +326,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [-220, 'dusk', 'Set the clock to dusk in the shadow.'],
       [315, 'listen', 'Answer the lantern signal to guide the ferry.'],
     ],
+    range: [130, 240],
+    shelves: [[13090, 14850, 15320, 17330, 181, 0.52]],
     crests: [
       [2340, 38, 120],
       [9260, 43, 113],
@@ -328,6 +361,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'sweep', 'Stop or sweep to turn the solar mirror.'],
       [210, 'stop', 'Brake alongside the sail to catch the light.'],
     ],
+    range: [130, 216],
+    shelves: [[1460, 3100, 4150, 5510, 157, 0.68]],
     crests: [
       [2330, 51, 127],
       [4300, 43, 119],
@@ -359,6 +394,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [-695, 'boost', 'Boost along the underside of the ridge.'],
       [695, 'stop', 'Brake under the inverted keystone.'],
     ],
+    range: [130, 128],
+    shelves: [[7540, 8510, 9490, 10510, -47, 0.68]],
     crests: [
       [2220, 22, 127],
       [9870, 24, 135],
@@ -390,6 +427,12 @@ export const trails: Record<Surface['event'], Trail> = {
       [-350, 'climb', 'Climb into the rising spray.'],
       [0, 'descend', 'Dive behind the first waterfall.'],
       [390, 'climb', 'Rise through the second curtain into the garden.'],
+    ],
+    range: [130, 285],
+    shelves: [
+      [1200, 2200, 5070, 5670, 70, 0.71],
+      [2720, 3350, 4700, 5310, 75],
+      [3630, 4030, 4430, 4950, 75],
     ],
     crests: [
       [2580, 38, 210],
@@ -423,6 +466,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [320, 'boost', 'Ride the bright crest with Boost.'],
       [80, 'sweep', 'Stop or sweep where the reflections meet.'],
     ],
+    range: [190, 152],
+    shelves: [[13400, 14500, 15900, 17000, -84, 1]],
     crests: [
       [2270, 27, 176],
       [9550, 28, 190],
@@ -457,6 +502,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [0, 'drift', 'Let go of thrust and Boost to join the calf.'],
       [330, 'descend', 'Guide the calf down to the nursery.'],
     ],
+    range: [310, 150],
+    shelves: [[9000, 10400, 10850, 11650, -240, 0.77]],
     crests: [
       [2100, 36, 200],
       [9940, 35, 198],
@@ -490,6 +537,8 @@ export const trails: Record<Surface['event'], Trail> = {
       [260, 'dawn', 'Set Dawn to answer the lighthouse.'],
       [525, 'sweep', 'Dive or sweep to retrieve the flight recorder.'],
     ],
+    range: [310, 128],
+    shelves: [[1450, 3030, 3960, 5170, -265, 0.64]],
     crests: [
       [2530, 44, 267],
       [3530, 26, 212],

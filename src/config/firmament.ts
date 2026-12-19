@@ -20,7 +20,7 @@ uniform sampler2D uFlow;
 uniform vec4 uEyes; // centres of the two painted cyclones
 uniform vec2 uTurn; // inner and outer circulation
 uniform float uMoment;
-uniform vec4 uEffects; // incident light, eruption or aurora, repair, lightning
+uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
 uniform float uEclipse;
 uniform vec4 uSun; // daylight, twilight, sun x, altitude
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
@@ -168,10 +168,23 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 sunset=vec3(1.13,.77,.59);
   vec3 lit=base*mix(vec3(1.),sunset,dusk*.69);
   vec3 moon=vec3(.009,.021,.062)+brightness*vec3(.18,.34,.63);
+  // The flow map extends beyond the lantern. Keep its luminous centre
+  // on the painted lens, leaving the supporting arch visible at night.
+  if(w==WORLD_SHOAL && row==0.)glow*=mix(smoothstep(.35,.8,brightness),1.,day);
+  // The clock's broad mask spans open sky between the spokes. Light
+  // the existing brass, not the space swept out by the wheel.
+  if(w==WORLD_CLOCK && row==0.)glow*=.46*smoothstep(.35,.76,brightness);
+  if(w==WORLD_DAWN && row==0.)glow*=.19+.23*day;
+  if(w==WORLD_CHOIR)glow*=smoothstep(.34,.78,brightness);
   float emissive=glow*.78+sky*.24;
   if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
   if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
-  if(w==WORLD_SHOAL)emissive+=sky*smoothstep(.08,.39,base.g-base.r)*.6;
+  // Aurora comes from the green pigment. Pale spray and cloud need a
+  // separate, much dimmer response, especially around the eastern gate.
+  if(w==WORLD_SHOAL){
+    float green=smoothstep(.09,.49,base.g-base.r);
+    emissive+=sky*(.42*green-.1*(1.-green));
+  }
   vec3 night=moon+base*min(.89,emissive);
   if(w==WORLD_SUNS){
     // Fade Ilyra's solar discs into the cloud deck after sunset. The
@@ -218,7 +231,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
     if(w==WORLD_SHOAL || (w==WORLD_CHOIR && row==2.)){
       float ray=air(vec2(q.x*4.-t*.033,.2*q.y+.031*sin(7.*q.x+t*.46))).g;
-      c+=base*sky*max(.0,base.g+base.b-base.r)*(.055+.44*sq(ray))*(1.-.44*day);
+      float curtain=.055+.44*sq(ray);
+      if(w==WORLD_SHOAL)curtain*=mix(.45,1.,day);
+      c+=base*sky*max(.0,base.g+base.b-base.r)*curtain*(1.-.44*day);
     }
   }
   if(dot(field.xy,field.xy)>.0001){
@@ -253,7 +268,12 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float green=smoothstep(.04,.31,base.g-base.r);
     float fold=sky*(ribbon+.43*green)+sea*(.18+.82*crest)*(path+.48*green);
     fold+=max(stream.r,stream.b)*(.21+.41*shade);
-    c+=${pigment(signals.shoal.hue)}*fold*(.12+.32*uEffects.y)*(1.-.6*c);
+    c+=${pigment(signals.shoal.hue)}*fold*.12*(1.-.6*c);
+    // Keep green structure in the luminous curtains, apart from the
+    // lighthouse beam and the stars over the unlit portions of the sky.
+    float band=row==2.?smoothstep(.04,.09,abs(q.x-.5)):0.;
+    float lit=sky*(1.-day)*max(band*smoothstep(.35,.68,c.g),smoothstep(.04,.21,base.g-base.r));
+    c=mix(c,c*vec3(.62,1.,.92)/(1.+.75*max(c.g-.52,0.)),lit);
   }
   if(w==WORLD_GARDEN && row<2.){
     // The broken aqueduct runs from the city across two islands. A
@@ -269,6 +289,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   if(w==WORLD_SHOAL && row==0.){
     vec2 d=q-vec2(.568,.336);
+    // A held reply at the lantern, independent of the passing beam.
+    float reply=exp(-19.*abs(d.x)-350.*abs(d.y+.055*d.x));
+    c+=vec3(1.,.61,.21)*uEffects.y*reply*(1.-clamp(c,0.,1.));
     float sweep=sin(.72*t);
     float along=d.x*sweep-d.y*.24;
     c+=vec3(1.,.84,.49)*smoothstep(.0,.02,along)*exp(-6.*abs(d.x)-108.*abs(d.y+.24*d.x*sweep))*(.31+.51*uEffects.z);
@@ -320,7 +343,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float strength=smoothstep(.0,.32,uMoment)*(1.-smoothstep(.72,1.,uMoment));
     float sweep=smoothstep(.0,.21,1.3*uMoment-q.x);
     vec3 lamp=vec3(1.,.61,.21);
-    float source=glow;
+    // Lumen's wind field contains a luminous aurora. During a survey
+    // let the sea answer without bleaching that sky a second time.
+    float source=w==WORLD_SHOAL?0.:glow;
     if(w==WORLD_WINDOWS || w==WORLD_BEACON || w==WORLD_CLOCK || w==WORLD_EMBERS){
       source+=smoothstep(.56,.96,brightness)*(1.-sky)*(1.-sea)*.68;
     }else if(w==WORLD_SHOAL || w==WORLD_LEVIATHAN){
@@ -337,6 +362,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       source+=sea*(.12+crest*.2)+abs(field.x)*.15;
       lamp=vec3(1.,.54,.33);
     }
+    // The survey answers from the caldera, never from a painted storm cloud.
+    if(w==WORLD_EMBERS)source*=(1.-sky)*smoothstep(.09,.48,base.r-base.b);
+    if(w==WORLD_CLOCK && row==0.)source*=glow;
+    if(w==WORLD_WINDOWS)source*=smoothstep(.26,.64,brightness);
+    if(w==WORLD_DAWN)source*=(1.-sky)*smoothstep(.04,.31,base.r-base.b);
     c+=lamp*strength*sweep*source*(1.-clamp(c,0.,1.));
   }
   if(w==WORLD_LEVIATHAN && sea>0.){
@@ -344,7 +374,18 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c+=sea*haze*vec3(.06,.13,.17)*(.32+.68*day)*(1.-shade*.6);
   }
   c=current(c,q,stream,t,day,storm,shade);
-  return c+uEffects.w*.38;
+  // Compress only the broadest night sources. Keep the pigment and
+  // detail of small points of light and leave the daylight grade intact.
+  if(day<1.){
+    float shoulder=0.;
+    if(w==WORLD_SAILS)shoulder=row==1.?.43:.19;
+    if(w==WORLD_LEVIATHAN && row>0.)shoulder=.29;
+    if(w==WORLD_MIGRATION && row==1.)shoulder=.35;
+    if(w==WORLD_DAWN && row==0.)shoulder=.36;
+    if(w==WORLD_CLOCK && row==1.)shoulder=.19;
+    c/=1.+shoulder*(1.-day)*max(0.,dot(c,vec3(.27,.58,.15))-.46);
+  }
+  return c+uEffects.w*.32*(1.-clamp(c,0.,1.));
 }
 
 void main(){

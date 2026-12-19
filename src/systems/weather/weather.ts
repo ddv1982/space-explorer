@@ -86,7 +86,7 @@ export function createWeather(
     if (layer.scaleX !== 2 * reach) layer.setScale(2 * reach);
     const lit = motion && detail && !speedTier && runtimePerformanceBudget.pressure < 2;
     world[1] = exposure;
-    if (pattern && detail) world[3] = signalLight(pattern, motion ? f.elapsed : 0);
+    if (pattern && detail && profile.field === 'dust') world[3] = signalLight(pattern, motion ? f.elapsed : 0);
     cell[0] = motion ? signal : 0;
     // In Still the real rotor still turns, but the cloud opening holds.
     if (!motion && (profile.field === 'bands' || profile.field === 'current'))

@@ -250,27 +250,37 @@ bake('aurora', 1280, 512, (x, y) => {
   return [65 * light + 210 * violet, 255 * light - 78 * violet, 191 * light + 125 * violet, 255];
 });
 
-// Accretion disc with a lensed far side and a narrow photon ring. The dark core occludes stars.
+// The same lens centre and radius bend stars and shots at runtime. Project
+// a thin near sheet and its far side behind the silhouette, in square units.
 bake('singularity', 1920, 1152, (x, v) => {
   const y = v * 0.6,
     r = Math.hypot(x, y),
-    angle = Math.atan2(y, x);
-  const hole = 0.205;
-  const bent = y + 0.34 * Math.exp(-((x / 0.265) ** 2)) * smooth(clamp((0.015 - y) * 32));
-  const distance = Math.hypot(x, bent * 5.8);
-  const dust = field(distance * 6, Math.sin(angle) * 2) + 0.32 * field(distance * 28, Math.cos(angle) * 4);
-  const spiral = distance + 0.016 * dust;
-  const bands = 0.63 + noise(spiral * 143, 2) * 0.35 + dust * 0.55 + 0.22 * field(spiral * 84, angle * 2);
-  const lens = Math.exp(-Math.abs(r - 0.246) * 25);
-  const stars = clamp(noise(650 * r, Math.sin(angle) * 122) - 0.58) ** 2 * lens * 11;
-  const gas = clamp((distance - 0.235) * 15) * Math.exp(-Math.abs(distance - 0.34) * 4.9) * bands;
-  const ring = Math.exp(-Math.abs(r - hole) * 170) + 0.22 * Math.exp(-Math.abs(r - hole) * 24);
-  const shade = clamp((r - hole) * 520);
-  const heat =
-    (gas * (1 - 0.64 * x) + ring + stars) * shade * clamp((1 - Math.abs(x)) * 7) * clamp((1 - Math.abs(v)) * 6);
-  const opacity = 1 - shade + shade * clamp(heat * 4.8);
-  const radiance = heat / Math.max(opacity, 0.0001);
-  return [radiance * 425, radiance * (165 + heat * 115), radiance * (98 + heat * 140), 255 * opacity];
+    hole = 0.146;
+  const core = 1 - smooth(clamp((r - hole + 0.004) / 0.009));
+  const edge = smooth(clamp((1 - Math.abs(x)) / 0.48)) * smooth(clamp((1 - Math.abs(v)) / 0.45));
+  const cosine = x / Math.max(0.001, r),
+    sine = y / Math.max(0.001, r);
+  const arc = Math.exp(-((x / 0.235) ** 2));
+  const height = y + arc * (0.231 - 0.34 * smooth(clamp(0.5 + y * 15)));
+  const u = Math.hypot(x, height * 7.7);
+  const curl = field(u * 4, 2 * cosine + sine, 0.48);
+  const inner = u + 0.024 * curl;
+  const haze = field(8 * r, 3 * cosine + 2 * sine, 0.55);
+  const lane = Math.exp(-(((inner - 0.32) / 0.115) ** 2)) + 0.42 * Math.exp(-(((inner - 0.54) / 0.17) ** 2));
+  const sheet = (0.32 + 0.25 * curl + 0.06 * haze) * lane * (1 - 0.51 * cosine);
+  // Light from the outer gas stretches into short arcs in the lens.
+  const orbit = r - hole;
+  const wisps = field(85 * orbit, cosine * 3 + sine * 1.6, 0.47);
+  const bloom = Math.exp(-Math.abs(orbit) * 10);
+  const light = clamp(0.19 + 0.38 * wisps + 0.15 * haze);
+  const rim = Math.exp(-Math.abs(orbit - 0.004) * 153) * (0.46 - 0.21 * cosine);
+  const mist = edge * bloom * light;
+  const heat = Math.max(0, edge * sheet + rim) * (1 - core);
+  const opacity = core + (1 - core) * clamp((heat + mist) * 2.1);
+  const warm = clamp(-cosine) * heat;
+  const colour = (base: number, gas: number, ring: number, blush: number) =>
+    (base * core + mist * gas * (1 - core) + heat * ring + warm * blush) / Math.max(0.0001, opacity);
+  return [colour(4, 98, 227, 29), colour(5, 79, 207, -6), colour(18, 172, 255, -38), 255 * opacity];
 });
 
 // A neutral dust plume, tinted by the local star. Feather all four sides for close foreground passes.

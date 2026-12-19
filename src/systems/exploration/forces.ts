@@ -1,3 +1,4 @@
+import { thermal } from './geography/embers';
 import { ease } from '../flight/passage';
 import { trails } from '@/config/trails';
 import type { Surface } from '@/config/surfaces';
@@ -30,7 +31,7 @@ export function anticipation(world: Surface, x: number) {
 export const vault = 340;
 
 // The same speed band opens the last shaft of light and lightens the buggy.
-export const lastLight = (speed: number) => Math.max(0, 1 - Math.abs(Math.abs(speed) - 150) / 65);
+export const lastLight = (speed: number) => Math.min(1, Math.max(0, (73 - Math.abs(Math.abs(speed) - 158)) / 56));
 
 // Positive pulls down. A neutral belt separates the two fields. Stronger
 // attraction on the outside catches a boosted return before the roof ends.
@@ -57,7 +58,17 @@ export class LocalForces {
   lift = 0;
   drag = 1;
   weight = 1;
-  sample(world: Surface, x: number, hour: number, weather: number, coasting: boolean, speed: number) {
+  sample(
+    world: Surface,
+    x: number,
+    hour: number,
+    weather: number,
+    coasting: boolean,
+    speed: number,
+    brake = false,
+    clearance = 0,
+    vertical = 0
+  ) {
     const event = world.event;
     const strength = Math.min(1, Math.max(0, depth(world, x) / 480));
     const wave = Math.sin((x * Math.PI) / 512 + world.gravity);
@@ -79,7 +90,7 @@ export class LocalForces {
         break;
       case 'embers':
         // Upward gas above the hot fissures lifts moving tracks only.
-        this.weight = 1 - 1.2 * strength * moving * Math.max(0, wave) ** 6;
+        thermal(this, x, speed, coasting, brake, clearance, vertical);
         break;
       case 'clock':
         this.weight = 1 + strength * 0.5;
@@ -98,7 +109,9 @@ export class LocalForces {
         this.weight = 0.73 + 0.18 * wave;
         break;
       case 'windows':
-        this.weight = 1 - strength * (0.32 + 0.51 * lastLight(speed));
+        // In the last shaft of light the suspension unloads. A damped
+        // pocket holds the wheels just clear of the street at cruise.
+        this.weight = 1 - strength * (0.32 + lastLight(speed) * (0.99 - 0.013 * clearance - 0.009 * vertical));
         break;
       case 'sails':
         this.weight = 1 + strength * 2;

@@ -51,7 +51,8 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
     charge: number,
     opacity: number,
     slope = 0,
-    spread = 1
+    spread = 1,
+    motion = 0
   ) => {
     const span = size * z;
     const visible = opacity > 0 && px > -span * 0.5 && px < scene.scale.width + span * 0.5;
@@ -61,6 +62,9 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
     ground[0] = slope;
     ground[1] = opacity;
     ground[2] = sky.flash;
+    // Positive values fade the crystal's footing over its first 12 units
+    // of lift. The sail uses a negative value for its lean about the mast.
+    ground[3] = crystal ? 1 + Math.min(1, motion / 12) : motion;
     light[0] = sky.day * sky.shade;
     light[1] = sky.dusk;
     light[2] = sky.sun - 0.5;

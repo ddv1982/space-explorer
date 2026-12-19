@@ -56,7 +56,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
         .setDisplaySize(size, living ? size * 0.625 : size)
         .setRotation(stone ? time * 0.46 : 0.32 * Math.sin(time))
         .setAlpha(0.86);
-      if (event === 'nursery') submerge(guest, sky, 0.55 - u * 0.4);
+      if (event === 'nursery') submerge(guest, sky, 0.55 - u * 0.4, rover, left, base, z);
     }
     if (detail && !done)
       mist.forEach((v, i) => {

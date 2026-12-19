@@ -1,3 +1,4 @@
+import { trails } from '@/config/trails';
 import { Clamp } from './math';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import Phaser from 'phaser';
@@ -15,26 +16,34 @@ import type { Light } from './light';
 // One periodic height texture covers the whole world.
 const tileWidth = 2048;
 const spacing = circumference / tileWidth;
-// Pack height and the steepest angle to the horizon on either side into a strip.
+// Store height in RG (8 units per coarse step, 1/32 per fine step).
+// The two rows carry the west and east horizon respectively in B.
 // A shadow query at any hour then costs one lookup, including on mobile.
-function skyline(scene: Phaser.Scene, world: Surface, heightsOnly: boolean) {
-  return withCanvasTexture(scene, 'surface-ground', tileWidth, 1, (ctx) => {
-    const row = ctx.createImageData(tileWidth, 1);
-    const heights = Float32Array.from({ length: tileWidth }, (_, i) => terrain(world, i * spacing));
-    for (let i = 0; i < tileWidth; i++) {
-      const y = heights[i];
-      row.data[i * 4] = 128 + y;
-      row.data[i * 4 + 3] = 255;
+export function packSkyline(world: Surface, heightsOnly: boolean, data: Uint8ClampedArray) {
+  const heights = Float32Array.from({ length: tileWidth }, (_, i) => terrain(world, i * spacing));
+  for (let i = 0; i < tileWidth; i++) {
+    const y = heights[i];
+    const packed = Math.round((1024 + y) * 32);
+    for (let side = -1; side <= 1; side += 2) {
+      const j = (i + (side < 0 ? 0 : tileWidth)) * 4;
+      data[j] = packed >> 8;
+      data[j + 1] = packed & 255;
+      data[j + 3] = 255;
       if (heightsOnly) continue;
-      for (const side of [-1, 1]) {
-        let slope = 0;
-        for (let distance = spacing; distance < 820; distance += spacing) {
-          const x = (i + (side * distance) / spacing + tileWidth) % tileWidth;
-          slope = Math.max(slope, (heights[x] - y) / distance);
-        }
-        row.data[i * 4 + (side < 0 ? 1 : 2)] = slope * 255;
+      let slope = 0;
+      for (let distance = spacing; distance < 820; distance += spacing) {
+        const x = (i + (side * distance) / spacing + tileWidth) % tileWidth;
+        slope = Math.max(slope, (heights[x] - y) / distance);
       }
+      data[j + 2] = slope * 255;
     }
+  }
+}
+
+function skyline(scene: Phaser.Scene, world: Surface, heightsOnly: boolean) {
+  return withCanvasTexture(scene, 'surface-ground', tileWidth, 2, (ctx) => {
+    const row = ctx.createImageData(tileWidth, 2);
+    packSkyline(world, heightsOnly, row.data);
     ctx.putImageData(row, 0, 0);
   });
 }
@@ -45,7 +54,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const { material, cuts, pitch, vein } = world.strata;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const skimming = world.vehicle === 'Skimming';
-  const cap = skimming ? 152 : material === -1 ? 208 : 128;
+  const cap = trails[world.event].range[1];
   const floor = scene.add
     .shader(
       {
@@ -92,17 +101,16 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     if (skimming) {
       water[0] = light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
       water[1] = light.swell;
-      water[3] = rover.wonder.response;
+      water[3] = world.event === 'suns' ? light.rig[3] : rover.wonder.response;
       // Inverse projection of the youngster in the same frame as the wake.
       school[0] = left + light.school[0] / z;
       school[1] = (light.school[1] - base) / z;
       school[2] = light.school[2];
-      floor.setUniform('uSchool', school);
+      floor.setUniform('uSchool', school).setUniform('uIce', light.ice);
     } else if (ceiling) {
       water[2] = 1 + light.restored;
       water[3] = Clamp(-gravityAt(rover.x), 0, 1);
-    } else if (material === -3) water[3] = light.fold;
-    else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
+    } else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
     else if (material === -1)
       water[3] = Math.max(rover.coasting ? Math.min(1, Math.abs(rover.speed) / 80) : 0, rover.wonder.chime);
     lamp[0] = rover.x;
@@ -150,7 +158,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
   const projection = { left: 0, base: 0, z: 0 };
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     draw(left, base, z, light, deploy);
-    light.coverGround(Math.min(1, (base + 130 * z) / scene.scale.height));
+    light.coverGround(Math.min(1, (base + trails[world.event].range[0] * z) / scene.scale.height));
     projection.left = left;
     projection.base = base;
     projection.z = z;

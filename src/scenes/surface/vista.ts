@@ -80,6 +80,7 @@ export function surfaceVista({
   const sky = daylight(scene, world, ports);
   const weatherLayer = climate(scene, world, weather);
   // This state travels from the simulation to the two shader passes every frame.
+  let reply = 0;
   const landscape: LandscapeState = { conditions: front };
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
@@ -88,13 +89,14 @@ export function surfaceVista({
   const fly = arrivalArt(scene, pose, hull, pilot);
   const drive = vehicle(scene, pose, hull, spec.lift ? pilot.image.tintTopLeft : paint);
   const life = ambient(scene, world);
-  const traffic = skyTraffic(scene, frontier, world);
-  const skyEvent = phenomena(scene, world);
+  const traffic = skyTraffic(scene, frontier, tools);
+  const skyEvent = phenomena(scene, world, rover);
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
   const flock = wildlifeView(scene, tools);
   const scenery = trailArt(scene, journey);
   let panorama = 0,
+    downhill = 0,
     previousTime = 0;
   return ({ time, hour, eventTime, scanTime, boost, idle }: VistaFrame) => {
     const { width: w, height: h } = scene.scale;
@@ -114,7 +116,12 @@ export function surfaceVista({
     if (Math.abs(target - panorama) < 0.001) panorama = target;
     const closeup = spec.lift || m.pickup ? 0 : ease((arrival - 0.39) / 0.21) * (1 - ease((arrival - 0.84) / 0.16));
     const roof = event === 'gravity' ? branch : 0;
-    const lens = (journey.wideView ? 0.75 : 1 - 0.19 * panorama) * (1 - 0.095 * speed - 0.06 * roof);
+    const hill = rover.bridge || wonder.wave[1] ? terrain(world, rover.x) : rover.wheels[1];
+    // Look past the next foundation. Ease the lens, leaving the axle and
+    // horizon projections on the same transform throughout a reversal.
+    const drop = speed ? ease((hill - terrain(world, rover.x + rover.lookAhead * 460) - 48) / 110) * speed : 0;
+    downhill += (drop - downhill) * (time ? 1 - Math.exp(-dt * 2) : 1);
+    const lens = (journey.wideView ? 0.75 : 1 - 0.19 * panorama) * (1 - 0.095 * speed - 0.06 * roof - 0.23 * downhill);
     let z =
       Math.max(w / 3900, scale * lens * (1 + Math.min(0.62, Math.max(0, w / h - 0.95)) * closeup)) *
       (0.78 + 0.22 * descent);
@@ -124,8 +131,12 @@ export function surfaceVista({
     const home = spec.lift || m.pickup ? 0 : ease((410 - Math.abs(journey.home)) / 370);
     const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
     let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
-    const hill = rover.bridge || wonder.wave[1] ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.65 - 0.93 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87 * (1 - roof)) * z;
+    // Retain a view below the causeway even at the bottom of the canyon.
+    base -= z * 0.61 * Math.max(0, -hill - 62);
+    // The top gantry clears the clock hub on wide and portrait screens.
+    // Leave room above it for the train raised by the outer counterweights.
+    if (event === 'clock') base -= ease((1050 - Math.abs(rover.x - wonder.centre)) / 850) * (0.335 * h - 135 * z);
     if (time) base += z * (rover.impact * 2 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
     if (time && !spec.lift && speed > 0) {
       const weight = anticipation(world, rover.x);
@@ -138,6 +149,11 @@ export function surfaceVista({
     const arrivalEvent = !ice && !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
     const reveal = arrivalEvent ? (arrival - 0.39) * 28 : eventTime;
     landscape.response = event === 'migration' ? wonder.response * (1 - journey.fall) : wonder.response;
+    if (event === 'shoal') {
+      const facing = idle && Math.abs(rover.speed) < 1 ? rover.direction : 0;
+      reply += (facing - reply) * (time ? 1 - Math.exp(-dt * 1.4) : 1);
+      landscape.reply = reply;
+    }
     landscape.moment = Math.max(0, Math.min(1, reveal / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
     landscape.eclipse = Math.max(
@@ -163,20 +179,33 @@ export function surfaceVista({
     // Skimmers always use the unaltered 2D projection. Project the calf
     // before uploading the water uniforms, avoiding a frame of wake lag.
     const studied = !!(mask & flags.wildlife);
-    if (skimming) flock(left, base, z, light, branch, studied, leaving);
+    const { rig } = light;
+    // The calm-water blend is shared by the sky and its reflection.
+    rig[3] =
+      event === 'suns'
+        ? 1 - ease(Math.abs(rover.lookAhead) * 2)
+        : event === 'choir'
+          ? journey.stepsDone
+          : event === 'migration'
+            ? (spec.lift - rover.y) / 240
+            : journey.reply;
+    if (skimming) flock(left, base, z, light, branch, studied, leaving, reveal);
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     const travel = rover.travel * scale;
     // Bind to the actual deck after projection. The sail and its mirror
     // use the accepted approach, so reversing cannot swap the two ends.
-    const { rig } = light;
-    if (branch && (event === 'sails' || event === 'clock')) {
+    if (event === 'sails' || event === 'clock' || event === 'dawn') {
       const sail = event === 'sails';
       const x = sail ? journey.stepX(2) : rover.x;
       rig[0] = ((x - left) * z) / w;
-      rig[1] = 1 - (base - rover.surface(x) * z) / h;
-      rig[2] = sail ? ((journey.heart - left) * z) / w : wonder.balance;
+      rig[1] = 1 - (base - (event === 'dawn' ? rover.y : rover.surface(x)) * z) / h;
+      rig[2] = sail ? ((journey.heart - left) * z) / w : event === 'dawn' ? rover.direction : wonder.balance;
+    } else if (!skimming && event !== 'shoal' && event !== 'choir' && event !== 'migration') {
+      rig[0] = left;
+      rig[1] = base / z - rover.y;
+      rig[2] = h / z;
+      rig[3] = event === 'embers' ? rover.direction : rover.y;
     }
-    rig[3] = event === 'choir' ? journey.stepsDone : journey.reply;
     light.scan(time ? tools.sweep : 0);
     const sheltered = event === 'shoal' && beyondFalls(rover.x) > 0;
     // Give the guide, the local pod and the wave escort priority over a flyby.
@@ -188,7 +217,10 @@ export function surfaceVista({
       sheltered || busy ? 14 : reveal,
       travel,
       cover,
-      roof ? ease((depth(world, rover.x) - 350) / 185) : 0
+      roof ? ease((depth(world, rover.x) - 350) / 185) : 0,
+      left,
+      base,
+      z
     );
     life(light, resonance, sheltered || arrival < 0.43);
     const escort = branch > 0 && event === 'migration';
@@ -204,7 +236,12 @@ export function surfaceVista({
         leaving ||
         (escort && frontier.kind === 'flock') ||
         (ice && (cover > 0 || busy || reveal < 18)),
-      rover.travel
+      dt,
+      left,
+      base,
+      z,
+      reveal,
+      front.rainbow
     );
     lookout(left, base, z, light, deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);

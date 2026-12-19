@@ -1,6 +1,8 @@
 import { Clamp, SmoothStep, Wrap } from './math';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
+import type { Rover } from '@/systems/exploration/rover';
+import { depth } from '@/systems/exploration/forces';
 import type { Light } from './light';
 import { animateWing, creature, submerge, underwater } from './wildlife';
 import { trails, skyCounts } from '@/config/trails';
@@ -9,7 +11,7 @@ import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
-export function phenomena(scene: Phaser.Scene, world: Surface) {
+export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
   const { event, colour } = world;
   const random = createSeededRandom(event);
   const low = getVisualQualityProfile().tier === 'low';
@@ -40,7 +42,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   // Reserve contact highlights for the visit so ambient motes never teleport.
   const glints = event === 'leviathan' ? 12 : 0;
   let visible = false;
-  return (light: Light, elapsed: number, travel: number, branch = 0, pull = 0) => {
+  return (light: Light, elapsed: number, travel: number, branch = 0, pull = 0, left = 0, base = 0, z = 1) => {
     const time = light.time;
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
@@ -61,7 +63,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         .setDisplaySize(rain ? 2 : size, rain ? size * 2 : size)
         .setAlpha(0.38 + 0.26 * Math.sin(i + time));
     });
-    const k = Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1);
+    // Finish the flyby before the wave escort appears. Crossfading two
+    // different paths here would briefly show two mothers and two calves.
+    const channel =
+      rover && (event === 'leviathan' || event === 'nursery' || event === 'migration')
+        ? SmoothStep(-depth(world, rover.x), 0, 230)
+        : 1;
+    const k = Clamp(Math.min(elapsed, 14 - elapsed) * 0.7, 0, 1) * channel;
     if (visible !== k > 0) {
       visible = k > 0;
       for (const { image } of lights) image.setVisible(visible);
@@ -83,9 +91,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           size = Math.min(world.speciesFrame.frameWidth, span * (i ? 0.21 : 0.46));
           alpha *= 1 - branch;
           animateWing(image, time * (i ? 0.58 : trails[event].beat) + offset);
+          // Keep the belly in contact even when the camera is high on the
+          // ridge. The Atlas film only has the painted waterline.
+          const waterline = rover ? base - rover.surface(left + (w * lane) / z) * z : 0;
+          const dive = h * (0.835 - 0.17 * rise) + i * size * 0.14;
           image
             .setAngle(-9 * Math.sin((lane - 0.2) * 9))
-            .setPosition(w * lane, h * (0.835 - 0.17 * rise) + i * size * 0.14)
+            .setPosition(w * lane, Math.max(dive, waterline + size * (0.25 - 0.22 * rise)))
             .setDisplaySize(size, size * 0.625)
             .setTint(0xb4faff, 0xb4faff, 0x356fac, 0x356fac)
             .setAlpha(alpha * (0.25 + 0.16 * light.day + 0.36 * rise));
@@ -162,7 +174,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
         .setAlpha(alpha);
       if (rays && world.vehicle === 'Skimming') {
         const breach = Math.max(0, 1 - Math.abs(t - 0.52) * 5);
-        submerge(image, light, i ? 0.42 + 0.28 * Math.sin(i + time * 0.8) : 0.46 * (1 - breach));
+        submerge(image, light, i ? 0.42 + 0.28 * Math.sin(i + time * 0.8) : 0.46 * (1 - breach), rover, left, base, z);
       }
     });
     return k;

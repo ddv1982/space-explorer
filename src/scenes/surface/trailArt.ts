@@ -58,7 +58,7 @@ export function trailArt(scene: Phaser.Scene, journey: Journey) {
   let wasVisible = false;
   return (left: number, base: number, z: number, sky: Light, mask: number, power: number, lamp: Headlight) => {
     falls?.(left, base, z, sky, power);
-    deck?.(left, base, z, sky.day);
+    deck?.(left, base, z, sky.day, sky.time);
     const awake = journey.completed || !!(mask & flags.wonder);
     if (!power && !wasVisible && !prime) return;
     wasVisible = power > 0 || prime;
