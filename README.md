@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v31.1.0](https://img.shields.io/badge/game-v31.1.0-38bdb7)](package.json)
+[![Space Explorer v31.2.0](https://img.shields.io/badge/game-v31.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -79,7 +79,7 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 <details>
 <summary>Field guide · wildlife, shortcuts, rewards and films</summary>
 
-- **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. Once studied, an animal can guide you toward a bearing.
+- **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during a boost, circle when you stop and make a farewell pass at home.
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
 - **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time.
 - **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station and open a hidden pass. A shortcut interrupts lap credit. Cross your landing point to start another circuit.

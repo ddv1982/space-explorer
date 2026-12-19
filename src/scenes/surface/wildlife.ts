@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { filmImage } from '@/systems/flight/filmSprites';
-import { trails } from '@/config/trails';
+import { Companion } from '@/systems/exploration/companion';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Light } from './light';
@@ -27,30 +27,55 @@ export function animateWing(actor: Phaser.GameObjects.Image, cycles: number) {
 export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const { journey } = tools;
   const { rover } = journey;
-  const creatures = Array.from({ length: 6 }, (_, i) => creature(scene, i ? 0.2 : 4.5));
-  const aquatic = rover.world.vehicle === 'Skimming';
-  const rate = trails[rover.world.event].beat;
-  let visible = false;
+  const { world } = rover;
+  const { beat, encounter } = journey.plan;
+  const aquatic = world.vehicle === 'Skimming';
+  const ice = world.event === 'leviathan';
+  const large = ice || world.event === 'migration';
+  // The lead flies in front of the parked lander, behind the active vehicle.
+  const creatures = Array.from({ length: 6 }, (_, i) => ({
+    actor: creature(scene, i ? 0.2 : 6.6),
+    motion: new Companion(rover, beat * (1 + i * 0.047), i),
+  }));
+  let visible = false,
+    joined = false;
   let startled = 0,
-    previous = 0;
-  return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean) => {
-    const { time, storm, day } = light;
-    const { x, speed, world } = rover;
-    const migration = world.event === 'migration',
-      ice = world.event === 'leviathan';
-    const escort = branch > 0 && (ice || migration || world.event === 'nursery');
-    const distance = offsetTo(x, journey.habitat);
-    const dt = time - previous;
+    previous = 0,
+    farewell = 0,
+    outbound = 1,
+    launch = 0,
+    leadAlpha = 0;
+  return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean, leaving: boolean) => {
+    const { time, storm, day, inside } = light;
+    const { x, speed } = rover;
+    const dt = Math.min(0.1, time - previous);
     previous = time;
+    const escort = branch > 0 && (large || world.event === 'nursery');
+    const distance = offsetTo(x, journey.habitat);
     const alarm =
-      journey.plan.encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
+      !studied && encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
     startled += ((alarm ? 1 : 0) - startled) * Math.min(1, dt * 2);
-    const farewell = studied && journey.canBoard;
-    const following = studied && !farewell && Math.abs(speed) > 20;
-    const near = farewell ? 1 : 1 - Math.min(1, Math.abs(distance) / (following ? 1350 : 640));
+    // A route can cross the pad. Only say goodbye there if no guide is leading.
+    const finishing = farewell > 0 && (leaving || farewell < 3);
+    // Let an existing pass fade out before a new sweep reuses the lead.
+    const guide = inside || leaving || finishing ? 0 : tools.companion;
+    const home = studied && !inside && !guide && (journey.canBoard || (leaving && visible) || finishing);
+    if (!home) farewell = 0;
+    else {
+      if (!farewell) {
+        outbound = rover.direction;
+        const { actor, motion } = creatures[0];
+        launch = time && actor.visible ? motion.x : -160 * outbound;
+        if (!actor.visible) leadAlpha = 0;
+      }
+      farewell += dt;
+    }
+    // Meet the flock first. After it joins, slowing down must not despawn it.
+    const near = 1 - Math.min(1, Math.abs(distance) / (joined ? 1350 : 640));
+    joined = !inside && studied && near > (joined ? 0 : 1 / 3);
     const bond = studied || tools.friendly;
-    const guide = !light.inside && tools.companion;
-    const active = (escort || (near > 0 && (studied || tools.awake || tools.sweep > 0))) && !light.inside;
+    const active =
+      !inside && (home ? farewell < 3 : escort || (near > 0 && (studied || tools.awake || tools.sweep > 0)));
     if (!active && !guide && !visible) return;
     visible = active || !!guide;
 
@@ -59,71 +84,68 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const tint = day < 0.18 ? 0x9dbcec : light.dusk > 0.5 ? 0xffd0ab : 0xffffff;
     const belly = Phaser.Display.Color.GetColor(172 - 64 * day, 197 - 58 * day, 231 - 52 * day);
     for (let i = 0; i < creatures.length; i++) {
-      const actor = creatures[i],
-        lead = i === 0;
-
-      const beat = time * rate * (1 + i * 0.047) + i * 0.27;
-      if (lead && guide) {
-        animateWing(actor, beat);
-        const ahead = Math.min(scene.scale.width * 0.31, (142 + Math.sin(time * 1.6) * 17) * z);
-        actor
-          .setVisible(true)
-          .setPosition(centre + guide * ahead, base - (rover.y + 98 + Math.sin(time * 2.7) * 11) * z)
-          .setDisplaySize(92 * z, 57.5 * z)
-          .setTint(0xffffff)
-          .setFlipX(guide < 0)
-          .setAngle(guide * 7 * Math.cos(time * 2.7))
-          .setAlpha(0.92);
-        if (aquatic) submerge(actor, light, 0.12);
-        continue;
-      }
-      actor.setVisible(active && (escort && ice ? i < 2 : i < 3 || light.detail));
+      const { actor, motion } = creatures[i];
+      const lead = i === 0;
+      const guiding = lead ? guide : 0;
+      const fresh = !actor.visible || !time;
+      actor.setVisible(!!guiding || (active && (home ? lead : escort && ice ? i < 2 : i < 3 || light.detail)));
       if (!actor.visible) continue;
-      animateWing(actor, beat);
-      const p = time * (journey.plan.encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
-      const fly = farewell
-        ? -88 + 92 * Math.sin(p * 0.43)
-        : escort
-          ? ice
-            ? Math.min(115, Math.abs(speed) * 0.48) * rover.direction
-            : 0
-          : following
-            ? -rover.direction * (66 + 32 * Math.sin(p * 0.7))
-            : distance * (bond ? 0.26 : 0.79);
-      const turn = Math.cos(p);
-      // Stagger lanes in pairs. A narrow turn never compresses the whole sprite.
+      const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-      const spacing = escort && (migration || ice) ? span * (ice ? 0.35 : 0.29) : 120 * z;
-      const sx = centre + (fly + Math.sin(p) * (lead ? 42 : 19)) * z + lane * spacing;
-      const size =
-        escort && (ice || migration) && lead
+      const spacing = escort && large ? span * (ice ? 0.35 : 0.29) : 120 * z;
+      const size = guiding
+        ? 92 * z
+        : escort && large && lead
           ? span * (ice ? 0.46 : 0.5)
           : escort && ice
             ? span * 0.19
             : z * (lead ? 112 : 68 - i * 5);
-      const width = size * (escort ? 1 : 0.8 + 0.2 * Math.abs(turn));
+      const response =
+        encounter === 'musical' ? tools.sweep * 42 : encounter === 'protective' && !bond ? i * 14 : bond ? -22 : 0;
+      const altitude =
+        120 + response + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 21 + startled * (90 + i * 15) - storm * 45;
+      let offset: number, facing: number;
+      let height = altitude;
+      let alpha = escort ? branch : Math.min(1, near * 3);
+      let angle = 8 * Math.cos(p * 1.3) - startled * 14;
+      if (studied || escort) {
+        motion.step(dt, guiding, altitude, p, fresh);
+        offset = motion.x;
+        height = motion.y;
+        facing = motion.facing;
+        angle = facing * angle - 15 * (facing - motion.bank);
+        if (home) {
+          facing = outbound;
+          angle = -12 * outbound;
+          offset = launch + outbound * farewell * 141;
+          height += farewell * 45;
+          alpha = Math.min(1, 3 - farewell, time ? leadAlpha + farewell * 4 : 1);
+        } else if (lead) leadAlpha = guiding ? 1 : alpha;
+      } else {
+        offset = distance * (bond ? 0.26 : 0.79) + Math.sin(p) * (lead ? 42 : 19);
+        facing = Math.sign(Math.cos(p));
+        // A first encounter can turn into an escort without changing sprites.
+        motion.lift = 0;
+        motion.x = offset;
+        motion.y = height;
+        motion.cycles = time * motion.beat + i * 0.27;
+      }
+      animateWing(actor, motion.cycles);
+      const sx = centre + offset * z + lane * spacing;
       actor
-        .setX(sx)
-        .setAngle(8 * Math.cos(p * 1.3) - startled * 14)
-        .setFlipX(escort || following ? rover.direction < 0 : turn < 0)
-        .setDisplaySize(width, size * 0.625)
-        .setAlpha((escort ? branch : Math.min(1, near * 3)) * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
+        .setX(guiding ? Phaser.Math.Clamp(sx, size / 2, scene.scale.width - size / 2) : sx)
+        .setAngle(angle)
+        .setFlipX(facing < 0)
+        .setDisplaySize(size, size * 0.625)
+        .setAlpha(guiding ? 0.92 : alpha * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
       if (aquatic) {
-        submerge(actor, light, 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45);
+        const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45;
+        submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2);
         continue;
       }
-      const response =
-        journey.plan.encounter === 'musical'
-          ? tools.sweep * 42
-          : journey.plan.encounter === 'protective' && !bond
-            ? i * 14
-            : bond
-              ? -22
-              : 0;
-      const altitude =
-        120 + response + (1 - day) * 32 + i * 21 + Math.cos(p * 1.6) * 26 + startled * (90 + i * 15) - storm * 45;
-      actor.y = Math.min(base - z * altitude, base - (rover.y + 56) * z - size * 0.32);
-      actor.setTint(tint, tint, belly, belly);
+      actor.y = base - Math.max(height * z, (rover.y + 56) * z + size * 0.32);
+      if (guiding) actor.setTint(0xffffff);
+      else actor.setTint(tint, tint, belly, belly);
     }
   };
 }

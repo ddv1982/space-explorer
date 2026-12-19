@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [31.2.0] - 2026-12-19
+
+### Wild Companions
+
+- On all 14 worlds, a wildlife guide turns with your vehicle while keeping the destination on the correct side. Passing flocks now face the way they travel.
+- Studied animals bank through turns, fall back during acceleration and circle when you stop. Larger creatures turn more slowly, and swimmers stay below the surface.
+- Look for a farewell pass when you return to your landing site. Still mode keeps the directional cues without the extra movement.
+
 ## [31.1.0] - 2026-12-19
 
 ### Clear Passage
