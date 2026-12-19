@@ -22,7 +22,12 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, ports: numbe
         .setAngle(dust ? 9 : 31)
     : undefined;
   const travellers =
-    event === 'beacon' || event === 'garden' || event === 'windows' || event === 'dawn'
+    event === 'clock' ||
+    event === 'sails' ||
+    event === 'beacon' ||
+    event === 'garden' ||
+    event === 'windows' ||
+    event === 'dawn'
       ? Array.from({ length: 3 }, (_, i) =>
           scene.add
             .image(0, 0, 'transit', i % 2)

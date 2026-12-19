@@ -60,7 +60,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     patch = [0, 0, 0, 0],
     day = [0, 0, 0, 0],
     rock = [0, rgb.g / 255, rgb.b / 255, Number(skimming)],
-    water = [0, 0, Number(world.event === 'leviathan')];
+    water = [0, 0, world.event === 'nursery' ? -1 : Number(world.event === 'leviathan')];
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
     if (ceiling === 0) {
       floor.setVisible(false);
@@ -76,6 +76,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     rock[0] = rgb.r / 255 + light.heat * 0.22;
     // The smoothed steering response leaves a fading wake after braking.
     // Only the trailing side carries foam when the pilot reverses.
+    if (ceiling) water[2] = 1 + light.restored;
     if (skimming) {
       water[0] = light.time ? Math.max(0, rover.direction * rover.lookAhead) * deploy : 0;
       water[1] = light.swell;
@@ -83,7 +84,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover) {
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = (h - top) / h;
-    lamp[3] = deploy * (0.88 - 0.68 * light.day);
+    lamp[3] = (ceiling || !rover.inverted ? deploy : 0) * (0.88 - 0.68 * light.day);
     patch[0] = span;
     patch[1] = (h - top) / z;
     patch[2] = left;

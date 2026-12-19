@@ -114,7 +114,7 @@ export function pauseOptions(
       { className: 'field__guide' },
       h('summary', {}, 'Controls', h('span', {}, vehicle === 'Skimming' ? 'Skimmer' : vehicle)),
       h('p', {}, touch ? hints.steerTouch : hints.steer),
-      flying && h('p', {}, touch ? 'Hold ↑ to climb and Brake to descend.' : 'W to climb · S to descend'),
+      flying && h('p', {}, touch ? hints.flyTouch : hints.fly),
       h('p', {}, touch ? hints.interactTouch : hints.interact),
       h('p', {}, rover.spec.skillHint),
       h('p', {}, inPass ? hints.pass : hints.arrival)

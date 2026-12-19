@@ -44,7 +44,9 @@ export class Companion {
     this.x += dx;
     const lift = guide ? 19 * (1 - Math.cos(this.idle)) : 22 * orbit;
     this.lift += (lift - this.lift) * ease;
-    this.y += (y + altitude + lift - this.y) * ease;
+    // Follow a jump in a shallower arc and bank away from a hard landing.
+    const bounce = this.rover.airborne ? Math.max(0, y - this.rover.wheels[1]) * 0.38 : 0;
+    this.y += (y + altitude + lift - bounce + this.rover.impact * 23 - this.y) * ease;
     if (!dt) return;
 
     if (moving) this.facing = direction;

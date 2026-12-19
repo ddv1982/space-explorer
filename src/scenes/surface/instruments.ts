@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import type { Surface } from '@/config/surfaces';
 import { sequence } from '@/systems/exploration/survey';
 import { audioManager } from '@/systems/AudioManager';
@@ -33,7 +34,7 @@ export function instrument(
         'Align',
         () => {
           if (hours[index] === goal) complete();
-          else readout.textContent = 'Try a different hour. ' + clue;
+          else readout.textContent = hints.retryHour + clue;
         },
         'ui-btn--primary'
       ),
@@ -44,7 +45,7 @@ export function instrument(
   if (world.switches) {
     const labels = world.switches;
     let power = level % 4;
-    readout.textContent = 'Light all three. Each switch also flips its neighbours.';
+    readout.textContent = hints.switches;
     function display() {
       Array.from(knobs.children).forEach((el, j) => {
         const on = !!(power & (1 << j));
@@ -68,7 +69,7 @@ export function instrument(
   let next = 0;
   const notes = ['Low', 'Mid', 'High'];
   const show = () => {
-    readout.textContent = 'Match the signal   ·   ' + course.map((n, i) => (i < next ? '✓' : notes[n])).join('   ');
+    readout.textContent = hints.match + course.map((n, i) => (i < next ? '✓' : notes[n])).join('   ');
   };
   show();
   notes.forEach((name, i) =>

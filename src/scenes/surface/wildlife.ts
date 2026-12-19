@@ -50,7 +50,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
-    const escort = branch > 0 && (large || world.event === 'nursery');
+    const tern = world.event === 'gravity';
+    const escort = branch > 0 && (large || tern || world.event === 'nursery' || (studied && world.event === 'shoal'));
     const distance = offsetTo(x, journey.habitat);
     const alarm =
       !studied && encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
@@ -88,7 +89,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const lead = i === 0;
       const guiding = lead ? guide : 0;
       const fresh = !actor.visible || !time;
-      actor.setVisible(!!guiding || (active && (home ? lead : escort && ice ? i < 2 : i < 3 || light.detail)));
+      actor.setVisible(
+        !!guiding || (active && (home ? lead : escort && (ice || tern) ? i < 2 : i < 3 || light.detail))
+      );
       if (!actor.visible) continue;
       const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
@@ -144,6 +147,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         continue;
       }
       actor.y = base - Math.max(height * z, (rover.y + 56) * z + size * 0.32);
+      if (tern && branch)
+        actor.y += branch * (scene.scale.height * (0.5 + 0.05 * Math.sin(p) + 0.055 * lane) - actor.y);
       if (guiding) actor.setTint(0xffffff);
       else actor.setTint(tint, tint, belly, belly);
     }

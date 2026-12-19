@@ -62,7 +62,7 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     const y = base - floor * z + 24 * z;
     cast
       .setScale(256 * z, (inverted ? -1 : 1) * 176 * z)
-      .setPosition(body.x + clearance * slope * z, inverted ? scene.scale.height * ceiling - y : y)
+      .setPosition(body.x + clearance * slope * z, inverted ? scene.scale.height - y : y)
       .setUniform('uCell', cell)
       .setUniform('uPose', pose)
       .setUniform('uSun', sun)

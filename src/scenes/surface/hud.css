@@ -131,7 +131,7 @@
   display: none;
 }
 /* On the inverted road the rover occupies the usual notice area. */
-.field[data-inverted] .field__note {
+.field[data-inverted] :is(.field__note, .radio) {
   top: auto;
   bottom: max(110px, 17cqh);
 }

@@ -54,7 +54,7 @@ export function vehicleSound(rover: Rover, bus: GainNode, noise: AudioBuffer) {
       const base = crawler ? 35 : flying ? 82 : skim ? 68 : 47;
       motor.frequency.setTargetAtTime(base + rpm * (lift ? 64 : 48) + thrust * 28 + 10 * (speed - rpm), now, 0.09);
       level.gain.setTargetAtTime(speed ? (rover.coasting ? 0.001 : 0.005) * rpm + 0.017 * thrust : 0, now, 0.095);
-      const contact = lift || rover.y <= rover.wheels[1] + 8;
+      const contact = !rover.airborne;
       const texture = crawler ? 135 : skim ? 1450 : flying ? 620 : 340;
       const ripple = lift ? Math.abs(rover.current) : Math.abs(rover.suspension) * 0.17;
       filter.frequency.setTargetAtTime(texture * (0.62 + speed * 0.45) + 470 * thrust, now, 0.11);

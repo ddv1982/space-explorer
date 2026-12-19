@@ -1,3 +1,4 @@
+import { depth } from './forces';
 import type { Rover } from './rover';
 import { trails, type Trail } from '@/config/trails';
 import { circumference, offsetTo } from './survey';
@@ -45,13 +46,6 @@ export class Journey {
     if (this.plan.encounter === 'nocturnal') return this.plan.habitat;
     return this.plan.habitat + Math.sin(((hour - 6) * Math.PI) / 12) * 195;
   }
-  floats(elapsed: number, front: { progress: number; x: number }) {
-    return (
-      this.rover.world.event === 'gravity' &&
-      !this.inWonder &&
-      (elapsed < 12 || (front.progress > 0 && front.progress < 1 && Math.abs(front.x - this.rover.x) < 520))
-    );
-  }
   get circuitProgress() {
     return this.lapped
       ? 1
@@ -72,12 +66,12 @@ export class Journey {
     return !this.leftHome && Math.abs(this.home) < 105;
   }
   get inWonder() {
-    const [a, b] = this.plan.span;
-    return !this.rover.pass && this.rover.x >= a && this.rover.x <= b;
+    return !this.rover.pass && depth(this.rover.world, this.rover.x) >= 0;
   }
   get inside() {
-    const [a, b] = this.plan.span;
-    return this.inWonder ? Math.min(1, (this.rover.x - a) / 480, (b - this.rover.x) / 480) : 0;
+    return this.rover.pass
+      ? 0
+      : Math.max(0, Math.min(1, depth(this.rover.world, this.rover.x) / (this.plan.path === 'inversion' ? 240 : 480)));
   }
   get stepsDone() {
     return this.stage;
@@ -117,6 +111,10 @@ export class Journey {
   get progress() {
     return this.completed ? 1 : (this.stage + (this.riding ? 0 : this.held / this.duration)) / this.plan.steps.length;
   }
+  // Discoveries on the return leg have no step order or time limit.
+  reveals(hour: number) {
+    return this.ready(hour, this.plan.reveal[0]);
+  }
   private ready(hour: number, action: Trail['steps'][number][1] | Trail['echo'][number][0]) {
     const { speed, cruiseSpeed, altitude, coasting } = this.rover;
     switch (action) {
@@ -137,6 +135,9 @@ export class Journey {
       case 'note':
         return true;
       case 'sweep':
+        if (this.rover.world.event === 'beacon') return coasting && Math.abs(speed) > 15;
+        if (this.rover.world.event === 'dawn') return altitude < -5;
+        return Math.abs(speed) < 10;
       case 'listen':
         return false;
       default:

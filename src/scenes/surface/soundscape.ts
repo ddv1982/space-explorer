@@ -84,7 +84,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       if (now < next) return;
       next = now + 0.08;
       const speed = Math.min(1, Math.abs(rover.speed) / rover.cruiseSpeed);
-      const pass = light.inside || (journey.inWonder && journey.plan.path === 'cave');
+      const pass = light.inside || rover.inverted || (journey.inWonder && journey.plan.path === 'cave');
       if (pass && !sheltered) weather.shelter();
       sheltered = pass;
       motor.update();
@@ -115,7 +115,7 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       if (!pass) weather.update(light, storm);
       const air = 0.32 + 0.69 * storm + 0.09 * gust;
       echo.gain.setTargetAtTime(pass ? 0.43 : 0.026, now, 0.17);
-      wind(pass ? 0.019 : 0.069 * air, 235 + 1250 * air + 310 * speed, pan);
+      wind(pass ? 0.019 : 0.069 * air + (rover.airborne ? 0.021 * speed : 0), 235 + 1250 * air + 310 * speed, pan);
       const surge = volcano ? light.surge : sea ? light.swell : 0;
       // The coast opens out, the weather corridor exposes higher frequencies
       // and the outpost sounds more distant. Glide across region boundaries.

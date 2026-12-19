@@ -1,4 +1,3 @@
-import { hints } from '@/config/fieldGuide';
 import { expeditionFrame } from './expeditionFrame';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
@@ -229,7 +228,7 @@ export function expedition({
     visit.drive();
     kit.update(0, visit.hour);
     dashboard();
-    note(regions[world.event][regionAt(rover.x)], hints.arrival, 3.5);
+    note(regions[world.event][regionAt(rover.x)], journey.plan.arrival, 5);
   }
   function recall(boarding = false) {
     requestDeparture(boarding, log, menus, () => leave(boarding));

@@ -47,6 +47,7 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     transport?.setVisible(show && done);
     if (!show) return;
     const y = base - (height + rover.spec.lift + 18) * z;
+    const up = stone ? -1 : 1;
     if (done && transport) {
       const progress = time ? Math.min(1, (time - activated) / 9) : 0.62;
       transport
@@ -61,7 +62,10 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
       const u = trip.progress;
       const size = (living ? 98 : 54) * z;
       guest
-        .setPosition(x + Math.sin(time) * z * 17, y - (21 + u * 52 + 8 * Math.sin(time * 2)) * z)
+        .setPosition(
+          x + Math.sin(time) * z * 17,
+          (stone ? scene.scale.height - y : y) - up * (21 + u * 52 + 8 * Math.sin(time * 2)) * z
+        )
         .setDisplaySize(size, living ? size * 0.625 : size)
         .setRotation(stone ? time * 0.46 : 0.32 * Math.sin(time))
         .setAlpha(0.86);
