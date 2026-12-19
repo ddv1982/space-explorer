@@ -1,4 +1,3 @@
-import { signalLight } from '@/systems/flight/signal';
 import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { valleyPosition } from '@/systems/exploration/forces';
@@ -87,7 +86,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setDepth(-5);
 
   const trail = [0, level, 0, 0];
-  const { path, signal } = trails[event];
+  const { path } = trails[event];
   sky.setUniform('uCave', Number(path === 'cave' || path === 'inversion'));
   const light = [1, 0, 0, 1],
     view = [1, 1, 0, 0];
@@ -115,7 +114,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     cyclone: 0,
     turn: 0,
     swell: 0,
-    fold: 0,
     // Logical pixels at the young animal and the intensity of its wake.
     school: [0, 0, 0],
     rig: [0, 0, 0, 0],
@@ -211,8 +209,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const coverAtRover = Math.sin(wind - orbit * Math.PI * 10);
     frame.shade = 1 - 0.34 * eclipse - (0.14 + 0.13 * climate[2]) * SmoothStep(coverAtRover, 0.08, 1);
     effects[0] = frame.shade;
-    frame.fold = event === 'shoal' ? signalLight(signal!, time * 1000) : 0;
-    effects[1] = surge || frame.fold;
+    effects[1] = surge;
     effects[2] = Number(repaired);
     effects[3] = flash;
     // Modulate amplitude, never elapsed time. Changing weather or crossing

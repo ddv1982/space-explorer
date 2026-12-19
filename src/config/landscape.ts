@@ -114,10 +114,14 @@ void main(){
       float lit=smoothstep(.71,1.,awake);
       float note=exp(-abs(lake.x-pos)*19.);
       float frost=smoothstep(.14,.66,rock.b-rock.r);
-      c=rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit);
+      // Only the crystals keep their own light at night. The roof and
+      // shafts receive cool skylight instead of the full noon painting.
+      float facets=frost*smoothstep(.57,.98,rock.b);
+      vec3 moon=rock*vec3(.27,.53,.73)+facets*vec3(.07,.19,.24);
+      c=mix(moon*(.68+.32*lit),rock*mix(vec3(.48,.62,.82),vec3(.99,1.,1.04),lit),day);
       c+=frost*vec3(.24,.65,.79)*note*(.22+.73*(1.-uResponse));
-      c+=lit*vec3(.41,.21,.08)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
-      c+=sheet*(.26+flow.r*.39)*vec3(.34,.92,.79);
+      c+=lit*mix(vec3(.01,.08,.07),vec3(.41,.21,.08),day)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
+      c+=sheet*(.26+flow.r*.39)*vec3(.34,.92,.79)*(.55+.45*day);
       c+=vec3(.08,.52,.33)*frost*note*(.3+grain)*smoothstep(.12,.82,abs(uTrail.w));
     }
     if(world==WORLD_WINDOWS) {

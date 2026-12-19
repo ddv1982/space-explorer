@@ -87,7 +87,7 @@ for (const [index, surface] of surfaces.entries()) {
 }
 
 const { rockFace } = await import('../src/scenes/surface/ground');
-const still = { time: 0, fold: 1, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
+const still = { time: 0, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
 function groundProbe() {
   const uniforms = new Map<string, number | number[]>();
   const shader = new Proxy(
@@ -121,7 +121,7 @@ test('the 2D and overlay passes receive the same moving dune and reflected light
       draw(rover.x - 640, 450, 1, still, 1);
       expect(uniforms.get('uOverlay')).toBe(Number(overlay));
       expect(uniforms.get('uWave')).toEqual(rover.wonder.wave);
-      expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, 1]);
+      expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, Number(level === 6)]);
     }
   }
 });

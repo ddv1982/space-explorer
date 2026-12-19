@@ -101,8 +101,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     } else if (ceiling) {
       water[2] = 1 + light.restored;
       water[3] = Clamp(-gravityAt(rover.x), 0, 1);
-    } else if (material === -3) water[3] = light.fold;
-    else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
+    } else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
     else if (material === -1)
       water[3] = Math.max(rover.coasting ? Math.min(1, Math.abs(rover.speed) / 80) : 0, rover.wonder.chime);
     lamp[0] = rover.x;

@@ -161,7 +161,7 @@ void main(){
       float sheen=1.-smoothstep(.0,7.,abs(depth-10.-6.*fold-3.*riffle));
       surface=mix(vec3(.048,.21,.16),vec3(.07,.43,.56),wet)*(.27+.77*grain);
       surface+=vec3(.3,.72,.82)*wet*(line*.39+.38*wake)*(.59+.39*riffle);
-      surface+=vec3(.39,1.,.75)*wet*sheen*(.16+.75*uWater.w)*(.5+.5*riffle);
+      surface+=vec3(.39,1.,.75)*wet*sheen*.29*(.5+.5*riffle);
       // The ferry wick breaks into amber flecks in the wet ford. Lead
       // towards the pier from either curtain and yield to the real lamp.
       float pier=${((trails.shoal.span[0] + trails.shoal.span[1]) / 2).toFixed(1)}-uLamp.x;
