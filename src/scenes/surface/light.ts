@@ -1,4 +1,5 @@
 import { getVisualQualityProfile } from '@/config/visualQuality';
+import { beyondFalls, valleyPosition } from '@/systems/exploration/forces';
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
 import { circumference, landings, offsetTo, regionAt } from '@/systems/exploration/survey';
@@ -13,7 +14,6 @@ export interface LandscapeState {
   conditions?: Conditions;
   restore?: number;
   entry?: number;
-  inside?: boolean;
   branch?: number;
   progress?: number;
   repaired?: boolean;
@@ -63,18 +63,19 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const solar = [0, 0, 0, 0],
     climate = [0, 0, 0, 0],
     place = [level, 0, 0, 0];
+  const valley = world.event === 'shoal' && scene.textures.exists('surface-grotto');
   const sky = scene.add
     .shader(
       {
         name: 'SurfaceDay',
         fragmentSource: surfaceShaders.worldIds + surfaceShaders.landscape,
-        initialUniforms: { uAir: 0, uDome: 1 },
+        initialUniforms: { uAir: 0, uDome: 1, uGrotto: valley ? 2 : 1 },
       },
       0,
       0,
       1,
       1,
-      ['surface-air', 'surface-sky-light']
+      valley ? ['surface-air', 'surface-sky-light', 'surface-grotto'] : ['surface-air', 'surface-sky-light']
     )
     .setDepth(-5);
 
@@ -100,7 +101,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     angle: 0,
     detail: false,
     time: 0,
-    inside: false,
     weight,
     storm: 0,
     eyeX: 0,
@@ -132,7 +132,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       conditions,
       restore = 0,
       entry = 0,
-      inside = false,
       branch = 0,
       progress = 0,
       repaired = false,
@@ -143,7 +142,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   ) => {
     const { width: w, height: h } = scene.scale;
     const detail = conditions?.detail ?? surfaceDetail();
-    const flash = conditions?.flash ?? 0;
+    const shelter = valley && branch ? Phaser.Math.SmoothStep(beyondFalls(travel), -170, 170) : 0;
+    const flash = (conditions?.flash ?? 0) * (1 - shelter);
     const angle = ((hour - 6) * Math.PI) / 12;
     const day = Phaser.Math.Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
@@ -177,16 +177,16 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     weather[0] = entry;
     weather[1] = conditions?.rainbow ?? 0;
     weather[2] = surge;
-    trail[0] = branch;
+    trail[0] = valley ? shelter : branch;
     trail[2] = progress;
-    trail[3] = travel;
+    trail[3] = valley ? valleyPosition(travel) : travel;
     solar[0] = day;
     solar[1] = dusk;
     solar[2] = sun;
     solar[3] = Math.sin(angle);
     climate[0] = time;
     climate[1] = orbit;
-    climate[2] = conditions?.storm ?? 0;
+    climate[2] = (conditions?.storm ?? 0) * (1 - shelter);
     climate[3] = world.event === 'dawn' ? ports / surfaces.length : restore;
     place[1] = pair;
     place[2] = blend;
@@ -232,7 +232,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     sky
       .setUniform('uTrail', trail)
       .setUniform('uResponse', response)
-      .setUniform('uTunnel', inside ? travel : 0)
       .setUniform('uWeather', weather)
       .setUniform('uClimate', climate)
       .setPosition(w / 2, h / 2)
@@ -242,15 +241,15 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.restored = repaired || restore === 1 ? 1 : 0.35 * restore;
     frame.hour = hour;
     frame.sun = sun;
-    frame.day = inside ? 0.17 : day;
+    frame.day = day * (1 - 0.76 * shelter);
+    frame.shade *= 1 - 0.25 * shelter;
     frame.dusk = dusk;
     frame.angle = Math.max(0, Math.sin(angle));
     frame.detail = detail;
     frame.time = time;
-    frame.inside = inside;
     frame.storm = climate[2];
     frame.surge = surge;
-    frame.lightning = conditions?.lightning ?? 0;
+    frame.lightning = (conditions?.lightning ?? 0) * (1 - shelter);
     const fork = conditions?.fork ?? 0.5;
     frame.strikeX = Phaser.Math.Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     frame.flash = flash;

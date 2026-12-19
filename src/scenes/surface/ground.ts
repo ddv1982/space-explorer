@@ -43,6 +43,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const { world } = rover;
   const sand = world.event === 'beacon';
   const glass = world.event === 'embers';
+  const falls = world.event === 'shoal';
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const skimming = world.vehicle === 'Skimming';
   const cap = sand ? 208 : skimming ? 152 : 128;
@@ -81,10 +82,10 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[2] = light.day;
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
-    if (sand || glass) {
-      water[0] = rover.pass ? 0 : Phaser.Math.Clamp(depth(world, rover.x) / 480, 0, 1);
+    if (sand || glass || falls) {
+      water[0] = Phaser.Math.Clamp(depth(world, rover.x) / 480, 0, 1);
       water[1] = rover.wonder.response;
-      water[2] = sand ? -1 : -2;
+      water[2] = sand ? -1 : glass ? -2 : -3;
       if (overlay && !water[0]) {
         floor.setVisible(false);
         return;
@@ -128,10 +129,10 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     runtimePerformanceBudget.pressure < 3
   ) {
     const land = relief(scene, rover, [...sites, ...landings]);
-    if (world.event !== 'beacon' && world.event !== 'embers') return land;
+    if (world.event !== 'beacon' && world.event !== 'embers' && world.event !== 'shoal') return land;
     const skin = rockFace(scene, rover, true);
-    return (left: number, base: number, z: number, light: Light, deploy: number, mask: number, inside: boolean) => {
-      const view = land(left, base, z, light, deploy, mask, inside);
+    return (left: number, base: number, z: number, light: Light, deploy: number, mask: number) => {
+      const view = land(left, base, z, light, deploy, mask);
       skin(view.left, view.base, view.z, light, deploy);
       return view;
     };

@@ -116,7 +116,7 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
   return (left: number, base: number, z: number, day: number) => {
     // Use the nearest copy of the bridge when the camera straddles the date line.
     left = start - offsetTo(left, start);
-    const visible = !journey.rover.pass && end >= left && start <= left + scene.scale.width / z;
+    const visible = end >= left && start <= left + scene.scale.width / z;
     lifts
       ?.setVisible(visible)
       .setPosition(-left * z, base)

@@ -7,6 +7,16 @@ export function depth(world: Surface, x: number) {
   return Math.min(x - a, b - x);
 }
 
+// The first wonder cue sits in the spray, on either approach. Positive
+// distances lie inside the valley. Keep this independent of quest progress.
+export function valleyPosition(x: number) {
+  const { span, steps } = trails.shoal;
+  return (x - (span[0] + span[1]) / 2) / -steps[0][0];
+}
+export function beyondFalls(x: number) {
+  return (1 - Math.abs(valleyPosition(x))) * -trails.shoal.steps[0][0];
+}
+
 export const vault = 340;
 
 // The same speed band opens the last shaft of light and lightens the buggy.
@@ -50,7 +60,9 @@ export class LocalForces {
     this.lift = 0;
     switch (event) {
       case 'shoal':
-        this.drag = 1 - 0.46 * strength;
+        // The shallows slow the tyres without overriding braking or steering.
+        this.drag = 1 + 0.24 * strength;
+        this.flow = -Math.sign(speed) * moving * Math.max(0, 1 - Math.abs(beyondFalls(x)) / 390);
         break;
       case 'leviathan':
         this.drag = 0.54 - 0.34 * strength;

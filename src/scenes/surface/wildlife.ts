@@ -46,14 +46,15 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     launch = 0,
     leadAlpha = 0;
   return (left: number, base: number, z: number, light: Light, branch: number, studied: boolean, leaving: boolean) => {
-    const { time, storm, day, inside } = light;
+    const { time, storm, day } = light;
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
     const nursery = world.event === 'nursery';
     const slip = rover.wonder.response;
     const tern = world.event === 'gravity';
-    const escort = branch > 0 && (large || tern || nursery || (studied && world.event === 'shoal'));
+    const swallow = world.event === 'shoal' && branch > 0;
+    const escort = swallow || (branch > 0 && (large || tern || nursery));
     const distance = offsetTo(x, journey.habitat);
     const alarm =
       !studied && encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
@@ -61,8 +62,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     // A route can cross the pad. Only say goodbye there if no guide is leading.
     const finishing = farewell > 0 && (leaving || farewell < 3);
     // Let an existing pass fade out before a new sweep reuses the lead.
-    const guide = inside || leaving || finishing ? 0 : tools.companion;
-    const home = studied && !inside && !guide && (journey.canBoard || (leaving && visible) || finishing);
+    const guide = leaving || finishing ? 0 : tools.companion;
+    const home = studied && !guide && (journey.canBoard || (leaving && visible) || finishing);
     if (!home) farewell = 0;
     else {
       if (!farewell) {
@@ -75,10 +76,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     }
     // Meet the flock first. After it joins, slowing down must not despawn it.
     const near = 1 - Math.min(1, Math.abs(distance) / (joined ? 1350 : 640));
-    joined = !inside && studied && near > (joined ? 0 : 1 / 3);
+    joined = studied && near > (joined ? 0 : 1 / 3);
     const bond = studied || tools.friendly;
-    const active =
-      !inside && (home ? farewell < 3 : escort || (near > 0 && (studied || tools.awake || tools.sweep > 0)));
+    const active = home ? farewell < 3 : escort || (near > 0 && (studied || tools.awake || tools.sweep > 0));
     if (!active && !guide && !visible) return;
     visible = active || !!guide;
 
@@ -92,7 +92,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       const guiding = lead ? guide : 0;
       const fresh = !actor.visible || !time;
       actor.setVisible(
-        !!guiding || (active && (home ? lead : escort && (ice || tern) ? i < 2 : i < 3 || light.detail))
+        !!guiding || (active && (home ? lead : escort && (ice || tern || swallow) ? i < 2 : i < 3 || light.detail))
       );
       if (!actor.visible) continue;
       const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
@@ -104,7 +104,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           ? span * (ice ? 0.46 : 0.5)
           : escort && ice
             ? span * 0.19
-            : z * (lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
+            : z * (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
       const response =
         encounter === 'musical' ? tools.sweep * 42 : encounter === 'protective' && !bond ? i * 14 : bond ? -22 : 0;
       const altitude =
@@ -114,7 +114,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
       let alpha = escort ? branch : Math.min(1, near * 3);
       let angle = 8 * Math.cos(p * 1.3) - startled * 14;
       if (studied || escort) {
-        motion.step(dt, guiding, altitude, p, fresh);
+        motion.step(dt, guiding || (swallow && lead ? rover.direction : 0), altitude, p, fresh);
         offset = motion.x;
         height = motion.y;
         facing = motion.facing;

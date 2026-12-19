@@ -4,7 +4,7 @@ import { HazardBeam } from '@/entities/HazardBeam';
 import { PowerUp } from '@/entities/PowerUp';
 import type { Player } from '@/entities/Player';
 import { getCombatBounds, getMovementBounds, getViewportLayout } from '@/utils/layout';
-import { flightInset } from '@/utils/flightFrame';
+import { flightInset, HULL_HALF_HEIGHT } from '@/utils/flightFrame';
 
 // A switch between monitors can leave an entire wave outside the new lane.
 // Move live bodies, including warning beams with disabled collisions, without respawning them.
@@ -50,12 +50,15 @@ export function syncSceneViewport(scene: Phaser.Scene, player?: Player) {
 export function syncPlayerBounds(player: Player): void {
   const viewport = getMovementBounds(player.scene);
   const body = player.body as Phaser.Physics.Arcade.Body;
-  body.setBoundsRectangle(new Phaser.Geom.Rectangle(viewport.left, 0, viewport.width, viewport.height));
+  // The collision body is intentionally smaller than the visible hull.
+  const pad = HULL_HALF_HEIGHT - body.height / 2;
+  body.setBoundsRectangle(
+    new Phaser.Geom.Rectangle(viewport.left, viewport.top + pad, viewport.width, viewport.height - 2 * pad)
+  );
   const halfWidth = player.displayWidth / 2;
-  const halfHeight = player.displayHeight / 2;
   player.setPosition(
     Phaser.Math.Clamp(player.x, viewport.left + halfWidth, viewport.right - halfWidth),
-    Phaser.Math.Clamp(player.y, viewport.top + halfHeight, viewport.bottom - halfHeight)
+    Phaser.Math.Clamp(player.y, viewport.top + HULL_HALF_HEIGHT, viewport.bottom - HULL_HALF_HEIGHT)
   );
   body.updateFromGameObject();
 }

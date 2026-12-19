@@ -1,4 +1,4 @@
-import { FLIGHT_EDGE_MARGIN } from '@/utils/flightFrame';
+import { FLIGHT_EDGE_MARGIN, HULL_HALF_HEIGHT } from '@/utils/flightFrame';
 import { beginDrag, dragDesiredVelocity, dragTarget, type DragBounds, type DragState } from './relativeDrag';
 
 /**
@@ -69,9 +69,9 @@ export class TouchDragController {
 
     const target = dragTarget(this.state, this.fingerX, this.fingerY, {
       left: viewport.left + FLIGHT_EDGE_MARGIN,
-      top: viewport.top + FLIGHT_EDGE_MARGIN,
+      top: viewport.top + HULL_HALF_HEIGHT,
       right: viewport.right - FLIGHT_EDGE_MARGIN,
-      bottom: viewport.bottom - FLIGHT_EDGE_MARGIN,
+      bottom: viewport.bottom - HULL_HALF_HEIGHT,
     });
     return dragDesiredVelocity(shipX, shipY, target.x, target.y, maxSpeed);
   }

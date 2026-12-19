@@ -610,7 +610,13 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
       await page.keyboard.press('Space');
       await expect(book).toBeHidden();
       await page.keyboard.press('j');
-      await book.getByRole('button', { name: /Achievements/ }).click();
+      await book.getByRole('button', { name: 'Landscapes', exact: true }).click();
+      await book.getByRole('button', { name: 'Sights', exact: true }).click();
+      const map = book.locator('canvas');
+      const width = await map.evaluate((c) => c.clientWidth);
+      await map.click({ position: { x: width * 0.59, y: 30 } });
+      await expect(book.getByRole('heading', { name: 'The sluice' })).toBeVisible();
+      await book.getByRole('button', { name: 'Journey', exact: true }).click();
       await book.getByRole('button', { name: /Homecoming/ }).click();
       await expect(book).toContainText('Recall skips this achievement');
       await book.getByRole('button', { name: 'Immersive HUD' }).click();

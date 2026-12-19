@@ -28,13 +28,13 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     : [];
   let visible = true;
   let note = 0;
-  return (left: number, base: number, z: number, sky: Light, detail: boolean, inside: boolean) => {
+  return (left: number, base: number, z: number, sky: Light, detail: boolean) => {
     const time = sky.time;
     const at = trip.x,
       dx = at - rover.x;
     const x = (at - left) * z;
     const done = trip.progress === 1;
-    const show = !inside && x >= -160 * z && x <= scene.scale.width + 160 * z;
+    const show = x >= -160 * z && x <= scene.scale.width + 160 * z;
 
     if (!show && !visible) return;
     visible = show;

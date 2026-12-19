@@ -35,7 +35,7 @@ export function expeditionFrame(
   { visit, still, hud, passage, survey, music, ambience, weather, draw, show }: Session,
   actions: Transitions
 ) {
-  const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, inside: false, idle: false };
+  const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false };
   let refresh = 0;
 
   function render(dt = 0, boost = false, elapsed?: number) {
@@ -44,7 +44,6 @@ export function expeditionFrame(
     view.eventTime = still && (elapsed !== undefined || event < 14) ? 7 : event;
     view.scanTime = still || elapsed !== undefined ? 2 : survey.scanTime;
     view.boost = boost;
-    view.inside = !!survey.pass;
     view.idle = visit.mode === 'drive' && hud.idle;
     const light = draw(view);
     if (visit.mode === 'drive') {

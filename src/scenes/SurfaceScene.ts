@@ -11,7 +11,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
-import { plateUrl, plates } from './surface/plates';
+import { grotto, plateUrl, plates } from './surface/plates';
 import { fieldPanel, key } from './surface/key';
 import { pausedCanvas } from './shared/pausedCanvas';
 import { planetaryAtlas } from './surface/atlas';
@@ -51,6 +51,7 @@ function populate(data: typeof destinations | undefined) {
     !data.surfaceShaders?.ground ||
     !data.surfaceShaders.landmark ||
     !data.surfaceShaders.shadow ||
+    !data.surfaceShaders.waterfall ||
     !data.surfaceShaders.worldIds ||
     !data.surfaceShaders.firmament ||
     !data.surfaceShaders.landscape ||
@@ -124,6 +125,7 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
     sheets.push('profile-' + hull, 'surface-basalt');
     if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
     if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
+    if (world.event === 'shoal') sheets.push('surface-grotto');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
       sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
@@ -222,6 +224,7 @@ export class SurfaceScene extends Phaser.Scene {
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
     if (this.feature) return;
+    if (this.assets.includes('surface-grotto')) this.load.image('surface-grotto', grotto);
     this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');

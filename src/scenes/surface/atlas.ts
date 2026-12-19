@@ -56,7 +56,7 @@ function records(snapshot: Atlas, local: HTMLElement) {
         total +
         '/' +
         site.station * worlds +
-        ' landmarks and samples'
+        ' histories and samples'
     ),
     h('p', {}, all.filter((m) => m & flags.circuit).length + '/' + worlds + hints.films),
     h('p', {}, aurora ? 'Aurora hull paint unlocked.' : hints.aurora, ' ', oriole ? 'Oriole unlocked.' : hints.unlock),

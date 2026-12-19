@@ -36,7 +36,7 @@ export function landscapeLoop(bus: GainNode, name: string, volume = 0) {
       volume = gain;
       const now = ctx.currentTime;
       if (playing) level.gain.setTargetAtTime(gain, now, 0.45);
-      tone.frequency.setTargetAtTime(cutoff, now, 0.7);
+      tone.frequency.setTargetAtTime(cutoff, now, name === 'shoal' ? 0.16 : 0.7);
       source.playbackRate.setTargetAtTime(rate, now, 1.3);
     },
     stop() {

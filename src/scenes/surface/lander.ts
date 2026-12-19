@@ -56,14 +56,14 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
   let lastX = NaN,
     lastY = NaN,
     lastZ = NaN;
-  return (left: number, base: number, z: number, sky: Light, away: boolean) => {
+  return (left: number, base: number, z: number, sky: Light) => {
     const { height, extension, door: open, ramp, pickup } = pose;
     const site = pickup ? rover.x : left + offsetTo(left, rover.landing) - berth;
     const ground = base - pose.pad * z;
     const { width: w, height: h } = scene.scale;
     const air = height * h * (pickup ? 0.95 : 0.69);
     const x = (site - left) * z + (pickup ? 0 : height * w * 0.31);
-    const visible = !away && (pickup || pose.progress > 0.34) && x > -225 * z && x < w + 225 * z;
+    const visible = (pickup || pose.progress > 0.34) && x > -225 * z && x < w + 225 * z;
     if (!shown && !visible) return;
     if (shown !== visible) {
       for (const p of parts) p.setVisible(visible);

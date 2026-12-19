@@ -7,7 +7,7 @@ import { offsetTo, regionAt } from './survey';
 
 const album = planetJournal('sights', 7);
 export const recordedSights = (level: number) => album.read()[level - 1];
-export const activities = ['Frame', 'Repair', 'Cross'] as const;
+export const activities = ['Frame', 'Repair', 'Listen'] as const;
 const sightRange = 155;
 
 export class Sights {
@@ -36,7 +36,7 @@ export class Sights {
     const hint =
       title +
       ' · ' +
-      (wait ? 'Best at ' + hours[when] : ['Frame the view', 'Local machinery', 'Shortcut to ship'][region]);
+      (wait ? 'Best at ' + hours[when] : ['Frame the view', 'Local machinery', 'Listen to the landscape'][region]);
     return { action: 'sight' as const, region, label, hint, wait };
   }
 }

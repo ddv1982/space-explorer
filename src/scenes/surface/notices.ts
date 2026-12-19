@@ -32,6 +32,12 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
       panel.hidden = true;
       guidanceSeconds = 0;
     },
+    recorded(name: string) {
+      if (!guidanceSeconds) {
+        guidance = 'Journal · ' + name;
+        guidanceSeconds = 2;
+      }
+    },
     get quiet() {
       return !!panel.hidden && !!radio.node.hidden;
     },

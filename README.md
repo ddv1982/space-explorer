@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v33.0.0](https://img.shields.io/badge/game-v33.0.0-38bdb7)](package.json)
+[![Space Explorer v34.0.0](https://img.shields.io/badge/game-v34.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -62,7 +62,7 @@ Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for
 
 Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
 
-At **Lumen Gate**, head east from Waterfall Coast. Boost over the ridge, stop under the falls and answer the bell. Watch the spray part and the crystals catch the light. You can ask for guidance during a recording, skip it or replay it from the Journal.
+At **Lumen Gate**, drive east from Waterfall Coast or west from Tidal Fjords. Follow the swallows through the spray. Cruise over the ridge or boost to jump it. Inside [the valley behind the falls](docs/screenshots/valley.webp), slow down by the ferry lamp and answer the bell to light the crystal walls. You can also keep going. Both waterfalls open onto the same continuous road.
 
 At **Omega Spire**, drive west from Inverted ruins or east from Floating islands. Watch the dust rise as you enter the hanging city. Keep steering in the same direction while the buggy rolls onto the ceiling. You can brake halfway across, let gravity take over or turn around and drive back. The horizon stays level.
 
@@ -78,7 +78,7 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 | World | Something to try |
 |---|---|
-| Lumen Gate | Boost through the spray, then stop under the falls to find the ferryman’s lamp. |
+| Lumen Gate | Try the waterfall crossing at two speeds. Stop at the lamp and answer the bell. |
 | Mira Shoal | Let go over the calf’s wake to lift the ship. Brake to watch the ice settle. |
 | Cinderreach | Skim the hot vents or slow down to uncover old tracks in the glass. |
 | Gearhaven | Sit on one end of the balance bridge and watch the other end lift. Reverse to rock it back. |
@@ -97,21 +97,23 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 **Five experiences** complete a world. Hear the crew’s story, meet the wildlife, uncover a hidden wonder, restore the weather station and come home under your own power. You can do them in any order across multiple visits.
 
-**Eleven field records** track individual finds and achievements on each planet. **Three optional sights** let you frame a view, repair machinery and find a shortcut. Open **Atlas → Expedition records** for the separate counts, or use the [Explorer’s Journal](docs/screenshots/explorers-journal.webp) to pin a destination.
+**Eleven field records** track individual finds and achievements on each planet. **Three optional sights** let you frame a view, repair machinery and listen to a local story. Open **Atlas → Expedition records** for the separate counts, or use the [Explorer’s Journal](docs/screenshots/explorers-journal.webp) to pin a destination.
+
+**Inside the Journal**, start with **Memories** to hear the crew and see what counts towards completion. Open **Landscapes → Sights** to track a view, repair or listening spot. **Wildlife** explains how to meet the local species. **Discoveries** covers minerals, restoration and secrets. **Journey** holds your photograph, circuit, homecoming and the Kestrel transmissions. A nearby action takes priority over a distant bearing. The bearing returns when you move on.
 
 <details>
-<summary>Field guide · wildlife, shortcuts, rewards and films</summary>
+<summary>Field guide · wildlife, sights, rewards and films</summary>
 
 - **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during a boost, circle when you stop and make a farewell pass at home.
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
-- **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for ferries along the restored coast, lights in the rock or wildlife returning to the route.
+- **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for lights in the rock or wildlife returning to the route.
 - **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time.
-- **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station and open a hidden pass. A shortcut interrupts lap credit. Cross your landing point to start another circuit.
+- **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station. Choose **Review** to read how the world has changed. Continue in the same direction to complete a circuit back at your ship.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
 - **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
 - **Campaign rewards.** A new campaign can earn up to 3,350 points per world, including 200 spendable credits from the relay and station. Claims pay once per run. Pick a bonus for the next sector before leaving. Older checkpoints retain their original scoring on worlds already started.
 - **Paint.** Chart all three landings on one world for Horizon, remember one world for Explorer and seven for Dawn. Hear all 14 crew memories for Aurora. All 154 field records earn Zenith.
-- **Films.** Replay a remembered world’s finale from its Journal. Collect all 14 fragments for *The missing day*, the 70 landmarks and samples for *The first lamp*, and 14 full circuits for *The long way home*.
+- **Films.** Replay a remembered world’s finale from its Journal. Collect all 14 fragments for *The missing day*, the 70 histories and samples for *The first lamp*, and 14 full circuits for *The long way home*.
 
 </details>
 

@@ -1,12 +1,11 @@
 import { expect, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
 import { fieldTrip, nextHour, phase } from '../src/systems/exploration/fieldTrip';
-import { hiddenPass } from '../src/systems/exploration/pass';
-import { extent, route } from '../src/systems/exploration/survey';
+import { route } from '../src/systems/exploration/survey';
 import { returnFlight } from '../src/systems/narrative/returnFlight';
 import { normalizePersistedPlayerState } from '../src/systems/PlayerState';
 
-test('weather fronts open once from either direction and a hidden pass always leads back', () => {
+test('weather fronts restore once from either direction', () => {
   for (const [i, world] of surfaces.entries()) {
     const points = route(i + 1);
     for (const direction of [-1, 1]) {
@@ -18,16 +17,6 @@ test('weather fronts open once from either direction and a hidden pass always le
       expect(front.approach(front.x + 150 * direction)).toBe(true);
       expect(front.approach(front.x)).toBe(false);
       expect(fieldTrip(world, points[5], true).approach(front.x)).toBe(false);
-    }
-    const pass = hiddenPass(points[5], points);
-    const back = hiddenPass(pass.destination, points);
-    expect(Math.abs(points[6] - pass.destination)).toBeLessThan(155);
-    expect(back.destination).toBe(points[5]);
-    for (const link of [pass, back]) {
-      const exit = link.mouth + link.remaining(link.mouth) * link.direction;
-      expect(link.remaining(exit)).toBe(0);
-      expect(exit).toBeLessThan(extent);
-      expect(exit).toBeGreaterThan(-3000);
     }
   }
   expect([0, 6, 12, 18].map((t) => phase(nextHour(t)))).toEqual([0, 1, 2, 3]);

@@ -43,7 +43,9 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.sampleB:
       return done
         ? minerals[world.samples[id - site.sampleA]]
-        : hints.minerals + (id === site.sampleA ? hints.west : hints.east);
+        : world.vehicle === 'Skimming' && world.event !== 'leviathan'
+          ? hints.ripple
+          : hints.minerals;
     case site.station:
       return done ? trip.result : hints.centre + region[1] + hints.weather;
     case site.secret:
@@ -72,20 +74,16 @@ function wonderAt([a, b]: [number, number], journey?: Journey) {
   return journey?.goal ?? (a + b) / 2;
 }
 
-// Markers describe places. A moving habitat follows the local clock.
-export function markerAt(x: number, { world, points, journey }: RouteContext) {
-  const plan = trails[world.event];
-  const places = [
-    ...points,
-    wonderAt(plan.span, journey),
-    journey?.habitat ?? plan.habitat,
-    journey?.rover.landing ?? 0,
-  ];
-  const index = places.reduce(
-    (best, at, i) => (Math.abs(offsetTo(x, at)) < Math.abs(offsetTo(x, places[best])) ? i : best),
-    0
-  );
-  return index < points.length ? (index as Site) : [site.wonder, site.wildlife, site.homecoming][index - points.length];
+// The drawing and hit test consume the same positions, including a moving habitat.
+export function routeMarkers(ctx: RouteContext) {
+  return [...ctx.points, navigate(site.wonder, ctx).at, navigate(site.wildlife, ctx).at].map((at, id) => ({
+    at,
+    id: id as Site,
+  }));
+}
+
+export function markerAt(x: number, places: { at: number; id: number }[]) {
+  return places.reduce((best, p) => (Math.abs(x - p.at) < Math.abs(x - best.at) ? p : best)).id;
 }
 
 export function navigate(id: Site, { world, points, journey: j }: RouteContext) {
@@ -101,8 +99,17 @@ export function navigate(id: Site, { world, points, journey: j }: RouteContext) 
 
 export function clue(id: Site, ctx: RouteContext) {
   const { journey: j } = ctx;
+  if ((id === site.sampleA || id === site.sampleB) && !(ctx.mask & (1 << id))) {
+    const { distance, region } = navigate(id, ctx);
+    return (
+      entryText(ctx.world, id, ctx.mask) +
+      region +
+      (Math.abs(distance) < 68 ? '' : distance < 0 ? ' · West' : ' · East') +
+      (j ? '' : ' of the first landing') +
+      '.'
+    );
+  }
   if (id === site.wonder && j && !j.completed && !(ctx.mask & flags.wonder)) return j.current[2];
-  if (id === site.circuit && j?.restarting) return hints.restart;
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
     return hints.returning + (j.rover.spec.lift ? 'dock' : 'board') + hints.recall;
   return entryText(ctx.world, id, ctx.mask);
@@ -120,6 +127,6 @@ export function routeLegend(id: Site, context: RouteContext, precise: boolean, p
       ? 'At target'
       : (distance < 0 ? 'West' : 'East') + ' ' + Math.round(Math.abs(distance) / 10) + ' m';
   if (id === site.homecoming && !(context.mask & flags.homecoming) && j && !j.departed) bearing = 'Travel 50 m out';
-  if (id === site.circuit && !j?.restarting) bearing = 'Either direction';
+  if (id === site.circuit) bearing = 'Either direction';
   return (j ? '▼ Target   ▲ You' : '▼ Target') + '   ·   ' + bearing + '   ·   ' + progress;
 }

@@ -39,6 +39,8 @@ export function createFlightLandscape(
     const body = scene.add
       .image(0, 0, 'orbital', String(frame))
       .setDepth(-12)
+      .setLighting(false)
+      .setAlpha(0.82)
       .setTint(reflect(0x92a6c1, orbit.sun.colour, 0.25));
     const lamp = scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
@@ -110,15 +112,15 @@ export function createFlightLandscape(
       if (!visible) continue;
       body
         .setPosition(px, py)
-        .setScale(size / 92)
+        .setScale(size / 134)
         .setRotation(angle + spin);
       lamp
         .setPosition(px, py)
-        .setDisplaySize(size * 0.66, size * 0.28)
-        .setAlpha(0.55);
+        .setDisplaySize(size * 0.46, size * 0.18)
+        .setAlpha(0.38);
       const age = seconds - point.site.start;
       if (!point.surveyed && age >= 0 && py < height) {
-        const y = py - size * 0.41;
+        const y = py - size * 0.32;
         signal.show(px, y, age, getBackgroundMotion() === 'glide');
         if (number === 1 && point === route.landmarks[0] && age < 3)
           hint.setPosition(Math.max(75, Math.min(width - 75, px)), y - 18).setVisible(true);

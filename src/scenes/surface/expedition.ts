@@ -24,7 +24,6 @@ import { Rover } from '@/systems/exploration/rover';
 import { cargo, route, landings, regionAt } from '@/systems/exploration/survey';
 import { relabel } from '@/ui/cinematic';
 import { h } from '@/ui/dom';
-import { key } from './key';
 import { controls } from './controls';
 import { surfaceScore } from './music';
 import { soundscape } from './soundscape';
@@ -158,20 +157,6 @@ export function expedition({
       },
       board: () => recall(true),
       sight: menus.sight,
-      junction: () => {
-        rover.speed = 0;
-        panel(
-          trip.plan.name,
-          h('p', {}, trip.plan.result),
-          key('Take the hidden pass', takePass, 'ui-btn--primary'),
-          key('Keep exploring', restore)
-        );
-      },
-      resetTrack: () => {
-        hud.clear();
-        audioManager.playDiscoveryNote(world.chord[0] - 12, 0.44);
-        frame.invalidate();
-      },
     }
   );
   let closeJournal: (() => void) | undefined;
@@ -210,11 +195,6 @@ export function expedition({
     syncHud(hud, kit, journey.riding || !!messages.guidance);
     refreshDashboard(layer, hud, journey, survey.guide(visit.hour), visit.hour, kit, messages.guidance);
   }
-  function takePass() {
-    restore();
-    survey.takePass();
-    dashboard();
-  }
   function scan() {
     survey.interact(visit.hour);
     frame.invalidate();
@@ -234,8 +214,7 @@ export function expedition({
     requestDeparture(boarding, log, menus, () => leave(boarding));
   }
   function leave(boarding: boolean) {
-    const cut = !!survey.pass || (journey.plan.path === 'inversion' && journey.inWonder);
-    if (survey.pass) survey.endPass(true);
+    const cut = journey.plan.path === 'inversion' && journey.inWonder;
     menus.close();
     ambience?.idle();
     music.reprise();
@@ -258,10 +237,7 @@ export function expedition({
   }
   function pause() {
     audioManager.setPaused('gameplay', true);
-    panel(
-      world.title,
-      ...pauseOptions(hud, kit, trip.progress === 1, !!survey.pass, restore, takePass, journal, () => recall())
-    );
+    panel(world.title, ...pauseOptions(hud, kit, restore, journal, () => recall()));
   }
   const frame = expeditionFrame(
     { visit, still, hud, passage, survey, music, ambience, weather, draw, show },

@@ -74,7 +74,6 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     lastWet = false;
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
   let previousTime = 0;
-  let underpass: ReturnType<typeof tireTracks> | undefined;
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
   const reflection =
     world.vehicle !== 'Skimming'
@@ -237,7 +236,6 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(alpha);
     if (tracks) {
-      if (lighting.inside) underpass ??= tireTracks(scene, rover);
       const grounded =
         !pose.pickup &&
         (deploying ? distance > rampEnd : y - floor < 7) &&
@@ -246,14 +244,12 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         (!rover.wonder.wave[1] || Math.abs(x - rover.landing) < 300);
       const erosion = ((time - previousTime) * lighting.storm) / 55;
       previousTime = time;
-      tracks(left, base, z, grounded, !lighting.inside && !inverted, erosion, x - deploying);
-      underpass?.(left, base, z, grounded, lighting.inside, 0);
+      tracks(left, base, z, grounded, !inverted, erosion, x - deploying);
     }
     forecast?.draw(left, base, z, deploy * contactLight);
     const amount = Math.max(cruise * (1 - altitude), rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet =
-      world.vehicle === 'Skimming' ||
-      (world.event === 'shoal' && !lighting.inside && (branch > 0 || lighting.storm > 0.06 || floor < -8));
+      world.vehicle === 'Skimming' || (world.event === 'shoal' && (branch > 0 || lighting.storm > 0.06 || floor < -8));
 
     const showWake = !pose.pickup && amount > 0.01 && time > 0 && (spec.lift > 0 || y - floor < 8);
     if (wakeVisible !== showWake || wet !== lastWet) {

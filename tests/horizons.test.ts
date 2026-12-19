@@ -4,7 +4,7 @@ import { site, flags, allDiscoveries } from '../src/config/discoveries';
 import { charted, chartRegion, logRegion, readAtlas, paintUnlocked, finishes } from '../src/config/atlas';
 import { SurveyTools, pin, cell, explored } from '../src/systems/exploration/surveyTools';
 import { groups } from '../src/config/fieldGuide';
-import { markerAt, navigate, clue } from '../src/systems/exploration/journal';
+import { markerAt, routeMarkers, navigate, clue } from '../src/systems/exploration/journal';
 import { guidance, automaticDiscovery } from '../src/systems/exploration/guidance';
 import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
 import { route } from '../src/systems/exploration/survey';
@@ -42,7 +42,7 @@ test('the world closes in both directions from every landing with no momentum lo
       }
     }
 });
-test('backtracking and taking a hidden pass do not earn a circuit', () => {
+test('backtracking does not earn a circuit but a subsequent full lap does', () => {
   const rover = new Rover(surfaces[0], cargo([]));
   const route = new Journey(rover);
   const drive = (direction: number, n: number) => {
@@ -54,11 +54,6 @@ test('backtracking and taking a hidden pass do not earn a circuit', () => {
   drive(1, 490);
   drive(-1, 500);
   expect(route.canBoard).toBe(true);
-  expect(route.lapped).toBe(false);
-  drive(1, 400);
-  route.shortcut();
-  rover.relocate(15100);
-  drive(1, 245);
   expect(route.lapped).toBe(false);
   drive(1, 945);
   expect(route.lapped).toBe(true);
@@ -95,7 +90,7 @@ test('wonders can be passed at speed or solved from either direction with starte
         if (action === 'drift') rover.step(0.1, { drive, boost: false, lift: 0, brake: false });
         for (let n = 0; n < 40; n++) {
           rover.step(0.05, {
-            drive: action === 'boost' || (action === 'drift' && n < 12) ? drive : 0,
+            drive: action === 'cross' || action === 'boost' || (action === 'drift' && n < 12) ? drive : 0,
             boost: action === 'boost',
             brake: false,
             lift: action === 'climb' ? 1 : action === 'descend' ? -1 : 0,
@@ -131,11 +126,40 @@ test('skipping the falls keeps the road open and preserves the next step on retu
     journey.step(0.1, 12, quiet);
     if (x === points[site.sampleB]) expect(automaticDiscovery(journey, points, 0, 12)).toBe(site.sampleB);
     expect(navigate(site.wonder, state).at).toBe(goal);
-    expect(markerAt(goal, state)).toBe(site.wonder);
+    expect(markerAt(goal, routeMarkers(state))).toBe(site.wonder);
   }
   expect(guidance(state).hint).toContain('2/3');
-  expect(journey.restarting).toBe(false);
 });
+test('either approach reaches the same ferry lamp and a local answer keeps the remote bearing', () => {
+  for (const drive of [-1, 1]) {
+    const rover = new Rover(surfaces[0], cargo([]));
+    const journey = new Journey(rover),
+      points = route(1),
+      tools = new SurveyTools(journey, 0);
+    rover.relocate(journey.heart - drive * 1200);
+    journey.step(0, 12, quiet);
+    for (let i = 0; i < 180 && !journey.stepsDone; i++) {
+      rover.step(1 / 60, { drive, boost: false, brake: false, lift: 0 });
+      journey.step(1 / 60, 12, quiet);
+    }
+    expect(journey.goal).toBe(journey.heart);
+    rover.relocate(journey.goal);
+    journey.step(0.5, 12, quiet);
+    tools.sights.tracked = 1;
+    const state = {
+      journey,
+      points,
+      tools,
+      mask: 0,
+      hour: 12,
+      trip: fieldTrip(rover.world, points[site.station], false),
+    };
+    expect(guidance(state).action).toBe('listen');
+    expect(journey.advance(quiet)).toBe('wonder');
+    expect(guidance(state).hint).toContain(tools.sights.places[1][2]);
+  }
+});
+
 test('legacy landings, new Atlas entries and campaign claims remain independent after reload', () => {
   expect(charted(0)).toBe(1);
   expect(charted(32)).toBe(3);
@@ -174,9 +198,9 @@ test('the journal covers every flag and a remote landing can hear its own story 
     points = route(1),
     trip = fieldTrip(rover.world, points[site.station], false);
   const context = { world: rover.world, journey: j, mask: 0, points, trip };
-  expect(markerAt(points[site.relay], context)).toBe(site.relay);
+  expect(markerAt(points[site.relay], routeMarkers(context))).toBe(site.relay);
   expect(navigate(site.relay, context).at).toBe(points[site.relay]);
-  expect(markerAt(j.goal, context)).toBe(site.wonder);
+  expect(markerAt(j.goal, routeMarkers(context))).toBe(site.wonder);
   pin(1, site.relay);
   expect(guidance({ journey: j, points, mask: 0, hour: 12, trip, tools }).hint).toContain(rover.world.names[2]);
   rover.relocate(points[site.relay]);
@@ -367,7 +391,6 @@ test('an optional echo works from every landing with starter equipment and never
         expect(result, world.event + ' ' + move).toBe(index ? 'echo' : 'answer');
       }
       expect(journey.riding).toBe(false);
-      expect(journey.restarting).toBe(false);
     }
 });
 test('each vehicle can earn a skill bonus with starter equipment after an intentional boost', () => {

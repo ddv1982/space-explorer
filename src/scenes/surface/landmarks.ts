@@ -13,8 +13,8 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
   const x = points[i];
   const y = terrain(world, x);
   const draw = groundedArt(scene, world, relics[i], siteSizes[i]);
-  return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number, inside: boolean) => {
-    draw(offsetTo(left, x) * z, base - y * z, z, sky, lamp, Number(!!(mask & (1 << i))), inside ? 0 : 1);
+  return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number) => {
+    draw(offsetTo(left, x) * z, base - y * z, z, sky, lamp, Number(!!(mask & (1 << i))), 1);
   };
 }
 

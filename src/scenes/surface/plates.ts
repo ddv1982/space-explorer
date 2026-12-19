@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { crossings, offsetTo, regionAt } from '@/systems/exploration/survey';
 
+export const grotto = '/assets/regions/grotto.webp';
 export const plates = ['surface-sky', 'surface-front', 'surface-refuge'];
 
 export function plateUrl(level: number, index: number) {

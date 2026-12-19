@@ -71,21 +71,22 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
         .setDepth(-0.6)
     : undefined;
   const dome = event === 'suns';
+  const ferry = event === 'shoal';
   const house = cabin
     ? scene.add
-        .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : 1)
+        .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : ferry ? 0 : 1)
         .setDepth(-1)
         .setOrigin(0.5, 0.88)
     : undefined;
   const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(-0.4).setTint(0xffbf65).setBlendMode(1);
   const railY = event === 'clock' ? rover.surface(heart) : terrain(rover.world, heart);
-  const pier = heart + (dome ? 430 : train ? -250 : -230);
+  const pier = ferry ? journey.stepX(1) : heart + (dome ? 430 : -250);
   const sill = terrain(rover.world, pier);
   return (left: number, base: number, z: number, sky: Light, power: number, awake: boolean) => {
     const { width: w } = scene.scale;
     const { response } = rover.wonder;
     const t = sky.time;
-    const opening = event === 'shoal' ? 1 - response : response;
+    const opening = ferry ? 1 - response * 0.28 : response;
     const strength = power * Math.max(awake ? 0.68 : 0, 0.16 + 0.84 * opening);
     const y = base - (railY + (event === 'clock' ? 12 + 60 * opening : 25)) * z;
     if (house) {
@@ -98,21 +99,21 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
         .setTint(dome ? 0xaaa1dd : 0xdfb394)
         .setAlpha(strength * 0.79);
       glow
-        .setPosition(px, foot - size * 0.29)
-        .setDisplaySize(size * 0.7, size * 0.39)
+        .setPosition(px, foot - size * (ferry ? 0.65 : 0.29))
+        .setDisplaySize(size * (ferry && awake ? 1.24 : 0.7), size * 0.39)
         .setAlpha(strength * 0.86);
     }
     if (rail && cars) {
       const head = t ? ((t * 0.075) % 1) * (w + 380 * z) - 30 * z : w * 0.7;
       cars
         .setPosition(head, y + 6 * z)
-        .setScale(z * 0.47)
-        .setAlpha(strength * 0.83);
+        .setScale(z * 0.37)
+        .setAlpha(strength * 0.69);
       rail
         .setPosition(w * 0.5, y + 6 * z)
         .setSize(w / z + 1, 256)
         .setScale(z)
-        .setAlpha(strength * 0.93);
+        .setAlpha(strength * 0.62);
       rail.tilePositionX = left;
       if (!house)
         glow
