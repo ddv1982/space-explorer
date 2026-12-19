@@ -1,27 +1,11 @@
 import { surfaceShaders } from '@/config/surfaceShaders';
-import { trails } from '@/config/trails';
+import { bounds, trails } from '@/config/trails';
 import Phaser from 'phaser';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Surface } from '@/config/surfaces';
 import { terrain, siteSizes } from '@/systems/exploration/terrain';
 import type { Light } from './light';
 import type { Headlight } from './vehicle';
-
-// Baseline and footprint in each 320 px atlas cell, excluding transparent margins.
-const bounds = [
-  [294, 194],
-  [267, 298],
-  [288, 307],
-  [285, 216],
-  [277, 240],
-  [290, 278],
-  [294, 235],
-  [294, 274],
-  [295, 235],
-  [296, 221],
-  [297, 236],
-  [297, 198],
-];
 
 export function landmarks(scene: Phaser.Scene, world: Surface, points: number[]) {
   const { landmark: i, relics } = trails[world.event];

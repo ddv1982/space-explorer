@@ -39,6 +39,10 @@ function populate(data: typeof destinations | undefined) {
     !data.milestones?.length ||
     !data.hints?.arrival ||
     !data.encounters ||
+    !data.bounds?.length ||
+    !data.vents?.length ||
+    !data.clockFaces?.length ||
+    !data.skyCounts ||
     !data.roaming?.length ||
     !data.scenes?.farWake ||
     !data.chatter?.front ||
@@ -54,6 +58,7 @@ function populate(data: typeof destinations | undefined) {
     !data.surfaces.every(
       (world: Surface) =>
         world?.history &&
+        world.grip > 0 &&
         world.strata &&
         world.speciesFrame?.frameWidth &&
         world.speciesFrame.frameHeight &&
@@ -65,7 +70,9 @@ function populate(data: typeof destinations | undefined) {
         data.sights?.[world.event]?.length === 3 &&
         world.front?.result &&
         world.reply &&
-        data.trails?.[world.event]?.steps?.length &&
+        data.trails?.[world.event]?.arrival &&
+        data.trails[world.event].reveal?.length === 2 &&
+        data.trails[world.event].steps?.length &&
         Array.isArray(data.trails[world.event].crests) &&
         data.trails[world.event].span?.length === 2 &&
         data.trails[world.event].echo?.length === 2 &&

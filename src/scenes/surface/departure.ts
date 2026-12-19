@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { resolveHarmonicContext } from '@/systems/audio/procedural/harmony';
@@ -25,7 +26,7 @@ export function requestDeparture(
   if (!choices.length) return depart();
   menus.panel(
     'Next sector',
-    h('p', {}, 'Equip one bonus for the next mission.'),
+    h('p', {}, hints.bonus),
     ...choices.map((item) => {
       const button = key(
         '',
@@ -38,7 +39,7 @@ export function requestDeparture(
       button.append(h('strong', {}, item), h('span', {}, fleetCatalog.equipment[item]));
       return button;
     }),
-    key(boarding ? 'Board without changing' : 'Recall without changing', depart),
+    key(boarding ? hints.board : hints.unchanged, depart),
     key('Keep exploring', menus.restore)
   );
 }
@@ -54,7 +55,7 @@ export function homecoming(
   const award = log.recover(site.homecoming);
   messages.note(
     ship + ' · Welcome back',
-    (lapped ? 'Full circuit logged. ' : '') + 'Survey data aboard.' + (award ? '  ' + award : ''),
+    (lapped ? hints.logged : '') + hints.aboard + (award ? '  ' + award : ''),
     2.6
   );
   // A short answer to the opening theme, in the local mode.

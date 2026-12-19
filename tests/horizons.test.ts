@@ -129,7 +129,7 @@ test('skipping the falls keeps the road open and preserves the next step on retu
   for (const x of [points[site.sampleB], 5400, 5200]) {
     rover.relocate(x);
     journey.step(0.1, 12, quiet);
-    if (x === points[site.sampleB]) expect(automaticDiscovery(rover, points, 0)).toBe(site.sampleB);
+    if (x === points[site.sampleB]) expect(automaticDiscovery(journey, points, 0, 12)).toBe(site.sampleB);
     expect(navigate(site.wonder, state).at).toBe(goal);
     expect(markerAt(goal, state)).toBe(site.wonder);
   }
@@ -180,7 +180,7 @@ test('the journal covers every flag and a remote landing can hear its own story 
   pin(1, site.relay);
   expect(guidance({ journey: j, points, mask: 0, hour: 12, trip, tools }).hint).toContain(rover.world.names[2]);
   rover.relocate(points[site.relay]);
-  expect(automaticDiscovery(rover, points, 0)).toBe(site.relay);
+  expect(automaticDiscovery(j, points, 0, 12)).toBe(site.relay);
   tools.recover(site.relay);
   expect(tools.pin).toBeUndefined();
   tools.update(0.1, 12);
@@ -381,4 +381,58 @@ test('each vehicle can earn a skill bonus with starter equipment after an intent
     }
     expect(earned, world.event).toBe(true);
   }
+});
+
+test('the hanging city transfers momentum between two roads, then releases the rover on either approach', () => {
+  for (const drive of [-1, 1])
+    for (const hz of [30, 60, 120]) {
+      const rover = new Rover(surfaces[9], cargo([]), drive > 0 ? 6100 : 11800);
+      const journey = new Journey(rover);
+      const input = { drive, boost: false, brake: false, lift: 0 };
+      let duration = 0,
+        flips = 0,
+        last = 0,
+        worst = 0;
+      for (let i = 0; i < 55 * hz; i++) {
+        const before = rover.inverted;
+        rover.step(1 / hz, input);
+        if (before !== rover.inverted) flips++;
+        if (rover.inverted) duration++;
+        worst = Math.max(worst, Math.abs(rover.turn - last));
+        last = rover.turn;
+        if (flips === 2 && !journey.inWonder) break;
+      }
+      expect(worst).toBeLessThan(0.25);
+      expect(flips).toBe(2);
+      expect(duration / hz).toBeGreaterThan(30);
+      expect(rover.turn).toBe(0);
+    }
+  // Release the drive in the rising field. Gravity still carries the
+  // stopped chassis to the other face without any horizontal movement.
+  const rover = new Rover(surfaces[9], cargo([]));
+  rover.relocate(7070);
+  const coast = { drive: 0, boost: false, brake: false, lift: 0 };
+  rover.step(0.1, coast);
+  expect(Math.abs(rover.vertical)).toBe(0);
+  for (let i = 0; i < 36; i++) rover.step(1 / 60, { ...coast, drive: 1, boost: true });
+  for (let i = 0; i < 60; i++) rover.step(1 / 60, { ...coast, brake: true });
+  const x = rover.x;
+  for (let i = 0; i < 180; i++) rover.step(1 / 60, coast);
+  expect(rover.x).toBe(x);
+  expect(rover.inverted).toBe(true);
+  expect(rover.airborne).toBe(false);
+});
+
+test('a remote discovery responds to the local action before contact and still honours earlier claims', () => {
+  const rover = new Rover(surfaces[11], cargo([]));
+  const journey = new Journey(rover);
+  const points = route(12);
+  rover.relocate(points[site.secret] - 330);
+  expect(automaticDiscovery(journey, points, 0, 12)).toBeUndefined();
+  expect(automaticDiscovery(journey, points, 0, 18)).toBe(site.secret);
+  expect(automaticDiscovery(journey, points, flags.secret, 18)).toBeUndefined();
+  rover.relocate(points[site.secret]);
+  expect(automaticDiscovery(journey, points, 0, 12)).toBe(site.secret);
+  journey.toggleEcho();
+  expect(automaticDiscovery(journey, points, 0, 18)).toBeUndefined();
 });

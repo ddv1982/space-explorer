@@ -9,7 +9,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Crystal beach',
     'Aurora rain',
     'Ferryman’s bell',
-    'Each pulse of the curtain rings a tiny bell beneath the sand.',
+    'A wet handprint marks the bell. You hear it ring again, far out at sea.',
   ],
   leviathan: [
     'Frozen observatory',
@@ -17,7 +17,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Subglacial sanctuary',
     'Whiteout',
     'Icebound nursery',
-    'The youngest leviathans huddle in a warm current below the shelf.',
+    'A calf taps twice against the ice. Two softer knocks come back from your hull.',
   ],
   embers: [
     'Lava fields',
@@ -25,7 +25,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Abandoned foundry',
     'Ashfall',
     'Kiln ledger',
-    'A baker recorded the safest escape route on the back of a recipe.',
+    'On the back of a bread recipe, the baker drew a way out for every family on the night shift.',
   ],
   clock: [
     'Clockwork city',
@@ -33,7 +33,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Floating docks',
     'Electrical front',
     'Station zero',
-    'A stopped watch marks the minute the first ship came home.',
+    'The watch stopped at the minute the first ship came home. Someone had wound it that morning.',
   ],
   nursery: [
     'Lantern forest',
@@ -41,7 +41,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Nesting grounds',
     'Spore bloom',
     'Hatching pool',
-    'The coral opens into a sheltered passage for newborn rays.',
+    'A ray no longer than your hand swims through the opening. The entire reef dims to let it lead.',
   ],
   beacon: [
     'Ship graveyard',
@@ -49,7 +49,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Sandstone canyon',
     'Dust wall',
     'School shelter',
-    'There is one hand-drawn star for every child the ferry rescued.',
+    '“We left the lights on at the school. Just in case anyone came back.”',
   ],
   choir: [
     'Crystal valley',
@@ -57,7 +57,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Lunar ridge',
     'Meteor shower',
     'Echo chamber',
-    'A fifteenth note answers from deep inside the ridge.',
+    'The ridge returns your last note in a child’s voice. The crew leaves a space for it in the score.',
   ],
   windows: [
     'Eclipse city',
@@ -65,7 +65,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Cathedral',
     'Shadow fog',
     'Lantern stair',
-    'Each household left one lamp burning for the night ferries.',
+    'The lowest steps have no lanterns. Small hands polished the rail bright enough to follow home.',
   ],
   sails: [
     'Solar factory',
@@ -73,7 +73,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Industrial ruins',
     'Plasma storm',
     'Last loom',
-    'A sail of hammered gold still bears the names of its makers.',
+    'Sunlight picks out a name under each fold. The last seam bears a hundred tiny fingerprints.',
   ],
   gravity: [
     'Gravity valley',
@@ -81,7 +81,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Inverted ruins',
     'Gravity shear',
     'Anchor well',
-    'A thread of dust points straight to the old navigation core.',
+    'Dust traces a spiral to the old navigation core. Its last instruction is to wait for the slowest ship.',
   ],
   garden: [
     'Hanging gardens',
@@ -89,7 +89,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Flooded sanctuary',
     'Cloudburst',
     'Seed library',
-    'Every tree in the valley grew from a single packet of seeds.',
+    'One packet of seeds. Fourteen careful labels. A gardener was planning for worlds she would never see.',
   ],
   suns: [
     'Mirror ocean',
@@ -97,7 +97,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Twin-sun coast',
     'Solar frost',
     'Prism chamber',
-    'Light from one sun arrives here a heartbeat after the other.',
+    'The second reflection waves a moment before you do. The astronomer’s notes end in a question mark.',
   ],
   migration: [
     'Cloud nursery',
@@ -105,7 +105,7 @@ export const regions: Record<Surface['event'], RegionPlan> = {
     'Sky sanctuary',
     'Thunderhead',
     'Quiet slipstream',
-    'The calves sing softly as the air goes still.',
+    'The calf sings a note too low to hear. The ripples in your drinking water draw a perfect circle.',
   ],
   dawn: [
     'First lighthouse',

@@ -25,7 +25,9 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const found = !!(sights.recorded & (1 << region));
     const awake = found || phase(light.hour) === when;
     const tint = found ? 0x71ffd6 : awake ? 0xffde86 : 0xa5ccff;
-    const y = base - (heights[region] + 2) * z;
+    const inverted = rover.world.event === 'gravity' && region === 1;
+    const road = base - (heights[region] + 2) * z;
+    const y = inverted ? scene.scale.height - road : road;
     const t = light.time;
     if (visible)
       pool
@@ -41,7 +43,7 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
       const water = rover.world.vehicle === 'Skimming';
       const rise = water ? -p * 21 : 4 + p * 23;
       s.setTint(tint)
-        .setPosition(x + dx * z, y - rise * z)
+        .setPosition(x + dx * z, y + (inverted ? rise : -rise) * z)
         .setAlpha(Math.sin(p * Math.PI) * (awake ? 0.85 : 0.46))
         .setDisplaySize((water ? 22 : 6) * z, (water ? 3 : 6) * z);
     });

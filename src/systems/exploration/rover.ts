@@ -1,3 +1,4 @@
+import { LocalForces, gravityAt, vault, depth, roll } from './forces';
 import type { HiddenPass } from './pass';
 import { trails } from '@/config/trails';
 import { vehicles, type Surface } from '@/config/surfaces';
@@ -30,7 +31,19 @@ export class Rover {
   coasting = false;
   boosting = false;
   private braking = false;
-  current = 0;
+  private readonly forces = new LocalForces();
+  get current() {
+    return this.forces.flow;
+  }
+  inverted = false;
+  get turn() {
+    return this.world.event === 'gravity' && !this.pass && depth(this.world, this.x) > 0
+      ? roll(this.y, this.inverted, this.wheels[1])
+      : 0;
+  }
+  get airborne() {
+    return !this.spec.lift && this.y > this.wheels[1] + 8;
+  }
   private charged = false;
   private release = 0;
   private airtime = 0;
@@ -51,16 +64,7 @@ export class Rover {
     if (success || (speed < 2 && !held)) this.charged = false;
     if (!success) return;
     if (landed) return 'Soft landing';
-    switch (this.world.vehicle) {
-      case 'Nomad':
-        return 'Freewheel';
-      case 'Skimming':
-        return 'Wave rider';
-      case 'Atlas':
-        return 'Controlled stop';
-      case 'Flight':
-        return 'Low pass';
-    }
+    return this.spec.skill;
   }
   get movingDeck() {
     return this.bridge && this.world.event === 'clock';
@@ -80,11 +84,11 @@ export class Rover {
   private readonly springs = [0, 0, 0];
   private readonly rates = [0, 0, 0];
   private rebound(h: number, crawler: boolean, accel: number) {
-    const k = crawler ? 62 : 78;
+    const k = crawler ? 54 : 67;
     for (let i = 0; i < 3; i++) {
       const load = Math.max(-4, Math.min(4, accel * this.axles[i] * 0.00011));
       const crest = this.wheels[i] - this.wheels[1] - (this.axles[i] * (this.wheels[2] - this.wheels[0])) / 64;
-      const target = load - Math.min(3, Math.max(-3, crest));
+      const target = (this.airborne ? 2 : 0) + load - Math.min(3, Math.max(-3, crest));
       this.rates[i] += ((target - this.springs[i]) * k - this.rates[i] * (crawler ? 14 : 11)) * h;
       this.springs[i] = Math.max(-8, Math.min(5, this.springs[i] + this.rates[i] * h));
     }
@@ -98,13 +102,6 @@ export class Rover {
   get lookAhead() {
     return this.pan;
   }
-  get grip() {
-    if (this.world.vehicle === 'Skimming') return this.world.event === 'leviathan' ? 0.47 : 0.56;
-    if (this.world.event === 'beacon' || this.world.event === 'embers') return 0.84;
-    if (this.world.event === 'shoal' || this.world.event === 'garden') return 0.93;
-    return 1;
-  }
-
   get suspension() {
     return (this.springs[0] + this.springs[1] + this.springs[2]) / 3;
   }
@@ -127,8 +124,9 @@ export class Rover {
   }
   relocate(x: number) {
     this.charged = this.clean = false;
-    this.release = this.airtime = this.current = 0;
+    this.release = this.airtime = this.forces.flow = 0;
     this.x = longitude(x);
+    this.inverted = this.world.event === 'gravity' && !this.pass && gravityAt(this.x) < 0;
     this.impact = 0;
     this.springs.fill(0);
     this.rates.fill(0);
@@ -152,52 +150,53 @@ export class Rover {
     return 155 + this.kit.Resonance * 14;
   }
   get cruiseSpeed() {
-    return this.spec.speed * (1 + 0.035 * this.kit.Circuits);
+    const field =
+      this.world.event === 'gravity' && !this.pass ? Math.min(1, Math.max(0, depth(this.world, this.x) / 470)) : 0;
+    return this.spec.speed * (1 + 0.035 * this.kit.Circuits) * (1 - 0.25 * field);
   }
-  step(dt: number, input: Steering, float = false, weather = 0) {
+  step(dt: number, input: Steering, weather = 0, hour = 12) {
     this.braking = input.brake;
     this.boosting = input.boost && !input.brake;
     const { vehicle, event } = this.world;
     const crawler = vehicle === 'Atlas';
-    const sailing = !!this.spec.lift;
-    // Whole harmonics close seamlessly across longitude zero.
-    const swell = sailing ? Math.sin((this.x * Math.PI) / 512 + this.world.gravity) : 0;
-    this.current = swell * (0.35 + 0.5 * weather + (event === 'suns' || event === 'nursery' ? 0.15 : 0));
     this.coasting = !input.drive && !input.brake && !input.boost;
+    const field = this.forces;
     // Limit acceleration steps on slow frames, including a return from a hidden tab.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
+      field.sample(this.world, this.x, hour, weather, this.coasting, this.speed);
+      const cruise = this.cruiseSpeed;
       const { spec, kit } = this;
       this.impact = Math.max(0, this.impact - h * 3.4);
       if (this.movingDeck) this.liftTime += h;
       const gradient = (this.wheels[2] - this.wheels[0]) / 64;
       const downhill = spec.lift ? 0 : Math.min(0.19, Math.max(0, -input.drive * gradient * 0.36));
-      const assistance = 0.07 * this.current * input.drive;
-      const limit = this.cruiseSpeed * (assistance + (input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
-      const airborne = !spec.lift && this.y > this.wheels[1] + 8;
+      const assistance = (spec.lift ? 0.07 : 0.13) * this.current * input.drive;
+      const limit = cruise * (assistance + (input.boost ? 1.52 + kit.Solarite * 0.06 : 1) + downhill);
+      const airborne = this.airborne;
       // Coasting carries more momentum on ice. Braking and reversing
       // retain their full response, and an airborne wheel cannot push harder.
-      const rolling = this.coasting ? (this.world.event === 'leviathan' ? 0.26 : 0.48) : 1;
+      const rolling = this.coasting ? 0.48 * field.drag : 1;
       const traction = input.brake
         ? 1
-        : this.grip * rolling * (airborne ? 0.62 : crawler ? 0.82 + Math.min(0.26, Math.abs(gradient)) : 1);
+        : this.world.grip * rolling * (airborne ? 0.62 : crawler ? 0.82 + Math.min(0.26, Math.abs(gradient)) : 1);
       const accel =
         spec.acceleration * traction * (1 + kit.Titanium * 0.075) * (input.brake ? 2.8 + kit.Cryonite * 0.28 : 1);
       const change = (input.brake ? 0 : input.drive * limit) - this.speed;
       const delta = Math.max(-accel * h, Math.min(accel * h, change));
       this.speed += delta;
-      this.pan +=
-        (Math.max(-1, Math.min(1, (this.speed + (delta / h) * 0.06) / this.cruiseSpeed)) - this.pan) * h * 3.3;
+      this.pan += (Math.max(-1, Math.min(1, (this.speed + (delta / h) * 0.06) / cruise)) - this.pan) * h * 3.3;
       if (Math.abs(this.speed) > 1) this.direction = Math.sign(this.speed);
       const distance = this.speed * h;
       this.travel += distance;
       this.x = longitude(this.x + distance);
       const floor = this.floor();
-      const slope = Math.atan2(this.wheels[2] - this.wheels[0], 64);
+      const grade = (this.wheels[2] - this.wheels[0]) / 64;
+      const slope = Math.atan(grade);
       if (this.world.vehicle === 'Flight') {
         // Follow the rising face of a ridge on the wing. Diving always
         // overcomes a thermal, even when crossing it at full thrust.
-        const thermal = Math.max(0, Math.min(32, gradient * this.speed * 0.42 + this.current * 12));
+        const thermal = Math.max(0, Math.min(56, gradient * this.speed * 0.42 + this.current * 12 + field.lift));
         this.updraft += (thermal - this.updraft) * h * 2.5;
         this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * 98 * h));
       }
@@ -206,24 +205,41 @@ export class Rover {
           ? -12
           : (input.boost ? Math.min(20, Math.abs(this.speed) * 0.05) : 0) +
             this.current * Math.min(6, Math.abs(this.speed) * 0.05);
-        this.altitude += (carve - this.altitude) * (1 - Math.exp(-h * 7));
+        this.altitude += (carve + field.lift - this.altitude) * (1 - Math.exp(-h * 7));
       }
-      const hover = spec.lift + Math.min(96, this.altitude + this.updraft) + (float ? 85 : 0);
+      const hover = spec.lift ? Math.max(4, spec.lift + Math.min(108, this.altitude + this.updraft)) : 0;
       if (hover) {
         this.vertical += ((floor + hover - this.y) * 55 - this.vertical * 11) * h;
       } else {
         // A rolling chassis pitches over a crest. Braking in flight damps
         // the pitch without modifying the landing target or gravity.
-        this.vertical -= this.world.gravity * h;
+        let pull = this.world.gravity * field.weight;
+        if (event === 'gravity' && !this.pass) {
+          pull *= gravityAt(this.x) * (this.inverted ? -1 : 1);
+        }
+        this.vertical -= pull * h;
         this.rebound(h, crawler, delta / h);
       }
       this.y += this.vertical * h;
+      // Integrate in the local wheel frame. Crossing the midplane changes
+      // coordinates, preserving world position and signed momentum.
+      if (
+        event === 'gravity' &&
+        !this.pass &&
+        this.y > vault / 2 &&
+        (this.inverted || depth(this.world, this.x) > 160)
+      ) {
+        this.inverted = !this.inverted;
+        this.y = vault - this.y;
+        this.vertical = -this.vertical;
+        this.tilt = -this.tilt;
+      }
       if (!hover && this.y > floor + 4) this.airtime += h;
       if (this.y <= floor) {
         if (vehicle === 'Nomad' && this.airtime > 0.16 && Math.abs(this.tilt - slope) < 0.22 && this.vertical > -150)
           this.clean = true;
         this.airtime = 0;
-        const closing = this.speed * Math.tan(slope) - this.vertical;
+        const closing = this.speed * grade - this.vertical;
         if (closing > 55 && !hover) {
           this.impact = Math.min(1, closing / 185);
           for (let i = 0; i < 3; i++) {
@@ -235,7 +251,7 @@ export class Rover {
         // Preserve the vertical speed gained on a ramp when the front
         // wheels leave the lip under boost. Never launch from level ground.
         const launch = input.boost && !input.brake && !this.bridge ? (crawler ? 1.03 : 1.15) : 1;
-        this.vertical = Math.min(input.boost ? 196 : 165, this.speed * Math.tan(slope) * launch);
+        this.vertical = Math.min(event === 'gravity' ? 124 : input.boost ? 196 : 165, this.speed * grade * launch);
       }
       const target = hover
         ? this.vertical * 0.0014 + (delta / h) * (spec.lift ? this.direction : 1) * 0.00023

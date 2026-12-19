@@ -1,4 +1,3 @@
-import type { Rover } from './rover';
 import type { SurveyTools } from './surveyTools';
 import { hints, encounters } from '@/config/fieldGuide';
 import { navigate, title } from './journal';
@@ -8,11 +7,19 @@ import type { Journey } from './journey';
 import { offsetTo, target } from './survey';
 
 // The main road is continuous. Only a mineral seam requires contact.
-export function automaticDiscovery(rover: Rover, points: number[], mask: number) {
+const invitation = 430;
+export function automaticDiscovery(journey: Journey, points: number[], mask: number, hour: number) {
+  const { rover } = journey;
   for (let i = 0; i < points.length; i++) {
-    if (i === site.station || (i === site.secret && !rover.listening) || mask & (1 << i)) continue;
-    const reach = i === site.sampleA || i === site.sampleB ? 68 : rover.scanRange;
-    if (Math.abs(offsetTo(rover.x, points[i])) <= reach) return i;
+    if (i === site.station || mask & (1 << i)) continue;
+    const distance = Math.abs(offsetTo(rover.x, points[i]));
+    if (i === site.secret) {
+      // An active echo owns this record until it finishes or the pilot cancels.
+      if (journey.riding) continue;
+      if (distance < invitation && journey.reveals(hour)) return i;
+      if (!rover.listening) continue;
+    }
+    if (distance <= (i === site.sampleA || i === site.sampleB ? 68 : rover.scanRange)) return i;
   }
 }
 
@@ -52,8 +59,7 @@ export function guidance({
   if (pass)
     return { action: 'exit', label: 'Exit', hint: 'Hidden pass  ' + bearing(pass.remaining(x) * pass.direction) };
   if (!sweeping && j.riding) return { action: 'echo', label: 'End echo', hint: j.echoHint };
-  if (j.canBoard)
-    return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: 'Landing site · Return to orbit' };
+  if (j.canBoard) return { action: 'board', label: rover.spec.lift ? 'Dock' : 'Board', hint: hints.dock };
   const animal = offsetTo(x, j.habitat);
   if (Math.abs(animal) < 185 && !(sweeping && mask & flags.wildlife)) {
     if (tools && !(mask & flags.wildlife) && !tools.friendly)
@@ -86,8 +92,12 @@ export function guidance({
     };
   }
   for (const id of [site.station, site.secret]) {
-    if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < 430)
-      return { action: 'hint', label: 'Guide', hint: title(world, id) + hints.coast };
+    if (!(mask & (1 << id)) && Math.abs(offsetTo(x, points[id])) < invitation)
+      return {
+        action: 'hint',
+        label: 'Guide',
+        hint: title(world, id) + (id === site.secret ? ' · ' + plan.reveal[1] : hints.coast),
+      };
   }
   if (tools && tools.sights.tracked !== undefined) {
     const [at, , name] = tools.sights.places[tools.sights.tracked];
@@ -127,7 +137,7 @@ export function guidance({
       ? 'Circuit · ' + Math.floor(100 * j.circuitProgress) + '% · Keep going in one direction'
       : id === site.homecoming && !j.departed
         ? hints.depart + (rover.spec.lift ? 'dock' : 'board')
-        : (j.restarting && id === site.circuit ? 'Restart at landing' : title(world, id)) +
+        : (j.restarting && id === site.circuit ? hints.restartLap : title(world, id)) +
           '  ' +
           (precise ? bearing(distance) : (distance < 0 ? '◀ ' : '▶ ') + region);
   // A studied species can lead a sweep toward the same destination as

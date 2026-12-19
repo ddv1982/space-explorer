@@ -22,7 +22,7 @@ uniform vec4 uPatch;
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
 uniform float uShade;
-uniform vec3 uWater; // wake, swell, ice shelf
+uniform vec3 uWater; // wake, swell, water type or ceiling settlement
 uniform vec4 uLamp;
 uniform vec4 uDay;
 uniform vec4 uRock; // bedrock colour and water material flag
@@ -77,8 +77,22 @@ void main(){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
       foam*=.77+.23*sin(.16*d+grain*6.+uTime*2.7);
+      if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
+  }
+  // Dwellings cut into Omega's ceiling. Light arrives along the ridge
+  // with the rover, then remains in the windows after restoration.
+  if(uRock.w==0. && uWater.z>0. && depth<135.){
+    vec2 grid=vec2(p.x*.081,p.y*.097);
+    vec2 cell=floor(grid);
+    float lit=fract(sin(dot(mod(cell,100.),vec2(12.1,33.7)))*173.5);
+    float street=.5+.5*sin(p.x*.009+sin(p.x*.027));
+    float district=smoothstep(.35,.8,street)*smoothstep(8.,40.,depth)*(1.-smoothstep(60.,135.,depth));
+    vec2 q=abs(fract(grid)-.5);
+    float window=1.-smoothstep(.07,.21,max(q.x,q.y*1.35));
+    float awake=max(uWater.z-1.,1.-smoothstep(100.,520.,abs(d)));
+    c+=district*smoothstep(.47,.67,lit)*(.14+.86*awake)*vec3(1.,.64,.26)*(window+.21*exp(-dot(q,q)*9.));
   }
   c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w;
   if(uRock.w==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);

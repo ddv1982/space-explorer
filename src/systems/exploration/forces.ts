@@ -1,0 +1,100 @@
+import { trails } from '@/config/trails';
+import type { Surface } from '@/config/surfaces';
+
+// Signed distance inside a phenomenon. The same ramp works on either approach.
+export function depth(world: Surface, x: number) {
+  const [a, b] = trails[world.event].span;
+  return Math.min(x - a, b - x);
+}
+
+export const vault = 340;
+
+// Positive pulls down. A neutral belt separates the two fields. Stronger
+// attraction on the outside catches a boosted return before the roof ends.
+export function gravityAt(x: number) {
+  const [a, b] = trails.gravity.span;
+  const edge = Math.min(x - a, b - x);
+  if (edge < 0) return 1;
+  if (edge < 490) return Math.min(2.6, 1 + edge / 90, (490 - edge) / 55);
+  return -Math.min(1.65, Math.max(0, (edge - 540) / 80));
+}
+
+// The support and the field can disagree during a crossing. Use the actual
+// axle height for the turn so braking never freezes a vehicle in the air.
+export function roll(height: number, inverted: boolean, road: number) {
+  const lip = Math.max(60, road + 18);
+  const u = Math.min(1, Math.max(0, (height - lip) / (vault - 2 * lip)));
+  const turn = u * u * (3 - 2 * u);
+  return inverted ? 1 - turn : turn;
+}
+
+// Sample on the physics clock. Wind alters the powered speed; currents
+// carry existing momentum. Neither can start a parked vehicle or fight Brake.
+export class LocalForces {
+  flow = 0;
+  lift = 0;
+  drag = 1;
+  weight = 1;
+  sample(world: Surface, x: number, hour: number, weather: number, coasting: boolean, speed: number) {
+    const event = world.event;
+    const strength = Math.min(1, Math.max(0, depth(world, x) / 480));
+    const wave = Math.sin((x * Math.PI) / 512 + world.gravity);
+    const noon = event === 'suns' || event === 'sails' || event === 'dawn' ? Math.cos(((hour - 12) * Math.PI) / 12) : 0;
+    const moving = Math.min(1, Math.abs(speed) / 95);
+    this.weight = 1;
+    this.flow = 0;
+    this.drag = 1;
+    this.lift = 0;
+    switch (event) {
+      case 'shoal':
+        this.drag = 1 - 0.46 * strength;
+        break;
+      case 'leviathan':
+        this.drag = 0.54 - 0.34 * strength;
+        this.flow = wave * (0.5 + 0.45 * weather);
+        break;
+      case 'embers':
+        // Upward gas above the hot fissures lifts moving tracks only.
+        this.weight = 1 - 1.2 * strength * moving * Math.max(0, wave) ** 6;
+        break;
+      case 'clock':
+        this.weight = 1 + strength * 0.5;
+        break;
+      case 'nursery':
+        this.flow = wave * 0.64;
+        this.drag = 1 - strength * 0.69;
+        this.lift = moving * strength * wave * 10;
+        break;
+      case 'beacon':
+        this.flow = (0.45 + weather) * wave;
+        this.drag = 1 - 0.45 * Math.max(0, this.flow * Math.sign(speed));
+        break;
+      case 'choir':
+        this.weight = 0.73 + 0.18 * wave;
+        break;
+      case 'windows':
+        this.weight = 1 - 0.56 * strength;
+        break;
+      case 'sails':
+        this.weight = 1 + strength * 2;
+        this.flow = strength * Math.sign(speed) * Math.max(0, noon);
+        break;
+      case 'garden':
+        this.lift = 48 * Math.max(0, wave) ** 3;
+        break;
+      case 'suns':
+        this.flow = wave * 0.32 + noon * 0.83;
+        this.drag = 1 - 0.68 * Math.max(0, Math.sign(speed) * noon);
+        this.lift = 7 * noon;
+        break;
+      case 'migration':
+        this.drag = 1 - 0.86 * strength;
+        this.lift = coasting ? strength * moving * 34 : 0;
+        break;
+      case 'dawn':
+        this.flow = wave * 0.62 + noon * 0.45;
+        this.lift = Math.max(0, wave) * 32;
+        this.drag = 1 - 0.68 * strength;
+    }
+  }
+}

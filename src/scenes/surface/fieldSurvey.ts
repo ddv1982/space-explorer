@@ -1,3 +1,4 @@
+import { hints } from '@/config/fieldGuide';
 import type { Steering } from '@/systems/exploration/rover';
 import { stationReply } from '@/systems/narrative/consequences';
 import { activities } from '@/systems/exploration/sights';
@@ -74,14 +75,7 @@ export function fieldSurvey(
     rover.pass = undefined;
     rover.relocate(goal);
     actions.resetTrack();
-    note(
-      regions[world.event][regionAt(goal)],
-      back
-        ? 'Back on the main route.'
-        : home
-          ? 'Your ship is waiting. Board when you’re ready.'
-          : 'The passage opens onto the far side of the world.'
-    );
+    note(regions[world.event][regionAt(goal)], back ? hints.mainRoad : home ? hints.waiting : hints.beyond);
   }
   function takePass(home = false) {
     if (rover.pass) return endPass(true);
@@ -103,8 +97,7 @@ export function fieldSurvey(
     if (event === 'echo') recover(site.secret, regions[world.event][4], regions[world.event][5]);
     if (event === 'next' && !(log.mask & flags.wonder)) actions.wonderStep();
     if (event === 'wonder') recover(site.wonder, plan.name, plan.memory);
-    if (event === 'circuit')
-      recover(site.circuit, 'Full circuit', 'Back at your landing site. Return to orbit or keep exploring.');
+    if (event === 'circuit') recover(site.circuit, 'Full circuit', hints.lapComplete);
   }
   function nextAction(label: string, instruction: string) {
     return touchControls() ? 'Tap ' + label + ' to continue.' : 'Tap E again to ' + instruction + '.';
@@ -121,9 +114,7 @@ export function fieldSurvey(
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station
         ? trip.plan.result + ' ' + stationReply(history?.rescues)
-        : index === site.secret
-          ? regions[world.event][5]
-          : world.log[index];
+        : world.log[index];
     note(name + (award ? '  ·  ' + award : ''), text, mineral ? 2.5 : 5);
   }
   function interact(hour: number) {
@@ -156,7 +147,7 @@ export function fieldSurvey(
           if (region !== 0) story.reveal();
           chime(region);
           if (region === 2) takePass(true);
-          else note(title, region === 0 ? 'View recorded in your Journal.' : detail);
+          else note(title, region === 0 ? hints.view : detail);
         });
         return;
       }
@@ -179,7 +170,7 @@ export function fieldSurvey(
   return {
     guide,
     sweep(hour: number) {
-      if (rover.pass) return note('Hidden pass', touchControls() ? 'Tap Exit to turn back.' : 'Tap E to turn back.', 3);
+      if (rover.pass) return note('Hidden pass', touchControls() ? hints.returnTouch : hints.returnKey, 3);
       tools.pulse();
       const focus = guide(hour, true);
       tools.guideTo(focus.guideDistance);
@@ -213,7 +204,7 @@ export function fieldSurvey(
       return messages.quiet && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
-      rover.step(dt, input, journey.floats(story.elapsed, trip), weather);
+      rover.step(dt, input, weather, hour);
 
       const { pass } = rover;
       if (pass) {
@@ -240,8 +231,9 @@ export function fieldSurvey(
         if (messages.quiet) note(plan.species + (award ? ' · ' + award : ''), studyNote(world));
       }
       if (trip.approach(rover.x, rover.listening)) discover(site.station);
-      const pickup = automaticDiscovery(rover, points, log.mask);
-      if (pickup !== undefined) discover(pickup);
+      const pickup = event === 'echo' ? undefined : automaticDiscovery(journey, points, log.mask, hour);
+      if (pickup === site.secret) report('echo');
+      else if (pickup !== undefined) discover(pickup);
       report(event);
       return Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
     },

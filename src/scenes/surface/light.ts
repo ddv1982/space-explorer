@@ -236,7 +236,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       .setScale(w, h)
       .setUniform('uLight', light)
       .setUniform('uView', view);
-    frame.restored = repaired ? 1 : 0.35 * restore;
+    frame.restored = repaired || restore === 1 ? 1 : 0.35 * restore;
     frame.hour = hour;
     frame.sun = sun;
     frame.day = inside ? 0.17 : day;

@@ -2,20 +2,12 @@ import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Light } from './light';
 import { animateWing, creature, submerge } from './wildlife';
-import { trails } from '@/config/trails';
+import { trails, skyCounts } from '@/config/trails';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
-const skyCounts: Partial<Record<Surface['event'], number>> = {
-  suns: 2,
-  clock: 0,
-  windows: 0,
-  dawn: 14,
-  sails: 6,
-  gravity: 12,
-};
 export function phenomena(scene: Phaser.Scene, world: Surface) {
   const { event, colour } = world;
   const random = createSeededRandom(event);

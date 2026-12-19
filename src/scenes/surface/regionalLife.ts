@@ -87,7 +87,10 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         opacity *= 0.84;
       } else if (stone) {
         x = Phaser.Math.Wrap(0.128 + i * 0.233 + 0.06 * Math.sin(t * 0.29 + i), 0, 1);
-        y = 0.62 - p * 0.53;
+        if (restored === 1) {
+          x = 0.5 + 0.36 * Math.cos(t * 0.17 + i * 2.4);
+          y = 0.46 + 0.11 * Math.sin(t * 0.17 + i * 2.4);
+        } else y = 0.62 - p * 0.53;
         size = 0.025 + 0.026 * (seed % 1);
         s.setRotation(i + t * 0.48);
         opacity *= 0.56 + 0.2 * day;
@@ -107,7 +110,7 @@ export function regionalLife(scene: Phaser.Scene, world: Surface) {
         y = 0.61 + 0.052 * Math.sin(seed * 39 + t * 0.7);
         size = 0.26 + 0.12 * Math.sin(seed * 45);
         ratio = 0.36;
-        opacity *= 0.18 + 0.5 * storm;
+        opacity *= (0.18 + 0.5 * storm) * (1 - restored * 0.84);
       } else if (bloom) {
         x = Phaser.Math.Wrap(seed - p * 0.21 + Math.sin(t * 0.87 + i) * 0.04, 0, 1);
         y = p;

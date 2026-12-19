@@ -1,29 +1,18 @@
+import { vents, clockFaces } from '@/config/trails';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { filmImage } from '@/systems/flight/filmSprites';
 import type { Light } from './light';
 
-const vents = [
-  [251, 94],
-  [246, 74],
-  [248, 121],
-];
-
 // Keep passing silhouettes behind the survey route. Fixed features (the vent,
 // wheel and falling rock) stay in the painting's coordinates.
 export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
-  const traffic = event === 'dawn' || event === 'garden';
+  const traffic = event === 'dawn' || event === 'garden' || event === 'shoal';
   // Normalized against the same 2:1 frame as the motion atlas.
   const wheels =
     event === 'clock'
-      ? [
-          [0, 260, 94, 44],
-          [1, 257, 105, 14],
-          [1, 54, 80, 20],
-          [1, 426, 88, 14],
-          [2, 251, 65, 21],
-        ].map(([region, x, y, r]) => {
+      ? clockFaces.map(([region, x, y, r]) => {
           const wheel = scene.add.graphics().setDepth(-4);
           wheel.lineStyle(0.055, 0xffcb76, 0.83);
           for (let i = 0; i < 24; i++) {
@@ -82,7 +71,9 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         .setAlpha(resonance * opacity * 0.55);
     }
     actors.forEach((sprite, i) => {
-      sprite.setVisible(!quiet && (lighting.detail || i < count * 0.44));
+      sprite.setVisible(
+        !quiet && (event !== 'shoal' || lighting.restored === 1) && (lighting.detail || i < count * 0.44)
+      );
       if (!sprite.visible) return;
       const seed = i * 0.618;
       let x: number, y: number, size: number;

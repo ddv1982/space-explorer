@@ -1,3 +1,4 @@
+import * as math from './scripts/nativeMath.ts';
 import { destinationModules, destinations } from './src/config/destinations.ts';
 import { fleetCatalog } from './src/config/fleetCatalog.ts';
 import { PLANET_INTERMISSION_PROFILES } from './src/config/planetProfiles.ts';
@@ -38,6 +39,8 @@ for (const [module, tables] of Object.entries(destinationModules)) {
 const boot = new Set<string>();
 const consumers = new Map<string, number>();
 const source = path.resolve(import.meta.dirname, 'src');
+
+const bindings = path.resolve(import.meta.dirname, 'scripts/nativeMath.ts');
 
 export default defineConfig({
   // The authoring modules expand scores and waves at build time. Ship their data as a
@@ -142,6 +145,13 @@ export default defineConfig({
     cssTarget: ['chrome90', 'firefox95', 'safari15'],
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      transform: {
+        // Only unshadowed global Math calls are eligible. Keep the bindings
+        // with Phaser so the engine never imports an application chunk.
+        inject: Object.fromEntries(
+          Object.keys(math).map((name) => ['Math.' + name, [bindings, name] as [string, string]])
+        ),
+      },
       output: {
         // Shared chunks are referenced from many import tables. Preserve
         // meaningful names for scenes and the separately budgeted engine.
@@ -153,7 +163,7 @@ export default defineConfig({
         codeSplitting: {
           includeDependenciesRecursively: false,
           groups: [
-            { name: 'phaser', test: /node_modules\/phaser\// },
+            { name: 'phaser', test: (id) => id === bindings || id.includes('/node_modules/phaser/') },
             // Combine the common surface imports shared by the Atlas, films and driving.
             {
               name: 'common',

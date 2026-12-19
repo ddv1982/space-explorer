@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [32.0.0] - 2026-12-19
+
+### Living Planets
+
+- Drive on the ceiling of Omega Spire’s hanging city. Follow the terns through a belt of weightlessness, brake in the rising field or turn back. Steering and the horizon stay level.
+- All 14 planets have distinct handling. Ride thermal vents, catch a solar wind, coast with the migrating pod or change the hour to reverse Ilyra’s current.
+- Each landing introduces a local clue. Discover stories through movement, stillness and time of day. You can still slow down near the secret or ride an echo. Five wonders have new alternatives to holding the survey button.
+- Watch the wake glow on Korra Vale, the eclipse descend over Umbral Rook and the ferries return to Lumen Gate. Restored lights, wildlife and shelter persist through the existing Journal.
+- Existing saves, Atlas totals and campaign rewards carry over. No new controls or required objectives.
+
 ## [31.2.0] - 2026-12-19
 
 ### Wild Companions

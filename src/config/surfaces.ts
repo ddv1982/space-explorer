@@ -3,10 +3,22 @@ import type { Line } from './story/chapters';
 
 const coast = 'Boost, then release both thrust and boost to coast.';
 export const vehicles = {
-  Nomad: { speed: 144, lift: 0, acceleration: 330, skillHint: coast },
-  Skimming: { speed: 184, lift: 19, acceleration: 245, skillHint: coast },
-  Flight: { speed: 168, lift: 50, acceleration: 285, skillHint: 'Boost low, then release to glide.' },
-  Atlas: { speed: 123, lift: 0, acceleration: 455, skillHint: 'Boost, then brake to a complete stop.' },
+  Nomad: { skill: 'Freewheel', speed: 144, lift: 0, acceleration: 330, skillHint: coast },
+  Skimming: { skill: 'Wave rider', speed: 184, lift: 19, acceleration: 245, skillHint: coast },
+  Flight: {
+    skill: 'Low pass',
+    speed: 168,
+    lift: 50,
+    acceleration: 285,
+    skillHint: 'Boost low, then release to glide.',
+  },
+  Atlas: {
+    skill: 'Controlled stop',
+    speed: 123,
+    lift: 0,
+    acceleration: 455,
+    skillHint: 'Boost, then brake to a complete stop.',
+  },
 };
 
 export const minerals = {
@@ -50,6 +62,7 @@ export interface Surface {
   colour: number;
   rock: number;
   gravity: number;
+  grip: number;
   relief: number;
   event: Phenomenon;
   music: ShoreCue;
@@ -68,7 +81,7 @@ export interface Surface {
 }
 
 // The survey follows the first lighthouse crew. Each stop can be read independently.
-const worlds: Omit<Surface, 'music' | 'speciesFrame' | 'strata'>[] = [
+const worlds: Omit<Surface, 'grip' | 'music' | 'speciesFrame' | 'strata'>[] = [
   {
     title: 'The whistling shore',
     history: 'Long before the gate opened, ferry crews found their way home by the whistle of sand beneath the falls.',
@@ -450,6 +463,16 @@ function strata(surface: Pick<Surface, 'event' | 'colour' | 'rock'>) {
 
 export const surfaces: readonly Surface[] = worlds.map((world) => ({
   ...world,
+  grip:
+    world.vehicle === 'Skimming'
+      ? world.event === 'leviathan'
+        ? 0.47
+        : 0.56
+      : world.event === 'embers' || world.event === 'beacon'
+        ? 0.84
+        : world.event === 'shoal' || world.event === 'garden'
+          ? 0.93
+          : 1,
   music: shoreMusic[world.event],
   strata: strata(world),
   // These three escorts pass close to the camera. The baker uses the same dimensions.

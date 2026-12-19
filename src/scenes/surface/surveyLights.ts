@@ -64,7 +64,9 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const pass = (i === site.station || i === site.secret) && !!(mask & flags.station);
       const shimmer = 0.83 + 0.17 * Math.sin(light.time * 2 + i);
       const energy = Math.min(1, near * power + (pass ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
-      const py = base - (raised ? rover.surface(x) : y) * z;
+      const inverted = world.event === 'gravity' && (i === site.station || i === site.second);
+      const road = base - (raised ? rover.surface(x) : y) * z;
+      const py = inverted ? scene.scale.height - road : road;
       const drift = water ? Math.sin(light.time * 1.25 + i) * 7 : 0;
       glow
         .setPosition(px + drift * z, py + 4 * z)
@@ -72,7 +74,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
         .setDisplaySize((pass ? 185 : 112) * z, (water ? 16 : 31) * z);
       seam
         ?.setPosition(px + drift * z, py)
-        .setScale(z)
+        .setScale(z, inverted ? -z : z)
         .setAlpha(energy);
     }
   };

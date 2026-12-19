@@ -20,7 +20,7 @@ export function refreshDashboard(
   guidance: string
 ) {
   // The chassis flips before it clears the lower notice area on short screens.
-  if (journey.plan.path === 'inversion') layer.toggleAttribute('data-inverted', journey.inside > 0.62);
+  if (journey.plan.path === 'inversion') layer.toggleAttribute('data-inverted', journey.rover.inverted);
   const { x, world } = journey.rover;
   caption(hud.location, journey.inWonder ? journey.plan.name : regions[world.event][regionAt(x)]);
   const minute = Math.floor(hour * 60);

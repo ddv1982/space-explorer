@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v31.2.0](https://img.shields.io/badge/game-v31.2.0-38bdb7)](package.json)
+[![Space Explorer v32.0.0](https://img.shields.io/badge/game-v32.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -64,11 +64,25 @@ Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or 
 
 At **Lumen Gate**, head east from Waterfall Coast. Boost over the ridge, stop under the falls and answer the bell. Watch the spray part and the crystals catch the light. You can ask for guidance during a recording, skip it or replay it from the Journal.
 
+At **Omega Spire**, drive west from Inverted ruins or east from Floating islands. Watch the dust rise as you enter the hanging city. Keep steering in the same direction while the buggy rolls onto the ceiling. You can brake halfway across, let gravity take over or turn around and drive back. The horizon stays level.
+
 Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its thunder, then glide into the quieter centre. On Cinderreach, ease off the throttle near a vent to hear the lava bubbling. For a quieter drive, lower **Engines**. **Environment** controls wildlife, weather and the refit bay. **SFX** keeps the landing gear, docking clamps and launch audible.
 
 | Deployment on Lumen Gate | Skimming above Mira Shoal |
 |---|---|
 | ![Nomad rolling down Vanguard’s ramp](docs/screenshots/rollout.webp) | ![A submerged city beneath the ice](docs/screenshots/surface-day.webp) |
+
+### How does each planet feel?
+
+| Worlds | Try this on the surface |
+|---|---|
+| Lumen Gate and Vesper Nine | Coast through the spray, then compare the same ridge jump in the light gravity of Crystal valley. |
+| Mira Shoal and Korra Vale | Release thrust beside a calf or skim through lantern light and watch your wake glow. |
+| Cinderreach and Bastion Fall | Ride a rising vent on the glass road or let a gust carry the crawler across the dunes. |
+| Gearhaven and Hive Lathe | Load a moving counterweight, then feel the magnetic road hold the wheels as sunlight catches the sails. |
+| Umbral Rook and Omega Spire | Follow the lights during the eclipse or explore the settlement above the floating islands. |
+| Aurelia and Nacre | Climb on rising air or release thrust to glide with the migrating pod. |
+| Ilyra and Solenne | Change the hour to turn the tide or fly through the rising light over the last lighthouse. |
 
 ### What counts as a discovery?
 
@@ -81,6 +95,7 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 
 - **Wildlife.** Stop near the [Mist swallows](docs/screenshots/swallow.webp), coast beside a migrating pod or answer a Tuning moth with a held sweep. After a study, hold **E** or the action button to sweep for a destination. Your guide stays on the side of the destination. Turn away and it follows behind you. Turn back and it leads again. Nearby companions fall back during a boost, circle when you stop and make a farewell pass at home.
 - **Hidden wonders.** The road runs through every encounter. Coast across the ice with a calf on Mira Shoal or play the crystals on Vesper Nine. Drive past freely. If you turn back on the same visit, the Journal remembers the next step.
+- **Local secrets.** Try the action in the Journal as you approach the far side of the world. You can also slow down at the site. On your next visit, look for ferries along the restored coast, lights in the rock or wildlife returning to the route.
 - **Ride echo.** While the secret is missing, choose **Ride echo** at your landing site and try two moves at your own pace. At Lumen Gate, boost and then release both keys to coast. This reveals the same secret you can find by slowing down near Crystal Beach. Choose **End echo** to stop at any time.
 - **Weather.** Coast or brake at the centre of the middle region’s weather front to restore the station and open a hidden pass. A shortcut interrupts lap credit. Cross your landing point to start another circuit.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.

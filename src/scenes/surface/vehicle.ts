@@ -1,6 +1,6 @@
 import { berth, type Landing, rampEnd } from '@/systems/exploration/landing';
 import { castShadow } from './shadow';
-import { trails } from '@/config/trails';
+import { vault } from '@/systems/exploration/forces';
 import { rockFace } from './ground';
 import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
@@ -87,7 +87,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     .setDepth(9)
     .setBlendMode(Phaser.BlendModes.ADD)
     .setTint(world.colour);
-  const ridge = trails[world.event].path === 'inversion' ? rockFace(scene, rover) : undefined;
+  const ridge = world.event === 'gravity' ? rockFace(scene, rover) : undefined;
   const forecast = ridge ? futureTrack(scene, rover) : undefined;
   const carriage =
     forecast && gear
@@ -110,7 +110,8 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     glide: number
   ) => {
     const { x, y, direction, tilt, speed } = rover;
-    const inverted = !!ridge && branch > 0.5;
+    const inverted = !pose.cut && rover.inverted;
+    const turn = pose.cut ? 0 : rover.turn;
     const boarding = !pose.pickup && !spec.lift && deploy < 1;
     const distance = pose.distance;
     const deploying = boarding ? berth - distance : 0;
@@ -144,7 +145,9 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       .setRotation(angle)
       .setDisplaySize(126 * z, height * z)
       .setAlpha(alpha);
-    const lights = alpha * deploy;
+    // Fold the beam and exhaust away during the half turn.
+    const contactLight = (1 - 2 * turn) ** 2;
+    const lights = alpha * deploy * contactLight;
     const { sun, day, dusk } = lighting;
     const side = sun > 0.5 ? 1 : -1;
     const shade = Phaser.Display.Color.GetColor(
@@ -184,14 +187,14 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     pool
       .setPosition(px + direction * 73 * z, base - (floor + 3) * z)
       .setDisplaySize(138 * z, 24 * z)
-      .setAlpha((0.54 - 0.38 * day) * deploy)
+      .setAlpha((0.54 - 0.38 * day) * deploy * contactLight)
       .setRotation(angle);
     jet
       .setPosition(px - 55 * z * direction, py - (rise + 10 + direction * angle * 55) * z)
       .setRotation(angle)
       .setDisplaySize((boost ? 95 : 41 + amountOfThrust * 20) * z, 24 * z)
       .setAlpha(lights * (spec.lift || boost ? 0.93 : 0.22));
-    shadow(base, z, lighting, x - deploying, spec.lift ? 15 : rise, contact - floor + air / z, ridge ? branch : 0);
+    shadow(base, z, lighting, x - deploying, spec.lift ? 15 : rise, contact - floor + air / z, turn);
     const dirty =
       pose.pickup ||
       deploy !== 1 ||
@@ -242,7 +245,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       tracks(left, base, z, grounded, !lighting.inside && !inverted, erosion, x - deploying);
       underpass?.(left, base, z, grounded, lighting.inside, 0);
     }
-    forecast?.draw(left, base, z, deploy);
+    forecast?.draw(left, base, z, deploy * contactLight);
     const amount = Math.max(cruise * (1 - altitude), rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet =
       world.vehicle === 'Skimming' ||
@@ -258,7 +261,11 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     if (showWake)
       wake.forEach((cloud, i) => {
         const t = (time * 1.35 + i * 0.618) % 1;
-        const size = (wet ? 2 + t * 5 : 5 + t * (22 + i)) * z * (1 + rover.impact * (crawler ? 1.1 : 0.8));
+        const bloom = world.event === 'nursery';
+        const size =
+          (wet ? (bloom ? 4 + amount * 5 : 2) + t * 5 : 5 + t * (22 + i)) *
+          z *
+          (1 + rover.impact * (crawler ? 1.1 : 0.8));
         if (wet) {
           cloud
             .setPosition(
@@ -266,22 +273,34 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
               base - floor * z - t * (1 - t) * (24 + i * 3) * (1 + rover.impact + Math.abs(rover.current) * 0.5) * z
             )
             .setDisplaySize(size * (world.event === 'leviathan' ? 1.2 : boost ? 3.8 : 2), size)
-            .setAlpha(amount * (spec.lift ? 0.84 : 0.67) * (1 - t));
+            .setAlpha(amount * (bloom ? 1 : spec.lift ? 0.84 : 0.67) * (1 - t));
           return;
         }
         cloud
-          .setPosition(px - (42 + t * speed * direction * 0.55) * z * direction, py - (t * i * 0.8 + 6) * z)
+          .setPosition(
+            px - (42 + t * speed * direction * 0.55) * z * direction,
+            py - (t * i * (ridge && branch ? 2 : 0.8) + 6) * z
+          )
           .setDisplaySize(size, size)
           .setAlpha(amount * (0.24 + 0.24 * rover.impact) * (1 - t));
       });
     if (ridge && carriage) {
       // Keep every wheel, spring and light in the same local space while
       // the vehicle crosses the gravity seam. Controls remain world-relative.
-      const turn = Phaser.Math.SmoothStep(branch, 0.28, 0.84);
-      const axis = scene.scale.height;
-      ridge(left, base, z, lighting, deploy, branch);
-      carriage.setScale(1, inverted ? -1 : 1);
-      carriage.y = inverted ? 2 * py + (axis - 2 * py) * turn : (axis - 2 * py) * turn;
+      ridge(left, base, z, lighting, deploy * turn, branch);
+      const angle = -Math.PI * turn;
+      const flip = inverted ? -1 : 1;
+      const height = inverted ? vault - contact : contact;
+      // Preserve wheel contact on both faces. Extra portrait space belongs
+      // between the two roads, never between a tyre and its shadow.
+      const screenY = base - height * z + turn * (scene.scale.height - 2 * base + vault * z);
+      carriage
+        .setScale(flip, 1)
+        .setRotation(angle)
+        .setPosition(
+          px - Math.cos(angle) * flip * px + Math.sin(angle) * py,
+          screenY - Math.sin(angle) * flip * px - Math.cos(angle) * py
+        );
     }
     headlight.x = bx;
     headlight.y = by;

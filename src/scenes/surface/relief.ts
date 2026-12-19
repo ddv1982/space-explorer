@@ -148,7 +148,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     world.normalStrength = lighting.detail ? 0.56 : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;
-    spray.visible = !rover.spec.lift && lighting.detail && then > 0;
+    spray.visible = !rover.inverted && !rover.spec.lift && lighting.detail && then > 0;
     if (spray.visible && dt > 0) {
       spray.setPosition(x - rover.direction * 0.34, y + 0.04, 0.07);
       spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < y * 100 + 10;
@@ -175,7 +175,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       .setPosition(x + rover.direction * 0.45, rover.y * 0.01 + 0.34, 0.06)
       .setDirection(rover.direction, rover.direction * rover.tilt - 0.63, -0.04)
       // A black spotlight contributes nothing during descent and keeps the same shader on touchdown.
-      .setColor(deploy ? 0xffd692 : 0)
+      .setColor(deploy && !rover.inverted ? 0xffd692 : 0)
       .setIntensity(deploy ? deploy * (0.5 + 2.35 * (1 - day)) : 1);
 
     // Mute the source behind a tunnel without changing the shader variant.

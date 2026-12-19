@@ -43,23 +43,21 @@ function entryText(world: Surface, id: Site, mask: number) {
     case site.sampleB:
       return done
         ? minerals[world.samples[id - site.sampleA]]
-        : hints.minerals + (id === site.sampleA ? 'Travel west from the first landing.' : hints.east);
+        : hints.minerals + (id === site.sampleA ? hints.west : hints.east);
     case site.station:
-      return done ? trip.result : 'Coast or brake in the heart of ' + region[1] + hints.weather;
+      return done ? trip.result : hints.centre + region[1] + hints.weather;
     case site.secret:
-      return done ? region[5] : plan.secret + hints.secret;
+      return done ? region[5] : plan.secret + ' ' + plan.reveal[1] + '.' + hints.secret;
     case site.wonder:
       return done ? plan.memory : plan.steps[0][2];
     case site.wildlife:
       return done ? studyNote(world) : plan.behaviour + ' ' + encounters[plan.encounter];
     case site.circuit:
-      return done ? 'A complete route around the world.' : hints.lap;
+      return done ? hints.circled : hints.lap;
     case site.homecoming:
       return done
         ? hints.returned
-        : hints.home +
-            (world.vehicle === 'Nomad' || world.vehicle === 'Atlas' ? 'Board' : 'Dock') +
-            '. Recall skips this achievement.';
+        : hints.home + (world.vehicle === 'Nomad' || world.vehicle === 'Atlas' ? 'Board' : 'Dock') + hints.recall;
   }
 }
 
@@ -106,9 +104,7 @@ export function clue(id: Site, ctx: RouteContext) {
   if (id === site.wonder && j && !j.completed && !(ctx.mask & flags.wonder)) return j.current[2];
   if (id === site.circuit && j?.restarting) return hints.restart;
   if (id === site.homecoming && !(ctx.mask & flags.homecoming) && j?.departed)
-    return (
-      'Return to your landing site and ' + (j.rover.spec.lift ? 'dock' : 'board') + '. Recall skips this achievement.'
-    );
+    return hints.returning + (j.rover.spec.lift ? 'dock' : 'board') + hints.recall;
   return entryText(ctx.world, id, ctx.mask);
 }
 
