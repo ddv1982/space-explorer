@@ -1,3 +1,4 @@
+import type { WonderMotion } from './wonderMotion';
 import { trails } from '@/config/trails';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { surfaces, type Surface } from '@/config/surfaces';
@@ -83,14 +84,16 @@ export function platformWeight(dx: number) {
   const t = Math.max(0, Math.min(1, (255 - Math.abs(dx)) / 156));
   return t * t * (3 - 2 * t);
 }
-export function platformHeight(x: number, time: number, wheels?: number) {
-  const [a, b] = trails.clock.span;
-  const offset = x - (a + b) * 0.5;
+export function platformHeight(x: number, motion: WonderMotion) {
+  const offset = x - motion.centre;
   for (const centre of counterweights) {
     const distance = Math.abs(offset - centre);
     if (distance >= 255) continue;
-    const load = wheels === undefined ? 0 : platformWeight(wheels - (a + b) * 0.5 - centre);
-    return (31 + 28 * Math.sin(time * 1.6 + centre * 0.004)) * (1 - 0.24 * load) * platformWeight(distance);
+    const lift =
+      motion.world.event === 'clock'
+        ? 47 - (43 * motion.balance * centre) / 600
+        : motion.response * (74 - 0.045 * Math.abs(centre));
+    return lift * platformWeight(distance);
   }
   return 0;
 }

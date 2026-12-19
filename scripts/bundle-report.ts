@@ -16,11 +16,12 @@ const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 const DEFAULT_MAX_TOTAL_JS_KB = 2068;
-const DEFAULT_MAX_APP_JS_KB = 520;
+// Move 4 KiB from core to the optional landing path. Core + surface
+// still share 658 KiB raw, and the total distribution limit stays fixed.
+const DEFAULT_MAX_APP_JS_KB = 516;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 187;
-// Keep the campaign budgets and reserve the additional code for lazy surface visits.
-const SURFACE_GZIP_KB = 60;
-const SURFACE_RAW_KB = 138;
+const SURFACE_GZIP_KB = 62;
+const SURFACE_RAW_KB = 142;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 

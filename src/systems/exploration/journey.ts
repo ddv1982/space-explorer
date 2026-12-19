@@ -38,7 +38,7 @@ export class Journey {
     hour = 12
   ) {
     this.plan = trails[rover.world.event];
-    this.heart = (this.plan.span[0] + this.plan.span[1]) / 2;
+    this.heart = rover.wonder.centre;
     this.habitat = this.refuge(hour);
   }
   private refuge(hour: number) {
@@ -127,7 +127,9 @@ export class Journey {
       case 'boost':
         return Math.abs(speed) > cruiseSpeed * 1.2;
       case 'drift':
-        return coasting && Math.abs(speed) > 15 && Math.abs(speed) < cruiseSpeed;
+        // The calf can match a fast glide. Echoes and remote secrets
+        // still ask the pilot to settle to cruising speed first.
+        return coasting && Math.abs(speed) > 15 && ((!this.riding && this.inWonder) || Math.abs(speed) < cruiseSpeed);
       case 'climb':
         return altitude > 28;
       case 'descend':

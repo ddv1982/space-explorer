@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v32.0.0](https://img.shields.io/badge/game-v32.0.0-38bdb7)](package.json)
+[![Space Explorer v33.0.0](https://img.shields.io/badge/game-v33.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -72,17 +72,26 @@ Try **Cyclone eye** on Mira Shoal. Listen for the gap between a flash and its th
 |---|---|
 | ![Nomad rolling down Vanguard’s ramp](docs/screenshots/rollout.webp) | ![A submerged city beneath the ice](docs/screenshots/surface-day.webp) |
 
-### How does each planet feel?
+### What can you try on each planet?
 
-| Worlds | Try this on the surface |
+Every wonder is part of the continuous road. Take a second pass in the other direction, stop for a photograph or keep going. On a glide cue, **release both movement and Boost**. You can enter at full speed.
+
+| World | Something to try |
 |---|---|
-| Lumen Gate and Vesper Nine | Coast through the spray, then compare the same ridge jump in the light gravity of Crystal valley. |
-| Mira Shoal and Korra Vale | Release thrust beside a calf or skim through lantern light and watch your wake glow. |
-| Cinderreach and Bastion Fall | Ride a rising vent on the glass road or let a gust carry the crawler across the dunes. |
-| Gearhaven and Hive Lathe | Load a moving counterweight, then feel the magnetic road hold the wheels as sunlight catches the sails. |
-| Umbral Rook and Omega Spire | Follow the lights during the eclipse or explore the settlement above the floating islands. |
-| Aurelia and Nacre | Climb on rising air or release thrust to glide with the migrating pod. |
-| Ilyra and Solenne | Change the hour to turn the tide or fly through the rising light over the last lighthouse. |
+| Lumen Gate | Boost through the spray, then stop under the falls to find the ferryman’s lamp. |
+| Mira Shoal | Let go over the calf’s wake to lift the ship. Brake to watch the ice settle. |
+| Cinderreach | Skim the hot vents or slow down to uncover old tracks in the glass. |
+| Gearhaven | Sit on one end of the balance bridge and watch the other end lift. Reverse to rock it back. |
+| Korra Vale | Draw out the lantern rays with a bright wake. Coast and let the hatchling lead. |
+| Bastion Fall | Brake on the moving dune to uncover the school platform and railway. |
+| Vesper Nine | Vary the length of a jump to hear different notes on landing. Listen for an answer. |
+| Umbral Rook | Cruise in the last shaft of light to extend a jump above the lantern road. |
+| Hive Lathe | Drive across the golden ribs to unfurl the sail and catch the sun. |
+| Omega Spire | Drive through the gravity seam onto the ceiling of the hanging city. |
+| Aurelia | Follow rising spray up the falls. Dive through the middle into the roots. |
+| Ilyra | Set Dusk to raise the twin tide. Find the observatory in a trough, then try Dawn. |
+| Nacre | Coast with the calf to open the formation and dive beneath the pod. |
+| Solenne | Climb into the sunrise. The light warms and the restored harbours answer in music. |
 
 ### What counts as a discovery?
 

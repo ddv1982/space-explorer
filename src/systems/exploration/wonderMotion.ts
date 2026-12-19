@@ -1,0 +1,102 @@
+import type { Surface } from '@/config/surfaces';
+import { trails } from '@/config/trails';
+import { depth, lastLight } from './forces';
+
+// A single crossing is driven by the pilot. Motion stops with the drive
+// clock, including while framing a photograph or reading the Journal.
+export class WonderMotion {
+  readonly centre: number;
+  // Pass the same cosine profile to SurfaceRock, in road coordinates.
+  readonly wave = [0, 0, 0, 0];
+  response = 0;
+  private load = 0;
+  balance = 0;
+  chime = 0;
+  private phase = 0;
+  private tide = 0;
+  constructor(
+    readonly world: Surface,
+    readonly landing: number
+  ) {
+    const [a, b] = trails[world.event].span;
+    this.centre = (a + b) / 2;
+  }
+  reset() {
+    this.wave.fill(0);
+    this.phase = this.tide = this.response = this.load = this.balance = this.chime = 0;
+  }
+  height(x: number) {
+    const [anchor, frequency, amplitude, base] = this.wave;
+    // Fade the wave at the sampled position, independent of where the
+    // pilot is. SurfaceRock uses this same smoothstep at the landing.
+    const u = Math.max(0, Math.min(1, (Math.abs(x - this.landing) - 320) / 320));
+    return (base + amplitude * Math.cos((x - anchor) * frequency)) * u * u * (3 - 2 * u);
+  }
+  step(h: number, x: number, speed: number, coast: boolean, brake: boolean, altitude: number, hour: number) {
+    const { event } = this.world;
+    const edge = depth(this.world, x);
+    if (edge <= 0) {
+      if (this.response || this.wave[1] || this.load || this.chime) this.reset();
+      return;
+    }
+    const at = x - this.centre;
+    const strength = Math.min(1, edge / 480);
+    const pace = Math.min(1, Math.abs(speed) / 200);
+    let target = pace;
+    this.chime = Math.max(0, this.chime - h);
+    switch (event) {
+      case 'leviathan':
+        target = coast ? Math.min(1, pace * 3) : 0;
+        // The adult swims ahead during thrust. Slip into its wake to
+        // bring the crest under the hull, then let it pass by braking.
+        this.phase += speed * h * 0.006 * (1 - this.response);
+        this.wave[0] = x + Math.sin(this.phase) * 285 * (1 - this.response);
+        this.wave[1] = 0.007;
+        this.wave[2] = strength * (20 * Math.min(1, pace * 2) + 48 * this.response);
+        break;
+      case 'suns':
+        // Equal waves travelling in opposite directions form a standing
+        // tide. Smooth the phase when the local clock is changed manually.
+        this.tide += (Math.cos(((hour - 18) * Math.PI) / 12) - this.tide) * h * 1.9;
+        this.wave[0] = this.centre;
+        this.wave[1] = 0.007;
+        this.wave[2] = strength * 68 * this.tide;
+        target = Math.max(0, -this.height(x) / 68);
+        break;
+      case 'beacon': {
+        if (!brake) this.phase += h * pace * 0.92;
+        this.wave[0] = this.centre + this.phase * 147;
+        this.wave[1] = 1 / 147;
+        this.wave[2] = this.wave[3] = strength * 35;
+        target = brake || pace < 0.05 ? 1 : 0;
+        break;
+      }
+      case 'clock':
+        // Transfer load to the other end without moving the pilot sideways.
+        this.load += (Math.min(1, Math.max(-1, at / 520)) - this.load) * h * 1.65;
+        this.balance = this.load * strength;
+        target = Math.abs(this.balance) * (1 - pace);
+        break;
+      case 'windows':
+        target = lastLight(speed);
+        break;
+      case 'sails':
+        target = Math.max(0, 1 - Math.abs(at) / 1120);
+        break;
+      case 'nursery':
+      case 'migration':
+        target = coast || brake ? 1 : 0;
+        break;
+      case 'garden':
+        target = Math.max(0, Math.min(1, (altitude + 28) / 95));
+        break;
+      case 'choir':
+        target = this.chime;
+        break;
+      case 'embers':
+        target = 1 - pace;
+        break;
+    }
+    this.response += (target - this.response) * h * 2.6;
+  }
+}

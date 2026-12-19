@@ -20,7 +20,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
     const mineral = i === site.sampleA || i === site.sampleB;
     const [colour, reach, spacing] = mineral ? veins[world.samples[i - site.sampleA]] : [world.colour, 106, 3];
     const glow = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4).setTint(colour);
-    const seam = i < site.sampleA || raised ? undefined : scene.add.graphics().setDepth(4).setBlendMode(1);
+    const seam = i < site.sampleA || raised ? undefined : scene.add.graphics().setDepth(3.95).setBlendMode(1);
     const ripple = water && world.event !== 'leviathan';
     if (seam)
       for (let side = -1; side <= 1; side += 2) {
@@ -65,7 +65,7 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
       const shimmer = 0.83 + 0.17 * Math.sin(light.time * 2 + i);
       const energy = Math.min(1, near * power + (pass ? 0.62 : found ? 0.08 : mineral ? 0.72 : 0.4) * shimmer);
       const inverted = world.event === 'gravity' && (i === site.station || i === site.second);
-      const road = base - (raised ? rover.surface(x) : y) * z;
+      const road = base - (raised || rover.wonder.wave[1] ? rover.surface(x) : y) * z;
       const py = inverted ? scene.scale.height - road : road;
       const drift = water ? Math.sin(light.time * 1.25 + i) * 7 : 0;
       glow

@@ -10,6 +10,7 @@ varying vec2 outTexCoord;
 uniform float uTunnel;
 uniform float uCovered;
 uniform float uSweep;
+uniform float uResponse;
 uniform float uCave;
 uniform vec4 uTrail; // wonder intensity, world, memory, longitude
 uniform vec3 uWeather; // entry haze, rainbow, eruption
@@ -63,9 +64,18 @@ void main(){
     if(world==WORLD_SHOAL || world==WORLD_GARDEN){
       // A curtain of falling spray parts around the newly opened harbour.
       float x=(uv.x-.5)*uLight.w;
-      float veil=smoothstep(.03,.16,abs(x)-awake*.33+grain*.07);
-      float spray=air(vec2(at.x*2.7,uv.y*.19+t*.052)).r;
-      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.04+.26*spray*spray)*(.35+.65*day));
+      bool falls=world==WORLD_SHOAL;
+      float gap=falls?.06+.32*uResponse:.15+.21*(1.-uResponse);
+      float veil=smoothstep(.03,.18,abs(x)-gap+grain*.07);
+      float spray=air(vec2(at.x*3.7,uv.y*.21+t*(falls?.095:-.087))).r;
+      float foam=smoothstep(.3,.83,spray)*(.34+.66*grain);
+      c=mix(c,mix(vec3(.31,.52,.9),vec3(.5,.91,1.),day)*(.46+spray),veil*(.06+.45*foam)*(.35+.65*day));
+      if(!falls){
+        float root=.96-.08*grain-.07*sin(at.x*14.);
+        float vine=pow(.5+.5*cos(at.x*90.+grain*9.+sin(uv.y*17.)),16.);
+        float canopy=smoothstep(root-.03,root+.04,uv.y+vine*.16);
+        c=mix(c,c*vec3(.34,.72,.44)+grain*vec3(.14,.28,.13),canopy*(1.-uResponse)*.71);
+      }
     }
     if(uCave>.5){
       float lip=.81+.055*sin(at.x*11.)+.087*sin(at.x*3.1)+grain*.21;
@@ -77,7 +87,7 @@ void main(){
     }
     if(world==WORLD_SHOAL || world==WORLD_CHOIR){
       float crystal=pow(.5+.5*cos(at.x*48.+grain*3.),5.);
-      c+=vec3(.11,.7,1.)*crystal*awake*.36*smoothstep(.35,.91,uv.y);
+      c+=vec3(.11,.7,1.)*crystal*max(awake,uResponse)*.36*smoothstep(.35,.91,uv.y);
       if(world==WORLD_SHOAL){
         // The ridge parts the spray. The bell lights successive facets in the vault.
         float column=(at.x+.065*uv.y)*11.;
@@ -93,19 +103,33 @@ void main(){
     }
     if(world==WORLD_WINDOWS) {
       float windows=smoothstep(.15,.55,c.r)*smoothstep(.15,.54,c.b);
+      float lastLight=exp(-19.*abs((uv.x-.5)*uLight.w+(.35-uResponse*.46)+grain*.1));
       c*=.52+.39*awake;
+      c+=vec3(.67,.37,.09)*lastLight*(.42+.41*grain);
       c+=vec3(.62,.54,.88)*windows*(.12+awake*.48);
     }
     if(world==WORLD_SUNS) {
       float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
       c+=vec3(.63,.24,.065)*gold*dusk;
     }
+    if(world==WORLD_SAILS){
+      float reflection=exp(-35.*abs(uv.y-.44-.1*grain+.07*sin(at.x*6.)));
+      c+=vec3(.85,.52,.14)*reflection*uResponse*(.33+.67*day);
+    }
     if(world==WORLD_BEACON){
       float dust=air(vec2(at.x*.7-t*.15,uv.y*1.7+grain*.1)).r;
-      c=mix(c,vec3(.94,.56,.27),(.05+.27*dust)*(1.-awake));
+      c=mix(c,vec3(.94,.56,.27),(.09+.45*dust)*(1.-max(awake,uResponse)));
     }
-    if(world==WORLD_NURSERY||world==WORLD_MIGRATION||world==WORLD_DAWN){
+    if(world==WORLD_DAWN){
+      // Warm only the sunlit edges already present in the painting.
+      float gold=smoothstep(.15,.55,c.r-c.b);
+      c+=gold*c*(1.-clamp(c,0.,1.))*vec3(.48,.28,.10)*(.35+.65*uClimate.w)*uResponse;
+    }
+    if(world==WORLD_NURSERY||world==WORLD_MIGRATION){
+      float lane=abs(uv.x-.5)*uLight.w;
       float shaft=sin(14.*at.x+uv.y*4.+sin(at.x*4.+t*.42));
+      float bloom=exp(-11.*abs(lane-.28*uResponse-.13*grain));
+      c+=vec3(.09,.49,.39)*bloom*uResponse*(.52+.48*grain);
       c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
     }
     sky=mix(sky,c,uTrail.x);

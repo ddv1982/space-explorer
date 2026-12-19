@@ -18,6 +18,7 @@ export interface LandscapeState {
   progress?: number;
   repaired?: boolean;
   moment?: number;
+  response?: number;
   eclipse?: number;
 }
 const calmSky: LandscapeState = {};
@@ -136,6 +137,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       progress = 0,
       repaired = false,
       moment = 1,
+      response = 0,
       eclipse = 0,
     }: LandscapeState = calmSky
   ) => {
@@ -229,6 +231,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       .setUniform('uView', view);
     sky
       .setUniform('uTrail', trail)
+      .setUniform('uResponse', response)
       .setUniform('uTunnel', inside ? travel : 0)
       .setUniform('uWeather', weather)
       .setUniform('uClimate', climate)

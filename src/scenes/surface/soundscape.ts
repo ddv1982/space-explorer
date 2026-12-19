@@ -9,7 +9,7 @@ import type { Light } from './light';
 
 // Keep the voices alive for one visit. Automate the filters at control rate,
 // independently of the graphics tier and the user's motion preference.
-export function soundscape(tools: SurveyTools, frontier: Frontier) {
+export function soundscape(tools: SurveyTools, frontier: Frontier, ports: number) {
   const effects = audioManager.ambience();
   if (!effects) return;
   const { environment: bus, engines, noise } = effects;
@@ -68,6 +68,8 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
   let next = 0,
     sheltered = false;
   let ridge = Math.floor(rover.travel / 320);
+  let landing = 0;
+  const choir = world.event === 'choir';
   return {
     idle() {
       motor.idle();
@@ -88,12 +90,19 @@ export function soundscape(tools: SurveyTools, frontier: Frontier) {
       if (pass && !sheltered) weather.shelter();
       sheltered = pass;
       motor.update();
-      const column = Math.floor(rover.travel / 320);
-      if (world.event === 'choir' && column !== ridge) {
-        ridge = column;
-        if (!pass)
-          audioManager.playDiscoveryNote(world.chord[Math.abs(column) % 3], 0.29, 0, 'sine', rover.lookAhead * 0.65);
+      const column =
+        world.event === 'dawn'
+          ? Math.floor(((rover.x - journey.plan.span[0]) * (ports + 1)) / (journey.plan.span[1] - journey.plan.span[0]))
+          : Math.floor(rover.travel / 320);
+      // A landing rings once, including after a long, low-gravity arc.
+      const struck = choir && rover.wonder.chime > landing;
+      landing = rover.wonder.chime;
+      if (struck || (column !== ridge && ((choir && !pass) || (world.event === 'dawn' && journey.inWonder)))) {
+        const tone = world.chord[Math.abs(column) % 3];
+        audioManager.playDiscoveryNote(tone, struck ? 0.37 : 0.22, 0, 'sine', rover.lookAhead * 0.65);
+        if (struck) audioManager.playDiscoveryNote(tone + 12, 0.12, 0.48, 'sine', -rover.lookAhead * 0.65);
       }
+      ridge = column;
       const region = regionAt(rover.x);
       const dx = offsetTo(rover.x, tools.sights.places[region][0]) / 950;
       const proximity = Math.max(0, 1 - Math.abs(dx));

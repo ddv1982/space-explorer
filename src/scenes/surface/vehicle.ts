@@ -239,7 +239,11 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     if (tracks) {
       if (lighting.inside) underpass ??= tireTracks(scene, rover);
       const grounded =
-        !pose.pickup && (deploying ? distance > rampEnd : y - floor < 7) && !inverted && !rover.movingDeck;
+        !pose.pickup &&
+        (deploying ? distance > rampEnd : y - floor < 7) &&
+        !inverted &&
+        !rover.movingDeck &&
+        (!rover.wonder.wave[1] || Math.abs(x - rover.landing) < 300);
       const erosion = ((time - previousTime) * lighting.storm) / 55;
       previousTime = time;
       tracks(left, base, z, grounded, !lighting.inside && !inverted, erosion, x - deploying);
@@ -249,7 +253,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     const amount = Math.max(cruise * (1 - altitude), rover.impact, Math.min(1, Math.abs(speed) / 100)) * deploy;
     const wet =
       world.vehicle === 'Skimming' ||
-      (world.event === 'shoal' && !lighting.inside && !branch && (lighting.storm > 0.06 || floor < -8));
+      (world.event === 'shoal' && !lighting.inside && (branch > 0 || lighting.storm > 0.06 || floor < -8));
 
     const showWake = !pose.pickup && amount > 0.01 && time > 0 && (spec.lift > 0 || y - floor < 8);
     if (wakeVisible !== showWake || wet !== lastWet) {

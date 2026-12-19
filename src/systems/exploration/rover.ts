@@ -1,3 +1,4 @@
+import { WonderMotion } from './wonderMotion';
 import { LocalForces, gravityAt, vault, depth, roll } from './forces';
 import type { HiddenPass } from './pass';
 import { trails } from '@/config/trails';
@@ -31,6 +32,7 @@ export class Rover {
   coasting = false;
   boosting = false;
   private braking = false;
+  readonly wonder: WonderMotion;
   private readonly forces = new LocalForces();
   get current() {
     return this.forces.flow;
@@ -67,18 +69,17 @@ export class Rover {
     return this.spec.skill;
   }
   get movingDeck() {
-    return this.bridge && this.world.event === 'clock';
+    return this.bridge && (this.world.event === 'clock' || this.world.event === 'sails');
   }
   platform(x: number) {
-    return this.world.event === 'clock' ? platformHeight(x, this.liftTime, this.x) : 0;
+    return this.world.event === 'windows' ? 0 : platformHeight(x, this.wonder);
   }
   surface(x: number) {
-    const ground = terrain(this.world, x);
+    const ground = terrain(this.world, x) + (this.wonder.wave[1] ? this.wonder.height(x) : 0);
     if (!this.deck || this.pass || x < this.deck[0] || x > this.deck[1]) return ground;
     return ground + deckHeight(this.world, x) + this.platform(x);
   }
   impact = 0;
-  private liftTime = 0;
   // Wheel impulses drive the sprung body only. Steering, collision height,
   // jump scoring and signed distance are independent of visual travel.
   private readonly springs = [0, 0, 0];
@@ -117,6 +118,7 @@ export class Rover {
     public kit: ReturnType<typeof cargo>,
     readonly landing = 0
   ) {
+    this.wonder = new WonderMotion(world, landing);
     const plan = trails[world.event];
     if (plan.path === 'bridge') this.deck = plan.span;
     this.spec = vehicles[world.vehicle];
@@ -127,6 +129,8 @@ export class Rover {
     this.release = this.airtime = this.forces.flow = 0;
     this.x = longitude(x);
     this.inverted = this.world.event === 'gravity' && !this.pass && gravityAt(this.x) < 0;
+    this.wonder.reset();
+    this.lastX = NaN;
     this.impact = 0;
     this.springs.fill(0);
     this.rates.fill(0);
@@ -136,7 +140,7 @@ export class Rover {
   private lastX = NaN;
   private lastBridge = false;
   private floor() {
-    if (this.movingDeck || this.lastX !== this.x || this.lastBridge !== this.bridge) {
+    if (this.movingDeck || this.wonder.wave[1] || this.lastX !== this.x || this.lastBridge !== this.bridge) {
       this.lastX = this.x;
       this.lastBridge = this.bridge;
       for (let i = 0; i < 3; i++) this.wheels[i] = this.surface(this.x + this.axles[i]);
@@ -168,7 +172,6 @@ export class Rover {
       const cruise = this.cruiseSpeed;
       const { spec, kit } = this;
       this.impact = Math.max(0, this.impact - h * 3.4);
-      if (this.movingDeck) this.liftTime += h;
       const gradient = (this.wheels[2] - this.wheels[0]) / 64;
       const downhill = spec.lift ? 0 : Math.min(0.19, Math.max(0, -input.drive * gradient * 0.36));
       const assistance = (spec.lift ? 0.07 : 0.13) * this.current * input.drive;
@@ -190,6 +193,7 @@ export class Rover {
       const distance = this.speed * h;
       this.travel += distance;
       this.x = longitude(this.x + distance);
+      if (!this.pass) this.wonder.step(h, this.x, this.speed, this.coasting, input.brake, this.altitude, hour);
       const floor = this.floor();
       const grade = (this.wheels[2] - this.wheels[0]) / 64;
       const slope = Math.atan(grade);
@@ -197,7 +201,7 @@ export class Rover {
         // Follow the rising face of a ridge on the wing. Diving always
         // overcomes a thermal, even when crossing it at full thrust.
         const thermal = Math.max(0, Math.min(56, gradient * this.speed * 0.42 + this.current * 12 + field.lift));
-        this.updraft += (thermal - this.updraft) * h * 2.5;
+        this.updraft += (thermal * (1 + Math.min(0, this.altitude) / 28) - this.updraft) * h * 2.5;
         this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * 98 * h));
       }
       if (this.world.vehicle === 'Skimming') {
@@ -236,6 +240,8 @@ export class Rover {
       }
       if (!hover && this.y > floor + 4) this.airtime += h;
       if (this.y <= floor) {
+        if (event === 'choir' && this.airtime > 0.16 && !this.pass && depth(this.world, this.x) > 0)
+          this.wonder.chime = 1;
         if (vehicle === 'Nomad' && this.airtime > 0.16 && Math.abs(this.tilt - slope) < 0.22 && this.vertical > -150)
           this.clean = true;
         this.airtime = 0;
