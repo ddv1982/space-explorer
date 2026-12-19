@@ -21,12 +21,12 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 
 ### Radiance asset notes · 18 December 2026
 
-The two revised paintings use OpenAI image generation with the existing game art as the reference. Cinderreach keeps its caldera, lava channels and lightning with open sky behind the plume. The cutout on Bastion Fall shows a buried hull. The WebP exports use quality 87. The parent images are in revision `fe1ba199`.
+The two revised paintings use OpenAI image generation with the existing game art as the reference. Cinderreach keeps its caldera, lava channels and lightning with open sky behind the plume. The former Bastion Fall cutout is archived outside the shipped build. The WebP exports use quality 87. The parent images are in revision `fe1ba199`.
 
 | Game asset | Export dimensions | SHA-256 |
 | --- | --- | --- |
 | `surfaces/3.webp` | 1774 × 887 | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
-| `surfaces/wreck.webp` | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
+| `assets/source/surfaces/wreck.webp` (archived) | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
 
 ## Wildlife and shadows
 
@@ -161,7 +161,7 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 
 Each world uses a 2:1 coastal WebP in `public/assets/surfaces/` and two neighbours in `public/assets/regions/`. The Atlas, approach and in-game renderer share those files. In `scripts/surfaceMotion/landscapes.ts`, place falls, mist, wind, light and lava paths in 500 × 250 painting coordinates. Match the vents and machinery in `ambient.ts`. Keep the separate 360 × 180 skyline and light profiles in `scripts/surfaceMotion/atmosphere.ts` aligned with each painting.
 
-Each trail can select one grounded landmark from its three Journal illustrations. Leave it unset on open water. Keep vegetation in the regional painting and rocks in the relief mesh. Use the existing water and flow masks for ice, mist and lava. Put playable objects at their actual trail steps. The crystals and sail share the landmark shader, which bends only their base with the local grade. The wreck, crystal and floating stone load individually on the worlds that use them. Mark mineral sites and hidden passages with terrain seams or reflected light. The road enters each wonder without a gate. Keep the step light close to the terrain and fade the atmosphere at both ends of the span.
+Each trail can select one grounded landmark from its three Journal illustrations. Leave it unset on open water. Keep vegetation in the regional painting and rocks in the relief mesh. Use the existing water and flow masks for ice, mist and lava. Put playable objects at their actual trail steps. The crystals and sail share the landmark shader, which bends only their base with the local grade. Load the crystal and floating stone only on the worlds that use them. Keep decorative ships out of playable skies. Solenne’s response warms the existing painted light, leaving the central vista clear. Mark mineral sites and hidden passages with terrain seams or reflected light. The road enters each wonder without a gate. Keep the step light close to the terrain and fade the atmosphere at both ends of the span.
 
 Tune swell per landing and stream speed per world in `src/config/water.ts`. Skimmers select the water material independently of swell, so zero produces a calm surface. Use the generated `WORLD_*` identifiers in the landscape shaders. They follow the event names in the surface catalogue. Weather changes the wave amplitude while the clock runs continuously. The offline brush varies the travel time of adjacent streams and adds spray where falls meet the shoreline. Call `sea` before `falls` when they share a painting.
 

@@ -10,7 +10,6 @@ import type { Light } from './light';
 export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
   const { rover } = tools.journey;
   const { sights } = tools;
-  const heights = sights.places.map(([x]) => rover.surface(x));
   const pool = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const shards = Array.from({ length: 7 }, () =>
     scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.flare).setBlendMode(1).setDepth(4)
@@ -26,7 +25,7 @@ export function overlook(scene: Phaser.Scene, tools: SurveyTools) {
     const awake = found || phase(light.hour) === when;
     const tint = found ? 0x71ffd6 : awake ? 0xffde86 : 0xa5ccff;
     const inverted = rover.world.event === 'gravity' && region === 1;
-    const road = base - (heights[region] + 2) * z;
+    const road = base - (rover.surface(at) + 2) * z;
     const y = inverted ? scene.scale.height - road : road;
     const t = light.time;
     if (visible)

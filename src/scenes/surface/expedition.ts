@@ -120,7 +120,7 @@ export function expedition({
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const history = run ? getPlayerState(scene.registry) : undefined;
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history);
-  const ambience = soundscape(kit, frontier);
+  const ambience = soundscape(kit, frontier, log.networkCount);
   weather.advance(0);
   const draw = surfaceVista({
     scene,

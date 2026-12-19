@@ -200,3 +200,18 @@ The total JavaScript allowance rises from 2,065 to 2,068 KiB for keyboard naviga
 ## v31 · Spectra
 
 A local Chromium run on Apple M4 with Metal used sector 9, seed 3, held fire and a 1440 × 810 viewport at 2× density. Auto moved from 2160 × 1215 to 2520 × 1418 and then 2880 × 1620 at about 8 and 16 seconds. The 1,741 sampled frames after the first second had a 16.8 ms p95 raw interval. Low stayed at 1440 × 810 with a 16.7 ms p95 over 661 frames. This is a desktop 60 Hz check. Physical phone thermals and sustained 120 Hz require separate measurements.
+
+## Wonders of the Frontier (v33)
+
+The new wave, bridge and wildlife code lives in the optional exploration bundle. After removing decorative ship traffic, the v33 bundle measures 139.88 KiB raw and 60.85 KiB gzip, up from 137.29 and 59.96 KiB in v32. We moved 4 KiB of the 658 KiB combined raw allowance from core to exploration (516 and 142 KiB respectively) and allowed up to 62 KiB gzip for exploration. Core gzip remains capped at 187 KiB. Total JavaScript and distribution limits are unchanged.
+
+Local 1280 × 720 Chromium runs on v32, the first v33 gameplay build and the final landscape pass used Auto, the same landing and boost inputs and 420 animation frames per world. These numbers include active play only. They are desktop observations, with no physical phone or 120 Hz claim.
+
+| World | v32 p95 | First pass p95 | Final p95 | Peak draws, v32 / final |
+|---|---:|---:|---:|---:|
+| Mira Shoal | 17.7 ms | 17.5 ms | 18.4 ms | 14 / 13 |
+| Bastion Fall | 17.6 ms | 17.8 ms | 18.3 ms | 19 / 23 |
+| Gearhaven | 17.8 ms | 17.8 ms | 18.5 ms | 16 / 19 |
+| Aurelia | 17.8 ms | 17.6 ms | 18.5 ms | 14 / 13 |
+
+The final run averaged 16.64–16.65 ms per frame. The 95th percentile increased by 0.7 ms on all four routes compared with v32. These short samples do not establish the cause. No shader compilations were observed in these sampling windows. The moving railway adds draws on both industrial routes. The skimmer material skips rock lighting and the landing bake omits its horizon search. Bridge strokes reuse geometry until the piston position changes.

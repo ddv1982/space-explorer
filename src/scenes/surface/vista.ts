@@ -88,7 +88,7 @@ export function surfaceVista({
   const sites = landmarks(scene, world, points);
   const beacon = fieldSignal(scene, rover, trip);
   const flock = wildlifeView(scene, tools);
-  const scenery = trailArt(scene, journey, ports);
+  const scenery = trailArt(scene, journey);
   let panorama = 0,
     previousTime = 0;
   return ({ time, hour, eventTime, scanTime, boost, inside, idle }: VistaFrame) => {
@@ -122,7 +122,7 @@ export function surfaceVista({
     const home = rover.spec.lift || inside || m.pickup ? 0 : ease((410 - Math.abs(journey.home)) / 370);
     const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
     let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
-    const hill = rover.bridge ? terrain(world, rover.x) : rover.wheels[1];
+    const hill = rover.bridge || rover.wonder.wave[1] ? terrain(world, rover.x) : rover.wheels[1];
     let base = h * (1.65 - 0.93 * descent) + (hill * 0.66 + Math.max(0, rover.y - hill - 110) * 0.87 * (1 - roof)) * z;
     if (time) base += z * (rover.impact * 2 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
     if (time && !rover.spec.lift && !rover.bridge && !roof && speed > 0)
@@ -133,11 +133,12 @@ export function surfaceVista({
     // visual only; discovery, scoring and dialogue start after deployment.
     const arrivalEvent = !leaving && arrival < 1 && time && arrival >= 0.39 && arrival <= 0.89;
     const reveal = arrivalEvent ? (arrival - 0.39) * 28 : eventTime;
+    landscape.response = rover.wonder.response;
     landscape.moment = Math.max(0, Math.min(1, reveal / 14));
     landscape.repaired = !!(tools.sights.recorded & 2);
     landscape.eclipse = Math.max(
       frontier.kind === 'eclipse' ? power : 0,
-      world.event === 'windows' ? branch * 0.84 : 0
+      world.event === 'windows' ? branch * (0.92 - 0.45 * rover.wonder.response) : 0
     );
     if (frontier.kind === 'lights' && power && landscape.moment === 1) landscape.moment = frontier.progress;
     landscape.conditions = weatherLayer.update(
@@ -158,7 +159,11 @@ export function surfaceVista({
     light.scan(time ? tools.sweep : 0);
     const resonance = skyEvent(light, reveal, travel, branch);
     life(light, resonance, inside || arrival < 0.43);
-    creatures(light, travel, inside || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15));
+    creatures?.(
+      light,
+      travel,
+      inside || arrival < 0.47 || resonance > 0 || (frontier.kind === 'flock' && power > 0.15)
+    );
     traffic(light, inside || deploy < 1 || leaving, rover.travel);
     lookout(left, base, z, light, inside || deploy < 1);
     scanner(left, base, z, light, log.mask, deploy);

@@ -15,7 +15,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
   const mote = (frame: string) =>
     scene.add.image(0, 0, PARTICLE_ATLAS, frame).setTint(colour).setBlendMode(Phaser.BlendModes.ADD);
   const dust = Array.from({ length: low ? 30 : 82 }, () => ({
-    light: mote(PARTICLE.glow).setDepth(5),
+    light: mote(PARTICLE.glow).setDepth(5.1),
     x: random(),
     y: random(),
     size: 3 + random() ** 3 * 16,
@@ -28,9 +28,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
       ? creature(scene, -2).setFlipX(true)
       : event === 'gravity'
         ? scene.add.image(0, 0, 'surface-stone')
-        : event === 'sails'
-          ? scene.add.image(0, 0, 'surface-monuments', 3).setCrop(0, 0, 320, 250)
-          : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
+        : mote(event === 'choir' || event === 'beacon' ? PARTICLE.flare : PARTICLE.glow);
     return { image: image.setDepth(-2).setVisible(false), a: random(), b: random(), offset: i / count };
   });
   const surfacing =
@@ -96,11 +94,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           y = h * (0.75 - b * 0.6 * Math.sin(t * Math.PI));
           image.setAngle(i * 30 + elapsed * 15).setTint(0x8879ae);
           break;
-        case 'sails':
-          size = span * (0.035 + b * 0.055);
-          y = h * (0.8 - t * 0.95 + a * 0.29);
-          image.setAngle(22).setTint(0xffefb4);
-          break;
         case 'beacon':
           x = w * (0.5 + 0.43 * Math.sin(i) + 0.012 * Math.sin(elapsed + i));
           y = h * (0.65 - t * 0.49 - b * 0.17);
@@ -132,15 +125,6 @@ export function phenomena(scene: Phaser.Scene, world: Surface) {
           size = 42;
           ratio = 0.32;
           image.setAngle(25);
-          break;
-        case 'dawn':
-          // Each keeper answers from a different bearing, in sequence.
-          x = w * (0.065 + 0.87 * offset);
-          y = h * (0.46 + 0.12 * b);
-          size = span * (0.04 + 0.035 * a);
-          ratio = 0.65;
-          image.setAngle((offset - 0.5) * 34);
-          alpha *= Phaser.Math.SmoothStep(t - offset * 0.55, 0, 0.15) * 0.8;
           break;
       }
       image

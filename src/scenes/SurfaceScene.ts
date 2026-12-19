@@ -120,11 +120,10 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
   const plan = trails[world.event];
   const sheets = [...skyAssets];
   if (world.event === 'gravity') sheets.push('surface-stone');
-  if (world.event === 'sails') sheets.push('surface-monuments');
   if (!feature) {
     sheets.push('profile-' + hull, 'surface-basalt');
     if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
-    if (world.event === 'beacon') sheets.push('surface-wreck');
+    if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
       sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
@@ -191,6 +190,8 @@ export class SurfaceScene extends Phaser.Scene {
       ...this.assets,
       'surface-species',
       'surface-viaduct',
+      'surface-rail',
+      'surface-coaches',
       'surface-ground',
       'surface-wheel',
       'passage',
@@ -216,7 +217,7 @@ export class SurfaceScene extends Phaser.Scene {
           frameHeight: 320,
         });
     }
-    for (const id of ['stone', 'wreck', 'crystal'])
+    for (const id of ['stone', 'crystal'])
       if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);

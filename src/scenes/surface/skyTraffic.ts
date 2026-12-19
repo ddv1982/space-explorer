@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { filmImage } from '@/systems/flight/filmSprites';
 import type { Light } from './light';
 import { creature, animateWing, submerge } from './wildlife';
 
@@ -13,27 +12,24 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boo
   return (light: Light, hidden: boolean, travel: number) => {
     const { time: t, detail } = light;
     const { kind, strength, progress: p } = frontier;
-    const next =
-      hidden || !t || !kind || kind === 'eclipse' || kind === 'front' || kind === 'lights' ? undefined : kind;
+    // Radio contacts stay on the radio. Keep the horizon open.
+    const next = !hidden && t && (kind === 'flock' || kind === 'shower' || kind === 'signal') ? kind : undefined;
     let actors = next ? pools.get(next) : undefined;
     if (shown && actors !== shown) for (const sprite of shown) sprite.setVisible(false);
     shown = actors;
     if (!next) return;
-    const ship = next === 'arrival' || next === 'wreck',
-      flock = next === 'flock',
+    const flock = next === 'flock',
       meteor = next === 'shower';
     if (!actors) {
-      const count = ship ? (next === 'wreck' ? 1 : 3) : flock ? 7 : meteor ? 12 : 1;
-      actors = Array.from({ length: count }, (_, i) =>
-        ship
-          ? filmImage(scene, 1, -2).setTint(i ? 0x9bbee5 : 0xffe6bf)
-          : flock
-            ? creature(scene, -2)
-            : scene.add
-                .image(0, 0, PARTICLE_ATLAS, meteor ? PARTICLE.flare : PARTICLE.glow)
-                .setDepth(-2)
-                .setBlendMode(1)
-                .setTint(meteor ? 0xffbe88 : 0xffdb94)
+      const count = flock ? 7 : meteor ? 12 : 1;
+      actors = Array.from({ length: count }, () =>
+        flock
+          ? creature(scene, -2)
+          : scene.add
+              .image(0, 0, PARTICLE_ATLAS, meteor ? PARTICLE.flare : PARTICLE.glow)
+              .setDepth(-2)
+              .setBlendMode(1)
+              .setTint(meteor ? 0xffbe88 : 0xffdb94)
       );
       pools.set(next, actors);
       shown = actors;
@@ -60,13 +56,6 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, aquatic: boo
         size = i ? 0.03 + 0.04 * k : 0.09;
         ratio = 0.625;
         animateWing(actor, t * (0.85 + 0.22 * k) + i);
-      } else if (ship) {
-        const adrift = next === 'wreck';
-        x = adrift ? 0.68 - 0.19 * p : 1.04 - p * 0.89 + i * 0.06;
-        y = adrift ? 0.22 + p * 0.03 : 0.1 + 0.34 * p + i * 0.048;
-        size = adrift ? 0.096 : 0.073 - 0.016 * i;
-        angle = adrift ? t * 2 : -98 + Math.sin(p * 5 + i) * 8;
-        ratio = 0.84;
       } else if (meteor) {
         const u = (p * 2.7 + k) % 1;
         x = 0.18 + k - 0.45 * u;

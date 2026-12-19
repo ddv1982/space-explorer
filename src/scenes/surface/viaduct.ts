@@ -101,7 +101,7 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
   const deck = scene.add.image(0, 0, key).setDepth(2.4).setOrigin(0);
   // Static road samples and the platform envelope are cached once. Only
   // the piston stroke changes every frame.
-  const lifts = world.event === 'clock' ? scene.add.graphics().setDepth(2.5) : undefined;
+  const lifts = world.event !== 'windows' ? scene.add.graphics().setDepth(2.5) : undefined;
   const rails = lifts
     ? counterweights.map((offset) => {
         const x = journey.heart + offset;
@@ -112,15 +112,23 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         return { x, points };
       })
     : [];
+  let stroke = NaN;
   return (left: number, base: number, z: number, day: number) => {
     // Use the nearest copy of the bridge when the camera straddles the date line.
     left = start - offsetTo(left, start);
     const visible = !journey.rover.pass && end >= left && start <= left + scene.scale.width / z;
-    if (lifts && (deck.visible || visible)) lifts.clear();
-    if (lifts && visible) {
-      lifts.setPosition(-left * z, base).setScale(z);
+    lifts
+      ?.setVisible(visible)
+      .setPosition(-left * z, base)
+      .setScale(z);
+    // Translate the retained strokes while driving. Rebuild only when
+    // a piston changes by at least a fraction of a world pixel.
+    const motion = journey.rover.wonder;
+    const next = Math.round((world.event === 'clock' ? motion.balance : motion.response) * 512);
+    if (lifts && visible && stroke !== next) {
+      stroke = next;
+      lifts.clear();
       for (const rail of rails) {
-        if (rail.x < left - 255 || rail.x > left + scene.scale.width / z + 255) continue;
         const height = journey.rover.platform(rail.x);
         lifts.lineStyle(5, 0x263646, 1);
         for (let i = 2; i < rail.points.length - 2; i += 3) {

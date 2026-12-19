@@ -19,6 +19,9 @@ uniform sampler2D uProfile;
 uniform sampler2D uStone;
 uniform sampler2D uDome;
 uniform vec4 uPatch;
+uniform float uOverlay;
+uniform float uLanding;
+uniform vec4 uWave; // anchor, spatial frequency, amplitude, mean
 uniform vec2 uStrip; // half a height sample, circumference
 uniform float uTime;
 uniform float uShade;
@@ -30,20 +33,18 @@ uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
   vec3 row=texture2D(uProfile,vec2(fract((p.x+uStrip.x)/uStrip.y),.5)).rgb;
-  float depth=p.y+row.r*255.-128.;
-  if(depth<0.) discard;
-  float horizon=mix(row.g,row.b,step(.5,uDay.x));
-  float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
+  float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
+  tide*=smoothstep(320.,640.,abs(p.x-uLanding));
+  float depth=p.y+row.r*255.-128.+tide;
+  if(depth<0. || (uOverlay>0. && depth>tide+54.)) discard;
   vec2 uv=vec2(p.x*(10./uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
   grain=.62*grain+.38*texture2D(uStone,abs(fract(uv*vec2(-2.3,1.87)+.38)*2.-1.)).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
-  float spec=pow(grain,4.)*edge;
   vec3 sun=mix(vec3(1.,.98,.93),vec3(1.,.57,.22),uDay.w);
-  vec3 c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
-  c+=sun*direct*(grain*.43*edge+spec*1.3);
+  vec3 c;
   if(uRock.w>0.){
     // A skimmer samples the same rendered horizon as the distant water.
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
@@ -61,6 +62,16 @@ void main(){
     vec3 deep=mix(uRock.rgb*(.18+.34*uDay.z),vec3(.008,.025,.066),night);
     c=mix(dome,deep,near*.31);
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
+    if(uWave.y>0.){
+      float lip=exp(-depth*.085)*(.5+grain);
+      c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(uWater.z==0.))*lip*(.36+.006*abs(tide));
+    }
+    // A ribbon of lights runs between the calf and its parent.
+    if(uWater.z>0. && uWave.y>0.){
+      float line=depth-64.-26.*sin(p.x*.012);
+      float dots=pow(.5+.5*cos(.102*p.x+grain*5.),6.);
+      c+=vec3(.09,.83,1.)*exp(-abs(line)*.075)*(.08+.69*dots)*smoothstep(20.,60.,uWave.z);
+    }
     // Break the specular headlight path into travelling crests.
     c+=vec3(1.,.81,.51)*uLamp.w*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
     // Fine seams stay fixed in world space. Only the light travels
@@ -80,6 +91,31 @@ void main(){
       if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
+  }else{
+    float horizon=mix(row.g,row.b,step(.5,uDay.x));
+    float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
+    float spec=pow(grain,4.)*edge;
+    c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
+    c+=sun*direct*(grain*.43*edge+spec*1.3);
+  }
+  if(uRock.w==0. && uWater.z<0.){
+    float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
+    vec3 surface;
+    if(uWater.z==-1.){
+      float ripples=sin(p.x*.095+grain*5.+depth*.18);
+      surface=mix(vec3(.25,.095,.07),vec3(.99,.65,.34),grain+.09*ripples)*(.38+.45*uDay.z+.27*edge);
+      fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(tide,tide+14.,depth)));
+    }else{
+      // The glass darkens near a slow crawler. Old wheel impressions
+      // catch the light as the incandescent surface cools.
+      float cold=(1.-smoothstep(80.,490.,abs(d)))*uWater.y;
+      float cut=abs(depth-10.-6.*sin(p.x*.014));
+      float tread=(1.-smoothstep(.6,2.,abs(cut-4.)))*smoothstep(.25,.65,sin(p.x*.64));
+      float cracks=pow(max(0.,1.-abs(grain-.43)*11.),3.);
+      surface=vec3(.07,.08,.14)+vec3(1.,.32,.055)*(cracks+.4*edge)*(1.-cold)+cold*vec3(.49,.74,.91)*(.58*tread+.31*edge);
+    }
+    if(uOverlay>0.){gl_FragColor=vec4(surface*fade,fade);return;}
+    c=mix(c,surface,fade);
   }
   // Dwellings cut into Omega's ceiling. Light arrives along the ridge
   // with the rover, then remains in the windows after restoration.

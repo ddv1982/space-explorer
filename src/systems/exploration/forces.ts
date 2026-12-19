@@ -9,6 +9,9 @@ export function depth(world: Surface, x: number) {
 
 export const vault = 340;
 
+// The same speed band opens the last shaft of light and lightens the buggy.
+export const lastLight = (speed: number) => Math.max(0, 1 - Math.abs(Math.abs(speed) - 150) / 65);
+
 // Positive pulls down. A neutral belt separates the two fields. Stronger
 // attraction on the outside catches a boosted return before the roof ends.
 export function gravityAt(x: number) {
@@ -73,14 +76,16 @@ export class LocalForces {
         this.weight = 0.73 + 0.18 * wave;
         break;
       case 'windows':
-        this.weight = 1 - 0.56 * strength;
+        this.weight = 1 - strength * (0.32 + 0.51 * lastLight(speed));
         break;
       case 'sails':
         this.weight = 1 + strength * 2;
         this.flow = strength * Math.sign(speed) * Math.max(0, noon);
         break;
       case 'garden':
-        this.lift = 48 * Math.max(0, wave) ** 3;
+        this.lift =
+          48 * Math.max(0, wave) ** 3 +
+          strength * 52 * Math.sin((x - (trails.garden.span[0] + trails.garden.span[1]) / 2) / 245) ** 2;
         break;
       case 'suns':
         this.flow = wave * 0.32 + noon * 0.83;
@@ -89,11 +94,11 @@ export class LocalForces {
         break;
       case 'migration':
         this.drag = 1 - 0.86 * strength;
-        this.lift = coasting ? strength * moving * 34 : 0;
+        this.lift = coasting ? strength * moving * (41 + 15 * wave) : 0;
         break;
       case 'dawn':
         this.flow = wave * 0.62 + noon * 0.45;
-        this.lift = Math.max(0, wave) * 32;
+        this.lift = Math.max(0, wave) * (32 + strength * 22);
         this.drag = 1 - 0.68 * strength;
     }
   }

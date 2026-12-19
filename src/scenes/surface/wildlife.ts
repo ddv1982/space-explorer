@@ -50,8 +50,10 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const { x, speed } = rover;
     const dt = Math.min(0.1, time - previous);
     previous = time;
+    const nursery = world.event === 'nursery';
+    const slip = rover.wonder.response;
     const tern = world.event === 'gravity';
-    const escort = branch > 0 && (large || tern || world.event === 'nursery' || (studied && world.event === 'shoal'));
+    const escort = branch > 0 && (large || tern || nursery || (studied && world.event === 'shoal'));
     const distance = offsetTo(x, journey.habitat);
     const alarm =
       !studied && encounter !== 'playful' && Math.abs(speed) > rover.cruiseSpeed && Math.abs(distance) < 270;
@@ -102,7 +104,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           ? span * (ice ? 0.46 : 0.5)
           : escort && ice
             ? span * 0.19
-            : z * (lead ? 112 : 68 - i * 5);
+            : z * (lead ? 112 : escort && nursery ? 92 - i * 5 : 68 - i * 5);
       const response =
         encounter === 'musical' ? tools.sweep * 42 : encounter === 'protective' && !bond ? i * 14 : bond ? -22 : 0;
       const altitude =
@@ -134,16 +136,37 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         motion.cycles = time * motion.beat + i * 0.27;
       }
       animateWing(actor, motion.cycles);
+      if (escort && !guiding && !home) {
+        if (ice || nursery) offset += motion.bank * slip * (nursery && i === 1 ? 258 : lead ? 132 : 80) * branch;
+        if (world.event === 'migration') {
+          offset += motion.bank * branch * (lead ? 204 : 60);
+          height += branch * (slip * lane * 39 - (lead ? 58 : 0));
+          angle += facing * rover.tilt * 54;
+        }
+      }
       const sx = centre + offset * z + lane * spacing;
       actor
         .setX(guiding ? Phaser.Math.Clamp(sx, size / 2, scene.scale.width - size / 2) : sx)
         .setAngle(angle)
         .setFlipX(facing < 0)
         .setDisplaySize(size, size * 0.625)
-        .setAlpha(guiding ? 0.92 : alpha * (ice && escort ? 0.48 : lead ? 0.97 : 0.78 - i * 0.075));
+        .setAlpha(guiding ? 0.92 : alpha * (ice && escort ? 0.78 : lead ? 0.97 : 0.78 - i * 0.075));
       if (aquatic) {
         const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45;
         submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2);
+        if (escort) {
+          if (ice) {
+            const waterline = base - rover.surface(left + actor.x / z) * z;
+            actor.y = Math.max(actor.y, waterline + actor.displayHeight * 0.38);
+          }
+          if (nursery) {
+            actor.y = Math.max(
+              actor.y + branch * slip * lane * 9 * z,
+              base - rover.surface(left + actor.x / z) * z + actor.displayHeight * 0.48
+            );
+            actor.setTint(0xa6fff6, 0xc0fff1, 0x4dc7b6, 0x4ca0aa);
+          }
+        }
         continue;
       }
       actor.y = base - Math.max(height * z, (rover.y + 56) * z + size * 0.32);

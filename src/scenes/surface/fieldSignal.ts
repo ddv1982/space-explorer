@@ -26,11 +26,8 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
         scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(5).setTint(colour)
       )
     : [];
-  const launch = event === 'sails' || event === 'windows' || event === 'embers';
-  const transport = launch ? scene.add.image(0, 0, 'transit', event === 'sails' ? '1' : '0').setDepth(-3) : undefined;
   let visible = true;
-  let note = 0,
-    activated = 0;
+  let note = 0;
   return (left: number, base: number, z: number, sky: Light, detail: boolean, inside: boolean) => {
     const time = sky.time;
     const at = trip.x,
@@ -39,23 +36,13 @@ export function fieldSignal(scene: Phaser.Scene, rover: Rover, trip: FieldTripSt
     const done = trip.progress === 1;
     const show = !inside && x >= -160 * z && x <= scene.scale.width + 160 * z;
 
-    if (done && !activated) activated = time;
     if (!show && !visible) return;
     visible = show;
     guest?.setVisible(show);
     for (const cloud of mist) cloud.setVisible(show && detail && !done);
-    transport?.setVisible(show && done);
     if (!show) return;
     const y = base - (height + rover.spec.lift + 18) * z;
     const up = stone ? -1 : 1;
-    if (done && transport) {
-      const progress = time ? Math.min(1, (time - activated) / 9) : 0.62;
-      transport
-        .setPosition(x + (progress - 0.35) * 270 * z, y - (80 + progress * 150) * z)
-        .setAngle(-12)
-        .setDisplaySize(78 * z, 65 * z)
-        .setAlpha(0.82 - 0.56 * progress);
-    }
     const proximity = Math.max(0, 1 - Math.abs(dx) / 400);
     if (guest) {
       if (living) animateWing(guest, time * trails[event].beat);

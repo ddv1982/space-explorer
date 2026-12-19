@@ -436,3 +436,66 @@ test('a remote discovery responds to the local action before contact and still h
   journey.toggleEcho();
   expect(automaticDiscovery(journey, points, 0, 18)).toBeUndefined();
 });
+
+test('releasing thrust and Boost in the wake counts before speed falls to cruise', () => {
+  for (const level of [2, 5, 13])
+    for (const direction of [-1, 1]) {
+      const rover = new Rover(surfaces[level - 1], cargo([]));
+      const journey = new Journey(rover);
+      rover.relocate(journey.plan.span[direction > 0 ? 0 : 1]);
+      const thrust = { drive: direction, boost: true, brake: false, lift: level === 13 ? 1 : 0 };
+      for (let i = 0; i < 600 && !(journey.current?.[1] === 'drift' && journey.inRange); i++) {
+        rover.step(1 / 60, thrust);
+        journey.step(1 / 60, 12, quiet);
+      }
+      expect(journey.current?.[1]).toBe('drift');
+      const before = journey.stepsDone;
+      for (let i = 0; i < 16; i++) {
+        rover.step(1 / 60, { drive: 0, boost: false, brake: false, lift: 0 });
+        journey.step(1 / 60, 12, quiet);
+      }
+      expect(Math.abs(rover.speed)).toBeGreaterThan(rover.cruiseSpeed);
+      expect(journey.stepsDone).toBe(before + 1);
+    }
+});
+
+test('the tide moves the stopped skimmer with the water and clears on relocation', () => {
+  const rover = new Rover(surfaces[11], cargo([]));
+  const centre = rover.wonder.centre;
+  rover.relocate(centre);
+  const atRest = { drive: 0, brake: false, boost: false, lift: 0 };
+  for (const hour of [18, 6]) {
+    for (let i = 0; i < 240; i++) rover.step(1 / 60, atRest, 0, hour);
+    expect(rover.x).toBe(centre);
+    expect(rover.wheels[1]).toBeCloseTo(rover.surface(centre), 4);
+    expect((rover.y - terrain(rover.world, centre)) * (hour === 18 ? 1 : -1)).toBeGreaterThan(30);
+  }
+  rover.relocate(0);
+  expect(rover.surface(0)).toBe(terrain(rover.world, 0));
+});
+
+test('the loaded end of Gearhaven’s bridge sinks while the opposite end rises', () => {
+  const rover = new Rover(surfaces[3], cargo([]));
+  const mid = rover.wonder.centre;
+  for (const side of [-1, 1]) {
+    rover.relocate(mid + side * 600);
+    for (let i = 0; i < 120; i++) rover.step(1 / 60, { drive: 0, boost: false, brake: true, lift: 0 });
+    expect(rover.platform(rover.x)).toBeLessThan(12);
+    expect(rover.platform(mid - side * 600)).toBeGreaterThan(80);
+    expect(rover.wheels[1]).toBeCloseTo(rover.surface(rover.x), 4);
+  }
+});
+
+test('the moving shelf and dune leave the landing ramp level even when the pilot is far away', () => {
+  for (const world of [surfaces[1], surfaces[5]]) {
+    const rover = new Rover(world, cargo([]), landings[2]);
+    rover.relocate(landings[2] - 860);
+    let rise = 0;
+    for (let i = 0; i < 120; i++) {
+      rover.step(1 / 60, { drive: 1, boost: true, brake: false, lift: 0 });
+      rise = Math.max(rise, Math.abs(rover.wonder.height(rover.x)));
+      expect(rover.surface(rover.landing)).toBe(terrain(world, rover.landing));
+    }
+    expect(rise).toBeGreaterThan(10);
+  }
+});

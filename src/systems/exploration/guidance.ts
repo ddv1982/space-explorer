@@ -85,7 +85,7 @@ export function guidance({
         '/' +
         plan.steps.length +
         ' · ' +
-        j.current[2] +
+        (j.current[1] === 'drift' && Math.abs(j.goal - x) > 245 ? 'Follow the wake to the light.' : j.current[2]) +
         '  ' +
         (j.inRange ? '· In range' : bearing(j.goal - x)),
       distance: j.goal - x,

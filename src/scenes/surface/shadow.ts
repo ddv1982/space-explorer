@@ -46,7 +46,7 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     const slope = (0.5 - light.sun) * 2.1;
     const centre = at + clearance * slope;
     const floor = rover.surface(centre);
-    if (centre !== previous || bridge !== rover.bridge || rover.movingDeck) {
+    if (centre !== previous || bridge !== rover.bridge || rover.movingDeck || rover.wonder.wave[1]) {
       for (let i = 0; i < 4; i++) {
         west[i] = floor - rover.surface(centre - (i + 1) * 32);
         east[i] = floor - rover.surface(centre + (i + 1) * 32);

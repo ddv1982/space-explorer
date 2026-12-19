@@ -2,13 +2,10 @@ import { vents, clockFaces } from '@/config/trails';
 import Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { filmImage } from '@/systems/flight/filmSprites';
 import type { Light } from './light';
 
-// Keep passing silhouettes behind the survey route. Fixed features (the vent,
-// wheel and falling rock) stay in the painting's coordinates.
+// Keep vents and wheels anchored to the painting during camera moves.
 export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
-  const traffic = event === 'dawn' || event === 'garden' || event === 'shoal';
   // Normalized against the same 2:1 frame as the motion atlas.
   const wheels =
     event === 'clock'
@@ -35,10 +32,9 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
       : [];
 
   const dust = event === 'beacon';
-  const count = event === 'embers' ? 45 : dust ? 19 : traffic || event === 'gravity' ? 3 : 0;
-  const actors = Array.from({ length: count }, (_, i) => {
+  const count = event === 'embers' ? 45 : dust ? 19 : event === 'gravity' ? 3 : 0;
+  const actors = Array.from({ length: count }, () => {
     if (dust) return scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.smoke).setDepth(-3).setTint(0xffcb98);
-    if (traffic) return filmImage(scene, 1, -3).setAngle(i % 2 ? -87 : 87);
     if (event === 'gravity') return scene.add.image(0, 0, 'surface-stone').setDepth(-3).setTint(0x9588bc);
     return scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.flare)
@@ -71,9 +67,7 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         .setAlpha(resonance * opacity * 0.55);
     }
     actors.forEach((sprite, i) => {
-      sprite.setVisible(
-        !quiet && (event !== 'shoal' || lighting.restored === 1) && (lighting.detail || i < count * 0.44)
-      );
+      sprite.setVisible(!quiet && (lighting.detail || i < count * 0.44));
       if (!sprite.visible) return;
       const seed = i * 0.618;
       let x: number, y: number, size: number;
@@ -85,12 +79,6 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
         y = (0.61 - oy - rise * 0.18) * height;
         size = height * (0.028 + 0.115 * rise);
         sprite.setRotation(time * 1.1 + seed).setAlpha(0.46 * Math.sin(Math.PI * rise) * Math.sin(Math.PI * base));
-      } else if (traffic) {
-        const cycle = (time * (i === 1 ? 0.027 : 0.044) + seed) % 1;
-        x = (i % 2 ? 1 - cycle : cycle) * (w + 100) - 50;
-        y = (0.27 + 0.078 * i - oy) * height + span * 0.017 * Math.sin(time * 0.6 + i);
-        size = span * (0.026 + i * 0.011);
-        sprite.setAlpha((0.58 + 0.22 * (1 - lighting.day)) * (1 - 0.65 * lighting.storm));
       } else if (event === 'embers') {
         const region = i % 3;
         const [u, v] = vents[region];

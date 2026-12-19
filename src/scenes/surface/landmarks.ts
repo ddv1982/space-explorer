@@ -49,7 +49,8 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
     lamp: Headlight,
     charge: number,
     opacity: number,
-    slope = 0
+    slope = 0,
+    spread = 1
   ) => {
     const span = size * z;
     const visible = opacity > 0 && px > -span * 0.5 && px < scene.scale.width + span * 0.5;
@@ -68,7 +69,7 @@ export function groundedArt(scene: Phaser.Scene, world: Surface, frame: number |
     beam[3] = lamp.power;
     art
       .setPosition(px, py - (0.5 - foot) * span)
-      .setScale(span)
+      .setScale(span * spread, span)
       .setUniform('uGround', ground)
       .setUniform('uLight', light)
       .setUniform('uLamp', beam);

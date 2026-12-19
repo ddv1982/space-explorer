@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [33.0.0] - 2026-12-19
+
+### Wonders of the Frontier
+
+- On Mira Shoal, Korra Vale and Nacre you can glide straight out of Boost. Follow the wake, then release movement and Boost together. The calf or ray can match your speed.
+- Ride a swell on Mira Shoal, lead lantern rays through the reef or change the hour on Ilyra to trade a crest for a trough.
+- Put your weight on Gearhaven’s balance bridge, unfurl the solar sail on Hive Lathe and hold a moving dune still on Bastion Fall.
+- Part the falls on Lumen Gate, cool the glass road on Cinderreach and make music with your landings on Vesper Nine.
+- Follow the last sunlight across Umbral Rook, fly through rising spray on Aurelia and hear the restored harbours answer at sunrise on Solenne. Scenic flybys give way to an open skyline.
+- All encounters are optional on the same continuous routes. Omega Spire keeps its hanging city. Your existing Journal, equipment and campaign rewards carry over.
+
 ## [32.0.0] - 2026-12-19
 
 ### Living Planets
