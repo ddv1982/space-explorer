@@ -1,5 +1,6 @@
 import type { SurfaceContext } from './surface/visit';
 import { destinations, surfaceUrl, surfaceIntegrity } from '@/config/destinations';
+import { readAtlas } from '@/config/atlas';
 import type { AtlasFeature } from './surface/atlasFilm';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
@@ -70,6 +71,8 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
     if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
     if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
     if (world.event === 'shoal') sheets.push('surface-grotto', 'surface-crystal');
+    if (world.event === 'clock' || world.event === 'beacon') sheets.push('surface-rail', 'surface-coaches');
+    if (world.event === 'clock') sheets.push('surface-escapement');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
       sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
@@ -137,8 +140,7 @@ export class SurfaceScene extends Phaser.Scene {
       ...this.assets,
       'surface-species',
       'surface-viaduct',
-      'surface-rail',
-      'surface-coaches',
+      'surface-ferry',
       'surface-return',
       'surface-ground',
       'surface-wheel',
@@ -166,11 +168,15 @@ export class SurfaceScene extends Phaser.Scene {
           frameHeight: 320,
         });
     }
-    for (const id of ['stone', 'crystal'])
+    for (const id of ['stone', 'crystal', 'rail', 'escapement'])
       if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
     if (this.feature) return;
+    if (world.event === 'shoal' && readAtlas().chapters[this.level - 1].wonder)
+      this.load.spritesheet('surface-ferry', '/assets/surfaces/ferry.webp', { frameWidth: 384, frameHeight: 192 });
+    if (this.assets.includes('surface-coaches'))
+      this.load.spritesheet('surface-coaches', '/assets/surfaces/coaches.webp', { frameWidth: 1280, frameHeight: 76 });
     if (this.assets.includes('surface-grotto')) {
       const closeUp = this.detailed && skyWidth(this) === 4096;
       this.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);

@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "42.1.0",
+  "version": "42.2.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -47,7 +47,8 @@
     "ignoreBinaries": [
       "cwebp",
       "ffmpeg",
-      "dwebp"
+      "dwebp",
+      "rsvg-convert"
     ],
     "workspaces": {
       ".": {

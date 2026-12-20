@@ -8,7 +8,7 @@ import { VISUAL_QUALITY_STORAGE_KEY } from '../../src/config/visualQuality';
 import { hourForPhase } from '../../src/systems/exploration/fieldTrip';
 import { crossings, offsetTo } from '../../src/systems/exploration/survey';
 import { inspect, pacing } from './metrics';
-import { plan } from './plan';
+import { eyeHour, ferryShots, plan, turnTimes } from './plan';
 
 const options = plan(process.argv.slice(2));
 const wants = (scope: string) => options.scopes.includes(scope);
@@ -16,17 +16,26 @@ const results: object[] = [];
 const failures: string[] = [];
 const seed = 18;
 
-async function setup(page: Page, quality: string) {
+async function setup(page: Page, quality: string, label: string) {
   page.setDefaultTimeout(45000);
   await page.addInitScript(
-    ({ key, quality, total }) => {
+    ({ key, quality, total, ferry, still }) => {
       performance.setResourceTimingBufferSize(4000);
       localStorage.setItem(key, quality === 'ultra' ? 'ultra-hd' : quality);
       localStorage.setItem('space-explorer.homecoming.v1', 'true');
-      localStorage.setItem('space-explorer.horizons.v1', JSON.stringify(Array(total).fill(48)));
+      const horizons = Array(total).fill(48);
+      if (ferry) horizons[0] |= 1; // The first Horizons bit records the completed wonder.
+      localStorage.setItem('space-explorer.horizons.v1', JSON.stringify(horizons));
+      if (still) localStorage.setItem('space-explorer.backgroundMotion.v1', '"still"');
       localStorage.setItem('space-explorer.radio.v1', '"off"');
     },
-    { key: VISUAL_QUALITY_STORAGE_KEY, quality, total: getTotalLevels() }
+    {
+      key: VISUAL_QUALITY_STORAGE_KEY,
+      quality,
+      total: getTotalLevels(),
+      ferry: label.endsWith('-ferry'),
+      still: label.endsWith('-still'),
+    }
   );
 }
 
@@ -149,7 +158,52 @@ async function measure(page: Page, id: string) {
 }
 
 type Run = (label: string, action: (page: Page, id: string) => Promise<void>, startLevel?: number) => Promise<void>;
+function expose(page: Page, hour: number, seconds: number) {
+  return page.evaluate(({ hour, seconds }) => window.spectraSurface!.expose(hour, seconds), { hour, seconds });
+}
+
+async function cinematic(run: Run) {
+  if (wants('ferry'))
+    await run('l1-r0-ferry', async (page, id) => {
+      await enter(page, 1, 0);
+      await page.evaluate(() => window.spectraSurface!.pin(0, -1650));
+      await settle(page, [0]);
+      for (const [name, hour, seconds] of ferryShots) {
+        const pose = await expose(page, hour, seconds);
+        if (!pose.returning || pose.time !== seconds) throw Error('Expected a moving return visit');
+        await capture(page, `${id}-${name}`, pose);
+      }
+    });
+  if (wants('cyclone'))
+    for (const motion of ['glide', 'still'])
+      await run(`l2-r1-cyclone-${motion}`, async (page, id) => {
+        await enter(page, 2, 1);
+        const { still, storm } = await page.evaluate((hour) => window.spectraSurface!.pin(hour), eyeHour);
+        if (still !== (motion === 'still')) throw Error('Unexpected motion setting');
+        await settle(page, [1]);
+        if (still) {
+          // Exercise the real Still update, rather than forcing the sky time to zero.
+          for (const frames of [0, 6])
+            await capture(
+              page,
+              `${id}-${frames}`,
+              await page.evaluate((n) => window.spectraSurface!.advance(n), frames)
+            );
+          return;
+        }
+        for (const [i, seconds] of turnTimes(storm).entries())
+          await capture(page, `${id}-${String(i).padStart(2, '0')}`, await expose(page, eyeHour, seconds));
+      });
+  if (wants('crossing'))
+    await run('l2-r0-crossing', async (page, id) => {
+      await enter(page, 2, 0);
+      await page.evaluate((hour) => window.spectraSurface!.pin(hour), eyeHour);
+      await drive(page, id, crossings[0], [0, 1], eyeHour);
+    });
+}
+
 async function routes(run: Run) {
+  if (options.mode === 'cinematic') return cinematic(run);
   if (wants('menu'))
     await run('menu', async (page, id) => {
       await page.getByRole('button', { name: 'Planetary Atlas' }).waitFor();
@@ -281,7 +335,7 @@ async function main() {
               if (request.failure()?.errorText !== 'net::ERR_ABORTED') fail(request.url());
             });
             try {
-              await setup(page, quality);
+              await setup(page, quality, label);
               await page.goto(
                 `${url}?browserHarness=1&seed=${seed}${label.endsWith('-perf') ? '' : '&spectra'}${startLevel ? `&startLevel=${startLevel}` : ''}`
               );

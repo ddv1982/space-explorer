@@ -91,6 +91,35 @@ test('all fourteen skies keep distinct fill and rim light and share twilight acr
   expect(rims.size).toBe(14);
 });
 
+test('Lumen starts to colour the sky before dawn without changing daylight', () => {
+  const { draw, dome } = visit(surfaces[0]);
+  draw(0, 0, 1, 0);
+  expect(dome.uTwilight[0]).toBe(0);
+  const dawn = draw(3 + 2 / 60, 0, 1, 0);
+  const blueHour = dome.uTwilight[0];
+  expect(blueHour).toBeGreaterThan(0);
+  expect(dawn.day).toBe(0);
+  draw(6, 0, 1, 0);
+  expect(dome.uTwilight[0]).toBeGreaterThan(blueHour);
+  draw(21 - 2 / 60, 0, 1, 0);
+  expect(dome.uTwilight[0]).toBeCloseTo(blueHour);
+});
+
+test('Mira integrates both winds without jumping on a weather change and resets in Still', () => {
+  const { draw, dome } = visit(surfaces[1]);
+  const gust = { conditions: { storm: 1, model: { fork: 0.5 } } as WeatherFront };
+  draw(12, 0, 1, 10);
+  const calm = dome.uTurn;
+  draw(12, 0, 1, 10, gust);
+  expect(dome.uTurn).toEqual(calm);
+  draw(12, 0, 1, 20, gust);
+  for (const [i, angle] of dome.uTurn.entries()) expect(angle).toBeGreaterThan(2 * calm[i]);
+  expect(draw(12, 0, 1, 0, gust).turn).toBe(0);
+  expect(dome.uTurn).toEqual([0, 0]);
+  draw(12, 0, 1, 10);
+  expect(dome.uTurn).toEqual(calm);
+});
+
 test('storm light tracks the bolt through a portrait crop and Still suppresses the flash', () => {
   const conditions = { storm: 1, lightning: 0.7, model: { fork: 0.8 } } as WeatherFront;
   for (const world of surfaces.slice(0, 2)) {

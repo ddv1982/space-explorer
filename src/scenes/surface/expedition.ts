@@ -44,6 +44,11 @@ declare global {
       widths(): number[];
       descent(progress: number): void;
       place(hour: number, x?: number, tide?: number, storm?: boolean): void;
+      pin(hour: number, x?: number): { still: boolean; storm: number };
+      expose(
+        hour: number,
+        seconds: number
+      ): Pick<import('./light').Light, 'hour' | 'time' | 'turn' | 'returning' | 'storm'> & { x: number };
       advance(frames: number): { x: number; speed: number; hour: number };
     };
   }
@@ -332,6 +337,34 @@ export function expedition({
         front.wetness = storm ? 0.85 : 0;
         if (storm) front.storm = 0.85;
         redraw();
+      },
+      pin(hour, x) {
+        // The Atlas fly-in advances this shared forecast on real display frames.
+        weather.advance(-weather.elapsed);
+        Object.assign(front, new WeatherFront(world, weather));
+        this.place(hour, x);
+        const { storm, wetness } = front;
+        this.place(hour, x, undefined, true);
+        if (front.storm !== 0.85 || front.wetness !== 0.85) throw Error('Missing storm override');
+        this.place(hour, x);
+        if (front.storm !== storm || front.wetness !== wetness) throw Error('Storm override leaked');
+        return { still, storm };
+      },
+      expose(hour, seconds) {
+        // Seek only the vista, in increasing time order. Running a minute of
+        // surveys would move the camera and trigger unrelated discoveries.
+        visit.hour = hour;
+        kit.update(0, hour);
+        dashboard();
+        const { time, turn, returning, storm } = draw({
+          time: still ? 0 : seconds,
+          hour,
+          eventTime: survey.eventTime,
+          scanTime: survey.scanTime,
+          boost: false,
+          idle: false,
+        });
+        return { hour, x: rover.x, time, turn, returning, storm };
       },
       advance(frames) {
         for (let i = 0; i < frames; i++) frame.update(1 / 60);

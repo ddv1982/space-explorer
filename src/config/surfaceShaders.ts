@@ -42,7 +42,9 @@ uniform vec4 uRock; // bedrock colour and water material flag
 uniform vec4 uView;
 void main(){
   vec2 p=vec2(outTexCoord.x,1.-outTexCoord.y)*uPatch.xy+uPatch.zw;
-  vec3 row=texture2D(uProfile,vec2(fract((p.x+uStrip.x)/uStrip.y),.75-.5*step(.5,uDay.x))).rgb;
+  // Repeat the 2048 × 2 strip in hardware. A fract here breaks the
+  // derivative at longitude zero and samples the averaged height mip.
+  vec3 row=texture2D(uProfile,vec2((p.x+uStrip.x)/uStrip.y,.75-.5*step(.5,uDay.x))).rgb;
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
@@ -221,7 +223,7 @@ void main(){
       float bed=depth-tide;
       float arc=p.x*(6.2831853/uStrip.y);
       float ridge=sin(23.*arc+.21*depth+sin(57.*arc)+grain);
-      float sand=.16+.72*grain+.11*ridge+.045*sin(depth*.44+37.*arc);
+      float sand=.12+.74*grain+.08*heightSample+.04*ridge*smoothstep(.35,.68,heightSample);
       float bank=smoothstep(-28.,36.,bed+grain*15.+5.*ridge);
       surface=mix(vec3(.31,.11,.08),vec3(1.,.67,.33),sand)*(.39+.5*uDay.z+.26*edge);
       surface*=mix(vec3(1.),vec3(.62,.42,.55),bank);
