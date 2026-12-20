@@ -39,7 +39,7 @@ export function createFieldMenus(
     hud.clear();
     hud.wake();
     hud.modal.hidden = true;
-    hud.modal.classList.remove('field__postcard');
+    hud.modal.classList.remove('field__postcard', 'field__camera');
     hud.modal.replaceChildren();
     hud.bar.inert = hud.bar.hidden = false;
     layer.onclick = null;
@@ -53,6 +53,8 @@ export function createFieldMenus(
 
   function photo(planet: string) {
     actions.clearNotice();
+    hud.bar.hidden = true;
+    hud.modal.classList.add('field__postcard', 'field__camera');
     preview(
       'Photo mode',
       ...postcard(

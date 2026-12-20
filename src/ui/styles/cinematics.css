@@ -6,9 +6,16 @@
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(14px, 3.8cqh, 40px) max(clamp(16px, 4cqw, 70px), 50cqw - 910px);
-  background: linear-gradient(#010819bb, transparent 26%, transparent 73%, #010715ed);
   color: var(--t-primary);
   text-shadow: 0 2px 6px #000b;
+}
+.crossing header > div,
+.crossing__hint:not(:empty),
+.crossing__caption:not(:empty) {
+  width: fit-content;
+  background: #020b1dc9;
+  box-shadow: 0 0 12px 6px #020b1dc9;
+  text-wrap: balance;
 }
 .crossing header,
 .crossing__controls {
@@ -125,8 +132,7 @@
   position: absolute;
   inset: 0;
   color: #fffaf1;
-  background:
-    linear-gradient(90deg, #010614d9, transparent 62%), linear-gradient(#01040d 5%, transparent 14% 82%, #01040d 95%);
+  background: radial-gradient(ellipse 50% 65% at 18% 49%, #010614e6, #010614a1 55%, transparent);
   text-shadow: 0 2px 12px #02061e;
 }
 .epilogue footer {
@@ -155,7 +161,7 @@
 }
 @container (orientation: portrait) {
   .epilogue {
-    background: linear-gradient(#01040d 4%, transparent 15% 50%, #010614ee 83%);
+    background: radial-gradient(ellipse 80% 34% at 50% 72%, #010614ef, #010614a1 56%, transparent);
   }
   .end-title {
     inset: 72% 5% auto;

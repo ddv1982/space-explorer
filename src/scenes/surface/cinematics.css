@@ -6,6 +6,20 @@
   bottom: var(--pad);
   right: var(--pad);
 }
+.field__title {
+  text-wrap: balance;
+}
+.field__title small {
+  display: inline-block;
+  padding: 3px 14px;
+  background: linear-gradient(90deg, transparent, #021226e0 10% 90%, transparent);
+  letter-spacing: 0.2em;
+}
+.field__title h1 {
+  text-shadow:
+    0 2px 3px #010613,
+    0 0 14px #010613;
+}
 .field__title strong {
   color: var(--t-gold);
 }
@@ -17,6 +31,8 @@
     0 0 15px #010613;
 }
 .field__title p {
+  background: #031123bf;
+  box-shadow: 0 0 10px 4px #031123bf;
   margin: 8px auto;
   max-width: 52ch;
   color: var(--t-primary);
@@ -24,6 +40,7 @@
 }
 .field[data-celebrating] .radio {
   top: 12%;
+  width: max-content;
 }
 .field[data-inverted][data-celebrating] :is(.field__title, .radio) {
   top: auto;
