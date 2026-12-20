@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { NEON } from '../../ui/neonTheme';
+import { NEON, NEON_FONT } from '../../ui/neonTheme';
 import { withCanvasFrameStrip } from '../../utils/generatedTexture';
 import { SPECIAL_GUN_CHARGE } from '../../config/shipSystems';
 
@@ -7,9 +7,6 @@ const CONTROLS_DEPTH = 1000;
 export const PAUSE_BUTTON_SIZE = 44;
 const KEY_CELL = 56;
 const KEYS_TEXTURE = 'control-keys';
-
-type KeyFrame =
-  'pause' | 'pauseActive' | 'swap' | 'swapActive' | 'swapDim' | 'swapDrain' | 'swapDrainActive' | 'bar' | 'hint';
 
 export interface ControlKey {
   sprite: Phaser.GameObjects.Image;
@@ -45,16 +42,14 @@ function paintKeyFrame(ctx: CanvasRenderingContext2D, active: boolean, draining 
   ctx.stroke();
 }
 
-function paintPauseGlyph(ctx: CanvasRenderingContext2D, active: boolean): void {
+function paintPauseGlyph(ctx: CanvasRenderingContext2D): void {
   const cx = KEY_CELL / 2;
-  ctx.fillStyle = rgba(active ? NEON.ink : NEON.keyLabel, 1);
   ctx.fillRect(cx - 7, cx - 8, 4.5, 16);
   ctx.fillRect(cx + 2.5, cx - 8, 4.5, 16);
 }
 
-function paintSwapGlyph(ctx: CanvasRenderingContext2D, active: boolean, ready: boolean): void {
+function paintSwapGlyph(ctx: CanvasRenderingContext2D): void {
   const cx = KEY_CELL / 2;
-  ctx.fillStyle = rgba(active ? NEON.ink : NEON.keyLabel, ready ? 1 : 0.45);
   ctx.fillRect(cx - 9, cx - 6, 12, 3);
   ctx.beginPath();
   ctx.moveTo(cx + 3, cx - 10);
@@ -72,40 +67,42 @@ function paintSwapGlyph(ctx: CanvasRenderingContext2D, active: boolean, ready: b
 }
 
 function ensureKeyTextures(scene: Phaser.Scene): void {
-  withCanvasFrameStrip<KeyFrame>(
+  if (scene.textures.exists(KEYS_TEXTURE)) return;
+  const keys: Record<string, (ctx: CanvasRenderingContext2D) => void> = {};
+  function add(frame: string, pause = false, active = false, draining = false) {
+    for (const legend of ['', pause ? 'Esc' : 'Q']) {
+      keys[frame + legend] = (ctx) => {
+        paintKeyFrame(ctx, active, draining);
+        ctx.fillStyle = rgba(active ? NEON.ink : NEON.keyLabel, 1);
+        if (legend) {
+          ctx.font = '14px ' + NEON_FONT.mono;
+          ctx.textAlign = 'center';
+          ctx.fillText(legend, 28, pause ? 42 : 38);
+          // Shrink only the glyph. The charge bar starts at y=42 in the same cell.
+          ctx.translate(28, pause ? 20 : 18);
+          ctx.scale(0.8, 0.7);
+          ctx.translate(-28, -28);
+        }
+        if (frame === 'swapDim') ctx.globalAlpha = 0.5;
+        if (pause) paintPauseGlyph(ctx);
+        else paintSwapGlyph(ctx);
+      };
+    }
+  }
+  add('pause', true);
+  add('pauseActive', true, true);
+  add('swap');
+  add('swapActive', false, true);
+  add('swapDim');
+  add('swapDrain', false, false, true);
+  add('swapDrainActive', false, true, true);
+  withCanvasFrameStrip(
     scene,
     KEYS_TEXTURE,
     KEY_CELL,
     KEY_CELL,
     {
-      pause: (ctx) => {
-        paintKeyFrame(ctx, false);
-        paintPauseGlyph(ctx, false);
-      },
-      pauseActive: (ctx) => {
-        paintKeyFrame(ctx, true);
-        paintPauseGlyph(ctx, true);
-      },
-      swap: (ctx) => {
-        paintKeyFrame(ctx, false);
-        paintSwapGlyph(ctx, false, true);
-      },
-      swapActive: (ctx) => {
-        paintKeyFrame(ctx, true);
-        paintSwapGlyph(ctx, true, true);
-      },
-      swapDim: (ctx) => {
-        paintKeyFrame(ctx, false);
-        paintSwapGlyph(ctx, false, false);
-      },
-      swapDrain: (ctx) => {
-        paintKeyFrame(ctx, false, true);
-        paintSwapGlyph(ctx, false, true);
-      },
-      swapDrainActive: (ctx) => {
-        paintKeyFrame(ctx, true, true);
-        paintSwapGlyph(ctx, true, true);
-      },
+      ...keys,
       hint: (ctx) => {
         const c = KEY_CELL / 2;
         ctx.fillStyle = rgba(NEON.cyanBright, 1);
@@ -153,8 +150,8 @@ export function createSwapHintArrow(scene: Phaser.Scene): Phaser.GameObjects.Ima
   return scene.add.image(0, 0, KEYS_TEXTURE, 'hint').setDepth(CONTROLS_DEPTH).setScrollFactor(0);
 }
 
-export function drawPause(key: ControlKey, x: number, y: number, active: boolean): void {
-  key.sprite.setPosition(x, y).setFrame(active ? 'pauseActive' : 'pause');
+export function drawPause(key: ControlKey, x: number, y: number, active: boolean, keyboard: boolean): void {
+  key.sprite.setPosition(x, y).setFrame((active ? 'pauseActive' : 'pause') + (keyboard ? 'Esc' : ''));
   key.hitArea.setPosition(x, y);
 }
 
@@ -164,10 +161,11 @@ export function drawSwap(
   y: number,
   active: boolean,
   charge: number,
-  draining: boolean
+  draining: boolean,
+  keyboard: boolean
 ): void {
   const ready = draining || charge >= SPECIAL_GUN_CHARGE.minToLeaveLance;
-  const frame: KeyFrame = draining
+  const frame = draining
     ? active
       ? 'swapDrainActive'
       : 'swapDrain'
@@ -182,7 +180,7 @@ export function drawSwap(
   const barY = y + half - 8;
   const barColor = draining ? NEON.amber : NEON.cyanBright;
 
-  key.sprite.setPosition(x, y).setFrame(frame);
+  key.sprite.setPosition(x, y).setFrame(frame + (keyboard ? 'Q' : ''));
   key.barBg.setPosition(barX, barY).setDisplaySize(barWidth, 3).setTint(barColor).setAlpha(0.25);
   key.barFill
     .setPosition(barX, barY)

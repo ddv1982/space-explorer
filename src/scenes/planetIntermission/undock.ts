@@ -5,11 +5,11 @@ import type { ShipHullSpec } from '@/config/shipHulls';
 import { radioSetting } from '@/config/story/chapters';
 import { audioManager } from '@/systems/AudioManager';
 import { ease, projectedSize } from '@/systems/flight/passage';
-import { Starfield } from '@/systems/parallax/Starfield';
 import { prefersReducedMotion } from '@/utils/device';
 import { crossingView } from '../passage/view';
 import type { approachShip } from '../passage/vista';
 import { createSunlight, type createPlanet } from '../shared/orbit';
+import { createTransfer } from '../transfer';
 
 type Image = Phaser.GameObjects.Image;
 interface Bay {
@@ -18,8 +18,11 @@ interface Bay {
   unit: number;
   accent: number;
   level: number;
+  seed: number;
   hull: ShipHullSpec;
   grid: Phaser.GameObjects.Graphics;
+  backdrop: Phaser.GameObjects.Layer;
+  fittings: Image;
   deck: Image | null;
   port: Image;
   ramp: Image;
@@ -28,126 +31,150 @@ interface Bay {
   pilot: ReturnType<typeof approachShip>;
 }
 
-const DURATION_MS = 4800;
+const DURATION_MS = 6400;
 const lerp = Phaser.Math.Linear;
 
 /** Track the ship off the pad, through the station mouth, and into open orbit. */
 function departureShot(scene: Phaser.Scene, bay: Bay) {
-  const { port, deck, ramp, pilot, grid, planet, unit } = bay;
+  const { port, deck, ramp, pilot, grid, planet, fittings } = bay;
+  const transfer = createTransfer(scene, bay.level, bay.level + 1, bay.seed, true);
   const light = createSunlight(scene, bay.accent, false);
-  const stars = new Starfield(scene, bay.accent, -12);
-  const drones = bay.service.map((drone) => ({ drone, offset: drone.y - bay.y, side: Math.sign(drone.x - bay.x) }));
-  let lastWidth = 0,
-    lastHeight = 0;
+  const { width: w, height: h } = scene.scale;
+  const drones = bay.service.map((drone) => ({
+    drone,
+    offset: (drone.y - bay.y) / bay.unit,
+    side: Math.sign(drone.x - bay.x),
+  }));
+  const fitWidth = fittings.displayWidth / (bay.unit * 0.68),
+    fitHeight = fittings.displayHeight / (bay.unit * 0.68);
+  const rampAlpha = ramp.alpha;
   let ignited = false;
   return (t: number, delta: number) => {
     const { width, height } = scene.scale;
-    if (width !== lastWidth || height !== lastHeight) {
-      stars.resize(width, height);
-      lastWidth = width;
-      lastHeight = height;
-    }
+    const side = transfer(t * 2 - 1, delta);
     const span = Math.min(width, height);
-    const track = ease(t / 0.36);
-    const release = ease(t / 0.24);
-    const lift = ease((t - 0.18) / 0.28);
-    const fly = ease((t - 0.38) / 0.44);
-    const climb = ease((t - 0.58) / 0.42);
-    const x = lerp(bay.x, width * 0.5, track);
-    const y = lerp(bay.y, height * 0.53, track);
+    const unit = (bay.unit * span) / Math.min(w, h);
+    const track = ease(t / 0.28);
+    const release = ease(t / 0.22);
+    const lift = ease((t - 0.12) / 0.18);
+    const fly = ease((t - 0.25) / 0.23);
+    const climb = ease((t - 0.29) / 0.44);
+    const settle = ease((t - 0.68) / 0.28);
+    // The refit slot and backdrop belong to the old layout after rotation.
+    const rotated = width > height !== w > h;
+    const x = rotated ? width / 2 : width * lerp(bay.x / w, 0.5, track);
+    const y = height * lerp(rotated ? 0.5 : bay.y / h, 0.53, track);
     const size = lerp(unit, span * 0.88, track);
-    grid.setAlpha(1 - release);
-    stars.scroll(delta * (1 + fly * 11));
+    grid.setAlpha(rotated ? 0 : 1 - release);
+    bay.backdrop.setAlpha(rotated ? 0 : 1 - release);
 
-    // The distant world drifts to starboard as the near side of the hangar slips past.
-    const diameter = lerp(size * 0.68, span * 1.12, fly);
-    const px = lerp(x, width * 0.89, fly);
-    const py = lerp(y - size * 0.14, height * 0.56, fly);
-    planet?.(px, py, diameter, 0xadc7df, 1, delta);
-    light.update(px, py, diameter, 0.95 * lift);
+    const recede = ease((t - 0.25) * 4);
+    const diameter = size * (0.68 - recede * 0.58);
+    const px = lerp(x, width * 0.97, recede);
+    const py = lerp(y - size * 0.14, height * 0.62, recede);
+    const local = 1 - ease((t - 0.41) / 0.09);
+    planet?.(px, py, diameter, 0xadc7df, local, delta);
+    light.update(px, py, diameter, 0.95 * lift * local);
     const arch = projectedSize(size * 1.14, Math.max(width, height) * 2.8, fly);
     port
       .setPosition(x, y - size * 0.07)
       .setDisplaySize(arch, arch)
       .setAlpha(1 - ease((fly - 0.75) / 0.25));
     const pad = ((size * 8) / 7) * (1 + fly);
-    deck?.setPosition(x, y + height * fly).setDisplaySize(pad, pad);
+    deck
+      ?.setPosition(x, y + height * fly)
+      .setDisplaySize(pad, pad)
+      .setAlpha(1 - fly);
     ramp
       .setPosition(x, y + size * 0.29 + height * fly)
       .setDisplaySize(size * 0.74, size * 0.2)
-      .setAlpha((0.46 + lift * 0.4) * (1 - fly));
+      .setAlpha(lerp(rampAlpha, 0.86, lift) * (1 - fly));
     for (const { drone, offset, side } of drones) {
       drone
-        .setPosition(x + side * size * (0.34 + release * 0.42), y + offset + size * release * 0.13)
+        .setPosition(x + side * size * (0.34 + release * 0.42), y + unit * offset + size * release * 0.13)
+        .setDisplaySize(unit * 0.072, unit * 0.09)
         .setAlpha(1 - release * release);
     }
-    if (t >= 0.24 && !ignited) {
+    if (t >= 0.25 && !ignited) {
       ignited = true;
       audioManager.flight.play('launch');
     }
-    const bank = -Math.sin(climb * Math.PI);
-    const shipWidth = lerp(unit * 0.68, Math.min(span * 0.52, 405), track);
+    const bank = -side * Math.sin(climb * Math.PI);
+    const shipWidth = projectedSize(lerp(unit * 0.68, Math.min(span * 0.52, 405), track), span * 0.18, climb);
     pilot.place(
-      x - width * climb * 0.18,
-      y + size * (0.115 - 0.1 * lift) - height * climb * 0.27,
-      projectedSize(shipWidth, span * 0.055, ease((t - 0.48) / 0.52)),
+      x + span * bank * 0.11,
+      lerp(y + size * (0.115 - 0.1 * lift) - height * climb * 0.12, height - 80, settle),
+      lerp(shipWidth, 58, settle),
       bank,
-      lift * (0.42 + 0.65 * fly),
-      1 - ease((t - 0.89) / 0.11)
+      lift * (0.42 + 0.65 * fly - settle * 0.72)
     );
+    fittings
+      .setPosition(pilot.image.x, pilot.image.y)
+      .setDisplaySize(shipWidth * fitWidth, shipWidth * fitHeight)
+      .setAlpha(1 - lift);
   };
 }
 
 export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
   const short = prefersReducedMotion() || getBackgroundMotion() === 'still' || radioSetting.get() === 'off';
   const draw = short ? undefined : departureShot(scene, bay);
-  if (draw) audioManager.flight.play('release');
-  const shade = scene.add.graphics().setDepth(20);
+  if (draw) {
+    draw(0, 0);
+    audioManager.flight.play('release');
+  }
+  const shade = short ? scene.add.graphics().setDepth(20) : null;
+  const duration = short ? 500 : DURATION_MS;
+  const destination = getLevelConfig(bay.level + 1);
+  const departure = 'Leaving ' + getLevelConfig(bay.level).planetName;
   let elapsed = 0,
     paused = false,
-    done = false;
+    done = false,
+    width = 0,
+    height = 0;
   let view: ReturnType<typeof crossingView> | undefined;
-  function finish() {
-    if (done || paused) return;
+  function destroy() {
+    if (done) return;
     done = true;
     audioManager.flight.stop();
     view?.destroy();
-    view = undefined;
+    if (paused) audioManager.setPaused('gameplay', false);
+  }
+  function finish() {
+    if (done || paused) return;
+    destroy();
     onComplete();
   }
   return {
     update(delta: number) {
-      if (done || paused) return;
-      const step = Math.min(delta, 100);
+      if (done || !scene.scale.width || !scene.scale.height || globalThis.document?.hidden) return;
+      if (paused && width === scene.scale.width && height === scene.scale.height) return;
+      ({ width, height } = scene.scale);
+      const step = paused ? 0 : Math.min(delta, 100);
       elapsed += step;
-      const t = Math.min(1, elapsed / (short ? 500 : DURATION_MS));
+      const t = elapsed >= duration - 1e-7 ? 1 : elapsed / duration;
       if (draw) {
-        if (!view) {
-          view = crossingView(
-            getLevelConfig(bay.level + 1).name,
-            'Skip undocking',
-            finish,
-            (active) => {
-              paused = active;
-              audioManager.setPaused('gameplay', active);
-            },
-            undefined,
-            bay.hull.name + '   /   UNDOCKING'
-          );
-        }
+        view ??= crossingView(
+          destination.planetName,
+          'Skip undocking',
+          finish,
+          (active) => {
+            if (done) return;
+            scene.input.keyboard?.resetKeys();
+            paused = active;
+            audioManager.setPaused('gameplay', active);
+          },
+          undefined,
+          bay.hull.name + '   /   UNDOCKING'
+        );
         draw(t, step);
+        view.say(t < 0.5 ? departure : t < 0.75 ? 'Open space' : destination.name, '');
         view.progress(t);
       } else {
         bay.pilot.image.setAlpha(1 - ease(t));
+        shade?.clear().fillStyle(0x010514, ease(t)).fillRect(0, 0, width, height);
       }
-      const fade = short ? ease(t) : ease((t - 0.9) / 0.1);
-      if (fade > 0) shade.clear().fillStyle(0x010514, fade).fillRect(0, 0, scene.scale.width, scene.scale.height);
       if (t >= 1) finish();
     },
-    destroy() {
-      audioManager.flight.stop();
-      view?.destroy();
-      if (paused) audioManager.setPaused('gameplay', false);
-    },
+    destroy,
   };
 }

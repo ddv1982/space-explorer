@@ -55,7 +55,7 @@ function createManager(
 }
 
 function createKey() {
-  return { isDown: false, timeDown: 0 };
+  return { isDown: false, timeDown: 0, ctrlKey: false, altKey: false, metaKey: false };
 }
 
 function createScene() {
@@ -191,6 +191,31 @@ test('Q and the touch swap button each request one gun swap per press', () => {
   buttonPresses = 1;
   expect(manager.consumeGunSwapRequest()).toBe(true);
   expect(manager.consumeGunSwapRequest()).toBe(false);
+  swapKey.timeDown = 200;
+  swapKey.isDown = true;
+  buttonPresses = 1;
+  expect(manager.consumeGunSwapRequest()).toBe(true);
+  expect(manager.consumeGunSwapRequest()).toBe(false);
+  swapKey.isDown = false;
+  expect(manager.consumeGunSwapRequest()).toBe(false);
+});
+
+test('modified shortcuts never queue a swap or pause, even after the modifier is released', () => {
+  const scene = createScene();
+  const manager = new InputManager();
+  manager.create(scene);
+  for (const modifier of ['altKey', 'metaKey', 'ctrlKey'] as const) {
+    const swap = scene.keys.get(81)!;
+    const pause = scene.keys.get(27)!;
+    swap[modifier] = pause[modifier] = true;
+    swap.timeDown++;
+    pause.timeDown++;
+    expect(manager.consumeGunSwapRequest()).toBe(false);
+    expect(manager.consumePauseToggleRequest()).toBe(false);
+    swap[modifier] = pause[modifier] = false;
+    expect(manager.consumeGunSwapRequest()).toBe(false);
+    expect(manager.consumePauseToggleRequest()).toBe(false);
+  }
 });
 
 test('clicking an on-screen control does not fire the main gun', () => {

@@ -2,7 +2,7 @@ import { h, shortcut } from './dom';
 
 export function cinematicButton(
   label: string,
-  binding: 'Enter' | 'Escape' | 'Escape P' | 'R',
+  binding: 'Enter' | 'Escape' | 'Escape P' | 'R' | 'E',
   action: () => void,
   style = 'crossing__action'
 ) {
@@ -40,11 +40,15 @@ export function filmButtons(
   stay?: HTMLButtonElement
 ) {
   let paused = false;
+  let focused: HTMLElement | null = null;
   function toggle() {
     paused = !paused;
+    // Hiding or disabling a focused action can redirect the next Enter to Skip.
+    if (paused) focused = layer.querySelector(':focus');
     relabel(freeze, paused ? 'Resume' : 'Pause');
     if (stay) stay.disabled = paused;
     pause(paused);
+    if (!paused && document.activeElement === document.body) focused?.focus();
   }
   const freeze = cinematicButton('Pause', 'Escape', toggle);
   const skip = cinematicButton(label, 'Enter', () => {

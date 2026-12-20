@@ -20,7 +20,6 @@ import { consumeAutosaveWarning, noteRunDifficulty, getPlayerState, updatePlayer
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
-import { isTouchMobileDevice } from '@/utils/device';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { endRun } from '../shared/endRun';
 import { ensureSceneRegistered, advanceScene } from '../sceneRegistry';
@@ -145,11 +144,19 @@ function bindFlightControls(
     if (pointer.wasTouch) mobileControls.setTouchSteeringSuppressed(false);
   };
   const unsubscribe = onHardwareKeyboardDetected(suppress);
+  const keydown = (event: KeyboardEvent) => {
+    // A native control may consume the first key. Reveal legends without changing steering.
+    mobileControls.showKeyboardHints();
+    // After resume or blur Phaser has reset its held keys and treats a repeat as a fresh press.
+    if (event.repeat && (event.code === 'Escape' || event.code === 'KeyQ')) event.stopPropagation();
+  };
+  window.addEventListener('keydown', keydown, true);
   scene.input.on('pointerdown', restore);
   scene.input.keyboard?.on('keydown', suppress);
   scene.scale.on(Phaser.Scale.Events.RESIZE, resize);
   return () => {
     unsubscribe();
+    window.removeEventListener('keydown', keydown, true);
     scene.input.off('pointerdown', restore);
     scene.input.keyboard?.off('keydown', suppress);
     scene.scale.off(Phaser.Scale.Events.RESIZE, resize);
@@ -196,6 +203,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
   };
   const pauseStateController = createPauseController({
     scene,
+    hull: player.hull,
     mobileControls,
     stopPlayerMotion,
     canSaveCurrentRun: () => savePolicy(sector.voyage) !== 'none' && !flow.isGameplayLocked() && player.isAlive,
@@ -231,9 +239,10 @@ export function createGameplaySession(scene: Phaser.Scene) {
   }
   const battle = new Battlefield(sector, getBoss);
   const opening = sector.campaign && levelManager.currentLevel === 1;
+  const gunSwap = shipSystems.getGun() !== null;
   showControlsHint(scene, sector.inputManager, {
-    mobile: isTouchMobileDevice(),
-    gunSwap: shipSystems.getGun() !== null,
+    mobile: () => mobileControls.showsTouchHints(),
+    gunSwap,
     incoming: () => battle.incomingCount > 0,
     firstContact: opening ? () => battle.hasContacts : undefined,
     ability: player.hull.ability,
@@ -263,7 +272,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
   const signature = signatureControl(
     player.hull.ability,
     shipSystems.signature,
-    () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive
+    () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive,
+    gunSwap
   );
   const flowContext: GameSceneFlowContext = {
     ...sector,

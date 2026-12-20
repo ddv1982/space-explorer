@@ -1,6 +1,7 @@
 import { chapters, opening, script, voices } from './chapters.ts';
 import { recordings } from './recordings.ts';
 import { surfaces } from '../surfaces.ts';
+import { regions } from '../regions.ts';
 import { trails } from '../trails.ts';
 
 const crossing = {
@@ -8,7 +9,7 @@ const crossing = {
   repeat: 'Another sweep. You can dock at any time.',
   lamp: 'The station answers. A new light on ',
   error: 'Unable to open the planet. Try again.',
-  explore: '   ·   Click to explore',
+  sites: surfaces.map(({ event }) => regions[event].slice(0, 3)),
   steer: 'Steer with WASD, arrows or drag',
   kestrel: 'Kestrel   /   “We can still reach them.”',
   clear: 'The guns have fallen silent. Explore at your own pace.',

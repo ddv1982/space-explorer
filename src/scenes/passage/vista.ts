@@ -3,7 +3,7 @@ import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createPanorama } from '../shared/panorama';
 import { getPlayerState } from '@/systems/PlayerState';
 import { hullTint } from '@/config/mastery';
-import { getLevelConfig, isLastLevel } from '@/config/LevelsConfig';
+import { getLevelConfig } from '@/config/LevelsConfig';
 import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
 import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
 import { surveysFound } from '@/config/expedition';
@@ -131,7 +131,7 @@ export function createVista(
   level: number,
   route: Crossing,
   seed: number,
-  nextLevel?: number,
+  prologue = true,
   returning = false,
   weatherTime = 0,
   handoff?: SkyHandoff
@@ -145,7 +145,6 @@ export function createVista(
   const side = left ? -1 : 1;
   const frames = sceneryFrames(route.vista);
   const traffic = frames.length ? createPanorama(scene, level, seed, left ? 1 : -1) : undefined;
-  const prologue = nextLevel === undefined;
   const config = getLevelConfig(level);
   const starfield = new Starfield(scene, prologue ? route.colour : config.planetPalette[1], -20, sky.starOffsets);
   if (handoff) starfield.scroll(handoff.drift);
@@ -159,7 +158,6 @@ export function createVista(
   // Only the elapsed phase crosses scenes. The local projection owns its
   // latitude and a visit must not advance a sleeping crossing.
   world?.forecast?.advance(weatherTime);
-  const next = createPlanet(scene, nextLevel ?? (isLastLevel(level) ? 1 : level + 1), -18, !left);
   const light = createSunlight(scene, route.colour, left);
   const halo = (depth: number, tint: number) => glint(scene, depth, tint);
   const limb = halo(-14, route.colour);
@@ -214,7 +212,7 @@ export function createVista(
     if (motion) starfield.scroll(delta * 1.8);
     traffic?.(p, secret ? 0 : opening ? 0.55 : 0.78);
     const dawn = route.vista === 'eclipse' ? Math.sin(p * Math.PI) ** 4 : 0;
-    // Start on the combat limb, then widen to reveal the next world.
+    // Keep the combat limb continuous as the camera pulls into orbit.
     const blend = opening ? 1 : ease(p * 4);
     const size = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
     const offset = w * 0.36 + size * 0.14 - Math.max(0, w - h * 1.8) * 0.09;
@@ -245,14 +243,6 @@ export function createVista(
       if (config.terrain === 'wreck') world.cue[3] = 1;
     }
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
-    next?.(
-      w * (left ? 0.865 : 0.135),
-      h * 0.29,
-      unit * (0.23 + 0.43 * ease(p)),
-      0xd8e6ff,
-      secret || opening ? 0 : 0.85 * ease(p),
-      delta
-    );
     light.update(x, y, d, secret ? 0 : 0.72, dawn);
     limb
       .setPosition(w * (left ? 0.38 : 0.62), h * 0.44)
@@ -332,11 +322,14 @@ export function createVista(
     draw,
     motion,
     forecast: world?.forecast,
+    project([u, v]: number[]) {
+      return { x: planetX + side * (2 * u - 1) * radius, y: planetY + (2 * v - 1) * radius };
+    },
     relight() {
       restored = true;
     },
     region(x: number, y: number) {
-      if (!radius || Math.hypot(x - planetX, y - planetY) > radius) return;
+      if (!world || !radius || Math.hypot(x - planetX, y - planetY) > radius) return;
       const f = world?.forecast;
       if (
         f &&

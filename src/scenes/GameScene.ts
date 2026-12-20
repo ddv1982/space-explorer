@@ -12,6 +12,7 @@ import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 import { queueFlightPortraits } from './planetIntermission/planetPortraits';
 import { queueFlightLayers } from './shared/orbitLayers';
+import { preparingFlight } from './transfer';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -32,7 +33,9 @@ export class GameScene extends Phaser.Scene {
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
     queueFlightLayers(this, path, config.terrain);
-    queueFlightPortraits(this, level, path);
+    const arriving = 'from' in this.sys.settings.data;
+    if (arriving) this.events.once(Phaser.Scenes.Events.CREATE, preparingFlight(this));
+    queueFlightPortraits(this, level, path, arriving);
     queueWeather(this, level);
     const { width, height } = this.game.canvas;
     const key =
@@ -63,6 +66,11 @@ export class GameScene extends Phaser.Scene {
     // Register before checkpoint loads so the outgoing wing is saved before the new run is restored.
     rebindSceneLifecycleHandlers(this, { onShutdown: this.endSession, context: this });
     this.session = createGameplaySession(this);
+    // Phaser reuses start data on restart. Only a successful first entry consumes the handoff.
+    if ('from' in this.sys.settings.data) {
+      this.sys.settings.data = {};
+      this.cameras.main.fadeIn(180, 1, 5, 20);
+    }
   }
 
   update(_time: number, delta: number): void {

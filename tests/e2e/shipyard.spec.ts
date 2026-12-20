@@ -131,7 +131,7 @@ test('shipyard frames survive pooling, boss phases, respawn, resize, and level h
   });
   await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(1));
   await waitForScene(page, 'PlanetIntermission');
-  await page.getByRole('button', { name: 'Continue to Tideglass Shallows', exact: true }).focus();
+  await page.getByRole('button', { name: 'Continue to Mira Shoal Tideglass Shallows', exact: true }).focus();
   await page.keyboard.press('Enter');
   await waitForScene(page, 'Game');
   expect(

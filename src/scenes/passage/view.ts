@@ -14,6 +14,7 @@ export function crossingView(
   const radio = receiver();
   const layer = mountUiLayer();
   const heading = h('h1', { className: 'crossing__title' }, title);
+  const eyebrow = h('small', {}, log);
   const caption = h('p', { className: 'crossing__caption', 'aria-live': 'polite' });
   const label = h('div', { className: 'crossing__label', 'aria-hidden': 'true' });
   const hint = h('span', { className: 'crossing__hint' });
@@ -36,13 +37,15 @@ export function crossingView(
   const root = h(
     'section',
     { className: 'crossing', 'aria-label': title },
-    h('header', {}, h('div', {}, h('small', {}, log), heading), buttons.freeze),
+    h('header', {}, h('div', {}, eyebrow, heading), buttons.freeze),
     label,
     h('footer', {}, radio.node, caption, h('div', { className: 'crossing__controls' }, hint, stay, buttons.skip)),
     gauge
   );
   layer.append(root);
   return {
+    root,
+    skip: buttons.skip,
     speak: radio.speak,
     suspend(hidden: boolean) {
       layer.hidden = hidden;
@@ -54,11 +57,11 @@ export function crossingView(
     identify(text: string, x = 0, y = 0) {
       if (label.textContent !== text) label.textContent = text;
       if (text) {
-        label.style.left = x * 100 + '%';
-        label.style.top = y * 100 + '%';
+        label.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
       }
     },
-    title(text: string) {
+    title(text: string, context = log) {
+      eyebrow.textContent = context;
       if (heading.textContent !== text) {
         heading.textContent = text;
         root.setAttribute('aria-label', text);

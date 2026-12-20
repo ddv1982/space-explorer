@@ -4,14 +4,12 @@ import { centerHorizontally, getViewportLayout } from '@/utils/layout';
 import { drawAngledRectPath, drawNeonFrame } from '@/scenes/shared/neonUiTheme';
 import { NEON, NEON_TEXT, neonLabelStyle } from '@/ui/neonTheme';
 import { getAutoFireSettings } from '@/config/autoFireSettings';
-import { isHardwareKeyboardDetected, onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
 
 const MOBILE_TITLE = 'Drag anywhere to fly';
 const AUTO_FIRE_HINT = 'Guns fire automatically';
 const MOBILE_FIRE_HINT = 'Guns fire while you touch';
 const KEYBOARD_TITLE = 'WASD / Arrows to Move';
 const KEYBOARD_FIRE_HINT = 'SPACE / Click to Fire';
-const KEYBOARD_SWAP_HINT = 'Q / swap button: Special Gun';
 
 /** The fire line follows the autofire setting for the input in use. */
 function fireHintFor(mobile: boolean): string {
@@ -21,9 +19,8 @@ function fireHintFor(mobile: boolean): string {
 }
 
 type ShowControlsHintOptions = {
-  mobile?: boolean;
-  /** Sector 3 on: the keyboard card adds the special-gun key (touch has its own button). */
-  gunSwap?: boolean;
+  mobile: () => boolean;
+  gunSwap: boolean;
   ability: string;
   incoming: () => boolean;
   firstContact?: () => boolean;
@@ -77,7 +74,7 @@ function drawDragGlyph(graphics: Phaser.GameObjects.Graphics, centerX: number, c
 
 /** Opening control card: a glass panel with an input glyph, shown for the first seconds of a run. */
 export function showControlsHint(scene: Phaser.Scene, controls: InputManager, options: ShowControlsHintOptions): void {
-  let mobile = options.mobile === true && !isHardwareKeyboardDetected();
+  let mobile = options.mobile();
 
   const bg = scene.add.graphics();
   bg.setDepth(HINT_DEPTH).setScrollFactor(0);
@@ -100,7 +97,7 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
     .setScrollFactor(0)
     .setDepth(HINT_DEPTH + 1);
   const swapHint = scene.add
-    .text(0, 0, KEYBOARD_SWAP_HINT, neonLabelStyle(15, NEON_TEXT.cyan, 1))
+    .text(0, 0, '', neonLabelStyle(15, NEON_TEXT.cyan, 1))
     .setOrigin(0, 0.5)
     .setDepth(HINT_DEPTH + 1)
     .setScrollFactor(0);
@@ -109,7 +106,7 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
     fired = false,
     contact = false;
   const relayout = (): void => {
-    const showSwap = options.gunSwap === true && !mobile;
+    const showSwap = options.gunSwap;
     const layout = getViewportLayout(scene);
     const compact = layout.height < 460;
     const spacing = compact ? 19 : SWAP_LINE_HEIGHT;
@@ -132,24 +129,22 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
     fireHint.setPosition(textX, first + (fireOnly ? 0 : spacing)).setVisible(teachFire);
     ability.setVisible(!learn);
     ability
-      .setText((mobile ? 'Tap E' : 'E') + ' / ' + options.ability)
+      .setText((mobile ? 'Tap ★' : 'E') + ' / ' + options.ability)
       .setPosition(textX, first + (rows - 1) * spacing);
-    swapHint.setPosition(textX, first + 2 * spacing).setVisible(showSwap);
+    swapHint
+      .setText((mobile ? 'Tap ⇄' : 'Q') + ' / Swap guns')
+      .setPosition(textX, first + 2 * spacing)
+      .setVisible(showSwap);
   };
-
-  const stopKeyboardWatch = onHardwareKeyboardDetected(() => {
-    if (!mobile) {
-      return;
-    }
-
-    mobile = false;
-    title.setText(KEYBOARD_TITLE);
-    fireHint.setText(fireHintFor(false));
-    relayout();
-  });
 
   // Let pilots who have already steered and fired see the whole flight lane.
   const demonstrated = () => {
+    if (mobile && !options.mobile()) {
+      mobile = false;
+      title.setText(KEYBOARD_TITLE);
+      fireHint.setText(fireHintFor(false));
+      relayout();
+    }
     const moved = steered,
       seen = contact;
     contact ||= !!options.firstContact?.();
@@ -165,7 +160,6 @@ export function showControlsHint(scene: Phaser.Scene, controls: InputManager, op
   };
   const cleanup = (): void => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, demonstrated);
-    stopKeyboardWatch();
     scene.scale.off(Phaser.Scale.Events.RESIZE, relayout);
     scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     scene.events.off(Phaser.Scenes.Events.DESTROY, cleanup);

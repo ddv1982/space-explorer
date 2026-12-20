@@ -146,22 +146,22 @@
 }
 
 .pause__hint {
-  height: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px clamp(10px, 3cqw, 28px);
   padding-top: 8px;
-  font-size: 12px;
-  letter-spacing: 2px;
-  text-align: center;
-  white-space: pre;
-  color: var(--t-muted);
+  font-size: 14px;
+  letter-spacing: 0.4px;
+  color: var(--t-secondary);
 }
-
-@container layer (max-width: 719px) {
-  .pause__hint {
+.pause__hint kbd {
+  font: 14px/1 var(--f-mono);
+  color: var(--t-signal);
+}
+@media (pointer: coarse) {
+  #game-root:not([data-keyboard]) .pause__hint :is(kbd, span:first-child) {
     display: none;
-  }
-
-  .pause__panel {
-    padding-bottom: 22px;
   }
 }
 
@@ -216,7 +216,7 @@
     gap: 6px 16px;
   }
 
-  .pause__hint {
+  .pause__panel:has(.ui-settings:not([data-inactive])) .pause__hint {
     display: none;
   }
 }

@@ -55,9 +55,10 @@ export function flightMoon(level: number, path: FlightPath): number | undefined 
   if (path.track === 'moons') return level === 7 ? 2 : 6;
 }
 
-export function queueFlightPortraits(scene: Phaser.Scene, level: number, path: FlightPath): void {
+export function queueFlightPortraits(scene: Phaser.Scene, level: number, path: FlightPath, transferred = false): void {
   // Always keep a complete sphere for refit and as a fallback if the HD hemisphere fails.
-  const needed = new Set([...MENU_PLANETS, level, level - 1, flightMoon(level, path)]);
+  const needed = new Set([...MENU_PLANETS, level, flightMoon(level, path)]);
+  if (!transferred) needed.add(level - 1);
   for (let i = 1; i <= getTotalLevels(); i++) {
     if (needed.has(i)) queuePlanetPortrait(scene, i);
     else if (hasPlanetPortrait(scene, i)) scene.textures.remove(getPlanetPortraitKey(i));

@@ -3,10 +3,31 @@ import { advanceToNextLevel } from '../src/systems/expedition/progression';
 import { surveyBit } from '../src/config/expedition';
 import { expect, test } from 'bun:test';
 import { CROSSINGS } from '../src/config/crossings';
+import { SECTOR_PATHS } from '../src/config/flightPaths';
+import { story } from '../src/config/story/catalog';
+import { surfaces } from '../src/config/surfaces';
+import { regions } from '../src/config/regions';
+import { forecast } from '../src/systems/weather/forecast';
+import { landingTargets } from '../src/scenes/shared/landingSites';
 import { crossingPlan, FLIGHT_SECONDS } from '../src/systems/flight/passage';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { getPlayerState, getRunSummary, resetPlayerState, setPlayerState } from '../src/systems/PlayerState';
 import { createSaveSlotRecord, AUTOSAVE_SLOT_ID } from '../src/systems/SaveSlotStorage';
+
+test('orbit names match all 42 landing corridors and each pin fits the smallest globe', () => {
+  expect(story.crossing.sites).toHaveLength(getTotalLevels());
+  for (const [i, world] of surfaces.entries()) {
+    expect(story.crossing.sites[i]).toEqual(regions[world.event].slice(0, 3));
+    for (const seed of [1, 72, 0xffffffff]) {
+      const points = landingTargets(forecast(SECTOR_PATHS[i].weather, seed, i + 1));
+      for (const [n, [x, y]] of points.entries()) {
+        expect(Math.hypot(x - 0.5, y - 0.5)).toBeLessThan(0.5);
+        for (const [u, v] of points.slice(n + 1))
+          expect(Math.max(Math.abs(x - u), Math.abs(y - v)) * 169).toBeGreaterThan(44);
+      }
+    }
+  }
+});
 
 test('every passage has reachable optional encounters and a deterministic return route', () => {
   expect(CROSSINGS.length).toBe(getTotalLevels());

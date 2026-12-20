@@ -44,19 +44,20 @@ export function controls(
     key('Recall', () => act('recall')),
     'R'
   );
-  const photo = key('Photo', () => act('photo'));
+  const photo = shortcut(
+    key('Photo', () => act('photo')),
+    'P'
+  );
+  const pause = shortcut(
+    key('Pause', () => act('pause')),
+    'Escape',
+    'Esc'
+  );
   const top = h(
     'div',
     { className: 'field__top' },
     telemetry,
-    h(
-      'div',
-      { className: 'field__actions' },
-      clock,
-      photo,
-      key('Pause', () => act('pause')),
-      recall
-    )
+    h('div', { className: 'field__actions' }, clock, photo, pause, recall)
   );
   const route = h('span');
   const prompt = h('span');
@@ -153,12 +154,13 @@ export function controls(
     KeyR: ['recall', recall],
   };
   function down(event: KeyboardEvent) {
-    if (layer.querySelector('dialog[open]')) return;
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || layer.querySelector('dialog[open]'))
+      return;
     if (event.code === 'Escape') {
       if (!event.repeat) act('pause');
       return;
     }
-    if (!modal.hidden || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (!modal.hidden) return;
     const code = drive.code(event.code);
     if (code) {
       if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible'))

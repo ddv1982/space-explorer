@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { MobileControls } from './MobileControls';
 import { getAutoFireSettings } from '../config/autoFireSettings';
 
-type FlightKey = Pick<Phaser.Input.Keyboard.Key, 'timeDown' | 'isDown'>;
+type FlightKey = Pick<Phaser.Input.Keyboard.Key, 'timeDown' | 'isDown' | 'altKey' | 'metaKey' | 'ctrlKey'>;
 interface FlightScene {
   input: {
     keyboard: { addKey(code: number): FlightKey } | null;
@@ -24,7 +24,7 @@ function pressReader(key: FlightKey) {
   return () => {
     const pressed = key.timeDown !== 0 && key.timeDown !== last;
     last = key.timeDown;
-    return pressed;
+    return pressed && !key.altKey && !key.metaKey && !key.ctrlKey;
   };
 }
 

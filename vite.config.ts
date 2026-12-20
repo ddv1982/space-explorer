@@ -35,11 +35,30 @@ const consumers = new Map<string, number>();
 const source = path.resolve(import.meta.dirname, 'src');
 
 const bindings = path.resolve(import.meta.dirname, 'scripts/nativeMath.ts');
+const engine = path.resolve(import.meta.dirname, 'scripts/engine.ts');
+const aliases = {
+  Math: ['Clamp', 'Linear', 'Between', 'FloatBetween', 'DegToRad'],
+  'Scenes.Events': ['SHUTDOWN', 'DESTROY', 'UPDATE', 'PRE_RENDER'],
+  BlendModes: ['ADD', 'NORMAL'],
+  TintModes: ['MULTIPLY', 'FILL'],
+  'Scale.Events': ['RESIZE'],
+};
 
 export default defineConfig({
   // The authoring modules expand scores and waves at build time. Ship their data as a
   // separately cached asset, keeping the generators out of the browser's module graph.
   plugins: [
+    {
+      name: 'arcade-bindings',
+      apply: 'build',
+      enforce: 'pre',
+      transform(code, id) {
+        // Leave the engine references for Rolldown's scoped inject pass below.
+        // An unfamiliar import shape keeps normal module semantics.
+        if (id.startsWith(source + path.sep) && id.endsWith('.ts') && code.includes("from 'phaser'"))
+          return code.replace(/^import Phaser from 'phaser';$/m, '');
+      },
+    },
     {
       name: 'retry-scene-imports',
       apply: 'build',
@@ -134,9 +153,13 @@ export default defineConfig({
       transform: {
         // Only unshadowed global Math calls are eligible. Keep the bindings
         // with Phaser so the engine never imports an application chunk.
-        inject: Object.fromEntries(
-          Object.keys(math).map((name) => ['Math.' + name, [bindings, name] as [string, string]])
-        ),
+        inject: Object.fromEntries([
+          ...Object.keys(math).map((name) => ['Math.' + name, [bindings, name] as [string, string]]),
+          ...Object.entries(aliases).flatMap(([group, keys]) =>
+            keys.map((name) => ['Phaser.' + group + '.' + name, [engine, name] as [string, string]])
+          ),
+          ['Phaser', [engine, 'default'] as [string, string]],
+        ]),
       },
       output: {
         // Shared chunks are referenced from many import tables. Preserve
@@ -167,6 +190,23 @@ export default defineConfig({
               name: 'flight',
               minShareCount: 2,
               test: (id) => id.startsWith(source + path.sep) && id.endsWith('.ts') && !boot.has(id),
+            },
+            // The deck already fetches every static dependency. Keep the module
+            // preload polyfill in the HTML entry so Vite retains its script.
+            {
+              name: 'deck',
+              test: (id) =>
+                id === engine ||
+                id.includes('preload-helper') ||
+                (boot.has(id) && id.startsWith(source + path.sep) && id.endsWith('.ts')),
+            },
+            // Passage prefetches refit. Share their import table and compression window.
+            {
+              name: 'voyage',
+              test: (id) =>
+                /\/scenes\/(PassageScene|PlanetIntermissionScene|planetIntermission\/|passage\/|cinematics\/chapters)/.test(
+                  id
+                ),
             },
           ],
         },

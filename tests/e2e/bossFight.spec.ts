@@ -63,7 +63,7 @@ test('Bastion Bulwark fights through all three phases and pays a fast-kill bonus
   await page.keyboard.down('ArrowLeft');
   await expect.poll(shipX).toBeLessThan(edge - 10);
   await page.keyboard.up('ArrowLeft');
-  await page.getByRole('button', { name: 'Dock now' }).click();
+  await page.getByRole('button', { name: 'Dock & refit' }).click();
   await waitForScene(page, 'PlanetIntermission');
   expect((await snapshot(page)).objects.some((o) => o.textureKey === 'passage-kestrel')).toBe(true);
   await expect(page.locator('.crossing')).toHaveCount(0);

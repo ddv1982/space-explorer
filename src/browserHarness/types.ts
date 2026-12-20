@@ -6,6 +6,7 @@ import type { BrowserHarnessSnapshot } from './snapshot';
 import type { createShipyardProbes } from './shipyardProbes';
 import type { createProceduralBackgroundProbes } from './proceduralBackgroundProbes';
 import type { createBossFightProbes } from './bossFightProbes';
+import type { Voyage } from '@/systems/expedition/modes';
 
 export interface BrowserHarnessApi
   extends
@@ -23,4 +24,6 @@ export interface BrowserHarnessApi
   suspendAudioContextForPolicyTest: () => Promise<void>;
   showPlanetIntermission: (level: number) => Promise<{ level: number; planetName: string }>;
   route: (key: string) => Promise<void>;
+  completeSector: (voyage?: Voyage) => void;
+  advancePassage: (ticks: number) => void;
 }

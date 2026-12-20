@@ -1,6 +1,8 @@
 import { pausedCanvas } from '../shared/pausedCanvas';
 import Phaser from 'phaser';
 import { PauseStateController, type PauseSaveSlotAdapter, type PauseShipSystemsPort } from './PauseStateController';
+import { PauseOverlay } from './PauseOverlay';
+import type { ShipHullSpec } from '@/config/shipHulls';
 import { audioManager } from '@/systems/AudioManager';
 import type { MobileControls } from '@/systems/MobileControls';
 import { getPlayerState, setPlayerState, setRunSummary, type PlayerStateData } from '@/systems/PlayerState';
@@ -16,6 +18,7 @@ import { startRegisteredScene } from '../sceneRegistry';
 
 interface PauseContext {
   scene: Phaser.Scene;
+  hull: ShipHullSpec;
   stopPlayerMotion: () => void;
   mobileControls: MobileControls;
   checkpoint: PlayerStateData;
@@ -86,7 +89,7 @@ export function createPauseController(context: PauseContext): PauseStateControll
   // Phaser stops polling input when the canvas sleeps. Consume only the
   // resume key here so the same keypress cannot pause the next frame.
   function resumeKey(event: KeyboardEvent) {
-    if (event.code !== 'Escape') return;
+    if (event.code !== 'Escape' || event.ctrlKey || event.metaKey || event.altKey) return;
     event.stopImmediatePropagation();
     event.preventDefault();
     if (!event.repeat) controller.togglePauseRequest(false);
@@ -97,6 +100,7 @@ export function createPauseController(context: PauseContext): PauseStateControll
     canvas.resume();
   }
   const controller = PauseStateController.create({
+    createOverlay: (_, handlers) => new PauseOverlay().create(handlers, context.hull),
     cleanup: canvas.destroy,
     onPauseChange(paused) {
       audioManager.setPaused('gameplay', paused);

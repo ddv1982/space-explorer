@@ -100,7 +100,7 @@ export class PauseOverlay {
   private panel: HTMLElement | null = null;
   private status: HTMLElement | null = null;
   private resume: HTMLButtonElement | null = null;
-  private hint: HTMLElement | null = null;
+  private swapHint: HTMLElement | null = null;
   private refreshCheckpoints?: () => void;
   private systemRows: SystemRow[] = [];
   private tabs = new Map<PauseSubview, { tab: HTMLButtonElement; view: HTMLElement }>();
@@ -177,7 +177,7 @@ export class PauseOverlay {
     const mainMenu = h('button', { type: 'button', className: 'ui-btn' }, 'MAIN MENU');
     mainMenu.addEventListener('click', () => handlers.onMainMenu());
     this.status = h('p', { className: 'ui-status pause__status' });
-    this.hint = h('p', { className: 'pause__hint', 'aria-hidden': 'true' });
+    this.swapHint = h('span', {}, h('kbd', {}, 'Q '), '⇄ Swap guns');
     this.panel = h(
       'section',
       {
@@ -198,7 +198,13 @@ export class PauseOverlay {
       this.status,
       settings.volumeHint,
       h('div', { className: 'pause__actions' }, this.resume, mainMenu),
-      this.hint
+      h(
+        'p',
+        { className: 'pause__hint' },
+        h('span', {}, h('kbd', {}, 'Esc '), 'Resume'),
+        this.swapHint,
+        h('span', {}, h('kbd', {}, 'E '), '★ ' + hull.ability)
+      )
     );
     layer.append(h('div', { className: 'pause' }, this.panel));
     navigate(this.panel, tabStrip);
@@ -224,7 +230,7 @@ export class PauseOverlay {
 
   destroy(): void {
     this.layer?.remove();
-    this.layer = this.panel = this.status = this.resume = this.hint = this.syncSettings = null;
+    this.layer = this.panel = this.status = this.resume = this.swapHint = this.syncSettings = null;
     this.refreshCheckpoints = undefined;
     this.systemRows = [];
     this.tabs.clear();
@@ -237,15 +243,13 @@ export class PauseOverlay {
   }
 
   private applyState(): void {
-    if (!this.layer || !this.status || !this.resume || !this.hint) return;
+    if (!this.layer || !this.status || !this.resume || !this.swapHint) return;
     if (!this.state.visible) releaseFocus(this.layer);
     this.layer.hidden = !this.state.visible;
     this.resume.disabled = !this.state.canResume;
     this.refreshCheckpoints?.();
     this.systemRows.forEach((row) => row.refresh(this.state));
-    this.hint.textContent = this.state.specialGuns
-      ? 'ESC  RESUME   ·   Q  SWAP   ·   E  SIGNATURE'
-      : 'ESC  RESUME   ·   E  SIGNATURE';
+    this.swapHint.hidden = !this.state.specialGuns;
     for (const [subview, { tab, view }] of this.tabs) {
       const active = subview === this.activeSubview;
       if (subview === 'systems') tab.hidden = describePickedShipSystems(this.state.systems).length === 0;

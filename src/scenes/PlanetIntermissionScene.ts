@@ -32,6 +32,7 @@ import { openFlightLog } from './planetIntermission/flightLogView';
 import { createRefitView, type RefitView } from './planetIntermission/refitView';
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { prepareScene } from './sceneRegistry';
+import { preparingFlight } from './transfer';
 import { endRun } from './shared/endRun';
 import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 
@@ -77,6 +78,8 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     queueFilm(this, hull);
     if (!this.textures.exists('deck')) this.load.image('deck', '/assets/planets/deck.webp');
     queuePlanetPortrait(this, level);
+    // A resumed bay may never have flown the passage that caches the next sphere.
+    queuePlanetPortrait(this, level + 1);
   }
 
   create(): void {
@@ -101,7 +104,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     const credits = getAvailableCredits(this.state);
     const levelConfig = getLevelConfig(level);
     const profile = getPlanetIntermissionProfile(level);
-    const nextLevelName = getLevelConfig(level + 1).name;
     this.view = createRefitView({
       levelConfig,
       profile,
@@ -141,7 +143,6 @@ export class PlanetIntermissionScene extends Phaser.Scene {
           : undefined,
       credits,
       nextApproach: SECTOR_PATHS[level].paths[createRunVariation(this.state.runSeed, level + 1).sky.pathIndex].name,
-      continueLabel: `Continue to ${nextLevelName}`,
       summary: `Level ${level} complete. ${credits} credits available for upgrades.`,
       evaluations: this.evaluate(),
       onBuy: (key) => this.tryBuyUpgrade(key),
@@ -243,7 +244,16 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   private bindContinueInputs(): void {
     this.pointerdownHandler = () => this.transition('Game');
     this.keydownHandler = (event: KeyboardEvent) => {
-      if (this.transitioning || this.dialog || event.repeat || NON_PROCEED_KEYS.has(event.code)) return;
+      if (
+        this.transitioning ||
+        this.dialog ||
+        event.repeat ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        NON_PROCEED_KEYS.has(event.code)
+      )
+        return;
       if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
       if (!this.view?.handleUnfocusedKey(event.code)) this.transition('Game');
     };
@@ -300,7 +310,9 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.transitioning = true;
     this.view?.setInert(true);
     audioManager.playUi();
+    const stopLoading = key === 'Game' && preparingFlight(this);
     const ready = await prepareScene(this, key);
+    if (stopLoading) stopLoading();
     if (ready === undefined) return;
     if (!ready) {
       this.transitioning = false;
@@ -312,13 +324,14 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       return this.scene.start(key, { bay: true });
     }
     this.specialGunIntroClosed = false;
+    this.input.keyboard?.resetKeys();
     this.view?.leave();
 
     this.hangar.launch(() => {
       const next = advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
       persistCampaignAutosave(this.registry, next);
-      this.scene.start(key);
+      this.scene.start(key, { from: this.state.level });
     });
   }
 }

@@ -1,4 +1,4 @@
-import { fleetCatalog } from '@/config/fleetCatalog';
+import { approachLandmark } from '../transfer';
 import { createPanorama } from '../shared/panorama';
 import { combatWidth, flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
@@ -101,13 +101,15 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   const mirror = sky.mirrored;
   const left = planetOnLeft(path, mirror);
   const world = createPlanet(scene, level, -18.6, left, track, seed);
+  const { from } = scene.sys.settings.data as { from?: number };
   const departure = level === 1 ? 6 : level - 1;
   const moonLevel = flightMoon(level, path);
-  const previous = moonLevel === departure ? undefined : createPlanet(scene, departure, -19.45, !left);
+  const previous = from || moonLevel === departure ? undefined : createPlanet(scene, departure, -19.45, !left);
   const quiet = terrain === 'lens' || terrain === 'shadow';
   const wreck = terrain === 'wreck';
   const traffic = quiet || wreck ? null : createPanorama(scene, level, seed, left ? 1 : -1);
-  const moon = moonLevel ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
+  const moon =
+    moonLevel && moonLevel !== from && moonLevel !== level ? createPlanet(scene, moonLevel, -17.7, !left) : undefined;
   const encounters = createEncounters(scene, path, seed, left, quiet || terrain === 'vent');
   const { signal } = sector;
   const escape = quiet ? 0.28 : [0.41, 0.7, 0.92][sky.pathIndex];
@@ -142,10 +144,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
           .setDepth(-18.05)
           .setAngle(left ? 12 : -12)
       : null;
-  // Reserve the matching hulk, foundry and sail silhouettes for live cover.
-  const model = quiet || (terrain === 'sail' && landmark === 'yard') ? null : fleetCatalog.orbit.structures[landmark];
-  const structure = model ? scene.add.image(0, 0, ...model) : null;
-  structure?.setDepth(-14).setTint(0x9caeca).setFlipX(left);
+  const structure = approachLandmark(scene, level, sky, left);
   const dense = ['ore', 'ice', 'wreck', 'ash'].includes(landmark) || terrain === 'nest';
   const drift = quiet
     ? null
@@ -281,20 +280,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       ?.setPosition(combatWidth(scene.scale) * (side > 0 ? 0.21 : 0.79), h * (0.35 + 0.24 * approach))
       .setDisplaySize(lensWidth, lensWidth * 0.6)
       .setTint(mixColor(0xacc5ff, 0xffe6c6, encounter['tidal-star']));
-    if (structure) {
-      const depth = projectedSize(0.19, 0.62, approach) * sky.landmarkScale;
-      const width = Math.min(span * depth, structure.frame.cutWidth);
-      expose(
-        structure,
-        opposite + side * span * (0.18 - 0.14 * approach),
-        h * (0.28 + 0.92 * approach),
-        width,
-        (width * structure.height) / structure.width,
-        (0.43 + 0.4 * transit) * illumination * (1 - 0.42 * eclipse)
-      )
-        ?.setRotation(sky.landmarkRotation + side * (approach - 0.5) * 0.24)
-        .setTint(mixColor(0xb9c9de, light, 0.38 - 0.24 * approach));
-    }
+    structure?.(opposite, h, span, approach, (0.43 + 0.4 * transit) * illumination * (1 - 0.42 * eclipse));
     if (spire) {
       const rise = ease((p - 0.19) / 0.42);
       const size = Math.min(368, span * (0.25 + rise * 0.28));

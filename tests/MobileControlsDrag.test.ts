@@ -21,6 +21,26 @@ function chainable(target: Record<string, unknown> = {}): Record<string, unknown
 
 function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
   const handlers = new Map<string, Array<(pointer: unknown) => void>>();
+  const keys: { frame: string; visible: boolean; x: number; y: number }[] = [];
+  const image = (_x: number, _y: number, _texture: string, frame: string) => {
+    const state = { frame, visible: true, x: 0, y: 0 };
+    keys.push(state);
+    const sprite = chainable({
+      setFrame(value: string) {
+        state.frame = value;
+        return sprite;
+      },
+      setVisible(value: boolean) {
+        state.visible = value;
+        return sprite;
+      },
+      setPosition(x: number, y: number) {
+        Object.assign(state, { x, y });
+        return sprite;
+      },
+    });
+    return sprite;
+  };
   /** Each control key's `pointerdown` handler, in creation order: pause, then swap. */
   const keyTaps: Array<(pointer: unknown) => void> = [];
   /** Tweens still running: the swap-hint pulse is the only one. */
@@ -36,7 +56,7 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
   };
   const scene = Object.assign(new Phaser.Scene(), {
     textures: { exists: () => true },
-    add: { graphics: () => chainable(), image: () => chainable(), zone, circle: () => chainable() },
+    add: { graphics: () => chainable(), image, zone, circle: () => chainable() },
     input: {
       manager: { pointersTotal: 3 },
       addPointer: () => {},
@@ -66,7 +86,7 @@ function createScene(viewport = { x: 0, y: 0, width: 390, height: 844 }) {
     emit('pointerdown', pointer);
     keyTaps[index]({ wasTouch: true, ...pointer });
   };
-  return { scene, emit, tapKey, viewport, tweens };
+  return { scene, emit, tapKey, viewport, tweens, keys };
 }
 
 function createControls(viewport?: { x: number; y: number; width: number; height: number }) {
@@ -171,6 +191,39 @@ describe('MobileControls relative drag', () => {
 });
 
 describe('MobileControls gun-swap key', () => {
+  test('keyboard legends stay at the same anchors after touch takeover, including alternate home guns', () => {
+    const { controls, keys, tapKey, emit } = createControls();
+    const [pause, swap] = keys;
+    expect(pause).toMatchObject({ ...PAUSE, frame: 'pause' });
+    expect(swap.visible).toBe(false);
+    controls.setGunChargeState('scatter', 1, true, 'scatter');
+    expect(swap).toMatchObject({ ...SWAP, frame: 'swap', visible: true });
+    controls.setTouchSteeringSuppressed(true);
+    expect(pause).toMatchObject({ ...PAUSE, frame: 'pauseEsc' });
+    expect(swap).toMatchObject({ ...SWAP, frame: 'swapQ' });
+    tapKey(SWAP_KEY, { id: 2, ...SWAP });
+    controls.setTouchSteeringSuppressed(false);
+    expect(controls.isTouchSteeringActive()).toBe(true);
+    expect(controls.showsTouchHints()).toBe(false);
+    expect(swap.frame).toBe('swapActiveQ');
+    expect(controls.isSteeringFingerDown()).toBe(false);
+    expect(controls.consumeGunSwapPress()).toBe(true);
+    expect(controls.consumeGunSwapPress()).toBe(false);
+    controls.setGunChargeState('lance', 0.1, false, 'scatter');
+    expect(swap.frame).toBe('swapDrainActiveQ');
+    emit('pointerup', { id: 2, ...SWAP });
+    expect(swap.frame).toBe('swapDrainQ');
+    controls.setGunChargeState('scatter', 0.01, false, 'scatter');
+    expect(swap.frame).toBe('swapDimQ');
+    controls.setBlocked(true);
+    expect(swap.visible).toBe(false);
+    controls.setBlocked(false);
+    expect(swap).toMatchObject({ ...SWAP, frame: 'swapDimQ', visible: true });
+    controls.setGunChargeState('scatter', 1, false, 'scatter');
+    expect(swap.frame).toBe('swapQ');
+    controls.destroy();
+  });
+
   test('a tap requests one swap, only from sector 3 where there is a gun to swap', () => {
     const { controls, tapKey } = createControls();
     tapKey(SWAP_KEY, { id: 4, ...SWAP });
@@ -222,13 +275,15 @@ describe('MobileControls gun-swap key', () => {
 test('desktop and hybrid pointer keys work without enabling touch steering or autofire', () => {
   touchDevice = false;
   try {
-    const { controls, tapKey, emit } = createControls();
+    const { controls, tapKey, emit, keys } = createControls();
+    expect(keys[0].frame).toBe('pauseEsc');
     expect(controls.isEnabled()).toBe(true);
     expect(controls.isTouchSteeringActive()).toBe(false);
     expect(controls.showsTouchHints()).toBe(false);
     tapKey(SWAP_KEY, { id: 0, ...SWAP });
     expect(controls.consumeGunSwapPress()).toBe(false);
     controls.setGunChargeState('lance', 1, false);
+    expect(keys[1].frame).toBe('swapQ');
     tapKey(SWAP_KEY, { id: 0, ...SWAP });
     expect(controls.consumeGunSwapPress()).toBe(true);
     expect(controls.consumeGunSwapPress()).toBe(false);

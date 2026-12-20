@@ -25,6 +25,12 @@ The profiler starts its own dev server and plays the sector with autofire on. Pe
 
 The dev server compiles modules on first use, so the first 5 seconds of a profile include hitches that a production build does not have.
 
+### Interplanetary transfers
+
+`bun run perf:transfer --level 3 --repeat 3` measures Continue through the next active combat session, including loading and the first rendered frames. The first run starts from sector clear. Repeats re-enter the same bay with warm assets. Use `--skip` to measure an early exit or `--mobile` for a 390 × 844 touch viewport. `--webkit` selects WebKit. Resource bytes include development requests, not just art.
+
+`bun run perf:transfer --all --mobile --capture` saves five frames per route and checks which planets are visible. The screenshots perturb timing, so measure without `--capture` in a separate run. Use `--out` to keep reports separate. These checks cover launch, not the visual audit’s rover travel route.
+
 ## Aurora verification (v42.2.0, 20 December 2026)
 
 Production build, Apple M4, Chromium 160 ANGLE Metal, 60 Hz. In a fresh profile with the first wonder recorded, skip the Atlas landing on the first coast, allow 60 frames to settle, then hold D and Space for 1,500 browser frame intervals. The viewport was 1920 × 1080 at DPR 2. Ultra stayed at 3840 × 2160. Auto started at 2880 × 1620 and stepped up twice to native 4K. Count the resizes in the measurement.

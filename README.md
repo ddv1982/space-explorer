@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v42.2.0](https://img.shields.io/badge/game-v42.2.0-38bdb7)](package.json)
+[![Space Explorer v42.3.0](https://img.shields.io/badge/game-v42.3.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -48,7 +48,7 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 
 - **In combat**, skim past enemy shots to charge your signature. An amber warning marks where a crossfire will land. Once the marker stops, move clear.
 - **Pickups** drift straight down until drawn toward your ship. Look for an emerald cross to repair the hull, a blue shield for protection and an amber bolt for eight seconds of rapid fire.
-- **Between sectors**, follow the music to a signal, land on the planet or choose **Dock now**. Spend credits in the [refit bay](docs/screenshots/refit-bay.webp) and prepare your ship for the next sector.
+- **Between sectors**, fly close to the amber signals to scan them. Choose **Landing sites** to inspect a numbered cyan site before descending, or **Dock & refit** to spend credits in the [refit bay](docs/screenshots/refit-bay.webp). **Continue** launches your ship toward the next planet.
 - **On the way home**, look for the crews you helped. Rescues, alliances and discoveries shape four possible endings. The [story guide](docs/story.md) contains spoilers.
 
 ## Flight visibility
@@ -70,7 +70,7 @@ Explosions break into short bursts of sparks behind enemy shots and beam marking
 | Combat | WASD or arrows to fly, Space or click to fire | Drag to fly. Autofire starts enabled. |
 | Ship systems | E for your signature, Q to cycle guns from sector 3 | Tap the signature or swap control |
 | Cinematics | Enter to advance or skip, even while paused. Esc to pause or resume where available. | Tap the action shown or Pause |
-| Crossing | E to explore, R for another pass, Enter to dock | Tap the planet, **Keep flying** or **Dock now** |
+| Crossing | E for landing sites, R for another pass, Enter to dock | Tap a numbered site, the planet, **Landing sites**, **Keep flying** or **Dock & refit** |
 | Approach, landing and departure | Esc or P to pause, Enter to skip the current sequence | Tap Pause or Skip |
 | Surface movement | A/D or arrows to move, S to brake, Space to boost, W/S to climb or descend in flight | Hold the matching movement controls |
 | Surface actions | Tap E or F for the displayed action. Hold for a survey sweep. | Tap or hold the action button |
