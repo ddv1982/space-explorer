@@ -2,7 +2,8 @@ import { bearing } from '@/systems/exploration/guidance';
 import { hints } from '@/config/fieldGuide';
 import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { capturePhoto } from '@/systems/photo';
 import { h } from '@/ui/dom';
 import type { controls } from './controls';
 import { fieldPanel, key } from './key';
@@ -100,19 +101,27 @@ export function pauseOptions(
 }
 
 export function capture(scene: Phaser.Scene, planet: string, style = 'ui-btn--primary', saved?: () => void) {
-  return key(
+  const button = key(
     'Save PNG',
     () => {
-      scene.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
-        scene.game.canvas.toBlob((blob) => {
+      if (button.hasAttribute('aria-busy')) return;
+      button.setAttribute('aria-busy', 'true');
+      button.textContent = 'Saving…';
+      capturePhoto(
+        scene.game,
+        () => button.isConnected && !button.hidden,
+        (blob) => {
+          button.removeAttribute('aria-busy');
+          button.textContent = blob ? 'Save PNG' : 'Retry PNG';
           if (!blob) return;
           const url = URL.createObjectURL(blob);
+          window.setTimeout(() => URL.revokeObjectURL(url), 10000);
           h('a', { href: url, download: planet + '.png' }).click();
           saved?.();
-          window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-        });
-      });
+        }
+      );
     },
     style
   );
+  return button;
 }

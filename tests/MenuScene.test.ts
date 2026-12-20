@@ -51,17 +51,19 @@ describe('Command deck', () => {
     ]);
     expect(io.reload).not.toHaveBeenCalled();
   });
-  test('persists changed quality before reload', () => {
-    const { handlers, io } = deck();
-    const order: string[] = [];
-    io.saveQuality.mockImplementation(() => {
-      order.push('save');
-      return true;
-    });
-    io.reload.mockImplementation(() => order.push('reload'));
-    expect(handlers.settings.onSelectQuality('low')).toBe(true);
-    expect(io.saveQuality).toHaveBeenCalledWith('low');
-    expect(order).toEqual(['save', 'reload']);
+  test('persists changed quality (Low and Ultra) before reload', () => {
+    for (const tier of ['low', 'ultra'] as const) {
+      const { handlers, io } = deck();
+      const order: string[] = [];
+      io.saveQuality.mockImplementation(() => {
+        order.push('save');
+        return true;
+      });
+      io.reload.mockImplementation(() => order.push('reload'));
+      expect(handlers.settings.onSelectQuality(tier)).toBe(true);
+      expect(io.saveQuality).toHaveBeenCalledWith(tier);
+      expect(order).toEqual(['save', 'reload']);
+    }
   });
   test('a checkpoint, a new run and an expedition cannot launch over one another', () => {
     const { actions, handlers, record, canRestart } = deck();

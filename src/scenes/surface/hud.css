@@ -1,13 +1,12 @@
 .field .radio {
-  top: 14%;
-  font-size: clamp(16px, 1.8cqw, 22px);
-  width: min(90%, 620px);
+  top: max(86px, 14%);
+  font-size: clamp(16px, 1.65cqw, 21px);
+  max-width: min(92%, 590px);
   pointer-events: none;
 }
 .field__hud {
   position: absolute;
   inset: 0;
-  background: linear-gradient(#010817ed, #01081799 10%, transparent 26%, transparent 71%, #02091cb8);
 }
 .field__hud[data-idle] {
   opacity: 0;
@@ -38,9 +37,25 @@
   gap: var(--stack-gap);
 }
 .field__telemetry {
+  position: relative;
+  isolation: isolate;
   min-width: 0;
   gap: clamp(16px, 3cqw, 42px);
-  text-shadow: 0 2px 6px #000;
+  text-shadow:
+    0 1px 3px #010613,
+    0 2px 7px #010613;
+}
+/* Keep the sky clear between the instruments. The plate sits outside the
+   layout so narrow controls and the keyboard focus ring keep their room. */
+.field__telemetry::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -6px -10px;
+  background: linear-gradient(116deg, #041426dc, #051327b8);
+  box-shadow: inset 0 1px #b6eaff4d;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  pointer-events: none;
 }
 .field__identity,
 .field__score {
@@ -135,16 +150,23 @@
   }
 }
 .field__note {
-  top: 17%;
-  width: min(90%, 480px);
+  top: max(86px, 14%);
+  width: fit-content;
+  max-width: min(90%, 460px);
   font: 600 17px/1.35 var(--f-label);
+  text-wrap: pretty;
+  background: linear-gradient(110deg, #031020e6, #041328bd);
+  border-inline-start: 2px solid var(--t-signal);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   pointer-events: none;
 }
-/* Leave the centre of wide landscapes open while reading. */
-@container layer (aspect-ratio >= 1/1) {
-  .field__note[data-letter] {
-    left: 28%;
-    width: min(46%, 480px);
+/* Keep the horizon, rover and central landmarks clear during a transmission. */
+@container layer (width > 840px) and (height >= 480px) {
+  .field__note,
+  .field:not([data-celebrating]) .radio {
+    left: var(--pad);
+    transform: none;
+    max-width: min(44%, 510px);
   }
 }
 .field__note:empty {
@@ -201,6 +223,7 @@
   .field__note,
   .field .radio {
     top: calc(var(--pad) + 122px);
+    width: 100%;
   }
   .field__identity small {
     font-size: 12px;
@@ -239,6 +262,9 @@
   .field__telemetry {
     gap: var(--stack-gap);
   }
+  .field__telemetry::before {
+    inset: -2px -5px;
+  }
   .field__top strong {
     font-size: 15px;
   }
@@ -258,6 +284,7 @@
   .field__note,
   .field .radio {
     top: 66px;
+    width: 94%;
     padding: 6px 12px;
     font-size: 14px;
   }
@@ -285,6 +312,7 @@
 }
 
 .field .radio__skip {
+  flex-shrink: 0;
   align-self: stretch;
   min-width: 44px;
   min-height: 44px;

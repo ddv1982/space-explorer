@@ -12,11 +12,17 @@ import type { Light } from './light';
 
 export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const surface = rover.world;
+  // Low bypasses World3D entirely in ground(). Keep Auto light on tablets.
+  const fine =
+    scene.game.canvas.width >= 2560 &&
+    !window.matchMedia('(pointer: coarse)').matches &&
+    runtimePerformanceBudget.pressure === 0;
+  const pixelLimit = fine ? 3840 * 2160 : 5000000;
 
   function renderRatio(w: number, h: number) {
     return Math.min(
       scene.game.canvas.width / w,
-      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : 5000000) / (w * h))
+      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : pixelLimit) / (w * h))
     );
   }
   const { width, height: viewHeight } = scene.scale;
@@ -45,7 +51,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     gravityY: ash ? 0.43 : -0.6,
     size: { start: ash ? 0.06 : 0.12, end: ash ? 0.015 : 0.32 },
     alpha: { start: ash ? 0.93 : 0.37, end: 0 },
-    tint: ash ? 0xff9637 : wet ? 0xb7eaff : 0xe6ba97,
+    tint: ash ? 0xff9637 : mixColor(surface.strata.palette[0], wet ? 0xb7eaff : 0xe6ba97, 0.48),
     zone: { x: 0.23, y: 0.04, z: 0.13 },
   });
   // Compile the particle program during descent, before the first thrust.
@@ -57,7 +63,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const chunks = buildTerrain(world, surface, protectedSites);
+  const chunks = buildTerrain(world, surface, protectedSites, fine);
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
   let film = -1;
@@ -162,18 +168,22 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
         world.setEnvironment(lighting.reflection);
       if (shine !== film) {
         film = shine;
-        for (const road of roads) road.setReflection((wet ? 0.085 : 0) + 0.005 * film);
+        // Reflection also covers the cliff faces. Keep the sky from
+        // overpowering the bedrock when the forecast peaks.
+        for (const road of roads) road.setReflection((wet ? 0.085 : 0) + 0.0025 * film);
       }
     }
-    world.normalStrength = lighting.detail ? surface.strata.normal : 0;
+    // Reduce relief on subpixel strata as the camera pulls back. The
+    // terrain remains lit while the tyre contact and ship sill stay clear.
+    const pixelsPerUnit = (z * tw) / w;
+    world.normalStrength = lighting.detail ? surface.strata.normal * Math.min(1, pixelsPerUnit * 0.72) : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;
     spray.visible = !rover.inverted && !rover.spec.lift && lighting.detail && then > 0;
     if (spray.visible && dt > 0) {
-      const bank = rover.bridge ? y : rover.wheels[1 - rover.direction] * 0.01;
+      const bank = rover.wheels[1 - rover.direction] * 0.01;
       spray.setPosition(x - rover.direction * 0.34, bank + 0.04, 0.07);
-      spray.emitting =
-        deploy === 1 && Math.abs(rover.speed) > 40 && rover.y < (rover.wonder.wave[1] ? rover.wheels[1] : y * 100) + 10;
+      spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && !rover.bridge && rover.y < rover.wheels[1] + 10;
       spray.active = true;
       spray.update(dt);
       spray.active = false;
@@ -182,9 +192,12 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     // Radial fog should begin beyond the road, including its widescreen edges.
     const fog = Math.max(distance + 1.6, Math.hypot(distance, w / (200 * z)) + 0.18);
     world.setFog(mixColor(0x233555, surface.colour, day), fog, fog + 6.1);
-    world.setAmbientColor(
-      rgb(40 + day * 86 + lighting.heat * 84, 54 + day * 111 + lighting.heat * 17, 93 + day * 97 + lighting.flash * 48)
+    const ambient = rgb(
+      40 + day * 86 + lighting.heat * 84,
+      54 + day * 111 + lighting.heat * 17,
+      93 + day * 97 + lighting.flash * 48
     );
+    world.setAmbientColor(mixColor(ambient, surface.strata.palette[0], 0.06 + 0.09 * day));
     world.setDirectionalLight(
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,

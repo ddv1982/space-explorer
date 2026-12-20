@@ -17,7 +17,7 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Pose changes.** Fighter and dodger sheets have five bank frames. Scouts and swarms have three. The diver, bomber and lancer each have three action poses. Use string frame names for indexed cuts because Phaser treats numeric zero as the default frame, which is the centre of a bank sheet.
 - **Mechanisms.** Six moving fittings and a burnt socket share a sheet. The flight clock drives the turret, armour, shutter, fin, turbine and reactor motions. Only the hull has an Arcade body. The breakup pool reuses these pieces, with at most 18 active across the scene.
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); the contact sheet is generated locally. Run `bun run art:shipyard --passage` for the rear views, docking ring and deck.
-- Run `bun run art:shipyard --hangar` for the Fleet Hangar’s 432 × 528 level poses. Only the inspected ship loads its portrait. The small roster icons still use combat sheets.
+- Run `bun run art:shipyard --hangar` for the Fleet Hangar’s 648 × 792 level poses. Only the inspected ship loads its portrait. The small roster icons still use combat sheets.
 
 ### The Valley Behind the Falls · 19 December 2026
 
@@ -31,6 +31,16 @@ The two revised paintings use OpenAI image generation with the existing game art
 | --- | --- | --- |
 | `surfaces/3.webp` | 1774 × 887 | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
 | `assets/source/surfaces/wreck.webp` (archived) | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
+
+### Spectra · 20 December 2026
+
+[Veil of Glass](screenshots/veil-of-glass.webp) uses the cave painting behind a moving curtain of spray. The water uncovers blue mineral veins. Keep the amber crystal and the ferry light as the warm focal points.
+
+The 42 regional backgrounds and the grotto use the original OpenAI-generated PNGs. The [source inventory](../assets/source/surfaces/coasts.json) records SHA-256 for each original, standard export and HD export. The original PNGs are external to this repository. To regenerate them, give `bun run art:coasts paths.json` a JSON object mapping keys such as `1-0`, `2-1` and `grotto` to the corresponding original files. Pass individual keys after the filename for partial builds. FFmpeg and cwebp are offline tools only.
+
+The HD bake resamples each complete painting to the same normalized frame as its standard export, including the two 1773-pixel-wide sources. It adds material-specific strokes, glints and facets using the existing flow masks. The 4096 × 2048 textures retain the original landmark positions. They cannot recover distant subjects absent from the source.
+
+Run `bun scripts/renderWorlds.ts --portraits-hd` for the optional 2048-pixel planets. The shipyard's `--profiles` output goes to `public/assets/hd`. The 1536 × 960 hull views and 1536-square gear sheet share the original pivots. The two 800-pixel vehicle cells come from the top left and bottom right quadrants of the original 1254-square transparent rover sheet. Keep the standard vehicles for small displays and fallback.
 
 ## Wildlife and shadows
 
@@ -189,7 +199,7 @@ Tune swell per landing and stream speed per world in `src/config/water.ts`. Skim
 
 Run `bun scripts/renderSurfaceMotion.ts` with `dwebp` and `cwebp` to bake the motion maps, shared atmosphere and Mira Shoal’s cloud discs. Trace the solid edges of both storm paintings in `scripts/surfaceMotion/cyclones.ts` at 1000 × 500. The same trace excludes ice from the cloud texture and protects the skyline in the shader. Check the observatory dish, arch and distant cliffs through a full turn and the regional dissolve. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
 
-Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` using the WebP tools `dwebp` and `cwebp`. It uses centred differences across the repeating basalt tile. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Low quality keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
+Run `bun scripts/renderMaterials.ts` and repeat with `--hd` to build the 1024 × 512 and 2048 × 1024 periodic materials. Each event seeds its own beds and fractures. Derive the normal map from the wrapped height samples. The shader relies on power-of-two hardware repeat to keep texture derivatives continuous at tile edges. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Low quality keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
 
 ### Arrivals and aquatic life
 

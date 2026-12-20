@@ -49,7 +49,7 @@ export class WonderMotion {
     this.chime = Math.max(0, this.chime - h);
     switch (event) {
       case 'shoal':
-        // Two low waters per day expose the old arcade below the ford.
+        // Two low waters per day expose mineral seams below the ford.
         this.tide += (0.5 - 0.5 * Math.cos((hour * Math.PI) / 6) - this.tide) * h * 1.5;
         break;
       case 'leviathan':

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Light } from './light';
 import { surfaceShaders } from '@/config/surfaceShaders';
+import { mixColor } from '@/utils/colorUtils';
 
 // Project the current atlas cell onto a short strip of the same road the
 // wheels run on. No new texture, canvas readback or full-screen filter.
@@ -28,6 +29,8 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     east = [0, 0, 0, 0];
   const wheels = !rover.spec.lift;
   const water = rover.world.vehicle === 'Skimming';
+  const tint = mixColor(0x020515, rover.world.rock, water ? 0.38 : 0.21);
+  cast.setUniform('uInk', [(tint >> 16) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255]);
   let previous = NaN,
     bridge = false;
   return (base: number, z: number, light: Light, at: number, rise: number, altitude: number, ceiling = 0) => {

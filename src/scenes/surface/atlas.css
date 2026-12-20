@@ -30,6 +30,10 @@
     inset 0 0 0 var(--orb) #030b188c,
     0 0 0 1px #8aaec8;
 }
+.atlas__world[aria-pressed='true'] .chart-planet {
+  outline: 2px solid var(--selected-edge);
+  outline-offset: 2px;
+}
 .atlas__world[data-visited]::before {
   content: '';
   width: 5px;
@@ -59,10 +63,10 @@
 }
 .atlas__intro {
   position: relative;
-  width: 100%;
+  width: min(100%, 52ch + 12cqw);
   align-content: end;
-  padding: clamp(20px, 3cqw, 50px);
-  background: linear-gradient(0deg, #020a16f5, transparent 75%), linear-gradient(30deg, #021124ef, transparent 54%);
+  padding: clamp(20px, 3cqw, 50px) 9cqw clamp(20px, 3cqw, 50px) clamp(20px, 3cqw, 50px);
+  background: radial-gradient(ellipse 101% 105% at left bottom, #020a16f5, #021124c4 59%, transparent);
   text-shadow: 0 2px 6px #000;
   color: var(--t-primary);
 }

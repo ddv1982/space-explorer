@@ -1,4 +1,5 @@
 import { expeditionFrame } from './expeditionFrame';
+import { plates } from './plates';
 import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
 import { surfaceFlight } from './flight';
@@ -34,6 +35,19 @@ import { Visit, type SurfaceContext } from './visit';
 import { syncHud, pauseOptions } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
+
+declare global {
+  interface Window {
+    spectraSurface?: {
+      level: number;
+      region: Region;
+      widths(): number[];
+      descent(progress: number): void;
+      place(hour: number, x?: number, tide?: number, storm?: boolean): void;
+      advance(frames: number): { x: number; speed: number; hour: number };
+    };
+  }
+}
 
 export function expedition({
   scene,
@@ -289,9 +303,47 @@ export function expedition({
     },
     { dashboard, land, finish, endShow, celebrate: () => startShow('discovery') }
   );
+  let update = frame.update;
+  if (
+    import.meta.env.DEV &&
+    window.__SPACE_EXPLORER_BROWSER_HARNESS__ &&
+    new URLSearchParams(location.search).has('spectra')
+  ) {
+    // Keep Phaser presenting while the disposable audit page owns simulation time.
+    update = () => {};
+    window.spectraSurface = {
+      level,
+      region,
+      widths: () => plates.map((key) => (scene.textures.exists(key) ? scene.textures.get(key).source[0].width : 0)),
+      descent(progress) {
+        pose.sample(progress);
+        title.hidden = progress > 0.25;
+        frame.render();
+      },
+      place(hour, x = landings[region], tide, storm) {
+        if (visit.mode === 'landing') land();
+        rover.relocate(x);
+        visit.hour = hour;
+        messages.clear();
+        kit.update(0, hour);
+        sampleWeather(0);
+        if (tide !== undefined) rover.wonder.tide = tide;
+        // A storm checkpoint must not leave the next clear shot wet.
+        front.wetness = storm ? 0.85 : 0;
+        if (storm) front.storm = 0.85;
+        redraw();
+      },
+      advance(frames) {
+        for (let i = 0; i < frames; i++) frame.update(1 / 60);
+        if (!frames) frame.render();
+        return { x: rover.x, speed: rover.speed, hour: visit.hour };
+      },
+    };
+  }
   return {
-    update: frame.update,
+    update,
     destroy: () => {
+      if (import.meta.env.DEV && update !== frame.update) delete window.spectraSurface;
       window.removeEventListener('pagehide', saveMap);
       kit.save();
       closeJournal?.();

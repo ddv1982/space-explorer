@@ -1,4 +1,5 @@
 import { simulateOpening } from './browserHarness/openingProbe';
+import { gameSession } from './browserHarness/gameSession';
 import Phaser from 'phaser';
 import { createGameFeelProbes } from './browserHarness/gameFeelProbes';
 import { createShipyardProbes } from './browserHarness/shipyardProbes';
@@ -22,6 +23,12 @@ const HARNESS_GLOBAL = '__SPACE_EXPLORER_BROWSER_HARNESS__';
 
 declare global {
   interface Window {
+    spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final') => {
+      level: number;
+      seconds: number;
+      enemies: number;
+      progress: number;
+    };
     __SPACE_EXPLORER_BROWSER_HARNESS__?: BrowserHarnessApi;
   }
 }
@@ -58,4 +65,36 @@ function createBrowserHarnessApi(game: Phaser.Game): BrowserHarnessApi {
 
 export function installBrowserHarness(game: Phaser.Game): void {
   if (!window[HARNESS_GLOBAL]) window[HARNESS_GLOBAL] = createBrowserHarnessApi(game);
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('spectra')) {
+    window.spectraFlight = (stage) => {
+      const session = gameSession(game.scene.getScene('Game'));
+      if (!session) throw new Error('Expected an active sector');
+      game.loop.sleep();
+      const { player, levelManager, inputManager, enemyPool } = session;
+      inputManager.isFiring = () => true;
+      const config = levelManager.getLevelConfig();
+      const limit = config.boss ? config.bossTriggerProgress : 1;
+      const count = () =>
+        enemyPool.getEnemyGroupRegistry().reduce((sum, entry) => sum + entry.group.countActive(true), 0);
+      const dt = 1000 / 60;
+      const reached = () => {
+        if (stage === 'play') return levelManager.travelSeconds >= 2;
+        if (stage === 'combat') return levelManager.travelSeconds >= 7.35 && count() > 0;
+        return levelManager.progress / limit >= (stage === 'mid' ? 0.5 : 0.99);
+      };
+      for (let i = 0; !reached(); i++) {
+        if (i >= 14400 || levelManager.isComplete()) throw new Error('Flight checkpoint not reached');
+        player.hp = player.maxHp;
+        game.loop.rawDelta = dt;
+        game.headlessStep((game.loop.now += dt), dt);
+      }
+      game.step((game.loop.now += dt), dt);
+      return {
+        level: levelManager.currentLevel,
+        seconds: levelManager.travelSeconds,
+        enemies: count(),
+        progress: levelManager.progress,
+      };
+    };
+  }
 }

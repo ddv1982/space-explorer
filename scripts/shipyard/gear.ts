@@ -3,12 +3,12 @@ import type { gearFrames } from '../../src/config/undercarriage';
 // Paint once at export. Each telescoping piece has a separate pivot in Phaser.
 export function paintGear(layout: typeof gearFrames) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 768;
+  canvas.width = canvas.height = 1536;
   const c = canvas.getContext('2d')!;
-  c.scale(3, 3);
+  c.scale(6, 6);
   function cell(key: keyof typeof layout) {
     const [x, y] = layout[key];
-    c.setTransform(3, 0, 0, 3, x * 3, y * 3);
+    c.setTransform(6, 0, 0, 6, x * 6, y * 6);
   }
   type Finish = string | CanvasGradient;
   function path(d: string, fill: Finish, edge?: string) {

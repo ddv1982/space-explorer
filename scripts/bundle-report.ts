@@ -6,23 +6,25 @@ import path from 'node:path';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
-// Travel includes the regional WebPs and motion maps, flight audio and optional Journal rewards.
-// Move 100 KiB from base to on-demand travel for Mira's two cloud discs.
-const BASE_KB = 29924;
-// One additional 227 KiB painting loads only on Lumen Gate or its Journal.
-const TRAVEL_KB = 6600;
+// Account for destination-only assets separately from the base installation.
+const BASE_KB = 29600;
+const TRAVEL_KB = 9550;
+const HD_KB = 50 * 1024;
 const LANDSCAPE_KB = 1280;
 const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
-const DEFAULT_MAX_TOTAL_KB = BASE_KB + TRAVEL_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB;
+const DEFAULT_MAX_TOTAL_KB = Math.min(
+  100 * 1024,
+  BASE_KB + TRAVEL_KB + HD_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB
+);
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2086;
+const DEFAULT_MAX_TOTAL_JS_KB = 2108;
 // Boss arenas and the score ship with combat. Wildlife and road systems load on landing.
-const DEFAULT_MAX_APP_JS_KB = 525;
-const DEFAULT_MAX_APP_JS_GZIP_KB = 193;
-const SURFACE_GZIP_KB = 72;
-const SURFACE_RAW_KB = 163;
+const DEFAULT_MAX_APP_JS_KB = 534;
+const DEFAULT_MAX_APP_JS_GZIP_KB = 197;
+const SURFACE_GZIP_KB = 75;
+const SURFACE_RAW_KB = 170;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 
@@ -232,8 +234,11 @@ async function main() {
   report.sort((a, b) => b.rawBytes - a.rawBytes);
 
   const totalRawBytes = report.reduce((sum, item) => sum + item.rawBytes, 0);
+  const hd = report.filter((item) => /assets\/(hd\/|planets\/portrait-hd-)/.test(item.file));
+  const hdBytes = hd.reduce((sum, item) => sum + item.rawBytes, 0);
+  console.log('Optional HD art', formatKb(hdBytes), hd.length, 'textures');
   const travel = report.filter((item) =>
-    /assets\/(?:(regions|flight)\/|surfaces\/gear\.webp|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(
+    /assets\/(?:(regions|flight|materials)\/|surfaces\/gear\.webp|voice\/trail|shipyard\/(hangar-)?oriole|planets\/passage-oriole)/.test(
       item.file
     )
   );
@@ -301,14 +306,20 @@ async function main() {
   console.log('Frontier dialogue', formatKb(frontierBytes), frontier.length, 'voices');
   if (landscapeBytes > LANDSCAPE_KB * 1024 || landscape.some((item) => item.rawBytes > 80 * 1024))
     violations.push('Landscape audio exceeds its download budget');
-  if (totalRawBytes - travelBytes - landscapeBytes - wildlifeBytes - replyBytes - frontierBytes > BASE_KB * 1024)
+  if (
+    totalRawBytes - hdBytes - travelBytes - landscapeBytes - wildlifeBytes - replyBytes - frontierBytes >
+    BASE_KB * 1024
+  )
     violations.push('Base game exceeds its distribution limit');
   if (travelBytes > TRAVEL_KB * 1024) violations.push('Travel assets exceed their download budget');
+  if (hdBytes > HD_KB * 1024) violations.push('HD assets exceed their download budget');
   for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');
+  for (const item of hd) if (item.rawBytes > 1536 * 1024) violations.push(item.file + ' exceeds 1.5 MiB');
   for (const item of appJsReport) {
     const source = await fs.readFile(path.resolve(item.file), 'utf8');
     const marker = '__SPACE_EXPLORER_BROWSER_HARNESS__';
-    if (source.includes(marker)) violations.push(`Development-only code ${marker} found in ${item.file}`);
+    for (const name of [marker, 'spectraSurface', 'spectraFlight'])
+      if (source.includes(name)) violations.push(`Development-only code ${name} found in ${item.file}`);
   }
   const largest = report[0];
 

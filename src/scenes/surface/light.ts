@@ -1,18 +1,17 @@
 import { cyclones } from '@/config/cyclones';
 import { canyon } from '@/systems/exploration/geography/embers';
 import { Clamp, Linear, SmoothStep } from './math';
-import { getVisualQualityProfile } from '@/config/visualQuality';
 import { valleyPosition } from '@/systems/exploration/forces';
 import { sights } from '@/config/sights';
 import { trails } from '@/config/trails';
 import { circumference, landings, offsetTo, nearestLanding } from '@/systems/exploration/survey';
-import { backdrop, coastline, plates } from './plates';
+import { backdrop, coastline, plates, skyWidth } from './plates';
 import Phaser from 'phaser';
 import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
 import type { WeatherFront } from '@/systems/exploration/weatherFront';
-import { hasRain, surfaceDetail } from './climate';
+import { hasRain, rgb, spectra, surfaceDetail } from './climate';
 
 export interface LandscapeState {
   returning?: boolean;
@@ -29,6 +28,28 @@ export interface LandscapeState {
 }
 const calmSky: LandscapeState = {};
 
+// Highest important feature in top-origin painting coordinates. Leave
+// centred compositions alone. Ease the framing across each regional seam.
+const headroom: Partial<Record<Surface['event'], number[]>> = {
+  shoal: [1, 1, 0.022],
+  clock: [0.012, 1, 1],
+  choir: [1, 0.016, 1],
+  windows: [1, 1, 0.08],
+  sails: [0.018, 0.075, 0.08],
+  garden: [1, 1, 0.075],
+  suns: [0.02, 1, 0.08],
+  migration: [0.015, 1, 1],
+  dawn: [1, 0.012, 1],
+};
+
+export function topInset(event: Surface['event'], region: number, blend: number, height: number) {
+  const centre = (1 - height) / 2;
+  const limits = headroom[event];
+  if (!limits) return centre;
+  const t = SmoothStep(blend, -0.26, 0.64);
+  return Linear(Math.min(centre, limits[region]), Math.min(centre, limits[(region + 1) % 3]), t);
+}
+
 export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const { event } = world;
   const level = surfaces.indexOf(world) + 1;
@@ -40,7 +61,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   // render texture and destroys it with its shader on scene shutdown.
   // The target survives the entire visit. Transient load only changes the
   // weather detail, so a busy arrival cannot leave a permanently soft sky.
-  const width = getVisualQualityProfile().tier === 'low' ? 1024 : 1776;
+  const width = skyWidth(scene);
   const landing = plates.findIndex((key) => scene.textures.exists(key));
   const initial = plates[landing];
   const dome = scene.add
@@ -58,6 +79,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     )
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
+  const [fill, rim, sunset] = spectra[event];
+  dome.setUniform('uFill', rgb(fill)).setUniform('uRim', rgb(rim)).setUniform('uSunset', rgb(sunset));
   const stream = coastline(scene, level, dome, landing);
   window.addEventListener('online', stream.reconnect);
   dome.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -94,7 +117,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       1,
       interior ? ['surface-air', 'surface-sky-light', interior] : ['surface-air', 'surface-sky-light']
     )
-    .setDepth(-5);
+    .setDepth(-5)
+    .setUniform('uSunset', rgb(sunset));
 
   const trail = [0, level, 0, 0];
   const { path } = trails[event];
@@ -212,7 +236,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       lava && time > 0
         ? Math.max(peak, (0.5 - 0.5 * Math.cos(time * 0.51)) ** 8, branch * 4 * progress * (1 - progress))
         : 0;
-    view[3] = (1 - view[1]) * 0.5;
+    const top = topInset(event, pair, blend, view[1]);
+    // The shader samples upwards from the bottom. Wildlife uses screen Y.
+    view[3] = 1 - view[1] - top;
     light[0] = day;
     light[1] = dusk;
     light[2] = sun;
@@ -226,7 +252,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     solar[0] = day;
     solar[1] = dusk;
     solar[2] = sun;
-    solar[3] = Math.sin(angle);
     climate[0] = time;
     climate[1] = orbit;
     climate[2] = conditions?.storm ?? 0;
@@ -264,10 +289,13 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       eye[1] = Linear(west.y, east.y, mix);
       frame.cyclone = 1 - weight(2, eye[0]);
       frame.eyeX = (eye[0] - view[2]) / view[0];
-      frame.eyeY = (eye[1] - view[3]) / view[1];
+      frame.eyeY = (eye[1] - top) / view[1];
       frame.turn = circulation;
       dome.setUniform('uEye', eye).setUniform('uTurn', turn);
     }
+    const fork = conditions?.model.fork ?? 0.5;
+    frame.strikeX = Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
+    solar[3] = view[2] + frame.strikeX * view[0];
     air[0] = frame.wind;
     air[1] = frame.wetness;
     air[2] = Number(returning);
@@ -304,8 +332,6 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     frame.storm = climate[2];
     frame.surge = surge;
     frame.lightning = conditions?.lightning ?? 0;
-    const fork = conditions?.model.fork ?? 0.5;
-    frame.strikeX = Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     frame.flash = flash;
     frame.heat = lava ? (0.34 + 0.66 * surge) * (1 - day * 0.72) : 0;
 

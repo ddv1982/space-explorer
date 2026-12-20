@@ -78,14 +78,14 @@ function photosphere(u: number, v: number, z: number, basin: number, ridge: numb
   return (0.12 + 0.53 * plasma) * Math.exp(gap * 19) + sparks + 0.31 * Math.exp(-edge * 9);
 }
 
-function bakeWorld(i: number, detail: boolean, chart = false) {
+function bakeWorld(i: number, detail: boolean, chart = false, hd = false) {
   const [kind, low, high, phase] = worlds[i];
   const gas = kind === 'gas',
     ocean = kind === 'ocean',
     rock = kind === 'rock';
-  const size = detail ? HORIZON_DIAMETER : 1024;
+  const size = detail ? HORIZON_DIAMETER : hd ? 2048 : 1024;
   const scale = size / 1024;
-  const stars = detail || i >= 10 ? createSeededRandom(`settlements-${i}`) : random;
+  const stars = detail || hd || i >= 10 ? createSeededRandom(`settlements-${i}`) : random;
   const elevation = new Float32Array(size * size);
   const sunX = -Math.cos(0.62) * Math.sqrt(1 - phase * phase),
     sunY = -Math.sin(0.62) * Math.sqrt(1 - phase * phase);
@@ -93,7 +93,7 @@ function bakeWorld(i: number, detail: boolean, chart = false) {
   const transmission = ringTransmission(i + 1, sunX, sunY, phase);
   const tilt = ((i % 3) - 1) * 0.26 + 0.09;
   // A low pass exposes only the sunward half. Evaluate the original height field at 3x density.
-  const key = detail ? horizonKey(i + 1) : `planet-${String(i + 1).padStart(2, '0')}`;
+  const key = detail ? horizonKey(i + 1) : hd ? `portrait-hd-${i + 1}` : `planet-${String(i + 1).padStart(2, '0')}`;
   return bake(chart ? null : key, detail ? size / 2 : size, size, (uScreen, y) => {
     const x = detail ? (uScreen - 1) * 0.5 : uScreen;
     const r = Math.hypot(x, y);
@@ -157,7 +157,10 @@ function bakeWorld(i: number, detail: boolean, chart = false) {
       (ocean ? 0.05 : 0.35) + 0.62 * land + 0.32 * mountain ** 3 + 0.21 * drift + 0.22 * field(a * 12, b * 9)
     );
     const half = clamp((sun + z) / Math.sqrt(2 + 2 * phase));
-    const glint = sea * sunlight * (0.35 * half ** 36 + 1.45 * half ** 205);
+    // Break the specular streak into sunward wave facets. Evaluate in
+    // spherical coordinates so the glint cannot spill onto the shore.
+    const facets = hd && sea ? noise(a * 368, b * 854) : 0;
+    const glint = sea * sunlight * (0.35 * half ** 36 + 1.45 * half ** 205) * (1 + 0.73 * facets);
     const twilight = Math.exp(-Math.abs(sun) * 10) * (1 - z) ** 0.7 * (rock ? 0.04 : 0.36);
     const haze = rock ? 0.01 : ocean ? 0.16 : 0.11;
     const atmosphere =
@@ -201,8 +204,14 @@ function bakeWorld(i: number, detail: boolean, chart = false) {
                       ? 0xffb452
                       : 0xff5a12
         ) * emission;
-      const shell =
-        [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
+      let shell = [6, 9, 17][k] + albedo * 0.04 + lit + glow + channel(sky) * atmosphere + [255, 104, 40][k] * twilight;
+      if (hd) {
+        // Gearhaven's copper low decks and blue-green penumbra; cold
+        // reflected light between the amber furnaces on Hive Lathe.
+        if (i === 3) shell += day * (1 - band) * [20, -8, -21][k] + (1 - day) * band * [0, 20, 25][k];
+        if (kind === 'city') shell += (1 - day) * (1 - surface) * [1, 13, 28][k];
+        if (ocean) shell += (1 - day) * foam * [3, 20, 23][k];
+      }
       if (!garden) return shell;
       // Only a narrow daylight reflection escapes the broken roof of the tunnel.
       const reflection = mix(channel(0x377977), channel(signals.garden.hue), 0.37 * mountain);
@@ -210,6 +219,17 @@ function bakeWorld(i: number, detail: boolean, chart = false) {
     });
     return [...filmic(colour), 255 * clamp(((1 - r) * size) / 2)];
   });
+}
+// Optional full spheres have an independent seed stream. Do not disturb
+// the chart, 1K fallbacks or 3K half-spheres when building this set.
+if (process.argv.includes('--portraits-hd')) {
+  const selected = process.argv.slice(process.argv.indexOf('--portraits-hd') + 1).map(Number);
+  for (const i of worlds.keys()) {
+    if (selected.length && !selected.includes(i + 1)) continue;
+    bakeWorld(i, false, false, true);
+    console.log(`Rendered HD portrait ${i + 1}/${worlds.length}`);
+  }
+  process.exit(0);
 }
 const portraits = worlds.map((_, i) => {
   const portrait = bakeWorld(i, false);

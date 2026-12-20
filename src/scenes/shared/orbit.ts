@@ -1,4 +1,7 @@
 import { combatWidth } from '@/utils/flightFrame';
+import { getVisualQualityProfile } from '@/config/visualQuality';
+import { fleetCatalog } from '@/config/fleetCatalog';
+import { streamDestination } from '@/systems/flight/destinationPortrait';
 import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
@@ -59,6 +62,18 @@ export function createPlanet(
   const key = close ? horizonKey(level) : getPlanetPortraitKey(level);
   if (!scene.textures.exists(key)) return;
   const body = scene.add.image(0, 0, key).setDepth(depth).setFlipX(flip);
+  if (track && !close && getVisualQualityProfile().tier !== 'low') {
+    const { width, height } = scene.game.canvas;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (
+      !connection?.saveData &&
+      (getVisualQualityProfile().tier === 'ultra' || !window.matchMedia('(pointer: coarse)').matches) &&
+      Math.min(width, height) * fleetCatalog.orbit.tracks[track].sizes[1] > 1024 &&
+      scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
+      scene.renderer.getMaxTextureSize() >= 2048
+    )
+      void streamDestination(scene, body, level);
+  }
   const rings = track !== 'rings' ? createIceRings(scene, getPlanetIntermissionProfile(level), depth) : [];
   if (flip) for (const ring of rings) ring.setAngle(-ring.angle);
   const weather = createWeather(scene, level, seed ?? 0, depth, flip, track === 'rings', seed !== undefined, shared);

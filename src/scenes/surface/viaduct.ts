@@ -88,16 +88,20 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
           ctx.strokeStyle = '#e3ac60';
           ctx.lineWidth = 2;
           ctx.stroke();
-          continue;
+        } else {
+          ctx.fillStyle = steel;
+          ctx.fillRect(x - 6, y, 12, foot - y + 3);
+          ctx.fillStyle = gold ? '#9e7148' : '#687795';
+          ctx.fillRect(x - 5, y, 2, foot - y);
         }
-        ctx.fillStyle = steel;
-        ctx.fillRect(x - 6, y, 12, foot - y + 3);
-        ctx.fillStyle = gold ? '#9e7148' : '#687795';
-        ctx.fillRect(x - 5, y, 2, foot - y);
-        ctx.fillStyle = '#11131e';
-        ctx.fillRect(x - 11, foot - 4, 22, 7);
         ctx.save();
-        ctx.translate(x, foot + 2);
+        ctx.translate(x, foot);
+        if (reach) ctx.rotate(Math.atan2(profile[i - 1].floor - profile[i + 1].floor, 10));
+        ctx.fillStyle = '#11131e';
+        ctx.fillRect(-11, -4, 22, 7);
+        ctx.fillStyle = gold ? '#b98a5c' : '#8599bb';
+        ctx.fillRect(-10, -4, 20, 1.5);
+        ctx.translate(0, 2);
         ctx.scale(1, 0.32);
         ctx.fillStyle = shadow;
         ctx.fillRect(-22, -22, 44, 44);

@@ -6,10 +6,10 @@
   width: fit-content;
   max-width: min(91cqw, 41em);
   padding: 0.42em 1.3em 0.42em 0.55em;
-  background: linear-gradient(98deg, #061121f2, #061426df 74%, #06142670);
+  background: linear-gradient(98deg, #061121f2, #061426df 74%, #061426ba);
   border-left: 2px solid var(--signal);
   color: var(--t-primary);
-  font: 500 clamp(17px, 2.1cqw, 27px)/1.22 var(--f-label);
+  font: 600 clamp(17px, 2.1cqw, 27px)/1.28 var(--f-label);
   text-shadow: 0 1px 3px #010613;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.55em), calc(100% - 0.55em) 100%, 0 100%);
 }
@@ -54,6 +54,7 @@
 }
 .radio__body {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .radio p {
   margin: 0.2em 0 0;
@@ -61,8 +62,9 @@
 }
 .radio__id {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.15em 0.65em;
   color: var(--signal);
   text-transform: uppercase;
 }

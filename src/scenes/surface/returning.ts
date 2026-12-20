@@ -45,7 +45,8 @@ export function returning(scene: Phaser.Scene, rover: Rover) {
   return (left: number, base: number, z: number, sky: Light, branch: number) => {
     if (ferry) {
       const { width: w, height: h } = scene.scale;
-      const [sx, sy, ox, oy] = sky.view;
+      const [sx, sy, ox, bottom] = sky.view;
+      const oy = 1 - sy - bottom;
       const p = sky.time ? (sky.time / 48) % 1 : 0.65;
       const u = 0.33 + 0.42 * p;
       const strength = sky.weight(0, u) * ease(p * 7) * ease((1 - p) * 7) * (1 - branch);

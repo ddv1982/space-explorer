@@ -89,6 +89,10 @@ dialog.folio {
   text-transform: uppercase;
   padding: 4px;
 }
+.folio__tabs .ui-tab[aria-pressed='true'],
+.folio__tabs .ui-tab[aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--selected-edge);
+}
 
 .folio__body,
 .folio__notes {
@@ -121,7 +125,9 @@ dialog.folio {
   color: var(--t-success);
 }
 .folio__detail {
-  background: radial-gradient(ellipse at 18% 50%, #28668542, transparent 58%);
+  background:
+    radial-gradient(ellipse at 18% 50%, #28668570, transparent 55%), linear-gradient(115deg, #10263b, #061325);
+  box-shadow: inset 0 1px var(--rule);
   padding: 10px;
 }
 .folio__art {
@@ -343,7 +349,8 @@ dialog.folio {
 }
 .folio__letter p {
   margin: 8px 0;
-  color: var(--t-secondary);
+  color: var(--t-primary);
+  text-wrap: pretty;
 }
 .folio__letter strong {
   color: var(--t-primary);

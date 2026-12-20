@@ -25,7 +25,10 @@ uniform float uMoment;
 uniform vec4 uLife; // gust, wetness, return visit, wonder proximity
 uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
 uniform float uEclipse;
-uniform vec4 uSun; // daylight, twilight, sun x, altitude
+uniform vec4 uSun; // daylight, twilight, sun x, lightning x in plate coordinates
+uniform vec3 uFill;
+uniform vec3 uRim;
+uniform vec3 uSunset;
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uWorld; // world, region, transition, fine detail
 uniform vec4 uView;
@@ -84,7 +87,7 @@ vec3 weatherArt(sampler2D art,vec2 q,float row,float ridge){
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
   float w=uWorld.x;
-  vec3 mist=mix(vec3(.18,.37,.71),vec3(.87,.97,1.),day);
+  vec3 mist=mix(uFill,mix(vec3(1.),uRim,.23),day);
   if(stream.r>.006){
     // Path length is premultiplied by coverage. The offline map accounts
     // for acceleration over each lip and for bends along lava channels.
@@ -94,7 +97,7 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
     float curl=.5+.5*sin(phase*96.+vein.r*4.+q.x*117.);
     float flux=.55*vein.r+.32*vein.g+.28*curl;
     if(w==WORLD_EMBERS || w==WORLD_CLOCK || w==WORLD_SAILS || w==WORLD_GRAVITY || w==WORLD_DAWN){
-      vec3 heat=w==WORLD_GRAVITY||w==WORLD_CLOCK?vec3(.57,.74,1.):vec3(1.,.51,.12);
+      vec3 heat=w==WORLD_EMBERS?mix(uRim,uSunset,smoothstep(.57,.97,flux)):uRim;
       float power=w==WORLD_EMBERS?(1.+uEffects.y)*(1.-.84*uEffects.z):.73+.37*uEffects.z;
       if(w==WORLD_EMBERS){
         // A darker crust breaks up the incandescent centre of the flow.
@@ -179,11 +182,21 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float vivid=w==WORLD_DAWN?.035:w==WORLD_LEVIATHAN||w==WORLD_SUNS?.065:.105;
   base=max(vec3(0.),base+(base-brightness)*vivid*(1.-brightness));
 
-  // Preserve daylight pigment. At night, emissive sources retain their hue
-  // while diffuse light and water shift towards silver and deep blue.
-  vec3 sunset=vec3(1.13,.77,.59);
-  vec3 lit=base*mix(vec3(1.),sunset,dusk*.69);
-  vec3 moon=vec3(.009,.021,.062)+brightness*vec3(.18,.34,.63);
+  // Split skylight from direct light. Keep the wash off white ice and
+  // pearl, and let low sun catch the bright faces before the shadows.
+  float face=smoothstep(.13,.81,brightness);
+  float pale=smoothstep(.54,.97,brightness);
+  vec3 fill=mix(vec3(.18,.34,.63),uFill,.68);
+  vec3 sunset=uSunset+vec3(.13,.09,.13);
+  vec3 lit=base*mix(vec3(1.),sunset,dusk*(.39+.42*face));
+  lit+=base*(uRim-.55)*(.15-.1*pale);
+  lit*=mix(vec3(1.),.66+.6*fill,(.24+.52*storm)*shade*(1.-.7*face));
+  vec3 moon=vec3(.006,.009,.023)+fill*(.047+.93*brightness);
+  if(w==WORLD_EMBERS){
+    float basalt=(1.-sky)*(1.-smoothstep(.06,.32,base.r-base.b));
+    lit*=mix(vec3(1.),vec3(.77,.71,.86),basalt);
+    moon*=1.-.32*basalt;
+  }
   // The flow map extends beyond the lantern. Keep its luminous centre
   // on the painted lens, leaving the supporting arch visible at night.
   if(w==WORLD_SHOAL && row==0.)glow*=mix(smoothstep(.35,.8,brightness),1.,day);
@@ -199,6 +212,12 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   // Keep the coral pigment, but narrow the light cast by the colony
   // before the restoration and reveal passes add their own illumination.
   float lantern=glow;
+  // Pale cloud banks are illuminated, not emitters. Let coloured glass
+  // and dark cutouts keep the full range of the local light masks.
+  float chroma=max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b));
+  float diffuse=pale*(1.-smoothstep(.035,.31,chroma))*(1.-stream.r);
+  if(w==WORLD_SUNS || w==WORLD_MIGRATION)diffuse=max(diffuse,pale*(1.-.68*chroma));
+  glow*=1.-.78*diffuse;
   if(w==WORLD_NURSERY)glow*=mix(row==2.?.3:.84,1.,day);
   float emissive=glow*.78+sky*.24;
   if(w==WORLD_NURSERY)glow*=mix(.56,1.,day);
@@ -222,10 +241,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   vec3 c=mix(night,lit,day);
   c*=mix(uEffects.x,1.,sky)*(1.-(.055+.19*storm)*shade);
-  vec3 sun=mix(vec3(.99,.97,.87),sunset,dusk);
+  vec3 sun=mix(mix(vec3(1.),uSunset,w==WORLD_DAWN?.44:.14),sunset,dusk);
   float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
   float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
-  c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam));
+  c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam))*(1.-.84*diffuse);
   if(uEclipse>0.){
     float shadow=smoothstep(.0,.48,uEclipse*1.6-abs(q.x-uSun.z));
     c+=shadow*glow*vec3(.52,.38,.16);
@@ -233,13 +252,15 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   if(sky>.0){
     float cloud=smoothstep(.49-.14*storm,.83,weather.r+.19*weather.g);
-    vec3 airlight=mix(vec3(.08,.14,.29),sun*(.47+.4*weather.g),day);
+    vec3 airlight=mix(.43*fill,mix(sun,fill,.56*storm)*(.47+.4*weather.g),day);
     c=mix(c,airlight,sky*cloud*(.09+.36*storm));
     // A trace of the next front stays on the far horizon. Its shape
     // follows the cloud mask so the painting keeps its open sky.
     float bank=sky*cloud*smoothstep(.0,.42,q.y)*(.07+.28*storm);
-    if(w==WORLD_LEVIATHAN || w==WORLD_SUNS)
+    if(w==WORLD_LEVIATHAN)
       c=mix(c,vec3(.68,.87,.96)*(.31+.69*day),bank*.86);
+    if(w==WORLD_SUNS || w==WORLD_MIGRATION)
+      c=mix(c,mix(fill,uRim,.38)*(.31+.69*day),bank);
     if(w==WORLD_BEACON || w==WORLD_EMBERS)
       c=mix(c,vec3(.84,.43,.20)*(.32+.68*day),bank);
     if(w==WORLD_CLOCK || w==WORLD_SAILS || w==WORLD_DAWN){
@@ -319,6 +340,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c+=vec3(1.,.61,.21)*uEffects.y*reply*(1.-clamp(c,0.,1.));
     float sweep=sin(.72*t);
     float along=d.x*sweep-d.y*.24;
+    float lens=exp(-length(d*vec2(2.,1.))*52.);
+    c+=vec3(1.,.55,.14)*lens*(.24+.69*(1.-day)+.27*uEffects.y)*(1.-.72*c);
+    float reflection=exp(-abs(d.x+.005*wave)*76.)*sea*(.07+.42*crest);
+    c+=vec3(1.,.63,.24)*reflection*(1.-day)*(1.-.7*c);
     c+=vec3(1.,.84,.49)*smoothstep(.0,.02,along)*exp(-6.*abs(d.x)-108.*abs(d.y+.24*d.x*sweep))*(.31+.51*uEffects.z);
   }
   float glint=.5+.5*sin(1.7*t-q.x*19.+weather.g*2.);
@@ -329,7 +354,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   // Leave the sky and the painted sun discs alone.
   float awake=max(uEffects.z,uClimate.w);
   float settled=awake*(1.-sky)*(1.-day*.85);
-  c+=base*glow*(power+settled*(.28+.32*glint))*(1.-.55*base);
+  vec3 lampColour=mix(base,uRim*brightness,.31);
+  if(w==WORLD_SHOAL && row==0.)lampColour=mix(base,uSunset*brightness,.49);
+  c+=lampColour*glow*(power+settled*(.28+.32*glint))*(1.-.55*base);
   if(uEffects.z>.0 && (w==WORLD_BEACON || w==WORLD_GRAVITY || w==WORLD_MIGRATION)){
     // The survey repairs reveal shelter lights, crystal seams and warm
     // updrafts even in still mode, where the weather clock stays at zero.
@@ -341,8 +368,13 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     if(w==WORLD_EMBERS){
       c+=sea*crest*vec3(.29,.066,.01)*(.5+uEffects.y);
     }else{
-      vec3 shine=mix(vec3(.58,.75,1.),sun,day);
-      float path=horizon.b*(.18+.28*dusk);
+      vec3 shine=mix(mix(fill,uRim,.48),sun,day);
+      float path=horizon.b*(.18+.28*dusk)*(1.-.66*storm);
+      // The troughs carry the local water colour. Only exposed crests
+      // break into fine highlights, even with reflection sampling off.
+      c*=mix(vec3(1.),.74+.34*fill,sea*(1.-min(crest,1.))*(.53+.31*storm));
+      float glitter=smoothstep(.63,1.,crest)*(.26+.74*weather.g);
+      c+=sea*glitter*(uRim*.14+shine*path)*(1.-.78*shade);
       c+=sea*shine*(crest*(.039+.15*brightness+path)+foam*(.16+.2*storm));
       c+=sea*crest*settled*horizon.b*vec3(.11,.18,.19);
       if(w==WORLD_NURSERY)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
@@ -445,14 +477,19 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     if(w==WORLD_CLOCK && row==1.)shoulder=.19;
     c/=1.+shoulder*(1.-day)*max(0.,dot(c,vec3(.27,.58,.15))-.46);
   }
-  // Nacre's high island sits inside a sunlit cloud. Keep the gold
-  // and turquoise midtones while rolling off the sunlit edges.
-  if(w==WORLD_MIGRATION && row==1.){
-    float y=dot(c,vec3(.27,.58,.15));
-    float high=smoothstep(.57,1.1,y)*day;
-    c+=high*(.12*(c-y)-.14*max(vec3(.0),c-.55));
+  if(uEffects.w>0.){
+    float bolt=exp(-abs(q.x-uSun.w)*12.);
+    c+=mix(uRim,vec3(1.),.71)*uEffects.w*(.04+bolt*(.24+.15*sky+.13*crest))*(1.-clamp(c,0.,1.));
   }
-  return c+uEffects.w*.32*(1.-clamp(c,0.,1.));
+  // Roll off diffuse highlights by scaling RGB together. A lower knee
+  // preserves tonal steps across Ilyra's suns and Nacre's cloud shelves.
+  float pearl=w==WORLD_MIGRATION||w==WORLD_SUNS?1.:0.;
+  float recovery=diffuse*day*(1.-.65*sea)*(1.-.8*glow);
+  float knee=.82-recovery*(.07+.13*pearl);
+  float hot=max(c.r,max(c.g,c.b));
+  float excess=max(0.,hot-knee);
+  float mapped=knee+excess/(1.+excess/(1.-knee));
+  return c*min(1.,mapped/max(.001,hot));
 }
 
 void main(){
@@ -466,8 +503,6 @@ void main(){
     vec3 next=region(uNext,q,mod(uWorld.y+1.,3.),uWater.y);
     colour=blend==1.?next:mix(colour,next,blend);
   }
-  // Leave headroom for the second pass instead of clipping bright mist to white.
-  vec3 peak=max(colour-.82,0.);
-  gl_FragColor=vec4(colour-peak+peak/(1.+4.*peak),1.);
+  gl_FragColor=vec4(colour,1.);
 }
 `);

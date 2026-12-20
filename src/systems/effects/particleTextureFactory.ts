@@ -10,6 +10,7 @@ export const PARTICLE_ATLAS = 'effects-particles';
 
 export const PARTICLE = {
   glow: 'glow',
+  jet: 'jet',
   flare: 'flare',
   fire: 'fire',
   smoke: 'smoke',
@@ -58,6 +59,25 @@ function paintGlow(context: CanvasRenderingContext2D, size: number): void {
     [0.7, 'rgba(255,255,255,0.08)'],
     [1, 'rgba(255,255,255,0)'],
   ]);
+}
+
+function paintJet(context: CanvasRenderingContext2D, width: number, height: number) {
+  // The drive bell sits a quarter of the way down the sprite. Pin the
+  // brightest compression there even as thrust stretches the exhaust.
+  context.translate(width / 2, height / 4);
+  context.scale(width / 2, height * 0.24);
+  for (const [y, radius, alpha] of [
+    [0, 0.98, 1],
+    [1.05, 0.74, 0.76],
+    [1.89, 0.52, 0.48],
+    [2.55, 0.36, 0.26],
+  ]) {
+    radial(context, 0, y, radius, [
+      [0, `rgba(255,255,255,${alpha})`],
+      [0.38, `rgba(226,249,255,${alpha * 0.68})`],
+      [1, 'rgba(177,223,255,0)'],
+    ]);
+  }
 }
 
 /** Lens flare: round core plus long horizontal and vertical spikes and faint diagonals. */
@@ -146,9 +166,10 @@ function paintRing(context: CanvasRenderingContext2D, size: number): void {
   const c = size / 2;
   radial(context, c, c, c, [
     [0, 'rgba(255,255,255,0)'],
-    [0.55, 'rgba(255,255,255,0.05)'],
-    [0.8, 'rgba(255,255,255,0.35)'],
-    [0.9, 'rgba(255,255,255,1)'],
+    [0.55, 'rgba(255,255,255,0.02)'],
+    [0.72, 'rgba(255,255,255,0.18)'],
+    [0.8, 'rgba(255,255,255,0.06)'],
+    [0.91, 'rgba(255,255,255,1)'],
     [0.95, 'rgba(255,255,255,0.4)'],
     [1, 'rgba(255,255,255,0)'],
   ]);
@@ -204,6 +225,7 @@ const ATLAS_FRAMES: readonly AtlasFrameSpec[] = [
   { name: PARTICLE.ring, x: 2, y: 2, w: 128, h: 128, paint: (ctx, w) => paintRing(ctx, w) },
   { name: PARTICLE.flare, x: 134, y: 2, w: 96, h: 96, paint: (ctx, w) => paintFlare(ctx, w) },
   { name: PARTICLE.glow, x: 2, y: 134, w: 64, h: 64, paint: (ctx, w) => paintGlow(ctx, w) },
+  { name: PARTICLE.jet, x: 234, y: 2, w: 20, h: 96, paint: paintJet },
   { name: PARTICLE.fire, x: 70, y: 134, w: 64, h: 64, paint: (ctx, w) => paintFire(ctx, w) },
   { name: PARTICLE.smoke, x: 138, y: 134, w: 64, h: 64, paint: (ctx, w) => paintSmoke(ctx, w) },
   { name: PARTICLE.spark, x: 206, y: 134, w: 32, h: 6, paint: paintSpark },

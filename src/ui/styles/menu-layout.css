@@ -134,7 +134,7 @@
     --menu-key-size: clamp(12px, 1.14cqw, 15px);
     --gap: 2cqh;
     padding: 0 var(--deck-inset) 3.5cqh;
-    background: linear-gradient(90deg, #010819ad, transparent 62%), linear-gradient(transparent 62%, #020815f7);
+    background: radial-gradient(ellipse 42% 48% at 16% 25%, #010819bc, transparent);
   }
   .menu__lockup {
     position: absolute;
@@ -208,7 +208,6 @@
   .menu-hulls__readout {
     height: auto;
     min-height: 30px;
-    background: linear-gradient(90deg, transparent, #061427b5 16% 84%, transparent);
   }
   @container layer (max-width: 1139px) {
     .menu__hero {

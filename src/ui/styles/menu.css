@@ -19,15 +19,21 @@
   flex-direction: column;
   align-items: center;
   padding: var(--top) 16px var(--bottom);
-  /* Shade behind the title and the footer; clear through the middle where the hero flies. */
-  background: linear-gradient(
-    rgb(1 4 10 / 0.78),
-    rgb(1 4 10 / 0.12) 30%,
-    rgb(1 4 10 / 0.04) 40%,
-    rgb(1 4 10 / 0.04) 55%,
-    rgb(1 4 10 / 0.1) 62%,
-    rgb(1 4 10 / 0.7)
-  );
+  background: radial-gradient(ellipse min(70%, 630px) 32% at 50% 6%, #010819ad, transparent);
+}
+
+.menu__status,
+.menu__kicker,
+.menu__tagline,
+.menu-hulls__readout {
+  text-shadow:
+    0 1px 3px #010613,
+    0 0 8px #010613;
+}
+.menu__status:not(:empty),
+.menu-hulls__readout {
+  background: #041224c9;
+  box-shadow: 0 0 12px 5px #041224c9;
 }
 
 .menu__lockup {

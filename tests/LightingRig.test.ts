@@ -74,15 +74,18 @@ describe('lighting budget', () => {
   test('tier values', () => {
     expect(budgetFor('low')).toEqual({ lights: 0, normalMapLighting: false, bloom: 'off' });
     expect(budgetFor('auto')).toEqual({ lights: 8, normalMapLighting: true, bloom: 'full' });
+    expect(budgetFor('ultra')).toEqual({ lights: 8, normalMapLighting: true, bloom: 'full' });
     // Retired tiers read as Auto.
     expect(budgetFor('standard')).toEqual(budgetFor('auto'));
     expect(budgetFor('high')).toEqual(budgetFor('auto'));
   });
 
-  test('Auto sheds bloom before lights under pressure', () => {
-    expect(budgetFor('auto', { ...healthy, pressureLevel: 1 }).bloom).toBe('soft');
-    expect(budgetFor('auto', { ...healthy, pressureLevel: 2 })).toMatchObject({ lights: 4, bloom: 'off' });
-    expect(budgetFor('auto', { ...healthy, pressureLevel: 3 }).lights).toBe(0);
+  test('Auto and protected Ultra shed bloom before lights under pressure', () => {
+    for (const tier of ['auto', 'ultra'] as const) {
+      expect(budgetFor(tier, { ...healthy, pressureLevel: 1 }).bloom).toBe('soft');
+      expect(budgetFor(tier, { ...healthy, pressureLevel: 2 })).toMatchObject({ lights: 4, bloom: 'off' });
+      expect(budgetFor(tier, { ...healthy, pressureLevel: 3 }).lights).toBe(0);
+    }
   });
 
   test('reduced motion keeps lights but drops bloom', () => {

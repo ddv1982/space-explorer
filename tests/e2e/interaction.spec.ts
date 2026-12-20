@@ -32,7 +32,8 @@ for (const viewport of [
     await expect(tierButton(page, 'Quality', 'AUTO')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Difficulty', 'PILOT')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
-    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['AUTO', 'LOW']);
+    await expect(tierButton(page, 'Quality', 'ULTRA')).toBeInViewport();
+    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['LOW', 'AUTO', 'ULTRA']);
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toBeInViewport();
 
     await tierButton(page, 'Difficulty', 'VETERAN').click();
@@ -46,6 +47,10 @@ for (const viewport of [
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.visualQuality.v1'))).toBe('low');
     expect(new URL(page.url()).searchParams.has('visualQuality')).toBe(false);
 
+    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'ULTRA').click()]);
+    await waitForScene(page, 'Menu');
+    await openMenuSettings(page);
+    await expect(tierButton(page, 'Quality', 'ULTRA')).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => window.localStorage.removeItem('space-explorer.visualQuality.v1'));
     await page.evaluate(() => window.localStorage.removeItem('space-explorer.gameplayDifficulty.v1'));
     await page.reload();
@@ -221,10 +226,17 @@ test('pause settings persist quality without reloading or leaving the active run
   // The planet should stay put while flight and the gameplay clock resume.
   const before = await snapshot(page);
   const planet = (state: typeof before) =>
-    state.objects.find((o) => o.textureKey === 'planet-portrait-01' || o.textureKey === 'horizon-1');
-  expect(planet(before)).toBeDefined();
+    state.objects.find((o) => ['planet-portrait-01', 'portrait-hd-1', 'horizon-1'].includes(o.textureKey));
+  const initial = planet(before);
+  expect(initial).toBeDefined();
   await expect.poll(async () => (await snapshot(page)).levelProgress).toBeGreaterThan(before.levelProgress!);
-  expect(planet(await snapshot(page))).toEqual(planet(before));
+  // Still freezes the pose, but the optional HD portrait can finish decoding between snapshots.
+  const current = planet(await snapshot(page));
+  if (initial?.textureKey === 'planet-portrait-01' && current?.textureKey === 'portrait-hd-1') {
+    expect(current).toEqual({ ...initial, textureKey: 'portrait-hd-1' });
+  } else {
+    expect(current).toEqual(initial);
+  }
   const damage = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__?.probeAcceptedPlayerDamage(1));
   expect(damage).toEqual({ beforeHp: 5, afterHp: 4.25, damage: 0.75 });
   assertNoBrowserErrors();

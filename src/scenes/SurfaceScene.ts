@@ -11,7 +11,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
-import { grotto, plateUrl, plates } from './surface/plates';
+import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './surface/plates';
 import { fieldPanel, key } from './surface/key';
 import { pausedCanvas } from './shared/pausedCanvas';
 import { planetaryAtlas } from './surface/atlas';
@@ -31,6 +31,7 @@ import './surface/panels.css';
 import './surface/cinematics.css';
 
 interface Entry {
+  standard?: boolean;
   bay?: boolean;
   orbit?: boolean;
   initial?: Region;
@@ -85,6 +86,7 @@ export class SurfaceScene extends Phaser.Scene {
   private level = 0;
   private landing: Region = 0;
   private choosing = false;
+  private detailed = false;
   private feature?: AtlasFeature;
   private assets: string[] = [];
   private release: string[] = [];
@@ -98,6 +100,7 @@ export class SurfaceScene extends Phaser.Scene {
     const run = entry.bay || entry.orbit;
     this.level = run ? state.level : (entry.level ?? 0);
     this.feature = entry.feature;
+    this.detailed = !entry.standard && !entry.feature && !!this.level && skyWidth(this) > 1776;
     this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.feature && entry.region === undefined;
     if (this.level && !this.choosing && surfaces.length) this.playback = loadPlayback(entry).catch(() => undefined);
@@ -167,17 +170,24 @@ export class SurfaceScene extends Phaser.Scene {
     if (!this.feature || this.feature === 'replay')
       this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
     if (this.feature) return;
-    if (this.assets.includes('surface-grotto')) this.load.image('surface-grotto', grotto);
-    this.load.image('surface-basalt', '/assets/surfaces/basalt.webp');
+    if (this.assets.includes('surface-grotto')) {
+      const closeUp = this.detailed && skyWidth(this) === 4096;
+      this.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);
+    }
+    const material = this.detailed && skyWidth(this) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
+    this.load.image('surface-basalt', material + world.event + '.webp');
     if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');
-      this.load.image('surface-normal', '/assets/regions/basalt-normal.webp');
+      this.load.image('surface-normal', material + world.event + '-normal.webp');
     }
     const profile = 'profile-' + this.hull;
-    this.load.image(profile, '/assets/surfaces/' + profile + '.webp');
+    const detailed = this.detailed && detailedVehicles(this.game.canvas);
+    const directory = detailed ? '/assets/hd/' : '/assets/surfaces/';
+    this.load.image(profile, directory + profile + '.webp');
     if (!vehicles[world.vehicle].lift) {
-      this.load.image('surface-gear', '/assets/surfaces/gear.webp');
-      this.load.spritesheet('surface-vehicle', '/assets/surfaces/rovers.webp', { frameWidth: 400, frameHeight: 400 });
+      this.load.image('surface-gear', directory + 'gear.webp');
+      const side = detailed ? 800 : 400;
+      this.load.spritesheet('surface-vehicle', directory + 'rovers.webp', { frameWidth: side, frameHeight: side });
     }
   }
   create(entry: Entry) {
@@ -262,6 +272,21 @@ export class SurfaceScene extends Phaser.Scene {
       return;
     }
     if (!this.textures.exists(plates[this.landing]) || this.assets.some((key) => !this.textures.exists(key))) {
+      if (
+        this.detailed &&
+        this.assets.some(
+          (key) =>
+            (key.startsWith('profile-') ||
+              key === 'surface-gear' ||
+              key === 'surface-vehicle' ||
+              key === 'surface-basalt' ||
+              key === 'surface-grotto') &&
+            !this.textures.exists(key)
+        )
+      ) {
+        this.scene.restart({ ...entry, standard: true });
+        return;
+      }
       return unavailable();
     }
     if (this.textures.exists('surface-normal')) {

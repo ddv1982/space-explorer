@@ -119,7 +119,9 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  background: radial-gradient(circle, #126a9060 0%, transparent 62%);
+  background:
+    radial-gradient(ellipse 53% 7% at 50% 93%, #5ecfff38, transparent),
+    radial-gradient(circle, #237ea88c, #10345299 56%, transparent 71%);
 }
 .fleet__stage::before,
 .fleet__stage::after {
@@ -130,7 +132,7 @@
   z-index: -1;
 }
 .fleet__stage::before {
-  border: 1px solid #3c667f;
+  border: 1px solid #5084a4;
   background:
     radial-gradient(circle, transparent 0 48%, #28516a 48.4% 48.7%, transparent 49%),
     linear-gradient(#35688866, #35688866) center/100% 1px no-repeat,
@@ -142,7 +144,7 @@
 }
 .fleet__stage .fleet__ship {
   width: auto;
-  height: 66%;
+  height: 74%;
   position: absolute;
   animation: orbit-hull 28s linear infinite;
 }

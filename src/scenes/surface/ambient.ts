@@ -41,7 +41,8 @@ export function ambient(scene: Phaser.Scene, { event, colour }: Surface) {
     last = time;
     const quiet = inside || resonance > 0 || time === 0;
     const { width: w, height: h } = scene.scale;
-    const [sx, sy, ox, oy] = lighting.view;
+    const [sx, sy, ox, bottom] = lighting.view;
+    const oy = 1 - sy - bottom;
     const width = w / sx,
       height = h / sy;
     const span = Math.min(w, h);

@@ -28,8 +28,11 @@ export type { Page } from '@playwright/test';
  * Pins the visual quality tier before the game boots. Tests that need long stretches of gameplay time
  * use Low because CI runs the normal-map lighting shader in software.
  */
-export async function pinQualityTier(page: Page, tier: 'low' | 'auto'): Promise<void> {
-  await page.addInitScript((value) => window.localStorage.setItem('space-explorer.visualQuality.v1', value), tier);
+export async function pinQualityTier(page: Page, tier: 'low' | 'auto' | 'ultra'): Promise<void> {
+  await page.addInitScript(
+    (value) => window.localStorage.setItem('space-explorer.visualQuality.v1', value),
+    tier === 'ultra' ? 'ultra-hd' : tier
+  );
 }
 
 export async function snapshot(page: Page): Promise<BrowserHarnessSnapshot> {

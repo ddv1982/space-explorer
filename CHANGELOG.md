@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.0.0] - 2026-12-20
+
+### Spectra
+
+- Look for wet mineral seams as the tide retreats inside Lumen Gate’s cave. Watch the light change across ice, metal and rock as you travel through all 42 regions.
+- Each planet has its own twilight colours, reflections and orbital lighting. The exploration controls leave more of the sky visible.
+- Inspect the fleet in the Hangar and watch the landing gear unfold in greater detail. Choose Ultra for higher starting resolution and sharper landscapes. Auto still adjusts to your display and frame rate, and Low stays at 1×.
+- Save a HUD-free PNG at up to 4K on Auto or Ultra. HD scenery loads during exploration. You can keep driving on the standard artwork if a download fails.
+
 ## [41.1.0] - 2026-12-20
 
 ### First Light
