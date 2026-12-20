@@ -289,8 +289,12 @@ export class SurfaceScene extends Phaser.Scene {
       return unavailable();
     }
     if (this.textures.exists('surface-normal')) {
-      const normal = this.textures.get('surface-normal');
-      this.textures.get('surface-basalt').setDataSource(normal.getSourceImage() as HTMLImageElement);
+      // Keep the normal optional. Transfer its uploaded source to the material
+      // instead of asking setDataSource to allocate and upload a second copy.
+      const material = this.textures.get('surface-basalt');
+      const normal = this.textures.get('surface-normal').source.pop()!;
+      normal.texture = material;
+      material.dataSource[0] = normal;
       this.textures.remove('surface-normal');
     }
     // A restart replaces the layer, so a late import cannot attach to a new visit.
