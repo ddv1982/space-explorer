@@ -6,7 +6,6 @@ import { hullTint } from '@/config/mastery';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
 import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
-import { surveysFound } from '@/config/expedition';
 import Phaser from 'phaser';
 import { type Crossing } from '@/config/crossings';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -192,14 +191,13 @@ export function createVista(
     side: i % 2 ? 1 : -1,
     spin: random() - 0.5,
   }));
-  const escorts = Array.from({ length: returning ? 0 : 5 }, () => scene.add.image(0, 0, 'helper-ship').setDepth(2));
   // Chapter cuts and Skip can change the local progress. The distant sky
   // keeps pulling back from the last flight framing through either.
   let distance = handoff ? 0 : 1;
   let oldW = 0,
     oldH = 0;
   let arrival: ReturnType<typeof projectPassage> | undefined;
-  function draw(delta: number, progress: number, secret: boolean, opening: boolean, found = 0) {
+  function draw(delta: number, progress: number, secret: boolean, opening: boolean) {
     const { width: w, height: h } = scene.scale,
       unit = Math.min(w, h);
     if (!arrival || w !== oldW || h !== oldH) {
@@ -307,16 +305,6 @@ export function createVista(
         .setRotation(fleet ? spin * 0.21 : spin * (2 + t))
         .setTint(0x9eaec7);
     }
-    const company = surveysFound(found);
-    escorts.forEach((ship, i) =>
-      ship
-        .setVisible(i < company && !secret && !opening)
-        .setPosition(
-          w * (0.5 + (i % 2 ? 1 : -1) * (0.13 + 0.055 * i)),
-          h * (0.34 + 0.055 * i + 0.025 * Math.sin(p * 8 + i))
-        )
-        .setScale(0.56 + i * 0.12)
-    );
   }
   return {
     draw,
