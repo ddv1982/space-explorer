@@ -43,6 +43,7 @@ export function bake(name: string | null, width: number, height: number, shade: 
 }
 
 function encodeArgs(name: string): string[] {
+  if (name === 'portrait-hd-11' || name === 'portrait-hd-14') return ['-m', '6', '-q', '65'];
   const alpha = name.startsWith('weather-') || name.startsWith('ring-arc') ? ['-alpha_q', '70'] : [];
   const quality =
     name === 'dust'

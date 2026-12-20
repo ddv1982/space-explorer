@@ -44,8 +44,11 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
         colour += lamp.color * lamp.intensity * falloff *
             (base * facing * 0.83 + polish * (specTint * highlight * 1.18 + 0.3 * rim));
     }
-    // Soft sky fill on side and lower bevels. Keep the upper key and the dark outer lip.
-    colour += vec3(.15,.24,.32) * (.46 + .54 * max(0., n.y)) * (1. - n.z);
+    // A cold reflected horizon catches polished, sloping armour but not the black lip.
+    float bevel = 1. - n.z;
+    float reflection = max(0., 1. - abs(n.y + .42) * 3.8);
+    colour += bevel * (vec3(.13,.21,.31) * (.46 + .54 * max(0., n.y))
+        + vec3(.14,.29,.36) * polish * reflection * reflection * n.z * 3.);
     return vec4(mix(colour, base * 1.12, hot) * ink.a, ink.a);
 }`;
 
@@ -72,6 +75,7 @@ uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
 uniform vec4 uTransit; // umbra position and radius, sun bearing along the limb
 uniform vec4 uAir;     // high-cloud colour, atmospheric shear
+uniform vec3 uNight;
 uniform vec4 uRot;     // cos(lat), sin(lat), cos(-cell), sin(-cell)
 
 mat2 rotateBy(float a){
@@ -143,6 +147,17 @@ void main(){
      float swell=.36+.27*uCell.x+1.6*front*uCue.w;
      layer.rgb+=uTint.rgb*swell*(shape+.26*exp(-fold*10.))*(.21*edge+alpha)*(1.-smoothstep(-.24,.15,q.x));
    }
+ }
+ // Keep scattered light under the regional cues. Use the existing wind
+ // sample to break the twilight line along the cloud tops.
+ if(uCue.x>0. && edge>0. && uSun.w>0.){
+   float night=1.-smoothstep(-.23,.12,sun);
+   float limb=1.-z;
+   float shell=limb*limb;
+   float dusk=1.-smoothstep(.0,.21,abs(sun));
+   vec3 air=mix(uAir.rgb,uNight,night);
+   layer.rgb+=edge*uSun.w*(air*shell*(.065+.21*shell)
+       +uNight*night*vapour*.084+vec3(1.,.51,.25)*dusk*(.034+.13*vapour)*limb);
  }
  // Tangent frame at the centre of a weather system. Differential rotation
  // winds the eyewall faster than the outer rain bands.

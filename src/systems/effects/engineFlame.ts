@@ -44,9 +44,9 @@ export class EngineFlame {
     private readonly target: EngineFlameTarget,
     private readonly bloomStrength: () => number
   ) {
-    const flame = (tint: number, originY: number) =>
+    const flame = (tint: number, originY: number, frame: string = PARTICLE.glow) =>
       scene.add
-        .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+        .image(0, 0, PARTICLE_ATLAS, frame)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setTint(tint)
         .setOrigin(0.5, originY);
@@ -57,7 +57,7 @@ export class EngineFlame {
     const coreTint = target.coreTint ?? 0xdffbff;
     this.halo = flame(engineTint, 0.42);
     this.plume = flame(engineTint, 0.2);
-    this.cores = [flame(coreTint, 0.25), flame(coreTint, 0.25)];
+    this.cores = [flame(coreTint, 0.25, PARTICLE.jet), flame(coreTint, 0.25, PARTICLE.jet)];
     this.reducedMotion = prefersReducedMotion();
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.sync, this);
     this.sync();

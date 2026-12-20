@@ -8,6 +8,7 @@ import { getPlanetIntermissionProfile, RING } from '@/config/planetSelectors';
 import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
 import { getPlayerState } from '../PlayerState';
 import { signalLight } from '../flight/signal';
+import { orbitPalette } from '../flight/orbitPalette';
 import { forecast } from './forecast';
 import { atmosphere } from './atmosphere';
 
@@ -59,6 +60,7 @@ export function createWeather(
   layer.setUniform('uSun', [sx, sy, phase, clouds]);
   layer.setUniform('uRing', [-Math.sin(tilt), Math.cos(tilt), -slope, orbit.rings ? incidence : 0]);
   layer.setUniform('uTint', [...rgb(profile.tint), Number(detail)]);
+  layer.setUniform('uNight', rgb(orbitPalette[level - 1][0]));
   layer.setUniform('uAir', [...rgb(gas ? high : surface === 'volcanic' ? 0xce9179 : 0xe9f7ff), gas ? 3.7 : 1.04]);
   const speedTier = getVisualQualityProfile().tier === 'low';
   const reduce = prefersReducedMotion();

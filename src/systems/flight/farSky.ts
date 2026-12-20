@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { mixColor } from '@/utils/colorUtils';
+import { orbitPalette } from './orbitPalette';
 import type { SkyVariation } from '../runVariation';
 
 export interface SkyHandoff {
@@ -9,12 +11,17 @@ export interface SkyHandoff {
 
 export function nebula(scene: Phaser.Scene, level: number, sky: SkyVariation) {
   const key = 'nebula-' + level;
+  const [night, day] = orbitPalette[level - 1];
+  const cool = mixColor(sky.tint, night, 0.46);
+  const warm = mixColor(sky.tint, day, 0.4);
+  const left = sky.mirrored ? warm : cool;
+  const right = sky.mirrored ? cool : warm;
   return scene.add
     .image(0, 0, scene.textures.exists(key) ? key : 'stellar-dust')
     .setDepth(-21)
     .setBlendMode(Phaser.BlendModes.ADD)
     .setFlip(sky.mirrored, level % 3 === 0)
-    .setTint(sky.tint)
+    .setTint(left, sky.tint, sky.tint, right)
     .setAlpha(0.65);
 }
 
