@@ -3,6 +3,7 @@ import { surfaces } from '../src/config/surfaces';
 import { clamp, writeWebP } from './worldBake';
 import { brushes, width, height } from './surfaceMotion/brushes';
 import { landscapes } from './surfaceMotion/landscapes';
+import { bakeCyclones } from './surfaceMotion/cyclones';
 import { atmosphere } from './surfaceMotion/atmosphere';
 const shores: Float32Array[] = [];
 
@@ -24,3 +25,4 @@ for (const [i, world] of surfaces.entries()) {
   writeWebP('flow-' + (i + 1), width * 2, height * 3, pixels, ['-lossless'], 'regions');
 }
 atmosphere(shores);
+bakeCyclones();

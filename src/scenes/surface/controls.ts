@@ -13,6 +13,7 @@ export function controls(
   name: string,
   vehicle: Vehicle,
   hull: string,
+  charge: (active: boolean) => void,
   act: (action: Action) => void
 ) {
   const flying = vehicles[vehicle].lift > 0;
@@ -69,6 +70,7 @@ export function controls(
     swept = false;
   let timer: number | undefined;
   function cancel() {
+    charge(false);
     window.clearTimeout(timer);
     action.removeAttribute('data-held');
     pending = '';
@@ -76,6 +78,7 @@ export function controls(
   }
   function begin(token: string) {
     if (pending) return;
+    charge(true);
     pending = token;
     action.toggleAttribute('data-held', true);
     gauge.hidden = false;
@@ -83,6 +86,7 @@ export function controls(
     timer = window.setTimeout(() => {
       swept = true;
       act('sweep');
+      charge(false);
     }, sweepMs);
   }
   const actionKey = h('kbd', { 'aria-hidden': 'true' });

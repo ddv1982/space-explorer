@@ -1,5 +1,6 @@
 import { surfaces, type Surface } from '../../src/config/surfaces';
 import { createSeededRandom } from '../../src/utils/seededRandom';
+import { iceEdge } from './cyclones';
 import { field, mix, smooth, writeWebP } from '../worldBake';
 
 // Highest solid silhouette at 20 px intervals on a 360 × 180 proof. Slopes
@@ -121,7 +122,8 @@ export function atmosphere(shores: Float32Array[]) {
           const dx = (u * 360 - source) / 5;
           return sum + 1 / (1 + dx * dx);
         }, 0);
-        put(x, 256 + row, height / 180, shores[row][x], beams);
+        const edge = world.event === 'leviathan' && region < 2 ? iceEdge(region, u) : height / 180;
+        put(x, 256 + row, edge, shores[row][x], beams);
       });
     }
   }

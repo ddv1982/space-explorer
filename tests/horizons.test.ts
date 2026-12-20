@@ -111,6 +111,43 @@ test('wonders can be passed at speed or solved from either direction with starte
       if (world.event === 'choir') expect(notes).toEqual([0, 2, 1]);
     }
 });
+test('Obsidian Run honours a brake or coast begun on the glass even when momentum carries it past the cue', () => {
+  const rover = new Rover(surfaces[2], cargo([]));
+  const trip = new Journey(rover);
+  rover.relocate(2300);
+  const start = trip.goal;
+  for (let frame = 0; frame < 900 && !trip.completed; frame++) {
+    const brake = !trip.stepsDone && rover.x >= start + 148;
+    const coast = trip.stepsDone === 2 && rover.x >= trip.goal + 110;
+    const drive = brake || coast ? 0 : 1;
+    rover.step(1 / 60, { drive, brake, boost: !!drive, lift: 0 });
+    const goal = trip.goal;
+    const result = trip.step(1 / 60, 12, quiet);
+    if (result && trip.stepsDone !== 2) expect(rover.x - goal).toBeGreaterThan(152);
+  }
+  expect(trip.completed).toBe(true);
+});
+
+test('a westbound sweep keeps its target through the hold but loses it on cancellation', () => {
+  const rover = new Rover(surfaces[2], cargo([]));
+  const trip = new Journey(rover);
+  rover.relocate(4300);
+  trip.step(0, 12, quiet);
+  trip.advance(quiet);
+  trip.advance(quiet);
+  rover.relocate(trip.goal - 140);
+  rover.speed = -180;
+  trip.charge(true);
+  for (let i = 0; i < 13; i++) {
+    rover.step(1 / 30, { drive: -1, brake: false, boost: true, lift: 0 });
+    trip.step(1 / 30, 12, quiet);
+  }
+  expect(trip.inRange).toBe(true);
+  trip.charge(false);
+  expect(trip.inRange).toBe(false);
+  expect(trip.completed).toBe(false);
+});
+
 test('Vesper Nine needs a real return to the middle crystal at every cadence', () => {
   for (const hz of [30, 60, 120]) {
     const rover = new Rover(surfaces[6], cargo([]));
@@ -167,7 +204,7 @@ test('the Atlas previews the first objective and wildlife from the first landing
   }
 });
 
-test('either approach reaches the same ferry lamp and a local answer keeps the remote bearing', () => {
+test('either approach reaches the same amber crystal and a local answer keeps the remote bearing', () => {
   for (const drive of [-1, 1]) {
     const rover = new Rover(surfaces[0], cargo([]));
     const journey = new Journey(rover),

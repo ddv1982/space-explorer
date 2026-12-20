@@ -53,7 +53,9 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
         guidanceSeconds = duration;
         return;
       }
-      clear();
+      // A new discovery can replace the panel while a Journal receipt
+      // is still using the bearing row.
+      if (!receipt) guidanceSeconds = 0;
       panel.toggleAttribute('data-letter', letter);
       panel.replaceChildren(h('strong', {}, name), h('span', {}, body));
       panel.hidden = false;

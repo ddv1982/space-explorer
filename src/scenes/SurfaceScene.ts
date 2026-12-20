@@ -61,12 +61,13 @@ function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature
   if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
   const plan = trails[world.event];
   const sheets = [...skyAssets];
+  if (world.event === 'leviathan') sheets.push('surface-cyclones');
   if (world.event === 'gravity') sheets.push('surface-stone');
   if (!feature) {
     sheets.push('profile-' + hull, 'surface-basalt');
     if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
     if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
-    if (world.event === 'shoal') sheets.push('surface-grotto');
+    if (world.event === 'shoal') sheets.push('surface-grotto', 'surface-crystal');
     if (world.event === 'choir') sheets.push('surface-crystal');
     if (plan.landmark !== undefined)
       sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
@@ -152,6 +153,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
     if (this.assets === skyAssets) return;
+    if (this.assets.includes('surface-cyclones')) this.load.image('surface-cyclones', '/assets/regions/cyclones.webp');
     for (const id of ['relics', 'monuments']) {
       if (this.assets.includes('surface-' + id))
         this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {

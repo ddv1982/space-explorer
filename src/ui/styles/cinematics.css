@@ -90,6 +90,9 @@
     margin-bottom: 0;
   }
 }
+.crossing__label:empty {
+  display: none;
+}
 .crossing__label {
   position: absolute;
   transform: translate(-50%, 0);

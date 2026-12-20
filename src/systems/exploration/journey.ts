@@ -6,6 +6,7 @@ import { circumference, offsetTo, stepPosition, habitat } from './survey';
 import { hours, phase } from './fieldTrip';
 
 const range = 152;
+const ventReach = 330;
 export class Journey {
   private leftHome = false;
   get departed() {
@@ -13,6 +14,8 @@ export class Journey {
   }
   private approach = 0;
   private held = 0;
+  private settling = false;
+  private charging = false;
   private stage = 0;
   // An echo can be played anywhere. While active it owns the move timer.
   private echoStep = -1;
@@ -24,6 +27,7 @@ export class Journey {
     return this.echoStep + 1 + '/2 · ' + this.plan.echo[this.echoStep][1];
   }
   toggleEcho() {
+    this.charging = this.settling = false;
     this.echoStep = this.riding ? -1 : 0;
     this.held = 0;
   }
@@ -90,12 +94,17 @@ export class Journey {
   get goal() {
     return this.completed ? this.heart : this.stepX(this.stage);
   }
+  // The vent can carry a sweep past the glass during its 420 ms hold.
+  charge(active: boolean) {
+    this.charging =
+      active && !this.riding && this.rover.world.event === 'embers' && this.current?.[1] === 'sweep' && this.inRange;
+  }
   get inRange() {
     // Adjacent notes are 300 units apart. Leave a gap so the last note
     // needs a return towards the middle even on high refresh displays.
     const action = this.current?.[1];
     const reach = action === 'note' ? 105 : action === 'boost' && this.rover.world.vehicle === 'Skimming' ? 285 : range;
-    return Math.abs(this.rover.x - this.goal) < reach;
+    return Math.abs(this.rover.x - this.goal) < (this.settling || this.charging ? ventReach : reach);
   }
   get canListen() {
     return this.inWonder && this.current?.[1] === 'listen' && this.inRange;
@@ -135,6 +144,7 @@ export class Journey {
       case 'note':
         return true;
       case 'sweep':
+        if (this.rover.world.event === 'embers' && coasting) return true;
         if (this.rover.world.event === 'beacon') return coasting && Math.abs(speed) > 15;
         if (this.rover.world.event === 'dawn') return altitude < -5;
         return Math.abs(speed) < 10;
@@ -145,6 +155,7 @@ export class Journey {
     }
   }
   advance(ring: (i: number) => void) {
+    this.charging = this.settling = false;
     const [offset, action] = this.current;
     if (action === 'note') this.rover.wonder.response = 1;
     if (action === 'sweep' && this.rover.world.event === 'beacon') this.rover.wonder.chime = 1;
@@ -192,11 +203,23 @@ export class Journey {
       return 'echo';
     }
     if (!this.inWonder) {
+      this.charging = this.settling = false;
       this.held = 0;
       if (!this.stage) this.approach = 0;
       return;
     }
     if (this.completed) return;
+    // Test the footprint at both ends of the input frame. Only a brake or
+    // the final glide begun over the glass can carry beyond the normal reach.
+    if (this.rover.world.event === 'embers') {
+      const { braking, coasting, previousX } = this.rover;
+      const action = this.current[1];
+      const distance = Math.abs(x - this.goal);
+      if (distance >= ventReach) this.charging = false;
+      const overGlass = distance < range || Math.abs(previousX - this.goal) < range;
+      const started = overGlass && (action === 'sweep' || (action === 'stop' && braking));
+      this.settling = distance < ventReach && (braking || coasting) && (this.settling || started);
+    }
     this.held = this.inRange && this.ready(hour, this.current[1]) ? this.held + dt : 0;
     if (this.held >= this.duration) return this.advance(ring);
   }

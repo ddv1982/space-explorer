@@ -1,3 +1,4 @@
+import { cyclones } from './cyclones.ts';
 import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
 
@@ -17,7 +18,8 @@ uniform sampler2D uAir;
 uniform sampler2D uSky;
 uniform sampler2D uNext;
 uniform sampler2D uFlow;
-uniform vec4 uEyes; // centres of the two painted cyclones
+uniform sampler2D uCyclone;
+uniform vec2 uEye; // common centre during a regional dissolve
 uniform vec2 uTurn; // inner and outer circulation
 uniform float uMoment;
 uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
@@ -46,24 +48,37 @@ vec2 turn(vec2 p,float a){
   float c=cos(a),s=sin(a);
   return mat2(c,s,-s,c)*p;
 }
-// Sample two rotating cloud layers rather than accumulating twist at the
-// boundary. Only sky inside the painted ellipse can move. The same mapping
-// drives the reflected image below it.
-vec3 weatherArt(sampler2D art,vec2 q,float row){
+// Rotate only the completed cloud discs, behind the same ridge in the
+// sky and the lake. The sampler is bound across regional dissolves.
+vec3 cloudAt(vec2 d,float row){
+  return texture2D(uCyclone,vec2(.5,.75-.5*row)+d*vec2(.5,-.25)).rgb;
+}
+vec3 weatherArt(sampler2D art,vec2 q,float row,float ridge){
   vec3 original=paint(art,q);
-  if(uWorld.x!=WORLD_LEVIATHAN||row>1.||uClimate.x==0.)return original;
-  vec2 centre=row==0.?uEyes.xy:uEyes.zw;
-  vec2 radius=row==0.?vec2(.096,.144):vec2(.146,.218);
-  vec2 d=(q-centre)/radius;
+  if(uWorld.x!=WORLD_LEVIATHAN||row>1.||uClimate.x==0.||q.y>=ridge)return original;
+  vec2 radius=row==0.?vec2(${cyclones[0].width},${cyclones[0].height}):vec2(${cyclones[1].width},${cyclones[1].height});
+  vec2 d=(q-uEye)/radius;
   float r=length(d);
   if(r>=1.)return original;
-  vec3 outer=paint(art,centre+turn(d,uTurn.y)*radius);
-  if(r<.56){
-    vec3 core=paint(art,centre+turn(d,uTurn.x)*radius);
-    outer=mix(core,outer,smoothstep(.22,.56,r));
+  // Keep the taller clouds round on quarter turns. Ease back to the
+  // disc coordinates at the rim so the sample stays within the plate.
+  float stretch=row==0.?1.:1.+.37*(1.-smoothstep(.40,.98,r));
+  vec2 body=vec2(stretch,1.);
+  vec3 clouds=cloudAt(turn(d*body,uTurn.y)/body,row);
+  // The tight eye is nearly round. Correct the foreshortening of the
+  // broad arms before turning it, so it never stretches on a quarter turn.
+  if(r<.28){
+    vec2 aspect=vec2(1.72,1.);
+    vec2 core=turn(d*aspect,uTurn.x)/aspect;
+    clouds=mix(cloudAt(core,row),clouds,smoothstep(.11,.28,r));
   }
-  float mask=1.-smoothstep(.58,1.,r);
-  return mix(original,outer,mask);
+  // Distant spray softens the transition below the spiral. Feather
+  // the storm itself before clipping it against the fixed skyline.
+  float bank=row==0.?smoothstep(.20,.35,q.y):smoothstep(.37,.53,q.y);
+  float mask=(1.-smoothstep(.75,1.,r))*smoothstep(.004,.064,ridge-q.y)*(1.-bank);
+  if(row==0.)mask*=1.-smoothstep(.60,.71,q.x)*smoothstep(.03,.18,q.y);
+  else mask*=smoothstep(.07,.23,q.x);
+  return mix(original,clouds,mask*smoothstep(0.,1.5,uClimate.x));
 }
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
@@ -157,7 +172,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     float leaves=smoothstep(.035,.18,field.b)*(1.-sky)*(1.-stream.r);
     uv.x+=.0012*leaves*weather.g*sin(1.6*t+q.y*42.);
   }
-  vec3 base=weatherArt(art,uv,row);
+  vec3 base=weatherArt(art,uv,row,horizon.r);
   float brightness=dot(base,vec3(.27,.58,.15));
   // Restore colour in midtones; snow, stars and volcanic highlights keep their hue.
   float vivid=w==WORLD_DAWN?.035:w==WORLD_LEVIATHAN||w==WORLD_SUNS?.065:.105;
@@ -176,7 +191,16 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   if(w==WORLD_CLOCK && row==0.)glow*=.46*smoothstep(.35,.76,brightness);
   if(w==WORLD_DAWN && row==0.)glow*=.19+.23*day;
   if(w==WORLD_CHOIR)glow*=smoothstep(.34,.78,brightness);
+  // Wind and glow share a map. Contain the light in the hangar mouth
+  // and high islands without turning a whole dust column into a lantern.
+  if(w==WORLD_BEACON)glow*=mix(.24*smoothstep(.35,.8,brightness),1.,day);
+  if(w==WORLD_MIGRATION)glow*=mix(.48,1.,day);
+  // Keep the coral pigment, but narrow the light cast by the colony
+  // before the restoration and reveal passes add their own illumination.
+  float lantern=glow;
+  if(w==WORLD_NURSERY)glow*=mix(row==2.?.3:.84,1.,day);
   float emissive=glow*.78+sky*.24;
+  if(w==WORLD_NURSERY)glow*=mix(.56,1.,day);
   if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
   if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
   // Aurora comes from the green pigment. Pale spray and cloud need a
@@ -323,7 +347,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       if(w==WORLD_NURSERY)c+=sea*crest*(1.-day)*vec3(.01,.12,.17);
       if(uWorld.w>.5){
         vec2 mirror=vec2(uv.x,2.*horizon.g-uv.y+.004*wave);
-        vec3 reflection=weatherArt(art,mirror,row);
+        vec3 reflection=weatherArt(art,mirror,row,horizon.r);
         reflection=mix(vec3(dot(reflection,vec3(.27,.58,.15))),reflection,day);
         c+=sea*reflection*(.045+.085*crest)*shine;
       }
@@ -378,6 +402,13 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   // detail of small points of light and leave the daylight grade intact.
   if(day<1.){
     float shoulder=0.;
+    if(w==WORLD_NURSERY){
+      float hot=max(c.r,max(c.g,c.b));
+      c/=1.+(1.-day)*max(0.,hot-.46)*.87;
+      float living=smoothstep(.57,.99,brightness)*(1.-day)*(1.-sky);
+      vec3 warmth=row==2.?vec3(1.,.51,.13):vec3(.75,.24,.46);
+      c+=warmth*living*(.21+.53*lantern)*(1.-c);
+    }
     if(w==WORLD_SAILS)shoulder=row==1.?.43:.19;
     if(w==WORLD_LEVIATHAN && row>0.)shoulder=.29;
     if(w==WORLD_MIGRATION && row==1.)shoulder=.35;

@@ -56,6 +56,12 @@ export function expedition({
     if (visit.stopped) redraw();
   });
   const visit = new Visit(arrivalHour(level), screen);
+  const points = route(level);
+  const snapshot = readAtlas();
+
+  const rover = new Rover(world, cargo(snapshot.book), landings[region]);
+  const history = run ? getPlayerState(scene.registry) : undefined;
+  const journey = new Journey(rover, visit.hour, history?.ferry);
   const actions = {
     toggleFlight: () => passage.controls?.button.click(),
     land,
@@ -76,10 +82,17 @@ export function expedition({
       frame.invalidate();
     },
   };
-  const hud = controls(layer, config.planetName, world.vehicle, getShipHull(hull).name, (input) => {
-    const action = visit.action(input);
-    if (action) actions[action]();
-  });
+  const hud = controls(
+    layer,
+    config.planetName,
+    world.vehicle,
+    getShipHull(hull).name,
+    (active) => journey.charge(active),
+    (input) => {
+      const action = visit.action(input);
+      if (action) actions[action]();
+    }
+  );
   const title = h(
     'div',
     { className: 'field__title' },
@@ -102,12 +115,6 @@ export function expedition({
     passage.stop();
     exit();
   }
-  const points = route(level);
-  const snapshot = readAtlas();
-
-  const rover = new Rover(world, cargo(snapshot.book), landings[region]);
-  const history = run ? getPlayerState(scene.registry) : undefined;
-  const journey = new Journey(rover, visit.hour, history?.ferry);
   const kit = new SurveyTools(journey, snapshot.completed);
   const saveMap = () => kit.save();
   window.addEventListener('pagehide', saveMap);
@@ -207,7 +214,7 @@ export function expedition({
   }
   function dashboard() {
     const guide = survey.guide(visit.hour);
-    const notice = messages.guidance(!!guide.bearing);
+    const notice = messages.guidance(!!guide.bearing || !!guide.hold);
     syncHud(hud, kit, journey.riding || !!notice);
     refreshDashboard(layer, hud, journey, guide, visit.hour, kit, notice);
   }

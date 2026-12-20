@@ -82,14 +82,16 @@ export function fieldSurvey(
   function nextAction(label: string, instruction: string) {
     return touchControls() ? 'Tap ' + label + ' to continue.' : 'Tap E again to ' + instruction + '.';
   }
-  function discover(index: number) {
+  function discover(index: number, paired = false) {
     const award = log.recover(index);
     const mineral = index === site.sampleA || index === site.sampleB;
     if (mineral) rover.kit = cargo(log.book);
     chime(index);
     // Keep recording while the crew talks. Reading a road sign never stops the vehicle.
     const name = index === site.station ? trip.plan.name : siteName(world, index);
-    if (!messages.quiet) return messages.recorded(name);
+    // A held sweep can finish just after the rover crosses Solarite.
+    const crossing = mineral && world.event === 'embers' && journey.current?.[1] === 'sweep' && journey.inRange;
+    if (paired || crossing || !messages.quiet) return messages.recorded(name);
     const text = mineral
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station
@@ -198,7 +200,7 @@ export function fieldSurvey(
       if (trip.approach(rover.x, rover.listening)) discover(site.station);
       const pickup = event === 'echo' ? undefined : automaticDiscovery(journey, points, log.mask, hour);
       if (pickup === site.secret) report('echo');
-      else if (pickup !== undefined) discover(pickup);
+      else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       listen(dt, hour, quiet);

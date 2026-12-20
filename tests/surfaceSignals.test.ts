@@ -78,7 +78,7 @@ test('missing holds one warm pane, while an unknown or Atlas visit repeats the n
   }
 });
 
-test('the ferry lamp rings three times before settling. Listen remains optional and available', () => {
+test('the amber crystal rings three times before settling. Listen remains optional and available', () => {
   const { journey, rover, sample } = stop(1);
   journey.advance(quiet);
   expect(sample(350)[0]).toBeGreaterThan(0.99);

@@ -54,7 +54,7 @@ export type Trail = {
 export const trails: Record<Surface['event'], Trail> = {
   shoal: {
     signal: signals.shoal,
-    arrival: 'Follow the swallows through the falls. Stop at the lamp to hear the ferryman.',
+    arrival: 'Follow the swallows through the falls. Stop by the amber crystal to hear the ferryman.',
     reveal: ['drift', 'Coast over the singing sand'],
     echo: [
       ['boost', 'Drive with Boost to ring the ferry bell.'],
@@ -66,7 +66,7 @@ export const trails: Record<Surface['event'], Trail> = {
     path: 'cave',
     steps: [
       [-940, 'cross', 'Drive through the falls. Boost to jump the ridge.'],
-      [0, 'stop', 'Park by the ferry lamp and listen for the bell.'],
+      [0, 'stop', 'Park beside the amber crystal and listen for the bell.'],
       [0, 'listen', 'Answer the bell to light the valley.'],
     ],
     range: [130, 280],
@@ -135,9 +135,9 @@ export const trails: Record<Surface['event'], Trail> = {
     habitat: 10050,
     path: 'cave',
     steps: [
-      [-380, 'stop', 'Brake on the dark glass to cool the road.'],
+      [-380, 'stop', 'Hold Brake at the blue glint to cool the glass.'],
       [325, 'boost', 'Follow the rising ash. Boost across the hot glass.'],
-      [610, 'sweep', 'Stop or sweep to trace the convoy in the glass.'],
+      [610, 'sweep', 'Coast, brake or sweep to trace the convoy in the glass.'],
     ],
     range: [380, 128],
     shelves: [
