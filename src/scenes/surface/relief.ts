@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 
 import type { Rover } from '@/systems/exploration/rover';
-import { buildTerrain, CHUNK_SPAN } from './terrainMesh';
+import { BUCKET_SPAN, bucketAt, buildTerrain, CHUNK_SPAN } from './terrainMesh';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
@@ -62,7 +62,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const chunks = buildTerrain(world, surface, protectedSites, fine);
+  const { chunks, minRoad, maxTop } = buildTerrain(world, surface, protectedSites, fine);
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
   let film = -1;
@@ -86,11 +86,18 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastBase = NaN,
     lastEmission = -1,
     lastHour = 0,
-    held = 0;
+    held = 0,
+    lastCropY = 0,
+    lastCovered = 1,
+    sprayTop = -Infinity,
+    sprayUntil = -Infinity;
 
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
-    lastHeight = viewHeight;
+    lastHeight = viewHeight,
+    lastCanvasWidth = scene.game.canvas.width,
+    lastCanvasHeight = scene.game.canvas.height,
+    pendingResize = false;
   return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return projection;
@@ -99,20 +106,39 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       syncShadows();
       quiet = 0;
     }
+    const canvasWidth = scene.game.canvas.width,
+      canvasHeight = scene.game.canvas.height;
+    const canvasResized = canvasWidth !== lastCanvasWidth || canvasHeight !== lastCanvasHeight;
+    lastCanvasWidth = canvasWidth;
+    lastCanvasHeight = canvasHeight;
     const ratio = renderRatio(w, h);
     const tw = Math.round(w * ratio),
       th = Math.round(h * ratio);
-    if (lastWidth !== w || lastHeight !== h || world.width !== tw || world.height !== th) {
-      if (world.width !== tw || world.height !== th) world.resize(tw, th);
-      world.setDisplaySize(w, h);
-      quiet = 0;
-      lastWidth = w;
-      lastHeight = h;
+    const viewportChanged = lastWidth !== w || lastHeight !== h;
+    const targetChanged = world.width !== tw || world.height !== th;
+    if (viewportChanged || targetChanged) {
+      // Stagger an Auto density step-up by one frame so the 3D render target
+      // does not reallocate on the same frame as the main WebGL backbuffer.
+      if (!viewportChanged && canvasResized && world.width > 0 && world.height > 0 && !pendingResize) {
+        pendingResize = true;
+      } else {
+        pendingResize = false;
+        if (targetChanged) world.resize(tw, th);
+        world.setDisplaySize(w, h);
+        quiet = 0;
+        lastWidth = w;
+        lastHeight = h;
+      }
+    } else {
+      pendingResize = false;
     }
+    const rw = world.width > 0 ? world.width : tw;
+    const rh = world.height > 0 ? world.height : th;
     const emission = site === undefined ? 0 : mask & (1 << site) ? 2 : 1;
     // Compare with the last redraw. Normal clock drift over a 65 ms hold
     // stays below 0.01 h. A manual noon-to-midnight change keeps the same sun X.
     const settled =
+      !pendingResize &&
       lastX === rover.x &&
       lastY === rover.y &&
       lastScale === z &&
@@ -129,7 +155,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       if (!stillFrame.visible) {
         world.setVisible(false);
         stillFrame.setDisplaySize(w, h).setVisible(true);
+        if (lastCropY > 0) stillFrame.setCrop(0, lastCropY, rw, rh - lastCropY);
+        else if (stillFrame.isCropped) stillFrame.setCrop();
       }
+      lighting.coverGround?.(lastCovered);
       return projection;
     }
     held = now;
@@ -164,11 +193,58 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     const distance = span / (2 * Math.tan(0.292));
     const dx = (left + (w * 0.5) / z) * 0.01;
     const center = (base - h * 0.5) / (100 * z);
+    const camZ = distance * Math.cos(elevation);
     cam
       .setPerspective((0.584 * 180) / Math.PI, 0.1, 95)
-      .setPosition(dx, center + distance * Math.sin(elevation), distance * Math.cos(elevation))
+      .setPosition(dx, center + distance * Math.sin(elevation), camZ)
       .lookAt(dx, center, 0)
       .update();
+    // Bound the visible 3D terrain vertically to skip compositing empty sky
+    // above the ridges and skip shading sky pixels behind the opaque ground.
+    const viewRight = left + w / z;
+    const startX = left - 256;
+    const endX = viewRight + 256;
+    let topY = (rover.y + 120) * 0.01;
+    if (lighting.time <= sprayUntil && sprayTop > topY) topY = sprayTop;
+    let floorY = Infinity;
+    for (let px = startX; px <= endX + BUCKET_SPAN; px += BUCKET_SPAN) {
+      const sample = Math.min(px, endX);
+      const b = bucketAt(sample);
+      if (maxTop[b] > topY) topY = maxTop[b];
+      if (sample >= left - BUCKET_SPAN && sample <= viewRight + BUCKET_SPAN && minRoad[b] < floorY) floorY = minRoad[b];
+      if (px >= endX) break;
+    }
+    let cropY = 0;
+    if (Number.isFinite(topY)) {
+      cam.project(dx, topY, -1.8, q);
+      const farTop = q.z > 0 ? q.y : NaN;
+      cam.project(dx, topY, 1.8, q);
+      const nearTop = q.z > 0 ? q.y : NaN;
+      const highest = Math.min(farTop, nearTop);
+      if (Number.isFinite(highest)) cropY = Math.max(0, Math.min(rh - 1, Math.floor(highest) - 8));
+    }
+    lastCropY = cropY;
+    if (cropY > 0) world.setCrop(0, cropY, rw, rh - cropY);
+    else if (world.isCropped) world.setCrop();
+    let covered = 1;
+    if (Number.isFinite(floorY)) {
+      let skirtCoversBottom = camZ <= 15.7;
+      if (!skirtCoversBottom) {
+        // Use the highest terrain in view minus the minimum near-skirt drop (~7.83 - 0.33).
+        cam.project(dx, topY - 7.5, 15.8, q);
+        skirtCoversBottom = q.z > 0 && q.y >= rh;
+      }
+      if (skirtCoversBottom) {
+        cam.project(dx, floorY, 0, q);
+        const roadY = q.z > 0 ? q.y : NaN;
+        cam.project(dx, floorY, 0.42, q);
+        const shoulderY = q.z > 0 ? q.y : NaN;
+        const opaqueTop = Math.max(roadY, shoulderY);
+        if (Number.isFinite(opaqueTop) && opaqueTop > 0) covered = Math.min(1, (opaqueTop + 8) / rh);
+      }
+    }
+    lastCovered = covered;
+    lighting.coverGround?.(covered);
     const { day, dusk, sun } = lighting;
     if (roads) {
       const shine = Math.round(lighting.wetness * 48);
@@ -183,7 +259,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     }
     // Reduce relief on subpixel strata as the camera pulls back. The
     // terrain remains lit while the tyre contact and ship sill stay clear.
-    const pixelsPerUnit = (z * tw) / w;
+    const pixelsPerUnit = (z * rw) / w;
     world.normalStrength = lighting.detail ? surface.strata.normal * Math.min(1, pixelsPerUnit * 0.72) : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;
@@ -192,6 +268,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       const bank = rover.wheels[1 - rover.direction] * 0.01;
       spray.setPosition(x - rover.direction * 0.34, bank + 0.04, 0.07);
       spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && !rover.bridge && rover.y < rover.wheels[1] + 10;
+      if (spray.emitting) {
+        sprayTop = Math.max(lighting.time <= sprayUntil ? sprayTop : -Infinity, bank + 1.2);
+        sprayUntil = lighting.time + 0.9;
+      }
       spray.active = true;
       spray.update(dt);
       spray.active = false;
@@ -226,8 +306,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     cam.project(x, y, 0, q);
     const zoom = (z * distance) / q.z;
 
-    projection.base = (q.y * h) / th + y * 100 * zoom;
-    projection.left = rover.x - (q.x * w) / tw / zoom;
+    projection.base = (q.y * h) / rh + y * 100 * zoom;
+    projection.left = rover.x - (q.x * w) / rw / zoom;
     projection.z = zoom;
     return projection;
   };

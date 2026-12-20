@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.3.2] - 2026-12-20
+
+### Clearer skies
+
+- Skip invisible sky and empty 3D terrain pixels at 4K, specialize the ground and landscape shaders cleanly, and draw distant spaceflight stars through the sparse star atlas instead of a full-screen tile. Visual fidelity, lighting and reflections remain unchanged.
+
 ## [42.3.1] - 2026-12-20
 
 ### Polar skies

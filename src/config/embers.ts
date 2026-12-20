@@ -46,7 +46,7 @@ export const embersGround = `
   }`;
 
 export const embersSky = `
-  if(uTrail.y==WORLD_EMBERS && uRig.z>0.){
+  if(PLANET==WORLD_EMBERS && uRig.z>0.){
     // Project the headlight and the ash columns on the same road as the tracks.
     float x=uRig.x+uv.x*uLight.w*uRig.z;
     float y=uRig.y-(1.-uv.y)*uRig.z;

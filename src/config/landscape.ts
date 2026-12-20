@@ -13,6 +13,9 @@ precision highp float;
 #else
 precision mediump float;
 #endif
+#ifndef PLANET
+#define PLANET uTrail.y
+#endif
 varying vec2 outTexCoord;
 uniform float uCovered;
 uniform float uSweep;
@@ -50,13 +53,13 @@ void main(){
   float luminance=dot(sky,vec3(.27,.58,.15));
   float veil=1.-smoothstep(.48,.91,luminance);
   vec3 rays=mix(vec3(1.,.86,.68),uSunset,dusk);
-  if(uTrail.y==WORLD_DAWN){
+  if(PLANET==WORLD_DAWN){
     rays=vec3(1.,.73,.26);
     haze*=1.52;
   }
   sky+=rays*haze*(.45+luminance)*(.24+.76*veil);
   if(uTrail.x>0.){
-    float world=uTrail.y, awake=uTrail.z, t=uClimate.x;
+    float world=PLANET, awake=uTrail.z, t=uClimate.x;
     vec2 at=vec2(uv.x*uLight.w+uTrail.w*(world==WORLD_SHOAL?.5:.00054),uv.y);
     float grain=air(at*.73).r;
     vec3 c=sky;
@@ -258,7 +261,7 @@ void main(){
     float cloud=air(at*vec2(.55,.93)-vec2(.33*t,.51*t)+flow*.16).r;
     float wisps=air(at*vec2(1.3,1.81)+vec2(.37*t,.74*t)+.21*flow).g;
     vec3 tint=mix(vec3(.12,.22,.38),vec3(.75,.88,1.),day);
-    if(uTrail.y==WORLD_EMBERS||uTrail.y==WORLD_BEACON)tint*=vec3(1.32,.71,.52);
+    if(PLANET==WORLD_EMBERS||PLANET==WORLD_BEACON)tint*=vec3(1.32,.71,.52);
     vec3 space=vec3(.004,.01,.036)+light*tint*.8;
     space+=smoothstep(.84,1.,air(at*2.7).b)*.62;
     vec3 band=mix(.26*sky,tint,smoothstep(.22,.96,cloud*.81+wisps*.47));
@@ -271,7 +274,7 @@ void main(){
     float wave=1.-smoothstep(.0,.13,abs(uv.x-(1.-uSweep)*1.3+.15));
     float edges=abs(sky.r-sky.b)+abs(sky.g-sky.b);
     // A return pulse starts at the brightest part of this region.
-    float echo=air(vec2(p.x*1.75,uTrail.y*.117)).r;
+    float echo=air(vec2(p.x*1.75,PLANET*.117)).r;
     float answer=smoothstep(.05,.4,uSweep)*(1.-smoothstep(.4,.8,uSweep));
     sky+=vec3(1.,.75,.38)*answer*sqrt(echo)*(.12+.46*edges);
     sky+=vec3(.11,.62,.7)*(edges*.34+wave)*sweep;

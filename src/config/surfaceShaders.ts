@@ -17,6 +17,15 @@ precision highp float;
 #else
 precision mediump float;
 #endif
+#ifndef GROUND_SKIM
+#define GROUND_SKIM uRock.w
+#endif
+#ifndef GROUND_OVERLAY
+#define GROUND_OVERLAY uOverlay
+#endif
+#ifndef GROUND_MAT
+#define GROUND_MAT uWater.z
+#endif
 varying vec2 outTexCoord;
 uniform sampler2D uProfile;
 uniform sampler2D uStone;
@@ -47,9 +56,9 @@ void main(){
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
-  float skin=uWater.z==-2.?260.:uWater.z==-3.?116.:54.;
-  if(depth<0. || (uOverlay>0. && depth>tide+skin)) discard;
-  bool cliff=uRock.w==0.;
+  float skin=GROUND_MAT==-2.?260.:GROUND_MAT==-3.?116.:54.;
+  if(depth<0. || (GROUND_OVERLAY>0. && depth>tide+skin)) discard;
+  bool cliff=GROUND_SKIM==0.;
   vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
   // Power-of-two materials repeat in hardware. Preserve derivatives for mip selection.
   float heightSample=texture2D(uStone,uv*2.).r;
@@ -59,7 +68,7 @@ void main(){
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
   vec3 sun=mix(vec3(1.,.98,.93),vec3(1.,.57,.22),uDay.w);
   vec3 c=vec3(0.);
-  if(uRock.w>0.){
+  if(GROUND_SKIM>0.){
     // A skimmer samples the same rendered horizon as the distant water.
     float night=(1.-uDay.z)*(1.-.7*uDay.w);
     float swell=sin(p.x*(73.*6.2831853/uStrip.y)+p.y*.064+uTime*.36);
@@ -78,7 +87,7 @@ void main(){
     c+=mix(sun,vec3(.53,.73,1.),night)*crest*(.052+.33*light)*near;
     if(uSchool.z>0.){
       vec2 gap=p-uSchool.xy;
-      if(uWater.z<0.){
+      if(GROUND_MAT<0.){
         // The reef brightens from the young ray's trailing edge on
         // either approach, leaving the water at the hull untouched.
         float aft=-gap.x*clamp((uSchool.x-uLamp.x)/82.,-1.,1.);
@@ -87,7 +96,7 @@ void main(){
         float branches=abs(fan-.14*aft);
         float plankton=smoothstep(.35,.68,grain+.085*ripple);
         c+=vec3(.09,.89,.64)*near*bloom*uSchool.z*plankton*(.6*exp(-.13*branches)+.28*exp(-.065*fan));
-      }else if(uWater.z>0.){
+      }else if(GROUND_MAT>0.){
         // Ice scatters the cyclone's colour only around the calf.
         vec2 shelf=gap/vec2(134.,59.);
         float pool=(1.-smoothstep(.1,1.3,dot(shelf,shelf)))*uSchool.z;
@@ -96,7 +105,7 @@ void main(){
     }
     if(uWave.y>0.){
       float lip=exp(-depth*.085)*(.5+grain);
-      if(uWater.z==0.){
+      if(GROUND_MAT==0.){
         // The two colours meet on one broken column of light, never
         // on a second horizontal edge above or below the waterline.
         float face=sin((p.x-uWave.x)*uWave.y)*uWave.z;
@@ -109,10 +118,10 @@ void main(){
         c+=reflection*lip*.006*abs(tide)*(1.-aligned);
         c+=mix(reflection,vec3(1.,.81,.59),.74)*path*aligned*(.075+.54*crest)*exp(-depth*.008);
       }
-      c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(uWater.z==0.))*lip*(.36+.006*abs(tide));
+      c+=mix(vec3(.17,.8,1.),vec3(1.,.72,.39),float(GROUND_MAT==0.))*lip*(.36+.006*abs(tide));
     }
     // A ribbon of lights runs between the calf and its parent.
-    if(uWater.z>0. && uWave.y>0.){
+    if(GROUND_MAT>0. && uWave.y>0.){
       float line=depth-64.-26.*sin(p.x*.012);
       c+=vec3(.09,.31,.52)*edge*max(0.,tide)*.009;
       float dots=pow(.5+.5*cos(.102*p.x+grain*5.),6.);
@@ -122,7 +131,7 @@ void main(){
     c+=vec3(1.,.81,.51)*uLamp.w*near*crest*smoothstep(20.,60.,d)*(1.-smoothstep(80.,225.,d))*edge;
     // Fine seams stay fixed in world space. Only the light travels
     // under the ice. Integral harmonics keep the return crossing seamless.
-    if(uWater.z>0. && depth<88.){
+    if(GROUND_MAT>0. && depth<88.){
       float arc=p.x*(6.2831853/uStrip.y);
       float vein=abs(fract(arc*(37./6.2831853)+.19*sin(83.*arc)+depth*.003+grain*.14)-.5);
       float split=1.-smoothstep(.0,.009,vein);
@@ -134,14 +143,14 @@ void main(){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
       foam*=.77+.23*sin(.16*d+grain*6.+uTime*2.7);
-      if(uWater.z==0.)foam*=1.-uWater.w;
-      if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
+      if(GROUND_MAT==0.)foam*=1.-uWater.w;
+      if(GROUND_MAT<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
     float waterDepth=depth;
-    if(uWater.z>0.){
+    if(GROUND_MAT>0.){
       ${leviathanGround}
-    }else if(uWater.z<0.){
+    }else if(GROUND_MAT<0.){
       ${gardenWater}
     }else{
       ${stillWater}
@@ -151,13 +160,13 @@ void main(){
     vec4 site=abs(x-uSite.w)<abs(x-uOtherSite.w)?uSite:uOtherSite;
     float dx=x-site.w;
     if(abs(dx)<120. && waterDepth<80.){
-      float glow=uWater.z<0.
+      float glow=GROUND_MAT<0.
         ? .26+.69*smoothstep(.34,.66,grain+.11*ripple+.07*swell)
         : min(1.,1.45*crest+.19*smoothstep(-.35,.8,ripple));
       vec2 q=vec2(dx+12.*swell+6.*ripple,waterDepth-31.+7.*swell)/vec2(83.,39.);
       c+=site.rgb*glow*(1.-smoothstep(0.,1.,dot(q,q)))*smoothstep(0.,16.,waterDepth)*max(vec3(0.),1.-.7*c);
     }
-  }else if(uOverlay==0.){
+  }else if(GROUND_OVERLAY==0.){
     float horizon=row.b;
     float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
     float spec=pow(grain,4.)*edge;
@@ -165,14 +174,14 @@ void main(){
     float ridge=heightSample-texture2D(uStone,uv*2.+vec2((.5-uDay.x)*.012,.006)).r;
     c*=clamp(1.+ridge*(.66+direct),.55,1.5);
     c+=sun*direct*(grain*.43*edge+spec*1.3);
-    if(uFilm>0. && uWater.z!=-2. && depth<16.){
+    if(uFilm>0. && GROUND_MAT!=-2. && depth<16.){
       vec3 mirror=texture2D(uDome,vec2(outTexCoord.x,.42+.024*depth+.064*grain)).rgb;
       float pool=smoothstep(.35,.68,grain+.10*sin(.27*depth+grain*21.+uTime))*(1.-smoothstep(.0,16.,depth));
       c=mix(c,mirror,uFilm*pool*.55);
     }
     // On Low the same shelf descends through a cross-section of the
     // bank. Water seeps through the roots below the orchard.
-    if(uWater.w>0. && uWater.z==0.){
+    if(uWater.w>0. && GROUND_MAT==0.){
       float arch=sin(p.x*(36.*6.2831853/uStrip.y));
       float bank=depth+grain*21.+arch*9.;
       float fall=smoothstep(.68,.96,arch+.16*grain);
@@ -185,10 +194,10 @@ void main(){
     float grade=smoothstep(.61,.99,fault)*(.38+grain)*(.31+.69*uDay.z);
     c+=(uVein.rgb/255.)*grade*(.18+.3*edge)*(1.-smoothstep(96.,213.,depth));
   }
-  if(uRock.w==0. && uWater.z<0. && (uWater.z==-1. || (depth<=skin && uWater.x>0.))){
+  if(GROUND_SKIM==0. && GROUND_MAT<0. && (GROUND_MAT==-1. || (depth<=skin && uWater.x>0.))){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
     vec3 surface;
-    if(uWater.z==-3.){
+    if(GROUND_MAT==-3.){
       // A moss bank gives way to a shallow ford. Tyres leave a broken wake.
       float wet=smoothstep(.06,.98,uWater.x)*smoothstep(.05,.7,grain+.24*sin(.014*p.x));
       float wake=exp(-.009*abs(d+60.))*uWater.y;
@@ -216,7 +225,7 @@ void main(){
       float wash=1.-smoothstep(1.,27.+wet*14.,depth);
       surface=mix(vec3(.065,.34,.44)+vec3(.18,.48,.41)*quartz,surface,wash);
       fade=uWater.x*smoothstep(0.,6.,depth)*(.58*wash+.47*veins)*(1.-smoothstep(85.,113.,depth));
-    }else if(uWater.z==-1.){
+    }else if(GROUND_MAT==-1.){
       // Windward ridges follow the shifting dune. The railway remains
       // on bedrock, even when the crest passes high above the sleepers.
       float bed=depth-tide;
@@ -243,7 +252,7 @@ void main(){
       surface+=vec3(.53,.38,.28)*cut*(1.-smoothstep(.15,2.1,abs(bed-6.5)))*(.19+.62*grain);
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(0.,14.,bed)));
       fade=max(fade,uWater.x*reach*(1.-smoothstep(24.,38.,bed)));
-      if(uOverlay==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
+      if(GROUND_OVERLAY==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
       // catch the light as the incandescent surface cools.
@@ -263,13 +272,13 @@ void main(){
       float trail=1.-smoothstep(2.,59.,abs(d+41.+.62*lift));
       surface+=vec3(.35,.78,1.)*trail*min(1.,uWater.w)*exp(-abs(jet)*.17)*(.28+grain);
     }
-    if(uOverlay>0.){gl_FragColor=vec4(surface*fade,fade);return;}
+    if(GROUND_OVERLAY>0.){gl_FragColor=vec4(surface*fade,fade);return;}
     c=mix(c,surface,fade);
   }
-  if(uOverlay>0.)discard;
+  if(GROUND_OVERLAY>0.)discard;
   // Dwellings cut into Omega's ceiling. Light arrives along the ridge
   // with the rover, then remains in the windows after restoration.
-  if(uRock.w==0. && uWater.z>0. && depth<135.){
+  if(GROUND_SKIM==0. && GROUND_MAT>0. && depth<135.){
     vec2 grid=vec2(p.x*.081,p.y*.097);
     vec2 cell=floor(grid);
     float lit=fract(sin(dot(mod(cell,100.),vec2(12.1,33.7)))*173.5);
@@ -282,8 +291,8 @@ void main(){
     float grit=smoothstep(.55,.72,grain)*(1.-smoothstep(1.,18.,depth));
     c+=vec3(.52,.61,.89)*grit*uWater.w;
   }
-  c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w*(uRock.w>0.?smoothstep(0.,9.,depth):1.);
-  if(uRock.w==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
+  c+=vec3(1.,.76,.36)*cone*(.26+grain)*uLamp.w*(GROUND_SKIM>0.?smoothstep(0.,9.,depth):1.);
+  if(GROUND_SKIM==0.)c+=uRock.rgb*edge*.6+vec3(.29,.34,.45)*exp(-depth*.58);
   gl_FragColor=vec4(mix(c,vec3(.012,.024,.062),smoothstep(14.,305.,depth)),1.);
 }`;
 
