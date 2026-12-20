@@ -170,8 +170,8 @@
   }
   .atlas__intro {
     align-self: end;
-    padding: 16px;
-    background: linear-gradient(0deg, #020a16 2%, #020a16aa 68%, transparent);
+    padding: 32px 16px 16px;
+    background: linear-gradient(0deg, #020a16 2%, #020a16b8 72%, #020a1680 89%, transparent);
   }
   .atlas__intro h2 {
     font-size: clamp(24px, 6.8cqw, 36px);
@@ -230,6 +230,11 @@
   }
   .atlas__intro {
     padding: 12px 16px;
+  }
+  .atlas__intro small {
+    text-shadow:
+      0 1px 3px #000,
+      0 2px 6px #000;
   }
   .atlas__intro h2 {
     font-size: 24px;

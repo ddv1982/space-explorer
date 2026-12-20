@@ -17,6 +17,7 @@ export type HazardBeamLaunchConfig = {
   /** Signed distances to the safe opening. Preserve room for a fixed-size ship when narrowing. */
   gapX?: number;
   gapY?: number;
+  curtainFill?: boolean;
   clearsBullets?: boolean;
   damage?: number;
 };
@@ -32,6 +33,7 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
   private launchConfig: HazardBeamLaunchConfig | null = null;
   private damageActive: boolean = false;
   private latticeScale = 1;
+  private warningScale = 1;
   private clearsBulletsFlag: boolean = false;
   private beamDamage: number = 1;
 
@@ -53,7 +55,8 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     spawnEntity(this, config.x, config.y);
     this.setScale(config.width / BEAM_TEXTURE_WIDTH, config.height / BEAM_TEXTURE_HEIGHT);
     this.setTint(config.tint);
-    this.setAlpha(WARNING_ALPHA);
+    this.warningScale = config.curtainFill ? 0.56 : 1;
+    this.setAlpha(WARNING_ALPHA * this.warningScale);
     this.setVelocity(0, 0);
     this.damageActive = false;
     this.clearsBulletsFlag = config.clearsBullets ?? false;
@@ -112,7 +115,9 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.phase = 'active';
-    this.setFrame(config.height >= config.width ? 'active' : 'crossActive');
+    this.setFrame(
+      config.curtainFill ? 'fill' : config.gapY ? 'flare' : config.height >= config.width ? 'active' : 'crossActive'
+    );
     this.setAlpha(0.95);
     this.damageActive = true;
 
@@ -156,7 +161,9 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     if (this.phase === 'telegraph') {
       this.telegraphRemainingMs -= delta;
       if (this.telegraphRemainingMs > 0) {
-        this.setAlpha(WARNING_ALPHA + 0.28 * (1 - this.telegraphRemainingMs / this.launchConfig!.telegraphMs));
+        this.setAlpha(
+          this.warningScale * (WARNING_ALPHA + 0.28 * (1 - this.telegraphRemainingMs / this.launchConfig!.telegraphMs))
+        );
       } else {
         // Carry frame overshoot into the active window to preserve total beam duration.
         this.activeRemainingMs += this.telegraphRemainingMs;

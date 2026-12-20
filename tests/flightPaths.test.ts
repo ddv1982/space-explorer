@@ -159,7 +159,7 @@ test('Umbral Rook keeps the station shadow at the third pass on all three approa
   }
 });
 
-test('the approach grows from deep space into orbit and the moving dawn stays on the limb', () => {
+test('the destination is prominent at launch and keeps growing as dawn moves along the limb', () => {
   for (const { paths } of SECTOR_PATHS)
     for (const path of paths) {
       const sample = (p: number) => projectPassage(path, p, false, 1280, 720);
@@ -174,7 +174,9 @@ test('the approach grows from deep space into orbit and the moving dawn stays on
         }
         continue;
       }
-      expect(horizon.diameter, path.name).toBeGreaterThan(start.diameter * 3);
+      // A closer first view still leaves room to more than double in size.
+      expect(start.diameter, path.name).toBeGreaterThanOrEqual(start.span * 0.35);
+      expect(horizon.diameter, path.name).toBeGreaterThan(start.diameter * 2);
       expect(sample(path.closest).sunY).toBeLessThan(start.sunY / 2);
       let previous = start;
       for (let frame = 1; frame <= 100; frame++) {

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [41.1.0] - 2026-12-20
+
+### First Light
+
+- Start closer to each destination and follow the bright rings into orbit. Moving shadows leave more of the clouds and oceans visible.
+- Look for warm wing tips on scouts and the two bright rails that frame the opening in a laser curtain. Flare edges now taper towards the gap. The hit areas and warning times are unchanged.
+- See more of the wreck through Bastion Fall’s sand and more detail in Nacre’s high clouds. The ruins behind Lumen Gate’s falls blend into the bank.
+- On phones, keep Gearhaven’s clock face in view as the lift rises and read the Atlas subtitles against a darker backdrop. Parked ships cast tighter shadows and skimmers leave a lighter reflection.
+
 ## [41.0.0] - 2026-12-20
 
 ### The Living Universe

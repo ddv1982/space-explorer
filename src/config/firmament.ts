@@ -403,14 +403,14 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   // a trace of silver after the cloud itself has passed.
   float ground=(1.-sea)*(1.-sky);
   float veil=(weather.g*.65+.35*shade)*ground*(1.-glow);
-  c*=1.-veil*(.045+.16*storm)*day;
-  c+=vec3(.044,.075,.12)*veil*uLife.y*smoothstep(.35,.8,brightness);
+  c*=1.-veil*(.012+.075*storm)*day;
+  c+=vec3(.032,.068,.11)*veil*uLife.y*smoothstep(.35,.8,brightness);
   if(w==WORLD_BEACON && row==0.){
     // Wind takes the sand off the ribs of the wreck. A distant crescent
     // rises behind the dunes on long visits. The skyline masks both tips.
     float sand=smoothstep(.16,.88,weather.r+.32*weather.g+.25*uLife.x);
     float hull=smoothstep(.28,.59,q.x)*(1.-smoothstep(.64,.81,q.y));
-    c=mix(c,vec3(.87,.51,.27)*(.2+.8*day),hull*ground*sand*storm*.81);
+    c=mix(c,vec3(.87,.51,.27)*(.2+.8*day),hull*ground*sand*storm*.42);
     if(t>0. && sky>.0){
       float age=fract(t/126.);
       vec2 d=(q-vec2(.16+.48*age,.46-.31*sin(3.14159*age)))*vec2(2.,1.);
@@ -444,6 +444,13 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     if(w==WORLD_DAWN && row==0.)shoulder=.36;
     if(w==WORLD_CLOCK && row==1.)shoulder=.19;
     c/=1.+shoulder*(1.-day)*max(0.,dot(c,vec3(.27,.58,.15))-.46);
+  }
+  // Nacre's high island sits inside a sunlit cloud. Keep the gold
+  // and turquoise midtones while rolling off the sunlit edges.
+  if(w==WORLD_MIGRATION && row==1.){
+    float y=dot(c,vec3(.27,.58,.15));
+    float high=smoothstep(.57,1.1,y)*day;
+    c+=high*(.12*(c-y)-.14*max(vec3(.0),c-.55));
   }
   return c+uEffects.w*.32*(1.-clamp(c,0.,1.));
 }

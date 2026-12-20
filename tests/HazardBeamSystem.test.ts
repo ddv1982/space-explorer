@@ -73,9 +73,14 @@ describe('HazardBeamSystem', () => {
       for (let index = 1; index < curtain.length; index++) {
         const hitHalf = (curtain[index]!.width * BEAM_HIT_FRACTION) / 2;
         const opening = curtain[index]!.x - curtain[index - 1]!.x - hitHalf * 2;
-        if (opening >= 24) openings += 1;
+        if (opening >= 24) {
+          openings += 1;
+          expect(curtain[index - 1].curtainFill).toBe(false);
+          expect(curtain[index].curtainFill).toBe(false);
+        }
       }
       expect(openings).toBe(1);
+      expect(curtain.filter((b) => !b.curtainFill)).toHaveLength(2);
       expect(gap.right - gap.left).toBeGreaterThan(24 + 24);
       expect(curtain[0]!.x - (curtain[0]!.width * BEAM_HIT_FRACTION) / 2).toBeLessThan(24 - buffer);
       expect(curtain.at(-1)!.x + (curtain.at(-1)!.width * BEAM_HIT_FRACTION) / 2).toBeGreaterThan(arena - buffer - 24);

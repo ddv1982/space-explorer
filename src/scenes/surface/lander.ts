@@ -7,7 +7,6 @@ import { pickupHeight, berth, rampEnd, rampStart, type Landing } from '@/systems
 import { offsetTo } from '@/systems/exploration/survey';
 
 import type { Light } from './light';
-import { castShadow } from './shadow';
 
 export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, paint: number) {
   const { gear, rover } = pose;
@@ -19,7 +18,6 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
     .image(0, 0, 'profile-' + hull)
     .setFlipX(true)
     .setDepth(6);
-  const cast = castShadow(scene, rover, shell, true);
   const engine = getShipHull(hull).engineTint;
   const parts = [shell];
   function part(frame: keyof typeof gearFrames, depth: number) {
@@ -71,8 +69,6 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
     }
     if (!visible) {
       lastX = NaN;
-      shell.setAlpha(0);
-      cast(base, z, sky, site, 0, 0);
       return;
     }
     const sill = base - (pickup ? pose.platform + pickupHeight : pose.floor) * z - air;
@@ -96,13 +92,9 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       legs[0].cover.setDepth(openBay ? 8.5 : 6.05);
     }
     shell
-      .setAlpha(1)
       .setPosition(x, y)
       .setDisplaySize(width * z, width * 0.625 * z)
       .setTint(steel);
-    const at = left + x / z;
-    const clearance = (base - y) / z - rover.surface(at);
-    cast(base, z, sky, at, depth + 36, Math.max(0, clearance - depth - 36));
     edge.setTint(gear.shell, steel, steel, steel);
     tail.setTint(gear.shell, steel, steel, steel);
     door.setTint(steel);
@@ -111,6 +103,7 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       leg.cover.setTint(gear.shell, gear.shell, steel, steel);
       leg.pad.setTint(steel);
     }
+    deckShade.setAlpha(pickup ? 0.65 * open : (0.44 + 0.34 * sun) * extension);
     if (pose.kind === 'parked') {
       if (x === lastX && y === lastY && z === lastZ) return x;
       lastX = x;
@@ -212,10 +205,11 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
           .setRotation(Math.PI / 2)
           .setDisplaySize(Math.abs(py - bayFloor), 4 * z);
     }
+    // Keep the landing shadow between the feet. A projection of the high
+    // keel would land on the vertical cliff below the pad.
     deckShade
-      .setPosition(x + (pickup ? 0 : 72) * z, pickup ? base - (pose.platform - 10) * z : ground)
-      .setDisplaySize(230 * z, 24 * z)
-      .setAlpha(pickup ? 0.65 * open : ramp);
+      .setPosition(x + (pickup ? 0 : 72 * ramp) * z, pickup ? base - (pose.platform - 10) * z : ground)
+      .setDisplaySize((pickup ? 230 : 290 + 62 * ramp) * z, 34 * z);
     light
       .setPosition(bay.x, pickup ? py : ground)
       .setDisplaySize(220 * z, 62 * z)

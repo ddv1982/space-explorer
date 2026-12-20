@@ -43,6 +43,15 @@ export function projectPassage(path: FlightPath, progress: number, mirrored: boo
     diameter = hold * span * size + (1 - hold) * diameter;
     inset = hold * maxInset * (0.88 + 0.12 * approach) + (1 - hold) * inset;
     y = hold * height * (top + dy * travel) + (1 - hold) * y;
+  } else {
+    // Let the larger opening frame dissolve into the unmodified orbital
+    // approach. A narrow display needs more of the planet at first sight.
+    const opening = track.opening;
+    const weight = (0.7 + 0.15 * ease((1 - width / height) * 2)) * (1 - ease((p - 0.27) / 0.69));
+    const size = projectedSize(opening.sizes[0], opening.sizes[1], travel);
+    diameter += weight * (span * size - diameter);
+    inset += weight * maxInset * (opening.entry - track.entry) * (1 - travel);
+    y += weight * height * (opening.y - track.y + (opening.travel - track.travel) * travel);
   }
   const left = planetOnLeft(path, mirrored);
   const side = left ? -1 : 1;

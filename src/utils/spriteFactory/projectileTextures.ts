@@ -219,7 +219,7 @@ export function ensureBomberBombTexture(scene: Phaser.Scene): string {
 }
 
 // The warning rails bound the damaging band. Crossbeams fill the whole height of their body.
-function beamFrame(horizontal: boolean, active: boolean): Painter {
+function beamFrame(horizontal: boolean, active: boolean, kind?: 'flare' | 'fill'): Painter {
   return (g, w, h) => {
     const span = horizontal ? h : w;
     const edge = horizontal ? 0 : (1 - BEAM_HIT_FRACTION) / 2;
@@ -232,14 +232,26 @@ function beamFrame(horizontal: boolean, active: boolean): Painter {
       // Normal blending keeps the live edge dark even over a sunlit planet.
       for (const side of [-1, 1]) {
         const at = (offset: number) => 0.5 + side * (0.5 - edge - offset);
-        if (!horizontal) beam.addColorStop(at(-0.02), '#ffffff66');
+        if (!horizontal) beam.addColorStop(at(-0.02), kind === 'fill' ? '#ffffff12' : '#ffffff66');
         beam.addColorStop(at(0), '#0a0c21');
         beam.addColorStop(at(0.02), '#0a0c21');
-        beam.addColorStop(at(0.052), '#ffffffb0');
+        beam.addColorStop(at(0.052), kind === 'fill' ? '#ffffff52' : '#ffffffb0');
       }
-      beam.addColorStop(0.5, white);
+      beam.addColorStop(0.5, kind === 'fill' ? '#d4bbcc' : white);
       g.fillStyle = beam;
       g.fillRect(0, 0, w, h);
+      if (kind === 'flare') {
+        // Feather the halo only. The core ends exactly at the collision
+        // boundary, with a bright lip on either side of the safe gap.
+        const fade = g.createLinearGradient(0, 0, 0, h);
+        for (const stop of [0, 0.08, 0.92, 1]) fade.addColorStop(stop, stop === 0 || stop === 1 ? white : '#ffffff00');
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = fade;
+        for (const x of [0, 1 - edge]) g.fillRect(x * w, 0, edge * w, h);
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = white;
+        for (const y of [0, h - 1]) g.fillRect(edge * w, y, w * BEAM_HIT_FRACTION, 1);
+      }
       return;
     }
     const inset = edge * span;
@@ -269,6 +281,8 @@ function beamFrame(horizontal: boolean, active: boolean): Painter {
 const BEAMS = {
   warning: beamFrame(false, false),
   active: beamFrame(false, true),
+  flare: beamFrame(false, true, 'flare'),
+  fill: beamFrame(false, true, 'fill'),
   crossWarning: beamFrame(true, false),
   crossActive: beamFrame(true, true),
 };

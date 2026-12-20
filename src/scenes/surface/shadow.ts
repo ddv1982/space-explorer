@@ -5,7 +5,7 @@ import { surfaceShaders } from '@/config/surfaceShaders';
 
 // Project the current atlas cell onto a short strip of the same road the
 // wheels run on. No new texture, canvas readback or full-screen filter.
-export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameObjects.Image, parked = false) {
+export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameObjects.Image) {
   const cast = scene.add
     .shader(
       {
@@ -26,11 +26,14 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     sun = [0, 0, 0, 0],
     west = [0, 0, 0, 0],
     east = [0, 0, 0, 0];
-  const wheels = !parked && !rover.spec.lift;
+  const wheels = !rover.spec.lift;
+  const water = rover.world.vehicle === 'Skimming';
   let previous = NaN,
     bridge = false;
   return (base: number, z: number, light: Light, at: number, rise: number, altitude: number, ceiling = 0) => {
-    const strength = body.alpha * (1 - 4 * ceiling * (1 - ceiling));
+    // Water already carries a mirror image. Leave only soft contact at
+    // the waterline instead of painting a second hull over the reflection.
+    const strength = body.alpha * (1 - 4 * ceiling * (1 - ceiling)) * (water ? 0.34 : 1);
     cast.setVisible(strength > 0.01 && body.x > -220 * z && body.x < scene.scale.width + 220 * z);
     if (!cast.visible) return;
     const frame = body.frame;
@@ -69,6 +72,6 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
       .setUniform('uWest', west)
       .setUniform('uEast', east)
       .setUniform('uWheels', Number(wheels))
-      .setUniform('uDeck', Number(rover.bridge));
+      .setUniform('uReach', rover.bridge ? 10 : water ? 16 : 32);
   };
 }

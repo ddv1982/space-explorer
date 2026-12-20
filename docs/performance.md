@@ -365,3 +365,18 @@ Paired release builds on Apple M4, Chromium Metal at 1280 × 720, Auto. Boost ri
 | Korra Vale | 18.2 ms | 18.3 ms | 18.6 ms | 11 |
 
 No shader compiled during those drives. All 4,436 sampled v41 intervals stayed below 20 ms. These are short local desktop samples. Sustained phone performance requires a device run.
+
+## First Light (v41.1)
+
+The first frame shows a larger part of the destination. The opening and arrival share one projection, one atmosphere pass and the same maximum planet diameter. The laser curtain and solar flare add two baked frames to the existing beam strip. The landing gear and ramp share their existing contact lights, removing a separate projection of the parked hull.
+
+Paired Chromium Metal runs on an Apple M4 used Auto at 1280 × 720, boosting right from the first pad. Measurements start 550 ms after skipping descent. The 95th percentile changed by at most 0.1 ms in either direction.
+
+| Drive | Intervals | v41 p95 | v41.1 p95 | v41.1 p99 | v41.1 max | Peak draws |
+|---|---:|---:|---:|---:|---:|---:|
+| Lumen Gate | 1,104 | 17.6 ms | 17.7 ms | 18.1 ms | 19.2 ms | 21 |
+| Mira Shoal | 1,272 | 17.6 ms | 17.6 ms | 18.1 ms | 19.1 ms | 15 |
+| Cinderreach | 1,278 | 17.6 ms | 17.7 ms | 18.1 ms | 18.8 ms | 17 |
+| Korra Vale | 786 | 17.5 ms | 17.5 ms | 17.9 ms | 18.8 ms | 11 |
+
+No shader compiled during those drives. In 10-second opening samples with autofire, sectors 4 and 9 at 390 × 844 Low and sector 6 at 1280 × 720 Auto peaked at 22, 25 and 22 draws respectively, with zero shader compiles. The phone-sized runs used a desktop GPU. These short captures cannot establish sustained mobile performance. All size and rendering limits stay unchanged.

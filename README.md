@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v41.0.0](https://img.shields.io/badge/game-v41.0.0-38bdb7)](package.json)
+[![Space Explorer v41.1.0](https://img.shields.io/badge/game-v41.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -54,6 +54,8 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 ## Flight visibility
 
 **Auto** starts with full lighting and increases sharpness when your device has frames to spare. Choose **Low** for 1× rendering, baked lighting and fewer effects. Changing quality on the Command Deck reloads the game. A change in Pause takes effect on the next launch.
+
+When the red laser curtain appears, steer between the two brightest vertical rails. Stay clear of the horizontal beam. A sweeping orange flare has an opening between its bright tips.
 
 For a quieter flight lane, turn on **Dim combat background** in [Settings](docs/screenshots/settings.webp). It takes effect when you return to combat. The sky between sectors keeps each planet’s colours. You can independently freeze background motion or disable screen shake.
 

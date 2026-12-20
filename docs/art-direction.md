@@ -38,7 +38,7 @@ Run `bun run art:wildlife` with Playwright Chromium and `cwebp` installed. Pass 
 
 The Journal shows the first pose. A visit shares one four-column sheet of twelve frames (336 × 210 for the three large escorts, 256 × 160 elsewhere) between the habitat, guide, reflections and regional events. The trail’s `beat` controls the rate in cycles per second. Vary timing and depth across the flock, and preserve a clear space around the active vehicle. Still motion freezes the pose.
 
-The vehicle and parked hull cast from the alpha of their current frame. The shadow shader samples a short terrain profile on either side of the projected position and adds wheel contact for ground vehicles. The sun changes the projection, clouds dim it and altitude softens it. Keep the water reflection separate. The parked ship lights the ground directly beneath its engines.
+The moving vehicle casts from the alpha of its current frame. The shader follows the road and fades the shadow before it can spill onto the cliff below. Bridges have the shortest reach. On water, leave room for the mirror image. A parked ship uses a soft pool between the landing feet and individual contact shadows beneath the pads.
 
 ## Presentation rules
 
@@ -60,7 +60,7 @@ The vehicle and parked hull cast from the alpha of their current frame. The shad
 
 The cached flight shade sits above decorative structures and drifting rocks, below survey targets. Keep the centre readable and the sunlit edges rich. Dim combat background strengthens that mask and reduces direct illumination. Crossings have a separate tint per world. Preserve contrast between ice and cloud, copper and ash, and Solenne’s surface and solar panels. These are standard dynamic range scenes.
 
-Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band.
+Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band. Emphasise the two rails beside the safe opening, retaining the dark border and hot core on every live beam. Taper only the outer glow of the solar flare at the gap.
 
 Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
 
@@ -107,7 +107,7 @@ Each sector has three routes in `src/config/flightPaths.ts`. The run seed choose
 
 Tinted dust and three star layers establish distance. The singularity shifts nearby star positions and a major blast displaces a narrow annulus for 380 ms. These effects use the existing star sprites and never displace the ship, bullets or HUD. Still freezes them with the rest of the sky. `orbitalPassage.ts` projects planets, moons, orbital structures and debris at different depths over the course of a sector. Route light reflects on normal-mapped hulls and softens in eclipse or under ring shadows. Edge rocks stay outside the central lane.
 
-Keep the destination recognisable as it grows. Give passing moons and ring planes an exit before the boss arrives. In portrait, reduce the ring brightness near the firing lane. Keep aurora, reef and choir crossings free of decorative traffic. Their optional signals use a receiver. The first orbital view inherits the side and framing of the destination before revealing the next planet.
+Start with enough of the destination in frame to read the color of its surface. Blend the opening framing into the orbital approach by 96% of the route. Umbral Rook keeps its authored shadow paths. Give passing moons and ring planes an exit before the boss arrives. In portrait, reduce the ring brightness near the firing lane. Keep aurora, reef and choir crossings free of decorative traffic. Their optional signals use a receiver. The first orbital view inherits the side and framing of the destination before revealing the next planet.
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
