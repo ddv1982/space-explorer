@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v41.1.0](https://img.shields.io/badge/game-v41.1.0-38bdb7)](package.json)
+[![Space Explorer v42.0.0](https://img.shields.io/badge/game-v42.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -53,7 +53,7 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 
 ## Flight visibility
 
-**Auto** starts with full lighting and increases sharpness when your device has frames to spare. Choose **Low** for 1× rendering, baked lighting and fewer effects. Changing quality on the Command Deck reloads the game. A change in Pause takes effect on the next launch.
+**Auto** starts with full lighting and increases sharpness when your device has frames to spare. **Ultra** favours higher starting resolution and sharper skies. Both modes can reduce effects and resolution under load. Detailed landscapes stream during your visit. Choose **Low** for 1× rendering, baked lighting and fewer effects. Changing quality on the Command Deck reloads the game. A change in Pause takes effect on the next launch.
 
 When the red laser curtain appears, steer between the two brightest vertical rails. Stay clear of the horizontal beam. A sweeping orange flare has an opening between its bright tips.
 
@@ -153,7 +153,7 @@ Atlas directions start at the first landing. Once you land, the Journal uses you
 - **Living Skies.** Approach a planet and look for the local weather ahead of each encounter. The forecast continues into orbit and descent. The middle landing takes you into the strongest weather. On Mira Shoal and Bastion Fall, local conditions affect the current and wind.
 - **Weather.** Repair the middle sight to ease the front. Coast or brake at the centre of the middle region’s weather front to restore the station. Choose **Review** to read how the world has changed. Continue in the same direction to complete a circuit back at your ship.
 - **Homecoming.** Travel more than 50 m away, return to your landing site and choose **Board** or **Dock**. [Recall](docs/screenshots/retrieval.webp) works anywhere and skips this achievement.
-- **Photos.** Change the light in Photo mode and use **Save PNG** to download a full-resolution image. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
+- **Photos.** Change the light in Photo mode and use **Save PNG** for a HUD-free image. Auto and Ultra can save up to 4K. The sky keeps its in-game detail. Low uses the current canvas size. At a viewpoint, **Remember view** keeps one small photo per planet in this browser.
 - **Campaign rewards.** A new campaign can earn up to 3,350 points per world, including 200 spendable credits from the relay and station. Claims pay once per run. Pick a bonus for the next sector before leaving. Older checkpoints retain their original scoring on worlds already started.
 - **Paint.** Chart all three landings on one world for Horizon, remember one world for Explorer and seven for Dawn. Hear all 14 crew memories for Aurora. All 154 field records earn Zenith.
 - **Films.** Replay a remembered world’s finale from its Journal. Collect all 14 fragments for *The missing day*, the 70 histories and samples for *The first lamp*, and 14 full circuits for *The long way home*.
@@ -278,7 +278,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
 | ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![Diving below the clouds on Nacre](docs/screenshots/nacre.webp) |
 
-[Life under the ice on Mira Shoal](docs/screenshots/mira-shoal.webp) · [Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
+[Life under the ice on Mira Shoal](docs/screenshots/mira-shoal.webp) · [Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Inside the Veil of Glass](docs/screenshots/veil-of-glass.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
 [Cloud rays on Nacre](docs/screenshots/cloud-calf.webp) · [The school ferry on Bastion Fall](docs/screenshots/shore-reply.webp) · [Field controls](docs/screenshots/field-pause.webp)
 

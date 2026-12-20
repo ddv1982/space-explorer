@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "41.1.0",
+  "version": "42.0.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -11,6 +11,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "art:coasts": "bun scripts/renderCoasts.ts",
+    "visual:audit": "bun scripts/visual/audit.ts",
     "art:wildlife": "bun scripts/wildlife/bake.ts",
     "art:voices": "bun scripts/renderVoices.ts",
     "art:shipyard": "bun scripts/shipyard/renderShips.ts",
@@ -35,6 +37,7 @@
   "knip": {
     "ignoreBinaries": [
       "cwebp",
+      "ffmpeg",
       "dwebp"
     ],
     "workspaces": {

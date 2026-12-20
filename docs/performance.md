@@ -5,9 +5,12 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 ## Guardrails
 
 - `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 38 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
-- Auto measures 120 active frames per window. If 12% miss the estimated interval by more than 32%, trim secondary effects. Sustained intervals over 18 ms roll back earned resolution. A steady 48–50 Hz display keeps base detail and cannot earn extra pixels. Ignore pauses over 250 ms.
-- Low draws at 1×. Auto starts at up to 2× and 3.2 megapixels. At full effects, each four healthy windows earn 0.25× up to 3× and 5 megapixels. Respect the display density and the smaller of the hardware limit and 4096 pixels per edge. A 1× screen keeps its full viewport.
-- At pressure 1, keep resolution and reduce effects. At pressure 2, limit density to 1.5× and halve dynamic lights. At pressure 3, return to 1× and baked brightness. After two failures at a given density, Auto keeps subsequent attempts below that step. Auto uses the full 1776 × 888 sky target throughout a surface visit and scales weather detail separately. The terrain follows the drawing buffer up to 5 megapixels, or 1.6 under pressure.
+- Auto and Ultra sample 120 active frames per window. Slow windows close after 2.4 seconds with at least 20 frames. Gaps over 250 ms are ignored. A 600 ms settling period follows a density change.
+- Low renders at 1×. Auto starts at up to 2× and 5 megapixels. Two healthy windows earn 0.25× until a failure, then recovery takes at least four. Ultra starts at the highest supported step. Both respect DPR, 3×, 8.3 megapixels and the smaller of the hardware limit and 4096 pixels per edge when supersampling. Existing 1× viewports stay at full size.
+- Pressure 1 trims effects. Pressure 2 drops below base density, capped at 1.5×, and halves dynamic lights. Pressure 3 uses 1× and baked light. Repeated failures limit subsequent climbs. A change in quality during Pause takes effect on restart.
+- The sky target stays fixed during a visit. Low uses 1024 × 512. Auto ranges from 1776 × 888 to 3072 × 1536, and Ultra can reach 4096 × 2048. Standard scenery remains usable while a higher-resolution painting decodes. Auto asks the bitmap decoder to reduce the upload to 3072 pixels. Optional uploads wait for density changes to settle. Save-Data and undersized texture limits select standard art. Coarse-pointer devices use standard landscapes on Auto and a 2560-pixel dome on Ultra. Vehicle sheets follow projected size independently of the sky.
+- Photo saves the canvas without HTML controls. Auto and Ultra can raise the output to 3× within the 4K pixel budget for one frame. Existing scene textures retain their visit resolution. Low captures at 1×.
+- The [visual audit](../scripts/visual/README.md) runs in disposable browser contexts. Include `--scope surface,storm` to add weather to the four clock settings, and `--scope cave,travel` for moving checks. Use `--dpr 2` to test high-density screens.
 
 The budget uses the faster quartile of the raw browser intervals, bounded to 60–144 Hz. One window retains the previous faster cadence when delivery slows. A sustained change of display then settles on its new rate. The physics simulation stays at 60 Hz. At higher refresh rates the camera draws between completed positions, which can add up to one physics tick of visual delay.
 
@@ -21,6 +24,22 @@ bun run perf:profile -- --level 9 --phone --throttle 4  # 390×844 at 3×, CPU s
 The profiler starts its own dev server and plays the sector with autofire on. Per 5-second window it prints frames over 20 ms and 33 ms, the longest frame, draw calls, and the current effects step (0 is full effects). It runs headed, so frame times come from the real GPU. CPU throttling slows JavaScript but not the GPU, so it approximates a phone's CPU, not its graphics.
 
 The dev server compiles modules on first use, so the first 5 seconds of a profile include hitches that a production build does not have.
+
+## Spectra verification (v42.0.0, 20 December 2026)
+
+Chromium with ANGLE Metal on an Apple M4, fresh contexts, production assets, 60 Hz. The Lumen Gate drive held D and Space after skipping descent. Each row measures 909 frame gaps using nearest-rank percentiles. The baseline was `2fd1d557`.
+
+| Viewport at 2× | Quality | Initial → final width | p95 | p99 | Longest |
+|---|---|---:|---:|---:|---:|
+| 1440 × 900 | Previous Auto | 2160 → 2520 | 17.5 ms | 17.7 ms | 22.2 ms |
+| 1440 × 900 | Auto | 2520 → 2880 | 17.5 ms | 17.7 ms | 39.8 ms |
+| 1920 × 1080 | Previous Auto | 1920 → 2880 | 17.5 ms | 17.7 ms | 21.6 ms |
+| 1920 × 1080 | Auto | 2880 → 3840 | 17.5 ms | 17.8 ms | 32.5 ms |
+| 1920 × 1080 | Ultra | 3840 → 3840 | 17.5 ms | 17.7 ms | 27.4 ms |
+
+The 39.8 ms interval coincided with the incoming regional texture upload. The two shader compilations in the instrumented entry happened before the first sampled frame. Steady 1280 × 720 visits on Lumen Gate, Mira Shoal, Cinderreach and Gearhaven peaked at 21, 15, 17 and 18 draws respectively with no new shader compilations during driving. Real phones, weaker GPUs and thermal throttling need separate measurements.
+
+The distribution includes about 45.6 MiB of optional HD assets. Base files fell from 29,151 KiB to 29,050 KiB. Archiving the old basalt tile offset the larger Hangar portraits, scripts and styles. Standard travel grew from 6,584 KiB to 9,362 KiB for the planetary materials. Base includes on-demand assets and differs from a cold boot transfer. Standard travel retains its 300 KiB per-file limit. HD art has a 50 MiB total and 1.5 MiB per file.
 
 ## Fluid Flight verification (v12.1.0, 2026-12-14)
 

@@ -29,7 +29,7 @@ const suiteTimeoutMs = Number(process.env.TEST_SUITE_TIMEOUT_MS ?? 60_000);
 
 for (const file of testFiles) {
   const displayPath = relative(process.cwd(), file);
-  const result = spawnSync('bun', ['test', file], { encoding: 'utf8', timeout: suiteTimeoutMs });
+  const result = spawnSync('bun', ['test', './' + displayPath], { encoding: 'utf8', timeout: suiteTimeoutMs });
 
   if (result.error || result.status !== 0 || result.signal) {
     process.stdout.write(result.stdout ?? '');
