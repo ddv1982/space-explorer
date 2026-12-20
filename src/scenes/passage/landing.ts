@@ -23,6 +23,8 @@ export function orbitLanding(
   const open = cinematicButton('Landing sites', 'E', () => explore(selected()));
   const number = h('b');
   const beacon = h('button', { type: 'button', className: 'crossing__beacon' }, number, 'Landing site');
+  // The permanent Landing sites action opens the same selection even if this marker moves out of view.
+  beacon.tabIndex = -1;
   // A moving marker may be hidden or replaced before the finger lifts.
   let pressed = -1;
   beacon.onpointerdown = () => {

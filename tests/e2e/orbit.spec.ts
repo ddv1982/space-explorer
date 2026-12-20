@@ -56,12 +56,13 @@ test('charted sites retain their numbers, selection and focus without claiming a
   await page.addInitScript(() => localStorage.setItem('space-explorer.horizons.v1', '[0,0,32]'));
   await orbit(page);
   const sites = page.getByRole('button', { name: 'Landing sites', exact: true });
+  await sites.focus();
   await page.keyboard.press('Escape');
   await expect(sites).toBeHidden();
   await page.keyboard.press('e');
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await sites.focus();
+  await expect(sites).toBeFocused();
   await page.keyboard.press('Enter');
   await waitForScene(page, 'Surface');
   const pins = page.locator('.approach__pin');
@@ -75,7 +76,12 @@ test('charted sites retain their numbers, selection and focus without claiming a
   await waitForScene(page, 'Passage');
   await expect(sites).toBeFocused();
   await advance(page, 350);
-  await expect(page.getByRole('button', { name: 'Keep flying' })).toBeVisible();
+  const stay = page.getByRole('button', { name: 'Keep flying' });
+  await expect(stay).toBeVisible();
+  await stay.focus();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(stay).toBeFocused();
   await page.keyboard.press('r');
   await expect(page.getByRole('button', { name: 'Keep flying' })).toBeHidden();
   await page.keyboard.press('e');
