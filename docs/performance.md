@@ -31,6 +31,40 @@ The dev server compiles modules on first use, so the first 5 seconds of a profil
 
 `bun run perf:transfer --all --mobile --capture` saves five frames per route and checks which planets are visible. The screenshots perturb timing, so measure without `--capture` in a separate run. Use `--out` to keep reports separate. These checks cover launch, not the visual audit’s rover travel route.
 
+## Polar skies (v42.3.1, 20 December 2026)
+
+The sky shader accounts for much of the GPU time on Mira Shoal. Phaser caches programs by source, so only Mira and Lumen Gate get a fixed planet ID. The other twelve worlds share one program. A region crossing never changes programs. Full daylight skips stars and full night skips sunlight scattering. Neither changes twilight.
+
+On Mira and the nursery, only the screen and refracted foreground sample the dome. The vertical offset is bounded by `(0.004 + 0.004 + 0.006 / 2) × 1.7` in screen heights, scaled by a view height below one. A 0.025 margin also covers linear filtering at the smallest dome height (512; no render-target mipmaps). The shader skips lighting outside that band without moving texel centres. Ilyra's folded mirror, terrain reflections and other worlds still get the full dome.
+
+```bash
+bun run perf:benchmark --scope exploration,resident --large --metal --quality ultra --world 2 --frames 150 --out output/velocity/mira
+```
+
+`resident` is opt-in, not part of `all`. It needs 1920 × 1080 at DPR 2, Ultra and GPU timers. It fixes the clock at 12:30 and animation at 8 seconds, waits for both 4096-wide paintings and measures three different views, not three blend weights on one image. It rejects changes in backing size or pressure, uploads, shader compiles and missing timers. The report includes the pose, quality changes, discarded disjoint queries and GPU costs with the originating zero-based frame and upload count. One asynchronous query can be outstanding. Resident attempts every frame; live routes keep the one-in-eight stride. `exploration` includes actual streaming and reversal and ends by location, not `--frames`.
+
+Apple M4 on AC, headless Chromium 160 ANGLE Metal at about 60 Hz, seed 18, 3840 × 2160 backing. Five alternating pairs against v42.3.0 with the same development harness, fresh browser per variant. Each cell is the median of five nearest-rank whole-frame GPU times in ms. Each fixed run had 150 intervals and 150 GPU samples; the live run had 682–685 intervals and 85 samples. No disjoints, pressure changes or mid-play compiles.
+
+| Route | GPU p50 before → after | GPU p95 before → after |
+|---|---:|---:|
+| Mira west | 8.84 → 6.75 | 10.04 → 8.67 |
+| Mira dissolve | 9.39 → 9.02 | 10.34 → 10.37 |
+| Mira east | 9.22 → 7.71 | 10.38 → 9.47 |
+| Lumen west | 9.89 → 9.29 | 10.57 → 10.57 |
+| Lumen dissolve | 10.76 → 9.65 | 11.27 → 10.60 |
+| Lumen east | 9.25 → 9.17 | 10.25 → 10.15 |
+| Mira live crossing and reversal | 9.25 → 8.53 | 10.70 → 10.01 |
+
+Mira west and east, Lumen dissolve and Mira live improved at p95 in every pair. Live p95 ranges were 10.56–10.76 vs 9.78–10.43 ms. The other views were within run variation. The live ratio is about 1.07×, not the 1.70× stretch goal or a displayed FPS gain. No resolution, art, physics or effects setting changed.
+
+Live median post-render p50/p95/p99 stayed at 16.7/17.6/18.0 ms and CPU p95 at 1.6 ms. Two vs one gaps exceeded 20 ms, never consecutively. Around the worst upload frame: 16.6/28.1/10.5 vs 17.2/20.6/14.2 ms. Peak draws stayed at 13 and estimated GL storage at 299.95 MiB (not physical VRAM). No fixed view exceeded 18.6 ms. These measurements do not establish phone, thermal or combat improvements.
+
+Production spot check: skip landing on the first coast, settle for 60 frames, hold D and Space for 1,500 browser frame intervals on Ultra. Mira GPU p95 was 10.45 → 9.43 ms and Lumen 11.04 → 10.69 ms. Browser p99 was 18.0 → 17.9 and 18.3 → 18.1 ms respectively. Worst gaps were mixed: 23.9 → 26.1 and 20.9 → 20.7 ms. Each drive had one gap above 20 ms. On a 900-interval Auto drive, both builds stepped from 2880 × 1620 through 3360 × 1890 to 3840 × 2160 with two late frames (worst 25.3 → 26.5 ms). No claim of eliminating stalls.
+
+Visiting worlds 2, 1, 5, 12, 2, 1 in one production session created three sky programs instead of one, all during load, none during the drives or on return. Fly-to-Recall times including the skip were 2.42–2.50 s vs 2.42–2.47 s originally. Eight Ultra Lumen visits with `perf:memory` showed no endpoint growth in textures, buffers, framebuffers, decoded bytes or estimated GL storage. Post-GC heap grew 1.27 MiB. Driver program memory isn't included.
+
+Visual check: read back 115 paired Ultra WebGL frames separately from timing, matching pose and both HD plates. Five views per world covered dawn, midday, dusk, midnight and the wrap. Additional captures included portrait touch emulation, ultrawide and 4K. Differences were sparse, consistent with shader rounding: at most one 8-bit step, at most 121 changed channels in any image. The HD cinematic audit and Auto travel, cave and storm audits also passed (32 and 103 frames). No comparison tolerance changed.
+
 ## Aurora verification (v42.2.0, 20 December 2026)
 
 Production build, Apple M4, Chromium 160 ANGLE Metal, 60 Hz. In a fresh profile with the first wonder recorded, skip the Atlas landing on the first coast, allow 60 frames to settle, then hold D and Space for 1,500 browser frame intervals. The viewport was 1920 × 1080 at DPR 2. Ultra stayed at 3840 × 2160. Auto started at 2880 × 1620 and stepped up twice to native 4K. Count the resizes in the measurement.

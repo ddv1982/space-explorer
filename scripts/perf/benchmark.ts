@@ -12,7 +12,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { getTotalLevels } from '../../src/config/LevelsConfig';
 import { QUALITY_TIERS, VISUAL_QUALITY_STORAGE_KEY } from '../../src/config/visualQuality';
-import { memory, play } from './routes';
+import { memory, play, resident } from './routes';
 import { printReport, type Report } from './report';
 
 export function plan(args: string[]) {
@@ -44,11 +44,12 @@ export function plan(args: string[]) {
   };
   const all = ['approach', 'combat', 'exploration', 'mobile', 'memory'];
   const scopes = !v.scope || v.scope === 'all' ? all : v.scope.split(',');
-  if (!scopes.every((s) => all.includes(s))) throw Error(`Choose --scope ${all.join(',')} or all`);
+  const available = [...all, 'resident'];
+  if (!scopes.every((s) => available.includes(s))) throw Error(`Choose --scope ${available.join(',')} or all`);
   const quality = QUALITY_TIERS.find((q) => q === (v.quality ?? 'auto'));
   if (!quality) throw Error('Invalid --quality');
   const settings = {
-    scopes: all.filter((s) => scopes.includes(s)),
+    scopes: available.filter((s) => scopes.includes(s)),
     level: number('level', 9, 1, getTotalLevels()),
     world: number('world', 2, 1, getTotalLevels()),
     seed: number('seed', 18),
@@ -65,6 +66,8 @@ export function plan(args: string[]) {
     },
     mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   };
+  if (scopes.includes('resident') && (quality !== 'ultra' || !v.large || settings.desktop.deviceScaleFactor !== 2))
+    throw Error('Resident comparisons require --large --quality ultra at DPR 2');
   return {
     settings,
     out: resolve(v.out ?? 'output/velocity/' + scopes.join('-')),
@@ -126,7 +129,8 @@ async function main() {
               { key: VISUAL_QUALITY_STORAGE_KEY, quality: settings.quality, total: getTotalLevels() }
             );
             const url = server.resolvedUrls!.local[0];
-            await page.goto(`${url}?browserHarness=1&seed=${settings.seed}${combat ? `&startLevel=${level}` : ''}`);
+            const start = combat ? `&startLevel=${level}` : route === 'resident' ? '&spectra' : '';
+            await page.goto(`${url}?browserHarness=1&seed=${settings.seed}${start}`);
             await page.waitForFunction(
               () => !!window.__SPACE_EXPLORER_BROWSER_HARNESS__ && !!document.querySelector('#game-root > canvas')
             );
@@ -139,6 +143,8 @@ async function main() {
             if (report.gpu && report.gpu !== gpu) throw Error('GPU changed between routes');
             report.gpu = gpu;
             if (route === 'memory') report.memory = await memory(page, cdp, level, settings.cycles);
+            else if (route === 'resident')
+              report.runs.push(...(await resident(page, level, settings.frames, settings.hz)));
             else
               report.runs.push(
                 await play(

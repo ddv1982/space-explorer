@@ -64,11 +64,14 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const width = skyWidth(scene);
   const landing = plates.findIndex((key) => scene.textures.exists(key));
   const initial = plates[landing];
+  // Phaser caches programs by source. Specialize the two expensive polar skies,
+  // but share one program across the rest of the atlas and never switch at a seam.
+  const planet = event === 'shoal' || event === 'leviathan' ? `${level}.0` : 'uWorld.x';
   const dome = scene.add
     .shader(
       {
         name: 'SurfaceFirmament',
-        fragmentSource: surfaceShaders.worldIds + surfaceShaders.firmament,
+        fragmentSource: surfaceShaders.worldIds + `#define PLANET ${planet}\n` + surfaceShaders.firmament,
         initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3, uCyclone: 4 },
       },
       0,

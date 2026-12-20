@@ -67,10 +67,34 @@ test('WebGL 1 queries are asynchronous, discard disjoint results and reset pendi
   expect(clock.read().gpuP95Ms).toBeNull();
   disjoint = false;
   run();
-  expect(clock.read()).toMatchObject({ gpuP95Ms: 2.5, gpuSamples: 1 });
+  expect(clock.read()).toMatchObject({
+    gpuP95Ms: 2.5,
+    gpuSamples: 1,
+    gpuDisjoints: 1,
+    gpuTrace: [{ frame: 16, ms: 2.5, uploads: 0 }],
+  });
   clock.reset(60);
   expect(deletes).toBe(3);
-  expect(clock.read()).toMatchObject({ frames: 0, gpuSamples: 0, gpuP95Ms: null });
+  expect(clock.read()).toMatchObject({ frames: 0, gpuSamples: 0, gpuP95Ms: null, gpuDisjoints: 0, gpuTrace: [] });
+  clock.reset(60, true);
+  ready = false;
+  clock.begin();
+  gl.texImage2D(0, 0, 0, 1, 1, 0, 0, 0, null);
+  clock.end(5, 0);
+  clock.begin();
+  clock.end(5, 0);
+  ready = true;
+  clock.begin();
+  clock.end(5, 0);
+  expect(clock.read().gpuTrace).toEqual([{ frame: 0, ms: 2.5, uploads: 1 }]);
+});
+
+test('resident GPU comparisons opt in to an exact 4K Ultra workload', () => {
+  const args = ['--scope', 'resident', '--large', '--quality', 'ultra'];
+  expect(plan(args).settings.scopes).toEqual(['resident']);
+  expect(plan([]).settings.scopes).not.toContain('resident');
+  expect(() => plan(['--scope', 'resident'])).toThrow('Resident');
+  expect(() => plan([...args, '--dpr', '1'])).toThrow('Resident');
 });
 
 test('residency deduplicates live WebGL handles, counts POT mip tails, color and depth once, and ignores deleted objects', () => {
@@ -158,6 +182,19 @@ test('matched reports compare late shares rather than raw counts and reject diff
   expect(() => compare(a, { ...b, complete: false })).toThrow();
   expect(() => compare(a, { ...b, settings: { ...settings, hz: 120 } })).toThrow();
   expect(() => compare(a, { ...b, runs: [] })).toThrow();
+  const fixed = (time: number): Report => ({
+    ...a,
+    runs: [
+      {
+        ...a.runs[0],
+        route: 'dissolve',
+        pose: { x: 5100, hour: 12.5, time, turn: 0, storm: 0, returning: false },
+        mobile: false,
+        crossings: [],
+      },
+    ],
+  });
+  expect(() => compare(fixed(8), fixed(0))).toThrow();
   expect(() => plan(['--cycles', '1'])).toThrow();
   expect(() => plan(['--scope', 'typo'])).toThrow();
 });

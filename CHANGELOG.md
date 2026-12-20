@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.3.1] - 2026-12-20
+
+### Polar skies
+
+- Exploring Mira Shoal and crossing the fjord on Lumen Gate can take less GPU time at 4K. The storm, reflections and HD scenery keep their original detail.
+
 ## [42.3.0] - 2026-12-20
 
 ### Between the Stars

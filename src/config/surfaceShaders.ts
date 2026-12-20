@@ -8,7 +8,6 @@ import { trails } from './trails.ts';
 import { surfaces } from './surfaces.ts';
 
 // Generate the same identifiers for both passes from the atlas row order.
-// All planets share one shader program per pass, including during crossings.
 const worldIds = surfaces.map(({ event }, i) => `#define WORLD_${event.toUpperCase()} ${i + 1}.0\n`).join('');
 
 // The production build ships these sources in the lazy destinations catalogue.

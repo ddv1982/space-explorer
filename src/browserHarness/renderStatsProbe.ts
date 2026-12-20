@@ -1,11 +1,13 @@
 import { frameTiming } from './frameTiming';
 import { residency } from './residency';
 import { gameSession } from './gameSession';
+import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import Phaser from 'phaser';
 
 /** Draw calls, shader compiles and frame times since the last reset, for performance guardrails. */
 export type RenderStats = ReturnType<ReturnType<typeof frameTiming>['read']> & {
   shaderCompiles: number;
+  qualityChanges: { frame: number; width: number; height: number; pressure: number }[];
 };
 
 const DRAW_METHODS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const;
@@ -21,6 +23,8 @@ export function createRenderStatsProbe(game: Phaser.Game) {
   let shaderCompiles = 0;
   let previousCompiles = 0;
   let timing: ReturnType<typeof frameTiming>;
+  let frame = 0;
+  const qualityChanges: RenderStats['qualityChanges'] = [];
 
   const webgl = () => {
     const renderer = game.renderer;
@@ -53,6 +57,12 @@ export function createRenderStatsProbe(game: Phaser.Game) {
     });
     game.events.on(Phaser.Core.Events.POST_RENDER, () => {
       timing.end(drawCallsThisFrame, shaderCompiles - previousCompiles);
+      const { width, height } = game.canvas;
+      const pressure = runtimePerformanceBudget.pressure;
+      const prev = qualityChanges[qualityChanges.length - 1];
+      if (!prev || prev.width !== width || prev.height !== height || prev.pressure !== pressure)
+        qualityChanges.push({ frame, width, height, pressure });
+      frame++;
       previousCompiles = shaderCompiles;
     });
   };
@@ -82,9 +92,10 @@ export function createRenderStatsProbe(game: Phaser.Game) {
       };
     },
     /** Starts (or restarts) counting from the next frame. */
-    reset: (hz = 60): void => {
+    reset: (hz = 60, everyFrame = false): void => {
       install();
-      timing.reset(hz);
+      timing.reset(hz, everyFrame);
+      frame = qualityChanges.length = 0;
       previousCompiles = shaderCompiles = 0;
     },
     read: (): RenderStats => {
@@ -92,6 +103,7 @@ export function createRenderStatsProbe(game: Phaser.Game) {
       return {
         ...timing.read(),
         shaderCompiles,
+        qualityChanges: qualityChanges.slice(),
       };
     },
   };
