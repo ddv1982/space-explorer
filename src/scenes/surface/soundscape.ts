@@ -173,7 +173,7 @@ export function soundscape(
       const eye = Math.max(0, 1 - Math.abs(light.eyeX - 0.5) * 5) * light.cyclone;
       const storm = light.storm * (1 - 0.69 * eye) * airScale;
       const gust = Math.sin(now * 0.55) + 0.45 * Math.sin(now * 1.17);
-      const pan = light.cyclone ? Math.sin(light.turn * 2.4) * 0.68 : Math.sin(now * 0.25) * 0.37;
+      const pan = light.cyclone ? Math.sin(light.turn * 2.4) * 0.68 : light.wind * 0.58;
       if (!enclosed) weather.update(light, storm);
       const air = (0.32 + 0.09 * gust) * airScale + 0.69 * storm;
       echo.gain.setTargetAtTime(volcano ? 0.026 + 0.56 * wall : enclosed ? 0.43 : 0.026, now, 0.17);

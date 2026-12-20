@@ -67,7 +67,8 @@ export class LocalForces {
     speed: number,
     brake = false,
     clearance = 0,
-    vertical = 0
+    vertical = 0,
+    tide = 0
   ) {
     const event = world.event;
     const strength = Math.min(1, Math.max(0, depth(world, x) / 480));
@@ -81,7 +82,7 @@ export class LocalForces {
     switch (event) {
       case 'shoal':
         // The shallows slow the tyres without overriding braking or steering.
-        this.drag = 1 + 0.24 * strength;
+        this.drag = 1 + strength * (0.12 + 0.6 * tide);
         this.flow = -Math.sign(speed) * moving * Math.max(0, 1 - Math.abs(beyondFalls(x)) / 390);
         break;
       case 'leviathan':
@@ -100,6 +101,7 @@ export class LocalForces {
         this.drag = 1 - strength * 0.69;
         // Releasing thrust lets the ray's swell carry the skimmer.
         this.lift = moving * strength * wave * (coasting ? 24 : 10);
+        if (coasting) this.lift += moving * strength * 24 * Math.max(0, Math.cos((hour * Math.PI) / 12));
         break;
       case 'beacon':
         this.flow = (0.45 + weather) * wave;
@@ -107,11 +109,19 @@ export class LocalForces {
         break;
       case 'choir':
         this.weight = 0.73 + 0.18 * wave;
+        // A fast pass over a resonator plucks the wheels off the ridge.
+        if (!brake && strength && Math.abs(speed) > 185) {
+          for (const [offset] of trails.choir.steps) {
+            const dx = x - (trails.choir.span[0] + trails.choir.span[1]) / 2 - offset;
+            this.weight -= 2.8 * ease((85 - Math.abs(dx)) / 65) * ease((18 - clearance) / 16);
+          }
+        }
         break;
       case 'windows':
         // In the last shaft of light the suspension unloads. A damped
         // pocket holds the wheels just clear of the street at cruise.
         this.weight = 1 - strength * (0.32 + lastLight(speed) * (0.99 - 0.013 * clearance - 0.009 * vertical));
+        if (!brake) this.weight -= strength * lastLight(speed) * 0.46 * ease(1 - Math.abs(hour - 18) / 2);
         break;
       case 'sails':
         this.weight = 1 + strength * 2;
@@ -120,7 +130,7 @@ export class LocalForces {
       case 'garden':
         this.lift =
           48 * Math.max(0, wave) ** 3 +
-          strength * 52 * Math.sin((x - (trails.garden.span[0] + trails.garden.span[1]) / 2) / 245) ** 2;
+          strength * 122 * Math.sin((x - (trails.garden.span[0] + trails.garden.span[1]) / 2) / 245) ** 4;
         break;
       case 'suns':
         this.flow = wave * 0.32 + noon * 0.83;
@@ -134,6 +144,7 @@ export class LocalForces {
       case 'dawn':
         this.flow = wave * 0.62 + noon * 0.45;
         this.lift = Math.max(0, wave) * (32 + strength * 22);
+        this.lift += strength * 56 * ease(1 - Math.abs(hour - 6) / 2);
         this.drag = 1 - 0.68 * strength;
     }
   }

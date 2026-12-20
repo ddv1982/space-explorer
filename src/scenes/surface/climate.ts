@@ -35,12 +35,16 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       .setTint(event === 'leviathan' ? 0xdff6ff : colour)
       .setDepth(i % 3 ? 5 : 9),
   }));
+  let drift = 0,
+    last = 0;
   let shown = particles.length;
   let cold = true;
   let boltDrawn = false;
   function draw(light: Light, arrival: number, response: number) {
     const { width: w, height: h } = scene.scale;
     const { time, detail, storm: power, flash, cyclone, eyeX, eyeY, turn } = light;
+    drift += light.wind * Math.min(0.1, time - last);
+    last = time;
     const active = power > 0.001;
     cloud.setVisible(active);
     if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.22 + 0.38 * (1 - arrival)));
@@ -79,7 +83,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
       const theta = phase * 6.28 - turn * (0.44 + speed);
       const radius = 0.07 + u * 0.36;
       const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
-      const px = Wrap(u * w + wind * (dust ? 140 : 48), -size, w + size);
+      const px = Wrap(u * w + wind * 48 + drift * speed * (dust ? 194 : 130), -size, w + size);
       const py = Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
       const x = orbit
         ? eyeX * w + Math.cos(theta) * radius * h
@@ -90,7 +94,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
           : 0;
       sprite
         .setPosition(x, orbit ? eyeY * h + Math.sin(theta) * radius * h * 0.5 : py)
-        .setRotation(rain ? -0.28 : wind * 0.26)
+        .setRotation(rain ? -0.1 - 0.26 * light.wind : wind * 0.26)
         .setDisplaySize(size, rain ? speed * 55 : size)
         .setAlpha(
           power *

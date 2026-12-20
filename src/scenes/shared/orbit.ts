@@ -96,7 +96,7 @@ export function createPlanet(
       .setTint(tint)
       .setAlpha(alpha);
     // Let the foreground ring recede before it crosses the portrait firing lane.
-    const ice = track === 'horizon' ? 1 - 0.62 * ease(d / scene.scale.width - 1) : 1;
+    const ice = track ? 1 - 0.62 * ease(d / scene.scale.width - 1) : 1;
     for (const ring of rings)
       ring
         .setPosition(x, y)
@@ -104,7 +104,7 @@ export function createPlanet(
         .setTint(tint)
         .setAlpha(0.82 * alpha * ice);
   };
-  return Object.assign(place, { advance, forecast: weather?.forecast, cue: weather?.cue });
+  return Object.assign(place, { advance, forecast: weather?.forecast, cue: weather?.cue, transit: weather?.transit });
 }
 
 export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolean, escape = 0) {
@@ -142,9 +142,9 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
   const arc = glint(scene, -18.3, 0xffbb78);
   scatter.setFlipX(flip);
   const sun = { x: 0, y: 0, colour: accent, strength: 1, radius: 1 };
-  const update = (x: number, y: number, d: number, brightness: number, eclipse = 0) => {
-    const sx = x + (flip ? 1 : -1) * d * 0.432,
-      sy = y - d * 0.25;
+  const update = (x: number, y: number, d: number, brightness: number, eclipse = 0, sunX = 0.432, sunY = 0.25) => {
+    const sx = x + (flip ? 1 : -1) * d * sunX,
+      sy = y - d * sunY;
     sun.x = sx;
     sun.y = sy;
     // Keep a bright limb at the edges but roll off the flare stack in the flight lane.

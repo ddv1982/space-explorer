@@ -232,7 +232,8 @@ export class Formation {
     { x, drift: vx, habit }: PilotObservation,
     ink: Phaser.GameObjects.Graphics,
     shots: EnemyBullet[],
-    crowded: () => boolean
+    crowded: () => boolean,
+    cover?: Phaser.GameObjects.Image
   ) {
     if (!this.mission) return;
     // A contact can destroy the last guard before the same collision reports a shield hit.
@@ -293,6 +294,7 @@ export class Formation {
           casualties: this.casualties,
           hard: this.hard,
           pattern: this.s.director.pattern,
+          cover,
         });
       }
       order.protected = !disrupted && protectedByLeader(m, command);

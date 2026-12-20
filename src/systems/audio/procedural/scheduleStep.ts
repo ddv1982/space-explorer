@@ -88,7 +88,8 @@ export function scheduleTrackStep(
   track: ProceduralMusicTrackConfig,
   stepIndex: number,
   time: number,
-  musicIntensity: number
+  musicIntensity: number,
+  accompaniment = 1
 ): void {
   if (!track.masterGain) return;
   const plan = buildSchedulingStepPlan({
@@ -104,7 +105,7 @@ export function scheduleTrackStep(
 
   const tones: Array<[ProceduralMusicLayerConfig | undefined, number, AudioNode]> = [
     [track.bass, plan.gainMultipliers.bass, out.dry],
-    [track.pulse, plan.gainMultipliers.pulse, out.space],
+    [track.pulse, plan.gainMultipliers.pulse * accompaniment, out.space],
     [track.lead, plan.gainMultipliers.lead, out.space],
   ];
   for (const [layer, gainMultiplier, output] of tones) {
@@ -115,7 +116,7 @@ export function scheduleTrackStep(
       density: layer === track.pulse ? density : 1,
       gainMultiplier,
     });
-    if (presence <= 0 || !rhythm.shouldTrigger) continue;
+    if (gainMultiplier === 0 || presence <= 0 || !rhythm.shouldTrigger) continue;
 
     scheduleLayer({
       ctx,
@@ -173,6 +174,7 @@ export function scheduleTrackStep(
     const noise = out.getNoiseBuffer('white');
     for (const voice of ['kick', 'snare', 'hat'] as const) {
       const pattern = drums[voice];
+      if (voice === 'hat' && accompaniment < 0.5) continue;
       const velocity = pattern.length > 0 ? pattern[meter.stepInBar % pattern.length] : 0;
       const presence = getLayerPresence(intensityBlend, DRUM_ENTRY[voice]);
       if (velocity <= 0 || presence <= 0) continue;
@@ -184,7 +186,11 @@ export function scheduleTrackStep(
         kit: drums.kit,
         time,
         gain:
-          drums.gain * track.masterGain * velocity * presence * (voice === 'hat' ? 0.5 : voice === 'snare' ? 0.6 : 1),
+          drums.gain *
+          track.masterGain *
+          velocity *
+          presence *
+          (voice === 'hat' ? 0.5 : voice === 'snare' ? 0.6 * (0.4 + 0.6 * accompaniment) : 1),
       });
     }
   }

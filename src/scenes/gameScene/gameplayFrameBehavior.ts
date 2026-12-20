@@ -108,6 +108,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
   let cachedSection: ActiveSection = null;
   let lastPresentedSection: ActiveSection | undefined;
   let lastPresentedSectionProgress: number | undefined;
+  let lastArrangement = -1;
   let lastMusicIntensity: number | undefined;
   let lastMusicSection: ActiveSection | undefined;
   let lastBossSpawned: boolean | undefined;
@@ -209,11 +210,18 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
     const musicIntensityChanged =
       lastMusicIntensity === undefined ||
       Math.abs(musicIntensity - lastMusicIntensity) >= MUSIC_INTENSITY_UPDATE_THRESHOLD;
+    // Build the accompaniment as the horizon approaches. Leave space for
+    // the entrance, then bring the rhythm back as the boss changes phase.
+    const arrangement = bossSpawned
+      ? Math.min(1, (delegate.getBoss()?.phase ?? 1) / 3)
+      : Math.min(1, Math.floor(progress * 6) / 4);
     if (musicContextChanged && !bossSpawned) {
-      audioManager.startMusic(activeSection?.phase === 'intro' ? 'ambient' : levelConfig.music.stage);
+      if (activeSection?.phase === 'intro') audioManager.startMusic('ambient');
+      else audioManager.startMusic(levelConfig.music.stage, arrangement);
     }
-    if (musicContextChanged || musicIntensityChanged) {
-      audioManager.setMusicIntensity(musicIntensity);
+    if (musicContextChanged || musicIntensityChanged || arrangement !== lastArrangement) {
+      audioManager.setMusicIntensity(musicIntensity, arrangement);
+      lastArrangement = arrangement;
       lastMusicIntensity = musicIntensity;
       lastMusicSection = activeSection;
       lastBossSpawned = bossSpawned;

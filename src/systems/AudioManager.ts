@@ -70,9 +70,9 @@ export class AudioManager {
   }
 
   /** Starts a track, or crossfades to it when music is already playing. */
-  startMusic(track: MusicTrack): void {
+  startMusic(track: MusicTrack, arrangement = 1): void {
     if (!this.ensureContext()) return;
-    this.musicManager.playMusic(track);
+    this.musicManager.playMusic(track, arrangement);
   }
 
   // Lazy scenes own the sources. The mixer retains volume, ducking and pause.
@@ -113,9 +113,9 @@ export class AudioManager {
     return this.contextManager.getState();
   }
 
-  setMusicIntensity(intensity: number): void {
+  setMusicIntensity(intensity: number, arrangement = 1): void {
     if (!this.ensureContext()) return;
-    this.musicManager.setMusicIntensity(intensity);
+    this.musicManager.setMusicIntensity(intensity, arrangement);
   }
 
   getVolumes(): AudioVolumes {

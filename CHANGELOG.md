@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [41.0.0] - 2026-12-20
+
+### The Living Universe
+
+- Watch the destination grow across 42 approaches. The score builds with the flight and responds to the boss. Weather carries down to the road, where gusts bend rain, water lingers after a squall and snow or ash settles on a parked vehicle.
+- Explore all 14 worlds again. Look for ruins at low tide on Lumen Gate, ride the centre lift on Gearhaven, boost around the core on Omega Spire or dive below the clouds on Nacre.
+- Leave room for wildlife to shelter and raise young. Watch for familiar faces and small signs of rebuilding on return visits. A saved school ferry leaves a drawing in Bastion Fall’s Journal.
+- Use cover, currents and shadow against enemy wings. Interrupt the Pyre Herald, disable Marshal Vectra’s hub, read the pull of Omega Null and see who comes to your aid against the Architect.
+- Follow the signal back to its origin in a closing sequence shaped by this flight. With Story Off, the campaign goes straight to Victory. Existing saves carry forward.
+
 ## [40.1.0] - 2026-12-20
 
 ### Afterglow

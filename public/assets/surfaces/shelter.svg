@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 176">
+  <title>For the pilot, from Bastion School</title>
+  <path fill="#f3deb7" d="M3 9L343 1l14 161L20 175 5 135l3-14-6-4 3-37-4-1z"/>
+  <path stroke="#b09a79" opacity=".34" fill="none" d="M10 87l339-10M173 5l9 163"/>
+  <g fill="none" stroke="#385474" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+    <path stroke="#bd7738" d="M20 149q40-30 97-9t108 1q80-37 120 4m-315 9q49-22 95-7t123-4l47-11 38 11"/>
+    <path fill="#d89453" d="M225 138l4-45 75 4-2 34-28 1-3-18-14-1-2 21z"/>
+    <path fill="#d46441" d="M216 96l50-28 46 32-48-4z"/>
+    <path d="M235 103l12-1-1 14h-12zm45 2l13 1 1 13-13 1z"/>
+    <path fill="#74a7ab" d="M75 54l17-4 20-30 17 2-6 22 32-3 32 9-30 9-35 2 7 20-15 2-21-19-19 1 5-6z"/>
+    <path d="M138 45l5 8 18-3-8-7m-59 8l23 3m-15-6l4 14m6-11l4 8"/>
+    <path stroke="#d56434" d="M72 55L31 46m38 12l-23 2m25 3l-43 9"/>
+    <path stroke="#be4953" d="M143 119q-21-13-15-19 6-7 12 3 6-12 12-6t-9 22z"/>
+    <path d="M169 112c-10-12 11-17 10-6s-10 7-10 6m5 1l-1 19-9 10m9-10 6 9m-17-31l11 12 12-12m9 6c-11-3-2-15 4-9s1 12-4 9m0 1 1 13-7 10m7-10 9 10m-21-15 12-2 12-13"/>
+    <path stroke="#dc983a" fill="#efb641" d="M264 28q14-14 24 2t-6 18q-28 5-18-20zm9-16 1 8m25 12 14-4m-36 29 1 5m-38-25 13 1m34-15 12-11m-49 6 9 8m32 18 11 8"/>
+    <path stroke="#498c8c" d="M67 101l8-17 3 18-18-13 22 1zM210 37l8-18 6 18-22-12 28-1z"/>
+  </g>
+</svg>

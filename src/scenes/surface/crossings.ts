@@ -9,7 +9,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 
 // A low train silhouette belongs to the track. Bake it once per visit,
 // keeping all the detail and light below the skyline.
-function coaches(scene: Phaser.Scene) {
+function coaches(scene: Phaser.Scene, occupied: boolean) {
   const key = withCanvasTexture(scene, 'surface-coaches', 640, 38, (ctx) => {
     const side = ctx.createLinearGradient(0, 0, 0, 38);
     side.addColorStop(0, '#b48458');
@@ -25,12 +25,21 @@ function coaches(scene: Phaser.Scene) {
       ctx.fillRect(x + 11, 30, 74, 8);
       ctx.fillStyle = '#f9c881';
       for (let j = 0; j < 7; j++) ctx.fillRect(x + 9 + 11 * j, 13, 7, j === 4 ? 5 : 7);
+      if (occupied) {
+        ctx.fillStyle = '#271926';
+        for (let j = 0; j < 7; j++) {
+          if ((i + j) % 3 === 0) continue;
+          const seat = x + 11 + 11 * j;
+          ctx.fillRect(seat, 14 + ((i + j) % 2), 3, 4);
+          ctx.fillRect(seat - 1, 18, 5, 3);
+        }
+      }
     }
   });
   return scene.add.image(0, 0, key).setDepth(-0.5).setOrigin(1, 1);
 }
 
-export function crossings(scene: Phaser.Scene, journey: Journey) {
+export function crossings(scene: Phaser.Scene, journey: Journey, returning: boolean) {
   const {
     rover,
     heart,
@@ -45,7 +54,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
   const dome = event === 'suns';
   const train = clock || station;
   if (!train && !dome && !crystal) return;
-  const cars = train ? coaches(scene) : undefined;
+  const cars = train ? coaches(scene, clock && returning) : undefined;
   const rail = train
     ? scene.add
         .tileSprite(
@@ -94,7 +103,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
     door = station && lamp(),
     answer = far && lamp();
   // Keep the far track above the moving deck or the highest dune.
-  const railY = clock ? rover.surface(heart) + 70 : terrain(rover.world, heart) + 158;
+  const railY = clock ? rover.surface(heart) + 109 : terrain(rover.world, heart) + 158;
   // The driver stops beside the crystal. Leave room for the roof at the cue.
   const pier = dome ? heart + 430 : crystal ? heart - 108 : heart;
   const sill = terrain(rover.world, pier);

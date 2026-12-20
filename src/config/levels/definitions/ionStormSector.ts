@@ -41,6 +41,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
     phases: [
       {
         // Kindling: a slow patrol that rains embers straight down, then lets them drift with it.
+        title: 'Kindling',
         startsAtHull: 1,
         style: 'barrage',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
@@ -54,6 +55,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       },
       {
         // Pyre: a faster patrol throws a turning spiral, then the first shots aimed at the player.
+        title: 'Fire Draw',
         startsAtHull: 0.5,
         style: 'barrage',
         movement: { kind: 'patrol', speed: 150, edgePadding: 60 },

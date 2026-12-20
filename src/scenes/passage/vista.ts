@@ -147,6 +147,7 @@ export function createVista(
   const prologue = nextLevel === undefined;
   const config = getLevelConfig(level);
   const starfield = new Starfield(scene, prologue ? route.colour : config.planetPalette[1], -20, sky.starOffsets);
+  if (handoff) starfield.scroll(handoff.drift);
   const dust = nebula(scene, level, sky);
   // The opening film is framed independently of the campaign approach.
   if (prologue) dust.setDepth(-22).setBlendMode(Phaser.BlendModes.NORMAL).setFlip(false, false);

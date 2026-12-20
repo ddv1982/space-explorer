@@ -7,7 +7,7 @@ import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import { damageEnemy, grantBattleShield } from './actions';
 import type { TerrainContext } from './contracts';
-import { bend, clearShots, inBelt, near, sweepRotor } from './fields';
+import { bend, clearShots, deflect, inBelt, near, sweepRotor } from './fields';
 import { drawShieldCharge } from './markers';
 import type { Site } from './scenery';
 
@@ -59,13 +59,31 @@ function updateBeltField(
   state: TerrainSiteState,
   sprites: TerrainSiteSprites,
   ink: Phaser.GameObjects.Graphics,
+  shots: Bullet[],
   incoming: EnemyBullet[]
 ): void {
   const { scene, player, enemyPool, shipSystems } = s;
   const obj = sprites.object;
   const slope = Math.tan(obj.rotation);
   const riding = player.isAlive && inBelt(player, obj, slope, r);
-  if (kind === 'storm' && s.campaign) enemyPool.masked = riding;
+  const storm = kind === 'storm';
+  const direction = Math.sign(slope);
+  if (storm) {
+    if (s.campaign) enemyPool.masked = riding;
+    // The arrows follow the shear. Boost thrust with the current, never a coast or a reversal.
+    for (let i = -1; i <= 1; i++) {
+      const dx = obj.displayWidth * 0.28 * i;
+      const x = obj.x + dx,
+        y = obj.y + slope * dx;
+      ink
+        .lineStyle(2, 0xd7e9ff, 0.82)
+        .lineBetween(x - direction * 10, y - 10, x, y)
+        .lineBetween(x - direction * 10, y + 4, x, y);
+    }
+    if (riding && player.thrustX * direction > 0 && player.body!.velocity.x * direction > 0)
+      player.setVelocityX(player.body!.velocity.x + direction * dt * 0.52);
+    for (const b of shots) if (b.active && inBelt(b, obj, slope, r)) deflect(b, direction * dt * 0.54, true);
+  }
   if (riding) {
     sprites.light.setAlpha(0.84);
     if (kind === 'storm') {
@@ -82,8 +100,15 @@ function updateBeltField(
       }
     }
   }
-  for (const b of incoming) if (b.active && inBelt(b, obj, slope, r)) b.kill();
+  for (const b of incoming) {
+    if (!b.active) continue;
+    if (inBelt(b, obj, slope, r)) b.kill();
+    else if (storm && inBelt(b, obj, slope, r * 1.65)) deflect(b, direction * dt * 0.54, false);
+  }
 }
+
+export const VENT_PERIOD_MS = 3000;
+export const VENT_CHARGE_MS = 2100;
 
 function updateVentEruption(
   s: TerrainContext,
@@ -94,17 +119,19 @@ function updateVentEruption(
 ): void {
   const obj = sprites.object;
   const { x, y } = obj;
-  const phase = state.elapsed % 3000;
-  const hot = phase > 2100;
+  const phase = state.elapsed % VENT_PERIOD_MS;
+  const hot = phase > VENT_CHARGE_MS;
   const range = r * 1.65;
-  const charge = Math.min(1, phase / 2100);
+  const charge = Math.min(1, phase / VENT_CHARGE_MS);
   s.landscape.siteLight?.(hot ? 1 : charge * 0.66);
   sprites.vent
     ?.setVisible(true)
     .setPosition(x, y - r * 0.45)
     .setDisplaySize(r * 3, r * (0.58 + charge * 1.4))
     .setAlpha(charge * obj.alpha);
-  sprites.light.setDisplaySize(range * 4, range * 3.6).setAlpha(charge);
+  sprites.light
+    .setDisplaySize(range * 4, range * 3.6)
+    .setAlpha(hot ? 1 : charge * (0.82 + 0.18 * Math.cos(charge * Math.PI * 4)));
   obj.setTint(Phaser.Display.Color.GetColor(255, 255 - 95 * charge, 255 - 170 * charge));
 
   if (!hot) return;
@@ -118,7 +145,7 @@ function updateVentEruption(
 
 function updateDestructibleStructure(
   s: TerrainContext,
-  kind: 'ruin' | 'sail',
+  kind: 'ruin' | 'sail' | 'rotor',
   r: number,
   state: TerrainSiteState,
   sprites: TerrainSiteSprites,
@@ -129,6 +156,17 @@ function updateDestructibleStructure(
   const obj = sprites.object;
   const { x, y } = obj;
   clearShots(incoming, obj, r);
+  if (kind === 'sail') {
+    // Let touch pilots fly beneath the canopy without autofire destroying their shelter.
+    const sheltered = s.player.isAlive && near(s.player, obj, r * 1.55);
+    s.collisionManager.solarShelter = sheltered;
+    if (sheltered) {
+      if (!state.ride) createShipLabel(s.scene, x, y, 'FLARE SHELTER', '#9dffe2');
+      state.ride = 1;
+      sprites.light.setAlpha(0.82);
+      return false;
+    }
+  }
   for (const b of shots) {
     if (!b.active || !near(b, obj, r) || !b.registerHit(obj)) continue;
     s.effectsManager.createSparkBurst(b.x, b.y);
@@ -299,20 +337,22 @@ export function interactTerrainSite(
 
   switch (kind) {
     case 'shadow': {
-      const hidden = inside && s.landscape.landmarks[state.pass - 1].visible;
+      const visible = s.landscape.landmarks[state.pass - 1].visible;
+      const hidden = inside && visible;
       if (hidden && !enemyPool.masked) createShipLabel(scene, player.x, player.y, 'OFF RADAR', '#b6c8ff');
       enemyPool.masked = hidden;
       return false;
     }
     case 'aurora':
     case 'storm':
-      updateBeltField(s, kind, r, dt, state, sprites, ink, incoming);
+      updateBeltField(s, kind, r, dt, state, sprites, ink, shots, incoming);
       return false;
     case 'vent':
       updateVentEruption(s, r, state, sprites, ships);
       return false;
     case 'rotor':
       s.landscape.siteLight?.(1, obj.rotation);
+      if (updateDestructibleStructure(s, kind, r, state, sprites, ships, shots, incoming)) return true;
       sweepRotor(obj, r, shots);
       sweepRotor(obj, r, incoming);
       return false;

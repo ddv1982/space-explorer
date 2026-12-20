@@ -1,5 +1,6 @@
 import { ease } from '@/systems/flight/passage';
 import { crystalRise } from '@/systems/exploration/geography/choir';
+import { sailSpread } from '@/systems/exploration/terrain';
 import { ventPositions } from '@/config/vents';
 import { crossings } from './crossings';
 import { groundedArt } from './landmarks';
@@ -11,21 +12,21 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 
 // Local effects share the field clock and atlas. The landscape pass handles
 // the far response. Only the active trail owns these sprites.
-export function trailEffects(scene: Phaser.Scene, journey: Journey) {
+export function trailEffects(scene: Phaser.Scene, journey: Journey, returning: boolean) {
   const { rover, plan } = journey;
   const { event, colour } = rover.world;
   const ash = event === 'embers';
   const dust = event === 'beacon';
   const spray = event === 'shoal' || event === 'garden' || event === 'suns';
-  const scenery = crossings(scene, journey);
-  function instrument(i: number, frame: 'crystal' | number, size: number) {
+  const scenery = crossings(scene, journey, returning);
+  function instrument(i: number, frame: 'crystal' | number, size: number, wing = 0) {
     const draw = groundedArt(scene, rover.world, frame, size);
     let x = NaN,
       y = 0,
       slope = 0;
     return (left: number, base: number, z: number, sky: Light, lamp: Headlight, power: number) => {
       // Only a new approach from the opposite direction can move the sail.
-      const at = journey.stepX(i);
+      const at = wing ? journey.heart + wing : journey.stepX(i);
       if (x !== at || rover.movingDeck) {
         x = at;
         y = rover.surface(x);
@@ -34,7 +35,11 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
       // The sail opens as the reflection reaches it. The bridge itself
       // still follows pressure. Only accepted notes can charge a crystal.
       const sail = event === 'sails';
-      const open = sky.time ? ease((journey.reply - 0.75) / 0.65) : Number(!!journey.reply);
+      const open = wing
+        ? sailSpread(rover.x - at)
+        : sky.time
+          ? ease((journey.reply - 0.75) / 0.65)
+          : Number(!!journey.reply);
       const charge = sail ? open : i < journey.stepsDone ? 1 : i === journey.stepsDone ? 0.32 : 0;
       const rise = sail ? 0 : crystalRise(journey, i);
       draw(
@@ -46,7 +51,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
         charge,
         power,
         slope,
-        sail ? 0.35 + 0.65 * open : 1,
+        sail ? (wing ? 0.12 + 0.88 * open : 0.35 + 0.65 * open) : 1,
         sail ? -0.24 - 0.21 * rover.wonder.balance * rover.wonder.response : rise
       );
     };
@@ -55,7 +60,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     event === 'choir'
       ? plan.steps.map((_, i) => instrument(i, 'crystal', 104 + i * 14))
       : event === 'sails'
-        ? [instrument(plan.steps.length - 1, 9, 178)]
+        ? [instrument(0, 9, 271, -600), instrument(plan.steps.length - 1, 9, 178), instrument(0, 9, 271, 600)]
         : [];
   const cue = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setDepth(4);
   const frame = ash ? PARTICLE.fire : dust || spray ? PARTICLE.smoke : PARTICLE.spark;

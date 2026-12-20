@@ -103,5 +103,18 @@ if(shelf>0. && depth<305.){
 
     c=mix(c,sea,glass*(.86+.11*shadow));
   }
+  // The passing shoulder stresses the sheet. Two angular faults race
+  // out from the hull and branch, fading after the tail passes.
+  float stress=smoothstep(.12,.45,uIce.x)*(1.-smoothstep(.66,.98,uIce.x))*uIce.y;
+  if(stress>0. && depth<69.){
+    float span=abs(p.x-uLamp.x);
+    float dx=p.x+6.*grain-8.*abs(fract(p.x/73.)-.5);
+    float slit=depth-6.-25.*abs(fract(p.x/237.)-.5)-14.*abs(fract(dx/38.)-.5);
+    float fork=abs(mod(dx,104.)-47.-1.48*slit);
+    float fault=min(abs(slit),max(fork,max(-slit,slit-19.)));
+    float ink=smoothstep(.0,53.,stress*342.-span)*clear*shelf;
+    c*=1.-.55*ink*(1.-smoothstep(1.,3.,fault));
+    c+=vec3(.43,.88,.97)*ink*(1.-smoothstep(.0,1.56,fault));
+  }
 }
 `;

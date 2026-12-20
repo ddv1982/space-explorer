@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import { surveyBit } from '../src/config/expedition';
+import { flags } from '../src/config/discoveries';
+import { story } from '../src/config/story/catalog';
 import { chapters } from '../src/config/story/chapters';
 import { chapterLines, openingCall } from '../src/systems/narrative/dialogue';
 import { closingShots } from '../src/systems/narrative/epilogue';
@@ -47,7 +49,55 @@ test('keeping watch follows Veyra’s rescue and the earlier fold, with her repl
     closingShots(end)
       .map((shot) => shot.voice)
       .filter(Boolean)
-  ).toEqual(['keeperCall', 'guardian', 'stay', 'watch', 'future']);
+  ).toEqual(['keeperCall', 'guardian', 'launch5', 'stay', 'watch', 'future']);
+});
+
+test('every ending closes the opening call before the last watch, silence or homecoming', () => {
+  for (const changes of [
+    {},
+    { freed: 3 },
+    { passages, veyra: 'rescued' as const },
+    { freed: 3, passages, rescues: 34 },
+  ]) {
+    const { state } = flight({ level: 14, ...changes });
+    const end = closingShots(state);
+    const result = resolution(state);
+    expect(end.slice(0, 2).map((s) => s.voice)).toEqual([result.call, result.reply]);
+    expect(end[2].text).toContain('six days back');
+    expect(end[3].voice).toBe(story.opening[4]);
+    expect(end[3].text).toBe(story.script.launch5[1]);
+    expect(end.findIndex((s) => s.text === result.last)).toBeGreaterThan(3);
+    if (result.id === 'signal') expect(end.slice(-2).map((s) => s.view)).toEqual(['silent', 'silent']);
+  }
+});
+
+test('only earned sightings return, even after New Game+ or a late-sector survey', () => {
+  const memories = (changes: Partial<PlayerStateData>) =>
+    closingShots(flight({ level: 14, ...changes }).state).filter((shot) => shot.view === 'shore');
+  const voyage = {
+    mode: 'plus',
+    seed: 33,
+    leg: 14,
+    memory: { ending: 'guardian', ferry: 'missing', korven: true },
+  } as const;
+  expect(memories({ voyage })).toEqual([]);
+  expect(memories({ surveys: surveyBit(14, 2) })[0]).toMatchObject({ level: 14, wildlife: false });
+  const claims = [flags.wonder, 0, 0, 0, flags.wildlife, 0, flags.station];
+  const fieldwork = { claims };
+  const pair = memories({ fieldwork, ferry: 'safe', voyage });
+  expect(pair.map((s) => s.level)).toEqual([6, 5]);
+  expect(pair[0].text).toContain('Last time');
+  expect(pair[1].label).toContain('Lantern ray');
+  expect(memories({ fieldwork, ferry: 'missing' })[0].text).not.toBe(pair[0].text);
+  expect(memories({ fieldwork }).map((s) => s.level)).toEqual([5, 1]);
+  expect(memories({ fieldwork: { claims: [flags.station] } })[0].label).not.toContain('Veil of glass');
+  for (const [i, shore] of story.harbour.shores.entries()) {
+    const claims = Array(i).fill(0).concat(flags.wildlife);
+    const [shot] = memories({ fieldwork: { claims } });
+    expect(shot.label).toContain(shore.species);
+    expect(shot.text.length).toBeLessThan(85);
+    expect(shot.wildlife).toBe(true);
+  }
 });
 
 test('New Game+ remembers one victory, freezes that memory in a slot and keeps it out of other modes', () => {

@@ -43,6 +43,27 @@ if(uTrail.y==WORLD_MIGRATION && uRig.w>.04){
   vec3 water=sky*vec3(.48,.82,.98)+vec3(.005,.082,.14);
   water=mix(water,shade,.31*smoothstep(.21,.9,uv.y));
   water+=vec3(.18,.37,.31)*shaft*(.48+.52*day)*(1.-water);
+  // A second low cloud bank parts later, moving against the far one.
+  // The school beyond swims in its own current, well below the escort.
+  float plane=uv.x*uLight.w+uTrail.w*.00142-time*.013;
+  float mist=air(vec2(plane*.61,uv.y*.8-dive)).r;
+  float distanceToBank=uv.y+.29-1.11*deep+.34*(mist-.46);
+  float lower=(1.-smoothstep(.0,.21,abs(distanceToBank)))*smoothstep(.13,.74,mist);
+  if(deep>0.){
+    for(int i=0;i<3;i++){
+      float layer=float(i);
+      float lane=plane*(2.5+.81*layer)+time*.14+layer*3.1;
+      float seed=fract(floor(lane)*.754+layer*.52);
+      float x=(fract(lane)-.5)*6.;
+      float y=(uv.y-.36-.053*layer-.19*seed-.03*sin(lane+time))*47.;
+      float wing=abs(x)*1.6;
+      float beat=sin(time*2.7+seed*9.-wing);
+      float shape=abs(y-wing*beat*.61)+wing;
+      float ray=1.-smoothstep(.51,.68,min(shape,abs(y)*1.45+wing*.51));
+      water=mix(water,vec3(.15,.83,.72)*(.25+.51*smoothstep(-.12,.15,y)),ray*seed);
+    }
+  }
+  water=mix(water,pearl,lower*.61);
   sky=mix(sky,water,deep);
   sky=mix(sky,cloud,canopy*.56);
 }
@@ -102,7 +123,8 @@ if(glade>0. && depth<260.){
     // keeps all its petals connected while the hull crosses the root.
     float beam=mix(smoothstep(32.,70.,-gap),smoothstep(32.,70.,gap),facing);
     beam*=(1.-smoothstep(80.,225.,abs(gap)))*(1.-smoothstep(4.,38.,lift-18.*size));
-    float open=smoothstep(.008,.24,beam)*smoothstep(.0,.18,uLamp.w);
+    float night=1.-smoothstep(.0,.51,seed*.45+uDay.z-.35);
+    float open=max(night,smoothstep(.008,.24,beam)*smoothstep(.0,.18,uLamp.w));
     float dy=depth-lift;
     float stem=dx/size+4.*sin(cell+.048*dy+.7*uTime);
     float y=dy/size;
@@ -126,7 +148,7 @@ if(glade>0. && depth<260.){
       float thread=.5+.5*cos(petal.x*1.25+.14*petal.y);
       vec3 pink=mix(vec3(.55,.078,.28),vec3(1.,.51,.59),seed);
       vec3 petalLight=mix(pink,vec3(1.,.81,.44),.17*thread+.63*smoothstep(-22.,.0,y));
-      float lumen=.29+.21*uDay.z+.68*open;
+      float lumen=.29+.21*uDay.z+.68*open+.24*night;
       c=mix(c,petalLight*lumen,alpha*bloom);
       c+=vec3(.99,.52,.19)*alpha*open/(1.+.013*(x*x+y*y))*(1.-c);
     }

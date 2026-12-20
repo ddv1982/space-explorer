@@ -38,6 +38,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
   const shoal = ice && iceLife(rover);
   const wings = event === 'migration';
   const large = ice || wings;
+  const nocturnal = encounter === 'nocturnal';
+  const chase = encounter === 'playful';
   // The lead flies in front of the parked lander, behind the active vehicle.
   const creatures = Array.from({ length: 6 }, (_, i) => ({
     actor: creature(scene, i ? 0.2 : 6.6),
@@ -118,16 +120,16 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         actor.setVisible(false);
         continue;
       }
-      const p = time * (encounter === 'playful' ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
+      const p = time * (chase ? 1.5 : lead ? 0.68 : 1.04) + i * 2.83;
       const lane = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
       let spacing = 120 * z;
-      const size =
+      let size =
         guiding || fading
           ? 92 * z
           : escort && large && lead
             ? Math.min(world.speciesFrame.frameWidth, span * (ice ? 0.46 : 0.23))
             : escort && ice
-              ? span * 0.19
+              ? Math.min(world.speciesFrame.frameWidth, span * (light.returning ? 0.28 : 0.19))
               : z *
                 (swallow ? 62 - i * 18 : lead ? 112 : escort && nursery ? (i === 1 ? 64 : 105 - i * 5) : 68 - i * 5);
       const response =
@@ -157,8 +159,16 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
           alpha = Math.min(1, 3 - farewell, time ? leadAlpha + farewell * 4 : 1);
         } else if (lead) leadAlpha = guiding ? 1 : alpha;
       } else {
-        offset = distance * (bond ? 0.26 : 0.79) + Math.sin(p) * (lead ? 42 : 19);
-        facing = Math.sign(Math.cos(p));
+        // The small ones trace their parent's turn a little late. Swifts
+        // chase in pairs, owls make long hunting passes below the flock.
+        const orbit = time * (chase ? 1.44 : 0.59 + beat * 0.19) - i * (chase ? 0.5 : 0.89);
+        const shelter = Math.min(1, storm * 1.7);
+        const reach = (nocturnal ? 138 : chase ? 96 : lead ? 72 : 39) * (1 - 0.65 * shelter);
+        offset = distance * (bond ? 0.26 : 0.79) + Math.sin(orbit) * reach;
+        spacing *= 1 - 0.43 * shelter;
+        facing = Math.sign(Math.cos(orbit));
+        height -= (nocturnal ? 66 : 31) * Math.cos(orbit * 2) + shelter * i * 15;
+        angle = facing * (angle - 12 * Math.sin(orbit * 2));
         // A first encounter can turn into an escort without changing sprites.
         motion.lift = 0;
         motion.x = offset;
@@ -173,11 +183,15 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         // on either approach without mirroring the shoal in one frame.
         const side = motion.bank * branch;
         if (ice) {
-          spacing = side * span * (0.16 + 0.19 * caught);
+          spacing = side * span * (0.35 - (light.returning ? 0.07 : 0.19) * (1 - caught));
           offset += side * slip * (lead ? 132 : 80);
         }
         if (nursery) {
           spacing = side * z * (i === 1 ? 65 + 166 * slip : 80 - 50 * slip);
+          if (light.returning && i > 1) {
+            size *= 0.58;
+            spacing *= 1 + 0.24 * Math.sin(time + i);
+          }
           offset += side * slip * 48;
           if (i !== 1) alpha *= 1 - 0.41 * slip;
         }
@@ -198,7 +212,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         .setDisplaySize(size, size * 0.625)
         .setAlpha(guiding ? 0.92 * motion.opacity : alpha * (ice && escort ? 0.78 : lead ? 0.97 : 0.78 - i * 0.075));
       if (aquatic) {
-        const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45;
+        const dive = 0.18 + 0.14 * i + 0.075 * Math.sin(p) + startled * 0.45 + (escort || guiding ? 0 : storm * 0.54);
         submerge(actor, light, dive - motion.lift * 0.004 + farewell * 0.2, rover, left, base, z);
         if (escort) {
           if (nursery) {

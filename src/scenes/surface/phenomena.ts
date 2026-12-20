@@ -86,9 +86,13 @@ export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
       switch (event) {
         case 'leviathan': {
           // Cross beneath the hull. Come up on its far side, the calf one beat later.
-          const lane = (time ? 1.3 - 1.6 * t : 0.22) + i * 0.19;
+          // On returning to the shelf the older calf slows beside the
+          // skimmer before racing to catch the mother's wake.
+          const known = i && light.returning;
+          let lane = (time ? 1.3 - 1.6 * t : 0.22) + i * 0.19;
+          if (known && time) lane += (0.48 - lane) * SmoothStep(t, 0.46, 0.64) * (1 - SmoothStep(t, 0.73, 0.93));
           const rise = SmoothStep(lane, 0.03, 0.2) * (1 - SmoothStep(lane, 0.22, 0.46));
-          size = Math.min(world.speciesFrame.frameWidth, span * (i ? 0.21 : 0.46));
+          size = Math.min(world.speciesFrame.frameWidth, span * (known ? 0.29 : i ? 0.21 : 0.46));
           alpha *= 1 - branch;
           animateWing(image, time * (i ? 0.58 : trails[event].beat) + offset);
           // Keep the belly in contact even when the camera is high on the
@@ -128,8 +132,12 @@ export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
             ((event === 'shoal' ? 0.4 : 0.26) +
               (large ? (i > 1 ? b * 0.4 - 0.17 : i * 0.14) : b * 0.18) +
               0.049 * Math.sin(i + 6 * t));
-          if (event === 'nursery' && i === lights.length - 1) x += w * 0.13 * Math.sin(t * Math.PI * 2);
-          animateWing(image, time * trails[event].beat + offset);
+          const hatchling = event === 'nursery' && light.returning && i % 3;
+          if (hatchling) {
+            size *= 0.42 + a * 0.2;
+            x += w * (0.05 * hatchling + 0.018 * Math.sin(time + i));
+          } else if (event === 'nursery' && i === lights.length - 1) x += w * 0.13 * Math.sin(t * Math.PI * 2);
+          animateWing(image, time * trails[event].beat * (hatchling ? 1.34 : 1) + offset);
           image.setAngle(9 * Math.sin(5 * t + i));
           alpha *= 1 - branch;
           break;

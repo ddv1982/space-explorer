@@ -28,6 +28,7 @@ import { ground } from './ground';
 import { fieldSignal } from './fieldSignal';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
 import { daylight, type LandscapeState } from './light';
+import { returning } from './returning';
 import { vehicle } from './vehicle';
 
 export interface VistaFrame {
@@ -81,7 +82,9 @@ export function surfaceVista({
   const weatherLayer = climate(scene, world, weather);
   // This state travels from the simulation to the two shader passes every frame.
   let reply = 0;
-  const landscape: LandscapeState = { conditions: front };
+  // Capture before the first drive. A new find changes the next visit.
+  const landscape: LandscapeState = { conditions: front, returning: !!(log.journal & flags.wonder) };
+  const homecoming = landscape.returning ? returning(scene, rover) : undefined;
   const land = ground(scene, rover, points);
   const pilot = approachShip(scene, hull);
 
@@ -183,7 +186,7 @@ export function surfaceVista({
     // The calm-water blend is shared by the sky and its reflection.
     rig[3] =
       event === 'suns'
-        ? 1 - ease(Math.abs(rover.lookAhead) * 2)
+        ? Math.max(1 - ease(Math.abs(rover.lookAhead) * 2), wonder.balance)
         : event === 'choir'
           ? journey.stepsDone
           : event === 'migration'
@@ -245,8 +248,10 @@ export function surfaceVista({
       base,
       z,
       reveal,
-      front.rainbow
+      front.rainbow,
+      studied
     );
+    homecoming?.(left, base, z, light, branch);
     lookout(left, base, z, light, deploy < 1);
     const lamp = drive(
       left,

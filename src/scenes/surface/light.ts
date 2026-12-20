@@ -15,6 +15,7 @@ import type { WeatherFront } from '@/systems/exploration/weatherFront';
 import { hasRain, surfaceDetail } from './climate';
 
 export interface LandscapeState {
+  returning?: boolean;
   conditions?: WeatherFront;
   restore?: number;
   entry?: number;
@@ -70,6 +71,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   const motion = waterMotion[event];
   const water = [0, 0, motion[3], Number(hasRain(event))];
   const effects = [0, 0, 0, 0];
+  const air = [0, 0, 0, 0];
   const solar = [0, 0, 0, 0],
     climate = [0, 0, 0, 0],
     place = [level, 0, 0, 0];
@@ -107,6 +109,11 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     return region === place[1] ? 1 - a : region === (place[1] + 1) % 3 ? a : 0;
   }
   const frame = {
+    returning: false,
+    wind: 0,
+    wetness: 0,
+    shelter: 0,
+    resonance: 0,
     hour: 0,
     sun: 0,
     shade: 1,
@@ -155,6 +162,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     time: number,
     {
       conditions,
+      returning = false,
       restore = 0,
       entry = 0,
       branch = 0,
@@ -169,10 +177,15 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     const { width: w, height: h } = scene.scale;
     const detail = surfaceDetail();
     const shelter = branch ? (conditions?.shelter ?? 0) : 0;
+    frame.returning = returning;
+    frame.wind = time ? (conditions?.wind ?? 0) : 0;
+    frame.wetness = water[3] ? (conditions?.wetness ?? 0) : 0;
+    frame.shelter = shelter;
+    frame.resonance = response * branch;
     const flash = detail && time ? (conditions?.lightning ?? 0) : 0;
     const angle = ((hour - 6) * Math.PI) / 12;
     const gorge = lava && conditions && interior ? canyon(travel) : 0;
-    const day = Clamp(0.5 + Math.sin(angle) * 1.8, 0, 1) * (1 - 0.9 * eclipse);
+    const day = SmoothStep(Math.sin(angle), -0.34, 0.34) * (1 - 0.9 * eclipse);
     const dusk = Math.max(0, 1 - Math.abs(Math.sin(angle)) * 1.65);
     const sun = 0.5 - 0.39 * Math.cos(angle);
     const { pair, blend } = stream(travel);
@@ -255,7 +268,12 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       frame.turn = circulation;
       dome.setUniform('uEye', eye).setUniform('uTurn', turn);
     }
+    air[0] = frame.wind;
+    air[1] = frame.wetness;
+    air[2] = Number(returning);
+    air[3] = branch;
     dome
+      .setUniform('uLife', air)
       .setUniform('uWater', water)
       .setUniform('uMoment', moment)
       .setUniform('uEclipse', eclipse)

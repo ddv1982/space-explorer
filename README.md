@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v40.1.0](https://img.shields.io/badge/game-v40.1.0-38bdb7)](package.json)
+[![Space Explorer v41.0.0](https://img.shields.io/badge/game-v41.0.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -12,13 +12,17 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phone. Fight through 14 sectors, rescue stranded ships and follow the signal home. Between battles, take your ship down to the surface or dock and head straight back into the fight.
 
+## The Living Universe
+
+Watch the planet grow from a distant light to a horizon. As you approach, the music fills out and the weather follows you down. Fire at the vent feeding the Pyre Herald to interrupt its volley. On Gearhaven, break the spinning hub before the next spiral. Watch how shots curve around Omega Null.
+
 ## Beyond the Ridge
 
 Take the road in either direction. On Cinderreach, ease off the throttle over a lava channel and let the heat carry you. On Gearhaven, look one plate ahead as the bridge folds into place. On Mira Shoal, stop over the clear ice and watch the water beneath your headlights.
 
-On Omega Spire, enter the gravity shift at speed and let go of thrust. You can hang between the roads. Brake to settle again. On Ilyra the sea turns to a mirror when you stop. At night on Lumen Gate, park facing the lighthouse and give it a few seconds.
+On Omega Spire, enter the gravity shift at speed and let go of thrust. You can hang between the roads. Brake to settle again, or boost near the centre to swing around the core and back onto the ceiling. On Ilyra the sea turns to a mirror when you stop. At night on Lumen Gate, park facing the lighthouse and give it a few seconds.
 
-These moments are optional. A visitor may settle beside you, or a meteor shower may cross a clear sky. You can keep driving without losing a Journal entry or a reward.
+Visit a restored world again. Look for the ferry on Lumen Gate or passengers catching the train on Gearhaven. These moments are optional. A visitor may settle beside you, or a meteor shower may cross a clear sky. You can keep driving without losing a Journal entry or a reward.
 
 ## Six Days of Light
 
@@ -40,7 +44,7 @@ Press **Enter** on the Command Deck to start a new run or continue your latest c
 
 | Break through the patrol | Find a quiet moment in orbit |
 |---|---|
-| ![Pyre Herald fires a spread over Cinderreach](docs/screenshots/first-boss.webp) | ![Prism Drift seen from behind the ship](docs/screenshots/crossing.webp) |
+| ![The vent supplying the Pyre Herald on Cinderreach](docs/screenshots/first-boss.webp) | ![Prism Drift seen from behind the ship](docs/screenshots/crossing.webp) |
 
 - **In combat**, skim past enemy shots to charge your signature. An amber warning marks where a crossfire will land. Once the marker stops, move clear.
 - **Pickups** drift straight down until drawn toward your ship. Look for an emerald cross to repair the hull, a blue shield for protection and an amber bolt for eight seconds of rapid fire.
@@ -112,20 +116,20 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 | World | Something to try |
 |---|---|
-| Lumen Gate | Try the waterfall crossing at two speeds. Park by the amber crystal and answer the bell. |
+| Lumen Gate | Cross the shallows at noon and again at dusk. Watch the arches. Park by the amber crystal and answer the bell. |
 | Mira Shoal | Let go over the calf’s wake to lift the ship. Brake to watch the ice settle. |
 | Cinderreach | Brake at the blue glint, boost over the ash, then coast, brake or sweep to trace the convoy. |
-| Gearhaven | Sit on one end of the balance bridge and watch the other end lift. Reverse to rock it back. |
+| Gearhaven | Sit on one end of the balance bridge and watch the other end lift. Come to rest on the central rack to rise towards the train. |
 | Korra Vale | Draw out the lantern rays with a bright wake. Coast and let the hatchling lead. |
 | Bastion Fall | Brake on the moving dune to uncover the school platform and railway. |
 | Vesper Nine | Vary the length of a jump to hear different notes on landing. Listen for an answer. |
 | Umbral Rook | Cruise in the last shaft of light to extend a jump above the lantern road. |
 | Hive Lathe | Drive across the golden ribs to unfurl the sail and catch the sun. |
-| Omega Spire | Drive through the gravity seam onto the ceiling of the hanging city. |
+| Omega Spire | Coast into a hang between the roads. Boost through the lower arc or brake to return to the ceiling. |
 | Aurelia | Follow rising spray up the falls. Dive through the middle into the roots. |
 | Ilyra | Set Dusk to raise the twin tide. Find the observatory in a trough, then try Dawn. |
 | Nacre | Coast with the calf to open the formation and dive beneath the pod. |
-| Solenne | Climb into the sunrise. The light warms and the restored harbours answer in music. |
+| Solenne | Ride the extra lift at dawn. The light warms and the restored harbours answer in music. |
 
 ### What counts as a discovery?
 

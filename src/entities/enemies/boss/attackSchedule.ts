@@ -116,8 +116,8 @@ export class BossAttackSchedule {
   }
 
   /** Keeps the next volley at least a full wind-up away, while the boss is still getting into position. */
-  hold(time: number): void {
-    this.nextFireAt = Math.max(this.nextFireAt, time + this.windupMs);
+  hold(time: number, delay = 0): void {
+    this.nextFireAt = Math.max(this.nextFireAt, time + Math.max(delay, this.windupMs));
   }
 
   /** The attack due at `time`, moving the rotation on to the next one; null while none is due. */

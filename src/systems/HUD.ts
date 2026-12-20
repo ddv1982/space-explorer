@@ -273,8 +273,7 @@ export class HUD {
     this.announcementTweens.showBossWarning(name);
   }
 
-  showBossPhaseAnnouncement(phase: number): void {
-    const title = this.phases?.[phase - 1]?.title;
+  showBossPhaseAnnouncement(phase: number, title = this.phases?.[phase - 1]?.title): void {
     this.widgets.bossNameText.setText(
       this.bossName + '  /  ' + (title ? phase + ' · ' + title.toUpperCase() : 'PHASE ' + phase)
     );

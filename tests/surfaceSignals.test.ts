@@ -33,7 +33,7 @@ function stop(level: number, ferry?: Journey['ferry']) {
   const rover = new Rover(surfaces[level - 1], cargo([]));
   const journey = new Journey(rover, 12, ferry);
   rover.relocate(journey.heart);
-  const draw = crossings(scene, journey)!;
+  const draw = crossings(scene, journey, false)!;
   function sample(ms: number, still = false) {
     while (ms > 0) {
       const dt = Math.min(ms, 10) / 1000;

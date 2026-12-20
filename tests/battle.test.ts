@@ -46,6 +46,8 @@ test('a damaged ship uses only live cover between it and the pilot', () => {
   ];
   expect(shelter(120, 100, 170, 375, wrong)).toBe(170);
   expect(shelter(120, 100, 170, 375, [...wrong, { ...rock, x: 180 }, rock])).toBe(110);
+  expect(shelter(120, 100, 170, 375, [rock], { x: 125, y: 170 })).toBe(125);
+  expect(shelter(120, 100, 170, 375, [rock], { x: 125, y: 125 })).toBe(110);
 });
 
 test('crossing wings trade shoulders on a committed turn and yield to relief', () => {

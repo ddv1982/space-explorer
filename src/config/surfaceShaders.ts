@@ -33,6 +33,7 @@ uniform vec4 uSite;
 uniform vec4 uOtherSite;
 uniform vec3 uSchool; // youngster's position in road coordinates and response
 uniform float uTime;
+uniform float uFilm; // wet road, or Cinder's eruption envelope
 uniform float uShade;
 uniform vec4 uWater; // wake, swell, material, local response
 uniform vec4 uLamp;
@@ -45,7 +46,7 @@ void main(){
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
-  float skin=uWater.z==-2.?260.:54.;
+  float skin=uWater.z==-2.?260.:uWater.z==-3.?118.:54.;
   if(depth<0. || (uOverlay>0. && depth>tide+skin)) discard;
   bool cliff=uOverlay==0. && uRock.w==0.;
   vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
@@ -131,6 +132,7 @@ void main(){
       float foam=smoothstep(15.,70.,-d)*(1.-smoothstep(80.,290.,-d));
       float ridge=depth+.14*d+3.*ripple;
       foam*=.77+.23*sin(.16*d+grain*6.+uTime*2.7);
+      if(uWater.z==0.)foam*=1.-uWater.w;
       if(uWater.z<0.)c+=vec3(.14,1.,.74)*foam*uWater.x*(.52+grain)*exp(-.025*abs(ridge))*(1.-.6*uDay.z);
       c+=vec3(.47,.81,1.)*foam*uWater.x*(.18+.65*uDay.z)*(.25+grain)/(1.+ridge*ridge*.016);
     }
@@ -159,6 +161,11 @@ void main(){
     float spec=pow(grain,4.)*edge;
     c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
     c+=sun*direct*(grain*.43*edge+spec*1.3);
+    if(uFilm>0. && uWater.z!=-2. && depth<16.){
+      vec3 mirror=texture2D(uDome,vec2(outTexCoord.x,.42+.024*depth+.064*grain)).rgb;
+      float pool=smoothstep(.35,.68,grain+.10*sin(.27*depth+grain*21.+uTime))*(1.-smoothstep(.0,16.,depth));
+      c=mix(c,mirror,uFilm*pool*.55);
+    }
     // On Low the same shelf descends through a cross-section of the
     // bank. Water seeps through the roots below the orchard.
     if(uWater.w>0. && uWater.z==0.){
@@ -196,6 +203,31 @@ void main(){
       float wick=smoothstep(.42,.82,grain+.25*riffle)*exp(-.10*depth);
       surface+=vec3(1.,.51,.14)*1.48*path*wick*smoothstep(160.,600.,abs(pier))*(1.-uWater.y);
       fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
+      // Low water uncovers a row of ruined ferry arches. The masonry
+      // stays fixed as the waterline slips across it.
+      float ruins=1.-smoothstep(121.,341.,abs(abs(p.x-uLamp.x-pier)-901.));
+      if(ruins>0.){
+        float bay=p.x/113.;
+        float seed=fract(floor(bay)*.679);
+        float x=abs(fract(bay)-.5)*113.;
+        float y=depth+22.*seed+5.*grain;
+        float arch=length(vec2(x,max(0.,63.-y)))-39.;
+        float ledge=max(abs(y-62.)-3.,32.-x);
+        float block=min(ledge,max(-arch,y-116.));
+        float lintel=22.+36.*smoothstep(.42,.91,seed)+21.*(grain-.5);
+        float chips=smoothstep(.0,3.,y-lintel);
+        float cut=abs(mod(y+.16*x,12.)-6.);
+        float sunlit=1.-smoothstep(.0,3.,abs(arch-4.));
+        vec3 stone=vec3(.29,.50,.40)*(.49+.74*grain)*(.46+.54*smoothstep(.0,1.7,cut));
+        stone+=vec3(.53,.32,.11)*(sunlit+.72*(1.-smoothstep(1.,4.,abs(ledge))));
+        vec3 arcade=mix(vec3(.019,.057,.086),stone,chips*smoothstep(-1.,1.,-block));
+        float level=94.-95.*uWater.w+7.*fold+2.*riffle;
+        float shore=depth-level;
+        float exposed=1.-smoothstep(-2.,29.,shore);
+        surface=mix(surface,arcade,exposed);
+        surface+=vec3(.14,.67,.67)*exp(-abs(shore)*.31)*(.57+.36*riffle);
+        fade=max(fade,uWater.x*ruins*smoothstep(3.,20.,depth)*(1.-smoothstep(77.,117.,depth))*(.49+.43*exposed));
+      }
     }else if(uWater.z==-1.){
       // Windward ridges follow the shifting dune. The railway remains
       // on bedrock, even when the crest passes high above the sleepers.
@@ -317,6 +349,8 @@ void main(){
     // A little reflected light catches the upper edges as the stone lifts.
     // Keep the rim inside the silhouette and off the dark rock underneath.
     float rim=1.-texture2D(uArt,root+vec2(.009,.015)).a;
+    float tone=sin(21.*uv.y+.039*uCell.w+abs(uLamp.x)*.049);
+    c+=vec3(.11,.29,.43)*smoothstep(.72,1.,tone)*(1.-contactWeight)*facets*art.a;
     c+=vec3(.17,.14,.27)*rim*art.a*(1.-contactWeight)*(1.-day)*smoothstep(.18,.4,root.y);
   }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
   float edge=abs(p.x)/uSoil.w;

@@ -41,6 +41,19 @@ export class Boss extends EnemyBase {
   /** 1-based, as announced to the player. */
   phase = 1;
   siphoning = false;
+  lens?: { x: number };
+  rotorAngle?: number;
+
+  get nextPattern() {
+    return this.schedule.upcoming?.volley[0].kind;
+  }
+
+  // Arena effects replace one scheduled volley or silence it, never add a second attack.
+  private replacement?: BossAttackConfig | null;
+  redirectVolley(attack: BossAttackConfig | null, delay = 0) {
+    this.replacement = attack;
+    if (delay) this.schedule.hold(this.getGameplayTime(), delay);
+  }
   twin?: Boss;
   onTwinLost?: (survivor: Boss, lost: Boss) => void;
   /** Authored offsets stay in the model's 88 × 56 coordinate space. */
@@ -252,8 +265,12 @@ export class Boss extends EnemyBase {
     if (this.attackRuntime.hasBulletGroup()) {
       this.attackRuntime.fireQueuedShots(time);
       const attack = this.schedule.takeDue(time);
-      if (attack) this.fireAttack(attack, time);
-      this.attackWindup = this.schedule.windup(time);
+      if (attack) {
+        if (this.replacement !== null) this.fireAttack(this.replacement ?? attack, time);
+        this.holdingFor = null;
+        this.replacement = undefined;
+      }
+      if (this.replacement !== null) this.attackWindup = this.schedule.windup(time);
     }
     // After firing, so the shield opens on the frame a shielded volley leaves, not one frame later.
     this.tintController.setShieldActive(!this.driveLost && this.schedule.upcoming?.shielded === true);
@@ -269,6 +286,7 @@ export class Boss extends EnemyBase {
     this.lastVolleyTime = -Infinity;
     this.attackWindup = 0;
     this.attackRuntime.reset();
+    this.replacement = this.lens = this.rotorAngle = undefined;
     this.travelTarget = null;
     this.holdingFor = null;
     this.tintController.reset();
@@ -351,6 +369,7 @@ export class Boss extends EnemyBase {
     const phase = this.getPhaseConfig();
     this.schedule.start(phase.attacks, time, config.phaseChangePauseMs);
     this.attackRuntime.cancelBurst();
+    this.replacement = undefined;
     this.travelTarget = null;
     this.holdingFor = null;
     if (phase.style !== previousStyle) this.setTexture(bossTextureKey(phase.style));
@@ -389,7 +408,6 @@ export class Boss extends EnemyBase {
     });
     this.lastVolleyTime = time;
     this.volleysFired += 1;
-    this.holdingFor = null;
   }
 
   protected override restoreBaseTint(): void {

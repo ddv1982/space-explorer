@@ -58,6 +58,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
   const chunks = buildTerrain(world, surface, protectedSites);
+  // The first mesh in each strip is the road. Keep outcrops matte.
+  const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
+  let film = -1;
   // Only solid architecture casts a local pool of light. Seams and
   // weather signals are lit by the surface effects at their real depth.
   const site = trails[surface.event].landmark;
@@ -153,7 +156,15 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       .lookAt(dx, center, 0)
       .update();
     const { day, dusk, sun } = lighting;
-    if (wet && world.environment?.texture !== lighting.reflection) world.setEnvironment(lighting.reflection);
+    if (roads) {
+      const shine = Math.round(lighting.wetness * 48);
+      if ((wet || shine) && world.environment?.texture !== lighting.reflection)
+        world.setEnvironment(lighting.reflection);
+      if (shine !== film) {
+        film = shine;
+        for (const road of roads) road.setReflection((wet ? 0.085 : 0) + 0.005 * film);
+      }
+    }
     world.normalStrength = lighting.detail ? surface.strata.normal : 0;
     const dt = (lighting.time - then) * 1000;
     then = lighting.time;

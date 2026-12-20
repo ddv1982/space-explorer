@@ -45,6 +45,8 @@ export interface WeatherProfile {
     'curtain' | 'cyclone' | 'rift' | 'bands' | 'dust' | 'shadow' | 'foundry' | 'vortex' | 'ice' | 'current' | 'solar';
   tint: number;
   speed: number;
+  /** Apparent umbra radius, relative to the planet. */
+  moon?: number;
   /** Spatial signature in the weather cell. The live site drives its timing. */
   signature?: [width: number, reach: number, contrast: number];
 }
@@ -68,7 +70,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [212, 234, 255],
     crossing: 0xbad8f7,
     traffic: ['ark', 'hauler', 0x69edff],
-    weather: { field: 'curtain', tint: signals.shoal.hue, speed: 0.8 },
+    weather: { field: 'curtain', moon: 0.107, tint: signals.shoal.hue, speed: 0.8 },
     paths: [
       path('Atmospheric sunrise', 'horizon', 'aurora', 0x69caff, 0.46, 'ark', 'diamond'),
       path('Orbital station', 'orbit', 'station', 0x89d7fe, 0.62, 'moonrise', 'convoy'),
@@ -80,7 +82,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [205, 234, 255],
     crossing: 0xb5d4eb,
     traffic: ['ferry', 'ore', 0xb7ecff],
-    weather: { field: 'cyclone', tint: 0xdbffff, speed: 1, signature: [0.38, 0.84, 0.64] },
+    weather: { field: 'cyclone', moon: 0.082, tint: 0xdbffff, speed: 1, signature: [0.38, 0.84, 0.64] },
     paths: [
       path('Ocean horizon', 'horizon', 'sun', 0x74eaff, 0.57, 'glacier', 'diamond'),
       path('Ice drift', 'deep', 'ice', 0xb7eaff, 0.45, 'meteor', 'glacier'),
@@ -92,7 +94,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [242, 213, 190],
     crossing: 0xf3d6c6,
     traffic: ['foundry', 'ferry', 0xff9140],
-    weather: { field: 'rift', tint: 0xff7039, speed: 1, signature: [0.16, 0.28, 0.8] },
+    weather: { field: 'rift', moon: 0.119, tint: 0xff7039, speed: 1, signature: [0.16, 0.28, 0.8] },
     paths: [
       path('Volcanic nightside', 'eclipse', 'ash', 0xff5d2f, 0.58, 'eruption', 'diamond'),
       path('Ash clouds', 'orbit', 'dust', 0xff9675, 0.47, 'storm', 'eruption'),
@@ -104,7 +106,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [240, 223, 207],
     crossing: 0xdec6aa,
     traffic: ['dock', 'hauler', 0xffdc89],
-    weather: { field: 'bands', tint: 0xffd7b1, speed: 0.84, signature: [0.17, 0.52, 0.86] },
+    weather: { field: 'bands', moon: 0.145, tint: 0xffd7b1, speed: 0.84, signature: [0.17, 0.52, 0.86] },
     paths: [
       path('Cloud tops', 'horizon', 'yard', 0xffd49a, 0.66, 'ark', 'storm'),
       path('Ring crossing', 'rings', 'ice', 0xffce8d, 0.53, 'glacier', 'convoy'),
@@ -116,7 +118,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [208, 238, 233],
     crossing: 0xb9d6d3,
     traffic: ['ore', 'hauler', 0x69ffc7],
-    weather: { field: 'dust', tint: 0x96efdf, speed: 0.8, signature: [0.035, 0.48, 0.76] },
+    weather: { field: 'dust', moon: 0.065, tint: 0x96efdf, speed: 0.8, signature: [0.035, 0.48, 0.76] },
     paths: [
       path('Shattered moon', 'moons', 'ore', 0x6cf0d9, 0.48, 'crust', 'meteor'),
       path('Mineral belt', 'orbit', 'ore', 0xffbe86, 0.6, 'eruption', 'crust'),
@@ -129,7 +131,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [240, 227, 206],
     crossing: 0xe2d1bd,
     traffic: ['hauler', 'ferry', 0x94b2cf],
-    weather: { field: 'dust', tint: 0xffd1ad, speed: 0.42 },
+    weather: { field: 'dust', moon: 0.136, tint: 0xffd1ad, speed: 0.42 },
     paths: [
       path('Carrier graveyard', 'deep', 'wreck', 0xffbf93, 0.57, 'wreckage', 'convoy'),
       path('Debris field', 'orbit', 'wreck', 0xc3acff, 0.49, 'meteor', 'wreckage'),
@@ -141,7 +143,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [229, 214, 242],
     crossing: 0xcfbce7,
     traffic: ['dish', 'ice', 0xe8a9ff],
-    weather: { field: 'curtain', tint: 0xbc87ff, speed: 1.25, signature: [0.14, 0.37, 0.66] },
+    weather: { field: 'curtain', moon: 0.093, tint: 0xbc87ff, speed: 1.25, signature: [0.14, 0.37, 0.66] },
     paths: [
       path('Polar aurora', 'horizon', 'aurora', 0x9ca1ff, 0.55, 'storm', 'convoy'),
       path('Violet rings', 'rings', 'ore', 0xcfabff, 0.46, 'moonrise', 'storm'),
@@ -165,7 +167,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [239, 219, 189],
     crossing: 0xe9ceaf,
     traffic: ['dock', 'hauler', 0xffb03d],
-    weather: { field: 'foundry', tint: 0xff9144, speed: 1, signature: [0.065, 0.8, 0.78] },
+    weather: { field: 'foundry', moon: 0.103, tint: 0xff9144, speed: 1, signature: [0.065, 0.8, 0.78] },
     paths: [
       path('Industrial orbit', 'orbit', 'refinery', 0xffac56, 0.51, 'terminal', 'convoy'),
       path('Foundry rings', 'rings', 'refinery', 0xff9745, 0.63, 'ark', 'terminal'),
@@ -190,7 +192,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [240, 225, 206],
     crossing: 0xdfc9af,
     traffic: ['dock', 'scaffold', 0xffbc8e],
-    weather: { field: 'rift', tint: 0xffb25d, speed: 0.62 },
+    weather: { field: 'rift', moon: 0.158, tint: 0xffb25d, speed: 0.62 },
     paths: [
       path('Fracture line', 'horizon', 'wreck', 0xffb665, 0.54, 'wreckage', 'crust'),
       path('Fallen capitals', 'orbit', 'yard', 0xffda92, 0.42, 'terminal', 'wreckage'),
@@ -202,7 +204,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [212, 229, 242],
     crossing: 0xbdcfe1,
     traffic: ['dish', 'ore', 0x7ceeff],
-    weather: { field: 'ice', tint: 0xacf1ff, speed: 0.7, signature: [0.043, 0.31, 0.74] },
+    weather: { field: 'ice', moon: 0.075, tint: 0xacf1ff, speed: 0.7, signature: [0.043, 0.31, 0.74] },
     paths: [
       path('Twin sunrise', 'horizon', 'ice', 0x66eeff, 0.51, 'glacier', 'storm'),
       path('Frozen reflections', 'moons', 'telescope', 0xabafff, 0.62, 'glacier', 'terminal'),
@@ -214,7 +216,7 @@ export const SECTOR_PATHS: readonly SectorPaths[] = [
     daylight: [198, 242, 234],
     crossing: 0xacdcca,
     traffic: ['hauler', 'ark', 0x73ffe1],
-    weather: { field: 'current', tint: 0x5bffcb, speed: 0.72, signature: [0.23, 0.44, 0.87] },
+    weather: { field: 'current', moon: 0.128, tint: 0x5bffcb, speed: 0.72, signature: [0.23, 0.44, 0.87] },
     paths: [
       path('Nursery clouds', 'rings', 'aurora', 0x5bffd5, 0.44, 'storm', 'crust'),
       path('Night current', 'deep', 'dust', 0xa383ff, 0.57, 'ark', 'moonrise'),

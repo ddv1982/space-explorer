@@ -46,6 +46,7 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
     phases: [
       {
         // Drill: two line fans to step out of, then a crossfire whose pocket under the hull is the opening.
+        title: 'Drill',
         startsAtHull: 1,
         style: 'pressure',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
@@ -58,6 +59,7 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
       {
         // Advance: it steps forward to a post at the centre and opens the crossfire there, closer to the
         // player, then patrols off it with a line fan and a turning spiral.
+        title: 'Escapement',
         startsAtHull: 0.5,
         style: 'pressure',
         movement: { kind: 'patrol', speed: 70, edgePadding: 60 },

@@ -72,13 +72,12 @@ export function createEncounters(
     if (kind === 'diamond') {
       const streak = glow(PARTICLE.flare, 0xfff4db);
       const halo = glow(PARTICLE.glow, 0xffcb8b);
-      return ({ x, y, side, diameter: d, span }, t, alpha) => {
-        const angle = Math.PI / 6;
-        const sx = x - side * 0.5 * d * Math.cos(angle),
-          sy = y - 0.5 * d * Math.sin(angle);
+      return ({ x, y, side, diameter: d, span, sunX, sunY }, t, alpha) => {
+        const sx = x - side * d * sunX,
+          sy = y - d * sunY;
         const size = Math.min(d, span) * (0.43 + 0.48 * Math.sin(t * Math.PI) ** 2);
-        expose(streak, sx, sy, size, size * 0.18, alpha);
-        expose(halo, sx, sy, size * 0.38, size * 0.38, 0.86 * alpha);
+        expose(streak, sx, sy, size, size * 0.18, 0.68 * alpha);
+        expose(halo, sx, sy, size * 0.38, size * 0.38, 0.42 * alpha);
       };
     }
     if (kind === 'storm')
@@ -101,11 +100,15 @@ export function createEncounters(
     }
 
     const ice = kind === 'glacier';
+    const distant = kind === 'ark' || kind === 'convoy';
     const [frame, count, extent] = fleetCatalog.orbit.traffic[kind];
     const pieces = Array.from({ length: count }, (_, i) => {
       const body = ice
         ? glow(PARTICLE.smoke, 0x9addee)
-        : scene.add.image(0, 0, 'transit', String(frame)).setDepth(-14.5).setTint(0xb9c6db);
+        : scene.add
+            .image(0, 0, 'transit', String(frame))
+            .setDepth(-14.5)
+            .setTint(distant ? 0x8795ac : 0xb9c6db);
       return {
         body,
         bearing: i ? random() * 0.23 : 0.12,
@@ -137,7 +140,7 @@ export function createEncounters(
             alpha * 0.57
           )?.setRotation(tilt - edge * 0.3);
         } else
-          expose(body, x, y, width, (width * body.height) / body.width, alpha * 0.81)
+          expose(body, x, y, width, (width * body.height) / body.width, alpha * (distant ? 0.57 : 0.81))
             ?.setFlipX(edge > 0)
             .setRotation(angle + edge * (t - 0.5) * 0.35);
         expose(cable, x, y, 1.4, h, alpha * 0.59)?.setRotation(edge * 0.21);

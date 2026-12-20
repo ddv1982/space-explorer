@@ -16,7 +16,7 @@ export class WonderMotion {
   balance = 0;
   chime = 0;
   private phase = 0;
-  private tide = 0;
+  tide = 0;
   constructor(
     readonly world: Surface,
     readonly landing: number
@@ -34,11 +34,12 @@ export class WonderMotion {
     // pilot is. SurfaceRock uses this same smoothstep at the landing.
     return (base + amplitude * Math.cos((x - anchor) * frequency)) * ease((Math.abs(x - this.landing) - 320) / 320);
   }
-  step(h: number, x: number, speed: number, coast: boolean, brake: boolean, altitude: number, hour: number) {
+  step(h: number, x: number, speed: number, coast: boolean, brake: boolean, altitude: number, hour: number, wind = 0) {
     const { event } = this.world;
     const edge = depth(this.world, x);
     if (edge <= 0) {
-      if (this.compression || this.response || this.wave[1] || this.load || this.chime) this.reset();
+      if (this.compression || this.response || this.wave[1] || this.load || this.chime || this.tide || this.balance)
+        this.reset();
       return;
     }
     const at = x - this.centre;
@@ -47,6 +48,10 @@ export class WonderMotion {
     let target = pace;
     this.chime = Math.max(0, this.chime - h);
     switch (event) {
+      case 'shoal':
+        // Two low waters per day expose the old arcade below the ford.
+        this.tide += (0.5 - 0.5 * Math.cos((hour * Math.PI) / 6) - this.tide) * h * 1.5;
+        break;
       case 'leviathan':
         target = coast ? Math.min(1, pace * 3) : 0;
         // The adult swims ahead during thrust. Slip into its wake to
@@ -63,6 +68,9 @@ export class WonderMotion {
         this.wave[0] = this.centre;
         this.wave[1] = 0.007;
         this.wave[2] = strength * 68 * this.tide;
+        // For a few minutes on either side of conjunction the lake
+        // holds a reflection even under thrust.
+        this.balance = strength * ease((this.tide - 0.993) / 0.006);
         target = Math.max(0, -this.height(x) / 68);
         break;
       case 'beacon': {
@@ -74,13 +82,16 @@ export class WonderMotion {
         this.wave[2] = strength * (35 - 30 * this.response);
         this.wave[3] = 1.8 * this.wave[2];
         // A sweep parts sand progressively even if thrust resumes immediately.
-        target = coast || brake || pace < 0.05 || this.chime > 0 ? 1 : 0;
+        target = coast || brake || pace < 0.05 || this.chime > 0 ? 1 : ease(wind * 1.6);
         break;
       }
       case 'clock':
         // Transfer load to the other end without moving the pilot sideways.
         this.load += (Math.min(1, Math.max(-1, at / 520)) - this.load) * h * 1.65;
         this.balance = this.load * strength;
+        // A quarter turn on the central rack. Carry a stationary crawler
+        // up to the train, let the ramp sink again on departure.
+        this.phase += (ease((205 - Math.abs(at)) / 112) * (1 - pace) - this.phase) * h * 1.45;
         target = Math.abs(this.balance) * (1 - pace);
         if (Math.abs(Math.abs(at) - 600) < 150 && pace < 0.1) this.compression += (1 - this.compression) * h * 2;
         else this.compression *= 1 - h * 0.27;
@@ -117,5 +128,8 @@ export class WonderMotion {
         break;
     }
     this.response += (target - this.response) * h * 2.6;
+  }
+  get hoist() {
+    return ease(this.phase);
   }
 }

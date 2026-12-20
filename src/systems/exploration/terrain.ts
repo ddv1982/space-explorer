@@ -92,6 +92,9 @@ export function platformWeight(dx: number) {
 export function petalTilt(motion: WonderMotion) {
   return motion.world.event === 'sails' ? motion.response * motion.balance * 0.12 : 0;
 }
+export function sailSpread(distance: number) {
+  return ease(1 - Math.abs(distance) / 715);
+}
 export function platformHeight(x: number, motion: WonderMotion) {
   const offset = x - motion.centre;
   for (const centre of counterweights) {
@@ -100,7 +103,7 @@ export function platformHeight(x: number, motion: WonderMotion) {
     const lift =
       motion.world.event === 'clock'
         ? centre === 0
-          ? 47 + 32 * motion.compression
+          ? 8 + 71 * Math.max(motion.compression, motion.hoist)
           : 47 - (43 * motion.balance * centre) / 600
         : motion.response * (74 - 0.03 * Math.abs(centre) + motion.balance * centre * 0.04);
     return (lift + (offset - centre) * petalTilt(motion)) * platformWeight(distance);

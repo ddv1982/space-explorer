@@ -73,7 +73,19 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
   let wakeVisible = true,
     lastWet = false;
   const tracks = spec.lift ? undefined : tireTracks(scene, rover);
-  let previousTime = 0;
+  let previousTime = 0,
+    deposit = 0;
+  // A narrow lip forms on upward-facing edges, using the hull's own
+  // silhouette. It slips away as the pilot picks up speed.
+  const frost = world.event === 'leviathan';
+  const coating =
+    frost || world.event === 'embers'
+      ? scene.add
+          .image(0, 0, image, frame)
+          .setDepth(6.99)
+          .setTint(frost ? 0xc3e6fb : 0xb7a69e)
+          .setTintMode(Phaser.TintModes.FILL)
+      : undefined;
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
   const reflection =
     world.vehicle !== 'Skimming'
@@ -235,6 +247,21 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       });
     }
     for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(alpha);
+    const dt = Math.min(0.1, time - previousTime);
+    previousTime = time;
+    if (coating) {
+      const collecting = !pose.pickup && deploy === 1 && Math.abs(speed) < 2;
+      deposit += ((collecting ? lighting.storm : 0) - deposit) * (1 - Math.exp(-dt * (collecting ? 0.29 : 3.8)));
+      coating.setVisible(deposit > 0.025);
+      if (coating.visible)
+        coating
+          .setPosition(px, body.y - 3 * deposit * z)
+          .setOrigin(body.originX, body.originY)
+          .setDisplaySize(body.displayWidth, body.displayHeight)
+          .setFlipX(body.flipX)
+          .setRotation(angle)
+          .setAlpha(alpha * (0.38 + 0.5 * day) * Math.min(1, deposit * 3));
+    }
     if (tracks) {
       const grounded =
         !pose.pickup &&
@@ -242,8 +269,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         !inverted &&
         !rover.movingDeck &&
         (!rover.wonder.wave[1] || Math.abs(x - rover.landing) < 300);
-      const erosion = ((time - previousTime) * lighting.storm) / 55;
-      previousTime = time;
+      const erosion = (dt * lighting.storm) / 55;
       tracks(left, base, z, grounded, !inverted, erosion, x - deploying);
     }
     forecast?.draw(left, base, z, deploy * contactLight);
@@ -278,7 +304,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         }
         cloud
           .setPosition(
-            px - (42 + t * speed * direction * 0.55) * z * direction,
+            px - (42 + t * speed * direction * 0.55) * z * direction + t * t * lighting.wind * 39 * z,
             py - (t * i * (ridge && branch ? 2 : 0.8) + 6) * z
           )
           .setDisplaySize(size, size)

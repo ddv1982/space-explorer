@@ -70,6 +70,7 @@ uniform vec3 uSignature; // width, reach and contrast in the tangent frame
 uniform vec4 uCell;    // terrain swell, distance, span, aspect
 uniform vec4 uTint;    // regional hue, coverage
 uniform vec4 uStrike;  // cell position, energy, fork seed
+uniform vec4 uTransit; // umbra position and radius, sun bearing along the limb
 uniform vec4 uAir;     // high-cloud colour, atmospheric shear
 uniform vec4 uRot;     // cos(lat), sin(lat), cos(-cell), sin(-cell)
 
@@ -105,6 +106,7 @@ void main(){
  float edge=1.-smoothstep(.988,1.,rr);
  float t=uTime.x;
  vec4 layer=vec4(0.);
+ float vapour=0.;
  // Two pressure levels travel at different speeds on a curved surface.
  if(uSun.w>0. && edge>0.){
    vec2 q=rotateCS(uRot.xy,p);
@@ -121,6 +123,7 @@ void main(){
    float shade=day>0.?wind(low+uSun.xy*(.004+.008*(1.-day))).r:0.;
    float shadow=smoothstep(.44,.8,shade)*.43*uSun.w*edge*day;
    float alpha=cover+haze*(1.-cover);
+   vapour=smoothstep(.32,.89,density);
    vec3 snow=uAir.rgb*(.06+day*(.8+.45*(deck.r-shade)+.22*high.r));
    // Reuse the cloud shadow to separate thick blue interiors from
    // thin sunlit edges. Preserve portraits and the Mira and Omega skies.
@@ -262,8 +265,25 @@ void main(){
      layer.rgb+=${light(signals.garden.hue)}*edge*uCue.w*.39*(1.-smoothstep(.0,.43,length(b)));
    }
  }
- // Discharges light only the cloud underneath them. A different ridge is
- // selected for each cell, with thin offshoots on either side of the main bolt.
+ if(uTransit.z>0. && sun>0.){
+   if(uTransit.y>0.){
+     // Project into the plane perpendicular to the actual light baked into
+     // the terrain. The penumbra stretches across slopes near the terminator.
+     vec3 tangent=vec3(-.581,.814,0.);
+     vec2 plane=vec2(dot(tangent,n),dot(cross(tangent,uSun.xyz),n));
+     vec2 delta=plane-vec2(uTransit.x,.56);
+     float r=uTransit.y*uTransit.y;
+     float umbra=(1.-smoothstep(.46*r,1.95*r,dot(delta,delta)))*edge*smoothstep(.0,.28,sun);
+     layer=mix(layer,vec4(.013,.023,.064,1.),umbra*.8);
+   }
+   // Thin grazing light over the crest and a broader, broken silver
+   // lining on the windward cloud bank. Neither changes terrain cues.
+   float grazing=smoothstep(.68,.99,dot(-p,uTransit.zw));
+   float fringe=1.-smoothstep(.08,.36,z);
+   layer.rgb+=uTint.rgb*grazing*edge*fringe*(.12+.16*vapour);
+ }
+ // Keep the fork beneath the deck. Thick cloud hides the filament,
+ // spreading its light into the surrounding banks at the moving wind UV.
  if(uStrike.z>0. && edge>0. && dot(p-uStrike.xy,p-uStrike.xy)<.18){
    vec2 cell=rotateCS(uRot.zw,p-uStrike.xy);
    vec2 d=vec2(-cell.y,cell.x*1.4);
@@ -272,7 +292,8 @@ void main(){
    float centre=.043*(spark.b-.5)+.1*(wind(vec2(d.x*.72,uStrike.w)).g-.5);
    float fork=abs(abs(d.y-centre)-abs(d.x)*(.32+.39*spark.g));
    float bolt=exp(-abs(d.y-centre)*370.)+.62*exp(-fork*465.);
-   layer.rgb+=vec3(.57,.76,1.)*(bolt+.52+.37*spark.r)*fog*uStrike.z*edge;
+   float flash=bolt*(.89-.68*vapour)+(.24+.54*vapour)*(.6+.58*spark.r);
+   layer.rgb+=mix(vec3(.46,.61,1.),uTint.rgb,.27)*flash*fog*uStrike.z*edge;
  }
  gl_FragColor=layer*uWorld.y;
 }`;

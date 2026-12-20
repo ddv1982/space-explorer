@@ -8,6 +8,7 @@ import type { TerrainContext } from './contracts';
 import type { Bullet } from '@/entities/Bullet';
 import type { EnemyBullet } from '@/entities/EnemyBullet';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
+import type { Fighter } from '@/entities/enemies/Fighter';
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import {
@@ -16,6 +17,13 @@ import {
   type TerrainSiteSprites,
   type TerrainSiteState,
 } from './terrainMechanics';
+
+const hints: Partial<Record<Site, string>> = {
+  aurora: 'RIDE THE LIGHTS • +1 SHIELD',
+  storm: 'RIDE THE WIND • SHOTS BEND',
+  rotor: 'TAKE COVER OR BREAK THE HUB',
+  sail: 'FLARE COVER UNDER THE SAIL',
+};
 
 /** A single local interaction, visible before it can affect the player. All motion is world-space. */
 export class Terrain {
@@ -26,6 +34,8 @@ export class Terrain {
   private vent?: Phaser.GameObjects.Image;
   private site?: Site;
   private arenaPhase = 1;
+  arenaDisabled = false;
+  private mist = false;
   private bearing = 0;
   private readonly state: TerrainSiteState = {
     pass: 0,
@@ -73,9 +83,33 @@ export class Terrain {
     this.light.setVisible(false);
     for (const blade of this.blades) blade.setVisible(false);
     this.s.enemyPool.masked = false;
+    this.s.collisionManager.solarShelter = false;
     this.clamp?.setVisible(false);
     this.s.landscape.siteLight?.(0);
     this.site = undefined;
+  }
+
+  get arenaElapsed() {
+    const t = this.state.elapsed;
+    return this.site && !this.state.startled && t >= 750 && t <= 9250 ? t : 0;
+  }
+
+  get arenaSite() {
+    if (this.config.terrain === 'lens') return this.s.parallax.optics?.lens ?? undefined;
+    return this.arenaElapsed ? this.object : undefined;
+  }
+
+  get cover() {
+    if (
+      !this.state.detonation &&
+      !this.state.push &&
+      (this.site === 'ice' ||
+        this.site === 'ruin' ||
+        this.site === 'rotor' ||
+        this.site === 'sail' ||
+        this.site === 'wreck')
+    )
+      return this.arenaSite;
   }
 
   update(
@@ -86,6 +120,23 @@ export class Terrain {
     incoming: EnemyBullet[],
     phase = 0
   ) {
+    // Match the two nebula banks painted on the shoulders of an ambush section.
+    const fog = !phase && this.s.parallax.hasNebula;
+    if (fog || this.mist) {
+      this.mist = fog;
+      const { scale } = this.s.scene;
+      const width = combatWidth(scale);
+      for (const ship of ships) {
+        if (ship.enemyType !== 'fighter' || !ship.active) continue;
+        const x = ship.x / width,
+          y = ship.y / scale.height;
+        (ship as Fighter).inMist =
+          fog &&
+          (x < 0.5
+            ? ((x - 0.08) / 0.11) ** 2 + ((y - 0.45) / 0.28) ** 2 < 1
+            : ((x - 0.92) / 0.12) ** 2 + ((y - 0.42) / 0.25) ** 2 < 1);
+      }
+    }
     // The lens that bends starlight is the same mass that curves shots. Never spawn a second one.
     if (this.config.terrain === 'lens') {
       applyLensGravity(this.s, dt, ships, shots, incoming);
@@ -104,13 +155,15 @@ export class Terrain {
     const t = (state.elapsed += dt) * 0.001;
     if (t >= 10 || (state.startled && state.elapsed - state.startled >= 800)) return this.clear();
     const r = this.position(this.site, t);
-    if (state.startled || t < 0.75 || t > 9.25) {
+    if (!this.arenaElapsed) {
       this.vent?.setVisible(false);
       this.s.landscape.siteLight?.(0);
       this.s.enemyPool.masked = false;
+      this.s.collisionManager.solarShelter = false;
       return;
     }
     if (interactTerrainSite(this.s, this.site, r, dt, state, this.sprites, ink, ships, shots, incoming)) {
+      this.arenaDisabled = true;
       this.clear();
     }
   }
@@ -127,18 +180,13 @@ export class Terrain {
   private enter(kind: Site, bearing: number) {
     const { state, s } = this;
     this.site = kind;
+    this.arenaDisabled = false;
     state.absorbed = state.detonation = 0;
     state.elapsed = state.push = state.ride = state.velocity = state.startled = 0;
     this.bearing = bearing * (s.parallax.sky.mirrored ? -1 : 1);
-    if (kind === 'aurora' && state.pass === 1)
-      createShipLabel(
-        s.scene,
-        combatWidth(s.scene.scale) / 2,
-        s.scene.scale.height * 0.42,
-        'RIDE THE LIGHTS • +1 SHIELD',
-        '#91ffdd',
-        2000
-      );
+    const hint = hints[kind];
+    if (hint && state.pass === 1 && this.arenaPhase === 1)
+      createShipLabel(s.scene, combatWidth(s.scene.scale) / 2, s.scene.scale.height * 0.42, hint, '#91ffdd', 2000);
     const [key, frame, color, , hp] = scenery[kind];
     state.pulse = kind === 'mirror' ? 0 : 1900;
     state.hp = hp;

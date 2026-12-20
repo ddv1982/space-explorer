@@ -120,7 +120,7 @@ test('both horizon rows preserve the road through every shelf and valley', () =>
   }
 });
 
-const still = { time: 0, day: 1, heat: 0, school: [300, 510, 0.7] } as Light;
+const still = { time: 0, day: 1, heat: 0, wetness: 0, storm: 0, surge: 0, school: [300, 510, 0.7] } as Light;
 function groundProbe() {
   const uniforms = new Map<string, number | number[]>();
   const shader = new Proxy(
@@ -196,5 +196,21 @@ test('ceiling dust settles under the reversed gravity field ahead of the wheels'
     rover.relocate(x);
     draw(x - 640, 450, 1, { ...still, restored: 1 }, 1, 1);
     expect((uniforms.get('uWater') as number[])[3]).toBe(expected);
+  }
+});
+
+test('rain reflections and molten glass share their respective weather envelopes on both tiers', () => {
+  const { scene, uniforms } = groundProbe();
+  const weather = { ...still, wetness: 0.6, surge: 0.91 };
+  for (const overlay of [true, false]) {
+    for (const world of [surfaces[0], surfaces[2]]) {
+      const rover = new Rover(world, cargo([]));
+      rover.relocate(rover.wonder.centre);
+      const draw = rockFace(scene, rover, overlay);
+      draw(rover.x - 640, 450, 1, weather, 1);
+      expect(uniforms.get('uFilm')).toBe(world.event === 'embers' ? weather.surge : weather.wetness);
+      draw(rover.x - 640, 450, 1, still, 1);
+      expect(uniforms.get('uFilm')).toBe(0);
+    }
   }
 });

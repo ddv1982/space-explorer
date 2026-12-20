@@ -120,6 +120,13 @@ test('a repaired front eases locally and the valley shelters the rover without c
   local.step(1 / 60, 3650, true, true, 1);
   expect(local.storm).toBe(0);
   expect(local.regional).toBeCloseTo(model.activity * 0.42, 3);
+  expect(Math.abs(local.wind)).toBe(0);
+  const film = local.wetness;
+  expect(film).toBeGreaterThan(0.5);
+  local.step(0, 3650, true, true, 0);
+  expect(local.wetness).toBe(film);
+  local.step(10, 3650, true, true, 0);
+  expect(local.wetness).toBeCloseTo(film * Math.exp(-0.75));
   expect(local.lightning).toBe(0);
   expect(model.elapsed).toBe(0);
 });

@@ -45,10 +45,14 @@ export function bend(
 ) {
   for (const b of shots) {
     if (!b.active || !near(b, center, r)) continue;
-    const v = b.body!.velocity;
     const dx = center.x - b.x;
     const force = field === 'gravity' ? Math.max(-290, Math.min(290, dx * 3)) : (dx > 0 ? -1 : 1) * 1800;
-    const vx = Math.max(-300, Math.min(300, v.x + force * dt * 0.001));
-    b.setVelocityX(vx).setRotation(Math.atan2(-vx, v.y) + (allegiance === 'friendly' ? Math.PI : 0));
+    deflect(b, force * dt * 0.001, allegiance === 'friendly');
   }
+}
+
+export function deflect(b: Shot, change: number, friendly: boolean) {
+  const v = b.body!.velocity;
+  const vx = Math.max(-300, Math.min(300, v.x + change));
+  b.setVelocityX(vx).setRotation(Math.atan2(-vx, v.y) + (friendly ? Math.PI : 0));
 }

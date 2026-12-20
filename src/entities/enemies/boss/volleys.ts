@@ -18,6 +18,7 @@ export interface BossVolleyContext {
   moveDir: number;
   /** Volleys fired before this one in the fight; patterns alternate on it. */
   volley: number;
+  rotorAngle?: number;
   /** The boss's gameplay clock, which turns spirals. */
   time: number;
   /** How many times this pattern has fired before, to step through its authored gaps. */
@@ -49,7 +50,10 @@ export function fireBossPattern(pattern: BossShotPattern, context: BossVolleyCon
       return;
     case 'spiral': {
       const step = 360 / pattern.shots;
-      const turn = (context.time / 1000) * pattern.degreesPerSecond;
+      const turn =
+        context.rotorAngle === undefined
+          ? (context.time / 1000) * pattern.degreesPerSecond
+          : Phaser.Math.RadToDeg(context.rotorAngle);
       const starts = pattern.mirrored ? [turn, -turn + step / 2] : [turn];
       for (const start of starts) {
         for (let i = 0; i < pattern.shots; i++) {

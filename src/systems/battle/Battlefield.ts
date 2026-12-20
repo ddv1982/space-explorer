@@ -341,6 +341,8 @@ export class Battlefield {
       this.repairGlow -= dt;
       if (player.isAlive) drawMedicalBeacon(this.drawInk(), player.x, player.y + 22);
     }
+    const arena = duel || levelManager.hasBossSpawned();
+    if (!arena) this.terrain.update(dt, this.ink, this.ships, shots, incoming);
     this.observation.update(dt, this.s, this.ships, shots);
     for (const ship of this.ships) {
       if (!ship.active) continue;
@@ -362,7 +364,7 @@ export class Battlefield {
     if (this.notes < 3 && this.duelTime >= this.notes * 190)
       audioManager.playDiscoveryNote([0, 7, 3][this.notes++], 0.65);
     this.duelTime = duel || this.notes < 3 ? this.duelTime + dt : 0;
-    if (duel || levelManager.hasBossSpawned()) {
+    if (arena) {
       this.command.clear();
       this.intercept.cancel();
       this.formation.end();
@@ -375,15 +377,15 @@ export class Battlefield {
           audioManager.playDiscoveryNote(-12 + this.phase, 0.6, 0, 'triangle');
           for (const b of incoming) if (b.active && near(b, boss, 135)) b.kill();
         }
-        this.terrain.update(dt, this.drawInk(), this.ships, shots, incoming, boss.phase);
-        this.bossSupport.update(boss, dt, this.ships, incoming, this.observation.x, () => this.drawInk());
+        const ink = this.drawInk();
+        this.terrain.update(dt, ink, this.ships, shots, incoming, boss.phase);
+        this.bossSupport.update(boss, dt, this.ships, incoming, this.observation.x, ink, this.terrain, shots);
       } else this.terrain.clear();
 
       return false;
     }
 
     this.relief -= dt;
-    this.terrain.update(dt, this.ink, this.ships, shots, incoming);
     const held = this.crowded();
     const command = this.command.update(dt, this.ink, shots, incoming, !!this.formation.mission, held);
     if (command) this.intercept.cancel();
@@ -391,7 +393,7 @@ export class Battlefield {
       this.intercept.update(dt, this.ink, held || levelManager.progress > 0.8);
       this.direct(time, dt);
     }
-    this.formation.update(dt, this.observation, this.ink, incoming, this.crowded);
+    this.formation.update(dt, this.observation, this.ink, incoming, this.crowded, this.terrain.cover);
     if (this.ink.commandBuffer.length > 0 && !this.inkDirty) {
       this.inkDirty = true;
       this.ink.setVisible(true);

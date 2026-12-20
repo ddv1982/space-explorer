@@ -222,6 +222,27 @@ describe('CollisionManager player damage dedupe regression coverage', () => {
     expect(harness.emittedEvents).toEqual([GAME_SCENE_EVENTS.playerHit]);
   });
 
+  test('sail shelter blocks the solar wall only while occupied and never blocks boss or lattice beams', () => {
+    for (const solar of [true, false]) {
+      const harness = createCollisionHarness(['damaged']);
+      const overlap = harness.getOverlap(harness.groups.beam, harness.player);
+      const beam = createInstance(HazardBeam, {
+        active: true,
+        isDamageActive: () => true,
+        getDamage: () => 1,
+        getClearsBullets: () => solar,
+      });
+      harness.manager.solarShelter = true;
+      overlap(beam, harness.player);
+      if (solar) {
+        expect(harness.damageAmounts).toEqual([]);
+        harness.manager.solarShelter = false;
+        overlap(beam, harness.player);
+      }
+      expect(harness.damageAmounts).toEqual([1]);
+    }
+  });
+
   test('telegraphing hazard beams do not damage the player', () => {
     const harness = createCollisionHarness(['damaged']);
     const beamVsPlayer = harness.getOverlap(harness.groups.beam, harness.player);
