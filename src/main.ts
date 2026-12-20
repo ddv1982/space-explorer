@@ -94,6 +94,11 @@ if (game && typeof window !== 'undefined') {
       runtimePerformanceBudget.sampleFrame(game.loop.rawDelta);
   };
   game.events.on(Phaser.Core.Events.STEP, sampleRuntimePerformance);
+  game.events.on(Phaser.Core.Events.CONTEXT_LOST, (renderer: Phaser.Renderer.WebGL.WebGLRenderer) => {
+    // Phaser 4.3 would delete the lost framebuffer and depth handles in the new
+    // context, leaving INVALID_OPERATION for the next streamed texture.
+    for (const target of renderer.glFramebufferWrappers) target.webGLFramebuffer = null;
+  });
   let lastViewportWidth = 0;
   let lastViewportHeight = 0;
   let queuedViewportWidth = 0;

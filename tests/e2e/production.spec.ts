@@ -14,6 +14,7 @@ import { LEVELS } from '../../src/config/levels/registry';
 import { SECTOR_PATHS } from '../../src/config/flightPaths';
 import { dailyStart, utcDay } from '../../src/systems/expedition/modes';
 import { horizonKey } from '../../src/systems/flight/passage';
+import { checkDelivery, delivery } from '../../scripts/perf/delivery';
 
 // Exercise the full Auto renderer at a smaller 16:9 size. Software WebGL
 // must deliver frames for Playwright to verify button stability between retries.
@@ -68,6 +69,22 @@ test('release campaign recovers from a lost download and boots every expedition'
     context.on('weberror', (event) => errors.push(event.error().message));
     context.on('response', (response) => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    });
+    await test.step('Cold deck and immediate launch fit their delivery budgets', async () => {
+      const cold = await context.newPage();
+      const requests: string[] = [];
+      cold.on('request', (request) => requests.push(new URL(request.url()).pathname));
+      await cold.goto(url);
+      const launch = cold.getByRole('button', { name: 'NEW RUN' });
+      await launch.waitFor();
+      const deck = await delivery(cold);
+      expect(requests.some((url) => /\/(?:music\/|shipyard\/scout|planets\/ice-plane)/.test(url))).toBe(false);
+      await launch.click();
+      await cold.getByRole('button', { name: 'Skip intro' }).click();
+      await cold.locator('.signature').waitFor();
+      checkDelivery(deck, await delivery(cold));
+      expect(requests).toContain('/assets/shipyard/scout.webp');
+      await cold.close();
     });
     const page = await context.newPage();
     await page.route('**/campaign-*.json', (route) => route.abort());
@@ -153,7 +170,12 @@ test('release campaign recovers from a lost download and boots every expedition'
       const retry = campaign.getByRole('button', { name: 'Retry game' });
       await retry.waitFor();
       await campaign.unroute('**/GameScene-*.js*');
+      await campaign.route('**/shipyard/scout.webp', (route) => route.abort());
       await retry.press('Enter');
+      const artwork = campaign.getByRole('button', { name: 'Retry artwork' });
+      await artwork.waitFor();
+      await campaign.unroute('**/shipyard/scout.webp');
+      await artwork.click();
       await expect(campaign.locator('.signature')).toBeVisible({ timeout: 25000 });
     });
     expect(errors).toEqual([]);

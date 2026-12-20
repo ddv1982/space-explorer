@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { decodeTexture, releaseTexture, type DecodedTexture } from '../decodedTexture';
+import { runtimePerformanceBudget } from '../RuntimePerformanceBudget';
 
 // Keep the preloaded sphere in place while decoding. A restart can reuse the
 // same scene object, so scene activity alone cannot identify a stale request.
@@ -6,27 +8,46 @@ export async function streamDestination(
   scene: Phaser.Scene,
   body: Phaser.GameObjects.Image,
   level: number,
-  image = new Image()
+  decode = decodeTexture
 ) {
   const key = `portrait-hd-${level}`;
-  let cancelled = false;
+  const request = new AbortController();
+  let image: DecodedTexture | undefined;
   let installed = false;
   scene.events.once('shutdown', () => {
-    cancelled = true;
+    request.abort();
+    scene.events.off('preupdate', install);
     if (installed) scene.textures.remove(key);
-    else image.removeAttribute('src');
+    releaseTexture(image);
   });
-  image.decoding = 'async';
-  image.src = `/assets/planets/${key}.webp`;
   try {
-    await image.decode();
+    image = await decode(`/assets/planets/${key}.webp`, request.signal);
   } catch {
     return;
   }
-  if (cancelled || !body.scene || image.naturalWidth !== 2048 || image.naturalHeight !== 2048) return;
-  const { displayWidth, displayHeight } = body;
-  if (!scene.textures.addImage(key, image)) return;
-  installed = true;
-  // Still mode may never issue another layout.
-  body.setTexture(key).setDisplaySize(displayWidth, displayHeight);
+  if (request.signal.aborted) return releaseTexture(image);
+  scene.events.once('preupdate', install);
+
+  function install() {
+    if (!image || request.signal.aborted) return;
+    if (runtimePerformanceBudget.settling || ('contextLost' in scene.renderer && scene.renderer.contextLost)) {
+      scene.events.once('preupdate', install);
+      return;
+    }
+    if (body.scene && image.width === 2048 && image.height === 2048) {
+      try {
+        installed = !!scene.textures.addImage(key, image as HTMLImageElement);
+      } catch {
+        // Optional uploads can fail even after a successful decode.
+      }
+    }
+    if (installed) {
+      // Keep the decoded source alive for WebGL restoration, even when Still never lays out again.
+      const { displayWidth, displayHeight } = body;
+      body.setTexture(key).setDisplaySize(displayWidth, displayHeight);
+    } else {
+      releaseTexture(image);
+      image = undefined;
+    }
+  }
 }

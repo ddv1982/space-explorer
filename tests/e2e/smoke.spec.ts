@@ -31,26 +31,32 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
 }) => {
   test.setTimeout(120_000);
   const portraits = new Set<string>();
+  const theme = '/assets/music/far-side-of-dawn.mp3';
+  let downloads = 0;
   page.on('request', (request) => {
+    if (request.url().endsWith(theme)) downloads++;
     const file = request.url().match(/planet-\d+\.webp/);
     if (file) portraits.add(file[0]);
   });
-  // The menu starts its fetch after page load. Navigating away mid-download aborts it in Chromium.
-  const menuMusic = () =>
-    page.waitForEvent('requestfinished', (request) => request.url().endsWith('/assets/music/far-side-of-dawn.mp3'));
-
+  const newRun = page.getByRole('button', { name: 'NEW RUN', exact: true });
   for (const url of ['/', '/?browserHarness=0']) {
-    await Promise.all([menuMusic(), page.goto(url)]);
+    await page.goto(url);
+    await newRun.waitFor();
     await expect(page.locator('#game-root > canvas')).toHaveCount(1);
     expect(await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__)).toBeUndefined();
   }
 
-  await Promise.all([menuMusic(), openMenu(page)]);
-  await Promise.all([menuMusic(), page.reload()]);
+  await openMenu(page);
+  expect(downloads).toBe(0);
+  await Promise.all([
+    page.waitForEvent('requestfinished', (request) => request.url().endsWith(theme)),
+    page.getByRole('button', { name: 'SETTINGS', exact: true }).click(),
+  ]);
+  await page.reload();
   await waitForScene(page, 'Menu');
+  expect(downloads).toBe(1);
   await expect(page.locator('#game-root > canvas')).toHaveCount(1);
 
-  const newRun = page.getByRole('button', { name: 'NEW RUN', exact: true });
   await expect(newRun).toBeInViewport();
   await expectMenuTitleLockup(page);
   const evidenceDirectory = process.env.VISUAL_SCREENSHOT_DIR;

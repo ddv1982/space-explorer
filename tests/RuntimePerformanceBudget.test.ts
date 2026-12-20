@@ -58,7 +58,17 @@ describe('RuntimePerformanceBudget', () => {
     expect(budget.pressure).toBe(1);
   });
 
-  test.each([60, 100, 120, 144])('detects missed refreshes at %i Hz without reacting to isolated jitter', (hz) => {
+  test('sustained 30 fps sheds effects before pixels without waiting nearly five seconds', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    sampleWindow(budget, 1000 / 30, 40);
+    expect(budget.pressure).toBe(1);
+    expect(budget.settling).toBe(false);
+    sampleWindow(budget, 1000 / 30, 40);
+    expect(budget.pressure).toBe(2);
+    expect(budget.settling).toBe(true);
+  });
+
+  test.each([60, 90, 100, 120, 144])('detects missed refreshes at %i Hz without reacting to isolated jitter', (hz) => {
     const budget = new RuntimePerformanceBudget(() => true);
     const interval = 1000 / hz;
     for (let i = 0; i < 120; i++) budget.sampleFrame(i === 0 ? 6 : interval);
@@ -69,6 +79,23 @@ describe('RuntimePerformanceBudget', () => {
     expect(budget.getSnapshot().droppedFrameRatio).toBeCloseTo(1 / 6);
     evaluateWindows(budget, 4, interval);
     expect(budget.pressure).toBe(0);
+  });
+
+  test.each([60, 90, 120, 144])('healthy %i Hz reaches 4K despite isolated upload stalls', (hz) => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    const { base, steps } = densityRange({ width: 1920, height: 1080 }, 2, 4096);
+    budget.fitDensity(steps);
+    const levels: number[] = [];
+    budget.subscribe(({ pressureLevel }) => levels.push(pressureLevel));
+    for (let i = 0; i < 4; i++) {
+      for (let frame = 0; budget.settling && frame < hz; frame++) budget.sampleFrame(1000 / hz);
+      // Only the 60 Hz runs have recorded neighbouring frames for Lumen Gate.
+      const upload = hz !== 60 ? [80.7] : i % 2 ? [16.7, 17, 33.7, 0.5, 16.3] : [18.1, 16.1, 39.6, 1.4, 8.1];
+      for (const delta of upload) budget.sampleFrame(delta);
+      sampleWindow(budget, 1000 / hz, 120 - upload.length);
+    }
+    expect(levels).toEqual([0, 0]);
+    expect(renderScale(base, budget.getSnapshot())).toBe(2);
   });
 
   test('ignores an isolated hitch and repeated first-use hitches only degrade when sustained', () => {
@@ -275,6 +302,19 @@ describe('RuntimePerformanceBudget', () => {
     evaluateWindows(budget, 2, 26);
     expect(budget.pressure).toBe(2);
     evaluateWindows(budget, 4, 16);
+    expect(budget.pressure).toBe(1);
+  });
+
+  test('one clean window at restored base density cannot erase relapse protection', () => {
+    const budget = new RuntimePerformanceBudget(() => true);
+    evaluateWindows(budget, 2, 30);
+    evaluateWindows(budget, 5, 16);
+    expect(budget.pressure).toBe(1);
+    evaluateWindow(budget, 30);
+    expect(budget.pressure).toBe(2);
+    evaluateWindows(budget, 7, 16);
+    expect(budget.pressure).toBe(2);
+    evaluateWindow(budget, 16);
     expect(budget.pressure).toBe(1);
   });
 

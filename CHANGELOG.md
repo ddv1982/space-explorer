@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.1.0] - 2026-12-20
+
+### Velocity
+
+- The Command Deck opens without downloading the soundtrack or enemy fleet. Music waits for your first interaction and respects your volume settings.
+- Fly toward a planet or drive across a regional boundary while sharper scenery loads. The standard view stays in place until the new artwork is ready.
+- Auto trims background effects under sustained load before reducing resolution. Flight controls and physics are unchanged.
+
 ## [42.0.0] - 2026-12-20
 
 ### Spectra

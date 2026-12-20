@@ -66,7 +66,9 @@ export class AudioManager {
   }
 
   resumeFromUserGesture(): void {
-    if (this.pauseReasons.size === 0) this.contextManager.resumeFromUserGesture();
+    if (this.pauseReasons.size > 0) return;
+    this.contextManager.resumeFromUserGesture();
+    this.musicManager.activate();
   }
 
   /** Starts a track, or crossfades to it when music is already playing. */

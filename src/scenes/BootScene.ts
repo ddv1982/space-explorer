@@ -9,6 +9,7 @@ import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
 import { LEVELS, campaignIntegrity, campaignUrl } from '@/config/levels/registry';
 import { showLoadRetry } from '@/ui/loadRetry';
+import { catalogue } from './shared/catalogue';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -20,8 +21,7 @@ export class BootScene extends Phaser.Scene {
       // A stale or truncated response fails before any shared table changes.
       let data;
       try {
-        const response = await fetch(campaignUrl, { integrity: campaignIntegrity });
-        data = await response.json();
+        data = await catalogue(campaignUrl, campaignIntegrity);
       } catch {
         return showLoadRetry(this, 'Campaign');
       }

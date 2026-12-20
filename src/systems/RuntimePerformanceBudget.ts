@@ -81,9 +81,15 @@ export class RuntimePerformanceBudget {
     }
     this.intervals[this.count++] = deltaMs;
     this.windowElapsedMs += deltaMs;
-    if (this.count < SAMPLE_WINDOW && !(this.windowElapsedMs >= MAX_WINDOW_MS && this.count >= MIN_WINDOW_SAMPLES)) {
+    // At 40 fps or worse, evaluate after a second of frames. Still require
+    // the usual fraction of misses, not just a long upload in the mean.
+    const overloaded = this.count >= 40 && this.windowElapsedMs >= this.count * 25;
+    if (
+      !overloaded &&
+      this.count < SAMPLE_WINDOW &&
+      (this.windowElapsedMs < MAX_WINDOW_MS || this.count < MIN_WINDOW_SAMPLES)
+    )
       return;
-    }
     const sampleCount = this.count;
     this.count = 0;
     this.windowElapsedMs = 0;
@@ -138,9 +144,10 @@ export class RuntimePerformanceBudget {
       this.recoveryWindows = 0;
       return;
     }
-    this.justRecovered = false;
+    // One light window after a resize isn't enough to rule out a relapse.
     if (!this.pressureLevel) {
-      if (this.relapseCount > 0) this.relapseCount = 0;
+      this.justRecovered = false;
+      this.relapseCount = 0;
       if (this.densitySteps >= this.densityLimit) return;
     }
     const requiredWindows =
@@ -183,8 +190,7 @@ export class RuntimePerformanceBudget {
   }
 
   private resolutionChanged(previousPressure: number, previousDensity: number): boolean {
-    const bucket = (pressure: number) => (pressure >= 3 ? 2 : pressure >= 2 ? 1 : 0);
-    return bucket(previousPressure) !== bucket(this.pressureLevel) || previousDensity !== this.densitySteps;
+    return Math.max(1, previousPressure) !== Math.max(1, this.pressureLevel) || previousDensity !== this.densitySteps;
   }
 
   get settling() {

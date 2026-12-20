@@ -1,8 +1,7 @@
 import { idleWarmup } from '@/utils/idleWarmup';
 import Phaser from 'phaser';
 import { getSelectedShipHull } from '@/config/shipHulls';
-import { shipyardFor } from '@/config/shipyardSprites';
-import { queueShipyardAssets, finishShipyardLoading } from '@/utils/shipyardAssets';
+import { deckShipyard, queueShipyardAssets, finishShipyardLoading } from '@/utils/shipyardAssets';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { menuActions } from './menuScene/actions';
 import { listSaveSlots } from '@/systems/SaveSlotStorage';
@@ -40,10 +39,9 @@ export class MenuScene extends Phaser.Scene {
     super({ key: 'Menu' });
   }
 
-  private roster!: ReturnType<typeof shipyardFor>;
+  private roster!: ReturnType<typeof deckShipyard>;
   preload() {
-    this.roster = shipyardFor(null, getSelectedShipHull());
-    queueShipyardAssets(this, this.roster);
+    this.roster = queueShipyardAssets(this, deckShipyard(getSelectedShipHull()));
   }
 
   create(entry: { focus?: 'atlas' | 'hangar' }): void {

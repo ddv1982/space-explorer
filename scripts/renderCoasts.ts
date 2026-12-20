@@ -76,7 +76,7 @@ function bake(file: string, name: string) {
     }
   const output = 'public/assets/hd/' + name + '.webp';
   const input = Buffer.concat([Buffer.from('P6\n4096 2048\n255\n'), rgb]);
-  execFileSync('cwebp', ['-quiet', '-m', '5', '-q', '90', '-o', output, '--', '-'], { input });
+  execFileSync('cwebp', ['-quiet', '-m', '6', '-q', '87', '-o', output, '--', '-'], { input });
   console.log(name, Bun.file(output).size);
 }
 const sources: Record<string, string> = await Bun.file(process.argv[2]).json();

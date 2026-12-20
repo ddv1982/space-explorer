@@ -6,7 +6,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { Weather } from './navigation';
 import { getVisualQualityProfile } from '@/config/visualQuality';
-import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
+import { scaleRuntimeParticleQuantity, shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
 type Spectrum = [fill: number, rim: number, sunset: number, storm: number];
 export const spectra: Record<Surface['event'], Spectrum> = {
@@ -48,16 +48,19 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
   const bolt = scene.add.graphics().setDepth(-3);
   const cloud = scene.add.rectangle(0, 0, 1, 1, front).setOrigin(0).setDepth(-4);
   const charge = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setTint(rim).setDepth(-3);
-  const particles = Array.from({ length: 104 }, (_, i) => ({
-    x: random(),
-    y: random(),
-    phase: random(),
-    speed: 0.56 + random() * 0.72,
-    sprite: scene.add
+  const particles = Array.from({ length: 104 }, (_, i) => {
+    const x = random(),
+      y = random(),
+      phase = random(),
+      speed = 0.56 + random() * 0.72;
+    const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
+    const sprite = scene.add
       .image(0, 0, PARTICLE_ATLAS, dust ? PARTICLE.smoke : rain ? PARTICLE.flare : PARTICLE.glow)
       .setTint(event === 'leviathan' ? 0xdff6ff : rim)
-      .setDepth(i % 3 ? 5 : 9),
-  }));
+      .setDisplaySize(size, rain ? speed * 55 : size)
+      .setDepth(i % 3 ? 5 : 9);
+    return { x, y, phase, speed, size, sprite };
+  });
   let drift = 0,
     last = 0;
   let shown = particles.length;
@@ -95,30 +98,30 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
         .setPosition(cx, cy)
         .setDisplaySize(Math.min(w * 0.85, h * 1.1), h * 0.74)
         .setAlpha((power * 0.14 + flash * 0.5) * (1 - 0.62 * cyclone));
-    const count = power <= 0.01 ? 0 : detail ? particles.length : 36;
+    const count = power <= 0.01 ? 0 : detail ? scaleRuntimeParticleQuantity(particles.length) : 36;
     for (let i = count; i < shown; i++) particles[i].sprite.setVisible(false);
     for (let i = shown; i < count; i++) particles[i].sprite.setVisible(true);
     shown = count;
     for (let i = 0; i < count; i++) {
-      const { x: u, y: v, phase, speed, sprite } = particles[i];
+      const { x: u, y: v, phase, speed, size, sprite } = particles[i];
       const wind = forecast.wind * speed;
       const orbit = cyclone && i % 2 === 0;
       const theta = phase * 6.28 - turn * (0.44 + speed);
       const radius = 0.07 + u * 0.36;
-      const size = dust ? 260 : rain ? 5 : 7 + phase * 12;
-      const px = Wrap(u * w + wind * 48 + drift * speed * (dust ? 194 : 130), -size, w + size);
-      const py = Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
       const x = orbit
         ? eyeX * w + Math.cos(theta) * radius * h
-        : px + (event === 'gravity' ? Math.sin(phase * 6 + time * 2) * 44 : 0);
+        : Wrap(u * w + wind * 48 + drift * speed * (dust ? 194 : 130), -size, w + size) +
+          (event === 'gravity' ? Math.sin(phase * 6 + time * 2) * 44 : 0);
+      const y = orbit
+        ? eyeY * h + Math.sin(theta) * radius * h * 0.5
+        : Wrap(v * h + wind * (rising ? -86 : rain ? 490 : dust ? 12 : 105), -size, h + size);
       const shelter =
         event === 'migration' || event === 'leviathan' || event === 'nursery' || event === 'windows'
           ? response * (1 - SmoothStep(Math.abs(x / w - 0.46), 0.07, 0.34))
           : 0;
       sprite
-        .setPosition(x, orbit ? eyeY * h + Math.sin(theta) * radius * h * 0.5 : py)
+        .setPosition(x, y)
         .setRotation(rain ? -0.1 - 0.26 * light.wind : wind * 0.26)
-        .setDisplaySize(size, rain ? speed * 55 : size)
         .setAlpha(
           power *
             (1 - 0.88 * shelter) *

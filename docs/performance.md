@@ -5,7 +5,7 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 ## Guardrails
 
 - `tests/e2e/renderBudget.spec.ts` fails if a busy fight draws more than 38 times in one frame or compiles a shader during play. See "Draw-call budget" in `architecture-guidelines.md` for the rules behind it.
-- Auto and Ultra sample 120 active frames per window. Slow windows close after 2.4 seconds with at least 20 frames. Gaps over 250 ms are ignored. A 600 ms settling period follows a density change.
+- Auto and Ultra sample 120 active frames per window. Slow windows close after 2.4 seconds with at least 20 frames, or after at least 40 frames averaging 25 ms or more. Gaps over 250 ms are ignored. A 600 ms settling period follows a density change.
 - Low renders at 1×. Auto starts at up to 2× and 5 megapixels. Two healthy windows earn 0.25× until a failure, then recovery takes at least four. Ultra starts at the highest supported step. Both respect DPR, 3×, 8.3 megapixels and the smaller of the hardware limit and 4096 pixels per edge when supersampling. Existing 1× viewports stay at full size.
 - Pressure 1 trims effects. Pressure 2 drops below base density, capped at 1.5×, and halves dynamic lights. Pressure 3 uses 1× and baked light. Repeated failures limit subsequent climbs. A change in quality during Pause takes effect on restart.
 - The sky target stays fixed during a visit. Low uses 1024 × 512. Auto ranges from 1776 × 888 to 3072 × 1536, and Ultra can reach 4096 × 2048. Standard scenery remains usable while a higher-resolution painting decodes. Auto asks the bitmap decoder to reduce the upload to 3072 pixels. Optional uploads wait for density changes to settle. Save-Data and undersized texture limits select standard art. Coarse-pointer devices use standard landscapes on Auto and a 2560-pixel dome on Ultra. Vehicle sheets follow projected size independently of the sky.
@@ -24,6 +24,54 @@ bun run perf:profile -- --level 9 --phone --throttle 4  # 390×844 at 3×, CPU s
 The profiler starts its own dev server and plays the sector with autofire on. Per 5-second window it prints frames over 20 ms and 33 ms, the longest frame, draw calls, and the current effects step (0 is full effects). It runs headed, so frame times come from the real GPU. CPU throttling slows JavaScript but not the GPU, so it approximates a phone's CPU, not its graphics.
 
 The dev server compiles modules on first use, so the first 5 seconds of a profile include hitches that a production build does not have.
+
+## Velocity verification (v42.1.0, 20 December 2026)
+
+Use fresh Playwright contexts, run one benchmark at a time and keep the power source, display, browser, quality, viewport, seed and route fixed. These commands write JSON under `output/velocity/`. `--metal` is for macOS. Omit it on other platforms and check the reported renderer before interpreting timing.
+
+```sh
+bun run build
+bun run bundle:check
+bun run perf:startup --metal --check
+bun run perf:startup --webkit --check --out output/velocity/webkit
+bun run perf:transitions --metal
+bun run perf:combat --metal --level 5 --frames 1200
+bun run perf:exploration --metal --world 2
+bun run perf:mobile --metal
+bun run perf:memory --metal --large --quality ultra --world 1 --cycles 8
+bun run perf:benchmark --metal --label reference --out output/velocity/reference
+# After a change, repeat with --label candidate --out output/velocity/candidate.
+bun run perf:report output/velocity/reference/report.json
+bun run perf:compare output/velocity/reference/report.json output/velocity/candidate/report.json
+```
+
+`perf:startup` serves `dist` (or `--dist PATH`) through Vite preview. It measures the first contentful paint, New Run visibility, two seconds of idle warmup, play after skipping the intro, and reload. The second route measures a muted Atlas landing separately. Resource Timing reports encoded and decoded body bytes, not texture memory. `transferSize` includes protocol overhead and reflects browser caching. The local server does not measure production CDN compression. Only Vite's hashed output gets immutable caching; art and music keep revalidating URLs.
+
+At 1280 × 720, Auto on an M4, Chromium went from 67 requests and 4.83 MiB to 21 and 1.83 MiB at New Run visibility. After two seconds idle, the deck went from 70 requests and 4.94 MiB to 24 and 1.93 MiB. The first playable flight varied with the randomly selected approach (3.35–3.49 MiB cumulative). A standard Lumen Gate landing added 2.04 MiB. Gates: 40 deck requests, 3.25 MiB deck, 4.50 MiB cumulative flight and 2.50 MiB extra for that landing. WebKit also passed both routes. A separate test checks additional standard sector art against 1.50 MiB per route.
+
+The full build is 79.47 MiB, including 38.69 MiB of optional HD assets. The largest destination-specific HD set (all coasts, portrait, terrain and any cave, excluding common vehicle sheets) was 3.63 MiB. Limits are 80 MiB installed, 50 MiB HD, 4 MiB per destination and 1.5 MiB per HD file. Application JS excluding Phaser was 271.94 KiB gzip, above the 265 KiB goal. Estimated Brotli at quality 6 was 258.95 KiB. These estimates are not interchangeable. No speculative chunk splitting or property renaming.
+
+### Rendering
+
+The remaining commands run the development harness, not the production bundle. `perf:transitions` includes the first refresh window of Sector 9 and a boosted region crossing and reversal on Lumen Gate. `--large` selects 1920 × 1080 at DPR 2. The default benchmark runs cold approach, combat, a drive across two regions in both directions, emulated touch and repeated landing/departure cycles. `--hz` sets the reference cadence, not the display refresh. Percentiles use nearest rank. Gaps are between Phaser post-render events, not presentation timestamps. GPU timer samples are asynchronous and can be unavailable. A missing sample is not zero.
+
+On Apple M4, Chromium 160 ANGLE Metal at 60 Hz, three cold Sector 9 visits (seed 1, 2880 × 1620 initial backing) spent 60.3–62.9 ms uploading the 2048 portrait before and 4.6–7.5 ms after. First-second maxima were 65.4/85.9/71.0 ms before and 23.4/25.1/23.7 ms after. An additional development run reached 30.8 ms before the upload.
+
+Production Lumen Gate, hold D and Space from Waterfall Coast after skipping landing, 1500 browser frame intervals per route, 1920 × 1080 at DPR 2:
+
+| Route | Final backing | p99 | Worst | Above 33 ms |
+|---|---|---:|---:|---:|
+| Auto | 3840 × 2160 | 17.8 ms | 32.4 ms | 0 |
+| Ultra | 3840 × 2160 | 17.6 ms | 19.1 ms | 0 |
+| Auto, optional coast requests fail | 3840 × 2160 | 17.7 ms | 25.1 ms | 0 |
+
+Auto's worst interval coincided with a density increase. The incoming art now uses 256-row strips, one per frame. The regional maximum was 27.4 ms on Auto, down from 39.6 ms, but above the preferred 25 ms. A separate development reversal reached 38.3 ms during the first landing upgrade. No hardware FPS gates run on software WebGL. A 210-frame Ultra comparison against Spectra covered every coast at dawn, day, dusk, night and in a storm. The largest changed-pixel fraction was 4.12% (5% limit, channel delta over 32).
+
+Resource estimates count live Phaser textures with mip levels, framebuffer attachments and buffer capacities. Decoded restoration sources are reported separately because storage can overlap. They exclude driver overhead, browser compositing, temporary decodes and audio. On three Mira Shoal visits, returned GL estimates stayed at 65.45 MiB with no increase in handles, DOM nodes or listeners. Post-GC JS heap grew by 0.63 MiB. Native 4K Auto used about 300 MiB while crossing Lumen Gate, above the provisional 256 MiB pressure mark. Do not treat these estimates as device capacity or use them to disable 4K on a healthy renderer.
+
+Terrain now reuses the optional normal map's uploaded texture. Tracking image identity on a 4K landing confirmed that the same 2048 × 1024 image went from two uploads to one. Across eight 4K Ultra Lumen Gate visits, estimated GL allocations fell from 395.08 to 135.76 MiB on each departure. Comparing first and last returns, texture, buffer, framebuffer, decoded source, DOM node and listener counts stayed flat. JS heap rose by 1.31 MiB after collection.
+
+The ambient master remains one looped Web Audio buffer to preserve the exact playhead and fades. Downloads wait for activation and nonzero music volume. Retain the proven WebP path: no Basis encoder was available here, and adding a transcoder plus a second texture set would need its own visual, memory and download comparison. Emulated phone runs are not physical mobile, battery, thermal or high-refresh validation.
 
 ## Spectra verification (v42.0.0, 20 December 2026)
 
