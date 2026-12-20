@@ -3,9 +3,9 @@
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { plan } from './benchmark';
-import type { memory, play } from './routes';
+import type { memory, play, resident } from './routes';
 
-type Run = Awaited<ReturnType<typeof play>>;
+type Run = Awaited<ReturnType<typeof play>> | Awaited<ReturnType<typeof resident>>[number];
 export interface Report {
   label: string;
   settings: ReturnType<typeof plan>['settings'];
@@ -17,6 +17,7 @@ export interface Report {
 }
 
 const id = (r: Run) => `${r.mobile ? 'mobile' : 'desktop'} ${r.route} L${r.level}`;
+const pose = (r: Run) => ('pose' in r ? r.pose : null);
 const round = (n: number) => Math.round(n * 100) / 100;
 const mib = (bytes: number) => round(bytes / 1048576);
 const late = ({ stats }: Run) => (stats.lateFrames * 100) / stats.intervals;
@@ -29,6 +30,7 @@ export function compare(before: Report, after: Report) {
     before.gpu !== after.gpu ||
     !isDeepStrictEqual(before.settings, after.settings) ||
     !isDeepStrictEqual(before.runs.map(id), after.runs.map(id)) ||
+    !isDeepStrictEqual(before.runs.map(pose), after.runs.map(pose)) ||
     !!before.memory !== !!after.memory
   )
     throw Error('Need complete runs with matching routes, settings, browser and renderer');
@@ -83,6 +85,7 @@ export function printReport(report: Report) {
           streak: s.longestLate,
           'CPU p95': s.cpuP95Ms,
           'GPU p95': s.gpuP95Ms ?? 'n/a',
+          'GPU n/disjoint': `${s.gpuSamples}/${s.gpuDisjoints ?? 'n/a'}`,
           'draws p95/max': `${s.p95DrawCalls}/${s.maxDrawCalls}`,
           compiles: s.shaderCompiles,
           uploads: s.uploads,

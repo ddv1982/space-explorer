@@ -79,14 +79,17 @@ export function summarizeFrames(frames: readonly Frame[], target: number) {
 /** Browser timings for local profiling only. Never force a GPU sync. */
 export function frameTiming(gl: WebGLRenderingContext) {
   const gpu = gpuClock(gl);
-  const frames: Frame[] = [],
-    samples: number[] = [];
+  const frames: Frame[] = [];
+  const samples: { frame: number; ms: number }[] = [];
   let start = 0,
     previous = 0,
     target = 1000 / 60,
     uploads = 0,
     previousUploads = 0;
   let pending: WebGLQuery | null = null,
+    submitted = 0,
+    disjoints = 0,
+    stride = 8,
     recording = false;
   const upload = gl.texImage2D;
   const sub = gl.texSubImage2D;
@@ -99,8 +102,10 @@ export function frameTiming(gl: WebGLRenderingContext) {
     upload.apply(gl, args);
   } as typeof upload;
   return {
-    reset(hz: number) {
+    reset(hz: number, everyFrame = false) {
       target = 1000 / hz;
+      stride = everyFrame ? 1 : 8;
+      disjoints = 0;
       frames.length = samples.length = 0;
       start = previous = uploads = previousUploads = 0;
       if (recording) gpu?.end();
@@ -110,14 +115,16 @@ export function frameTiming(gl: WebGLRenderingContext) {
     },
     begin() {
       start = performance.now();
-      if (!gpu || frames.length % 8) return;
+      if (!gpu || frames.length % stride) return;
       if (pending) {
         if (!gpu.available(pending)) return;
-        if (!gpu.disjoint()) samples.push(gpu.result(pending) / 1e6);
+        if (gpu.disjoint()) disjoints++;
+        else samples.push({ frame: submitted, ms: rounded(gpu.result(pending) / 1e6) });
         gpu.remove(pending);
       }
       pending = gpu.create();
       if (pending) {
+        submitted = frames.length;
         gpu.disjoint();
         gpu.begin(pending);
         recording = true;
@@ -140,11 +147,13 @@ export function frameTiming(gl: WebGLRenderingContext) {
       previous = now;
     },
     read() {
-      samples.sort(sort);
+      const costs = samples.map((s) => s.ms).sort(sort);
       return {
         ...summarizeFrames(frames, target),
         gpuSamples: samples.length,
-        gpuP95Ms: samples.length ? quantile(samples, 0.95) : null,
+        gpuP95Ms: costs.length ? quantile(costs, 0.95) : null,
+        gpuDisjoints: disjoints,
+        gpuTrace: samples.map(({ frame, ms }) => ({ frame, ms, uploads: frames[frame].uploads })),
         uploads,
       };
     },

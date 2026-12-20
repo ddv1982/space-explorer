@@ -2,6 +2,7 @@ import type { CDPSession, Locator, Page } from '@playwright/test';
 import { getLevelConfig } from '../../src/config/LevelsConfig';
 import { regions } from '../../src/config/regions';
 import { surfaces } from '../../src/config/surfaces';
+import { crossings } from '../../src/systems/exploration/survey';
 import type { BrowserHarnessApi } from '../../src/browserHarness';
 
 type Resources = ReturnType<BrowserHarnessApi['renderStats']['resources']>;
@@ -12,7 +13,7 @@ function state() {
   return { canvas, runtimePerformance, activeScenes, resources: renderStats.resources(), combat: renderStats.combat() };
 }
 
-async function frames(page: Page, count: number, sampling?: { resetHz?: number }) {
+async function frames(page: Page, count: number, sampling?: { resetHz?: number; everyFrame?: boolean }) {
   return page.evaluate(
     async ({ count, sampling }) => {
       const harness = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;
@@ -22,7 +23,7 @@ async function frames(page: Page, count: number, sampling?: { resetHz?: number }
       });
       try {
         // Keep both boundaries in the page so protocol latency cannot add frames.
-        if (sampling?.resetHz) harness.renderStats.reset(sampling.resetHz);
+        if (sampling?.resetHz) harness.renderStats.reset(sampling.resetHz, sampling.everyFrame);
         const sample = async () => {
           for (let i = 0; i < count; i++) await harness.waitForRender();
         };
@@ -46,12 +47,64 @@ async function atlas(page: Page, world: number) {
   return button(page, 'Land on ' + name);
 }
 
-async function land(page: Page, entry: Locator) {
+async function fly(page: Page, entry: Locator) {
   await entry.click();
   await page.locator('.approach__row').nth(1).click();
   await button(page, /Fly to /).click();
+}
+
+async function land(page: Page, entry: Locator) {
+  await fly(page, entry);
   await button(page, 'Skip landing').click();
   await button(page, 'Recall').waitFor();
+}
+
+/** Separate fixed, fully resident GPU workloads from the live streaming and reversal route. */
+export async function resident(page: Page, level: number, count: number, hz: number) {
+  await fly(page, await atlas(page, level));
+  await page.waitForFunction((level) => window.spectraSurface?.level === level, level);
+  const runs = [];
+  for (const [route, offset] of [
+    ['west', -840],
+    ['dissolve', 0],
+    ['east', 840],
+  ] as const) {
+    await page.evaluate((x) => window.spectraSurface!.pin(12.5, x), crossings[0] + offset);
+    await page.waitForFunction(
+      () => {
+        const surface = window.spectraSurface!;
+        surface.advance(0);
+        const [west, east] = surface.widths();
+        return west === 4096 && east === 4096;
+      },
+      null,
+      { timeout: 15000 }
+    );
+    const pose = await page.evaluate(() => window.spectraSurface!.expose(12.5, 8));
+    await frames(page, 8);
+    const before = await page.evaluate(state);
+    const stats = await frames(page, count + 1, { resetHz: hz, everyFrame: true });
+    const after = await page.evaluate(state);
+    if (!stats?.gpuSamples) throw Error(`No valid GPU timers at ${route}`);
+    if (
+      pose.time !== 8 ||
+      pose.x !== crossings[0] + offset ||
+      stats.intervals !== count ||
+      !stats.totalDrawCalls ||
+      stats.uploads ||
+      stats.shaderCompiles ||
+      stats.qualityChanges.length !== 1 ||
+      stats.qualityChanges[0].pressure !== 0 ||
+      stats.qualityChanges[0].width !== 3840 ||
+      stats.qualityChanges[0].height !== 2160 ||
+      [before, after].some(({ resources: { surface } }) =>
+        ['surface-sky', 'surface-front', 'surface-sky-light'].some((key) => surface[key] !== 4096)
+      )
+    )
+      throw Error(`Unstable 4K Ultra workload at ${route}`);
+    runs.push({ route, mobile: false, level, pose, before, after, stats, crossings: [] });
+  }
+  return runs;
 }
 
 async function drive(page: Page, cdp: CDPSession, mobile: boolean, direction: 'left' | 'right', destination: string) {

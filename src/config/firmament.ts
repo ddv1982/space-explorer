@@ -63,7 +63,7 @@ ${polarStorm}
 ${polarLight}
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
-  float w=uWorld.x;
+  float w=PLANET;
   vec3 mist=mix(uFill,mix(vec3(1.),uRim,.23),day);
   if(stream.r>.006){
     // Path length is premultiplied by coverage. The offline map accounts
@@ -114,7 +114,7 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
 }
 
 vec3 region(sampler2D art,vec2 q,float row,float swell){
-  float t=uClimate.x,storm=uClimate.z,w=uWorld.x;
+  float t=uClimate.x,storm=uClimate.z,w=PLANET;
   float day=uSun.x,dusk=uSun.y;
   vec3 horizon=profile(q.x,row);
   float sky=1.-smoothstep(horizon.r-.073,horizon.r+.002,q.y);
@@ -213,9 +213,11 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 c=mix(night,lit,day);
   c*=mix(uEffects.x,1.,sky)*(1.-(.055+.19*storm)*shade);
   vec3 sun=mix(mix(vec3(1.),uSunset,w==WORLD_DAWN?.44:.14),sunset,dusk);
-  float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
-  float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
-  c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam))*(1.-.84*diffuse);
+  if(day>0.){
+    float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
+    float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
+    c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam))*(1.-.84*diffuse);
+  }
   if(uEclipse>0.){
     float shadow=smoothstep(.0,.48,uEclipse*1.6-abs(q.x-uSun.z));
     c+=shadow*glow*vec3(.52,.38,.16);
@@ -244,8 +246,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       float tail=exp(-abs(meteor.y+meteor.x*.43)*520.)*exp(-abs(meteor.x)*18.);
       c+=sky*vec3(.65,.82,1.)*tail*storm*sq(sin(3.14159*age));
     }
-    float stars=air(q+vec2(uClimate.y,w*.18)).b;
-    c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
+    if(day<1.){
+      float stars=air(q+vec2(uClimate.y,w*.18)).b;
+      c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
+    }
     if(w==WORLD_CHOIR && row==2.){
       float ray=air(vec2(q.x*4.-t*.033,.2*q.y+.031*sin(7.*q.x+t*.46))).g;
       float curtain=.055+.44*sq(ray);
@@ -448,10 +452,19 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
 }
 
 void main(){
+  // These two skimmers only read the view and its refracted edge. Allow
+  // .011 of vertical displacement times 1.7 swell, plus filtering. Ilyra's
+  // folded reflection and the 3D terrain environment need the full dome.
+  if(PLANET==WORLD_LEVIATHAN || PLANET==WORLD_NURSERY){
+    if(outTexCoord.y<uView.w-.025 || outTexCoord.y>uView.w+uView.y+.025){
+      gl_FragColor=vec4(0.,0.,0.,1.);
+      return;
+    }
+  }
   vec2 q=vec2(outTexCoord.x*uView.x+uView.z,1.-outTexCoord.y);
   // A sky-first reveal suits distant scenery, but Mira's storm front
   // travels along the ice line and carries one eye across both skies.
-  float lead=uWorld.x==WORLD_LEVIATHAN?0.:(outTexCoord.y-.5)*.105;
+  float lead=PLANET==WORLD_LEVIATHAN?0.:(outTexCoord.y-.5)*.105;
   float blend=smoothstep(.36,.64,uWorld.z+outTexCoord.x*.62+lead);
   vec3 colour;
   if(blend<1.)colour=region(uSky,q,uWorld.y,uWater.x);

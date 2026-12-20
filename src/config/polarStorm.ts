@@ -3,7 +3,7 @@ import { cyclones } from './cyclones.ts';
 export const polarStorm = `
 vec3 weatherArt(sampler2D art,vec2 q,float row,float ridge){
   vec3 original=paint(art,q);
-  if(uWorld.x!=WORLD_LEVIATHAN||row>1.||q.y>=ridge)return original;
+  if(PLANET!=WORLD_LEVIATHAN||row>1.||q.y>=ridge)return original;
   float bank=row==0.?smoothstep(.20,.35,q.y):smoothstep(.37,.53,q.y);
   float mask=smoothstep(.004,.064,ridge-q.y)*(1.-bank);
   if(row==0.)mask*=1.-smoothstep(.60,.71,q.x)*smoothstep(.03,.18,q.y);
