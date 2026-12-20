@@ -32,7 +32,7 @@ export const CHUNK_SPAN = 2048;
 export const BUCKET_SPAN = 256;
 const BUCKET_COUNT = circumference / BUCKET_SPAN;
 
-function bucketAt(x: number) {
+export function bucketAt(x: number) {
   const offset = x - westEdge;
   const wrapped = ((offset % circumference) + circumference) % circumference;
   return Math.min(BUCKET_COUNT - 1, Math.floor(wrapped / BUCKET_SPAN));

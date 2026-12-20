@@ -14,7 +14,7 @@ function SmoothStep(n: number, a: number, b: number) {
 mock.module('phaser', () => ({
   default: { Math: { Clamp, SmoothStep }, Display: { Color: { IntegerToRGB: () => ({ r: 1, g: 1, b: 1 }) } } },
 }));
-const { buildTerrain, CHUNK_SPAN } = await import('../src/scenes/surface/terrainMesh');
+const { bucketAt, buildTerrain, CHUNK_SPAN } = await import('../src/scenes/surface/terrainMesh');
 const { tireTracks } = await import('../src/scenes/surface/tireTracks');
 
 test('tread and raised lip follow both contact samples without overdrawing a reversal or a jump', () => {
@@ -97,13 +97,23 @@ for (const [index, surface] of surfaces.entries()) {
         };
       },
     };
-    buildTerrain(world as unknown as Phaser.GameObjects.World3D, surface, pads, index % 2 === 0);
+    const { minRoad, maxTop } = buildTerrain(
+      world as unknown as Phaser.GameObjects.World3D,
+      surface,
+      pads,
+      index % 2 === 0
+    );
     expect(stones).toBeGreaterThan(0);
     expect(stones).toBeLessThan(490);
     expect(strips.length * CHUNK_SPAN).toBe(circumference);
     for (const [i, { v, uv, color, normals }] of strips.entries()) {
       const next = strips[(i + 1) % strips.length];
       const centre = westEdge + (i + 0.5) * CHUNK_SPAN;
+      for (let j = 0; j < color.length; j++) {
+        const b = bucketAt(centre + v[j * 3] * 100);
+        expect(maxTop[b]).toBeGreaterThanOrEqual(v[j * 3 + 1] - 1e-6);
+        if (v[j * 3 + 2] === 0) expect(minRoad[b]).toBeLessThanOrEqual(v[j * 3 + 1] + 1e-6);
+      }
       // Project the very front of each strip as in relief(). A wide lens on a
       // tall phone previously showed sky below the ground at the summit.
       if (surface.event === 'embers' || surface.event === 'clock') {

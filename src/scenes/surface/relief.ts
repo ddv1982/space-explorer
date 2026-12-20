@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 
 import type { Rover } from '@/systems/exploration/rover';
-import { BUCKET_SPAN, buildTerrain, CHUNK_SPAN } from './terrainMesh';
+import { BUCKET_SPAN, bucketAt, buildTerrain, CHUNK_SPAN } from './terrainMesh';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
@@ -63,7 +63,6 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
   const { chunks, minRoad, maxTop } = buildTerrain(world, surface, protectedSites, fine);
-  const bucketCount = minRoad.length;
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
   let film = -1;
@@ -89,7 +88,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastHour = 0,
     held = 0,
     lastCropY = 0,
-    lastCovered = 1;
+    lastCovered = 1,
+    sprayTop = -Infinity,
+    sprayUntil = -Infinity;
 
   const q = new Phaser.Math.Vector3();
   let lastWidth = width,
@@ -204,12 +205,11 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     const startX = left - 256;
     const endX = viewRight + 256;
     let topY = (rover.y + 120) * 0.01;
+    if (lighting.time <= sprayUntil && sprayTop > topY) topY = sprayTop;
     let floorY = Infinity;
     for (let px = startX; px <= endX + BUCKET_SPAN; px += BUCKET_SPAN) {
       const sample = Math.min(px, endX);
-      const offset = sample - westEdge;
-      const wrapped = ((offset % circumference) + circumference) % circumference;
-      const b = Math.min(bucketCount - 1, Math.floor(wrapped / BUCKET_SPAN));
+      const b = bucketAt(sample);
       if (maxTop[b] > topY) topY = maxTop[b];
       if (sample >= left - BUCKET_SPAN && sample <= viewRight + BUCKET_SPAN && minRoad[b] < floorY) floorY = minRoad[b];
       if (px >= endX) break;
@@ -230,7 +230,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     if (Number.isFinite(floorY)) {
       let skirtCoversBottom = camZ <= 15.7;
       if (!skirtCoversBottom) {
-        cam.project(dx, floorY - 7.9, 15.8, q);
+        // Use the highest terrain in view minus the minimum near-skirt drop (~7.83 - 0.33).
+        cam.project(dx, topY - 7.5, 15.8, q);
         skirtCoversBottom = q.z > 0 && q.y >= rh;
       }
       if (skirtCoversBottom) {
@@ -267,6 +268,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       const bank = rover.wheels[1 - rover.direction] * 0.01;
       spray.setPosition(x - rover.direction * 0.34, bank + 0.04, 0.07);
       spray.emitting = deploy === 1 && Math.abs(rover.speed) > 40 && !rover.bridge && rover.y < rover.wheels[1] + 10;
+      if (spray.emitting) {
+        sprayTop = Math.max(lighting.time <= sprayUntil ? sprayTop : -Infinity, bank + 1.2);
+        sprayUntil = lighting.time + 0.9;
+      }
       spray.active = true;
       spray.update(dt);
       spray.active = false;

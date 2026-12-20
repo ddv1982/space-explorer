@@ -4,7 +4,7 @@ import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
  * Three depths of stars with fixed horizontal bearings:
- * - `far`: static faint dots drawn via a Blitter at `depth - 2` from a 4x4-cell atlas (~2.5% fill).
+ * - `far`: fixed-position faint dots drawn via a Blitter at `depth - 2` from a 4x4-cell atlas (~2.5% fill).
  * - `mid` and `near`: sparse brighter haloed and diffraction-spike stars drawn via an additive Blitter.
  */
 const STELLAR_COLORS = ['#aec4ff', '#cfdcff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc690'] as const;

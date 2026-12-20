@@ -33,11 +33,11 @@ The dev server compiles modules on first use, so the first 5 seconds of a profil
 
 ## Overdraw and specialization (v42.3.2, 20 December 2026)
 
-On 3D terrain worlds, `relief` now tracks conservative per-256 px bucket height bounds (`terrainMesh.ts`) to crop transparent sky rows from the `World3D` composite blit and feed `light.coverGround(...)` so `SurfaceDay` skips pixels hidden behind opaque terrain. Dry 3D worlds and Cinderreach also pass a tight vertical `uBand` to `SurfaceFirmament`, while wet/reflective worlds keep the full dome. `SurfaceDay` shares the same three-program planet cap as `SurfaceFirmament`, `SurfaceRock` specializes by skimmer/overlay material from one shared source, `firmament.ts` skips sunbeam and star lookups when fully shaded/clouded, `relief` staggers Auto-mode 3D render-target resizes by one frame from backing-canvas promotions, and `Starfield` packs the distant `far` star dots into the unused bottom strip of the existing `256 × 64` star sprite atlas (drawn via a static `Blitter` instead of a full-screen `512 × 512` `TileSprite`).
+On 3D terrain worlds, `relief` now tracks conservative per-256 px bucket height bounds (`terrainMesh.ts`) to crop transparent sky rows from the `World3D` composite blit and feed `light.coverGround(...)` so `SurfaceDay` skips pixels hidden behind opaque terrain. Dry 3D worlds and Cinderreach also pass a tight vertical `uBand` to `SurfaceFirmament`, while wet/reflective worlds keep the full dome. `SurfaceDay` shares the same three-program planet cap as `SurfaceFirmament`, `SurfaceRock` specializes by skimmer/overlay material from one shared source, `firmament.ts` skips sunbeam and star lookups when fully shaded/clouded, `relief` staggers Auto-mode 3D render-target resizes by one frame from backing-canvas promotions, and `Starfield` packs the distant `far` star dots into the unused bottom strip of the existing `256 × 64` star sprite atlas (drawn via a `Blitter` whose bob positions stay fixed across `scroll()`, replacing a full-screen `512 × 512` `TileSprite`; Phaser still submits those bobs per frame).
 
 Apple M4 on AC, headless Chromium 160 ANGLE Metal at about 60 Hz, seed 18, 3840 × 2160 backing, Ultra. Five alternating isolated-process pairs against v42.3.1 (150 frames per fixed resident view; 240 frames for Sector 9 combat). Each cell is the median of five nearest-rank whole-frame GPU p95 times in ms.
 
-| Route | GPU p95 before → after | Pair wins | Draws |
+| Route | GPU p95 before → after | Pair wins | Peak draws |
 |---|---:|---:|---:|
 | Lumen west | 10.92 → 10.91 | 3/5 | 48 → 48 |
 | Lumen dissolve | 11.06 → 11.22 | 2/5 | 54 → 54 |
@@ -45,16 +45,16 @@ Apple M4 on AC, headless Chromium 160 ANGLE Metal at about 60 Hz, seed 18, 3840 
 | Mira west | 8.72 → 8.31 | 5/5 | 11 → 11 |
 | Mira dissolve | 10.34 → 10.54 | 3/5 | 11 → 11 |
 | Mira east | 9.43 → 9.30 | 3/5 | 11 → 11 |
-| Gearhaven west | 10.61 → 10.57 | 2/5 | 38 → 38 |
-| Gearhaven dissolve | 10.35 → 10.63 | 2/5 | 39 → 39 |
-| Gearhaven east | 10.94 → 9.67 | 5/5 | 38 → 38 |
-| Sector 9 combat | 4.60 → 4.28 | 5/5 | 32 → 30 |
+| Gearhaven west | 10.61 → 10.57 | 2/5 | 47 → 47 |
+| Gearhaven dissolve | 10.35 → 10.63 | 2/5 | 50 → 50 |
+| Gearhaven east | 10.94 → 9.67 | 5/5 | 52 → 52 |
+| Sector 9 combat | 4.60 → 4.28 | 5/5 | 32 → 32 |
 
-Repeatable 5/5 wins landed on Gearhaven east (+13.1% throughput, 10.63–11.08 vs 9.56–9.81 ms), Sector 9 combat (+7.5% throughput, 4.48–4.75 vs 4.28–4.43 ms, peak draws 32 → 30, estimated GL −1.33 MiB), and Mira west (+4.9% over v42.3.1 and +20.8% cumulative over v42.3.0, 8.59–8.87 vs 8.08–8.40 ms, now under the 8.33 ms 120 Hz GPU budget), alongside a 4/5 win on Lumen east (+6.3%). The other views stayed within run-to-run DVFS variation.
+Repeatable 5/5 wins landed on Gearhaven east (+13.1% throughput, 10.63–11.08 vs 9.56–9.81 ms), Sector 9 combat (+7.5% throughput, 4.48–4.75 vs 4.28–4.43 ms, estimated GL −1.33 MiB; a separate 150-frame combat spot check measured 4.58 → 3.95 ms GPU p95, 32 → 30 peak draws, and 3.5 → 4.3 ms CPU p95), and Mira west (+4.9% over v42.3.1 and +20.8% cumulative over v42.3.0, 8.59–8.87 vs 8.08–8.40 ms, bringing the median under the 8.33 ms 120 Hz GPU budget while two of five candidate runs measured 8.35 and 8.40 ms), alongside a 4/5 win on Lumen east (+6.3%). All three dissolve medians were slightly slower (+1.4% to +2.7%, 2/5 to 3/5 pair wins).
 
 Production spot checks on `dist` (1920 × 1080 at DPR 2): Ultra 900-interval drives measured 6.58 / 8.37 ms GPU p50/p95 on Mira Shoal (down from 9.43 ms in v42.3.1) and 9.18 / 10.82 ms on Lumen Gate (0 late frames, worst 18.8 ms). Auto Lumen (900 intervals, stepping 2880 × 1620 → 3360 × 1890 → 3840 × 2160) measured 7.56 / 10.17 ms GPU p50/p95 with worst browser interval 25.1 ms and 0 mid-play compiles. Visiting worlds 2, 1, 5, 12, 2, 1 in one production session stayed at three sky programs with 0 mid-play shader compiles and 0 GL errors. Four Ultra Lumen return cycles with `perf:memory` showed 0 endpoint growth in textures, buffers, framebuffers, decoded bytes, estimated GL storage (393.75 / 134.43 MiB landed/returned), DOM nodes or listeners.
 
-Visual check: read back 110 paired Ultra WebGL frames against v42.3.1 (all 14 worlds × 5 poses at 1280 × 720, plus portrait 390 × 844 @ 2× and ultrawide 2560 × 1080 @ 2× on worlds 1, 2, 4, 6). Eight full worlds were bit-for-bit identical across all poses; 108 of 110 frames stayed within 1 LSB (0 channels > 1). One Cinderreach lava pose had 4 channels at 2–3 LSB from constant-folding in the sharp crack power curve, and one ultrawide Bastion Fall pose flipped 1 pixel on the `depth == 0` dune edge. The Ultra HD cinematic audit (32 frames) and Auto travel/cave/storm audit on worlds 1, 2, 4, 6 (130 frames) passed with 0 failures.
+Visual check: read back 110 paired Ultra WebGL surface frames against v42.3.1 (all 14 worlds × 5 poses at 1280 × 720, plus portrait 390 × 844 @ 2× and ultrawide 2560 × 1080 @ 2× on worlds 1, 2, 4, 6). Eight full worlds were bit-for-bit identical across all poses; 108 of 110 frames stayed within 1 LSB (0 channels > 1). One Cinderreach lava pose had 4 channels at 2–3 LSB from constant-folding in the sharp crack power curve, and one ultrawide Bastion Fall pose flipped 1 pixel on the `depth == 0` dune edge. The Ultra HD cinematic audit (32 frames) and Auto travel/cave/storm audit on worlds 1, 2, 4, 6 (130 frames) passed with 0 failures. Combat and transfer starfields were verified through `tests/e2e/renderBudget.spec.ts` and `tests/e2e/production.spec.ts` (not pixel readback).
 
 ## Polar skies (v42.3.1, 20 December 2026)
 

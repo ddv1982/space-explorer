@@ -110,11 +110,17 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
   expect(world.shadows).toEqual([1024, 512, 1024]);
 });
 
-test('relief staggers 3D render-target resizing by one frame on backing density changes and reports ground cover', () => {
+test('relief projects conservative crop/cover bounds and staggers density-only resizes', () => {
   const crops: number[][] = [];
+  const stillCrops: number[][] = [];
   const resizes: number[][] = [];
+  let camX = 0,
+    camY = 0,
+    camZ = 1,
+    lookY = 0,
+    fov = 0.584;
   const world = new Proxy(
-    { visible: true, isCropped: false, width: 0, height: 0 },
+    { visible: true, isCropped: false, width: 1920, height: 1080 },
     {
       get(target, key, self) {
         if (key in target) return Reflect.get(target, key);
@@ -123,11 +129,40 @@ test('relief staggers 3D render-target resizing by one frame on backing density 
             {},
             {
               get(_t, k, camSelf) {
+                if (k === 'setPerspective')
+                  return (deg: number) => {
+                    fov = (deg * Math.PI) / 180;
+                    return camSelf;
+                  };
+                if (k === 'setPosition')
+                  return (x: number, y: number, z: number) => {
+                    camX = x;
+                    camY = y;
+                    camZ = z;
+                    return camSelf;
+                  };
+                if (k === 'lookAt')
+                  return (_x: number, y: number) => {
+                    lookY = y;
+                    return camSelf;
+                  };
                 if (k === 'project') {
-                  return (_x: number, y: number, _z: number, out: { x: number; y: number; z: number }) => {
-                    out.x = 640;
-                    out.y = y < 0 ? 900 : 420;
-                    out.z = 5;
+                  return (wx: number, wy: number, wz: number, out: { x: number; y: number; z: number }) => {
+                    const dy = camY - lookY;
+                    const len = Math.hypot(dy, camZ);
+                    const fy = -dy / len,
+                      fz = -camZ / len;
+                    const uy = -fz,
+                      uz = fy;
+                    const rx = wx - camX,
+                      ry = wy - camY,
+                      rz = wz - camZ;
+                    const depth = ry * fy + rz * fz;
+                    const up = ry * uy + rz * uz;
+                    const halfH = depth * Math.tan(fov * 0.5);
+                    out.x = target.width * (0.5 + rx / (2 * halfH * (target.width / target.height)));
+                    out.y = target.height * (0.5 - up / (2 * halfH));
+                    out.z = depth;
                     return out;
                   };
                 }
@@ -152,12 +187,30 @@ test('relief staggers 3D render-target resizing by one frame on backing density 
       },
     }
   );
+  const still = new Proxy(
+    { visible: false, isCropped: false },
+    {
+      get(target, key, self) {
+        if (key in target) return Reflect.get(target, key);
+        return (...args: number[]) => {
+          if (key === 'setVisible') target.visible = Boolean(args[0]);
+          if (key === 'setCrop') {
+            target.isCropped = args.length > 0;
+            stillCrops.push(args);
+          }
+          return self;
+        };
+      },
+    }
+  );
   const canvas = { width: 1920, height: 1080 };
+  const scale = { width: 1280, height: 720 };
+  const time = { now: 10 };
   const scene = {
-    scale: { width: 1280, height: 720 },
+    scale,
     game: { canvas },
-    time: { now: 10 },
-    add: { world3D: () => world, image: object },
+    time,
+    add: { world3D: () => world, image: () => still },
   };
   const covers: number[] = [];
   const lighting = {
@@ -175,19 +228,44 @@ test('relief staggers 3D render-target resizing by one frame on backing density 
     coverGround: (top: number) => covers.push(top),
   } as unknown as Light;
   const draw = relief(scene as unknown as Phaser.Scene, new Rover(surfaces[3], cargo([])), route(4));
-  draw(0, 640, 1, lighting, 1);
-  expect(resizes).toEqual([[1920, 1080]]);
-  expect(crops.at(-1)?.[1]).toBeGreaterThan(0);
-  expect(covers.at(-1)!).toBeLessThan(1);
+  draw(-640, 480, 1, lighting, 1);
+  expect(resizes).toEqual([]);
+  const cropY = crops.at(-1)![1];
+  const covered = covers.at(-1)!;
+  expect(cropY).toBeGreaterThan(0);
+  expect(cropY).toBeLessThan(covered * world.height);
+  expect(covered).toBeGreaterThan(0.4);
+  expect(covered).toBeLessThan(1);
 
-  // Density step-up changes backing canvas without changing CSS viewport: defer 3D FBO resize by 1 frame.
+  // Held still frame preserves the active crop once parked past the settle window.
+  time.now = 3000;
+  draw(-640, 480, 1, lighting, 1);
+  time.now = 3020;
+  draw(-640, 480, 1, lighting, 1);
+  expect(still.visible).toBe(true);
+  expect(stillCrops.at(-1)?.[1]).toBe(cropY);
+
+  // Density step-up without viewport change defers 3D target resize by 1 frame.
+  time.now = 3100;
   canvas.width = 2560;
   canvas.height = 1440;
-  draw(0, 640, 1, lighting, 1);
-  expect(resizes).toEqual([[1920, 1080]]);
-  draw(0, 640, 1, lighting, 1);
+  draw(-640, 480, 1, lighting, 1);
+  expect(resizes).toEqual([]);
+  draw(-640, 480, 1, lighting, 1);
+  expect(resizes).toEqual([[2560, 1440]]);
+
+  // Viewport + canvas resize together resizes immediately (no deferral).
+  scale.width = 1600;
+  scale.height = 900;
+  canvas.width = 1600;
+  canvas.height = 900;
+  draw(-640, 480, 1, lighting, 1);
   expect(resizes).toEqual([
-    [1920, 1080],
     [2560, 1440],
+    [1600, 900],
   ]);
+
+  // Extreme zoom-out where camZ > 15.7 and skirt could lift above bottom keeps covered = 1.
+  draw(-640, -1200, 0.2, lighting, 1);
+  expect(covers.at(-1)).toBe(1);
 });
