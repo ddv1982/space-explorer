@@ -1,43 +1,10 @@
 import { signalLight } from '@/systems/flight/signal';
 import { ease } from '@/systems/flight/passage';
 import { terrain } from '@/systems/exploration/terrain';
-import { withCanvasTexture } from '@/utils/generatedTexture';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
 import type { Light } from './light';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-
-// A low train silhouette belongs to the track. Bake it once per visit,
-// keeping all the detail and light below the skyline.
-function coaches(scene: Phaser.Scene, occupied: boolean) {
-  const key = withCanvasTexture(scene, 'surface-coaches', 640, 38, (ctx) => {
-    const side = ctx.createLinearGradient(0, 0, 0, 38);
-    side.addColorStop(0, '#b48458');
-    side.addColorStop(0.21, '#453548');
-    side.addColorStop(1, '#151326');
-    ctx.fillStyle = '#221627';
-    ctx.fillRect(4, 27, 618, 5);
-    for (let i = 0; i < 6; i++) {
-      const x = 106 * i;
-      ctx.fillStyle = side;
-      ctx.fill(new Path2D(`M${x} 30l5-23h78l18 ${i === 5 ? 18 : 3}V30Z`));
-      ctx.fillStyle = '#191626';
-      ctx.fillRect(x + 11, 30, 74, 8);
-      ctx.fillStyle = '#f9c881';
-      for (let j = 0; j < 7; j++) ctx.fillRect(x + 9 + 11 * j, 13, 7, j === 4 ? 5 : 7);
-      if (occupied) {
-        ctx.fillStyle = '#271926';
-        for (let j = 0; j < 7; j++) {
-          if ((i + j) % 3 === 0) continue;
-          const seat = x + 11 + 11 * j;
-          ctx.fillRect(seat, 14 + ((i + j) % 2), 3, 4);
-          ctx.fillRect(seat - 1, 18, 5, 3);
-        }
-      }
-    }
-  });
-  return scene.add.image(0, 0, key).setDepth(-0.5).setOrigin(1, 1);
-}
 
 export function crossings(scene: Phaser.Scene, journey: Journey, returning: boolean) {
   const {
@@ -54,32 +21,13 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
   const dome = event === 'suns';
   const train = clock || station;
   if (!train && !dome && !crystal) return;
-  const cars = train ? coaches(scene, clock && returning) : undefined;
-  const rail = train
+  const cars = train
     ? scene.add
-        .tileSprite(
-          0,
-          0,
-          1,
-          1,
-          withCanvasTexture(scene, 'surface-rail', 128, 256, (ctx) => {
-            const shade = ctx.createLinearGradient(0, 0, 0, 256);
-            shade.addColorStop(0, '#372333');
-            shade.addColorStop(1, '#130f28');
-            ctx.fillStyle = shade;
-            ctx.fillRect(0, 0, 128, 7);
-            ctx.fillRect(59, 0, 10, 256);
-            ctx.strokeStyle = shade;
-            ctx.lineWidth = 4;
-            ctx.stroke(new Path2D('M6 5L64 58 122 5'));
-            ctx.fillStyle = '#ffb767';
-            ctx.fillRect(0, 1, 128, 1);
-            ctx.fillRect(59, 8, 2, 68);
-          })
-        )
-        .setOrigin(0.5, 0)
-        .setDepth(-0.6)
+        .image(0, 0, 'surface-coaches', Number(clock && returning))
+        .setDepth(-0.5)
+        .setOrigin(1, 1)
     : undefined;
+  const rail = train ? scene.add.tileSprite(0, 0, 1, 1, 'surface-rail').setOrigin(0.5, 0).setDepth(-0.6) : undefined;
   const building = () =>
     crystal
       ? scene.add.image(0, 0, 'surface-crystal').setDepth(2.1).setOrigin(0.5, 0.88).setTint(0xffce68)
@@ -154,7 +102,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
       const head = t ? ((t * 0.075) % 1) * (w + 380 * z) - 30 * z : w * 0.7;
       cars
         .setPosition(head, y + 6 * z)
-        .setScale(z * 0.37)
+        .setScale(z * 0.185)
         .setAlpha(clock ? power * 0.77 : strength * 0.69);
       rail
         .setPosition(w * 0.5, y + 6 * z)

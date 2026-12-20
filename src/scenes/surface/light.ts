@@ -1,4 +1,4 @@
-import { cyclones } from '@/config/cyclones';
+import { bankRate, coreRate, cyclones } from '@/config/cyclones';
 import { canyon } from '@/systems/exploration/geography/embers';
 import { Clamp, Linear, SmoothStep } from './math';
 import { valleyPosition } from '@/systems/exploration/forces';
@@ -277,14 +277,18 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     water[1] = motion[(pair + 1) % 3] * strength;
     frame.swell = Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
     if (event === 'leviathan') {
+      // Rewind to a reproducible sky for Still and replay. Subtracting
+      // elapsed time at today's wind speed cannot undo a changing wind.
+      if (time < previous) previous = circulation = turn[1] = 0;
       const dt = time - previous;
       previous = time;
-      circulation += dt * (0.115 + 0.28 * climate[2]);
+      circulation += dt * coreRate(climate[2]);
       turn[0] = circulation % (2 * Math.PI);
-      turn[1] = (turn[1] + dt * (0.036 + 0.113 * climate[2])) % (2 * Math.PI);
-      // Carry one eye across the two skies, including the orbiting snow.
+      turn[1] = (turn[1] + dt * bankRate(climate[2])) % (2 * Math.PI);
+      // Move the eye across the whole front, not the narrow band of
+      // pixels at the camera centre. Reversing must retrace the same path.
       const [west, east] = cyclones;
-      const mix = pair === 0 ? weight(1, (west.x + east.x) / 2) : Number(pair === 1);
+      const mix = pair === 0 ? SmoothStep(blend, -0.26, 0.64) : Number(pair === 1);
       eye[0] = Linear(west.x, east.x, mix);
       eye[1] = Linear(west.y, east.y, mix);
       frame.cyclone = 1 - weight(2, eye[0]);
@@ -293,6 +297,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       frame.turn = circulation;
       dome.setUniform('uEye', eye).setUniform('uTurn', turn);
     }
+    // The visual blue hour starts well before direct sunlight. The journal
+    // clock, solar elevation and triggers still use the original day curve.
+    if (event === 'shoal') dome.setUniform('uTwilight', SmoothStep(1 - Math.abs(Math.sin(angle)), 0, 0.7));
     const fork = conditions?.model.fork ?? 0.5;
     frame.strikeX = Linear(0.26 + fork * 0.52, frame.eyeX + 0.21 * (fork - 0.5), frame.cyclone);
     solar[3] = view[2] + frame.strikeX * view[0];

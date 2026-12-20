@@ -201,6 +201,14 @@ Run `bun scripts/renderSurfaceMotion.ts` with `dwebp` and `cwebp` to bake the mo
 
 Run `bun scripts/renderMaterials.ts` and repeat with `--hd` to build the 1024 × 512 and 2048 × 1024 periodic materials. Each event seeds its own beds and fractures. Derive the normal map from the wrapped height samples. The shader relies on power-of-two hardware repeat to keep texture derivatives continuous at tile edges. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Low quality keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
 
+### Aurora studies (42.2)
+
+Lumen's night, pre-dawn and sunrise share the original coast. `polarLight.ts` separates green folds from pale clouds by pigment, then shades the low clouds and picks out broken highlights on the lake. Of three grades, the turquoise-green curtain with a rose horizon keeps the arch distinct without bleaching the cloud tops. `uTwilight` is visual only. Keep the clock and the light used for discoveries separate.
+
+On Mira, the head-on version looked like a portal and the flattest version stretched the brushwork. `polarStorm.ts` uses a sloping ceiling, two angular speeds and a nearer bank sampled from the ridge-free cloud atlas. Both coasts use one projected eye during the horizontal crossing. Inspect the approaching dish and the clear water below the ice, not just the centre of the cyclone. The ice joints in `leviathan.ts` live in world space. They do not cut into the route profile.
+
+Rebuild just the wind-shaped sand and cloud relief with `bun scripts/renderMaterials.ts beacon migration` and `bun scripts/renderMaterials.ts --hd beacon migration`. Bastion Fall uses sheltered ripples and Nacre uses overlapping billows. These replace existing map pairs; neither adds another sampler.
+
 ### Arrivals and aquatic life
 
 Render the nine individual side profiles with `bun run art:shipyard --profiles`. The same command bakes the shared gear sheet. Author the hull’s shoulder armour and vent strips in `scripts/shipyard/models/landingKit.ts`. Use `src/config/undercarriage.ts` for leg sockets, mass, belly clearance, metal colours and the gear atlas layout. Rebuild the combat, hangar, passage and profile views together when changing a model. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
@@ -208,6 +216,11 @@ Render the nine individual side profiles with `bun run art:shipyard --profiles`.
 Reserve marine bodies for water. Aurelia’s petal glider uses the feather rig. Nacre’s cloud rays have swept wings and trailing streamers, with only a pair alongside the pilot. Leave the space over the falls free of repeating pods. Project swimming wildlife through `submerge` so guides, schools and companions share the waterline at every aspect ratio. Only the scripted breach breaks the surface. On Mira Shoal, let the adult and calf pass below the reflected hull before rising separately. Borrow a handful of glints from the ambient pool for the contact. Leave the sky empty of diagrams. The Journal owns the paired illustrations. Mira Shoal’s cyclone rotates around the eye in each painting’s own coordinates before the reflection pass.
 
 ## Returning to a place
+
+The original crossing art is generated locally from the project sources below, under the repository license. No external images or fonts are needed. Outputs live in `public/assets/surfaces/`.
+
+- `bun scripts/auroraFerry.ts lantern` uses seeded SVG strokes, `rsvg-convert` and `cwebp` to build `ferry.webp`. The single funnel leaves a gap between the flag and wheelhouse at play scale. To compare the lower clipper or twin stacks without changing the shipped art, supply `clipper` or `twin` followed by a scratch output path. Keep the four 384 × 192 cells (reflection, hull, lamps, foam) registered to the same waterline at (216, 128). Only the hull and lamps roll together.
+- `bun scripts/renderRailway.ts` uses Playwright Chromium Canvas and lossless `cwebp`. `coaches.webp` has two 1280 × 76 frames, empty then occupied. `rail.webp` repeats every 128 pixels. The 224 × 224 `escapement.webp` is copied into Gearhaven’s existing moving deck atlas at half size. Check the end stops, hinges, and the saved ferry signal on Bastion Fall. Cinderreach's nursery reuses the greenhouse and kiln on the existing monuments sheet.
 
 Give the player room to notice a change. On a return to Lumen Gate the ferry crosses the distant lake, fades at the shore and disappears before the valley. On Cinderreach look beyond the old kiln for the glasshouses. On Gearhaven let the passengers break up the repeating windows. A family that approaches a resting pilot should leave quietly when they move. Keep swimmers under the local waterline and keep the first landing pad clear.
 

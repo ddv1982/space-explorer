@@ -6,14 +6,33 @@ float shelf=max(1.-smoothstep(1220.,1800.,abs(p.x-7950.)),1.-smoothstep(1170.,14
 // including at the widest camera setting.
 shelf*=smoothstep(0.,510.,abs(uLamp.x-11100.)-1620.)*(1.-smoothstep(16800.,17300.,uLamp.x));
 if(shelf>0. && depth<305.){
-  float clear=smoothstep(7420.,7850.,p.x+85.*(grain-.5));
-  float shell=1.-smoothstep(3.,21.+13.*grain,depth*clear);
   float daylight=.36+.64*uDay.z;
   // The interior is solid ice. Cross the grain with a static fracture
   // field so the wave train is visible only in the thin surface film.
   vec2 fault=vec2(p.x-.49*p.y,p.y+.35*p.x)*.0021;
   float crystal=texture2D(uStone,abs(fract(fault)*2.-1.)).r;
+  float clear=smoothstep(7490.,7820.,p.x+127.*(grain-.5)+49.*(crystal-.5));
+  float shell=1.-smoothstep(3.,21.+13.*grain,depth*clear);
   vec3 frost=mix(vec3(.09,.32,.61),vec3(.84,.99,1.),.76*grain+.31*crystal);
+  if(clear<1.){
+    // The snow follows the road, but the tilted blocks fracture in world
+    // space and meet the sea at its own level, not parallel to the slope.
+    float cut=p.x-.18*p.y+43.*abs(fract((p.y+.41*p.x)/135.)-.5)+14.*crystal+8.*grain;
+    float slab=cut/79.+1.68*abs(fract((cut+.16*p.y)/323.)-.5)+.46*abs(fract((cut-.39*p.y)/125.)-.5);
+    float seed=fract(floor(slab)*.618);
+    float side=fract(slab);
+    float joint=1.-smoothstep(.008,.054,min(side,1.-side));
+    float lip=depth-4.-12.*seed-26.*(grain-.5)-8.*abs(side-.37)+6.*joint;
+    float toe=p.y+15.*(grain-.5)+8.*seed;
+    float blue=.39*seed+.17*side+.69*grain+.34*(crystal-.5)-.39*smoothstep(9.,146.,depth);
+    vec3 face=mix(vec3(.018,.12,.43),vec3(.38,.91,1.),clamp(blue,0.,1.));
+    face+=vec3(.24,.41,.53)*smoothstep(.84,.99,side)*(.42+crystal);
+    face*=1.-.30*joint-.23*(1.-smoothstep(0.,6.,abs(lip-3.)));
+    face=mix(face,vec3(.69,.85,.98)+.24*(grain-.37),1.-smoothstep(-2.,2.,lip));
+    face+=vec3(.26,.53,.74)*(1.-smoothstep(0.,3.,abs(toe)))*grain;
+    frost=mix(face,frost,clear);
+    shell*=1.-.82*(1.-clear)*smoothstep(-2.,31.,toe);
+  }
   c=mix(c,frost*daylight,shelf*shell*(.99-.28*edge*edge));
   float glass=shelf*clear*smoothstep(5.,30.,depth);
   if(glass>0.){

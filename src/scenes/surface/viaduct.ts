@@ -158,25 +158,8 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         rail(road, true);
         ctx.restore();
       }
-      if (plates.length) {
-        ctx.translate(1220, 56);
-        for (let i = 0; i < 24; i++) {
-          ctx.rotate(Math.PI / 12);
-          ctx.fillStyle = '#ad7242';
-          ctx.fillRect(-4, -54, 8, 11);
-          if (i % 4 === 0) ctx.fillRect(-5, 0, 10, 46);
-        }
-        for (const r of [12, 42]) {
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, 2 * Math.PI);
-          ctx.strokeStyle = '#372336';
-          ctx.lineWidth = 13;
-          ctx.stroke();
-          ctx.strokeStyle = '#dca459';
-          ctx.lineWidth = 7;
-          ctx.stroke();
-        }
-      }
+      if (plates.length)
+        ctx.drawImage(scene.textures.get('surface-escapement').getSourceImage() as HTMLImageElement, 1164, 0, 112, 112);
     }
   );
 

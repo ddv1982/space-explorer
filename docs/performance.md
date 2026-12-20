@@ -25,6 +25,26 @@ The profiler starts its own dev server and plays the sector with autofire on. Pe
 
 The dev server compiles modules on first use, so the first 5 seconds of a profile include hitches that a production build does not have.
 
+## Aurora verification (v42.2.0, 20 December 2026)
+
+Production build, Apple M4, Chromium 160 ANGLE Metal, 60 Hz. In a fresh profile with the first wonder recorded, skip the Atlas landing on the first coast, allow 60 frames to settle, then hold D and Space for 1,500 browser frame intervals. The viewport was 1920 × 1080 at DPR 2. Ultra stayed at 3840 × 2160. Auto started at 2880 × 1620 and stepped up twice to native 4K. Count the resizes in the measurement.
+
+| Route | p99 (ms) | Worst (ms) | Above 33 ms |
+|---|---:|---:|---:|
+| Velocity Mira, Ultra | 17.7 | 21.1 | 0 |
+| Aurora Mira, Ultra | 17.7 | 19.0 | 0 |
+| Aurora Lumen, Ultra | 17.9 | 19.2 | 0 |
+| Velocity Mira, Auto | 18.1 | 39.0 | 1 |
+| Aurora Mira, Auto before worker | 17.9 | 38.2 | 1 |
+| Aurora Mira, Auto with worker, three runs | 18.0–18.2 | 24.2–28.2 | 0 |
+| Aurora Lumen, Auto with worker | 18.1 | 25.3 | 0 |
+
+Mira’s Auto hitch lined up with completion of the 4096 → 3072 bitmap resize. Medium filtering still reached 34.7–38.6 ms. `resizePlate.worker.ts` keeps high-quality filtering and transfers the flipped bitmap back to the existing strip uploader. No worker for standard images, portraits or unscaled Ultra plates. Abort terminates the job. A blocked or stalled worker falls back to local decode, which can still hitch. Chromium and WebKit both transferred six 256-row strips. The largest interval within 400 ms of the new HD allocation was 18.3 ms across the four Auto runs. The 25 ms preference was missed elsewhere, including density changes. No gameplay shader compiles or GL errors on these drives.
+
+`bun run perf:exploration --large --metal --world 2 --quality ultra --frames 600` (development harness, 683 post-render intervals) measured 17.7 → 17.8 ms p99 and 10.41 → 10.63 ms GPU p95 against Velocity. Peak draws stayed at 13; estimated GL allocation stayed at 299.95 MiB, not a physical VRAM measurement. Eight return cycles each on Gearhaven (Ultra, large) and Lumen (Auto, standard) showed no endpoint growth in textures, buffers, framebuffers or decoded bytes. Heap growth was 1.36 and 1.25 MiB respectively. Touch emulation is not a physical phone or thermal test.
+
+Both `perf:startup` browsers passed the delivery gates. Chromium used 24 requests and 1.93 MiB at idle, 3.35 MiB through first play and 2.04 MiB extra for a muted standard Lumen landing. The four new crossing sheets total 99,666 bytes and load only on their routes. Rebaking sand and cloud relief reduced the overall build to 78.78 MiB, including 38.14 MiB HD. Surface JS is 167.07 KiB raw / 73.70 KiB gzip. Application JS excluding Phaser is 272.20 KiB gzip, still above the preferred 265 KiB. No budget or image-difference threshold changed.
+
 ## Velocity verification (v42.1.0, 20 December 2026)
 
 Use fresh Playwright contexts, run one benchmark at a time and keep the power source, display, browser, quality, viewport, seed and route fixed. These commands write JSON under `output/velocity/`. `--metal` is for macOS. Omit it on other platforms and check the reported renderer before interpreting timing.

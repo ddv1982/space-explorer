@@ -1,4 +1,5 @@
-import { cyclones } from './cyclones.ts';
+import { polarLight } from './polarLight.ts';
+import { polarStorm } from './polarStorm.ts';
 import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
 
@@ -21,6 +22,7 @@ uniform sampler2D uFlow;
 uniform sampler2D uCyclone;
 uniform vec2 uEye; // common centre during a regional dissolve
 uniform vec2 uTurn; // inner and outer circulation
+uniform float uTwilight;
 uniform float uMoment;
 uniform vec4 uLife; // gust, wetness, return visit, wonder proximity
 uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
@@ -57,33 +59,8 @@ vec2 turn(vec2 p,float a){
 vec3 cloudAt(vec2 d,float row){
   return texture2D(uCyclone,vec2(.5,.75-.5*row)+d*vec2(.5,-.25)).rgb;
 }
-vec3 weatherArt(sampler2D art,vec2 q,float row,float ridge){
-  vec3 original=paint(art,q);
-  if(uWorld.x!=WORLD_LEVIATHAN||row>1.||uClimate.x==0.||q.y>=ridge)return original;
-  vec2 radius=row==0.?vec2(${cyclones[0].width},${cyclones[0].height}):vec2(${cyclones[1].width},${cyclones[1].height});
-  vec2 d=(q-uEye)/radius;
-  float r=length(d);
-  if(r>=1.)return original;
-  // Keep the taller clouds round on quarter turns. Ease back to the
-  // disc coordinates at the rim so the sample stays within the plate.
-  float stretch=row==0.?1.:1.+.37*(1.-smoothstep(.40,.98,r));
-  vec2 body=vec2(stretch,1.);
-  vec3 clouds=cloudAt(turn(d*body,uTurn.y)/body,row);
-  // The tight eye is nearly round. Correct the foreshortening of the
-  // broad arms before turning it, so it never stretches on a quarter turn.
-  if(r<.28){
-    vec2 aspect=vec2(1.72,1.);
-    vec2 core=turn(d*aspect,uTurn.x)/aspect;
-    clouds=mix(cloudAt(core,row),clouds,smoothstep(.11,.28,r));
-  }
-  // Distant spray softens the transition below the spiral. Feather
-  // the storm itself before clipping it against the fixed skyline.
-  float bank=row==0.?smoothstep(.20,.35,q.y):smoothstep(.37,.53,q.y);
-  float mask=(1.-smoothstep(.75,1.,r))*smoothstep(.004,.064,ridge-q.y)*(1.-bank);
-  if(row==0.)mask*=1.-smoothstep(.60,.71,q.x)*smoothstep(.03,.18,q.y);
-  else mask*=smoothstep(.07,.23,q.x);
-  return mix(original,clouds,mask*smoothstep(0.,1.5,uClimate.x));
-}
+${polarStorm}
+${polarLight}
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
   float w=uWorld.x;
@@ -223,12 +200,6 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   if(w==WORLD_NURSERY)glow*=mix(.56,1.,day);
   if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
   if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
-  // Aurora comes from the green pigment. Pale spray and cloud need a
-  // separate, much dimmer response, especially around the eastern gate.
-  if(w==WORLD_SHOAL){
-    float green=smoothstep(.09,.49,base.g-base.r);
-    emissive+=sky*(.42*green-.1*(1.-green));
-  }
   vec3 night=moon+base*min(.89,emissive);
   if(w==WORLD_SUNS){
     // Fade Ilyra's solar discs into the cloud deck after sunset. The
@@ -275,10 +246,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     }
     float stars=air(q+vec2(uClimate.y,w*.18)).b;
     c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
-    if(w==WORLD_SHOAL || (w==WORLD_CHOIR && row==2.)){
+    if(w==WORLD_CHOIR && row==2.){
       float ray=air(vec2(q.x*4.-t*.033,.2*q.y+.031*sin(7.*q.x+t*.46))).g;
       float curtain=.055+.44*sq(ray);
-      if(w==WORLD_SHOAL)curtain*=mix(.45,1.,day);
       c+=base*sky*max(.0,base.g+base.b-base.r)*curtain*(1.-.44*day);
     }
   }
@@ -305,22 +275,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c=mix(c,vec3(.108,.065,.09)+vec3(1.,.27,.04)*exp(-11.*max(0.,rise))*(.4+uEffects.y),plume*smoke*.72);
     c+=vec3(1.,.39,.082)*uEffects.y*exp(-19.*abs(rise)-30.*abs(dx));
   }
-  if(w==WORLD_SHOAL){
-    // Pick up green along the painted aurora. The same rippling fold
-    // breaks into spray and lake glints, leaving the cliffs untouched.
-    float arc=.21+.08*sin(q.x*10.+weather.g)+.07*sin(5.*q.x);
-    float ribbon=exp(-19.*abs(arc-q.y))*(.21+.79*weather.g);
-    float path=exp(-14.*abs(q.x-.41-.09*sin(q.y*13.+wave*.47)));
-    float green=smoothstep(.04,.31,base.g-base.r);
-    float fold=sky*(ribbon+.43*green)+sea*(.18+.82*crest)*(path+.48*green);
-    fold+=max(stream.r,stream.b)*(.21+.41*shade);
-    c+=${pigment(signals.shoal.hue)}*fold*.12*(1.-.6*c);
-    // Keep green structure in the luminous curtains, apart from the
-    // lighthouse beam and the stars over the unlit portions of the sky.
-    float band=row==2.?smoothstep(.04,.09,abs(q.x-.5)):0.;
-    float lit=sky*(1.-day)*max(band*smoothstep(.35,.68,c.g),smoothstep(.04,.21,base.g-base.r));
-    c=mix(c,c*vec3(.62,1.,.92)/(1.+.75*max(c.g-.52,0.)),lit);
-  }
+  if(w==WORLD_SHOAL)c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
   if(w==WORLD_GARDEN && row<2.){
     // The broken aqueduct runs from the city across two islands. A
     // narrow blue rim stops at each end of the actual stone span.
@@ -494,9 +449,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
 
 void main(){
   vec2 q=vec2(outTexCoord.x*uView.x+uView.z,1.-outTexCoord.y);
-  // A shorter dissolve passes over distant sky first and near ground last.
-  // Keep the centre line in sync with the silhouette weights in daylight().
-  float blend=smoothstep(.36,.64,uWorld.z+outTexCoord.x*.62+(.5-q.y)*.105);
+  // A sky-first reveal suits distant scenery, but Mira's storm front
+  // travels along the ice line and carries one eye across both skies.
+  float lead=uWorld.x==WORLD_LEVIATHAN?0.:(outTexCoord.y-.5)*.105;
+  float blend=smoothstep(.36,.64,uWorld.z+outTexCoord.x*.62+lead);
   vec3 colour;
   if(blend<1.)colour=region(uSky,q,uWorld.y,uWater.x);
   if(blend>0.){

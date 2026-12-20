@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.2.0] - 2026-12-20
+
+### Aurora
+
+- Visit Lumen Gate before dawn to see emerald curtains above a rose horizon. Return to Waterfall Coast after completing its wonder to watch the ferry lights break across the lake.
+- Mira Shoal’s storm rolls across the horizon in layers. Look for the eye behind the cloud bank and the broken blue ice above the underwater passage.
+- Wind shapes the dunes on Bastion Fall and the cloud banks on Nacre. Look for new coaches on the high railway, brass wheels on Gearhaven and glasshouses behind the old kiln on Cinderreach.
+
 ## [42.1.0] - 2026-12-20
 
 ### Velocity
