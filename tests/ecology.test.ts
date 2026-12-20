@@ -34,6 +34,7 @@ function visit(level: number, studied = false) {
   const light = {
     hour: tools.awake ? 12 : 0,
     storm: 0,
+    dusk: 0,
     time: 0,
     day: Number(tools.awake),
     ice: [0, 0, 0, 0],

@@ -46,12 +46,13 @@ void main(){
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
-  float skin=uWater.z==-2.?260.:uWater.z==-3.?118.:54.;
+  float skin=uWater.z==-2.?260.:uWater.z==-3.?116.:54.;
   if(depth<0. || (uOverlay>0. && depth>tide+skin)) discard;
-  bool cliff=uOverlay==0. && uRock.w==0.;
+  bool cliff=uRock.w==0.;
   vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
-  float grain=texture2D(uStone,abs(fract(uv)*2.-1.)).r;
-  grain=.62*grain+.38*texture2D(uStone,abs(fract(uv*vec2(cliff?-2.:-2.3,1.87)+.38)*2.-1.)).r;
+  // Power-of-two materials repeat in hardware. Preserve derivatives for mip selection.
+  float heightSample=texture2D(uStone,uv*2.).r;
+  float grain=.62*heightSample+.38*texture2D(uStone,uv*vec2(cliff?-4.:-4.6,3.74)+.38).r;
   float edge=1./(1.+depth*.074);
   float d=(p.x-uLamp.x)*uLamp.y;
   float cone=smoothstep(32.,70.,d)*(1.-smoothstep(80.,225.,d))*(1.-smoothstep(4.,38.,depth));
@@ -160,6 +161,8 @@ void main(){
     float direct=smoothstep(horizon-.08,horizon+.07,uDay.y)*uDay.z*uShade;
     float spec=pow(grain,4.)*edge;
     c=uRock.rgb*(.25+grain)*(.46+.52*uDay.z+.46*direct);
+    float ridge=heightSample-texture2D(uStone,uv*2.+vec2((.5-uDay.x)*.012,.006)).r;
+    c*=clamp(1.+ridge*(.66+direct),.55,1.5);
     c+=sun*direct*(grain*.43*edge+spec*1.3);
     if(uFilm>0. && uWater.z!=-2. && depth<16.){
       vec3 mirror=texture2D(uDome,vec2(outTexCoord.x,.42+.024*depth+.064*grain)).rgb;
@@ -202,32 +205,16 @@ void main(){
       float path=smoothstep(18.,95.,lead)*(1.-smoothstep(130.,330.,lead));
       float wick=smoothstep(.42,.82,grain+.25*riffle)*exp(-.10*depth);
       surface+=vec3(1.,.51,.14)*1.48*path*wick*smoothstep(160.,600.,abs(pier))*(1.-uWater.y);
-      fade*=.89*(1.-smoothstep(4.,17.+wet*20.,depth));
-      // Low water uncovers a row of ruined ferry arches. The masonry
-      // stays fixed as the waterline slips across it.
-      float ruins=1.-smoothstep(121.,341.,abs(abs(p.x-uLamp.x-pier)-901.));
-      if(ruins>0.){
-        float bay=p.x/113.;
-        float seed=fract(floor(bay)*.679);
-        float x=abs(fract(bay)-.5)*113.;
-        float y=depth+22.*seed+5.*grain;
-        float arch=length(vec2(x,max(0.,63.-y)))-39.;
-        float ledge=max(abs(y-62.)-3.,32.-x);
-        float block=min(ledge,max(-arch,y-116.));
-        float lintel=22.+36.*smoothstep(.42,.91,seed)+21.*(grain-.5);
-        float chips=smoothstep(.0,3.,y-lintel);
-        float cut=abs(mod(y+.16*x,12.)-6.);
-        float sunlit=1.-smoothstep(.0,3.,abs(arch-4.));
-        vec3 stone=vec3(.29,.50,.40)*(.49+.74*grain)*(.46+.54*smoothstep(.0,1.7,cut));
-        stone+=vec3(.53,.32,.11)*(sunlit+.72*(1.-smoothstep(1.,4.,abs(ledge))));
-        vec3 arcade=mix(vec3(.019,.057,.086),stone,chips*smoothstep(-1.,1.,-block));
-        float level=94.-95.*uWater.w+7.*fold+2.*riffle;
-        float shore=depth-level;
-        float exposed=1.-smoothstep(-2.,29.,shore);
-        surface=mix(surface,arcade,exposed*ruins);
-        surface+=vec3(.14,.67,.67)*ruins*exp(-abs(shore)*.31)*(.57+.36*riffle);
-        fade=max(fade,uWater.x*ruins*smoothstep(3.,20.,depth)*(1.-smoothstep(77.,117.,depth))*(.49+.43*exposed));
-      }
+      // Light catches the exposed mineral beds at low tide. Break up the
+      // reflection with the same height field as the rock, without a hard
+      // boundary or a second silhouette under the road.
+      float layer=depth+12.*fold+23.*(grain-.5)+6.*sin(p.x*.037+grain*5.);
+      float exposed=1.-smoothstep(42.,90.,layer+uWater.w*63.);
+      float quartz=smoothstep(.57,.84,grain+.1*sin(.35*layer));
+      float veins=quartz*exposed*smoothstep(8.,30.,depth);
+      float wash=1.-smoothstep(1.,27.+wet*14.,depth);
+      surface=mix(vec3(.065,.34,.44)+vec3(.18,.48,.41)*quartz,surface,wash);
+      fade=uWater.x*smoothstep(0.,6.,depth)*(.58*wash+.47*veins)*(1.-smoothstep(85.,113.,depth));
     }else if(uWater.z==-1.){
       // Windward ridges follow the shifting dune. The railway remains
       // on bedrock, even when the crest passes high above the sleepers.
@@ -278,6 +265,7 @@ void main(){
     if(uOverlay>0.){gl_FragColor=vec4(surface*fade,fade);return;}
     c=mix(c,surface,fade);
   }
+  if(uOverlay>0.)discard;
   // Dwellings cut into Omega's ceiling. Light arrives along the ridge
   // with the rover, then remains in the windows after restoration.
   if(uRock.w==0. && uWater.z>0. && depth<135.){
@@ -384,6 +372,7 @@ uniform vec4 uWest;
 uniform vec4 uEast;
 uniform float uWheels;
 uniform float uReach;
+uniform vec3 uInk;
 float maskAt(vec2 uv){
   return texture2D(uHull,uCell.xy+clamp(uv,.004,.996)*uCell.zw).a;
 }
@@ -409,10 +398,12 @@ void main(){
     ink=max(ink,(1.-smoothstep(37.,42.,abs(x)))*(1.-smoothstep(3.,6.,abs(height-15.))));
   }
   float contact=exp(-d*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.58;
+  float tyre=p.x-32.*clamp(floor(p.x/32.+.5),-1.,1.);
+  contact+=uWheels*.48*exp(-d*.52-tyre*tyre*.012);
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
   a*=1.-smoothstep(.42*uReach,uReach,d);
   a*=smoothstep(-softness,softness,height)*(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
-  gl_FragColor=vec4(vec3(.006,.014,.045)*a,a);
+  gl_FragColor=vec4(uInk*a,a);
 }`;
 
 // A narrow world-space strip across the road. Fine threads fall at two

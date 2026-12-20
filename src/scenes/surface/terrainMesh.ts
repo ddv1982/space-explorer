@@ -29,7 +29,7 @@ function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surfa
   );
 }
 export const CHUNK_SPAN = 2048;
-const CHUNK_STEP = 16;
+
 const turn = (Math.PI * 2) / circumference;
 // Continue the near bank below the frame, including an uphill portrait
 // view from the gantry. The extra row shares the strip and its material.
@@ -37,21 +37,21 @@ const DEPTHS = [
   -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496, 1580,
 ];
 
-function strip(world: World, surface: Surface, start: number) {
+function strip(world: World, surface: Surface, start: number, step: number) {
   const { palette, grain, cuts, pitch } = surface.strata;
-  const v = [],
+  const v: number[] = [],
     uv = [],
     tri = [],
     color = [];
-  const columns = CHUNK_SPAN / CHUNK_STEP;
+  const columns = CHUNK_SPAN / step;
   const half = CHUNK_SPAN * 0.5;
-  const heights = Array.from({ length: columns + 1 }, (_, i) => surfaceHeight(surface, start + i * CHUNK_STEP));
+  const heights = Array.from({ length: columns + 1 }, (_, i) => surfaceHeight(surface, start + i * step));
   for (let row = 0; row < DEPTHS.length; row++) {
     const d = DEPTHS[row];
     const verge = Math.abs(d);
     const vOffset = d / 1940 + Math.max(0, d - 82) / 880;
     for (let i = 0; i <= columns; i++) {
-      const local = i * CHUNK_STEP;
+      const local = i * step;
       const x = start + local,
         y = terrain(surface, x, d, heights[i]);
       const fold = Math.sin(x * frequencies[0]);
@@ -66,16 +66,35 @@ function strip(world: World, surface: Surface, start: number) {
       // desert. Integer cycles close both the material and the scatter.
       const vein =
         verge > 42 && verge < 240 ? SmoothStep(Math.cos(x * turn * cuts + d * pitch + fold * 0.44), 0.62, 1) : 0;
-      color.push(vein ? mixColor(palette[band], palette[7], vein * 0.64) : palette[band]);
+      const base = verge < 36 ? mixColor(palette[band], palette[2], 0.18) : palette[band];
+      color.push(vein ? mixColor(base, palette[7], vein * 0.48) : base);
       const a = v.length / 3 - 1,
         b = a - columns - 1;
       if (row && i) tri.push(b - 1, a - 1, b, b, a - 1, a);
     }
   }
-  const geo = world.createGeometry('coast' + start, v, uv, tri, undefined, color);
+  // Phaser averages only triangles in this mesh. Sample through each cut so
+  // both copies of a boundary vertex catch the sun at the same angle.
+  const normals = [];
+  const stride = (columns + 1) * 3;
+  for (let row = 0; row < DEPTHS.length; row++) {
+    const back = row ? stride : 0;
+    const front = row === DEPTHS.length - 1 ? 0 : stride;
+    const d = DEPTHS[row];
+    const west = terrain(surface, start - step, d) * 0.01;
+    const east = terrain(surface, start + CHUNK_SPAN + step, d) * 0.01;
+    for (let i = 0; i <= columns; i++) {
+      const j = row * stride + i * 3;
+      const dx = ((i ? v[j - 2] : west) - (i < columns ? v[j + 4] : east)) / (step * 0.02);
+      const dz = (v[j - back + 1] - v[j + front + 1]) / (v[j + front + 2] - v[j - back + 2]);
+      const scale = 1 / Math.hypot(dx, 1, dz);
+      normals.push(dx * scale, scale, dz * scale);
+    }
+  }
+  const geo = world.createGeometry('coast' + start, v, uv, tri, normals, color);
   return world.addMesh((start + half) * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
 }
-export function buildTerrain(world: World, surface: Surface, pads: number[]) {
+export function buildTerrain(world: World, surface: Surface, pads: number[], fine = false) {
   const height = (x: number, d: number) => terrain(surface, x, d);
   const rand = createSeededRandom(surface.title + ' rim');
   const { palette, spread, rise, gaps, cuts, wet } = surface.strata;
@@ -99,7 +118,7 @@ export function buildTerrain(world: World, surface: Surface, pads: number[]) {
     chunks[Math.floor((x - westEdge) / CHUNK_SPAN)].meshes.push(mesh);
   }
   for (let x = westEdge; x < extent; x += CHUNK_SPAN) {
-    const road = strip(world, surface, x);
+    const road = strip(world, surface, x, fine ? 8 : 16);
     attach(x, road);
     if (wet) road.setReflection(0.085);
   }

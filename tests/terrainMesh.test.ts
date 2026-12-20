@@ -15,6 +15,42 @@ mock.module('phaser', () => ({
   default: { Math: { Clamp, SmoothStep }, Display: { Color: { IntegerToRGB: () => ({ r: 1, g: 1, b: 1 }) } } },
 }));
 const { buildTerrain, CHUNK_SPAN } = await import('../src/scenes/surface/terrainMesh');
+const { tireTracks } = await import('../src/scenes/surface/tireTracks');
+
+test('tread and raised lip follow both contact samples without overdrawing a reversal or a jump', () => {
+  const lines: number[][] = [];
+  const ink = new Proxy(
+    {},
+    {
+      get:
+        (_target, method, self) =>
+        (...args: number[]) => {
+          if (method === 'lineBetween') lines.push(args);
+          return self;
+        },
+    }
+  );
+  const scene = { scale: { width: 640 }, add: { graphics: () => ink } } as unknown as Phaser.Scene;
+  const rover = new Rover(surfaces[0], cargo([]));
+  const tracks = tireTracks(scene, rover);
+  const drive = (x: number, grounded = true, wear = 0) => tracks(2500, 400, 1, grounded, true, wear, x);
+  drive(2640);
+  drive(2648);
+  const a = rover.surface(2644),
+    b = rover.surface(2652);
+  expect(lines).toEqual([
+    [84, 3 - a, 92, 3 - b],
+    [84, 4.5 - a, 92, 4.5 - b],
+  ]);
+  drive(2640);
+  drive(2656, false);
+  drive(2672);
+  expect(lines).toHaveLength(2);
+  drive(2640, false, 1);
+  drive(2640);
+  drive(2648);
+  expect(lines).toHaveLength(4);
+});
 
 test('the shared outcrop uses valid triangle and palette indices on every world', () => {
   const { vertices, uv, indices, bands } = outcrop;
@@ -33,11 +69,11 @@ for (const [index, surface] of surfaces.entries()) {
     expect(surface.strata.cuts).toBeGreaterThan(0);
     expect(Number.isInteger(surface.strata.cuts)).toBe(true);
     const pads = [...route(index + 1), ...landings];
-    const strips: { v: number[]; uv: number[]; color: number[] }[] = [];
+    const strips: { v: number[]; uv: number[]; color: number[]; normals: number[] }[] = [];
     let stones = 0;
     const world = {
-      createGeometry(name: string, v: number[], uv: number[], _tri: number[], _normal: undefined, color: number[]) {
-        if (name.startsWith('coast')) strips.push({ v, uv, color });
+      createGeometry(name: string, v: number[], uv: number[], _tri: number[], normals: number[], color: number[]) {
+        if (name.startsWith('coast')) strips.push({ v, uv, color, normals });
         return name;
       },
       addMesh(x: number, _y: number, d: number, name: string) {
@@ -61,11 +97,11 @@ for (const [index, surface] of surfaces.entries()) {
         };
       },
     };
-    buildTerrain(world as unknown as Phaser.GameObjects.World3D, surface, pads);
+    buildTerrain(world as unknown as Phaser.GameObjects.World3D, surface, pads, index % 2 === 0);
     expect(stones).toBeGreaterThan(0);
     expect(stones).toBeLessThan(490);
     expect(strips.length * CHUNK_SPAN).toBe(circumference);
-    for (const [i, { v, uv, color }] of strips.entries()) {
+    for (const [i, { v, uv, color, normals }] of strips.entries()) {
       const next = strips[(i + 1) % strips.length];
       const centre = westEdge + (i + 0.5) * CHUNK_SPAN;
       // Project the very front of each strip as in relief(). A wide lens on a
@@ -89,6 +125,8 @@ for (const [index, surface] of surfaces.entries()) {
         }
         if (x !== CHUNK_SPAN / 2) continue;
         expect(color[j]).toBe(next.color[k]);
+        expect(Math.hypot(...normals.slice(j * 3, j * 3 + 3))).toBeCloseTo(1, 9);
+        for (let axis = 0; axis < 3; axis++) expect(normals[j * 3 + axis]).toBeCloseTo(next.normals[k * 3 + axis], 9);
         expect(v[j * 3 + 1]).toBeCloseTo(next.v[k * 3 + 1], 9);
         expect(uv[j * 2 + 1]).toBeCloseTo(next.uv[k * 2 + 1], 9);
         const delta = uv[j * 2] - next.uv[k * 2];
@@ -155,6 +193,20 @@ test('the 2D and overlay passes receive the same moving dune and reflected light
       expect(uniforms.get('uOverlay')).toBe(Number(overlay));
       expect(uniforms.get('uWave')).toEqual(rover.wonder.wave);
       expect(uniforms.get('uWater')).toEqual([1, rover.wonder.response, level === 6 ? -1 : -3, Number(level === 6)]);
+    }
+  }
+});
+
+test('both cave banks respond to the same tide on either rendering path', () => {
+  const rover = new Rover(surfaces[0], cargo([]));
+  for (const overlay of [true, false]) {
+    const { scene, uniforms } = groundProbe();
+    const draw = rockFace(scene, rover, overlay);
+    for (const tide of [0, 0.5, 1]) {
+      rover.relocate(2749 + tide * 1802);
+      rover.wonder.tide = tide;
+      draw(rover.x - 640, 450, 1, still, 1);
+      expect((uniforms.get('uWater') as number[])[3]).toBe(tide);
     }
   }
 });

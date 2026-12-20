@@ -8,6 +8,7 @@ import type { Light } from './light';
 import { futureTrack, tireTracks } from './tireTracks';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 import { ease } from '@/systems/flight/passage';
+import { mixColor } from '@/utils/colorUtils';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 
 export interface Headlight {
@@ -87,10 +88,11 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
           .setTintMode(Phaser.TintModes.FILL)
       : undefined;
   const headlight: Headlight = { x: 0, y: 0, direction: 1, power: 0 };
+  const reflected = mixColor(0xa2c8ff, world.colour, 0.37);
   const reflection =
     world.vehicle !== 'Skimming'
       ? undefined
-      : scene.add.image(0, 0, image, frame).setDepth(3).setFlipY(true).setOrigin(0.5, 0.32).setTint(0xa2c8ff);
+      : scene.add.image(0, 0, image, frame).setDepth(3).setFlipY(true).setOrigin(0.5, 0.37).setTint(reflected);
   const rim = light(0xffc582);
   const beam = light(0xffdfaa).setDepth(6.7);
   const pulse = scene.add
@@ -168,9 +170,11 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     );
     const highlight = Phaser.Display.Color.GetColor(rgb.r, rgb.g * (1 - 0.18 * dusk), rgb.b * (1 - 0.35 * dusk));
     // A cooler belly separates airborne hulls from sunlit water and clouds.
-    const belly = spec.lift
+    const underside = spec.lift
       ? Phaser.Display.Color.GetColor(rgb.r * (0.53 + 0.2 * day), rgb.g * (0.65 + 0.15 * day), rgb.b * 0.91)
       : shade;
+    const bounce = (0.08 + 0.11 * lighting.wetness + 0.09 * lighting.heat) * (1 - altitude);
+    const belly = mixColor(underside, world.colour, bounce);
     body.setTint(direction === side ? shade : highlight, direction === side ? highlight : shade, belly, belly);
     rim
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
@@ -184,11 +188,13 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         .setDisplaySize(126 * z * deploy, height * 0.67 * z * deploy)
         .setRotation(-angle)
         .setAlpha((0.28 - 0.1 * lighting.storm) * deploy * (1 - altitude));
-    const bx = px + 54 * z * direction,
-      by = py - (rise + 13 - direction * angle * 52) * z;
+    const bx = px + (54 * direction * Math.cos(angle) + 13 * Math.sin(angle)) * z,
+      by = py - (rise + 13 * Math.cos(angle) - direction * Math.sin(angle) * 54) * z;
+    const ahead = rover.surface(x - deploying + direction * 73);
+    const grade = Math.atan2((floor - ahead) * direction, 73);
     beam
-      .setPosition(bx + direction * 50 * z, by + 6 * z)
-      .setRotation(0.11 * direction)
+      .setPosition(bx + direction * 50 * z, by + (6 + 50 * direction * Math.sin(grade)) * z)
+      .setRotation(grade + 0.11 * direction)
       .setDisplaySize(174 * z, 42 * z)
       .setAlpha((0.38 - 0.26 * day) * lights);
     lamp
@@ -196,10 +202,10 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       .setDisplaySize(50 * z, 22 * z)
       .setAlpha(lights);
     pool
-      .setPosition(px + direction * 73 * z, base - (floor + 3) * z)
+      .setPosition(px + direction * 73 * z, base - (ahead + 3) * z)
       .setDisplaySize(138 * z, 24 * z)
-      .setAlpha((0.54 - 0.38 * day) * deploy * contactLight)
-      .setRotation(angle);
+      .setAlpha((0.54 - 0.38 * day) * lights * (1 - altitude))
+      .setRotation(grade);
     jet
       .setPosition(px - 55 * z * direction, py - (rise + 10 + direction * angle * 55) * z)
       .setRotation(angle)
@@ -246,7 +252,12 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
           .setRotation(rover.rotation - deploying / 12.5);
       });
     }
-    for (const wheel of wheels) wheel.setVisible(deploy > 0).setAlpha(alpha);
+    const rubber = mixColor(0xffffff, world.colour, 0.14 + 0.24 * (1 - day));
+    for (const wheel of wheels)
+      wheel
+        .setVisible(deploy > 0)
+        .setAlpha(alpha)
+        .setTint(rubber);
     const dt = Math.min(0.1, time - previousTime);
     previousTime = time;
     if (coating) {
@@ -267,7 +278,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         !pose.pickup &&
         (deploying ? distance > rampEnd : y - floor < 7) &&
         !inverted &&
-        !rover.movingDeck &&
+        !rover.bridge &&
         (!rover.wonder.wave[1] || Math.abs(x - rover.landing) < 300);
       const erosion = (dt * lighting.storm) / 55;
       tracks(left, base, z, grounded, !inverted, erosion, x - deploying);

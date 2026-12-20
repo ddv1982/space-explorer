@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { coastline, plates, plateUrl } from '../src/scenes/surface/plates';
+import { detailedVehicles, coastline, plates, plateUrl, detailUrl, skyResolution } from '../src/scenes/surface/plates';
 import { crossings, landings, longitude, nearestLanding } from '../src/systems/exploration/survey';
 
 function loader(initial: number) {
@@ -129,4 +129,87 @@ test('streamed bitmaps survive while resident and close on eviction or late deli
   stream.destroy();
   deliver(true, bitmap('late'));
   expect(closed.sort()).toEqual(['coast', 'front', 'late', 'refuge']);
+});
+
+test('only capable displays allocate the detailed dome', () => {
+  expect(skyResolution('low', 3840, 2160, 8192, false)).toBe(1024);
+  expect(skyResolution('auto', 1280, 720, 4096, false)).toBe(1776);
+  expect(skyResolution('auto', 1920, 1080, 4096, false)).toBe(2304);
+  expect(skyResolution('ultra', 3840, 2160, 4096, false)).toBe(4096);
+  expect(skyResolution('ultra', 3840, 2160, 2048, false)).toBe(1776);
+  expect(skyResolution('ultra', 3840, 2160, 8192, true)).toBe(1776);
+});
+
+test('both exports match each of the 42 source paintings', async () => {
+  const manifest = await Bun.file('assets/source/surfaces/coasts.json').json();
+  for (const [dir, hash] of [
+    ['hd', manifest.grotto.detail],
+    ['regions', manifest.grotto.standard],
+  ]) {
+    expect(Bun.SHA256.hash(await Bun.file(`public/assets/${dir}/grotto.webp`).arrayBuffer(), 'hex')).toBe(hash);
+  }
+  for (let level = 1; level <= 14; level++)
+    for (let index = 0; index < 3; index++) {
+      const expected = manifest[level + '-' + index];
+      for (const [url, hash] of [
+        [plateUrl(level, index), expected.standard],
+        [detailUrl(level, index), expected.detail],
+      ]) {
+        const file = Bun.file('public' + url);
+        expect(Bun.SHA256.hash(await file.arrayBuffer(), 'hex')).toBe(hash);
+      }
+    }
+});
+
+test('a late detail upload cannot evict a new coast or delay its standard painting', () => {
+  const keys = new Set([plates[0]]);
+  const requests = new Map<string, (image: ImageBitmap | null) => void>();
+  const closed: string[] = [];
+  const bitmap = (id: string) =>
+    ({ width: 4096, height: 2048, close: () => closed.push(id) }) as unknown as ImageBitmap;
+  const scene = {
+    time: { now: 0 },
+    textures: {
+      exists: (key: string) => keys.has(key),
+      remove: (key: string) => keys.delete(key),
+      addImage: (key: string) => keys.add(key),
+      renameTexture: (from: string, to: string) => {
+        expect(keys.delete(from)).toBeTrue();
+        keys.add(to);
+        return true;
+      },
+    },
+  };
+  const sky = {
+    width: 4096,
+    setTextures: ([a, , b]: string[]) => {
+      expect(keys.has(a) && keys.has(b)).toBeTrue();
+    },
+  };
+  const stream = coastline(scene as never, 1, sky as never, 0, (url, ready) => requests.set(url, ready));
+  stream(0);
+  stream(4900);
+  requests.get(plateUrl(1, 1))!(bitmap('standard'));
+  stream(6100);
+  stream(10600);
+  requests.get(plateUrl(1, 2))!(bitmap('next'));
+  stream(11800);
+  requests.get(detailUrl(1, 0))!(bitmap('obsolete'));
+  stream(11800);
+  expect(closed).toEqual(['obsolete']);
+  requests.get(detailUrl(1, 2))!(bitmap('hd'));
+  stream(11800);
+  expect(closed).toEqual(['obsolete', 'next']);
+  expect(keys).toEqual(new Set([plates[1], plates[2]]));
+  stream.destroy();
+  expect(closed.sort()).toEqual(['hd', 'next', 'obsolete', 'standard']);
+});
+
+test('sprite detail follows projected scale independently of the panoramic sky', () => {
+  expect(detailedVehicles({ width: 1920, height: 1080 })).toBeFalse();
+  expect(detailedVehicles({ width: 1680, height: 1050 })).toBeFalse();
+  expect(detailedVehicles({ width: 2560, height: 1440 })).toBeTrue();
+  expect(detailedVehicles({ width: 3840, height: 2160 })).toBeTrue();
+  expect(skyResolution('auto', 2048, 2732, 4096, false, true)).toBe(1776);
+  expect(skyResolution('ultra', 2048, 2732, 4096, false, true)).toBe(2560);
 });

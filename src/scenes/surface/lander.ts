@@ -5,14 +5,16 @@ import { getShipHull } from '@/config/shipHulls';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { pickupHeight, berth, rampEnd, rampStart, type Landing } from '@/systems/exploration/landing';
 import { offsetTo } from '@/systems/exploration/survey';
+import { mixColor } from '@/utils/colorUtils';
 
 import type { Light } from './light';
 
 export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, paint: number) {
   const { gear, rover } = pose;
   const atlas = scene.textures.get('surface-gear');
+  const scale = atlas.getSourceImage().width / 256;
   for (const [name, [x, y, w, h]] of Object.entries(gearFrames)) {
-    if (!atlas.has(name)) atlas.add(name, 0, x * 3, y * 3, w * 3, h * 3);
+    if (!atlas.has(name)) atlas.add(name, 0, x * scale, y * scale, w * scale, h * scale);
   }
   const shell = scene.add
     .image(0, 0, 'profile-' + hull)
@@ -91,17 +93,18 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       legs[0].joint.setDepth(openBay ? 8.6 : 6.1);
       legs[0].cover.setDepth(openBay ? 8.5 : 6.05);
     }
+    const bounce = mixColor(steel, rover.world.colour, (1 - height) * (0.09 + 0.12 * sky.wetness));
     shell
       .setPosition(x, y)
       .setDisplaySize(width * z, width * 0.625 * z)
-      .setTint(steel);
+      .setTint(steel, steel, bounce, bounce);
     edge.setTint(gear.shell, steel, steel, steel);
     tail.setTint(gear.shell, steel, steel, steel);
     door.setTint(steel);
     for (const leg of legs) {
       leg.ram.setTint(steel);
       leg.cover.setTint(gear.shell, gear.shell, steel, steel);
-      leg.pad.setTint(steel);
+      leg.pad.setTint(steel, steel, bounce, bounce);
     }
     deckShade.setAlpha(pickup ? 0.65 * open : (0.44 + 0.34 * sun) * extension);
     if (pose.kind === 'parked') {
@@ -170,6 +173,7 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
         .setAlpha(extension);
       leg.shadow
         .setPosition(fx, contact)
+        .setRotation(leg.angle)
         .setDisplaySize(105 * z, 20 * z)
         .setAlpha(extension * Math.max(0, 1 - (contact - fy) / (50 * z)));
     }

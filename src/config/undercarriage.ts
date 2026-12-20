@@ -23,7 +23,7 @@ export const undercarriage: Record<ShipHullId, Fitting> = {
   oriole: { front: -79, rear: 91, belly: 42, mass: 0.92, trim: 0xffbd51, shell: 0xffdaca },
 };
 
-// Logical atlas cells. Offline art has three texels per unit.
+// Logical atlas cells. Standard art has three texels per unit and HD has six.
 export const gearFrames = {
   ram: [0, 0, 110, 24],
   guard: [0, 26, 70, 30],

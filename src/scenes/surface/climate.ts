@@ -8,6 +8,28 @@ import type { Weather } from './navigation';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 
+type Spectrum = [fill: number, rim: number, sunset: number, storm: number];
+export const spectra: Record<Surface['event'], Spectrum> = {
+  shoal: [0x277f94, 0x40ffbd, 0xffaa52, 0x092e42],
+  leviathan: [0x2755b9, 0x95edff, 0xffabac, 0x102957],
+  embers: [0x613451, 0xff4326, 0xffb52b, 0x2d1423],
+  clock: [0x206b77, 0x4fe8cf, 0xffb64f, 0x103538],
+  nursery: [0x415c99, 0xff7981, 0xff975e, 0x272242],
+  beacon: [0x3455ac, 0xe7b369, 0xff983d, 0x272c49],
+  choir: [0x7244ac, 0xe5a3ff, 0xff81b1, 0x281743],
+  windows: [0x503798, 0xa680ff, 0xff9254, 0x1e1239],
+  sails: [0x456482, 0xffb632, 0xff7629, 0x1a283b],
+  gravity: [0x63308b, 0xff49cb, 0xff639b, 0x340f3e],
+  garden: [0x327b68, 0xbded64, 0xffbf4b, 0x123732],
+  suns: [0x795ca9, 0xff9ed5, 0xff8093, 0x32224c],
+  migration: [0x297e80, 0x66efb2, 0xffc991, 0x103b42],
+  dawn: [0x64508a, 0xffd351, 0xff912e, 0x35203d],
+};
+
+export function rgb(colour: number) {
+  return [(colour >> 16) / 255, ((colour >> 8) & 255) / 255, (colour & 255) / 255];
+}
+
 export function surfaceDetail() {
   return getVisualQualityProfile().tier !== 'low' && shouldRenderRuntimeSecondaryEffects();
 }
@@ -19,12 +41,13 @@ export function hasRain(event: Surface['event']) {
 export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) {
   const random = createSeededRandom(world.title);
   const { event, colour } = world;
+  const [, rim, , front] = spectra[event];
   const rain = hasRain(event);
   const dust = event === 'beacon' || event === 'windows';
   const rising = event === 'gravity' || event === 'embers' || event === 'sails' || event === 'dawn';
   const bolt = scene.add.graphics().setDepth(-3);
-  const cloud = scene.add.rectangle(0, 0, 1, 1, 0x10213e).setOrigin(0).setDepth(-4);
-  const charge = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setTint(colour).setDepth(-3);
+  const cloud = scene.add.rectangle(0, 0, 1, 1, front).setOrigin(0).setDepth(-4);
+  const charge = scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setBlendMode(1).setTint(rim).setDepth(-3);
   const particles = Array.from({ length: 104 }, (_, i) => ({
     x: random(),
     y: random(),
@@ -32,7 +55,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     speed: 0.56 + random() * 0.72,
     sprite: scene.add
       .image(0, 0, PARTICLE_ATLAS, dust ? PARTICLE.smoke : rain ? PARTICLE.flare : PARTICLE.glow)
-      .setTint(event === 'leviathan' ? 0xdff6ff : colour)
+      .setTint(event === 'leviathan' ? 0xdff6ff : rim)
       .setDepth(i % 3 ? 5 : 9),
   }));
   let drift = 0,
@@ -47,7 +70,7 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     last = time;
     const active = power > 0.001;
     cloud.setVisible(active);
-    if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.22 + 0.38 * (1 - arrival)));
+    if (active) cloud.setDisplaySize(w, h).setAlpha(power * (0.12 + 0.38 * (1 - arrival)));
     const cx = w * light.strikeX;
     const cy = h * Linear(0.27, eyeY, cyclone);
     const strike = flash > 0.16;
@@ -70,8 +93,8 @@ export function climate(scene: Phaser.Scene, world: Surface, forecast: Weather) 
     if (active)
       charge
         .setPosition(cx, cy)
-        .setDisplaySize(w * 0.95, h * 0.91)
-        .setAlpha((power * 0.21 + flash * 0.57) * (1 - 0.62 * cyclone));
+        .setDisplaySize(Math.min(w * 0.85, h * 1.1), h * 0.74)
+        .setAlpha((power * 0.14 + flash * 0.5) * (1 - 0.62 * cyclone));
     const count = power <= 0.01 ? 0 : detail ? particles.length : 36;
     for (let i = count; i < shown; i++) particles[i].sprite.setVisible(false);
     for (let i = shown; i < count; i++) particles[i].sprite.setVisible(true);

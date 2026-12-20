@@ -10,6 +10,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
+import { spectra } from './climate';
 
 export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
   const { event, colour } = world;
@@ -18,7 +19,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
   const mote = (frame: string) =>
     scene.add.image(0, 0, PARTICLE_ATLAS, frame).setTint(colour).setBlendMode(Phaser.BlendModes.ADD);
   const dust = Array.from({ length: low ? 30 : 82 }, () => ({
-    light: mote(PARTICLE.glow).setDepth(5.1),
+    light: mote(PARTICLE.glow).setTint(spectra[event][1]).setDepth(5.1),
     x: random(),
     y: random(),
     size: 3 + random() ** 3 * 16,
@@ -47,6 +48,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
     const { width: w, height: h } = scene.scale;
     const span = Math.min(w, h);
     const extra = shouldRenderRuntimeSecondaryEffects();
+    const visibility = (1 - 0.5 * light.day + 0.14 * light.dusk) * (1 - 0.65 * light.storm);
     dust.forEach(({ light, x, y, size }, i) => {
       light.setVisible(i >= glints && (extra || i < 24));
       if (!light.visible) return;
@@ -61,7 +63,7 @@ export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
             : free
         )
         .setDisplaySize(rain ? 2 : size, rain ? size * 2 : size)
-        .setAlpha(0.38 + 0.26 * Math.sin(i + time));
+        .setAlpha(visibility * (0.38 + 0.26 * Math.sin(i + time)));
     });
     // Finish the flyby before the wave escort appears. Crossfading two
     // different paths here would briefly show two mothers and two calves.

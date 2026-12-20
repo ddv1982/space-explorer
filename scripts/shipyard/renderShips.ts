@@ -73,7 +73,7 @@ function encodeWebp(input: string, output: string, lossless: boolean, quality = 
   const args = lossless
     ? ['cwebp', '-quiet', '-lossless', '-m', '6', '-q', '100', '-exact', input, '-o', output]
     : ['cwebp', '-quiet', '-m', '6', '-q', quality, '-alpha_q', '100', input, '-o', output];
-  if (crop !== undefined) args.splice(2, 0, '-crop', String(512 * crop), '0', '512', '320');
+  if (crop !== undefined) args.splice(2, 0, '-crop', String(1536 * crop), '0', '1536', '960');
   const result = Bun.spawnSync(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString() || `cwebp failed for ${input}`);
 }
@@ -154,10 +154,10 @@ async function renderHangar(page: Page, only: Set<string> | null) {
     const hull = getShipHull(id);
     const sprite = SHIPYARD_SPRITES.find((spec) => spec.key === hull.textureKey);
     if (!sprite) throw new Error('Missing shipyard model for ' + id);
-    // Keep the 36:44 framing and triple the combat resolution for a 2× desktop preview.
+    // Keep the 36:44 framing and supply 648 × 792 pixels for the hangar close-up.
     const result = await page.evaluate((request) => window.renderShipSheet(request), {
       spec: { ...sprite, frames: 1 },
-      density: 12,
+      density: 18,
     });
     if (!result.borderClear) throw new Error(file + ' touches the frame border');
     const png = join(SOURCE_DIRECTORY, file + '.png');
@@ -209,7 +209,7 @@ if (import.meta.main) {
     if (process.argv.includes('--profiles')) {
       const parts = join(SOURCE_DIRECTORY, '_preview-gear.png');
       writeFileSync(parts, decodeDataUrl(await page.evaluate(paintGear, gearFrames)));
-      encodeWebp(parts, 'public/assets/surfaces/gear.webp', false, '94');
+      encodeWebp(parts, 'public/assets/hd/gear.webp', false, '94');
       const result = await page.evaluate((request) => window.renderShipSheet(request), {
         spec: {
           key: 'profiles',
@@ -220,15 +220,13 @@ if (import.meta.main) {
           pose: 'variant' as const,
           maxBankDeg: 0,
         },
-        density: 12.8,
+        density: 38.4,
       });
       if (!result.borderClear) throw new Error('Surface flight art touches frame border');
       const png = join(SOURCE_DIRECTORY, '_preview-profiles.png');
       writeFileSync(png, decodeDataUrl(result.albedo));
       // A landing only needs the selected hull, even on a nine-ship save.
-      SHIP_HULL_IDS.forEach((hull, i) =>
-        encodeWebp(png, 'public/assets/surfaces/profile-' + hull + '.webp', false, '91', i)
-      );
+      SHIP_HULL_IDS.forEach((hull, i) => encodeWebp(png, 'public/assets/hd/profile-' + hull + '.webp', false, '91', i));
     } else if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [
         ['passage', 40, 4],

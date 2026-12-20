@@ -23,6 +23,7 @@ uniform vec4 uTrail; // wonder intensity, world, memory, longitude
 uniform vec3 uWeather; // entry haze, rainbow, eruption
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
+uniform vec3 uSunset;
 uniform vec4 uView;
 
 uniform sampler2D uInterior;
@@ -45,15 +46,21 @@ void main(){
   }
   float day=uLight.x, dusk=uLight.y;
   vec2 d=(vec2(uv.x,1.-uv.y)-vec2(uLight.z,0.27+0.27*dusk))*vec2(uLight.w,1.);
-  float haze=(.10+.51*dusk)*day/(1.+dot(d,d)*52.);
-
-  sky+=mix(vec3(1.,.86,.68),vec3(1.,.46,.17),dusk)*
-       haze*(.45+dot(sky,vec3(.27,.58,.15)));
+  float haze=(.10+.51*dusk)*day*(1.-.78*uClimate.z)/(1.+dot(d,d)*52.);
+  float luminance=dot(sky,vec3(.27,.58,.15));
+  float veil=1.-smoothstep(.48,.91,luminance);
+  vec3 rays=mix(vec3(1.,.86,.68),uSunset,dusk);
+  if(uTrail.y==WORLD_DAWN){
+    rays=vec3(1.,.73,.26);
+    haze*=1.52;
+  }
+  sky+=rays*haze*(.45+luminance)*(.24+.76*veil);
   if(uTrail.x>0.){
     float world=uTrail.y, awake=uTrail.z, t=uClimate.x;
     vec2 at=vec2(uv.x*uLight.w+uTrail.w*(world==WORLD_SHOAL?.5:.00054),uv.y);
     float grain=air(at*.73).r;
     vec3 c=sky;
+    float reveal=uTrail.x;
     if(world==WORLD_GARDEN){
       ${aureliaSky}
     }
@@ -80,9 +87,14 @@ void main(){
       float pos=clamp(.5+uTrail.w*.41,.05,.95);
       vec2 lake=vec2(uv.x*uView.x+pos*(1.-uView.x),uv.y*uView.y+.012);
       float ripples=1.-smoothstep(.19,.28,lake.y);
-      float sheet=4.*uTrail.x*(1.-uTrail.x);
+      // A curtain of falling spray moves across the lens from the bank
+      // ahead. Keep the sky and grotto separate outside that narrow curtain.
       vec2 flow=air(lake*vec2(5.,.36)+vec2(0.,t*.38)).rg-.5;
-      lake+=flow*.049*sheet;
+      float bank=(.5-uv.x)*sign(uTrail.w);
+      float edge=(uTrail.x-.5)*1.58+bank+.065*flow.x;
+      reveal=smoothstep(-.105,.105,edge);
+      float sheet=1.-smoothstep(.0,.245,abs(edge));
+      lake+=flow*.016*sheet;
       lake.x+=ripples*.009*sin(lake.y*417.+t*2.+4.*grain);
       vec3 rock=texture2D(uInterior,clamp(lake,.001,.999)).rgb;
       float lit=smoothstep(.71,1.,awake);
@@ -97,7 +109,10 @@ void main(){
       // Collect the moonlight on the brightest blue faces, leaving the roof dark.
       c+=vec3(.38,.56,.14)*facets*smoothstep(.55,.88,rock.g)*(1.-day);
       c+=lit*mix(vec3(.01,.08,.07),vec3(.41,.21,.08),day)*smoothstep(.35,.91,rock.b)*(.68+.32*sin(t+lake.x*17.));
-      c+=sheet*(.26+flow.r*(.14+.25*day))*vec3(.34,.92,.79)*(1.31-.31*day);
+      vec3 mist=mix(vec3(.08,.31,.48),vec3(.52,.87,.94),day);
+      float spray=sheet*(.8+.28*flow.r+.16*flow.g);
+      sky=mix(sky,mist,spray);
+      c=mix(c,mist,spray);
       c+=vec3(.08,.52,.33)*frost*note*(.3+grain)*smoothstep(.12,.82,abs(uTrail.w));
       vec3 excess=max(c-.87,0.);
       c-=(1.-day)*excess*(1.-1./(1.+6.*excess));
@@ -120,7 +135,7 @@ void main(){
     }
     if(world==WORLD_SUNS) {
       float gold=smoothstep(.35,1.,dot(c,vec3(.5,.4,.1)));
-      c+=vec3(.63,.24,.065)*gold*dusk;
+      c+=uSunset*gold*dusk*.39*(1.-c);
     }
     if(world==WORLD_SAILS){
       // The raised collector darkens the lower workshops. Its reflected
@@ -216,17 +231,18 @@ void main(){
       float bloom=exp(-11.*abs(lane-.28*uResponse-.13*grain));
       if(world==WORLD_MIGRATION){
         bloom*=.5+.5*shaft;
-        c=mix(c,vec3(.67,.96,.96),.36*uResponse*exp(-lane*3.)*smoothstep(.26,.68,uv.y));
+        c=mix(c,vec3(.49,.94,.81),.36*uResponse*exp(-lane*3.)*smoothstep(.26,.68,uv.y)*veil);
       }else{
         // Only the raised reef darkens. Water and the hull keep their values.
         c*=1.-.22*uResponse*smoothstep(.48,.57,p.y)*(1.-smoothstep(.69,.88,p.y));
         bloom*=.36;
       }
-      c+=vec3(.09,.49,.39)*bloom*uResponse*(.52+.48*grain);
-      c+=mix(vec3(.12,.22,.52),vec3(.12,.48,.38),day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake);
+      vec3 scatter=world==WORLD_MIGRATION?vec3(.09,.49,.39):vec3(.53,.19,.24);
+      c+=scatter*bloom*uResponse*(.52+.48*grain)*(1.-.8*c);
+      c+=mix(vec3(.12,.22,.52),scatter,day)*pow(.5+.5*shaft,5.)*uv.y*(.25+.38*awake)*(.24+.76*veil);
     }
     ${geology}
-    sky=mix(sky,c,uTrail.x);
+    sky=mix(sky,c,reveal);
   }
   ${embersSky}
   ${shoalsSky}
