@@ -224,8 +224,8 @@ void main(){
         float level=94.-95.*uWater.w+7.*fold+2.*riffle;
         float shore=depth-level;
         float exposed=1.-smoothstep(-2.,29.,shore);
-        surface=mix(surface,arcade,exposed);
-        surface+=vec3(.14,.67,.67)*exp(-abs(shore)*.31)*(.57+.36*riffle);
+        surface=mix(surface,arcade,exposed*ruins);
+        surface+=vec3(.14,.67,.67)*ruins*exp(-abs(shore)*.31)*(.57+.36*riffle);
         fade=max(fade,uWater.x*ruins*smoothstep(3.,20.,depth)*(1.-smoothstep(77.,117.,depth))*(.49+.43*exposed));
       }
     }else if(uWater.z==-1.){
@@ -383,7 +383,7 @@ uniform vec4 uSun;
 uniform vec4 uWest;
 uniform vec4 uEast;
 uniform float uWheels;
-uniform float uDeck;
+uniform float uReach;
 float maskAt(vec2 uv){
   return texture2D(uHull,uCell.xy+clamp(uv,.004,.996)*uCell.zw).a;
 }
@@ -392,9 +392,8 @@ void main(){
   vec4 road=p.x<0.?uWest:uEast;
   float floorY=dot(road-vec4(0.,road.xyz),clamp(abs(p.x)/32.-vec4(0.,1.,2.,3.),0.,1.));
   float d=p.y+24.-floorY;
-  if(d<0.) discard;
-  // The narrow deck catches only the contact shadow. Open air below stays clear.
-  if(uDeck>.5 && d>10.) discard;
+  // Only the surface catches the shadow. Leave the cliff below clear.
+  if(d<0. || d>uReach) discard;
   float height=(d-uSun.y*.13)/.52;
   float x=p.x-uSun.x*height;
   float cosine=cos(uPose.w),sine=sin(uPose.w);
@@ -411,6 +410,7 @@ void main(){
   }
   float contact=exp(-d*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.58;
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
+  a*=1.-smoothstep(.42*uReach,uReach,d);
   a*=smoothstep(-softness,softness,height)*(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
   gl_FragColor=vec4(vec3(.006,.014,.045)*a,a);
 }`;

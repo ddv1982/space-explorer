@@ -215,16 +215,18 @@ describe('HazardBeam', () => {
 
   test('relaunching resets the telegraph countdown and config', () => {
     const { beam } = createBeamStub();
-    beam.launch(BASE_CONFIG);
+    beam.launch({ ...BASE_CONFIG, velocityX: 0, gapX: 45, curtainFill: true });
     beam.preUpdate(0, 650);
 
-    beam.launch({ ...BASE_CONFIG, clearsBullets: false, damage: 2 });
+    beam.launch({ ...BASE_CONFIG, gapY: -60, clearsBullets: false, damage: 2 });
+    expect(beam.setAlpha).toHaveBeenLastCalledWith(0.65);
 
     beam.preUpdate(650, 699);
     expect(beam.isDamageActive()).toBe(false);
 
     beam.preUpdate(1349, 1);
     expect(beam.isDamageActive()).toBe(true);
+    expect(beam.setFrame).toHaveBeenLastCalledWith('flare');
     expect(beam.getClearsBullets()).toBe(false);
     expect(beam.getDamage()).toBe(2);
   });

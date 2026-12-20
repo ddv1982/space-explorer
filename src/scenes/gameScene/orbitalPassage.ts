@@ -226,7 +226,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       x,
       y,
       d,
-      (track === 'rings' ? 0.49 : 0.64) * illumination * gain * encounter.transmission,
+      (track === 'rings' ? 0.535 : 0.74) * illumination * gain * encounter.transmission,
       eclipse,
       sunX,
       sunY
@@ -244,7 +244,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       (0.8 - 0.5 * eclipse) * glare
     );
     const flare = Math.min(d, span) * 0.28;
-    expose(sunrise, sun.x, sun.y, flare, flare, (landmark === 'sun' ? 0.61 : 0.32) * (1 - eclipse) * glare);
+    expose(sunrise, sun.x, sun.y, flare, flare, (landmark === 'sun' ? 0.7 : 0.37) * (1 - eclipse) * glare);
     expose(
       mist,
       opposite + side * 0.12 * w,
@@ -258,12 +258,12 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     expose(
       band,
       origin + w * 0.5,
-      h * (0.29 + 1.08 * approach),
+      h * (0.37 + approach),
       beltWidth,
       (beltWidth * 360) / 1536,
-      (0.38 + 0.44 * transit) * (1 - ease((p - 0.68) / 0.32))
+      (0.68 + 0.23 * transit) * (1 - ease((p - 0.68) / 0.32))
     )
-      ?.setRotation(side * (0.15 - 0.21 * approach))
+      ?.setRotation(side * (0.035 - 0.095 * approach))
       .setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de);
     expose(aurora, x - side * d * 0.32, y - d * 0.29, d * 0.85, d * 0.34, 0.42 + 0.32 * transit)?.setRotation(
       side * -0.54

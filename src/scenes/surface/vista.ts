@@ -139,7 +139,8 @@ export function surfaceVista({
     base -= z * 0.61 * Math.max(0, -hill - 62);
     // The top gantry clears the clock hub on wide and portrait screens.
     // Leave room above it for the train raised by the outer counterweights.
-    if (event === 'clock') base -= ease((1050 - Math.abs(rover.x - wonder.centre)) / 850) * (0.335 * h - 135 * z);
+    if (event === 'clock')
+      base -= ease((1050 - Math.abs(rover.x - wonder.centre)) / 850) * (0.335 * Math.min(w, h) - 135 * z);
     if (time) base += z * (rover.impact * 2 - Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14);
     if (time && !spec.lift && speed > 0) {
       const weight = anticipation(world, rover.x);

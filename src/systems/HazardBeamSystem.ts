@@ -117,11 +117,13 @@ export class HazardBeamSystem {
     };
     // Gaps between hit cores stay narrower than the ship, so the curtain is solid to fly into.
     const step = thickness * BEAM_HIT_FRACTION + LATTICE_CORE_SPACING;
-    for (let x = gapCenter - gapWidth / 2 - thickness / 2; x > viewport.left - thickness; x -= step) {
-      this.launchBeam({ ...beam, x, gapX: -gapWidth / 2 });
-    }
-    for (let x = gapCenter + gapWidth / 2 + thickness / 2; x < viewport.right + thickness; x += step) {
-      this.launchBeam({ ...beam, x, gapX: gapWidth / 2 });
+    // Build outwards from the opening. Keep its two rails at full
+    // strength in both the warning and live frames.
+    for (const side of [-1, 1]) {
+      const first = gapCenter + (side * (gapWidth + thickness)) / 2;
+      for (let x = first; x > viewport.left - thickness && x < viewport.right + thickness; x += side * step) {
+        this.launchBeam({ ...beam, x, gapX: (side * gapWidth) / 2, curtainFill: x !== first });
+      }
     }
 
     const crossY = Phaser.Math.Between(

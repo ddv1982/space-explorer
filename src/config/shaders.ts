@@ -274,7 +274,7 @@ void main(){
      vec2 delta=plane-vec2(uTransit.x,.56);
      float r=uTransit.y*uTransit.y;
      float umbra=(1.-smoothstep(.46*r,1.95*r,dot(delta,delta)))*edge*smoothstep(.0,.28,sun);
-     layer=mix(layer,vec4(.013,.023,.064,1.),umbra*.8);
+     layer=mix(layer,vec4(.013,.023,.064,1.),umbra*.4);
    }
    // Thin grazing light over the crest and a broader, broken silver
    // lining on the windward cloud bank. Neither changes terrain cues.

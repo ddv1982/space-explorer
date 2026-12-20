@@ -55,11 +55,11 @@ export function drawWingEdges(ink: Ink, ship: EnemyBase) {
   const scout = ship.enemyType === 'scout';
   // The ink is behind the hull. Keep a sliver of light outside each wing,
   // even when a scout peels away or a diver changes its attack angle.
-  const tip = scout ? 11 : dive ? 10 : 15;
-  const root = scout ? 7 : dive ? 4 : 12;
+  const tip = scout ? 13 : dive ? 10 : 15;
+  const root = scout ? 8.5 : dive ? 4 : 12;
   const top = scout ? -8 : -4;
   const bottom = scout ? -1 : dive ? 9 : 4;
-  const colour = scout ? 0xffad94 : dive ? 0xff90a0 : 0xffc583;
+  const colour = scout ? 0xffd0a6 : dive ? 0xff90a0 : 0xffc583;
   const c = Math.cos(ship.rotation),
     s = Math.sin(ship.rotation);
   for (let side = -1; side <= 1; side += 2) {
