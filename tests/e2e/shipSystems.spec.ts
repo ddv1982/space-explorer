@@ -563,6 +563,8 @@ test('Atlas flight keeps the selected hull after descent and switches back to wh
   isMobile,
   assertNoBrowserErrors,
 }) => {
+  // Both approaches run in full. A single descent can take over 30 s on CI's software renderer.
+  test.setTimeout(120_000);
   // Flight adds a sixth control. Both ends of the row must still fit a narrow phone.
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await pinQualityTier(page, 'low');
