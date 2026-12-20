@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.3.3] - 2026-12-21
+
+### Quiet orbit
+
+- The small escort ships no longer hover around your ship in orbit. Every planet’s view is clear of them.
+
 ## [42.3.2] - 2026-12-20
 
 ### Clearer skies

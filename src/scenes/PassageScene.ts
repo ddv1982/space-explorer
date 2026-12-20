@@ -288,7 +288,7 @@ export class PassageScene extends Phaser.Scene {
           view.progress(progress);
           return;
         }
-        vista.draw(dt, elapsed / FLIGHT_SECONDS, false, false, state.passages);
+        vista.draw(dt, elapsed / FLIGHT_SECONDS, false, false);
         const diameter = Math.min(1216, unit * (0.36 + t * 1.76));
         station
           .setPosition(w * 0.5, h * 0.43)
@@ -315,7 +315,7 @@ export class PassageScene extends Phaser.Scene {
       if (escaping && escape) {
         elapsed += dt / 1000;
         if (elapsed >= 12) return enterOrbit();
-        vista.draw(dt, 0, false, false, state.passages);
+        vista.draw(dt, 0, false, false);
         ship.place(px, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
         if (escape(elapsed, px, pilot.y * h)) {
           state.score += 250;
@@ -346,7 +346,7 @@ export class PassageScene extends Phaser.Scene {
       const py = pilot.y * h;
       fleetClock += dt / 1000;
       const rollCall = fleet?.(fleetClock);
-      vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false, state.passages);
+      vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false);
       ship.place(px, py, sail * (0.7 + pilot.y * 0.47), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
       station
         .setVisible(!secret && elapsed > 34)
