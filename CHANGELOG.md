@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [40.1.0] - 2026-12-20
+
+### Afterglow
+
+- Follow the whole spiral over Mira Shoal’s observatory and Cyclone Eye. The ice and the dish stay still as the clouds turn above them.
+- Stop beside the amber crystal behind Lumen Gate’s falls to hear the ferryman. At night, Korra Vale’s coral and eggs keep their colours as the reef comes back to life. Softer light reveals the cliffs of Bastion Fall and Nacre’s high islands.
+- Brake at the blue glint on Cinderreach and boost across the vents. For the last step, coast, brake or hold a sweep. A jump can carry you past the glass without losing the action you started there.
+- Cleared a small dark mark beside the flight log heading.
+- Reallocated 100 KiB to on-demand scenery within the same download limit. The optional exploration and total JavaScript limits each grow by 1 KiB.
+
 ## [40.0.1] - 2026-12-20
 
 ### Light on the Water

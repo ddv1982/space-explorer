@@ -16,6 +16,7 @@ export interface Steering {
  * three ground contacts while the body retains momentum over the crest. */
 export class Rover {
   x = 0;
+  previousX = 0;
   y = 0;
   speed = 0;
   travel = 0;
@@ -29,7 +30,7 @@ export class Rover {
   }
   coasting = false;
   boosting = false;
-  private braking = false;
+  braking = false;
   readonly wonder: WonderMotion;
   private readonly forces = new LocalForces();
   get current() {
@@ -125,7 +126,7 @@ export class Rover {
   relocate(x: number) {
     this.charged = this.clean = false;
     this.release = this.airtime = this.forces.flow = 0;
-    this.x = longitude(x);
+    this.previousX = this.x = longitude(x);
     this.inverted = this.world.event === 'gravity' && gravityAt(this.x) < 0;
     this.wonder.reset();
     this.lastX = NaN;
@@ -156,6 +157,7 @@ export class Rover {
     return this.spec.speed * (1 + 0.035 * this.kit.Circuits) * (1 - 0.25 * field);
   }
   step(dt: number, input: Steering, weather = 0, hour = 12) {
+    this.previousX = this.x;
     this.braking = input.brake;
     this.boosting = input.boost && !input.brake;
     const { vehicle, event } = this.world;

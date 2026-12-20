@@ -1,3 +1,4 @@
+import { cyclones } from '@/config/cyclones';
 import { canyon } from '@/systems/exploration/geography/embers';
 import { Clamp, Linear, SmoothStep } from './math';
 import { getVisualQualityProfile } from '@/config/visualQuality';
@@ -46,13 +47,13 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       {
         name: 'SurfaceFirmament',
         fragmentSource: surfaceShaders.worldIds + surfaceShaders.firmament,
-        initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3 },
+        initialUniforms: { uSky: 0, uFlow: 1, uNext: 2, uAir: 3, uCyclone: 4 },
       },
       0,
       0,
       width,
       width / 2,
-      backdrop(initial, initial)
+      backdrop(scene, initial, initial)
     )
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
@@ -63,7 +64,8 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     stream.destroy();
   });
   const turn = [0, 0],
-    eyes = [0.455, 0.192, 0.502, 0.286];
+    eye = [0, 0];
+  let circulation = 0;
   let previous = 0;
   const motion = waterMotion[event];
   const water = [0, 0, motion[3], Number(hasRain(event))];
@@ -239,16 +241,19 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     if (event === 'leviathan') {
       const dt = time - previous;
       previous = time;
-      turn[0] += dt * (0.115 + 0.28 * climate[2]);
-      turn[1] += dt * (0.036 + 0.113 * climate[2]);
-      const first = weight(0, eyes[0]),
-        second = weight(1, eyes[2]);
-      const i = first > second ? 0 : 2;
-      frame.cyclone = Math.max(first, second);
-      frame.eyeX = (eyes[i] - view[2]) / view[0];
-      frame.eyeY = (eyes[i + 1] - view[3]) / view[1];
-      frame.turn = turn[0];
-      dome.setUniform('uEyes', eyes).setUniform('uTurn', turn);
+      circulation += dt * (0.115 + 0.28 * climate[2]);
+      turn[0] = circulation % (2 * Math.PI);
+      turn[1] = (turn[1] + dt * (0.036 + 0.113 * climate[2])) % (2 * Math.PI);
+      // Carry one eye across the two skies, including the orbiting snow.
+      const [west, east] = cyclones;
+      const mix = pair === 0 ? weight(1, (west.x + east.x) / 2) : Number(pair === 1);
+      eye[0] = Linear(west.x, east.x, mix);
+      eye[1] = Linear(west.y, east.y, mix);
+      frame.cyclone = 1 - weight(2, eye[0]);
+      frame.eyeX = (eye[0] - view[2]) / view[0];
+      frame.eyeY = (eye[1] - view[3]) / view[1];
+      frame.turn = circulation;
+      dome.setUniform('uEye', eye).setUniform('uTurn', turn);
     }
     dome
       .setUniform('uWater', water)

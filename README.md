@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v40.0.1](https://img.shields.io/badge/game-v40.0.1-38bdb7)](package.json)
+[![Space Explorer v40.1.0](https://img.shields.io/badge/game-v40.1.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -86,7 +86,7 @@ Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for
 
 Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
 
-At **Lumen Gate**, drive east from Waterfall Coast or west from Tidal Fjords. Follow the swallows through the spray. Cruise over the ridge or boost to jump it. Inside [the valley behind the falls](docs/screenshots/valley.webp), slow down by the ferry lamp and answer the bell to light the crystal walls. You can also keep going. Both waterfalls open onto the same continuous road.
+At **Lumen Gate**, drive east from Waterfall Coast or west from Tidal Fjords. Follow the swallows through the spray. Cruise over the ridge or boost to jump it. Inside [the valley behind the falls](docs/screenshots/valley.webp), slow down by the amber crystal and answer the bell to light the crystal walls. You can also keep going. Both waterfalls open onto the same continuous road.
 
 At **Omega Spire**, drive west from Inverted ruins or east from Floating islands. Watch the dust rise as you enter the hanging city. Keep steering in the same direction while the buggy rolls onto the ceiling. You can brake halfway across, let gravity take over or turn around and drive back. The horizon stays level.
 
@@ -112,9 +112,9 @@ Every wonder is part of the continuous road. Take a second pass in the other dir
 
 | World | Something to try |
 |---|---|
-| Lumen Gate | Try the waterfall crossing at two speeds. Stop at the lamp and answer the bell. |
+| Lumen Gate | Try the waterfall crossing at two speeds. Park by the amber crystal and answer the bell. |
 | Mira Shoal | Let go over the calf’s wake to lift the ship. Brake to watch the ice settle. |
-| Cinderreach | Skim the hot vents or slow down to uncover old tracks in the glass. |
+| Cinderreach | Brake at the blue glint, boost over the ash, then coast, brake or sweep to trace the convoy. |
 | Gearhaven | Sit on one end of the balance bridge and watch the other end lift. Reverse to rock it back. |
 | Korra Vale | Draw out the lantern rays with a bright wake. Coast and let the hatchling lead. |
 | Bastion Fall | Brake on the moving dune to uncover the school platform and railway. |

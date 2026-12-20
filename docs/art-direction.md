@@ -21,7 +21,7 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 
 ### The Valley Behind the Falls · 19 December 2026
 
-The original cavern background was created with OpenAI image generation and exported at WebP quality 81. Use `public/assets/regions/grotto.webp` for both the valley and its Journal illustration. The lamp, swallows, lighting, road and falling spray are rendered in game.
+The original cavern background was created with OpenAI image generation and exported at WebP quality 81. Use `public/assets/regions/grotto.webp` for both the valley and its Journal illustration. The amber crystal, swallows, lighting, road and falling spray are rendered in game.
 
 ### Radiance asset notes · 18 December 2026
 
@@ -117,7 +117,7 @@ The menu loads full portraits for worlds 1 and 6. The menu and refit charts use 
 
 Compose the route from the cockpit. Check the same place in both directions while driving, coasting and parked. Gearhaven needs a visible sequence from arm to plate to latch. Hive Lathe catches low sunlight on a fan of gold ribs. On Mira Shoal, keep the shadow behind nearer life and let the tail disappear into the water. Reserve a clear view for the mother and calf.
 
-On Lumen Gate the rhythm belongs to the ferry lamp. Keep the northern lights and falling water continuous. Give the lantern a narrow return beam when the pilot stops facing it at night. Check the cavern separately from the coast. On Solenne, preserve the painted sunrise and keep the travelling light narrow enough to show the valley below it.
+On Lumen Gate the ferry bell pulses inside a low amber crystal in the grotto. The lighthouse stays on the coast. Keep the northern lights and falling water continuous. Give the lantern a narrow return beam when the pilot stops facing it at night. Check the cavern separately from the coast. On Solenne, preserve the painted sunrise and keep the travelling light narrow enough to show the valley below it.
 
 In Sector 10 the baked lens shares the violet sky palette. Its soft gas lanes and dark core leave hostile fire visible. Keep the 1920 × 1152 framing and sprite transform when revising the bake. Star displacement and combat gravity both use the displayed width.
 
@@ -187,7 +187,7 @@ Each trail can select one grounded landmark. Illustrate other local histories wi
 
 Tune swell per landing and stream speed per world in `src/config/water.ts`. Skimmers select the water material independently of swell, so zero produces a calm surface. Use the generated `WORLD_*` identifiers in the landscape shaders. They follow the event names in the surface catalogue. Weather changes the wave amplitude while the clock runs continuously. The offline brush varies the travel time of adjacent streams and adds spray where falls meet the shoreline. Call `sea` before `falls` when they share a painting.
 
-Run `bun scripts/renderSurfaceMotion.ts` with `cwebp` to bake the lossless motion maps and shared atmosphere. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
+Run `bun scripts/renderSurfaceMotion.ts` with `dwebp` and `cwebp` to bake the motion maps, shared atmosphere and Mira Shoal’s cloud discs. Trace the solid edges of both storm paintings in `scripts/surfaceMotion/cyclones.ts` at 1000 × 500. The same trace excludes ice from the cloud texture and protects the skyline in the shader. Check the observatory dish, arch and distant cliffs through a full turn and the regional dissolve. Inspect all three regions at each clock setting and cross the boundaries in both directions. The masks control where the shader may move water and where lighting changes must leave solid features fixed.
 
 Rebuild the optional rock normal map with `bun scripts/surfaceMotion/normal.ts` using the WebP tools `dwebp` and `cwebp`. It uses centred differences across the repeating basalt tile. World3D adds headlight cones, soft environment reflections on wet terrain and a small GPU dust or spray emitter. Low quality keeps the shared profile and the original shader path. Keep bearings legible through position, motion, sound and words without persistent targeting rings.
 

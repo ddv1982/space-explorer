@@ -342,3 +342,9 @@ Compare the release builds on the same Apple M4 with Chromium using ANGLE Metal.
 Across 1,902 active intervals in v40 there were no intervals over 20 ms. No shader compiled during the measured drives or region changes. Each of three pause samples drew zero frames over 38 callbacks. The returning Atlas held 12 buffers and two framebuffers. Sub-millisecond timing differences are within run-to-run variation.
 
 The release uses 2,066.79 KiB of JavaScript including Phaser. Optional exploration uses 154.12 KiB raw and 67.88 KiB compressed, against 155 and 69 KiB. That raises only the optional exploration ceilings by 7 and 4 KiB respectively. The 2,068 KiB JavaScript limit, core, film, distribution and combat draw budgets are unchanged. The rebaked lens shrinks from 419,282 to 205,428 bytes at the original resolution.
+
+## Afterglow · v40.1
+
+Mira Shoal loads a single 1152 × 1152 WebP with two complete storm discs. The sky and reflection share the existing firmament pass. Static foreground edges come from the skyline lookup already used for the sun. Regional texture swaps retain the cloud sampler. Lumen Gate reuses the crystal from Vesper Nine.
+
+The travel allowance gains 100 KiB from the base allowance, leaving total distribution size capped at 39,976 KiB. Optional exploration rises to 156 KiB raw and total JavaScript to 2,069 KiB. Core, compressed, draw and shader limits stay fixed.

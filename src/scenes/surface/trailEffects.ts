@@ -78,11 +78,12 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey) {
     for (const draw of instruments) draw(left, base, z, sky, lamp, power);
     cue.setVisible(power > 0 && !journey.riding && !journey.completed && gx > -60 * z && gx < w + 60 * z);
     if (cue.visible) {
+      const glass = ash && !journey.stepsDone;
       const y = base - (rover.surface(goal) + 6) * z;
       cue
         .setPosition(gx, plan.path === 'inversion' ? scene.scale.height * power - y : y)
-        .setTint(0xffdc92)
-        .setDisplaySize(106 * z, 27 * z)
+        .setTint(glass ? 0x7deaff : 0xffdc92)
+        .setDisplaySize((glass ? 190 : 106) * z, 27 * z)
         .setAlpha(power * (0.69 + 0.14 * Math.cos(t * 2)));
     }
     const focus = journey.completed ? journey.stepX(plan.steps.length - 1) : journey.goal;

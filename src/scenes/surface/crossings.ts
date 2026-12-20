@@ -41,10 +41,10 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
   const { event } = rover.world;
   const clock = event === 'clock';
   const station = event === 'beacon';
-  const tower = event === 'shoal';
+  const crystal = event === 'shoal';
   const dome = event === 'suns';
   const train = clock || station;
-  if (!train && !dome && !tower) return;
+  if (!train && !dome && !crystal) return;
   const cars = train ? coaches(scene) : undefined;
   const rail = train
     ? scene.add
@@ -72,15 +72,17 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
         .setDepth(-0.6)
     : undefined;
   const building = () =>
-    scene.add
-      .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : tower ? 0 : 1)
-      .setDepth(-1)
-      .setTint(dome ? 0xaaa1dd : 0xdfb394)
-      .setOrigin(0.5, 0.88);
+    crystal
+      ? scene.add.image(0, 0, 'surface-crystal').setDepth(2.1).setOrigin(0.5, 0.88).setTint(0xffce68)
+      : scene.add
+          .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : 1)
+          .setDepth(-1)
+          .setTint(dome ? 0xaaa1dd : 0xdfb394)
+          .setOrigin(0.5, 0.88);
   function lamp() {
     const glow = scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-      .setDepth(-0.4)
+      .setDepth(crystal ? 2.2 : -0.4)
       .setTint(station ? signal!.hue : 0xffbf65)
       .setBlendMode(1);
     return (x: number, y: number, width: number, height: number, alpha: number) =>
@@ -93,34 +95,35 @@ export function crossings(scene: Phaser.Scene, journey: Journey) {
     answer = far && lamp();
   // Keep the far track above the moving deck or the highest dune.
   const railY = clock ? rover.surface(heart) + 70 : terrain(rover.world, heart) + 158;
-  const pier = dome ? heart + 430 : heart;
+  // The driver stops beside the crystal. Leave room for the roof at the cue.
+  const pier = dome ? heart + 430 : crystal ? heart - 108 : heart;
   const sill = terrain(rover.world, pier);
   return (left: number, base: number, z: number, sky: Light, power: number, awake: boolean) => {
     const { width: w } = scene.scale;
     const { response } = rover.wonder;
     const t = sky.time;
     const { atLamp, lampMs } = journey;
-    const opening = tower ? 1 - response * 0.28 : response;
+    const opening = crystal ? 1 - response * 0.28 : response;
     const strength = power * Math.max(awake ? 0.68 : 0, 0.16 + 0.84 * opening);
     const y = base - (railY + (clock ? 55 * opening : 0)) * z;
     if (house) {
       const px = (pier - left) * z;
-      const foot = train ? y + 14 * z : base - (sill - (dome ? 30 : 12)) * z;
-      const size = (dome ? 180 : train ? 146 : 174) * z;
+      const foot = train ? y + 14 * z : base - (sill - (dome ? 30 : crystal ? 1 : 12)) * z;
+      const size = (dome ? 180 : train ? 146 : 102) * z;
       const age = t ? lampMs : 0;
       const held = station && ferry === 'missing' && atLamp ? (t ? ease((age - cycle * 0.5) / 650) : 1) : 0;
-      const pulse = signal && atLamp && (!tower || age < cycle) ? signalLight(signal, age) : 0;
+      const pulse = signal && atLamp && (!crystal || age < cycle) ? signalLight(signal, age) : 0;
       const lit = strength * (dome ? 0.86 : 0.18 + 0.82 * Math.max(pulse, held));
       house
         .setPosition(px, foot)
-        .setScale(size / 320)
-        .setAlpha(strength * 0.87);
-      // The glass is left of the door. Keep both panes readable in Still.
+        .setDisplaySize(size, size)
+        .setAlpha(crystal ? power : strength * 0.87);
+      // Keep the glint inside the quartz tip, above a parked Nomad.
       glow(
         px - (train ? 42 * z : 0),
-        foot - size * (tower ? 0.65 : dome ? 0.29 : 0.23),
-        size * (train ? 0.47 : 0.74),
-        size * 0.35,
+        foot - size * (crystal ? 0.58 : dome ? 0.29 : 0.23),
+        size * (train ? 0.47 : crystal ? 0.53 : 0.74),
+        size * (crystal ? 0.6 : 0.35),
         lit
       );
       if (door) door(px + 21 * z, foot - 42 * z, 36 * z, 22 * z, lit * (1 - held));

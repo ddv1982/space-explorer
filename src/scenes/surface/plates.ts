@@ -11,7 +11,13 @@ export function plateUrl(level: number, index: number) {
 
 // The first and third bindings are the two regional paintings. All other
 // samplers must survive a region swap, including a reversal during loading.
-export const backdrop = (first: string, last: string) => [first, 'surface-flow', last, 'surface-air'];
+export const backdrop = (scene: Phaser.Scene, first: string, last: string) => [
+  first,
+  'surface-flow',
+  last,
+  'surface-air',
+  scene.textures.exists('surface-cyclones') ? 'surface-cyclones' : 'surface-air',
+];
 
 // Let the browser decode the compressed plate away from the render step.
 // The callback only hands over pixels. A late response cannot touch Phaser.
@@ -103,7 +109,7 @@ export function coastline(
         const before = (keep + 1) % 3 === incoming;
         first = before ? keep : incoming;
         last = before ? incoming : keep;
-        sky.setTextures(backdrop(plates[first], plates[last]));
+        sky.setTextures(backdrop(scene, plates[first], plates[last]));
         const old = (last + 1) % 3;
         if (scene.textures.exists(plates[old])) scene.textures.remove(plates[old]);
         release(resident[old]);
