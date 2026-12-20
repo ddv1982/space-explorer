@@ -102,29 +102,116 @@
 }
 .crossing__label {
   position: absolute;
-  transform: translate(-50%, 0);
+  inset: 0 auto auto 0;
   text-align: center;
-  font: 400 clamp(10px, 1.05cqw, 14px)/1.2 var(--f-mono);
-  max-width: 35cqw;
-  letter-spacing: 0.12em;
-  color: var(--c-cyan-bright);
+  font: 400 clamp(12px, 1.05cqw, 14px)/1.2 var(--f-mono);
+  width: 164px;
+  letter-spacing: 0.05em;
+  color: #ffda8b;
   text-transform: uppercase;
   padding: 3px 6px;
-  background: linear-gradient(90deg, transparent, #010613d9 6%, #010613d9 94%, transparent);
+  border-inline: 2px solid #ffc657;
+  background: #100e11ed;
   text-shadow: 0 1px 3px #010613;
+}
+.crossing__beacon {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--c-cyan-bright);
+  border: none;
+  pointer-events: auto;
+  cursor: pointer;
+  font: 12px/18px var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 4px;
+  text-shadow: 0 1px 3px #000;
+  background: linear-gradient(transparent 36px, #031325 36px);
+}
+.crossing__beacon b {
+  width: 34px;
+  line-height: 30px;
+  font-size: 16px;
+  background: #031325;
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #001523,
+    0 0 15px #34ddff88;
+}
+.crossing__beacon::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 16px;
+  left: calc(50% + min(0px, var(--leader)));
+  width: max(var(--leader), -1 * var(--leader));
+  border-top: 2px solid;
+  box-shadow: 0 1px 2px #001523;
+  pointer-events: none;
+}
+.crossing__beacon:focus-visible {
+  outline: 2px solid white;
+}
+.crossing__action[aria-keyshortcuts='E'] {
+  color: var(--c-cyan-bright);
+  --fill: #093545ed;
+  --key-marker: linear-gradient(90deg, var(--c-cyan-bright) 3px, transparent 3px);
 }
 
 @container layer (width < 560px) {
-  .crossing__controls:has(button:not([hidden]) + button) {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .crossing__controls:has(button:not([hidden]) + button) .crossing__hint {
-    flex-basis: 100%;
-  }
   .crossing__action {
     --fs: 14px;
     padding-inline: 8px;
+  }
+}
+.crossing__controls:has([aria-keyshortcuts='R']:not([hidden])),
+.crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+.crossing__controls:has([aria-keyshortcuts='R']:not([hidden])) [aria-keyshortcuts='Enter'] {
+  grid-column: 2;
+}
+.crossing__controls [aria-keyshortcuts='E'] {
+  justify-self: end;
+}
+@container layer (width >= 840px) {
+  .crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) {
+    grid-template-columns: 1fr auto auto;
+  }
+  .crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) [aria-keyshortcuts='R'] {
+    grid-column: 2 / span 2;
+  }
+  .crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) [aria-keyshortcuts='E'] {
+    grid-column: 2;
+  }
+  .crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) [aria-keyshortcuts='Enter'] {
+    grid-column: 3;
+  }
+}
+@container layer (width < 840px) {
+  .crossing__controls:has([aria-keyshortcuts='E']:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .crossing__controls:has([aria-keyshortcuts='R'][hidden]) .crossing__hint {
+    grid-column: 1/-1;
+  }
+  .crossing__controls [aria-keyshortcuts='E'] {
+    justify-self: stretch;
+  }
+}
+@container layer (width < 370px) {
+  .crossing__action {
+    letter-spacing: 0.04em;
+    --fs: 13px;
+    min-width: 90px;
   }
 }
 

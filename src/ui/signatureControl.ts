@@ -1,13 +1,20 @@
 import { h, mountUiLayer } from './dom';
 import type { SignatureMeter } from '@/systems/SignatureMeter';
 
-export function signatureControl(name: string, meter: SignatureMeter, locked: () => boolean) {
+export function signatureControl(name: string, meter: SignatureMeter, locked: () => boolean, gunSwap: boolean) {
   const layer = mountUiLayer();
-  const status = h('span');
+  const status = h('span', { id: 'signature-charge' });
   const key = h(
     'button',
-    { className: 'ui-btn signature', type: 'button', title: name + ' (E)', 'aria-label': 'Activate ' + name },
-    h('strong', {}, 'E'),
+    {
+      className: 'ui-btn signature',
+      type: 'button',
+      title: name,
+      'aria-label': 'Activate ' + name,
+      'aria-keyshortcuts': 'E',
+      'aria-describedby': status.id,
+    },
+    h('strong', { 'aria-hidden': 'true' }, '★', h('kbd', {}, 'E')),
     status
   );
   let requested = false;
@@ -15,7 +22,7 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
     if (!locked() && meter.charge >= 1) requested = true;
   };
   const keyboard = (e: KeyboardEvent) => {
-    if (e.code === 'KeyE' && !e.repeat) request();
+    if (e.code === 'KeyE' && !e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey) request();
   };
   key.onkeydown = (event) => {
     if (event.code.startsWith('Arrow')) key.blur();
@@ -25,7 +32,7 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
     request();
   };
   window.addEventListener('keydown', keyboard);
-  layer.append(key);
+  layer.append(h('span', { className: 'ui-sr' }, 'Esc to pause. ', gunSwap && 'Q to swap guns.'), key);
   const cue = h('span', { className: 'signature__cue', hidden: true }, name);
   key.append(cue);
   let prompted = false;
@@ -40,7 +47,7 @@ export function signatureControl(name: string, meter: SignatureMeter, locked: ()
     sync(crowded: boolean, now: number) {
       const blocked = locked();
       if (blocked) requested = false;
-      if (key.hidden !== blocked) key.hidden = blocked;
+      if (layer.hidden !== blocked) layer.hidden = blocked;
       if (meter.charge < 1) prompted = true;
       if (!blocked && !prompted && crowded) {
         prompted = true;

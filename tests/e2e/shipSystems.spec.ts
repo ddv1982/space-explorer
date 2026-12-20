@@ -151,14 +151,16 @@ test('clearing sector 2 explains the special guns once, with nothing to pick; se
   await expect(card.getByRole('button')).toHaveCount(1);
   const done = card.getByRole('button', { name: 'CONTINUE' });
   await expect(done).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(done).toBeFocused();
-  await expect(done).toHaveCSS('outline-style', 'none');
-  await expect(done).toHaveCSS('text-decoration-line', 'none');
-  // Bright actions signal keyboard focus with a corner mark instead of a heavy dark edge.
-  expect(
-    await done.evaluate((button) => getComputedStyle(button, '::before').getPropertyValue('--focus-mark'))
-  ).toContain('linear-gradient');
+  // Tab switches a touch session to hybrid prompts for the rest of the run.
+  if (!isMobile) {
+    await page.keyboard.press('Tab');
+    await expect(done).toBeFocused();
+    await expect(done).toHaveCSS('outline-style', 'none');
+    await expect(done).toHaveCSS('text-decoration-line', 'none');
+    expect(
+      await done.evaluate((button) => getComputedStyle(button, '::before').getPropertyValue('--focus-mark'))
+    ).toContain('linear-gradient');
+  }
   await expect(card).toContainText('LANCE');
   await expect(card).toContainText(isMobile ? 'Tap the swap key' : 'Press Q');
   await expect(card).not.toContainText(isMobile ? 'Press Q' : 'Tap the swap key');
@@ -178,7 +180,8 @@ test('clearing sector 2 explains the special guns once, with nothing to pick; se
   await page.screenshot({ path: test.info().outputPath('refit-after-sector-2.png') });
 
   // Sector 3 flies Lance with a full charge, and the swap is pointed out until the first one.
-  await continueButton.click();
+  if (isMobile) await continueButton.tap();
+  else await continueButton.click();
   await waitForScene(page, 'Game');
   await expect.poll(() => gunState(page)).toEqual({ id: 'lance', charge: 1 });
   await expect.poll(() => shownTexts(page)).toContain('LANCE');

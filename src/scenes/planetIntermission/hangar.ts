@@ -23,6 +23,7 @@ export function createHangar(
   const bus = audioManager.ambience()?.environment;
   const room = bus && landscapeLoop(bus, 'hangar', 0.095);
   const traffic = ambientTraffic(scene, state.level, 1);
+  const backdrop = scene.add.layer(scene.children.list.filter((item) => item !== grid)).setDepth(-9);
   const motion = getBackgroundMotion() === 'glide';
   const slot = measureInGame(scene, planetSlot);
   const x = slot.left + slot.width / 2;
@@ -81,7 +82,24 @@ export function createHangar(
     if (motion) scene.tweens.add({ targets: ramp, alpha: { from: 0.88, to: 0.46 }, duration: 600 });
   }
   install();
-  const bay = { x, y, unit, accent, grid, deck, port, planet, pilot, ramp, service, hull, level: state.level };
+  const bay = {
+    x,
+    y,
+    unit,
+    accent,
+    grid,
+    backdrop,
+    deck,
+    port,
+    planet,
+    pilot,
+    ramp,
+    service,
+    hull,
+    fittings,
+    level: state.level,
+    seed: state.runSeed,
+  };
   let departure: ReturnType<typeof undock> | undefined;
   return {
     install,
@@ -94,7 +112,6 @@ export function createHangar(
     },
     launch(onComplete: () => void) {
       scene.tweens.killTweensOf([...service, ramp]);
-      fittings.setVisible(false);
       room?.stop();
       departure = undock(scene, bay, onComplete);
     },

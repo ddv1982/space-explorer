@@ -62,11 +62,13 @@ export const hints = {
   lap: 'Circle the planet in either direction in one visit. Return to your landing site to finish the circuit.',
   returned: 'You returned to the landing site under your own power.',
   home: 'Travel over 50 m away, then return to your landing site and choose ',
-  camera: 'Change the light or hide the controls to frame a photo. Tap the view or press Esc to return.',
+  camera: 'Change the light or hide the controls to frame a photo. Tap the view to return.',
   steerTouch: 'Hold the arrows to move and Boost for speed.',
   steer: 'A / D or arrows to move · Space to boost · S to brake',
-  interactTouch: 'Tap the action to interact. Hold to sweep. Tap the clock to change time.',
-  interact: 'Tap E to interact · Hold E to sweep · T for time · P for photo · J for Journal',
+  interactTouch:
+    'Tap the action to interact. Hold to sweep. Tap the clock to change time, Photo to frame a shot or Recall to leave.',
+  interact:
+    'Tap E or F to interact · Hold to sweep · T for time · P for Photo · Esc to pause or go back · J for Journal · R to recall',
   keys: 'Hold E to sweep · J closes the Journal.',
   oriole: 'Oriole · Record every memory and find every hidden wonder.',
   fragment: 'Experience the crew memory, wildlife, hidden wonder, restoration and homecoming to recover a fragment.',

@@ -98,32 +98,45 @@
   font-size: 12px;
   letter-spacing: 0.07em;
 }
+/* A change of hour or first hardware key must not move any held target. */
+.field__actions {
+  display: grid;
+  grid-template-columns: 138px 94px 104px 98px;
+  flex: none;
+}
 .field__actions .ui-btn {
-  min-width: 74px;
-  padding: 0 14px;
+  padding: 0 6px;
 }
-.field__actions .ui-btn:first-child {
-  min-width: 118px;
+.field__hud kbd,
+.field__panel kbd {
+  color: var(--t-signal);
+  font: 13px/1 var(--f-mono);
+  text-transform: none;
+  letter-spacing: 0;
 }
-.field__hud kbd {
+.field__panel .ui-btn--primary kbd {
+  color: var(--c-ink);
+}
+.field__drive kbd,
+.field__score kbd {
   display: none;
 }
-@media (hover: hover) and (pointer: fine) {
-  .field__hud kbd {
-    display: inline-grid;
-    place-items: center;
-    color: var(--t-signal);
-    font: 13px/1 var(--f-mono);
-    letter-spacing: 0;
+@media (pointer: coarse) {
+  #game-root:not([data-keyboard]) :is(.field__actions, .field__panel) kbd {
+    display: none;
   }
+}
+@media (hover: hover) and (pointer: fine) {
   .field__hud .ui-btn--primary kbd,
   .field__hud [data-held] kbd {
     color: #093d54;
   }
-  @container layer (max-width: 999px) {
-    .field__hud .ui-btn:not(.ui-btn--primary) kbd,
-    .field__score kbd {
-      display: none;
+  .field__drive .ui-btn--primary kbd {
+    display: inline;
+  }
+  @container layer (min-width: 1000px) {
+    .field__hud kbd {
+      display: inline;
     }
   }
   @container layer (max-width: 590px) {
@@ -136,17 +149,12 @@
 .field__hud .ui-btn {
   gap: var(--control-gap);
 }
-/* Keep the time shortcut beside the changing value on compact keyboards. */
-@container layer ((min-width: 375px) and (min-height: 480px)) or (min-width: 700px) {
-  @media (pointer: fine) {
-    .field__actions .ui-btn:first-child kbd {
-      display: inline;
-    }
-  }
-  #game-root[data-keyboard] .field__actions .ui-btn:first-child kbd {
-    display: inline;
-    color: var(--t-signal);
-    font: 13px/1 var(--f-mono);
+@container layer (width <= 840px) or (height < 480px) {
+  .field__actions .ui-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 2px;
+    letter-spacing: 0.5px;
   }
 }
 .field__note {
@@ -209,16 +217,8 @@
     text-align: right;
   }
   .field__actions {
-    display: grid;
     grid-template-columns: 1.55fr repeat(3, 1fr);
     gap: var(--control-gap);
-  }
-  .field__actions .ui-btn,
-  .field__actions .ui-btn:first-child {
-    min-width: 0;
-    --fs: 14px;
-    letter-spacing: 0.6px;
-    padding: 0 5px;
   }
   .field__note,
   .field .radio {
@@ -233,8 +233,7 @@
   .field__actions {
     gap: 7px;
   }
-  .field__actions .ui-btn,
-  .field__actions .ui-btn:first-child {
+  .field__actions .ui-btn {
     --fs: 12px;
     letter-spacing: 0.28px;
     padding: 0 1px;
@@ -272,14 +271,11 @@
     font-size: 10px;
   }
   .field__actions {
+    grid-template-columns: 104px 64px 64px 70px;
     gap: var(--control-gap);
   }
-  .field__actions .ui-btn,
-  .field__actions .ui-btn:first-child {
-    min-width: 0;
-    padding: 0 10px;
+  .field__actions .ui-btn {
     --fs: 13px;
-    letter-spacing: 0.5px;
   }
   .field__note,
   .field .radio {
@@ -293,16 +289,21 @@
   }
 }
 @container layer (max-height: 479px) and (max-width:590px) {
-  .field__actions .ui-btn,
-  .field__actions .ui-btn:first-child {
-    padding: 0 7px;
+  .field__actions {
+    grid-template-columns: 93px 56px 56px 62px;
+  }
+  .field__actions .ui-btn {
     --fs: 12px;
+    letter-spacing: 0.28px;
   }
   .field__score small {
     display: none;
   }
   .field__identity strong {
     font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 /* A suspended game should not animate a transmission behind a static panel. */

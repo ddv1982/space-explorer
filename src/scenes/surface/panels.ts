@@ -4,7 +4,7 @@ import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
 import type Phaser from 'phaser';
 import { capturePhoto } from '@/systems/photo';
-import { h } from '@/ui/dom';
+import { h, shortcut } from '@/ui/dom';
 import type { controls } from './controls';
 import { fieldPanel, key } from './key';
 
@@ -26,7 +26,7 @@ export function postcard(scene: Phaser.Scene, planet: string, light: () => void,
     capture(scene, planet),
     key('Change light', light),
     key('Hide controls', hide),
-    key('Back', back),
+    shortcut(key('Back', back), 'Escape', 'Esc'),
   ];
 }
 
@@ -58,7 +58,7 @@ export function pauseOptions(
 ) {
   const { journey } = tools;
   const { rover } = journey;
-  const touch = touchControls();
+  const touch = touchControls() && !hud.bar.closest('[data-keyboard]');
   const vehicle = rover.world.vehicle;
   const flying = vehicle === 'Flight';
   const home = journey.home;
@@ -69,7 +69,7 @@ export function pauseOptions(
       h('span', {}, hud.location.textContent),
       h('span', {}, Math.abs(home) < 5 ? 'At landing' : 'Ship ' + bearing(home))
     ),
-    key('Resume', restore, 'ui-btn--primary'),
+    shortcut(key('Resume', restore, 'ui-btn--primary'), 'Escape', 'Esc'),
     h(
       'div',
       { className: 'field__views' },

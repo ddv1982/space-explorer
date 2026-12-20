@@ -16,12 +16,16 @@ import { crossingLayers, queueOrbitLayer } from './shared/orbitLayers';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
+import { orbitInput } from './passage/orbitInput';
+import { orbitLanding } from './passage/landing';
 import { crossingView } from './passage/view';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { createVista, approachShip, queueFilm } from './passage/vista';
 
 import { radioSetting } from '@/config/story/chapters';
 import { chapterFilm } from './cinematics/chapters';
+import { createTransfer } from './transfer';
+import { isTouchMobileDevice, prefersReducedMotion } from '@/utils/device';
 
 const theme = [-5, 2, 4, -1, 0];
 const DOCK_SECONDS = 2.8;
@@ -37,7 +41,9 @@ export class PassageScene extends Phaser.Scene {
     queueFilm(this, state.hull);
     for (const layer of crossingLayers(level)) queueOrbitLayer(this, layer);
     queuePlanetPortrait(this, level);
-    queuePlanetPortrait(this, crossingDestination(state).planet);
+    const destination = crossingDestination(state);
+    if (destination.scene === 'PlanetIntermission' || destination.scene === 'Game')
+      queuePlanetPortrait(this, destination.planet);
   }
 
   create({ elapsed: weatherTime, sky: handoff }: { elapsed?: number; sky?: SkyHandoff } = {}) {
@@ -58,7 +64,7 @@ export class PassageScene extends Phaser.Scene {
       this.load.image(sky, '/assets/planets/' + sky + '.webp');
       this.load.start();
     }
-    const vista = createVista(this, level, route, runSeed, destination.planet, home, weatherTime, handoff);
+    const vista = createVista(this, level, route, runSeed, false, home, weatherTime, handoff);
     const fleet = home ? returnFleet(this, state, vista.motion) : undefined;
     if ((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) vista.relight();
     const pilot = createPilot(this);
@@ -86,19 +92,29 @@ export class PassageScene extends Phaser.Scene {
       const target = finishCrossing(this.registry, state);
       if (target === 'Victory' || target === 'Epilogue')
         void endRun(this, radioSetting.get() === 'off' ? 'Victory' : target);
-      else void advanceScene(this, target);
+      else void advanceScene(this, target, next ? { from: level } : undefined);
     };
+    const { planetName: name, terrain } = getLevelConfig(level);
+    const story = !dailyEnd && !next;
+    const location = name + '\u00a0· In orbit';
     const homeAction = 'Finish crossing';
+    const action = home ? homeAction : dailyEnd ? 'Finish daily' : next ? 'Next sector' : 'Dock & refit';
+    const orbit = () => {
+      input.cancel();
+      view.title(location, route.name);
+      sites?.available(canLand());
+    };
     const enterOrbit = () => {
       this.input.keyboard?.resetKeys();
       escaping = false;
       elapsed = 0;
       escape?.(12, 0, 0);
-      view.title(route.name);
+      orbit();
       view.action(homeAction);
       audioManager.startMusic('ambient');
     };
     const repeat = () => {
+      input.cancel();
       elapsed = 0;
       fleetClock = 0;
       contacts.reset();
@@ -107,56 +123,56 @@ export class PassageScene extends Phaser.Scene {
     };
     let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
     let visiting = false;
+    let transit: ReturnType<typeof createTransfer> | undefined;
     const dock = () => {
       if (done || stopped || visiting) return;
       if (film) {
         film.finish();
         film = undefined;
         this.input.keyboard?.resetKeys();
-        view.title(route.name);
-        view.action('Dock now');
+        orbit();
+        view.action(action);
         return;
       }
       if (escaping) return enterOrbit();
+      input.cancel();
+      sites?.available(false);
       audioManager.speech.stop();
-      if (docking > 0 || !vista.motion) {
+      if (docking > 0 || !vista.motion || prefersReducedMotion()) {
         finish();
         return;
       }
       docking = 0.001;
       view.extend(false);
       view.identify('');
-      view.title(home ? 'The last crossing' : 'Docking approach');
+      if (destination.scene === 'Game') {
+        view.title(getLevelConfig(destination.planet).planetName, 'Resupply');
+        if (radioSetting.get() !== 'off')
+          transit = createTransfer(this, level, destination.planet, destination.next.runSeed ?? runSeed);
+      } else view.title(home ? 'The last crossing' : 'Docking approach');
       view.action('Skip');
       audioManager.flight.play('dock');
     };
     const view = crossingView(
-      film?.title ?? (escaping ? 'Escape the cradle' : route.name),
-      film
-        ? 'Skip scene'
-        : escaping
-          ? 'Skip escape'
-          : home
-            ? homeAction
-            : dailyEnd
-              ? 'Finish daily'
-              : next
-                ? 'Next sector'
-                : 'Dock now',
+      film?.title ?? (escaping ? 'Escape the cradle' : location),
+      film ? 'Skip scene' : escaping ? 'Skip escape' : action,
       dock,
       (paused) => {
         // A focused button can consume the release of a held direction.
         this.input.keyboard?.resetKeys();
         stopped = paused;
+        input.cancel();
+        sites?.available(canLand());
         audioManager.setPaused('gameplay', paused);
       },
       repeat
     );
-    const story = !dailyEnd && !next;
     const canLand = () => story && !escaping && !film && !secret && !docking && !done && !stopped && !visiting;
     const explore = (initial = 0) => {
       if (!canLand()) return;
       visiting = true;
+      input.cancel();
+      sites?.suspend(true);
       this.input.keyboard?.resetKeys();
       audioManager.speech.stop();
       view.suspend(true);
@@ -174,6 +190,7 @@ export class PassageScene extends Phaser.Scene {
               !((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) &&
               (current.fieldwork?.claims[level - 1] ?? 0) & flags.station;
             state.fieldwork = current.fieldwork;
+            sites?.suspend(false);
             if (newlyLit) {
               vista.relight();
               message = crossing.lamp + name + '.';
@@ -187,30 +204,40 @@ export class PassageScene extends Phaser.Scene {
           this.scene.sleep();
         })
         .catch(() => {
+          if (!this.scene.isActive()) return;
           visiting = false;
           view.suspend(false);
+          sites?.suspend(false);
           message = crossing.error;
           messageUntil = clock + 4;
         });
     };
-    let hovering: number | undefined,
-      hoverSince = 0;
+    const sites = story ? orbitLanding(view, vista, contacts, state, explore) : undefined;
+    const input = orbitInput(
+      this,
+      view.root,
+      (x, y) => contacts.hit(x, y) || (canLand() ? sites?.region(x, y) : undefined),
+      (target) => {
+        if (typeof target === 'number') explore(target);
+        else if (!stopped && !done && !visiting && !docking && !secret) {
+          message = target;
+          messageUntil = clock + 2;
+        }
+      }
+    );
+    if (!film && !escaping) orbit();
     this.input.keyboard?.on('keydown-E', (event: KeyboardEvent) => {
-      if (!event.repeat) explore(hovering);
+      if (canLand() && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) sites?.open.click();
     });
-    const { planetName: name, terrain } = getLevelConfig(level);
-    const landingPrompt = name + crossing.explore;
-    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      const site = vista.region(pointer.x, pointer.y);
-      if (pointer.getDistance() < 9 && site !== undefined) explore(site);
-    });
-    const underWay = crossing.steer;
+    const touch = isTouchMobileDevice();
     const landing = level === 10 ? crossing.kestrel : crossing.clear;
     function discover(text: string, fold: boolean) {
       message = text;
       messageUntil = clock + 4.8;
       if (!fold) return;
       secret = ANOMALY_SECONDS;
+      input.cancel();
+      sites?.available(false);
       audioManager.playDiscoveryNote(-24, 0.5);
       audioManager.playDiscoveryNote(7.13, 0.14, 0.08, 'triangle');
       audioManager.playDiscoveryNote(7, 0.13, 0.11, 'triangle');
@@ -219,12 +246,17 @@ export class PassageScene extends Phaser.Scene {
     // The railway answers twice after the flight log. Drive this from
     // crossing time so docking, pausing and skipping leave no queued tone.
     let answer = 0;
+    let lastWidth = 0,
+      lastHeight = 0;
     const step = (_time: number, delta: number) => {
-      if (stopped || done || visiting) return;
-      const dt = Math.min(100, delta);
+      if (done || visiting || document.hidden) return;
+      const dt = stopped ? 0 : Math.min(100, delta);
       const { width: w, height: h } = this.scale,
         unit = Math.min(w, h);
       if (!w || !h) return;
+      if (stopped && (!transit || (lastWidth === w && lastHeight === h))) return;
+      lastWidth = w;
+      lastHeight = h;
       if (film) {
         const progress = film.draw(dt);
         view.progress(progress);
@@ -242,6 +274,20 @@ export class PassageScene extends Phaser.Scene {
           return;
         }
         contacts.hide();
+        if (transit) {
+          const progress = docking / DOCK_SECONDS;
+          const side = transit(progress, dt);
+          ship.place(
+            Phaser.Math.Linear(pilot.x * w, w / 2, t),
+            Phaser.Math.Linear(pilot.y * h, h - 80, t),
+            Phaser.Math.Linear(sail, 58, t),
+            -side * Math.sin(t * Math.PI),
+            0.6
+          );
+          view.say(crossing.resupply, getLevelConfig(destination.planet).name);
+          view.progress(progress);
+          return;
+        }
         vista.draw(dt, elapsed / FLIGHT_SECONDS, false, false, state.passages);
         const diameter = Math.min(1216, unit * (0.36 + t * 1.76));
         station
@@ -264,7 +310,7 @@ export class PassageScene extends Phaser.Scene {
         view.progress(t);
         return;
       }
-      pilot.move(dt);
+      pilot.move(dt, input.steering());
       const px = pilot.x * w;
       if (escaping && escape) {
         elapsed += dt / 1000;
@@ -283,7 +329,7 @@ export class PassageScene extends Phaser.Scene {
       if (secret > 0) {
         secret = Math.max(0, secret - dt / 1000);
         if (!secret) {
-          view.title(route.name);
+          orbit();
           message = crossing.resume;
           messageUntil = clock + 3;
         }
@@ -310,7 +356,9 @@ export class PassageScene extends Phaser.Scene {
       contacts.hide();
       view.extend(elapsed > 34);
       let caption = home ? crossing.convoy : landing;
-      let prompt = home ? crossing.fleet : underWay;
+      const steering =
+        touch && !this.game.canvas.parentElement?.hasAttribute('data-keyboard') ? 'Drag to steer' : crossing.steer;
+      let prompt = home ? crossing.fleet : steering;
       let resonance = 0;
 
       if (secret > 0) {
@@ -328,21 +376,11 @@ export class PassageScene extends Phaser.Scene {
         audioManager.playDiscoveryNote(theme[note++ % theme.length] + (secret ? 12 : 0), resonance);
         nextNote = clock + 1.6 - resonance * 0.85;
       }
-      if (story) {
-        const pointer = this.input.activePointer;
-        const site =
-          canLand() && !pointer.isDown && !pointer.wasTouch && this.input.isOver
-            ? vista.region(pointer.x, pointer.y)
-            : undefined;
-        if (site !== hovering) {
-          hovering = site;
-          hoverSince = clock;
-        }
-        if (site !== undefined && clock - hoverSince > 0.36 && elapsed <= 34 && !resonance) prompt = landingPrompt;
-      }
+      sites?.place(w, h, px, py, elapsed > 34);
       if (secret || elapsed > 34) view.identify('');
       if (fleet && fleetClock < 6.5) prompt = crossing.company;
-      view.say(rollCall || (clock < messageUntil || audioManager.speech.speaking ? message : caption), prompt);
+      const line = rollCall || (clock < messageUntil || audioManager.speech.speaking ? message : caption);
+      view.say(line, line.endsWith(prompt) ? steering : prompt);
       view.progress(t);
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, step);

@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "42.2.0",
+  "version": "42.3.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -30,6 +30,7 @@
     "test:e2e": "playwright test --project=chromium-desktop --project=chromium-mobile",
     "perf:profile": "bun scripts/perf/profile.ts",
     "perf:startup": "bun scripts/perf/startup.ts",
+    "perf:transfer": "bun scripts/perf/transfer.ts",
     "perf:combat": "bun scripts/perf/benchmark.ts --scope combat",
     "perf:exploration": "bun scripts/perf/benchmark.ts --scope exploration",
     "perf:transitions": "bun scripts/perf/benchmark.ts --scope approach,exploration --large --seed 1 --world 1",

@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 
 mockPhaserModule();
@@ -8,58 +8,64 @@ const { undock } = await import('../src/scenes/planetIntermission/undock');
 const { audioManager } = await import('../src/systems/AudioManager');
 
 const { setBackgroundMotion } = await import('../src/config/motionSettings');
+const { radioSetting } = await import('../src/config/story/chapters');
+const device = await import('../src/utils/device');
 
 describe('undock', () => {
-  test('short undock fades the hull and invokes onComplete once', () => {
-    setBackgroundMotion('still');
+  afterEach(() => {
+    mock.restore();
+    setBackgroundMotion('glide');
+  });
+  for (const mode of ['still', 'radio off', 'reduced motion'])
+    test(`${mode} fades in 500 ms without playing launch cues`, () => {
+      setBackgroundMotion(mode === 'still' ? 'still' : 'glide');
+      if (mode === 'radio off') spyOn(radioSetting, 'get').mockReturnValue('off');
+      if (mode === 'reduced motion') spyOn(device, 'prefersReducedMotion').mockReturnValue(true);
+      const sound = spyOn(audioManager.flight, 'play');
 
-    const alphas: number[] = [];
-    const onComplete = mock();
-    const shade = {
-      setDepth() {
-        return this;
-      },
-      clear() {
-        return this;
-      },
-      fillStyle() {
-        return this;
-      },
-      fillRect() {
-        return this;
-      },
-    };
-    const scene = {
-      scale: { width: 1280, height: 720 },
-      add: { graphics: () => shade },
-    };
-    const bay = {
-      level: 1,
-      pilot: {
-        image: {
-          setAlpha: (a: number) => alphas.push(a),
+      const alphas: number[] = [];
+      const onComplete = mock();
+      const shade = {
+        setDepth() {
+          return this;
         },
-      },
-    };
+        clear() {
+          return this;
+        },
+        fillStyle() {
+          return this;
+        },
+        fillRect() {
+          return this;
+        },
+      };
+      const scene = {
+        scale: { width: 1280, height: 720 },
+        add: { graphics: () => shade },
+      };
+      const bay = {
+        level: 1,
+        pilot: {
+          image: {
+            setAlpha: (a: number) => alphas.push(a),
+          },
+        },
+      };
 
-    const sequence = undock(scene as never, bay as never, onComplete);
-    // Advance in 100 ms steps (undock clamps each frame delta to 100 ms; short duration is 500 ms)
-    for (let i = 0; i < 6; i++) sequence.update(100);
-
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(alphas.at(-1)).toBe(0);
-
-    // Restoring gameplay audio pause on destroy is safe even when never paused
-    const setPaused = mock();
-    const originalSetPaused = audioManager.setPaused.bind(audioManager);
-    audioManager.setPaused = setPaused;
-    try {
+      const sequence = undock(scene as never, bay as never, onComplete);
+      sequence.update(30000);
+      for (let i = 0; i < 3; i++) sequence.update(100);
+      sequence.update(99);
+      expect(onComplete).not.toHaveBeenCalled();
+      sequence.update(1);
+      sequence.update(100);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(alphas.at(-1)).toBe(0);
+      expect(sound).not.toHaveBeenCalled();
+      const setPaused = spyOn(audioManager, 'setPaused');
       sequence.destroy();
       expect(setPaused).not.toHaveBeenCalled();
-    } finally {
-      audioManager.setPaused = originalSetPaused;
-    }
-  });
+    });
 });
 
 describe('storage layer boundary', () => {

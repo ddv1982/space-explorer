@@ -46,6 +46,7 @@ export default defineConfig({
         '**/runVariation.spec.ts',
         '**/production.spec.ts',
         '**/renderBudget.spec.ts',
+        '**/orbit.spec.ts',
         '**/bossFight.spec.ts',
       ],
       use: { viewport: { width: 1280, height: 720 } },
@@ -67,6 +68,7 @@ export default defineConfig({
         '**/fairScoring.spec.ts',
         '**/shipSystems.spec.ts',
         '**/runVariation.spec.ts',
+        '**/orbit.spec.ts',
         '**/bossFight.spec.ts',
       ],
       use: {

@@ -53,8 +53,24 @@ export function passageContacts(
   }
   let dwell = 0,
     approaching = -1;
+  let cue = '',
+    x = 0,
+    y = 0,
+    size = 0,
+    labelX = 0,
+    labelY = 0;
+
+  function hit(px: number, py: number, pad = 0) {
+    const reach = Math.max(24, size * 0.53) + pad;
+    return cue &&
+      ((Math.abs(px - x) <= reach && Math.abs(py - y) <= reach) ||
+        (Math.abs(px - labelX) <= 84 + pad && Math.abs(py - labelY) <= 22 + pad))
+      ? cue
+      : '';
+  }
 
   function hide() {
+    cue = '';
     signal.hide();
     glint.setVisible(false);
     for (const obj of objects) obj.setVisible(false);
@@ -107,7 +123,7 @@ export function passageContacts(
               : 'Something is moving out there.';
       let label = labels[i];
 
-      let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to investigate';
+      let prompt = i === 2 ? 'Fly through the fold   ·   Optional' : 'Fly close to scan';
       const near = close < 0.145 && age > 0.55;
       if (home) {
         if (approaching !== i) {
@@ -141,12 +157,23 @@ export function passageContacts(
           message += '   ·   +1 launch shield';
         onDiscovery(message, i === 2);
       }
-      view.identify(label, sx / w, point.y + (scale * 0.46) / h);
+      x = sx;
+      y = sy;
+      size = scale;
+      labelX = Math.max(86, Math.min(w - 86, sx));
+      const bottom = h - (w < 560 ? 176 : h < 460 ? 100 : 130);
+      const below = sy + scale * 0.46 + 18;
+      const above = sy - scale * 0.46 - 24;
+      const crowded = Math.abs(labelX - px) < 86 + unit * 0.1 && Math.abs(below - py) < 22 + unit * 0.08;
+      labelY = (below > bottom || crowded) && above > 78 ? above : Math.min(bottom, below);
+      cue = label && label + ' · ' + prompt;
+      view.identify(label, labelX, labelY);
       return { caption, prompt, resonance };
     }
     view.identify('');
   }
   return {
+    hit,
     hide,
     update,
     reset() {

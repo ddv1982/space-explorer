@@ -40,10 +40,11 @@
   width: 100%;
   border-top: 1px dashed #bbd5e66e;
 }
-.star-chart li[data-visited]::after {
+.star-chart li[data-visited]:not(.refit [aria-current])::after {
   border-top: 1px solid #7ceee2;
 }
-.star-chart [data-next] span {
+.star-chart [data-next]:not(.refit *) span,
+.refit .star-chart [aria-current] span {
   outline: 1.5px solid var(--t-gold);
   outline-offset: 4px;
   box-shadow: 0 0 14px #ffa44599;

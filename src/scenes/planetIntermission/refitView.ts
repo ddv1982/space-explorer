@@ -4,7 +4,7 @@ import { flightLog } from '@/systems/narrative/flightLog';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { starChart } from '@/ui/starChart';
 import { EXPEDITION, surveysFound } from '@/config/expedition';
-import type { LevelConfig } from '../../config/LevelsConfig';
+import { getLevelConfig, type LevelConfig } from '../../config/LevelsConfig';
 import type { UpgradeEvaluation, UpgradeKey } from '../../config/UpgradesConfig';
 import {
   describePickedShipSystems,
@@ -170,7 +170,6 @@ interface RefitViewConfig {
   onTune?: () => void;
   credits: number;
   nextApproach: string;
-  continueLabel: string;
   summary: string;
   evaluations: UpgradeEvaluation[];
   onBuy: (key: UpgradeKey) => void;
@@ -192,7 +191,7 @@ export interface RefitView {
    * comes back, focus returns to the system key that opened the dialog.
    */
   setInert: (inert: boolean) => void;
-  /** Fades the controls as the ship undocks. */
+  /** Hides the controls as the ship undocks. */
   leave: () => void;
   destroy: () => void;
 }
@@ -230,10 +229,13 @@ export function createRefitView(config: RefitViewConfig): RefitView {
     resonance
   );
   const status = liveRegion(config.summary);
+  const next = getLevelConfig(config.state.level + 1);
+  const launch = 'Continue to ' + next.planetName;
   const continueButton = h(
     'button',
-    { type: 'button', className: 'ui-btn ui-btn--primary refit__continue', 'aria-label': config.continueLabel },
-    config.continueLabel
+    { type: 'button', className: 'ui-btn ui-btn--primary refit__continue', 'aria-label': launch + ' ' + next.name },
+    h('span', {}, launch),
+    h('small', {}, next.name)
   );
   continueButton.addEventListener('click', config.onContinue);
 
@@ -309,7 +311,7 @@ export function createRefitView(config: RefitViewConfig): RefitView {
       h(
         'p',
         { className: 'refit__eyebrow' },
-        `${String(config.state.level).padStart(2, '0')}  //  ${config.profile.approachCode} · ARRIVAL CONFIRMED`
+        `IN ORBIT  //  ${config.profile.approachCode} · ${String(config.state.level).padStart(2, '0')}`
       ),
       h(
         'div',

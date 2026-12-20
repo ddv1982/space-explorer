@@ -124,7 +124,9 @@ test('announces intermission and terminal summaries with semantic continuation',
   await waitForScene(page, 'PlanetIntermission');
   const intermission = page.getByRole('region', { name: 'Planet intermission' });
   await expect(intermission.getByRole('status')).toContainText('Level 1 complete');
-  await expect(intermission.getByRole('button', { name: 'Continue to Tideglass Shallows', exact: true })).toBeEnabled();
+  await expect(
+    intermission.getByRole('button', { name: 'Continue to Mira Shoal Tideglass Shallows', exact: true })
+  ).toBeEnabled();
   await expect(intermission.getByRole('button', { name: 'Buy HULL ARMOR', exact: true })).toBeEnabled();
   await expect(intermission.getByRole('button', { name: 'Buy FIRE RATE', exact: true })).toBeDisabled();
   // Only the controls take the pointer: a tap on the header text falls through to the canvas.
@@ -203,7 +205,9 @@ test('native intermission buttons purchase only their named upgrade and continue
   await expect(page.locator('button:focus')).toHaveAccessibleName(/Flight log|Tune drive/i);
   await armor.focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Continue to Tideglass Shallows', exact: true })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Continue to Mira Shoal Tideglass Shallows', exact: true })
+  ).toBeFocused();
   await armor.focus();
   await page.keyboard.press('Space');
   await flushKeyboardQueue(page);
@@ -214,7 +218,7 @@ test('native intermission buttons purchase only their named upgrade and continue
     upgrades: { hp: 1, damage: 1, fireRate: 0 },
   });
 
-  await activateNamedAction(page, 'Continue to Tideglass Shallows');
+  await activateNamedAction(page, 'Continue to Mira Shoal Tideglass Shallows');
   await waitForScene(page, 'Game');
   await flushKeyboardQueue(page);
   expect(await readPersistedRun(page)).toMatchObject({

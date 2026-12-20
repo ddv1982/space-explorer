@@ -80,13 +80,13 @@ export class HudAnnouncementTweens {
     this.deps.sectorText.setText(`SECTOR ${levelNumber.toString().padStart(2, '0')}`);
     this.deps.levelText.setText(levelName);
     const destination = getLevelConfig(levelNumber);
-    const origin = levelNumber === 1 ? 'HOME' : getLevelConfig(levelNumber - 1).planetName;
+    const arriving = 'from' in this.deps.scene.sys.settings.data;
     this.show({
-      text: `${origin}  ›  ${destination.planetName}`.toUpperCase(),
+      text: (levelNumber === 1 ? 'HOME  ›  ' : '') + destination.planetName.toUpperCase(),
       color: destination.accentColor,
-      duration: 2000,
-      delay: 1000,
-      exit: 'level',
+      duration: arriving ? 1000 : 2000,
+      delay: arriving ? 300 : 1000,
+      exit: arriving ? undefined : 'level',
     });
   }
 

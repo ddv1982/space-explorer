@@ -4,6 +4,7 @@ import { getLevelConfig } from '@/config/LevelsConfig';
 import { endRun } from '@/scenes/shared/endRun';
 import { ensureSceneRegistered } from '@/scenes/sceneRegistry';
 import { getPlayerState, setPlayerState } from '@/systems/PlayerState';
+import type { Voyage } from '@/systems/expedition/modes';
 
 const ROUTABLE_SCENES = new Set(['PlanetIntermission', 'GameOver', 'Victory']);
 
@@ -25,6 +26,17 @@ export function createBrowserHarnessNavigation(game: Phaser.Game) {
   }
 
   return {
+    completeSector(voyage?: Voyage) {
+      const scene = requireActiveScene(game);
+      if (scene.scene.key !== 'Game') throw new Error('Expected an active sector');
+      if (voyage) setPlayerState(scene.registry, { ...getPlayerState(scene.registry), voyage });
+      scene.events.emit('level-complete');
+    },
+    advancePassage(ticks: number) {
+      const scene = requireActiveScene(game);
+      if (scene.scene.key !== 'Passage') throw new Error('Expected free flight');
+      for (let i = 0; i < ticks; i++) scene.events.emit('update', performance.now(), 100);
+    },
     showPlanetIntermission: async (level: number) => {
       const normalizedLevel = Math.floor(level);
       const levelConfig = getLevelConfig(normalizedLevel);

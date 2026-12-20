@@ -11,7 +11,7 @@ export function createPilot(scene: Phaser.Scene) {
   let flight = { vx: 0, vy: 0, bank: 0 };
   let drag: DragState | undefined;
   let coast = FLIGHT_CONFIG.drag;
-  function move(delta: number) {
+  function move(delta: number, dragging: boolean) {
     const { width: w, height: h } = scene.scale;
     const px = u * w,
       py = v * h;
@@ -26,7 +26,7 @@ export function createPilot(scene: Phaser.Scene) {
     const scale = speed / Math.max(1, Math.hypot(x, y));
     let vx = x * scale,
       vy = y * scale;
-    if (!steering && pointer.isDown) {
+    if (!steering && dragging && pointer.isDown) {
       drag ??= beginDrag(pointer.downX, pointer.downY, px, py);
       const target = dragTarget(drag, pointer.x, pointer.y, bounds);
       ({ vx, vy } = dragDesiredVelocity(px, py, target.x, target.y, speed));

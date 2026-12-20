@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.3.0] - 2026-12-20
+
+### Between the Stars
+
+- Stay in orbit over the world you just cleared. Fly close to amber contacts to scan them. Tapping a ship no longer opens the planet behind it.
+- Choose **Landing sites** to preview a numbered site, or **Dock & refit** to prepare for launch. The map shows which sites you’ve surveyed separately from the one you’ve selected.
+- Watch your ship leave the station, cross open space and approach the next world. Pause or skip at any point. Daily and Frontier flights make a shorter crossing.
+- Keyboard pilots can see **Q** on weapon swap and **Esc** on pause. On the surface, **P** takes a photo and **Esc** pauses driving.
+
 ## [42.2.0] - 2026-12-20
 
 ### Aurora

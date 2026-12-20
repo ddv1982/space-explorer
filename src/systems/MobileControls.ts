@@ -35,6 +35,7 @@ export class MobileControls {
   private pauseKey: ControlKey | null = null;
   private swapKey: SwapControlKey | null = null;
   private enabledForTouchDevice: boolean = false;
+  private touchHints = false;
   private blocked: boolean = false;
   /** Set once a hardware keyboard is in use; cleared by the next touch. */
   private touchSteeringSuppressed: boolean = false;
@@ -91,6 +92,10 @@ export class MobileControls {
 
     this.scene = scene;
     this.enabledForTouchDevice = isTouchMobileDevice();
+    this.touchHints =
+      this.enabledForTouchDevice &&
+      !isHardwareKeyboardDetected() &&
+      !scene.game?.canvas.parentElement?.hasAttribute('data-keyboard');
     this.blocked = false;
 
     const extraPointers = Math.max(0, 3 - scene.input.manager.pointersTotal);
@@ -139,6 +144,7 @@ export class MobileControls {
     this.pauseKey = null;
     this.swapKey = null;
     this.enabledForTouchDevice = false;
+    this.touchHints = false;
     this.blocked = false;
     this.touchSteeringSuppressed = false;
     this.pauseButtonHandler = null;
@@ -179,6 +185,7 @@ export class MobileControls {
     this.touchSteeringSuppressed = suppressed;
     if (suppressed) {
       this.releaseDrag();
+      this.showKeyboardHints();
     }
   }
 
@@ -211,7 +218,13 @@ export class MobileControls {
 
   /** True on a touch device with no hardware keyboard in use: hints then point at the touch keys. */
   showsTouchHints(): boolean {
-    return this.enabledForTouchDevice && !isHardwareKeyboardDetected();
+    return this.touchHints;
+  }
+
+  showKeyboardHints(): void {
+    if (!this.touchHints) return;
+    this.touchHints = false;
+    this.updateKeyVisuals();
   }
 
   /**
@@ -362,7 +375,8 @@ export class MobileControls {
         this.pauseKey,
         this.pauseButtonX,
         this.pauseButtonY,
-        this.pauseButtonPointerId !== null && this.isEnabled()
+        this.pauseButtonPointerId !== null && this.isEnabled(),
+        !this.touchHints
       );
     }
   }
@@ -375,7 +389,8 @@ export class MobileControls {
         this.swapButtonY,
         this.swapButtonPointerId !== null && this.isEnabled(),
         this.swapChargeStep / SWAP_CHARGE_STEPS,
-        this.swapDraining
+        this.swapDraining,
+        !this.touchHints
       );
     }
   }

@@ -2,7 +2,7 @@ import { h, shortcut } from './dom';
 
 export function cinematicButton(
   label: string,
-  binding: 'Enter' | 'Escape' | 'Escape P' | 'R',
+  binding: 'Enter' | 'Escape' | 'Escape P' | 'R' | 'E',
   action: () => void,
   style = 'crossing__action'
 ) {

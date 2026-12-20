@@ -199,6 +199,8 @@
 }
 
 .refit__continue.ui-btn {
+  flex-direction: column;
+  gap: 3px;
   --pad-y: max(0px, (44px - var(--cta-h)) / 2);
   --fs: var(--cta-fs);
   position: absolute;
@@ -210,8 +212,7 @@
 }
 
 .ui-layer[data-leaving] {
-  opacity: 0;
-  transition: opacity 250ms;
+  visibility: hidden;
 }
 
 .refit__systems:has(.refit__resonance:not([hidden])) {

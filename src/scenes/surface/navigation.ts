@@ -10,7 +10,7 @@ import { ease } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import type Phaser from 'phaser';
 import { site } from '@/config/discoveries';
-import { readAtlas, charted } from '@/config/atlas';
+import { landingSites, landingTargets } from '../shared/landingSites';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { regions, type Region } from '@/config/regions';
@@ -51,10 +51,7 @@ export function navigation(
   craft.place(0, 0, 0, 0, 0, 0);
   const curtain = scene.add.rectangle(0, 0, 1, 1, 0x030916).setOrigin(0).setDepth(12).setVisible(false);
   const planet = createPlanet(scene, level, 1, false, undefined, seed, model);
-  const snapshot = readAtlas();
-  const journal = snapshot.all[level - 1];
-  const mask = state ? (state.fieldwork?.claims[level - 1] ?? 0) : journal;
-  const ports = snapshot.ports[level - 1] | charted(mask);
+  const { mask, ports, rows } = landingSites(level, state);
   const title = getLevelConfig(level).planetName;
   const map = h('div', { className: 'approach__map', 'aria-label': 'Select a region on ' + title, role: 'group' });
   const options = h('div', { className: 'approach__options' });
@@ -84,7 +81,7 @@ export function navigation(
   }
   const button = key('', fly, 'ui-btn--primary');
   const summary = h('p', { className: 'approach__summary', role: 'status' });
-  const rows = ([0, 1, 2] as const).filter((i) => ports & (1 << i));
+  const id = [site.first, site.station, site.relay] as const;
   const preview = h('div', { className: 'approach__preview', 'aria-hidden': 'true' });
   const caption = h('span', {});
   let chosen: Region = rows.includes(initial) ? initial : 0;
@@ -93,7 +90,7 @@ export function navigation(
     if (i === shown) return;
     shown = i;
     preview.replaceChildren(h('img', { src: plateUrl(level, i), alt: '' }), caption);
-    caption.textContent = plan[i];
+    caption.textContent = `0${i + 1} · ${plan[i]}`;
     markers.forEach(({ item, marker, n }) => {
       marker.toggleAttribute('data-preview', i === n);
       item.toggleAttribute('data-preview', i === n);
@@ -102,16 +99,24 @@ export function navigation(
   const markers = rows.map((i) => {
     const name = plan[i],
       label = ['Calm approach', plan[3], 'Remote outpost'][i];
-    const marker = h('button', {
-      type: 'button',
-      className: 'approach__pin',
-      onclick: () => select(i),
-      'aria-label': 'Select ' + name,
-    });
+    const number = '0' + (i + 1);
+    const surveyed = !!(mask & (1 << id[i]));
+    const marker = h(
+      'button',
+      {
+        type: 'button',
+        className: 'approach__pin',
+        onclick: () => select(i),
+        'aria-label': 'Select ' + name,
+        'aria-description': 'Site ' + number,
+      },
+      number
+    );
     marker.tabIndex = -1;
     map.append(marker);
     const item = key('', () => select(i), 'approach__row');
-    item.append(h('div', {}, h('strong', {}, name), h('span', {}, label)), h('span', { 'aria-hidden': 'true' }, '✓'));
+    item.append(h('span', {}, number), h('div', {}, h('strong', {}, name), h('span', {}, label)));
+    if (surveyed) item.append(h('span', { 'aria-label': 'Surveyed' }, '✓'));
     for (const element of [item, marker]) {
       element.onpointerenter = (e) => {
         if (e.pointerType === 'mouse') show(i);
@@ -129,13 +134,7 @@ export function navigation(
     options.append(item);
     return { item, marker, n: i };
   });
-  // The storm can move within its region without moving the hit target.
-  const radius = Math.min(0.415, model.radius * 0.5);
-  const target = [
-    [0.66, 0.35],
-    [0.5 - Math.cos(model.latitude) * radius, 0.5 - Math.sin(model.latitude) * radius],
-    [0.46, 0.75],
-  ];
+  const target = landingTargets(model);
   function select(i: Region) {
     chosen = i;
     show(i);
@@ -145,7 +144,6 @@ export function navigation(
     });
     button.textContent = 'Fly to ' + plan[i];
     const goal = [world.names[0], world.front.name, world.names[2]][i];
-    const id = [site.first, site.station, site.relay] as const;
     const bit = 1 << id[i];
     summary.textContent =
       (mask & bit ? '✓ ' : '') +
