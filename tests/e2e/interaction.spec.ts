@@ -32,7 +32,8 @@ for (const viewport of [
     await expect(tierButton(page, 'Quality', 'AUTO')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Difficulty', 'PILOT')).toHaveAttribute('aria-pressed', 'true');
     await expect(tierButton(page, 'Quality', 'LOW')).toBeInViewport();
-    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['AUTO', 'LOW']);
+    await expect(tierButton(page, 'Quality', 'ULTRA')).toBeInViewport();
+    await expect(page.getByRole('group', { name: 'Quality' }).getByRole('button')).toHaveText(['LOW', 'AUTO', 'ULTRA']);
     await expect(tierButton(page, 'Difficulty', 'VETERAN')).toBeInViewport();
 
     await tierButton(page, 'Difficulty', 'VETERAN').click();
@@ -46,6 +47,10 @@ for (const viewport of [
     expect(await page.evaluate(() => window.localStorage.getItem('space-explorer.visualQuality.v1'))).toBe('low');
     expect(new URL(page.url()).searchParams.has('visualQuality')).toBe(false);
 
+    await Promise.all([page.waitForEvent('load'), tierButton(page, 'Quality', 'ULTRA').click()]);
+    await waitForScene(page, 'Menu');
+    await openMenuSettings(page);
+    await expect(tierButton(page, 'Quality', 'ULTRA')).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => window.localStorage.removeItem('space-explorer.visualQuality.v1'));
     await page.evaluate(() => window.localStorage.removeItem('space-explorer.gameplayDifficulty.v1'));
     await page.reload();

@@ -6,7 +6,7 @@ import {
   difficultyNames,
   type GameplayDifficultyTier,
 } from '../config/gameplayDifficulty';
-import { dimCombat, qualityNames, type VisualQualityTier } from '../config/visualQuality';
+import { dimCombat, QUALITY_TIERS, qualityNames, type VisualQualityTier } from '../config/visualQuality';
 import type { AudioVolumes } from '../config/audioSettings';
 import { getAutoFireSettings, setAutoFire, type AutoFireInput } from '../config/autoFireSettings';
 import { getBackgroundMotion, setBackgroundMotion, getMotionSettings, setScreenShake } from '../config/motionSettings';
@@ -118,7 +118,7 @@ export function createSettingsForm(config: {
   });
   const quality = createTierSelector({
     label: 'Quality',
-    tiers: ['auto', 'low'],
+    tiers: QUALITY_TIERS,
     names: qualityNames,
     value: config.quality,
     onSelect: config.onSelectQuality,

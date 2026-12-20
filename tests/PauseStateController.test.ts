@@ -322,17 +322,38 @@ describe('PauseStateController regression coverage', () => {
     harness.controller.togglePauseRequest(false);
 
     expect(harness.handlers.onSelectDifficulty('high')).toBe(true);
-    expect(harness.handlers.onSelectQuality('low')).toBe(true);
+    expect(harness.handlers.onSelectQuality('ultra')).toBe(true);
 
     expect(setGameplayDifficultyTier).toHaveBeenCalledWith('high');
-    expect(setVisualQualityTier).toHaveBeenCalledWith('low');
+    expect(setVisualQualityTier).toHaveBeenCalledWith('ultra');
     expect(harness.controller.isGameplayPaused()).toBe(true);
     expect(harness.physicsActions).toEqual(['pause']);
     expect(harness.audioPauseStates).toEqual([true]);
     expect(harness.overlayStates.at(-1)).toMatchObject({
       visible: true,
-      statusMessage: expect.stringContaining('Restart required'),
+      statusMessage: 'Quality: ULTRA. Restart required.',
       statusOk: true,
+    });
+
+    expect(harness.handlers.onSelectQuality('low')).toBe(true);
+    expect(setVisualQualityTier).toHaveBeenCalledWith('low');
+    expect(harness.overlayStates.at(-1)).toMatchObject({
+      visible: true,
+      statusMessage: 'Quality: LOW. Restart required.',
+      statusOk: true,
+    });
+  });
+
+  test('pause quality persistence failure reports an error and remains paused', () => {
+    setVisualQualityTier.mockImplementationOnce(() => false);
+    const harness = createPauseHarness();
+    harness.controller.togglePauseRequest(false);
+
+    expect(harness.handlers.onSelectQuality('ultra')).toBe(false);
+    expect(harness.controller.isGameplayPaused()).toBe(true);
+    expect(harness.overlayStates.at(-1)).toMatchObject({
+      statusMessage: 'Unable to save visual quality in this browser context.',
+      statusOk: false,
     });
   });
 
