@@ -67,6 +67,10 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   // Phaser caches programs by source. Specialize the two expensive polar skies,
   // but share one program across the rest of the atlas and never switch at a seam.
   const planet = event === 'shoal' || event === 'leviathan' ? `${level}.0` : 'uWorld.x';
+  const dayPlanet = event === 'shoal' || event === 'leviathan' ? `${level}.0` : 'uTrail.y';
+  const fullDome = world.strata.wet || event === 'migration' || event === 'suns';
+  const skimmerBand = event === 'leviathan' || event === 'nursery';
+  const band = [0, 1];
   const dome = scene.add
     .shader(
       {
@@ -83,7 +87,11 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .setDepth(-6)
     .setRenderToTexture('surface-sky-light');
   const [fill, rim, sunset] = spectra[event];
-  dome.setUniform('uFill', rgb(fill)).setUniform('uRim', rgb(rim)).setUniform('uSunset', rgb(sunset));
+  dome
+    .setUniform('uFill', rgb(fill))
+    .setUniform('uRim', rgb(rim))
+    .setUniform('uSunset', rgb(sunset))
+    .setUniform('uBand', band);
   const stream = coastline(scene, level, dome, landing);
   window.addEventListener('online', stream.reconnect);
   dome.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -111,7 +119,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     .shader(
       {
         name: 'SurfaceDay',
-        fragmentSource: surfaceShaders.worldIds + surfaceShaders.landscape,
+        fragmentSource: surfaceShaders.worldIds + `#define PLANET ${dayPlanet}\n` + surfaceShaders.landscape,
         initialUniforms: { uAir: 0, uDome: 1, uInterior: interior ? 2 : 1 },
       },
       0,
@@ -179,8 +187,28 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     },
     coverGround(top: number) {
       sky.setUniform('uCovered', top);
+      syncBand(top);
     },
   };
+  function syncBand(covered: number) {
+    if (fullDome) {
+      band[0] = 0;
+      band[1] = 1;
+    } else if (skimmerBand) {
+      // Allow .011 of vertical displacement times 1.7 swell, plus linear filtering.
+      band[0] = view[3] - 0.025;
+      band[1] = view[3] + view[1] + 0.025;
+    } else if (lava) {
+      // Cinderreach's glass overlay reads uDome from y = 0.43 upward.
+      band[0] = Math.min(0.42, view[3] + (1 - covered) * view[1]) - 0.025;
+      band[1] = 1;
+    } else {
+      // Dry worlds read uDome only through SurfaceDay above the opaque ground.
+      band[0] = view[3] + (1 - covered) * view[1] - 0.015;
+      band[1] = view[3] + view[1] + 0.015;
+    }
+    dome.setUniform('uBand', band);
+  }
   sky.setUniform('uCovered', 1).setUniform('uSweep', 0);
   return (
     hour: number,
@@ -320,6 +348,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       .setUniform('uClimate', climate)
       .setUniform('uWorld', place)
       .setUniform('uView', view);
+    syncBand(1);
     sky
       .setUniform('uCanyon', gorge)
       .setUniform('uTrail', trail)

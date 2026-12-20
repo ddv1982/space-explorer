@@ -14,13 +14,13 @@ const lake = `
 `;
 
 export const shoalsSky = `
-if(uTrail.y==WORLD_SUNS && uRig.w>0. && p.y<.5){
+if(PLANET==WORLD_SUNS && uRig.w>0. && p.y<.5){
   vec2 screen=vec2(uv.x,p.y);
   float calm=uRig.w;
   ${lake}
   sky=mix(sky,mirror,pool);
 }
-if(uTrail.y==WORLD_MIGRATION && uRig.w>.04){
+if(PLANET==WORLD_MIGRATION && uRig.w>.04){
   // The deck stays overhead once the ship clears its underside. Through the
   // gaps, cool skylight falls on the luminous sea beneath the high islands.
   float drop=uRig.w*smoothstep(.0,410.,min(uTrail.w-${descent.toFixed(1)},${ascent.toFixed(1)}-uTrail.w));

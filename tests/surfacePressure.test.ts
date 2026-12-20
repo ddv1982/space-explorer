@@ -109,3 +109,85 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
   expect(frame(1320, 641)).toBe(true);
   expect(world.shadows).toEqual([1024, 512, 1024]);
 });
+
+test('relief staggers 3D render-target resizing by one frame on backing density changes and reports ground cover', () => {
+  const crops: number[][] = [];
+  const resizes: number[][] = [];
+  const world = new Proxy(
+    { visible: true, isCropped: false, width: 0, height: 0 },
+    {
+      get(target, key, self) {
+        if (key in target) return Reflect.get(target, key);
+        if (key === 'camera') {
+          return new Proxy(
+            {},
+            {
+              get(_t, k, camSelf) {
+                if (k === 'project') {
+                  return (_x: number, y: number, _z: number, out: { x: number; y: number; z: number }) => {
+                    out.x = 640;
+                    out.y = y < 0 ? 900 : 420;
+                    out.z = 5;
+                    return out;
+                  };
+                }
+                return () => camSelf;
+              },
+            }
+          );
+        }
+        if (key === 'addParticles') return object;
+        return (...args: number[]) => {
+          if (key === 'resize') {
+            target.width = args[0];
+            target.height = args[1];
+            resizes.push([args[0], args[1]]);
+          }
+          if (key === 'setCrop') {
+            target.isCropped = args.length > 0;
+            crops.push(args);
+          }
+          return self;
+        };
+      },
+    }
+  );
+  const canvas = { width: 1920, height: 1080 };
+  const scene = {
+    scale: { width: 1280, height: 720 },
+    game: { canvas },
+    time: { now: 10 },
+    add: { world3D: () => world, image: object },
+  };
+  const covers: number[] = [];
+  const lighting = {
+    detail: true,
+    flash: 0,
+    hour: 12,
+    time: 1,
+    day: 1,
+    dusk: 0,
+    sun: 0.5,
+    angle: 1,
+    shade: 1,
+    heat: 0,
+    wetness: 0,
+    coverGround: (top: number) => covers.push(top),
+  } as unknown as Light;
+  const draw = relief(scene as unknown as Phaser.Scene, new Rover(surfaces[3], cargo([])), route(4));
+  draw(0, 640, 1, lighting, 1);
+  expect(resizes).toEqual([[1920, 1080]]);
+  expect(crops.at(-1)?.[1]).toBeGreaterThan(0);
+  expect(covers.at(-1)!).toBeLessThan(1);
+
+  // Density step-up changes backing canvas without changing CSS viewport: defer 3D FBO resize by 1 frame.
+  canvas.width = 2560;
+  canvas.height = 1440;
+  draw(0, 640, 1, lighting, 1);
+  expect(resizes).toEqual([[1920, 1080]]);
+  draw(0, 640, 1, lighting, 1);
+  expect(resizes).toEqual([
+    [1920, 1080],
+    [2560, 1440],
+  ]);
+});

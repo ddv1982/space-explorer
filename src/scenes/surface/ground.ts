@@ -55,11 +55,15 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
   const skimming = world.vehicle === 'Skimming';
   const cap = trails[world.event].range[1];
+  const macros =
+    `#define GROUND_SKIM ${skimming ? '1.0' : '0.0'}\n` +
+    `#define GROUND_OVERLAY ${overlay ? '1.0' : '0.0'}\n` +
+    `#define GROUND_MAT ${skimming || overlay ? `${material}.0` : 'uWater.z'}\n`;
   const floor = scene.add
     .shader(
       {
         name: 'SurfaceRock',
-        fragmentSource: surfaceShaders.ground,
+        fragmentSource: macros + surfaceShaders.ground,
         initialUniforms: { uProfile: 0, uStone: 1, uDome: 2 },
       },
       -2,

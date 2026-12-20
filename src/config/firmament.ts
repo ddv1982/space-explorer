@@ -34,6 +34,7 @@ uniform vec3 uSunset;
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uWorld; // world, region, transition, fine detail
 uniform vec4 uView;
+uniform vec2 uBand;
 uniform vec4 uWater; // swell per bound painting, channel speed, rain
 
 float sq(float x){return x*x;}
@@ -213,7 +214,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 c=mix(night,lit,day);
   c*=mix(uEffects.x,1.,sky)*(1.-(.055+.19*storm)*shade);
   vec3 sun=mix(mix(vec3(1.),uSunset,w==WORLD_DAWN?.44:.14),sunset,dusk);
-  if(day>0.){
+  if(day>0. && shade<1.){
     float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
     float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
     c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam))*(1.-.84*diffuse);
@@ -246,7 +247,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
       float tail=exp(-abs(meteor.y+meteor.x*.43)*520.)*exp(-abs(meteor.x)*18.);
       c+=sky*vec3(.65,.82,1.)*tail*storm*sq(sin(3.14159*age));
     }
-    if(day<1.){
+    if(day<1. && cloud<1.){
       float stars=air(q+vec2(uClimate.y,w*.18)).b;
       c+=sky*(1.-day)*(1.-cloud)*sq(stars)*(.67+.28*sin(2.4*t+q.x*127.));
     }
@@ -452,14 +453,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
 }
 
 void main(){
-  // These two skimmers only read the view and its refracted edge. Allow
-  // .011 of vertical displacement times 1.7 swell, plus filtering. Ilyra's
-  // folded reflection and the 3D terrain environment need the full dome.
-  if(PLANET==WORLD_LEVIATHAN || PLANET==WORLD_NURSERY){
-    if(outTexCoord.y<uView.w-.025 || outTexCoord.y>uView.w+uView.y+.025){
-      gl_FragColor=vec4(0.,0.,0.,1.);
-      return;
-    }
+  // Skip dome rows that neither the visible sky nor any reflection reads.
+  if(outTexCoord.y<uBand.x || outTexCoord.y>uBand.y){
+    gl_FragColor=vec4(0.,0.,0.,1.);
+    return;
   }
   vec2 q=vec2(outTexCoord.x*uView.x+uView.z,1.-outTexCoord.y);
   // A sky-first reveal suits distant scenery, but Mira's storm front

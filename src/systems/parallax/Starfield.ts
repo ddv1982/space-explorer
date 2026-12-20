@@ -4,15 +4,15 @@ import { withCanvasTexture } from '../../utils/generatedTexture';
 
 /**
  * Three depths of stars with fixed horizontal bearings:
- * - `far`: dense field of faint distant dots as a single 512x512 TileSprite.
- * - `mid` and `near`: sparse brighter haloed stars and diffraction-spike stars drawn via a single
- *   additive Blitter backed by a tiny 256x64 sprite atlas, touching ~1% of the pixels that two
- *   full-screen TileSprites would otherwise shade as transparent black.
+ * - `far`: static faint dots drawn via a Blitter at `depth - 2` from a 4x4-cell atlas (~2.5% fill).
+ * - `mid` and `near`: sparse brighter haloed and diffraction-spike stars drawn via an additive Blitter.
  */
 const STELLAR_COLORS = ['#aec4ff', '#cfdcff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc690'] as const;
 
 const FAR_SIZE = 512;
 const FAR_COUNT = 420;
+const FAR_CELL = 4;
+const FAR_RADII = [0.4, 0.52, 0.64, 0.76] as const;
 
 const MID_SIZE = 512;
 const MID_COUNT = 64;
@@ -30,6 +30,7 @@ interface StarTemplate {
   x: number;
   y: number;
   frame: string;
+  alpha?: number;
 }
 
 interface ActiveBob {
@@ -84,18 +85,13 @@ function tintHexTowardAccent(hex: string, accent: number, amount: number): strin
   return `#${channel(16)}${channel(8)}${channel(0)}`;
 }
 
-function paintFarLayer(context: CanvasRenderingContext2D): void {
-  const random = createSeededRandom('starfield-far');
-  const margin = 12;
-  for (let index = 0; index < FAR_COUNT; index += 1) {
-    const x = margin + random() * (FAR_SIZE - margin * 2);
-    const y = margin + random() * (FAR_SIZE - margin * 2);
-    const color = STELLAR_COLORS[Math.floor(random() * STELLAR_COLORS.length)]!;
-    dot(context, x, y, 0.35 + random() * 0.45, color, 0.22 + random() * 0.5);
-  }
-}
-
-function buildTemplates(seed: string, size: number, count: number, prefix: string): readonly StarTemplate[] {
+function buildTemplates(
+  seed: string,
+  size: number,
+  count: number,
+  prefix: string,
+  far = false
+): readonly StarTemplate[] {
   const random = createSeededRandom(seed);
   const margin = 12;
   const templates: StarTemplate[] = [];
@@ -103,14 +99,19 @@ function buildTemplates(seed: string, size: number, count: number, prefix: strin
     const x = margin + random() * (size - margin * 2);
     const y = margin + random() * (size - margin * 2);
     const colorIndex = Math.floor(random() * STELLAR_COLORS.length);
-    // Advance RNG identically to the legacy tile painter so star layout stays seeded consistently.
-    random();
-    random();
-    templates.push({ x, y, frame: `${prefix}-${colorIndex}` });
+    const r = random();
+    const a = random();
+    if (far) {
+      const bucket = Math.min(FAR_RADII.length - 1, Math.floor(r * FAR_RADII.length));
+      templates.push({ x, y, frame: `f-${colorIndex}-${bucket}`, alpha: 0.22 + a * 0.5 });
+    } else {
+      templates.push({ x, y, frame: `${prefix}-${colorIndex}` });
+    }
   }
   return templates;
 }
 
+const FAR_TEMPLATES = buildTemplates('starfield-far', FAR_SIZE, FAR_COUNT, 'f', true);
 const MID_TEMPLATES = buildTemplates('starfield-mid', MID_SIZE, MID_COUNT, 'mid');
 const NEAR_TEMPLATES = buildTemplates('starfield-near', NEAR_SIZE, NEAR_COUNT, 'near');
 
@@ -134,6 +135,10 @@ function ensureStarSpriteAtlas(scene: Phaser.Scene, accent: number): string {
       spike(context, nx, ny, reach, 0, baseColor);
       spike(context, nx, ny, 0, reach, baseColor);
       dot(context, nx, ny, 1.3, '#ffffff', 1);
+
+      for (let r = 0; r < FAR_RADII.length; r += 1) {
+        dot(context, (i * FAR_RADII.length + r) * FAR_CELL + 2, 58, FAR_RADII[r]!, baseColor, 1);
+      }
     }
   });
 
@@ -141,6 +146,9 @@ function ensureStarSpriteAtlas(scene: Phaser.Scene, accent: number): string {
   for (let i = 0; i < STELLAR_COLORS.length; i += 1) {
     texture.add(`mid-${i}`, 0, i * MID_CELL, 0, MID_CELL, MID_CELL);
     texture.add(`near-${i}`, 0, i * NEAR_CELL, MID_CELL, NEAR_CELL, NEAR_CELL);
+    for (let r = 0; r < FAR_RADII.length; r += 1) {
+      texture.add(`f-${i}-${r}`, 0, (i * FAR_RADII.length + r) * FAR_CELL, 56, FAR_CELL, FAR_CELL);
+    }
   }
   return key;
 }
@@ -156,13 +164,18 @@ export interface StarOptics {
 }
 
 export class Starfield {
-  private readonly farSprite: Phaser.GameObjects.TileSprite;
+  private readonly farBlitter: Phaser.GameObjects.Blitter;
   private readonly blitter: Phaser.GameObjects.Blitter;
   private readonly bobs: ActiveBob[] = [];
+  private readonly farScrollX: number;
+  private readonly farScrollY: number;
   private readonly midScrollX: number;
   private midScrollY: number;
   private readonly nearScrollX: number;
   private nearScrollY: number;
+  private lastW = -1;
+  private lastH = -1;
+  private lastL = Number.NaN;
 
   /** `offsets` starts each layer at a share of its tile, so every run sees a different sky. */
   constructor(
@@ -171,11 +184,9 @@ export class Starfield {
     depth: number,
     offsets: ReadonlyArray<readonly [number, number]> = []
   ) {
-    withCanvasTexture(scene, 'starfield-far', FAR_SIZE, FAR_SIZE, paintFarLayer);
-    // Sit behind additive mist (-21.5) and nebula (-21) so all additive sky layers draw consecutively.
-    this.farSprite = scene.add.tileSprite(0, 0, 1, 1, 'starfield-far').setDepth(depth - 2);
     const [farOffX, farOffY] = offsets[0] ?? [0, 0];
-    this.farSprite.setTilePosition(farOffX * FAR_SIZE, farOffY * FAR_SIZE);
+    this.farScrollX = farOffX * FAR_SIZE;
+    this.farScrollY = farOffY * FAR_SIZE;
 
     const [midOffX, midOffY] = offsets[1] ?? [0, 0];
     const [nearOffX, nearOffY] = offsets[2] ?? [0, 0];
@@ -185,13 +196,16 @@ export class Starfield {
     this.nearScrollY = nearOffY * NEAR_SIZE;
 
     const atlasKey = ensureStarSpriteAtlas(scene, accent);
+    // Sit behind additive mist (-21.5) and nebula (-21) so all additive sky layers draw consecutively.
+    this.farBlitter = scene.add.blitter(0, 0, atlasKey).setDepth(depth - 2);
     this.blitter = scene.add.blitter(0, 0, atlasKey).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
   }
 
   resize(width: number, height: number, left = 0): void {
-    if (this.farSprite.width === width && this.farSprite.height === height && this.farSprite.x === left + width / 2)
-      return;
-    this.farSprite.setSize(width, height).setPosition(left + width / 2, height / 2);
+    if (this.lastW === width && this.lastH === height && this.lastL === left) return;
+    this.lastW = width;
+    this.lastH = height;
+    this.lastL = left;
     this.rebuildBobs(width, height, left);
     this.positionBobs();
   }
@@ -203,12 +217,13 @@ export class Starfield {
   }
 
   destroy(): void {
-    this.farSprite.destroy();
+    this.farBlitter.destroy();
     this.blitter.destroy();
     this.bobs.length = 0;
   }
 
   private rebuildBobs(width: number, height: number, left: number): void {
+    this.farBlitter.clear();
     this.blitter.clear();
     this.bobs.length = 0;
 
@@ -217,36 +232,38 @@ export class Starfield {
       tileSize: number,
       cellSize: number,
       alpha: number,
-      isNear: boolean
+      scrollX: number,
+      scrollY: number,
+      target: Phaser.GameObjects.Blitter,
+      isNear?: boolean
     ) => {
       const cols = Math.max(1, Math.ceil(width / tileSize));
       const rows = Math.max(1, Math.ceil(height / tileSize));
       const wrapW = cols * tileSize;
       const wrapH = rows * tileSize;
-      const halfCell = cellSize / 2;
-      const scrollX = isNear ? this.nearScrollX : this.midScrollX;
+      const half = cellSize / 2;
       for (let row = 0; row < rows; row += 1) {
         const oy = row * tileSize;
         for (let col = 0; col < cols; col += 1) {
           const ox = col * tileSize;
           for (const star of templates) {
-            const bob = this.blitter.create(left + wrapCoord(ox + star.x - scrollX, wrapW) - halfCell, 0, star.frame);
-            bob.setAlpha(alpha);
-            this.bobs.push({
-              bob,
-              baseX: bob.x,
-              baseY: oy + star.y,
-              wrapH,
-              halfCell,
-              isNear,
-            });
+            const x = wrapCoord(ox + star.x - scrollX, wrapW);
+            if (isNear === undefined) {
+              const y = wrapCoord(oy + star.y - scrollY, wrapH);
+              if (x <= width + half && y <= height + half)
+                target.create(left + x - half, y - half, star.frame).setAlpha(star.alpha ?? alpha);
+              continue;
+            }
+            const bob = target.create(left + x - half, 0, star.frame).setAlpha(alpha);
+            this.bobs.push({ bob, baseX: bob.x, baseY: oy + star.y, wrapH, halfCell: half, isNear });
           }
         }
       }
     };
 
-    populate(MID_TEMPLATES, MID_SIZE, MID_CELL, MID_ALPHA, false);
-    populate(NEAR_TEMPLATES, NEAR_SIZE, NEAR_CELL, NEAR_ALPHA, true);
+    populate(FAR_TEMPLATES, FAR_SIZE, FAR_CELL, 1, this.farScrollX, this.farScrollY, this.farBlitter);
+    populate(MID_TEMPLATES, MID_SIZE, MID_CELL, MID_ALPHA, this.midScrollX, 0, this.blitter, false);
+    populate(NEAR_TEMPLATES, NEAR_SIZE, NEAR_CELL, NEAR_ALPHA, this.nearScrollX, 0, this.blitter, true);
   }
 
   // Only bend the stars. Shots, HUD, player and horizon remain in their exact positions.
