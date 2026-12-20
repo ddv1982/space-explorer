@@ -17,6 +17,7 @@ import { ease, projectedSize, planetOnLeft, projectPassage } from '@/systems/fli
 import { createSeededRandom } from '@/utils/seededRandom';
 import { FILM_KEY, filmImage } from '@/systems/flight/filmSprites';
 import { createPlanet, createSunlight, glint } from '../shared/orbit';
+import { crossingLayers } from '../shared/orbitLayers';
 
 const { Linear } = Phaser.Math;
 
@@ -164,12 +165,15 @@ export function createVista(
   const limb = halo(-14, route.colour);
   let restored = false;
   const windows = Array.from({ length: 7 }, () => halo(-13, 0xffd797).setVisible(false));
-  const aurora = scene.textures.exists('aurora')
-    ? scene.add.image(0, 0, 'aurora').setDepth(-15).setBlendMode(Phaser.BlendModes.ADD)
-    : null;
-  const plane = scene.textures.exists('ice-plane')
-    ? scene.add.image(0, 0, 'ice-plane').setDepth(-14).setBlendMode(Phaser.BlendModes.ADD)
-    : null;
+  const layers = crossingLayers(level);
+  const aurora =
+    layers.includes('aurora') && scene.textures.exists('aurora')
+      ? scene.add.image(0, 0, 'aurora').setDepth(-15).setBlendMode(Phaser.BlendModes.ADD)
+      : null;
+  const plane =
+    layers.includes('ice-plane') && scene.textures.exists('ice-plane')
+      ? scene.add.image(0, 0, 'ice-plane').setDepth(-14).setBlendMode(Phaser.BlendModes.ADD)
+      : null;
   const fold = halo(-9, 0x8855ff);
   const star = halo(-9, 0xf5ebff);
   const diffraction = scene.add
@@ -255,14 +259,14 @@ export function createVista(
       .setDisplaySize(w * 1.45, unit * 0.68)
       .setAlpha(secret ? 0 : 0.17);
     aurora
-      ?.setVisible(!secret && (level === 1 || level === 7 || level === 13))
+      ?.setVisible(!secret)
       .setPosition(w * (left ? 0.36 : 0.64), h * 0.39)
       .setDisplaySize(unit * 1.16, unit * 0.44)
       .setAngle(-13 * side)
       .setTint(route.colour)
       .setAlpha(0.78);
     plane
-      ?.setVisible(!secret && [2, 4, 7, 9, 11, 12].includes(level))
+      ?.setVisible(!secret)
       .setPosition(w * 0.5, h * (0.58 + 0.21 * p))
       .setDisplaySize(w * 1.6, unit * 0.35)
       .setRotation(-0.13 * side)

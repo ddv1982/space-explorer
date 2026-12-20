@@ -18,12 +18,10 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     !window.matchMedia('(pointer: coarse)').matches &&
     runtimePerformanceBudget.pressure === 0;
   const pixelLimit = fine ? 3840 * 2160 : 5000000;
+  let detail = runtimePerformanceBudget.pressure < 2;
 
   function renderRatio(w: number, h: number) {
-    return Math.min(
-      scene.game.canvas.width / w,
-      Math.sqrt((runtimePerformanceBudget.pressure >= 2 ? 1600000 : pixelLimit) / (w * h))
-    );
+    return Math.min(scene.game.canvas.width / w, Math.sqrt((detail ? pixelLimit : 1600000) / (w * h)));
   }
   const { width, height: viewHeight } = scene.scale;
   const initial = width && viewHeight ? renderRatio(width, viewHeight) : 1;
@@ -32,7 +30,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     .setOrigin(0)
     .setDepth(1)
     .setDisplaySize(width, viewHeight);
-  world.setShadows(13, 1024, 0.69);
+  const syncShadows = () => world.setShadows(13, detail ? 1024 : 512, 0.69);
+  syncShadows();
   world.setCulling(10);
   const target = (world.shadowTarget = new Phaser.Math.Vector3());
   const lamp = world.addSpotLight(0, 0, 0, 2.1, 0xffd692, 1.8, 1.55, 0.76);
@@ -84,6 +83,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastY = NaN,
     lastScale = NaN,
     lastLeft = NaN,
+    lastBase = NaN,
     lastEmission = -1,
     lastHour = 0,
     held = 0;
@@ -94,6 +94,11 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   return (left: number, base: number, z: number, lighting: Light, deploy: number, mask = 0) => {
     const { width: w, height: h } = scene.scale;
     if (!w || !h) return projection;
+    if (detail !== lighting.detail) {
+      detail = lighting.detail;
+      syncShadows();
+      quiet = 0;
+    }
     const ratio = renderRatio(w, h);
     const tw = Math.round(w * ratio),
       th = Math.round(h * ratio);
@@ -112,13 +117,15 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       lastY === rover.y &&
       lastScale === z &&
       lastLeft === left &&
+      lastBase === base &&
       deploy === 1 &&
       lastEmission === emission &&
       lighting.flash < 0.001 &&
       Math.abs(lastHour - lighting.hour) < 0.01;
     const now = scene.time.now;
     if (!settled || !quiet) quiet = now;
-    if (now - quiet > 2500 && now - held < 65) {
+    // At reduced detail there's no tyre spray to finish before holding the frame.
+    if (now - quiet > (detail ? 2500 : 600) && now - held < 65) {
       if (!stillFrame.visible) {
         world.setVisible(false);
         stillFrame.setDisplaySize(w, h).setVisible(true);
@@ -134,6 +141,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     lastY = rover.y;
     lastScale = z;
     lastLeft = left;
+    lastBase = base;
     lastEmission = emission;
     lastHour = lighting.hour;
     const index = Math.floor((rover.x - westEdge) / CHUNK_SPAN);

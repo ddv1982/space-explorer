@@ -14,6 +14,7 @@ import { queueFilm } from './passage/vista';
 import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './surface/plates';
 import { fieldPanel, key } from './surface/key';
 import { pausedCanvas } from './shared/pausedCanvas';
+import { catalogue } from './shared/catalogue';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
@@ -212,19 +213,17 @@ export class SurfaceScene extends Phaser.Scene {
     };
     if (surfaceUrl && !surfaces.length) {
       // A stale or incomplete response fails before any shared table changes.
-      void fetch(surfaceUrl, { integrity: surfaceIntegrity })
-        .then((response) => response.json())
-        .then(
-          (data: typeof destinations) => {
-            if (this.layer !== layer) return;
-            for (const key of Object.keys(destinations) as (keyof typeof destinations)[])
-              Object.assign(destinations[key], data[key]);
-            this.scene.restart(entry);
-          },
-          () => {
-            if (this.layer === layer) unavailable();
-          }
-        );
+      void catalogue(surfaceUrl, surfaceIntegrity).then(
+        (data: typeof destinations) => {
+          if (this.layer !== layer) return;
+          for (const key of Object.keys(destinations) as (keyof typeof destinations)[])
+            Object.assign(destinations[key], data[key]);
+          this.scene.restart(entry);
+        },
+        () => {
+          if (this.layer === layer) unavailable();
+        }
+      );
       return;
     }
     if (!this.level) {

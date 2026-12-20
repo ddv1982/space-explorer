@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
 import type Phaser from 'phaser';
 import { getTotalLevels } from '../src/config/LevelsConfig';
 import { streamDestination } from '../src/systems/flight/destinationPortrait';
@@ -19,18 +20,16 @@ test('all destinations have distinct reflected light and 2048px WebPs under 5 Mi
   expect(bytes).toBeLessThan(5 * 1024 * 1024);
 });
 
-function visit() {
+function visit(failUpload = false) {
   const events: string[] = [];
-  let shutdown!: () => void;
+  const lifecycle = new EventEmitter();
+  const renderer = { contextLost: false };
   const scene = {
-    events: {
-      once: (name: string, fn: () => void) => {
-        expect(name).toBe('shutdown');
-        shutdown = fn;
-      },
-    },
+    events: lifecycle,
+    renderer,
     textures: {
       addImage(key: string) {
+        if (failUpload) throw Error('Rejected optional upload');
         events.push(`add ${key}`);
         return {};
       },
@@ -51,39 +50,70 @@ function visit() {
       events.push(`${w}x${h}`);
     },
   } as unknown as Phaser.GameObjects.Image;
-  let resolve!: () => void;
-  let reject!: () => void;
-  const pending = new Promise<void>((yes, no) => {
-    resolve = yes;
-    reject = no;
+  const bitmap = { width: 2048, height: 2048, close: () => events.push('close') };
+  const pending = Promise.withResolvers<ImageBitmap>();
+  let signal!: AbortSignal;
+  let src!: string;
+  const done = streamDestination(scene, body, 9, (url, abort) => {
+    src = url;
+    signal = abort;
+    return pending.promise;
   });
-  const image = { naturalWidth: 2048, naturalHeight: 2048, src: '', decode: () => pending, removeAttribute: () => {} };
-  const done = streamDestination(scene, body, 9, image as unknown as HTMLImageElement);
-  return { events, shutdown, image, resolve, reject, done };
+  return {
+    events,
+    renderer,
+    signal,
+    src,
+    bitmap,
+    done,
+    shutdown: () => lifecycle.emit('shutdown'),
+    frame: () => lifecycle.emit('preupdate'),
+    resolve: () => pending.resolve(bitmap as unknown as ImageBitmap),
+    reject: pending.reject,
+  };
 }
 
 test('only the destination streams, preserving the still pose and releasing the upload at shutdown', async () => {
   const v = visit();
-  expect(v.image.src).toBe('/assets/planets/portrait-hd-9.webp');
+  expect(v.src).toBe('/assets/planets/portrait-hd-9.webp');
   expect(v.events).toEqual([]);
   v.resolve();
   await v.done;
+  v.renderer.contextLost = true;
+  v.frame();
+  expect(v.events).toEqual([]);
+  v.renderer.contextLost = false;
+  v.frame();
   expect(v.events).toEqual(['add portrait-hd-9', 'show portrait-hd-9', '832x832']);
   v.shutdown();
-  expect(v.events.at(-1)).toBe('remove portrait-hd-9');
+  expect(v.events.slice(-2)).toEqual(['remove portrait-hd-9', 'close']);
 });
 
-test('failed, malformed or stale decodes never replace the fallback', async () => {
+test('failed uploads and malformed or stale decodes never replace the fallback', async () => {
   const failed = visit(),
+    rejected = visit(true),
     stale = visit(),
     malformed = visit();
   failed.reject();
+  rejected.resolve();
   stale.shutdown();
   stale.resolve();
-  malformed.image.naturalWidth = 1024;
+  malformed.bitmap.width = 1024;
   malformed.resolve();
-  for (const v of [failed, stale, malformed]) {
+  for (const v of [failed, stale, malformed, rejected]) {
     await v.done;
-    expect(v.events).toEqual([]);
+    v.frame();
+    v.shutdown();
+    expect(v.events).toEqual(v === failed ? [] : ['close']);
   }
+});
+
+test('shutdown cancels the queued upload even when the scene restarts before the next frame', async () => {
+  const v = visit();
+  v.resolve();
+  await v.done;
+  v.shutdown();
+  expect(v.signal.aborted).toBe(true);
+  v.frame();
+  expect(v.events).toEqual(['close']);
 });

@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { surfaces } from '../src/config/surfaces';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -15,7 +16,7 @@ const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = Math.min(
-  100 * 1024,
+  80 * 1024,
   BASE_KB + TRAVEL_KB + HD_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB
 );
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
@@ -258,6 +259,13 @@ async function main() {
   const appJsReport = jsReport.filter((item) => !/\/phaser-[^/]+\.js$/.test(item.file));
   const totalAppJsRawBytes = appJsReport.reduce((sum, item) => sum + item.rawBytes, 0);
   const appGzipBytes = appJsReport.reduce((sum, item) => sum + item.gzipBytes, 0);
+  const brotli = await Promise.all(
+    appJsReport.map(
+      async ({ file }) =>
+        brotliCompressSync(await fs.readFile(file), { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }).byteLength
+    )
+  );
+  console.log('Application JavaScript, estimated Brotli q6:', formatKb(brotli.reduce((a, b) => a + b, 0)));
   const surface = appJsReport.filter((item) => /\/Surface(?:Scene)?-[^/]+\.js$/.test(item.file));
   const film = surface.filter((item) => item.file.includes('/Surface-atlasFilm-'));
   const landing = surface.filter((item) => !film.includes(item));
@@ -313,6 +321,22 @@ async function main() {
     violations.push('Base game exceeds its distribution limit');
   if (travelBytes > TRAVEL_KB * 1024) violations.push('Travel assets exceed their download budget');
   if (hdBytes > HD_KB * 1024) violations.push('HD assets exceed their download budget');
+  const sizes = new Map(hd.map(({ file, rawBytes }) => [path.relative('dist/assets', file), rawBytes]));
+  const destinations = surfaces.map(({ event, vehicle }, i) => {
+    const level = i + 1;
+    const files = [0, 1, 2].map((region) => `hd/${level}-${region}`);
+    files.push(`planets/portrait-hd-${level}`, `hd/terrain/${event}`);
+    if (vehicle !== 'Skimming') files.push(`hd/terrain/${event}-normal`);
+    if (event === 'shoal') files.push('hd/grotto');
+    const bytes = files.reduce((sum, name) => {
+      const size = sizes.get(name + '.webp');
+      if (!size) violations.push('Missing HD asset: ' + name);
+      return sum + (size ?? 0);
+    }, 0);
+    if (bytes > 4 * 1024 * 1024) violations.push(`World ${level} exceeds 4 MiB destination-specific HD art`);
+    return bytes;
+  });
+  console.log('Largest HD destination, excluding shared vehicle sheets:', formatKb(Math.max(...destinations)));
   for (const item of travel) if (item.rawBytes > 300 * 1024) violations.push(item.file + ' exceeds 300 KiB');
   for (const item of hd) if (item.rawBytes > 1536 * 1024) violations.push(item.file + ' exceeds 1.5 MiB');
   for (const item of appJsReport) {

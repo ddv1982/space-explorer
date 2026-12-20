@@ -11,6 +11,7 @@ import { horizonKey, needsHorizon } from '@/systems/flight/passage';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 import { queueFlightPortraits } from './planetIntermission/planetPortraits';
+import { queueFlightLayers } from './shared/orbitLayers';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -26,11 +27,11 @@ export class GameScene extends Phaser.Scene {
     // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed, hull } = getPlayerState(this.registry);
     const config = getLevelConfig(level);
-    this.roster = shipyardFor(config.boss, hull);
-    queueShipyardAssets(this, this.roster);
+    this.roster = queueShipyardAssets(this, shipyardFor(config.boss, hull));
     if (config.migration || config.support) queueFilm(this);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
+    queueFlightLayers(this, path, config.terrain);
     queueFlightPortraits(this, level, path);
     queueWeather(this, level);
     const { width, height } = this.game.canvas;
@@ -53,7 +54,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!finishShipyardLoading(this, this.roster)) return;
+    if (!finishShipyardLoading(this, this.roster)) {
+      // Phaser marks the scene running after create() returns. Only the DOM retry control is ready.
+      this.events.once(Phaser.Scenes.Events.CREATE, () => this.sys.pause());
+      return;
+    }
     this.endSession();
     // Register before checkpoint loads so the outgoing wing is saved before the new run is restored.
     rebindSceneLifecycleHandlers(this, { onShutdown: this.endSession, context: this });

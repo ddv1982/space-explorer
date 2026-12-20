@@ -28,6 +28,7 @@ export type MusicTrack = ProceduralMusicTrackConfig | 'ambient';
 
 export class MusicManager {
   private ambient = new AmbientTheme();
+  private activated = false;
   private bus: MusicBus | null = null;
   private spare: MusicBus | null = null;
   private cancelWarmup?: () => void;
@@ -42,6 +43,27 @@ export class MusicManager {
   private volume = 1;
 
   constructor(private readonly contextManager: AudioContextManager) {}
+
+  activate(): void {
+    if (this.activated) return;
+    this.activated = true;
+    // Give launch assets the first bar of Dawn (90 BPM), even when autoplay is allowed.
+    if (this.activeTrack === 'ambient' && this.volume) {
+      this.timer = window.setTimeout(
+        () => {
+          this.timer = null;
+          void this.startAmbient();
+        },
+        (4 * 60000) / 90
+      );
+    }
+  }
+
+  private cancelSchedule(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.bus?.output.context.removeEventListener('statechange', this.startAmbient);
+  }
 
   /** Fades the current bus out with everything still sounding on it, then disconnects it. */
   private retireBus(ctx: AudioContext): void {
@@ -77,9 +99,8 @@ export class MusicManager {
     if (this.activeTrack === track) return;
 
     const crossfading = this.activeTrack !== null;
+    this.cancelSchedule();
     if (crossfading) this.retireBus(ctx);
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
     // Assigning a fresh convolution impulse can block the boss-entry frame.
     // Keep one silent bus ready, without reusing a previous track's tails.
     this.bus = this.spare ?? createMusicBus(ctx);
@@ -95,7 +116,7 @@ export class MusicManager {
     this.bus.fade.gain.value = 0;
 
     if (track === 'ambient') {
-      if (this.volume > 0) void this.startAmbient(ctx, this.bus);
+      void this.startAmbient();
       return;
     }
 
@@ -108,19 +129,27 @@ export class MusicManager {
     this.schedule();
   }
 
-  private async startAmbient(ctx: AudioContext, bus: MusicBus): Promise<void> {
+  private startAmbient = async (): Promise<void> => {
+    if (!this.activated || !this.volume || this.timer !== null || this.ambient.playing) return;
+    const ctx = this.contextManager.getCtx();
+    const bus = this.bus;
+    if (!ctx || !bus || this.activeTrack !== 'ambient') return;
+    if (ctx.state !== 'running') {
+      ctx.addEventListener('statechange', this.startAmbient, { once: true });
+      return;
+    }
     try {
       const buffer = await this.ambient.load(ctx);
       // A slow download must never replace a sector, boss or stopped soundtrack.
-      if (bus !== this.bus || this.ambient.playing) return;
+      if (bus !== this.bus || !this.volume || this.ambient.playing) return;
       const at = ctx.currentTime + 0.02;
       this.ambient.play(ctx, buffer, bus.dry, at);
       bus.fade.gain.setValueAtTime(0, at);
       bus.fade.gain.linearRampToValueAtTime(1, at + 0.65);
     } catch {
-      if (bus === this.bus) this.playMusic(getLevelConfig(1).music.stage);
+      if (bus === this.bus && this.volume) this.playMusic(getLevelConfig(1).music.stage);
     }
-  }
+  };
 
   /** A bell in the same key as Dawn. It follows the music volume, pause and scene fade. */
   signal(note: number, strength: number, delay = 0, wave: OscillatorType = 'sine', pan = 0): void {
@@ -145,9 +174,7 @@ export class MusicManager {
   }
 
   stopMusic(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-    }
+    this.cancelSchedule();
     this.ambient.stop();
     this.cancelWarmup?.();
     this.cancelWarmup = undefined;
@@ -160,7 +187,6 @@ export class MusicManager {
     }
     this.retiringBuses.clear();
     this.bus = null;
-    this.timer = null;
     this.activeTrack = null;
     this.intensity = 1;
   }
@@ -176,11 +202,8 @@ export class MusicManager {
   setMusicVolume(volume: number): void {
     const wasMuted = this.volume === 0;
     this.volume = Math.min(1, Math.max(0, volume));
-    const ctx = this.contextManager.getCtx();
-    if (wasMuted && this.volume > 0 && ctx && this.bus && this.activeTrack === 'ambient') {
-      void this.startAmbient(ctx, this.bus);
-    }
-    this.applyOutputGain(ctx?.state === 'running' ? 0.08 : 0);
+    if (wasMuted && this.volume) void this.startAmbient();
+    this.applyOutputGain(this.contextManager.getState() === 'running' ? 0.08 : 0);
   }
 
   private applyOutputGain(rampSeconds = 0.08): void {

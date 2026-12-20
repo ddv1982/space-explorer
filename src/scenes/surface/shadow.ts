@@ -12,16 +12,17 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
       {
         name: 'VehicleShadow',
         fragmentSource: surfaceShaders.shadow,
-        initialUniforms: { uHull: 0 },
+        // Warm the program on a one-pixel quad during descent. Negative reach discards every fragment.
+        initialUniforms: { uHull: 0, uReach: -1 },
       },
-      0,
-      0,
+      0.5,
+      0.5,
       1,
       1,
       [body.texture.key]
     )
-    .setDepth(2.9)
-    .setVisible(false);
+    .setDepth(2.9);
+  let first = true;
   const cell = [0, 0, 0, 0],
     pose = [0, 0, 0, 0],
     sun = [0, 0, 0, 0],
@@ -37,8 +38,10 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     // Water already carries a mirror image. Leave only soft contact at
     // the waterline instead of painting a second hull over the reflection.
     const strength = body.alpha * (1 - 4 * ceiling * (1 - ceiling)) * (water ? 0.34 : 1);
-    cast.setVisible(strength > 0.01 && body.x > -220 * z && body.x < scene.scale.width + 220 * z);
-    if (!cast.visible) return;
+    const visible = strength > 0.01 && body.x > -220 * z && body.x < scene.scale.width + 220 * z;
+    cast.setVisible(first || visible);
+    first = false;
+    if (!visible) return;
     const frame = body.frame;
     cell[0] = frame.cutX / frame.source.width;
     cell[1] = 1 - (frame.cutY + frame.cutHeight) / frame.source.height;

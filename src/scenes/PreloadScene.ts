@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { getVisualQualityProfile } from '@/config/visualQuality';
-import { finishShipyardLoading, queueShipyardAssets } from '../utils/shipyardAssets';
+import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '../utils/shipyardAssets';
+import { queueOrbitLayer } from './shared/orbitLayers';
 import { getViewportLayout } from '../utils/layout';
 import {
   ensureBeamTexture,
@@ -44,9 +44,9 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     registerRestartOnResize(this);
-    queueShipyardAssets(this);
+    queueShipyardAssets(this, deckShipyard());
     warmGameplayShaders(this);
-    // Enemy, projectile, power-up, and effect textures are scene-independent. Upload them behind the
+    // Projectile, power-up, and effect textures are scene-independent. Upload them behind the
     // loading screen so starting the first sector never stalls on Canvas2D painting.
     ensurePlayerBulletTexture(this);
     ensureEnemyBulletTexture(this);
@@ -99,15 +99,9 @@ export class PreloadScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanupLoaderProgress);
 
     for (const level of MENU_PLANETS) queuePlanetPortrait(this, level);
-    this.load.image('atmosphere', '/assets/planets/atmosphere.webp');
-    this.load.image('stellar-dust', '/assets/planets/dust.webp');
-    for (const layer of ['aurora', 'plume']) this.load.image(layer, `/assets/planets/${layer}.webp`);
-    const hd =
-      getVisualQualityProfile().tier !== 'low' &&
-      Math.min(this.game.canvas.width, this.game.canvas.height) > 512 &&
-      this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
-      this.renderer.getMaxTextureSize() >= 3072;
-    for (const key of ['ring-arc', 'ice-plane']) this.load.image(key, `/assets/planets/${key}${hd ? '-hd' : ''}.webp`);
+    queueOrbitLayer(this, 'atmosphere');
+    queueOrbitLayer(this, 'stellar-dust');
+    queueOrbitLayer(this, 'ring-arc');
 
     // Kick off the bundled UI faces so the Menu transition can wait for them.
     const fontFaceSet = typeof document !== 'undefined' ? document.fonts : undefined;
@@ -133,7 +127,7 @@ export class PreloadScene extends Phaser.Scene {
     // create is Phaser's completion boundary for preload, including an empty or
     // already-cached queue. Do not report completion or advance before it runs.
     this.cleanupLoaderProgress?.();
-    if (!finishShipyardLoading(this)) return;
+    if (!finishShipyardLoading(this, deckShipyard())) return;
 
     if (this.menuTransitionStarted) {
       return;

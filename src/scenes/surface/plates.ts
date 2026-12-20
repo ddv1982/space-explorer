@@ -1,3 +1,5 @@
+import { decodeTexture, releaseTexture, type DecodedTexture } from '@/systems/decodedTexture';
+import { plateUpload } from './plateUpload';
 import { getVisualQualityProfile, type VisualQualityTier } from '@/config/visualQuality';
 import { runtimePerformanceBudget, shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
 import type Phaser from 'phaser';
@@ -63,46 +65,23 @@ export const backdrop = (scene: Phaser.Scene, first: string, last: string) => [
   scene.textures.exists('surface-cyclones') ? 'surface-cyclones' : 'surface-air',
 ];
 
-// Let the browser decode the compressed plate away from the render step.
-// The callback only hands over pixels. A late response cannot touch Phaser.
-type Plate = HTMLImageElement | ImageBitmap;
-type PlateReader = (url: string, ready: (image: Plate | null) => void, signal: AbortSignal, width?: number) => void;
-
-async function decode(url: string, signal: AbortSignal, width?: number): Promise<Plate> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(url);
-  const blob = await response.blob();
-  if (typeof createImageBitmap === 'function') {
-    try {
-      // ImageBitmap ignores the unpack flip Phaser applies to HTML images.
-      return await createImageBitmap(blob, {
-        imageOrientation: 'flipY',
-        premultiplyAlpha: 'premultiply',
-        ...(width && width < 4096
-          ? { resizeWidth: width, resizeHeight: width / 2, resizeQuality: 'high' as const }
-          : {}),
-      });
-    } catch {
-      /* Fall back to the browser's image decoder using the same bytes. */
-    }
-  }
-  const image = new Image();
-  image.src = URL.createObjectURL(blob);
-  try {
-    await image.decode();
-    return image;
-  } finally {
-    URL.revokeObjectURL(image.src);
-  }
-}
+type PlateReader = (
+  url: string,
+  ready: (image: DecodedTexture | null) => void,
+  signal: AbortSignal,
+  width?: number
+) => void;
 
 const readPlate: PlateReader = (url, ready, signal, width) => {
-  void decode(url, signal, width).then(ready, () => ready(null));
+  void decodeTexture(url, signal, width).then(ready, () => ready(null));
 };
 
-// WebGL needs the source until texture eviction for context restoration.
-function release(image?: Plate | null) {
-  if (image && 'close' in image) image.close();
+interface Transfer {
+  index: number;
+  hd: boolean;
+  request: AbortController;
+  image?: DecodedTexture | null;
+  upload?: ReturnType<typeof plateUpload>;
 }
 
 // Land with a single painting. Within a transition always protect both
@@ -118,130 +97,164 @@ export function coastline(
   let first = initial;
   let last = first;
   let previous: number | undefined;
-  let incoming = -1;
-  const request = new AbortController();
-  const resident: (Plate | undefined)[] = [];
-  let decoded: Plate | null | undefined;
-  const receive = (image: Plate | null) => {
-    if (request.signal.aborted) release(image);
-    else decoded = image;
-  };
-  // Standard plates always have priority. A slow or missing enhancement
-  // cannot delay arrival, a reversal or the next standard dissolve.
-  // The decoder can size Auto's upload off-thread. The full source remains
-  // available for Ultra and browsers that lack bitmap resizing.
-  const detailWidth = getVisualQualityProfile().tier === 'ultra' ? 4096 : 3072;
+  let previousTime = 0;
+  let next = -1;
+  let lastFrame = -1;
+  let pending: Transfer | undefined;
+  let destroyed = false;
+  const resident: (DecodedTexture | undefined)[] = [];
   const attempted = new Set<number>();
-  let upgrading = -1;
-  let enhancement: Plate | null | undefined;
-  const receiveDetail = (image: Plate | null) => {
-    if (request.signal.aborted) release(image);
-    else enhancement = image;
-  };
-  function upgrade(here: number, next: number) {
-    // Never stack an optional image upload on a density transition.
-    if (runtimePerformanceBudget.settling || !shouldRenderRuntimeSecondaryEffects()) return;
-    if (enhancement !== undefined) {
-      const key = plates[upgrading];
-      const staging = 'surface-detail';
-      if (
-        enhancement &&
-        scene.textures.exists(key) &&
-        (enhancement.width === detailWidth || enhancement.width === 4096) &&
-        enhancement.height * 2 === enhancement.width &&
-        scene.textures.addImage(staging, enhancement as HTMLImageElement)
-      ) {
-        // Upload before retiring the old source. Rebind both samplers even
-        // when they point to the same painting at the landing site.
-        if (scene.textures.renameTexture(staging, key, true)) {
-          sky.setTextures(backdrop(scene, plates[first], plates[last]));
-          release(resident[upgrading]);
-          resident[upgrading] = enhancement;
-        } else {
-          scene.textures.remove(staging);
-          release(enhancement);
-        }
-      } else release(enhancement);
-      enhancement = undefined;
-      upgrading = -1;
-    }
-    if (upgrading >= 0) return;
-    const index = attempted.has(here) ? next : here;
-    if (index < 0 || attempted.has(index) || !scene.textures.exists(plates[index])) return;
-    attempted.add(index);
-    upgrading = index;
-    read(detailUrl(level, index), receiveDetail, request.signal, detailWidth);
-  }
+  const detailWidth = getVisualQualityProfile().tier === 'ultra' ? 4096 : 3072;
+  const renderer = scene.renderer && 'gl' in scene.renderer ? scene.renderer : undefined;
+  const state = { pair: first, blend: -1 };
   let failed = -1;
   let attempts = 0;
   let retryAt = 0;
+
   function resetRetry() {
     failed = -1;
     attempts = 0;
     retryAt = 0;
   }
-  const state = { pair: first, blend: -1 };
 
-  function stream(x: number) {
-    const motion = previous === undefined ? 0 : offsetTo(previous, x);
-    previous = x;
-    const here = regionAt(x);
-    // Swap only on the next live frame so a paused shader never samples an evicted texture.
-    if (decoded !== undefined) {
-      if (decoded) {
-        // Phaser accepts a WebGL image source but types addImage as HTMLImageElement.
-        if (scene.textures.addImage(plates[incoming], decoded as HTMLImageElement)) resident[incoming] = decoded;
-        else release(decoded);
-      }
-      decoded = undefined;
-      if (!scene.textures.exists(plates[incoming])) {
-        failed = incoming;
-        // Space out retries while the same painting is needed. No timers
-        // or loader callbacks can outlive the visit or swap a paused view.
+  function cancel() {
+    if (!pending) return;
+    pending.request.abort();
+    pending.upload?.destroy();
+    releaseTexture(pending.image);
+    pending = undefined;
+  }
+  renderer?.on('losewebgl', cancel);
+
+  function start(index: number, hd: boolean) {
+    const job: Transfer = { index, hd, request: new AbortController() };
+    pending = job;
+    read(
+      (hd ? detailUrl : plateUrl)(level, index),
+      (image) => {
+        if (job.request.signal.aborted) releaseTexture(image);
+        else job.image = image;
+      },
+      job.request.signal,
+      hd ? detailWidth : undefined
+    );
+  }
+
+  function publish(job: Transfer, image: DecodedTexture) {
+    const key = plates[job.index];
+    if (!job.hd) return !!scene.textures.addImage(key, image as HTMLImageElement);
+    if (
+      !scene.textures.exists(key) ||
+      (image.width !== detailWidth && image.width !== 4096) ||
+      image.height * 2 !== image.width
+    )
+      return false;
+    const staging = 'surface-detail';
+    if (!job.upload) {
+      job.upload = plateUpload(scene, image);
+      if (job.upload) return;
+    }
+    const ready = job.upload ? job.upload.step(staging) : !!scene.textures.addImage(staging, image as HTMLImageElement);
+    if (!ready) return ready;
+    if (scene.textures.renameTexture(staging, key, true)) return true;
+    scene.textures.remove(staging);
+    return false;
+  }
+
+  function advance(job: Transfer, keep: number) {
+    const { image, index, hd } = job;
+    if (image === undefined) return;
+    const frame = scene.game?.loop.frame ?? lastFrame + 1;
+    if (frame === lastFrame || renderer?.gl.isContextLost()) return;
+    lastFrame = frame;
+    let ready;
+    try {
+      ready = image && publish(job, image);
+    } catch {
+      ready = false;
+    }
+    if (ready === undefined) return;
+    if (hd) attempted.add(index);
+    if (!ready || !image) {
+      cancel();
+      if (!hd) {
+        failed = index;
         retryAt = attempts < 3 ? scene.time.now + 1000 * 3 ** attempts : Infinity;
         attempts++;
-      } else {
-        resetRetry();
-        const keep = here === first ? first : last;
-        const before = (keep + 1) % 3 === incoming;
-        first = before ? keep : incoming;
-        last = before ? incoming : keep;
-        sky.setTextures(backdrop(scene, plates[first], plates[last]));
-        const old = (last + 1) % 3;
-        if (scene.textures.exists(plates[old])) scene.textures.remove(plates[old]);
-        release(resident[old]);
-        resident[old] = undefined;
-        attempted.delete(old);
       }
-      incoming = -1;
+      return;
     }
+    pending = undefined;
+    if (!hd) {
+      resetRetry();
+      const before = (keep + 1) % 3 === index;
+      first = before ? keep : index;
+      last = before ? index : keep;
+    }
+    sky.setTextures(backdrop(scene, plates[first], plates[last]));
+    releaseTexture(resident[index]);
+    resident[index] = image;
+    if (!hd) {
+      const old = (last + 1) % 3;
+      if (scene.textures.exists(plates[old])) scene.textures.remove(plates[old]);
+      releaseTexture(resident[old]);
+      resident[old] = undefined;
+      attempted.delete(old);
+    }
+  }
+
+  function stream(x: number) {
+    if (destroyed || renderer?.contextLost) return state;
+    const motion = previous === undefined ? 0 : offsetTo(previous, x);
+    const elapsed = Math.max(1, scene.time.now - previousTime);
+    const here = regionAt(x);
     const west = (here + 2) % 3;
+    const east = (here + 1) % 3;
     const ahead = offsetTo(x, crossings[here]);
     const behind = offsetTo(crossings[west], x);
-    const next =
-      here !== first && here !== last
-        ? here
-        : behind < 950 || (motion < 0 && behind < 2500)
-          ? west
-          : ahead < 950 || (motion > 0 && ahead < 2500)
-            ? (here + 1) % 3
-            : -1;
-    if (failed >= 0 && next !== failed) resetRetry();
-    if (incoming < 0 && next >= 0 && next !== first && next !== last && scene.time.now >= retryAt) {
-      incoming = next;
-      read(plateUrl(level, next), receive, request.signal);
+    // Allow four seconds of travel before the dissolve, without fetching
+    // both sides of a short region. Keep the chosen side when parked.
+    const approaching = motion < 0 ? west : east;
+    const lead = next === approaching ? 3000 : Math.min(3000, 950 + (4000 * Math.abs(motion)) / elapsed);
+    if (motion || previous === undefined) {
+      next =
+        behind < 950 || (motion < 0 && behind < lead) ? west : ahead < 950 || (motion > 0 && ahead < lead) ? east : -1;
     }
-    if (detail && incoming < 0) upgrade(here, next);
+    previous = x;
+    previousTime = scene.time.now;
+    const missing = here !== first && here !== last;
+    const standard = missing ? here : next !== first && next !== last ? next : -1;
+    if (failed >= 0 && standard !== failed) resetRetry();
+    const urgent = standard >= 0 && scene.time.now >= retryAt;
+    if (
+      pending &&
+      (pending.hd ? urgent || (pending.index !== here && pending.index !== next) : pending.index !== standard)
+    )
+      cancel();
+    if (!pending && urgent) start(standard, false);
+
+    const enhance = detail && !runtimePerformanceBudget.settling && shouldRenderRuntimeSecondaryEffects();
+    if (pending && (!pending.hd || enhance)) {
+      // If the decoder fell behind, keep the neighbour on the visible seam,
+      // not necessarily the eastern member of the previous pair.
+      const keep = !missing ? here : first === last ? first : behind < ahead ? west : east;
+      advance(pending, keep);
+    }
+    if (!pending && enhance) {
+      const index = attempted.has(here) ? next : here;
+      if (index >= 0 && !attempted.has(index) && scene.textures.exists(plates[index])) start(index, true);
+    }
     state.pair = first;
     state.blend = first === last ? -1 : 0.19 + offsetTo(crossings[first], x) / 1240;
     return state;
   }
   stream.reconnect = resetRetry;
   stream.destroy = () => {
-    request.abort();
-    release(decoded);
-    release(enhancement);
-    resident.forEach(release);
+    if (destroyed) return;
+    destroyed = true;
+    renderer?.off('losewebgl', cancel);
+    cancel();
+    resident.forEach(releaseTexture);
   };
   return stream;
 }

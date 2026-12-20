@@ -5,6 +5,7 @@ import { crossings, landings, longitude, nearestLanding } from '../src/systems/e
 function loader(initial: number) {
   const resident = new Set([plates[initial]]);
   const queued: string[] = [];
+  const signals: AbortSignal[] = [];
   const time = { now: 0 };
   let send: (image: HTMLImageElement | ImageBitmap | null) => void;
   const scene = {
@@ -24,7 +25,8 @@ function loader(initial: number) {
       },
     } as never,
     initial,
-    (url, ready) => {
+    (url, ready, signal) => {
+      signals.push(signal);
       queued.push(plates[plates.findIndex((_, i) => plateUrl(1, i) === url)]);
       send = ready;
     }
@@ -32,6 +34,7 @@ function loader(initial: number) {
   return {
     time,
     stream,
+    signals,
     queued,
     resident,
     deliver(success = true, image: HTMLImageElement | ImageBitmap = {} as HTMLImageElement) {
@@ -57,12 +60,55 @@ test('landing stays on the selected painting until travelling towards a boundary
       expect(resident.size).toBe(2);
     }
 });
-test('a late response keeps the current shore and a failed transfer can be retried on return', () => {
-  const { stream, queued, deliver, resident } = loader(0);
+test('a reversal aborts obsolete work and closes a late bitmap instead of uploading it', () => {
+  const { stream, signals, deliver, resident } = loader(0);
+  let closed = 0;
   stream(0);
   stream(-1800);
   stream(0);
+  expect(signals[0].aborted).toBeTrue();
+  deliver(true, { close: () => closed++ } as unknown as ImageBitmap);
+  stream(0);
+  expect(closed).toBe(1);
+  expect([...resident]).toEqual([plates[0]]);
+});
+
+test('faster crossings fetch earlier and braking does not restart the request', () => {
+  const { stream, time, queued, signals } = loader(0);
+  stream(2300);
+  time.now += 20;
+  stream(2302);
+  expect(queued).toHaveLength(0);
+  time.now += 20;
+  stream(2314);
+  expect(queued).toEqual([plates[1]]);
+  time.now += 20;
+  stream(2316);
+  stream(2316);
+  expect(signals[0].aborted).toBeFalse();
+  expect(signals).toHaveLength(1);
+});
+
+test('a late westbound arrival keeps the visible shore across the wrap', () => {
+  const { stream, deliver, resident } = loader(0);
+  stream(4900);
   deliver();
+  stream(5000);
+  stream(-2700);
+  deliver();
+  const pose = stream(longitude(-3100));
+  expect(pose.pair).toBe(2);
+  expect(pose.blend).toBeCloseTo(0.19 - 28 / 1240);
+  expect(resident).toEqual(new Set([plates[2], plates[0]]));
+});
+
+test('a paused skimmer keeps both textures and a failed transfer can be retried on return', () => {
+  const { stream, queued, deliver, resident } = loader(0);
+  stream(0);
+  stream(-1800);
+  deliver();
+  stream(-1800);
+  stream(0);
   expect(resident).toContain(plates[0]);
   stream(3300);
   deliver(false);
@@ -203,6 +249,128 @@ test('a late detail upload cannot evict a new coast or delay its standard painti
   expect(keys).toEqual(new Set([plates[1], plates[2]]));
   stream.destroy();
   expect(closed.sort()).toEqual(['hd', 'next', 'obsolete', 'standard']);
+});
+
+test('a decoded detail cannot stack on a standard upload, even across repeated updates', () => {
+  const loop = { frame: 1 };
+  const keys = new Set([plates[0]]);
+  const uploads: string[] = [];
+  const scene = {
+    game: { loop },
+    time: { now: 0 },
+    textures: {
+      exists: (key: string) => keys.has(key),
+      addImage(key: string) {
+        uploads.push(key);
+        return keys.add(key);
+      },
+      renameTexture: () => false,
+      remove: (key: string) => keys.delete(key),
+    },
+  };
+  let closed = 0;
+  const stream = coastline(scene as never, 1, { width: 4096, setTextures() {} } as never, 0, (_, ready) =>
+    ready({ width: 4096, height: 2048, close: () => closed++ } as unknown as ImageBitmap)
+  );
+  stream(4900);
+  stream(4900);
+  expect(uploads).toEqual([plates[1]]);
+  loop.frame++;
+  stream(4900);
+  expect(uploads).toEqual([plates[1], 'surface-detail']);
+  expect(keys).toEqual(new Set([plates[0], plates[1]]));
+  expect(closed).toBe(1);
+  stream.destroy();
+  stream.destroy();
+  expect(closed).toBe(3);
+});
+
+test('HD strips survive only a live context and publish atomically with a restorable source', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
+  const loop = { frame: 0 };
+  const rows: number[] = [];
+  const closed: number[] = [];
+  const keys = new Set([plates[0]]);
+  const target = { pixels: null as ImageBitmap | null, generateMipmap: () => rows.push(-1) };
+  let deleted = 0;
+  let released = 0;
+  let lose: (() => void) | undefined;
+  const renderer = {
+    contextLost: false,
+    on: (_: string, handler: () => void) => (lose = handler),
+    off: () => (lose = undefined),
+    gl: {
+      isContextLost: () => renderer.contextLost,
+      getError: () => 0,
+      NO_ERROR: 0,
+      texSubImage2D: (_: number, _m: number, _x: number, row: number) => rows.push(row),
+    },
+    glTextureUnits: { bind() {} },
+    createTextureFromSource: () => target,
+    deleteTexture: () => deleted++,
+  };
+  const scene = {
+    renderer,
+    time: { now: 0 },
+    game: { loop },
+    textures: {
+      exists: (key: string) => keys.has(key),
+      addGLTexture: (key: string) => keys.add(key),
+      renameTexture: (key: string) => keys.delete(key),
+    },
+  };
+  let swaps = 0;
+  const sky = { width: 4096, setTextures: () => swaps++ };
+  const bitmap = () => ({ width: 4096, height: 2048, close: () => released++ }) as unknown as ImageBitmap;
+  let source = bitmap();
+  const stream = coastline(scene as never, 1, sky as never, 0, (_, ready) => ready(source));
+  Object.defineProperty(globalThis, 'createImageBitmap', {
+    configurable: true,
+    value: async (_: ImageBitmap, _x: number, row: number, width: number, height: number) => ({
+      width,
+      height,
+      close: () => closed.push(row),
+    }),
+  });
+  try {
+    stream(0);
+    stream(0);
+    renderer.contextLost = true;
+    lose!();
+    await Promise.resolve();
+    expect(deleted).toBe(1);
+    expect(released).toBe(1);
+    expect(closed).toEqual([0]);
+    loop.frame++;
+    stream(0);
+    renderer.contextLost = false;
+    source = bitmap();
+    stream(0);
+    stream(0);
+    for (let row = 0; row < 2048; row += 256) {
+      await Promise.resolve();
+      loop.frame++;
+      stream(0);
+      await Promise.resolve();
+      stream(0);
+      expect(swaps).toBe(0);
+      expect(keys.has('surface-detail')).toBeFalse();
+    }
+    expect(rows).toEqual([0, 256, 512, 768, 1024, 1280, 1536, 1792, -1]);
+    expect(closed).toEqual([0, ...rows.slice(0, -1)]);
+    loop.frame++;
+    stream(0);
+    expect(swaps).toBe(1);
+    expect(target.pixels).toBe(source);
+    expect(released).toBe(1);
+  } finally {
+    stream.destroy();
+    if (original) Object.defineProperty(globalThis, 'createImageBitmap', original);
+    else Reflect.deleteProperty(globalThis, 'createImageBitmap');
+  }
+  expect(lose).toBeUndefined();
+  expect(deleted).toBe(1);
+  expect(released).toBe(2);
 });
 
 test('sprite detail follows projected scale independently of the panoramic sky', () => {

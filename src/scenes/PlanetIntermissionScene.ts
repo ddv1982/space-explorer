@@ -33,6 +33,7 @@ import { createRefitView, type RefitView } from './planetIntermission/refitView'
 import { registerRestartOnResize } from './shared/registerRestartOnResize';
 import { prepareScene } from './sceneRegistry';
 import { endRun } from './shared/endRun';
+import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 
 /** Keys that navigate or modify rather than mean "carry on". */
 const NON_PROCEED_KEYS = new Set([
@@ -48,6 +49,7 @@ const NON_PROCEED_KEYS = new Set([
 ]);
 
 export class PlanetIntermissionScene extends Phaser.Scene {
+  private roster!: ReturnType<typeof deckShipyard>;
   private state!: PlayerStateData;
   private hangar?: ReturnType<typeof createHangar>;
   private view?: RefitView;
@@ -71,12 +73,14 @@ export class PlanetIntermissionScene extends Phaser.Scene {
   preload(): void {
     // Usually cached from flight. Direct starts and failed downloads need a fresh request.
     const { level, hull } = getPlayerState(this.registry);
+    this.roster = queueShipyardAssets(this, deckShipyard(hull, 'helper-ship', 'orbital', 'frontier', 'fittings'));
     queueFilm(this, hull);
     if (!this.textures.exists('deck')) this.load.image('deck', '/assets/planets/deck.webp');
     queuePlanetPortrait(this, level);
   }
 
   create(): void {
+    if (!finishShipyardLoading(this, this.roster)) return;
     rebindSceneLifecycleHandlers(this, { onShutdown: this.handleSceneShutdown, context: this });
     registerRestartOnResize(this, () => !this.transitioning);
     audioManager.init();

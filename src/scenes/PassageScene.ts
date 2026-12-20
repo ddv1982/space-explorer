@@ -12,6 +12,7 @@ import { getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { story as narrative } from '@/config/story/catalog';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
+import { crossingLayers, queueOrbitLayer } from './shared/orbitLayers';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
@@ -34,6 +35,7 @@ export class PassageScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const { level } = state;
     queueFilm(this, state.hull);
+    for (const layer of crossingLayers(level)) queueOrbitLayer(this, layer);
     queuePlanetPortrait(this, level);
     queuePlanetPortrait(this, crossingDestination(state).planet);
   }

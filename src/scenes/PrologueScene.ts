@@ -9,15 +9,23 @@ import { crossingView } from './passage/view';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { createVista, approachShip, queueFilm } from './passage/vista';
 import { dialogue } from './cinematics/radio';
+import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
+import { queueOrbitLayer } from './shared/orbitLayers';
 
 export class PrologueScene extends Phaser.Scene {
+  private roster!: ReturnType<typeof deckShipyard>;
+
   constructor() {
     super('Prologue');
   }
   preload() {
-    queueFilm(this, getPlayerState(this.registry).hull);
+    const { hull } = getPlayerState(this.registry);
+    this.roster = queueShipyardAssets(this, deckShipyard(hull, 'helper-ship', 'orbital'));
+    queueOrbitLayer(this, 'aurora');
+    queueFilm(this, hull);
   }
   create() {
+    if (!finishShipyardLoading(this, this.roster)) return;
     void ensureSceneRegistered(this, 'Game').catch(() => {});
     const vista = createVista(this, 1, CROSSINGS[0], 0);
     const ship = approachShip(this, getPlayerState(this.registry).hull);
