@@ -497,3 +497,10 @@ dialog.folio {
     linear-gradient(155deg, #10264a, #060f25 48%, #112445);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+
+.folio__sketch {
+  display: block;
+  width: min(100%, 290px);
+  margin: 0.75rem auto;
+  transform: rotate(-1deg);
+}

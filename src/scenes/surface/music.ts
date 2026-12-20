@@ -60,24 +60,38 @@ export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface) 
     lead,
     pulse,
   };
-  let rest = 0;
+  let rest = 0,
+    hush = 0;
   return {
     track,
     update(
       dt: number,
-      light: { day: number; dusk: number; hour: number; storm: number },
+      light: {
+        day: number;
+        dusk: number;
+        hour: number;
+        storm: number;
+        returning?: boolean;
+        resonance?: number;
+        shelter?: number;
+      },
       idle: boolean,
       swell: boolean
     ) {
       const { day, dusk, storm, hour } = light;
       const dawn = hour < 12 ? dusk : 0;
       rest = idle && !swell ? Math.min(12, rest + dt) : Math.max(0, rest - 12 * dt);
-      track.masterGain = 0.8 * (1 - (0.54 * Math.max(0, rest - 4)) / 8);
+      // Leave the ferryman and the water alone at the heart of the grotto.
+      // Duck melodic voices in a squall while the original bass keeps time.
+      hush += ((light.shelter ?? 0) - hush) * (1 - Math.exp(-dt * 2));
+      const echo = light.returning ? 0.005 : 0;
+      const resonance = world.event === 'choir' ? (light.resonance ?? 0) : 0;
+      track.masterGain = hush > 0.99 ? 0 : 0.8 * (1 - hush) * (1 - (0.54 * Math.max(0, rest - 4)) / 8);
       bass.gain = 0.041 + 0.022 * storm;
       pad.filterHz = 580 + 460 * day + 380 * dawn;
       pad.gain = 0.01 + 0.003 * day + 0.003 * dusk + 0.003 * Number(swell);
-      lead.gain = 0.015 + 0.006 * day + 0.004 * dawn + 0.006 * Number(swell);
-      pulse.gain = 0.006 + 0.007 * (1 - day) + 0.006 * storm + 0.007 * Number(swell);
+      lead.gain = (0.015 + 0.006 * day + 0.004 * dawn + 0.006 * Number(swell)) * (1 - 0.88 * storm);
+      pulse.gain = (0.006 + echo + 0.014 * resonance + 0.007 * (1 - day) + 0.007 * Number(swell)) * (1 - storm);
     },
     reprise() {
       rest = 0;

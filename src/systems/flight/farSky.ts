@@ -4,6 +4,7 @@ import type { SkyVariation } from '../runVariation';
 export interface SkyHandoff {
   travel: number;
   alpha: number;
+  drift: number;
 }
 
 export function nebula(scene: Phaser.Scene, level: number, sky: SkyVariation) {

@@ -376,7 +376,7 @@ describe('createCombatHandlers', () => {
     expect(inactiveEnemy.active).toBe(false);
     expect(inactiveEnemy.body.enable).toBe(false);
     expect(harness.showBossWarning).toHaveBeenCalledWith(getLevelConfig(6).boss!.name);
-    expect(startMusic).toHaveBeenCalledWith(getLevelConfig(6).music.boss);
+    expect(startMusic).toHaveBeenCalledWith(getLevelConfig(6).music.boss, 1 / 3);
     expect(boss.setPlayer).toHaveBeenCalledWith(harness.player);
     expect(harness.setBoss).toHaveBeenCalledWith(boss);
     expect(harness.showBossBar).not.toHaveBeenCalled();

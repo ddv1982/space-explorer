@@ -22,6 +22,7 @@ uniform sampler2D uCyclone;
 uniform vec2 uEye; // common centre during a regional dissolve
 uniform vec2 uTurn; // inner and outer circulation
 uniform float uMoment;
+uniform vec4 uLife; // gust, wetness, return visit, wonder proximity
 uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
 uniform float uEclipse;
 uniform vec4 uSun; // daylight, twilight, sun x, altitude
@@ -116,7 +117,7 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
     }
   }
   if(stream.b>.0){
-    float gust=.025*t+.06*storm*sin(.43*t+q.x*8.);
+    float gust=.025*t+.035*uLife.x+.06*storm*sin(.43*t+q.x*8.);
     vec2 spray=air(vec2(q.x*3.1-gust,q.y*3.8+.075*t)).rg;
     float drift=smoothstep(.23,.86,spray.r+.33*spray.g);
     vec3 vapour=w==WORLD_EMBERS?vec3(1.,.32,.08):w==WORLD_BEACON?vec3(.88,.52,.24):mist;
@@ -170,7 +171,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   if((w==WORLD_SHOAL||w==WORLD_GARDEN)&&sea==0.){
     float leaves=smoothstep(.035,.18,field.b)*(1.-sky)*(1.-stream.r);
-    uv.x+=.0012*leaves*weather.g*sin(1.6*t+q.y*42.);
+    uv.x+=leaves*weather.g*(.0012*sin(1.6*t+q.y*42.)-.004*uLife.x);
   }
   vec3 base=weatherArt(art,uv,row,horizon.r);
   float brightness=dot(base,vec3(.27,.58,.15));
@@ -398,6 +399,34 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c+=sea*haze*vec3(.06,.13,.17)*(.32+.68*day)*(1.-shade*.6);
   }
   c=current(c,q,stream,t,day,storm,shade);
+  // A break in the cloud moves over the foothills. The shore retains
+  // a trace of silver after the cloud itself has passed.
+  float ground=(1.-sea)*(1.-sky);
+  float veil=(weather.g*.65+.35*shade)*ground*(1.-glow);
+  c*=1.-veil*(.045+.16*storm)*day;
+  c+=vec3(.044,.075,.12)*veil*uLife.y*smoothstep(.35,.8,brightness);
+  if(w==WORLD_BEACON && row==0.){
+    // Wind takes the sand off the ribs of the wreck. A distant crescent
+    // rises behind the dunes on long visits. The skyline masks both tips.
+    float sand=smoothstep(.16,.88,weather.r+.32*weather.g+.25*uLife.x);
+    float hull=smoothstep(.28,.59,q.x)*(1.-smoothstep(.64,.81,q.y));
+    c=mix(c,vec3(.87,.51,.27)*(.2+.8*day),hull*ground*sand*storm*.81);
+    if(t>0. && sky>.0){
+      float age=fract(t/126.);
+      vec2 d=(q-vec2(.16+.48*age,.46-.31*sin(3.14159*age)))*vec2(2.,1.);
+      float rim=(1.-smoothstep(.054,.057,length(d)))*smoothstep(.052,.059,length(d+vec2(.014,.007)));
+      c+=vec3(.97,.73,.47)*rim*sky*(1.-shade)*sq(sin(3.14159*age))*.54*(1.-c);
+    }
+  }
+  if(w==WORLD_WINDOWS||w==WORLD_DAWN||w==WORLD_EMBERS){
+    // Light only existing windows, constrained to architecture in the
+    // plate. A marching dusk shadow precedes the lamps on Umbral Rook.
+    float nightfall=w==WORLD_WINDOWS?uEclipse:1.-day;
+    float inhabited=w==WORLD_DAWN?uClimate.w*(.36+.64*dusk):w==WORLD_WINDOWS?uLife.w:uLife.z*step(1.5,row);
+    float lamps=glow*smoothstep(.33,.86,brightness)*ground;
+    c+=vec3(.78,.45,.17)*lamps*inhabited*(nightfall+.37*dusk)*(1.-clamp(c,.0,1.));
+    if(w==WORLD_EMBERS)c+=vec3(.16,.047,.01)*uEffects.y*stream.b*dusk;
+  }
   // Compress only the broadest night sources. Keep the pigment and
   // detail of small points of light and leave the daylight grade intact.
   if(day<1.){

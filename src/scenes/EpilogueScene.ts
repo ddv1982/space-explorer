@@ -22,6 +22,7 @@ import { closingShots } from '@/systems/narrative/epilogue';
 import { resolution } from '@/systems/narrative/consequences';
 import { signature } from './cinematics/radio';
 import { radioSetting } from '@/config/story/chapters';
+import { homeward } from './epilogue';
 
 // Three bars per shot at 80 BPM.
 const seconds = 9;
@@ -30,9 +31,14 @@ export class EpilogueScene extends Phaser.Scene {
     super('Epilogue');
   }
   create(result: RunScoreResult) {
+    if (radioSetting.get() === 'off') {
+      void advanceScene(this, 'Victory', result);
+      return;
+    }
     const state = getPlayerState(this.registry);
     const ending = resolution(state);
     const shots = closingShots(state);
+    const shore = homeward(this, shots);
     const { credits } = story;
     const history = returnFlight(state);
     const guardian = ending.id === 'guardian',
@@ -73,6 +79,10 @@ export class EpilogueScene extends Phaser.Scene {
     const ray = history.family ? filmImage(this, 3, -7) : null;
     const newcomer = guardian ? filmImage(this, 1, -2).setTint(0x9fe5ff).setVisible(false) : null;
     const berth = state.ferry === 'missing' ? this.add.graphics().setDepth(-2) : null;
+    // Only the orbit exists at this point. Shore images join later,
+    // when the requested view has finished streaming.
+    const orbit = this.children.list.slice();
+    let covered = false;
     const layer = mountUiLayer();
     const credit = h('small'),
       line = h('h1'),
@@ -116,7 +126,9 @@ export class EpilogueScene extends Phaser.Scene {
       const future = view === 'future';
       const watch = view === 'watch';
       const relay = view === 'dawn';
-      const farSide = cut < 2 || watch || relay;
+      const warning = view === 'warning';
+      const origin = view === 'origin';
+      const farSide = cut < 2 || watch || relay || warning;
       if (creditIndex >= credits.length) {
         advance();
         return;
@@ -130,7 +142,6 @@ export class EpilogueScene extends Phaser.Scene {
       }
       const u = Math.min(w, h),
         wide = w > h;
-      if (glide && !paused) stars.scroll(delta * 0.72);
       if (previous !== cut) {
         previous = cut;
         audioManager.speech.stop();
@@ -145,7 +156,11 @@ export class EpilogueScene extends Phaser.Scene {
           }
           const next = shots[cut + 1]?.voice;
           if (next) void audioManager.speech.preload(next);
-          if (!silent) audioManager.playDiscoveryNote([-5, 2, 4, 0][cut % 4], 0.62);
+          if (shot.level) {
+            story.harbour.shores[shot.level - 1].chord.forEach((note, i) =>
+              audioManager.playDiscoveryNote(note, 0.38, i * 0.375)
+            );
+          } else if (!silent) audioManager.playDiscoveryNote([-5, 2, 4, 0][cut % 4], 0.62);
         } else {
           if (creditIndex === 0) audioManager.startMusic('ambient');
           [credit.textContent, line.textContent] = credits[creditIndex];
@@ -160,9 +175,17 @@ export class EpilogueScene extends Phaser.Scene {
       }
       const t = elapsed / seconds - cut;
       const p = glide ? ease(t) : 0.5;
+      const landed = shore(shot?.level, p, glide ? t * seconds : 0);
       const fade = ease(t * 7) * ease((1 - t) * 7);
       card.style.opacity = String(fade);
-      this.cameras.main.setAlpha(silent ? 0 : fade);
+      const camera = this.cameras.main;
+      camera.setAlpha(silent ? 0 : fade);
+      if (covered !== landed) {
+        covered = landed;
+        for (const actor of orbit) actor.cameraFilter = covered ? camera.id : 0;
+      }
+      if (covered) return;
+      if (glide && !paused) stars.scroll(delta * 0.72);
       const cx = w * (wide ? 0.72 : 0.5),
         cy = h * (wide ? 0.48 : 0.35);
       const size = Math.max(w, 1.5 * h);
@@ -173,9 +196,10 @@ export class EpilogueScene extends Phaser.Scene {
       const d = u * (cut === 0 ? 1.52 - 0.56 * p : cut === 2 ? 1.2 + 0.63 * p : 0.87 + 0.17 * p);
       const x = cx + d * (creditIndex === 1 ? -0.07 : 0.23),
         y = cy + d * (creditIndex === 1 ? 0.54 : 0.26);
-      shell?.(x, y, d, 0xffebce, farSide ? 1 : 0, paused ? 0 : delta);
-      earth?.(x, y, d, 0xc0deff, farSide ? 0 : 1, paused ? 0 : delta);
-      twin?.(cx - u * 0.29, cy - u * 0.19, u * (0.32 + 0.17 * p), 0xd6faff, farSide ? 0.98 : 0, paused ? 0 : delta);
+      const dt = glide && !paused ? delta : 0;
+      shell?.(x, y, d, 0xffebce, farSide ? 1 : 0, dt);
+      earth?.(x, y, d, 0xc0deff, farSide ? 0 : 1, dt);
+      twin?.(cx - u * 0.29, cy - u * 0.19, u * (0.32 + 0.17 * p), 0xd6faff, farSide ? 0.98 : 0, dt);
       traffic(p, farSide || future ? 0 : 0.62 * fade);
       dawn.update(x, y, d, 0.98);
       light
@@ -184,7 +208,7 @@ export class EpilogueScene extends Phaser.Scene {
         .setAlpha(0.72);
       const ring = u * (creditIndex === 1 ? 1.46 - 0.47 * p : 0.38 + p * 0.52);
       gate
-        .setVisible(cut === 1 || watch || future || relay || (!signal && creditIndex === 1))
+        .setVisible(cut === 1 || warning || origin || watch || future || relay || (!signal && creditIndex === 1))
         .setPosition(cx, cy)
         .setDisplaySize(ring, ring * 0.8)
         .setAlpha(signal && cut === 1 ? 1 - p : 1)
@@ -211,7 +235,7 @@ export class EpilogueScene extends Phaser.Scene {
         const z = (i + 1) / (fleet.length + 1),
           side = i % 2 ? 1 : -1;
         const scale = u * (0.045 + 0.15 * z) * (1 - 0.36 * p);
-        v.setVisible(cut !== 0 && creditIndex !== 1 && !watch && !future)
+        v.setVisible(cut !== 0 && creditIndex !== 1 && !watch && !future && !origin && !warning)
           .setPosition(cx + side * u * (0.11 + z * 0.35), cy + u * (0.05 + z * 0.28 - 0.22 * p))
           .setDisplaySize(scale, scale * 0.83)
           .setAngle(side * 12);
@@ -226,14 +250,14 @@ export class EpilogueScene extends Phaser.Scene {
           )
           .setDisplaySize(span, (span * v.height) / v.width);
       });
-      const fly = !guardian && (creditIndex === 3 || cut === 1);
+      const fly = origin || (!guardian && (creditIndex === 3 || cut === 1));
       ship.place(
         cx,
         cy + u * (0.26 - p * (fly ? 0.37 : 0.11)),
         u * (fly ? 0.54 - 0.49 * p : creditIndex === 2 ? 0.15 + 0.08 * p : 0.26 + 0.19 * p),
         glide ? (watch ? -0.75 * p : 0.24 * (1 - p)) : 0,
         0.49,
-        guardian && cut >= 2 && !watch ? 0 : 1
+        warning || (guardian && cut >= 2 && !watch && !origin) ? 0 : 1
       );
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, draw);

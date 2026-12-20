@@ -6,6 +6,7 @@ import type { CollisionManager } from '../CollisionManager';
 import type { EffectsManager } from '../EffectsManager';
 import type { EnemyPool } from '../EnemyPool';
 import type { HazardBeamSystem } from '../HazardBeamSystem';
+import type { HUD } from '../HUD';
 import type { LevelManager } from '../LevelManager';
 import type { ParallaxBackground } from '../ParallaxBackground';
 import type { ScoreManager } from '../ScoreManager';
@@ -86,6 +87,7 @@ export interface ReinforcementsContext {
 
 export type BossSupportContext = VeyraContext &
   ReinforcementsContext & {
+    readonly hud: Pick<HUD, 'showBossPhaseAnnouncement'>;
     readonly asteroidGroup: Phaser.Physics.Arcade.Group;
     readonly director: VeyraContext['director'] &
       ReinforcementsContext['director'] &
@@ -121,7 +123,7 @@ export interface TerrainContext {
   readonly director: Pick<CampaignDirector, 'freed' | 'freeCalf' | 'mark'>;
   readonly calls?: BattleRadioPort;
   readonly levelManager: Pick<LevelManager, 'travelSeconds'>;
-  readonly parallax: Pick<ParallaxBackground, 'optics' | 'sky'>;
+  readonly parallax: Pick<ParallaxBackground, 'optics' | 'sky' | 'hasNebula'>;
   readonly landscape: BattleLandscapePort;
   readonly enemyPool: Pick<EnemyPool, 'masked' | 'spawnEnemy'>;
   readonly bulletPool: Pick<BulletPool, 'fire'>;
@@ -138,7 +140,7 @@ export interface TerrainContext {
     | 'createSurgePulse'
     | 'pulseLight'
   >;
-  readonly collisionManager: Pick<CollisionManager, 'hitByEruption'>;
+  readonly collisionManager: Pick<CollisionManager, 'hitByEruption' | 'solarShelter'>;
 }
 
 export type FormationContext = ConvoyContext & {

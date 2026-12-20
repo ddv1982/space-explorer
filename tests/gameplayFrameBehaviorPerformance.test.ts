@@ -237,7 +237,7 @@ describe('gameplay frame presentation deduplication', () => {
     sector.behavior.updateGameplayFrame(16, 16);
     sector.setProgress(0.86);
     sector.behavior.updateGameplayFrame(32, 16);
-    expect(startMusic.mock.calls).toEqual([['ambient'], [getLevelConfig(1).music.stage], ['ambient']]);
+    expect(startMusic.mock.calls).toEqual([['ambient'], [getLevelConfig(1).music.stage, 0.25], ['ambient']]);
 
     const boss = createHarness(3);
     boss.setBossSpawned(true);

@@ -35,6 +35,34 @@ function stateOf(parallax: ParallaxBackgroundInstance): ParallaxTestState {
 }
 
 describe('ParallaxBackground atmosphere damping', () => {
+  test('the crossing receives the exact star drift after a fast pass, a long frame and Still', async () => {
+    const { getBackgroundMotion, setBackgroundMotion } = await import('../src/config/motionSettings');
+    const prior = getBackgroundMotion();
+    const sky = new ParallaxBackground();
+    try {
+      setBackgroundMotion('glide');
+      sky.pan(0);
+      sky.update(100);
+      const outward = sky.handoff().drift;
+      sky.pan(0.5);
+      sky.update(100);
+      const fast = sky.handoff().drift;
+      expect(fast - outward).toBeGreaterThan(outward);
+      sky.update(1000);
+      setBackgroundMotion('still');
+      sky.update(100);
+      expect(sky.handoff().drift).toBe(fast);
+      setBackgroundMotion('glide');
+      sky.pan(1);
+      sky.update(100);
+      expect(sky.handoff().drift - fast).toBeCloseTo(outward);
+      sky.destroy();
+      expect(sky.handoff().drift).toBe(0);
+    } finally {
+      setBackgroundMotion(prior);
+    }
+  });
+
   test('atmosphere damping is elapsed-time equivalent and bounded after a long frame', () => {
     const createParallax = () => {
       const parallax = Object.create(ParallaxBackground.prototype) as ParallaxBackgroundInstance;

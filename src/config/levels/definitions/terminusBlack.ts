@@ -51,6 +51,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
     phases: [
       {
         // Pressure: interleaving fans that lean with its patrol, then a burst aimed at the player's lane.
+        title: 'Pressure',
         startsAtHull: 1,
         style: 'pressure',
         movement: OMEGA_PATROL,
@@ -63,6 +64,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       {
         // Siege: it shields while it charges a wall, and every other round launches a gunship guard
         // in front of the hull, which a piercing gun cuts through on its way to the boss.
+        title: 'Siege',
         startsAtHull: 0.75,
         style: 'pressure',
         movement: OMEGA_PATROL,
@@ -85,6 +87,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       {
         // Maelstrom: counter-rotating rings from its patrol, then it drops low on one flank and burns
         // a beam straight down. Beside the beam, close under the hull, is the place to be for a short gun.
+        title: 'Gravity Well',
         startsAtHull: 0.5,
         style: 'maelstrom',
         movement: OMEGA_PATROL,
@@ -101,6 +104,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
       {
         // Null: it hunts the player's lane with everything it has taught, one lesson per volley, so
         // each still reads on its own: a beam inside sparse rings, an aimed burst, a shielded wall.
+        title: 'Collapse',
         startsAtHull: 0.25,
         style: 'maelstrom',
         movement: { kind: 'pursuit', speed: 70, edgePadding: 60 },

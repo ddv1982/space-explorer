@@ -135,6 +135,7 @@ export class SurfaceScene extends Phaser.Scene {
       'surface-viaduct',
       'surface-rail',
       'surface-coaches',
+      'surface-return',
       'surface-ground',
       'surface-wheel',
       'passage',

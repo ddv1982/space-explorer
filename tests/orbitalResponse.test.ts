@@ -10,7 +10,9 @@ const { default: Phaser } = await import('phaser');
 Object.assign(Phaser.Display.Color, { GetColor: mock() });
 mock.module('../src/systems/effects/ephemeralOverlayTweens', () => ({ createShipLabel: mock() }));
 mock.module('../src/systems/battle/markers', () => ({ drawShieldCharge: mock() }));
-const { interactTerrainSite } = await import('../src/systems/battle/terrainMechanics');
+const { interactTerrainSite, applyLensGravity } = await import('../src/systems/battle/terrainMechanics');
+const { PilotObservation } = await import('../src/systems/battle/observation');
+const { Terrain } = await import('../src/systems/battle/terrain');
 
 function site(kind: Parameters<typeof interactTerrainSite>[1]) {
   type Params = Parameters<typeof interactTerrainSite>;
@@ -39,6 +41,7 @@ function site(kind: Parameters<typeof interactTerrainSite>[1]) {
       line(...points);
       return this;
     },
+    strokeCircle: mock(),
   };
   const clamp = { x: 400, y: 318, setVisible: mock() };
   const light = {
@@ -57,7 +60,7 @@ function site(kind: Parameters<typeof interactTerrainSite>[1]) {
     shipSystems: { adjustCharge: mock() },
     enemyPool: { masked: false },
     bulletPool: { fire: mock() },
-    collisionManager: { hitByEruption: mock() },
+    collisionManager: { hitByEruption: mock(), solarShelter: false },
     director: { mark: mock(), freeCalf: () => false },
     scoreManager: { addScore: mock() },
     effectsManager: {
@@ -80,9 +83,180 @@ function site(kind: Parameters<typeof interactTerrainSite>[1]) {
       shots,
       incoming
     );
-  const shot = { x: 400, y: 300, active: true, registerHit: () => true } as unknown as Params[8][number];
-  return { state, object, player, reflectSite, siteLight, step, shot, line, context, light };
+  const shot = { x: 400, y: 300, active: true, registerHit: () => true, kill: mock() } as unknown as Params[8][number];
+  return { state, object, player, reflectSite, siteLight, step, shot, line, context, light, ink };
 }
+
+test('only live sites offer cover and a new phase clears the broken hub and shelter state', () => {
+  function image() {
+    function chain(this: unknown) {
+      return this;
+    }
+    return {
+      frame: { cutHeight: 1, cutWidth: 1 },
+      x: 0,
+      y: 0,
+      rotation: 0,
+      setDepth: chain,
+      setVisible: chain,
+      setTexture: chain,
+      setAlpha: chain,
+      setTint: chain,
+      setDisplaySize: chain,
+      setFlipX: chain,
+      setBlendMode: chain,
+      setRotation: chain,
+      setPosition(x: number, y: number) {
+        this.x = x;
+        this.y = y;
+        return this;
+      },
+    };
+  }
+  for (const level of [4, 14]) {
+    const config = getLevelConfig(level);
+    const { context, player, shot, ink } = site(level === 4 ? 'rotor' : 'sail');
+    const scene = { scale: { width: 720, height: 720 }, add: { image } };
+    const terrain = new Terrain({ ...context, scene, parallax: { sky: { mirrored: false } } } as never, config);
+    const tick = (ms: number, phase = 2, shots: (typeof shot)[] = []) =>
+      terrain.update(ms, ink as never, [], shots, [], phase);
+    tick(749);
+    expect(terrain.cover).toBeUndefined();
+    tick(1);
+    expect(terrain.cover).toBeDefined();
+    const { x, y } = terrain.cover!;
+    if (level === 4) {
+      Object.assign(shot, { x, y });
+      player.damage = 5;
+      tick(16, 2, [shot]);
+      expect(terrain.arenaDisabled).toBe(true);
+      expect(terrain.cover).toBeUndefined();
+    } else {
+      Object.assign(player, { x, y });
+      tick(16);
+      expect(context.collisionManager.solarShelter).toBe(true);
+    }
+    tick(750, 3);
+    expect(context.collisionManager.solarShelter).toBe(false);
+    expect(terrain.arenaDisabled).toBe(false);
+    expect(terrain.cover).toBeDefined();
+    tick(8501, 3);
+    expect(terrain.cover).toBeUndefined();
+    expect(terrain.arenaDisabled).toBe(false);
+  }
+});
+
+function projectile(y: number, vy: number) {
+  const velocity = { x: 0, y: vy };
+  return {
+    x: 400,
+    y,
+    active: true,
+    body: { velocity },
+    kill: mock(),
+    setRotation: mock(),
+    setVelocityX(vx: number) {
+      velocity.x = vx;
+      return this;
+    },
+  };
+}
+
+test('storm shear follows its visible arrows while the core absorbs fire and boosts only downwind thrust', () => {
+  for (const sign of [-1, 1]) {
+    const { step, object, player, line, context } = site('storm');
+    object.rotation = sign * 0.32;
+    const setVelocityX = mock();
+    Object.assign(player, { x: 400, y: 300, thrustX: sign, body: { velocity: { x: sign * 100 } }, setVelocityX });
+    const mine = projectile(300, -650);
+    const grazing = projectile(345, 250);
+    const sheltered = projectile(300, 250);
+    const outside = projectile(357, 250);
+    step(50, [mine] as never, [grazing, sheltered, outside] as never);
+    const [x0, , x1] = line.mock.calls[0];
+    expect(Math.sign(x1 - x0)).toEqual(sign);
+    expect(mine.body.velocity.x).toBe(sign * 27);
+    expect(grazing.body.velocity.x).toBe(sign * 27);
+    expect(outside.body.velocity.x).toBe(0);
+    expect(sheltered.kill).toHaveBeenCalledTimes(1);
+    expect(context.enemyPool.masked).toBe(true);
+    expect(setVelocityX).toHaveBeenCalledWith(sign * 126);
+    Object.assign(player, { thrustX: 0 });
+    step(16);
+    Object.assign(player, { thrustX: -sign });
+    step(16);
+    expect(setVelocityX).toHaveBeenCalledTimes(1);
+  }
+});
+
+test('the same visible lens attracts both volleys and live attackers but spares retreating ships', () => {
+  const lens = { x: 450, y: 300, displayWidth: 300 };
+  const mine = projectile(300, -650),
+    theirs = projectile(300, 250);
+  const attacker = { x: 400, y: 300, active: true };
+  const retreat = { ...attacker, order: { retreat: true } };
+  const s = { campaign: true, scene: { scale: { width: 720, height: 720 } }, parallax: { optics: { lens } } };
+  applyLensGravity(s as never, 50, [attacker, retreat] as never, [mine] as never, [theirs] as never);
+  expect(mine.body.velocity.x).toBe(7.5);
+  expect(theirs.body.velocity.x).toBe(7.5);
+  expect(attacker.x).toBe(404);
+  expect(retreat.x).toBe(400);
+});
+
+test('the rotor protects both sides until hull damage at the hub clears the blades', () => {
+  const { step, object, shot, state, context } = site('rotor');
+  object.rotation = 0;
+  const blade = { ...projectile(300, -650), x: 490 };
+  const gap = { ...projectile(315, 250), x: 490 };
+  const blocked = { ...projectile(300, 250), x: 490 };
+  expect(step(16, [blade] as never, [gap, blocked] as never)).toBe(false);
+  expect(blade.kill).toHaveBeenCalledTimes(1);
+  expect(blocked.kill).toHaveBeenCalledTimes(1);
+  expect(gap.kill).not.toHaveBeenCalled();
+  expect(state.hp).toBe(2);
+  expect(step(16, [shot])).toBe(false);
+  expect(step(16, [shot])).toBe(true);
+  expect(context.effectsManager.createExplosion).toHaveBeenCalledTimes(1);
+});
+
+test('a sail shelters autofire inside the marked canopy, breaking from outside releases its charge', () => {
+  const { step, player, shot, state, context } = site('sail');
+  player.x = 474;
+  player.y = 300;
+  step(16, [shot, shot]);
+  expect(context.collisionManager.solarShelter).toBe(true);
+  expect(state.hp).toBe(2);
+  player.x++;
+  expect(step(16, [shot, shot])).toBe(true);
+  expect(context.collisionManager.solarShelter).toBe(false);
+  expect(context.shipSystems.adjustCharge).toHaveBeenCalledWith(0.18);
+});
+
+test('a shadow freezes formation memory but does not train a habit on a hidden reversal', () => {
+  const observation = new PilotObservation(350, false);
+  const { step, context, player } = site('shadow');
+  const ship = { active: true, veteran: true, enemyType: 'fighter', hp: 2, maxHp: 2, aimLead: 40, evadeX: 1 };
+  Object.assign(context.landscape, { landmarks: [{}, { visible: true }] });
+  Object.assign(context, {
+    scene: { scale: { width: 700, height: 700 } },
+    levelManager: { hasBossSpawned: () => false },
+  });
+  Object.assign(context.shipSystems, { getGun: () => null });
+  Object.assign(player, { body: { velocity: { x: 320 } } });
+  step(16);
+  expect(context.enemyPool.masked).toBe(true);
+  for (let i = 0; i < 24; i++) observation.update(210, context as never, [ship] as never, []);
+  expect(observation.pattern).toBeUndefined();
+  expect(observation.x).toBe(350);
+  expect(observation.drift).toBe(0);
+  expect(ship.aimLead).toBe(0);
+  expect(ship.evadeX).toBe(0);
+  player.x = 510;
+  step(16);
+  observation.update(210, context as never, [ship] as never, []);
+  expect(observation.x).toBe(510);
+  expect(ship.aimLead).toBeGreaterThan(0);
+});
 
 test('the aurora reacts exactly once at 700 ms of contact including at full shield', () => {
   for (const shields of [0, 99]) {

@@ -3,6 +3,7 @@ import { trails } from '../src/config/trails';
 import { surfaces } from '../src/config/surfaces';
 import { plateCentres, plateLift, plateLock } from '../src/systems/exploration/geography/clock';
 import { Rover } from '../src/systems/exploration/rover';
+import { Journey } from '../src/systems/exploration/journey';
 import { cargo, extent, westEdge } from '../src/systems/exploration/survey';
 import { terrain, counterweights, petalTilt, platformWeight } from '../src/systems/exploration/terrain';
 
@@ -117,6 +118,42 @@ test('the terrain fits each render range, including the moving surface outside t
 const coast = { drive: 0, boost: false, brake: false, lift: 0 };
 const brake = { ...coast, brake: true };
 
+test('one continuous drive connects every wonder cue from either approach, even in a front', () => {
+  const quiet = () => {};
+  for (const hz of [30, 60, 120])
+    for (const world of surfaces)
+      for (const edge of [0, 1]) {
+        const rover = new Rover(world, cargo([]));
+        const journey = new Journey(rover);
+        rover.relocate(journey.plan.span[edge]);
+        journey.step(0, 12, quiet);
+        for (let i = 0; i < hz * 55 && !journey.completed; i++) {
+          const action = journey.current[1];
+          const dx = journey.goal - rover.x;
+          const drift = action === 'drift' || (action === 'sweep' && world.event === 'beacon');
+          const dive = action === 'descend' || (action === 'sweep' && world.event === 'dawn');
+          const stop = !drift && (action === 'stop' || action === 'sweep' || action === 'listen');
+          const glide = drift && journey.inRange && Math.abs(rover.speed) > 17;
+          const brake = stop && Math.abs(dx) < 63;
+          const hour = action === 'dusk' ? 18 : action === 'dawn' ? 6 : 12;
+          rover.step(
+            1 / hz,
+            {
+              drive: brake || glide ? 0 : Math.sign(dx),
+              boost: action === 'boost',
+              brake,
+              lift: action === 'climb' ? 1 : dive ? -1 : 0,
+            },
+            0.52,
+            hour
+          );
+          if (journey.canListen && Math.abs(rover.speed) < 12) journey.advance(quiet);
+          else journey.step(1 / hz, hour, quiet);
+        }
+        expect(journey.completed, world.event + ' ' + edge + ' ' + hz).toBe(true);
+      }
+});
+
 test('coasting at Bastion carries the crest away, lowering the street without shifting its foundations', () => {
   const rover = new Rover(surfaces[5], cargo([]));
   for (const drive of [-1, 1]) {
@@ -179,5 +216,111 @@ test('all three articulated Hive leaves follow the sun with their riders, even a
       }
       for (const [j, dx] of rover.axles.entries()) expect(rover.wheels[j]).toBeCloseTo(rover.surface(x + dx), 6);
     }
+  }
+});
+
+test('boosting from a hang rounds Omega’s lower gallery and rejoins the ceiling before the exit', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const drive of [-1, 1]) {
+      const rover = new Rover(surfaces[9], cargo([]));
+      const mid = rover.wonder.centre;
+      rover.relocate(mid - drive * 550);
+      for (let i = 0; i < hz * 1.5; i++) rover.step(1 / hz, { ...coast, drive });
+      for (let i = 0; i < hz * 4; i++) rover.step(1 / hz, coast);
+      expect(rover.turn).toBeCloseTo(0.5, 2);
+      const flips = [];
+      let step = 0;
+      for (let i = 0; i < hz * 20; i++) {
+        const { turn, inverted } = rover;
+        rover.step(1 / hz, { ...coast, drive, boost: true });
+        step = Math.max(step, Math.abs(rover.turn - turn));
+        const x = (rover.x - mid) * drive;
+        if (rover.inverted !== inverted) flips.push(Math.round(x));
+        if (x > 0 && x < 640) {
+          expect(rover.underpass).toBe(true);
+          expect(rover.turn).toBe(0);
+        }
+        if (x > 2450) break;
+      }
+      expect(flips).toHaveLength(3);
+      expect(flips[1]).toBeGreaterThan(850);
+      expect(flips[1]).toBeLessThan(1150);
+      expect(step).toBeLessThan(0.25);
+      expect(rover.inverted).toBe(false);
+      expect(rover.underpass).toBe(false);
+    }
+  }
+});
+
+test('the rack carries the stationary crawler with all three axles at 48 and 120 Hz', () => {
+  for (const hz of [48, 120]) {
+    const rover = new Rover(surfaces[3], cargo([]));
+    const x = rover.wonder.centre;
+    rover.relocate(x);
+    const start = rover.y;
+    for (let i = 0; i < hz * 3; i++) {
+      rover.step(1 / hz, brake);
+      expect(rover.airborne).toBe(false);
+      for (const [j, dx] of rover.axles.entries()) expect(rover.wheels[j]).toBeCloseTo(rover.surface(x + dx), 6);
+    }
+    expect(rover.y - start).toBeGreaterThan(69);
+    expect(rover.x).toBe(x);
+    for (let i = 0; i < hz * 4; i++) rover.step(1 / hz, { ...coast, drive: 1, boost: true });
+    expect(rover.platform(x)).toBeLessThan(10);
+  }
+});
+
+test('high water shortens a glide at the falls. Conjunction quiets the lake even under thrust', () => {
+  const ford = (hour: number) => {
+    const rover = new Rover(surfaces[0], cargo([]));
+    rover.relocate(2710);
+    for (let i = 0; i < 180; i++) rover.step(1 / 60, brake, 0, hour);
+    rover.speed = 128;
+    for (let i = 0; i < 120; i++) rover.step(1 / 60, coast, 0, hour);
+    return rover.x;
+  };
+  expect(ford(12) - ford(18)).toBeGreaterThan(12);
+  for (const hour of [6, 12, 18, 0]) {
+    const rover = new Rover(surfaces[11], cargo([]));
+    rover.relocate(rover.wonder.centre - 610);
+    for (let i = 0; i < 240; i++) rover.step(1 / 60, { ...coast, drive: 1 }, 0, hour);
+    expect(rover.wonder.balance).toBe(Number(hour === 18));
+    expect(rover.speed).toBeGreaterThan(140);
+    rover.relocate(0);
+    expect(rover.wonder.balance).toBe(0);
+  }
+});
+
+test('climbing either rising curtain reaches the canopy and the pilot can still dive between them', () => {
+  for (const drive of [-1, 1]) {
+    const rover = new Rover(surfaces[10], cargo([]));
+    rover.relocate(rover.wonder.centre - drive * 550);
+    for (const [lift, frames] of [
+      [1, 75],
+      [-1, 140],
+      [1, 130],
+    ]) {
+      for (let i = 0; i < frames; i++) rover.step(1 / 60, { ...coast, drive, lift });
+      if (lift > 0) expect(rover.y - rover.wheels[1]).toBeGreaterThan(200);
+      else expect(rover.y - rover.wheels[1]).toBeLessThan(40);
+    }
+  }
+});
+
+test('the sandstorm scours the dune under power. Vesper’s resonators carry a boosted vehicle', () => {
+  for (const drive of [-1, 1]) {
+    const dune = new Rover(surfaces[5], cargo([]));
+    dune.relocate(dune.wonder.centre - drive * 260);
+    for (let i = 0; i < 120; i++) dune.step(1 / 60, { ...coast, drive }, 1);
+    expect(dune.wonder.wave[2]).toBeLessThan(6);
+    expect(dune.wonder.response).toBeGreaterThan(0.98);
+    const vehicle = new Rover(surfaces[6], cargo([]));
+    vehicle.relocate(vehicle.wonder.centre - drive * 550);
+    let lift = 0;
+    for (let i = 0; i < 270; i++) {
+      vehicle.step(1 / 60, { ...coast, drive, boost: true });
+      lift = Math.max(lift, vehicle.y - vehicle.wheels[1]);
+    }
+    expect(lift).toBeGreaterThan(30);
   }
 });

@@ -22,15 +22,16 @@ interface Situation {
   casualties: number;
   hard: boolean;
   pattern?: PlayerStateData['pattern'];
+  cover?: { x: number; y: number };
 }
 export function destination(
   { ship, order }: Member,
   command: EnemyBase | null,
   rocks: Phaser.Physics.Arcade.Group,
-  { width, x, vx, habit, age, casualties, hard, pattern }: Situation
+  { width, x, vx, habit, age, casualties, hard, pattern, cover }: Situation
 ) {
   if (command && command !== ship && ship.hp < ship.maxHp * 0.55)
-    return shelter(ship.x, ship.y, command.x, width, rocks.children as Set<Asteroid>);
+    return shelter(ship.x, ship.y, command.x, width, rocks.children as Set<Asteroid>, cover);
   // Only the outside wing changes course. The pilot can bait this committed turn.
   if (order.role === 'cutoff' || order.role === 'flank' || order.korven) {
     const reach = Math.min(155, width * 0.21);

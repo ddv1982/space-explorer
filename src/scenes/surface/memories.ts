@@ -161,6 +161,14 @@ export function memoryPage(
     line(world.reply);
   } else prose.append(h('p', {}, hints.memory));
   for (const id of echoes) if (seen & memoryBit(id)) line(id);
+  if (world.event === 'beacon' && seen & memory.safe)
+    prose.append(
+      h('img', {
+        src: '/assets/surfaces/shelter.svg',
+        alt: 'The schoolchildren drew your ship over the shelter at Bastion Fall.',
+        className: 'folio__sketch',
+      })
+    );
   if (seen & memory.safe && !(seen & memoryBit('farShelter'))) line('farShelter');
   if (seen & memory.missing && !(seen & memoryBit('farSilence'))) line('farSilence');
   function entry(id: Site, label: string, done: boolean, name: string) {

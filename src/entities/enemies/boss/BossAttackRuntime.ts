@@ -38,7 +38,10 @@ export class BossAttackRuntime {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly boss: Pick<Boss, 'x' | 'y' | 'hullScale' | 'batteryLost' | 'driveLost' | 'twin'>
+    private readonly boss: Pick<
+      Boss,
+      'x' | 'y' | 'hullScale' | 'batteryLost' | 'driveLost' | 'twin' | 'rotorAngle' | 'lens'
+    >
   ) {}
 
   reset() {
@@ -71,12 +74,20 @@ export class BossAttackRuntime {
     return Boolean(this.bulletGroup);
   }
 
-  private fireBullet(x: number, y: number, velocityX: number, velocityY: number, look: 'barb' | 'aimed'): void {
+  private fireBullet(
+    x: number,
+    y: number,
+    velocityX: number,
+    velocityY: number,
+    look: 'barb' | 'aimed',
+    lens?: { x: number }
+  ): void {
     if (!this.bulletGroup) return;
     const bullet =
       (this.bulletGroup.getFirstDead(false) as EnemyBullet | null) ??
       (this.bulletGroup.get(x, y) as EnemyBullet | null);
     bullet?.fire(x, y, look, velocityX, velocityY);
+    if (bullet && lens) bullet.pullToward(lens.x);
   }
 
   private summonEscorts(types: readonly EnemyType[]): void {
@@ -124,6 +135,8 @@ export class BossAttackRuntime {
     }
     let countered = false;
     for (let pattern of attack.volley) {
+      const spiral = pattern.kind === 'spiral';
+      if (pattern.kind === 'spiral' && boss.lens && boss.batteryLost) pattern = { ...pattern, mirrored: false };
       if (pattern.kind === 'arc' && pattern.originsX && (boss.driveLost || boss.batteryLost)) {
         const arms = pattern.originsX.filter((x) => x === 0 || (x < 0 ? !boss.driveLost : !boss.batteryLost));
         if (!arms.length) {
@@ -150,9 +163,11 @@ export class BossAttackRuntime {
         volley,
         time,
         patternUses: uses,
+        rotorAngle: boss.rotorAngle,
         viewport: { left: viewport.left, width: viewport.width },
         fireBullet: (x, y, velocityX, velocityY) => {
-          if (this.canFire()) this.fireBullet(x, y, velocityX, velocityY, look);
+          if (this.canFire())
+            this.fireBullet(x, y, velocityX, velocityY, look, spiral && !boss.batteryLost ? boss.lens : undefined);
         },
         getPlayerAimAngle: (exitY) => this.getPlayerAimAngle(exitY, tactics.leadSeconds),
         summonEscorts: (types) => {

@@ -110,10 +110,15 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
       floor.setUniform('uSchool', school).setUniform('uIce', light.ice);
     } else if (ceiling) {
       water[2] = 1 + light.restored;
-      water[3] = Clamp(-gravityAt(rover.x), 0, 1);
-    } else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
+      water[3] = rover.underpass ? 0 : Clamp(-gravityAt(rover.x), 0, 1);
+    } else if (material === -3) water[3] = rover.wonder.tide;
+    else if (material === -2) water[3] = rover.boosting ? 1 + Math.max(0, rover.y - rover.wheels[1]) : 0;
     else if (material === -1)
-      water[3] = Math.max(rover.coasting ? Math.min(1, Math.abs(rover.speed) / 80) : 0, rover.wonder.chime);
+      water[3] = Math.max(
+        rover.coasting ? Math.min(1, Math.abs(rover.speed) / 80) : 0,
+        rover.wonder.chime,
+        light.storm
+      );
     lamp[0] = rover.x;
     lamp[1] = rover.direction;
     lamp[2] = (h - top) / h;
@@ -131,6 +136,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
         .setUniform('uPatch', patch)
         .setUniform('uWave', rover.wonder.wave)
         .setUniform('uTime', light.time)
+        .setUniform('uFilm', material === -2 ? light.surge : light.wetness)
         .setUniform('uShade', light.shade)
         .setUniform('uWater', water)
         .setUniform('uDay', day)

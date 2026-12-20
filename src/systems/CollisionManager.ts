@@ -44,6 +44,7 @@ export class CollisionManager {
   private enemyPool!: EnemyPool;
   private asteroidGroup!: Phaser.Physics.Arcade.Group;
   private firstImpact = true;
+  solarShelter = false;
   private bulletDamage: number = 1;
   private hazardBeamSystem: HazardBeamSystem | null = null;
   private terminalTransitionActive: boolean = false;
@@ -64,6 +65,7 @@ export class CollisionManager {
     this.scene = scene;
     this.player = player;
     this.enemyPool = enemyPool;
+    this.solarShelter = false;
     this.asteroidGroup = asteroidGroup;
     this.terminalTransitionActive = false;
     this.respawnInProgress = false;
@@ -236,6 +238,8 @@ export class CollisionManager {
       return;
     }
 
+    // Only the sweeping solar wall clears bullets. Lattices and boss beams still penetrate a sail.
+    if (this.solarShelter && beam.getClearsBullets()) return;
     this.processAcceptedPlayerDamage({
       amount: beam.getDamage(),
       source: 'beam',

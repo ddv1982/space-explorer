@@ -136,11 +136,14 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
         deps.effectsManager.splitHull(lost);
         deps.hud.showEliteWaveAnnouncement('GEMINI • LAST LIGHT');
         const music = deps.levelManager.getLevelConfig().music.boss;
-        audioManager.startMusic({
-          ...music,
-          tempo: music.tempo + 12,
-          ...(survivor === boss ? { pulse: undefined } : { lead: undefined }),
-        });
+        audioManager.startMusic(
+          {
+            ...music,
+            tempo: music.tempo + 12,
+            ...(survivor === boss ? { pulse: undefined } : { lead: undefined }),
+          },
+          Math.min(1, survivor.phase / 3)
+        );
       };
     }
     deps.landscape.arrive(boss);
@@ -245,7 +248,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
       clearFieldForBossIntro();
       deps.grazeSurge.setBossActive(true);
       runBestEffort(() => audioManager.playSfx('bossWarning'));
-      audioManager.startMusic(deps.levelManager.getLevelConfig().music.boss);
+      audioManager.startMusic(deps.levelManager.getLevelConfig().music.boss, 1 / 3);
       spawnBoss();
     },
 

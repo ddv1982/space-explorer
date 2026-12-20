@@ -69,6 +69,9 @@ export function createWeather(
     cell = [0, f.radius, f.span, f.aspect],
     strike = [0, 0, 0, 0];
   const cue = [level, 0, 0, 0];
+  // Only an active approach supplies a grazing light and an occulting moon.
+  // Reset the shared shader's uniform for every other sphere in the frame.
+  const transit = [0, 0, 0, 0];
   const draw = (x: number, y: number, d: number, delta: number, exposure = 1, storm = 0, signal = 0) => {
     const motion = !reduce && getBackgroundMotion() === 'glide';
     if (motion || time[2] === 0) f.advance(motion ? delta : 0, storm);
@@ -106,9 +109,10 @@ export function createWeather(
       .setUniform('uRot', rot)
       .setUniform('uTime', time)
       .setUniform('uCell', cell)
+      .setUniform('uTransit', transit)
       .setUniform('uCue', cue)
       .setUniform('uStrike', strike);
     return strike[2] * exposure;
   };
-  return Object.assign(draw, { forecast: f, cue });
+  return Object.assign(draw, { forecast: f, cue, transit });
 }

@@ -348,3 +348,20 @@ The release uses 2,066.79 KiB of JavaScript including Phaser. Optional explorati
 Mira Shoal loads a single 1152 × 1152 WebP with two complete storm discs. The sky and reflection share the existing firmament pass. Static foreground edges come from the skyline lookup already used for the sun. Regional texture swaps retain the cloud sampler. Lumen Gate reuses the crystal from Vesper Nine.
 
 The travel allowance gains 100 KiB from the base allowance, leaving total distribution size capped at 39,976 KiB. Optional exploration rises to 156 KiB raw and total JavaScript to 2,069 KiB. Core, compressed, draw and shader limits stay fixed.
+
+## The Living Universe (v41)
+
+The flight and boss score changes use the existing sequencer. An inactive pulse or hat schedules no voice. A landing can add a 256 × 124 canvas for one return scene (124 KiB before mipmaps). The scene releases it on exit. Snow and ash reuse the hull frame. The ending streams at most two shore views. It skips orbital work while a painting covers the frame and stays in orbit if a view missed its cut.
+
+The total JavaScript limit moves from 2,069 to 2,086 KiB. Core goes from 515/189 to 525/193 KiB raw/compressed. Optional exploration goes from 156/69 to 163/72 KiB. The distribution, art, draw and shader limits stay fixed. The added code covers the arena interactions, flight and ending, weather, local physics and wildlife.
+
+Paired release builds on Apple M4, Chromium Metal at 1280 × 720, Auto. Boost right from the first pad. Measurements start 550 ms after skipping descent. The four short samples cover the waterfall crossing, ice, volcanic channel and reef.
+
+| World | v40.1 p95 | v41 p95 | v41 p99 | v41 peak draws |
+|---|---:|---:|---:|---:|
+| Lumen Gate | 18.4 ms | 18.3 ms | 18.6 ms | 21 |
+| Mira Shoal | 18.3 ms | 18.4 ms | 18.6 ms | 15 |
+| Cinderreach | 18.4 ms | 18.3 ms | 18.6 ms | 18 |
+| Korra Vale | 18.2 ms | 18.3 ms | 18.6 ms | 11 |
+
+No shader compiled during those drives. All 4,436 sampled v41 intervals stayed below 20 ms. These are short local desktop samples. Sustained phone performance requires a device run.

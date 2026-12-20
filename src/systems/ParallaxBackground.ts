@@ -95,6 +95,7 @@ export class ParallaxBackground {
   private currentWidth = 0;
   private currentHeight = 0;
   private travel = 0;
+  private drift = 0;
   private inset = 0;
   private atmosphereAlpha = 1;
   private targetAtmosphereAlpha = 1;
@@ -140,7 +141,7 @@ export class ParallaxBackground {
   }
 
   handoff() {
-    return { travel: this.travel, alpha: this.atmosphereAlpha * 0.65 };
+    return { travel: this.travel, alpha: this.atmosphereAlpha * 0.65, drift: this.drift };
   }
 
   destroy(): void {
@@ -167,6 +168,7 @@ export class ParallaxBackground {
   private resetRuntimeFieldState(): void {
     this.elapsed = 0;
     this.travel = 0;
+    this.drift = 0;
     this.currentWidth = 0;
     this.currentHeight = 0;
     this.atmosphereAlpha = 1;
@@ -185,7 +187,13 @@ export class ParallaxBackground {
     if (getBackgroundMotion() === 'glide') {
       this.updateAtmosphereState(delta);
       this.dust?.setAlpha(0.65 * this.atmosphereAlpha);
-      if (delta <= 250) this.stars?.scroll(delta * this.atmosphereDrift, this.optics);
+      if (delta <= 250) {
+        // Sweep fastest at the belt, then match the crossing's cruising speed.
+        const speed = 1.8 + 6.4 * this.travel * (1 - this.travel);
+        const step = delta * this.atmosphereDrift * speed;
+        this.drift += step;
+        this.stars?.scroll(step, this.optics);
+      }
     }
     this.hazardOverlayAlpha = this.updateHazardOverlay(delta);
   }
@@ -213,6 +221,13 @@ export class ParallaxBackground {
 
   get lightLevel() {
     return this.landmarkAlpha;
+  }
+
+  get hasNebula() {
+    for (const hazard of this.activeHazards) {
+      if (hazard.type === 'nebula-ambush' && hazard.intensity !== 0) return true;
+    }
+    return false;
   }
 
   snapshot() {

@@ -1,5 +1,7 @@
 import { chapters, opening, script, voices } from './chapters.ts';
 import { recordings } from './recordings.ts';
+import { surfaces } from '../surfaces.ts';
+import { trails } from '../trails.ts';
 
 const crossing = {
   repeatHome: 'One more pass. The convoy will wait.',
@@ -92,11 +94,12 @@ const harbour = {
     label: 'The long way home',
     text: 'Fourteen complete charts. The next ships can find their way home without a forecast.',
   },
-  trails: {
-    view: 'harbour',
-    label: 'The survey crews',
-    text: 'The first lights to answer belong to the pilots who followed your trails.',
-  },
+  // Resolve only the details needed for a return shot at authoring time.
+  // A resumed save may never have loaded the optional landing package.
+  shores: surfaces.map(({ event, speciesFrame, chord, vehicle }) => {
+    const { species, beat, name } = trails[event];
+    return { event, speciesFrame, chord, species, beat, name, aquatic: vehicle === 'Skimming' };
+  }),
 } as const;
 
 // Vite supplies this data in the same versioned asset as the level definitions.

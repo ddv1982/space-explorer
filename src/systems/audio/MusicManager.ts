@@ -1,3 +1,4 @@
+import { getTrackStepsPerBar } from './procedural/musicIntent';
 import { idleWarmup } from '@/utils/idleWarmup';
 import { getLevelConfig, type ProceduralMusicTrackConfig } from '../../config/LevelsConfig';
 import { AmbientTheme } from './ambientTheme';
@@ -36,6 +37,8 @@ export class MusicManager {
   private stepIndex = 0;
   private nextStepTime = 0;
   private intensity = 1;
+  private arrangement = 1;
+  private barMix = 1;
   private volume = 1;
 
   constructor(private readonly contextManager: AudioContextManager) {}
@@ -66,7 +69,7 @@ export class MusicManager {
     this.ambient = new AmbientTheme();
   }
 
-  playMusic(track: MusicTrack): void {
+  playMusic(track: MusicTrack, arrangement = 1): void {
     const ctx = this.contextManager.getCtx();
     const destination = this.contextManager.getMusicBus();
     if (!ctx || !destination) return;
@@ -86,6 +89,7 @@ export class MusicManager {
       this.cancelWarmup = undefined;
       if (ctx === this.contextManager.getCtx() && ctx.state !== 'closed') this.spare = createMusicBus(ctx);
     });
+    this.arrangement = arrangement;
     this.activeTrack = track;
     this.applyOutputGain(0);
     this.bus.fade.gain.value = 0;
@@ -161,7 +165,8 @@ export class MusicManager {
     this.intensity = 1;
   }
 
-  setMusicIntensity(intensity: number): void {
+  setMusicIntensity(intensity: number, arrangement = 1): void {
+    this.arrangement = arrangement;
     const clamped = Math.min(MAXIMUM_MUSIC_INTENSITY, Math.max(MINIMUM_MUSIC_INTENSITY, intensity));
     if (Math.abs(clamped - this.intensity) < 0.01) return;
     this.intensity = clamped;
@@ -214,7 +219,8 @@ export class MusicManager {
         this.contextManager.getNoiseBuffer(color),
     };
     while (this.nextStepTime < ctx.currentTime + SCHEDULE_AHEAD_SECONDS) {
-      scheduleTrackStep(output, this.activeTrack, this.stepIndex, this.nextStepTime, this.intensity);
+      if (this.stepIndex % getTrackStepsPerBar(this.activeTrack) === 0) this.barMix = this.arrangement;
+      scheduleTrackStep(output, this.activeTrack, this.stepIndex, this.nextStepTime, this.intensity, this.barMix);
       this.stepIndex += 1;
       this.nextStepTime += getMusicStepSeconds(this.activeTrack);
     }

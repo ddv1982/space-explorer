@@ -32,12 +32,9 @@ export class PilotObservation {
     public x: number,
     private readonly mirror: boolean
   ) {}
-  update(dt: number, sector: ObservationContext, ships: readonly EnemyBase[], shots: readonly Bullet[]) {
-    this.remaining -= dt;
-    if (this.remaining > 0) return;
-    this.remaining = 210;
-    const { player, enemyPool, effectsManager } = sector;
-    if (player.phased) return;
+  private observe(sector: ObservationContext) {
+    const { player, enemyPool } = sector;
+    this.x = enemyPool.decoy?.x ?? player.x;
     if (this.mirror) {
       this.trail.push(player.x);
       if (this.trail.length > 9) this.trail.shift();
@@ -59,10 +56,24 @@ export class PilotObservation {
     }
     this.habit = this.habit * 0.89 + (Math.abs(side) > 0.22 ? Math.sign(side) * 0.11 : 0);
     this.drift = this.drift * 0.68 + player.body!.velocity.x * 0.32;
+  }
+  update(dt: number, sector: ObservationContext, ships: readonly EnemyBase[], shots: readonly Bullet[]) {
+    this.remaining -= dt;
+    if (this.remaining > 0) return;
+    this.remaining = 210;
+    const { player, enemyPool, effectsManager } = sector;
+    if (player.phased) return;
+    // Keep the last sighting for committed turns. A hidden reversal must not train the next wing.
+    if (enemyPool.masked) this.drift = this.heading = 0;
+    else this.observe(sector);
     for (const ship of ships) {
       if (!ship.active) continue;
       if (ship.hp < ship.maxHp * 0.55 && ship.y > 0) effectsManager.trailDamagedHull(ship.x, ship.y - 12);
-      if (ship.veteran) ship.aimLead = enemyPool.masked ? 0 : Math.max(-92, Math.min(92, this.drift * 0.21));
+      if (enemyPool.masked) {
+        ship.aimLead = ship.evadeX = 0;
+        continue;
+      }
+      if (ship.veteran) ship.aimLead = Math.max(-92, Math.min(92, this.drift * 0.21));
       if (
         !(ship.veteran && ship.enemyType === 'fighter') &&
         ship.enemyType !== 'dodger' &&
@@ -75,7 +86,6 @@ export class PilotObservation {
         continue;
       }
       ship.evadeX = 0;
-      if (enemyPool.masked) continue;
       for (const b of shots) {
         if (b.active && b.y > ship.y && b.y < ship.y + 190 && Math.abs(b.x - ship.x) < 33) {
           ship.evadeX = b.x > ship.x ? -1 : 1;
@@ -83,6 +93,5 @@ export class PilotObservation {
         }
       }
     }
-    this.x = enemyPool.decoy?.x ?? player.x;
   }
 }

@@ -37,6 +37,7 @@ export class Rover {
     return this.forces.flow;
   }
   inverted = false;
+  underpass = false;
   get turn() {
     return this.world.event === 'gravity' && depth(this.world, this.x) > 0
       ? roll(this.y, this.inverted, this.wheels[1])
@@ -128,6 +129,7 @@ export class Rover {
     this.release = this.airtime = this.forces.flow = 0;
     this.previousX = this.x = longitude(x);
     this.inverted = this.world.event === 'gravity' && gravityAt(this.x) < 0;
+    this.underpass = false;
     this.wonder.reset();
     this.lastX = NaN;
     this.impact = 0;
@@ -176,7 +178,8 @@ export class Rover {
         this.speed,
         input.brake,
         this.y - this.wheels[1],
-        this.vertical
+        this.vertical,
+        this.wonder.tide
       );
       const cruise = this.cruiseSpeed;
       const { spec, kit } = this;
@@ -202,14 +205,33 @@ export class Rover {
       const distance = this.speed * h;
       this.travel += distance;
       this.x = longitude(this.x + distance);
-      this.wonder.step(h, this.x, this.speed, this.coasting, input.brake, this.altitude, hour);
+      if (event === 'gravity') {
+        // Boost from the central hang to follow the lower arc beneath
+        // the island. Brake or round the far tip to rejoin.
+        const radius = Math.abs(this.x - this.wonder.centre);
+        this.underpass =
+          this.boosting && (this.underpass ? radius < 850 : radius < 610 && this.y > 136 && !!this.wonder.balance);
+      }
+      this.wonder.step(
+        h,
+        this.x,
+        this.speed,
+        this.coasting,
+        input.brake,
+        this.altitude + (event === 'garden' ? this.updraft * 0.58 : 0),
+        hour,
+        weather
+      );
       const floor = this.floor();
       const grade = (this.wheels[2] - this.wheels[0]) / 64;
       const slope = Math.atan(grade);
       if (this.world.vehicle === 'Flight') {
         // Follow the rising face of a ridge on the wing. Diving always
         // overcomes a thermal, even when crossing it at full thrust.
-        const thermal = Math.max(0, Math.min(56, gradient * this.speed * 0.42 + this.current * 12 + field.lift));
+        const thermal = Math.max(
+          0,
+          Math.min(event === 'garden' ? 126 : 56, gradient * this.speed * 0.42 + this.current * 12 + field.lift)
+        );
         this.updraft += (thermal * (1 + Math.min(0, this.altitude) / 28) - this.updraft) * h * 2.5;
         this.altitude = Math.max(-28, Math.min(96, this.altitude + input.lift * 98 * h));
       }
@@ -220,7 +242,9 @@ export class Rover {
             this.current * Math.min(6, Math.abs(this.speed) * 0.05);
         this.altitude += (carve + field.lift - this.altitude) * (1 - Math.exp(-h * 7));
       }
-      const hover = spec.lift ? Math.max(4, spec.lift + Math.min(108, this.altitude + this.updraft)) : 0;
+      const hover = spec.lift
+        ? Math.max(4, spec.lift + Math.min(event === 'garden' ? 204 : 108, this.altitude + this.updraft))
+        : 0;
       if (hover) {
         this.vertical += ((floor + hover - this.y) * 55 - this.vertical * 11) * h;
       } else {
@@ -236,7 +260,7 @@ export class Rover {
             (this.y > 100 || Math.abs(this.x - this.wonder.centre) < 620)
           ) {
             pull = (this.y - vault / 2) * 15 + this.vertical * 8;
-          } else pull *= gravityAt(this.x) * (this.inverted ? -1 : 1);
+          } else pull *= (this.underpass ? 1.65 : gravityAt(this.x)) * (this.inverted ? -1 : 1);
         }
         this.vertical -= pull * h;
         this.rebound(h, crawler, delta / h);

@@ -1,7 +1,14 @@
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
-import { petalTilt, platformWeight, counterweights, deckHeight, terrain } from '@/systems/exploration/terrain';
+import {
+  petalTilt,
+  platformWeight,
+  counterweights,
+  deckHeight,
+  terrain,
+  sailSpread,
+} from '@/systems/exploration/terrain';
 import { plateCentres, plateLift, plateLock } from '@/systems/exploration/geography/clock';
 import { withCanvasTexture } from '@/utils/generatedTexture';
 
@@ -42,7 +49,7 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
     scene,
     'surface-viaduct',
     pixels,
-    height + (gold ? Math.max(36, ...plates.map((p) => p.height)) + 4 : 0),
+    height + (gold ? Math.max(plates.length ? 112 : 36, ...plates.map((p) => p.height)) + 4 : 0),
     (ctx) => {
       ctx.save();
       ctx.scale(pixels / width, 1);
@@ -147,10 +154,30 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         rail(road, true);
         ctx.restore();
       }
+      if (plates.length) {
+        ctx.translate(1220, 56);
+        for (let i = 0; i < 24; i++) {
+          ctx.rotate(Math.PI / 12);
+          ctx.fillStyle = '#ad7242';
+          ctx.fillRect(-4, -54, 8, 11);
+          if (i % 4 === 0) ctx.fillRect(-5, 0, 10, 46);
+        }
+        for (const r of [12, 42]) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, 2 * Math.PI);
+          ctx.strokeStyle = '#372336';
+          ctx.lineWidth = 13;
+          ctx.stroke();
+          ctx.strokeStyle = '#dca459';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+        }
+      }
     }
   );
 
   const atlas = scene.textures.get(key);
+  if (plates.length) atlas.add('wheel', 0, 1164, height + 2, 112, 112);
   atlas.add('deck', 0, 0, 0, pixels, height);
   const deck = scene.add.image(0, 0, key, 'deck').setDepth(2.4).setOrigin(0);
   if (gold) {
@@ -223,8 +250,11 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
             piston: i % 3 === 2 && i < 33 ? piston(group, dx, y) : undefined,
           };
         });
+        const cog = !hive && part(group, 'wheel', 0, points[17].y + 53);
+        const rack = cog && piston(group, 51, 0).setDisplaySize(156, 10);
         const sections = points.slice(1).map(() => part(group, 'beam', 0, 0));
         let last = NaN,
+          spread = 0,
           angle = 0;
         return {
           x,
@@ -234,9 +264,15 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
           update() {
             const lift = journey.rover.platform(x);
             const tilt = petalTilt(journey.rover.wonder);
-            if (lift === last && angle === tilt) return;
+            const open = hive && offset ? sailSpread(journey.rover.x - x) : journey.rover.wonder.response;
+            if (lift === last && angle === tilt && open === spread) return;
+            spread = open;
             last = lift;
             angle = tilt;
+            if (cog && rack) {
+              cog.rotation = -lift / 51;
+              rack.y = points[20].y * 0.6 + points[21].y * 0.4 + 156 - lift;
+            }
             let y = points[0].y;
             for (let j = 1; j < points.length; j++) {
               const { dx, y: road, piston, weight } = points[j];
@@ -251,7 +287,10 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
                 // A gold highlight tracks the petal's tilt. Fade the tint
                 // to the fixed rail at each end of the fan.
                 const shade = Math.min(1, Math.abs(dx - tilt * 980) / 95);
-                sections[j - 1].setTint(0xffffff - Math.round(55 * shade * weight) * 258);
+                const shadow = spread * Math.max(0, 1 - Math.abs(dx + tilt * 1530 + offset * 0.12) / 103);
+                sections[j - 1].setTint(
+                  0xffffff - Math.round(55 * shade * weight) * 258 - Math.round(106 * shadow) * 0x010100
+                );
               } else piston?.setDisplaySize(rise, 9);
               sections[j - 1]
                 .setPosition(dx - 7.5, (y + next) / 2)

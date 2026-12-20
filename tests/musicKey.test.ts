@@ -115,6 +115,19 @@ describe('music key', () => {
     expect(stage.masterGain).toBe(gain);
   });
 
+  test('the falls leave room for the ferry call and the score resumes outside', () => {
+    const music = surfaceScore(LEVELS[0].music.stage, surfaces[0]);
+    const sky = { hour: 12, day: 1, dusk: 0, storm: 0, shelter: 1 };
+    const { ctx, pitches } = createRecordingContext();
+    const out = { ctx, dry: {} as AudioNode, space: {} as AudioNode, getNoiseBuffer: () => null };
+    music.update(3, sky, false, false);
+    scheduleTrackStep(out, music.track, 0, 0, 0.35);
+    expect(pitches).toHaveLength(0);
+    music.update(1, { ...sky, shelter: 0 }, false, false);
+    scheduleTrackStep(out, music.track, 0, 1, 0.35);
+    expect(pitches.length).toBeGreaterThan(0);
+  });
+
   test('the opening melody carries across a chord change and returns after eight bars', () => {
     const score = LEVELS[0].music.stage;
     const track = {

@@ -141,7 +141,8 @@ export function shelter(
   y: number,
   leaderX: number,
   width: number,
-  rocks: Iterable<{ x: number; y: number; active: boolean; blocksEnemyProjectiles(): boolean }>
+  rocks: Iterable<{ x: number; y: number; active: boolean; blocksEnemyProjectiles(): boolean }>,
+  cover?: { x: number; y: number }
 ) {
   let target = leaderX,
     best = Math.min(width * 0.24, 172);
@@ -151,5 +152,6 @@ export function shelter(
     target = rock.x;
     best = dx;
   }
+  if (cover && cover.y > y + 32 && cover.y < y + 240 && Math.abs(cover.x - x) < best) target = cover.x;
   return Math.max(34, Math.min(width - 34, target));
 }

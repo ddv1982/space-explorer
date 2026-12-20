@@ -85,6 +85,27 @@ if(world==WORLD_BEACON || world==WORLD_WINDOWS || world==WORLD_GRAVITY){
     }
   }
   if(world==WORLD_GRAVITY){
+    // A broken gallery circles the floating island. Let it recede
+    // into the painted skyline between the two turnarounds.
+    float along=abs(street.x-9000.);
+    vec2 arc=vec2(max(0.,along-716.),(uv.y-.5)*uRig.z);
+    float radius=length(arc);
+    if(abs(radius-112.)<39.){
+      float lane=min(along,716.)+112.*atan(arc.x,abs(arc.y)+.001);
+      float bend=smoothstep(530.,824.,along);
+      float lit=smoothstep(.0,.32,arc.y>0.?.73:uResponse-.57*lane/920.);
+      vec2 patina=air(vec2(street.x*.002,radius*.008)).rg;
+      float shell=abs(radius-112.+patina.x*6.-3.);
+      float ruin=smoothstep(.31,.77,patina.y+.37*bend);
+      float edge=(1.-smoothstep(5.,15.,shell))*ruin;
+      vec3 hue=mix(vec3(.32,.68,.94),amber,step(0.,arc.y));
+      float rib=abs(fract(lane*.061)-.5);
+      float crack=exp(-abs(shell-6.)*.87);
+      float glints=smoothstep(.32,.47,rib)*smoothstep(.48,.79,patina.x);
+      vec3 rock=mix(vec3(.055,.042,.11),vec3(.31,.23,.29),patina.y);
+      c=mix(c,rock,edge*(.31+.46*bend));
+      c+=hue*lit*edge*(.14+.69*bend)*(.76*crack+.34*glints)*(1.-clamp(c,.0,1.));
+    }
     // The upper grit and its warmer counterpart fall in opposite
     // directions. During the hang, silver dartfish cross the divide.
     float y=(uv.y-.5)*uRig.z;

@@ -76,7 +76,7 @@ mock.module('../src/scenes/cinematics/radio', () => ({ preloadPortrait() {} }));
 mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false }));
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
 const { soundscape } = await import('../src/scenes/surface/soundscape');
-const light = { eyeX: 0, cyclone: 0, turn: 0, storm: 1, day: 1, breach: 0, swell: 0 } as Light;
+const light = { eyeX: 0, cyclone: 0, turn: 0, wind: 0, storm: 1, day: 1, breach: 0, swell: 0 } as Light;
 function visit(level: number, ferry?: Journey['ferry'], ports = 0) {
   gains.length = pans.length = 0;
   exposure = 0;

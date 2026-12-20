@@ -23,15 +23,21 @@ export const embersGround = `
     vec3 split=abs(bed-vec3(head,pool,foot));
     float bank=min(split.x,min(split.y*.8,split.z*1.6));
     float reach=valley*smoothstep(18.,42.,depth)*(1.-smoothstep(121.,229.,depth));
-    float stream=bank-(6.+2.*fold+4.*heat+3.*branch);
+    // The same eruption that lights the dome floods the distributaries.
+    // A ribbon of fused sky runs behind each advancing front.
+    float flood=smoothstep(.04,.77,uFilm+.24*heat-.17*grain);
+    float stream=bank-(6.+2.*fold+4.*heat+3.*branch+19.*flood);
     if(reach>0. && stream<45.){
       float glow=1.-smoothstep(0.,45.,stream);
       vec2 flow=vec2(x*.0014-uTime*.014,bank*.004+fold*.01);
       float crust=texture2D(uStone,abs(fract(flow)*2.-1.)).r;
-      float gap=smoothstep(.38,.72,grain*.8+crust*.53+.19*heat);
+      float gap=smoothstep(.38,.72,grain*.8+crust*.53+.19*heat+.32*flood);
       float molten=(1.-smoothstep(-3.,4.,stream))*gap;
       vec3 fire=mix(vec3(.54,.054,.009),vec3(1.,.49,.065),smoothstep(.26,.65,crust+.24*heat));
       fire+=vec3(.0,.25,.13)*smoothstep(.59,.89,crust)*molten;
+      float rim=exp(-abs(stream+6.+6.*crust)*.34);
+      fire+=flood*(vec3(.19,.62,.35)*rim+vec3(.41,.19,.04)*grain);
+      fire=mix(fire,mirror*vec3(.57,.74,.99)+vec3(.29,.067,.088),flood*smoothstep(4.,22.,-stream)*.78);
       vec3 shore=vec3(.13,.05,.058)*grain+vec3(.47,.087,.015)*grain*glow;
       float cover=reach*glow;
       surface=mix(surface,mix(shore,fire,molten),smoothstep(.0,.63,cover));
@@ -51,7 +57,7 @@ export const embersSky = `
         float column=lift*uTrail.x*(1.-smoothstep(24.,285.,y))*smoothstep(-90.,16.,y);
         vec2 ripple=vec2(uv.x,p.y)+heat*vec2(.01,.005)*column;
         vec3 mirage=texture2D(uDome,clamp(ripple,.001,.999)).rgb;
-        sky=mix(sky,mirage,column)+vec3(.34,.067,.006)*column*(.59+heat.r);
+        sky=mix(sky,mirage,column)+vec3(.34,.067,.006)*column*(.59+heat.r+uWeather.z);
       }
     }
     if(uCanyon>0.){

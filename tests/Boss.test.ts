@@ -1,4 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test';
+import type { BossSupportContext } from '../src/systems/battle/contracts';
+import type { Bullet } from '../src/entities/Bullet';
+import type { EnemyBullet } from '../src/entities/EnemyBullet';
+import { getLevelConfig } from '../src/config/LevelsConfig';
+import { flags } from '../src/config/discoveries';
 import { combatTactics } from '../src/config/gameplayDifficulty';
 import { mockPhaserModule } from './helpers/phaserMock';
 import type { BossAttackConfig, BossConfig, EnemyType } from '../src/config/LevelsConfig';
@@ -14,7 +19,11 @@ mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({
     hide = mock();
   },
 }));
+const label = mock();
+mock.module('../src/systems/effects/ephemeralOverlayTweens', () => ({ createShipLabel: label }));
+const { BossSupportController } = await import('../src/systems/battle/bossSupport');
 const { Player } = await import('../src/entities/Player');
+const { EnemyBullet: Shot } = await import('../src/entities/EnemyBullet');
 const { Boss } = await import('../src/entities/enemies/Boss');
 const { FAST_KILL_BONUS_PER_SECOND } = await import('../src/entities/enemies/boss/attackSchedule');
 
@@ -46,15 +55,16 @@ function createConfig(overrides: Partial<BossConfig> = {}): BossConfig {
 /** A spawned boss at the top of an 800x600 screen, with Phaser's rendering calls stubbed out. */
 function createBoss(config: BossConfig = createConfig(), tactics = combatTactics(0, 'normal')) {
   const { scene, emit, world } = arcadeScene();
-  const fireBullet = mock();
+  const fireBullet = mock(),
+    pullToward = mock();
   const summoned: string[] = [];
   const boss = new Boss(scene, 400, 80);
   const bullets = new Phaser.Physics.Arcade.Group(scene.physics.world, scene);
-  Object.assign(bullets, { getFirstDead: () => ({ fire: fireBullet }) });
+  Object.assign(bullets, { getFirstDead: () => ({ fire: fireBullet, pullToward }) });
   boss.setEnemyBulletGroup(bullets);
   boss.setSummonHandler((type) => summoned.push(type));
   boss.spawn(400, 80, config, tactics);
-  return { boss, emit, summoned, world, fireBullet };
+  return { boss, emit, summoned, world, fireBullet, pullToward };
 }
 
 /** Advances the boss's own clock frame by frame, as `EnemyBase.preUpdate` does. */
@@ -313,4 +323,189 @@ describe('Boss fight engine', () => {
     boss.die();
     expect(emit).toHaveBeenCalledWith('boss-death', 2000, 400, boss.y, 0);
   });
+});
+
+function arena(level: number, claims: number[] = [], ferry?: string) {
+  const config = getLevelConfig(level);
+  const encounter = createBoss(config.boss!);
+  const { boss } = encounter;
+  const { scene } = boss;
+  Object.assign(scene, { registry: { get: () => ({ level, fieldwork: { claims }, ferry }) } });
+  const image = {
+    setVisible() {
+      return this;
+    },
+    setPosition() {
+      return this;
+    },
+    setTint() {
+      return this;
+    },
+    setDepth() {
+      return this;
+    },
+    setAngle() {
+      return this;
+    },
+    setAlpha() {
+      return this;
+    },
+  };
+  Object.assign(scene.add, { image: () => image });
+  const effectsManager = {
+    createSurgePulse: mock(),
+    createExplosion: mock(),
+    createSparkBurst: mock(),
+    createGrazeSpark: mock(),
+  };
+  const cue = mock();
+  const support = new BossSupportController(
+    {
+      scene,
+      hud: { showBossPhaseAnnouncement: cue },
+      effectsManager,
+      player: { isAlive: true },
+      director: {},
+    } as unknown as BossSupportContext,
+    level,
+    config
+  );
+  const ink = {
+    lineStyle() {
+      return this;
+    },
+    lineBetween() {
+      return this;
+    },
+    strokeCircle() {
+      return this;
+    },
+  };
+  const site = { x: 400, y: 240, rotation: Math.PI / 2 } as Phaser.GameObjects.Image;
+  const terrain = { arenaSite: site as Phaser.GameObjects.Image | undefined, arenaElapsed: 0, arenaDisabled: false };
+  const tick = (dt: number, shots: Bullet[] = [], incoming: EnemyBullet[] = []) => {
+    terrain.arenaElapsed += dt;
+    boss.preUpdate(terrain.arenaElapsed, dt);
+    support.update(boss, dt, [], incoming, 0, ink as unknown as Phaser.GameObjects.Graphics, terrain, shots);
+  };
+  return { ...encounter, tick, terrain, site, effectsManager, cue };
+}
+
+describe('arena counterplay on the authored boss rotations', () => {
+  for (const cut of [false, true])
+    test('the second eruption fires exactly at 5100 ms unless intercepted: ' + cut, () => {
+      const { boss, tick, fireBullet, site, world, cue } = arena(3);
+      boss.hp = boss.maxHp / 2;
+      const registerHit = mock(() => true);
+      const shot = { ...site, active: true, registerHit } as unknown as Bullet;
+      tick(2999, [shot]);
+      expect(registerHit).not.toHaveBeenCalled();
+      tick(1);
+      expect(cue).toHaveBeenLastCalledWith(2, 'Shoot vent • stop volley');
+      fireBullet.mockClear();
+      world.isPaused = true;
+      boss.preUpdate(9000, 6000);
+      world.isPaused = false;
+      tick(2099, cut ? [shot] : []);
+      expect(fireBullet).not.toHaveBeenCalled();
+      tick(1, [shot]);
+      expect(cue).toHaveBeenLastCalledWith(2, cut ? 'Volley stopped' : undefined);
+      expect(registerHit).toHaveBeenCalledTimes(Number(cut));
+      expect(fireBullet).toHaveBeenCalledTimes(cut ? 0 : 7);
+      tick(1100);
+      expect(fireBullet.mock.calls.length).toBeGreaterThan(cut ? 0 : 7);
+    });
+
+  for (const broken of [false, true])
+    test('Vectra follows the rotor until the hub is broken: ' + broken, () => {
+      const { boss, tick, terrain, fireBullet } = arena(4);
+      boss.hp = boss.maxHp / 2;
+      tick(1000);
+      tick(1300);
+      tick(900);
+      expect(boss.nextPattern).toBe('spiral');
+      if (broken) {
+        terrain.arenaDisabled = true;
+        terrain.arenaSite = undefined;
+      }
+      tick(100);
+      fireBullet.mockClear();
+      tick(850);
+      expect(fireBullet).toHaveBeenCalledTimes(broken ? 0 : 6);
+      if (!broken) expect(fireBullet.mock.calls[0][3]).toBeCloseTo(0);
+      expect(boss.nextPattern).toBe('arc');
+    });
+
+  test('Omega bends only live spirals and loses its mirrored ring with the battery', () => {
+    const { boss, tick, fireBullet, pullToward, site } = arena(10);
+    boss.hp = boss.maxHp / 2;
+    tick(10);
+    tick(10);
+    tick(1140);
+    expect(fireBullet).toHaveBeenCalledTimes(12);
+    expect(pullToward).toHaveBeenCalledWith(site.x);
+    fireBullet.mockClear();
+    pullToward.mockClear();
+    boss.takeDamage(145, boss.x + 25);
+    tick(600);
+    expect(fireBullet).toHaveBeenCalledTimes(4);
+    expect(pullToward).not.toHaveBeenCalled();
+    boss.spawn(400, 80);
+    expect(boss.lens).toBeUndefined();
+  });
+
+  test('Omega bends a shot for half a second and pooled or folded rounds stay clear', () => {
+    const { scene, world } = arcadeScene();
+    Object.assign(scene.cameras.main, { width: 800, height: 600 });
+    const shot = new Shot(scene, 400, 200);
+    shot.setVelocityX = (x) => {
+      shot.body!.velocity.x = x;
+      return shot;
+    };
+    shot.fire(400, 200);
+    shot.pullToward(50);
+    world.isPaused = true;
+    shot.preUpdate(1000, 1000);
+    world.isPaused = false;
+    shot.setFold(true);
+    shot.preUpdate(1300, 300);
+    expect(shot.body!.velocity.x).toBe(0);
+    shot.setFold(false);
+    shot.preUpdate(1550, 250);
+    expect(shot.body!.velocity.x).toBeCloseTo(-45);
+    shot.preUpdate(1950, 400);
+    expect(shot.body!.velocity.x).toBeCloseTo(-90);
+    shot.pullToward(750);
+    shot.kill();
+    shot.fire(400, 200);
+    shot.preUpdate(2350, 400);
+    expect(shot.body!.velocity.x).toBe(0);
+  });
+
+  test('only Lark saved on this run screens Rampart', () => {
+    for (const ferry of ['missing', 'safe']) {
+      const { tick } = arena(14, [], ferry);
+      const kill = mock();
+      tick(2100, [], [{ active: true, x: 400, y: 335, kill } as unknown as EnemyBullet]);
+      expect(kill).toHaveBeenCalledTimes(Number(ferry === 'safe'));
+    }
+  });
+
+  for (const linked of [true, false])
+    test('three distinct repaired worlds jam the first Collapse wall only: ' + linked, () => {
+      const claims = [flags.relay | flags.station, flags.station, linked ? flags.relay : flags.wildlife];
+      const { boss, tick, fireBullet, effectsManager } = arena(14, claims);
+      boss.hp = boss.maxHp / 4;
+      tick(10);
+      tick(10);
+      tick(10);
+      expect(boss.phase).toBe(4);
+      tick(1750);
+      expect(fireBullet.mock.calls.length > 0).toBe(!linked);
+      for (let i = 0; i < 4; i++) tick(2000);
+      fireBullet.mockClear();
+      tick(2000);
+      expect(fireBullet.mock.calls.length).toBeGreaterThan(0);
+      expect(effectsManager.createSurgePulse).toHaveBeenCalledTimes(Number(linked));
+    });
 });

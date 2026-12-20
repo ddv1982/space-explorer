@@ -41,7 +41,7 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
       // frames the physical hull, even on a phone. Keep its axis on the
       // bearing of this pass while the near edge overtakes the far end.
       const offset = bearing ? 0.21 + start * 0.15 - side * bearing * 0.44 : start;
-      const t = (offset + p * (near ? 1.38 : 0.85)) % 1;
+      const t = (offset + p * (near ? 3.8 : 1.24)) % 1;
       const z = 1 / (1 - 0.61 * t);
       const radius = Math.min(128, span * (near ? 0.075 : 0.009 + lane * 0.014) * z);
       const inset = near ? 0.026 : bearing ? 0.03 + lane * 0.08 : 0.055 + lane * 0.21;
@@ -180,12 +180,21 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     const origin = -flightInset(scene.scale);
     pose = projectPassage(path, p, mirror, w, h);
     pose.x += origin;
-    const { x, y, diameter: d, span, side, eclipse, strength } = pose;
+    const { x, y, diameter: d, span, side, eclipse, strength, sunX, sunY } = pose;
     const opposite = origin + (left ? w : 0);
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
     parallax.pan(approach);
     const gain = dim ? 0.85 : solar ? 1.05 : 1.23;
+    // Measure the satellite's path in planet radii. Its shadow speeds past
+    // the weather cell while the apparent sun rolls around the shoulder.
+    const moonlight = world?.transit;
+    if (moonlight && !quiet && !solar) {
+      moonlight[0] = (p - path.closest) * (track === 'moons' ? -3.4 : 3.8);
+      moonlight[1] = moon ? 0.17 : (sector.weather.moon ?? 0);
+      moonlight[2] = 2 * sunX;
+      moonlight[3] = 2 * sunY;
+    }
     const exposure = Math.min(ceiling, (0.9 + 0.1 * transit) * illumination * gain) * (1 - 0.63 * eclipse);
     const tint = Phaser.Display.Color.GetColor(
       Math.round(red * exposure),
@@ -204,7 +213,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       (moon ? 0.5 : 0.94) * (1 - recession)
     );
     const encounter = encounters(pose, p);
-    traffic?.(p, illumination * (1 - 0.6 * encounter.wreckage) * (1 - 0.8 * ease((p - 0.64) / 0.32)));
+    traffic?.(p, 0.68 * illumination * (1 - 0.6 * encounter.wreckage) * (1 - ease((p - 0.59) / 0.34)));
     moon?.(
       opposite + side * span * 0.02,
       h * (0.53 + 0.67 * approach),
@@ -217,8 +226,10 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       x,
       y,
       d,
-      (track === 'rings' ? 0.54 : 0.79) * illumination * gain * encounter.transmission,
-      eclipse
+      (track === 'rings' ? 0.49 : 0.64) * illumination * gain * encounter.transmission,
+      eclipse,
+      sunX,
+      sunY
     );
     // Reflected light rises at periapsis, and falls back into shadow during an eclipse.
     baseStrength = (strength * (1 + 0.38 * transit) + encounter.boost) * illumination;
@@ -232,7 +243,8 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       span * 0.09,
       (0.8 - 0.5 * eclipse) * glare
     );
-    expose(sunrise, sun.x, sun.y, span * 0.29, span * 0.29, (landmark === 'sun' ? 0.78 : 0.41) * (1 - eclipse) * glare);
+    const flare = Math.min(d, span) * 0.28;
+    expose(sunrise, sun.x, sun.y, flare, flare, (landmark === 'sun' ? 0.61 : 0.32) * (1 - eclipse) * glare);
     expose(
       mist,
       opposite + side * 0.12 * w,
@@ -242,15 +254,17 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       (quiet ? 0.03 : 0.2 - 0.14 * encounter.wreckage) * illumination
     );
     expose(corona, x, y, d * 2.35, d * 2.35, 0.36 + 0.62 * eclipse);
-    const beltWidth = Math.max(w * 1.12, h * 1.4);
+    const beltWidth = Math.max(w * 1.12, h * 1.4) * (1 + 0.36 * approach);
     expose(
       band,
       origin + w * 0.5,
-      h * (0.38 + 0.85 * approach),
+      h * (0.29 + 1.08 * approach),
       beltWidth,
       (beltWidth * 360) / 1536,
-      (0.68 + 0.28 * transit) * (1 - ease((p - 0.68) / 0.32))
-    )?.setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de);
+      (0.38 + 0.44 * transit) * (1 - ease((p - 0.68) / 0.32))
+    )
+      ?.setRotation(side * (0.15 - 0.21 * approach))
+      .setTint(terrain === 'storm' ? 0xc0adff : terrain === 'nest' ? 0xffbe86 : 0xfff0de);
     expose(aurora, x - side * d * 0.32, y - d * 0.29, d * 0.85, d * 0.34, 0.42 + 0.32 * transit)?.setRotation(
       side * -0.54
     );

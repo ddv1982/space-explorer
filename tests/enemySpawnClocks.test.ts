@@ -143,6 +143,36 @@ describe('spawn-relative enemy clocks', () => {
     expectFullFirstCooldown(enemy, FIGHTER_FIRE_RATE, fire);
   });
 
+  test('a fighter coasts in mist and reveals its hull 900ms before firing, with no mist on reuse', () => {
+    const enemy = createEnemy(Fighter.prototype);
+    const fire = mock();
+    Object.assign(enemy, {
+      x: 100,
+      y: 180,
+      displayWidth: 36,
+      flightTarget: () => ({ x: 460, y: 620 }),
+      bulletGroup: { getFirstDead: () => ({ fire }) },
+      fireCooldown: FIGHTER_FIRE_RATE,
+      maxHp: 2,
+      speed: 110,
+    });
+    enemy.spawn(100, 180);
+    enemy.inMist = true;
+    enemy.preUpdate(0, 1099);
+    expect(enemy.setAlpha).toHaveBeenLastCalledWith(0.5);
+    expect(enemy.setVelocityX).toHaveBeenLastCalledWith(0);
+    enemy.preUpdate(1099, 1);
+    expect(enemy.setAlpha).toHaveBeenLastCalledWith(1);
+    expect((enemy.setVelocityX as ReturnType<typeof mock>).mock.calls.at(-1)?.[0]).toBeGreaterThan(0);
+    enemy.preUpdate(1100, 900);
+    expect(fire).not.toHaveBeenCalled();
+    enemy.preUpdate(2000, 1);
+    expect(fire).toHaveBeenCalledTimes(1);
+    enemy.spawn(100, 180);
+    expect(enemy.inMist).toBe(false);
+    expect(enemy.setAlpha).toHaveBeenLastCalledWith(1);
+  });
+
   test('late-spawned Gunship waits its full first spread cooldown', () => {
     const enemy = createEnemy(Gunship.prototype);
     const fire = mock();

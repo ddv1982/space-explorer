@@ -153,8 +153,36 @@ test('Umbral Rook keeps the station shadow at the third pass on all three approa
     [898.49, 307.91],
   ];
   for (const [i, path] of SECTOR_PATHS[7].paths.entries()) {
-    const { x, y, diameter } = projectPassage(path, 0.55, false, 1280, 720);
-    expect(x - diameter * 0.432, path.name).toBeCloseTo(suns[i][0], 1);
-    expect(y - diameter * 0.25, path.name).toBeCloseTo(suns[i][1], 1);
+    const { x, y, diameter, sunX, sunY } = projectPassage(path, 0.55, false, 1280, 720);
+    expect(x - diameter * sunX, path.name).toBeCloseTo(suns[i][0], 1);
+    expect(y - diameter * sunY, path.name).toBeCloseTo(suns[i][1], 1);
   }
+});
+
+test('the approach grows from deep space into orbit and the moving dawn stays on the limb', () => {
+  for (const { paths } of SECTOR_PATHS)
+    for (const path of paths) {
+      const sample = (p: number) => projectPassage(path, p, false, 1280, 720);
+      const start = sample(0);
+      const horizon = sample(1);
+      expect(horizon.sunX).toBe(0.432);
+      expect(horizon.sunY).toBe(0.25);
+      if (path.cover) {
+        for (const p of [0, 0.18, 0.38, 0.63, 0.82]) {
+          expect(sample(p).sunX).toBe(horizon.sunX);
+          expect(sample(p).sunY).toBe(horizon.sunY);
+        }
+        continue;
+      }
+      expect(horizon.diameter, path.name).toBeGreaterThan(start.diameter * 3);
+      expect(sample(path.closest).sunY).toBeLessThan(start.sunY / 2);
+      let previous = start;
+      for (let frame = 1; frame <= 100; frame++) {
+        const now = sample(frame / 100);
+        expect(Math.hypot(now.sunX, now.sunY)).toBeCloseTo(0.5, 2);
+        expect(now.diameter, path.name).toBeGreaterThan(previous.diameter);
+        expect(now.diameter - previous.diameter).toBeLessThan(now.span * 0.05);
+        previous = now;
+      }
+    }
 });

@@ -63,7 +63,7 @@ export function trailArt(scene: Phaser.Scene, journey: Journey) {
     if (!power && !wasVisible && !prime) return;
     wasVisible = power > 0 || prime;
     prime = false;
-    effects ??= trailEffects(scene, journey);
+    effects ??= trailEffects(scene, journey, sky.returning);
     effects(left, base, z, sky, power, awake, lamp);
   };
 }
