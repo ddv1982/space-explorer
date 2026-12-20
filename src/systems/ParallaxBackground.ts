@@ -235,7 +235,8 @@ export class ParallaxBackground {
     return {
       world: sector.world,
       path: sector.paths[this.sky.pathIndex].name,
-      sky: { mirrored: this.dust?.flipX, tint: this.dust?.tintTopLeft, starOffsets: this.sky.starOffsets },
+      // The top-right vertex keeps the run tint. The top-left also blends in the planet's palette.
+      sky: { mirrored: this.dust?.flipX, tint: this.dust?.tintTopRight, starOffsets: this.sky.starOffsets },
     };
   }
 }
