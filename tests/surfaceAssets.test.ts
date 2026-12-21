@@ -11,7 +11,6 @@ test('Atlas films avoid driving assets and only replays need local weather sheet
     }
     expect(requiredAssets(world, 'spectre', 'echo')).toEqual([...sky, 'surface-relics', 'surface-monuments']);
     const extra: Partial<Record<typeof world.event, string[]>> = {
-      leviathan: ['surface-cyclones'],
       gravity: ['surface-stone'],
     };
     expect(requiredAssets(world, 'spectre', 'replay')).toEqual(sky.concat(extra[world.event] ?? []));
@@ -34,6 +33,7 @@ test('each landing requires the chosen hull and vehicle, with no duplicate landm
       ['embers', 'clock', 'choir', 'sails', 'suns'].includes(world.event)
     );
     expect(sheets).not.toContain('surface-normal');
+    expect(sheets).not.toContain('surface-cyclones');
     expect(sheets.includes('surface-escapement')).toBe(world.event === 'clock');
     expect(sheets.includes('surface-coaches')).toBe(world.event === 'clock' || world.event === 'beacon');
   }

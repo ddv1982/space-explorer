@@ -1,4 +1,4 @@
-import { expect, snapshot, test, waitForScene, type Page } from './fixtures';
+import { expect, pinQualityTier, readPersistedRun, snapshot, test, waitForScene, type Page } from './fixtures';
 
 async function orbit(page: Page) {
   await page.goto('/?browserHarness=1&startLevel=3&seed=1');
@@ -13,6 +13,68 @@ async function orbit(page: Page) {
 function advance(page: Page, ticks: number) {
   return page.evaluate((n) => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.advancePassage(n), ticks);
 }
+
+test('Mira Shoal keeps the crossing playable through a failed descent and missing storm art @webkit', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const fly = async (from = 'Landing sites') => {
+    await button(from).click();
+    await button('Fly to Frozen observatory').click();
+    await button('Skip approach').click();
+  };
+  await pinQualityTier(page, 'low');
+  await page.goto('/?browserHarness=1&startLevel=2&seed=1');
+  await waitForScene(page, 'Game');
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.completeSector());
+  await waitForScene(page, 'Passage');
+  if (await button('Skip scene').isVisible()) await button('Skip scene').click();
+  const flow = '**/regions/flow-2.webp*';
+  let attempts = 0;
+  await page.route(flow, (route) => {
+    attempts++;
+    return route.abort();
+  });
+  const orbitState = await readPersistedRun(page);
+  expect(orbitState?.level).toBe(2);
+  await fly();
+  await expect(button('Try again')).toBeFocused();
+  await expect(page.getByRole('dialog')).toContainText('Artwork could not be loaded');
+  expect(attempts).toBe(3);
+  await button('Return to orbit').click();
+  await waitForScene(page, 'Passage');
+  expect(await readPersistedRun(page)).toEqual(orbitState);
+  await page.unroute(flow);
+  let clouds = 0;
+  await page.route('**/regions/cyclones.webp*', (route) => {
+    clouds++;
+    return route.abort();
+  });
+  await fly();
+  await button('Skip landing').click();
+  expect(clouds).toBe(3);
+  await expect(button('Fly right')).toBeVisible();
+  await button('Recall').click();
+  await button('Skip departure').click();
+  await expect(button('Landing sites')).toBeEnabled();
+  expect((await snapshot(page)).activeScenes).toEqual(['Passage']);
+  await button('Dock & refit').click();
+  await button('Skip').click();
+  await button('CONTINUE').click();
+  await button('Land on Mira Shoal').waitFor();
+  const before = await readPersistedRun(page);
+  expect(before?.level).toBe(2);
+  await page.route(flow, (route) => route.abort());
+  await fly('Land on Mira Shoal');
+  await button('Return to bay').click();
+  await expect(button('Land on Mira Shoal')).toBeEnabled();
+  expect((await snapshot(page)).activeScenes).toEqual(['PlanetIntermission']);
+  expect(await readPersistedRun(page)).toEqual(before);
+  expect(errors).toEqual([]);
+});
 
 test('a contact over a planet owns the tap, an out-and-back drag never lands', async ({
   page,

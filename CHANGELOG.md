@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.4.1] - 2026-12-21
+
+### Landing recovery
+
+- Keep recent landing code available so open games can finish a descent across updates.
+- Land on Mira Shoal even if the cyclone artwork fails to load. The painted sky and its reflection remain visible.
+- Retry interrupted artwork downloads automatically. If a map, artwork or landing code is still unavailable, try twice more or return to orbit or refit without restarting the run.
+
 ## [42.4.0] - 2026-12-21
 
 ### Foundation

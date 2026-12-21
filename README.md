@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v42.4.0](https://img.shields.io/badge/game-v42.4.0-38bdb7)](package.json)
+[![Space Explorer v42.4.1](https://img.shields.io/badge/game-v42.4.1-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -354,6 +354,8 @@ Vite packages the campaign and [destination tables](src/config/destinations.ts) 
 ### Releases
 
 Update the version in [package.json](package.json), the game badge and the [changelog](CHANGELOG.md). Run `bun run release:check`. Verified merges to `main` deploy to Vercel and publish a GitHub release.
+
+Production tries to retain content-addressed JS, CSS and JSON from the four preceding first-parent `main` revisions for open games. CI checks the immediate predecessor after the new bundle passes its own budgets. Deployment rebuilds with frozen dependencies before pulling production settings, adds up to 12 MiB newest first, and warns rather than blocking a release if a generation cannot be retained. Keep mutable artwork paths compatible across that window.
 
 ## Acknowledgements
 

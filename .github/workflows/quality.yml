@@ -55,6 +55,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Set up Node
@@ -101,6 +102,9 @@ jobs:
 
       - name: Check bundle guardrails
         run: bun run bundle:check
+
+      - name: Check compatibility with the previous game build
+        run: bun scripts/ci/retainAssets.ts check
 
   browser:
     name: Browser gates (${{ matrix.shard }})
@@ -206,6 +210,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 5
           persist-credentials: false
 
       - name: Set up Node
@@ -222,6 +227,11 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Rebuild immutable assets for open sessions
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bun scripts/ci/retainAssets.ts build
+
       - name: Pull Vercel environment information
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -235,6 +245,11 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: bunx "vercel@${VERCEL_CLI}" build --prod --token="${VERCEL_TOKEN}"
+
+      - name: Retain immutable assets for open sessions
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bun scripts/ci/retainAssets.ts merge
 
       - name: Deploy production to Vercel
         env:

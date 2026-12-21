@@ -11,7 +11,6 @@ export function requiredAssets(world: Surface, hull: ShipHullId, feature?: Atlas
   if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
   const plan = trails[world.event];
   const sheets = [...skyAssets];
-  if (world.event === 'leviathan') sheets.push('surface-cyclones');
   if (world.event === 'gravity') sheets.push('surface-stone');
   if (!feature) {
     sheets.push('profile-' + hull, 'surface-basalt');

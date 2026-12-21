@@ -100,6 +100,9 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
   });
   const turn = [0, 0],
     eye = [0, 0];
+  const stormArt = event === 'leviathan' && scene.textures.exists('surface-cyclones');
+  // Outside the cloud discs both sky and reflection use the original painting.
+  if (!stormArt) dome.setUniform('uEye', [-2, -2]);
   let circulation = 0;
   let previous = 0;
   const motion = waterMotion[event];
@@ -307,7 +310,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     water[0] = motion[pair] * strength;
     water[1] = motion[(pair + 1) % 3] * strength;
     frame.swell = Linear(water[1], water[0], weight(pair, view[2] + view[0] * 0.5));
-    if (event === 'leviathan') {
+    if (stormArt) {
       // Rewind to a reproducible sky for Still and replay. Subtracting
       // elapsed time at today's wind speed cannot undo a changing wind.
       if (time < previous) previous = circulation = turn[1] = 0;
