@@ -9,7 +9,7 @@ import durations from './browserDurations.json';
 const estimates: Record<string, number[]> = durations;
 
 function discover(...args: string[]): string[] {
-  const output = execFileSync('bunx', ['playwright', 'test', '--list', '--reporter=list', ...args], {
+  const output = execFileSync('bun', ['run', 'test:e2e', '--list', '--reporter=list', ...args], {
     encoding: 'utf8',
     env: { ...process.env, FORCE_COLOR: '0' },
   });
@@ -24,7 +24,10 @@ function discover(...args: string[]): string[] {
 }
 
 function seconds(line: string): number {
-  const title = line.split(' › ').pop()!;
+  const title = line
+    .split(' › ')
+    .pop()!
+    .replace(/( @(webkit|mobile-only|desktop-only))+$/, '');
   return estimates[title]?.[line.startsWith('[chromium-mobile]') ? 1 : 0] ?? 20;
 }
 

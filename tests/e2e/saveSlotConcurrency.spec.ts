@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 const ENTRY_KEY_PREFIX = 'space-explorer.saveSlot.v2.';
 
-test('different-slot updates remain visible across same-origin pages', async ({
+test('different-slot updates remain visible across same-origin pages @desktop-only', async ({
   page,
   context,
   assertNoBrowserErrors,

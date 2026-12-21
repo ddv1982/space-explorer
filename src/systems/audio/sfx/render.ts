@@ -1,3 +1,5 @@
+import { randomFromState } from '../../../utils/seededRandom';
+
 /**
  * Renders a sound effect recipe into mono samples with plain arithmetic, so the same code runs in
  * the browser (once per variant, then played back as a buffer) and in unit tests without Web Audio.
@@ -35,17 +37,6 @@ const TWO_PI = Math.PI * 2;
 const DECAY_TO_SILENCE = Math.log(1000);
 const FILTER_UPDATE_INTERVAL = 16;
 const PEAK_CEILING = 0.98;
-
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0 || 1;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function layerSeconds(layer: SfxLayer): number {
   return layer.attack + (layer.hold ?? 0) + layer.decay;
@@ -147,12 +138,13 @@ function renderLayer(layer: SfxLayer, output: Float32Array, options: SfxRenderOp
   }
 }
 
-/** Mixes every layer and scales the result down only if it would clip. */
-export function renderSfx(layers: readonly SfxLayer[], options: SfxRenderOptions): Float32Array {
+/** Yield between layers without resetting the noise stream or normalizing an incomplete mix. */
+export function* renderLayers(layers: readonly SfxLayer[], options: SfxRenderOptions): Generator<void, Float32Array> {
   const output = new Float32Array(Math.max(1, Math.ceil(getSfxSeconds(layers) * options.sampleRate)));
-  const random = createRandom(options.seed);
+  const random = randomFromState(options.seed >>> 0 || 1);
   for (const layer of layers) {
     renderLayer(layer, output, options, random);
+    yield;
   }
 
   let peak = 0;
@@ -167,4 +159,11 @@ export function renderSfx(layers: readonly SfxLayer[], options: SfxRenderOptions
   }
 
   return output;
+}
+
+export function renderSfx(layers: readonly SfxLayer[], options: SfxRenderOptions): Float32Array {
+  const mix = renderLayers(layers, options);
+  let step = mix.next();
+  while (!step.done) step = mix.next();
+  return step.value;
 }

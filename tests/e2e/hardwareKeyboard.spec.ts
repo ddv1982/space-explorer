@@ -18,7 +18,10 @@ async function flightKeys(page: Page) {
     .map((o) => o.frameName);
 }
 
-test('swaps to keyboard hints once a hardware keyboard is used', async ({ page, assertNoBrowserErrors }) => {
+test('swaps to keyboard hints once a hardware keyboard is used @mobile-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
   await openMenu(page);
   await startNewRun(page);
 
@@ -47,7 +50,27 @@ test('swaps to keyboard hints once a hardware keyboard is used', async ({ page, 
   assertNoBrowserErrors();
 });
 
-test('a consumed resume key reveals shortcuts without conflating Swap with the hull signature', async ({
+test('a first Escape consumed by Pause also reveals the refit tutorial shortcut @mobile-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.goto('/?browserHarness=1&seed=1&startLevel=2');
+  await waitForScene(page, 'Game');
+  await expect.poll(() => flightKeys(page)).toEqual(['pause']);
+  await page.touchscreen.tap(346, 106);
+  const guide = page.locator('.pause__hint');
+  await expect(guide).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(guide).toBeHidden();
+  await expect.poll(() => flightKeys(page)).toEqual(['pauseEsc']);
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(2));
+  const card = page.getByRole('dialog', { name: 'SPECIAL GUNS ONLINE' });
+  await expect(card).toContainText('Press Q');
+  await expect(card).not.toContainText('Tap the swap key');
+  assertNoBrowserErrors();
+});
+
+test('a consumed resume key reveals shortcuts without conflating Swap with the hull signature @mobile-only', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -79,7 +102,7 @@ test('a consumed resume key reveals shortcuts without conflating Swap with the h
   assertNoBrowserErrors();
 });
 
-test('surface shortcuts stay inside their actions across idle, rotation, Photo and recall', async ({
+test('surface shortcuts stay inside their actions across idle, rotation, Photo and recall @mobile-only', async ({
   page,
   assertNoBrowserErrors,
 }) => {

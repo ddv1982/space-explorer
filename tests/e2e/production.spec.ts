@@ -21,13 +21,21 @@ import { checkDelivery, delivery } from '../../scripts/perf/delivery';
 test.use({ viewport: { width: 800, height: 450 } });
 
 // Only this shard builds the release app. Never reuse dist or inject the development harness.
-test('release campaign recovers from a lost download and boots every expedition', async ({ context }, info) => {
+test('release campaign recovers from a lost download and boots every expedition @desktop-only @webkit', async ({
+  context,
+}, info) => {
   test.setTimeout(180_000);
   context.setDefaultTimeout(25000);
   const outDir = info.outputPath('site');
   await build({ build: { outDir }, logLevel: 'error' });
   const assets = join(outDir, 'assets');
-  const campaigns = (await readdir(assets)).filter((name) => /^campaign-.*\.json$/.test(name));
+  const files = await readdir(assets);
+  for (const name of files.filter((file) => file.endsWith('.js'))) {
+    expect(await readFile(join(assets, name), 'utf8'), name).not.toMatch(
+      /__SPACE_EXPLORER_BROWSER_HARNESS__|spectraSurface|spectraFlight/
+    );
+  }
+  const campaigns = files.filter((name) => /^campaign-.*\.json$/.test(name));
   expect(campaigns).toHaveLength(1);
   expect(JSON.parse(await readFile(join(assets, campaigns[0]), 'utf8'))).toEqual(
     JSON.parse(
@@ -44,7 +52,7 @@ test('release campaign recovers from a lost download and boots every expedition'
       })
     )
   );
-  const charts = (await readdir(assets)).filter((name) => /^destinations-.*\.json$/.test(name));
+  const charts = files.filter((name) => /^destinations-.*\.json$/.test(name));
   expect(charts).toHaveLength(1);
   expect(JSON.parse(await readFile(join(assets, charts[0]), 'utf8'))).toEqual(JSON.parse(JSON.stringify(destinations)));
   const images = new Set(await readdir(join(assets, 'planets')));
@@ -120,7 +128,9 @@ test('release campaign recovers from a lost download and boots every expedition'
       await expect(error).toBeVisible();
       await page.unroute('**/SurfaceScene-*.js');
       await page.route('**/destinations-*.json', (route) => route.abort());
+      const retried = page.waitForRequest(/\/SurfaceScene-[^/]+\.js\?retry=\d+$/);
       await open.click();
+      await retried;
       const retry = page.getByRole('button', { name: 'Try again' });
       await expect(retry).toBeFocused();
       await page.keyboard.press('s');
@@ -138,6 +148,11 @@ test('release campaign recovers from a lost download and boots every expedition'
       await page.getByRole('button', { name: 'Skip landing' }).click();
       await expect(page.getByRole('button', { name: 'Drive right' })).toBeVisible();
       expect([...lazy]).toEqual([expect.stringContaining('Surface-expedition-')]);
+      await page.keyboard.press('p');
+      const photo = page.getByRole('dialog', { name: 'Photo mode' });
+      await expect(photo).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(photo).toBeHidden();
       await page.getByRole('button', { name: 'Recall', exact: true }).click();
       await page.getByRole('button', { name: 'Skip departure' }).click();
       await page.getByRole('button', { name: 'Menu', exact: true }).click();

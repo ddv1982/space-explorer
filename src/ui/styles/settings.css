@@ -20,6 +20,8 @@
 .ui-settings--menu {
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* WebKit rounds the scrollport inward at fractional grid widths. */
+  padding-inline-end: 1px;
 }
 
 .ui-settings > * {

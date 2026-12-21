@@ -4,6 +4,7 @@ import type { RunScoreResult } from '@/config/personalBest';
 import Phaser from 'phaser';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { audioManager } from '../systems/AudioManager';
+import { shouldShowTouchHints } from '../systems/hardwareKeyboardDetection';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 import { getPlayerState, getRunSummary } from '../systems/PlayerState';
 import { getViewportLayout } from '../utils/layout';
@@ -91,8 +92,8 @@ export class GameOverScene extends Phaser.Scene {
     countUp(score.value, runSummary.finalScore, 350);
 
     const hint = h('p', { className: 'summary__hint', 'aria-hidden': 'true' }, 'ENTER / R  RETRY     ESC / M  MENU');
-    // Touch has no keys to hint at, but keeps the row so the block sits where it always has.
-    if (isTouchMobileDevice()) hint.style.visibility = 'hidden';
+    // Keep the row's space even when there are no shortcuts to show.
+    if (shouldShowTouchHints(isTouchMobileDevice())) hint.style.visibility = 'hidden';
 
     const layer = mountUiLayer();
     layer.append(

@@ -3,16 +3,62 @@ import {
   initHardwareKeyboardDetection,
   isHardwareKeyboardDetected,
   onHardwareKeyboardDetected,
-  resetHardwareKeyboardDetectionForTests,
+  onKeyboardHints,
+  resetHardwareKeyboardDetection,
+  shouldShowTouchHints,
 } from '../src/systems/hardwareKeyboardDetection';
 
 afterEach(() => {
-  resetHardwareKeyboardDetectionForTests();
+  resetHardwareKeyboardDetection();
 });
 
 describe('hardwareKeyboardDetection', () => {
   test('starts undetected', () => {
     expect(isHardwareKeyboardDetected()).toBe(false);
+    expect(shouldShowTouchHints(true)).toBe(true);
+    expect(shouldShowTouchHints(false)).toBe(false);
+  });
+
+  test('a consumed Escape reveals hints once but leaves takeover armed for the first bubbling key', () => {
+    const target = new EventTarget();
+    let projections = 0;
+    let flightHints = 0;
+    let takeovers = 0;
+    initHardwareKeyboardDetection(target, () => projections++);
+    onKeyboardHints(() => flightHints++);
+    onHardwareKeyboardDetected(() => takeovers++);
+    target.addEventListener('keydown', (event) => event.stopImmediatePropagation(), { capture: true, once: true });
+
+    target.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Escape' }));
+    expect(shouldShowTouchHints(true)).toBe(false);
+    expect(projections).toBe(1);
+    expect(flightHints).toBe(1);
+    onKeyboardHints(() => flightHints++);
+    expect(flightHints).toBe(2);
+    expect(isHardwareKeyboardDetected()).toBe(false);
+    expect(takeovers).toBe(0);
+
+    target.dispatchEvent(new Event('pointerdown'));
+    expect(shouldShowTouchHints(true)).toBe(false);
+    target.dispatchEvent(new Event('keydown'));
+    expect(projections).toBe(1);
+    expect(takeovers).toBe(1);
+    expect(flightHints).toBe(2);
+  });
+
+  test('teardown disarms both phases and clears pending takeover handlers', () => {
+    const target = new EventTarget();
+    let calls = 0;
+    initHardwareKeyboardDetection(target, () => calls++);
+    onHardwareKeyboardDetected(() => calls++);
+    resetHardwareKeyboardDetection();
+    target.dispatchEvent(new Event('keydown'));
+    expect(shouldShowTouchHints(true)).toBe(true);
+    expect(isHardwareKeyboardDetected()).toBe(false);
+    initHardwareKeyboardDetection(target);
+    target.dispatchEvent(new Event('keydown'));
+    expect(calls).toBe(0);
+    expect(shouldShowTouchHints(true)).toBe(false);
   });
 
   test('detects the first keydown and notifies subscribers exactly once', () => {
@@ -81,8 +127,9 @@ describe('hardwareKeyboardDetection', () => {
     target.dispatchEvent(new Event('keydown'));
     expect(isHardwareKeyboardDetected()).toBe(true);
 
-    resetHardwareKeyboardDetectionForTests();
+    resetHardwareKeyboardDetection();
     expect(isHardwareKeyboardDetected()).toBe(false);
+    expect(shouldShowTouchHints(true)).toBe(true);
 
     initHardwareKeyboardDetection(target);
     target.dispatchEvent(new Event('keydown'));

@@ -1,4 +1,5 @@
 import type { MusicLayerRhythmConfig } from '@/config/LevelsConfig';
+import { clamp } from './expression';
 
 export interface RhythmMeterContext {
   barIndex: number;
@@ -17,27 +18,13 @@ export interface RhythmSchedulingModulation {
   gainMultiplier?: number;
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
 function positiveModulo(value: number, modulus: number): number {
   return ((value % modulus) + modulus) % modulus;
 }
 
 function passesGridThreshold(ordinal: number, ratio: number, slots = 16): boolean {
-  const clampedRatio = clamp01(ratio);
-  const activeSlots = Math.round(clampedRatio * slots);
-
-  if (activeSlots <= 0) {
-    return false;
-  }
-
-  if (activeSlots >= slots) {
-    return true;
-  }
-
-  return positiveModulo(ordinal, slots) < activeSlots;
+  const activeSlots = Math.round(ratio * slots);
+  return activeSlots >= slots || positiveModulo(ordinal, slots) < activeSlots;
 }
 
 export function resolveLayerRhythmScheduling(
@@ -50,7 +37,7 @@ export function resolveLayerRhythmScheduling(
   const barIndex = Math.max(0, Math.floor(meter.barIndex));
   const division = Math.max(1, Math.round(rhythm?.division ?? stepsPerBar));
   const phase = Math.round(rhythm?.phase ?? 0);
-  const gate = clamp01(rhythm?.gate ?? 1);
+  const gate = clamp(rhythm?.gate ?? 1);
   const accentAmount = Math.max(0, rhythm?.accentAmount ?? 0);
   const absoluteStep = barIndex * stepsPerBar + stepInBar;
   const phaseOffsetSteps = (phase * stepsPerBar) / division;
@@ -60,14 +47,15 @@ export function resolveLayerRhythmScheduling(
   const pulseOrdinal = Math.floor(pulsePosition);
   const pulseStarted = pulseOrdinal !== Math.floor(previousPulsePosition);
   const gatePassed = passesGridThreshold(pulseOrdinal, gate);
-  const density = clamp01(modulation?.density ?? 1);
+  const density = clamp(modulation?.density ?? 1);
   const densityPassed = passesGridThreshold(pulseOrdinal, density);
 
   let gainScale = 1;
   if (accentAmount > 0 && rhythm?.accentPattern && rhythm.accentPattern.length > 0) {
-    const accentSteps = new Set(rhythm.accentPattern.map((step) => positiveModulo(Math.round(step), stepsPerBar)));
     const shiftedAccentStep = positiveModulo(stepInBar + Math.round(phaseOffsetSteps), stepsPerBar);
-    const isAccentStep = accentSteps.has(shiftedAccentStep);
+    const isAccentStep = rhythm.accentPattern.some(
+      (step) => positiveModulo(Math.round(step), stepsPerBar) === shiftedAccentStep
+    );
     gainScale = isAccentStep ? 1 + accentAmount : Math.max(0.05, 1 - accentAmount * 0.5);
   }
 

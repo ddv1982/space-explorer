@@ -5,7 +5,7 @@ import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MenuScene } from './scenes/MenuScene';
 import { audioManager } from './systems/AudioManager';
-import { initHardwareKeyboardDetection } from './systems/hardwareKeyboardDetection';
+import { initHardwareKeyboardDetection, resetHardwareKeyboardDetection } from './systems/hardwareKeyboardDetection';
 import { runtimePerformanceBudget } from './systems/RuntimePerformanceBudget';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -56,7 +56,12 @@ function supportsWebGL(): boolean {
   }
 }
 
-const game = supportsWebGL() ? new Phaser.Game(config) : null;
+const webgl = supportsWebGL();
+const gameRoot = typeof document === 'undefined' ? null : document.getElementById('game-root');
+if (webgl && typeof window !== 'undefined') {
+  initHardwareKeyboardDetection(window, () => gameRoot?.toggleAttribute('data-keyboard', true));
+}
+const game = webgl ? new Phaser.Game(config) : null;
 
 if (!game && typeof document !== 'undefined') {
   document.getElementById('game-shell')?.setAttribute('hidden', '');
@@ -72,19 +77,11 @@ if (
   void import('./browserHarness').then(({ installBrowserHarness }) => installBrowserHarness(game));
 }
 
-if (typeof window !== 'undefined') {
-  initHardwareKeyboardDetection(window);
-}
-
 if (game && typeof window !== 'undefined') {
   let pendingScaleRefresh: number | null = null;
   let destroyed = false;
   const recoveryTimeouts = new Set<number>();
   const visualViewport = window.visualViewport;
-  const gameRoot = document.getElementById('game-root');
-  // A key consumed by a menu reveals cinematic shortcuts without changing combat steering.
-  const showKeyHints = () => gameRoot?.toggleAttribute('data-keyboard', true);
-  window.addEventListener('keydown', showKeyHints, { capture: true, once: true });
   const sampleRuntimePerformance = (): void => {
     // Phaser smooths simulation delta. Only the raw clock shows missed refreshes.
     if (
@@ -205,7 +202,8 @@ if (game && typeof window !== 'undefined') {
 
   game.events.once(Phaser.Core.Events.DESTROY, () => {
     destroyed = true;
-    window.removeEventListener('keydown', showKeyHints, true);
+    resetHardwareKeyboardDetection();
+    gameRoot?.removeAttribute('data-keyboard');
     window.removeEventListener('resize', handleWindowResize);
     window.removeEventListener('orientationchange', handleWindowResize);
     window.removeEventListener('focus', scheduleRecoveryScaleRefresh);

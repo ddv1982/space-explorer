@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "42.3.3",
+  "version": "42.4.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -28,6 +28,8 @@
     "knip": "knip",
     "check:architecture": "bun scripts/ci/checkArchitecture.ts",
     "test:e2e": "playwright test --project=chromium-desktop --project=chromium-mobile",
+    "test:e2e:webkit": "playwright test --project=webkit-desktop --workers=1",
+    "test:webkit": "bun run perf:startup --webkit --check --out output/webkit/startup && bun run perf:transfer --webkit --mobile --capture --out output/webkit/transfer",
     "perf:profile": "bun scripts/perf/profile.ts",
     "perf:startup": "bun scripts/perf/startup.ts",
     "perf:transfer": "bun scripts/perf/transfer.ts",

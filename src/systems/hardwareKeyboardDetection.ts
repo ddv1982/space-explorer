@@ -7,55 +7,54 @@
  * is proof that a hardware keyboard is in use.
  */
 
-type HardwareKeyboardDetectedHandler = () => void;
-
-let detected = false;
-let armedTarget: EventTarget | null = null;
-const handlers = new Set<HardwareKeyboardDetectedHandler>();
-
-const handleKeydown = (): void => {
-  detected = true;
-  armedTarget?.removeEventListener('keydown', handleKeydown);
-  armedTarget = null;
-
-  const pending = [...handlers];
-  handlers.clear();
-  pending.forEach((handler) => handler());
-};
-
-export function initHardwareKeyboardDetection(target: EventTarget): void {
-  if (detected || armedTarget) {
-    return;
-  }
-
-  armedTarget = target;
-  armedTarget.addEventListener('keydown', handleKeydown);
-}
-
-export function isHardwareKeyboardDetected(): boolean {
-  return detected;
-}
-
-/**
- * Subscribes to the first hardware keypress of the session. When detection
- * already happened, the handler runs immediately and the returned unsubscribe
- * is a no-op.
- */
-export function onHardwareKeyboardDetected(handler: HardwareKeyboardDetectedHandler): () => void {
-  if (detected) {
-    handler();
-    return () => undefined;
-  }
-
-  handlers.add(handler);
-  return () => {
-    handlers.delete(handler);
+function firstKey() {
+  let seen = false;
+  const handlers = new Set<() => void>();
+  return {
+    seen: () => seen,
+    notify() {
+      seen = true;
+      const pending = [...handlers];
+      handlers.clear();
+      pending.forEach((handler) => handler());
+    },
+    subscribe(handler: () => void) {
+      if (seen) handler();
+      else handlers.add(handler);
+      return () => handlers.delete(handler);
+    },
+    reset() {
+      seen = false;
+      handlers.clear();
+    },
   };
 }
 
-export function resetHardwareKeyboardDetectionForTests(): void {
-  armedTarget?.removeEventListener('keydown', handleKeydown);
-  armedTarget = null;
-  handlers.clear();
-  detected = false;
+const hints = firstKey();
+const steering = firstKey();
+let session: AbortController | null = null;
+
+export function initHardwareKeyboardDetection(target: EventTarget, showKeyHints?: () => void): void {
+  if (session) return;
+  session = new AbortController();
+  const { signal } = session;
+  // A menu can consume the first key. Only a key that bubbles may take over steering.
+  if (showKeyHints) hints.subscribe(showKeyHints);
+  target.addEventListener('keydown', hints.notify, { capture: true, once: true, signal });
+  target.addEventListener('keydown', steering.notify, { once: true, signal });
+}
+
+export function shouldShowTouchHints(touch: boolean): boolean {
+  return touch && !hints.seen();
+}
+
+export const onKeyboardHints = hints.subscribe;
+export const isHardwareKeyboardDetected = steering.seen;
+export const onHardwareKeyboardDetected = steering.subscribe;
+
+export function resetHardwareKeyboardDetection(): void {
+  session?.abort();
+  session = null;
+  hints.reset();
+  steering.reset();
 }

@@ -4,6 +4,7 @@ import { createStoredPreference } from '@/storage/storedPreference';
 import { pin, type SurveyTools } from '@/systems/exploration/surveyTools';
 import type Phaser from 'phaser';
 import { capturePhoto } from '@/systems/photo';
+import { shouldShowTouchHints } from '@/systems/hardwareKeyboardDetection';
 import { h, shortcut } from '@/ui/dom';
 import type { controls } from './controls';
 import { fieldPanel, key } from './key';
@@ -16,7 +17,7 @@ export function showPanel(hud: ReturnType<typeof controls>, name: string, parts:
   hud.modal.replaceChildren(card);
   // Enter activates the focused choice. Leave focus on the panel for
   // pointer users so opening a panel never scrolls past its instructions.
-  const first = touchControls() ? null : card.querySelector<HTMLButtonElement>('button:enabled');
+  const first = coarsePointer() ? null : card.querySelector<HTMLButtonElement>('button:enabled');
   (first ?? card).focus({ preventScroll: true });
 }
 
@@ -33,7 +34,8 @@ export function postcard(scene: Phaser.Scene, planet: string, light: () => void,
 // Migrate the original bearing preference when the pilot first sets the HUD mode.
 const legacy = createStoredPreference('space-explorer.bearings.v1', (v) => v !== false);
 const immersive = createStoredPreference('space-explorer.immersive.v1', (v) => v === true || !legacy.get());
-export const touchControls = () => window.matchMedia('(pointer:coarse)').matches;
+const coarsePointer = () => window.matchMedia('(pointer:coarse)').matches;
+export const touchControls = () => shouldShowTouchHints(coarsePointer());
 export function isImmersive() {
   return immersive.get();
 }
@@ -58,7 +60,7 @@ export function pauseOptions(
 ) {
   const { journey } = tools;
   const { rover } = journey;
-  const touch = touchControls() && !hud.bar.closest('[data-keyboard]');
+  const touch = touchControls();
   const vehicle = rover.world.vehicle;
   const flying = vehicle === 'Flight';
   const home = journey.home;

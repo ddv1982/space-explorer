@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { chromium, webkit } from '@playwright/test';
 import { createServer } from 'vite';
 import { getTotalLevels } from '../../src/config/LevelsConfig';
+import { metalArgs, renderer } from './renderer';
 
 const { values } = parseArgs({
   options: {
@@ -13,6 +14,7 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     capture: { type: 'boolean' },
     mobile: { type: 'boolean' },
+    metal: { type: 'boolean' },
     webkit: { type: 'boolean' },
     skip: { type: 'boolean' },
     repeat: { type: 'string', default: '1' },
@@ -30,7 +32,9 @@ const server = await createServer({
 });
 try {
   await server.listen();
-  const browser = await (values.webkit ? webkit : chromium).launch();
+  const browser = await (values.webkit ? webkit : chromium).launch({
+    args: values.metal && !values.webkit ? metalArgs : [],
+  });
   try {
     const page = await browser.newPage(
       values.mobile
@@ -43,6 +47,8 @@ try {
       `${server.resolvedUrls!.local[0]}?browserHarness=1&seed=1&startLevel=${routes[0]}&systems=magnet,overdrive`
     );
     await page.waitForFunction(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__?.renderStats.combat());
+    const gpu = await renderer(page);
+    console.log(browser.version(), gpu);
     const runs = [];
     for (const [index, level] of routes.entries()) {
       if (index && !values.all) {
@@ -123,7 +129,7 @@ try {
       });
       await writeFile(
         resolve(out, 'report.json'),
-        JSON.stringify({ settings: values, browser: browser.version(), runs }, null, 2)
+        JSON.stringify({ settings: values, browser: browser.version(), gpu, runs }, null, 2)
       );
     }
   } finally {

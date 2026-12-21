@@ -25,7 +25,7 @@ async function expectMenuTitleLockup(page: Page): Promise<void> {
   expect(tagline.y + tagline.height).toBeLessThanOrEqual(viewport.height);
 }
 
-test('boots once, enters gameplay, and exercises real rendering and Arcade bodies', async ({
+test('boots once, enters gameplay, and exercises real rendering and Arcade bodies @webkit', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -127,7 +127,7 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
   assertNoBrowserErrors();
 });
 
-test('command deck menu stays readable across responsive profiles', async ({ page, assertNoBrowserErrors }) => {
+test('command deck menu stays readable across responsive profiles @webkit', async ({ page, assertNoBrowserErrors }) => {
   test.setTimeout(120_000);
   // Layout check only: Low keeps CI's software WebGL fast while the menu restarts at each size.
   await pinQualityTier(page, 'low');
@@ -168,7 +168,7 @@ test('command deck menu stays readable across responsive profiles', async ({ pag
   assertNoBrowserErrors();
 });
 
-test('preload feedback remains visible until startup font loading completes', async ({
+test('preload feedback remains visible until startup font loading completes @webkit', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -199,7 +199,7 @@ test('preload feedback remains visible until startup font loading completes', as
   assertNoBrowserErrors();
 });
 
-test('shows a clear unsupported state when WebGL is unavailable', async ({ page, assertNoBrowserErrors }) => {
+test('shows a clear unsupported state when WebGL is unavailable @webkit', async ({ page, assertNoBrowserErrors }) => {
   if (test.info().project.name === 'chromium-mobile') {
     await page.setViewportSize({ width: 390, height: 844 });
   }
@@ -221,7 +221,7 @@ test('shows a clear unsupported state when WebGL is unavailable', async ({ page,
   assertNoBrowserErrors();
 });
 
-test('teardown cancels queued viewport recovery callbacks', async ({ page, assertNoBrowserErrors }) => {
+test('teardown cancels queued viewport recovery callbacks @webkit', async ({ page, assertNoBrowserErrors }) => {
   await openMenu(page);
   await page.evaluate(() => {
     window.dispatchEvent(new Event('resize'));
@@ -233,12 +233,16 @@ test('teardown cancels queued viewport recovery callbacks', async ({ page, asser
   assertNoBrowserErrors();
 });
 
-test('initial hidden state establishes the visibility audio pause reason', async ({ page, assertNoBrowserErrors }) => {
+test('initial hidden state establishes the visibility audio pause reason @webkit', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
   await page.addInitScript(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
   });
   await page.goto('/?browserHarness=1');
   await expect.poll(async () => page.evaluate(() => Boolean(window.__SPACE_EXPLORER_BROWSER_HARNESS__))).toBe(true);
+  await waitForScene(page, 'Menu');
   expect((await snapshot(page)).audioPauseReasons).toContain('visibility');
   await expect.poll(async () => (await snapshot(page)).audioContextState).toBe('suspended');
   assertNoBrowserErrors();

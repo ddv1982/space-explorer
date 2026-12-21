@@ -1,4 +1,4 @@
-import { campaign, checkCampaign } from './scripts/checkCampaign.ts';
+import { campaign, campaignModules, checkCampaign } from './scripts/checkCampaign.ts';
 import { createHash } from 'node:crypto';
 import { checkDestinations } from './scripts/checkDestinations.ts';
 import * as math from './scripts/nativeMath.ts';
@@ -11,24 +11,19 @@ const e2e = process.env.SPACE_EXPLORER_E2E === '1';
 
 // Keep the runtime exports stable for all consumers. Boot fills these containers
 // from one content-hashed request before any scene builds shaders or audio.
-const dataModules = new Map([
-  ['config/fleetCatalog', 'export const fleetCatalog = {};'],
-  ['config/story/catalog', 'export const story = {};'],
-  ['config/flightPaths', 'export const SECTOR_PATHS = [];'],
-  ['config/sites', 'export const EXPEDITION = [];'],
-  ['config/crossings', 'export const CROSSINGS = [];'],
-  ['config/planetProfiles', 'export const PLANET_INTERMISSION_PROFILES = [];'],
-  ['config/shaders', 'export const shaders = {};'],
-  ['systems/audio/sfx/recipes', 'export const SFX = {};'],
-]);
+function emptyTable(name: string, value: unknown) {
+  return `export const ${name}=${Array.isArray(value) ? '[]' : '{}'};`;
+}
+const dataModules = new Map<string, string>();
+for (const key of Object.keys(campaignModules) as (keyof typeof campaignModules)[]) {
+  const [module, name] = campaignModules[key];
+  dataModules.set(module, emptyTable(name, campaign[key]));
+}
 const tableImports: string[] = [];
 for (const [module, tables] of Object.entries(destinationModules)) {
   const entries = Object.entries(tables);
   tableImports.push(`import { ${Object.keys(tables).join(',')} } from './${module}';`);
-  dataModules.set(
-    'config/' + module,
-    entries.map(([name, value]) => `export const ${name}=${Array.isArray(value) ? '[]' : '{}'};`).join('')
-  );
+  dataModules.set('config/' + module, entries.map(([name, value]) => emptyTable(name, value)).join(''));
 }
 const boot = new Set<string>();
 const consumers = new Map<string, number>();
@@ -111,19 +106,22 @@ export default defineConfig({
       load(id) {
         if (!id.endsWith('.ts')) return;
         const key = path.relative(source, id).replaceAll(path.sep, '/').slice(0, -3);
+        const emitCatalogue = (name: string, prefix: string, tables: object) => {
+          const data = JSON.stringify(tables);
+          const integrity = createHash('sha256').update(data).digest('base64');
+          const ref = this.emitFile({ type: 'asset', name: `${name}.json`, source: data });
+          return `export const ${prefix}Integrity='sha256-${integrity}',${prefix}Url=import.meta.ROLLUP_FILE_URL_${ref};`;
+        };
         if (key === 'config/destinations') {
           checkDestinations(destinations);
-          const data = JSON.stringify(destinations);
-          const integrity = createHash('sha256').update(data).digest('base64');
-          const ref = this.emitFile({ type: 'asset', name: 'destinations.json', source: data });
-          return `${tableImports.join('')}export const destinations={${Object.keys(destinations).join(',')}},surfaceIntegrity='sha256-${integrity}',surfaceUrl=import.meta.ROLLUP_FILE_URL_${ref};`;
+          const exports = `export const destinations={${Object.keys(destinations).join(',')}};`;
+          return tableImports.join('') + exports + emitCatalogue('destinations', 'surface', destinations);
         }
-        if (key !== 'config/levels/registry') return dataModules.get(key);
-        checkCampaign(campaign);
-        const data = JSON.stringify(campaign);
-        const integrity = createHash('sha256').update(data).digest('base64');
-        const ref = this.emitFile({ type: 'asset', name: 'campaign.json', source: data });
-        return `export const LEVELS = [], campaignIntegrity='sha256-${integrity}', campaignUrl = import.meta.ROLLUP_FILE_URL_${ref};`;
+        if (key === 'config/levels/registry') {
+          checkCampaign(campaign);
+          return 'export const LEVELS=[];' + emitCatalogue('campaign', 'campaign', campaign);
+        }
+        return dataModules.get(key);
       },
     },
   ],
