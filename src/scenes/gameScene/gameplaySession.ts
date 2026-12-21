@@ -2,7 +2,7 @@ import { signatureControl } from '@/ui/signatureControl';
 import { bindRenderMotion } from '@/systems/flight/renderMotion';
 import { transmissions } from './transmissions';
 import Phaser from 'phaser';
-import { getActiveSection, getSectionProgress } from '@/config/LevelsConfig';
+import { getActiveSection, getSectionProgress, isLastLevel } from '@/config/LevelsConfig';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getMainGunProfile } from '@/config/shipSystems';
 import { Player } from '@/entities/Player';
@@ -16,7 +16,8 @@ import { InputManager } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { MobileControls } from '@/systems/MobileControls';
 import { ParallaxBackground } from '@/systems/ParallaxBackground';
-import { consumeAutosaveWarning, noteRunDifficulty, getPlayerState, updatePlayerState } from '@/systems/PlayerState';
+import { noteRunDifficulty, getPlayerState, updatePlayerState } from '@/systems/PlayerState';
+import { checkpoint as saveCheckpoint } from '../shared/checkpoint';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
 import { onHardwareKeyboardDetected, onKeyboardHints } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
@@ -212,31 +213,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
   });
   mobileControls.setPauseButtonHandler(() => pauseStateController.togglePauseRequest(flow.isGameplayLocked()));
   const unbindControls = bindFlightControls(sector, getBoss);
-  const autosaveWarning = consumeAutosaveWarning(scene.registry);
-  let autosaveAlertCleanup: (() => void) | undefined;
-  if (autosaveWarning) {
-    createShipLabel(
-      scene,
-      getCombatBounds(scene).centerX,
-      168,
-      'AUTOSAVE FAILED • CHECKPOINT NOT SAVED',
-      '#ff9e8a',
-      4200
-    );
-    if (typeof document !== 'undefined') {
-      const host = document.getElementById('game-root') ?? document.body;
-      const alert = document.createElement('p');
-      alert.className = 'ui-sr';
-      alert.setAttribute('role', 'alert');
-      alert.textContent = autosaveWarning;
-      host?.append(alert);
-      const timer = window.setTimeout(() => alert.remove(), 5000);
-      autosaveAlertCleanup = () => {
-        window.clearTimeout(timer);
-        alert.remove();
-      };
-    }
-  }
   const battle = new Battlefield(sector, getBoss);
   const opening = sector.campaign && levelManager.currentLevel === 1;
   const gunSwap = shipSystems.getGun() !== null;
@@ -285,7 +261,10 @@ export function createGameplaySession(scene: Phaser.Scene) {
       if (!pauseStateController.isGameplayPaused()) resumeScene();
     },
     leaveSector: (complete) => {
+      // Departure settles the convoy, pilot observation and escort outcome.
       battle.depart();
+      persistHelperWingState();
+      saveCheckpoint(scene, isLastLevel(levelManager.currentLevel) ? 'escape' : 'orbit');
       collisionManager.clearPlayerHazards();
       audioManager.startMusic('ambient');
       // Use the existing departure fade to load the crossing. The normal start
@@ -376,7 +355,6 @@ export function createGameplaySession(scene: Phaser.Scene) {
       );
     },
     destroy() {
-      autosaveAlertCleanup?.();
       calls?.destroy();
       signature.destroy();
       battle.destroy();

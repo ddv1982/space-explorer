@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v42.4.2](https://img.shields.io/badge/game-v42.4.2-38bdb7)](package.json)
+[![Space Explorer v42.4.3](https://img.shields.io/badge/game-v42.4.3-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -164,16 +164,18 @@ Atlas directions start at the first landing. Once you land, the Journal uses you
 
 | Mode | Flight | Saving |
 |---|---|---|
-| Campaign | Follow Kestrel through 14 sectors | Autosave on departure plus three manual slots |
+| Campaign | Follow Kestrel through 14 sectors | Autosave after combat, in orbit, at refit and on departure, plus three manual slots |
 | Daily Expedition | Three sectors with the same ship and route for everyone, changing at midnight UTC | Single run |
 | Endless Frontier | Survive successive waves with two hull points repaired at each stop | Single run |
 | New Game+ | Finish the campaign to unlock a remixed run that remembers your last ending | Manual slots |
 
 **Continue** launches your latest checkpoint. Choose [Saved flights](docs/screenshots/saved-flights.webp) to load a different one. During play, open [Pause → Checkpoints](docs/screenshots/checkpoints.webp) to save the **start of this sector**. Loading restores your entry score, hull, shields, lives and story progress. Ship system changes and the easiest difficulty played are retained. Starting a new campaign asks before replacing an autosave and leaves manual slots intact.
 
+In the campaign, **Orbit** returns you to the planet without replaying combat. Return from the surface to save your discoveries and equipment. **Refit** returns you to the bay with your purchases and drive choice. The last sector's **Escape** restarts the bonus flight until you reach orbit and bank the points. The game doesn't save your exact position on the surface or in a battle.
+
 If a scene download fails during a crossing or cinematic, reconnect and press **Retry** or Enter. Campaign completion is saved before the credits load.
 
-Progress belongs to this browser and device. Clearing site data removes it. If storage fills up, the current session can remember recent progress, but reloading can lose unsaved changes.
+Progress belongs to this browser and device. Clearing site data removes it. Play in one tab. If you see an autosave warning, keep the tab open: reloading can lose changes since the last successful save.
 
 ## Difficulty and refits
 

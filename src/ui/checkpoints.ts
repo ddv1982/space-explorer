@@ -129,7 +129,7 @@ export function showCheckpoints(host: HTMLElement, slots: SaveSlotViewModel[], a
           slot.score.toLocaleString('en-US'),
           ' pts · ',
           slot.remainingLives + (slot.remainingLives === 1 ? ' life' : ' lives'),
-          ' · Restarts sector'
+          !slot.stage && ' · Restarts sector'
         ),
         slot.systemsLabel && h('p', {}, slot.systemsLabel),
         keys

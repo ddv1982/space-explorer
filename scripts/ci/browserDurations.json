@@ -1,5 +1,9 @@
 {
   "release campaign recovers from a lost download and boots every expedition": [85, 0],
+  "a lost landing resumes in Mira orbit, then in refit and finally the next fight": [60, 45],
+  "refit purchases survive reload, rejected writes and stale tabs": [55, 0],
+  "the last crossing banks the escape bonus once and retires the campaign": [40, 0],
+  "orbit keeps the split convoy outcome and regional landing sites on cold Continue": [36, 0],
   "Mira Shoal keeps the crossing playable through a failed descent and missing storm art": [35, 31],
   "announces intermission and terminal summaries with semantic continuation": [21, 12],
   "menu and pause are native, named HTML controls with no second painted UI": [14, 12],

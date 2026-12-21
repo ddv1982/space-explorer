@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { showLoadRetry } from '@/ui/loadRetry';
+import { gameAlert } from '@/ui/dom';
 import { exhausted, moduleRequest } from './shared/moduleRequest';
 
 type SceneConstructor = new () => Phaser.Scene;
@@ -129,18 +130,10 @@ export async function advanceScene(scene: Phaser.Scene, key: string, data?: obje
 }
 
 function announceSceneLoadFailure(key: string, error?: unknown): void {
-  const documentRef = globalThis.document;
-  const root = documentRef?.getElementById('game-root');
-  if (root) {
-    let banner = documentRef.getElementById('scene-load-failure');
-    if (!banner) {
-      banner = documentRef.createElement('p');
-      banner.id = 'scene-load-failure';
-      banner.setAttribute('role', 'alert');
-      root.appendChild(banner);
-    }
-    banner.textContent = error === exhausted ? `${key} unavailable in this tab.` : `Unable to open ${key}. Try again.`;
-  }
+  gameAlert(
+    'scene-load-failure',
+    error === exhausted ? `${key} unavailable in this tab.` : `Unable to open ${key}. Try again.`
+  );
 
   if (error !== undefined) {
     console.error(`[sceneRegistry] Failed to register scene "${key}"`, error);

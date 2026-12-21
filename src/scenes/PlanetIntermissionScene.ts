@@ -7,7 +7,9 @@ import {
 import { openFleet } from '@/ui/fleet';
 import { getShipHull, isShipHullUnlocked } from '@/config/shipHulls';
 import { recoveredDrive } from '@/systems/expedition/rewards';
-import { advanceToNextLevel, persistCampaignAutosave } from '@/systems/expedition/progression';
+import { advanceToNextLevel } from '@/systems/expedition/progression';
+import { checkpoint } from './shared/checkpoint';
+import { queueWeather } from '@/systems/weather/weather';
 import { offerSpecialisation, createSystemPickDialog, offerDrive } from './planetIntermission/systemPickDialog';
 import { createSpecialGunIntroCard, isSpecialGunIntroDue } from './planetIntermission/specialGunIntro';
 import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
@@ -71,11 +73,25 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     super({ key: 'PlanetIntermission' });
   }
 
+  init(entry?: { stage?: string; drive?: boolean }): void {
+    if (entry?.stage === 'refit') {
+      this.drivePick = entry.drive;
+      // Phaser reuses this object on resize, equipment changes and return from the planet.
+      delete entry.stage;
+    }
+    if (this.returnToLand) this.saveRefit();
+  }
+
+  private saveRefit() {
+    checkpoint(this, 'refit', this.drivePick);
+  }
+
   preload(): void {
     // Usually cached from flight. Direct starts and failed downloads need a fresh request.
     const { level, hull } = getPlayerState(this.registry);
     this.roster = queueShipyardAssets(this, deckShipyard(hull, 'helper-ship', 'orbital', 'frontier', 'fittings'));
     queueFilm(this, hull);
+    queueWeather(this, level);
     if (!this.textures.exists('deck')) this.load.image('deck', '/assets/planets/deck.webp');
     queuePlanetPortrait(this, level);
     // A resumed bay may never have flown the passage that caches the next sphere.
@@ -121,6 +137,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
             if (this.state.level === 2 && ship.id !== getShipHull(this.state.hull).id)
               this.specialGunIntroClosed = false;
             setPlayerState(this.registry, { ...this.state, hull: ship.id, discipline });
+            this.saveRefit();
             this.scene.restart();
             return true;
           },
@@ -196,6 +213,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.dialog = offerDrive(
       (hot) => {
         this.drivePick = hot;
+        this.saveRefit();
         this.closeDialog();
         audioManager.playUi('uiConfirm');
         this.offerShipSystemPick();
@@ -215,6 +233,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
         this.state.systems = setShipSystem(this.state.systems, slot.slot, id);
         this.hangar?.install();
         setPlayerState(this.registry, this.state);
+        this.saveRefit();
         audioManager.playUi('uiConfirm');
       } else audioManager.playUi();
       // A late start can owe more than one pick: offer the next before the shop opens.
@@ -300,6 +319,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.state.creditsSpent += evaluation.cost;
     this.hangar?.install();
     setPlayerState(this.registry, this.state);
+    this.saveRefit();
     audioManager.playUi('uiConfirm');
     const credits = getAvailableCredits(this.state);
     this.view?.refresh(credits, this.evaluate(), evaluation.upgrade.key, `${message} ${credits} credits remaining.`);
@@ -328,9 +348,9 @@ export class PlanetIntermissionScene extends Phaser.Scene {
     this.view?.leave();
 
     this.hangar.launch(() => {
-      const next = advanceToNextLevel(this.registry, this.drivePick);
+      advanceToNextLevel(this.registry, this.drivePick);
       this.drivePick = undefined;
-      persistCampaignAutosave(this.registry, next);
+      checkpoint(this);
       this.scene.start(key, { from: this.state.level });
     });
   }

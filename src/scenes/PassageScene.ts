@@ -28,19 +28,31 @@ import { radioSetting } from '@/config/story/chapters';
 import { chapterFilm } from './cinematics/chapters';
 import { createTransfer } from './transfer';
 import { isTouchMobileDevice, prefersReducedMotion } from '@/utils/device';
+import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
+import { checkpoint } from './shared/checkpoint';
+import { queueWeather } from '@/systems/weather/weather';
 
 const theme = [-5, 2, 4, -1, 0];
 const DOCK_SECONDS = 2.8;
 
 /** A safe, steerable leg with its own clock. Nothing here enters the combat pools. */
 export class PassageScene extends Phaser.Scene {
+  private roster!: ReturnType<typeof deckShipyard>;
   constructor() {
     super('Passage');
   }
   preload() {
     const state = getPlayerState(this.registry);
     const { level } = state;
+    // Continue may open the crossing without ever loading the combat sheets.
+    this.roster = queueShipyardAssets(
+      this,
+      deckShipyard(state.hull, 'orbital', 'frontier', 'helper-ship', 'fighter-texture')
+    );
     queueFilm(this, state.hull);
+    queueWeather(this, level);
+    if (level > 1) queueOrbitLayer(this, `nebula-${level}`);
+    if (CROSSINGS[level - 1].vista === 'ash') queueOrbitLayer(this, 'eruption');
     for (const layer of crossingLayers(level)) queueOrbitLayer(this, layer);
     queuePlanetPortrait(this, level);
     const destination = crossingDestination(state);
@@ -48,7 +60,8 @@ export class PassageScene extends Phaser.Scene {
       queuePlanetPortrait(this, destination.planet);
   }
 
-  create({ elapsed: weatherTime, sky: handoff }: { elapsed?: number; sky?: SkyHandoff } = {}) {
+  create({ elapsed: weatherTime, sky: handoff, stage }: { elapsed?: number; sky?: SkyHandoff; stage?: string } = {}) {
+    if (!finishShipyardLoading(this, this.roster)) return;
     const state = getPlayerState(this.registry);
     const { level, runSeed } = state;
     const { crossing } = narrative;
@@ -74,7 +87,7 @@ export class PassageScene extends Phaser.Scene {
     const station = filmImage(this, 4, -2);
     station.setVisible(false);
     const contacts = passageContacts(this, state, route, destination.scene, vista.motion);
-    const escape = home ? collapsingSails(this, vista.motion) : null;
+    const escape = home && stage !== 'orbit' ? collapsingSails(this, vista.motion) : null;
     let escaping = !!escape;
     let fleetClock = 0;
     let elapsed = 0,
@@ -92,6 +105,7 @@ export class PassageScene extends Phaser.Scene {
       if (stopped || done) return;
       done = true;
       const target = finishCrossing(this.registry, state);
+      if (target === 'PlanetIntermission') checkpoint(this, 'refit');
       if (target === 'Victory' || target === 'Epilogue')
         void endRun(this, radioSetting.get() === 'off' ? 'Victory' : target);
       else void advanceScene(this, target, next ? { from: level } : undefined);
@@ -111,6 +125,8 @@ export class PassageScene extends Phaser.Scene {
       escaping = false;
       elapsed = 0;
       escape?.(12, 0, 0);
+      updatePlayerState(this.registry, { score: state.score });
+      checkpoint(this, 'orbit');
       orbit();
       view.action(homeAction);
       audioManager.startMusic('ambient');
@@ -123,7 +139,7 @@ export class PassageScene extends Phaser.Scene {
       message = home ? crossing.repeatHome : crossing.repeat;
       messageUntil = clock + 3;
     };
-    let film = chapterFilm(this, state, vista, ship, (line) => view.speak(line));
+    let film = stage ? undefined : chapterFilm(this, state, vista, ship, (line) => view.speak(line));
     let visiting = false;
     let transit: ReturnType<typeof createTransfer> | undefined;
     const dock = () => {
@@ -192,6 +208,7 @@ export class PassageScene extends Phaser.Scene {
               !((state.fieldwork?.claims[level - 1] ?? 0) & flags.station) &&
               (current.fieldwork?.claims[level - 1] ?? 0) & flags.station;
             state.fieldwork = current.fieldwork;
+            checkpoint(this, 'orbit');
             sites?.suspend(false);
             if (newlyLit) {
               vista.relight();
@@ -233,7 +250,8 @@ export class PassageScene extends Phaser.Scene {
     });
     const touch = isTouchMobileDevice();
     const landing = level === 10 ? crossing.kestrel : crossing.clear;
-    function discover(text: string, fold: boolean) {
+    const discover = (text: string, fold: boolean) => {
+      checkpoint(this, 'orbit');
       message = text;
       messageUntil = clock + 4.8;
       if (!fold) return;
@@ -244,7 +262,7 @@ export class PassageScene extends Phaser.Scene {
       audioManager.playDiscoveryNote(7.13, 0.14, 0.08, 'triangle');
       audioManager.playDiscoveryNote(7, 0.13, 0.11, 'triangle');
       view.title('The Silent Expanse');
-    }
+    };
     // The railway answers twice after the flight log. Drive this from
     // crossing time so docking, pausing and skipping leave no queued tone.
     let answer = 0;
