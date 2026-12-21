@@ -1,5 +1,6 @@
 import { getBrowserStorage } from '@/storage/storedPreference';
-import { getLevelConfig, getTotalLevels } from '../config/LevelsConfig';
+import { seedHash } from '@/utils/seededRandom';
+import { getLevelConfig, isLastLevel, normalizeAuthoredLevelNumber } from '../config/levels/selectors';
 import { normalizeDeathCause } from './PlayerDamage';
 import type { PlayerStateData, RunSummaryData } from './PlayerState';
 import {
@@ -16,8 +17,11 @@ export const SAVE_SLOT_STORAGE_KEY = 'space-explorer.saveSlots.v1';
 export const SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX = 'space-explorer.saveSlot.v2.';
 /** The slots the player saves to from the pause panel. */
 const MANUAL_SAVE_SLOT_IDS = ['slot-1', 'slot-2', 'slot-3'] as const;
-/** Written on leaving the refit bay and cleared when the run ends, so it never offers a dead run. */
+/** Older clients only understand a sector start. Keep crossings out of their slot. */
 export const AUTOSAVE_SLOT_ID = 'autosave';
+const checkpointKey = 'space-explorer.crossing.v1.';
+const autoKey = SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX + AUTOSAVE_SLOT_ID;
+export type CrossingStage = 'escape' | 'orbit' | 'refit';
 /** The board always lists autosave first, followed by manual slot number. */
 const SAVE_SLOT_IDS = [AUTOSAVE_SLOT_ID, ...MANUAL_SAVE_SLOT_IDS] as const;
 
@@ -37,12 +41,15 @@ export interface SaveSlotRecordV1 {
   playerState: PlayerStateData;
   runSummary: RunSummaryData;
   label: SaveSlotLabel;
+  stage?: CrossingStage;
+  drive?: boolean;
 }
 
 interface SaveSlotEntryV2 {
   version: 2;
   id: SaveSlotId;
   deleted: boolean;
+  retired?: number;
   record?: SaveSlotRecordV1;
 }
 
@@ -52,35 +59,8 @@ function isSaveSlotId(value: unknown): value is SaveSlotId {
   return typeof value === 'string' && SAVE_SLOT_IDS.includes(value as SaveSlotId);
 }
 
-function normalizePositiveInteger(value: unknown, fallback: number): number {
-  return Math.max(1, Math.floor(normalizeFiniteNumber(value, fallback)));
-}
-
-function normalizeKnownLevel(value: unknown, fallback: number): number {
-  const totalLevels = Math.max(1, Math.floor(normalizeFiniteNumber(getTotalLevels(), 1)));
-  return Math.min(totalLevels, normalizePositiveInteger(value, fallback));
-}
-
 function getSafeLevelName(level: number): string {
-  try {
-    const levelName = getLevelConfig(level).name;
-    return typeof levelName === 'string' && levelName.length > 0
-      ? levelName
-      : `Level ${Math.max(1, Math.floor(normalizeFiniteNumber(level, 1)))}`;
-  } catch {
-    return `Level ${Math.max(1, Math.floor(normalizeFiniteNumber(level, 1)))}`;
-  }
-}
-
-function normalizePlayerStateData(value: unknown): PlayerStateData | null {
-  if (!isObjectRecord(value) || !isObjectRecord(value.upgrades)) {
-    return null;
-  }
-
-  return normalizePersistedPlayerState({
-    ...value,
-    level: normalizeKnownLevel(value.level, 1),
-  });
+  return getLevelConfig(level)?.name || `Level ${level}`;
 }
 
 function normalizeRunSummaryData(value: unknown, fallbackLevel: number, fallbackScore: number): RunSummaryData {
@@ -88,14 +68,14 @@ function normalizeRunSummaryData(value: unknown, fallbackLevel: number, fallback
     return {
       finalScore: fallbackScore,
       deathCause: null,
-      levelReached: normalizeKnownLevel(fallbackLevel, 1),
+      levelReached: fallbackLevel,
     };
   }
 
   return {
     finalScore: normalizePersistedScore(value.finalScore, fallbackScore),
     deathCause: normalizeDeathCause(value.deathCause),
-    levelReached: normalizeKnownLevel(value.levelReached, fallbackLevel),
+    levelReached: normalizeAuthoredLevelNumber(normalizeFiniteNumber(value.levelReached, fallbackLevel)),
   };
 }
 
@@ -119,10 +99,10 @@ function normalizeSaveSlotRecord(value: unknown, expectedId: SaveSlotId): SaveSl
     return null;
   }
 
-  const playerState = normalizePlayerStateData(value.playerState);
-  if (!playerState) {
+  if (!isObjectRecord(value.playerState) || !isObjectRecord(value.playerState.upgrades)) {
     return null;
   }
+  const playerState = normalizePersistedPlayerState(value.playerState);
 
   return {
     version: SAVE_SLOTS_VERSION,
@@ -135,8 +115,8 @@ function normalizeSaveSlotRecord(value: unknown, expectedId: SaveSlotId): SaveSl
 }
 
 function readLegacySlots(storage: Storage): Record<string, unknown> {
+  const raw = storage.getItem(SAVE_SLOT_STORAGE_KEY);
   try {
-    const raw = storage.getItem(SAVE_SLOT_STORAGE_KEY);
     const value: unknown = raw && JSON.parse(raw);
     if (isObjectRecord(value) && value.version === SAVE_SLOTS_VERSION && isObjectRecord(value.slots))
       return value.slots;
@@ -151,21 +131,27 @@ function slotReader() {
   const storage = getBrowserStorage();
   let legacy: Record<string, unknown> | undefined;
   return (id: SaveSlotId) => {
-    if (!storage) return null;
-    const entry = readSlotEntry(storage, id);
-    if (entry !== undefined) return entry;
-    legacy ??= readLegacySlots(storage);
+    if (!storage) return;
     try {
-      return normalizeSaveSlotRecord(legacy[id], id);
+      const raw = storage.getItem(SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX + id);
+      let entry = readSlotEntry(raw, id);
+      const deleted = entry === null;
+      if (entry === undefined) {
+        legacy ??= readLegacySlots(storage);
+        entry = normalizeSaveSlotRecord(legacy[id], id);
+      }
+      const base = seedHash(raw ?? JSON.stringify(legacy?.[id] ?? null));
+      const slot = { base, revision: base, deleted, record: entry, next: 0, readable: true };
+      if (id === AUTOSAVE_SLOT_ID) readCrossings(storage, slot);
+      return slot;
     } catch {
-      return null;
+      return;
     }
   };
 }
 
-function readSlotEntry(storage: Storage, id: SaveSlotId): SaveSlotRecordV1 | null | undefined {
+function readSlotEntry(rawValue: string | null, id: SaveSlotId): SaveSlotRecordV1 | null | undefined {
   try {
-    const rawValue = storage.getItem(`${SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX}${id}`);
     if (!rawValue) return undefined;
 
     const value: unknown = JSON.parse(rawValue);
@@ -179,27 +165,111 @@ function readSlotEntry(storage: Storage, id: SaveSlotId): SaveSlotRecordV1 | nul
   }
 }
 
-function writeSlotEntry(entry: SaveSlotEntryV2): boolean {
+// Alternate two copies so a corrupt or interrupted write never replaces the
+// last valid crossing. A different sector start or tombstone retires both.
+interface SlotSnapshot {
+  base: number;
+  revision: number;
+  record: SaveSlotRecordV1 | null;
+  next: number;
+  readable: boolean;
+}
+
+function readCrossings(storage: Storage, slot: SlotSnapshot) {
+  for (const index of [0, 1]) {
+    let raw: string | null;
+    try {
+      raw = storage.getItem(checkpointKey + index);
+    } catch {
+      slot.readable = false;
+      continue;
+    }
+    if (!raw) continue;
+    try {
+      const { check, ...value } = JSON.parse(raw);
+      // Check the bytes as written, not the current field order or generated labels.
+      if (value.base !== slot.base || check !== seedHash(JSON.stringify(value))) continue;
+      const { stage, drive } = value;
+      const saved = normalizeSaveSlotRecord(value.record, AUTOSAVE_SLOT_ID);
+      if (!saved || saved.playerState.voyage || !saved.playerState.remainingLives || !saved.playerState.currentHp)
+        continue;
+      const last = isLastLevel(saved.playerState.level);
+      if (stage !== 'orbit' && stage !== (last ? 'escape' : 'refit')) continue;
+      if (drive !== undefined && (stage !== 'refit' || typeof drive !== 'boolean')) continue;
+      if (!Number.isFinite(Date.parse(saved.savedAt))) continue;
+      if (slot.record?.stage && Date.parse(slot.record.savedAt) >= Date.parse(saved.savedAt)) continue;
+      slot.record = { ...saved, stage, drive };
+      slot.revision = check;
+      slot.next = 1 - index;
+    } catch {
+      // The other copy and the sector start remain independently readable.
+    }
+  }
+}
+
+function writeVerified(key: string, value: unknown): boolean {
   const storage = getBrowserStorage();
   if (!storage) return false;
 
   try {
-    storage.setItem(`${SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX}${entry.id}`, JSON.stringify(entry));
-    return true;
+    const bytes = JSON.stringify(value);
+    const prior = storage.getItem(key);
+    storage.setItem(key, bytes);
+    const result = storage.getItem(key);
+    if (result === bytes) return true;
+    if (result !== prior && key === autoKey && readSlotEntry(result, AUTOSAVE_SLOT_ID) === undefined) {
+      if (prior === null) storage.removeItem(key);
+      else storage.setItem(key, prior);
+    }
+    return false;
   } catch {
     return false;
   }
 }
 
-function clonePlayerState(playerState: PlayerStateData): PlayerStateData {
-  return {
-    ...playerState,
-    upgrades: { ...playerState.upgrades },
-    helperWing: {
-      grantedSlots: playerState.helperWing.grantedSlots,
-      slots: playerState.helperWing.slots.map((slot) => ({ ...slot })),
-    },
-  };
+function writeSlotEntry(entry: SaveSlotEntryV2) {
+  return writeVerified(SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX + entry.id, entry);
+}
+
+const owners = new WeakMap<object, number | undefined>();
+
+export function ownAutosave(registry: object) {
+  owners.set(registry, slotReader()(AUTOSAVE_SLOT_ID)?.revision);
+}
+
+export function ownsAutosave(registry: object, slot = slotReader()(AUTOSAVE_SLOT_ID)) {
+  return !owners.has(registry) || owners.get(registry) === slot?.revision;
+}
+
+export function saveCampaign(
+  registry: object,
+  state: PlayerStateData,
+  summary: RunSummaryData,
+  stage?: CrossingStage,
+  drive?: boolean
+) {
+  const slot = slotReader()(AUTOSAVE_SLOT_ID);
+  if (!slot?.readable || state.voyage) return false;
+  if (!ownsAutosave(registry, slot)) return 'changed';
+  const previous = Date.parse(slot.record?.savedAt ?? '');
+  const time = Math.max(Date.now(), (previous || 0) + 1);
+  if (time > 8.64e15) return false;
+  const record = createSaveSlotRecord(AUTOSAVE_SLOT_ID, state, summary, new Date(time));
+  if (stage) {
+    // Older builds reuse the same deletion marker. Give a new run its own
+    // base so an old tab deleting a later sector cannot revive this crossing.
+    const marker =
+      slot.deleted && !slot.record ? { version: 2, id: AUTOSAVE_SLOT_ID, deleted: true, retired: Math.random() } : null;
+    const base = marker ? seedHash(JSON.stringify(marker)) : slot.base;
+    const value = { base, stage, drive, record };
+    const check = seedHash(JSON.stringify(value));
+    if (!writeVerified(checkpointKey + slot.next, { ...value, check })) return false;
+    if (marker && !writeVerified(autoKey, marker)) return false;
+  } else if (!writeSaveSlot(record)) return false;
+  const current = slotReader()(AUTOSAVE_SLOT_ID);
+  if (current?.record?.savedAt !== record.savedAt || current.record.stage !== stage) return false;
+  owners.set(registry, current.revision);
+  return true;
 }
 
 export function isSaveStorageAvailable(): boolean {
@@ -217,11 +287,11 @@ export function isSaveStorageAvailable(): boolean {
 export function listSaveSlots(): SaveSlotViewModel[] {
   const read = slotReader();
   const today = new Date();
-  return SAVE_SLOT_IDS.map((id) => formatSaveSlotViewModel(id, read(id), today));
+  return SAVE_SLOT_IDS.map((id) => formatSaveSlotViewModel(id, read(id)?.record ?? null, today));
 }
 
 export function readSaveSlot(id: SaveSlotId): SaveSlotRecordV1 | null {
-  return slotReader()(id);
+  return slotReader()(id)?.record ?? null;
 }
 
 export function writeSaveSlot(record: SaveSlotRecordV1): SaveSlotRecordV1 | null {
@@ -244,12 +314,19 @@ export function writeSaveSlot(record: SaveSlotRecordV1): SaveSlotRecordV1 | null
   return normalizedRecord;
 }
 
-export function deleteSaveSlot(id: SaveSlotId): boolean {
-  if (!readSaveSlot(id)) {
-    return true;
-  }
-
-  return writeSlotEntry({ version: 2, id, deleted: true });
+export function deleteSaveSlot(id: SaveSlotId, registry?: object): boolean {
+  const slot = slotReader()(id);
+  if (registry && !ownsAutosave(registry, slot)) return false;
+  if (!slot) return !isSaveStorageAvailable();
+  if (!slot.readable) return false;
+  if (!slot.record) return true;
+  // A clock reading can repeat. Retire the revision, including its previous base, instead.
+  const retired = id === AUTOSAVE_SLOT_ID ? slot.revision : undefined;
+  if (!writeSlotEntry({ version: 2, id, deleted: true, retired })) return false;
+  const after = slotReader()(id);
+  if (!after?.readable || after.record) return false;
+  if (registry) owners.set(registry, after.revision);
+  return true;
 }
 
 export function createSaveSlotRecord(
@@ -258,13 +335,13 @@ export function createSaveSlotRecord(
   runSummary: RunSummaryData,
   savedAt: Date = new Date()
 ): SaveSlotRecordV1 {
-  const normalizedPlayerState = normalizePlayerStateData(playerState) ?? playerState;
+  const normalizedPlayerState = normalizePersistedPlayerState(playerState);
 
   return {
     version: SAVE_SLOTS_VERSION,
     id,
     savedAt: savedAt.toISOString(),
-    playerState: clonePlayerState(normalizedPlayerState),
+    playerState: normalizedPlayerState,
     runSummary: normalizeRunSummaryData(runSummary, normalizedPlayerState.level, normalizedPlayerState.score),
     label: createSaveSlotLabel(normalizedPlayerState),
   };

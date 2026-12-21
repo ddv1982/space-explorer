@@ -19,26 +19,20 @@ export interface Shot {
 
 function rescue(state: PlayerStateData): [number, string, string] | undefined {
   const mask = state.rescues ?? 0;
+  const { aftermath } = story.harbour;
   if (state.ferry === 'safe')
-    return [
-      6,
-      'Lark',
-      state.voyage?.memory?.ferry === 'missing'
-        ? 'Last time the school radio fell silent. This time everyone talks at once.'
-        : 'The children you brought out are teaching the pilot their song.',
-    ];
-  if (state.ferry === 'missing') return [6, 'Lark', 'Every night the teacher checks the radio before locking up.'];
-  if (state.veyra === 'towed')
-    return [12, 'Peregrine', 'The crew you saved towed Veyra in. She’s helping them fix the tug.'];
-  if (rescued(mask, 2)) return [2, 'Halcyon', 'The patients you kept safe crowd the windows to watch you pass.'];
-  if (rescued(mask, 5)) return [5, 'Peregrine', 'The crew you saved has a workshop now. Your name is over the door.'];
-  if (rescued(mask, 6))
-    return [6, 'Meridian', 'The ship that could only turn left draws a perfect circle to the right.'];
-  if (rescued(mask, 9)) return [9, 'Orison', 'The frigate you escorted is flying back for the next convoy.'];
+    return [6, 'Lark', state.voyage?.memory?.ferry === 'missing' ? aftermath.reunited : aftermath.children];
+  if (state.ferry === 'missing') return [6, 'Lark', aftermath.missing];
+  if (state.veyra === 'towed') return [12, 'Peregrine', aftermath.towed];
+  if (rescued(mask, 2)) return [2, 'Halcyon', aftermath.halcyon];
+  if (rescued(mask, 5)) return [5, 'Peregrine', aftermath.workshop];
+  if (rescued(mask, 6)) return [6, 'Meridian', aftermath.meridian];
+  if (rescued(mask, 9)) return [9, 'Orison', aftermath.orison];
   if (mask && state.convoys) return [32 - Math.clz32(mask), 'Rescue flight', story.script.farEscort[1]];
 }
 
 function returns(state: PlayerStateData) {
+  const { aftermath } = story.harbour;
   const visits: (Shot & { level: number })[] = [];
   const claims = state.fieldwork?.claims ?? [];
   function remember(level: number, title: string, text: string) {
@@ -56,19 +50,16 @@ function returns(state: PlayerStateData) {
     const { i } = place;
     const { species, name } = story.harbour.shores[i];
     if (kind === flags.wildlife) remember(i + 1, species, story.sightings[i]);
-    else if (kind === flags.wonder)
-      remember(i + 1, name, 'The next survey crew follows your tracks all the way through.');
-    else if (kind === network)
-      remember(i + 1, 'Night shift', 'A ferry comes in through the fog, guided by the light you repaired.');
-    else remember(i + 1, 'Survey log', 'A new map hangs in the hangar. Your landing marks the first stop.');
+    else if (kind === flags.wonder) remember(i + 1, name, aftermath.wonder);
+    else if (kind === network) remember(i + 1, 'Night shift', aftermath.ferry);
+    else remember(i + 1, 'Survey log', aftermath.map);
   }
   if (!visits.length) {
     const sites = EXPEDITION.map(({ sites }, i) =>
       sites.find((_, j) => hasSurvey(state.surveys ?? 0, surveyBit(i + 1, j)))
     );
     const i = sites.findIndex(Boolean);
-    if (i >= 0)
-      remember(i + 1, sites[i]!.name, 'Your survey made the new charts. Even the training flights come here now.');
+    if (i >= 0) remember(i + 1, sites[i]!.name, aftermath.charts);
   }
   return visits.sort((a, b) => b.level - a.level);
 }
@@ -87,7 +78,7 @@ export function closingShots(state: PlayerStateData): Shot[] {
   shots.push({
     view: 'warning',
     label: 'Kestrel   /   Outgoing',
-    text: 'Elara sends a warning six days back through the gate. You know the words.',
+    text: story.harbour.aftermath.warning,
   });
   say('origin', 'launch5', 'Lumen Gate   /   The call you answered');
   shots.push(...returns(state));

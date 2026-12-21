@@ -1,12 +1,31 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 import { latestFlight } from '../src/systems/saveSlots/viewModel';
 import { getLevelConfig, getTotalLevels } from '../src/config/LevelsConfig';
-import { consumeAutosaveWarning, resetPlayerState, type PlayerStateRegistry } from '../src/systems/PlayerState';
-import { AUTOSAVE_FAILED_MESSAGE, persistCampaignAutosave } from '../src/systems/expedition/progression';
+import {
+  consumeAutosaveWarning,
+  getPlayerState,
+  resetPlayerState,
+  setPlayerState,
+  type PlayerStateRegistry,
+} from '../src/systems/PlayerState';
+import {
+  advanceToNextLevel,
+  AUTOSAVE_FAILED_MESSAGE,
+  finishCrossing,
+  persistCampaignAutosave,
+} from '../src/systems/expedition/progression';
+import { collectContact } from '../src/systems/expedition/rewards';
+import { finishRun } from '../src/systems/expedition/records';
+import { claim } from '../src/systems/exploration/rewards';
+import { mastery } from '../src/config/mastery';
+import { site } from '../src/config/discoveries';
+import { seedHash } from '../src/utils/seededRandom';
 import {
   AUTOSAVE_SLOT_ID,
+  SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX,
   SAVE_SLOT_STORAGE_KEY,
+  ownAutosave,
   createSaveSlotRecord,
   deleteSaveSlot,
   isSaveStorageAvailable,
@@ -115,6 +134,207 @@ function storeRaw(slots: Record<string, unknown>): MemoryStorage {
 describe('SaveSlotStorage', () => {
   beforeEach(() => {
     uninstallWindow();
+  });
+
+  const auto = SAVE_SLOT_ENTRY_STORAGE_KEY_PREFIX + AUTOSAVE_SLOT_ID;
+  const copy = 'space-explorer.crossing.v1.';
+  const load = () => readSaveSlot(AUTOSAVE_SLOT_ID);
+
+  test('retiring a crossing twice at the same clock reading cannot resurrect it', () => {
+    storeRaw({});
+    const registry = new Map();
+    setSystemTime(SAVED_AT);
+    try {
+      for (let i = 0; i < 3; i++) {
+        expect(persistCampaignAutosave(registry, playerState(), 'orbit')).toBe(true);
+        expect(load()?.stage).toBe('orbit');
+        expect(deleteSaveSlot(AUTOSAVE_SLOT_ID, registry)).toBe(true);
+        expect(load()).toBeNull();
+      }
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test('an older client deleting sector 2 cannot bring back the previous sector 1 refit', () => {
+    const storage = storeRaw({});
+    // v42.4.2 writes identical bytes on every deletion.
+    const deleted = JSON.stringify({ version: 2, id: AUTOSAVE_SLOT_ID, deleted: true });
+    storage.setItem(auto, deleted);
+    const run = new Map();
+    ownAutosave(run);
+    expect(deleteSaveSlot(AUTOSAVE_SLOT_ID, run)).toBe(true);
+    expect(persistCampaignAutosave(run, playerState(), 'orbit')).toBe(true);
+    expect(persistCampaignAutosave(run, playerState(), 'refit')).toBe(true);
+    expect(load()?.stage).toBe('refit');
+    expect(persistCampaignAutosave(run, playerState({ level: 2 }))).toBe(true);
+    storage.setItem(auto, deleted);
+    expect(load()).toBeNull();
+    expect(persistCampaignAutosave(run, playerState({ level: 2 }), 'orbit')).toBe(false);
+  });
+
+  test('seedless legacy flights resume after combat without changing the rollback or manual record', () => {
+    const start = record({ level: 2 }, {}, 'autosave');
+    const manual = record({ level: 5 });
+    const storage = storeRaw({ autosave: start, 'slot-1': manual });
+    const legacy = storage.getItem(SAVE_SLOT_STORAGE_KEY);
+    const state = playerState({
+      level: 2,
+      score: 12400,
+      currentHp: 3.25,
+      remainingLives: 1,
+      helperWing: { grantedSlots: 1, slots: [{ remainingLives: 2, hp: 4 }] },
+    });
+    const run = new Map();
+    ownAutosave(run);
+    expect(persistCampaignAutosave(run, state, 'orbit')).toBe(true);
+    expect(load()).toMatchObject({
+      stage: 'orbit',
+      playerState: state,
+      runSummary: { finalScore: 12400, levelReached: 2 },
+    });
+    expect(storage.getItem(auto)).toBeNull();
+    expect(storage.getItem(SAVE_SLOT_STORAGE_KEY)).toBe(legacy);
+    expect(readSaveSlot('slot-1')).toEqual(manual);
+    for (const mode of ['plus', 'daily', 'frontier'] as const) {
+      const other = { ...state, voyage: { mode, seed: 1, leg: 1 } };
+      expect(persistCampaignAutosave(run, other, 'refit')).toBe(true);
+      finishRun(other, 100, false, run);
+      expect(load()?.stage).toBe('orbit');
+    }
+    // A previous client saves a different run, even using the same wall clock.
+    writeSaveSlot(record({ level: 4 }, {}, 'autosave'));
+    expect(load()).toEqual(record({ level: 4 }, {}, 'autosave'));
+    expect(persistCampaignAutosave(run, state, 'refit')).toBe(false);
+    finishRun(state, state.score, false, run);
+    expect(load()?.playerState.level).toBe(4);
+    expect(deleteSaveSlot('autosave')).toBe(true);
+    expect(load()).toBeNull();
+    expect(readSaveSlot('slot-1')).toEqual(manual);
+  });
+
+  test('claims, mastery, purchases and launch bonuses settle only once across repeated Continue', () => {
+    storeRaw({});
+    const run = new Map();
+    const state = playerState({ level: 3, score: 8000, runSeed: 41 });
+    setPlayerState(run, state);
+    expect(collectContact(run, state, 0)).toBe(350);
+    expect(collectContact(run, state, 1)).toBe(350);
+    expect(collectContact(run, state, 2)).toBe(750);
+    const find = claim(state, site.relay)!;
+    expect(find.points).toBe(150);
+    find.fieldwork.kit = { sector: 4, item: 'Barrier' };
+    expect(persistCampaignAutosave(run, { ...state, score: find.score, fieldwork: find.fieldwork }, 'orbit')).toBe(
+      true
+    );
+    for (let i = 0; i < 2; i++) {
+      const restored = load()!.playerState;
+      setPlayerState(run, restored);
+      expect(collectContact(run, restored, 2)).toBe(0);
+      expect(claim(restored, site.relay)).toBeUndefined();
+      expect(finishCrossing(run, restored)).toBe('PlanetIntermission');
+      expect(mastery('vanguard').count).toBe(1);
+      expect(restored.score).toBe(9600);
+    }
+    const purchased = getPlayerState(run);
+    purchased.creditsSpent = 800;
+    purchased.upgrades.damage = 1;
+    purchased.systems.support = 'surgeCore';
+    expect(persistCampaignAutosave(run, purchased, 'refit', true)).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      const refit = load()!;
+      expect(refit).toMatchObject({ stage: 'refit', drive: true, playerState: purchased });
+      setPlayerState(run, refit.playerState);
+      expect(advanceToNextLevel(run, refit.drive)).toMatchObject({
+        level: 4,
+        score: 9600,
+        creditsSpent: 800,
+        currentHp: 4,
+        currentShields: 2,
+        hotLaunch: true,
+      });
+    }
+    expect(persistCampaignAutosave(run, getPlayerState(run))).toBe(true);
+    expect(load()?.stage).toBeUndefined();
+    expect(load()?.playerState.level).toBe(4);
+    finishRun(getPlayerState(run), 9600, false, run);
+    expect(load()).toBeNull();
+  });
+
+  test('only live campaign stages for the correct leg can supersede an intact copy', () => {
+    const storage = storeRaw({});
+    const run = new Map();
+    const state = playerState({ level: getTotalLevels() });
+    expect(persistCampaignAutosave(run, state, 'escape')).toBe(true);
+    const escape = load();
+    expect(persistCampaignAutosave(run, { ...state, score: 600 }, 'orbit')).toBe(true);
+    const raw = JSON.parse(storage.getItem(copy + 1)!);
+    expect(load()?.stage).toBe('orbit');
+    for (const changes of [
+      { stage: 'refit' },
+      { stage: 'unknown' },
+      { drive: true },
+      { record: { ...raw.record, playerState: { ...state, remainingLives: 0 } } },
+      { record: { ...raw.record, playerState: { ...state, voyage: { mode: 'daily', seed: 3, leg: 1 } } } },
+    ]) {
+      const value = { ...raw, ...changes };
+      delete value.check;
+      storage.setItem(copy + 1, JSON.stringify({ ...value, check: seedHash(JSON.stringify(value)) }));
+      expect(load()).toEqual(escape);
+    }
+    storage.setItem(copy + 1, JSON.stringify({ ...raw, stage: 'escape' }));
+    expect(load()).toEqual(escape);
+    storage.setItem(copy + 1, '{');
+    expect(load()).toEqual(escape);
+    expect(deleteSaveSlot('autosave')).toBe(true);
+    expect(load()).toBeNull();
+    expect(persistCampaignAutosave(run, state, 'escape')).toBe(false);
+    expect(load()).toBeNull();
+  });
+
+  test('rejected, silent and truncated replacements preserve the previous crossing and warn', () => {
+    const storage = storeRaw({});
+    const run = new Map();
+    const state = playerState({ level: 2 });
+    expect(persistCampaignAutosave(run, state)).toBe(true);
+    expect(persistCampaignAutosave(run, state, 'orbit')).toBe(true);
+    expect(persistCampaignAutosave(run, state, 'refit')).toBe(true);
+    const refit = load();
+    const write = storage.setItem.bind(storage);
+    for (const failure of ['quota', 'ignore', 'truncate', 'empty']) {
+      for (const departure of [false, true]) {
+        storage.setItem = (key, value) => {
+          storage.setItem = write;
+          if (failure === 'quota') throw new Error('full');
+          if (failure !== 'ignore') write(key, failure === 'empty' ? '' : value.slice(0, -1));
+        };
+        expect(
+          departure
+            ? persistCampaignAutosave(run, playerState({ level: 3 }))
+            : persistCampaignAutosave(run, state, 'refit', true)
+        ).toBe(false);
+        expect(consumeAutosaveWarning(run)).toBe(AUTOSAVE_FAILED_MESSAGE);
+        expect(load()).toEqual(refit);
+      }
+    }
+    const read = storage.getItem.bind(storage);
+    storage.getItem = (key) => {
+      if (key === copy + 0) throw new Error('blocked');
+      return read(key);
+    };
+    expect(load()).toEqual(refit);
+    expect(persistCampaignAutosave(run, state, 'refit')).toBe(false);
+    storage.getItem = read;
+    expect(persistCampaignAutosave(run, state, 'refit', false)).toBe(true);
+    expect(load()?.drive).toBe(false);
+    expect(consumeAutosaveWarning(run)).toBeNull();
+  });
+
+  test('a malformed timestamp cannot throw in the combat exit', () => {
+    storeRaw({ autosave: { ...record({}, {}, 'autosave'), savedAt: new Date(8.64e15).toISOString() } });
+    const run = new Map();
+    expect(persistCampaignAutosave(run, playerState(), 'orbit')).toBe(false);
+    expect(consumeAutosaveWarning(run)).toBe(AUTOSAVE_FAILED_MESSAGE);
   });
 
   test('returns empty slots and unavailable status when localStorage is missing', () => {

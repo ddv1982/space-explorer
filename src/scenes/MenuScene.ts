@@ -4,7 +4,7 @@ import { getSelectedShipHull } from '@/config/shipHulls';
 import { deckShipyard, queueShipyardAssets, finishShipyardLoading } from '@/utils/shipyardAssets';
 import { getLevelConfig } from '../config/LevelsConfig';
 import { menuActions } from './menuScene/actions';
-import { listSaveSlots } from '@/systems/SaveSlotStorage';
+import { listSaveSlots, ownAutosave, ownsAutosave, readSaveSlot } from '@/systems/SaveSlotStorage';
 import { ParallaxBackground } from '../systems/ParallaxBackground';
 import {
   getPlayerMaxHp,
@@ -17,7 +17,7 @@ import {
 } from '../systems/PlayerState';
 import { audioManager } from '../systems/AudioManager';
 import { startFreshRun, startPreparedRun, startExpedition } from './shared/startRun';
-import { ensureSceneRegistered, startRegisteredScene } from './sceneRegistry';
+import { ensureSceneRegistered, startRegisteredScene, prepareScene } from './sceneRegistry';
 import { createRunSeed } from '../systems/runVariation';
 import { rebindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
 import { onSceneResize } from './shared/registerRestartOnResize';
@@ -64,10 +64,21 @@ export class MenuScene extends Phaser.Scene {
       launch: () => startFreshRun(this),
       atlas: () => startRegisteredScene(this, 'Surface', undefined, {}),
       expedition: (mode, seed) => startExpedition(this, mode, seed),
-      resume: ({ playerState, runSummary }) => {
+      resume: async ({ playerState, runSummary, stage, drive, id, savedAt }) => {
+        const key = stage === 'refit' ? 'PlanetIntermission' : stage ? 'Passage' : 'Game';
+        ownAutosave(this.registry);
+        // Resolve shared flight dependencies through the bounded loader before a cold crossing.
+        let ready = await prepareScene(this, 'Game');
+        if (ready && stage) ready = await prepareScene(this, key);
+        if (!ready) return ready;
+        if (readSaveSlot(id)?.savedAt !== savedAt || !ownsAutosave(this.registry)) {
+          this.refreshSaveSlots('Checkpoint changed. Select it again.', true);
+          return false;
+        }
         setPlayerState(this.registry, playerState);
         setRunSummary(this.registry, runSummary);
-        return startPreparedRun(this);
+        this.scene.start(key, { stage, drive });
+        return true;
       },
     });
     // Keep the live menu, open dialogs and native keyboard focus across breakpoints.
@@ -103,6 +114,7 @@ export class MenuScene extends Phaser.Scene {
           };
           jumpState.currentHp = getPlayerMaxHp(jumpState);
           setPlayerState(this.registry, jumpState);
+          ownAutosave(this.registry);
           return startPreparedRun(this);
         });
     }

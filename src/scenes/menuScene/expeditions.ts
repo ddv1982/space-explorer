@@ -1,4 +1,5 @@
 import { campaignCleared } from '@/config/expedition';
+import { story } from '@/config/story/catalog';
 import { expeditionBest } from '@/systems/expedition/records';
 import { dailyStart, modeNames, utcDay, type Mode } from '@/systems/expedition/modes';
 import { getLevelConfig } from '@/config/LevelsConfig';
@@ -7,6 +8,7 @@ import { h } from '@/ui/dom';
 
 export function expeditions(onLaunch: (mode: Mode, seed?: number) => void, close: () => void) {
   const open = campaignCleared.get() || campaignCleared.reload();
+  const copy = story.expeditions;
   function flight(mode: Mode, number: string, caption: string, description: string) {
     const locked = mode === 'plus' && !open;
     const route = h('small', {}, caption);
@@ -51,22 +53,10 @@ export function expeditions(onLaunch: (mode: Mode, seed?: number) => void, close
       `FLIGHT LOG    /    ${difficultyNames[getGameplayDifficultyTier()].toUpperCase()}`
     ),
     h('h2', { className: 'ui-heading' }, 'Expeditions'),
-    flight('daily', '01', '', 'Three sectors. Same ship and route for everyone. Changes at midnight UTC.'),
-    flight(
-      'frontier',
-      '02',
-      'Survival · continuous flight',
-      'Two hull points repaired at each stop. Your last life ends the run.'
-    ),
-    flight(
-      'plus',
-      '03',
-      'Gilded hull · remixed campaign',
-      open
-        ? 'Launch with Surge Core under ionized skies. Face veterans and faster boss rotations.'
-        : 'Bring Kestrel home in the campaign to unlock.'
-    ),
-    h('p', {}, 'Daily and Frontier are single runs. New Game+ uses manual saves. Your campaign autosave stays safe.'),
+    flight('daily', '01', '', copy.daily),
+    flight('frontier', '02', 'Survival · continuous flight', copy.frontier),
+    flight('plus', '03', 'Gilded hull · remixed campaign', open ? copy.plus : copy.locked),
+    h('p', {}, copy.saves),
     back
   );
 }

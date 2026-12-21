@@ -7,6 +7,7 @@ export interface SavedFlight extends SaveSlotLabel {
   occupied: true;
   hull: string;
   plus: boolean;
+  stage?: SaveSlotRecordV1['stage'];
   systemsLabel: string;
   savedAt: string;
   when: string;
@@ -41,6 +42,9 @@ export function formatSaveSlotViewModel(
     id,
     occupied: true,
     ...record.label,
+    stage: record.stage,
+    levelName:
+      record.label.levelName + (record.stage ? ` · ${record.stage[0].toUpperCase()}${record.stage.slice(1)}` : ''),
     hull: getShipHull(record.playerState.hull).shortName,
     plus: record.playerState.voyage?.mode === 'plus',
     systemsLabel: describeShipSystems(record.playerState.systems),

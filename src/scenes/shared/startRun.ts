@@ -9,19 +9,22 @@ import {
   getPlayerMaxHp,
   updatePlayerState,
 } from '../../systems/PlayerState';
-import { AUTOSAVE_SLOT_ID, deleteSaveSlot, readSaveSlot } from '../../systems/SaveSlotStorage';
+import { AUTOSAVE_SLOT_ID, deleteSaveSlot, ownAutosave } from '../../systems/SaveSlotStorage';
+import { gameAlert } from '@/ui/dom';
 import { createRunSeed } from '../../systems/runVariation';
 import { prepareScene, startRegisteredScene } from '../sceneRegistry';
 
 /** Starts a run from sector 1. Without a seed it gets a new one; RETRY passes the lost run's seed. */
 export async function startFreshRun(scene: Phaser.Scene, runSeed?: number, hull: ShipHullId = getSelectedShipHull()) {
   const key = runSeed === undefined && radioSetting.get() !== 'off' ? 'Prologue' : 'Game';
-  const previous = readSaveSlot(AUTOSAVE_SLOT_ID)?.savedAt;
+  if (runSeed === undefined) ownAutosave(scene.registry);
   const ready = await prepareScene(scene, key);
   if (!ready) return ready;
-  if (previous !== readSaveSlot(AUTOSAVE_SLOT_ID)?.savedAt) return false;
-  // A new run replaces the old one, so its autosave would only offer a run the player left behind.
-  deleteSaveSlot(AUTOSAVE_SLOT_ID);
+  if (!deleteSaveSlot(AUTOSAVE_SLOT_ID, scene.registry)) {
+    gameAlert('save-warning', 'Cannot replace autosave. Check storage and other tabs.');
+    return false;
+  }
+  gameAlert('save-warning', null);
   resetPlayerState(scene.registry, runSeed ?? createRunSeed(), hull);
   resetRunSummary(scene.registry);
   scene.scene.start(key);
@@ -39,6 +42,8 @@ export async function startExpedition(
   seed = mode === 'daily' ? utcDay() : createRunSeed(),
   hull: ShipHullId = mode === 'daily' ? 'vanguard' : getSelectedShipHull()
 ) {
+  // Pause can subsequently load a manual campaign without going through the menu.
+  ownAutosave(scene.registry);
   const ready = await prepareScene(scene, 'Game');
   if (!ready) return ready;
   const effectiveHull = mode === 'daily' ? 'vanguard' : hull;

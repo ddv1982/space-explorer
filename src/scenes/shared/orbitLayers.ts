@@ -3,7 +3,8 @@ import { getVisualQualityProfile } from '@/config/visualQuality';
 import type { FlightPath } from '@/config/flightPaths';
 import type { TerrainKind } from '@/config/levels/types';
 
-type Layer = 'atmosphere' | 'stellar-dust' | 'ring-arc' | 'ice-plane' | 'aurora' | 'plume';
+type Layer =
+  'atmosphere' | 'stellar-dust' | 'ring-arc' | 'ice-plane' | 'aurora' | 'plume' | 'eruption' | `nebula-${number}`;
 
 export function queueOrbitLayer(scene: Phaser.Scene, key: Layer) {
   if (scene.textures.exists(key)) return;

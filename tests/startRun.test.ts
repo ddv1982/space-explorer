@@ -9,10 +9,11 @@ mock.module('../src/scenes/sceneRegistry', () => ({
   startRegisteredScene: startScene,
   prepareScene,
 }));
-const { startFreshRun, startPreparedRun } = await import('../src/scenes/shared/startRun');
+const { startExpedition, startFreshRun, startPreparedRun } = await import('../src/scenes/shared/startRun');
 const { getPlayerState, setPlayerState, getRunSummary, setRunSummary } = await import('../src/systems/PlayerState');
 const { AUTOSAVE_SLOT_ID, createSaveSlotRecord, readSaveSlot, writeSaveSlot } =
   await import('../src/systems/SaveSlotStorage');
+const { persistCampaignAutosave } = await import('../src/systems/expedition/progression');
 
 function fixture() {
   const values = new Map<string, unknown>();
@@ -108,8 +109,33 @@ describe('canonical new run action', () => {
       expect(await startFreshRun(scene)).toBe(false);
       expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.level).toBe(4);
       expect(startScene).not.toHaveBeenCalled();
-      await startFreshRun(scene);
+
+      const peer = new Map();
+      prepareScene.mockImplementationOnce(async () => persistCampaignAutosave(peer, state, 'orbit'));
+      expect(await startFreshRun(scene)).toBe(false);
+      expect(await startFreshRun(scene, 42)).toBe(false);
+      expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.stage).toBe('orbit');
+      expect(startScene).not.toHaveBeenCalled();
+      const write = localStorage.setItem;
+      localStorage.setItem = () => {
+        throw new Error('denied');
+      };
+      expect(await startFreshRun(scene)).toBe(false);
+      expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.stage).toBe('orbit');
+      expect(startScene).not.toHaveBeenCalled();
+      localStorage.setItem = write;
+      expect(await startFreshRun(scene)).toBe(true);
       expect(readSaveSlot(AUTOSAVE_SLOT_ID)).toBeNull();
+      expect(persistCampaignAutosave(peer, state, 'refit')).toBe(false);
+      expect(persistCampaignAutosave(registry, getPlayerState(registry), 'orbit')).toBe(true);
+      expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.playerState.level).toBe(1);
+
+      const expedition = fixture();
+      await startExpedition(expedition.scene, 'plus', 48);
+      setPlayerState(expedition.registry, state);
+      expect(persistCampaignAutosave(registry, getPlayerState(registry), 'refit')).toBe(true);
+      expect(persistCampaignAutosave(expedition.registry, state, 'orbit')).toBe(false);
+      expect(readSaveSlot(AUTOSAVE_SLOT_ID)?.stage).toBe('refit');
     } finally {
       delete globalScope.window;
     }

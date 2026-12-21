@@ -2,14 +2,13 @@ import { difficultyRules, getGameplayDifficultyTier } from '@/config/gameplayDif
 import { getTotalLevels } from '@/config/LevelsConfig';
 import { earnSector } from '@/config/mastery';
 import { unlockShipHull } from '@/config/shipHulls';
-import { AUTOSAVE_SLOT_ID, createSaveSlotRecord, writeSaveSlot } from '../SaveSlotStorage';
+import { saveCampaign, type CrossingStage } from '../SaveSlotStorage';
 import { storyFlight, savePolicy } from './modes';
 import { syncHullUnlocks } from './records';
 import {
   MAX_CURRENT_SHIELDS,
   getPlayerState,
   getPlayerMaxHp,
-  getRunSummary,
   setAutosaveWarning,
   updatePlayerState,
   setRunSummary,
@@ -94,17 +93,25 @@ export function advanceToNextLevel(registry: PlayerStateRegistry, hotLaunch = fa
   return next;
 }
 
-/** Persists the campaign autosave on departure and records a one-shot warning if browser storage rejects it. */
 export function persistCampaignAutosave(
   registry: PlayerStateRegistry,
   state: PlayerStateData,
-  writeSlot: typeof writeSaveSlot = writeSaveSlot
+  stage?: CrossingStage,
+  drive?: boolean
 ): boolean {
   if (savePolicy(state.voyage) !== 'campaign') {
     setAutosaveWarning(registry, null);
     return true;
   }
-  const saved = writeSlot(createSaveSlotRecord(AUTOSAVE_SLOT_ID, state, getRunSummary(registry)));
-  setAutosaveWarning(registry, saved ? null : AUTOSAVE_FAILED_MESSAGE);
-  return saved !== null;
+  const summary = setRunSummary(registry, { finalScore: state.score, levelReached: state.level, deathCause: null });
+  const saved = saveCampaign(registry, state, summary, stage, drive);
+  setAutosaveWarning(
+    registry,
+    saved === 'changed'
+      ? 'Autosave changed in another tab. Progress not saved.'
+      : saved
+        ? null
+        : AUTOSAVE_FAILED_MESSAGE
+  );
+  return saved === true;
 }

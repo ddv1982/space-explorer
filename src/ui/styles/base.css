@@ -1,3 +1,4 @@
+#save-warning,
 #scene-load-failure {
   position: absolute;
   z-index: 3;
@@ -9,6 +10,13 @@
   padding: 8px 12px;
   pointer-events: none;
   font: 600 16px var(--f-label);
+}
+
+#save-warning {
+  width: max-content;
+  max-width: 90%;
+  bottom: 20%;
+  text-align: center;
 }
 
 #game-root {

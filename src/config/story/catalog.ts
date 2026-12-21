@@ -109,6 +109,21 @@ const sightings = [
 ];
 
 const harbour = {
+  aftermath: {
+    reunited: 'Last time the school radio fell silent. This time everyone talks at once.',
+    children: 'The children you brought out are teaching the pilot their song.',
+    missing: 'Every night the teacher checks the radio before locking up.',
+    towed: 'The crew you saved towed Veyra in. She’s helping them fix the tug.',
+    halcyon: 'The patients you kept safe crowd the windows to watch you pass.',
+    workshop: 'The crew you saved has a workshop now. Your name is over the door.',
+    meridian: 'The ship that could only turn left draws a perfect circle to the right.',
+    orison: 'The frigate you escorted is flying back for the next convoy.',
+    wonder: 'The next survey crew follows your tracks all the way through.',
+    ferry: 'A ferry comes in through the fog, guided by the light you repaired.',
+    map: 'A new map hangs in the hangar. Your landing marks the first stop.',
+    charts: 'Your survey made the new charts. Even the training flights come here now.',
+    warning: 'Elara sends a warning six days back through the gate. You know the words.',
+  },
   charts: {
     view: 'harbour',
     label: 'The long way home',
@@ -124,6 +139,13 @@ const harbour = {
 
 // Vite supplies this data in the same versioned asset as the level definitions.
 export const story = {
+  expeditions: {
+    daily: 'Three sectors. Same ship and route for everyone. Changes at midnight UTC.',
+    frontier: 'Two hull points repaired at each stop. Your last life ends the run.',
+    plus: 'Launch with Surge Core under ionized skies. Face veterans and faster boss rotations.',
+    locked: 'Bring Kestrel home in the campaign to unlock.',
+    saves: 'Daily and Frontier are single runs. New Game+ uses manual saves. Your campaign autosave stays safe.',
+  },
   chapters,
   opening,
   script,

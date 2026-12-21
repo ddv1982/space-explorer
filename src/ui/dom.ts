@@ -22,6 +22,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+export function gameAlert(id: string, message: string | null) {
+  const root = globalThis.document?.getElementById('game-root');
+  if (!root) return;
+  document.getElementById(id)?.remove();
+  if (!message) return;
+  const alert = h('p', { id, role: 'alert' }, message);
+  root.append(alert);
+  if (id === 'save-warning') window.setTimeout(() => alert.remove(), 6000);
+}
+
 export function shortcut(button: HTMLButtonElement, key: string, label = key) {
   button.setAttribute('aria-keyshortcuts', key);
   button.append(h('kbd', { 'aria-hidden': 'true' }, label));

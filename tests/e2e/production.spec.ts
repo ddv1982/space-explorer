@@ -15,6 +15,7 @@ import { SECTOR_PATHS } from '../../src/config/flightPaths';
 import { dailyStart, utcDay } from '../../src/systems/expedition/modes';
 import { horizonKey } from '../../src/systems/flight/passage';
 import { checkDelivery, delivery } from '../../scripts/perf/delivery';
+import { seedHash } from '../../src/utils/seededRandom';
 
 // Exercise the full Auto renderer at a smaller 16:9 size. Software WebGL
 // must deliver frames for Playwright to verify button stability between retries.
@@ -353,6 +354,40 @@ test('release campaign recovers from a lost download and boots every expedition 
     });
     expect(errors).toEqual([]);
     await campaign.close();
+
+    await test.step('Cold Continue resolves flight dependencies before loading orbit', async () => {
+      const orbit = await context.newPage();
+      const value = {
+        base: seedHash('null'),
+        stage: 'orbit',
+        record: {
+          version: 1,
+          id: 'autosave',
+          savedAt: '2026-01-01T00:00:00Z',
+          playerState: { level: 14, upgrades: {}, runSeed: 7 },
+        },
+      };
+      await orbit.addInitScript(
+        (data) => {
+          Object.defineProperty(window, 'requestIdleCallback', { value: () => 1 });
+          Object.defineProperty(window, 'cancelIdleCallback', { value: () => {} });
+          localStorage.setItem('space-explorer.crossing.v1.0', data);
+        },
+        JSON.stringify({ ...value, check: seedHash(JSON.stringify(value)) })
+      );
+      await orbit.goto(url);
+      const resume = orbit.getByRole('button', { name: /^Continue AUTOSAVE.*Orbit/ });
+      await resume.waitFor();
+      const scripts: string[] = [];
+      orbit.on('request', (request) => {
+        if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+      });
+      await resume.click();
+      await orbit.getByRole('button', { name: 'Finish crossing' }).waitFor();
+      expect(scripts[0]).toMatch(/\/GameScene-/);
+      expect(scripts.length).toBeGreaterThan(1);
+      await orbit.close();
+    });
 
     // Only the daily route depends on the date. Let the intro use real retry timestamps.
     const noon = new Date('2026-12-13T12:00:00Z');

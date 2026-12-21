@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.4.3] - 2026-12-21
+
+### Campaign checkpoints
+
+- Continue in orbit after a failed landing without fighting the sector again. Return from the surface to save your discoveries and equipment.
+- Resume in the refit bay with your purchases, ship systems and drive choice. Undocking saves the start of the next sector.
+- See a warning if the browser rejects a checkpoint or another tab has changed your autosave. Manual slots and other flight modes keep their existing save rules.
+
 ## [42.4.2] - 2026-12-21
 
 ### Reliable descent

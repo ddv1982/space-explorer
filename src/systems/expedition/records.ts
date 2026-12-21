@@ -6,7 +6,7 @@ import { recordRunScore } from '@/config/personalBest';
 import { unlockShipHull } from '@/config/shipHulls';
 import { campaignCleared, surveysFound } from '@/config/expedition';
 import { AUTOSAVE_SLOT_ID, deleteSaveSlot } from '../SaveSlotStorage';
-import type { PlayerStateData } from '../playerState/types';
+import { setAutosaveWarning, type PlayerStateData, type PlayerStateRegistry } from '../PlayerState';
 import { storyFlight, savePolicy, type Voyage } from './modes';
 
 // Keep one entry per mode and tier. Reading other tabs' records must not erase a local
@@ -54,7 +54,7 @@ export function syncHullUnlocks(
 }
 
 /** Commit the outcome before loading the epilogue or score screen. */
-export function finishRun(state: PlayerStateData, score: number, victory: boolean) {
+export function finishRun(state: PlayerStateData, score: number, victory: boolean, registry?: PlayerStateRegistry) {
   const { voyage, easiestDifficulty } = state;
   const tier = easiestDifficulty ?? getGameplayDifficultyTier();
   if (victory && storyFlight(voyage)) {
@@ -67,7 +67,9 @@ export function finishRun(state: PlayerStateData, score: number, victory: boolea
     unlockShipHull('leviathan');
     if (isVeteran(tier)) unlockShipHull('eclipse');
   }
-  if (savePolicy(voyage) === 'campaign') deleteSaveSlot(AUTOSAVE_SLOT_ID);
+  if (savePolicy(voyage) === 'campaign' && !deleteSaveSlot(AUTOSAVE_SLOT_ID, registry) && registry) {
+    setAutosaveWarning(registry, 'Autosave not cleared. Check storage and other tabs.');
+  }
   syncHullUnlocks(state, victory, tier);
   return voyage ? expeditionBest(voyage, score, tier) : recordRunScore(score, tier);
 }
