@@ -1,27 +1,21 @@
 import type { SurfaceContext } from './surface/visit';
 import { destinations, surfaceUrl, surfaceIntegrity } from '@/config/destinations';
-import { readAtlas } from '@/config/atlas';
 import type { AtlasFeature } from './surface/atlasFilm';
-import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
-import { speciesUrl } from './surface/wildlife';
 import { surfaces } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
-import { queueFilm } from './passage/vista';
-import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './surface/plates';
+import { skyWidth } from './surface/plates';
 import { landingRecovery, type Visit } from './surface/recovery';
 import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
 import { catalogue } from './shared/catalogue';
 import { planetaryAtlas } from './surface/atlas';
-import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
-import { queueWeather } from '@/systems/weather/weather';
-import { SECTOR_PATHS } from '@/config/flightPaths';
-import { hasStandardVersion, requiredAssets } from './surface/requiredAssets';
+import { surfaceAssets } from './surface/surfaceAssets';
+import { hasStandardVersion } from './surface/requiredAssets';
 import type { Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -69,9 +63,7 @@ export class SurfaceScene extends Phaser.Scene {
   private choosing = false;
   private detailed = false;
   private feature?: AtlasFeature;
-  private assets: string[] = [];
-  private release: string[] = [];
-  private carry: string[] = [];
+  private readonly art = surfaceAssets(this);
   constructor() {
     super({ key: 'Surface', loader: { maxRetries: 2 } });
   }
@@ -99,82 +91,12 @@ export class SurfaceScene extends Phaser.Scene {
     }
     if (!this.level) return;
     if (this.choosing) {
-      for (const key of ['passage', 'harbour', 'passage-' + this.hull])
-        if (!this.textures.exists(key)) this.release.push(key);
-      queueFilm(this, this.hull);
-      if (queuePlanetPortrait(this, this.level)) this.release.push(getPlanetPortraitKey(this.level));
-      const key = 'weather-' + SECTOR_PATHS[this.level - 1].weather.field;
-      if (!this.textures.exists(key)) {
-        this.release.push(key);
-        queueWeather(this, this.level);
-      }
+      this.art.picker(this.level, this.hull);
       audioManager.flight.prepare('descent');
       return;
     }
     this.layer?.append(h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…'));
-    const world = surfaces[this.level - 1];
-    this.assets = requiredAssets(world, this.hull, this.feature);
-    this.release = [
-      ...this.assets,
-      'surface-cyclones',
-      'surface-species',
-      'surface-viaduct',
-      'surface-ferry',
-      'surface-return',
-      'surface-ground',
-      'surface-wheel',
-      'passage',
-      'harbour',
-      'passage-' + this.hull,
-    ].filter((key) => !this.textures.exists(key));
-    this.release.push(...this.carry);
-    this.carry = [];
-    queueFilm(this, this.hull);
-    if (this.feature === 'echo' && this.hull !== 'oriole') {
-      if (!this.textures.exists('passage-oriole')) this.release.push('passage-oriole');
-      queueFilm(this, 'oriole');
-    }
-    this.release.push(...plates);
-    this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
-    this.load.image('surface-air', '/assets/regions/atmosphere.webp');
-    this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
-    for (const id of ['relics', 'monuments']) {
-      if (this.assets.includes('surface-' + id))
-        this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {
-          frameWidth: 320,
-          frameHeight: 320,
-        });
-    }
-    for (const id of ['stone', 'crystal', 'rail', 'escapement'])
-      if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
-    if (!this.feature || this.feature === 'replay') {
-      if (world.event === 'leviathan') this.load.image('surface-cyclones', '/assets/regions/cyclones.webp');
-      this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
-    }
-    if (this.feature) return;
-    if (world.event === 'shoal' && readAtlas().chapters[this.level - 1].wonder)
-      this.load.spritesheet('surface-ferry', '/assets/surfaces/ferry.webp', { frameWidth: 384, frameHeight: 192 });
-    if (this.assets.includes('surface-coaches'))
-      this.load.spritesheet('surface-coaches', '/assets/surfaces/coaches.webp', { frameWidth: 1280, frameHeight: 76 });
-    if (this.assets.includes('surface-grotto')) {
-      const closeUp = this.detailed && skyWidth(this) === 4096;
-      this.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);
-    }
-    const material = this.detailed && skyWidth(this) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
-    this.load.image('surface-basalt', material + world.event + '.webp');
-    if (world.vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
-      this.release.push('surface-normal');
-      this.load.image('surface-normal', material + world.event + '-normal.webp');
-    }
-    const profile = 'profile-' + this.hull;
-    const detailed = this.detailed && detailedVehicles(this.game.canvas);
-    const directory = detailed ? '/assets/hd/' : '/assets/surfaces/';
-    this.load.image(profile, directory + profile + '.webp');
-    if (this.assets.includes('surface-vehicle')) {
-      this.load.image('surface-gear', directory + 'gear.webp');
-      const side = detailed ? 800 : 400;
-      this.load.spritesheet('surface-vehicle', directory + 'rovers.webp', { frameWidth: side, frameHeight: side });
-    }
+    this.art.queue(this.level, this.hull, this.feature, this.landing, this.detailed);
   }
   private exit(entry: Entry) {
     if (entry.orbit) {
@@ -245,9 +167,7 @@ export class SurfaceScene extends Phaser.Scene {
         run ? getPlayerState(this.registry) : undefined,
         entry.elapsed,
         (region, weather) => {
-          // Keep the selected hull alive across the camera cut and release it on departure.
-          this.carry = this.release.filter((key) => key.startsWith('passage') || key === 'harbour');
-          this.release = this.release.filter((key) => !this.carry.includes(key));
+          this.art.handoff();
           this.scene.restart({ ...entry, region, weather });
         },
         exit,
@@ -256,22 +176,13 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    const missing = [...this.assets, plates[this.landing]].filter((key) => !this.textures.exists(key));
+    const missing = this.art.prepare(this.landing);
     if (missing.length) {
       if (this.detailed && missing.some(hasStandardVersion)) {
         this.scene.restart({ ...entry, standard: true });
         return;
       }
       return unavailable('Artwork', missing);
-    }
-    if (this.textures.exists('surface-normal')) {
-      // Keep the normal optional. Transfer its uploaded source to the material
-      // instead of asking setDataSource to allocate and upload a second copy.
-      const material = this.textures.get('surface-basalt');
-      const normal = this.textures.get('surface-normal').source.pop()!;
-      normal.texture = material;
-      material.dataSource[0] = normal;
-      this.textures.remove('surface-normal');
     }
     void this.playback!.then((start) => {
       if (signal.aborted) return;
@@ -301,7 +212,6 @@ export class SurfaceScene extends Phaser.Scene {
     this.layer?.remove();
     this.layer = undefined;
     audioManager.speech.stop();
-    for (const key of this.release) if (this.textures.exists(key)) this.textures.remove(key);
-    this.release = [];
+    this.art.release();
   }
 }

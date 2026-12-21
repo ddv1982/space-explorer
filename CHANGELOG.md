@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.4.4] - 2026-12-21
+
+### Open flights
+
+- Keep the previous release’s landing and flight files available when a new release goes live. Deployment stops if those files cannot be verified.
+- Check for incompatible changes to saved progress keys and shared artwork before deployment.
+
 ## [42.4.3] - 2026-12-21
 
 ### Campaign checkpoints
