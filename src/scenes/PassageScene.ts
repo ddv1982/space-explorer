@@ -15,6 +15,7 @@ import { story as narrative } from '@/config/story/catalog';
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
 import { crossingLayers, queueOrbitLayer } from './shared/orbitLayers';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
+import { exhausted } from './shared/moduleRequest';
 import { collapsingSails } from './passage/escape';
 import { createPilot } from './passage/pilot';
 import { orbitInput } from './passage/orbitInput';
@@ -204,12 +205,12 @@ export class PassageScene extends Phaser.Scene {
           this.scene.launch('Surface', { orbit: true, elapsed: vista.forecast?.elapsed, initial });
           this.scene.sleep();
         })
-        .catch(() => {
+        .catch((error) => {
           if (!this.scene.isActive()) return;
           visiting = false;
           view.suspend(false);
           sites?.suspend(false);
-          message = crossing.error;
+          message = error === exhausted ? crossing.unavailable : crossing.error;
           messageUntil = clock + 4;
         });
     };

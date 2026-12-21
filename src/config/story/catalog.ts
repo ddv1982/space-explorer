@@ -9,6 +9,7 @@ const crossing = {
   repeat: 'Another sweep. You can dock at any time.',
   lamp: 'The station answers. A new light on ',
   error: 'Unable to open the planet. Try again.',
+  unavailable: 'Landing unavailable in this tab. You can still dock.',
   sites: surfaces.map(({ event }) => regions[event].slice(0, 3)),
   steer: 'Steer with WASD, arrows or drag',
   kestrel: 'Kestrel   /   “We can still reach them.”',
@@ -89,6 +90,24 @@ const credits = [
   ['To the pilot who brought us home', 'Thank you for flying.'],
 ];
 
+// Each of these is a second sighting. Keep the first encounter in the Journal.
+const sightings = [
+  'The swallow has a nest now. Two small beaks peek through the spray.',
+  'The calf has caught up. Now she waits for her mother.',
+  'Your kite circles the warm glass. Another shadow joins it.',
+  'The swift still comes back to the same gear. This time there are two.',
+  'The smallest light in the reef is leading the whole school.',
+  'The little diver has found a new shelter under a parked wing.',
+  'Three notes from a passing engine. Two pairs of wings finish the tune.',
+  'The owl flies out of the eclipse with a smaller shadow at its side.',
+  'A flash of gold. The skaters are racing the first ship out.',
+  'The tern dives up. For a moment the sky is full of them.',
+  'Where the glider shook out its wings, a forest is taking root.',
+  'Two small fins turn towards the sunset. Their reflections get there first.',
+  'The young ray banks. This time her mother follows.',
+  'One last pair of wings keeps pace until the ships fade into the sun.',
+];
+
 const harbour = {
   charts: {
     view: 'harbour',
@@ -115,5 +134,6 @@ export const story = {
   finales,
   replies,
   credits,
+  sightings,
   harbour,
 };

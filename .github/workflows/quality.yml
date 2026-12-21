@@ -248,7 +248,6 @@ jobs:
 
       - name: Retain immutable assets for open sessions
         timeout-minutes: 6
-        continue-on-error: true
         run: bun scripts/ci/retainAssets.ts merge
 
       - name: Deploy production to Vercel
@@ -257,6 +256,9 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: bunx "vercel@${VERCEL_CLI}" deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
+
+      - name: Verify the deployed release manifest
+        run: bun scripts/ci/retainAssets.ts verify
 
   release:
     name: Publish GitHub release

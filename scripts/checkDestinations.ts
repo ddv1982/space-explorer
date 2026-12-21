@@ -46,6 +46,7 @@ export function checkDestinations(data: typeof destinations) {
         world.music.pulse?.length &&
         data.regions?.[world.event] &&
         data.waterMotion?.[world.event]?.length === 4 &&
+        data.spectra?.[world.event]?.length === 4 &&
         data.sights?.[world.event]?.length === 3 &&
         world.front?.result &&
         world.reply &&

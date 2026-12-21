@@ -27,6 +27,7 @@ for (const [module, tables] of Object.entries(destinationModules)) {
 }
 const boot = new Set<string>();
 const consumers = new Map<string, number>();
+let guardedPreload = false;
 const source = path.resolve(import.meta.dirname, 'src');
 
 const bindings = path.resolve(import.meta.dirname, 'scripts/nativeMath.ts');
@@ -58,13 +59,27 @@ export default defineConfig({
       name: 'retry-scene-imports',
       apply: 'build',
       enforce: 'post',
+      buildStart() {
+        guardedPreload = false;
+      },
+      transform(code, id) {
+        if (id !== '\0vite/preload-helper.js') return;
+        // A failed static dependency can poison every importing scene in WebKit.
+        // Use Vite's own preload deduplication and failure eviction, but wait
+        // for the shared script before letting the browser import its parent.
+        const link = 'const link = document.createElement("link")';
+        if (!code.includes(link)) this.error('Missing Vite preload hook');
+        guardedPreload = true;
+        return (
+          `import { checkScript } from '@/scenes/shared/moduleRequest';\n` +
+          code.replace(link, `if (!isCss) return checkScript(dep.href); ${link}`)
+        );
+      },
       renderChunk(code, chunk) {
         if (!chunk.dynamicImports.length) return;
-        // WebKit can cache a failed module fetch for the lifetime of the page.
-        // Leave Vite's normal static import (and CSS preload) intact. Only a
-        // subsequent call for that failed entry gets a fresh module URL.
-        // Limit distinct playback URLs in a tab. Other scenes can be the
-        // only way forward and must not permanently cache a failure.
+        if (!guardedPreload) this.error('Scene imports require guarded Vite preloads');
+        // Only wrap the native import: the same URL can have different export
+        // selectors (Passage and refit), which must also run on a retry.
         for (const file of chunk.dynamicImports) {
           const url = JSON.stringify('./' + path.posix.relative(path.posix.dirname(chunk.fileName), file));
           const call = 'import(' + url + ')';
@@ -72,13 +87,12 @@ export default defineConfig({
           code = code.replaceAll(call, `loadEntry(${url},()=>${call})`);
         }
         return (
-          `const entries=new Map();
+          `const entries={};
           function loadEntry(url, first) {
-            const attempt=entries.get(url)??0;
-            if(typeof attempt!=='number') return attempt;
-            const request=attempt ? import(url+'?retry='+attempt) : first();
-            entries.set(url,request);
-            return request.catch(error=>{${chunk.name === 'SurfaceScene' ? 'if(attempt<4)' : ''}entries.set(url,attempt+1);throw error});
+            const n=entries[url]||0;
+            return (n?import(url+'?retry='+n):first()).catch(cause=>{
+              throw {cause, url:new URL(url+'?retry='+(n+1),import.meta.url).href, advance:()=>entries[url]=n+1};
+            });
           }
 ` + code
         );
@@ -137,13 +151,13 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
-    // The Atlas has already loaded the app and renderer dependencies.
-    // Avoid a second preload of the entry script in WebKit.
+    // Only check new static dependencies. Entry scripts get fresh URLs
+    // on retry, and the surface playback dependencies are already loaded.
     modulePreload: {
       resolveDependencies(url, deps, { hostType }) {
-        if (hostType === 'js' && url.startsWith('assets/Surface-'))
-          return deps.filter((dep) => dep === url || dep.endsWith('.css'));
-        return deps;
+        if (hostType !== 'js') return deps;
+        if (url.startsWith('assets/Surface-')) return deps.filter((dep) => dep.endsWith('.css'));
+        return deps.filter((dep) => dep !== url && !dep.startsWith('assets/phaser-'));
       },
     },
     // Avoid legacy CSS expansion. Keep fallbacks through Safari 15.

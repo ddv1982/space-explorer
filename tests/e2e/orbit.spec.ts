@@ -33,13 +33,25 @@ test('Mira Shoal keeps the crossing playable through a failed descent and missin
   await waitForScene(page, 'Passage');
   if (await button('Skip scene').isVisible()) await button('Skip scene').click();
   const flow = '**/regions/flow-2.webp*';
+  const orbitState = await readPersistedRun(page);
+  expect(orbitState?.level).toBe(2);
+  // Hold the response until the game itself aborts the request.
+  await page.route(flow, () => {});
+  const pending = page.waitForRequest(flow);
+  await fly();
+  const stalled = await pending;
+  await expect(button('Return to orbit')).toBeFocused({ timeout: 20000 });
+  const cancelled = page.waitForEvent('requestfailed', (request) => request === stalled);
+  await button('Return to orbit').click();
+  await cancelled;
+  await expect(button('Landing sites')).toBeEnabled();
+  expect(await readPersistedRun(page)).toEqual(orbitState);
+  await page.unroute(flow);
   let attempts = 0;
   await page.route(flow, (route) => {
     attempts++;
     return route.abort();
   });
-  const orbitState = await readPersistedRun(page);
-  expect(orbitState?.level).toBe(2);
   await fly();
   await expect(button('Try again')).toBeFocused();
   await expect(page.getByRole('dialog')).toContainText('Artwork could not be loaded');

@@ -23,6 +23,7 @@ test.use({ viewport: { width: 800, height: 450 } });
 // Only this shard builds the release app. Never reuse dist or inject the development harness.
 test('release campaign recovers from a lost download and boots every expedition @desktop-only @webkit', async ({
   context,
+  browserName,
 }, info) => {
   test.setTimeout(180_000);
   context.setDefaultTimeout(25000);
@@ -125,10 +126,23 @@ test('release campaign recovers from a lost download and boots every expedition 
     await test.step('Atlas retries a lost destination catalogue without a page reload', async () => {
       const open = page.getByRole('button', { name: 'Planetary Atlas' });
       await page.evaluate(() => localStorage.setItem('space-explorer.atlas.v1', '[0,1]'));
-      await page.route('**/SurfaceScene-*.js', (route) => route.abort());
+      const css = '**/SurfaceScene-*.css';
+      const common = '**/Surface-common-*.js';
+      await page.route(common, (route) => route.abort());
+      await page.route(css, (route) => route.abort());
       await open.click();
       const error = page.getByRole('alert').filter({ hasText: 'Unable to open Surface' });
       await expect(error).toBeVisible();
+      await page.unroute(css);
+      await page.unroute(common);
+      await page.route('**/SurfaceScene-*.js', (route) => route.abort());
+      const stylesheet = page.waitForResponse(css);
+      const shared = page.waitForResponse(common);
+      const canonical = page.waitForEvent('requestfailed', (r) => /\/SurfaceScene-[^/]+\.js$/.test(r.url()));
+      await open.click();
+      expect((await stylesheet).ok()).toBe(true);
+      expect((await shared).ok()).toBe(true);
+      await canonical;
       await page.unroute('**/SurfaceScene-*.js');
       await page.route('**/destinations-*.json', (route) => route.abort());
       const retried = page.waitForRequest(/\/SurfaceScene-[^/]+\.js\?retry=\d+$/);
@@ -151,29 +165,43 @@ test('release campaign recovers from a lost download and boots every expedition 
       const mira = page.getByRole('button', { name: 'Land on Mira Shoal' });
       await mira.click();
       const code = '**/Surface-expedition-*.js*';
+      const failures: string[] = [];
       await page.route(code, (route) => {
         interrupted.add(route.request().url());
+        failures.push(new URL(route.request().url()).search);
         return route.fulfill({ status: 404, body: 'Missing after deployment' });
       });
       await page.getByRole('button', { name: /Fly to / }).click();
-      for (let i = 0; i < 2; i++) {
+      const retryLanding = async (competingActions = false) => {
         await expect(retry).toBeFocused({ timeout: 25000 });
         await expect(page.getByRole('dialog')).toContainText('Landing code could not be loaded');
         const previous = await retry.elementHandle();
-        await retry.click();
+        if (competingActions) {
+          // Phaser applies restarts on the next frame. The first choice must win.
+          await retry.evaluate((button: HTMLButtonElement) => {
+            button.click();
+            button.click();
+            button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Escape' }));
+          });
+        } else await retry.click();
         await previous.waitForElementState('hidden');
-      }
+      };
+      await retryLanding(true);
+      await retryLanding();
       const back = page.getByRole('button', { name: 'Return', exact: true });
-      await expect(back).toBeFocused();
-      await expect(retry).toHaveCount(0);
-      expect([...interrupted].map((url) => new URL(url).search)).toEqual(['', '?retry=1', '?retry=2']);
-      await page.unroute(code);
+      await expect(retry).toBeFocused();
+      expect(failures).toEqual(['', '?retry=1', '?retry=1']);
       await back.click();
       await mira.click();
-      const recovered = page.waitForRequest(/\/Surface-expedition-[^/]+\.js\?retry=3$/);
+      await page.getByRole('button', { name: /Fly to / }).click();
+      await retryLanding();
+      await expect(retry).toBeFocused({ timeout: 25000 });
+      expect(failures).toEqual(['', '?retry=1', '?retry=1', '?retry=1', '?retry=1']);
+      await page.unroute(code);
+      const recovered = page.waitForRequest(/\/Surface-expedition-[^/]+\.js\?retry=1$/);
       const clouds = page.waitForRequest('**/regions/cyclones.webp');
       await page.route('**/regions/cyclones.webp', (route) => route.abort());
-      await page.getByRole('button', { name: /Fly to / }).click();
+      await retryLanding();
       await recovered;
       await clouds;
       await page.getByRole('button', { name: 'Skip landing' }).click();
@@ -197,6 +225,92 @@ test('release campaign recovers from a lost download and boots every expedition 
       await page.getByRole('button', { name: 'NEW RUN' }).waitFor();
     });
     await page.close();
+
+    await test.step('Unusable scripts eventually offer only a safe return', async () => {
+      const atlas = await context.newPage();
+      await atlas.emulateMedia({ reducedMotion: 'reduce' });
+      const scripts: string[] = [];
+      await atlas.route('**/Surface-expedition-*.js*', (route) => {
+        if (route.request().resourceType() === 'fetch') return route.continue();
+        scripts.push(new URL(route.request().url()).search);
+        return route.abort();
+      });
+      await atlas.goto(url);
+      await atlas.getByRole('button', { name: 'Planetary Atlas' }).click();
+      const land = atlas.getByRole('button', { name: 'Land on Lumen Gate' });
+      await land.click();
+      await atlas.getByRole('button', { name: /Fly to / }).click();
+      const retry = atlas.getByRole('button', { name: 'Try again' });
+      await retry.click();
+      await retry.click();
+      await expect(atlas.getByRole('dialog')).toContainText('Landing code unavailable in this tab.');
+      await expect(retry).toHaveCount(0);
+      expect(scripts).toEqual(['', '?retry=1', '?retry=2']);
+      await atlas.keyboard.press('Escape');
+      await land.waitFor();
+      await atlas.close();
+    });
+
+    await test.step('A static child can fail even after its dependency check passed', async () => {
+      const deck = await context.newPage();
+      const open = deck.getByRole('button', { name: 'Planetary Atlas' });
+      const alert = deck.getByRole('alert');
+      const scripts: string[] = [];
+      deck.on('request', (request) => {
+        if (request.resourceType() === 'script' && /\/SurfaceScene-.*\.js/.test(request.url()))
+          scripts.push(new URL(request.url()).search);
+      });
+      const common = '**/Surface-common-*.js';
+      await deck.route(common, (route) =>
+        route.request().resourceType() === 'fetch' ? route.continue() : route.abort()
+      );
+      await deck.goto(url);
+      await open.click();
+      await expect(alert).toContainText('Try again.');
+      await deck.unroute(common);
+      if (browserName === 'webkit') {
+        // WebKit retains the failed child even though the next parent URL is fresh.
+        const first = await alert.elementHandle();
+        await open.click();
+        await first.waitForElementState('hidden');
+        await expect(alert).toContainText('Try again.');
+        await open.click();
+        await expect(alert).toContainText('Surface unavailable in this tab.');
+        expect(scripts).toEqual(['', '?retry=1', '?retry=2']);
+      } else {
+        await open.click();
+        await deck.getByRole('button', { name: 'Land on Lumen Gate' }).waitFor();
+        expect(scripts).toEqual(['', '?retry=1']);
+      }
+      await deck.close();
+    });
+
+    await test.step('Unusable flight code returns the intro to the deck', async () => {
+      const intro = await context.newPage();
+      const scripts: string[] = [];
+      await intro.route('**/GameScene-*.js*', (route) => {
+        if (route.request().resourceType() === 'fetch') return route.continue();
+        scripts.push(new URL(route.request().url()).search);
+        return route.abort();
+      });
+      await intro.goto(url);
+      const start = intro.getByRole('button', { name: 'NEW RUN' });
+      await start.click();
+      await intro.getByRole('button', { name: 'Skip intro' }).click();
+      const retry = intro.getByRole('button', { name: 'Retry game' });
+      const alert = intro.getByRole('alert');
+      // The idle warm-up may already have spent the first attempt.
+      for (let i = 0; i < 2; i++) {
+        await retry.or(alert).waitFor();
+        if (await alert.isVisible()) break;
+        await retry.click();
+      }
+      await expect(alert).toContainText('Game unavailable in this tab.');
+      await expect(start).toBeEnabled();
+      await expect(retry).toHaveCount(0);
+      expect(scripts).toEqual(['', '?retry=1', '?retry=2']);
+      await intro.close();
+    });
 
     // Give each launch a fresh WebGL page. SwiftShader can stall on the
     // first combat frame after the Atlas has rendered a 3D landing.
@@ -222,6 +336,12 @@ test('release campaign recovers from a lost download and boots every expedition 
       await campaign.getByRole('button', { name: 'Skip intro' }).click();
       const retry = campaign.getByRole('button', { name: 'Retry game' });
       await retry.waitFor();
+      for (let i = 0; i < 4; i++) {
+        const failed = campaign.waitForEvent('requestfailed', (r) => /\/GameScene-.*\.js\?retry=/.test(r.url()));
+        await retry.click();
+        await failed;
+        await expect(retry).toBeFocused();
+      }
       await campaign.unroute('**/GameScene-*.js*');
       await campaign.route('**/shipyard/scout.webp', (route) => route.abort());
       await retry.press('Enter');
