@@ -43,6 +43,21 @@ export async function snapshot(page: Page): Promise<BrowserHarnessSnapshot> {
   });
 }
 
+export async function readPersistedRun(page: Page) {
+  return page.evaluate(() => {
+    const recorder = window.__SPACE_EXPLORER_BROWSER_HARNESS__!.gameFeel;
+    const recording = recorder.start({
+      scenario: 'campaign state',
+      source: 'automation',
+      buildSha: 'test',
+      deviceLabel: 'browser',
+      maxFrames: 2,
+    });
+    recorder.stop();
+    return recording?.environment?.startingPersistedPlayerState;
+  });
+}
+
 async function waitForHarness(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => Boolean(window.__SPACE_EXPLORER_BROWSER_HARNESS__))).toBe(true);
 }

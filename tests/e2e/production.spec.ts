@@ -70,12 +70,14 @@ test('release campaign recovers from a lost download and boots every expedition 
     const url = `http://127.0.0.1:${address.port}/`;
     const errors: string[] = [];
     const lazy = new Set<string>();
+    const interrupted = new Set<string>();
     context.on('request', (request) => {
       const path = new URL(request.url()).pathname;
       if (/Surface-(expedition|atlasFilm)-/.test(path)) lazy.add(path);
     });
     context.on('weberror', (event) => errors.push(event.error().message));
     context.on('response', (response) => {
+      if (response.status() === 404 && interrupted.has(response.url())) return;
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
     });
     await test.step('Cold deck and immediate launch fit their delivery budgets', async () => {
@@ -122,6 +124,7 @@ test('release campaign recovers from a lost download and boots every expedition 
     ).toBe(false);
     await test.step('Atlas retries a lost destination catalogue without a page reload', async () => {
       const open = page.getByRole('button', { name: 'Planetary Atlas' });
+      await page.evaluate(() => localStorage.setItem('space-explorer.atlas.v1', '[0,1]'));
       await page.route('**/SurfaceScene-*.js', (route) => route.abort());
       await open.click();
       const error = page.getByRole('alert').filter({ hasText: 'Unable to open Surface' });
@@ -133,6 +136,7 @@ test('release campaign recovers from a lost download and boots every expedition 
       await retried;
       const retry = page.getByRole('button', { name: 'Try again' });
       await expect(retry).toBeFocused();
+      await expect(page.getByRole('dialog')).toContainText('Map could not be loaded');
       await page.keyboard.press('s');
       await expect(page.getByRole('button', { name: 'Return', exact: true })).toBeFocused();
       await expect(error).toBeHidden();
@@ -143,6 +147,40 @@ test('release campaign recovers from a lost download and boots every expedition 
       const land = page.getByRole('button', { name: 'Land on Lumen Gate' });
       await expect(land).toBeVisible();
       expect(lazy.size).toBe(0);
+      await page.getByRole('button', { name: 'Mira Shoal', exact: true }).click();
+      const mira = page.getByRole('button', { name: 'Land on Mira Shoal' });
+      await mira.click();
+      const code = '**/Surface-expedition-*.js*';
+      await page.route(code, (route) => {
+        interrupted.add(route.request().url());
+        return route.fulfill({ status: 404, body: 'Missing after deployment' });
+      });
+      await page.getByRole('button', { name: /Fly to / }).click();
+      for (let i = 0; i < 2; i++) {
+        await expect(retry).toBeFocused({ timeout: 25000 });
+        await expect(page.getByRole('dialog')).toContainText('Landing code could not be loaded');
+        const previous = await retry.elementHandle();
+        await retry.click();
+        await previous.waitForElementState('hidden');
+      }
+      const back = page.getByRole('button', { name: 'Return', exact: true });
+      await expect(back).toBeFocused();
+      await expect(retry).toHaveCount(0);
+      expect([...interrupted].map((url) => new URL(url).search)).toEqual(['', '?retry=1', '?retry=2']);
+      await page.unroute(code);
+      await back.click();
+      await mira.click();
+      const recovered = page.waitForRequest(/\/Surface-expedition-[^/]+\.js\?retry=3$/);
+      const clouds = page.waitForRequest('**/regions/cyclones.webp');
+      await page.route('**/regions/cyclones.webp', (route) => route.abort());
+      await page.getByRole('button', { name: /Fly to / }).click();
+      await recovered;
+      await clouds;
+      await page.getByRole('button', { name: 'Skip landing' }).click();
+      await expect(page.getByRole('button', { name: 'Fly right' })).toBeVisible();
+      await page.getByRole('button', { name: 'Recall', exact: true }).click();
+      await page.getByRole('button', { name: 'Skip departure' }).click();
+      await page.getByRole('button', { name: 'Lumen Gate', exact: true }).click();
       await land.click();
       await page.getByRole('button', { name: /Fly to / }).click();
       await page.getByRole('button', { name: 'Skip landing' }).click();

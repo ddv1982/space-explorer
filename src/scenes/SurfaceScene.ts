@@ -33,6 +33,7 @@ import './surface/panels.css';
 import './surface/cinematics.css';
 
 interface Entry {
+  retries?: number;
   standard?: boolean;
   bay?: boolean;
   orbit?: boolean;
@@ -60,7 +61,7 @@ async function loadPlayback({ feature, region, weather, bay, orbit }: Entry) {
 export class SurfaceScene extends Phaser.Scene {
   private layer?: HTMLElement;
   private trip?: { update(dt: number): void; destroy(): void };
-  private playback?: ReturnType<typeof loadPlayback>;
+  private playback?: Promise<Awaited<ReturnType<typeof loadPlayback>> | Error>;
   private closeAtlas?: () => void;
   private hull!: ShipHullId;
   private level = 0;
@@ -72,7 +73,7 @@ export class SurfaceScene extends Phaser.Scene {
   private release: string[] = [];
   private carry: string[] = [];
   constructor() {
-    super({ key: 'Surface' });
+    super({ key: 'Surface', loader: { maxRetries: 2 } });
   }
 
   init(entry: Entry) {
@@ -83,10 +84,11 @@ export class SurfaceScene extends Phaser.Scene {
     this.detailed = !entry.standard && !entry.feature && !!this.level && skyWidth(this) > 1776;
     this.landing = entry.region ?? 0;
     this.choosing = !!this.level && !entry.feature && entry.region === undefined;
-    if (this.level && !this.choosing && surfaces.length) this.playback = loadPlayback(entry).catch(() => undefined);
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
     this.layer.classList.add('field');
+    if (this.level && !this.choosing && surfaces.length)
+      this.playback = loadPlayback(entry).catch((error: Error) => error);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {
@@ -108,12 +110,12 @@ export class SurfaceScene extends Phaser.Scene {
       audioManager.flight.prepare('descent');
       return;
     }
-    const loading = h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…');
-    this.layer?.append(loading);
+    this.layer?.append(h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…'));
     const world = surfaces[this.level - 1];
     this.assets = requiredAssets(world, this.hull, this.feature);
     this.release = [
       ...this.assets,
+      'surface-cyclones',
       'surface-species',
       'surface-viaduct',
       'surface-ferry',
@@ -135,7 +137,6 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
-    if (this.assets.includes('surface-cyclones')) this.load.image('surface-cyclones', '/assets/regions/cyclones.webp');
     for (const id of ['relics', 'monuments']) {
       if (this.assets.includes('surface-' + id))
         this.load.spritesheet('surface-' + id, '/assets/surfaces/' + id + '.webp', {
@@ -145,8 +146,10 @@ export class SurfaceScene extends Phaser.Scene {
     }
     for (const id of ['stone', 'crystal', 'rail', 'escapement'])
       if (this.assets.includes('surface-' + id)) this.load.image('surface-' + id, '/assets/surfaces/' + id + '.webp');
-    if (!this.feature || this.feature === 'replay')
+    if (!this.feature || this.feature === 'replay') {
+      if (world.event === 'leviathan') this.load.image('surface-cyclones', '/assets/regions/cyclones.webp');
       this.load.spritesheet('surface-species', speciesUrl(world), world.speciesFrame);
+    }
     if (this.feature) return;
     if (world.event === 'shoal' && readAtlas().chapters[this.level - 1].wonder)
       this.load.spritesheet('surface-ferry', '/assets/surfaces/ferry.webp', { frameWidth: 384, frameHeight: 192 });
@@ -158,7 +161,7 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const material = this.detailed && skyWidth(this) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
     this.load.image('surface-basalt', material + world.event + '.webp');
-    if (surfaces[this.level - 1].vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
+    if (world.vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
       this.release.push('surface-normal');
       this.load.image('surface-normal', material + world.event + '-normal.webp');
     }
@@ -183,14 +186,20 @@ export class SurfaceScene extends Phaser.Scene {
       else if (this.level) this.scene.restart({ focus: this.level });
       else this.scene.start('Menu', { focus: 'atlas' });
     };
-    const unavailable = () => {
-      const retry = key('Try again', () => this.scene.restart(entry), 'ui-btn--primary');
-      const panel = fieldPanel('Surface unavailable', [retry, key('Return', exit)]);
+    const unavailable = (part: string, error: unknown) => {
+      console.error(import.meta.url, this.level, this.landing, part, error);
+      const retries = entry.retries ?? 0;
+      const actions = [key(entry.orbit ? 'Return to orbit' : entry.bay ? 'Return to bay' : 'Return', exit)];
+      if (retries < 2)
+        actions.unshift(
+          key('Try again', () => this.scene.restart({ ...entry, retries: retries + 1 }), 'ui-btn--primary')
+        );
+      const panel = fieldPanel('Surface unavailable', [h('p', {}, part + ' could not be loaded.'), ...actions]);
       layer.replaceChildren(h('div', { className: 'ui-modal' }, panel));
       panel.onkeydown = (event) => {
         if (event.code === 'Escape' && !event.repeat) exit();
       };
-      retry.focus();
+      actions[0].focus();
     };
     if (surfaceUrl && !surfaces.length) {
       // A stale or incomplete response fails before any shared table changes.
@@ -199,10 +208,10 @@ export class SurfaceScene extends Phaser.Scene {
           if (this.layer !== layer) return;
           for (const key of Object.keys(destinations) as (keyof typeof destinations)[])
             Object.assign(destinations[key], data[key]);
-          this.scene.restart(entry);
+          this.scene.restart({ ...entry, retries: 0 });
         },
-        () => {
-          if (this.layer === layer) unavailable();
+        (error) => {
+          if (this.layer === layer) unavailable('Map', error);
         }
       );
       return;
@@ -251,23 +260,13 @@ export class SurfaceScene extends Phaser.Scene {
       );
       return;
     }
-    if (!this.textures.exists(plates[this.landing]) || this.assets.some((key) => !this.textures.exists(key))) {
-      if (
-        this.detailed &&
-        this.assets.some(
-          (key) =>
-            (key.startsWith('profile-') ||
-              key === 'surface-gear' ||
-              key === 'surface-vehicle' ||
-              key === 'surface-basalt' ||
-              key === 'surface-grotto') &&
-            !this.textures.exists(key)
-        )
-      ) {
+    const missing = [...this.assets, plates[this.landing]].filter((key) => !this.textures.exists(key));
+    if (missing.length) {
+      if (this.detailed && missing.some((key) => /^(profile-|surface-(gear|vehicle|basalt|grotto)$)/.test(key))) {
         this.scene.restart({ ...entry, standard: true });
         return;
       }
-      return unavailable();
+      return unavailable('Artwork', missing);
     }
     if (this.textures.exists('surface-normal')) {
       // Keep the normal optional. Transfer its uploaded source to the material
@@ -282,7 +281,7 @@ export class SurfaceScene extends Phaser.Scene {
     void this.playback!.then((start) => {
       if (this.layer !== layer) return;
       layer.replaceChildren();
-      if (!start) return unavailable();
+      if (typeof start !== 'function') return unavailable('Landing code', start);
       this.trip = start({
         scene: this,
         layer,

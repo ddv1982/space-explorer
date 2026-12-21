@@ -63,6 +63,8 @@ export default defineConfig({
         // WebKit can cache a failed module fetch for the lifetime of the page.
         // Leave Vite's normal static import (and CSS preload) intact. Only a
         // subsequent call for that failed entry gets a fresh module URL.
+        // Limit distinct playback URLs in a tab. Other scenes can be the
+        // only way forward and must not permanently cache a failure.
         for (const file of chunk.dynamicImports) {
           const url = JSON.stringify('./' + path.posix.relative(path.posix.dirname(chunk.fileName), file));
           const call = 'import(' + url + ')';
@@ -72,11 +74,11 @@ export default defineConfig({
         return (
           `const entries=new Map();
           function loadEntry(url, first) {
-            const previous=entries.get(url);
-            if(previous) return previous;
-            const request=previous===null ? import(url+'?retry='+Date.now()) : first();
+            const attempt=entries.get(url)??0;
+            if(typeof attempt!=='number') return attempt;
+            const request=attempt ? import(url+'?retry='+attempt) : first();
             entries.set(url,request);
-            return request.catch(error=>{entries.set(url,null);throw error});
+            return request.catch(error=>{${chunk.name === 'SurfaceScene' ? 'if(attempt<4)' : ''}entries.set(url,attempt+1);throw error});
           }
 ` + code
         );

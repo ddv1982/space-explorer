@@ -1,4 +1,14 @@
-import { expect, openMenu, pressControl, snapshot, startNewRun, test, waitForScene, type Page } from './fixtures';
+import {
+  expect,
+  openMenu,
+  pressControl,
+  readPersistedRun,
+  snapshot,
+  startNewRun,
+  test,
+  waitForScene,
+  type Page,
+} from './fixtures';
 
 async function activateNamedAction(page: Page, name: string): Promise<void> {
   await pressControl(page.getByRole('button', { name, exact: true }));
@@ -154,22 +164,6 @@ test('announces intermission and terminal summaries with semantic continuation',
 
   assertNoBrowserErrors();
 });
-
-async function readPersistedRun(page: Page) {
-  return page.evaluate(() => {
-    const recorder = window.__SPACE_EXPLORER_BROWSER_HARNESS__?.gameFeel;
-    if (!recorder) throw new Error('Missing recorder');
-    const recording = recorder.start({
-      scenario: 'intermission native keyboard ownership',
-      source: 'automation',
-      buildSha: 'test',
-      deviceLabel: 'browser',
-      maxFrames: 2,
-    });
-    recorder.stop();
-    return recording?.environment?.startingPersistedPlayerState;
-  });
-}
 
 async function flushKeyboardQueue(page: Page): Promise<void> {
   await page.evaluate(
