@@ -1,124 +1,96 @@
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import {
-  constants,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import vercel from '../../vercel.json';
+import { checkContract } from './releaseContract';
+import { candidate, checkEntry, digest, parseManifest, type Digest, type Manifest } from './releaseManifest';
 
-const rule = vercel.headers.find((rule) => rule.headers.some((h) => h.value.includes('immutable')))!.source;
-const immutable = new RegExp('^' + rule + '$');
+const production = 'https://space-explorer.net/';
 const budget = 12 * 1024 * 1024;
 
-function immutableFiles(directory: string) {
-  return readdirSync(directory, { withFileTypes: true })
-    .filter((file) => file.isFile() && immutable.test('/assets/' + file.name))
-    .map((file) => file.name)
-    .sort();
+async function download(path: string, expected?: Digest) {
+  const response = await fetch(production + path, {
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (response.status !== 200) throw Error(path + ' HTTP ' + response.status);
+  if (path.startsWith('assets/') && !/\bimmutable\b/i.test(response.headers.get('cache-control') ?? ''))
+    throw Error('Missing immutable header: ' + path);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (expected && (bytes.length !== expected.size || digest(bytes).sha256 !== expected.sha256))
+    throw Error('Unexpected bytes: ' + (path || 'index.html'));
+  return bytes;
 }
 
-function buildFiles(directory: string) {
-  const files = immutableFiles(directory);
-  for (const prefix of ['index-', 'SurfaceScene-', 'Surface-expedition-', 'destinations-']) {
-    if (!files.some((name) => name.startsWith(prefix) && !name.endsWith('.css')))
-      throw new Error('Missing build asset: ' + prefix);
+async function fetchFiles(manifest: Manifest, names: string[]) {
+  const files = new Map<string, Buffer>();
+  for (let i = 0; i < names.length; i += 6) {
+    await Promise.all(
+      names.slice(i, i + 6).map(async (name) => {
+        files.set(name, await download('assets/' + name, manifest.assets[name]));
+      })
+    );
   }
   return files;
 }
 
-function generation(root: string, directory: string) {
-  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  if (typeof version !== 'string' || !version) throw Error('Missing build version');
-  return { version, files: buildFiles(directory) };
-}
-
-function digest(file: string) {
-  const bytes = readFileSync(file);
-  return { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
-}
-
-export function writeManifest(root: string, generations: ReturnType<typeof generation>[]) {
-  const directory = join(root, 'assets');
-  // Record shared bytes once, but preserve every generation's complete graph.
-  const listed = new Set(generations.flatMap((build) => build.files));
-  const files = immutableFiles(directory);
-  if (listed.size !== files.length || files.some((file) => !listed.has(file))) throw Error('Incomplete manifest');
-  const assets = Object.fromEntries(files.map((file) => [file, digest(join(directory, file))]));
-  const manifest = { schema: 1, entry: digest(join(root, 'index.html')), generations, assets };
-  writeFileSync(join(root, 'release.json'), JSON.stringify(manifest));
-  return manifest;
-}
-
-// Keep the entire old import graph, including unnamed shared chunks and the resize worker.
-// Neither HTML nor mutable artwork may replace the new build's files.
-export function retainAssets(previous: string, current: string, remaining = budget, files = buildFiles(previous)) {
-  const additions = files.filter((name) => {
-    const target = join(current, name);
-    if (!existsSync(target)) return true;
-    if (!readFileSync(join(previous, name)).equals(readFileSync(target)))
-      throw new Error('Conflicting immutable asset: ' + name);
-    return false;
-  });
-  const bytes = additions.reduce((sum, file) => sum + statSync(join(previous, file)).size, 0);
-  if (bytes > remaining) throw new Error('Retention budget exceeded');
-  for (const name of additions) copyFileSync(join(previous, name), join(current, name), constants.COPYFILE_EXCL);
-  return bytes;
-}
-
-function rebuild(revision: string, dir: string) {
-  mkdirSync(dir);
-  // An isolated archive cannot see the candidate's dependencies or local Vercel environment.
-  execFileSync('bash', ['-eo', 'pipefail', '-c', 'git archive "$1" | tar -xf - -C "$2"', 'build', revision, dir]);
-  execFileSync('bun', ['install', '--frozen-lockfile', '--ignore-scripts'], { cwd: dir, stdio: 'inherit' });
-  execFileSync('bunx', ['--no-install', 'vite', 'build'], { cwd: dir, stdio: 'inherit' });
-}
-
-function retain(mode: string) {
-  if (!['build', 'merge', 'check'].includes(mode)) throw new Error('Expected build, merge or check');
-  const check = mode === 'check';
-  const current = check ? 'dist' : '.vercel/output/static';
-  if (mode !== 'build' && !statSync(join(current, 'index.html')).isFile()) throw new Error('Missing current entry');
-  const assets = join(current, 'assets');
-  const generations = mode === 'build' ? [] : [generation('.', assets)];
-  let remaining = budget;
-  for (let i = 1; i <= (check ? 1 : 4); i++) {
-    const revision = 'HEAD~' + i;
-    const dir = join(process.env.RUNNER_TEMP!, revision);
+// A retry after promotion must still protect the release before this one.
+// Identify builds by their complete immutable graph, even on a reviewed revert.
+export async function retain(root: string, version: string, check: boolean, remaining = budget) {
+  const next = candidate(root, version);
+  const live = parseManifest((await download('release.json')).toString());
+  checkEntry(await download('', live.entry), live.generations[0].files);
+  if (live.schema === 2) checkContract(live.contract!, next.contract!);
+  for (const [name, old] of Object.entries(live.assets)) {
+    if (next.assets[name] && (next.assets[name].sha256 !== old.sha256 || next.assets[name].size !== old.size))
+      throw Error('Conflicting immutable asset: ' + name);
+  }
+  const current = next.generations[0].files;
+  const previous = live.generations.filter(
+    ({ files }) => files.length !== current.length || files.some((name) => !next.assets[name])
+  );
+  const additions = new Map<string, Buffer>();
+  for (const [index, build] of previous.entries()) {
+    if (next.generations.length === 5) break;
+    const missing = build.files.filter((name) => !next.assets[name]);
+    const size = missing.reduce((sum, name) => sum + live.assets[name].size, 0);
     try {
-      if (mode !== 'merge') rebuild(revision, dir);
-      if (mode !== 'build') {
-        const previous = join(dir, 'dist/assets');
-        const build = generation(dir, previous);
-        const bytes = retainAssets(previous, assets, remaining, build.files);
-        generations.push(build);
-        remaining -= bytes;
-        console.log('Retained', bytes, 'bytes from', revision);
+      if (size > remaining) throw Error('Retention budget exceeded');
+      // PRs verify the mandatory graph. Older generations are budget estimates.
+      if (!check || index === 0) {
+        const verified = await fetchFiles(live, index === 0 ? build.files : missing);
+        for (const name of missing) additions.set(name, verified.get(name)!);
       }
     } catch (error) {
-      if (check) throw error;
-      console.warn('::warning::Could not retain ' + revision, String(error));
+      if (index === 0) throw error;
+      console.warn('::warning::Skipping release ' + build.version, String(error));
+      continue;
     }
+    for (const name of missing) next.assets[name] = live.assets[name];
+    next.generations.push(build);
+    remaining -= size;
+    console.log('Retained', size, 'bytes from', build.version);
   }
-  if (mode !== 'build') writeManifest(current, generations);
+
+  // Check before touching the build. Do not copy HTML or mutable artwork.
+  const raw = JSON.stringify(next);
+  parseManifest(raw);
+  if (!check) {
+    for (const [name, bytes] of additions) writeFileSync(join(root, 'assets', name), bytes, { flag: 'wx' });
+    writeFileSync(join(root, 'release.json'), raw);
+  }
+  return next;
 }
 
 export async function verifyManifest(expected: string, wait: (ms: number) => Promise<void> = Bun.sleep) {
+  const manifest = parseManifest(expected);
+  const names = new Set(manifest.generations.slice(0, 2).flatMap((build) => build.files));
   // The production alias can still serve the previous build just after promotion.
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch('https://space-explorer.net/release.json', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) throw Error('Production manifest HTTP ' + response.status);
-      if ((await response.text()) !== expected) throw Error('Unexpected production release manifest');
+      if ((await download('release.json')).toString() !== expected)
+        throw Error('Unexpected production release manifest');
+      await download('', manifest.entry);
+      await fetchFiles(manifest, [...names]);
       return;
     } catch (error) {
       if (attempt === 3) throw error;
@@ -129,6 +101,10 @@ export async function verifyManifest(expected: string, wait: (ms: number) => Pro
 
 if (import.meta.main) {
   const mode = process.argv[2];
-  if (mode === 'verify') await verifyManifest(readFileSync('.vercel/output/static/release.json', 'utf8'));
-  else retain(mode);
+  const root = '.vercel/output/static';
+  if (mode === 'verify') await verifyManifest(readFileSync(join(root, 'release.json'), 'utf8'));
+  else if (mode === 'merge' || mode === 'check') {
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+    await retain(mode === 'check' ? 'dist' : root, version, mode === 'check');
+  } else throw Error('Expected check, merge or verify');
 }

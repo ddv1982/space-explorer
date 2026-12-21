@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v42.4.3](https://img.shields.io/badge/game-v42.4.3-38bdb7)](package.json)
+[![Space Explorer v42.4.4](https://img.shields.io/badge/game-v42.4.4-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -357,7 +357,13 @@ Vite packages the campaign and [destination tables](src/config/destinations.ts) 
 
 Update the version in [package.json](package.json), the game badge and the [changelog](CHANGELOG.md). Run `bun run release:check`. Verified merges to `main` deploy to Vercel and publish a GitHub release.
 
-Production tries to retain content-addressed JS, CSS and JSON from the four preceding first-parent `main` revisions for open games. CI checks the immediate predecessor after the new bundle passes its own budgets. Deployment rebuilds with frozen dependencies before pulling production settings, adds up to 12 MiB newest first, and warns rather than blocking a release if a generation cannot be retained. Keep mutable artwork paths compatible across that window.
+### Release recovery
+
+Open games can request their landing code hours after launch. CI checks the candidate against the public [release manifest](https://space-explorer.net/release.json) after the normal bundle budgets. Production downloads the verified JavaScript, CSS, workers and JSON served by the last release. A missing file, conflicting bytes or an over-budget mandatory set stops deployment. Three more releases may fit, newest first, within 12 MiB of additional files. An incomplete optional set is skipped as a whole.
+
+The current entry and its immediate predecessor must both work after promotion. Verification checks the manifest, live HTML, asset hashes and immutable headers before publishing release notes. If it fails, re-run the failed job to rule out propagation delay. Re-running the same build still protects its predecessor. If a second failure confirms a defect, submit a reviewed revert with a new patch version through the same pipeline. Verify both fresh and previously opened games. An instant alias rollback can strand open tabs on the newer release.
+
+Artwork is shared across releases. Keep paths and dimensions stable. Schema 2 tracks WebP dimensions, SVG view boxes, literal versioned browser storage keys and Journal names. For an intentional migration, document recovery in the matching exception in [releaseContract.ts](scripts/ci/releaseContract.ts). The first upgrade from schema 1 establishes the baseline. This check cannot prove the meaning of saved fields or detect arbitrary computed names. Test loading old saves as well.
 
 ## Acknowledgements
 
