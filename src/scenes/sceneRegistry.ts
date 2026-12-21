@@ -1,34 +1,24 @@
 import Phaser from 'phaser';
 import { showLoadRetry } from '@/ui/loadRetry';
+import { exhausted, moduleRequest } from './shared/moduleRequest';
 
 type SceneConstructor = new () => Phaser.Scene;
 type SceneLoader = () => Promise<SceneConstructor>;
 type SceneLoaderMap = Readonly<Record<string, SceneLoader>>;
 
 const lazySceneLoaders: SceneLoaderMap = {
-  Surface: async () => (await import('./SurfaceScene')).SurfaceScene,
-  Prologue: async () => (await import('./PrologueScene')).PrologueScene,
-  Passage: async () => (await import('./PassageScene')).PassageScene,
-  Game: async () => (await import('./GameScene')).GameScene,
-  PlanetIntermission: async () => (await import('./PlanetIntermissionScene')).PlanetIntermissionScene,
-  GameOver: async () => (await import('./GameOverScene')).GameOverScene,
-  Epilogue: async () => (await import('./EpilogueScene')).EpilogueScene,
-  Victory: async () => (await import('./VictoryScene')).VictoryScene,
+  Surface: moduleRequest(async () => (await import('./SurfaceScene')).SurfaceScene, 3),
+  Prologue: moduleRequest(async () => (await import('./PrologueScene')).PrologueScene, 3),
+  Game: moduleRequest(async () => (await import('./GameScene')).GameScene, 3),
+  // These transitions may be the only way forward with unsaved progress.
+  Passage: moduleRequest(async () => (await import('./PassageScene')).PassageScene),
+  PlanetIntermission: moduleRequest(async () => (await import('./PlanetIntermissionScene')).PlanetIntermissionScene),
+  GameOver: moduleRequest(async () => (await import('./GameOverScene')).GameOverScene),
+  Epilogue: moduleRequest(async () => (await import('./EpilogueScene')).EpilogueScene),
+  Victory: moduleRequest(async () => (await import('./VictoryScene')).VictoryScene),
 };
 
-const pendingLoads = new WeakMap<Phaser.Scenes.SceneManager, Map<string, Promise<void>>>();
-
-const getPendingLoadsForManager = (manager: Phaser.Scenes.SceneManager): Map<string, Promise<void>> => {
-  const managerPendingLoads = pendingLoads.get(manager);
-
-  if (managerPendingLoads) {
-    return managerPendingLoads;
-  }
-
-  const nextPendingLoads = new Map<string, Promise<void>>();
-  pendingLoads.set(manager, nextPendingLoads);
-  return nextPendingLoads;
-};
+const registrations = new WeakMap<Phaser.Scenes.SceneManager, Map<string, Promise<void>>>();
 
 const isManagerDestroyed = (manager: Phaser.Scenes.SceneManager): boolean => {
   return (manager as Phaser.Scenes.SceneManager & { game?: unknown }).game === null;
@@ -68,30 +58,29 @@ export const ensureSceneRegistered = async (
     return;
   }
 
-  const managerPendingLoads = getPendingLoadsForManager(manager);
-  const pending = managerPendingLoads.get(key);
-  if (pending) {
-    return pending;
+  let pending = registrations.get(manager);
+  if (!pending) {
+    pending = new Map();
+    registrations.set(manager, pending);
   }
-
-  const loadingTask = loadScene()
-    .then((sceneClass) => {
-      if (!isManagerDestroyed(manager) && !hasScene(manager, key)) {
-        addScene(manager, scene, key, sceneClass);
-      }
-    })
-    .finally(() => {
-      managerPendingLoads.delete(key);
-    });
-
-  managerPendingLoads.set(key, loadingTask);
-  return loadingTask;
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const registration = loadScene().then((sceneClass) => {
+    if (!isManagerDestroyed(manager) && !hasScene(manager, key)) addScene(manager, scene, key, sceneClass);
+  });
+  pending.set(key, registration);
+  try {
+    await registration;
+  } finally {
+    pending.delete(key);
+  }
 };
 
 /** Commit only while the scene that requested the transition still owns it. */
 export async function prepareScene(scene: Phaser.Scene, key: string, loaders = lazySceneLoaders, retry?: () => void) {
   const manager = scene.scene?.manager;
   if (!manager || isManagerDestroyed(manager)) return;
+  globalThis.document?.getElementById('scene-load-failure')?.remove();
   let cancelled = false;
   const cancel = () => {
     cancelled = true;
@@ -110,11 +99,14 @@ export async function prepareScene(scene: Phaser.Scene, key: string, loaders = l
   }
   if (cancelled || isManagerDestroyed(manager)) return;
   if (!hasScene(manager, key)) {
-    if (retry) showLoadRetry(scene, key, retry);
-    else announceSceneLoadFailure(key, failure);
+    if (retry && failure !== exhausted) showLoadRetry(scene, key, retry);
+    else {
+      // The intro has no live menu left; no combat has started yet.
+      if (retry && scene.scene.key === 'Prologue') scene.scene.start('Menu');
+      announceSceneLoadFailure(key, failure);
+    }
     return false;
   }
-  globalThis.document?.getElementById('scene-load-failure')?.remove();
   return true;
 }
 
@@ -147,7 +139,7 @@ function announceSceneLoadFailure(key: string, error?: unknown): void {
       banner.setAttribute('role', 'alert');
       root.appendChild(banner);
     }
-    banner.textContent = `Unable to open ${key}. Try again or reload.`;
+    banner.textContent = error === exhausted ? `${key} unavailable in this tab.` : `Unable to open ${key}. Try again.`;
   }
 
   if (error !== undefined) {

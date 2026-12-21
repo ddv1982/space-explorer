@@ -10,7 +10,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { shouldRenderRuntimeSecondaryEffects } from '@/systems/RuntimePerformanceBudget';
-import { spectra } from './climate';
+import { spectra } from '@/config/surfaceLighting';
 
 export function phenomena(scene: Phaser.Scene, world: Surface, rover?: Rover) {
   const { event, colour } = world;

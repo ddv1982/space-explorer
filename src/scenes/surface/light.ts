@@ -11,7 +11,8 @@ import { surfaces, type Surface } from '@/config/surfaces';
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
 import type { WeatherFront } from '@/systems/exploration/weatherFront';
-import { hasRain, rgb, spectra, surfaceDetail } from './climate';
+import { hasRain, rgb, surfaceDetail } from './climate';
+import { headroom, spectra } from '@/config/surfaceLighting';
 
 export interface LandscapeState {
   returning?: boolean;
@@ -27,20 +28,6 @@ export interface LandscapeState {
   reply?: number;
 }
 const calmSky: LandscapeState = {};
-
-// Highest important feature in top-origin painting coordinates. Leave
-// centred compositions alone. Ease the framing across each regional seam.
-const headroom: Partial<Record<Surface['event'], number[]>> = {
-  shoal: [1, 1, 0.022],
-  clock: [0.012, 1, 1],
-  choir: [1, 0.016, 1],
-  windows: [1, 1, 0.08],
-  sails: [0.018, 0.075, 0.08],
-  garden: [1, 1, 0.075],
-  suns: [0.02, 1, 0.08],
-  migration: [0.015, 1, 1],
-  dawn: [1, 0.012, 1],
-};
 
 export function topInset(event: Surface['event'], region: number, blend: number, height: number) {
   const centre = (1 - height) / 2;

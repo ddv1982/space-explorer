@@ -18,9 +18,15 @@ export function checkCampaign(data: typeof campaign) {
   const count = data.levels.length;
   if (
     !count ||
-    ![data.paths, data.sites, data.crossings, data.planets, data.story.chapters, data.fleetCatalog.worlds].every(
-      (rows) => rows.length === count
-    ) ||
+    ![
+      data.paths,
+      data.sites,
+      data.crossings,
+      data.planets,
+      data.story.chapters,
+      data.story.sightings,
+      data.fleetCatalog.worlds,
+    ].every((rows) => rows.length === count) ||
     !data.levels.every(({ music }) => music.stage && music.boss) ||
     !data.paths.every((path) => path.daylight.length === 3 && path.paths.length === 3 && path.crossing) ||
     !data.story.opening.length ||

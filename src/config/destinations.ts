@@ -5,6 +5,7 @@ import * as regions from './regions.ts';
 import * as sights from './sights.ts';
 import * as trails from './trails.ts';
 import * as water from './water.ts';
+import * as surfaceLighting from './surfaceLighting.ts';
 import * as surfaceShaders from './surfaceShaders.ts';
 import * as undercarriage from './undercarriage.ts';
 import * as fieldGuide from './fieldGuide.ts';
@@ -17,6 +18,7 @@ export const destinationModules = {
   sights,
   trails,
   water,
+  surfaceLighting,
   surfaceShaders,
   undercarriage,
   fieldGuide,

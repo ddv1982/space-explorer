@@ -1,6 +1,6 @@
 {
-  "release campaign recovers from a lost download and boots every expedition": [60, 0],
-  "Mira Shoal keeps the crossing playable through a failed descent and missing storm art": [24, 20],
+  "release campaign recovers from a lost download and boots every expedition": [85, 0],
+  "Mira Shoal keeps the crossing playable through a failed descent and missing storm art": [35, 31],
   "announces intermission and terminal summaries with semantic continuation": [21, 12],
   "menu and pause are native, named HTML controls with no second painted UI": [14, 12],
   "native intermission buttons purchase only their named upgrade and continue once": [36, 19],

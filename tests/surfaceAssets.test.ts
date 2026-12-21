@@ -1,8 +1,15 @@
 import { expect, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
-import { requiredAssets } from '../src/scenes/surface/requiredAssets';
+import { hasStandardVersion, requiredAssets } from '../src/scenes/surface/requiredAssets';
 
 const sky = ['surface-air', 'surface-flow'];
+
+test('only replaceable artwork can trigger a standard-resolution descent', () => {
+  for (const id of ['profile-vanguard', 'surface-gear', 'surface-vehicle', 'surface-basalt', 'surface-grotto'])
+    expect(hasStandardVersion(id)).toBe(true);
+  for (const id of [...sky, 'surface-cyclones', 'surface-species', 'surface-sky', 'surface-normal'])
+    expect(hasStandardVersion(id)).toBe(false);
+});
 
 test('Atlas films avoid driving assets and only replays need local weather sheets', () => {
   for (const world of surfaces) {

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.4.2] - 2026-12-21
+
+### Reliable descent
+
+- When a descent takes longer than expected, keep waiting or return without reloading the game. Slow downloads can still finish.
+- Try landing again when your connection recovers, even after repeated interruptions. If the browser can no longer load the landing code in this tab, the game explains why and offers a way back instead of a retry that cannot work.
+- Retry an interrupted flight or crossing without replaying the introduction or the fight.
+
 ## [42.4.1] - 2026-12-21
 
 ### Landing recovery

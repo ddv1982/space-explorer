@@ -13,14 +13,15 @@ import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { queueFilm } from './passage/vista';
 import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './surface/plates';
-import { fieldPanel, key } from './surface/key';
+import { landingRecovery, type Visit } from './surface/recovery';
+import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
 import { catalogue } from './shared/catalogue';
 import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import { requiredAssets } from './surface/requiredAssets';
+import { hasStandardVersion, requiredAssets } from './surface/requiredAssets';
 import type { Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -32,11 +33,8 @@ import './surface/atlas.css';
 import './surface/panels.css';
 import './surface/cinematics.css';
 
-interface Entry {
-  retries?: number;
+interface Entry extends Visit {
   standard?: boolean;
-  bay?: boolean;
-  orbit?: boolean;
   initial?: Region;
   region?: Region;
   elapsed?: number;
@@ -45,21 +43,23 @@ interface Entry {
   focus?: number;
   feature?: AtlasFeature;
 }
-// Fetch the requested code alongside the artwork. Only create() can
-// mount it after the catalogue and all required textures are ready.
-async function loadPlayback({ feature, region, weather, bay, orbit }: Entry) {
+const film = moduleRequest(() => import('./surface/atlasFilm'), 3);
+const drive = moduleRequest(() => import('./surface/expedition'), 3);
+
+async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, signal: AbortSignal) {
   if (feature) {
-    const { atlasFilm } = await import('./surface/atlasFilm');
+    const { atlasFilm } = await film(signal);
     return (context: SurfaceContext) => atlasFilm(context, feature);
   }
   if (region === undefined || !weather) return;
-  const { expedition } = await import('./surface/expedition');
+  const { expedition } = await drive(signal);
   return (context: SurfaceContext) => expedition({ ...context, region, weather, run: !!(bay || orbit) });
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
 export class SurfaceScene extends Phaser.Scene {
   private layer?: HTMLElement;
+  private recovery!: ReturnType<typeof landingRecovery>;
   private trip?: { update(dt: number): void; destroy(): void };
   private playback?: Promise<Awaited<ReturnType<typeof loadPlayback>> | Error>;
   private closeAtlas?: () => void;
@@ -87,8 +87,9 @@ export class SurfaceScene extends Phaser.Scene {
     this.hull = run ? (state.hull ?? 'vanguard') : getSelectedShipHull();
     this.layer = mountUiLayer();
     this.layer.classList.add('field');
+    this.recovery = landingRecovery(this, this.layer, entry, () => this.exit(entry));
     if (this.level && !this.choosing && surfaces.length)
-      this.playback = loadPlayback(entry).catch((error: Error) => error);
+      this.playback = loadPlayback(entry, this.recovery.signal).catch((error: Error) => error);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {
@@ -175,46 +176,41 @@ export class SurfaceScene extends Phaser.Scene {
       this.load.spritesheet('surface-vehicle', directory + 'rovers.webp', { frameWidth: side, frameHeight: side });
     }
   }
+  private exit(entry: Entry) {
+    if (entry.orbit) {
+      this.scene.wake('Passage');
+      this.scene.stop();
+    } else if (entry.bay) this.scene.start('PlanetIntermission');
+    else if (this.level) this.scene.restart({ focus: this.level });
+    else this.scene.start('Menu', { focus: 'atlas' });
+  }
   create(entry: Entry) {
     const layer = this.layer!;
-    if (!this.playback && surfaces.length) layer.replaceChildren();
-    const exit = () => {
-      if (entry.orbit) {
-        this.scene.wake('Passage');
-        this.scene.stop();
-      } else if (entry.bay) this.scene.start('PlanetIntermission');
-      else if (this.level) this.scene.restart({ focus: this.level });
-      else this.scene.start('Menu', { focus: 'atlas' });
-    };
+    const { signal, finish, fail } = this.recovery;
     const unavailable = (part: string, error: unknown) => {
       console.error(import.meta.url, this.level, this.landing, part, error);
-      const retries = entry.retries ?? 0;
-      const actions = [key(entry.orbit ? 'Return to orbit' : entry.bay ? 'Return to bay' : 'Return', exit)];
-      if (retries < 2)
-        actions.unshift(
-          key('Try again', () => this.scene.restart({ ...entry, retries: retries + 1 }), 'ui-btn--primary')
-        );
-      const panel = fieldPanel('Surface unavailable', [h('p', {}, part + ' could not be loaded.'), ...actions]);
-      layer.replaceChildren(h('div', { className: 'ui-modal' }, panel));
-      panel.onkeydown = (event) => {
-        if (event.code === 'Escape' && !event.repeat) exit();
-      };
-      actions[0].focus();
+      fail(part, error);
     };
+    const exit = () => this.exit(entry);
+    if (signal.aborted) return exit();
     if (surfaceUrl && !surfaces.length) {
       // A stale or incomplete response fails before any shared table changes.
-      void catalogue(surfaceUrl, surfaceIntegrity).then(
+      void catalogue(surfaceUrl, surfaceIntegrity, signal).then(
         (data: typeof destinations) => {
-          if (this.layer !== layer) return;
+          if (signal.aborted) return;
           for (const key of Object.keys(destinations) as (keyof typeof destinations)[])
             Object.assign(destinations[key], data[key]);
-          this.scene.restart({ ...entry, retries: 0 });
+          this.scene.restart(entry);
         },
         (error) => {
-          if (this.layer === layer) unavailable('Map', error);
+          if (!signal.aborted) unavailable('Map', error);
         }
       );
       return;
+    }
+    if (!this.playback) {
+      finish();
+      layer.replaceChildren();
     }
     if (!this.level) {
       audioManager.startMusic('ambient');
@@ -262,7 +258,7 @@ export class SurfaceScene extends Phaser.Scene {
     }
     const missing = [...this.assets, plates[this.landing]].filter((key) => !this.textures.exists(key));
     if (missing.length) {
-      if (this.detailed && missing.some((key) => /^(profile-|surface-(gear|vehicle|basalt|grotto)$)/.test(key))) {
+      if (this.detailed && missing.some(hasStandardVersion)) {
         this.scene.restart({ ...entry, standard: true });
         return;
       }
@@ -277,9 +273,9 @@ export class SurfaceScene extends Phaser.Scene {
       material.dataSource[0] = normal;
       this.textures.remove('surface-normal');
     }
-    // A restart replaces the layer, so a late import cannot attach to a new visit.
     void this.playback!.then((start) => {
-      if (this.layer !== layer) return;
+      if (signal.aborted) return;
+      finish();
       layer.replaceChildren();
       if (typeof start !== 'function') return unavailable('Landing code', start);
       this.trip = start({
@@ -296,6 +292,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.trip?.update(Math.min(100, delta) / 1000);
   }
   private cleanup() {
+    this.recovery.destroy();
     this.trip?.destroy();
     this.trip = undefined;
     this.playback = undefined;
