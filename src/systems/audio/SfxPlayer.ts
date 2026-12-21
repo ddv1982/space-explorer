@@ -1,20 +1,32 @@
 import type { AudioContextManager } from './AudioContextManager';
+import { seedHash } from '../../utils/seededRandom';
 import { SFX, type SfxDefinition, type SfxId } from './sfx/recipes';
-import { renderSfx } from './sfx/render';
+import { renderLayers } from './sfx/render';
 
 interface SfxState {
   variants: AudioBuffer[];
+  render: Generator<void>;
   activeVoices: number;
   lastPlayedAt: number;
   nextVariant: number;
 }
 
-function hashId(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+function* renderVariants(ctx: AudioContext, id: SfxId, variants: AudioBuffer[]) {
+  const { layers, jitter, variants: count } = SFX[id];
+  const seed = seedHash(id);
+  for (let index = 0; index < count; index++) {
+    // Variants spread evenly across the jitter range, so neighbours are audibly different.
+    const spread = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
+    const samples = yield* renderLayers(layers, {
+      sampleRate: ctx.sampleRate,
+      seed: seed + index * 7919,
+      pitchScale: Math.pow(2, (spread * jitter) / 12),
+    });
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.getChannelData(0).set(samples);
+    variants.push(buffer);
+    yield;
   }
-  return hash >>> 0;
 }
 
 /** Renders each sound's variants once, then plays them back as cheap buffer voices. */
@@ -25,10 +37,7 @@ export class SfxPlayer {
 
   constructor(private readonly contextManager: AudioContextManager) {}
 
-  /**
-   * Renders every sound ahead of use, one per timer tick, so the first shot or explosion never
-   * pays for rendering inside a gameplay frame. Safe to call on every scene start.
-   */
+  /** A whole fanfare can block a frame. Check the time between layers instead. */
   prewarm(): void {
     const ctx = this.contextManager.getCtx();
     if (!ctx || this.prewarmedFor === ctx) return;
@@ -36,9 +45,16 @@ export class SfxPlayer {
 
     const pending = Object.keys(SFX) as SfxId[];
     const renderNext = (): void => {
-      const id = pending.shift();
+      const id = pending[0];
       if (!id || this.contextManager.getCtx() !== ctx) return;
-      this.getState(ctx, id, SFX[id]);
+      const { render } = this.getState(ctx, id);
+      const deadline = performance.now() + 2;
+      do {
+        if (render.next().done) {
+          pending.shift();
+          break;
+        }
+      } while (performance.now() < deadline);
       setTimeout(renderNext, 0);
     };
     setTimeout(renderNext, 0);
@@ -52,14 +68,18 @@ export class SfxPlayer {
     if (!ctx || !bus) return;
 
     const definition: SfxDefinition = SFX[id];
-    const state = this.getState(ctx, id, definition);
+    const state = this.getState(ctx, id);
     const now = ctx.currentTime;
     if (state.activeVoices >= definition.maxVoices) return;
     if (definition.minIntervalMs && now - state.lastPlayedAt < definition.minIntervalMs / 1000) return;
 
+    // An early cue finishes just its own take, resuming the same mix as the timer.
+    while (!state.variants[state.nextVariant]) {
+      if (state.render.next().done) return;
+    }
     const source = ctx.createBufferSource();
     source.buffer = state.variants[state.nextVariant];
-    state.nextVariant = (state.nextVariant + 1) % state.variants.length;
+    state.nextVariant = (state.nextVariant + 1) % definition.variants;
 
     const gain = ctx.createGain();
     gain.gain.value = definition.gain;
@@ -87,7 +107,7 @@ export class SfxPlayer {
     }
   }
 
-  private getState(ctx: AudioContext, id: SfxId, definition: SfxDefinition): SfxState {
+  private getState(ctx: AudioContext, id: SfxId): SfxState {
     if (this.renderedFor !== ctx) {
       this.states.clear();
       this.renderedFor = ctx;
@@ -95,21 +115,14 @@ export class SfxPlayer {
 
     let state = this.states.get(id);
     if (!state) {
-      const seed = hashId(id);
       const variants: AudioBuffer[] = [];
-      for (let index = 0; index < definition.variants; index++) {
-        // Variants spread evenly across the jitter range, so neighbours are audibly different.
-        const spread = definition.variants > 1 ? (index / (definition.variants - 1)) * 2 - 1 : 0;
-        const samples = renderSfx(definition.layers, {
-          sampleRate: ctx.sampleRate,
-          seed: seed + index * 7919,
-          pitchScale: Math.pow(2, (spread * definition.jitter) / 12),
-        });
-        const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-        buffer.getChannelData(0).set(samples);
-        variants.push(buffer);
-      }
-      state = { variants, activeVoices: 0, lastPlayedAt: -Infinity, nextVariant: 0 };
+      state = {
+        variants,
+        render: renderVariants(ctx, id, variants),
+        activeVoices: 0,
+        lastPlayedAt: -Infinity,
+        nextVariant: 0,
+      };
       this.states.set(id, state);
     }
     return state;

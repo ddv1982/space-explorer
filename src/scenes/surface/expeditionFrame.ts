@@ -1,49 +1,27 @@
-import type { controls } from './controls';
-import type { surfaceFlight } from './flight';
 import type { fieldSurvey } from './fieldSurvey';
-import type { celebration } from './celebration';
-import type { surfaceScore } from './music';
-import type { soundscape } from './soundscape';
+import type { FlightSession, flightTransitions } from './expeditionFlight';
 import type { surfaceVista, VistaFrame } from './vista';
-import type { Visit } from './visit';
 import type { Weather } from './navigation';
-
-interface Session {
-  visit: Visit;
-  still: boolean;
-  hud: ReturnType<typeof controls>;
-  passage: ReturnType<typeof surfaceFlight>;
-  survey: ReturnType<typeof fieldSurvey>;
-  music: ReturnType<typeof surfaceScore>;
-  ambience: ReturnType<typeof soundscape>;
-  weather: Weather;
-  sampleWeather(dt: number): number;
-  draw: ReturnType<typeof surfaceVista>;
-  show: ReturnType<typeof celebration>;
-}
-
-interface Transitions {
-  dashboard(): void;
-  land(): void;
-  finish(): void;
-  endShow(): void;
-  celebrate(): void;
-}
 
 // Only driving can advance the survey. A resize can repaint a stopped visit
 // without advancing the forecast, triggering a reward or resuming audio.
 export function expeditionFrame(
-  { visit, still, hud, passage, survey, music, ambience, weather, sampleWeather, draw, show }: Session,
-  actions: Transitions
+  { visit, still, hud, passage, music, ambience, show }: FlightSession,
+  actions: ReturnType<typeof flightTransitions>,
+  survey: ReturnType<typeof fieldSurvey>,
+  weather: Weather,
+  sampleWeather: (dt: number) => number,
+  draw: ReturnType<typeof surfaceVista>,
+  dashboard: (dt: number) => void
 ) {
   const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false };
-  let refresh = 0;
 
   function render(dt = 0, boost = false, elapsed?: number) {
+    const showing = elapsed !== undefined;
     const event = elapsed ?? survey.eventTime;
-    view.hour = still || elapsed === undefined ? visit.hour : (visit.hour + elapsed * 0.42) % 24;
-    view.eventTime = still && (elapsed !== undefined || event < 14) ? 7 : event;
-    view.scanTime = still || elapsed !== undefined ? 2 : survey.scanTime;
+    view.hour = still || !showing ? visit.hour : (visit.hour + elapsed * 0.42) % 24;
+    view.eventTime = still && (showing || event < 14) ? 7 : event;
+    view.scanTime = still || showing ? 2 : survey.scanTime;
     view.boost = boost;
     view.idle = visit.mode === 'drive' && hud.idle;
     const light = draw(view);
@@ -75,21 +53,11 @@ export function expeditionFrame(
       const quiet = survey.drive(dt, visit.hour, input, local);
       hud.rest(dt, quiet);
       if (!still) visit.hour = (visit.hour + dt / 15) % 24;
-      refresh -= dt;
-      if (refresh <= 0) {
-        refresh = 0.08;
-        actions.dashboard();
-      }
+      dashboard(dt);
       if (survey.takeCompletion()) return actions.celebrate();
     }
     survey.tick(dt);
     render(dt, boost);
   }
-  return {
-    update,
-    render,
-    invalidate() {
-      refresh = 0;
-    },
-  };
+  return { update, render };
 }

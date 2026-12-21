@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [42.4.0] - 2026-12-21
+
+### Foundation
+
+- On a touch device, pressing Escape to resume now reveals keyboard shortcuts in flight and at refit without taking steering away from touch.
+- Keep audio paused when WebKit starts a hidden tab’s sound engine late. Keep the last volume slider fully visible in Settings.
+- Prepare long sound effects in shorter steps so a single sound takes less time away from flight.
+- Separate landing and departure from the surface survey loop. Add browser checks for scene download recovery, Photo mode and the menu, pause and refit layouts.
+
 ## [42.3.3] - 2026-12-21
 
 ### Quiet orbit

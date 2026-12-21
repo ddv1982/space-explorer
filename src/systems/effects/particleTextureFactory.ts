@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
+import { randomFromState } from '../../utils/seededRandom';
 
 /**
  * Shared 256x256 texture atlas holding combat effect sprites, painted with Canvas 2D gradients.
@@ -21,18 +22,6 @@ export const PARTICLE = {
 } as const;
 
 export type ParticleFrame = (typeof PARTICLE)[keyof typeof PARTICLE];
-
-/** Deterministic PRNG so generated textures are identical every run. */
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function radial(
   context: CanvasRenderingContext2D,
@@ -113,7 +102,7 @@ function paintFlare(context: CanvasRenderingContext2D, size: number): void {
 /** Billowing fire puff: overlapping soft lobes around a bright core. */
 function paintFire(context: CanvasRenderingContext2D, size: number): void {
   const c = size / 2;
-  const random = seeded(7);
+  const random = randomFromState(7);
   for (let lobe = 0; lobe < 7; lobe += 1) {
     const angle = (lobe / 7) * Math.PI * 2 + random() * 0.6;
     const distance = c * (0.18 + random() * 0.2);
@@ -133,7 +122,7 @@ function paintFire(context: CanvasRenderingContext2D, size: number): void {
 /** Lumpy, translucent smoke: many faint blobs so stacked puffs read as volume. */
 function paintSmoke(context: CanvasRenderingContext2D, size: number): void {
   const c = size / 2;
-  const random = seeded(23);
+  const random = randomFromState(23);
   for (let blob = 0; blob < 11; blob += 1) {
     const angle = random() * Math.PI * 2;
     const distance = c * random() * 0.42;

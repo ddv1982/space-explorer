@@ -6,7 +6,7 @@ import { getVisualQualityProfile } from '@/config/visualQuality';
 import Phaser from 'phaser';
 import { getSelectedShipHull, type ShipHullId } from '@/config/shipHulls';
 import { speciesUrl } from './surface/wildlife';
-import { surfaces, vehicles, type Surface } from '@/config/surfaces';
+import { surfaces } from '@/config/surfaces';
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
@@ -20,7 +20,7 @@ import { planetaryAtlas } from './surface/atlas';
 import { queuePlanetPortrait, getPlanetPortraitKey } from './planetIntermission/planetPortraits';
 import { queueWeather } from '@/systems/weather/weather';
 import { SECTOR_PATHS } from '@/config/flightPaths';
-import { trails } from '@/config/trails';
+import { requiredAssets } from './surface/requiredAssets';
 import type { Region } from '@/config/regions';
 import { navigation, type Weather } from './surface/navigation';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -54,30 +54,6 @@ async function loadPlayback({ feature, region, weather, bay, orbit }: Entry) {
   if (region === undefined || !weather) return;
   const { expedition } = await import('./surface/expedition');
   return (context: SurfaceContext) => expedition({ ...context, region, weather, run: !!(bay || orbit) });
-}
-
-const skyAssets = ['surface-air', 'surface-flow'];
-// Request only the sheets used by this visit. A journal thumbnail is a
-// separate DOM image and never needs a GPU texture in the scene.
-function requiredAssets(world: Surface, hull: ShipHullId, feature?: AtlasFeature) {
-  if (feature === 'home' || feature === 'origin') return skyAssets;
-  if (feature === 'echo') return [...skyAssets, 'surface-relics', 'surface-monuments'];
-  const plan = trails[world.event];
-  const sheets = [...skyAssets];
-  if (world.event === 'leviathan') sheets.push('surface-cyclones');
-  if (world.event === 'gravity') sheets.push('surface-stone');
-  if (!feature) {
-    sheets.push('profile-' + hull, 'surface-basalt');
-    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
-    if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
-    if (world.event === 'shoal') sheets.push('surface-grotto', 'surface-crystal');
-    if (world.event === 'clock' || world.event === 'beacon') sheets.push('surface-rail', 'surface-coaches');
-    if (world.event === 'clock') sheets.push('surface-escapement');
-    if (world.event === 'choir') sheets.push('surface-crystal');
-    if (plan.landmark !== undefined)
-      sheets.push(plan.relics[plan.landmark] < 6 ? 'surface-relics' : 'surface-monuments');
-  }
-  return [...new Set(sheets)];
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
@@ -159,7 +135,6 @@ export class SurfaceScene extends Phaser.Scene {
     this.load.image(plates[this.landing], plateUrl(this.level, this.landing));
     this.load.image('surface-air', '/assets/regions/atmosphere.webp');
     this.load.image('surface-flow', '/assets/regions/flow-' + this.level + '.webp');
-    if (this.assets === skyAssets) return;
     if (this.assets.includes('surface-cyclones')) this.load.image('surface-cyclones', '/assets/regions/cyclones.webp');
     for (const id of ['relics', 'monuments']) {
       if (this.assets.includes('surface-' + id))
@@ -191,7 +166,7 @@ export class SurfaceScene extends Phaser.Scene {
     const detailed = this.detailed && detailedVehicles(this.game.canvas);
     const directory = detailed ? '/assets/hd/' : '/assets/surfaces/';
     this.load.image(profile, directory + profile + '.webp');
-    if (!vehicles[world.vehicle].lift) {
+    if (this.assets.includes('surface-vehicle')) {
       this.load.image('surface-gear', directory + 'gear.webp');
       const side = detailed ? 800 : 400;
       this.load.spritesheet('surface-vehicle', directory + 'rovers.webp', { frameWidth: side, frameHeight: side });

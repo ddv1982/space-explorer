@@ -4,7 +4,7 @@ import type {
   ProceduralMusicTrackConfig,
 } from '@/config/LevelsConfig';
 import { scheduleDrum } from './drums';
-import { getIntensityBlend } from './expression';
+import { clamp, getIntensityBlend } from './expression';
 import { resolveHarmonicContext } from './harmony';
 import { getMeterStepContext, resolveArrangementForBar, resolveIntentEnergy } from './musicIntent';
 import { resolveLayerRhythmScheduling } from './rhythm';
@@ -32,54 +32,32 @@ export function getMusicStepSeconds(track: ProceduralMusicTrackConfig): number {
   return 60 / track.tempo / track.stepsPerBeat;
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
-function buildSchedulingStepPlan(params: {
-  readonly track: ProceduralMusicTrackConfig;
-  readonly stepIndex: number;
-  readonly creativityDrive: number;
-  readonly musicIntensity: number;
-  readonly minimumMusicIntensity: number;
-  readonly maximumMusicIntensity: number;
-}) {
-  const meterStepContext = getMeterStepContext(params.track, params.stepIndex);
-  const harmonicContext = resolveHarmonicContext(params.track, meterStepContext.barIndex);
-  const arrangement = resolveArrangementForBar(params.track.intent.descriptors.arrangement, meterStepContext.barIndex);
-  const stepDuration = getMusicStepSeconds(params.track);
-  const intentEnergy = resolveIntentEnergy(
-    params.track.intent.descriptors.energyProfile,
-    meterStepContext.barProgress,
-    meterStepContext.deterministicPulse
-  );
-  const arrangementEnergy = clamp01(intentEnergy * (1 + (arrangement.density - 1) * 0.35) + arrangement.energyLift);
-  const shapedIntensity = Math.min(
-    params.maximumMusicIntensity,
-    Math.max(params.minimumMusicIntensity, params.musicIntensity * (0.78 + arrangementEnergy * 0.44))
+function stepDynamics(
+  track: ProceduralMusicTrackConfig,
+  meter: ReturnType<typeof getMeterStepContext>,
+  intensity: number
+) {
+  const { descriptors } = track.intent;
+  const arrangement = resolveArrangementForBar(descriptors.arrangement, meter.barIndex);
+  const energy = resolveIntentEnergy(descriptors.energyProfile, meter.barProgress, meter.deterministicPulse);
+  const shapedEnergy = clamp(energy * (1 + (arrangement.density - 1) * 0.35) + arrangement.energyLift);
+  const shapedIntensity = clamp(
+    intensity * (0.78 + shapedEnergy * 0.44),
+    MINIMUM_MUSIC_INTENSITY,
+    MAXIMUM_MUSIC_INTENSITY
   );
   return {
-    meterStepContext,
-    chordToneHz: harmonicContext.chordToneHz,
-    keyToneHz: harmonicContext.keyToneHz,
-    scaleStepHz: harmonicContext.scaleStepHz,
-    stepDuration,
-    density: clamp01(arrangement.density),
-    intensityBlend: getIntensityBlend(shapedIntensity, params.minimumMusicIntensity, params.maximumMusicIntensity),
-    creativityDrive: params.creativityDrive * (0.9 + meterStepContext.deterministicPulse * 0.2),
-    gainMultipliers: {
-      bass: arrangement.layerGainMultipliers?.bass ?? 1,
-      pulse: arrangement.layerGainMultipliers?.pulse ?? 1,
-      lead: arrangement.layerGainMultipliers?.lead ?? 1,
-      noise: arrangement.layerGainMultipliers?.noise ?? 1,
-    },
+    density: clamp(arrangement.density),
+    intensityBlend: getIntensityBlend(shapedIntensity, MINIMUM_MUSIC_INTENSITY, MAXIMUM_MUSIC_INTENSITY),
+    creativityDrive: MUSIC_CREATIVITY_DRIVE * (0.9 + meter.deterministicPulse * 0.2),
+    gains: arrangement.layerGainMultipliers,
   };
 }
 
 /** 0 while the music is calmer than the layer's entry point, rising to 1 at `enterAt`. */
 export function getLayerPresence(intensityBlend: number, enterAt = 0): number {
   if (enterAt <= 0) return 1;
-  return Math.min(1, Math.max(0, (intensityBlend - (enterAt - ENTRY_FADE)) / ENTRY_FADE));
+  return clamp((intensityBlend - (enterAt - ENTRY_FADE)) / ENTRY_FADE);
 }
 
 /** Schedules every voice that sounds on one sequencer step. */
@@ -92,21 +70,16 @@ export function scheduleTrackStep(
   accompaniment = 1
 ): void {
   if (!track.masterGain) return;
-  const plan = buildSchedulingStepPlan({
-    track,
-    stepIndex,
-    creativityDrive: MUSIC_CREATIVITY_DRIVE,
-    musicIntensity,
-    minimumMusicIntensity: MINIMUM_MUSIC_INTENSITY,
-    maximumMusicIntensity: MAXIMUM_MUSIC_INTENSITY,
-  });
   const { ctx } = out;
-  const { meterStepContext: meter, intensityBlend, creativityDrive, stepDuration, density } = plan;
+  const meter = getMeterStepContext(track, stepIndex);
+  const harmony = resolveHarmonicContext(track, meter.barIndex);
+  const stepDuration = getMusicStepSeconds(track);
+  const { intensityBlend, creativityDrive, density, gains } = stepDynamics(track, meter, musicIntensity);
 
   const tones: Array<[ProceduralMusicLayerConfig | undefined, number, AudioNode]> = [
-    [track.bass, plan.gainMultipliers.bass, out.dry],
-    [track.pulse, plan.gainMultipliers.pulse * accompaniment, out.space],
-    [track.lead, plan.gainMultipliers.lead, out.space],
+    [track.bass, gains?.bass ?? 1, out.dry],
+    [track.pulse, (gains?.pulse ?? 1) * accompaniment, out.space],
+    [track.lead, gains?.lead ?? 1, out.space],
   ];
   for (const [layer, gainMultiplier, output] of tones) {
     if (!layer) continue;
@@ -124,7 +97,7 @@ export function scheduleTrackStep(
       track,
       layer,
       stepIndex: rhythm.patternStepIndex,
-      toneHz: layer === track.lead ? plan.keyToneHz : plan.chordToneHz,
+      toneHz: layer === track.lead ? harmony.keyToneHz : harmony.chordToneHz,
       time,
       stepDuration,
       intensityBlend,
@@ -137,7 +110,7 @@ export function scheduleTrackStep(
     const presence = getLayerPresence(intensityBlend, track.noise.enterAt);
     const rhythm = resolveLayerRhythmScheduling(track.noise.rhythm, meter, {
       density,
-      gainMultiplier: plan.gainMultipliers.noise,
+      gainMultiplier: gains?.noise ?? 1,
     });
     if (presence > 0 && rhythm.shouldTrigger) {
       scheduleNoise({
@@ -161,7 +134,7 @@ export function scheduleTrackStep(
       ctx,
       output: out.space,
       pad: track.pad,
-      scaleStepHz: plan.scaleStepHz,
+      scaleStepHz: harmony.scaleStepHz,
       time,
       seconds: stepDuration * meter.stepsPerBar,
       gain: track.pad.gain * track.masterGain,

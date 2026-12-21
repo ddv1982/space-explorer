@@ -20,7 +20,7 @@ import { refitOptions, type UpgradeEvaluation, type UpgradeKey } from '@/config/
 import { audioManager } from '@/systems/AudioManager';
 import { getPlayerState, setPlayerState, getAvailableCredits, type PlayerStateData } from '@/systems/PlayerState';
 import { isTouchMobileDevice } from '@/utils/device';
-import { isHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
+import { shouldShowTouchHints } from '@/systems/hardwareKeyboardDetection';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 
 import { queuePlanetPortrait } from './planetIntermission/planetPortraits';
@@ -164,7 +164,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
       return;
     }
     this.view?.setInert(true);
-    const touch = isTouchMobileDevice() && !isHardwareKeyboardDetected();
+    const touch = shouldShowTouchHints(isTouchMobileDevice());
     this.dialog = createSpecialGunIntroCard(touch, getShipHull(this.state.hull).homeGun, () => {
       this.closeDialog();
       this.specialGunIntroClosed = true;

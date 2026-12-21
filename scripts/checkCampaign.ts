@@ -1,24 +1,17 @@
 import { LEVELS } from '../src/config/levels/registry.ts';
-import { story } from '../src/config/story/catalog.ts';
-import { fleetCatalog } from '../src/config/fleetCatalog.ts';
-import { PLANET_INTERMISSION_PROFILES } from '../src/config/planetProfiles.ts';
-import { shaders } from '../src/config/shaders.ts';
-import { SFX } from '../src/systems/audio/sfx/recipes.ts';
-import { SECTOR_PATHS } from '../src/config/flightPaths.ts';
-import { EXPEDITION } from '../src/config/sites.ts';
-import { CROSSINGS } from '../src/config/crossings.ts';
+import { campaignTables } from '../src/campaign.ts';
 
-export const campaign = {
-  levels: LEVELS,
-  fleetCatalog,
-  story,
-  paths: SECTOR_PATHS,
-  sites: EXPEDITION,
-  crossings: CROSSINGS,
-  shaders,
-  sounds: SFX,
-  planets: PLANET_INTERMISSION_PROFILES,
-};
+export const campaign = { levels: LEVELS, ...campaignTables };
+export const campaignModules = {
+  fleetCatalog: ['config/fleetCatalog', 'fleetCatalog'],
+  story: ['config/story/catalog', 'story'],
+  paths: ['config/flightPaths', 'SECTOR_PATHS'],
+  sites: ['config/sites', 'EXPEDITION'],
+  crossings: ['config/crossings', 'CROSSINGS'],
+  planets: ['config/planetProfiles', 'PLANET_INTERMISSION_PROFILES'],
+  shaders: ['config/shaders', 'shaders'],
+  sounds: ['systems/audio/sfx/recipes', 'SFX'],
+} satisfies Record<keyof typeof campaignTables, [string, string]>;
 
 // Validate before hashing the exact bytes that Boot installs.
 export function checkCampaign(data: typeof campaign) {
@@ -28,6 +21,7 @@ export function checkCampaign(data: typeof campaign) {
     ![data.paths, data.sites, data.crossings, data.planets, data.story.chapters, data.fleetCatalog.worlds].every(
       (rows) => rows.length === count
     ) ||
+    !data.levels.every(({ music }) => music.stage && music.boss) ||
     !data.paths.every((path) => path.daylight.length === 3 && path.paths.length === 3 && path.crossing) ||
     !data.story.opening.length ||
     !data.fleetCatalog.sprites.length ||

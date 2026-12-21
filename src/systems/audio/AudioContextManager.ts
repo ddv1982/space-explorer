@@ -116,6 +116,11 @@ export class AudioContextManager {
       }
 
       this.ctx = new AudioContextCtor();
+      // WebKit can auto-start a newly created context after the initial
+      // visibility check already saw it suspended.
+      this.ctx.onstatechange = () => {
+        if (this.desiredSuspended && this.ctx?.state === 'running') this.queueStateTransition();
+      };
       this.ensureGains();
       if (this.desiredSuspended) this.queueStateTransition();
     } catch {
@@ -247,6 +252,7 @@ export class AudioContextManager {
   }
 
   resetNodes(): void {
+    if (this.ctx) this.ctx.onstatechange = null;
     this.ctx = null;
     this.voiceBus = this.voiceDuck = null;
     this.musicBus = null;

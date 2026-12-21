@@ -8,6 +8,7 @@ import { CROSSINGS } from '@/config/crossings';
 import { crossingDestination, finishCrossing } from '@/systems/expedition/progression';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { audioManager } from '@/systems/AudioManager';
+import { shouldShowTouchHints } from '@/systems/hardwareKeyboardDetection';
 import { getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { ease, FLIGHT_SECONDS, ANOMALY_SECONDS } from '@/systems/flight/passage';
 import { story as narrative } from '@/config/story/catalog';
@@ -356,8 +357,7 @@ export class PassageScene extends Phaser.Scene {
       contacts.hide();
       view.extend(elapsed > 34);
       let caption = home ? crossing.convoy : landing;
-      const steering =
-        touch && !this.game.canvas.parentElement?.hasAttribute('data-keyboard') ? 'Drag to steer' : crossing.steer;
+      const steering = shouldShowTouchHints(touch) ? 'Drag to steer' : crossing.steer;
       let prompt = home ? crossing.fleet : steering;
       let resonance = 0;
 

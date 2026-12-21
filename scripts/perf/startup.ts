@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { chromium, webkit } from '@playwright/test';
 import { preview } from 'vite';
 import { checkDelivery, delivery } from './delivery';
+import { metalArgs } from './renderer';
 
 const { values } = parseArgs({
   options: {
@@ -25,7 +26,7 @@ const server = await preview({
 });
 try {
   const browser = await (values.webkit ? webkit : chromium).launch({
-    args: values.metal && !values.webkit ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [],
+    args: values.metal && !values.webkit ? metalArgs : [],
   });
   try {
     for (const route of ['launch', 'landing'] as const) {

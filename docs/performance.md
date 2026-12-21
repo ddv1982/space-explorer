@@ -29,7 +29,51 @@ The dev server compiles modules on first use, so the first 5 seconds of a profil
 
 `bun run perf:transfer --level 3 --repeat 3` measures Continue through the next active combat session, including loading and the first rendered frames. The first run starts from sector clear. Repeats re-enter the same bay with warm assets. Use `--skip` to measure an early exit or `--mobile` for a 390 × 844 touch viewport. `--webkit` selects WebKit. Resource bytes include development requests, not just art.
 
+On macOS add `--metal` for Chromium hardware rendering. Check `gpu` in `report.json` before comparing timings: the default can be SwiftShader, and a browser can withhold the renderer name. Keep `--capture` off when measuring pacing.
+
+In the Foundation check (Chromium 160, Apple M4, sector 3, seed 1, `--mobile --repeat 3`), p95 was 18.2–18.5 ms on Metal and 18.3–18.4 ms on SwiftShader. The cold Metal handoff peaked at 55.3 ms at frame 389 (1.7 ms measured CPU, 66 uploads, no compiles). Warm Metal peaks were 28.3 and 19.1 ms. SwiftShader peaked at 31.7 ms cold, 18.9 and 18.7 ms warm. Both renderers peaked at 18 draws with no shader compiles. The cold stall coincides with uploads; these counters do not establish its cause. This is a separate transfer probe, not the matched traces below or a physical phone test.
+
+Eight Mira Shoal return cycles (`perf:memory --world 2 --seed 1 --metal --cycles 8`) held at 27 textures, 359 DOM nodes and 186 listeners on return, versus 185 listeners on v42.3.3. Estimated GL allocation was stable at 64.12 MiB. Post-GC heap grew by 1,072,632 bytes versus 1,071,056 bytes on v42.3.3. Eight returns do not establish a long-session plateau.
+
 `bun run perf:transfer --all --mobile --capture` saves five frames per route and checks which planets are visible. The screenshots perturb timing, so measure without `--capture` in a separate run. Use `--out` to keep reports separate. These checks cover launch, not the visual audit’s rover travel route.
+
+## Foundation (v42.4.0, 21 December 2026)
+
+Foundation separates surface visit phases, centralizes shortcut hints and the campaign manifest, and expands browser coverage. The main timing question was whether preparing sound effects interfered with early flight.
+
+### Matched traces
+
+A = v42.3.3, B = Foundation. Fresh processes in order A/B, B/A, A/B on AC power, Chromium 160.0.8195.19, `ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)`, Auto, 60 Hz target. All six report pairs passed `perf:compare`'s matching checks. Chrome timeline, V8 and user timing events were recorded on both builds with markers at reset and gaps over 33 ms. These are nearest-rank p99 POST_RENDER gaps in milliseconds, not presentation times. Each cell shows **A / B** even for pair 2.
+
+| Route | Frames (intervals) per run | Pair 1 | Pair 2 | Pair 3 | Median B − A |
+|---|---:|---:|---:|---:|---:|
+| Sector 9 approach | 61 (60) | 29.9 / 20.3 | 32.1 / 19.3 | 30.5 / 22.6 | −9.6 |
+| Lumen Gate crossing | 2,401 (2,400) | 19.0 / 19.0 | 19.0 / 19.1 | 19.1 / 19.0 | 0.0 |
+| Mira Shoal crossing | 781 (780) | 18.8 / 18.8 | 19.0 / 19.1 | 19.1 / 18.8 | 0.0 |
+
+The first two routes used `perf:transitions --metal` settings (1920 × 1080 at DPR 2, seed 1). The approach stayed at 2880 × 1620 backing; Lumen Gate started there and reached 3840 × 2160. Mira Shoal used `perf:exploration --metal` settings (1280 × 720, seed 18). The normal benchmark stops 15 frames after returning to the regional marker. The local trace runner instead continued rendering at rest until the fixed counts above, without truncating the crossing. Neither build had a gap over 33 ms or a shader compile during these samples. The short approach's p99 is its maximum. Treat the crossings as unchanged. Three pairs on one M4 cannot establish a speedup, phone performance or thermal stability.
+
+An intermediate run had a 33.1 ms approach gap at frame 4. A sound warmup timer ran for 17.2 ms inside it. The game frame took 3.3 ms with 17 draws, one upload and no shader compilation. Warmup now checks a 2 ms budget between layers, not a hard deadline within a layer. The longest warmup callbacks in the three approach traces were 17.1/16.8/17.4 ms on A and 4.8/4.6/4.6 ms on B. An early cue completes the requested variant on demand. Every effect variant and wraparound produced identical mono samples at 44.1, 48 and 96 kHz. A recording context also matched 463,774 Web Audio operations over 14,336 steps of the authored stage and boss tracks. These are not listening tests.
+
+### Distribution
+
+Local Bun 1.3.14, per-file gzip as in `bun run bundle:check`. Both builds contain 698 files. Both JSON catalogues are byte-identical to the reference, including nested music. No cap, minifier or chunk grouping changed.
+
+| Bytes | v42.3.3 | Foundation |
+|---|---:|---:|
+| Core JS raw | 544,933 | 544,189 |
+| Core JS gzip | 201,595 | 201,502 |
+| Campaign gzip | 49,365 | 49,365 |
+| Destinations gzip | 46,721 | 46,721 |
+| Core plus both catalogues gzip | 297,681 | 297,588 |
+| Lazy surface JS raw / gzip | 172,787 / 76,404 | 172,703 / 76,466 |
+| Atlas film raw / gzip | 5,532 / 2,977 | 5,532 / 2,982 |
+
+The phase split accounts for the small surface increase: substituting the original coordinator, frame and menu modules into the otherwise identical build reduced surface gzip from 76,466 to 76,391 bytes. Also substituting the original asset selection raised it to 76,403. Restoring the original panel helper brought it to 76,404. The separate film retained its raw length; generated import aliases and hashed references changed.
+
+The 197 KiB core gzip limit leaves only 226 bytes of headroom (133 before). This remains debt for v42.5. Investigate loading ending content only at campaign end, with offline and failed-download coverage, rather than adding prose to the boot catalogue. Core plus both catalogues is a packaging measure, not boot traffic.
+
+The local Metal preview recorded 24 idle requests (2,029,757 encoded bytes), 76 through first flight (3,655,061 bytes) and 55 through a separate muted Atlas landing (4,171,646 bytes). The idle reference used 2,029,828 bytes. First flight selected `horizon-1.webp` instead of the reference’s `portrait-hd-1.webp`, so its total is not a matched comparison.
 
 ## Overdraw and specialization (v42.3.2, 20 December 2026)
 

@@ -17,7 +17,7 @@ const SAMPLE_FRAMES = 200;
 const SAMPLE_TIMEOUT_MS = 100_000;
 
 for (const level of [5, 9]) {
-  test(`sector ${level} stays within the draw-call budget and compiles no shaders in play`, async ({
+  test(`sector ${level} stays within the draw-call budget and compiles no shaders in play @desktop-only`, async ({
     page,
     assertNoBrowserErrors,
   }) => {

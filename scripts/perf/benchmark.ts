@@ -13,6 +13,7 @@ import { createServer } from 'vite';
 import { getTotalLevels } from '../../src/config/LevelsConfig';
 import { QUALITY_TIERS, VISUAL_QUALITY_STORAGE_KEY } from '../../src/config/visualQuality';
 import { memory, play, resident } from './routes';
+import { metalArgs, renderer } from './renderer';
 import { printReport, type Report } from './report';
 
 export function plan(args: string[]) {
@@ -88,7 +89,7 @@ async function main() {
     await server.listen();
     const browser = await chromium.launch({
       headless: !settings.headed,
-      args: settings.metal ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [],
+      args: settings.metal ? metalArgs : [],
     });
     try {
       const report: Report = {
@@ -134,12 +135,7 @@ async function main() {
             await page.waitForFunction(
               () => !!window.__SPACE_EXPLORER_BROWSER_HARNESS__ && !!document.querySelector('#game-root > canvas')
             );
-            const gpu = await page.evaluate(() => {
-              const canvas = document.querySelector<HTMLCanvasElement>('#game-root > canvas')!;
-              const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-              const debug = gl?.getExtension('WEBGL_debug_renderer_info');
-              return debug ? String(gl!.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : null;
-            });
+            const gpu = await renderer(page);
             if (report.gpu && report.gpu !== gpu) throw Error('GPU changed between routes');
             report.gpu = gpu;
             if (route === 'memory') report.memory = await memory(page, cdp, level, settings.cycles);

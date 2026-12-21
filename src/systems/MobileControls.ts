@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { isTouchMobileDevice, prefersReducedMotion } from '../utils/device';
-import { isHardwareKeyboardDetected } from './hardwareKeyboardDetection';
+import { shouldShowTouchHints } from './hardwareKeyboardDetection';
 import { getMovementBounds, getHudBounds } from '../utils/layout';
 import {
   PAUSE_BUTTON_SIZE,
@@ -92,10 +92,7 @@ export class MobileControls {
 
     this.scene = scene;
     this.enabledForTouchDevice = isTouchMobileDevice();
-    this.touchHints =
-      this.enabledForTouchDevice &&
-      !isHardwareKeyboardDetected() &&
-      !scene.game?.canvas.parentElement?.hasAttribute('data-keyboard');
+    this.touchHints = shouldShowTouchHints(this.enabledForTouchDevice);
     this.blocked = false;
 
     const extraPointers = Math.max(0, 3 - scene.input.manager.pointersTotal);

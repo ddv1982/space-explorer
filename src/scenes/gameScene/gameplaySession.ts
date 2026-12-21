@@ -18,7 +18,7 @@ import { MobileControls } from '@/systems/MobileControls';
 import { ParallaxBackground } from '@/systems/ParallaxBackground';
 import { consumeAutosaveWarning, noteRunDifficulty, getPlayerState, updatePlayerState } from '@/systems/PlayerState';
 import { createShipLabel } from '@/systems/effects/ephemeralOverlayTweens';
-import { onHardwareKeyboardDetected } from '@/systems/hardwareKeyboardDetection';
+import { onHardwareKeyboardDetected, onKeyboardHints } from '@/systems/hardwareKeyboardDetection';
 import { createRunVariation } from '@/systems/runVariation';
 import { runBestEffort } from '@/utils/runBestEffort';
 import { endRun } from '../shared/endRun';
@@ -144,9 +144,8 @@ function bindFlightControls(
     if (pointer.wasTouch) mobileControls.setTouchSteeringSuppressed(false);
   };
   const unsubscribe = onHardwareKeyboardDetected(suppress);
+  const unsubscribeHints = onKeyboardHints(() => mobileControls.showKeyboardHints());
   const keydown = (event: KeyboardEvent) => {
-    // A native control may consume the first key. Reveal legends without changing steering.
-    mobileControls.showKeyboardHints();
     // After resume or blur Phaser has reset its held keys and treats a repeat as a fresh press.
     if (event.repeat && (event.code === 'Escape' || event.code === 'KeyQ')) event.stopPropagation();
   };
@@ -156,6 +155,7 @@ function bindFlightControls(
   scene.scale.on(Phaser.Scale.Events.RESIZE, resize);
   return () => {
     unsubscribe();
+    unsubscribeHints();
     window.removeEventListener('keydown', keydown, true);
     scene.input.off('pointerdown', restore);
     scene.input.keyboard?.off('keydown', suppress);

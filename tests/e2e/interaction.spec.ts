@@ -20,7 +20,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
 ]) {
-  test(`visual quality is selectable and persists at ${viewport.width}x${viewport.height}`, async ({
+  test(`visual quality is selectable and persists at ${viewport.width}x${viewport.height} @webkit`, async ({
     page,
     assertNoBrowserErrors,
   }) => {
@@ -62,7 +62,7 @@ for (const viewport of [
 test.describe('dense screens', () => {
   test.use({ deviceScaleFactor: 3, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('rotation keeps the flight area and touch targets in logical pixels @desktop-only', async ({
+  test('rotation keeps the flight area and touch targets in logical pixels @desktop-only @webkit', async ({
     page,
     assertNoBrowserErrors,
   }) => {
@@ -85,7 +85,7 @@ test.describe('dense screens', () => {
   });
 });
 
-test('panoramic flight keeps controls, ship and physics together across a live resize @desktop-only', async ({
+test('panoramic flight keeps controls, ship and physics together across a live resize @desktop-only @webkit', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -127,8 +127,9 @@ test('panoramic flight keeps controls, ship and physics together across a live r
   assertNoBrowserErrors();
 });
 
-test('resizes, pauses, resumes, restores visibility, and lazy-routes scenes', async ({
+test('resizes, pauses, resumes, restores visibility, and lazy-routes scenes @webkit', async ({
   page,
+  browserName,
   assertNoBrowserErrors,
 }) => {
   await openMenu(page);
@@ -162,9 +163,22 @@ test('resizes, pauses, resumes, restores visibility, and lazy-routes scenes', as
     }
   }
 
-  const session = await page.context().newCDPSession(page);
-  await session.send('Page.setWebLifecycleState', { state: 'frozen' });
-  await session.send('Page.setWebLifecycleState', { state: 'active' });
+  if (browserName === 'chromium') {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setWebLifecycleState', { state: 'frozen' });
+    await session.send('Page.setWebLifecycleState', { state: 'active' });
+  } else {
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect((await snapshot(page)).audioPauseReasons).toContain('visibility');
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect((await snapshot(page)).audioPauseReasons).not.toContain('visibility');
+  }
   await expect.poll(async () => (await snapshot(page)).activeScenes).toContain('Game');
 
   for (const sceneKey of ['PlanetIntermission', 'GameOver', 'Victory']) {
@@ -178,7 +192,7 @@ test('resizes, pauses, resumes, restores visibility, and lazy-routes scenes', as
   assertNoBrowserErrors();
 });
 
-test('pause settings persist quality without reloading or leaving the active run', async ({
+test('pause settings persist quality without reloading or leaving the active run @webkit', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -242,7 +256,7 @@ test('pause settings persist quality without reloading or leaving the active run
   assertNoBrowserErrors();
 });
 
-test('first trusted menu action recovers policy-suspended audio without overriding pause reasons', async ({
+test('first trusted menu action recovers policy-suspended audio without overriding pause reasons @webkit', async ({
   page,
   assertNoBrowserErrors,
 }) => {
@@ -286,7 +300,10 @@ test('first trusted menu action recovers policy-suspended audio without overridi
   assertNoBrowserErrors();
 });
 
-test('a gameplay key wakes sleeping audio mid-run, without a menu button', async ({ page, assertNoBrowserErrors }) => {
+test('a gameplay key wakes sleeping audio mid-run, without a menu button @webkit', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
   await openMenu(page);
   await startNewRun(page);
   await expect.poll(async () => (await snapshot(page)).audioContextState).toBe('running');
@@ -298,7 +315,10 @@ test('a gameplay key wakes sleeping audio mid-run, without a menu button', async
   assertNoBrowserErrors();
 });
 
-test('returning to the menu does not replay a preview URL level jump', async ({ page, assertNoBrowserErrors }) => {
+test('returning to the menu does not replay a preview URL level jump @webkit', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
   await page.goto('/?browserHarness=1&startLevel=9&upgrades=0');
   await waitForScene(page, 'Game');
   await page.keyboard.down('Escape');

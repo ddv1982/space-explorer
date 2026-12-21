@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v42.3.3](https://img.shields.io/badge/game-v42.3.3-38bdb7)](package.json)
+[![Space Explorer v42.4.0](https://img.shields.io/badge/game-v42.4.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -324,7 +324,13 @@ bun run bundle:check
 bun run release:check
 ```
 
-Install Chromium with `bunx playwright install chromium`, then use `bun run test:e2e` for desktop and mobile layouts. To profile combat against a 120 Hz target, run `bun run perf:profile --level 9 --hz 120`. See [hardware and frame-time measurements](docs/performance.md) for tested configurations.
+Install Chromium with `bunx playwright install chromium`, then use `bun run test:e2e` for desktop and mobile layouts. New `tests/e2e/**/*.spec.ts` files run on both by default. Append `@desktop-only` or `@mobile-only` to restrict a title. Check discovery with `bun run test:e2e --list`. Set `PLAYWRIGHT_PORT` to change the server and browser port together (default 4173).
+
+Use `bunx playwright install webkit` and `bun run test:e2e:webkit` for the opt-in desktop `@webkit` cases, including recovery from a failed scene download. CI shards use only the two Chromium projects. The desktop layout references hide the game canvas. Review all four overlays before accepting intentional changes with `bun run test:e2e visual.spec.ts --update-snapshots`.
+
+After `bun run build`, run `bun run test:webkit` to check packaged startup and landing, then capture a phone-sized sector transfer on the development harness. See the [visual audit](scripts/visual/README.md) for matched reference captures. To profile combat against a 120 Hz target, run `bun run perf:profile --level 9 --hz 120`.
+
+The [v42.4 Foundation checks](docs/performance.md#foundation-v4240-21-december-2026) cover the surface visit phases, keyboard hints, campaign manifest and browser regressions. The core budget is still tight. The changes do not move ending text into the startup download.
 
 ### Technology
 

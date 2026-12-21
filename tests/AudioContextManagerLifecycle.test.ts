@@ -51,6 +51,31 @@ function initialize(host: AudioHost, manager = new AudioContextManager()) {
 }
 
 describe('AudioContextManager lifecycle control', () => {
+  test('an initially hidden page suspends a delayed WebKit auto-start', async () => {
+    let state: AudioContextState = 'suspended';
+    const manager = new AudioContextManager();
+    manager.suspend();
+    initialize(
+      {
+        get state() {
+          return state;
+        },
+        async suspend() {
+          state = 'suspended';
+        },
+      },
+      manager
+    );
+    await flushTransitions();
+    const context = manager.getCtx()!;
+    state = 'running';
+    context.onstatechange?.(new Event('statechange'));
+    await flushTransitions();
+    expect(manager.getState()).toBe('suspended');
+    manager.resetNodes();
+    expect(context.onstatechange).toBeNull();
+  });
+
   test('repeated requests leave an already settled context alone', async () => {
     let state: AudioContextState = 'running';
     const resume = mock(async () => {

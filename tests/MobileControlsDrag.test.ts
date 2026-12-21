@@ -1,5 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
+import {
+  initHardwareKeyboardDetection,
+  resetHardwareKeyboardDetection,
+} from '../src/systems/hardwareKeyboardDetection';
 
 mockPhaserModule();
 const { default: Phaser } = await import('phaser');
@@ -102,6 +106,22 @@ const SWAP = { x: 346, y: 164 };
 const SWAP_KEY = 1;
 
 describe('MobileControls relative drag', () => {
+  test('a consumed key carries legends into the next flight without taking over steering', () => {
+    const target = new EventTarget();
+    initHardwareKeyboardDetection(target);
+    try {
+      target.addEventListener('keydown', (event) => event.stopImmediatePropagation(), { capture: true });
+      target.dispatchEvent(new Event('keydown'));
+      const { controls, keys } = createControls();
+      expect(controls.isTouchSteeringActive()).toBe(true);
+      expect(controls.showsTouchHints()).toBe(false);
+      expect(keys[0]).toMatchObject({ ...PAUSE, frame: 'pauseEsc' });
+      controls.destroy();
+    } finally {
+      resetHardwareKeyboardDetection();
+    }
+  });
+
   test('touch steering is active until a hardware keyboard takes over, and a touch hands it back', () => {
     const { controls, emit } = createControls();
     expect(controls.isTouchSteeringActive()).toBe(true);
