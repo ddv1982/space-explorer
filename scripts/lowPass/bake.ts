@@ -15,17 +15,21 @@ import { geode } from './geode';
 import { carcass, ribs } from './carcass';
 import { chorale } from './chorale';
 import { clockwork, gears } from './clockwork';
+import { eyewall } from './eyewall';
 import { floes } from './floes';
 import { heliostat } from './heliostat';
 import { honeycomb } from './honeycomb';
 import { leviathan } from './leviathan';
 import { nocturne } from './nocturne';
 import { orchard } from './orchard';
+import { rings } from './rings';
 import { shatter } from './shatter';
 
 const draft = process.argv.includes('--draft');
 const only = process.argv[process.argv.indexOf('--only') + 1];
 const GROUNDS = {
+  'lumen-gate': rings,
+  'mira-shoal': eyewall,
   cinderreach: canyon,
   gearhaven: clockwork,
   'korra-vale': geode,

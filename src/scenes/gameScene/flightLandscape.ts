@@ -76,7 +76,10 @@ export function createFlightLandscape(
   const echo = surveyEcho(number, state.runSeed, state.voyage?.mode === 'plus');
   const ground = createLowPass(scene, number, parallax.sky.mirrored);
   const climax = config.sections?.find(({ phase }) => phase === 'climax');
-  const descent = ((climax?.startProgress ?? 1) * config.levelDistance) / (SCROLL_SPEED * 60);
+  const reach = (progress: number) => (progress * config.levelDistance) / (SCROLL_SPEED * 60);
+  const descent = reach(climax?.startProgress ?? 1);
+  /** Without a boss to keep it down, the flight climbs back into orbit for its last leg. */
+  const climb = config.boss ? Infinity : reach(climax?.endProgress ?? 1);
   const view = { width: 0, height: 0, left: 0 };
   let bossSeconds = 0,
     ended = 0,
@@ -85,6 +88,7 @@ export function createFlightLandscape(
   function lowPass(delta: number) {
     if (!ground) return;
     if (leaving) ended += delta / 1000;
+    else ended = Math.max(0, level.travelSeconds - climb);
     if (level.hasBossSpawned()) bossSeconds += delta / 1000;
     const still = getBackgroundMotion() === 'still' || prefersReducedMotion();
     view.width = Number(scene.scale.width);
@@ -92,7 +96,7 @@ export function createFlightLandscape(
     view.left = -flightInset(scene.scale);
     const pose = setPieceAt({ seconds: level.travelSeconds, start: descent, bossSeconds, ended }, still);
     ground.layout(pose, view, still ? 0 : delta);
-    ground.shadows.begin();
+    ground.shadows.begin(ground.strike);
     if (ground.down) {
       ground.shadows.cast(player);
       for (const ship of ships()) if (ship.active) ship.castShadow(ground.shadows.cast);

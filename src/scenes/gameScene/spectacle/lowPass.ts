@@ -8,6 +8,8 @@ import { createShadows } from './shadows';
 import { audioManager } from '@/systems/AudioManager';
 import { aurelia } from './grounds/aurelia';
 import { ilyra } from './grounds/ilyra';
+import { lumenGate } from './grounds/lumenGate';
+import { miraShoal } from './grounds/miraShoal';
 import { nacre } from './grounds/nacre';
 import { solenne } from './grounds/solenne';
 import { hiveLathe } from './grounds/hiveLathe';
@@ -25,11 +27,13 @@ const ROCK = 'lowpass-rock';
 const RELIEF = 'lowpass-relief';
 const DETAIL = 'lowpass-detail';
 const SHEETS = [ROCK, RELIEF, DETAIL] as const;
+const sheetsOf = (ground: Ground) => (ground.detail ? SHEETS : SHEETS.slice(0, 2));
 /** Above every orbital layer and below the flight shade. */
 const DEPTH = -13.2;
 
-/** Sectors rebuilt so far. The remaining worlds keep their orbital finale. */
 const GROUNDS: Partial<Record<number, Ground>> = {
+  1: lumenGate,
+  2: miraShoal,
   3: cinderreach,
   4: gearhaven,
   5: korraVale,
@@ -57,14 +61,15 @@ export function queueLowPass(scene: Phaser.Scene, level: number) {
     [DETAIL]: ground.detail,
   };
   // One lost sheet is fetched again on its own.
-  for (const key of SHEETS) if (!textures.exists(key)) scene.load.image(key, files[key]);
+  for (const key of sheetsOf(ground)) if (!textures.exists(key)) scene.load.image(key, files[key]!);
 }
 
-const loaded = (scene: Phaser.Scene) => SHEETS.every((key) => scene.textures.exists(key));
+const loaded = (scene: Phaser.Scene, ground: Ground) => sheetsOf(ground).every((key) => scene.textures.exists(key));
 
 /** Offers another download when part of this sector's ground is missing. */
 export function finishLowPassLoading(scene: Phaser.Scene, level: number) {
-  if (!GROUNDS[level] || loaded(scene)) return true;
+  const ground = GROUNDS[level];
+  if (!ground || loaded(scene, ground)) return true;
   showLoadRetry(scene, 'Artwork');
   return false;
 }
@@ -74,7 +79,8 @@ export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;
 export function createLowPass(scene: Phaser.Scene, level: number, mirrored: boolean) {
   const world = GROUNDS[level];
   const side = mirrored ? -1 : 1;
-  if (!world || !loaded(scene)) return;
+  if (!world || !loaded(scene, world)) return;
+  const noise = noiseSheet(scene);
   const quad = scene.add
     .shader(
       {
@@ -86,7 +92,7 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
       0,
       1,
       1,
-      [...SHEETS, noiseSheet(scene)]
+      [ROCK, RELIEF, world.detail ? DETAIL : noise, noise]
     )
     .setDepth(DEPTH);
   const cold = warmShader(scene);
@@ -127,6 +133,9 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
     get down() {
       return orbit.size > 0;
     },
+    get strike() {
+      return world.strike?.(parts) ?? 0;
+    },
     /** Screen pixels flown over so far. */
     get travel() {
       return view[2] * scale;
@@ -145,7 +154,7 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
       // The score keeps time. Without it the scenery keeps its own.
       if (delta) beat = audioManager.musicBeat() ?? beat + delta / 640;
       // A phone sees the middle of the canyon at the same scale as a desktop window.
-      scale = Math.max(width, height * 1.18);
+      scale = Math.max(width, height * (world.portrait ?? 1.18));
       originX = left + width / 2;
       originY = height / 2;
       quad.setPosition(originX, originY).setScale(width, height);
