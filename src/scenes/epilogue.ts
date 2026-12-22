@@ -1,6 +1,26 @@
 import type Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
+import { surveysFound } from '@/config/expedition';
+import type { Homecoming } from '@/films/endings';
+import type { PlayerStateData } from '@/systems/PlayerState';
+import { resolution } from '@/systems/narrative/consequences';
 import type { Shot } from '@/systems/narrative/epilogue';
+import { returnFlight } from '@/systems/narrative/returnFlight';
+
+/** Everybody the last film has to find a place for. */
+export function homecoming(state: PlayerStateData, shots: Shot[]): Homecoming {
+  const { veyra, korven, family, guides } = returnFlight(state);
+  const { ferry } = state;
+  return {
+    ending: resolution(state).id,
+    views: [...shots.map(({ view }) => view), ...story.credits.map(() => 'credit' as const)],
+    convoys: guides + surveysFound(state.rescues ?? 0),
+    veyra,
+    korven,
+    ferry: ferry === 'safe' || ferry === 'missing' ? ferry : undefined,
+    family,
+  };
+}
 
 // Begin streaming during the first exchange. Only cut to a painting if it is
 // ready on the first frame of the shot. A late download leaves the orbit intact.

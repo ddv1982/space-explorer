@@ -12,7 +12,7 @@ const OMEGA_FANS: BossShotPattern = {
   lean: 6,
   leanEveryOther: true,
 };
-/** Two rings turning against each other, the maelstrom hull's answer to the fans. */
+/** Two rings turning against each other, its late answer to the fans. */
 const OMEGA_VORTEX: BossShotPattern = {
   kind: 'spiral',
   shots: 6,
@@ -39,21 +39,20 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   spawnRateMultiplier: 2.25,
   levelDistance: 21000,
   terrain: 'lens',
-  entrance: { kind: 'slingshot', bank: -1.25, bow: 0.15, count: 0 },
   boss: {
     name: 'Omega Null',
-    maxHp: 2050,
+    style: 'eclipse',
+    maxHp: 2250,
     parSeconds: 70,
     escalatesPastPar: true,
     phaseChangePauseMs: 240,
     // The final exam, like the sector that leads to it: each phase reprises a lesson from an earlier boss, and
-    // the last one asks for all of them in turn. The hull switches from pressure to maelstrom at half.
+    // the last one asks for all of them in turn.
     phases: [
       {
         // Pressure: interleaving fans that lean with its patrol, then a burst aimed at the player's lane.
         title: 'Pressure',
         startsAtHull: 1,
-        style: 'pressure',
         movement: OMEGA_PATROL,
         attacks: [
           { cooldownMs: 950, volley: [OMEGA_FANS] },
@@ -66,7 +65,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         // in front of the hull, which a piercing gun cuts through on its way to the boss.
         title: 'Siege',
         startsAtHull: 0.75,
-        style: 'pressure',
         movement: OMEGA_PATROL,
         attacks: [
           {
@@ -89,7 +87,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         // a beam straight down. Beside the beam, close under the hull, is the place to be for a short gun.
         title: 'Gravity Well',
         startsAtHull: 0.5,
-        style: 'maelstrom',
         movement: OMEGA_PATROL,
         attacks: [
           { cooldownMs: 900, volley: [OMEGA_VORTEX] },
@@ -106,7 +103,6 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
         // each still reads on its own: a beam inside sparse rings, an aimed burst, a shielded wall.
         title: 'Collapse',
         startsAtHull: 0.25,
-        style: 'maelstrom',
         movement: { kind: 'pursuit', speed: 70, edgePadding: 60 },
         attacks: [
           {

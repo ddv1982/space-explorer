@@ -5,7 +5,6 @@ import type Phaser from 'phaser';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
-import { filmImage } from '@/systems/flight/filmSprites';
 import type { approachShip, createVista } from '../passage/vista';
 import type { Film, FilmOptions } from '@/films/cast';
 import { h } from '@/ui/dom';
@@ -17,6 +16,9 @@ import { dialogue, signature } from './radio';
 
 const loadBlockade = moduleRequest(async () => (await import('@/films/blockade')).createBlockade, 3);
 const loadLastFlash = moduleRequest(async () => (await import('@/films/lastFlash')).createLastFlash, 3);
+const loadFarSide = moduleRequest(async () => (await import('@/films/farSide')).createFarSide, 3);
+const loadOtherMe = moduleRequest(async () => (await import('@/films/otherMe')).createOtherMe, 3);
+const loadKeeper = moduleRequest(async () => (await import('@/films/keeper')).createKeeper, 3);
 
 export interface ChapterFilm {
   title: string;
@@ -108,24 +110,18 @@ export function chapterFilm(
     if (line === 'mineToo' && radioSetting.get() === 'full') signature('echo', 0.19);
   });
   const lead = lines.length - film.lines.length;
-  if (feature === 'contact')
-    return stagedFilm(scene, state, title, lines.length, lead, script, loadBlockade, 'blockade');
-  if (feature === 'city')
-    return stagedFilm(scene, state, title, lines.length, lead, script, loadLastFlash, 'last-flash');
-  const vessel = () => {
-    switch (feature) {
-      case 'drifter':
-        return scene.add.image(0, 0, 'orbital', '2').setDepth(-2);
-      case 'rescue':
-        return scene.add.image(0, 0, 'transit', '0').setDepth(-2);
-      case 'cradle':
-        return filmImage(scene, 3, -1);
-      case 'veil':
-        return filmImage(scene, 4, -3).setTint(0xbc9fff);
-    }
-  };
-  const count = { drifter: 1, rescue: 2, cradle: 5, veil: 3 }[feature];
-  const cast = Array.from({ length: count }, () => vessel().setVisible(false));
+  const staged = {
+    contact: [loadBlockade, 'blockade'],
+    city: [loadLastFlash, 'last-flash'],
+    veil: [loadFarSide, 'far-side'],
+    rescue: [loadOtherMe, 'other-me'],
+    cradle: [loadKeeper, 'keeper'],
+  } as const;
+  if (feature !== 'drifter') {
+    const [load, poster] = staged[feature];
+    return stagedFilm(scene, state, title, lines.length, lead, script, load, poster);
+  }
+  const drifter = scene.add.image(0, 0, 'orbital', '2').setDepth(-2).setVisible(false);
   function draw(dt: number) {
     const beat = script.update(dt / 1000);
     const t = script.progress;
@@ -142,55 +138,14 @@ export function chapterFilm(
     scene.cameras.main.setAlpha(0.12 + 0.88 * cut);
     vista.draw(dt, p, false, !close);
 
-    for (const [i, image] of cast.entries()) {
-      const z = (i + 0.5) / count;
-      const side = i % 2 ? 1 : -1;
-      let x = 0,
-        y = 0,
-        size = 0,
-        roll = 0,
-        alpha = fade;
-      switch (feature) {
-        case 'drifter':
-          x = -0.22 + 0.16 * p;
-          y = -0.06;
-          size = 0.64 - 0.26 * p;
-          roll = -0.34 + 0.63 * p;
-          break;
-        case 'rescue':
-          x = -0.05 + side * (0.29 - 0.22 * p);
-          y = -0.12 + 0.05 * i;
-          size = 0.19 + 0.42 * p;
-          if (i === 1) alpha *= 0.54 * (1 - ease(t * 1.7));
-          break;
-        case 'veil':
-          x = -0.09 + 0.085 * i;
-          y = -0.04;
-          size = 0.31 + 0.4 * i + 0.67 * p;
-          roll = i * 0.88 + p * 0.5;
-          break;
-        case 'cradle':
-          x = side * (0.15 + 0.37 * z - 0.15 * p);
-          y = -0.29 + z * 0.51;
-          size = 0.27 + z * 0.25;
-          roll = side * (0.74 - 0.8 * p);
-          break;
-      }
-      if (close) {
-        if (count === 1) {
-          x = -0.08;
-          y = -0.04;
-          size = Math.min(0.83, size * 1.6);
-        } else size *= 1.18;
-      }
-      const width = Math.min(u * size, image.frame.cutWidth * 1.12);
-      image
-        .setVisible(true)
-        .setPosition(w * 0.5 + x * u, h * 0.45 + y * u)
-        .setDisplaySize(width, (width * image.height) / image.width)
-        .setRotation(roll)
-        .setAlpha(alpha);
-    }
+    const span = 0.64 - 0.26 * p;
+    const width = Math.min(u * (close ? Math.min(0.83, span * 1.6) : span), drifter.frame.cutWidth * 1.12);
+    drifter
+      .setVisible(true)
+      .setPosition(w * 0.5 + (close ? -0.08 : -0.22 + 0.16 * p) * u, h * 0.45 - (close ? 0.04 : 0.06) * u)
+      .setDisplaySize(width, (width * drifter.height) / drifter.width)
+      .setRotation(-0.34 + 0.63 * p)
+      .setAlpha(fade);
     ship.place(w * 0.5 + u * 0.12, h * 0.6, u * (0.31 - 0.16 * p), -0.32 * (1 - p), 0.37, close ? 0 : fade);
     return t;
   }
@@ -201,7 +156,7 @@ export function chapterFilm(
     finish() {
       scene.cameras.main.setAlpha(1);
       seen.add(level);
-      for (const image of cast) image.destroy();
+      drifter.destroy();
     },
   };
 }

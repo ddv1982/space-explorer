@@ -6,7 +6,7 @@ import type { Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '../playerState/types';
 import { finalReply, rescued, resolution } from './consequences';
 
-type View =
+export type View =
   'cradle' | 'departure' | 'harbour' | 'watch' | 'future' | 'silent' | 'dawn' | 'warning' | 'shore' | 'origin';
 export interface Shot {
   view: View;

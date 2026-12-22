@@ -26,7 +26,7 @@ export function shipyardFor(boss?: BossConfig | null, hull = 'vanguard', level =
   const sheets = fleetCatalog.sprites.filter((spec) =>
     isAlternateHull(spec)
       ? spec.file === hull
-      : !spec.key.startsWith('boss-') || boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
+      : !spec.key.startsWith('boss-') || (!!boss && spec.key.startsWith(bossTextureKey(boss.style)))
   );
   return sheets.map((spec) => madeBy(spec, makeFor(level)));
 }

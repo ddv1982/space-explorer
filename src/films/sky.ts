@@ -8,6 +8,17 @@ float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
     mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+1.),f.x),f.y),f.z); }
 float fbm3(vec3 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n3(p); p=p*2.03+17.1; a*=.5; } return s; }`;
 
+/** Stars of one size and colour range per cell of a grid on the sky. Needs a `pixel` uniform. */
+export const STARS = /* glsl */ `
+vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+vec3 field(vec3 d, float grid, float chance){
+  vec3 p=d*grid, cell=floor(p), sum=vec3(0.);
+  vec3 h=h33(cell); if(h.x>chance) return sum;
+  vec3 s=normalize(cell+.25+.5*h33(cell+7.));
+  float r=length(d-s)/max(pixel,.00035); float m=pow(fract(h.x/chance*7.7),7.);
+  return mix(vec3(1.,.72,.5),vec3(.6,.78,1.),h.y)*(.05+2.6*m)*exp(-r*r*(.9-.55*m));
+}`;
+
 /** Dust clouds never move, so paint them once into a panorama. */
 function paintNebula(renderer: THREE.WebGLRenderer) {
   const target = new THREE.WebGLRenderTarget(1536, 768, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -54,14 +65,7 @@ export function createSky(renderer: THREE.WebGLRenderer, camera: THREE.Perspecti
         void main(){ vec4 p=unproject*vec4(position.xy,1.,1.); ray=p.xyz/p.w; gl_Position=vec4(position.xy,1.,1.); }`,
       fragmentShader: /* glsl */ `
         varying vec3 ray; uniform sampler2D nebula; uniform vec3 sun, sunColour, dust, vein; uniform float stars, pixel;
-        vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
-        vec3 field(vec3 d, float grid, float chance){
-          vec3 p=d*grid, cell=floor(p), sum=vec3(0.);
-          vec3 h=h33(cell); if(h.x>chance) return sum;
-          vec3 s=normalize(cell+.25+.5*h33(cell+7.));
-          float r=length(d-s)/max(pixel,.00035); float m=pow(fract(h.x/chance*7.7),7.);
-          return mix(vec3(1.,.72,.5),vec3(.6,.78,1.),h.y)*(.05+2.6*m)*exp(-r*r*(.9-.55*m));
-        }
+        ${STARS}
         void main(){
           vec3 d=normalize(ray);
           vec3 n=texture2D(nebula,vec2(atan(d.z,d.x)/6.28318,asin(clamp(d.y,-1.,1.))/3.14159+.5)).rgb;
@@ -79,6 +83,7 @@ export function createSky(renderer: THREE.WebGLRenderer, camera: THREE.Perspecti
   return {
     mesh,
     uniforms,
+    nebula: nebula.texture,
     update(height: number) {
       uniforms.unproject.value.multiplyMatrices(
         turn.extractRotation(camera.matrixWorld),

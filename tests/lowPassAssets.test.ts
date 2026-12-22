@@ -37,8 +37,8 @@ test('leaving the sector frees every sheet that arrived, whichever one was lost'
   const { enter, held, queued } = world();
   enter(3, 'lowpass-rock');
   expect(held.size).toBe(2);
-  // Sector 10 has no ground of its own. Sector 4 brings one.
-  expect(enter(10)).toBe(true);
+  // Sector 2 has no ground of its own. Sector 4 brings one.
+  expect(enter(2)).toBe(true);
   expect(held.size).toBe(0);
   enter(3);
   // The names are shared, so the next ground must fetch its own copy of all three.

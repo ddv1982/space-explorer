@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MODEL_BUILDERS } from '../shipyard';
-import { createDirector, flyer, pilotFlyer, sway, type Film, type FilmOptions } from './cast';
-import { filmHull, flare } from './hulls';
+import { createDirector, elaraFlyer, pilotFlyer, sway, type Film, type FilmOptions } from './cast';
+import { filmHull, flare, signalRings } from './hulls';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
 import { createStorm } from './storm';
@@ -41,22 +41,10 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
   const signal = new THREE.PointLight(SIGNAL, 0, 0, 1.2);
   near.add(key, key.target, bounce, signal);
 
-  const kestrel = flyer('kestrel', '#3dffc4');
+  const kestrel = elaraFlyer();
+  const { cabin, bridge } = kestrel;
   const pilot = pilotFlyer(options);
   near.add(kestrel.ship, pilot.ship);
-  // Elara's bridge light: the only warm thing on the ship.
-  const bridge = flare('#ffb45e');
-  bridge.uniforms.size.value = 0.6;
-  bridge.uniforms.streak.value = 0.25;
-  bridge.mesh.position.set(0, 0.34, -0.36);
-  kestrel.ship.add(bridge.mesh);
-  let cabin: THREE.MeshPhysicalMaterial | undefined;
-  kestrel.ship.traverse((part) => {
-    if (!(part instanceof THREE.Mesh)) return;
-    const material = part.material;
-    if (material instanceof THREE.MeshPhysicalMaterial && material.roughness < 0.1) cabin = material;
-  });
-  cabin?.emissive.set('#ff9a3c');
 
   /** Far off, the signal is a star. It stays behind the clouds. */
   const star = flare(SIGNAL);
@@ -85,28 +73,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
   far.add(lost, lostLight, new THREE.HemisphereLight('#3f4f86', '#6a4a30', 0.35));
   lostLight.position.set(0, 2, -6);
 
-  /** The message itself: thin rings of light opening out from the star, one per beat. */
-  const ring = { power: { value: 0 }, size: { value: 1 } };
-  const wave = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      uniforms: ring,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-      vertexShader: `uniform float size; varying vec2 q;
-        void main(){ q=position.xy; vec4 e=modelViewMatrix*vec4(0.,0.,0.,1.); e.xy+=q*size; gl_Position=projectionMatrix*e; }`,
-      fragmentShader: `varying vec2 q; uniform float power;
-        void main(){ float r=length(q), a=0.;
-          for(int i=0;i<3;i++){ float d=r-(.9-float(i)*.13); a+=(exp(-d*d*(d>0.?90000.:2600.))+.10*exp(-abs(d)*22.))*(1.-.27*float(i)); }
-          gl_FragColor=vec4(vec3(1.,.6,.27)*a*smoothstep(1.,.95,r)*power,0.); }`,
-    })
-  );
-  wave.frustumCulled = false;
+  const { mesh: wave, uniforms: ring } = signalRings();
   near.add(wave);
 
   const director = createDirector(stage);
@@ -154,7 +121,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
     bridge.uniforms.power.value = 0.55 + 0.1 * Math.sin(clock * 2.3);
     signal.intensity = 0;
     k.rotation.set(0, 0, 0);
-    if (cabin) cabin.emissiveIntensity = 0.3 + 0.05 * Math.sin(clock * 2.3);
+    cabin.emissiveIntensity = 0.3 + 0.05 * Math.sin(clock * 2.3);
 
     if (t < 1) {
       // One ship, and weather the size of a continent.
@@ -172,7 +139,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       k.position.set(2, 44, 150 - 6 * u);
       k.rotation.set(0.015, 0, 0.03 * Math.sin(clock * 0.8) - 0.03);
       const voice = Math.max(0, Math.sin(clock * 9) * Math.sin(clock * 5.3 + 1)) * smooth(0.1, 0.3, u);
-      if (cabin) cabin.emissiveIntensity = 0.26 + 0.75 * voice;
+      cabin.emissiveIntensity = 0.26 + 0.75 * voice;
       bridge.uniforms.power.value = 0.3 + 0.5 * voice;
       look(
         from.set(

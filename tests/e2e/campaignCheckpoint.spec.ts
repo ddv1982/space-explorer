@@ -71,6 +71,8 @@ test('the last crossing banks the escape bonus once and retires the campaign @de
   expect(await readPersistedRun(page)).toEqual(banked);
   await page.getByRole('button', { name: 'Finish crossing' }).click();
   await waitForScene(page, 'Epilogue');
+  // The first line waits for the film.
+  await expect(page.locator('.end-title h1')).not.toBeEmpty({ timeout: 30000 });
   await openMenu(page);
   await expect(page.getByRole('button', { name: /^Continue AUTOSAVE/ })).toHaveCount(0);
   assertNoBrowserErrors();

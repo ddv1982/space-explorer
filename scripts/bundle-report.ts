@@ -8,7 +8,7 @@ import path from 'node:path';
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
 // Account for destination-only assets separately from the base installation.
-const BASE_KB = 44 * 1024;
+const BASE_KB = 50 * 1024;
 const TRAVEL_KB = 9550;
 const HD_KB = 50 * 1024;
 const LANDSCAPE_KB = 1280;
@@ -21,7 +21,7 @@ const DEFAULT_MAX_TOTAL_KB = Math.min(
 );
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
 // Phaser and the core keep their 2,108 KiB. Films and set pieces add their own limits below.
-const DEFAULT_MAX_TOTAL_JS_KB = 2960;
+const DEFAULT_MAX_TOTAL_JS_KB = 3150;
 // Boss arenas, the score and the enemy make loader ship with combat. Wildlife and road systems load on landing.
 const DEFAULT_MAX_APP_JS_KB = 568;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 210;

@@ -4,7 +4,7 @@ import { sprites } from './fleet/sprites.ts';
 import { worlds } from './worlds.ts';
 import { hulls } from './fleet/hulls.ts';
 import { equipment, guns, standard, upgrades, slots, resonances } from './fleet/equipment.ts';
-import { fittings, commanders, patrols } from './fleet/opposition.ts';
+import { capitals, commanders, patrols } from './fleet/opposition.ts';
 
 const echoes = [
   'Kestrel log • We heard our reply before we called.',
@@ -33,7 +33,7 @@ export const fleetCatalog = {
   worlds,
   orbit,
   patrols,
-  fittings,
+  capitals,
   commanders,
   guns,
   standard,

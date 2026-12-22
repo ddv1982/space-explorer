@@ -22,9 +22,9 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   levelDistance: 17500,
   terrain: 'prism',
   migration: true,
-  entrance: { kind: 'belt', bank: 1.12, bow: -0.19, count: 8 },
   boss: {
     name: 'Reef Stalker',
+    style: 'pursuit',
     maxHp: 1010,
     parSeconds: 52,
     escalatesPastPar: true,
@@ -35,7 +35,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       {
         // Stalk: shadows the player with an aimed fan, then locks on with the first aimed burst.
         startsAtHull: 1,
-        style: 'pursuit',
         movement: { kind: 'pursuit', speed: 92, edgePadding: 70, bob: STALKER_SWAY },
         attacks: [
           { cooldownMs: 1050, volley: [{ kind: 'aimedArc', shots: 5, arcDegrees: 28, speed: 1, originY: 28 }] },
@@ -45,7 +44,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       {
         // Flank: darts to each edge and fans across the screen; the way out is under its own hull.
         startsAtHull: 0.66,
-        style: 'pursuit',
         movement: { kind: 'pursuit', speed: 120, edgePadding: 70, bob: STALKER_SWAY },
         attacks: [
           {
@@ -64,7 +62,6 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
       {
         // Frenzy: a fast chase with a leaning double fan, a long lock-on, then a shatter burst to read.
         startsAtHull: 0.33,
-        style: 'pursuit',
         movement: { kind: 'pursuit', speed: 200, edgePadding: 70, bob: STALKER_SWAY },
         attacks: [
           {

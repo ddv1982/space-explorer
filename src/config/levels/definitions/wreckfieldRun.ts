@@ -34,9 +34,9 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   spawnRateMultiplier: 1.55,
   levelDistance: 18500,
   terrain: 'wreck',
-  entrance: { kind: 'wreck', bank: -0.16, bow: 0.09, count: 12 },
   boss: {
     name: 'Bastion Bulwark',
+    style: 'bulwark',
     maxHp: 1000,
     parSeconds: 50,
     escalatesPastPar: true,
@@ -47,7 +47,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       {
         // Rampart: slow patrol, two battery salvoes, then a shielded charge into a wall.
         startsAtHull: 1,
-        style: 'bulwark',
         movement: BULWARK_PATROL,
         attacks: [
           { cooldownMs: 1150, volley: [BULWARK_BATTERY] },
@@ -63,7 +62,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       {
         // Breach: flies flank to flank, so no spot under it stays safe.
         startsAtHull: 0.66,
-        style: 'bulwark',
         movement: BULWARK_PATROL,
         attacks: [
           {
@@ -87,7 +85,6 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       {
         // Last stand: shield gone, it hunts the player's lane and drops a beam on it.
         startsAtHull: 0.33,
-        style: 'bulwark',
         movement: { kind: 'pursuit', speed: 70, edgePadding: 80, bob: { amplitude: 6, periodMs: 3491 } },
         attacks: [
           {

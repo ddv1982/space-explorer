@@ -42,7 +42,7 @@ function reinforceBoss(boss: BossConfig, pressure: number, extra: number): BossC
         phaseIndex > 0 &&
         attackIndex > 0 &&
         !boss.twin &&
-        phase.style !== 'gemini' &&
+        boss.style !== 'gemini' &&
         !original.anchor &&
         !original.shielded &&
         original.volley.length === 1
@@ -55,7 +55,7 @@ function reinforceBoss(boss: BossConfig, pressure: number, extra: number): BossC
         attackIndex === 0 &&
         pressure >= 0.14 &&
         !boss.twin &&
-        phase.style !== 'gemini' &&
+        boss.style !== 'gemini' &&
         !hasSummonVolley
       ) {
         const escort: BossShotPattern = { kind: 'summon', escorts: ['fighter'], onVolleys: 'even' };

@@ -35,9 +35,9 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
   levelDistance: 19000,
   terrain: 'storm',
   migration: true,
-  entrance: { kind: 'choir', bank: -0.66, bow: -0.16, count: 4 },
   boss: {
     name: 'Choir Regent',
+    style: 'choir',
     maxHp: 1450,
     parSeconds: 58,
     escalatesPastPar: true,
@@ -48,7 +48,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       {
         // Hymn: beat, beat, answer. Two interleaving fans, then a fan aimed at the player's lane.
         startsAtHull: 1,
-        style: 'choir',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
         attacks: [
           { cooldownMs: 700, volley: [CHOIR_HYMN] },
@@ -60,7 +59,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
         // Antiphon: the lofts and the nave answer each other. The lofts leave the lane under the boss
         // open (fly in close), the nave closes it and opens the flanks, then a cantor picks you out.
         startsAtHull: 0.66,
-        style: 'choir',
         movement: { kind: 'patrol', speed: 60, edgePadding: 60 },
         attacks: [
           { cooldownMs: 900, volley: CHOIR_LOFTS },
@@ -71,7 +69,6 @@ export const GHOSTLIGHT_VEIL_LEVEL: LevelConfig = {
       {
         // Crescendo: the same voices, faster, over a sweeping patrol, with the rotary turning between them.
         startsAtHull: 0.33,
-        style: 'choir',
         movement: { kind: 'patrol', speed: 120, edgePadding: 60 },
         attacks: [
           { cooldownMs: 600, volley: [{ kind: 'spiral', shots: 8, degreesPerSecond: 285, speed: 1.08, originY: 30 }] },

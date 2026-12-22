@@ -13,7 +13,7 @@ interface HullPose {
 
 /** A ship on its way in: both wings and the core, drawn below the fight until the boss takes over. */
 export function entranceHull(scene: Phaser.Scene, boss: Boss) {
-  const { joints } = boss.capital!;
+  const { joints } = boss.capital;
   const [drive, battery, core] = [1, 2, 0].map((frame) =>
     scene.add
       .image(0, 0, boss.texture.key, String(frame))

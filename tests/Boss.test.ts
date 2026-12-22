@@ -17,10 +17,18 @@ const rig = class {
   update = mock();
   hide = mock();
 };
-mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({ BossVisualRig: rig }));
 mock.module('../src/entities/enemies/boss/CapitalRig', () => ({ CapitalRig: rig }));
 const hull = await import('../src/entities/enemies/boss/hull');
-let mask: Uint8Array | null = null;
+/** A hull in columns: the core reaches this far out in its upper and lower half, the wings carry on from there. */
+const outline = (upper: number, lower = upper) => {
+  const { width, height } = CAPITAL_HULL;
+  return Uint8Array.from({ length: width * height }, (_, i) => {
+    const x = (i % width) + 0.5 - width / 2;
+    const reach = i < (width * height) / 2 ? upper : lower;
+    return 1 << (Math.abs(x) < reach ? hull.PART.core : x < 0 ? hull.PART.drive : hull.PART.battery);
+  });
+};
+let mask = outline(10);
 mock.module('../src/entities/enemies/boss/hull', () => ({ ...hull, capitalScale: () => 1, hullMask: () => mask }));
 const label = mock();
 mock.module('../src/systems/effects/ephemeralOverlayTweens', () => ({ createShipLabel: label }));
@@ -42,14 +50,15 @@ const patrol = { kind: 'patrol', speed: 0, edgePadding: 0 } as const;
 function createConfig(overrides: Partial<BossConfig> = {}): BossConfig {
   return {
     name: 'Test Bulwark',
+    style: 'bulwark',
     maxHp: 100,
     parSeconds: 60,
     escalatesPastPar: true,
     phaseChangePauseMs: 300,
     phases: [
-      { startsAtHull: 1, style: 'bulwark', movement: patrol, attacks: [marker('a'), marker('b')] },
-      { startsAtHull: 0.66, style: 'bulwark', movement: patrol, attacks: [marker('c')] },
-      { startsAtHull: 0.33, style: 'maelstrom', movement: patrol, attacks: [marker('d')] },
+      { startsAtHull: 1, movement: patrol, attacks: [marker('a'), marker('b')] },
+      { startsAtHull: 0.66, movement: patrol, attacks: [marker('c')] },
+      { startsAtHull: 0.33, movement: patrol, attacks: [marker('d')] },
     ],
     ...overrides,
   };
@@ -93,17 +102,9 @@ describe('Boss fight engine', () => {
 
   test('a capital ship takes damage on the part that is drawn under the shot', () => {
     // The core has shoulders 18 units out for its upper half. The wings start beyond them.
-    const { PART } = hull;
-    const { width, height } = CAPITAL_HULL;
-    mask = Uint8Array.from({ length: width * height }, (_, i) => {
-      const x = (i % width) + 0.5 - width / 2;
-      const reach = i < (width * height) / 2 ? 18 : 6;
-      return 1 << (Math.abs(x) < reach ? PART.core : x < 0 ? PART.drive : PART.battery);
-    });
-    const config = createConfig();
-    for (const phase of config.phases) phase.style = 'barrage';
-    const { boss } = createBoss(config);
-    mask = null;
+    mask = outline(18, 6);
+    const { boss } = createBoss();
+    mask = outline(10);
     const strike = (x: number, y: number, amount: number) => {
       const before = boss.hp;
       expect(boss.solidAt(boss.x + x, boss.y + y)).toBe(true);
@@ -119,28 +120,12 @@ describe('Boss fight engine', () => {
     expect(boss.solidAt(boss.x + 15, boss.y + 10)).toBe(false);
   });
 
-  test('a new hull brings its own outline', () => {
-    const cells = CAPITAL_HULL.width * CAPITAL_HULL.height;
-    const config = createConfig();
-    config.phases[2].style = 'maelstrom';
-    for (const phase of config.phases.slice(0, 2)) phase.style = 'barrage';
-    mask = new Uint8Array(cells);
-    const { boss } = createBoss(config);
-    expect(boss.solidAt(boss.x, boss.y)).toBe(false);
-    mask = new Uint8Array(cells).fill(1);
-    boss.hp = boss.maxHp * 0.3;
-    play(boss, 0, 20);
-    mask = null;
-    expect(boss.solidAt(boss.x, boss.y)).toBe(true);
-  });
-
   test('a broken drive removes its flank and exposes the centre briefly after the surviving volley', () => {
     const { boss, fireBullet } = createBoss(
       createConfig({
         phases: [
           {
             startsAtHull: 1,
-            style: 'bulwark',
             movement: patrol,
             attacks: [
               {
@@ -170,9 +155,7 @@ describe('Boss fight engine', () => {
       { cooldownMs: 1000, volley: [{ kind: 'aimedBurst', shots: 3, intervalMs: 120, speed: 1, originY: 28 }] },
       { cooldownMs: 1000, volley: [{ kind: 'aimedArc', shots: 3, arcDegrees: 40, speed: 1, originY: 24 }] },
     ];
-    const { boss, fireBullet } = createBoss(
-      createConfig({ phases: [{ startsAtHull: 1, style: 'bulwark', movement: patrol, attacks }] })
-    );
+    const { boss, fireBullet } = createBoss(createConfig({ phases: [{ startsAtHull: 1, movement: patrol, attacks }] }));
     boss.scaleX = 1.8;
     const target = new Player(boss.scene, 720, 480);
     target.setPosition(720, 480);
@@ -259,7 +242,6 @@ describe('Boss fight engine', () => {
     play(boss, 2320, 2330);
     expect(boss.phase).toBe(3);
     expect(emit).toHaveBeenLastCalledWith('boss-phase-change', 3);
-    expect(boss.setTexture).toHaveBeenLastCalledWith('boss-maelstrom');
   });
 
   test('the shield is up while a shielded attack charges and drops the moment it fires', () => {
@@ -267,7 +249,6 @@ describe('Boss fight engine', () => {
       phases: [
         {
           startsAtHull: 1,
-          style: 'bulwark',
           movement: patrol,
           attacks: [marker('open'), marker('wall', 1000, { shielded: true })],
         },
@@ -292,7 +273,6 @@ describe('Boss fight engine', () => {
       phases: [
         {
           startsAtHull: 1,
-          style: 'bulwark',
           movement: patrol,
           attacks: [marker('flank', 500, { anchor: { x: 0.1, y: 140 } })],
         },
@@ -328,7 +308,7 @@ describe('Boss fight engine', () => {
     const { boss, summoned } = createBoss();
     const partner = createBoss(
       createConfig({
-        phases: [{ startsAtHull: 1, style: 'gemini', movement: patrol, attacks: [marker('x'), marker('y')] }],
+        phases: [{ startsAtHull: 1, movement: patrol, attacks: [marker('x'), marker('y')] }],
       })
     ).boss;
     boss.twin = partner;

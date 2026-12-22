@@ -34,9 +34,9 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   spawnRateMultiplier: 1.55,
   levelDistance: 16000,
   terrain: 'rotor',
-  entrance: { kind: 'ice', bank: -0.38, bow: 0.12, count: 6 },
   boss: {
     name: 'Marshal Vectra',
+    style: 'pressure',
     maxHp: 590,
     parSeconds: 50,
     escalatesPastPar: true,
@@ -48,7 +48,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
         // Drill: two line fans to step out of, then a crossfire whose pocket under the hull is the opening.
         title: 'Drill',
         startsAtHull: 1,
-        style: 'pressure',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
         attacks: [
           { cooldownMs: 950, volley: [VECTRA_LINE_FAN] },
@@ -61,7 +60,6 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
         // player, then patrols off it with a line fan and a turning spiral.
         title: 'Escapement',
         startsAtHull: 0.5,
-        style: 'pressure',
         movement: { kind: 'patrol', speed: 70, edgePadding: 60 },
         attacks: [
           { cooldownMs: 1000, anchor: { x: 0.5, y: 150 }, volley: VECTRA_CROSSFIRE },

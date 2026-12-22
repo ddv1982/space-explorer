@@ -74,6 +74,8 @@ You can listen to the last transmissions, visit Solenne, keep flying or finish t
 - **The Guardian** follows when the family cannot carry the song and you restored three worlds, or when Veyra made it out under her own power or under tow and you found an earlier fold. You and ECHO stay on watch.
 - **Homecoming** follows the remaining flights home. Listen for Lark’s reply, an empty berth, or a call from an old rival.
 
+Each ending is a 3D film built from this run. Rescued convoys fill the shipping lane, freed rays swim beside it, and Elara, Veyra and Korven fly with you if they came along. Lark sails with its lights on, or two lamps mark its empty berth.
+
 [The final crossing on desktop](screenshots/final-crossing.webp) · [The Guardian](screenshots/keeping-watch.webp)
 
 ## A second flight

@@ -1,6 +1,6 @@
 import { combatWidth, movementBuffer } from '@/utils/flightFrame';
 import { surveySignal } from '../shared/surveySignal';
-import { flightDetails } from '@/config/flightDetails';
+import { surveyEcho } from '@/config/surveyEcho';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { createRiseEntrance } from './spectacle/riseEntrance';
@@ -9,8 +9,12 @@ import { createAssembleEntrance } from './spectacle/assembleEntrance';
 import { createStalkEntrance } from './spectacle/stalkEntrance';
 import { createChoirEntrance } from './spectacle/choirEntrance';
 import { createArkEntrance } from './spectacle/arkEntrance';
+import { createEclipseEntrance } from './spectacle/eclipseEntrance';
+import { createDrillEntrance } from './spectacle/drillEntrance';
+import { createTwinEntrance } from './spectacle/twinEntrance';
+import { createLineEntrance } from './spectacle/lineEntrance';
+import { createShellEntrance } from './spectacle/shellEntrance';
 import { createLatheEntrance } from './spectacle/latheEntrance';
-import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
 import { ease } from '@/systems/flight/passage';
 import { createSectorRoute, rotorAngle, terrainTime } from '@/systems/flight/sectorRoute';
@@ -35,14 +39,24 @@ import { prefersReducedMotion } from '@/utils/device';
 import { flightInset } from '@/utils/flightFrame';
 import { neonLabelStyle } from '@/ui/neonTheme';
 
+type Arrival = ReturnType<typeof createRiseEntrance> & {
+  /** For scenery that stays with the boss after it has arrived. */
+  update?(delta: number): void;
+};
+
 /** How each boss leaves the scenery it was hiding in. */
-const ARRIVALS: Partial<Record<number, typeof createRiseEntrance>> = {
+const ARRIVALS: Partial<Record<number, (...args: Parameters<typeof createRiseEntrance>) => Arrival>> = {
   4: createGearEntrance,
   5: createStalkEntrance,
   6: createAssembleEntrance,
   7: createChoirEntrance,
   8: createArkEntrance,
   9: createLatheEntrance,
+  10: createEclipseEntrance,
+  11: createDrillEntrance,
+  12: createTwinEntrance,
+  13: createLineEntrance,
+  14: createShellEntrance,
 };
 
 export function createFlightLandscape(
@@ -59,7 +73,7 @@ export function createFlightLandscape(
   const config = level.getLevelConfig();
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
-  const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
+  const echo = surveyEcho(number, state.runSeed, state.voyage?.mode === 'plus');
   const ground = createLowPass(scene, number, parallax.sky.mirrored);
   const climax = config.sections?.find(({ phase }) => phase === 'climax');
   const descent = ((climax?.startProgress ?? 1) * config.levelDistance) / (SCROLL_SPEED * 60);
@@ -67,6 +81,7 @@ export function createFlightLandscape(
   let bossSeconds = 0,
     ended = 0,
     leaving = false;
+  let escort: Arrival['update'];
   function lowPass(delta: number) {
     if (!ground) return;
     if (leaving) ended += delta / 1000;
@@ -83,6 +98,7 @@ export function createFlightLandscape(
       for (const ship of ships()) if (ship.active) ship.castShadow(ground.shadows.cast);
     }
     ground.shadows.end();
+    escort?.(delta);
   }
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
@@ -203,7 +219,6 @@ export function createFlightLandscape(
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const arrive = (boss: Boss) => {
-    if (!entrance) return;
     log.setVisible(false);
     signal.hide();
     hint.setVisible(false);
@@ -212,14 +227,14 @@ export function createFlightLandscape(
       body.setVisible(false);
       lamp.setVisible(false);
     }
-    if (ground?.down && boss.capital) {
-      boss.enter((ARRIVALS[number] ?? createRiseEntrance)(scene, boss, ground, effects));
-      return;
+    if (!ground) return;
+    const create = ARRIVALS[number] ?? createRiseEntrance;
+    for (const ship of [boss, boss.twin]) {
+      if (!ship) continue;
+      const arrival: Arrival = create(scene, ship, ground, effects);
+      ship.enter(arrival);
+      escort = arrival.update ?? escort;
     }
-    const enter = (ship: Boss, wing: -1 | 0 | 1) =>
-      ship.enter(createBossEntrance(scene, entrance, orbit.pose, ship, wing, orbit.weatherTint));
-    enter(boss, boss.twin ? -1 : 0);
-    if (boss.twin) enter(boss.twin, 1);
   };
 
   function update(delta: number) {

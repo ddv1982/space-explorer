@@ -76,8 +76,8 @@ export class BossSupportController {
     for (const side of SIDES) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
       if ((lost ^ previous) & (side < 0 ? 1 : 2)) {
-        effectsManager.createExplosion(boss.x + side * (boss.capital ? 14 : 26) * k, boss.y, boss.capital ? 2 : 1.05);
-        if (boss.capital) effectsManager.shedHull(boss, side < 0 ? PART.drive : PART.battery);
+        effectsManager.createExplosion(boss.x + side * 14 * k, boss.y, 2);
+        effectsManager.shedHull(boss, side < 0 ? PART.drive : PART.battery);
       }
       if (health > 0)
         drawRail(

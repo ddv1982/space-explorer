@@ -56,6 +56,17 @@ export function filmHull(model: THREE.Object3D, scale: number, bay = 2.3) {
   return new THREE.Group().add(body);
 }
 
+/** Light adds colour without covering what is behind it. */
+export const GLOW = {
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
+} as const;
+
 /** Exhaust seen from any side: bright where the line of sight runs through more of it. */
 export function plume(colour: THREE.ColorRepresentation, radius: number, length: number) {
   const profile = Array.from({ length: 25 }, (_, i) => {
@@ -72,14 +83,7 @@ export function plume(colour: THREE.ColorRepresentation, radius: number, length:
     new THREE.LatheGeometry(profile, 28).rotateX(Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-      // Light adds colour without covering what is behind it.
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
+      ...GLOW,
       vertexShader: `uniform float thrust; varying vec3 n, v; varying float u; uniform float reach;
         void main(){ vec3 p=position; u=p.z/reach; p.z*=.25+.75*thrust; p.xy*=.7+.3*thrust;
           vec4 e=modelViewMatrix*vec4(p,1.); v=normalize(-e.xyz); n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*e; }`,
@@ -106,13 +110,7 @@ export function flare(colour: THREE.ColorRepresentation) {
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       uniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
+      ...GLOW,
       vertexShader: `uniform float size; varying vec2 q;
         void main(){ q=position.xy; vec4 e=modelViewMatrix*vec4(0.,0.,0.,1.); e.xy+=q*size; gl_Position=projectionMatrix*e; }`,
       fragmentShader: `varying vec2 q; uniform vec3 colour; uniform float power, streak;
@@ -120,6 +118,26 @@ export function flare(colour: THREE.ColorRepresentation) {
           float core=exp(-r*r*900.)*26.+exp(-r*26.)*3.+exp(-r*7.)*.22;
           float ray=exp(-abs(q.y)*150.)*exp(-abs(q.x)*4.2)*1.3+exp(-abs(q.x)*190.)*exp(-abs(q.y)*8.)*.7;
           gl_FragColor=vec4((colour*(core+ray*streak)+vec3(1.)*exp(-r*r*1500.)*18.)*edge*power,0.); }`,
+    })
+  );
+  mesh.frustumCulled = false;
+  return { mesh, uniforms };
+}
+
+/** The message itself: thin rings of light opening out from its source, one per beat. */
+export function signalRings() {
+  const uniforms = { power: { value: 0 }, size: { value: 1 } };
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms,
+      ...GLOW,
+      vertexShader: `uniform float size; varying vec2 q;
+        void main(){ q=position.xy; vec4 e=modelViewMatrix*vec4(0.,0.,0.,1.); e.xy+=q*size; gl_Position=projectionMatrix*e; }`,
+      fragmentShader: `varying vec2 q; uniform float power;
+        void main(){ float r=length(q), a=0.;
+          for(int i=0;i<3;i++){ float d=r-(.9-float(i)*.13); a+=(exp(-d*d*(d>0.?90000.:2600.))+.10*exp(-abs(d)*22.))*(1.-.27*float(i)); }
+          gl_FragColor=vec4(vec3(1.,.6,.27)*a*smoothstep(1.,.95,r)*power,0.); }`,
     })
   );
   mesh.frustumCulled = false;

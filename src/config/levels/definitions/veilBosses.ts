@@ -1,14 +1,7 @@
-import type { BossConfig, BossPhaseConfig, BossStyle, BossAttackConfig, BossShotPattern, EnemyType } from '../types';
+import type { BossConfig, BossPhaseConfig, BossAttackConfig, BossShotPattern, EnemyType } from '../types';
 
-function phase(
-  style: BossStyle,
-  startsAtHull: number,
-  speed: number,
-  attacks: BossAttackConfig[],
-  title?: string
-): BossPhaseConfig {
+function phase(startsAtHull: number, speed: number, attacks: BossAttackConfig[], title?: string): BossPhaseConfig {
   return {
-    style,
     startsAtHull,
     title,
     movement: {
@@ -51,60 +44,54 @@ const clock = { escalatesPastPar: true, phaseChangePauseMs: 400 };
 export const breaker: BossConfig = {
   ...clock,
   name: 'Worldbreaker',
-  maxHp: 1510,
+  style: 'breaker',
+  maxHp: 2350,
   parSeconds: 68,
   phases: [
-    phase('breaker', 1, 102, [
+    phase(1, 102, [
       volley(1550, { kind: 'arc', originsX: [-30, 30], originY: 24, shots: 5, arcDegrees: 42, speed: 0.86 }),
       volley(1250, salvo(4)),
       volley(1280, fan(7, 74)),
     ]),
-    phase('breaker', 0.68, -142, [
-      { ...volley(2400, rampart), shielded: true },
-      volley(1600, fan(5, 58)),
-      volley(1300, siege),
-    ]),
-    phase('breaker', 0.34, 168, [
-      volley(1250, spiral(9, 124), salvo(3)),
-      volley(1250, siege),
-      volley(2680, fan(9, 94)),
-    ]),
+    phase(0.68, -142, [{ ...volley(2400, rampart), shielded: true }, volley(1600, fan(5, 58)), volley(1300, siege)]),
+    phase(0.34, 168, [volley(1250, spiral(9, 124), salvo(3)), volley(1250, siege), volley(2680, fan(9, 94))]),
   ],
 };
 // The two pilots switch stations on a common clock, then inherit the other's attack on loss.
-const pair = { ...clock, name: 'Gemini', maxHp: 805, parSeconds: 55 };
+const pair = { ...clock, name: 'Gemini', style: 'gemini' as const, maxHp: 1060, parSeconds: 55 };
 export const twins: BossConfig = {
   ...pair,
   phases: [
-    phase('gemini', 1, -144, [volley(1350, fan(7, 62)), volley(1580, salvo(4))]),
-    phase('gemini', 0.5, -176, [volley(1240, salvo(5)), volley(1070, fan(9, 77))]),
+    phase(1, -144, [volley(1350, fan(7, 62)), volley(1580, salvo(4))]),
+    phase(0.5, -176, [volley(1240, salvo(5)), volley(1070, fan(9, 77))]),
   ],
   twin: {
     ...pair,
     phases: [
-      phase('gemini', 1, 132, [volley(1600, spiral(9, 94, true)), volley(1640, beam, fan(4, 44))]),
-      phase('gemini', 0.5, 160, [volley(1230, spiral(10, 132, true)), volley(1460, beam, fan(5, 52))]),
+      phase(1, 132, [volley(1600, spiral(9, 94, true)), volley(1640, beam, fan(4, 44))]),
+      phase(0.5, 160, [volley(1230, spiral(10, 132, true)), volley(1460, beam, fan(5, 52))]),
     ],
   },
 };
 export const harvester: BossConfig = {
   ...clock,
   name: 'The Harvester',
-  maxHp: 1620,
+  style: 'harvester',
+  maxHp: 2450,
   parSeconds: 64,
   phases: [
-    phase('harvester', 1, 110, [
+    phase(1, 110, [
       volley(1360, launch('gunship', 'fighter')),
       volley(1040, fan(9, 85)),
       volley(1120, spiral(9, 110, true)),
     ]),
-    phase('harvester', 0.69, 145, [
+    phase(0.69, 145, [
       volley(1060, beam, spiral(8, 117)),
       volley(1300, salvo(6)),
       volley(1320, launch('gunship'), fan(6, 62)),
       volley(1550, rampart),
     ]),
-    phase('harvester', 0.31, -166, [
+    phase(0.31, -166, [
       volley(1080, spiral(10, 152, true)),
       volley(1160, beam, fan(5, 64)),
       volley(980, fan(9, 91)),
@@ -115,11 +102,11 @@ export const harvester: BossConfig = {
 export const architect: BossConfig = {
   ...clock,
   name: 'The Architect',
-  maxHp: 1780,
+  style: 'architect',
+  maxHp: 3250,
   parSeconds: 75,
   phases: [
     phase(
-      'architect',
       1,
       96,
       [
@@ -130,7 +117,6 @@ export const architect: BossConfig = {
       'Rampart'
     ),
     phase(
-      'architect',
       0.75,
       -186,
       [
@@ -142,14 +128,12 @@ export const architect: BossConfig = {
       'Crossfire'
     ),
     phase(
-      'architect',
       0.5,
       -155,
       [volley(1270, salvo(5)), volley(1030, spiral(10, 121, true)), volley(940, fan(9, 83), launch('fighter'))],
       'Pursuit'
     ),
     phase(
-      'architect',
       0.25,
       -174,
       [

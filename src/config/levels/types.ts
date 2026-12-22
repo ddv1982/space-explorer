@@ -29,11 +29,12 @@ interface EncounterSizeConfig {
   max: number;
 }
 
-/** Hull look: picks the boss sprite (`boss-<style>`). A phase can switch it. */
+/** Hull look: picks the boss sprite (`boss-<style>`). */
 export type BossStyle =
   | 'barrage'
   | 'pressure'
   | 'choir'
+  | 'eclipse'
   | 'maelstrom'
   | 'carrier'
   | 'pursuit'
@@ -151,7 +152,6 @@ export interface BossPhaseConfig {
   title?: string;
   /** The phase begins once the hull falls to this share; the first phase starts at 1. */
   startsAtHull: number;
-  style: BossStyle;
   movement: BossMovementConfig;
   /** Fired in order, then from the top again. */
   attacks: readonly BossAttackConfig[];
@@ -161,6 +161,7 @@ export interface BossConfig {
   /** An independent second hull. Both share the displayed health budget. */
   twin?: BossConfig;
   name: string;
+  style: BossStyle;
   maxHp: number;
   /**
    * Fight length, in seconds, for the sector's representative ship (`bun run balance:bosses`).
@@ -289,15 +290,6 @@ export interface LevelSectionConfig {
 
 export * from './music/types';
 
-export interface BossEntranceConfig {
-  kind:
-    'glare' | 'ice' | 'belt' | 'wreck' | 'choir' | 'eclipse' | 'spiral' | 'slingshot' | 'twins' | 'migration' | 'array';
-  /** Initial bank in radians, vertical sweep as a fraction of the sky span, and prop count. */
-  bank: number;
-  bow: number;
-  count: number;
-}
-
 export type TerrainKind =
   | 'aurora'
   | 'ice'
@@ -335,4 +327,5 @@ export type LevelConfig = {
   asteroidInterval: number;
   sections: LevelSectionConfig[];
   music: LevelMusicConfig;
-} & ({ boss: null; entrance?: never } | { boss: BossConfig; entrance: BossEntranceConfig });
+  boss: BossConfig | null;
+};

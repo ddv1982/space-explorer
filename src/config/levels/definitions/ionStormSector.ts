@@ -28,9 +28,9 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   spawnRateMultiplier: 1.35,
   levelDistance: 14500,
   terrain: 'vent',
-  entrance: { kind: 'glare', bank: 0.52, bow: -0.13, count: 0 },
   boss: {
     name: 'Pyre Herald',
+    style: 'barrage',
     maxHp: 600,
     parSeconds: 45,
     // The first boss keeps its pace however long the fight runs.
@@ -43,7 +43,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         // Kindling: a slow patrol that rains embers straight down, then lets them drift with it.
         title: 'Kindling',
         startsAtHull: 1,
-        style: 'barrage',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
         attacks: [
           { cooldownMs: 1100, volley: [HERALD_EMBER_FANS] },
@@ -57,7 +56,6 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
         // Pyre: a faster patrol throws a turning spiral, then the first shots aimed at the player.
         title: 'Fire Draw',
         startsAtHull: 0.5,
-        style: 'barrage',
         movement: { kind: 'patrol', speed: 150, edgePadding: 60 },
         attacks: [
           { cooldownMs: 700, volley: [{ kind: 'spiral', shots: 5, degreesPerSecond: 160, speed: 0.92, originY: 30 }] },

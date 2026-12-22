@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ShipHullId } from '../config/shipHulls';
 import { MODEL_BUILDERS } from '../shipyard';
-import { filmHull, plume } from './hulls';
+import { filmHull, flare, plume } from './hulls';
 import { mix, type Stage } from './stage';
 
 /** Film units per model unit. A pilot's ship is about two units long. */
@@ -69,21 +69,47 @@ export function flyer(file: string, engine: THREE.ColorRepresentation, bay?: num
   };
 }
 
-/** The player's own hull in its own livery. */
-export function pilotFlyer({ hull, engine, tint }: FilmOptions) {
-  const pilot = flyer(hull === 'vanguard' ? 'player' : hull, engine);
+/** Paint every plate of a flyer in one livery. */
+export function paint(ship: THREE.Object3D, tint: number) {
   const livery = new THREE.Color().setHex(tint, THREE.SRGBColorSpace);
   const painted = new Set<THREE.Material>();
-  pilot.ship.traverse((part) => {
+  ship.traverse((part) => {
     if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial)) return;
     if (!painted.has(part.material)) part.material.color.multiply(livery);
     painted.add(part.material);
   });
+}
+
+/** The player's own hull in its own livery. */
+export function pilotFlyer({ hull, engine, tint }: FilmOptions) {
+  const pilot = flyer(hull === 'vanguard' ? 'player' : hull, engine);
+  paint(pilot.ship, tint);
   return pilot;
 }
 
-/** Frames every shot, widens it for portrait and ends on the exact view the game takes over. */
-export function createDirector(stage: Stage) {
+/** Elara's ship. Her bridge light is the only warm thing on it. */
+export function elaraFlyer() {
+  const kestrel = flyer('kestrel', '#3dffc4');
+  const bridge = flare('#ffb45e');
+  bridge.uniforms.size.value = 0.6;
+  bridge.uniforms.streak.value = 0.25;
+  bridge.mesh.position.set(0, 0.34, -0.36);
+  kestrel.ship.add(bridge.mesh);
+  let cabin = new THREE.MeshPhysicalMaterial();
+  kestrel.ship.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    const material = part.material;
+    if (material instanceof THREE.MeshPhysicalMaterial && material.roughness < 0.1) cabin = material;
+  });
+  cabin.emissive.set('#ff9a3c');
+  return { ...kestrel, cabin, bridge };
+}
+
+/**
+ * Frames every shot, widens it for portrait and ends on the exact view the game takes over.
+ * `titled` leaves room for a title card: on the left of a wide screen, or low on a tall one.
+ */
+export function createDirector(stage: Stage, titled = false) {
   const { camera } = stage;
   const target = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -136,8 +162,10 @@ export function createDirector(stage: Stage) {
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * room));
       camera.up.copy(up);
       camera.lookAt(target);
-      const lift = (aspect < 1 ? 0.07 : 0.045) * (1 - settled) * stage.height;
-      camera.setViewOffset(stage.width, stage.height, 0, lift, stage.width, stage.height);
+      const tall = aspect < 1;
+      const lift = (titled ? (tall ? 0.16 : 0) : tall ? 0.07 : 0.045) * (1 - settled) * stage.height;
+      const aside = titled && !tall ? -0.17 * stage.width : 0;
+      camera.setViewOffset(stage.width, stage.height, aside, lift, stage.width, stage.height);
       camera.updateMatrixWorld();
     },
   };

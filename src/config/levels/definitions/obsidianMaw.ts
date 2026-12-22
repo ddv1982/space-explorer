@@ -42,9 +42,9 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   levelDistance: 20000,
   terrain: 'nest',
   migration: true,
-  entrance: { kind: 'spiral', bank: 2.4, bow: -0.1, count: 10 },
   boss: {
     name: 'Hive Maelstrom',
+    style: 'maelstrom',
     maxHp: 2450,
     parSeconds: 65,
     escalatesPastPar: true,
@@ -57,7 +57,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
         // Brood wake: the same ring twice in quick succession, so the turn is easy to see, then a sting
         // aimed at whoever settled into a gap.
         startsAtHull: 1,
-        style: 'maelstrom',
         movement: { kind: 'patrol', speed: 80, edgePadding: 60 },
         attacks: [
           { cooldownMs: 1000, volley: [HIVE_RING, HIVE_BROOD] },
@@ -68,7 +67,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
       {
         // Maelstrom: counter-rotating rings from a fast patrol, so the crossing points never stay put.
         startsAtHull: 0.66,
-        style: 'maelstrom',
         movement: { kind: 'patrol', speed: 170, edgePadding: 60 },
         attacks: [
           { cooldownMs: 950, volley: [HIVE_VORTEX] },
@@ -83,7 +81,6 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
         // Eye of the storm: it slides after the player and the brood turns to splitters, whose kills
         // multiply; the gaps between spokes are the only shelter.
         startsAtHull: 0.33,
-        style: 'maelstrom',
         movement: { kind: 'pursuit', speed: 85, edgePadding: 60 },
         attacks: [
           { cooldownMs: 850, volley: [HIVE_EYE] },
