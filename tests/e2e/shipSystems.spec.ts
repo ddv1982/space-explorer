@@ -37,9 +37,7 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
     await open.click();
     await selector.getByRole('button', { name: hull.name, exact: true }).click();
     await page.getByRole('button', { name: 'Select ship' }).click();
-    await expect
-      .poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === hull.textureKey))
-      .toBe(true);
+    await expect.poll(async () => (await snapshot(page)).objects.some((o) => o.textureKey === 'deck-' + id)).toBe(true);
     await expect(open).toContainText(hull.name);
   }
   await page.reload();
