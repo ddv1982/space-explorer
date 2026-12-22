@@ -139,7 +139,11 @@ export function surfaceAssets(scene: Phaser.Scene) {
         ['surface-basalt', 'surface-normal'],
         ['surface-bank', 'surface-bank-normal'],
       ] as const) {
-        if (missing(key) || missing(relief)) continue;
+        if (missing(relief)) continue;
+        if (missing(key)) {
+          scene.textures.remove(relief);
+          continue;
+        }
         const material = scene.textures.get(key);
         const normal = scene.textures.get(relief).source.pop()!;
         normal.texture = material;

@@ -31,6 +31,8 @@ interface Ground {
   worn: number;
   /** 0 breaks at random, 1 is laid by masons. */
   laid?: number;
+  /** Depth of the scallops that water or cloud wore into the shelves. Such rock has no joints. */
+  scallop?: number;
   /** Loose stones on the road and in the soft beds. */
   stones: number;
 }
@@ -42,7 +44,7 @@ const grounds: Record<Road, Ground> = {
   shoal: {
     road: 0x9a9a78,
     soil: 0x5d7a48,
-    grass: [0x2a4f30, 0x7ba64c],
+    grass: [0x2d4a34, 0x7c9a5c],
     beds: [
       bed(0x5a5a45, 34, 0.9),
       bed(0x37443c, 13, 0.1),
@@ -58,8 +60,8 @@ const grounds: Record<Road, Ground> = {
   },
   // Cooled lava in thick plates over rust.
   embers: {
-    road: 0x85696a,
-    soil: 0x5c3f43,
+    road: 0x70504e,
+    soil: 0x523436,
     beds: [
       bed(0x4a343b, 40, 1),
       bed(0x7a2f22, 9, 0),
@@ -85,10 +87,10 @@ const grounds: Record<Road, Ground> = {
       bed(0x3b2f2c, 12, 0),
       bed(0x59402f, 36, 0.9),
     ],
-    block: 52,
-    fold: 6,
+    block: 40,
+    fold: 3,
     worn: 0.2,
-    laid: 0.7,
+    laid: 0.95,
     stones: 0.5,
   },
   // Wind-cut sandstone.
@@ -148,7 +150,7 @@ const grounds: Record<Road, Ground> = {
     beds: [
       bed(0x7f5532, 32, 0.95),
       bed(0x44302b, 12, 0),
-      bed(0xb0772f, 12, 0.9),
+      bed(0x8f6438, 15, 0.9),
       bed(0x5f4030, 42, 0.8),
       bed(0x33272a, 14, 0),
       bed(0x6a452e, 30, 0.9),
@@ -176,8 +178,8 @@ const grounds: Record<Road, Ground> = {
   },
   garden: {
     road: 0xbcab6e,
-    soil: 0x7f8a3d,
-    grass: [0x4a5e26, 0xc3bd4c],
+    soil: 0x7a7d48,
+    grass: [0x47562c, 0xa9a65a],
     beds: [
       bed(0x7d7650, 24, 0.9),
       bed(0x47503a, 16, 0.1),
@@ -194,8 +196,8 @@ const grounds: Record<Road, Ground> = {
   },
   // Pearl shelves, worn by cloud.
   migration: {
-    road: 0x8fb4b8,
-    soil: 0x5b9aa4,
+    road: 0xb9d3cf,
+    soil: 0x86b9b9,
     beds: [
       bed(0x73b3b5, 26, 0.7),
       bed(0x36707f, 14, 0.1),
@@ -205,8 +207,9 @@ const grounds: Record<Road, Ground> = {
       bed(0x5a9aa3, 30, 0.7),
     ],
     block: 130,
-    fold: 22,
+    fold: 14,
     worn: 1,
+    scallop: 26,
     stones: 0.1,
   },
   dawn: {
@@ -308,7 +311,10 @@ export function groundField(event: Road) {
     // Beds bend slowly together. Each one also swells and pinches on its own.
     const bend = spec.fold * (1.6 * noise(x, 0, 420, 1, 40) + 0.5 * noise(x, 0, 130, 1, 41));
     const natural = 1 - 0.7 * (spec.laid ?? 0);
-    const y = below + bend + 16 * natural * noise(x, below, 120, 46, 43) + 5 * noise(x, below, 30, 26, 42);
+    const wave = spec.scallop
+      ? spec.scallop * Math.sqrt(0.03 + Math.sin((x / WIDE) * Math.PI * 9 + 3 * noise(x, 0, 240, 1, 44)) ** 2)
+      : 0;
+    const y = below + bend - wave + 16 * natural * noise(x, below, 120, 46, 43) + 5 * noise(x, below, 30, 26, 42);
     const wrapped = ((y % total) + total) % total;
     const lap = Math.floor(y / total);
     let k = 0,
@@ -336,7 +342,8 @@ export function groundField(event: Road) {
       right = ((joint(i + 1) - u) * WIDE) / wide;
     const tone = 0.5 + 0.55 * (at(i, id, wide, 15) - 0.5) * (spec.laid ?? 0) + 0.8 * noise(x, 40 * id, 70, 1, 15);
     // Half the joints have closed up again, so no two blocks match.
-    const open = (n: number) => step(0.25, 0.75, at((n + wide) % wide, id, wide, 17) + 0.5 * (spec.laid ?? 0));
+    const open = (n: number) =>
+      spec.scallop ? 0 : step(0.25, 0.75, at((n + wide) % wide, id, wide, 17) + 0.5 * (spec.laid ?? 0));
     const closed = (n: number) => 9 * (1 - open(n));
     const soften = 2.2 + 7 * spec.worn;
     // A block may have broken off short, so ledges never run dead straight.
@@ -364,19 +371,22 @@ export function groundField(event: Road) {
       }
     }
     // Further down, less light gets in.
-    const gloom = 1 - 0.62 * step(20, 230, below);
+    const gloom = 1 - 0.74 * step(4, 190, below);
     out.r *= gloom * (1 - 0.1 * step(60, 250, below));
     out.g *= gloom;
     out.b *= gloom * (1 + 0.12 * step(60, 250, below));
   }
 
   function top(x: number, d: number) {
-    const grain = rough(x, d, 60, 44, 70, 5);
-    const patch = noise(x, d, 170, 60, 76);
+    // Bend the noise, or its lattice shows as a weave on the open road.
+    const sway = 34 * noise(x, d, 71, 63, 71) + 12 * noise(x, d, 23, 29, 72),
+      drift = 46 * noise(x, d, 83, 57, 73) + 16 * noise(x, d, 27, 21, 74);
+    const grain = rough(x + sway, d + drift, 31, 37, 70, 5);
+    const patch = noise(x + 2 * sway, d + drift, 130, 90, 76);
     // Two worn tracks. The crown between them keeps more of the loose ground.
     const track = Math.exp(-(((Math.abs(d + 6 * noise(x, 0, 300, 1, 77)) - 17) / 8) ** 2));
     const verge = step(26, 46, Math.abs(d) + 34 * grain + 10 * patch);
-    paint(road, 0.65 + 0.36 * grain + 0.16 * patch - 0.13 * track, 0.5 + 0.18 * grain - 0.12 * track);
+    paint(road, 0.65 + 0.3 * grain + 0.14 * patch - 0.1 * track, 0.5 + 0.18 * grain - 0.12 * track);
     blend(soil, 0.68 + 0.62 * grain + 0.28 * patch, verge * 0.9);
     // Gravel, pressed flat where the wheels go.
     const [grit, speck] = stone(x, d, 5.5, 7, 0.75 * (1 - 0.6 * track), 90);
@@ -424,11 +434,11 @@ export function groundField(event: Road) {
       // Tufts root on the edge and hang over it, each blade with its own length.
       const clump = clamp(0.62 + 1.3 * noise(x, 0, 74, 1, 30) + 0.7 * noise(x, 0, 23, 1, 31));
       for (let layer = 0; layer < 3; layer++) {
-        const wide = Math.round(WIDE / 2.6);
+        const wide = Math.round(WIDE / 3.3);
         const lean = (d - lip) * (0.24 * noise(x, 0, 60, 1, 33) + 0.12 * (layer - 1));
         const u = ((x + lean) / WIDE) * wide + layer * 0.37;
         const i = Math.floor(u);
-        const long = clump * (9 + 17 * at(i, layer, wide, 34));
+        const long = clump * (6 + 12 * at(i, layer, wide, 34));
         const root = lip - 15 + 5 * layer + 6 * at(i, layer, wide, 35);
         const along = (d - root) / Math.max(1, long);
         if (along < 0 || along > 1) continue;
@@ -464,7 +474,7 @@ export function groundSheet(event: Road, width: number, height: number) {
   return { albedo, heights };
 }
 
-function normals(heights: Float32Array, width: number, height: number) {
+export function normals(heights: Float32Array, width: number, height: number) {
   const out = new Uint8ClampedArray(heights.length * 3);
   const slope = width / 1024;
   for (let y = 0; y < height; y++)

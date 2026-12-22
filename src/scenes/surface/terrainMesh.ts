@@ -133,15 +133,6 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
   const height = (x: number, d: number) => terrain(surface, x, d, painted);
   const rand = createSeededRandom(surface.title + ' rim');
   const { palette, spread, rise, gaps, cuts, wet } = surface.strata;
-  const { vertices, uv, indices, bands } = outcrop;
-  const geometry = world.createGeometry(
-    'salt',
-    vertices,
-    uv,
-    indices,
-    undefined,
-    bands.map((i) => palette[i])
-  );
   const minRoad = new Float32Array(BUCKET_COUNT).fill(Infinity);
   const maxTop = new Float32Array(BUCKET_COUNT).fill(-Infinity);
   // Each object belongs to one strip. Move the far strip to the other side
@@ -162,6 +153,17 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     attach(x, road);
     if (wet) road.setReflection(0.085);
   }
+  // Painted ground has its own stones. Loose meshes would look dropped onto it.
+  if (painted) return { chunks, minRoad, maxTop, height, attach };
+  const { vertices, uv, indices, bands } = outcrop;
+  const geometry = world.createGeometry(
+    'salt',
+    vertices,
+    uv,
+    indices,
+    undefined,
+    bands.map((i) => palette[i])
+  );
   function rock(x: number, d: number, size: number) {
     size = Math.min(size, (Math.abs(d) - 42) * 0.5);
     const y = Math.min(height(x, d), height(x - size * 0.55, d), height(x + size * 0.55, d));
@@ -182,8 +184,7 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     const right = bucketAt(x + reach);
     if (peak > maxTop[right]) maxTop[right] = peak;
   }
-  // Painted ground has its own stones. Loose meshes would look dropped onto it.
-  for (let i = 0; i < (painted ? 0 : 980); i++) {
+  for (let i = 0; i < 980; i++) {
     const x = westEdge + rand() * circumference;
     const front = rand() > 0.51;
     const d = (front ? 1 : -1) * (48 + rand() * 106);

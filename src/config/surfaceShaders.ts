@@ -393,27 +393,31 @@ void main(){
   float floorY=dot(road-vec4(0.,road.xyz),clamp(abs(p.x)/32.-vec4(0.,1.,2.,3.),0.,1.));
   float d=p.y+24.-floorY;
   // Only the surface catches the shadow. Leave the cliff below clear.
-  if(d<0. || d>uReach) discard;
-  float height=(d-uSun.y*.13)/.52;
+  // Behind the near tyres lies the ground under the hull.
+  if(d<-13. || d>uReach) discard;
+  float height=(d-uSun.y*.13)/.36;
   float x=p.x-uSun.x*height;
   float cosine=cos(uPose.w),sine=sin(uPose.w);
   vec2 q=mat2(cosine,-sine,sine,cosine)*vec2(x,uSun.w-height);
   vec2 uv=vec2(.5,1.-uPose.z)+q/vec2(uPose.x,-uPose.y);
-  float softness=1.1+min(5.,uSun.y*.045);
+  float softness=1.1+min(5.,uSun.y*.045)+.09*clamp(height,0.,60.);
   vec2 delta=softness/abs(uPose.xy);
   float ink=maskAt(uv)*.36+.16*(maskAt(uv+delta)+maskAt(uv-delta)+maskAt(uv+vec2(delta.x,-delta.y))+maskAt(uv+vec2(-delta.x,delta.y)));
   if(uWheels>.5){
     float axle=x-32.*clamp(floor(x/32.+.5),-1.,1.);
     float wheel=length(vec2(axle,height-11.));
     ink=max(ink,1.-smoothstep(11.-softness,13.+softness,wheel));
-    ink=max(ink,(1.-smoothstep(37.,42.,abs(x)))*(1.-smoothstep(3.,6.,abs(height-15.))));
+    ink=max(ink,(1.-smoothstep(34.,46.,abs(x)))*(1.-smoothstep(12.,20.,height)));
   }
-  float contact=exp(-d*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.58;
+  // The higher the part, the more sky fills its shadow.
+  ink*=smoothstep(-softness,softness,height)*(1.-.0075*clamp(height,0.,60.));
+  float contact=exp(-max(d,-.4*d)*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.74;
   float tyre=p.x-32.*clamp(floor(p.x/32.+.5),-1.,1.);
-  contact+=uWheels*.48*exp(-d*.52-tyre*tyre*.012);
+  contact+=uWheels*.34*exp(-abs(d)*.42-tyre*tyre*.012);
+  contact*=smoothstep(-13.,-6.,d);
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
   a*=1.-smoothstep(.42*uReach,uReach,d);
-  a*=smoothstep(-softness,softness,height)*(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
+  a*=(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
   gl_FragColor=vec4(uInk*a,a);
 }`;
 
