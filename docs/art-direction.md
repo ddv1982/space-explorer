@@ -94,6 +94,12 @@ Every film runs through `src/scenes/shared/filmHost.ts`. It holds the script whi
 
 `createSet` in `src/films/set.ts` holds the sky, sun, fill light and the pilot’s own ship. Start a new film there. The ending is one film cut to order: `homecoming` in `src/scenes/epilogue.ts` lists the shots and everybody who survived, and `src/films/endings.ts` finds a place for each of them. Shore visits stay paintings, and the film hides while one is on screen.
 
+Give each film a few sounds in its `CUES` table, in script order. There are three kinds. `hush` empties the score for a second or two before a reveal. `swell` puts weight under something vast. `pass` moves engines from one side of the picture to the other, so match its direction to the shot. Leave most lines without a cue: the voices and the score carry the film. `src/systems/audio/FilmSound.ts` makes every sound live, so a film downloads nothing for them. A skip races past the cues in silence, and `soundtrack` drops the passes under reduced motion.
+
+### Command deck
+
+The deck shows the selected hull as its 648 × 792 hangar portrait with a normal map, so the orbiting light picks out real panels. Only that one portrait loads. The play sprite stands in when it fails. `--hero-max` in `menu-layout.css` sets the ship’s height for each layout.
+
 ### Effects
 
 `src/systems/effects/blastPaint.ts` paints fire, smoke, the shock front and hull shards pixel by pixel into the shared particle atlas. Power shows in size and timing: a white flash for a few frames, structured fire for up to 0.56 s, then lit smoke. Smoke draws beneath the ships, fire above them and enemy shots above both. Titles draw beneath rocks and ships (`TITLE_DEPTH` in `hudSprites.ts`). Use `window.spectraBlast()` with `spectraStep(ms)` in a `?spectra&browserHarness=1` session to look at every blast frame by frame.

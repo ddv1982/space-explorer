@@ -8,9 +8,9 @@ type WebkitAudioWindow = Window &
   };
 
 const MUSIC_BUS_LEVEL = 0.26;
-/** The score's lowest note passes at the first, and only its upper half at the second. */
+/** The score's lowest note passes at the first, and at the second it has lost its weight. */
 const FULL_SCORE_HZ = 12;
-const THIN_SCORE_HZ = 260;
+const THIN_SCORE_HZ = 180;
 const SFX_BUS_LEVEL = 0.5;
 
 export class AudioContextManager {

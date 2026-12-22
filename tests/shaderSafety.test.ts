@@ -6,11 +6,16 @@ const CALL = new RegExp(String.raw`smoothstep\(${EDGE}${EDGE}`, 'g');
 
 /** The value of an edge made of numbers and the file's own constants, or NaN when it depends on more. */
 function value(edge: string, constants: Map<string, string>) {
-  const sum = edge
-    .replace(/^vec[234]\((.*)\)$/, '$1')
-    .replace(/[A-Za-z_]\w*/g, (name) => constants.get(name) ?? 'NaN')
-    .replace(/(\d)\.(?!\d)/g, '$1.0');
-  return /^[-\d.*+/NaN]+$/.test(sum) ? Number(new Function(`return ${sum.replace(/--/g, '+')}`)()) : NaN;
+  const sum = edge.replace(/^vec[234]\((.*)\)$/, '$1');
+  // A swizzle such as `edge.x` is never a constant, whatever its parts are called.
+  if (/[A-Za-z_]\w*\.|\.[A-Za-z_]/.test(sum)) return NaN;
+  const names = sum.match(/[A-Za-z_]\w*/g) ?? [];
+  if (names.some((name) => !constants.has(name))) return NaN;
+  const numbers = sum
+    .replace(/[A-Za-z_]\w*/g, (name) => constants.get(name)!)
+    .replace(/(\d)\.(?!\d)/g, '$1.0')
+    .replace(/--/g, '+');
+  return /^[-\d.*+/]+$/.test(numbers) ? Number(new Function(`return ${numbers}`)()) : NaN;
 }
 
 // GLSL leaves smoothstep undefined unless the first edge is the smaller one. Desktop drivers forgive it, phones may not.

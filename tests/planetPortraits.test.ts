@@ -130,7 +130,7 @@ describe('planet portrait assets', () => {
     const { scene, queuedImages, removed } = createSceneHarness([1, 3, 6].map(getPlanetPortraitKey));
     queueFlightPortraits(scene, 10, SECTOR_PATHS[9].paths[0]);
     expect(queuedImages.map(({ key }) => key)).toEqual([9, 10].map(getPlanetPortraitKey));
-    expect(removed).toEqual([getPlanetPortraitKey(3)]);
+    expect(removed).toEqual([3, 6].map(getPlanetPortraitKey));
   });
 
   test('Distant moons also needs the ice world, even when resuming at sector seven', () => {

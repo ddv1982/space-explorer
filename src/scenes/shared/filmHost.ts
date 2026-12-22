@@ -145,6 +145,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     },
     /** Give up on a film that is late or failed, and tell the rest over the painting. */
     settle() {
+      if (ended) return;
       ask.replaceChildren();
       still();
     },

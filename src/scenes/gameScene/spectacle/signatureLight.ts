@@ -58,7 +58,8 @@ const STYLES: Record<ShipHullId, Style> = {
     float s=length(q), wide=.1+3.2*age/(1.+age);
     // The rim nearest the pilot burns brighter, so each disc reads as a ring in depth.
     light+=mix(uTint,vec3(1.,.8,.55),.45)*ring(s,wide,.03+.05*wide)*(.55+.45*q.y/max(s,.01))*(1.-t)*1.3;
-    light+=uTint*exp(-s*s/(wide*wide)*2.)*.1*(1.-t);
+    float near=min(9.,s/wide);
+    light+=uTint*exp(-near*near*2.)*.1*(1.-t);
   }
   float streak=noise(vec2(across*9.,along*.7-t*9.));
   light+=uTint*smoothstep(.7,.95,streak)*exp(-abs(across)*.9)*(1.-smoothstep(0.,5.,abs(along)))*.55*(1.-t);`,

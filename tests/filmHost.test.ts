@@ -230,6 +230,19 @@ test('settling for the painting while the film is being built frees the film and
   expect(root.children[0].children).toHaveLength(0);
 });
 
+test('settling after the film was left changes nothing, even when the build then fails', async () => {
+  let fail!: (error: Error) => void;
+  const { host, ask } = run((async () => () => new Promise((_, reject) => (fail = reject))) as unknown as Load);
+  await settle();
+  host.destroy();
+  host.settle();
+  expect(host.state).toBe('loading');
+  fail(new Error('compile'));
+  await settle();
+  expect(ask.children).toHaveLength(0);
+  expect(root.children).toHaveLength(0);
+});
+
 test('the handoff holds the last shot until the next scene has drawn, then lets go of the GPU', async () => {
   const film = reel();
   const { host, events, leave } = run((async () => async () => film) as unknown as Load);
