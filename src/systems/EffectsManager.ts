@@ -102,9 +102,9 @@ export class EffectsManager {
     this.fragments?.update(delta, this.secondaryBlast, this.crash, this.burn);
   }
 
-  /** Low quality and reduced motion end a capital ship in its blast alone. */
+  /** Low quality, reduced motion and a struggling machine end a capital ship in its blast alone. */
   get dropsWreckage() {
-    return !!this.fragments;
+    return !!this.fragments && shouldRenderRuntimeSecondaryEffects();
   }
 
   /** Wreckage reaches the ground. */

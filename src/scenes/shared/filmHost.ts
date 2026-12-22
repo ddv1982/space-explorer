@@ -84,11 +84,13 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     state = 'loading';
     const next = h('canvas', {});
     next.addEventListener('webglcontextlost', lost);
+    let making = false;
     try {
       const make = await load();
       if (ended) return;
       frame.append(next);
       canvas = next;
+      making = true;
       const made = await make(next);
       if (ended) {
         made.dispose();
@@ -100,10 +102,10 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       frame.dataset.playing = '';
     } catch (error) {
       // A film that failed halfway may already hold a context.
-      if (canvas === next) next.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (making) next.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
       next.remove();
-      canvas = undefined;
       if (ended) return;
+      canvas = undefined;
       console.warn('[film]', error);
       offer();
     }

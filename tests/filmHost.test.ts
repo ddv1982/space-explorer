@@ -226,6 +226,17 @@ test('quitting the game during the handoff leaves no listener behind', async () 
   expect(film.dispose).toHaveBeenCalledTimes(1);
 });
 
+test('leaving a film that then fails to build still gives its context back', async () => {
+  Node.lost.mockClear();
+  let fail!: (error: Error) => void;
+  const { host } = run((async () => () => new Promise((_, reject) => (fail = reject))) as unknown as Load);
+  await settle();
+  host.destroy();
+  fail(new Error('compile'));
+  await settle();
+  expect(Node.lost).toHaveBeenCalledTimes(2);
+});
+
 test('a film that fails while it is being built gives its context back', async () => {
   const warn = console.warn;
   console.warn = () => {};

@@ -60,11 +60,12 @@ export class HullFragments {
 
   private next() {
     // Sparks and scrap give way. A falling hull part always reaches the ground.
-    let piece;
-    do {
+    let piece = this.pieces[this.cursor];
+    for (let i = 0; i < CAPACITY; i++) {
       piece = this.pieces[this.cursor];
       this.cursor = (this.cursor + 1) % CAPACITY;
-    } while (piece.sinking && piece.age < piece.life);
+      if (!piece.sinking || piece.age >= piece.life) break;
+    }
     return Object.assign(piece, { life: LIFE, wait: 0, sinking: false });
   }
 
