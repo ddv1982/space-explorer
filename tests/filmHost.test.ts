@@ -7,6 +7,7 @@ class Node extends EventTarget {
   static chip = true;
   static renderer = 'Apple M4';
   static lost = mock();
+  static gone = false;
   children: Node[] = [];
   parent?: Node;
   style: Record<string, string> = {};
@@ -41,7 +42,7 @@ class Node extends EventTarget {
     if (!Node.chip) return null;
     const getExtension = (name: string) =>
       name === 'WEBGL_debug_renderer_info' ? {} : { loseContext: () => Node.lost(this) };
-    return { drawImage() {}, getExtension, getParameter: () => Node.renderer };
+    return { drawImage() {}, isContextLost: () => Node.gone, getExtension, getParameter: () => Node.renderer };
   }
   animate() {
     return (this.fade = {});
@@ -73,6 +74,7 @@ Object.assign(globalThis, {
 });
 
 const { filmHost } = await import('../src/scenes/shared/filmHost');
+const { exhausted } = await import('../src/scenes/shared/moduleRequest');
 type Load = Parameters<typeof filmHost>[1];
 const settle = () => new Promise((done) => setTimeout(done));
 
@@ -81,14 +83,15 @@ function reel() {
 }
 function run(load: Load) {
   const events = new EventEmitter();
+  const loop = { delta: 16, rawDelta: 16 };
   let active = true;
   const scene = {
     scene: { key: 'Prologue' },
-    game: { events, loop: { delta: 16 }, scene: { isActive: () => active } },
+    game: { events, loop, scene: { isActive: () => active } },
   };
   const ask = new Node('div');
   const host = filmHost(scene as never, load, '/still.webp', ask as never);
-  return { host, ask, events, leave: () => (active = false) };
+  return { host, ask, events, loop, leave: () => (active = false) };
 }
 const press = (ask: Node, label: string) => ask.children.find((child) => child.text === label)!.onclick!();
 
@@ -112,11 +115,16 @@ test.each([
 
 test('a film that has become a slide show gives way to the still; one long frame does not count', async () => {
   const film = reel();
-  const { host } = run((async () => async () => film) as unknown as Load);
+  const { host, loop } = run((async () => async () => film) as unknown as Load);
   await settle();
-  for (const dt of [0.4, 0.4, 0.4, 0.4, 0.016, 0.4, 0.4, 0.4, 0.4]) host.frame(1, 1, dt);
+  // Scenes pass Phaser's own delta, which never exceeds 200 ms.
+  const draw = (ms: number) => {
+    loop.rawDelta = ms;
+    host.frame(1, 1, Math.min(ms, 100) / 1000);
+  };
+  for (const ms of [400, 400, 400, 400, 16, 400, 400, 400, 400]) draw(ms);
   expect(host.state).toBe('playing');
-  host.frame(1, 1, 0.4);
+  draw(400);
   expect(host.state).toBe('still');
   expect(film.dispose).toHaveBeenCalledTimes(1);
 });
@@ -163,6 +171,29 @@ test('a lost context falls back to the still and frees the film once', async () 
   expect(host.state).toBe('still');
   host.destroy();
   expect(film.dispose).toHaveBeenCalledTimes(1);
+});
+
+test('a context lost while the film is being built shows the still, not a black picture', async () => {
+  const film = reel();
+  const { host } = run((async () => async () => {
+    Node.gone = true;
+    return film;
+  }) as unknown as Load);
+  await settle();
+  Node.gone = false;
+  expect(host.state).toBe('still');
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+});
+
+test('a download that can no longer be retried offers only Continue', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  const { ask } = run(async () => {
+    throw exhausted;
+  });
+  await settle();
+  console.warn = warn;
+  expect(ask.children.map((child) => child.text)).toEqual(['The film could not be loaded.', 'Continue without film']);
 });
 
 test('leaving while the film is still being built frees it as soon as it arrives', async () => {

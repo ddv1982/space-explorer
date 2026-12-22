@@ -50,18 +50,19 @@ interface Pilotable {
 }
 
 const step = (time: number, ...ships: ReturnType<typeof ship<Pilotable>>[]) => {
+  // As in play: every ship decides before physics moves any of them.
+  for (const { it } of ships) it.updateBehavior(time, 1000 / 60);
   for (const { it, body } of ships) {
-    it.updateBehavior(time, 1000 / 60);
     it.x += body.velocity.x / 60;
     it.y += body.velocity.y / 60;
   }
 };
 
 describe('Tether', () => {
-  function pair(width = 1000) {
+  function pair(width = 1000, x = [0.4, 0.6]) {
     const extra = { maxHp: TETHER_HP, speed: TETHER_SPEED, enemyType: 'tether', partner: null };
-    const a = ship<InstanceType<typeof Tether>>(Tether, width * 0.4, -30, extra, width);
-    const b = ship<InstanceType<typeof Tether>>(Tether, width * 0.6, -30, extra, width);
+    const a = ship<InstanceType<typeof Tether>>(Tether, width * x[0]!, -30, extra, width);
+    const b = ship<InstanceType<typeof Tether>>(Tether, width * x[1]!, -30, extra, width);
     const cable = mock();
     a.it.cable = b.it.cable = cable;
     a.it.join(b.it);
@@ -83,6 +84,27 @@ describe('Tether', () => {
       expect(span).toBeGreaterThan(120);
       expect(width - span).toBeGreaterThan(120);
     });
+
+  test('two ships that start at the same x still spread the cable', () => {
+    for (const x of [0.23, 0.5, 0.77]) {
+      const { a, b, cable } = pair(390, [x, x]);
+      for (let time = 1000; !cable.mock.calls.length && time < 20000; time += 1000 / 60) step(time, a, b);
+      const [from, to] = cable.mock.calls[0] as { x: number }[];
+      expect(Math.abs(from!.x - to!.x)).toBeGreaterThan(120);
+    }
+  });
+
+  test('a ship that lost its partner never takes the next one, until it is spawned again', () => {
+    for (const lost of ['a', 'b'] as const) {
+      const both = pair();
+      expect(both.a.it.waiting || both.b.it.waiting).toBe(false);
+      both[lost].it.despawn();
+      const other = lost === 'a' ? both.b : both.a;
+      expect(other.it.waiting).toBe(false);
+      other.it.spawn(500, -30);
+      expect(other.it.waiting).toBe(true);
+    }
+  });
 
   test('losing either ship drops the cable for good', () => {
     for (const lost of ['a', 'b'] as const) {

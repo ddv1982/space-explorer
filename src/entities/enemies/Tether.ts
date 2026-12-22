@@ -31,6 +31,8 @@ export class Tether extends EnemyBase {
   private partner: Tether | null = null;
   /** The ship that was there first runs the clock for both. */
   private leads = false;
+  /** A ship that has had a partner never takes another. */
+  private paired = false;
   private since = 0;
   private beam?: Phaser.GameObjects.Image;
 
@@ -44,13 +46,14 @@ export class Tether extends EnemyBase {
   }
 
   get waiting() {
-    return this.active && !this.partner && !this.since;
+    return this.active && !this.paired;
   }
 
   spawn(x: number, y: number): void {
     super.spawn(x, y);
     this.release();
     this.since = 0;
+    this.paired = false;
     this.setVelocity(0, this.approachSpeed);
   }
 
@@ -59,6 +62,7 @@ export class Tether extends EnemyBase {
     other.partner = this;
     this.leads = true;
     other.leads = false;
+    this.paired = other.paired = true;
   }
 
   private release() {
@@ -88,7 +92,8 @@ export class Tether extends EnemyBase {
     const { width: view, height } = this.scene.cameras.main;
     const width = combatWidth({ width: view, height });
     const gap = Math.max(84, Math.min(190, width * 0.19));
-    const side = lead.x === partner.x && lead === this ? 1 : this.x < (this === lead ? partner : lead).x ? -1 : 1;
+    // A narrow sky can start both at the same x. The leader then goes right.
+    const side = (this.x - partner.x || (this.leads ? 1 : -1)) < 0 ? -1 : 1;
     const centre = Math.max(gap + 24, Math.min(width - gap - 24, (this.x + partner.x) / 2));
     const done = lead.since && time - this.since > TURN_MS * TURNS && this.leads;
     // One dips while the other climbs, so the line always leans and always leaves a way round.

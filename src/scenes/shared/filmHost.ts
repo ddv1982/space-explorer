@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Film } from '@/films/cast';
 import { h } from '@/ui/dom';
+import { exhausted } from './moduleRequest';
 
 export type FilmMaker = (canvas: HTMLCanvasElement) => Promise<Film>;
 
@@ -65,7 +66,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     if (film && event.target === canvas) still();
   };
 
-  function offer() {
+  function offer(canRetry: boolean) {
     state = 'failed';
     const choose = (action: () => void) => () => {
       ask.replaceChildren();
@@ -75,8 +76,8 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     const go = h('button', { type: 'button', className: 'ui-btn' }, 'Continue without film');
     retry.onclick = choose(() => void start());
     go.onclick = choose(still);
-    ask.replaceChildren(h('p', { role: 'status' }, 'The film could not be loaded.'), retry, go);
-    retry.focus();
+    ask.replaceChildren(h('p', { role: 'status' }, 'The film could not be loaded.'), ...(canRetry ? [retry] : []), go);
+    (canRetry ? retry : go).focus();
   }
 
   async function start() {
@@ -97,6 +98,8 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
         return;
       }
       film = made;
+      // A context lost during the build raises no error, only a black picture.
+      if (next.getContext('webgl2')?.isContextLost()) return still();
       size();
       state = 'playing';
       frame.dataset.playing = '';
@@ -107,7 +110,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       if (ended) return;
       canvas = undefined;
       console.warn('[film]', error);
-      offer();
+      offer(error !== exhausted);
     }
   }
   void start();
@@ -132,7 +135,8 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     },
     frame(t: number, clock: number, dt: number) {
       last = [t, clock];
-      stalled = dt > STALLED_SECONDS ? stalled + 1 : 0;
+      // Phaser smooths its delta and caps it at 200 ms, which hides a slide show.
+      stalled = game.loop.rawDelta / 1000 > STALLED_SECONDS ? stalled + 1 : 0;
       if (film && stalled >= STALLED_FRAMES) still();
       film?.frame(t, clock, dt);
     },
