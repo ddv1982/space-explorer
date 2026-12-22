@@ -54,7 +54,7 @@ export function createSea(renderer: THREE.WebGLRenderer) {
       vec3 glow=vec3(0.); float toward=0.;
       for(int i=0;i<2;i++){ float a=acos(clamp(dot(d,suns[i]),-1.,1.));
         glow+=colours[i]*(exp(-a*a*26.)*.5+exp(-a*3.2)*.34); toward+=exp(-a*2.4); }
-      vec4 k=texture2D(clouds,vec2(atan(d.z,d.x)/6.28318,sqrt(clamp(h,0.,1.))));
+      vec4 k=texture2D(clouds,vec2(atan(d.z,abs(d.x)<1e-5?1e-5:d.x)/6.28318,sqrt(clamp(h,0.,1.))));
       vec3 warm=mix(vec3(.95,.26,.44),vec3(1.5,.8,.42),min(1.,toward));
       c=mix(c+glow,warm*(.26+.95*k.g)*(.5+toward),k.r*.82);
       for(int i=0;i<2;i++){ float a=acos(clamp(dot(d,suns[i]),-1.,1.));

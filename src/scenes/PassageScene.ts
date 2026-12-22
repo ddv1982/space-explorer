@@ -142,7 +142,7 @@ export class PassageScene extends Phaser.Scene {
       message = home ? crossing.repeatHome : crossing.repeat;
       messageUntil = clock + 3;
     };
-    let film = stage ? undefined : chapterFilm(this, state, vista, ship, (line) => view.speak(line));
+    let film = stage ? undefined : chapterFilm(this, state, (line) => view.speak(line));
     let visiting = false;
     let transit: ReturnType<typeof createTransfer> | undefined;
     const dock = () => {
@@ -188,7 +188,7 @@ export class PassageScene extends Phaser.Scene {
       },
       repeat
     );
-    if (film?.ask) view.root.append(film.ask);
+    if (film) view.root.append(film.ask);
     const canLand = () => story && !escaping && !film && !secret && !docking && !done && !stopped && !visiting;
     const explore = (initial = 0) => {
       if (!canLand()) return;
@@ -312,7 +312,7 @@ export class PassageScene extends Phaser.Scene {
           view.progress(progress);
           return;
         }
-        vista.draw(dt, elapsed / FLIGHT_SECONDS, false, false);
+        vista.draw(dt, elapsed / FLIGHT_SECONDS, false);
         const diameter = Math.min(1216, unit * (0.36 + t * 1.76));
         station
           .setPosition(w * 0.5, h * 0.43)
@@ -339,7 +339,7 @@ export class PassageScene extends Phaser.Scene {
       if (escaping && escape) {
         elapsed += dt / 1000;
         if (elapsed >= 12) return enterOrbit();
-        vista.draw(dt, 0, false, false);
+        vista.draw(dt, 0, false);
         ship.place(px, pilot.y * h, sail, vista.motion ? pilot.roll : 0, 0.8);
         if (escape(elapsed, px, pilot.y * h)) {
           state.score += 250;
@@ -370,7 +370,7 @@ export class PassageScene extends Phaser.Scene {
       const py = pilot.y * h;
       fleetClock += dt / 1000;
       const rollCall = fleet?.(fleetClock);
-      vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false);
+      vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0);
       ship.place(px, py, approachWidth(w, h, pilot.y), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
       station
         .setVisible(!secret && elapsed > 34)

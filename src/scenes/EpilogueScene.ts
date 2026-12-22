@@ -55,6 +55,8 @@ export class EpilogueScene extends Phaser.Scene {
     let elapsed = 0,
       previous = -1,
       paused = false,
+      lastWidth = 0,
+      lastHeight = 0,
       done = false;
     const ask = h('div', { className: 'film__ask' });
     const film = filmHost(
@@ -71,6 +73,8 @@ export class EpilogueScene extends Phaser.Scene {
       if (paused || done) return;
       audioManager.speech.stop();
       if (elapsed < shots.length * seconds) {
+        // The credits run over the painting when the film is late or failed.
+        if (film.state === 'loading' || film.state === 'failed') film.settle();
         elapsed = shots.length * seconds;
         return;
       }
@@ -93,6 +97,11 @@ export class EpilogueScene extends Phaser.Scene {
     );
     const draw = (_time: number, delta: number) => {
       if (done || film.state === 'loading' || film.state === 'failed') return;
+      const { width, height } = this.scale;
+      // A pause holds the picture. Only a new window size draws it again.
+      if (paused && (previous < 0 || (width === lastWidth && height === lastHeight))) return;
+      lastWidth = width;
+      lastHeight = height;
       const dt = paused ? 0 : Math.min(100, delta) * 0.001;
       elapsed += dt;
       const cut = Math.floor(elapsed / seconds);

@@ -15,17 +15,21 @@ import { geode } from './geode';
 import { carcass, ribs } from './carcass';
 import { chorale } from './chorale';
 import { clockwork, gears } from './clockwork';
+import { eyewall } from './eyewall';
 import { floes } from './floes';
 import { heliostat } from './heliostat';
 import { honeycomb } from './honeycomb';
 import { leviathan } from './leviathan';
 import { nocturne } from './nocturne';
 import { orchard } from './orchard';
+import { rings } from './rings';
 import { shatter } from './shatter';
 
 const draft = process.argv.includes('--draft');
 const only = process.argv[process.argv.indexOf('--only') + 1];
 const GROUNDS = {
+  'lumen-gate': rings,
+  'mira-shoal': eyewall,
   cinderreach: canyon,
   gearhaven: clockwork,
   'korra-vale': geode,
@@ -94,6 +98,13 @@ function paint({ source, pass, width, height }: { source: string; pass: number; 
   return sheet.toDataURL('image/png');
 }
 
+/** Thousands of small roofs, or of small ice, hide what a stronger squeeze costs. */
+const SQUEEZED: Record<string, string | undefined> = {
+  'umbral-rook': '66',
+  'lumen-gate': '62',
+  'lumen-gate-form': '66',
+};
+
 function encode(input: string, output: string, quality: string) {
   const run = Bun.spawnSync(['cwebp', '-quiet', '-m', '6', '-q', quality, input, '-o', output]);
   if (run.exitCode) throw Error(run.stderr.toString());
@@ -125,8 +136,7 @@ try {
         width: draft ? width / 2 : width,
         height: draft ? width : width * 2,
       });
-      // Thousands of small roofs hide what a stronger squeeze costs.
-      save(name, png, name === 'umbral-rook' ? '66' : quality);
+      save(name, png, SQUEEZED[name] ?? quality);
     }
     const moving = MOVING[world];
     if (moving) save(moving.name, await page.evaluate(paint, { source: moving.source, pass: 0, ...moving.size }), '90');

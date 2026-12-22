@@ -209,7 +209,7 @@ export function createVista(
   let oldW = 0,
     oldH = 0;
   let arrival: ReturnType<typeof projectPassage> | undefined;
-  function draw(delta: number, progress: number, secret: boolean, opening: boolean) {
+  function draw(delta: number, progress: number, secret: boolean) {
     const { width: w, height: h } = scene.scale,
       unit = Math.min(w, h);
     if (!arrival || w !== oldW || h !== oldH) {
@@ -220,11 +220,11 @@ export function createVista(
     }
     const p = motion ? progress : 0.48;
     if (motion) starfield.scroll(delta * 1.8);
-    traffic?.(p, secret ? 0 : opening ? 0.55 : 0.78);
+    traffic?.(p, secret ? 0 : 0.78);
     const dawn = route.vista === 'eclipse' ? Math.sin(p * Math.PI) ** 4 : 0;
     // Keep the combat limb continuous as the camera pulls into orbit.
-    const blend = opening ? 1 : ease(p * 4);
-    const size = unit * (opening ? 1.32 : 1.55 - 0.73 * ease(p));
+    const blend = ease(p * 4);
+    const size = unit * (1.55 - 0.73 * ease(p));
     const offset = w * 0.36 + size * 0.14 - Math.max(0, w - h * 1.8) * 0.09;
     const d = Linear(arrival.diameter, size, blend);
     const x = Linear(arrival.x, w / 2 + side * offset, blend);
@@ -237,7 +237,7 @@ export function createVista(
     planetY = y;
     radius = d * 0.5;
     windows.forEach((lamp, i) => {
-      const visible = restored && !secret && !opening;
+      const visible = restored && !secret;
       lamp.setVisible(visible);
       if (!visible) return;
       const a = 2.7 + 0.13 * i;
@@ -249,7 +249,7 @@ export function createVista(
     });
     world?.(x, y, d, SECTOR_PATHS[level - 1].crossing, secret ? 0 : 1 - 0.54 * dawn);
     if (world?.cue) {
-      world.cue[0] = opening ? 0 : level;
+      world.cue[0] = level;
       if (config.terrain === 'wreck') world.cue[3] = 1;
     }
     world?.advance(delta, secret ? 0 : 0.82 - 0.49 * dawn);
@@ -283,17 +283,17 @@ export function createVista(
       .setPosition(w * 0.5, h * 0.4)
       .setDisplaySize(unit * 0.31, unit * 0.31);
     diffraction
-      .setVisible(secret || opening)
-      .setPosition(w * (secret ? 0.5 : 0.4), h * (secret ? 0.4 : 0.39))
+      .setVisible(secret)
+      .setPosition(w * 0.5, h * 0.4)
       .setDisplaySize(unit * 1.35, unit * 0.19)
-      .setAlpha(secret ? 0.96 : 0.44);
+      .setAlpha(0.96);
     fold
       .setVisible(secret)
       .setPosition(w / 2, h * 0.4)
       .setDisplaySize(unit * 2, unit * 1.4);
     for (const [i, ring] of gates.entries()) {
       const locked = route.vista === 'wreck';
-      ring.setVisible(!opening && (secret || locked));
+      ring.setVisible(secret || locked);
       if (!ring.visible) continue;
       const t = (p * 1.1 + i / 3) % 1;
       const radius = Math.min(1220, projectedSize(0.36, 2.4, t) * unit);
@@ -305,7 +305,7 @@ export function createVista(
         .setTint(secret ? 0xbc96ff : 0x958176);
     }
     for (const { art, phase, bend, side, spin } of scenery) {
-      art.setVisible(!opening && !secret);
+      art.setVisible(!secret);
       if (!art.visible) continue;
       const t = (phase + p * (fleet ? 0.42 : 1.1)) % 1;
       const z = projectedSize(0.16, 1, t);

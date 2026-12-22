@@ -6,14 +6,18 @@ import { cathedralGate } from './cathedral';
 import { escapementGate } from './escapement';
 import { foundryGate } from './foundry';
 import type { GateModel } from './kit';
+import { harpGate } from './harp';
 import { lanternGate } from './lantern';
 import { loomGate } from './loom';
 import { looseGate } from './loose';
+import { mastGate } from './mast';
 import { organGate } from './organ';
 import { ribGate } from './ribs';
 import { sundialGate } from './sundial';
 
 export const GATE_MODELS: Partial<Record<Surface['event'], GateModel>> = {
+  shoal: harpGate,
+  leviathan: mastGate,
   embers: foundryGate,
   clock: escapementGate,
   nursery: lanternGate,

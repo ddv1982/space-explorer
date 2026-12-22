@@ -80,6 +80,9 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     (canRetry ? retry : go).focus();
   }
 
+  /** The film was skipped, or the pilot chose the painting, while it was still on its way. */
+  const unwanted = () => ended || state !== 'loading';
+
   async function start() {
     if (!hasGraphicsChip()) return still();
     state = 'loading';
@@ -88,12 +91,12 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     let making = false;
     try {
       const make = await load();
-      if (ended) return;
+      if (unwanted()) return;
       frame.append(next);
       canvas = next;
       making = true;
       const made = await make(next);
-      if (ended) {
+      if (unwanted()) {
         made.dispose();
         return;
       }
@@ -107,7 +110,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       // A film that failed halfway may already hold a context.
       if (making) next.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
       next.remove();
-      if (ended) return;
+      if (unwanted()) return;
       canvas = undefined;
       console.warn('[film]', error);
       offer(error !== exhausted);
@@ -133,6 +136,11 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     /** Hide the film while the scene below shows a picture of its own. */
     hide(hidden: boolean) {
       frame.style.opacity = hidden ? '0' : '';
+    },
+    /** Give up on a film that is late or failed, and tell the rest over the painting. */
+    settle() {
+      ask.replaceChildren();
+      still();
     },
     get state() {
       return state;

@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.5.0] - 2026-12-22
+
+### The first two worlds
+
+- Fly between curtains of aurora over a field of drifting ice at the end of Sector 1, then climb back to orbit.
+- Drop into the eye of the hurricane at the end of Sector 2. Walls of cloud close in on both sides, and lightning throws the shadows of enemy ships across them.
+
+### The impossible transmission
+
+- Watch the film after Sector 2 in real-time 3D. Find the frozen weather ship inside the storm, read the handprint in the frost, and see its cabins light up from stern to bow as the ice lets go.
+
+### On the ground
+
+- Drive under a great wind harp on Lumen Gate. The aurora runs down its strings and a ferry bell swings beneath them.
+- Fly through an arch of ice on Mira Shoal, with an old weather mast frozen into its crown and the lamps still on.
+- Pass small harps, glowing ferns, anchors, weather buoys and frosted reeds beside both roads.
+
+### Fixes
+
+- Choosing Credits while the ending is still loading now shows the credits right away.
+- The ending no longer redraws while paused.
+
 ## [43.4.0] - 2026-12-22
 
 ### Beyond the Veil

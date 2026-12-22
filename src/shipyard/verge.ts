@@ -11,6 +11,7 @@ import { craftMaterials } from './craft';
 import { box, ellipsoid } from './kit';
 import { strip } from './lightCraftParts';
 import { blade, type Parts } from './vergeParts';
+import { ferryShore, frozenShore } from './vergeShores';
 import { dawnRoad, garden, gravity, migration, twinSuns } from './vergeVeil';
 
 /**
@@ -471,6 +472,8 @@ function slabFlag(skin: THREE.Material) {
 }
 
 const KINDS: Partial<Record<Surface['event'], (kind: number) => Parts>> = {
+  shoal: ferryShore,
+  leviathan: frozenShore,
   embers: kiln,
   clock: clockwork,
   nursery: shoal,

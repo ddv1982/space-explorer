@@ -60,7 +60,7 @@ export function createFolds(nebula: THREE.Texture, pixel: THREE.IUniform<number>
             // The sheet bends the view of its own sky.
             float c=cos(turn), s=sin(turn); vec3 k=mat3(c,0.,s,0.,1.,0.,-s,0.,c)*normalize(d+normalize(n)*.35);
             k=vec3(k.x,k.y*c-k.z*s,k.y*s+k.z*c);
-            vec3 cloud=texture2D(nebula,vec2(atan(k.z,k.x)/6.28318,asin(clamp(k.y,-1.,1.))/3.14159+.5)).rgb;
+            vec3 cloud=texture2D(nebula,vec2(atan(k.z,abs(k.x)<1e-5?1e-5:k.x)/6.28318,asin(clamp(k.y,-1.,1.))/3.14159+.5)).rgb;
             vec3 col=colour*(.03+.5*cloud.r+.8*cloud.g*cloud.g)+field(k,46.,.1)*.8+field(k,120.,.08)*.4;
             // Light runs down the pleats to the rim.
             float pleat=pow(max(0.,.5+.5*sin(at.x*6.28318*42.+sin(at.x*6.28318*5.+order)*3.)),6.);

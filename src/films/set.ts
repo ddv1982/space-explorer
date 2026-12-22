@@ -103,7 +103,8 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
       lines: number,
       shot: (cut: number, u: number, clock: number) => void,
       /** False runs a shot straight on from the one before. */
-      cuts: (cut: number) => boolean = () => true
+      cuts: (cut: number) => boolean = () => true,
+      weather?: { draw(target: THREE.WebGLRenderTarget, clock: number): void; dispose(): void }
     ): Promise<Film> {
       const film: Film = {
         resize: stage.resize,
@@ -120,9 +121,10 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
           stage.develop.fade.value = options.still ? 1 : open * close;
           director.aim();
           sky.update(stage.height);
-          stage.render(clock);
+          stage.render(clock, weather && ((target) => weather.draw(target, clock)));
         },
         dispose() {
+          weather?.dispose();
           sky.dispose();
           mirror.dispose();
           stage.dispose();

@@ -10,11 +10,12 @@ const FIELD = /* glsl */ `
 #define SPAN ${SPAN.toFixed(1)}
 #define PLANET ${PLANET.toFixed(1)}
 #define TOP ${TOP.toFixed(1)}
-uniform sampler2D field; uniform float eye, clock;
+uniform sampler2D field; uniform float eye, clock, clear;
 // Cloud top above the base, 0–1. The open eye pushes the deck down and raises a wall around it.
 float deck(vec2 p){
   float r=length(p), h=texture2D(field,p/SPAN+.5).r;
-  if(eye>0.){ float e=(r-eye)/(eye*.34+3.); h=mix(0.,h,smoothstep(-1.1,.5,e)); h+=.42*exp(-(e-.9)*(e-.9)*1.6)*min(1.,eye/12.)*(.6+.6*h); }
+  if(clear>0.) r+=(texture2D(field,p*.0045+.3).g-.45)*26.+(texture2D(field,p*.021).b-.5)*9.;
+  if(eye>0.){ float e=(r-eye)/(eye*.34+3.); h=mix(-clear,h,smoothstep(-1.1,.5,e)); h+=.42*exp(-(e-.9)*(e-.9)*1.6)*min(1.,eye/12.)*(.6+.6*h); }
   return h;
 }`;
 
@@ -95,7 +96,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
     lit: { value: lit.texture },
     depth: { value: stage.depth },
     unproject: { value: new THREE.Matrix4() },
-    eyePoint: { value: camera.position },
+    eyePoint: { value: new THREE.Vector3() },
     forward: { value: new THREE.Vector3() },
     range: { value: new THREE.Vector2(camera.near, camera.far) },
     sun: { value: sun },
@@ -104,6 +105,9 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
     haze: { value: new THREE.Color(0.12, 0.13, 0.22) },
     core: { value: new THREE.Color(0, 0, 0) },
     eye: { value: 0 },
+    /** How far the eye is swept clean, down to open water of this colour. */
+    clear: { value: 0 },
+    sea: { value: new THREE.Color(0, 0, 0) },
     clock: { value: 0 },
     lamps: { value: lamps },
     lampColours: { value: lampColours },
@@ -111,7 +115,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
   };
   const march = screenPass(
     /* glsl */ `varying vec2 at; ${FIELD}
-    uniform sampler2D lit, depth; uniform mat4 unproject; uniform vec3 eyePoint, forward, sun, sunColour, shade, haze, core;
+    uniform sampler2D lit, depth; uniform mat4 unproject; uniform vec3 eyePoint, forward, sun, sunColour, shade, haze, core, sea;
     uniform vec2 range; uniform vec4 lamps[4]; uniform vec3 lampColours[4]; uniform int steps;
     void main(){
       vec4 far=unproject*vec4(at*2.-1.,1.,1.); vec3 d=normalize(far.xyz/far.w), o=eyePoint;
@@ -159,18 +163,27 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       if(T>.015&&t<end){ vec3 p=o+d*t; vec4 l=texture2D(lit,p.xz/SPAN+.5); float fog=1.-exp(-t*.0019);
         vec3 lip=eye>0.?core*exp(-max(0.,length(p.xz)-eye*.75)/(7.+eye*.42))*.6:vec3(0.);
         sum+=T*mix(sunColour*l.r*phase*.7+shade*(.35+.65*l.g)+lip,haze*.75+sunColour*.30*pow(s,4.),fog*fog*.94); T=0.; }
-      if(ground&&solid>1e5){ vec3 base=shade*.14; if(eye>0.){ vec3 p=o+d*min(t,end); base+=core*1.5*exp(-length(p.xz)/(eye*.55+1.)); } sum+=T*base; T=0.; }
+      if(ground&&solid>1e5){ vec3 base=shade*.14;
+        if(clear>0.&&eye>0.){ vec2 q=(o+d*min(t,end)).xz; float a=texture2D(field,q*.0061+clock*.00035).b, b=texture2D(field,q*.017-clock*.0006).b;
+          float far=length(q), run=min(t,end);
+          base=sea*(.35+1.3*smoothstep(.25,.75,a))+(sunColour*.22+core*(.5+2.4*exp(-far*.07)))*pow(max(0.,1.-2.6*abs(a*.55+b*.45-.5)),9.);
+          // Spray hangs over the water below the wall.
+          base=mix(base,haze*.9+shade*.5+core*.05,1.-exp(-smoothstep(eye*.30,eye*.86,far)*2.2-run*.0035)); } if(eye>0.){ vec3 p=o+d*min(t,end); base+=core*(clear>0.?.16:1.5)*exp(-length(p.xz)/(eye*.55+1.)); } sum+=T*base; T=0.; }
       gl_FragColor=vec4(sum+glow*T*.8,T);
     }`,
     uniforms
   );
   const rotation = new THREE.Matrix4();
+  /** Where the origin of the scene hangs over the storm. */
+  const base = new THREE.Vector3();
   return {
+    base,
     uniforms,
     lamps,
     lampColours,
     draw(target: THREE.WebGLRenderTarget, clock: number) {
       uniforms.clock.value = clock;
+      uniforms.eyePoint.value.copy(camera.position).add(base);
       camera.getWorldDirection(uniforms.forward.value);
       rotation.extractRotation(camera.matrixWorld);
       uniforms.unproject.value.multiplyMatrices(rotation, camera.projectionMatrixInverse);
