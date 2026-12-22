@@ -41,14 +41,17 @@ export class PassageScene extends Phaser.Scene {
   constructor() {
     super('Passage');
   }
+  /** Hold the colour the sector closed on while the crossing loads, then clear out of it. */
+  init({ veil }: { veil?: number } = {}) {
+    if (veil === undefined) return;
+    const camera = this.cameras.main.setBackgroundColor(veil);
+    this.events.once(Phaser.Scenes.Events.CREATE, () => camera.fadeIn(1100, veil >> 16, (veil >> 8) & 255, veil & 255));
+  }
   preload() {
     const state = getPlayerState(this.registry);
     const { level } = state;
     // Continue may open the crossing without ever loading the combat sheets.
-    this.roster = queueShipyardAssets(
-      this,
-      deckShipyard(state.hull, 'orbital', 'frontier', 'helper-ship', 'fighter-texture')
-    );
+    this.roster = queueShipyardAssets(this, deckShipyard(state.hull, 'orbital', 'frontier', 'helper-ship', 'korven'));
     queueFilm(this, state.hull);
     queueWeather(this, level);
     if (level > 1) queueOrbitLayer(this, `nebula-${level}`);

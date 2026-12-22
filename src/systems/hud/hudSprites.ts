@@ -360,6 +360,9 @@ export function updateChainSprites(
 }
 
 const SWAP_HINT_TEXT = 'Q  SPECIAL GUN';
+/** Titles lie over the scenery but beneath rocks, ships and shots: they never hide a target. */
+const TITLE_DEPTH = 1.98;
+
 /** Room the announcement title keeps around its letters so the glow is never clipped. */
 export const ANNOUNCEMENT_GLOW_PADDING = 18;
 /** Dark outline that keeps HUD text legible over bright scenery and explosions. */
@@ -423,7 +426,7 @@ export function createHudWidgets({
     .setScrollFactor(0)
     .setVisible(false);
 
-  const announcementRule = scene.add.graphics().setDepth(200).setScrollFactor(0).setAlpha(0).setVisible(false);
+  const announcementRule = scene.add.graphics().setDepth(TITLE_DEPTH).setScrollFactor(0).setAlpha(0).setVisible(false);
   const announcementText = scene.add
     .text(0, 0, '', {
       fontSize: '30px',
@@ -437,7 +440,7 @@ export function createHudWidgets({
       strokeThickness: 4,
     })
     .setOrigin(0.5)
-    .setDepth(201)
+    .setDepth(TITLE_DEPTH)
     .setScrollFactor(0)
     .setAlpha(0)
     .setVisible(false);

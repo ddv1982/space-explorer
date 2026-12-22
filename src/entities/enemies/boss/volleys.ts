@@ -14,7 +14,7 @@ export interface BossBeamShot {
 export interface BossVolleyContext {
   scale: number;
   x: number;
-  y: number;
+  muzzleY: (offset: number) => number;
   moveDir: number;
   /** Volleys fired before this one in the fight; patterns alternate on it. */
   volley: number;
@@ -35,7 +35,7 @@ export interface BossVolleyContext {
 
 /** Fires one emitter of a volley. Every pattern is deterministic: no randomness, so runs replay. */
 export function fireBossPattern(pattern: BossShotPattern, context: BossVolleyContext): void {
-  const exitY = context.y + (pattern.kind === 'summon' ? 0 : pattern.originY * context.scale);
+  const exitY = context.muzzleY(pattern.kind === 'summon' ? 0 : pattern.originY);
   switch (pattern.kind) {
     case 'arc': {
       const lean = pattern.lean && (!pattern.leanEveryOther || context.volley % 2 === 1) ? pattern.lean : 0;

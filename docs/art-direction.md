@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
+Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -27,9 +27,9 @@ The original cavern background was created with OpenAI image generation and expo
 
 The two revised paintings use OpenAI image generation with the existing game art as the reference. Cinderreach keeps its caldera, lava channels and lightning with open sky behind the plume. The former Bastion Fall cutout is archived outside the shipped build. The WebP exports use quality 87. The parent images are in revision `fe1ba199`.
 
-| Game asset | Export dimensions | SHA-256 |
-| --- | --- | --- |
-| `surfaces/3.webp` | 1774 × 887 | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
+| Game asset                                     | Export dimensions    | SHA-256                                                            |
+| ---------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `surfaces/3.webp`                              | 1774 × 887           | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
 | `assets/source/surfaces/wreck.webp` (archived) | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
 
 ### Spectra · 20 December 2026
@@ -72,7 +72,30 @@ The cached flight shade sits above decorative structures and drifting rocks, bel
 
 Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band. Emphasise the two rails beside the safe opening, retaining the dark border and hot core on every live beam. Taper only the outer glow of the solar flare at the gap.
 
+Every small hull and rock carries a baked edge (`edge` in `spriteSheet.ts`): a pale line inside the silhouette and a thin dark falloff outside it, so one of them contrasts on any sky. `bun scripts/visual/legibility.ts` measures the result. Keep the world colourful and make the targets lighter; do not grey the scenery to win contrast.
+
 Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
+
+
+### Makers, capital ships and scale
+
+Every enemy role has three makes in `src/shipyard/makes`. **Foundry** (sectors 1–5) is riveted, scorched and open to its engines. **Blockade** (6–9) is armoured and angular. **Veil** (10–14) is smooth, asymmetric and lit from inside. `makeFor(level)` picks one, and a sector downloads only its own. A make changes shape and material, never the hitbox, health or attack. Magpie and Korven have one look each, because they are characters.
+
+Ships draw up to 30% larger than their logical size on a wide view (`hullScale`). Hitboxes keep the original size. Capital ships (`capital-<style>` sheets) hold a core, a drive and a battery as three frames of one sheet. Each part takes its own hits, breaks away and falls.
+
+### Low passes and films
+
+A low pass (`src/scenes/gameScene/spectacle`) is one full-view terrain shader over a painted map. It hides the orbital view while it covers the screen, so it replaces that work. Films (`src/films`) are pure functions of script time and an endless clock. Give every shot one subject, a reason to move and something that shows scale. The last frame matches the first combat frame.
+
+### Effects
+
+`src/systems/effects/blastPaint.ts` paints fire, smoke, the shock front and hull shards pixel by pixel into the shared particle atlas. Power shows in size and timing: a white flash for a few frames, structured fire for up to 0.56 s, then lit smoke. Smoke draws beneath the ships, fire above them and enemy shots above both. Titles draw beneath rocks and ships (`TITLE_DEPTH` in `hudSprites.ts`). Use `window.spectraBlast()` with `spectraStep(ms)` in a `?spectra&browserHarness=1` session to look at every blast frame by frame.
+
+### Rovers and gates
+
+`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels. `bun run art:shipyard --gates [--only embers]` bakes a world's large roadside moment from `src/shipyard/gates`: the part behind the road, the part in front of it and the lamps of each, in one 4096-pixel row that phones can load. `src/config/gates.ts` places it on level ground, clear of landings and crossings. The lamps are additive, so they stay lit at night.
+
+Bake the ground with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
 
 ## Palette System
 
@@ -89,20 +112,20 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 
 ### Entity color coding (gameplay readability, fixed regardless of level)
 
-| Entity | Glow color | Meaning |
-| --- | --- | --- |
-| Player ship | cyan `#5bd8ff` | hero |
-| Helper wing | teal `#58f0d8` | ally |
-| Player bullets | cyan-white; each main gun varies shape, length and brightness (faceted bolt, long lance, diamond pellet, swept dart), never the palette | friendly fire |
-| Scout | red `#ff5d73` | fast flanker |
-| Fighter | orange | pursuit and ranged fire |
-| Bomber | amber `#ffb14b` | heavy ordnance |
-| Gunship | blue `#63a4ff` | ranged |
-| Swarm | yellow `#ffff5d` | weak, numerous |
-| Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire |
-| Bosses | per-attack-style accent (existing palette, neon-ized) | set piece |
-| Asteroids | neutral grey 3D stone, with encounter-specific tints | neutral hazard |
-| Power-ups | green health / blue shield / gold rapidfire, white halo | pickup |
+| Entity                | Glow color                                                                                                                                   | Meaning                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Player ship           | cyan `#5bd8ff`                                                                                                                               | hero                    |
+| Helper wing           | teal `#58f0d8`                                                                                                                               | ally                    |
+| Player bullets        | cyan-white; each main gun varies shape, length and brightness (faceted bolt, long lance, diamond pellet, swept dart), never the palette      | friendly fire           |
+| Scout                 | red `#ff5d73`                                                                                                                                | fast flanker            |
+| Fighter               | orange                                                                                                                                       | pursuit and ranged fire |
+| Bomber                | amber `#ffb14b`                                                                                                                              | heavy ordnance          |
+| Gunship               | blue `#63a4ff`                                                                                                                               | ranged                  |
+| Swarm                 | yellow `#ffff5d`                                                                                                                             | weak, numerous          |
+| Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire            |
+| Bosses                | per-attack-style accent (existing palette, neon-ized)                                                                                        | set piece               |
+| Asteroids             | neutral grey 3D stone, with encounter-specific tints                                                                                         | neutral hazard          |
+| Power-ups             | green health / blue shield / gold rapidfire, white halo                                                                                      | pickup                  |
 
 ## Shape Language
 
@@ -211,7 +234,7 @@ Rebuild just the wind-shaped sand and cloud relief with `bun scripts/renderMater
 
 ### Arrivals and aquatic life
 
-Render the nine individual side profiles with `bun run art:shipyard --profiles`. The same command bakes the shared gear sheet. Author the hull’s shoulder armour and vent strips in `scripts/shipyard/models/landingKit.ts`. Use `src/config/undercarriage.ts` for leg sockets, mass, belly clearance, metal colours and the gear atlas layout. Rebuild the combat, hangar, passage and profile views together when changing a model. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
+Render the nine individual side profiles with `bun run art:shipyard --profiles`. The same command bakes the shared gear sheet. Author the hull’s shoulder armour and vent strips in `src/shipyard/landingKit.ts`. Use `src/config/undercarriage.ts` for leg sockets, mass, belly clearance, metal colours and the gear atlas layout. Rebuild the combat, hangar, passage and profile views together when changing a model. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
 
 Reserve marine bodies for water. Aurelia’s petal glider uses the feather rig. Nacre’s cloud rays have swept wings and trailing streamers, with only a pair alongside the pilot. Leave the space over the falls free of repeating pods. Project swimming wildlife through `submerge` so guides, schools and companions share the waterline at every aspect ratio. Only the scripted breach breaks the surface. On Mira Shoal, let the adult and calf pass below the reflected hull before rising separately. Borrow a handful of glints from the ambient pool for the contact. Leave the sky empty of diagrams. The Journal owns the paired illustrations. Mira Shoal’s cyclone rotates around the eye in each painting’s own coordinates before the reflection pass.
 

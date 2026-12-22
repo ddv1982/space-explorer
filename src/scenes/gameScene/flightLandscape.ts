@@ -2,6 +2,8 @@ import { combatWidth, movementBuffer } from '@/utils/flightFrame';
 import { surveySignal } from '../shared/surveySignal';
 import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
+import type { EnemyBase } from '@/entities/enemies/EnemyBase';
+import { createRiseEntrance } from './spectacle/riseEntrance';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
 import { ease } from '@/systems/flight/passage';
@@ -19,7 +21,16 @@ import { getBackgroundMotion } from '@/config/motionSettings';
 import { mixColor } from '@/utils/colorUtils';
 import { glint, expose } from '../shared/orbit';
 import { createOrbitalPassage } from './orbitalPassage';
+import { createLowPass } from './spectacle/lowPass';
+import { DESCENT_SECONDS, setPieceAt } from '@/systems/flight/setPiece';
+import { SINK_MS } from '@/systems/effects/hullFragments';
+import { SCROLL_SPEED } from '@/config/constants';
+import { prefersReducedMotion } from '@/utils/device';
+import { flightInset } from '@/utils/flightFrame';
 import { neonLabelStyle } from '@/ui/neonTheme';
+
+/** The ash bank at full cover. The crossing opens from the same colour. */
+const ASH = 0x1c0e16;
 
 export function createFlightLandscape(
   scene: Phaser.Scene,
@@ -28,13 +39,38 @@ export function createFlightLandscape(
   effects: EffectsManager,
   score: ScoreManager,
   player: Player,
-  state: PlayerStateData
+  state: PlayerStateData,
+  ships: () => readonly EnemyBase[]
 ) {
   const number = level.currentLevel;
   const config = level.getLevelConfig();
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
   const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
+  const ground = createLowPass(scene, parallax.sky.mirrored);
+  const climax = config.sections?.find(({ phase }) => phase === 'climax');
+  const descent = ((climax?.startProgress ?? 1) * config.levelDistance) / (SCROLL_SPEED * 60);
+  const view = { width: 0, height: 0, left: 0 };
+  let bossSeconds = 0,
+    ended = 0,
+    leaving = false;
+  function lowPass(delta: number) {
+    if (!ground) return;
+    if (leaving) ended += delta / 1000;
+    if (level.hasBossSpawned()) bossSeconds += delta / 1000;
+    const still = getBackgroundMotion() === 'still' || prefersReducedMotion();
+    view.width = Number(scene.scale.width);
+    view.height = Number(scene.scale.height);
+    view.left = -flightInset(scene.scale);
+    const pose = setPieceAt({ seconds: level.travelSeconds, start: descent, bossSeconds, ended }, still);
+    ground.layout(pose, view, still ? 0 : delta);
+    ground.shadows.begin();
+    if (ground.down) {
+      ground.shadows.cast(player);
+      for (const ship of ships()) if (ship.active) ship.castShadow(ground.shadows.cast);
+    }
+    ground.shadows.end();
+  }
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
   const landmarks = route.landmarks.map((point, index) => {
@@ -67,6 +103,7 @@ export function createFlightLandscape(
     lastPulse = 0,
     resonant = false;
   function weather(delta: number, signal = 0) {
+    lowPass(delta);
     const width = combatWidth(scene.scale);
     const pressure = player.isAlive ? player.edgePressure : 0;
     wash.setVisible(pressure !== 0);
@@ -148,6 +185,8 @@ export function createFlightLandscape(
   };
   layout();
   parallax.optics = { lens: orbit.singularity, wave: effects.shockwave };
+  effects.onLight = ground?.flash;
+  effects.onCrash = (x, y, size) => ground?.crash(x, y, size);
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const arrive = (boss: Boss) => {
@@ -159,6 +198,10 @@ export function createFlightLandscape(
     for (const { body, lamp } of landmarks) {
       body.setVisible(false);
       lamp.setVisible(false);
+    }
+    if (ground?.down && boss.capital) {
+      boss.enter(createRiseEntrance(scene, boss, ground, effects));
+      return;
     }
     const enter = (ship: Boss, wing: -1 | 0 | 1) =>
       ship.enter(createBossEntrance(scene, entrance, orbit.pose, ship, wing, orbit.weatherTint));
@@ -189,7 +232,21 @@ export function createFlightLandscape(
     return route.flybyAt(seconds);
   }
 
+  /** After the last wreck lands, climb out through the ash. Returns how long the scene should stay. */
+  function depart() {
+    if (!ground?.down) return { hold: 740, fade: 480, colour: 0x00000c };
+    const fought = level.hasBossSpawned();
+    const sink = fought && effects.dropsWreckage ? SINK_MS : 0;
+    const settle = fought ? 650 : 0;
+    scene.time.delayedCall(sink + settle, () => (leaving = true));
+    return { hold: sink + settle + (DESCENT_SECONDS / 2) * 1000 - 260, fade: 260, colour: ASH };
+  }
+
   return {
+    ground,
+    depart,
+    /** The controls are gone, the scenery is not. */
+    drift: lowPass,
     weather,
     reflectSite: orbit.reflectSite,
     siteLight: orbit.siteLight,

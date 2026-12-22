@@ -7,6 +7,7 @@ import { getGameplayDifficultyTier } from '@/config/gameplayDifficulty';
 import { getMainGunProfile } from '@/config/shipSystems';
 import { Player } from '@/entities/Player';
 import { savePolicy, storyFlight } from '@/systems/expedition/modes';
+import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import type { Boss } from '@/entities/enemies/Boss';
 import { audioManager } from '@/systems/AudioManager';
 import { EffectsManager } from '@/systems/EffectsManager';
@@ -36,12 +37,7 @@ import { createGameplayFrame } from './gameplayFrameBehavior';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
 import { syncPlayerBounds, syncSceneViewport } from './flightViewport';
-import { getCombatBounds } from '@/utils/layout';
-
-function getPlayerSpawnPoint(scene: Phaser.Scene): { x: number; y: number } {
-  const viewport = getCombatBounds(scene);
-  return { x: viewport.centerX, y: viewport.bottom - 80 };
-}
+import { getPlayerSpawnPoint } from '@/utils/layout';
 
 function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());
@@ -80,6 +76,7 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
     isTerminalTransitionActive: () => flow.isTerminalTransitionActive(),
     getGameplayNow,
   });
+  const fleet: EnemyBase[] = [];
   const landscape = createFlightLandscape(
     scene,
     levelManager,
@@ -87,7 +84,8 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
     effectsManager,
     systems.scoreManager,
     player,
-    state
+    state,
+    () => systems.enemyPool.getHulls(fleet)
   );
   const hud = new HUD();
   hud.create(scene, levelConfig);
@@ -251,6 +249,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
     () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive,
     gunSwap
   );
+  /** What the pilot sees as the sector closes. The crossing opens from the same colour. */
+  let veil: number | undefined;
   const flowContext: GameSceneFlowContext = {
     ...sector,
     registry: scene.registry,
@@ -270,13 +270,23 @@ export function createGameplaySession(scene: Phaser.Scene) {
       // Use the existing departure fade to load the crossing. The normal start
       // path retries a failed import and owns the error banner.
       void ensureSceneRegistered(scene, 'Passage').catch(() => {});
-      scene.time.delayedCall(740, () => scene.cameras.main.fadeOut(480, 0, 0, 12));
-      scene.time.delayedCall(1220, complete);
+      const { hold, fade, colour } = landscape.depart();
+      let left = false;
+      const leave = (after: number) => {
+        if (left) return;
+        left = true;
+        veil = colour;
+        scene.cameras.main.fadeOut(after, colour >> 16, (colour >> 8) & 255, colour & 255);
+        scene.time.delayedCall(after, complete);
+      };
+      scene.time.delayedCall(hold, () => leave(fade));
+      // The wreck is worth watching once. Enter moves on.
+      scene.input.keyboard?.once('keydown-ENTER', () => leave(180));
     },
     startScene: (key) =>
       key === 'GameOver'
         ? endRun(scene, key)
-        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff() }),
+        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff(), veil }),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
   const persistHelperWingState = () =>
@@ -306,6 +316,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     pauseStateController,
     getBoss,
     updateRoute: landscape.update,
+    drift: landscape.drift,
     updateTactics: (time, delta, duel) => {
       dueling = duel;
       if (duel || levelManager.hasBossSpawned()) landscape.weather(delta);

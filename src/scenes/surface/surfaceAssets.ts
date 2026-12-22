@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { ShipHullId } from '@/config/shipHulls';
 import type { Region } from '@/config/regions';
+import { gates } from '@/config/gates';
 import { surfaces } from '@/config/surfaces';
 import type { AtlasFeature } from './atlasFilm';
 import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './plates';
@@ -46,7 +47,6 @@ export function surfaceAssets(scene: Phaser.Scene) {
         'surface-ferry',
         'surface-return',
         'surface-ground',
-        'surface-wheel',
         'passage',
         'harbour',
         'passage-' + hull,
@@ -80,12 +80,19 @@ export function surfaceAssets(scene: Phaser.Scene) {
         scene.load.spritesheet('surface-ferry', '/assets/surfaces/ferry.webp', { frameWidth: 384, frameHeight: 192 });
       if (assets.includes('surface-coaches'))
         scene.load.spritesheet('surface-coaches', '/assets/surfaces/coaches.webp', {
-          frameWidth: 1280,
+          frameWidth: 1024,
           frameHeight: 76,
         });
       if (assets.includes('surface-grotto')) {
         const closeUp = detailedSky && skyWidth(scene) === 4096;
         scene.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);
+      }
+      if (gates[world.event]) {
+        owned.push('surface-gate');
+        scene.load.spritesheet('surface-gate', '/assets/gates/' + world.event + '.webp', {
+          frameWidth: 1024,
+          frameHeight: 938,
+        });
       }
       const material = detailedSky && skyWidth(scene) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
       scene.load.image('surface-basalt', material + world.event + '.webp');
@@ -99,6 +106,7 @@ export function surfaceAssets(scene: Phaser.Scene) {
       scene.load.image(profile, directory + profile + '.webp');
       if (assets.includes('surface-vehicle')) {
         scene.load.image('surface-gear', directory + 'gear.webp');
+        scene.load.image('surface-wheel', '/assets/surfaces/wheel.webp');
         const side = detailed ? 800 : 400;
         scene.load.spritesheet('surface-vehicle', directory + 'rovers.webp', { frameWidth: side, frameHeight: side });
       }

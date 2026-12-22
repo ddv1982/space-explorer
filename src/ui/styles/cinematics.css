@@ -259,3 +259,49 @@
     font-size: 5.2cqw;
   }
 }
+
+/* 3D films sit above the game canvas and below every caption and button. */
+.film {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000 center / cover no-repeat;
+}
+
+.film canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.film__ask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+}
+
+.film__ask:empty {
+  display: none;
+}
+
+.film__ask p {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.film__ask button {
+  pointer-events: auto;
+}
+
+.crossing[data-leaving] {
+  opacity: 0;
+  transition: opacity 260ms;
+}

@@ -281,9 +281,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     const fog = Math.max(distance + 1.6, Math.hypot(distance, w / (200 * z)) + 0.18);
     world.setFog(mixColor(0x233555, surface.colour, day), fog, fog + 6.1);
     const ambient = rgb(
-      40 + day * 86 + lighting.heat * 84,
-      54 + day * 111 + lighting.heat * 17,
-      93 + day * 97 + lighting.flash * 48
+      66 + day * 60 + lighting.heat * 84,
+      76 + day * 89 + lighting.heat * 17,
+      118 + day * 72 + lighting.flash * 48
     );
     world.setAmbientColor(mixColor(ambient, surface.strata.palette[0], 0.06 + 0.09 * day));
     world.setDirectionalLight(

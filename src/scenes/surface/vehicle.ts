@@ -6,7 +6,6 @@ import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import Phaser from 'phaser';
 import type { Light } from './light';
 import { futureTrack, tireTracks } from './tireTracks';
-import { withCanvasTexture } from '@/utils/generatedTexture';
 import { ease } from '@/systems/flight/passage';
 import { mixColor } from '@/utils/colorUtils';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
@@ -18,34 +17,6 @@ export interface Headlight {
   power: number;
 }
 
-function tire(scene: Phaser.Scene) {
-  return withCanvasTexture(scene, 'surface-wheel', 64, 64, (ctx) => {
-    ctx.translate(32, 32);
-    for (const [r, fill] of [
-      [31, '#080c19'],
-      [25, '#36364a'],
-      [21, '#101523'],
-      [15, '#8797ad'],
-      [11, '#172335'],
-      [6, '#65eeff'],
-    ] as const) {
-      ctx.beginPath();
-      ctx.fillStyle = fill;
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 18; i++) {
-      ctx.rotate(Math.PI / 9);
-      ctx.fillStyle = '#414651';
-      ctx.fillRect(-3, -31, 6, 6);
-      if (i % 3 === 0) {
-        ctx.fillStyle = '#bfdbec';
-        ctx.fillRect(-2, -18, 4, 8);
-      }
-    }
-  });
-}
-
 export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, paint: number) {
   const { rover } = pose;
   const { world, spec } = rover;
@@ -55,7 +26,9 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
   const frame = spec.lift ? undefined : crawler ? 1 : 0;
   const body = scene.add.image(0, 0, image, frame).setDepth(7);
   const height = (126 * body.frame.realHeight) / body.frame.realWidth;
-  const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, tire(scene)).setDepth(8));
+  const wheels = spec.lift ? [] : rover.axles.map(() => scene.add.image(0, 0, 'surface-wheel').setDepth(8));
+  // The far side of the running gear, seen under the belly.
+  const offWheels = wheels.map(() => scene.add.image(0, 0, 'surface-wheel').setDepth(6.85));
   const gear = wheels.length ? scene.add.graphics().setDepth(6.9) : undefined;
   let lastX = NaN,
     lastY = NaN,
@@ -105,7 +78,20 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
   const carriage =
     forecast && gear
       ? scene.add
-          .container(0, 0, [...wake, forecast.ink, beam, gear, body, ...wheels, lamp, jet, pool, rim, pulse])
+          .container(0, 0, [
+            ...wake,
+            forecast.ink,
+            beam,
+            ...offWheels,
+            gear,
+            body,
+            ...wheels,
+            lamp,
+            jet,
+            pool,
+            rim,
+            pulse,
+          ])
           .setDepth(7)
       : undefined;
   const shadow = castShadow(scene, rover, body);
@@ -164,8 +150,8 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     const { sun, day, dusk } = lighting;
     const side = sun > 0.5 ? 1 : -1;
     const shade = Phaser.Display.Color.GetColor(
-      rgb.r * (0.53 + 0.47 * day + lighting.heat * 0.46 * (1 - day)),
-      rgb.g * (0.65 + day * (0.35 - 0.1 * dusk) + lighting.heat * 0.09 * (1 - day)),
+      rgb.r * (0.7 + 0.3 * day + lighting.heat * 0.29 * (1 - day)),
+      rgb.g * (0.76 + day * (0.24 - 0.1 * dusk) + lighting.heat * 0.05 * (1 - day)),
       rgb.b * (1 - lighting.heat * 0.38)
     );
     const highlight = Phaser.Display.Color.GetColor(rgb.r, rgb.g * (1 - 0.18 * dusk), rgb.b * (1 - 0.35 * dusk));
@@ -250,6 +236,10 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
           .setPosition(wx, wy)
           .setDisplaySize(25 * z, 25 * z)
           .setRotation(rover.rotation - deploying / 12.5);
+        offWheels[i]
+          .setPosition(wx + 7 * z * direction, wy - 3.5 * z)
+          .setDisplaySize(23 * z, 23 * z)
+          .setRotation(wheel.rotation + 0.4);
       });
     }
     const rubber = mixColor(0xffffff, world.colour, 0.14 + 0.24 * (1 - day));
@@ -258,6 +248,12 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
         .setVisible(deploy > 0)
         .setAlpha(alpha)
         .setTint(rubber);
+    const shaded = mixColor(rubber, 0x0b0a14, 0.72);
+    for (const wheel of offWheels)
+      wheel
+        .setVisible(deploy > 0)
+        .setAlpha(alpha)
+        .setTint(shaded);
     const dt = Math.min(0.1, time - previousTime);
     previousTime = time;
     if (coating) {

@@ -79,10 +79,9 @@ export const CONTROL_INSET = 70;
 export function resolveAnchor(
   anchor: BossAnchor,
   viewport: { left: number; top: number; width: number; right: number },
-  scale: number,
+  margin: number,
   homeY: number
 ): { x: number; y: number } {
-  const margin = 44 * scale;
   return {
     x: Phaser.Math.Clamp(
       viewport.left + anchor.x * viewport.width,

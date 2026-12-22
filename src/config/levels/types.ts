@@ -13,7 +13,8 @@ export type EnemyType =
   | 'splitter'
   | 'swarmling'
   | 'rival'
-  | 'courier';
+  | 'courier'
+  | 'magpie';
 
 export interface EnemySpawnConfig {
   type: EnemyType;

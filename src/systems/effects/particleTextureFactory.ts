@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import { withCanvasTexture } from '../../utils/generatedTexture';
 import { randomFromState } from '../../utils/seededRandom';
+import { paintBillow, paintBlast, paintShard, paintShock } from './blastPaint';
 
 /**
- * Shared 256x256 texture atlas holding combat effect sprites, painted with Canvas 2D gradients.
+ * Shared 512x512 texture atlas holding combat effect sprites, painted with Canvas 2D gradients.
  * Packing them onto one WebGL texture lets every additive explosion layer (fire, ember, spark,
  * muzzle, flare, glow, ring) and engine flame batch together without switching textures.
  */
@@ -17,7 +18,7 @@ export const PARTICLE = {
   smoke: 'smoke',
   spark: 'spark',
   ring: 'ring',
-  debris: 'debris',
+  shock: 'shock',
   shield: 'shield',
 } as const;
 
@@ -164,26 +165,6 @@ function paintRing(context: CanvasRenderingContext2D, size: number): void {
   ]);
 }
 
-/** Angular hull shard with a lit edge. */
-function paintDebris(context: CanvasRenderingContext2D, size: number): void {
-  context.fillStyle = 'rgb(150,150,156)';
-  context.beginPath();
-  context.moveTo(size * 0.1, size * 0.35);
-  context.lineTo(size * 0.55, size * 0.05);
-  context.lineTo(size * 0.95, size * 0.45);
-  context.lineTo(size * 0.6, size * 0.95);
-  context.lineTo(size * 0.2, size * 0.8);
-  context.closePath();
-  context.fill();
-  context.strokeStyle = 'rgb(240,240,245)';
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(size * 0.1, size * 0.35);
-  context.lineTo(size * 0.55, size * 0.05);
-  context.lineTo(size * 0.95, size * 0.45);
-  context.stroke();
-}
-
 function shield(context: CanvasRenderingContext2D, size: number) {
   const c = size / 2;
   context.translate(c, c);
@@ -201,14 +182,49 @@ function shield(context: CanvasRenderingContext2D, size: number) {
   }
 }
 
+/** Variants picked at random for each particle, so no two blasts share a silhouette. */
+export const BLAST_FRAMES = ['blast0', 'blast1', 'blast2'];
+export const BILLOW_FRAMES = ['billow0', 'billow1', 'billow2'];
+export const SHARD_FRAMES = ['shard0', 'shard1', 'shard2', 'shard3'];
+
 interface AtlasFrameSpec {
-  name: ParticleFrame;
+  name: string;
   x: number;
   y: number;
   w: number;
   h: number;
   paint: (context: CanvasRenderingContext2D, width: number, height: number) => void;
 }
+
+const SHARDS = [
+  [
+    [0.1, 0.4],
+    [0.55, 0.08],
+    [0.92, 0.3],
+    [0.7, 0.62],
+    [0.3, 0.9],
+  ],
+  [
+    [0.06, 0.5],
+    [0.7, 0.3],
+    [0.95, 0.44],
+    [0.6, 0.62],
+  ],
+  [
+    [0.2, 0.12],
+    [0.5, 0.3],
+    [0.85, 0.16],
+    [0.74, 0.7],
+    [0.5, 0.56],
+    [0.24, 0.88],
+  ],
+  [
+    [0.3, 0.06],
+    [0.62, 0.2],
+    [0.6, 0.94],
+    [0.42, 0.7],
+  ],
+] as const;
 
 const ATLAS_FRAMES: readonly AtlasFrameSpec[] = [
   { name: PARTICLE.ring, x: 2, y: 2, w: 128, h: 128, paint: (ctx, w) => paintRing(ctx, w) },
@@ -219,12 +235,22 @@ const ATLAS_FRAMES: readonly AtlasFrameSpec[] = [
   { name: PARTICLE.smoke, x: 138, y: 134, w: 64, h: 64, paint: (ctx, w) => paintSmoke(ctx, w) },
   { name: PARTICLE.spark, x: 206, y: 134, w: 32, h: 6, paint: paintSpark },
   { name: PARTICLE.shield, x: 2, y: 200, w: 54, h: 54, paint: shield },
-  { name: PARTICLE.debris, x: 206, y: 144, w: 10, h: 10, paint: (ctx, w) => paintDebris(ctx, w) },
+  { name: PARTICLE.shock, x: 258, y: 2, w: 192, h: 192, paint: paintShock },
+  ...BLAST_FRAMES.map((name, i) => ({ name, x: 2 + i * 130, y: 258, w: 128, h: 128, paint: paintBlast(17 + i * 40) })),
+  ...BILLOW_FRAMES.map((name, i) => ({ name, x: 2 + i * 130, y: 388, w: 128, h: 124, paint: paintBillow(5 + i * 60) })),
+  ...SHARDS.map((points, i) => ({
+    name: SHARD_FRAMES[i],
+    x: 400,
+    y: 260 + i * 34,
+    w: 32,
+    h: 32,
+    paint: paintShard(points),
+  })),
 ];
 
 export function generateEffectsParticleTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(PARTICLE_ATLAS)) return;
-  withCanvasTexture(scene, PARTICLE_ATLAS, 256, 256, (context) => {
+  withCanvasTexture(scene, PARTICLE_ATLAS, 512, 512, (context) => {
     for (const frame of ATLAS_FRAMES) {
       context.save();
       context.translate(frame.x, frame.y);

@@ -28,6 +28,8 @@ interface FrameSystems {
   branches?: MainGunVolley['branches'];
   updateTactics(time: number, delta: number, duel: boolean): boolean;
   updateRoute(delta: number): Flyby | undefined;
+  /** Scenery that keeps moving once the sector is won or lost. */
+  drift?(delta: number): void;
   inputManager: Pick<InputManager, 'consumePauseToggleRequest' | 'consumeGunSwapRequest' | 'isFiring'>;
   pauseStateController: Pick<PauseStateController, 'togglePauseRequest' | 'isGameplayPaused'> | null;
   flow: Pick<GameSceneFlowController, 'isGameplayLocked' | 'isTerminalTransitionActive'>;
@@ -96,7 +98,9 @@ export interface GameplayFrame extends GameSceneFrameDelegate {
 function updateLockedFramePresentation(delegate: FrameSystems, delta: number, hitStopFreezing: boolean): void {
   if (delegate.pauseStateController?.isGameplayPaused()) return;
   delegate.effectsManager.updateLighting(delta);
-  if (delegate.flow.isGameplayLocked() && !hitStopFreezing) delegate.parallax.update(delta);
+  if (!delegate.flow.isGameplayLocked() || hitStopFreezing) return;
+  delegate.parallax.update(delta);
+  if (delegate.flow.isTerminalTransitionActive()) delegate.drift?.(delta);
 }
 
 export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {

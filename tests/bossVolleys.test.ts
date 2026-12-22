@@ -12,7 +12,7 @@ function createContext(overrides: Partial<BossVolleyContext> = {}) {
   const context: BossVolleyContext = {
     scale: 1,
     x: 200,
-    y: 80,
+    muzzleY: (offset) => 80 + offset,
     moveDir: 1,
     volley: 0,
     time: 0,
@@ -32,7 +32,7 @@ const headingOf = (shot: { vx: number; vy: number }): number => (Math.atan2(shot
 
 describe('boss volley building blocks', () => {
   test('scaled hardpoints change bolt origins while preserving the spread', () => {
-    const { context, shots } = createContext({ scale: 1.75 });
+    const { context, shots } = createContext({ scale: 1.75, muzzleY: (offset) => 80 + offset * 1.75 });
     fireBossPattern({ kind: 'arc', originsX: [-24, 24], originY: 24, shots: 1, arcDegrees: 0, speed: 1 }, context);
     expect(shots.map((s) => [s.x, s.y])).toEqual([
       [158, 122],

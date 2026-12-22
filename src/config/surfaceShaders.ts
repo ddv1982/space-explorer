@@ -56,7 +56,7 @@ void main(){
   float tide=uWave.y>0.?uWave.w+uWave.z*cos((p.x-uWave.x)*uWave.y):0.;
   tide*=smoothstep(320.,640.,abs(p.x-uLanding));
   float depth=p.y+dot(row.rg,vec2(2040.,7.96875))-1024.+tide;
-  float skin=GROUND_MAT==-2.?260.:GROUND_MAT==-3.?116.:54.;
+  float skin=GROUND_MAT==-2.?470.:GROUND_MAT==-3.?116.:54.;
   if(depth<0. || (GROUND_OVERLAY>0. && depth>tide+skin)) discard;
   bool cliff=GROUND_SKIM==0.;
   vec2 uv=vec2(p.x*((cliff?uVein.w:10.)/uStrip.y)+sin(depth*.018)*.035,depth*.00112+p.y*.00053+sin(p.x*(39.*6.2831853/uStrip.y))*.045);
@@ -194,9 +194,10 @@ void main(){
     float grade=smoothstep(.61,.99,fault)*(.38+grain)*(.31+.69*uDay.z);
     c+=(uVein.rgb/255.)*grade*(.18+.3*edge)*(1.-smoothstep(96.,213.,depth));
   }
-  if(GROUND_SKIM==0. && GROUND_MAT<0. && (GROUND_MAT==-1. || (depth<=skin && uWater.x>0.))){
+  if(GROUND_SKIM==0. && GROUND_MAT<0. && (GROUND_MAT==-1. || (depth<=skin && (uWater.x>0. || GROUND_MAT==-2.)))){
     float fade=(1.-smoothstep(tide+2.,tide+54.,depth))*uWater.x;
     vec3 surface;
+    vec3 glare=vec3(0.);
     if(GROUND_MAT==-3.){
       // A moss bank gives way to a shallow ford. Tyres leave a broken wake.
       float wet=smoothstep(.06,.98,uWater.x)*smoothstep(.05,.7,grain+.24*sin(.014*p.x));
@@ -272,8 +273,8 @@ void main(){
       float trail=1.-smoothstep(2.,59.,abs(d+41.+.62*lift));
       surface+=vec3(.35,.78,1.)*trail*min(1.,uWater.w)*exp(-abs(jet)*.17)*(.28+grain);
     }
-    if(GROUND_OVERLAY>0.){gl_FragColor=vec4(surface*fade,fade);return;}
-    c=mix(c,surface,fade);
+    if(GROUND_OVERLAY>0.){gl_FragColor=vec4(surface*fade+glare*(1.-fade),fade);return;}
+    c=mix(c,surface,fade)+glare*(1.-fade);
   }
   if(GROUND_OVERLAY>0.)discard;
   // Dwellings cut into Omega's ceiling. Light arrives along the ridge

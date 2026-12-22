@@ -24,12 +24,53 @@ function combatAtlasSheet(sprite: ShipyardSpriteSpec) {
   return !sprite.key.startsWith('boss-') && !isAlternateHull(sprite);
 }
 
+/** Everything that flies in formation with the pilot, including the fittings bolted onto a hull. */
+const isFleet = (sprite: ShipyardSpriteSpec) =>
+  !!sprite.makes || sprite.key.endsWith('-ship') || ['korven', 'magpie-texture', 'fittings'].includes(sprite.key);
+
+/**
+ * Draws the fleet larger than its hitboxes on a wide view. The quad follows source resolution and the trim
+ * offset, while width, origin and Arcade bodies keep using the logical size.
+ */
+export function fitFleet({ textures }: Phaser.Scene, k: number) {
+  for (const sprite of fleetCatalog.sprites) {
+    if (!isFleet(sprite) || !textures.exists(sprite.key)) continue;
+    const { width: w, height: h, frames } = sprite;
+    const texture = textures.get(sprite.key);
+    for (const source of [texture.source[0], texture.dataSource[0]]) if (source) source.resolution = SPRITE_DENSITY / k;
+    for (let i = 0; i < frames; i++)
+      texture.get(String(i)).setTrim(w, h, (w * (1 - k)) / 2, (h * (1 - k)) / 2, w * k, h * k);
+  }
+}
+
+const COMBAT_ATLAS_KEY = 'shipyard-combat-atlas';
+
+/** A second handle on one GPU texture, with its own resolution. */
+function sameTexture(source: Phaser.Textures.TextureSource): Phaser.Textures.TextureSource {
+  return Object.assign(Object.create(Object.getPrototypeOf(source)), source);
+}
+
+/** Which make's hostiles each texture manager holds. */
+const makes = new WeakMap<Phaser.Textures.TextureManager, string>();
+
 export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor()) {
   const { normalMapLighting } = getVisualQualityProfile();
+  const make = roster.find((sprite) => sprite.makes)?.file;
+  if (make) {
+    // A new make shares every key with the last one, so the whole atlas is repacked.
+    if ((makes.get(scene.textures) ?? make) !== make)
+      for (const key of [
+        ...fleetCatalog.sprites.filter(combatAtlasSheet).map((sprite) => sprite.key),
+        COMBAT_ATLAS_KEY,
+      ])
+        if (scene.textures.exists(key)) scene.textures.remove(key);
+    makes.set(scene.textures, make);
+  }
   // Removing even one packed sheet destroys the source shared by the entire fleet.
   for (const old of fleetCatalog.sprites) {
-    if (combatAtlasSheet(old) || old.key === 'boss-barrage') continue;
-    if (!roster.includes(old) && scene.textures.exists(old.key)) scene.textures.remove(old.key);
+    if (combatAtlasSheet(old)) continue;
+    if (!roster.some((sprite) => sprite.key === old.key) && scene.textures.exists(old.key))
+      scene.textures.remove(old.key);
   }
   for (const sprite of roster) {
     if (scene.textures.exists(sprite.key)) continue;
@@ -44,7 +85,6 @@ export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor())
   return roster;
 }
 
-const COMBAT_ATLAS_KEY = 'shipyard-combat-atlas';
 const COMBAT_ATLAS_SIZE = 2048;
 const COMBAT_ATLAS_PAD = 4;
 
@@ -59,7 +99,7 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof fleetCatalo
   if (!(scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
   // Only a fully validated flight roster can seal the one-time atlas.
   const entries = fleetCatalog.sprites.filter(combatAtlasSheet);
-  if (!entries.every((sprite) => roster.includes(sprite))) return;
+  if (!entries.every(({ key }) => roster.some((sprite) => sprite.key === key))) return;
 
   const sorted = [...entries].sort((a, b) => b.height - a.height || b.width * b.frames - a.width * a.frames);
   const placements: Array<{
@@ -68,21 +108,21 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof fleetCatalo
     y: number;
     layout: ReturnType<typeof sheetLayout>;
   }> = [];
-  let cursorX = COMBAT_ATLAS_PAD;
-  let cursorY = COMBAT_ATLAS_PAD;
-  let rowHeight = 0;
-
+  // Tallest first, each sheet onto the first shelf with room left.
+  const shelves: { x: number; y: number }[] = [];
+  let floor = COMBAT_ATLAS_PAD;
   for (const sprite of sorted) {
     const layout = sheetLayout(sprite, SPRITE_DENSITY);
-    if (cursorX + layout.sheetWidth + COMBAT_ATLAS_PAD > COMBAT_ATLAS_SIZE) {
-      cursorX = COMBAT_ATLAS_PAD;
-      cursorY += rowHeight + COMBAT_ATLAS_PAD;
-      rowHeight = 0;
+    const width = layout.sheetWidth + COMBAT_ATLAS_PAD;
+    let shelf = shelves.find(({ x }) => x + width <= COMBAT_ATLAS_SIZE);
+    if (!shelf) {
+      shelf = { x: COMBAT_ATLAS_PAD, y: floor };
+      floor += layout.sheetHeight + COMBAT_ATLAS_PAD;
+      if (floor > COMBAT_ATLAS_SIZE) return;
+      shelves.push(shelf);
     }
-    if (cursorY + layout.sheetHeight + COMBAT_ATLAS_PAD > COMBAT_ATLAS_SIZE) return;
-    placements.push({ sprite, x: cursorX, y: cursorY, layout });
-    cursorX += layout.sheetWidth + COMBAT_ATLAS_PAD;
-    rowHeight = Math.max(rowHeight, layout.sheetHeight);
+    placements.push({ sprite, x: shelf.x, y: shelf.y, layout });
+    shelf.x += width;
   }
 
   function atlasLayer() {
@@ -119,27 +159,33 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof fleetCatalo
   sharedAlbedo.resolution = SPRITE_DENSITY;
   if (sharedNormal) sharedNormal.resolution = SPRITE_DENSITY;
 
+  // The fleet draws at its own resolution from the same GPU textures, so it still batches with the rest.
+  const fleetAlbedo = sameTexture(sharedAlbedo);
+  const fleetNormal = sharedNormal && sameTexture(sharedNormal);
+
   for (const { sprite, x, y, layout } of placements) {
+    const albedo = isFleet(sprite) ? fleetAlbedo : sharedAlbedo;
+    const normal = isFleet(sprite) ? fleetNormal : sharedNormal;
     const tex = scene.textures.get(sprite.key);
     const oldAlbedo = tex.source[0];
     const oldNormal = tex.dataSource[0];
-    tex.source[0] = sharedAlbedo;
-    if (sharedNormal) tex.dataSource[0] = sharedNormal;
+    tex.source[0] = albedo;
+    if (normal) tex.dataSource[0] = normal;
     for (let index = 0; index < sprite.frames; index += 1) {
       const frame = tex.get(String(index));
-      frame.source = sharedAlbedo;
+      frame.source = albedo;
       frame.setCutPosition(x + index * layout.frameWidth, y);
     }
     const baseFrame = tex.get('__BASE');
     if (baseFrame) {
-      baseFrame.source = sharedAlbedo;
+      baseFrame.source = albedo;
       baseFrame.setCutPosition(x, y);
     }
     for (const frame of Object.values(tex.frames)) {
-      if (frame.source !== sharedAlbedo) frame.source = sharedAlbedo;
+      if (frame.source !== albedo) frame.source = albedo;
     }
-    if (oldAlbedo && oldAlbedo !== sharedAlbedo) oldAlbedo.destroy();
-    if (oldNormal && oldNormal !== sharedNormal) oldNormal.destroy();
+    if (oldAlbedo && oldAlbedo !== albedo) oldAlbedo.destroy();
+    if (oldNormal && oldNormal !== normal) oldNormal.destroy();
   }
 }
 
@@ -174,7 +220,13 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof fleetCatalog
       ready = false;
       continue;
     }
-    setLogicalFrameSize(texture, SPRITE_DENSITY, sprite.width, sprite.height, frames as Phaser.Textures.Frame[]);
+    setLogicalFrameSize(
+      texture,
+      sprite.density ?? SPRITE_DENSITY,
+      sprite.width,
+      sprite.height,
+      frames as Phaser.Textures.Frame[]
+    );
     // A bank sheet defaults to its level frame so an unspecified frame never shows a banked pose.
     texture.firstFrame = String(restingFrame(sprite));
   }
@@ -183,7 +235,11 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof fleetCatalog
 }
 
 export function finishShipyardLoading(scene: Phaser.Scene, roster = shipyardFor()): boolean {
-  if (registerShipyardFrames(scene, roster)) return true;
+  if (registerShipyardFrames(scene, roster)) {
+    // Menus and films compose ships by their exact size. Flight scales them up again.
+    fitFleet(scene, 1);
+    return true;
+  }
 
   showLoadRetry(scene, 'Artwork');
   return false;

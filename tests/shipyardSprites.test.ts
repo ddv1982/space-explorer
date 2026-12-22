@@ -22,7 +22,8 @@ describe('shipyard sprite sheets', () => {
   });
 
   test('every boss style has its own sheet and every key and file is unique', () => {
-    for (const style of BOSS_STYLES) expect(sprite(`boss-${style}`).key).toBe(bossTextureKey(style));
+    for (const style of BOSS_STYLES)
+      expect(SHIPYARD_SPRITES.filter((sheet) => sheet.key === bossTextureKey(style))).toHaveLength(1);
     expect(new Set(SHIPYARD_SPRITES.map((candidate) => candidate.key)).size).toBe(SHIPYARD_SPRITES.length);
     expect(new Set(SHIPYARD_SPRITES.map((candidate) => candidate.file)).size).toBe(SHIPYARD_SPRITES.length);
   });

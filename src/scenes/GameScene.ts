@@ -13,6 +13,7 @@ import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAsse
 import { queueFlightPortraits } from './planetIntermission/planetPortraits';
 import { queueFlightLayers } from './shared/orbitLayers';
 import { preparingFlight } from './transfer';
+import { finishLowPassLoading, queueLowPass } from './gameScene/spectacle/lowPass';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -28,7 +29,7 @@ export class GameScene extends Phaser.Scene {
     // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed, hull } = getPlayerState(this.registry);
     const config = getLevelConfig(level);
-    this.roster = queueShipyardAssets(this, shipyardFor(config.boss, hull));
+    this.roster = queueShipyardAssets(this, shipyardFor(config.boss, hull, level));
     if (config.migration || config.support) queueFilm(this);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];
@@ -37,6 +38,7 @@ export class GameScene extends Phaser.Scene {
     if (arriving) this.events.once(Phaser.Scenes.Events.CREATE, preparingFlight(this));
     queueFlightPortraits(this, level, path, arriving);
     queueWeather(this, level);
+    queueLowPass(this, level);
     const { width, height } = this.game.canvas;
     const key =
       getVisualQualityProfile().tier !== 'low' &&
@@ -57,7 +59,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!finishShipyardLoading(this, this.roster)) {
+    const { level } = getPlayerState(this.registry);
+    if (!finishShipyardLoading(this, this.roster) || !finishLowPassLoading(this, level)) {
       // Phaser marks the scene running after create() returns. Only the DOM retry control is ready.
       this.events.once(Phaser.Scenes.Events.CREATE, () => this.sys.pause());
       return;

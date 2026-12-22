@@ -1,4 +1,7 @@
 import { sprites as SHIPYARD_SPRITES } from '../src/config/fleet/sprites';
+import { LEVELS } from '../src/config/levels/registry';
+import { hullScale } from '../src/utils/flightFrame';
+import { SHIP_HULL_IDS } from '../src/config/shipHulls';
 import { describe, expect, mock, test } from 'bun:test';
 import { mockPhaserModule } from './helpers/phaserMock';
 
@@ -9,8 +12,9 @@ mock.module('../src/ui/dom', () => ({
   setStatus: () => undefined,
 }));
 
-const { deckShipyard, finishShipyardLoading, queueShipyardAssets } = await import('../src/utils/shipyardAssets');
-const { SPRITE_DENSITY, sheetLayout } = await import('../src/config/shipyardSprites');
+const { deckShipyard, finishShipyardLoading, fitFleet, queueShipyardAssets } =
+  await import('../src/utils/shipyardAssets');
+const { SPRITE_DENSITY, sheetLayout, shipyardAssetUrl, shipyardFor } = await import('../src/config/shipyardSprites');
 const { default: Phaser } = await import('phaser');
 class Renderer {}
 Object.assign(Phaser, { Renderer: { WebGL: { WebGLRenderer: Renderer } } });
@@ -83,7 +87,12 @@ function createScene(options: { shrinkPlayerFrames?: boolean; oversizedScoutShee
         textures.delete(key);
       },
       create(key: string) {
-        const atlas = { source: [{}], dataSource: [{}], add() {}, setDataSource() {} };
+        const atlas = {
+          source: [{ glTexture: 'source' }],
+          dataSource: [{ glTexture: 'dataSource' }],
+          add() {},
+          setDataSource() {},
+        };
         textures.set(key, atlas);
         return atlas;
       },
@@ -95,6 +104,51 @@ function createScene(options: { shrinkPlayerFrames?: boolean; oversizedScoutShee
   };
   return { scene, textures, removed, requests };
 }
+
+test('every sector and hull downloads at most 1750 KiB of ships', () => {
+  const size = (file: string) =>
+    [false, true].reduce((sum, normal) => sum + Bun.file(`public/${shipyardAssetUrl(file, normal)}`).size, 0);
+  for (const [i, { boss }] of LEVELS.entries())
+    for (const hull of SHIP_HULL_IDS) {
+      const bytes = shipyardFor(boss, hull, i + 1).reduce((sum, { file }) => sum + size(file), 0);
+      expect(bytes, `sector ${i + 1}, ${hull}`).toBeLessThanOrEqual(1750 * 1024);
+    }
+});
+
+test('crossing into another maker’s space reloads the hostiles and nothing twice', () => {
+  const { scene, textures, requests } = createScene();
+  textures.clear();
+  const asked = (level: number) => {
+    requests.length = 0;
+    for (const { key } of queueShipyardAssets(scene as never, shipyardFor(null, 'vanguard', level)))
+      textures.set(key, {});
+    return requests.filter((url) => /(fighter|mine)(-[a-z]+)?\.webp/.test(url));
+  };
+  expect(asked(5)).toEqual(['assets/shipyard/fighter.webp', 'assets/shipyard/mine.webp']);
+  textures.set('shipyard-combat-atlas', {});
+  expect(asked(4)).toEqual([]);
+  expect(textures.has('shipyard-combat-atlas')).toBe(true);
+  expect(asked(6)).toEqual(['assets/shipyard/fighter-blockade.webp', 'assets/shipyard/mine-blockade.webp']);
+  expect(textures.has('shipyard-combat-atlas')).toBe(false);
+  // The deck and crossings hold no hostiles, so they leave the packed fleet alone.
+  queueShipyardAssets(scene as never, deckShipyard());
+  expect(asked(9)).toEqual([]);
+  expect(asked(10)).toEqual(['assets/shipyard/fighter-veil.webp', 'assets/shipyard/mine-veil.webp']);
+});
+
+test('a wide view draws ships larger while their logical size stays put', () => {
+  expect(
+    [390, 844, 1280, 2560].map((width) => hullScale({ width, height: width === 390 ? 844 : (width * 9) / 16 }))
+  ).toEqual([1, expect.closeTo(1.17, 2), 1.3, 1.3]);
+  expect(hullScale({ width: 844, height: 390 })).toBeLessThan(1.12);
+  const { scene, textures } = createScene();
+  fitFleet(scene as never, 1.25);
+  const sheet = (key: string) => textures.get(key) as { frames: FakeFrame[]; source: { resolution: number }[] };
+  // Logical size, then the drawn rectangle around the same centre.
+  expect(sheet('fighter-texture').frames[0].trim).toEqual([36, 36, -4.5, -4.5, 45, 45]);
+  expect(sheet('fighter-texture').source[0].resolution).toBe(SPRITE_DENSITY / 1.25);
+  expect(sheet('asteroid-texture').source[0].resolution).toBe(1);
+});
 
 describe('shipyard sheet loading', () => {
   test('the menu requests only the hero and traffic, plus the chosen alternate on a hull switch', async () => {
@@ -133,13 +187,15 @@ describe('shipyard sheet loading', () => {
       expect(finishShipyardLoading(scene as never)).toBe(true);
       const source = (key: string, layer: string) => (textures.get(key)![layer] as unknown[])[0];
       for (const layer of ['source', 'dataSource']) {
-        expect(source('player-ship', layer)).toBe(source(atlas, layer));
-        expect(source('scout-texture', layer)).toBe(source(atlas, layer));
-        expect(source('boss-barrage', layer)).not.toBe(source(atlas, layer));
+        // Scenery keeps the atlas itself. Ships share one handle on it with their own resolution.
+        expect(source('orbital', layer)).toBe(source(atlas, layer));
+        expect(source('scout-texture', layer)).toBe(source('player-ship', layer));
+        expect(source('player-ship', layer)).toMatchObject({ glTexture: layer });
       }
+      expect(textures.has('boss-barrage')).toBe(false);
       queueShipyardAssets(scene as never, deckShipyard());
       expect(finishShipyardLoading(scene as never, deckShipyard())).toBe(true);
-      expect(source('scout-texture', 'source')).toBe(source(atlas, 'source'));
+      expect(source('scout-texture', 'source')).toBe(source('player-ship', 'source'));
       queueShipyardAssets(scene as never);
       expect(requests).toHaveLength(2);
     } finally {

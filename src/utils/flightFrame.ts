@@ -13,6 +13,12 @@ export function approachScale(height: number) {
   return height < 600 ? Math.max(0.56, height / 600) : Math.min(1.14, Math.max(1, height / 740));
 }
 
+/** How much larger than its hitbox a ship is drawn. Phones keep the close framing; wide views show the hull. */
+export function hullScale(size: Size) {
+  const span = Math.min(combatWidth(size), (size.height * 16) / 9);
+  return Math.min(1.3, Math.max(1, 1 + ((span - 480) / 640) * 0.3));
+}
+
 const MAX_FLIGHT_BUFFER = 80;
 const PANORAMIC_WIDTH = 1280;
 const MIN_ENCOUNTER_WIDTH = 1024;

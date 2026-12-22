@@ -57,11 +57,20 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(textureGroupedDepth(ENEMY_DEPTH, textureKey));
   }
 
+  castShadow(cast: (ship: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, height?: number) => void) {
+    cast(this);
+  }
+
+  /** Whether a point inside the body meets hull. */
+  solidAt(_x: number, _y: number) {
+    return true;
+  }
+
   get standingDown() {
     return !!this.order?.yielding;
   }
 
-  takeDamage(amount: number, _impactX?: number, cause: DefeatCause = 'combat'): void {
+  takeDamage(amount: number, _impactX?: number, cause: DefeatCause = 'combat', _impactY?: number): void {
     // Give shots already in flight a moment to clear the surrender signal.
     if (this.order?.yielding && this.order.yielding > 1350) return;
     this.hp -= this.order?.protected ? amount * 0.5 : amount;
@@ -74,7 +83,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
   private flashHit(): void {
     // A solid flash would erase an entire capital ship during sustained fire.
     const large = this.enemyType === 'boss';
-    this.setTint(large ? 0x60351f : 0xffffff);
+    this.setTint(large ? 0x2c180e : 0xffffff);
     this.setTintMode(large ? Phaser.TintModes.SCREEN : Phaser.TintModes.FILL);
     this.hitFlashMs = 80;
   }

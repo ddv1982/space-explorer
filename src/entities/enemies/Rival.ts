@@ -1,7 +1,7 @@
 import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { EnemyBase, type DefeatCause } from './EnemyBase';
-import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
+import { bankToFrame } from '../../config/shipyardSprites';
 import {
   RIVAL_ACCELERATION,
   RIVAL_ATTACK_MS,
@@ -11,7 +11,6 @@ import {
   RIVAL_HITS_TO_DEFEAT,
   RIVAL_MAX_SPEED,
   RIVAL_SCORE,
-  RIVAL_TINT,
 } from '../../config/constants';
 import { EnemyBullet } from '../EnemyBullet';
 
@@ -47,7 +46,7 @@ export class Rival extends EnemyBase {
   private velocityX = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, PLAYER_SPRITE.key);
+    super(scene, x, y, 'korven');
     this.setFlipY(true);
     this.maxHp = RIVAL_HITS_TO_DEFEAT;
     this.hp = this.maxHp;
@@ -86,8 +85,7 @@ export class Rival extends EnemyBase {
       super.restoreBaseTint();
       return;
     }
-    this.setTint(RIVAL_TINT);
-    this.setTintMode(Phaser.TintModes.MULTIPLY);
+    this.clearTint();
   }
 
   updateBehavior(time: number, delta: number): void {
@@ -132,7 +130,7 @@ export class Rival extends EnemyBase {
     const step = RIVAL_ACCELERATION * (delta / 1000);
     this.velocityX += Phaser.Math.Clamp(wanted - this.velocityX, -step, step);
     this.setVelocityX(this.velocityX);
-    this.setFrame(String(bankToFrame(this.velocityX / RIVAL_MAX_SPEED, PLAYER_SPRITE.frames)));
+    this.setFrame(String(bankToFrame(this.velocityX / RIVAL_MAX_SPEED, 5)));
   }
 
   private fire(): void {

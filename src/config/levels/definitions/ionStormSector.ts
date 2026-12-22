@@ -31,7 +31,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   entrance: { kind: 'glare', bank: 0.52, bow: -0.13, count: 0 },
   boss: {
     name: 'Pyre Herald',
-    maxHp: 335,
+    maxHp: 600,
     parSeconds: 45,
     // The first boss keeps its pace however long the fight runs.
     escalatesPastPar: false,
@@ -92,7 +92,8 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       waves: [
         wave(1800, 'sower', 'column', 1, 4),
         wave(8000, 'fighter', 'pincer', 2, 3),
-        wave(15000, 'diver', 'echelon', 3, 0),
+        // The first thief flies alone.
+        wave(15000, 'magpie', 'column', 1, 4),
       ],
       enemyFocus: [
         { type: 'fighter', weight: 40 },
@@ -117,7 +118,9 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       phase: 'hazard',
       waves: [
         wave(3000, 'swarm', 'ring', 6, 2),
+        // The courier's prize is what the thief is after.
         wave(10000, 'courier', 'column', 1, 5),
+        wave(12500, 'magpie', 'column', 1, 1),
         wave(15000, 'fighter', 'vee', 3, 3),
       ],
       encounterSizeOverride: { min: 2, max: 2 },
@@ -157,7 +160,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       ],
       spawnRateMultiplier: 1.58,
       asteroidInterval: 3200,
-      hazardEvents: [{ type: 'energy-storm', cadenceMs: 2100, intensity: 0.6 }],
+      hazardEvents: [{ type: 'energy-storm', cadenceMs: 2600, intensity: 0.6 }],
       musicIntensity: 0.88,
       visualModifiers: {
         atmosphereAlpha: 1.12,

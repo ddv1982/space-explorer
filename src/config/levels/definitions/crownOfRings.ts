@@ -156,6 +156,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
         wave(2000, 'gunship', 'pincer', 3, 3),
         wave(9000, 'bomber', 'staircase', 3, 6),
         wave(14000, 'courier', 'line', 2, 3),
+        wave(17000, 'magpie', 'column', 1, 3),
         wave(19000, 'dodger', 'braid', 4, 3),
       ],
       hazardEvents: [

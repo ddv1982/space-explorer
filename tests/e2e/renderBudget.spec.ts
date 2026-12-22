@@ -47,3 +47,22 @@ for (const level of [5, 9]) {
     assertNoBrowserErrors();
   });
 }
+
+test('the sector 3 low pass has its ground ready before the dive @desktop-only', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  await page.goto('/?browserHarness=1&spectra&startLevel=3');
+  await waitForScene(page, 'Game');
+  const stats: RenderStats = await page.evaluate(async () => {
+    const { renderStats, waitForRender } = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;
+    await waitForRender();
+    renderStats.reset();
+    // Orbit, the ash, then open ground. Each call stops the clock there and draws one frame.
+    for (const seconds of [50, 56, 62]) window.spectraFlight!(seconds);
+    return renderStats.read();
+  });
+  expect(stats.shaderCompiles).toBe(0);
+  expect(stats.maxDrawCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS_PER_FRAME);
+  assertNoBrowserErrors();
+});

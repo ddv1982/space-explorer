@@ -14,6 +14,23 @@ How the game is measured, what the numbers were, and which guardrails keep them 
 
 The budget uses the faster quartile of the raw browser intervals, bounded to 60–144 Hz. One window retains the previous faster cadence when delivery slows. A sustained change of display then settles on its new rate. The physics simulation stays at 60 Hz. At higher refresh rates the camera draws between completed positions, which can add up to one physics tick of visual delay.
 
+## Painted light (v43.0.0)
+
+Size budgets rose where the gain is visible. Frame time, load time and memory limits did not move.
+
+| Budget | Before | Now |
+| --- | ---: | ---: |
+| Ship art downloaded per sector | 1,450 KiB | 1,750 KiB |
+| Core JavaScript, raw / gzip | 534 / 197 KiB | 552 / 204 KiB |
+| Surface JavaScript, raw / gzip | 170 / 75 KiB | 200 / 90 KiB |
+| 3D films, raw / gzip | – | 960 / 260 KiB |
+| Set pieces, raw / gzip | – | 110 / 40 KiB |
+| All JavaScript, raw | 2,108 KiB | 2,960 KiB |
+| Base files | 29,600 KiB | 44 MiB |
+| Whole build | 80 MiB | 120 MiB |
+
+The command deck loads no film code. Pressing Skip on a machine that renders in software used to wait for the film's shaders. `filmHost.ts` now checks for a graphics chip first and tells the story over a still picture.
+
 ## Measuring
 
 ```bash

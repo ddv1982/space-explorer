@@ -158,12 +158,17 @@ export class CollisionManager {
     const bullet = resolveCollisionTarget(Bullet, a, b);
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
-    if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
+    if (bullet?.active && enemy?.active && enemy.solidAt(bullet.x, bullet.y) && bullet.registerHit(enemy)) {
       const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
       const critical =
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
       const scale = enemy.enemyType === 'boss' ? bullet.bossScale : 1;
-      enemy.takeDamage(this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1), bullet.x);
+      enemy.takeDamage(
+        this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1),
+        bullet.x,
+        'combat',
+        bullet.y
+      );
       if (!shielded && !enemy.standingDown && (critical || this.firstImpact)) {
         this.firstImpact = false;
         this.effectsManager.createSparkBurst(bullet.x, bullet.y);
@@ -264,7 +269,7 @@ export class CollisionManager {
     playerCollisionBehavior: 'kamikaze' | 'impact'
   ): void {
     const enemy = resolveCollisionTarget(EnemyBase, obj1, obj2);
-    if (!(enemy?.active && this.canProcessPlayerCollision())) {
+    if (!(enemy?.active && this.canProcessPlayerCollision()) || !enemy.solidAt(this.player.x, this.player.y)) {
       return;
     }
 

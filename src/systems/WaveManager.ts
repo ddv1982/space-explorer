@@ -20,6 +20,7 @@ import { getCombatBounds } from '@/utils/layout';
 import type { EnemyPool } from './EnemyPool';
 import type { HazardBeamSystem } from './HazardBeamSystem';
 import { GAME_SCENE_EVENTS } from './GameSceneEvents';
+import { mixColor } from '../utils/colorUtils';
 import { spawnPowerUp } from './powerUps';
 import { WaveAsteroidSpawner } from './wave/WaveAsteroidSpawner';
 import {
@@ -82,7 +83,11 @@ export class WaveManager {
       runChildUpdate: true,
     });
 
-    this.asteroidSpawner = new WaveAsteroidSpawner(scene, this.asteroidGroup);
+    this.asteroidSpawner = new WaveAsteroidSpawner(
+      scene,
+      this.asteroidGroup,
+      mixColor(0xffffff, levelConfig.planetPalette[1], 0.5)
+    );
 
     this.choreographer = new WaveChoreographer({
       spawn: (type, x, y, options) => {
@@ -220,7 +225,7 @@ export class WaveManager {
       return;
     }
 
-    spawnPowerUp(this.powerUpGroup, this.getLaneAnchorX(drop.lane, 60), -40, drop.type);
+    spawnPowerUp(this.powerUpGroup, this.getLaneAnchorX(drop.lane, 60), -40, drop.type, true);
   }
 
   private setActiveSection(section: LevelSectionConfig | null, time: number): void {

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { EnemyBase } from './EnemyBase';
+import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { Player } from '../Player';
 import type { BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
@@ -21,7 +21,10 @@ import {
 } from './boss/attackSchedule';
 import { getCombatBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
-import { BossVisualRig, capitalScale } from './boss/BossVisualRig';
+import { BossVisualRig } from './boss/BossVisualRig';
+import { CapitalRig } from './boss/CapitalRig';
+import { PART, capitalReach, capitalScale, hullMask, partAt, partBeside } from './boss/hull';
+import { fleetCatalog } from '@/config/fleetCatalog';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
 import { BossTintController } from './boss/BossTintController';
 
@@ -61,6 +64,31 @@ export class Boss extends EnemyBase {
     return this.scaleX;
   }
 
+  get capital() {
+    return this.config ? fleetCatalog.fittings[this.getPhaseConfig().style].capital : undefined;
+  }
+
+  override castShadow(cast: Parameters<EnemyBase['castShadow']>[0]) {
+    if (this.capital) for (const wing of this.capitalRig.wings) cast(wing, 2.2);
+    cast(this, this.capital ? 2.2 : 1);
+  }
+
+  /** Guns on a capital ship sit inside its outline, so its shots still give the pilot room to react. */
+  muzzleY(offset: number) {
+    return this.y + offset * this.hullScale * (this.capital ? 0.56 : 1);
+  }
+
+  /** The Arcade body only finds candidates. The drawn hull decides, and a lost wing stops nothing. */
+  override solidAt(x: number, y: number) {
+    return !this.solid || this.partAt(x, y) !== null;
+  }
+
+  private partAt(x: number, y: number) {
+    if (!this.solid) return null;
+    const lost = { drive: this.driveLost, battery: this.batteryLost };
+    return partAt(this.solid, (x - this.x) / this.hullScale, (y - this.y) / this.hullScale, lost);
+  }
+
   get combinedHp() {
     return this.hp + (this.twin?.active ? this.twin.hp : 0);
   }
@@ -92,6 +120,7 @@ export class Boss extends EnemyBase {
   }
   private config: BossConfig | null = null;
   private schedule = new BossAttackSchedule(0, false);
+  private reach = 44;
   private baseY = ARRIVAL_Y;
   private approachY = ARRIVAL_Y;
   private moveDir = 1;
@@ -106,15 +135,18 @@ export class Boss extends EnemyBase {
   private holdingFor: BossAttackConfig | null = null;
   private readonly tintController: BossTintController;
   private readonly visualRig: BossVisualRig;
+  private readonly capitalRig: CapitalRig;
+  private solid: Uint8Array | null = null;
   private readonly attackRuntime: BossAttackRuntime;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, bossTextureKey('barrage'));
+    super(scene, x, y, 'mechanisms');
     this.speed = 0;
     this.scoreValue = 2000;
     this.enemyType = 'boss';
     this.despawnOffscreen = false;
     this.visualRig = new BossVisualRig(scene);
+    this.capitalRig = new CapitalRig(scene);
     this.attackRuntime = new BossAttackRuntime(scene, this);
     this.tintController = new BossTintController({
       scene,
@@ -142,7 +174,7 @@ export class Boss extends EnemyBase {
     return !this.entering && !this.tintController.isShieldActive;
   }
 
-  override takeDamage(amount: number, impactX?: number): void {
+  override takeDamage(amount: number, impactX?: number, _cause?: DefeatCause, impactY = this.y): void {
     if (this.entering) return;
     if (this.tintController.isShieldActive) {
       this.tintController.flashShieldImpact();
@@ -150,9 +182,9 @@ export class Boss extends EnemyBase {
     }
 
     if (impactX !== undefined) {
-      const offset = (impactX - this.x) / this.hullScale;
-      amount = this.armour.hit(amount, offset);
-      if (this.venting && Math.abs(offset) <= 10) amount *= 1.35;
+      const part = this.partAt(impactX, impactY) ?? partBeside((impactX - this.x) / this.hullScale);
+      amount = this.armour.hit(amount, part);
+      if (this.venting && part === PART.core) amount *= 1.35;
     }
     super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }
@@ -190,8 +222,10 @@ export class Boss extends EnemyBase {
     this.maxHp = config.maxHp;
     this.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
     this.setTexture(bossTextureKey(config.phases[0].style));
+    this.solid = this.capital ? hullMask(this.texture) : null;
     // Keep a stable footprint through armour changes. Exclude antennae and empty frame corners.
-    (this.body as Phaser.Physics.Arcade.Body).setSize(72, 40);
+    if (this.capital) (this.body as Phaser.Physics.Arcade.Body).setSize(86, 58);
+    else (this.body as Phaser.Physics.Arcade.Body).setSize(72, 40);
     super.spawn(x, y);
     this.layout();
     this.resetCombatState();
@@ -204,9 +238,12 @@ export class Boss extends EnemyBase {
     this.setScale(size);
     // Anchor travel bypasses patrol bounds. Reframe immediately, even during a paused rotation.
     if (this.entering) this.x = left + width * (this.twin ? (this.config?.twin ? 0.29 : 0.71) : 0.5);
-    this.x = Phaser.Math.Clamp(this.x, left + 44 * size, right - 44 * size - CONTROL_INSET);
+    this.reach = this.capital ? capitalReach(size, width, CONTROL_INSET) : 44 * size;
+    this.x = Phaser.Math.Clamp(this.x, left + this.reach, right - this.reach - CONTROL_INSET);
     (this.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
-    this.baseY = this.approachY = Math.max(ARRIVAL_Y, Math.min(height * 0.29, (width < 600 ? 108 : 91) + 27 * size));
+    this.baseY = this.approachY = this.capital
+      ? (width < 600 ? 62 : 22) + 27 * size
+      : Math.max(ARRIVAL_Y, Math.min(height * 0.29, (width < 600 ? 108 : 91) + 27 * size));
     this.travelTarget = this.holdingFor = null;
   }
 
@@ -214,12 +251,19 @@ export class Boss extends EnemyBase {
     super.preUpdate(time, delta);
     if (!this.active || !this.config || this.entering) return;
     const now = this.getGameplayTime();
+    const windup = this.attackWindup;
+    const recoil = Math.max(0, 1 - (now - this.lastVolleyTime) / 180);
+    const { style } = this.getPhaseConfig();
+    if (this.capital) {
+      this.capitalRig.update(this, style, now, windup, recoil, this.tintController.isShieldActive);
+      return;
+    }
     this.visualRig.update(
       this,
-      this.getPhaseConfig().style,
+      style,
       now,
-      this.attackWindup,
-      Math.max(0, 1 - (now - this.lastVolleyTime) / 180),
+      windup,
+      recoil,
       this.tintController.isShieldActive,
       this.attackRuntime.getPlayer(),
       now - ENTRANCE_MS
@@ -234,6 +278,7 @@ export class Boss extends EnemyBase {
   override despawn(): void {
     this.endEntrance();
     this.visualRig.hide();
+    this.capitalRig.hide();
     super.despawn();
   }
 
@@ -309,7 +354,7 @@ export class Boss extends EnemyBase {
       this.travelTarget ??= resolveAnchor(
         upcoming.anchor ?? { x: this.x < viewport.centerX ? 0.8 : 0.2, y: 108 },
         viewport,
-        this.hullScale,
+        this.reach,
         this.approachY
       );
       const step = resolveBossTravel({ x: this.x, y: this.y }, this.travelTarget, TRAVEL_SPEED, delta);
@@ -331,7 +376,7 @@ export class Boss extends EnemyBase {
     const partner = this.twin?.active ? this.twin : null;
     const exchange = partner && this.exchanging;
     const course = exchange ? partner.getPhaseConfig().movement : phase.movement;
-    const inset = Math.max(0, 44 * this.hullScale - course.edgePadding);
+    const inset = Math.max(0, this.reach - course.edgePadding);
     const movement = resolveBossMovement({
       movement: course,
       x: this.x,

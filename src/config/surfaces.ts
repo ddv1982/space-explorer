@@ -568,11 +568,11 @@ function strata(surface: Pick<Surface, 'event' | 'rock'>) {
     suns: ocean,
     // Glass atop folded iron-rich lava.
     embers: {
-      palette: [0xb69b90, 0x765259, 0x59303c, 0x381c31, 0x2d1f2c, 0x221829, 0x0d0e20, 0xce5432],
+      palette: [0xb69b90, 0x765259, 0x59303c, 0x4c2838, 0x46303a, 0x3a2633, 0x2c1a28, 0xce5432],
       grain: 20,
       cuts: 44,
       pitch: -0.049,
-      normal: 0.27,
+      normal: 0.55,
       spread: 1.24,
       rise: 0.66,
       gaps: 0.27,

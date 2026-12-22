@@ -35,10 +35,16 @@ export function spawnGuaranteedPowerUp(group: Phaser.Physics.Arcade.Group, x: nu
   spawnPowerUp(group, x, y, type);
 }
 
-export function spawnPowerUp(group: Phaser.Physics.Arcade.Group, x: number, y: number, type: PowerUpType): void {
+export function spawnPowerUp(
+  group: Phaser.Physics.Arcade.Group,
+  x: number,
+  y: number,
+  type: PowerUpType,
+  scripted = false
+): void {
   const powerUp = (group.getFirstDead(false) as PowerUp | null) ?? (group.get(x, y) as PowerUp | null);
 
-  powerUp?.spawn(x, y, type);
+  powerUp?.spawn(x, y, type, scripted);
 }
 
 export function applyPowerUpPickup(

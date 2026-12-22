@@ -27,6 +27,7 @@ export function plan(args: string[]) {
       frames: { type: 'string' },
       cycles: { type: 'string' },
       hz: { type: 'string' },
+      at: { type: 'string' },
       quality: { type: 'string' },
       dpr: { type: 'string' },
       throttle: { type: 'string' },
@@ -45,7 +46,7 @@ export function plan(args: string[]) {
   };
   const all = ['approach', 'combat', 'exploration', 'mobile', 'memory'];
   const scopes = !v.scope || v.scope === 'all' ? all : v.scope.split(',');
-  const available = [...all, 'resident'];
+  const available = [...all, 'setpiece', 'resident'];
   if (!scopes.every((s) => available.includes(s))) throw Error(`Choose --scope ${available.join(',')} or all`);
   const quality = QUALITY_TIERS.find((q) => q === (v.quality ?? 'auto'));
   if (!quality) throw Error('Invalid --quality');
@@ -57,6 +58,8 @@ export function plan(args: string[]) {
     frames: number('frames', 300),
     cycles: number('cycles', 3, 2),
     hz: number('hz', 60),
+    /** Seconds on the sector clock at which the set piece is measured. */
+    at: number('at', 84),
     throttle: number('throttle', 1),
     quality,
     metal: !!v.metal,
@@ -114,7 +117,7 @@ async function main() {
               errors.push(msg.text());
           });
           try {
-            const combat = route === 'combat' || route === 'approach';
+            const combat = route !== 'exploration' && route !== 'memory' && route !== 'resident';
             const level = combat ? settings.level : settings.world;
             console.log(`${mobile ? 'mobile' : 'desktop'} ${route} L${level}`);
             const cdp = await page.context().newCDPSession(page);
@@ -130,7 +133,8 @@ async function main() {
               { key: VISUAL_QUALITY_STORAGE_KEY, quality: settings.quality, total: getTotalLevels() }
             );
             const url = server.resolvedUrls!.local[0];
-            const start = combat ? `&startLevel=${level}` : route === 'resident' ? '&spectra' : '';
+            const jump = `&startLevel=${level}${route === 'setpiece' ? '&spectra' : ''}`;
+            const start = combat ? jump : route === 'resident' ? '&spectra' : '';
             await page.goto(`${url}?browserHarness=1&seed=${settings.seed}${start}`);
             await page.waitForFunction(
               () => !!window.__SPACE_EXPLORER_BROWSER_HARNESS__ && !!document.querySelector('#game-root > canvas')
@@ -147,10 +151,11 @@ async function main() {
                   page,
                   cdp,
                   mobile,
-                  route === 'approach' ? 'approach' : combat ? 'combat' : 'exploration',
+                  combat ? (route as 'approach' | 'combat' | 'setpiece') : 'exploration',
                   level,
                   settings.frames,
-                  settings.hz
+                  settings.hz,
+                  settings.at
                 )
               );
             if (errors.length) throw Error(errors.join('\n'));

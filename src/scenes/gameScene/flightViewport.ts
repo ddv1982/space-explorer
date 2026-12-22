@@ -4,7 +4,8 @@ import { HazardBeam } from '@/entities/HazardBeam';
 import { PowerUp } from '@/entities/PowerUp';
 import type { Player } from '@/entities/Player';
 import { getCombatBounds, getMovementBounds, getViewportLayout } from '@/utils/layout';
-import { flightInset, HULL_HALF_HEIGHT } from '@/utils/flightFrame';
+import { flightInset, hullScale, HULL_HALF_HEIGHT } from '@/utils/flightFrame';
+import { fitFleet } from '@/utils/shipyardAssets';
 
 // A switch between monitors can leave an entire wave outside the new lane.
 // Move live bodies, including warning beams with disabled collisions, without respawning them.
@@ -43,6 +44,7 @@ export function syncSceneViewport(scene: Phaser.Scene, player?: Player) {
     .setBounds(-inset, 0, viewport.width, viewport.height)
     .setScroll(-inset, 0);
   scene.physics.world.setBounds(0, 0, field.width, field.height);
+  fitFleet(scene, hullScale(viewport));
   scene.game.canvas.parentElement?.style.setProperty('--flight-inset', inset + 'px');
   return { ...viewport, inset, scaleX, scaleY };
 }

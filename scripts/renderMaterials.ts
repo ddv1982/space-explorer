@@ -81,37 +81,58 @@ export function materialField(event: Surface['event']) {
     };
   }
   const [count, layers, dip, fracture, polish] = beds[event];
-  return (u: number, v: number) => {
-    const sweep = noise(u, v, 7, 5),
-      fold = noise(u, v, 17, 11),
-      grit = noise(u, v, 347, 171);
-    const s = u + 0.053 * fold + 0.008 * noise(u, v, 88, 44);
-    const t = v + 0.073 * sweep + 0.019 * fold + 0.005 * noise(u, v, 96, 55);
-    const rows = Math.round(count / 2),
-      x = s * count,
-      y = t * rows;
+  const fbm = (u: number, v: number, w: number, h: number, octaves: number) => {
+    let sum = 0,
+      gain = 1;
+    for (let k = 0; k < octaves; k++) {
+      sum += gain * noise(u, v, w << k, h << k);
+      gain *= 0.52;
+    }
+    return sum;
+  };
+  /** Nearest block: distance to its joint, and the slope its broken face was left with. */
+  function block(x: number, y: number, w: number, h: number) {
     let first = 10,
       second = 10,
-      stone = 0;
-    for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) {
+      face = 0;
+    for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++)
       for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
-        const dx = i + 0.15 + 0.7 * at(i, j, count, rows) - x;
-        const dy = j + 0.15 + 0.7 * at(i, j, count, rows, 2477) - y;
+        const dx = i + 0.08 + 0.84 * at(i, j, w, h) - x;
+        const dy = j + 0.08 + 0.84 * at(i, j, w, h, 2477) - y;
         const r = dx * dx + dy * dy;
         if (r < first) {
           second = first;
           first = r;
-          stone = at(-i, -j, count, rows) - 0.5;
+          face = dx * (at(i, j, w, h, 911) - 0.5) + dy * (at(i, j, w, h, 5023) - 0.35);
         } else second = Math.min(second, r);
       }
-    }
-    const joint = smooth(clamp((Math.sqrt(second) - Math.sqrt(first)) * 9));
-    const phase = Math.PI * 2 * (layers * t + dip * s + 0.34 * fold);
-    const bed = Math.sin(phase) + 0.39 * Math.sin(phase * 2 + 0.6) + 0.14 * Math.sin(phase * 5);
-    const sand = noise(s, t, 73, 53) * 0.21 + noise(s, t, 159, 92) * 0.15 + grit * 0.115;
-    const blocks = (joint - 1) * 0.27 + joint * stone * 0.21 - first * 0.12;
+    return [Math.sqrt(second) - Math.sqrt(first), face] as const;
+  }
+  return (u: number, v: number) => {
+    const sweep = noise(u, v, 5, 3),
+      fold = fbm(u, v, 9, 6, 3);
+    const s = u + 0.05 * fold + 0.012 * fbm(u, v, 46, 26, 2);
+    const t = v + 0.1 * sweep + 0.05 * fold + 0.012 * fbm(u + 0.37, v, 41, 29, 2);
+    // Beds weather into ledges: a slow rise, then a sharp drop with shade beneath it.
+    const course = layers * t + dip * s + 0.5 * fold;
+    const ledge = course - Math.floor(course);
+    const bed =
+      ledge * 0.75 - smooth(clamp((ledge - 0.8) * 5)) * 0.75 + 0.16 * Math.sin(course * Math.PI * 8 + fold * 9);
+    // Large blocks break along the beds. Most joints heal over, so no block is ever outlined all the way round.
+    const wide = Math.max(3, Math.round(count / 3)),
+      tall = Math.max(2, Math.round(count / 5));
+    const [joint, face] = block(s * wide, t * tall, wide, tall);
+    const [chip, chipFace] = block(s * wide * 3 + 0.4, t * tall * 4, wide * 3, tall * 4);
+    const open = smooth(clamp(0.5 + 2.4 * noise(u, v, 13, 7)));
+    const split = Math.exp(-joint * 26) * open + 0.34 * Math.exp(-chip * 15) * (1 - open);
+    const grit = fbm(s, t, 61, 37, 4);
     return clamp(
-      0.56 + 0.29 * sweep + 0.23 * fold + blocks * fracture + bed * (0.047 + 0.09 * polish) + sand * (1 - 0.59 * polish)
+      0.52 +
+        0.2 * sweep +
+        0.3 * fold +
+        fracture * (0.42 * face + 0.16 * chipFace - 0.3 * split) +
+        (bed - 0.3) * (0.13 + 0.1 * polish) +
+        grit * (0.3 - 0.19 * polish)
     );
   };
 }

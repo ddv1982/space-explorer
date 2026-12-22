@@ -18,7 +18,9 @@ export class WaveAsteroidSpawner {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly asteroidGroup: Phaser.Physics.Arcade.Group
+    private readonly asteroidGroup: Phaser.Physics.Arcade.Group,
+    /** Loose rock takes the colour of the world it came from. */
+    private readonly stone?: number
   ) {
     this.corridorGapCenter = getCombatBounds(scene).centerX;
   }
@@ -116,7 +118,7 @@ export class WaveAsteroidSpawner {
     const asteroid = this.acquireAsteroid(spawnX, ASTEROID_SPAWN_Y);
     const scale = approachScale(this.scene.scale.getViewPort().height);
     if (config.velocityX) config.velocityX *= scale;
-    asteroid?.spawn(spawnX, ASTEROID_SPAWN_Y, speed * scale, config);
+    asteroid?.spawn(spawnX, ASTEROID_SPAWN_Y, speed * scale, { tint: this.stone, ...config });
   }
 
   private acquireAsteroid(x: number, y: number): Asteroid | null {
