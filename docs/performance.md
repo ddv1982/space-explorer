@@ -29,6 +29,10 @@ Size budgets rose where the gain is visible. Frame time, load time and memory li
 | Base files | 29,600 KiB | 50 MiB |
 | Whole build | 80 MiB | 120 MiB |
 
+Ground art has its own allowance: 900 KiB per sector and 9 MiB for all fourteen. Lumen Gate is the heaviest at 870 KiB, because thousands of small ice blocks compress badly.
+
+At 3840 × 2160 on an M4, GPU p95 was 4.97 ms inside the aurora and 6.82 ms in the eye of the storm, at 17 draws or fewer and without a shader compile. Driving Lumen Gate measured 9.4–10.8 ms before and after its new gate.
+
 The command deck loads no film code. Pressing Skip on a machine that renders in software used to wait for the film's shaders. `filmHost.ts` now checks for a graphics chip first and tells the story over a still picture.
 
 ## Measuring

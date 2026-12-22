@@ -98,6 +98,13 @@ function paint({ source, pass, width, height }: { source: string; pass: number; 
   return sheet.toDataURL('image/png');
 }
 
+/** Thousands of small roofs, or of small ice, hide what a stronger squeeze costs. */
+const SQUEEZED: Record<string, string | undefined> = {
+  'umbral-rook': '66',
+  'lumen-gate': '62',
+  'lumen-gate-form': '66',
+};
+
 function encode(input: string, output: string, quality: string) {
   const run = Bun.spawnSync(['cwebp', '-quiet', '-m', '6', '-q', quality, input, '-o', output]);
   if (run.exitCode) throw Error(run.stderr.toString());
@@ -129,8 +136,7 @@ try {
         width: draft ? width / 2 : width,
         height: draft ? width : width * 2,
       });
-      // Thousands of small roofs hide what a stronger squeeze costs.
-      save(name, png, name === 'umbral-rook' ? '66' : quality);
+      save(name, png, SQUEEZED[name] ?? quality);
     }
     const moving = MOVING[world];
     if (moving) save(moving.name, await page.evaluate(paint, { source: moving.source, pass: 0, ...moving.size }), '90');

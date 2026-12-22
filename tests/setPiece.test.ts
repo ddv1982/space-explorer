@@ -22,6 +22,18 @@ describe('set piece', () => {
     expect(at(78, { bossSeconds: 90, ended: DESCENT_SECONDS / 2 - 0.01 })).toMatchObject({ cover: 1, ground: true });
     expect(at(78, { bossSeconds: 90, ended: DESCENT_SECONDS })).toMatchObject({ cover: 0, ground: false });
   });
+  it('climbs back to orbit in a sector without a boss', () => {
+    const climb = (ended: number) => at(68 + ended, { ended });
+    expect(climb(0)).toMatchObject({ cover: 0, ground: true });
+    let previous = climb(0);
+    for (let t = 0; t < DESCENT_SECONDS + 1; t += 1 / 60) {
+      const now = climb(t);
+      if (now.ground !== previous.ground) expect(Math.min(now.cover, previous.cover)).toBe(1);
+      expect(now.travel).toBeGreaterThanOrEqual(previous.travel);
+      previous = now;
+    }
+    expect(previous).toMatchObject({ cover: 0, ground: false });
+  });
   it('never flies backwards', () => {
     let last = -1;
     for (let t = 50; t < 78; t += 0.1) {
