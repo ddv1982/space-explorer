@@ -483,7 +483,7 @@ export async function createEnding(
     } else ship.visible = false;
 
     // Whoever changed sides flies beside the pilot whenever there is an escort to fly in.
-    const together = (view === 'dawn' && again % 3 !== 1) || (view === 'credit' && again === 3);
+    const together = (view === 'dawn' && again % 3 !== 1) || (view === 'credit' && again === 3 && !onWatch);
     if (lark && together) {
       lark.visible = true;
       lark.position.set(mix(-7, -5.5, e), 2.8, mix(-13, -17, e));
