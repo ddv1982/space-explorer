@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { Player } from '../Player';
-import type { BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
+import type { BossAttackConfig, BossConfig, BossPhaseConfig, BossStyle } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
 import { combatTactics } from '@/config/gameplayDifficulty';
 import {
@@ -221,8 +221,8 @@ export class Boss extends EnemyBase {
     this.config = config;
     this.maxHp = config.maxHp;
     this.schedule = new BossAttackSchedule(config.parSeconds * 1000, config.escalatesPastPar);
-    this.setTexture(bossTextureKey(config.phases[0].style));
-    this.solid = this.capital ? hullMask(this.texture) : null;
+    this.phase = 1;
+    this.wear(config.phases[0].style);
     // Keep a stable footprint through armour changes. Exclude antennae and empty frame corners.
     if (this.capital) (this.body as Phaser.Physics.Arcade.Body).setSize(86, 58);
     else (this.body as Phaser.Physics.Arcade.Body).setSize(72, 40);
@@ -417,9 +417,15 @@ export class Boss extends EnemyBase {
     this.replacement = undefined;
     this.travelTarget = null;
     this.holdingFor = null;
-    if (phase.style !== previousStyle) this.setTexture(bossTextureKey(phase.style));
+    if (phase.style !== previousStyle) this.wear(phase.style);
     this.scene.events.emit(GAME_SCENE_EVENTS.bossPhaseChange, this.phase);
     this.tintController.flashPhaseChange();
+  }
+
+  /** The picture and what can be hit always change together. */
+  private wear(style: BossStyle) {
+    this.setTexture(bossTextureKey(style));
+    this.solid = this.capital ? hullMask(this.texture) : null;
   }
 
   private get exchangeCycle() {

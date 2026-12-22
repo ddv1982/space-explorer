@@ -19,7 +19,7 @@ function paintNebula(renderer: THREE.WebGLRenderer) {
       vec3 d=vec3(cos(lat)*cos(lon),sin(lat),cos(lat)*sin(lon));
       vec3 w=vec3(fbm3(d*2.1+4.),fbm3(d*2.1+31.),fbm3(d*2.1+77.));
       float a=fbm3(d*2.6+w*2.2), b=fbm3(d*4.4-w*1.8+9.);
-      float band=exp(-pow(dot(d,normalize(vec3(.35,.86,.3)))*2.3+(a-.5)*1.1,2.));
+      float off=dot(d,normalize(vec3(.35,.86,.3)))*2.3+(a-.5)*1.1, band=exp(-off*off);
       float dust=smoothstep(.42,.78,a)*band, vein=smoothstep(.5,.74,b)*band;
       gl_FragColor=vec4(dust,vein,smoothstep(.45,.7,fbm3(d*7.+w*3.))*band,1.);
     }`,

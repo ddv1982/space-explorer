@@ -43,7 +43,7 @@ const world = (colour: string, seed: number, sun: THREE.Vector3) =>
         float land=mix(smoothstep(.44,.6,fbm(q+warp*1.6)),.5+.5*sin(p.y*17.+warp*5.),bands);
         float cloud=smoothstep(.52,.74,fbm(p*vec3(3.,5.5,3.)+seed+60.+warp*2.));
         vec3 c=mix(tint*tint*.42,tint*1.05,land); c=mix(c,vec3(.92,.94,1.)*(.55+.45*tint),cloud*.6);
-        float day=dot(n,sun), lit=smoothstep(-.12,.75,day), rim=pow(1.-max(0.,dot(n,v)),3.2);
+        float day=dot(n,sun), lit=smoothstep(-.12,.75,day), rim=pow(max(0.,1.-max(0.,dot(n,v))),3.2);
         gl_FragColor=vec4(c*(lit*2.1+.035)+mix(tint,vec3(1.),.35)*rim*(smoothstep(-.4,.6,day)*1.5+.05),1.); }`,
   });
 
@@ -76,7 +76,7 @@ export function createCircuit(sun: THREE.Vector3) {
       vertexShader:
         'varying float u; void main(){ u=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `varying float u; uniform float drawn, clock;
-        void main(){ float head=exp(-max(0.,drawn-u)*60.), pulse=pow(.5+.5*sin((u*14.-clock*.9)*6.28318),12.);
+        void main(){ float head=exp(-max(0.,drawn-u)*60.), pulse=pow(max(0.,.5+.5*sin((u*14.-clock*.9)*6.28318)),12.);
           gl_FragColor=vec4(vec3(1.,.78,.42)*step(u,drawn)*(.8+4.*head*step(drawn,.999)+1.8*pulse),1.); }`,
     })
   );

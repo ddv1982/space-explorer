@@ -74,7 +74,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     // Fire from the shaft catches the undersides near the middle.
     lit+=metal*vec3(2.6,.8,.12)*smoothstep(.30,.0,abs(eye.x))*max(0.,-m.y+.15);
     // A cold edge towards the sky lifts each wheel off the works.
-    lit+=vec3(.10,.24,.30)*pow(1.-m.z,2.)*max(0.,.3+dot(m.xy,vec2(.5,.7)));
+    lit+=vec3(.10,.24,.30)*(1.-m.z)*(1.-m.z)*max(0.,.3+dot(m.xy,vec2(.5,.7)));
     c=mix(c,lit,body);
   }
   return c;

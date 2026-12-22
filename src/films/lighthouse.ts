@@ -80,7 +80,7 @@ export function createLighthouse() {
     light(turn: number, strength: number, camera: THREE.Camera) {
       lamp.rotation.set(0.05, turn, 0);
       power.value = strength;
-      const way = new THREE.Vector3(0, 0, -1).applyEuler(lamp.rotation);
+      const way = new THREE.Vector3(0, 0, -1).applyEuler(lamp.rotation).applyQuaternion(root.quaternion);
       const seen = camera.position.clone().sub(root.position).normalize();
       eye.uniforms.power.value = strength * (0.35 + 3.4 * Math.max(0, way.dot(seen)) ** 24);
     },

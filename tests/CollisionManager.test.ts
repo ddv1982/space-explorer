@@ -38,6 +38,25 @@ describe('CollisionManager boss damage sources', () => {
     expect(damage).toEqual([3]);
     expect(harness.callLog).toContain('bullet.kill');
   });
+
+  test('a plate answers a bolt but never a signature', () => {
+    const harness = createCollisionHarness(['damaged']);
+    const strike = harness.getOverlap(harness.groups.bullet, harness.groups.impact);
+    const heights: unknown[] = [];
+    const enemy = createInstance(EnemyBase, {
+      active: true,
+      enemyType: 'mirror',
+      x: 100,
+      y: 80,
+      solidAt: () => true,
+      guards: () => true,
+      takeDamage: (...hit: unknown[]) => heights.push(hit[3]),
+    });
+    for (const signature of [false, true])
+      strike(createInstance(Bullet, { active: true, signature, x: 100, y: 90, registerHit: () => true }), enemy);
+    expect(heights).toEqual([90, undefined]);
+    expect(harness.callLog.filter((entry) => entry === 'shield-impact')).toHaveLength(1);
+  });
 });
 
 describe('CollisionManager player damage dedupe regression coverage', () => {

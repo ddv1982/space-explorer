@@ -41,7 +41,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     float key=max(0.,dot(n,SUN)), shine=pow(max(0.,dot(n,normalize(SUN+vec3(0.,0.,1.)))),40.);
     vec3 lit=metal*(vec3(.16,.23,.36)+vec3(2.3,1.55,.85)*key)+metal*vec3(4.6,3.2,1.7)*shine*(.3+.7*crest);
     // Light from the melt below catches the flanks.
-    lit+=metal*vec3(2.6,.85,.10)*pow(1.-n.z,1.5);
+    lit+=metal*vec3(2.6,.85,.10)*pow(max(0.,1.-n.z),1.5);
     lit*=.35+.65*sqrt(max(0.,1.-u*u/(r*r)));
     // The cutter's track stays hot behind it, then cools.
     float cut=fract(high.y*CUTTERS*.5+.25*side+.25), after=cut/CUTTERS*2.;

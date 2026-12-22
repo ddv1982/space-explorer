@@ -24,7 +24,11 @@ function mirror() {
     setPosition: (x: number, y: number) => Object.assign(it, { x, y }),
     setVelocity: (x: number, y: number) => Object.assign(body.velocity, { x, y }),
   });
-  for (const name of ['setFrame', 'setActive', 'setVisible', 'setTint', 'setTintMode', 'clearTint', 'setAlpha'])
+  it.setFrame = mock((name: string) => {
+    it.frame = { name };
+    return it;
+  });
+  for (const name of ['setActive', 'setVisible', 'setTint', 'setTintMode', 'clearTint', 'setAlpha'])
     it[name] = mock(() => it);
   it.spawn(500, 200);
   let now = 0;
@@ -35,8 +39,9 @@ function mirror() {
     }
   };
   /** A bolt from below, `y` measured from the middle of the ship. */
+  const plate = () => it.setFrame.mock.calls.at(-1)?.[0];
   const hit = (y: number, x = 500) => it.takeDamage(1, x, 'combat', it.y + y);
-  return { it: it as InstanceType<typeof Mirror>, shot, run, hit };
+  return { it: it as InstanceType<typeof Mirror>, shot, run, hit, plate };
 }
 
 describe('Mirror', () => {
@@ -85,9 +90,26 @@ describe('Mirror', () => {
     expect(shot.fire).not.toHaveBeenCalled();
   });
 
+  test('what the pilot sees is what the plate does', () => {
+    const { it, run, plate } = mirror();
+    // Shut, and drifting after the pilot.
+    it.flightTarget = () => ({ x: 900, y: 600 });
+    run(2000);
+    expect(it.body!.velocity.x).toBeGreaterThan(0);
+    expect(it.frame.name).toBe('0');
+    run(1000);
+    expect(plate()).toBe('4');
+  });
+
   test('it breaks off after three turns', () => {
-    const { it, run } = mirror();
+    const { it, run, plate } = mirror();
     run(3 * 4600 + 200);
     expect(it.body!.velocity.y).toBeGreaterThan(120);
+    // A phone sees it leave for a few seconds. The plate stays shut all the way.
+    for (let i = 0; i < 40; i++) {
+      run(100);
+      expect(it.guards(it.y + 12)).toBe(true);
+    }
+    expect(plate()).toBe('0');
   });
 });

@@ -18,6 +18,8 @@ type SignatureContext = Pick<
   enemyPool: Pick<BattlefieldContext['enemyPool'], 'findNearestEnemyAhead'>;
 };
 
+const LANCE = { pierce: true, signature: true };
+
 export class Signature {
   private volleyCooldownMs = 0;
   private escorts: Phaser.GameObjects.Image[] = [];
@@ -105,16 +107,17 @@ export class Signature {
           const escortX = clampFlightX(scene.scale, x, 14 + spread) + (i === 0 ? -spread : spread);
           escort.setVisible(true).setPosition(escortX, Math.min(scene.scale.height - 14, y + 12));
           if (player.variant) clearShots(shots, escort, 38);
-          else if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, {}, 'dart');
+          else if (this.volleyCooldownMs <= 0) bulletPool.fire(escortX, y - 6, 0, -590, { signature: true }, 'dart');
         }
         if (this.volleyCooldownMs <= 0) this.volleyCooldownMs = 220;
         break;
       case 'kestrel':
         if (this.volleyCooldownMs <= 0) {
           const findTarget = (originX: number, originY: number) => enemyPool.findNearestEnemyAhead(originX, originY);
-          bulletPool.fire(x, y - 20, -230, -440, { seekDegreesPerSecond: 230, findTarget }, 'dart');
-          bulletPool.fire(x, y - 20, 230, -440, { seekDegreesPerSecond: 230, findTarget }, 'dart');
-          if (player.variant) bulletPool.fire(x, y - 20, 0, -580, { seekDegreesPerSecond: 230, findTarget }, 'dart');
+          const homing = { signature: true, seekDegreesPerSecond: 230, findTarget };
+          bulletPool.fire(x, y - 20, -230, -440, homing, 'dart');
+          bulletPool.fire(x, y - 20, 230, -440, homing, 'dart');
+          if (player.variant) bulletPool.fire(x, y - 20, 0, -580, homing, 'dart');
           this.volleyCooldownMs = 145;
         }
         break;
@@ -122,7 +125,7 @@ export class Signature {
         if (this.volleyCooldownMs <= 0) {
           const spread = player.variant ? 2 : 1;
           for (let lane = -spread; lane <= spread; lane++)
-            bulletPool.fire(x + lane * (player.variant ? 45 : 19), y - 22, 0, -740, { pierce: true }, 'lance');
+            bulletPool.fire(x + lane * (player.variant ? 45 : 19), y - 22, 0, -740, LANCE, 'lance');
           this.volleyCooldownMs = 185;
         }
         break;
@@ -135,7 +138,7 @@ export class Signature {
               y - 20,
               (player.variant ? 38 : 95) * offset + player.body!.velocity.x * 0.18,
               -660,
-              { pierce: true },
+              LANCE,
               'lance'
             );
           }
@@ -176,8 +179,7 @@ export class Signature {
       case 'spectre':
         player.phased = true;
         if (player.variant)
-          for (let i = -2; i <= 2; i++)
-            bulletPool.fire(player.x, player.y - 15, 60 * i, -675, { pierce: true }, 'lance');
+          for (let i = -2; i <= 2; i++) bulletPool.fire(player.x, player.y - 15, 60 * i, -675, LANCE, 'lance');
         break;
       case 'tempest': {
         clearShots(shots, player, 200);

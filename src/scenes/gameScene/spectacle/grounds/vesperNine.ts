@@ -16,8 +16,8 @@ const vec3 VEIL_DARK=vec3(.044,.030,.076), VEIL_BODY=vec3(.24,.17,.36), VEIL_NEA
 const vec3 VEIL_LIT=vec3(.52,.42,.70), VEIL_FIRE=vec3(.14,.06,.34);
 float ring(float d, float beat){
   // Two rings are always on their way. Each thins out as it travels.
-  float front=fract(beat*.5)*1.1, w=d-front;
-  return exp(-w*w*900.)*(1.-front)*(1.-front)+.35*exp(-max(0.,-w)*9.)*step(w,0.)*pow(1.-front,3.);
+  float front=fract(beat*.5)*1.1, w=d-front, fade=max(0.,1.-front);
+  return exp(-w*w*900.)*fade*fade+.35*exp(-max(0.,-w)*9.)*step(w,0.)*fade*fade*fade;
 }
 vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out float shore){
   float time=uView.w, beat=uPart[0].x;

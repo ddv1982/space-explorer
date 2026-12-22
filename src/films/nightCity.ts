@@ -178,9 +178,9 @@ export function createNightCity() {
           vec3 c=vec3(.010,.010,.022)*(.7+.6*h21(floor(p*4.)));
           // Pools of light under the street lamps, then two streams of traffic: white coming, red going.
           bool along=lane.x<lane.y; float run=along?p.y:p.x, across=along?p.x:p.y;
-          float side=fract(across/${block.toFixed(1)}+.5)-.5, lampAt=fract(run/1.3)-.5, wide=abs(side)*${block.toFixed(1)};
+          float side=fract(across/${block.toFixed(1)}+.5)-.5, lampAt=fract(run/1.3)-.5, wide=abs(side)*${block.toFixed(1)}, kerb=wide-.46;
           float soft=smoothstep(110.,30.,far);
-          c+=road*on*vec3(1.7,.78,.26)*(.10+.34*mix(.35,exp(-lampAt*lampAt*22.)*exp(-pow(wide-.46,2.)*26.)*1.6,soft));
+          c+=road*on*vec3(1.7,.78,.26)*(.10+.34*mix(.35,exp(-lampAt*lampAt*22.)*exp(-kerb*kerb*26.)*1.6,soft));
           float way=sign(side), flow=run*1.15+way*clock*1.9, car=h21(vec2(floor(flow),floor(across/${block.toFixed(1)})*2.+way));
           vec2 dot2=vec2((fract(flow)-.5)*.9,wide-.2);
           float head=step(.45,car)*mix(.12,exp(-dot(dot2,dot2)*150.),soft);
@@ -188,7 +188,7 @@ export function createNightCity() {
           if(bank<6.){
             // Lamps on both quays pull long wavering streaks across the black water.
             float w=smoothstep(6.,5.5,bank), ripple=h21(floor(vec2(p.x*9.,p.y*2.4)))-.5;
-            float streak=exp(-pow(fract(p.y*.55+ripple*.10*(6.-bank)*.3)-.25,2.)*60.)*exp(-(6.-bank)*1.05);
+            float from=fract(p.y*.55+ripple*.10*(6.-bank)*.3)-.25, streak=exp(-from*from*60.)*exp(-(6.-bank)*1.05);
             vec3 water=vec3(.006,.009,.024)+vec3(1.5,.68,.22)*streak*on*.55+vec3(.02,.016,.04)*smoothstep(.2,.5,ripple);
             c=mix(c,water+vec3(.5,.55,1.)*flash*.12*(ripple+.5),w);
           }

@@ -119,6 +119,21 @@ describe('Boss fight engine', () => {
     expect(boss.solidAt(boss.x + 15, boss.y + 10)).toBe(false);
   });
 
+  test('a new hull brings its own outline', () => {
+    const cells = CAPITAL_HULL.width * CAPITAL_HULL.height;
+    const config = createConfig();
+    config.phases[2].style = 'maelstrom';
+    for (const phase of config.phases.slice(0, 2)) phase.style = 'barrage';
+    mask = new Uint8Array(cells);
+    const { boss } = createBoss(config);
+    expect(boss.solidAt(boss.x, boss.y)).toBe(false);
+    mask = new Uint8Array(cells).fill(1);
+    boss.hp = boss.maxHp * 0.3;
+    play(boss, 0, 20);
+    mask = null;
+    expect(boss.solidAt(boss.x, boss.y)).toBe(true);
+  });
+
   test('a broken drive removes its flank and exposes the centre briefly after the surviving volley', () => {
     const { boss, fireBullet } = createBoss(
       createConfig({

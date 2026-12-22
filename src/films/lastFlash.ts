@@ -248,7 +248,7 @@ export async function createLastFlash(canvas: HTMLCanvasElement, options: FilmOp
       shine.intensity = 0.4;
       far.environmentIntensity = 0.24;
       const turn = mix(-0.75, 0.75, u);
-      gate.light(Math.PI + turn - 0.13, 1.2, camera);
+      gate.light(Math.PI + turn - 0.13 - gate.root.rotation.y, 1.2, camera);
       const near_ = Math.exp(-(((u - 0.55) / 0.11) ** 2));
       city.uniforms.flash.value = 0.12 + 0.5 * near_;
       key.intensity = 0.12;

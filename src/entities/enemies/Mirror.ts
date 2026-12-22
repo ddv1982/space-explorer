@@ -55,6 +55,7 @@ export class Mirror extends EnemyBase {
 
   /** How far the plate is open, 0–1. It shuts again in the last moments of a turn. */
   private get open() {
+    if (this.age > TURN_MS * TURNS) return 0;
     const at = this.age % TURN_MS;
     if (at < SHUT_MS) return 0;
     return Math.min(1, (at - SHUT_MS) / PART_MS, (TURN_MS - at) / 220);
@@ -76,7 +77,7 @@ export class Mirror extends EnemyBase {
     this.shot(impactX ?? this.x)?.fire(impactX ?? this.x, this.y + 18, 'shard', 0, RETURN_SPEED);
   }
 
-  updateBehavior(_time: number, delta: number): void {
+  updateBehavior(_time: number, _delta: number): void {
     const { height } = this.scene.cameras.main;
     if (!this.since) {
       this.setVelocity(this.pursuit(70), this.approachSpeed);
@@ -93,7 +94,6 @@ export class Mirror extends EnemyBase {
     // The plate is heavy. It follows the pilot slowly, and stops to fire.
     const vx = this.pursuit(105) * (1 - open);
     this.setVelocity(vx, 7);
-    this.bankInto(vx / 200, delta);
     const turn = Math.floor(age / TURN_MS) + 1;
     if (this.fired >= turn || age % TURN_MS < SHUT_MS + PART_MS + 260) return;
     this.fired = turn;
