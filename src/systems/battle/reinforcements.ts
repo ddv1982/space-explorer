@@ -23,7 +23,7 @@ export function reinforcements(s: ReinforcementsContext, support: NonNullable<Le
   const count = support === 'fleet' ? Math.min(8, surveysFound(rescues) + Math.floor(surveysFound(surveys) / 10)) : 0;
   const ace =
     support === 'fleet' && korven === 'ally'
-      ? scene.add.image(0, 0, 'fighter-texture', '1').setDepth(2.4).setTint(0xffaf68).setFlipY(true).setVisible(false)
+      ? scene.add.image(0, 0, 'korven', '2').setDepth(2.4).setVisible(false)
       : null;
   let dash = 0;
   const orison = support === 'fleet' && s.director.orison;

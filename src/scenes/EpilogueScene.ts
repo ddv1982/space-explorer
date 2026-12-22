@@ -73,7 +73,7 @@ export class EpilogueScene extends Phaser.Scene {
       this.add.image(0, 0, key, frame).setDepth(-2).setTint(tint);
     const companions = [
       history.veyra ? shipmate('player-ship', 0x84ffed, '4') : null,
-      history.korven ? shipmate('fighter-texture', 0xffaf68, '1').setFlipY(true) : null,
+      history.korven ? shipmate('korven', 0xffffff, '2') : null,
       history.ferry ? shipmate('transit', 0xffe6a8, '0') : null,
     ];
     const ray = history.family ? filmImage(this, 3, -7) : null;

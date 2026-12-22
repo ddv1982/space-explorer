@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MATERIALS, ellipsoid, podY, slab } from './kit';
+import { MATERIALS, ellipsoid, podY } from './kit';
 
 /**
  * Shared parts for the light craft (player, helper and the small hostiles). Same conventions as
@@ -10,17 +10,9 @@ export type Pt = readonly [number, number];
 export type Side = 1 | -1;
 export const SIDES: readonly Side[] = [1, -1];
 
-/** Darker hostile hull metal so accent armour and glows carry the identity. */
-export const gunmetal = () => new THREE.MeshStandardMaterial({ color: '#333b45', metalness: 0.7, roughness: 0.36 });
-
 /** Mirrors a right-side point list onto `side`. */
 export function onSide(points: readonly Pt[], side: Side): Pt[] {
   return points.map(([x, y]) => [side * x, y] as const);
-}
-
-/** A thin armour plate laid on a surface whose top is at `z`. */
-export function plate(outline: readonly Pt[], z: number, material: THREE.Material, depth = 0.4, bevel = 0.12) {
-  return slab(outline, depth, bevel, material, z);
 }
 
 /** A flat bar from (x1, y1) to (x2, y2): light strips, seams and edge trims. */
@@ -38,14 +30,6 @@ export function strip(
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, length, depth), material);
   mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, z);
   mesh.rotation.z = Math.atan2(x1 - x2, y2 - y1);
-  return mesh;
-}
-
-/** A disc lying flat (axis toward the camera) with a slightly smaller top for a chamfered rim. */
-export function disc(x: number, y: number, z: number, radius: number, height: number, material: THREE.Material) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.9, radius, height, 32), material);
-  mesh.rotation.x = Math.PI / 2;
-  mesh.position.set(x, y, z);
   return mesh;
 }
 

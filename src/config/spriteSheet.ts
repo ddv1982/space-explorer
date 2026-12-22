@@ -25,6 +25,8 @@ export interface ShipyardSpriteSpec {
   maxBankDeg: number;
   /** Physical pixels per logical pixel, where a hull is drawn far above its logical size. */
   density?: number;
+  /** Hostiles come in one sheet per make. Every make shares the frame, hitbox and texture key. */
+  makes?: true;
 }
 
 export function sheet(
@@ -37,6 +39,19 @@ export function sheet(
 ): ShipyardSpriteSpec {
   const pose = frames === 1 || maxBankDeg ? 'bank' : 'variant';
   return { key, file, width, height, frames, pose, maxBankDeg };
+}
+
+/** Who built a sector's hostiles. The Foundry line keeps the plain file names. */
+export const MAKES = ['foundry', 'blockade', 'veil'] as const;
+export type Make = (typeof MAKES)[number];
+
+export function hostile(...spec: Parameters<typeof sheet>): ShipyardSpriteSpec {
+  return { ...sheet(...spec), makes: true };
+}
+
+/** The same sheet, pointing at the file for one make. */
+export function madeBy(spec: ShipyardSpriteSpec, make: Make): ShipyardSpriteSpec {
+  return spec.makes && make !== 'foundry' ? { ...spec, file: `${spec.file}-${make}` } : spec;
 }
 
 /** Capital ships fight at several times their logical size, one frame per breakable part. */

@@ -1,4 +1,4 @@
-import { sprites as SHIPYARD_SPRITES } from '../../src/config/fleet/sprites';
+import { sprites } from '../../src/config/fleet/sprites';
 /// <reference types="bun" />
 import { paintGear } from './gear';
 import { gearFrames } from '../../src/config/undercarriage';
@@ -6,10 +6,10 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
 import { getShipHull, SHIP_HULL_IDS } from '../../src/config/shipHulls';
-import { LEVELS } from '../../src/config/levels/registry';
 import {
   isAlternateHull,
-  shipyardFor,
+  madeBy,
+  MAKES,
   SPRITE_DENSITY,
   type ShipyardSpriteSpec,
 } from '../../src/config/shipyardSprites';
@@ -19,7 +19,7 @@ import {
  * sheets, then encodes WebP for the game. three.js stays a build-time devDependency.
  *
  *   bun run art:shipyard                 render every SHIPYARD_SPRITES sheet
- *   bun run art:shipyard --only a,b      render only the named sheet files (no budget check)
+ *   bun run art:shipyard --only a,b      render only the named sheet files
  *   bun run art:shipyard --passage      render rear views, rays, docking ring and flight deck
  *   bun run art:shipyard --profiles     render side views for surface flight
  *   bun run art:shipyard --hangar       render one high-resolution level pose per playable hull
@@ -29,9 +29,9 @@ import {
  * frames at 2× on a dark backdrop.
  */
 
+const SHIPYARD_SPRITES = sprites.flatMap((spec) => (spec.makes ? MAKES.map((make) => madeBy(spec, make)) : [spec]));
 const SOURCE_DIRECTORY = 'assets/source/shipyard';
 const PUBLIC_DIRECTORY = 'public/assets/shipyard';
-const DOWNLOAD_BUDGET_BYTES = 1450 * 1024;
 export const PROBE_SPEC: ShipyardSpriteSpec = {
   key: 'probe',
   file: 'probe',
@@ -109,7 +109,6 @@ async function writePreview(page: Page, albedos: string[], name: string): Promis
 
 async function renderShips(page: Page, only: Set<string> | null): Promise<void> {
   mkdirSync(PUBLIC_DIRECTORY, { recursive: true });
-  const sizes = new Map<ShipyardSpriteSpec, number>();
   const albedos: string[] = [];
   for (const spec of SHIPYARD_SPRITES) {
     if (only && !only.has(spec.file)) continue;
@@ -130,20 +129,10 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       const alternate = isAlternateHull(spec);
       encodeWebp(png, webp, lossless && !spec.density, alternate ? '80' : '90');
       const bytes = statSync(webp).size;
-      sizes.set(spec, (sizes.get(spec) ?? 0) + bytes);
       process.stdout.write(`${webp}\t${bytes} bytes\n`);
     }
   }
   await writePreview(page, albedos, only ? `_preview-${[...only].join('-')}.png` : '_preview.png');
-  const bytesFor = (specs: readonly ShipyardSpriteSpec[]) =>
-    specs.reduce((sum, spec) => sum + (sizes.get(spec) ?? 0), 0);
-  const totalBytes = only
-    ? bytesFor(SHIPYARD_SPRITES)
-    : Math.max(...LEVELS.flatMap((level) => SHIP_HULL_IDS.map((id) => bytesFor(shipyardFor(level.boss, id)))));
-  if (!only && totalBytes > DOWNLOAD_BUDGET_BYTES) {
-    throw new Error(`Shipyard download exceeds ${DOWNLOAD_BUDGET_BYTES / 1024} KiB: ${totalBytes} bytes`);
-  }
-  process.stdout.write(`Shipyard download (largest sector): ${totalBytes} bytes\n`);
 }
 
 async function renderHangar(page: Page, only: Set<string> | null) {

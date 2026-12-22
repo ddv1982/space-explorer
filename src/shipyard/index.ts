@@ -5,23 +5,12 @@ import { buildFrontier } from './frontier';
 import { buildOrbital } from './orbital';
 import type * as THREE from 'three';
 import { buildAsteroid } from './asteroid';
-import { buildBomber } from './bomber';
 import { BOSS_BUILDERS } from './bosses';
-import { buildDiver } from './diver';
-import { buildDodger } from './dodger';
-import { buildFighter } from './fighter';
-import { buildGunship } from './gunship';
+import { HOSTILES } from './makes';
 import { buildHelper } from './helper';
 import { buildKestrel } from './kestrel';
-import { buildLancer } from './lancer';
-import { buildMine } from './mine';
+import { buildKorven } from './korven';
 import { buildBastionShip, buildFitting } from './playerShip';
-import { buildScout } from './scout';
-import { buildSower } from './sower';
-import { buildSplitter } from './splitter';
-import { buildSwarm } from './swarm';
-import { buildSwarmling } from './swarmling';
-import { buildTurret } from './turret';
 import { buildVanguard } from './vanguard';
 
 /**
@@ -40,19 +29,8 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   bastion: buildBastionShip,
   fittings: buildFitting,
   helper: buildHelper,
-  scout: buildScout,
-  fighter: buildFighter,
-  bomber: buildBomber,
-  gunship: buildGunship,
-  swarm: buildSwarm,
-  swarmling: buildSwarmling,
-  diver: buildDiver,
-  dodger: buildDodger,
-  sower: buildSower,
-  lancer: buildLancer,
-  splitter: buildSplitter,
-  turret: buildTurret,
-  mine: buildMine,
+  korven: buildKorven,
+  ...HOSTILES,
   asteroid: buildAsteroid,
   ...BOSS_BUILDERS,
 };

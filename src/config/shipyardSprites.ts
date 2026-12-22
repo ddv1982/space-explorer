@@ -1,27 +1,34 @@
 import { fleetCatalog } from './fleetCatalog.ts';
 import type { BossConfig } from './levels/types';
 
-import { bossTextureKey, type ShipyardSpriteSpec } from './spriteSheet.ts';
+import { bossTextureKey, madeBy, type Make, type ShipyardSpriteSpec } from './spriteSheet.ts';
 export {
   ASTEROID_VARIANTS,
   BOSS_STYLES,
   CAPITAL_HULL,
   PLAYER_SPRITE,
   SPRITE_DENSITY,
+  MAKES,
   MECHANISMS,
   bossTextureKey,
+  madeBy,
   type ShipyardSpriteSpec,
 } from './spriteSheet.ts';
 // Boss hulls load with their fight.
 export function isAlternateHull(spec: ShipyardSpriteSpec) {
   return spec.key.endsWith('-ship') && spec.file !== 'helper' && spec.file !== 'player';
 }
-export function shipyardFor(boss?: BossConfig | null, hull = 'vanguard') {
-  return fleetCatalog.sprites.filter((spec) =>
+/** The Foundry holds the inner sectors, the Blockade the middle ones and the Veil everything past Aurelia. */
+function makeFor(level: number): Make {
+  return level < 6 ? 'foundry' : level < 10 ? 'blockade' : 'veil';
+}
+export function shipyardFor(boss?: BossConfig | null, hull = 'vanguard', level = 1) {
+  const sheets = fleetCatalog.sprites.filter((spec) =>
     isAlternateHull(spec)
       ? spec.file === hull
       : !spec.key.startsWith('boss-') || boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
   );
+  return sheets.map((spec) => madeBy(spec, makeFor(level)));
 }
 
 export function shipyardAssetUrl(file: string, normal = false): string {

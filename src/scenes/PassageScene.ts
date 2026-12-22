@@ -45,10 +45,7 @@ export class PassageScene extends Phaser.Scene {
     const state = getPlayerState(this.registry);
     const { level } = state;
     // Continue may open the crossing without ever loading the combat sheets.
-    this.roster = queueShipyardAssets(
-      this,
-      deckShipyard(state.hull, 'orbital', 'frontier', 'helper-ship', 'fighter-texture')
-    );
+    this.roster = queueShipyardAssets(this, deckShipyard(state.hull, 'orbital', 'frontier', 'helper-ship', 'korven'));
     queueFilm(this, state.hull);
     queueWeather(this, level);
     if (level > 1) queueOrbitLayer(this, `nebula-${level}`);

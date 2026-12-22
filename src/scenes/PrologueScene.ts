@@ -6,6 +6,7 @@ import { getShipHull } from '@/config/shipHulls';
 import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
 import { h } from '@/ui/dom';
+import { hullScale } from '@/utils/flightFrame';
 import { getPlayerSpawnPoint } from '@/utils/layout';
 import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
@@ -69,7 +70,7 @@ export class PrologueScene extends Phaser.Scene {
             still: getBackgroundMotion() !== 'glide',
             landing: () => {
               // The combat field is centred on every display. Sheets fit each model to its frame.
-              return { x: 0.5, y: getPlayerSpawnPoint(this).y / this.scale.height, scale: 0.965 };
+              return { x: 0.5, y: getPlayerSpawnPoint(this).y / this.scale.height, scale: 0.965 * hullScale(this.scale) };
             },
           });
       },

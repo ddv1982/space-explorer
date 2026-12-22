@@ -27,7 +27,7 @@ export function returnFleet(scene: Phaser.Scene, state: PlayerStateData, motion:
     flight.ferry && scene.add.image(0, 0, 'transit', '0').setTint(0xffdb90),
     flight.meridian && scene.add.image(0, 0, 'transit', '1'),
     flight.veyra && scene.add.image(0, 0, 'helper-ship').setTint(0xffb6db),
-    flight.korven && scene.add.image(0, 0, 'fighter-texture', '1').setTint(0xffb387),
+    flight.korven && scene.add.image(0, 0, 'korven', '2'),
     flight.family && filmImage(scene, 3, -5).setTint(0x9feaff),
   ];
   for (const ship of leads) if (ship) ship.setDepth(-5).setVisible(false);

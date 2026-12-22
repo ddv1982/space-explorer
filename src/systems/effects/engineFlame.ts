@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
+import { hullScale } from '@/utils/flightFrame';
 import { FLIGHT_CONFIG } from '../../config/flightConfig';
 import { PARTICLE, PARTICLE_ATLAS } from './particleTextureFactory';
 
@@ -65,6 +66,8 @@ export class EngineFlame {
 
   private sync(): void {
     const { target } = this;
+    // The jets sit on the drawn hull, which outgrows its hitbox on a wide view.
+    const k = hullScale(this.scene.scale);
     const time = this.scene.time.now;
     const flicker = this.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(time / 31) * Math.sin(time / 19);
     const forward = Phaser.Math.Clamp(-(target.body?.velocity.y ?? 0) / FLIGHT_CONFIG.maxSpeed, 0, 1);
@@ -76,8 +79,8 @@ export class EngineFlame {
     // Vector the nozzles against lateral thrust. The projected drive bells draw
     // closer together as the hull rolls and tuck under the tail on forward thrust.
     const pitch = firing ? Phaser.Math.Clamp(target.thrustY, -1, 1) : 0;
-    const nozzleY = NOZZLE.offsetY + 1.6 * pitch;
-    const nozzleX = NOZZLE.offsetX * (1 - Math.min(0.22, Math.abs(target.rotation) * 3));
+    const nozzleY = k * (NOZZLE.offsetY + 1.6 * pitch);
+    const nozzleX = k * NOZZLE.offsetX * (1 - Math.min(0.22, Math.abs(target.rotation) * 3));
     const exhaustAngle = target.rotation + (firing ? Phaser.Math.Clamp(target.thrustX, -1, 1) * 0.14 : 0);
     const tailX = target.x - sin * nozzleY;
     const tailY = target.y + cos * nozzleY;
@@ -100,8 +103,8 @@ export class EngineFlame {
     const power = Math.min(1.6, Math.abs(target.thrustX));
     this.sideJet
       .setVisible(visible && firing && power > 0.05)
-      .setPosition(target.x - side * 14 * cos - 8 * sin, target.y - side * 14 * sin + 8 * cos)
-      .setDisplaySize(7, 24 * power)
+      .setPosition(target.x - k * (side * 14 * cos + 8 * sin), target.y - k * (side * 14 * sin - 8 * cos))
+      .setDisplaySize(7 * k, 24 * k * power)
       .setRotation(target.rotation + (side * Math.PI) / 2)
       .setAlpha(0.82 * target.alpha);
     const brake = Math.min(1.5, target.thrustY);
@@ -109,8 +112,8 @@ export class EngineFlame {
       const offset = index === 0 ? -6 : 6;
       jet
         .setVisible(visible && firing && brake > 0.05)
-        .setPosition(target.x + offset * cos + 7 * sin, target.y + offset * sin - 7 * cos)
-        .setDisplaySize(5, 19 * Math.max(0, brake))
+        .setPosition(target.x + k * (offset * cos + 7 * sin), target.y + k * (offset * sin - 7 * cos))
+        .setDisplaySize(5 * k, 19 * k * Math.max(0, brake))
         .setRotation(target.rotation + Math.PI)
         .setAlpha(0.8 * target.alpha);
     });
@@ -120,8 +123,8 @@ export class EngineFlame {
       const offset = i === 0 ? -8 : 7;
       this.breaches[i]
         .setVisible(visible && damage > 0.38 + i * 0.28)
-        .setPosition(target.x + offset * cos - 9 * sin, target.y + offset * sin + 9 * cos)
-        .setDisplaySize(9, 8 + 14 * damage * flicker)
+        .setPosition(target.x + k * (offset * cos - 9 * sin), target.y + k * (offset * sin + 9 * cos))
+        .setDisplaySize(9 * k, k * (8 + 14 * damage * flicker))
         .setRotation(target.rotation)
         .setAlpha(0.88 * target.alpha);
     }
@@ -130,20 +133,20 @@ export class EngineFlame {
     if (this.halo.visible) {
       this.halo
         .setPosition(tailX, tailY)
-        .setDisplaySize(36 + 18 * bloom, 34 + 20 * length)
+        .setDisplaySize(k * (36 + 18 * bloom), k * (34 + 20 * length))
         .setRotation(target.rotation)
         .setAlpha(bloom * (0.39 + 0.21 * boost) * target.alpha);
     }
     this.plume
       .setPosition(tailX, tailY)
-      .setDisplaySize(17, 43 * length)
+      .setDisplaySize(17 * k, 43 * k * length)
       .setRotation(exhaustAngle)
       .setAlpha(0.5 * target.alpha)
       .setVisible(visible);
     for (let index = 0; index < this.cores.length; index += 1) {
       const side = index === 0 ? -1 : 1;
       this.cores[index]!.setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
-        .setDisplaySize(4.4, (target.legendary ? 35 : 22) * length)
+        .setDisplaySize(4.4 * k, (target.legendary ? 35 : 22) * k * length)
         .setRotation(exhaustAngle - (target.legendary ? side * 0.11 : 0))
         .setAlpha(target.alpha)
         .setVisible(visible);

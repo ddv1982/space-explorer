@@ -1,94 +1,55 @@
-import { addVanes } from './airframe';
 import * as THREE from 'three';
-import { MATERIALS, mirrored, slab } from './kit';
-import { SIDES, canopy, engine, onSide, plate, strip, vents } from './lightCraftParts';
+import { ringZ } from './bossKit';
+import { aerofoil, craftMaterials, fin, gun, nozzle, type Chord } from './craft';
+import { ellipsoid } from './kit';
+import { strip } from './lightCraftParts';
+import { loft, shells, type Ring } from './loft';
 
-const GLOW = '#1fc8b0';
-const HOT = '#dcfff6';
-
-/** Helper drone: compact escort in the player's ceramic-over-titanium livery with teal glows. 24×30, nose up. */
-export function buildHelper(): THREE.Group {
+/** The helper: a sheepdog of a drone. One big eye, stub wings and an engine too large for it. */
+export function buildHelper() {
+  const m = craftMaterials({ shell: '#e4e8e6', coat: '#1d4f57', accent: '#14b892', glow: '#2ff0cf' });
   const ship = new THREE.Group();
-  const titanium = MATERIALS.titanium();
-  const ceramic = MATERIALS.ceramic();
-  const recess = MATERIALS.recess();
-  const glow = MATERIALS.glow(GLOW, 2.8);
-
-  // Delta wing.
+  const body: Ring[] = [
+    [0, -9.4, 1.6, 1.5, 1.4],
+    [0, -5, 2, 2.9, 2.4],
+    [0, 1.6, 2.1, 3.3, 2.7],
+    [0, 7, 1.9, 2.5, 2.1],
+    [0, 11, 1.5, 0.5, 0.6],
+  ];
+  const wing: Chord[] = [
+    [2.2, 2.4, -6.6, 1.5, 1.5],
+    [6.4, -1, -7.4, 1.2, 1],
+    [10, -5.4, -9.6, 0.7, 0.4],
+  ];
   ship.add(
-    slab(
-      mirrored([
-        [2, 7.4],
-        [8.6, -4.2],
-        [8.4, -6.6],
-        [4, -8.8],
-        [2, -6.4],
-      ]).map(([x, y]) => [x, y] as const),
-      1,
-      0.3,
-      titanium
-    )
+    loft(body, m.shell, { power: 2.3 }),
+    ...shells(body, [0.04, 0.24, 0.42], [m.coat, m.accent], { lift: 0.2, power: 2.3 }),
+    ellipsoid(0, 5.4, 3.3, 2.1, 2.3, 1.5, m.dark),
+    ringZ(0, 5.4, 4.2, 1.6, 0.26, m.edge),
+    ellipsoid(0, 5.4, 4, 1.25, 1.25, 1, m.lamp),
+    ellipsoid(0.1, 5.7, 4.8, 0.5, 0.5, 0.35, m.hot),
+    nozzle(m, 0, -10.6, 1.6, 1.8, 3.8)
   );
-
-  for (const side of SIDES) {
-    hull(side);
-  }
-
-  function hull(side: 1 | -1) {
+  for (const side of [1, -1]) {
     ship.add(
-      plate(
-        onSide(
-          [
-            [3.4, 1.6],
-            [7.3, -4.9],
-            [6.7, -6.4],
-            [3.4, -5],
-          ],
-          side
-        ),
-        1.3,
-        ceramic
+      aerofoil(wing, m.shell, { side }),
+      aerofoil(wing, m.accent, { side, span: [0.44, 0.94], chord: [0.18, 0.78], lift: 0.12 }),
+      strip(side * 3.4, 1.3, side * 9.4, -5, 0.4, 2.1, m.lamp),
+      gun(m, side * 5, 1.8, 1.3, 5.2, 0.42),
+      fin(
+        m.accent,
+        side,
+        2,
+        2.6,
+        [
+          [-3.6, 0],
+          [-7.4, 3.2],
+          [-10, 3.2],
+          [-8.4, 0],
+        ],
+        0.7
       )
     );
-    ship.add(strip(side * 3, 4.1, side * 7.9, -4.2, 0.65, 1.4, glow));
-    ship.add(strip(side * 4.2, -1.4, side * 5.6, -2.2, 0.5, 1.85, recess));
   }
-
-  // Fuselage with ceramic dorsal armour.
-  ship.add(
-    slab(
-      mirrored([
-        [0, 12.6],
-        [2.3, 8.6],
-        [3, -6],
-        [2.4, -9],
-        [0, -9.4],
-      ]),
-      2,
-      0.5,
-      titanium
-    )
-  );
-  ship.add(
-    plate(
-      mirrored([
-        [0, 11.2],
-        [1.8, 8.2],
-        [2.1, -4.6],
-        [1.2, -7.6],
-        [0, -8],
-      ]),
-      2.5,
-      ceramic,
-      0.6
-    )
-  );
-  ship.add(strip(0, 2.6, 0, -1.2, 0.6, 3.25, recess));
-  for (const side of SIDES) ship.add(vents(side * 0.95, -4.4, 3.3, 1, 2.4, 3, recess));
-
-  ship.add(canopy(0, 6, 3.3, 1.2, 2.2, 0.8, GLOW));
-  for (const side of SIDES) ship.add(engine(side * 2.3, -9.2, 1.4, 1.05, titanium, GLOW, HOT));
-
-  addVanes(ship, 10, 3, -4, 5, 1.6, '#21ccab');
   return ship;
 }

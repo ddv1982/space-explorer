@@ -29,7 +29,7 @@ export class GameScene extends Phaser.Scene {
     // Load detail for just this route. Keep shared layers across retries and sector changes.
     const { level, runSeed, hull } = getPlayerState(this.registry);
     const config = getLevelConfig(level);
-    this.roster = queueShipyardAssets(this, shipyardFor(config.boss, hull));
+    this.roster = queueShipyardAssets(this, shipyardFor(config.boss, hull, level));
     if (config.migration || config.support) queueFilm(this);
     const { sky } = createRunVariation(runSeed, level);
     const path = SECTOR_PATHS[level - 1].paths[sky.pathIndex];

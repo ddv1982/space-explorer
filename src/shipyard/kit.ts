@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * top: +X right, +Y toward the nose (screen up), +Z toward the camera.
  */
 
-export const PALETTE = {
+const PALETTE = {
   titanium: '#485460',
   ceramic: '#c4ccd2',
   recess: '#101a27',

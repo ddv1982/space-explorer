@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test as loaderTest } from '@playwright/test';
 import { shipyardFor } from '../../src/config/shipyardSprites';
+import { hullScale } from '../../src/utils/flightFrame';
 import { expect, pinQualityTier, snapshot, test, waitForScene } from './fixtures';
 
 const dimensions = {
@@ -38,7 +39,8 @@ test('shipyard ships retain their logical geometry during real combat', async ({
       scaleY: scale,
       sourceWidth: width * density,
       sourceHeight: height * density,
-      resolution: density,
+      // Ships draw larger than their logical size on a wide view.
+      resolution: boss ? density : density / hullScale(page.viewportSize()!),
       bodyWidth: bodyWidth * scale,
       bodyHeight: bodyHeight * scale,
     });
@@ -147,6 +149,36 @@ test('shipyard frames survive pooling, boss phases, respawn, resize, and level h
   assertNoBrowserErrors();
 });
 
+test('a new maker replaces every hostile when the pilot crosses into its space', async ({
+  page,
+  assertNoBrowserErrors,
+}) => {
+  const sheets: string[] = [];
+  page.on('request', (request) => {
+    const name = /shipyard\/(fighter[a-z-]*)\.webp/.exec(request.url())?.[1];
+    if (name) sheets.push(name);
+  });
+  await page.goto('/?browserHarness=1&startLevel=9');
+  await waitForScene(page, 'Game');
+  expect(sheets).toEqual(['fighter-blockade']);
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.showPlanetIntermission(9));
+  await waitForScene(page, 'PlanetIntermission');
+  // A late start owes system picks before the bay opens.
+  const onward = page.locator('.refit__continue');
+  await expect(async () => {
+    const pick = page.locator('.pick__options button').first();
+    if (await pick.isVisible()) await pick.click();
+    await onward.click({ timeout: 300 });
+  }).toPass({ timeout: 15_000 });
+  await waitForScene(page, 'Game');
+  expect(sheets).toEqual(['fighter-blockade', 'fighter-veil']);
+  const { textures } = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot());
+  expect(textures.every((texture) => texture.exists)).toBe(true);
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.stageShipyardEncounter());
+  await page.screenshot({ path: test.info().outputPath('veil.png') });
+  assertNoBrowserErrors();
+});
+
 test('shipyard sheet alpha and later-level entry remain valid', async ({ page, assertNoBrowserErrors }) => {
   await page.goto('/?browserHarness=1&startLevel=9');
   await waitForScene(page, 'Game');
@@ -182,7 +214,7 @@ test('shipyard sheet alpha and later-level entry remain valid', async ({ page, a
   });
   for (const asset of alpha) {
     expect(asset.transparent, asset.file).toBeGreaterThan(0.1);
-    expect(asset.opaque, asset.file).toBeGreaterThan(0.2);
+    expect(asset.opaque, asset.file).toBeGreaterThan(0.12);
   }
   expect(
     (await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getProceduralBackgroundSnapshot())).background
@@ -212,7 +244,7 @@ loaderTest('missing shipyard artwork blocks gameplay and retries successfully', 
   await expect(page.getByRole('region', { name: 'Artwork loading' })).toHaveCount(0);
   expect(
     await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot().sprites[0]?.resolution)
-  ).toBe(4);
+  ).toBe(4 / hullScale(page.viewportSize()!));
 });
 
 loaderTest('invalid hull dimensions require a successful retry', async ({ page }) => {

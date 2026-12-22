@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { livingSkin } from '../../src/shipyard/makes/veil';
 import { PLATING, plateOf, plateShader } from '../../src/shipyard/plating';
 
 /** Linear HDR panorama. A blue planetary horizon sweeps across polished panels as the ship rolls. */
@@ -74,8 +75,10 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
     });
     materials.set(material, glow);
     const plate = plateOf(material);
+    const skin: typeof livingSkin | undefined = material.userData.skin;
     material.onBeforeCompile = (shader) => {
       if (plate) plateShader(shader, plate);
+      skin?.(shader, material);
       Object.assign(shader.uniforms, {
         hullDepth: { value: mask.depthTexture },
         emission: { value: mask.texture },
@@ -110,7 +113,7 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
           vec2 cell = fract(uvPlate);
           vec2 edge = min(cell,1.-cell)*vec2(2.6,4.8);
           float panel = alloy(floor(uvPlate));
-          float coats = ${plate ? '0.' : 'smoothstep(.05,.33,roughnessFactor)'} * step(length(totalEmissiveRadiance),.01);
+          float coats = ${plate || skin ? '0.' : 'smoothstep(.05,.33,roughnessFactor)'} * step(length(totalEmissiveRadiance),.01);
           float seam = 1.-smoothstep(.01,.075,min(edge.x,edge.y));
           float dust = alloy(floor(localPoint.xy*5.));
           float scratch = step(.93,dust)*smoothstep(.45,.95,panel);
