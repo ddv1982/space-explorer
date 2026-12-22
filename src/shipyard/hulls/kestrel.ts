@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { box, podY } from './kit';
-import { aerofoil, cockpit, craftMaterials, fin, intake, nozzle, pair, type Chord } from './craft';
-import { strip } from './lightCraftParts';
-import { loft, shells, type Ring } from './loft';
+import { box, podY } from '../kit';
+import { aerofoil, cockpit, craftMaterials, fin, intake, nozzle, pair, type Chord } from '../craft';
+import { strip } from '../lightCraftParts';
+import { loft, shells, type Ring } from '../loft';
 
 /** Elara's survey ship. Forward-swept wings carry two listening arrays ahead of the hull. */
 export function buildKestrel() {

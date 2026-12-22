@@ -4,7 +4,7 @@ import { onSide, strip, SIDES, vents, type Pt } from './lightCraftParts';
 
 /** Loft an elliptical hull through cross sections along the flight axis. Offset the seam to
  * make a pair of facets catch the key light on opposite sides of the dorsal ridge. */
-export function fairing(rows: [y: number, halfWidth: number, z: number, rise: number][], material: THREE.Material) {
+function fairing(rows: [y: number, halfWidth: number, z: number, rise: number][], material: THREE.Material) {
   const vertices: number[] = [];
   const faces: number[] = [];
   const segments = 10;

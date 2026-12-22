@@ -3,6 +3,7 @@ import { SECTOR_PATHS } from '@/config/flightPaths';
 import { createPanorama } from '../shared/panorama';
 import { getPlayerState } from '@/systems/PlayerState';
 import { hullTint } from '@/config/mastery';
+import { engineJets } from '@/config/engineJets';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { getShipHull, type ShipHullId, type ShipHullSpec } from '@/config/shipHulls';
 import { PLAYER_SPRITE, restingFrame } from '@/config/shipyardSprites';
@@ -46,13 +47,24 @@ function filmShip(scene: Phaser.Scene, spec: ShipHullSpec) {
   return { image, rear, aspect: rear ? 1 : 0.68 };
 }
 
+/** The rear sheets are drawn on a 40 px frame, pitched 1.11 rad and rolled 0.38 rad per pose. */
+const REAR = { size: 40, pitch: 1.11, roll: 0.38, height: 1.5 } as const;
+
+/** Where an engine bell lands on the rear sheet, as a share of its width from the centre. */
+function rearBell(x: number, y: number, pose: number) {
+  const roll = pose * REAR.roll;
+  const up = REAR.height * Math.cos(roll) - x * Math.sin(roll);
+  return {
+    x: (x * Math.cos(roll) + REAR.height * Math.sin(roll)) / REAR.size,
+    y: (y * Math.cos(REAR.pitch) - up * Math.sin(REAR.pitch)) / REAR.size,
+  };
+}
+
 export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
   const spec = getShipHull(id);
   const { image: hull, rear, aspect } = filmShip(scene, spec);
-  const heavy = spec.id === 'bastion';
-  const spacing = heavy ? 0.13 : 0.08;
-  const tail = rear ? (heavy ? 0.17 : 0.18) : 0.28;
-  const jets = [-1, 1].map(() =>
+  const bells = engineJets(spec.id);
+  const jets = bells.map(() =>
     scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -70,12 +82,12 @@ export function approachShip(scene: Phaser.Scene, id: ShipHullId | undefined) {
       .setAlpha(alpha);
     // The projected nozzles shift together and dip on opposite sides in a bank.
     const bank = rear ? pose - 1 : 0;
-    const offset = bank ? spacing * 0.93 : spacing;
     for (let i = 0; i < jets.length; i++) {
-      const side = i * 2 - 1;
+      const [bellX, bellY, size] = bells[i];
+      const at = rear ? rearBell(bellX, bellY, bank) : { x: bellX / PLAYER_SPRITE.width, y: 0.28 };
       jets[i]
-        .setPosition(x + width * (side * offset + bank * 0.014), y + width * (tail + side * bank * spacing * 0.4))
-        .setDisplaySize(width * (heavy ? 0.14 : 0.105), width * thrust)
+        .setPosition(x + width * at.x, y + width * at.y)
+        .setDisplaySize(width * 0.105 * size, width * thrust * (0.45 + 0.55 * size))
         .setAlpha(alpha * 0.91)
         .setRotation(hull.rotation);
       Phaser.Math.RotateAround(jets[i], x, y, hull.rotation);

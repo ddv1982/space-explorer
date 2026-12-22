@@ -70,7 +70,11 @@ export class PrologueScene extends Phaser.Scene {
             still: getBackgroundMotion() !== 'glide',
             landing: () => {
               // The combat field is centred on every display. Sheets fit each model to its frame.
-              return { x: 0.5, y: getPlayerSpawnPoint(this).y / this.scale.height, scale: 0.965 * hullScale(this.scale) };
+              return {
+                x: 0.5,
+                y: getPlayerSpawnPoint(this).y / this.scale.height,
+                scale: 0.965 * hullScale(this.scale),
+              };
             },
           });
       },

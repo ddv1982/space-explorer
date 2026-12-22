@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import type { ShipHullId } from '../config/shipHulls';
-import { fleetModels } from './fleet';
-import { buildBastionShip } from './playerShip';
-import { buildKestrel } from './kestrel';
-import { buildVanguard } from './vanguard';
+import { HULLS } from './hulls';
 import { MATERIALS, box, ellipsoid } from './kit';
 import { ringZ } from './bossKit';
 
@@ -116,41 +113,9 @@ function harbour() {
   return ring;
 }
 
-// The rear camera exposes the nozzle petals hidden in the overhead combat view.
-const rearModels = {
-  falcon: { build: fleetModels.falcon, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  spectre: { build: fleetModels.spectre, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  tempest: { build: fleetModels.tempest, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  leviathan: { build: fleetModels.leviathan, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  oriole: { build: fleetModels.oriole, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  eclipse: { build: fleetModels.eclipse, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-
-  vanguard: { build: buildVanguard, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  kestrel: { build: buildKestrel, x: 3.05, y: -19.2, z: 1.4, radius: 1.53 },
-  bastion: { build: buildBastionShip, x: 5.2, y: -19, z: 1.68, radius: 2.13 },
-};
-
+/** The chase camera's view of a hull: tail towards us, nose up and away. */
 export function rearView(frame: number, hull: ShipHullId) {
-  const { build, x, y, z, radius } = rearModels[hull];
-  const ship = build();
-  const steel = MATERIALS.titanium(),
-    chrome = MATERIALS.edge();
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 14; i++) {
-      const a = (i * Math.PI) / 7;
-      const petal = box(
-        x * side + radius * Math.cos(a),
-        y,
-        z + radius * Math.sin(a),
-        radius * 0.275,
-        radius * 0.625,
-        0.26,
-        i % 2 ? steel : chrome
-      );
-      petal.rotation.y = -a;
-      ship.add(petal);
-    }
-  }
+  const ship = HULLS[hull]();
   ship.rotation.set(-1.11, (frame - 1) * 0.38, 0);
   return ship;
 }

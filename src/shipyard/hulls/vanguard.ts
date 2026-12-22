@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { box, podY } from './kit';
-import { aerofoil, cockpit, craftMaterials, fin, gun, intake, nozzle, pair, type Chord } from './craft';
-import { strip } from './lightCraftParts';
-import { loft, shells, type Ring } from './loft';
+import { box, podY } from '../kit';
+import { aerofoil, cockpit, craftMaterials, fin, gun, intake, nozzle, pair, type Chord } from '../craft';
+import { strip } from '../lightCraftParts';
+import { loft, shells, type Ring } from '../loft';
 
 /** Survey interceptor. A needle fuselage blended into a cranked delta, with two open drive nacelles. */
 export function buildVanguard() {

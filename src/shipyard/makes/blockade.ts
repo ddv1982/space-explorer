@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cylZ, ringZ } from '../bossKit';
-import { craftMaterials, gun, type CraftMaterials } from '../craft';
+import { craftMaterials, facet, gun, type CraftMaterials } from '../craft';
 import { box, ellipsoid, mirrored, podY } from '../kit';
 import { noseDown, onSide, polygon, strip, type Pt } from '../lightCraftParts';
 
@@ -16,37 +16,6 @@ function blockade(paint: string, glow: string, hot = '#ffffff') {
     metalness: 0.42,
     calm: 0.85,
   });
-}
-
-/** An armour block: an outline with its top face drawn in, so every flank is one flat facet. */
-function facet(outline: readonly Pt[], z: number, height: number, inset: number, material: THREE.Material, shift = 0) {
-  const n = outline.length;
-  const cx = outline.reduce((sum, p) => sum + p[0], 0) / n;
-  const cy = outline.reduce((sum, p) => sum + p[1], 0) / n + shift;
-  const top = outline.map(([x, y]) => [cx + (x - cx) * (1 - inset), cy + (y - cy) * (1 - inset)] as const);
-  const position: number[] = [];
-  const area = outline.reduce((sum, [x, y], i) => {
-    const [u, v] = outline[(i + 1) % n];
-    return sum + x * v - u * y;
-  }, 0);
-  const face = (a: readonly number[], b: readonly number[], c: readonly number[]) =>
-    position.push(...a, ...(area > 0 ? b : c), ...(area > 0 ? c : b));
-  const at = ([x, y]: Pt, up: number) => [x, y, z + up] as const;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    face(at(outline[i], 0), at(outline[j], 0), at(top[j], height));
-    face(at(outline[i], 0), at(top[j], height), at(top[i], height));
-  }
-  // The triangulator always winds towards the camera, whichever way the outline runs.
-  for (const triangle of THREE.ShapeUtils.triangulateShape(
-    top.map((p) => new THREE.Vector2(...p)),
-    []
-  ))
-    for (const corner of triangle) position.push(...at(top[corner], height));
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, material);
 }
 
 /** Slot thruster: a flat armoured box with a bar of light. */

@@ -3,7 +3,7 @@ import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { FLIGHT_CONFIG } from '../config/flightConfig';
 import { PLAYER_CONFIG } from '../config/playerConfig';
-import { getShipHull, type ShipHullSpec } from '../config/shipHulls';
+import { getShipHull, type ShipHullId, type ShipHullSpec } from '../config/shipHulls';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { mastery, liveries } from '@/config/mastery';
 import { PLAYER_SPRITE, bankToFrame } from '../config/shipyardSprites';
@@ -45,6 +45,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const width = combatWidth(this.scene.scale);
     // Arcade updates the body before copying its position to the sprite in POST_UPDATE.
     return edgePressure(this.body?.center?.x ?? this.x, width, movementBuffer(this.scene.scale, width));
+  }
+
+  get hullId(): ShipHullId {
+    return this.hullSpec.id;
   }
 
   get engineTint(): number {

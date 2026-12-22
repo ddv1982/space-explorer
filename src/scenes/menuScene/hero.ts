@@ -1,5 +1,6 @@
 import { hullTint } from '@/config/mastery';
 import Phaser from 'phaser';
+import { engineJets } from '@/config/engineJets';
 import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/shipHulls';
 import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
 import { getVisualQualityProfile } from '../../config/visualQuality';
@@ -81,10 +82,11 @@ function glowImage(scene: Phaser.Scene, x: number, y: number, frame: string, tin
   return scene.add.image(x, y, PARTICLE_ATLAS, frame).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setDepth(10);
 }
 
-/** Twin white-hot flame cores in a coloured plume, plus a trickle of exhaust, held to the ship's tail. */
+/** A white-hot flame core at every engine bell in a coloured plume, plus a trickle of exhaust, held to the ship's tail. */
 function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan, hull: ShipHullSpec) {
-  const nozzleOffset = hero.scale * (hull.id === 'bastion' ? 5 : 3.1);
-  const flames = [-1, 1].map(() => glowImage(scene, hero.x, hero.y, PARTICLE.glow, hull.coreTint).setOrigin(0.5, 0.3));
+  const jets = engineJets(hull.id);
+  const reach = Math.max(...jets.map(([, y]) => y));
+  const flames = jets.map(() => glowImage(scene, hero.x, hero.y, PARTICLE.glow, hull.coreTint).setOrigin(0.5, 0.3));
   const plume = glowImage(scene, hero.x, hero.y, PARTICLE.glow, hull.engineTint).setOrigin(0.5, 0.25).setAlpha(0.55);
   const exhaust = scene.add
     .particles(hero.x, hero.y, PARTICLE_ATLAS, {
@@ -104,15 +106,15 @@ function createHeroEngines(scene: Phaser.Scene, hero: HeroPlan, hull: ShipHullSp
     exhaust,
     /** Places the engines at the ship's tail and returns it. */
     pose(ship: Phaser.GameObjects.Image, flicker: number) {
-      const tailX = ship.x - Math.sin(ship.rotation) * hero.scale * 19;
-      const tailY = ship.y + Math.cos(ship.rotation) * hero.scale * 19;
+      const tailX = ship.x - Math.sin(ship.rotation) * hero.scale * reach;
+      const tailY = ship.y + Math.cos(ship.rotation) * hero.scale * reach;
       flames.forEach((flame, index) => {
+        const [x, y, size] = jets[index]!;
+        const cos = Math.cos(ship.rotation) * hero.scale;
+        const sin = Math.sin(ship.rotation) * hero.scale;
         flame
-          .setPosition(
-            tailX + (index === 0 ? -1 : 1) * nozzleOffset * Math.cos(ship.rotation),
-            tailY + (index === 0 ? -1 : 1) * nozzleOffset * Math.sin(ship.rotation)
-          )
-          .setDisplaySize(hero.shipHeight * 0.12, hero.shipHeight * 0.34 * flicker)
+          .setPosition(ship.x + x * cos - y * sin, ship.y + x * sin + y * cos)
+          .setDisplaySize(hero.shipHeight * 0.12 * size, hero.shipHeight * 0.34 * flicker * (0.45 + 0.55 * size))
           .setRotation(ship.rotation);
       });
       plume

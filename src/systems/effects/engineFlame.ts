@@ -1,7 +1,9 @@
 import { prefersReducedMotion } from '@/utils/device';
 import Phaser from 'phaser';
 import { hullScale } from '@/utils/flightFrame';
+import { engineJets } from '../../config/engineJets';
 import { FLIGHT_CONFIG } from '../../config/flightConfig';
+import type { ShipHullId } from '../../config/shipHulls';
 import { PARTICLE, PARTICLE_ATLAS } from './particleTextureFactory';
 
 export interface EngineFlameTarget {
@@ -17,21 +19,23 @@ export interface EngineFlameTarget {
   hp: number;
   maxHp: number;
   legendary?: boolean;
+  hullId?: ShipHullId;
   engineTint?: number;
   coreTint?: number;
   body?: { velocity: { y: number } } | null;
 }
 
-/** Nozzle layout of the player hull, in logical px from its centre. */
-const NOZZLE = { offsetX: 3.2, offsetY: 19 } as const;
-
 /**
- * A steady twin-engine flame for a ship: white-hot cores in a blue plume that flicker, and stretch when
+ * A steady flame for a ship: a white-hot core at every engine bell in one coloured plume, which flickers and stretches when
  * the ship thrusts forward. It follows its target after every update (also while paused, so a frozen
  * ship keeps burning) and is purely visual.
  */
 export class EngineFlame {
   private readonly cores: Phaser.GameObjects.Image[];
+  private readonly jets: ReturnType<typeof engineJets>;
+  /** How far back the plume starts, and how wide it is against Vanguard's. */
+  private readonly tail: number;
+  private readonly spread: number;
   private readonly sideJet: Phaser.GameObjects.Image;
   private readonly brakes: Phaser.GameObjects.Image[];
   private readonly halo: Phaser.GameObjects.Image;
@@ -58,7 +62,11 @@ export class EngineFlame {
     const coreTint = target.coreTint ?? 0xdffbff;
     this.halo = flame(engineTint, 0.42);
     this.plume = flame(engineTint, 0.2);
-    this.cores = [flame(coreTint, 0.25, PARTICLE.jet), flame(coreTint, 0.25, PARTICLE.jet)];
+    this.jets = engineJets(target.hullId ?? 'vanguard');
+    this.cores = this.jets.map(() => flame(coreTint, 0.25, PARTICLE.jet));
+    this.tail = Math.max(...this.jets.map(([, y]) => y));
+    const reach = Math.max(...this.jets.map(([x, , size]) => Math.abs(x) + 1.6 * size));
+    this.spread = Math.min(2, Math.max(0.9, reach / 4.8));
     this.reducedMotion = prefersReducedMotion();
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.sync, this);
     this.sync();
@@ -79,8 +87,8 @@ export class EngineFlame {
     // Vector the nozzles against lateral thrust. The projected drive bells draw
     // closer together as the hull rolls and tuck under the tail on forward thrust.
     const pitch = firing ? Phaser.Math.Clamp(target.thrustY, -1, 1) : 0;
-    const nozzleY = k * (NOZZLE.offsetY + 1.6 * pitch);
-    const nozzleX = k * NOZZLE.offsetX * (1 - Math.min(0.22, Math.abs(target.rotation) * 3));
+    const nozzleY = k * (this.tail + 1.6 * pitch);
+    const roll = 1 - Math.min(0.22, Math.abs(target.rotation) * 3);
     const exhaustAngle = target.rotation + (firing ? Phaser.Math.Clamp(target.thrustX, -1, 1) * 0.14 : 0);
     const tailX = target.x - sin * nozzleY;
     const tailY = target.y + cos * nozzleY;
@@ -133,20 +141,23 @@ export class EngineFlame {
     if (this.halo.visible) {
       this.halo
         .setPosition(tailX, tailY)
-        .setDisplaySize(k * (36 + 18 * bloom), k * (34 + 20 * length))
+        .setDisplaySize(k * (36 + 18 * bloom) * this.spread, k * (34 + 20 * length))
         .setRotation(target.rotation)
         .setAlpha(bloom * (0.39 + 0.21 * boost) * target.alpha);
     }
     this.plume
       .setPosition(tailX, tailY)
-      .setDisplaySize(17 * k, 43 * k * length)
+      .setDisplaySize(17 * k * this.spread, 43 * k * length)
       .setRotation(exhaustAngle)
       .setAlpha(0.5 * target.alpha)
       .setVisible(visible);
     for (let index = 0; index < this.cores.length; index += 1) {
-      const side = index === 0 ? -1 : 1;
-      this.cores[index]!.setPosition(tailX + side * nozzleX * cos, tailY + side * nozzleX * sin)
-        .setDisplaySize(4.4 * k, (target.legendary ? 35 : 22) * k * length)
+      const [x, y, size] = this.jets[index]!;
+      const side = Math.sign(x);
+      const across = k * x * roll;
+      const aft = k * (y + 1.6 * pitch);
+      this.cores[index]!.setPosition(target.x + across * cos - aft * sin, target.y + across * sin + aft * cos)
+        .setDisplaySize(4.4 * k * size, (target.legendary ? 35 : 22) * k * length * (0.45 + 0.55 * size))
         .setRotation(exhaustAngle - (target.legendary ? side * 0.11 : 0))
         .setAlpha(target.alpha)
         .setVisible(visible);
