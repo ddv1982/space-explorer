@@ -58,11 +58,8 @@ test('the sector 3 low pass has its ground ready before the dive @desktop-only',
     const { renderStats, waitForRender } = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;
     await waitForRender();
     renderStats.reset();
-    // Orbit, the ash, then open ground.
-    for (const seconds of [50, 56, 62]) {
-      window.spectraFlight!(seconds);
-      await waitForRender();
-    }
+    // Orbit, the ash, then open ground. Each call stops the clock there and draws one frame.
+    for (const seconds of [50, 56, 62]) window.spectraFlight!(seconds);
     return renderStats.read();
   });
   expect(stats.shaderCompiles).toBe(0);
