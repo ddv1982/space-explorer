@@ -40,7 +40,7 @@ export class BossAttackRuntime {
     private readonly scene: Phaser.Scene,
     private readonly boss: Pick<
       Boss,
-      'x' | 'y' | 'hullScale' | 'batteryLost' | 'driveLost' | 'twin' | 'rotorAngle' | 'lens'
+      'x' | 'y' | 'muzzleY' | 'hullScale' | 'batteryLost' | 'driveLost' | 'twin' | 'rotorAngle' | 'lens'
     >
   ) {}
 
@@ -100,7 +100,7 @@ export class BossAttackRuntime {
 
     types.forEach((type, index) => {
       const offset = (index === 0 ? -30 : 30) * boss.hullScale;
-      this.summonHandler?.(type, Phaser.Math.Clamp(boss.x + offset, minX, maxX), boss.y + 24 * boss.hullScale);
+      this.summonHandler?.(type, Phaser.Math.Clamp(boss.x + offset, minX, maxX), boss.muzzleY(24));
     });
   }
 
@@ -157,7 +157,7 @@ export class BossAttackRuntime {
       const look = pattern.kind === 'aimedBurst' || pattern.kind === 'aimedArc' ? 'aimed' : 'barb';
       fireBossPattern(pattern, {
         x: boss.x,
-        y: boss.y,
+        muzzleY: (offset) => boss.muzzleY(offset),
         scale: boss.hullScale,
         moveDir,
         volley,
@@ -182,7 +182,7 @@ export class BossAttackRuntime {
   private crossfire({ crossfireShots, leadSeconds }: VolleyState['tactics']) {
     const { boss } = this;
     // Two crossing groups leave a seam around the predicted heading.
-    const exitY = boss.y + 24 * boss.hullScale;
+    const exitY = boss.muzzleY(24);
     const angle = this.getPlayerAimAngle(exitY, leadSeconds);
     for (const side of [-1, 1]) {
       for (let i = 0; i < crossfireShots; i++) {
@@ -211,7 +211,7 @@ export class BossAttackRuntime {
         continue;
       }
       if (!this.canFire()) continue;
-      const exitY = boss.y + shot.originY * boss.hullScale;
+      const exitY = boss.muzzleY(shot.originY);
       fireAt(
         (x, y, velocityX, velocityY) => this.fireBullet(x, y, velocityX, velocityY, 'aimed'),
         boss.x,

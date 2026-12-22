@@ -300,7 +300,7 @@ export class PicketTurretSystem {
     const bolt = resolveCollisionTarget(PicketBolt, a, b);
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
-    if (!bolt?.active || !enemy?.active) {
+    if (!bolt?.active || !enemy?.active || !enemy.solidAt(bolt.x, bolt.y)) {
       return;
     }
 

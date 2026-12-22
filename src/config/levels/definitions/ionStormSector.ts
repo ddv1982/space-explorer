@@ -31,7 +31,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   entrance: { kind: 'glare', bank: 0.52, bow: -0.13, count: 0 },
   boss: {
     name: 'Pyre Herald',
-    maxHp: 335,
+    maxHp: 580,
     parSeconds: 45,
     // The first boss keeps its pace however long the fight runs.
     escalatesPastPar: false,
@@ -157,7 +157,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
       ],
       spawnRateMultiplier: 1.58,
       asteroidInterval: 3200,
-      hazardEvents: [{ type: 'energy-storm', cadenceMs: 2100, intensity: 0.6 }],
+      hazardEvents: [{ type: 'energy-storm', cadenceMs: 2600, intensity: 0.6 }],
       musicIntensity: 0.88,
       visualModifiers: {
         atmosphereAlpha: 1.12,

@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
-import type { ShipHullId } from '../../../src/config/shipHulls';
-import { undercarriage } from '../../../src/config/undercarriage';
+import type { ShipHullId } from '../config/shipHulls';
+import { undercarriage } from '../config/undercarriage';
 import { box, MATERIALS, slab, mirrored } from './kit';
 import { strip, SIDES, vents } from './lightCraftParts';
 

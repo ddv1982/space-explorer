@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MATERIALS, PALETTE, box, ellipsoid, podY, slab } from './kit';
+import { MATERIALS, box, ellipsoid, podY, slab } from './kit';
 
 /**
  * Boss-only building blocks on top of kit.ts. Bosses are authored nose-up (+Y) in logical pixels
@@ -36,11 +36,6 @@ export function bossMaterials(palette: BossPalette) {
 }
 
 export type BossMaterials = ReturnType<typeof bossMaterials>;
-
-/** Mirrors a list of points across the Y axis (x → −x), keeping winding usable for a slab. */
-export function flipX(points: readonly Pt[]): Pt[] {
-  return points.map(([x, y]) => [-x, y] as const);
-}
 
 /** Adds `make(side)` for side = 1 and −1. */
 export function bothSides(group: THREE.Group, make: (side: 1 | -1) => THREE.Object3D | THREE.Object3D[]): void {
@@ -253,7 +248,7 @@ export function vent(
 }
 
 /** Deterministic pseudo-random sequence (mulberry32) for repeatable greebles. */
-export function seeded(seed: number): () => number {
+function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -313,7 +308,7 @@ export function cellGrid(
   return group;
 }
 
-export { slab, box, ellipsoid, podY, PALETTE };
+export { slab, box, ellipsoid, podY };
 
 /** Wraps a nose-up hull so the boss faces down the screen toward the player. */
 export function noseDown(hull: THREE.Object3D): THREE.Group {

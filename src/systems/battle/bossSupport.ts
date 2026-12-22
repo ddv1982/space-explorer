@@ -14,6 +14,7 @@ import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import type { BossSupportContext } from './contracts';
 import { reinforcements } from './reinforcements';
 import { Veyra } from './Veyra';
+import { PART } from '@/entities/enemies/boss/hull';
 
 const SIDES = [-1, 1] as const;
 
@@ -74,7 +75,10 @@ export class BossSupportController {
     }
     for (const side of SIDES) {
       const health = 1 - (side < 0 ? boss.driveDamage : boss.batteryDamage);
-      if ((lost ^ previous) & (side < 0 ? 1 : 2)) effectsManager.createExplosion(boss.x + side * 26 * k, boss.y, 1.05);
+      if ((lost ^ previous) & (side < 0 ? 1 : 2)) {
+        effectsManager.createExplosion(boss.x + side * (boss.capital ? 14 : 26) * k, boss.y, boss.capital ? 2 : 1.05);
+        if (boss.capital) effectsManager.shedHull(boss, side < 0 ? PART.drive : PART.battery);
+      }
       if (health > 0)
         drawRail(
           ink,

@@ -128,7 +128,7 @@ function updateVentEruption(
     ?.setVisible(true)
     .setPosition(x, y - r * 0.45)
     .setDisplaySize(r * 3, r * (0.58 + charge * 1.4))
-    .setAlpha(charge * obj.alpha);
+    .setAlpha(charge * Math.min(1, state.elapsed / 1000, (10_000 - state.elapsed) / 1000));
   sprites.light
     .setDisplaySize(range * 4, range * 3.6)
     .setAlpha(hot ? 1 : charge * (0.82 + 0.18 * Math.cos(charge * Math.PI * 4)));

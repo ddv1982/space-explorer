@@ -6,11 +6,6 @@ import { MECHANISMS, bossTextureKey } from '@/config/shipyardSprites';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { prefersReducedMotion } from '@/utils/device';
 
-export function capitalScale(style: BossStyle, width: number, height: number) {
-  const span = style === 'gemini' ? 0.28 : 0.42;
-  return Math.max(1, Math.min(fleetCatalog.fittings[style].scale * 1.16, (width * span) / 88, height / 245));
-}
-
 /** Independent hardware above the hull and below bullets. All poses follow the fight clock. */
 export class BossVisualRig {
   private readonly pair: Phaser.GameObjects.Image[];
@@ -37,7 +32,7 @@ export class BossVisualRig {
     this.core = machine('reactor', 3.15);
     this.charge = light(PARTICLE.glow);
     this.shield = scene.add
-      .image(0, 0, 'boss-barrage')
+      .image(0, 0, 'mechanisms')
       .setDepth(2.93)
       .setTint(0x69daff)
       .setTintMode(Phaser.TintModes.FILL);
@@ -119,7 +114,6 @@ export class BossVisualRig {
       switch (style) {
         case 'breaker':
         case 'pressure':
-        case 'barrage':
           height = 8 - 5 * kick;
           angle = target
             ? Phaser.Math.Clamp(Math.atan2(x + side * offset * size - target.x, Math.max(1, target.y - y)), -0.78, 0.78)

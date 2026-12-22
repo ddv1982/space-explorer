@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLATING, plateOf, plateShader } from '../../src/shipyard/plating';
 
 /** Linear HDR panorama. A blue planetary horizon sweeps across polished panels as the ship rolls. */
 export function orbitalSky() {
@@ -72,7 +73,9 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
       color: material.emissive.clone().multiplyScalar(material.emissiveIntensity),
     });
     materials.set(material, glow);
+    const plate = plateOf(material);
     material.onBeforeCompile = (shader) => {
+      if (plate) plateShader(shader, plate);
       Object.assign(shader.uniforms, {
         hullDepth: { value: mask.depthTexture },
         emission: { value: mask.texture },
@@ -107,7 +110,7 @@ export function createHullBake(renderer: THREE.WebGLRenderer, camera: THREE.Orth
           vec2 cell = fract(uvPlate);
           vec2 edge = min(cell,1.-cell)*vec2(2.6,4.8);
           float panel = alloy(floor(uvPlate));
-          float coats = smoothstep(.05,.33,roughnessFactor) * step(length(totalEmissiveRadiance),.01);
+          float coats = ${plate ? '0.' : 'smoothstep(.05,.33,roughnessFactor)'} * step(length(totalEmissiveRadiance),.01);
           float seam = 1.-smoothstep(.01,.075,min(edge.x,edge.y));
           float dust = alloy(floor(localPoint.xy*5.));
           float scratch = step(.93,dust)*smoothstep(.45,.95,panel);
@@ -148,21 +151,29 @@ export function createSurfacePass(renderer: THREE.WebGLRenderer, camera: THREE.O
       originals.set(part, source);
       let surface = materials.get(source);
       if (!surface) {
+        const plate = plateOf(source);
         const emissive = source.emissiveIntensity > 0.3 && source.emissive.getHex() !== 0;
         const polish = (1 - source.roughness) * (0.54 + 0.46 * source.metalness);
         surface = new THREE.ShaderMaterial({
-          uniforms: { response: { value: emissive ? 1 : Math.min(0.65, polish) } },
+          uniforms: {
+            plate: { value: [plate?.bay ?? 0, plate?.depth ?? 0] },
+            response: { value: emissive ? 1 : Math.min(0.65, polish) },
+          },
           vertexShader: `
-            varying vec3 viewNormal;
+            varying vec3 viewNormal, point, face;
             void main(){
-              viewNormal=normalMatrix * normal;
+              viewNormal=normalMatrix * normal; point=position; face=normal;
               gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
             }`,
           fragmentShader: `
-            varying vec3 viewNormal;
+            varying vec3 viewNormal, point, face;
+            uniform mat3 normalMatrix;
             uniform float response;
+            uniform vec2 plate;
+            ${PLATING}
             void main(){
-              gl_FragColor=vec4(normalize(viewNormal).xy*.5+.5,response,1.);
+              vec3 n=plate.x>0.?normalMatrix*plateBump(point,normalize(face),plate.x,plate.y):viewNormal;
+              gl_FragColor=vec4(normalize(n).xy*.5+.5,response,1.);
             }`,
         });
         materials.set(source, surface);

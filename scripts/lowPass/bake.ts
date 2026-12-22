@@ -63,7 +63,11 @@ try {
     [0, 'cinderreach', 1536, '82'],
     [1, 'cinderreach-relief', 768, '92'],
   ] as const) {
-    const png = await page.evaluate(paint, { source: canyon, pass: draft && !pass ? 2 : pass, width: draft ? width / 2 : width });
+    const png = await page.evaluate(paint, {
+      source: canyon,
+      pass: draft && !pass ? 2 : pass,
+      width: draft ? width / 2 : width,
+    });
     const file = join(SOURCE, name + '.png');
     writeFileSync(file, Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));
     if (draft) continue;

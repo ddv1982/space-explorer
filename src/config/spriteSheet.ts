@@ -9,9 +9,10 @@ export const SPRITE_DENSITY = 4;
 
 /**
  * `bank` frames roll the model about its nose-to-tail axis (centre frame is level);
- * `variant` frames are distinct shapes of the same object (e.g. asteroid rocks).
+ * `variant` frames are distinct shapes of the same object (e.g. asteroid rocks);
+ * `parts` frames share one origin: a capital ship's core, drive wing and battery wing.
  */
-type SpritePose = 'bank' | 'variant';
+type SpritePose = 'bank' | 'variant' | 'parts';
 
 export interface ShipyardSpriteSpec {
   key: string;
@@ -22,6 +23,8 @@ export interface ShipyardSpriteSpec {
   pose: SpritePose;
   /** Bank sheets only: roll of the outermost frames. */
   maxBankDeg: number;
+  /** Physical pixels per logical pixel, where a hull is drawn far above its logical size. */
+  density?: number;
 }
 
 export function sheet(
@@ -34,6 +37,12 @@ export function sheet(
 ): ShipyardSpriteSpec {
   const pose = frames === 1 || maxBankDeg ? 'bank' : 'variant';
   return { key, file, width, height, frames, pose, maxBankDeg };
+}
+
+/** Capital ships fight at several times their logical size, one frame per breakable part. */
+export const CAPITAL_HULL = { width: 88, height: 62 };
+export function capital(key: string, file: string, density = 9): ShipyardSpriteSpec {
+  return { key, file, ...CAPITAL_HULL, frames: 3, pose: 'parts', maxBankDeg: 0, density };
 }
 
 export const BOSS_STYLES = [

@@ -158,7 +158,7 @@ export class CollisionManager {
     const bullet = resolveCollisionTarget(Bullet, a, b);
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
-    if (bullet?.active && enemy?.active && bullet.registerHit(enemy)) {
+    if (bullet?.active && enemy?.active && enemy.solidAt(bullet.x, bullet.y) && bullet.registerHit(enemy)) {
       const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
       const critical =
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
@@ -264,7 +264,7 @@ export class CollisionManager {
     playerCollisionBehavior: 'kamikaze' | 'impact'
   ): void {
     const enemy = resolveCollisionTarget(EnemyBase, obj1, obj2);
-    if (!(enemy?.active && this.canProcessPlayerCollision())) {
+    if (!(enemy?.active && this.canProcessPlayerCollision()) || !enemy.solidAt(this.player.x, this.player.y)) {
       return;
     }
 

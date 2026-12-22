@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { dimCombat, getVisualQualityProfile } from '@/config/visualQuality';
 import type { setPieceAt } from '@/systems/flight/setPiece';
+import { createShadows } from './shadows';
 import { LAMPS, terrainShader } from './terrainShader';
 
 const ROCK = 'lowpass-rock';
@@ -22,6 +23,8 @@ export function queueLowPass(scene: Phaser.Scene, level: number) {
   scene.load.image(RELIEF, `/assets/lowpass/${ground}-relief.webp`);
   scene.load.image(CRUST, '/assets/materials/embers.webp');
 }
+
+export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;
 
 export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
   const side = mirrored ? -1 : 1;
@@ -50,6 +53,8 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
     scale = 1,
     originX = 0,
     originY = 0;
+  const shadows = createShadows(scene, DEPTH + 0.05);
+  let splash = 0;
   const orbit = new Set<Phaser.GameObjects.GameObject>();
   /** The camera skips the whole orbital view while solid ground covers it. */
   function bury(ground: boolean) {
@@ -65,6 +70,10 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
     }
   }
   return {
+    shadows,
+    get down() {
+      return orbit.size > 0;
+    },
     /** Draws the pass around the view centre. `delta` is 0 whenever the scenery is held. */
     layout(
       { cover, ground, travel }: ReturnType<typeof setPieceAt>,
@@ -92,6 +101,10 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
         life[i] = Math.max(0, life[i] - delta / 420);
         lamps[i * 4 + 3] = detail * peak[i] * life[i] * life[i];
       }
+      if (splash > 0) {
+        splash = Math.max(0, splash - delta / 1500);
+        lake[3] = 0.2 * splash * splash;
+      }
       quad
         .setUniform('uView', view)
         .setUniform('uVeil', veil)
@@ -117,6 +130,18 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
       lake[1] = (originY - y) / scale;
       lake[2] = radius / scale;
       lake[3] = rise;
+    },
+    /** A pool opens in the crust and swells until it erupts. */
+    vent(x: number, y: number, r: number, charge: number) {
+      if (splash > 0) return;
+      this.flood(x, y, r * 3.3, 0.32 * charge);
+      if (charge > 0.99) this.flash(x, y, 0xff8a30, r * 7, 1.2);
+    },
+    /** Something heavy falls into the ground: the lava jumps, then settles. */
+    crash(x: number, y: number, size: number) {
+      this.flood(x, y, size * 34, 0.2);
+      this.flash(x, y, 0xff7a2a, size * 110, 3);
+      splash = 1;
     },
   };
 }

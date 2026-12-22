@@ -99,9 +99,45 @@ export class EffectsManager {
     if (this.shockwave.age < 1) this.shockwave.age += delta / 380;
     this.flashPool?.update(delta);
     this.overlayPool?.update(delta);
-    this.fragments?.update(delta, this.secondaryBlast);
+    this.fragments?.update(delta, this.secondaryBlast, this.crash, this.burn);
   }
 
+  /** Wreckage reaches the ground. */
+  onCrash?: (x: number, y: number, size: number) => void;
+  private readonly crash = (x: number, y: number, size: number) => {
+    this.createExplosion(x, y, 2.2, 0.8);
+    this.flare(x, y, size * 0.34, 620);
+    this.onCrash?.(x, y, size);
+  };
+  /** Fire that walks along a dying capital ship. */
+  private readonly burn = (x: number, y: number, size: number) => {
+    if (!shouldRenderRuntimeSecondaryEffects()) return;
+    this.burstState.intensity = 0.5 + size * 0.16;
+    this.burstState.palette = NEUTRAL_EXPLOSION_STYLE.palette;
+    this.burst('fire', 5, x, y);
+    this.burst('spark', 6, x, y);
+    this.burst('smoke', 2, x, y);
+    this.flare(x, y, size * 0.13, 260);
+    this.pulseLight(x, y, 0xff963a, 70 * size, 1.5, 260);
+  };
+  private flare(x: number, y: number, scale: number, durationMs: number) {
+    this.flashPool?.spawn({
+      x,
+      y,
+      frame: PARTICLE.glow,
+      tint: 0xff9a45,
+      depth: 7,
+      fromScaleX: scale,
+      toScaleX: scale * 1.7,
+      fromAlpha: 0.95,
+      toAlpha: 0,
+      durationMs,
+      ease: 'cubicOut',
+    });
+  }
+  shedHull(boss: Boss, part: number): void {
+    if (shouldRenderRuntimeSecondaryEffects()) this.fragments?.shed(boss, part);
+  }
   /** Ground below the fight catches the same flashes as the hulls. */
   onLight?: (x: number, y: number, colour: number, radius: number, strength: number) => void;
 
@@ -237,7 +273,7 @@ export class EffectsManager {
         this.fragments.scatter(x, y, count, Math.min(1.45, intensity * 0.67), false);
       } else this.burst('debris', scaled(5), x, y);
     }
-    this.lighting?.pulse(x, y, style.ringTint, 160 * intensity, 1.2 * intensity, 460);
+    this.pulseLight(x, y, style.ringTint, 160 * intensity, 1.2 * intensity, 460);
   }
 
   createSparkBurst(x: number, y: number): void {

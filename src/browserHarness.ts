@@ -23,6 +23,7 @@ const HARNESS_GLOBAL = '__SPACE_EXPLORER_BROWSER_HARNESS__';
 
 declare global {
   interface Window {
+    spectraStep?: (ms: number, damage?: number, side?: number) => void;
     /** A stage, or seconds on the gameplay clock, which keeps running through a boss fight. */
     spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final' | number) => {
       level: number;
@@ -67,6 +68,17 @@ function createBrowserHarnessApi(game: Phaser.Game): BrowserHarnessApi {
 export function installBrowserHarness(game: Phaser.Game): void {
   if (!window[HARNESS_GLOBAL]) window[HARNESS_GLOBAL] = createBrowserHarnessApi(game);
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('spectra')) {
+    /** Hold the clock here, optionally hurt the boss, and play on for exactly this long. */
+    window.spectraStep = (ms, damage = 0, side = 0) => {
+      const boss = gameSession(game.scene.getScene('Game'))?.getBoss();
+      if (damage && boss) boss.takeDamage(damage * boss.maxHp, boss.x + side * 24 * boss.hullScale);
+      const dt = 1000 / 60;
+      for (let t = dt; t < ms; t += dt) {
+        game.loop.rawDelta = dt;
+        game.headlessStep((game.loop.now += dt), dt);
+      }
+      game.step((game.loop.now += dt), dt);
+    };
     window.spectraFlight = (stage) => {
       const session = gameSession(game.scene.getScene('Game'));
       if (!session) throw new Error('Expected an active sector');

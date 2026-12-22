@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { ShipHullId } from '../../../src/config/shipHulls';
+import type { ShipHullId } from '../config/shipHulls';
 import { fleetModels } from './fleet';
 import { buildBastionShip, buildKestrelShip, buildPlayerShip } from './playerShip';
 import { MATERIALS, box, ellipsoid, podY, slab } from './kit';

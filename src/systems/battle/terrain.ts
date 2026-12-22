@@ -12,6 +12,8 @@ import type { Fighter } from '@/entities/enemies/Fighter';
 import { PARTICLE_ATLAS, PARTICLE } from '../effects/particleTextureFactory';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 import {
+  VENT_CHARGE_MS,
+  VENT_PERIOD_MS,
   applyLensGravity,
   interactTerrainSite,
   type TerrainSiteSprites,
@@ -171,6 +173,13 @@ export class Terrain {
   private approach(site: Site) {
     const { landmarks } = this.s.landscape;
     const point = landmarks[this.state.pass];
+    const spare = this.state.pass - landmarks.length;
+    // The lava run opens two vents of its own between the last survey and the boss.
+    if (site === 'vent' && this.s.landscape.ground?.down && spare >= 0 && spare < 2) {
+      this.state.pass++;
+      this.enter(site, spare ? -0.3 : 0.34);
+      return;
+    }
     if (point && this.s.levelManager.travelSeconds >= terrainTime(point.site.start, site === 'shadow')) {
       this.state.pass++;
       this.enter(this.state.pass === 2 && this.config.migration ? 'leviathan' : site, point.bearing);
@@ -280,6 +289,12 @@ export class Terrain {
       const wake = s.player.y > y + 160 ? 1 - Math.abs(state.pulse - state.elapsed) / 750 : 0;
       obj.setTint(mixColor(s.parallax.sky.tint, 0xff9b73, wake));
       s.landscape.siteLight?.(Math.max(0, wake));
+    }
+    // Over the canyon the ground itself erupts. In orbit a drifting rock carries the vent.
+    const { ground } = s.landscape;
+    if (kind === 'vent' && ground?.down) {
+      opacity = 0;
+      ground.vent(x, y, r, fade * Math.min(1, (state.elapsed % VENT_PERIOD_MS) / VENT_CHARGE_MS));
     }
     obj.setAlpha(opacity * fade);
     this.light

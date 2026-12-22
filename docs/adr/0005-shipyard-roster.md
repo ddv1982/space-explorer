@@ -18,4 +18,4 @@ The authored image-model hulls, the generated neon vector hulls (`shipTextures`,
 
 ## Consequences
 
-To add a ship, write a builder in `scripts/shipyard/models`, register it in `models/index.ts`, add a row to `sprites` and render the sheet. Bolts, fire, beams and pickups use procedural Canvas 2D art.
+To add a ship, write a builder in `src/shipyard`, register it in `models/index.ts`, add a row to `sprites` and render the sheet. Bolts, fire, beams and pickups use procedural Canvas 2D art.

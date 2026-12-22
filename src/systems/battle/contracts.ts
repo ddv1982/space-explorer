@@ -31,6 +31,8 @@ interface BattleLandmark {
 interface BattleLandscapePort {
   readonly siteLight?: (amount: number, phase?: number) => void;
   readonly reflectSite?: (x: number, y: number, angle: number, push?: number) => void;
+  /** Solid ground below the fight, once the sector has dropped to it. */
+  readonly ground?: { readonly down: boolean; vent(x: number, y: number, r: number, charge: number): void };
   readonly landmarks: readonly BattleLandmark[];
   readonly sun: { readonly x: number; readonly y: number };
 }
@@ -69,6 +71,7 @@ export interface VeyraContext {
     EffectsManager,
     | 'createSparkBurst'
     | 'createSurgePulse'
+    | 'shedHull'
     | 'createEnemyExplosion'
     | 'trailDamagedHull'
     | 'createGrazeSpark'
@@ -82,7 +85,7 @@ export interface ReinforcementsContext {
   readonly player: Pick<Player, 'x' | 'y' | 'isAlive'>;
   readonly director: Pick<CampaignDirector, 'orison'>;
   readonly calls?: BattleRadioPort;
-  readonly effectsManager: Pick<EffectsManager, 'createGrazeSpark' | 'createSurgePulse'>;
+  readonly effectsManager: Pick<EffectsManager, 'createGrazeSpark' | 'createSurgePulse' | 'shedHull'>;
 }
 
 export type BossSupportContext = VeyraContext &
@@ -138,6 +141,7 @@ export interface TerrainContext {
     | 'createSparkBurst'
     | 'createScorePopup'
     | 'createSurgePulse'
+    | 'shedHull'
     | 'pulseLight'
   >;
   readonly collisionManager: Pick<CollisionManager, 'hitByEruption' | 'solarShelter'>;

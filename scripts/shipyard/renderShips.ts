@@ -128,7 +128,7 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       writeFileSync(png, decodeDataUrl(dataUrl));
       // Spend the alternate hulls' download budget on lossless normal maps.
       const alternate = isAlternateHull(spec);
-      encodeWebp(png, webp, lossless, alternate ? '80' : '90');
+      encodeWebp(png, webp, lossless && !spec.density, alternate ? '80' : '90');
       const bytes = statSync(webp).size;
       sizes.set(spec, (sizes.get(spec) ?? 0) + bytes);
       process.stdout.write(`${webp}\t${bytes} bytes\n`);

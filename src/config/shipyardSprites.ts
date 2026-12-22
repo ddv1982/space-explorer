@@ -5,13 +5,14 @@ import { bossTextureKey, type ShipyardSpriteSpec } from './spriteSheet.ts';
 export {
   ASTEROID_VARIANTS,
   BOSS_STYLES,
+  CAPITAL_HULL,
   PLAYER_SPRITE,
   SPRITE_DENSITY,
   MECHANISMS,
   bossTextureKey,
   type ShipyardSpriteSpec,
 } from './spriteSheet.ts';
-// Barrage is the initial frame of a pooled boss. Other hulls are local to the fight.
+// Boss hulls load with their fight.
 export function isAlternateHull(spec: ShipyardSpriteSpec) {
   return spec.key.endsWith('-ship') && spec.file !== 'helper' && spec.file !== 'player';
 }
@@ -19,9 +20,7 @@ export function shipyardFor(boss?: BossConfig | null, hull = 'vanguard') {
   return fleetCatalog.sprites.filter((spec) =>
     isAlternateHull(spec)
       ? spec.file === hull
-      : !spec.key.startsWith('boss-') ||
-        spec.key === 'boss-barrage' ||
-        boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
+      : !spec.key.startsWith('boss-') || boss?.phases.some((p) => bossTextureKey(p.style) === spec.key)
   );
 }
 
@@ -37,8 +36,9 @@ export interface SheetLayout {
 }
 
 export function sheetLayout(spec: ShipyardSpriteSpec, density: number): SheetLayout {
-  const frameWidth = spec.width * density;
-  const frameHeight = spec.height * density;
+  const pixels = spec.density ?? density;
+  const frameWidth = spec.width * pixels;
+  const frameHeight = spec.height * pixels;
   return { frameWidth, frameHeight, sheetWidth: frameWidth * spec.frames, sheetHeight: frameHeight };
 }
 

@@ -135,8 +135,8 @@ describe('shipyard sheet loading', () => {
       for (const layer of ['source', 'dataSource']) {
         expect(source('player-ship', layer)).toBe(source(atlas, layer));
         expect(source('scout-texture', layer)).toBe(source(atlas, layer));
-        expect(source('boss-barrage', layer)).not.toBe(source(atlas, layer));
       }
+      expect(textures.has('boss-barrage')).toBe(false);
       queueShipyardAssets(scene as never, deckShipyard());
       expect(finishShipyardLoading(scene as never, deckShipyard())).toBe(true);
       expect(source('scout-texture', 'source')).toBe(source(atlas, 'source'));

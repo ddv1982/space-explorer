@@ -1,10 +1,11 @@
 import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
-import { buildDeck } from './models/deck';
-import { buildPassage, rearView } from './models/passage';
+import { buildDeck } from '../../src/shipyard/deck';
+import { buildPassage, rearView } from '../../src/shipyard/passage';
 import * as THREE from 'three';
 import { createHullBake, createSurfacePass, orbitalSky } from './orbitalLighting';
 import { sheetLayout, type ShipyardSpriteSpec } from '../../src/config/shipyardSprites';
-import { MODEL_BUILDERS } from './models';
+import { MODEL_BUILDERS } from '../../src/shipyard';
+import { HULL_PARTS } from '../../src/shipyard/capital';
 
 /**
  * Runs inside headless Chromium (bundled by renderShips.ts). Renders each pose with a depth and emission prepass,
@@ -85,7 +86,7 @@ function createLitScene(renderer: THREE.WebGLRenderer, spinning: boolean): THREE
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   scene.add(new THREE.HemisphereLight('#b8c8ff', '#1c232c', spinning ? 0.83 : 0.36));
-  const key = new THREE.DirectionalLight('#fff4e6', spinning ? 1.45 : 2.95);
+  const key = new THREE.DirectionalLight('#fff4e6', spinning ? 1.45 : 3.7);
   key.position.set(-60, 48, 48);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -160,7 +161,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
   const build = BUILDERS[spec.file];
   if (!build) throw new Error(`No shipyard model for "${spec.file}"`);
   // Bank sheets roll one model; variant sheets build a fresh shape per frame.
-  const shared = spec.pose === 'bank' ? fitToFrame(build(0), spec) : null;
+  const shared = spec.pose === 'variant' ? null : fitToFrame(build(0), spec);
   const renderSurface = createSurfacePass(renderer, camera);
 
   const sheets = { albedo: document.createElement('canvas'), normal: document.createElement('canvas') };
@@ -173,8 +174,14 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
   let borderClear = true;
 
   for (let frame = 0; frame < spec.frames; frame++) {
-    const bankDeg = spec.frames === 1 ? 0 : -spec.maxBankDeg + (frame * 2 * spec.maxBankDeg) / (spec.frames - 1);
+    const bankDeg =
+      spec.pose !== 'bank' || spec.frames === 1
+        ? 0
+        : -spec.maxBankDeg + (frame * 2 * spec.maxBankDeg) / (spec.frames - 1);
     const model = shared ?? fitToFrame(build(frame), spec);
+    // Every part keeps the whole ship's framing, so the frames stack back into one hull.
+    if (spec.pose === 'parts')
+      for (const [index, name] of HULL_PARTS.entries()) model.getObjectByName(name)!.visible = index === frame;
     model.traverse((part) => {
       part.castShadow = true;
       part.receiveShadow = true;
@@ -196,7 +203,13 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
     renderSurface(scene, model);
     drawDownsampled(renderer.domElement, normalContext, x, layout.frameWidth, layout.frameHeight);
 
-    borderClear &&= borderIsClear(albedoContext, x, layout.frameWidth, layout.frameHeight, FRAME_MARGIN * density);
+    borderClear &&= borderIsClear(
+      albedoContext,
+      x,
+      layout.frameWidth,
+      layout.frameHeight,
+      FRAME_MARGIN * (spec.density ?? density)
+    );
     scene.remove(model);
   }
 

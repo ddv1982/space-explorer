@@ -40,23 +40,23 @@ void main(){
     float h;
     vec2 toLake=eye-uLake.xy;
     float lake=uLake.w*(1.-smoothstep(uLake.z*.35,uLake.z,length(toLake)+.03*(noise(p*11.)-.5)));
-    float level=.127+lake;
+    float level=.127+lake*.6, sink=lake*1.9;
     if(uVeil.w>.5){
       // March down through the relief. High ground leans outwards and overtakes the river.
       const float DEPTH=.24;
       float top=1.;
       vec2 q=p-eye*DEPTH;
-      h=max(relief(q).r,level);
+      h=max(relief(q).r-sink,level);
       for(int i=0;i<9;i++){
         if(h>=top) break;
-        top-=.1111; q=p-eye*DEPTH*top; h=max(relief(q).r,level);
+        top-=.1111; q=p-eye*DEPTH*top; h=max(relief(q).r-sink,level);
       }
       vec2 back=p-eye*DEPTH*(top+.1111);
-      float over=h-top, under=(top+.1111)-max(relief(back).r,level);
+      float over=h-top, under=(top+.1111)-max(relief(back).r-sink,level);
       p=mix(q,back,clamp(over/max(over+under,.001),0.,1.));
     }
     vec4 land=relief(p);
-    h=land.r;
+    h=land.r-sink;
     c=texture2D(uRock,strip(p)).rgb; c*=c; float lum=dot(c,vec3(.3,.5,.2)); c*=.36+3.2*lum; c=mix(c,c*vec3(.55,.78,1.7),smoothstep(.09,.012,lum)); c*=.75+.5*h;
     float molten=1.-smoothstep(level-.012,level+.004,h);
     float shore=exp(-max(0.,h-level)*26.);

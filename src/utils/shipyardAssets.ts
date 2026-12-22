@@ -28,7 +28,7 @@ export function queueShipyardAssets(scene: Phaser.Scene, roster = shipyardFor())
   const { normalMapLighting } = getVisualQualityProfile();
   // Removing even one packed sheet destroys the source shared by the entire fleet.
   for (const old of fleetCatalog.sprites) {
-    if (combatAtlasSheet(old) || old.key === 'boss-barrage') continue;
+    if (combatAtlasSheet(old)) continue;
     if (!roster.includes(old) && scene.textures.exists(old.key)) scene.textures.remove(old.key);
   }
   for (const sprite of roster) {
@@ -174,7 +174,13 @@ function registerShipyardFrames(scene: Phaser.Scene, roster: typeof fleetCatalog
       ready = false;
       continue;
     }
-    setLogicalFrameSize(texture, SPRITE_DENSITY, sprite.width, sprite.height, frames as Phaser.Textures.Frame[]);
+    setLogicalFrameSize(
+      texture,
+      sprite.density ?? SPRITE_DENSITY,
+      sprite.width,
+      sprite.height,
+      frames as Phaser.Textures.Frame[]
+    );
     // A bank sheet defaults to its level frame so an unspecified frame never shows a banked pose.
     texture.firstFrame = String(restingFrame(sprite));
   }

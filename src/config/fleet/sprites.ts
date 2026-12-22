@@ -1,4 +1,5 @@
 import {
+  capital,
   sheet,
   PLAYER_SPRITE,
   BOSS_STYLES,
@@ -37,6 +38,10 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   sheet('splitter-texture', 'splitter', 30, 26),
   sheet('picket-turret', 'turret', 24, 24),
   sheet('sower-mine', 'mine', 16, 16),
-  ...BOSS_STYLES.map((style) => sheet(bossTextureKey(style), `boss-${style}`, 88, 56)),
+  ...BOSS_STYLES.map((style) =>
+    style === 'barrage'
+      ? capital(bossTextureKey(style), `boss-${style}`)
+      : sheet(bossTextureKey(style), `boss-${style}`, 88, 56)
+  ),
   sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS),
 ];

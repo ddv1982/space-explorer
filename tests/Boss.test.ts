@@ -12,13 +12,14 @@ mockPhaserModule();
 
 const { arcadeScene } = await import('./helpers/arcadeScene');
 const { default: Phaser } = await import('phaser');
-mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({
-  capitalScale: () => 1,
-  BossVisualRig: class {
-    update = mock();
-    hide = mock();
-  },
-}));
+const rig = class {
+  update = mock();
+  hide = mock();
+};
+mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({ BossVisualRig: rig }));
+mock.module('../src/entities/enemies/boss/CapitalRig', () => ({ CapitalRig: rig }));
+const hull = await import('../src/entities/enemies/boss/hull');
+mock.module('../src/entities/enemies/boss/hull', () => ({ ...hull, capitalScale: () => 1, hullMask: () => null }));
 const label = mock();
 mock.module('../src/systems/effects/ephemeralOverlayTweens', () => ({ createShipLabel: label }));
 const { BossSupportController } = await import('../src/systems/battle/bossSupport');

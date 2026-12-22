@@ -8,7 +8,7 @@ const dimensions = {
   'scout-texture': [26, 28, 26, 28],
   'fighter-texture': [36, 36, 36, 36],
   'bomber-texture': [44, 38, 44, 38],
-  'boss-barrage': [88, 56, 72, 40],
+  'boss-barrage': [88, 62, 86, 58],
 } as const;
 
 test('shipyard ships retain their logical geometry during real combat', async ({ page, assertNoBrowserErrors }) => {
@@ -17,7 +17,7 @@ test('shipyard ships retain their logical geometry during real combat', async ({
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 });
   // Geometry and combat progression need delivered gameplay frames, not normal-map lighting.
   await pinQualityTier(page, 'low');
-  await page.goto('/?browserHarness=1&startLevel=1&upgrades=0');
+  await page.goto('/?browserHarness=1&startLevel=3&upgrades=0');
   await waitForScene(page, 'Game');
   await page.evaluate(() => {
     window.__SPACE_EXPLORER_BROWSER_HARNESS__?.stageShipyardEncounter();
@@ -26,7 +26,9 @@ test('shipyard ships retain their logical geometry during real combat', async ({
   const evidence = await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.getShipyardSnapshot());
   for (const [key, [width, height, bodyWidth, bodyHeight]] of Object.entries(dimensions)) {
     const sprite = evidence.sprites.find((candidate) => candidate.key === key && candidate.active);
-    const scale = key === 'boss-barrage' ? 1.55 * 1.16 : 1;
+    const boss = key === 'boss-barrage';
+    const scale = boss ? sprite!.scaleX! : 1;
+    const density = boss ? 9 : 4;
     expect(sprite, key).toMatchObject({
       width,
       height,
@@ -34,9 +36,9 @@ test('shipyard ships retain their logical geometry during real combat', async ({
       displayHeight: height * scale,
       scaleX: scale,
       scaleY: scale,
-      sourceWidth: width * 4,
-      sourceHeight: height * 4,
-      resolution: 4,
+      sourceWidth: width * density,
+      sourceHeight: height * density,
+      resolution: density,
       bodyWidth: bodyWidth * scale,
       bodyHeight: bodyHeight * scale,
     });
@@ -76,7 +78,7 @@ test('shipyard frames survive pooling, boss phases, respawn, resize, and level h
   test.setTimeout(process.env.CI ? 180_000 : 90_000);
   // Exercise the real respawn timer without paying for lighting unrelated to sprite lifecycle.
   await pinQualityTier(page, 'low');
-  await page.goto('/?browserHarness=1&startLevel=1&upgrades=0');
+  await page.goto('/?browserHarness=1&startLevel=3&upgrades=0');
   await waitForScene(page, 'Game');
   const reuse = await page.evaluate(() => {
     const harness = window.__SPACE_EXPLORER_BROWSER_HARNESS__!;

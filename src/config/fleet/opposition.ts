@@ -5,8 +5,35 @@ export type Mission =
 export type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy' | 'cross';
 export type Specialist = 'phantom' | 'shepherd' | 'architect' | 'parasite';
 type Part = (typeof MECHANISMS)[number];
-export const fittings: Record<BossStyle, { part: Part; colour: number; scale: number }> = {
-  barrage: { scale: 1.55, part: 'turret', colour: 0xff6742 },
+type Point = readonly [x: number, y: number];
+/** A hull large enough to fight part by part. Points are model units from its centre, nose down. */
+export interface Capital {
+  /** Share of a 16:9 view the hull spans. */
+  span: number;
+  core: Point;
+  /** Muzzles that charge before a volley, one per wing. */
+  guns: readonly [drive: Point, battery: Point];
+  /** Where each wing joins the hull. */
+  joints: readonly [drive: Point, battery: Point];
+}
+export const fittings: Record<BossStyle, { part: Part; colour: number; scale: number; capital?: Capital }> = {
+  barrage: {
+    scale: 1.55,
+    part: 'turret',
+    colour: 0xff6742,
+    capital: {
+      span: 0.31,
+      core: [0, 4.5],
+      guns: [
+        [-22.8, -3.8],
+        [22.6, 15],
+      ],
+      joints: [
+        [-16, -6],
+        [16, -6],
+      ],
+    },
+  },
   bulwark: { scale: 1.8, part: 'plate', colour: 0x76dcff },
   carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
   pursuit: { scale: 1.45, part: 'fin', colour: 0xf473ff },
