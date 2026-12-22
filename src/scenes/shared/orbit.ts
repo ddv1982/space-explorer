@@ -180,7 +180,7 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
 
 export function createMenuOrbit(scene: Phaser.Scene) {
   const planet = createPlanet(scene, MENU_PLANETS[0], -18.6);
-  const moon = scene.add.image(0, 0, 'deck-moon').setDepth(-18.2);
+  const moon = scene.textures.exists('deck-moon') ? scene.add.image(0, 0, 'deck-moon').setDepth(-18.2) : undefined;
   const light = createSunlight(scene, getPlanetIntermissionProfile(MENU_PLANETS[0]).light, false);
   function resize() {
     const { width, height } = scene.scale;
@@ -189,7 +189,7 @@ export function createMenuOrbit(scene: Phaser.Scene) {
     const x = width * (wide ? 0.858 : 0.91),
       y = height * (wide ? 0.395 : 0.31);
     planet?.(x, y, d, 0xffffff, 1, 0);
-    moon.setPosition(x - d * 0.29, y + d * 0.44).setDisplaySize(d * 0.16, d * 0.16);
+    moon?.setPosition(x - d * 0.29, y + d * 0.44).setDisplaySize(d * 0.16, d * 0.16);
     light.update(x, y, d, 0.9);
   }
   resize();

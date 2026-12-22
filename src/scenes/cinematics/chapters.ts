@@ -5,6 +5,7 @@ import type Phaser from 'phaser';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import type { Film, FilmOptions } from '@/films/cast';
+import { audioManager } from '@/systems/AudioManager';
 import { h } from '@/ui/dom';
 import { approachWidth, PASSAGE_FRAME, PILOT_START } from '../passage/pilot';
 import { filmHost } from '../shared/filmHost';
@@ -75,6 +76,8 @@ function stagedFilm(
       over = true;
       seen.add(state.level);
       camera.setVisible(true);
+      // Skipped halfway, the crossing starts without the film's sounds. A finished film rings out.
+      if (script.progress < 1) audioManager.stopFilm();
       host.handoff(true);
     },
     destroy() {

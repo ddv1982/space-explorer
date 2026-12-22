@@ -41,14 +41,14 @@ const SOUNDS: Partial<Record<EndingView, readonly FilmCue[]>> = {
   ],
   future: [{ at: 0.04, pass: [0.7, -0.1], seconds: 3.6, size: 0.35 }],
 };
-const soundOf = (views: readonly EndingView[]) =>
+const soundOf = (views: readonly EndingView[], stays: boolean) =>
   views.flatMap((view, cut) => {
     const again = views.slice(0, cut).filter((v) => v === view).length;
-    // The sun comes up on all of them at once. And at the very end, one ship flies on.
+    // The sun comes up on all of them at once. And at the very end, one ship flies on, unless it keeps watch.
     const cues: readonly FilmCue[] =
       view === 'dawn' && again % 3 === 2
         ? [{ at: 0.3, swell: 0.7 }]
-        : view === 'credit' && again === 3
+        : view === 'credit' && again === 3 && !stays
           ? [{ at: 0.3, pass: [0, 0], seconds: 5, size: 0.4 }]
           : again
             ? []
@@ -182,7 +182,7 @@ export async function createEnding(
     });
   }
 
-  const film = await set.film(views.length, soundOf(views), (cut, u, clock) => {
+  const film = await set.film(views.length, soundOf(views, ending === 'guardian'), (cut, u, clock) => {
     // The shore is a painting. Home orbit stands in until it has loaded.
     const view = views[cut] === 'shore' ? 'harbour' : views[cut];
     const again = views.slice(0, cut).filter((v) => v === views[cut]).length;

@@ -45,6 +45,7 @@ export class PrologueScene extends Phaser.Scene {
     };
     const skip = () => {
       if (done || stopped) return;
+      audioManager.stopFilm();
       if (hurry || film.state !== 'playing' || getBackgroundMotion() !== 'glide') return leave();
       hurry = 1e-6;
       view.root.dataset.leaving = '';

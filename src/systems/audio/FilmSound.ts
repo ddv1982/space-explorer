@@ -15,7 +15,7 @@ export type FilmCue = { at: number } & (
 
 /** The sound of mass and movement. Every source is made here, so a film downloads nothing for it. */
 export class FilmSound {
-  private live = new Set<{ gain: GainNode; sources: AudioScheduledSourceNode[] }>();
+  private live = new Set<{ out: GainNode; end: number; sources: AudioScheduledSourceNode[] }>();
   constructor(private audio: AudioContextManager) {}
 
   play(cue: FilmCue) {
@@ -87,12 +87,14 @@ export class FilmSound {
     const ctx = this.audio.getCtx(),
       mix = this.audio.getLandscape(),
       buffer = this.audio.getNoiseBuffer('pink');
-    if (!ctx || !mix || !buffer) return;
+    // A context that sleeps keeps its clock still. Sounds sent now would all burst out when it wakes.
+    if (!ctx || ctx.state !== 'running' || !mix || !buffer) return;
     const now = ctx.currentTime;
     const gain = ctx.createGain(),
+      out = ctx.createGain(),
       noise = ctx.createBufferSource();
     const sources: AudioScheduledSourceNode[] = [];
-    const entry = { gain, sources };
+    const entry = { out, end: now + seconds, sources };
     const start = (source: AudioScheduledSourceNode) => {
       source.start(now);
       source.stop(now + seconds);
@@ -101,9 +103,9 @@ export class FilmSound {
     noise.buffer = buffer;
     noise.loop = true;
     start(noise);
-    gain.connect(mix[channel]);
+    gain.connect(out).connect(mix[channel]);
     noise.onended = () => {
-      gain.disconnect();
+      out.disconnect();
       this.live.delete(entry);
     };
     this.live.add(entry);
@@ -113,12 +115,17 @@ export class FilmSound {
   /** Skipping a film takes its sounds with it and gives the score back. */
   stop() {
     this.audio.hush(0);
-    for (const { gain, sources } of this.live) {
-      const now = gain.context.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(0, now, 0.05);
-      for (const source of sources) source.stop(now + 0.3);
+    for (const { out, end, sources } of this.live) {
+      const now = out.context.currentTime;
+      // The sound's own envelope stays as it is. Cancelling a ramp halfway would make it jump.
+      out.gain.setTargetAtTime(0, now, 0.05);
+      for (const source of sources) source.stop(Math.min(end, now + 0.3));
     }
+    this.live.clear();
+  }
+
+  /** The audio context is gone, and every node with it. */
+  clear() {
     this.live.clear();
   }
 }

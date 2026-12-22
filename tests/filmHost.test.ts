@@ -344,6 +344,14 @@ test('a skip races through the script in silence, and what follows still sounds'
   expect(played.mock.calls.map(([cue]) => cue)).toEqual([cues[2]]);
 });
 
+test('a repaint while paused keeps the next sound for when the film moves on', async () => {
+  const { host } = await scored();
+  host.frame(0, 0, 0);
+  expect(played).not.toHaveBeenCalled();
+  host.frame(0, 0, 0.016);
+  expect(played).toHaveBeenCalledTimes(1);
+});
+
 test('leaving or losing the picture takes its sounds away; a handoff lets them ring out', async () => {
   const left = await scored();
   left.host.destroy();

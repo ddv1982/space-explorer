@@ -160,6 +160,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       if (film && stalled >= STALLED_FRAMES) still();
       if (!film) return;
       film.frame(t, clock, dt);
+      if (!dt) return; // A repaint while paused.
       for (let cue; (cue = film.cues?.[cued]) && cue.at <= t; cued++)
         if (told < RACING * dt) audioManager.playFilmCue(cue);
     },

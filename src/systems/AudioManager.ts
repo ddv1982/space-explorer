@@ -41,6 +41,7 @@ export class AudioManager {
     const isReady = this.contextManager.ensureContext();
     if (!isReady) {
       this.speech.clear();
+      this.film.clear();
       this.musicManager.resetNodes();
       this.contextManager.resetNodes();
       return false;
@@ -155,6 +156,7 @@ export class AudioManager {
 
   destroy(): void {
     this.flight.clear();
+    this.film.clear();
     this.speech.clear();
     this.pauseReasons.clear();
     this.musicManager.resetNodes();

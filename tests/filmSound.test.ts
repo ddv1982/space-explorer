@@ -41,6 +41,7 @@ function studio() {
   };
   const ctx = {
     currentTime: 10,
+    state: 'running',
     createGain() {
       const made = node();
       gains.push(made.gain);
@@ -57,7 +58,16 @@ function studio() {
   };
   const mix = { engines: node(), environment: node() };
   const audio = { getCtx: () => ctx, getLandscape: () => mix, getNoiseBuffer: () => ({}), hush: mock() };
-  return { film: new FilmSound(audio as unknown as AudioContextManager), audio, mix, pans, gains, outputs, sources };
+  return {
+    film: new FilmSound(audio as unknown as AudioContextManager),
+    audio,
+    ctx,
+    mix,
+    pans,
+    gains,
+    outputs,
+    sources,
+  };
 }
 
 test('a ship crosses the picture from side to side on the engine channel and leaves silence', () => {
@@ -84,16 +94,46 @@ test('a swell belongs to the surroundings, and a hush only to the score', () => 
   expect(outputs).toContain(mix.environment);
 });
 
-test('stopping fades what is still sounding and gives the score back', () => {
-  const { film, audio, gains, sources } = studio();
+test('stopping fades what is still sounding without touching its envelope, and gives the score back', () => {
+  const { film, audio, ctx, gains, sources } = studio();
   film.play({ at: 0, swell: 0.4 });
   sources[0]!.onended!();
   film.play({ at: 0, swell: 1 });
+  const [envelope, out] = gains.slice(2);
+  const shape = [...envelope!.events];
+  ctx.currentTime = 12;
   film.stop();
   expect(audio.hush).toHaveBeenLastCalledWith(0);
-  expect(gains[1]!.events).toEqual([[0, 10]]);
+  expect(envelope!.events).toEqual(shape);
+  expect(out!.events).toEqual([[0, 12]]);
   expect(sources[0]!.stop).toHaveBeenCalledTimes(1);
-  expect(sources[2]!.stop).toHaveBeenLastCalledWith(10.3);
+  expect(sources[2]!.stop).toHaveBeenLastCalledWith(12.3);
+});
+
+test('stopping never makes a sound last longer', () => {
+  const { film, ctx, sources } = studio();
+  film.play({ at: 0, pass: [0, 1], seconds: 3, size: 0.5 });
+  ctx.currentTime = 12.9;
+  film.stop();
+  for (const { stop } of sources) expect(stop).toHaveBeenLastCalledWith(13);
+});
+
+test('a sleeping context gets no sounds, so none burst out when it wakes', () => {
+  const { film, ctx, sources } = studio();
+  for (const state of ['suspended', 'interrupted', 'closed']) {
+    ctx.state = state;
+    film.play({ at: 0, swell: 1 });
+    film.play({ at: 0, pass: [0, 1], seconds: 2, size: 1 });
+  }
+  expect(sources).toHaveLength(0);
+});
+
+test('sounds of a lost context are forgotten', () => {
+  const { film, sources } = studio();
+  film.play({ at: 0, swell: 1 });
+  film.clear();
+  film.stop();
+  for (const { stop } of sources) expect(stop).toHaveBeenCalledTimes(1);
 });
 
 test('without motion nothing flies past, so nothing sounds as if it did', () => {

@@ -101,11 +101,18 @@ export class AudioContextManager {
   /** Holds the score silent for `seconds`, then lets it swell back. 0 brings it back at once. */
   hush(seconds: number): void {
     if (!this.ctx || !this.musicDuck) return;
+    const awake = this.ctx.state === 'running';
+    if (seconds && !awake) return;
     const now = this.ctx.currentTime;
     this.duckDepth = seconds ? 1 : 0;
-    this.duckUntil = now + seconds;
+    // The return counts too, or the next lighter dip would snap the score back up.
+    this.duckUntil = seconds ? now + seconds + 1.5 : 0;
     const { gain } = this.musicDuck;
     gain.cancelScheduledValues(now);
+    if (!awake) {
+      gain.value = 1;
+      return;
+    }
     if (seconds) gain.setTargetAtTime(0.02, now, 0.07);
     gain.setTargetAtTime(1, now + seconds, seconds ? 0.5 : 0.1);
   }
@@ -113,8 +120,13 @@ export class AudioContextManager {
   /** Thin the score out, or give it its weight back. */
   thinScore(thin: boolean): void {
     if (!this.ctx || !this.body) return;
+    const { frequency } = this.body;
+    const now = this.ctx.currentTime;
+    const target = thin ? THIN_SCORE_HZ : FULL_SCORE_HZ;
+    frequency.cancelScheduledValues(now);
     // Losing weight takes the length of the descent. It returns in one breath.
-    this.body.frequency.setTargetAtTime(thin ? THIN_SCORE_HZ : FULL_SCORE_HZ, this.ctx.currentTime, thin ? 0.9 : 0.16);
+    if (this.ctx.state === 'running') frequency.setTargetAtTime(target, now, thin ? 0.9 : 0.16);
+    else frequency.value = target;
   }
 
   getState(): AudioContextState | null {
