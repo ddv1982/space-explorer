@@ -39,6 +39,24 @@ interface Gate {
 export const GATE = { width: 960, height: 880, below: 300 };
 
 export const gates: Partial<Record<Surface['event'], Gate>> = {
+  shoal: {
+    x: 16600,
+    rise: 58,
+    tint: 0xd2fff0,
+    glow: 0x7dffd0,
+    parts: [{ frame: 0, x: 40, y: 330, size: 250, swing: 0.16 }],
+  },
+  leviathan: {
+    x: 16600,
+    rise: 0,
+    tint: 0xe2f4ff,
+    glow: 0xffb45e,
+    afloat: true,
+    parts: [
+      { frame: 0, x: -120, y: 212, size: 220, turn: 0.55 },
+      { frame: 1, x: 110, y: 330, size: 260, lit: true, swing: 0.1 },
+    ],
+  },
   embers: {
     x: 16520,
     rise: 62,

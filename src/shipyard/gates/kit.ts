@@ -28,6 +28,9 @@ export function stand(parts: THREE.Object3D[]) {
 /** The same model with everything dark except its own light. Drawn additively, it keeps lamps lit at night. */
 export function lightsOnly(model: THREE.Object3D) {
   const black = new THREE.MeshStandardMaterial({ color: '#000', roughness: 1, metalness: 0, envMapIntensity: 0 });
+  // Without this the baker would scratch the dark, and the scratches would shine at night.
+  black.userData.skin = () => {};
+  black.customProgramCacheKey = () => 'unlit';
   model.traverse((part) => {
     if (!(part instanceof THREE.Mesh)) return;
     const { emissiveIntensity, emissive } = part.material as THREE.MeshStandardMaterial;

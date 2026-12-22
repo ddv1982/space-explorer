@@ -11,6 +11,8 @@ interface Verge {
 
 /** What stands beside each road and lies buried in its bank. */
 export const verges: Partial<Record<Surface['event'], Verge>> = {
+  shoal: { tint: 0xd8fff0, glow: 0x7dffd0, sway: [0.004, 0.03, 0.1] },
+  leviathan: { tint: 0xc8ecff, glow: 0xffb45e, sway: [0, 0.05, 0.03] },
   embers: { tint: 0xffc4a6, glow: 0xff7a2e, sway: [0, 0, 0.07] },
   clock: { tint: 0xf6d6b0, glow: 0xffb44e, sway: [0.006, 0, 0.09] },
   nursery: { tint: 0xe6d2ff, glow: 0x74f4ff, sway: [0, 0.03, 0.08] },
