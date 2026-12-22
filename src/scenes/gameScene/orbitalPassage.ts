@@ -102,9 +102,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   const left = planetOnLeft(path, mirror);
   const world = createPlanet(scene, level, -18.6, left, track, seed);
   const { from } = scene.sys.settings.data as { from?: number };
-  const departure = level === 1 ? 6 : level - 1;
   const moonLevel = flightMoon(level, path);
-  const previous = from || moonLevel === departure ? undefined : createPlanet(scene, departure, -19.45, !left);
   const quiet = terrain === 'lens' || terrain === 'shadow';
   const wreck = terrain === 'wreck';
   const traffic = quiet || wreck ? null : createPanorama(scene, level, seed, left ? 1 : -1);
@@ -201,16 +199,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       Math.round(blue * exposure)
     );
     world?.(x, y, d, tint);
-    // The departure world falls away more slowly in the distance than the ships in front of it.
-    const reveal = ease((w / h - 1.05) / 1.35);
-    const recession = ease(p / 0.68);
-    previous?.(
-      opposite + side * span * (0.025 + 0.19 * reveal - 0.12 * recession),
-      h * (0.85 + recession * 0.36),
-      span * (0.51 - 0.21 * recession),
-      0xa2b4d7,
-      (moon ? 0.5 : 0.94) * (1 - recession)
-    );
     const encounter = encounters(pose, p);
     traffic?.(p, 0.68 * illumination * (1 - 0.6 * encounter.wreckage) * (1 - ease((p - 0.59) / 0.34)));
     moon?.(
@@ -343,7 +331,6 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       }
       if (!wreck && world?.cue) world.cue[3] = moving ? energy : energy ? 0.68 : 0;
     }
-    previous?.advance(delta);
     moon?.advance(delta);
     const pulse = world?.advance(delta, 0.88 - 0.64 * pose.eclipse, storm, swell) ?? 0;
     sun.strength = baseStrength + pulse * 0.17;

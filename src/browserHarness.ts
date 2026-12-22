@@ -25,6 +25,8 @@ declare global {
   interface Window {
     /** Everything a pilot must spot, as fractions of the view. `show: false` draws the same instant without it. */
     spectraTargets?: (show: boolean) => { kind: string; name: string; x: number; y: number; w: number; h: number }[];
+    /** One of every kind of blast in the middle of the view, to step through with `spectraStep`. */
+    spectraBlast?: () => void;
     spectraStep?: (ms: number, damage?: number, side?: number) => void;
     /** A stage, or seconds on the gameplay clock, which keeps running through a boss fight. */
     spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final' | number) => {
@@ -81,6 +83,18 @@ export function installBrowserHarness(game: Phaser.Game): void {
         game.headlessStep((game.loop.now += dt), dt);
       }
       game.step((game.loop.now += dt), dt);
+    };
+    window.spectraBlast = () => {
+      const scene = game.scene.getScene('Game');
+      const effects = gameSession(scene)?.effectsManager;
+      const { width, height } = scene.scale;
+      const at = (column: number, row: number) =>
+        [width * (0.33 + column * 0.115), height * (0.3 + row * 0.27)] as const;
+      ['fighter', 'gunship', 'dodger', 'magpie'].forEach((kind, i) => effects?.createEnemyExplosion(...at(i, 0), kind));
+      effects?.createExplosion(...at(0.4, 1), 2.2);
+      effects?.createHitSplash(...at(1.5, 1));
+      effects?.createShieldImpact(...at(2.2, 1));
+      effects?.createAsteroidDebris(...at(3, 1));
     };
     window.spectraTargets = (show) => {
       const scene = game.scene.getScene('Game');

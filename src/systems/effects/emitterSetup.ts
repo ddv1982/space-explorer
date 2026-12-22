@@ -1,7 +1,7 @@
 import { BLAST_DEPTH } from '@/utils/drawOrder';
 import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../../config/visualQuality';
-import { PARTICLE, PARTICLE_ATLAS, type ParticleFrame } from './particleTextureFactory';
+import { BILLOW_FRAMES, BLAST_FRAMES, PARTICLE, PARTICLE_ATLAS, SHARD_FRAMES } from './particleTextureFactory';
 
 type EmitterConfig = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 
@@ -29,22 +29,26 @@ function pickFromPalette(palette: readonly number[]): number {
  * `maxAlive` caps extreme chain blasts so overlapping explosions stay crisp without spiking fill-rate.
  */
 const EMITTERS = {
-  smoke: { frame: PARTICLE.smoke, depth: 3.35, reserve: 48, maxAlive: 48 },
-  fire: { frame: PARTICLE.fire, depth: BLAST_DEPTH, reserve: 84, maxAlive: 84 },
+  // Smoke rolls away beneath the ships, so it never hides a target.
+  smoke: { frame: BILLOW_FRAMES, depth: 2.97, reserve: 48, maxAlive: 48 },
+  fire: { frame: BLAST_FRAMES, depth: BLAST_DEPTH, reserve: 84, maxAlive: 84 },
   ember: { frame: PARTICLE.glow, depth: BLAST_DEPTH, reserve: 84, maxAlive: 84 },
   spark: { frame: PARTICLE.spark, depth: BLAST_DEPTH, reserve: 96, maxAlive: 112 },
-  debris: { frame: PARTICLE.debris, depth: 3.35, reserve: 48, maxAlive: 48 },
+  debris: { frame: SHARD_FRAMES, depth: 3.35, reserve: 48, maxAlive: 48 },
   muzzle: { frame: PARTICLE.flare, depth: 6, reserve: 16, maxAlive: 16 },
   exhaust: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
   trail: { frame: PARTICLE.glow, depth: 3.9, reserve: 96, maxAlive: 96 },
   enemyTrail: { frame: PARTICLE.glow, depth: 3.9, reserve: 64, maxAlive: 64 },
-} as const satisfies Record<string, { frame: ParticleFrame; depth: number; reserve: number; maxAlive: number }>;
+} as const satisfies Record<string, { frame: string | string[]; depth: number; reserve: number; maxAlive: number }>;
 
 export type EmitterName = keyof typeof EMITTERS;
 
-const FIRE_SCALE = 0.26;
-const FIRE_SCALE_RATIO = 0.63 / FIRE_SCALE - 1;
-const SMOKE_SCALE_RATIO = 0.95 / 0.3 - 1;
+// Fire bursts out and then stalls. Smoke keeps rolling after it.
+const FIRE_SCALE = 0.17;
+const FIRE_GROWTH = 1.75;
+const SMOKE_SCALE = 0.2;
+const SMOKE_GROWTH = 1.5;
+const burstOut = (t: number) => 1 - (1 - t) ** 3;
 
 function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, EmitterConfig> {
   return {
@@ -58,14 +62,14 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
           return base;
         },
         onUpdate: (particle, _key, t) =>
-          ((particle as ScaledParticle | undefined)?.__baseScale ?? FIRE_SCALE) * (1 + FIRE_SCALE_RATIO * t),
+          ((particle as ScaledParticle | undefined)?.__baseScale ?? FIRE_SCALE) * (1 + FIRE_GROWTH * burstOut(t)),
       },
-      alpha: { start: 0.43, end: 0 },
+      alpha: { start: 0.5, end: 0, ease: 'Quad.easeIn' },
       rotate: { min: 0, max: 360 },
-      lifespan: { min: 360, max: 720 },
+      lifespan: { min: 260, max: 560 },
       blendMode: Phaser.BlendModes.ADD,
       // The flare supplies the white flash. Stacked fire starts warm even on a large kill.
-      color: [0xff7623, 0xff5e15, 0xea4819, 0x972109, 0x501408],
+      color: [0xff9a3c, 0xff7420, 0xec4c17, 0xa8260b, 0x4a1206],
       colorEase: 'Linear',
     },
     smoke: {
@@ -73,18 +77,20 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
       angle: { min: 0, max: 360 },
       scale: {
         onEmit: (particle) => {
-          const base = burstScale(0.3 * state.intensity);
+          const base = burstScale(SMOKE_SCALE * state.intensity);
           if (particle) (particle as ScaledParticle).__baseScale = base;
           return base;
         },
         onUpdate: (particle, _key, t) =>
-          ((particle as ScaledParticle | undefined)?.__baseScale ?? 0.3) * (1 + SMOKE_SCALE_RATIO * t),
+          ((particle as ScaledParticle | undefined)?.__baseScale ?? SMOKE_SCALE) * (1 + SMOKE_GROWTH * burstOut(t)),
       },
-      alpha: { start: 0.7, end: 0 },
-      rotate: { min: 0, max: 360 },
-      lifespan: { min: 800, max: 1400 },
+      alpha: { start: 0.62, end: 0, ease: 'Quad.easeIn' },
+      // The light is painted in, so a puff may only lean a little.
+      rotate: { min: -32, max: 32 },
+      lifespan: { min: 620, max: 1250 },
       blendMode: Phaser.BlendModes.NORMAL,
-      tint: [0x4a4452, 0x5a5262, 0x3a3644],
+      // Lit from within at first, then ash.
+      color: [0xe08a5c, 0x9c7f86, 0x6d6878, 0x4d4b5c],
     },
     spark: {
       speed: { onEmit: () => Phaser.Math.FloatBetween(140, 420 * Math.max(0.7, state.intensity)) },
@@ -107,12 +113,12 @@ function createEmitterConfigs(state: EmitterBurstState): Record<EmitterName, Emi
     debris: {
       speed: { min: 70, max: 260 },
       angle: { min: 0, max: 360 },
-      scale: { start: burstScale(1), end: 0.4 },
-      lifespan: { min: 380, max: 800 },
+      scale: { min: burstScale(0.2), max: burstScale(0.46) },
+      lifespan: { min: 420, max: 900 },
       alpha: { start: 1, end: 0 },
       blendMode: Phaser.BlendModes.NORMAL,
       rotate: { start: 0, end: 540 },
-      tint: [0xc9c0a7, 0x6a7078, 0x938268],
+      tint: [0xffffff, 0xd8cfc0, 0xb9c0cc],
     },
     muzzle: {
       speed: { min: 0, max: 20 },
