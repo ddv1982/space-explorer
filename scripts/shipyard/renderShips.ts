@@ -194,6 +194,10 @@ async function renderHangar(page: Page, only: Set<string> | null) {
     const png = join(SOURCE_DIRECTORY, file + '.png');
     writeFileSync(png, decodeDataUrl(result.albedo));
     encodeWebp(png, join(PUBLIC_DIRECTORY, file + '.webp'), false);
+    // The Command Deck lights the same portrait. Half its size is plenty for a slope.
+    const slopes = join(SOURCE_DIRECTORY, file + '_n.png');
+    writeFileSync(slopes, decodeDataUrl(result.normal));
+    encodeWebp(slopes, join(PUBLIC_DIRECTORY, file + '_n.webp'), false, '86', undefined, 432);
   }
 }
 

@@ -49,7 +49,7 @@ export function queuePlanetPortrait(scene: Phaser.Scene, level: number): boolean
 }
 
 // The command deck stays resident so returning to the menu never needs a loader.
-export const MENU_PLANETS = [1, 6] as const;
+export const MENU_PLANETS = [1] as const;
 
 export function flightMoon(level: number, path: FlightPath): number | undefined {
   if (path.track === 'moons') return level === 7 ? 2 : 6;

@@ -1,3 +1,4 @@
+import { FilmSound, type FilmCue } from './audio/FilmSound';
 import { FlightAudio } from './audio/FlightAudio';
 import { VoiceTrack } from './audio/VoiceTrack';
 import { loadAudioVolumes, saveAudioVolumes, type AudioVolumes } from '../config/audioSettings';
@@ -11,6 +12,7 @@ export type AudioPauseReason = 'gameplay' | 'visibility';
 export class AudioManager {
   private contextManager = new AudioContextManager();
   readonly flight = new FlightAudio(this.contextManager);
+  private film = new FilmSound(this.contextManager);
   readonly speech = new VoiceTrack(this.contextManager);
   private sfxPlayer = new SfxPlayer(this.contextManager);
   private musicManager = new MusicManager(this.contextManager);
@@ -39,6 +41,7 @@ export class AudioManager {
     const isReady = this.contextManager.ensureContext();
     if (!isReady) {
       this.speech.clear();
+      this.film.clear();
       this.musicManager.resetNodes();
       this.contextManager.resetNodes();
       return false;
@@ -87,6 +90,19 @@ export class AudioManager {
 
   playDiscoveryNote(note: number, strength: number, delay = 0, wave?: OscillatorType, pan = 0): void {
     if (!this.pauseReasons.size) this.musicManager.signal(note, strength, delay, wave, pan);
+  }
+
+  /** A film's own sound. It ends early with `stopFilm`, or rings out into the next scene. */
+  playFilmCue(cue: FilmCue): void {
+    if (!this.pauseReasons.size) this.film.play(cue);
+  }
+
+  stopFilm(): void {
+    this.film.stop();
+  }
+
+  thinScore(thin: boolean): void {
+    this.contextManager.thinScore(thin);
   }
 
   musicBeat(): number | undefined {
@@ -140,6 +156,7 @@ export class AudioManager {
 
   destroy(): void {
     this.flight.clear();
+    this.film.clear();
     this.speech.clear();
     this.pauseReasons.clear();
     this.musicManager.resetNodes();

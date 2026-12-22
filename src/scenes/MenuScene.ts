@@ -22,7 +22,7 @@ import { createRunSeed } from '../systems/runVariation';
 import { rebindSceneLifecycleHandlers } from '../utils/sceneLifecycle';
 import { onSceneResize } from './shared/registerRestartOnResize';
 import { resolveDevLevelJump } from './menuScene/devLevelJump';
-import { createMenuHero, placeMenuHero, type MenuHero } from './menuScene/hero';
+import { createMenuHero, placeMenuHero, queueHeroPortrait, type MenuHero } from './menuScene/hero';
 import { createMenuVista, type MenuVista } from './menuScene/vista';
 import { createMenuView, type MenuView } from './menuScene/menuView';
 import { measureInGame } from '../ui/dom';
@@ -42,6 +42,7 @@ export class MenuScene extends Phaser.Scene {
   private roster!: ReturnType<typeof deckShipyard>;
   preload() {
     this.roster = queueShipyardAssets(this, deckShipyard(getSelectedShipHull()));
+    queueHeroPortrait(this);
   }
 
   create(entry: { focus?: 'atlas' | 'hangar' }): void {

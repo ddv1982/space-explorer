@@ -99,6 +99,8 @@ export class PreloadScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanupLoaderProgress);
 
     for (const level of MENU_PLANETS) queuePlanetPortrait(this, level);
+    // Bastion Fall's portrait at the size the deck shows it: `cwebp -resize 448 448 -q 86` of planet-06.
+    this.load.image('deck-moon', '/assets/planets/deck-moon.webp');
     queueOrbitLayer(this, 'atmosphere');
     queueOrbitLayer(this, 'stellar-dust');
     queueOrbitLayer(this, 'ring-arc');

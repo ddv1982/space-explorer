@@ -1,8 +1,14 @@
 import { hullTint } from '@/config/mastery';
 import Phaser from 'phaser';
 import { engineJets } from '@/config/engineJets';
-import { getSelectedShipHull, getShipHull, type ShipHullSpec } from '@/config/shipHulls';
-import { bankToFrame, PLAYER_SPRITE } from '../../config/shipyardSprites';
+import {
+  getSelectedShipHull,
+  getShipHull,
+  SHIP_HULL_IDS,
+  type ShipHullId,
+  type ShipHullSpec,
+} from '@/config/shipHulls';
+import { bankToFrame, PLAYER_SPRITE, shipyardAssetUrl } from '../../config/shipyardSprites';
 import { getVisualQualityProfile } from '../../config/visualQuality';
 import {
   PARTICLE,
@@ -16,6 +22,23 @@ const SWAY_PERIOD_MS = 7200;
 const BOB_PERIOD_MS = 2600;
 /** One revolution of the key light around the hull. */
 const ORBIT_PERIOD_MS = 9000;
+/** The hangar portrait has 4.5 times the detail of the play sprite, in the same frame and pose. */
+const PORTRAIT_WIDTH = 648;
+
+const portraitKey = (id: ShipHullId) => 'deck-' + id;
+
+export function queueHeroPortrait(scene: Phaser.Scene) {
+  const chosen = getSelectedShipHull();
+  // Only the ship on deck stays in memory.
+  for (const id of SHIP_HULL_IDS)
+    if (id !== chosen && scene.textures.exists(portraitKey(id))) scene.textures.remove(portraitKey(id));
+  if (scene.textures.exists(portraitKey(chosen))) return;
+  const url = shipyardAssetUrl('hangar-' + chosen);
+  scene.load.image(
+    portraitKey(chosen),
+    getVisualQualityProfile().normalMapLighting ? [url, shipyardAssetUrl('hangar-' + chosen, true)] : url
+  );
+}
 
 export interface MenuHero {
   update: (delta: number) => void;
@@ -138,9 +161,17 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
   generateEffectsParticleTextures(scene);
 
   const engines = createHeroEngines(scene, hero, hull);
+  // A portrait that failed to load leaves the play sprite, which is always there.
+  const portrait = scene.textures.exists(portraitKey(hull.id));
+  const scale = portrait ? (hero.scale * PLAYER_SPRITE.width) / PORTRAIT_WIDTH : hero.scale;
   const ship = scene.add
-    .image(hero.x, hero.y, hull.textureKey, String(bankToFrame(0, PLAYER_SPRITE.frames)))
-    .setScale(hero.scale)
+    .image(
+      hero.x,
+      hero.y,
+      portrait ? portraitKey(hull.id) : hull.textureKey,
+      portrait ? undefined : String(bankToFrame(0, PLAYER_SPRITE.frames))
+    )
+    .setScale(scale)
     .setTint(hullTint(hull.id))
     .setDepth(11);
   const lights = lightHero(scene, ship, hero.shipHeight, hull.engineTint);
@@ -151,8 +182,12 @@ export function createMenuHero(scene: Phaser.Scene, hero: HeroPlan | null): Menu
     const bob = Math.sin((elapsed / BOB_PERIOD_MS) * Math.PI * 2) * hero.shipHeight * 0.05;
     const bank = Math.sin((elapsed / SWAY_PERIOD_MS) * Math.PI * 2) * 0.75;
     ship.setPosition(hero.x + bank * hero.shipHeight * 0.12, hero.y + bob).setRotation(0.73 + bank * 0.06);
-    const frame = String(bankToFrame(bank, PLAYER_SPRITE.frames));
-    if (ship.frame.name !== frame) ship.setFrame(frame);
+    if (portrait)
+      ship.setScale(scale * Math.cos(bank * 0.5), scale); // The far wing foreshortens as the hull rolls.
+    else {
+      const frame = String(bankToFrame(bank, PLAYER_SPRITE.frames));
+      if (ship.frame.name !== frame) ship.setFrame(frame);
+    }
     const flicker = 0.85 + 0.15 * Math.sin(elapsed / 37) * Math.sin(elapsed / 23);
     const tail = engines.pose(ship, flicker);
     if (lights) {

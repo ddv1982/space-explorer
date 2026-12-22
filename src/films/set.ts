@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createDirector, pilotFlyer, type Film, type FilmOptions } from './cast';
+import type { FilmCue } from '../systems/audio/FilmSound';
+import { createDirector, pilotFlyer, soundtrack, type Film, type FilmOptions } from './cast';
 import { createSky, reflections } from './sky';
 import { createStage, smooth } from './stage';
 
@@ -101,12 +102,14 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
     /** Cut the shots together, with a short dip to black between them. */
     async film(
       lines: number,
+      cues: readonly FilmCue[],
       shot: (cut: number, u: number, clock: number) => void,
       /** False runs a shot straight on from the one before. */
       cuts: (cut: number) => boolean = () => true,
       weather?: { draw(target: THREE.WebGLRenderTarget, clock: number): void; dispose(): void }
     ): Promise<Film> {
       const film: Film = {
+        cues: soundtrack(options, cues),
         resize: stage.resize,
         frame(time, clock, dt) {
           stage.pace(dt);

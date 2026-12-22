@@ -1,11 +1,23 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import { MODEL_BUILDERS } from '../shipyard';
 import { createBridgeWindow, createCarrier } from './carrier';
-import { createDirector, pilotFlyer, UNIT, type Film, type FilmOptions } from './cast';
+import { createDirector, pilotFlyer, UNIT, soundtrack, type Film, type FilmOptions } from './cast';
 import { createGlobe } from './globe';
 import { filmHull, flare } from './hulls';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
+
+const CUES: readonly FilmCue[] = [
+  { at: 0.95, hush: 1 },
+  // It takes the whole line to pass overhead.
+  { at: 1.02, swell: 0.9 },
+  { at: 1.06, pass: [-0.25, 0.25], seconds: 6.5, size: 1 },
+  { at: 3.1, swell: 0.5 },
+  { at: 5.03, pass: [-0.8, -0.2], seconds: 3, size: 0.55 },
+  { at: 5.12, pass: [0.8, 0.2], seconds: 3, size: 0.55 },
+  { at: 5.21, pass: [-0.7, -0.1], seconds: 3, size: 0.55 },
+];
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The crossing shows ships from behind and a little above. The shipyard bakes that view at this angle. */
@@ -272,6 +284,7 @@ export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOpt
   }
 
   const film: Film = {
+    cues: soundtrack(options, CUES),
     resize: stage.resize,
     frame(time, clock, dt) {
       stage.pace(dt);

@@ -66,7 +66,7 @@ test('boots once, enters gameplay, and exercises real rendering and Arcade bodie
     : test.info().outputPath(menuShotName);
   await page.screenshot({ path: menuShotPath });
   await test.info().attach(menuShotName, { path: menuShotPath, contentType: 'image/png' });
-  expect([...portraits].sort()).toEqual(['planet-01.webp', 'planet-06.webp']);
+  expect([...portraits].sort()).toEqual(['planet-01.webp']);
   await newRun.click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await waitForScene(page, 'Game');

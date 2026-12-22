@@ -46,6 +46,10 @@ Write an eight-bar melody and a four-bar response for each world in `src/config/
 
 Each visit owns its layers. Daylight opens the pad filter, dawn brings out the lead, night brings out the reply and storms strengthen the bass. Encounters lift both voices. When the driving HUD goes idle, four seconds of music lead into an eight-second fade to 46% of cruising gain. The sequencer keeps playing through the fade. Existing tails decay naturally. Movement or a story event brings the mix back without restarting the phrase. Boarding plays the five-note opening contour in the planet’s mode. Music, speech, SFX, engines and environment have separate volume controls. Older saves seed the last two from SFX.
 
+## Low passes
+
+A low pass takes the weight out of the score. `thinScore` slides a high-pass filter on the music bus from 12 to 180 Hz while the ground covers the screen, and opens it again in a fraction of a second when the command ship arrives. Air rushes past on the engine channel during the descent and the climb. Voices and effects bypass the filter. Leaving the sector always restores the score.
+
 ## From orbit to the surface
 
 The 2.8-second docking clip follows the station approach. Clamp release plays at undock, followed by ignition at 24% of the departure shot. The descent, gear, suspension, ramp and wheels follow the landing pose. Cinematic sounds use SFX. The engine control covers propulsion and surface contact while exploring.

@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v43.6.0](https://img.shields.io/badge/game-v43.6.0-38bdb7)](package.json)
+[![Space Explorer v43.7.0](https://img.shields.io/badge/game-v43.7.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -15,6 +15,14 @@ Space Explorer is a 2.5D arcade shooter for browsers on desktop, tablet and phon
 ## The Living Universe
 
 Watch the planet grow from a distant light to a horizon. As you approach, the music fills out and the weather follows you down. Fire at the vent feeding the Pyre Herald to interrupt its volley. On Gearhaven, break the spinning hub before the next spiral. Watch how shots curve around Omega Null.
+
+Near the end of a sector you leave orbit and drop low over the world itself. Fly between the gears of Gearhaven, over open lava or around a black star. Then the command ship climbs out of the ground in front of you.
+
+The story’s turning points are 3D films, rendered live with the ship you chose. Each one ends where your next flight begins.
+
+| The impossible transmission | Breaking the blockade |
+|---|---|
+| ![The survey ship breaking free of the ice](docs/screenshots/film-transmission.webp) | ![Vanguard climbing away over the clouds](docs/screenshots/film-blockade.webp) |
 
 ## Beyond the Ridge
 
@@ -262,11 +270,11 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | | |
 |---|---|
 | ![Command deck at Lumen Gate](docs/screenshots/menu.webp) | ![Choose an expedition](docs/screenshots/expeditions.webp) |
-| ![Kestrel approaching the fold at Lumen Gate](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
-| ![Flying through Gearhaven’s orbital traffic](docs/screenshots/sector-4-lance.webp) | ![The approach to Mira Shoal](docs/screenshots/ring-crossing.webp) |
-| ![Scatter over Cinderreach](docs/screenshots/sector-3-scatter.webp) | ![Bombs hitting the rock walls over Umbral Rook](docs/screenshots/umbral-rook.webp) |
-| ![A gravity well bends the light near Omega Spire](docs/screenshots/eventide.webp) | ![The broken capital over Aurelia's rings](docs/screenshots/shattered-crown.webp) |
-| ![Entering the rings above Nacre](docs/screenshots/migration.webp) | ![The final approach to Solenne](docs/screenshots/solenne.webp) |
+| ![Kestrel below a lit station in the opening film](docs/screenshots/prologue.webp) | ![A close view of the docking ring](docs/screenshots/docking.webp) |
+| ![Low over Cinderreach’s lava field](docs/screenshots/cinderreach-flight.webp) | ![Flying between Gearhaven’s turning gears](docs/screenshots/gearhaven-flight.webp) |
+| ![Down in the crystal canyon on Korra Vale](docs/screenshots/shatter-reef.webp) | ![Umbral Rook’s windows lighting up below](docs/screenshots/eclipse-narrows.webp) |
+| ![The road around the black star at Omega Spire](docs/screenshots/eventide.webp) | ![Following the river through Aurelia’s gardens](docs/screenshots/shattered-crown.webp) |
+| ![A leviathan passing under the ship on Nacre](docs/screenshots/migration.webp) | ![Inside the shell around Solenne’s star](docs/screenshots/solenne.webp) |
 
 </details>
 
@@ -278,7 +286,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 | ![Vanguard crossing the atmosphere](docs/screenshots/atmosphere.webp) | ![Nomad rolling out of Vanguard on Lumen Gate](docs/screenshots/rollout.webp) |
 | ![Eclipse on articulated legs at Lumen Gate](docs/screenshots/landing-legs.webp) | ![Vanguard lifting the Nomad from a hillside](docs/screenshots/retrieval.webp) |
 | ![Lumen Gate’s landing map](docs/screenshots/landing-map.webp) | ![Skimming above the submerged city on Mira Shoal](docs/screenshots/surface-day.webp) |
-| ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![Diving below the clouds on Nacre](docs/screenshots/nacre.webp) |
+| ![Crossing Gearhaven’s moving viaduct](docs/screenshots/gearhaven.webp) | ![A sky whale over the cloud nursery on Nacre](docs/screenshots/nacre.webp) |
 
 [Life under the ice on Mira Shoal](docs/screenshots/mira-shoal.webp) · [Driving through the lava fields on Cinderreach](docs/screenshots/cinderreach.webp) · [Landing controls on a phone](docs/screenshots/surface-mobile.webp) · [Inside the Veil of Glass](docs/screenshots/veil-of-glass.webp) · [Lumen Gate at night](docs/screenshots/surface-night.webp) · [Following the reflected light on Ilyra](docs/screenshots/twin-sunset.webp)
 
@@ -286,7 +294,7 @@ Unlocks, mastery and scores stay in this browser. Checkpoint replays count each 
 
 </details>
 
-[Panoramic flight](docs/screenshots/panoramic-flight.webp) · [Fleet rescue](docs/screenshots/carrier-wake.webp) · [Radio](docs/screenshots/flight-radio.webp) · [Undocking](docs/screenshots/undocking.webp)
+[Panoramic flight](docs/screenshots/panoramic-flight.webp) · [The last approach to Solenne](docs/screenshots/last-approach.webp) · [Radio](docs/screenshots/flight-radio.webp) · [Undocking](docs/screenshots/undocking.webp)
 
 ## Development
 

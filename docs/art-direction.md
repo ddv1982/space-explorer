@@ -94,6 +94,12 @@ Every film runs through `src/scenes/shared/filmHost.ts`. It holds the script whi
 
 `createSet` in `src/films/set.ts` holds the sky, sun, fill light and the pilot’s own ship. Start a new film there. The ending is one film cut to order: `homecoming` in `src/scenes/epilogue.ts` lists the shots and everybody who survived, and `src/films/endings.ts` finds a place for each of them. Shore visits stay paintings, and the film hides while one is on screen.
 
+Give each film a few sounds in its `CUES` table, in script order. There are three kinds. `hush` empties the score for a second or two before a reveal. `swell` puts weight under something vast. `pass` moves engines from one side of the picture to the other, so match its direction to the shot. Leave most lines without a cue: the voices and the score carry the film. `src/systems/audio/FilmSound.ts` makes every sound live, so a film downloads nothing for them. A skip races past the cues in silence, and `soundtrack` drops the passes under reduced motion.
+
+### Command deck
+
+The deck shows the selected hull as its 648 × 792 hangar portrait with a normal map, so the orbiting light picks out real panels. Only that one portrait loads. The play sprite stands in when it fails. `--hero-max` in `menu-layout.css` sets the ship’s height for each layout.
+
 ### Effects
 
 `src/systems/effects/blastPaint.ts` paints fire, smoke, the shock front and hull shards pixel by pixel into the shared particle atlas. Power shows in size and timing: a white flash for a few frames, structured fire for up to 0.56 s, then lit smoke. Smoke draws beneath the ships, fire above them and enemy shots above both. Titles draw beneath rocks and ships (`TITLE_DEPTH` in `hudSprites.ts`). Use `window.spectraBlast()` with `spectraStep(ms)` in a `?spectra&browserHarness=1` session to look at every blast frame by frame.
@@ -153,7 +159,7 @@ Start with enough of the destination in frame to read the color of its surface. 
 
 Steering has no effect on the projection. Glide moves scenery forward slowly. Still holds the current pose and defaults on when the system requests reduced motion. Both modes retain the timed survey sites, enemy patrols and hazard warnings. During a death lock the starfield can continue to glide. A real pause or hit-stop freezes it.
 
-The menu loads full portraits for worlds 1 and 6. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu pair, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small drawing buffers and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
+The menu loads the full portrait of world 1 and a small picture of its moon. The menu and refit charts use a single strip of 96-pixel thumbnails. Flight keeps the menu’s world, the current and previous worlds and any extra moon, releasing unused portraits between sectors. Lumen Gate keeps the launch sky. Each later sector loads one local nebula. The route also loads any storm, eruption or lens it needs and releases unused textures on the next approach. A single 2560 × 720 quadrant gives the full ring a 5120-pixel span. A ring crossing uses a separate 3072 × 720 view. Small drawing buffers and Low quality load half-size versions. On a large Auto horizon route, Game preloads the visible hemisphere at 1536 × 3072 and evicts the previous detail texture on route change. Ordinary portraits remain available on small screens, on limited GPUs and if the optional detail download fails.
 
 ### Beyond the Ridge · v40
 
@@ -204,7 +210,7 @@ Run `bun scripts/renderWorlds.ts` with `cwebp` installed to reproduce the fourte
 
 Run `bun scripts/renderWeather.ts` to bake the shared 1024² wind texture and the regional sheets. The atmosphere shader projects two moving decks and a displaced shadow on the lit sphere. Rotation, the terminator and ring shadows use the surface bake’s coordinate system. Keep the wind texture power-of-two and use hardware wrapping so mipmap selection stays continuous at the seams. Airless rocks use local dust, shadow or fissures. Keep steering independent of cloud and camera movement.
 
-A direct intermission start can queue a missing portrait again. The menu pair stays resident, and the current flight determines which other portraits stay in memory.
+A direct intermission start can queue a missing portrait again. The menu’s world stays resident, and the current flight determines which other portraits stay in memory.
 
 `scenes/shared/orbit.ts` places the planet, rings and dawn light. In combat, `gameScene/flightLandscape.ts` updates the orbit and moves the light source that the normal-mapped hulls use. Flybys use the orbital station sheet generated by the shipyard.
 

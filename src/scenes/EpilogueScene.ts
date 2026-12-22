@@ -72,6 +72,7 @@ export class EpilogueScene extends Phaser.Scene {
     const advance = () => {
       if (paused || done) return;
       audioManager.speech.stop();
+      if (elapsed < (shots.length + credits.length) * seconds) audioManager.stopFilm();
       if (elapsed < shots.length * seconds) {
         // The credits run over the painting when the film is late or failed.
         if (film.state === 'loading' || film.state === 'failed') film.settle();

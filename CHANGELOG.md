@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.7.0] - 2026-12-22
+
+### Sound
+
+- The films have a sound of their own. Engines cross from one side to the other, something vast arrives with a deep swell, and the music holds its breath before the moments that matter.
+- Hear the air tear past as you drop out of orbit. Close to the ground the music loses its weight, and the command ship brings it back.
+- Reduced motion keeps the silences and the swells and leaves out the fly-bys.
+
+### Command deck
+
+- Your ship on the deck now shows its full hangar detail, and it is larger on big screens.
+- The deck’s moon downloads about 100 KB less.
+
+### Fixes
+
+- Skipping a film also stops its sounds.
+
 ## [43.6.0] - 2026-12-22
 
 ### Signatures

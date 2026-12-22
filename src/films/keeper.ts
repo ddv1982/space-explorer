@@ -1,3 +1,4 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import { MODEL_BUILDERS } from '../shipyard';
 import { createCage } from './cage';
@@ -9,6 +10,17 @@ import { createRays } from './ray';
 import { CHASE, createSet, V } from './set';
 import { createYard } from './yard';
 import { mix, smooth } from './stage';
+
+const CUES: readonly FilmCue[] = [
+  { at: 3.9, hush: 1.6 },
+  { at: 4.1, swell: 0.8 },
+  { at: 6.12, swell: 0.7 },
+  // Then shut them down.
+  { at: 8.5, hush: 1.8 },
+  { at: 10.02, swell: 0.5 },
+  { at: 10.12, pass: [0.35, -0.1], seconds: 4, size: 0.5 },
+  { at: 11.5, pass: [-0.3, 0], seconds: 3, size: 0.35 },
+];
 
 const LINES = 12;
 
@@ -60,7 +72,7 @@ export async function createKeeper(canvas: HTMLCanvasElement, options: FilmOptio
     from = V(0, 0, 0),
     morning = V(0, 0, 0);
 
-  const film = await set.film(LINES, (cut, u, clock) => {
+  const film = await set.film(LINES, CUES, (cut, u, clock) => {
     const e = smooth(-0.1, 1.1, u);
     const caged = cut <= 2 || cut === 4 || cut === 5;
     const yard = cut === 6 || cut === 7 || cut === 10;

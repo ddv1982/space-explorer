@@ -1,3 +1,4 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import { elaraFlyer, type Film, type FilmOptions } from './cast';
 import { createFolds, FOLD } from './folds';
@@ -6,6 +7,17 @@ import { createLighthouse } from './lighthouse';
 import { CHASE, createSet, V } from './set';
 import { createStar } from './star';
 import { mix, smooth } from './stage';
+
+const CUES: readonly FilmCue[] = [
+  // The same ship, upside down, on its way out.
+  { at: 2.3, pass: [-0.4, 0.5], seconds: 3.2, size: 0.35 },
+  // Six days in one breath, and the breath held.
+  { at: 3.5, swell: 0.6 },
+  { at: 3.74, hush: 1.8 },
+  { at: 3.8, swell: 1 },
+  { at: 6.02, swell: 0.6 },
+  { at: 6.08, pass: [0.2, -0.2], seconds: 4.2, size: 0.6 },
+];
 
 const LINES = 7;
 
@@ -102,7 +114,7 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
   const at = V(0, 0, 0),
     from = V(0, 0, 0);
 
-  return set.film(LINES, (cut, u, clock) => {
+  return set.film(LINES, CUES, (cut, u, clock) => {
     const e = smooth(-0.1, 1.1, u);
     folds.root.visible = cut !== 5;
     folds.root.position.set(0, 0, -30);

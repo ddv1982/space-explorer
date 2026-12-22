@@ -34,6 +34,9 @@ function initialize(host: AudioHost, manager = new AudioContextManager()) {
     createGain() {
       return { gain: { value: 0 }, connect: mock() };
     }
+    createBiquadFilter() {
+      return { type: 'lowpass', frequency: { value: 0 }, connect: mock() };
+    }
     createDynamicsCompressor() {
       const param = { value: 0 };
       return { threshold: param, knee: param, ratio: param, attack: param, release: param, connect: mock() };

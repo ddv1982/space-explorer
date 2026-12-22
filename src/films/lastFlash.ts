@@ -1,5 +1,6 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
-import { createDirector, pilotFlyer, type Film, type FilmOptions } from './cast';
+import { createDirector, pilotFlyer, soundtrack, type Film, type FilmOptions } from './cast';
 import { createCircuit } from './circuit';
 import { createGlobe } from './globe';
 import { flare } from './hulls';
@@ -7,6 +8,18 @@ import { createLighthouse } from './lighthouse';
 import { createNightCity } from './nightCity';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
+
+const CUES: readonly FilmCue[] = [
+  // Each flash is brighter than the last.
+  { at: 4.12, swell: 0.35 },
+  { at: 4.4, swell: 0.5 },
+  { at: 4.68, swell: 0.7 },
+  { at: 5.14, swell: 0.8 },
+  // The engines stop, and so does everything else.
+  { at: 5.72, hush: 3 },
+  { at: 6.5, swell: 0.6 },
+  { at: 7.02, pass: [-0.6, 0], seconds: 3, size: 0.4 },
+];
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CHASE = Math.PI / 2 - 1.11;
@@ -287,6 +300,7 @@ export async function createLastFlash(canvas: HTMLCanvasElement, options: FilmOp
   }
 
   const film: Film = {
+    cues: soundtrack(options, CUES),
     resize: stage.resize,
     frame(time, clock, dt) {
       stage.pace(dt);

@@ -172,6 +172,17 @@
       --hero-max: 122;
     }
   }
+  /* The ship keeps its share of a big screen. */
+  @container layer (min-width: 1600px) and (min-height: 860px) {
+    .menu {
+      --hero-max: 230;
+    }
+  }
+  @container layer (min-width: 2200px) and (min-height: 1200px) {
+    .menu {
+      --hero-max: 310;
+    }
+  }
   .menu__tagline {
     margin-top: 2.4cqh;
     color: var(--t-primary);
