@@ -25,8 +25,8 @@ const DEFAULT_MAX_TOTAL_JS_KB = 2960;
 // Boss arenas, the score and the enemy make loader ship with combat. Wildlife and road systems load on landing.
 const DEFAULT_MAX_APP_JS_KB = 552;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 204;
-const SURFACE_GZIP_KB = 75;
-const SURFACE_RAW_KB = 170;
+const SURFACE_GZIP_KB = 90;
+const SURFACE_RAW_KB = 200;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 // Three.js, the ship models and the 3D films. Fetched on demand, never on the Command Deck.

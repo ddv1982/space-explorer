@@ -86,18 +86,20 @@ export class PrologueScene extends Phaser.Scene {
     const lines = story.opening.length;
     const draw = (_time: number, delta: number) => {
       if (stopped || done || film.state === 'loading' || film.state === 'failed') return;
-      const dt = Math.min(delta, 100) / 1000;
+      const elapsed = delta / 1000;
+      const dt = Math.min(elapsed, 0.1);
       clock += dt;
       let t: number;
       if (hurry) {
-        hurry += dt / SHORTCUT_SECONDS;
+        // Skip takes the same time on a slow machine.
+        hurry += elapsed / SHORTCUT_SECONDS;
         t = SHORTCUT + (lines - SHORTCUT) * Math.min(1, hurry);
       } else {
         t = script.update(dt);
         if (script.progress >= 1) t = lines;
         view.progress(script.progress);
       }
-      film.frame(t, clock, dt);
+      film.frame(t, clock, elapsed);
       if (t >= lines) leave();
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, draw);

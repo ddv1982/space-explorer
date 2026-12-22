@@ -3,6 +3,9 @@ import { EventEmitter } from 'node:events';
 
 /** Just enough of the DOM for the host: a tree, properties and listeners. */
 class Node extends EventTarget {
+  /** Whether this machine draws WebGL on a graphics chip. */
+  static chip = true;
+  static renderer = 'Apple M4';
   children: Node[] = [];
   parent?: Node;
   style: Record<string, string> = {};
@@ -34,7 +37,9 @@ class Node extends EventTarget {
   }
   focus() {}
   getContext() {
-    return { drawImage() {} };
+    if (!Node.chip) return null;
+    const getExtension = (name: string) => (name === 'WEBGL_debug_renderer_info' ? {} : null);
+    return { drawImage() {}, getExtension, getParameter: () => Node.renderer };
   }
   animate() {
     return (this.fade = {});
@@ -85,7 +90,34 @@ function run(load: Load) {
 }
 const press = (ask: Node, label: string) => ask.children.find((child) => child.text === label)!.onclick!();
 
-beforeEach(() => root.replaceChildren());
+beforeEach(() => {
+  Node.chip = true;
+  Node.renderer = 'Apple M4';
+  root.replaceChildren();
+});
+
+test.each([
+  [false, ''],
+  [true, 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)'],
+])('without a graphics chip (%p %p) the voices play over the still and no film downloads', (chip, renderer) => {
+  Object.assign(Node, { chip, renderer });
+  const load = mock(async () => async () => reel());
+  const { host, ask } = run(load as unknown as Load);
+  expect(host.state).toBe('still');
+  expect(load).not.toHaveBeenCalled();
+  expect(ask.children).toHaveLength(0);
+});
+
+test('a film that has become a slide show gives way to the still; one long frame does not count', async () => {
+  const film = reel();
+  const { host } = run((async () => async () => film) as unknown as Load);
+  await settle();
+  for (const dt of [0.4, 0.4, 0.4, 0.4, 0.016, 0.4, 0.4, 0.4, 0.4]) host.frame(1, 1, dt);
+  expect(host.state).toBe('playing');
+  host.frame(1, 1, 0.4);
+  expect(host.state).toBe('still');
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+});
 
 test('a failed download offers Retry, and the second try plays', async () => {
   const warn = console.warn;

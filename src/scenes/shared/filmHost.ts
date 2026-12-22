@@ -10,6 +10,20 @@ type FilmState = 'loading' | 'failed' | 'playing' | 'still';
 const FADE_MS = 620;
 /** Frames the next scene draws before the film lets go of the picture. */
 const SETTLED_FRAMES = 4;
+/** A frame this long is a slide show. After a few in a row, the painting tells the story better. */
+const STALLED_SECONDS = 0.24;
+const STALLED_FRAMES = 5;
+
+/** False when the browser would draw WebGL on the processor. The 3D film needs a graphics chip. */
+function hasGraphicsChip() {
+  const gl = h('canvas', {}).getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  // Some browsers pass their own software renderer off as fast, but still name it.
+  const names = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = names ? String(gl.getParameter(names.UNMASKED_RENDERER_WEBGL)) : '';
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
+}
 
 /** Runs one 3D film above the game canvas and below its captions, and hands over without a cut. */
 export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, poster: string, ask: HTMLElement) {
@@ -21,6 +35,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   let state: FilmState = 'loading';
   let ended = false;
   let last: [t: number, clock: number] = [0, 0];
+  let stalled = 0;
 
   const size = () => film?.resize(frame.clientWidth, frame.clientHeight, window.devicePixelRatio);
   const watch = new ResizeObserver(size);
@@ -58,6 +73,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   }
 
   async function start() {
+    if (!hasGraphicsChip()) return still();
     state = 'loading';
     const next = h('canvas', {});
     next.addEventListener('webglcontextlost', lost);
@@ -99,6 +115,8 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     },
     frame(t: number, clock: number, dt: number) {
       last = [t, clock];
+      stalled = dt > STALLED_SECONDS ? stalled + 1 : 0;
+      if (film && stalled >= STALLED_FRAMES) still();
       film?.frame(t, clock, dt);
     },
     /** Keep the last shot alive until the next scene has drawn, free the renderer, then dissolve. */
