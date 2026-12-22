@@ -15,4 +15,7 @@ export const verges: Partial<Record<Surface['event'], Verge>> = {
   clock: { tint: 0xf6d6b0, glow: 0xffb44e, sway: [0.006, 0, 0.09] },
   nursery: { tint: 0xe6d2ff, glow: 0x74f4ff, sway: [0, 0.03, 0.08] },
   beacon: { tint: 0xf2c49c, glow: 0xffb25e, sway: [0.13, 0.012, 0] },
+  choir: { tint: 0xe0c8ff, glow: 0xe48cff, sway: [0, 0.004, 0.07] },
+  windows: { tint: 0xcfc4ff, glow: 0xffb45e, sway: [0.004, 0, 0.08] },
+  sails: { tint: 0xffe0b0, glow: 0xffc04a, sway: [0.03, 0, 0.07] },
 };

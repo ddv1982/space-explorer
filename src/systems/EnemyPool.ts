@@ -15,6 +15,7 @@ import { Swarmling } from '../entities/enemies/Swarmling';
 import { Rival } from '../entities/enemies/Rival';
 import { Courier } from '../entities/enemies/Courier';
 import { Magpie, type Cargo } from '../entities/enemies/Magpie';
+import { Mirror } from '../entities/enemies/Mirror';
 import { Sleeper } from '../entities/enemies/Sleeper';
 import { Tether, type Cable } from '../entities/enemies/Tether';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
@@ -58,6 +59,7 @@ const ENEMY_DESCRIPTORS = {
   magpie: { maxSize: 4, classType: Magpie, playerCollisionBehavior: 'impact' },
   tether: { maxSize: 6, classType: Tether, playerCollisionBehavior: 'impact' },
   sleeper: { maxSize: 8, classType: Sleeper, playerCollisionBehavior: 'impact', armed: true },
+  mirror: { maxSize: 6, classType: Mirror, playerCollisionBehavior: 'impact', armed: true },
 } satisfies Record<EnemyType, EnemyDescriptor>;
 const ENEMY_TYPES = Object.keys(ENEMY_DESCRIPTORS) as EnemyType[];
 const GROUP_DESCRIPTORS: Record<PoolGroupKey, GroupDescriptor> = {
@@ -292,7 +294,7 @@ export class EnemyPool {
       default: {
         const descriptor = ENEMY_DESCRIPTORS[type];
         return 'armed' in descriptor
-          ? this.spawnArmedEnemy<Fighter | Gunship | Dodger | Lancer>(type, x, y)
+          ? this.spawnArmedEnemy<Fighter | Gunship | Dodger | Lancer | Mirror>(type, x, y)
           : this.spawnFromGroup<EnemyBase>(type, x, y);
       }
     }

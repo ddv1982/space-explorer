@@ -40,7 +40,7 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
   entrance: { kind: 'eclipse', bank: 0.2, bow: 0.09, count: 0 },
   boss: {
     name: 'Umbral Ark',
-    maxHp: 1170,
+    maxHp: 2100,
     parSeconds: 62,
     escalatesPastPar: true,
     phaseChangePauseMs: 300,

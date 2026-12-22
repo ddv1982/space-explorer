@@ -1,12 +1,12 @@
 import { story } from '@/config/story/catalog';
-import { chapterLines } from '@/systems/narrative/dialogue';
+import { chapterLines, filmBeat } from '@/systems/narrative/dialogue';
 import { storyFlight } from '@/systems/expedition/modes';
 import type Phaser from 'phaser';
 import { radioSetting, type Line } from '@/config/story/chapters';
 import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
 import { filmImage } from '@/systems/flight/filmSprites';
-import { approachShip, type createVista } from '../passage/vista';
+import type { approachShip, createVista } from '../passage/vista';
 import type { Film, FilmOptions } from '@/films/cast';
 import { h } from '@/ui/dom';
 import { approachWidth, PASSAGE_FRAME, PILOT_START } from '../passage/pilot';
@@ -16,6 +16,7 @@ import { moduleRequest } from '../shared/moduleRequest';
 import { dialogue, signature } from './radio';
 
 const loadBlockade = moduleRequest(async () => (await import('@/films/blockade')).createBlockade, 3);
+const loadLastFlash = moduleRequest(async () => (await import('@/films/lastFlash')).createLastFlash, 3);
 
 export interface ChapterFilm {
   title: string;
@@ -32,7 +33,9 @@ function stagedFilm(
   scene: Phaser.Scene,
   state: PlayerStateData,
   title: string,
-  end: number,
+  /** Lines spoken in this voyage, and how many of them come before the film's own. */
+  count: number,
+  lead: number,
   script: ReturnType<typeof dialogue>,
   load: () => Promise<(canvas: HTMLCanvasElement, options: FilmOptions) => Promise<Film>>,
   poster: string
@@ -64,7 +67,7 @@ function stagedFilm(
       clock += dt;
       const beat = script.update(dt);
       const { progress } = script;
-      host.frame(progress === 1 ? end : beat, clock, dt);
+      host.frame(filmBeat(progress === 1 ? count : beat, lead), clock, dt);
       return progress;
     },
     finish() {
@@ -104,11 +107,12 @@ export function chapterFilm(
     say(line);
     if (line === 'mineToo' && radioSetting.get() === 'full') signature('echo', 0.19);
   });
-  if (feature === 'contact') return stagedFilm(scene, state, title, lines.length, script, loadBlockade, 'blockade');
-  const loss = lines.indexOf('film7_5');
-  const forecast = loss >= 0 ? approachShip(scene, state.hull) : undefined;
-  forecast?.image.setTint(0x82e9ff);
-  const vessel = (i: number) => {
+  const lead = lines.length - film.lines.length;
+  if (feature === 'contact')
+    return stagedFilm(scene, state, title, lines.length, lead, script, loadBlockade, 'blockade');
+  if (feature === 'city')
+    return stagedFilm(scene, state, title, lines.length, lead, script, loadLastFlash, 'last-flash');
+  const vessel = () => {
     switch (feature) {
       case 'drifter':
         return scene.add.image(0, 0, 'orbital', '2').setDepth(-2);
@@ -116,14 +120,12 @@ export function chapterFilm(
         return scene.add.image(0, 0, 'transit', '0').setDepth(-2);
       case 'cradle':
         return filmImage(scene, 3, -1);
-      case 'city':
-        return scene.add.image(0, 0, 'frontier', i % 2 ? '0' : '2').setDepth(-1);
       case 'veil':
         return filmImage(scene, 4, -3).setTint(0xbc9fff);
     }
   };
-  const count = { drifter: 1, rescue: 2, cradle: 5, city: 14, veil: 3 }[feature];
-  const cast = Array.from({ length: count }, (_, i) => vessel(i).setVisible(false));
+  const count = { drifter: 1, rescue: 2, cradle: 5, veil: 3 }[feature];
+  const cast = Array.from({ length: count }, () => vessel().setVisible(false));
   function draw(dt: number) {
     const beat = script.update(dt / 1000);
     const t = script.progress;
@@ -140,9 +142,6 @@ export function chapterFilm(
     scene.cameras.main.setAlpha(0.12 + 0.88 * cut);
     vista.draw(dt, p, false, !close);
 
-    // The future arrives in the same hull the pilot brought here.
-    const blackout = forecast ? ease((beat - loss) * 0.72) * ease((loss + 2.1 - beat) * 4) : 0;
-    forecast?.place(w * 0.5, h * 0.56, u * (vista.motion ? 0.37 - blackout * 0.16 : 0.29), 0, 0.32, 0.78 * blackout);
     for (const [i, image] of cast.entries()) {
       const z = (i + 0.5) / count;
       const side = i % 2 ? 1 : -1;
@@ -164,12 +163,6 @@ export function chapterFilm(
           size = 0.19 + 0.42 * p;
           if (i === 1) alpha *= 0.54 * (1 - ease(t * 1.7));
           break;
-        case 'city':
-          x = (z - 0.5) * 0.81;
-          y = Math.sin(z * 7 + p) * 0.135 - 0.05;
-          size = 0.08 + 0.039 * Math.cos(i * 13);
-          alpha *= ease((t - z * 0.52) * 8) * (1 - 0.97 * ease((blackout - z * 0.42) * 2));
-          break;
         case 'veil':
           x = -0.09 + 0.085 * i;
           y = -0.04;
@@ -188,9 +181,6 @@ export function chapterFilm(
           x = -0.08;
           y = -0.04;
           size = Math.min(0.83, size * 1.6);
-        } else if (feature === 'city') {
-          y -= 0.045;
-          size *= 1.33;
         } else size *= 1.18;
       }
       const width = Math.min(u * size, image.frame.cutWidth * 1.12);
@@ -211,7 +201,6 @@ export function chapterFilm(
     finish() {
       scene.cameras.main.setAlpha(1);
       seen.add(level);
-      forecast?.destroy();
       for (const image of cast) image.destroy();
     },
   };

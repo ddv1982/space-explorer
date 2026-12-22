@@ -40,18 +40,6 @@ export function polygon(cx: number, cy: number, radius: number, sides: number, r
   });
 }
 
-/** A row of `count` vent slats across a w×h patch centred at (x, y). */
-export function vents(x: number, y: number, z: number, w: number, h: number, count: number, material: THREE.Material) {
-  const group = new THREE.Group();
-  const pitch = h / count;
-  for (let i = 0; i < count; i++) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, pitch * 0.5, 0.25), material);
-    mesh.position.set(x, y + h / 2 - pitch * (i + 0.5), z);
-    group.add(mesh);
-  }
-  return group;
-}
-
 /** Enemies fly toward the player: build nose-up, then turn the hull to point down the screen. */
 export function noseDown(hull: THREE.Object3D): THREE.Group {
   const ship = new THREE.Group();

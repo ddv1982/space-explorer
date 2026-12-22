@@ -12,6 +12,7 @@ import { HULLS } from './hulls';
 import { buildKorven } from './korven';
 import { buildMagpie } from './magpie';
 import { buildSleeper } from './sleeper';
+import { buildMirror } from './mirror';
 import { buildTether } from './tether';
 import { buildFitting } from './fittings';
 
@@ -33,6 +34,7 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   magpie: buildMagpie,
   tether: buildTether,
   sleeper: buildSleeper,
+  mirror: buildMirror,
   ...HOSTILES,
   asteroid: buildAsteroid,
   'asteroid-blockade': (frame) => buildAsteroid(frame, 'ice'),

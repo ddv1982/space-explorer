@@ -15,8 +15,17 @@ interface Gate {
     /** Sand and water take the daylight. Metal makes its own. */
     lit?: boolean;
   };
-  /** Machinery that moves by itself: frame, centre above the road, size, then a turn or a swing. */
-  parts?: { frame: number; x: number; y: number; size: number; near?: boolean; turn?: number; swing?: number }[];
+  /** Machinery that moves by itself: frame, centre above the road, size, then a turn or a swing. `lit` parts glow at night. */
+  parts?: {
+    frame: number;
+    x: number;
+    y: number;
+    size: number;
+    near?: boolean;
+    lit?: boolean;
+    turn?: number;
+    swing?: number;
+  }[];
   /** Standing in water, it leaves its picture on the surface. */
   afloat?: boolean;
   /** Lift the far layer until its footings clear the shoulder of the road. */
@@ -62,5 +71,33 @@ export const gates: Partial<Record<Surface['event'], Gate>> = {
     tint: 0xffd6ae,
     glow: 0xffb25e,
     pour: { x: 96, y: 400, width: 46, cool: 0x8a4a22, hot: 0xffcf92, speed: 1.3, lit: true },
+  },
+  choir: {
+    x: 13800,
+    rise: 58,
+    tint: 0xe2ccff,
+    glow: 0xe08cff,
+    parts: [{ frame: 0, x: 0, y: 172, size: 300, lit: true, swing: 0.13 }],
+  },
+  windows: {
+    x: 2400,
+    rise: 60,
+    tint: 0xd6c8ff,
+    glow: 0xffb45e,
+    parts: [
+      { frame: 0, x: 0, y: 314, size: 152, lit: true, turn: 0.05 },
+      { frame: 1, x: 0, y: 236, size: 190, near: true, lit: true, swing: 0.09 },
+    ],
+  },
+  sails: {
+    x: 16500,
+    rise: 56,
+    tint: 0xffe6bd,
+    glow: 0xffc04a,
+    parts: [
+      { frame: 0, x: -206, y: 262, size: 190, turn: 0.42 },
+      { frame: 0, x: 206, y: 262, size: 190, turn: -0.42 },
+      { frame: 1, x: 0, y: 330, size: 300, near: true, swing: 0.42 },
+    ],
   },
 };

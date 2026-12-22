@@ -62,3 +62,6 @@ export function chapterLines(lines: readonly Line[], state: PlayerStateData): re
       return lines;
   }
 }
+
+/** Extra voices from earlier choices share the opening shot, so every later shot keeps its own line. */
+export const filmBeat = (beat: number, lead: number) => (beat < lead + 1 ? beat / (lead + 1) : beat - lead);

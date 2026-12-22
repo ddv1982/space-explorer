@@ -119,7 +119,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       float near2=cc-b*b; float s=max(0.,dot(d,sun));
       // Air above the limb glows towards the sun.
       float air=sqrt(max(0.,near2))-PLANET; vec3 glow=vec3(0.);
-      if(b<0.){ float edge=smoothstep(0.,140.,-b)*exp(-max(0.,air-4.)*.085); glow=(haze*1.5+sunColour*(.10+.95*pow(s,5.)))*edge*(.12+.88*pow(.5+.5*dot(normalize(d.xz+1e-4),normalize(sun.xz)),2.)); }
+      if(b<0.){ float edge=smoothstep(0.,140.,-b)*exp(-max(0.,air-4.)*.085); glow=(haze*1.5+sunColour*(.10+.95*pow(s,5.)))*edge*(.12+.88*pow(max(0.,.5+.5*dot(normalize(d.xz+1e-4),normalize(sun.xz))),2.)); }
       float rt=PLANET+TOP*1.25, disc=b*b-cc+rt*rt;
       if(disc<=0.){ gl_FragColor=vec4(glow,1.); return; }
       float t=max(.05,-b-sqrt(disc)), end=-b+sqrt(disc);

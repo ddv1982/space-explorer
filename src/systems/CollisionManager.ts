@@ -170,7 +170,10 @@ export class CollisionManager {
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
     if (bullet?.active && enemy?.active && enemy.solidAt(bullet.x, bullet.y) && bullet.registerHit(enemy)) {
-      const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
+      const shielded =
+        enemy.enemyType === 'boss'
+          ? !(enemy as Boss).vulnerable
+          : !!enemy.order?.protected || (!bullet.signature && enemy.guards(bullet.y));
       const critical =
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
       const scale = enemy.enemyType === 'boss' ? bullet.bossScale : 1;
@@ -178,7 +181,8 @@ export class CollisionManager {
         this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1),
         bullet.x,
         'combat',
-        bullet.y
+        // Without a height, a plate cannot answer.
+        enemy.enemyType !== 'boss' && bullet.signature ? undefined : bullet.y
       );
       if (!shielded && !enemy.standingDown && (critical || this.firstImpact)) {
         this.firstImpact = false;

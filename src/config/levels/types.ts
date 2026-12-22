@@ -16,7 +16,8 @@ export type EnemyType =
   | 'courier'
   | 'magpie'
   | 'tether'
-  | 'sleeper';
+  | 'sleeper'
+  | 'mirror';
 
 export interface EnemySpawnConfig {
   type: EnemyType;
@@ -32,6 +33,7 @@ interface EncounterSizeConfig {
 export type BossStyle =
   | 'barrage'
   | 'pressure'
+  | 'choir'
   | 'maelstrom'
   | 'carrier'
   | 'pursuit'

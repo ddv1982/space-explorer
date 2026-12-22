@@ -15,6 +15,8 @@ export interface BulletBehaviour {
   bossScale?: number;
   /** Pierces: passes through ships, damaging each one once. */
   pierce?: boolean;
+  /** Fired by a ship's signature: no plate stops it or sends it back. */
+  signature?: boolean;
   /** Seeks: turns toward the target `findTarget` returns, at this many degrees per second. */
   seekDegreesPerSecond?: number;
   findTarget?: BulletTargetFinder;
@@ -25,6 +27,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
   private lastTrailTime = 0;
   charged = false;
   bossScale = 1;
+  signature = false;
   private pierce = false;
   private seekRadiansPerMs = 0;
   private findTarget: BulletTargetFinder | null = null;
@@ -65,6 +68,7 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
     }
     this.bossScale = behaviour.bossScale ?? 1;
     this.pierce = behaviour.pierce === true;
+    this.signature = behaviour.signature === true;
     this.seekRadiansPerMs = Phaser.Math.DegToRad(behaviour.seekDegreesPerSecond ?? 0) / 1000;
     this.findTarget = behaviour.findTarget ?? null;
     this.piercedTargets.clear();

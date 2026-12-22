@@ -45,7 +45,7 @@ export const OBSIDIAN_MAW_LEVEL: LevelConfig = {
   entrance: { kind: 'spiral', bank: 2.4, bow: -0.1, count: 10 },
   boss: {
     name: 'Hive Maelstrom',
-    maxHp: 1580,
+    maxHp: 2450,
     parSeconds: 65,
     escalatesPastPar: true,
     phaseChangePauseMs: 280,

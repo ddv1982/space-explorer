@@ -7,6 +7,9 @@ import { createRiseEntrance } from './spectacle/riseEntrance';
 import { createGearEntrance } from './spectacle/gearEntrance';
 import { createAssembleEntrance } from './spectacle/assembleEntrance';
 import { createStalkEntrance } from './spectacle/stalkEntrance';
+import { createChoirEntrance } from './spectacle/choirEntrance';
+import { createArkEntrance } from './spectacle/arkEntrance';
+import { createLatheEntrance } from './spectacle/latheEntrance';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
 import { ease } from '@/systems/flight/passage';
@@ -37,6 +40,9 @@ const ARRIVALS: Partial<Record<number, typeof createRiseEntrance>> = {
   4: createGearEntrance,
   5: createStalkEntrance,
   6: createAssembleEntrance,
+  7: createChoirEntrance,
+  8: createArkEntrance,
+  9: createLatheEntrance,
 };
 
 export function createFlightLandscape(

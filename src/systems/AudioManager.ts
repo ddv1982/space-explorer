@@ -89,6 +89,10 @@ export class AudioManager {
     if (!this.pauseReasons.size) this.musicManager.signal(note, strength, delay, wave, pan);
   }
 
+  musicBeat(): number | undefined {
+    return this.musicManager.beat();
+  }
+
   stopMusic(): void {
     this.musicManager.stopMusic();
   }

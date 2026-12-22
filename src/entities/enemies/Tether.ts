@@ -46,7 +46,7 @@ export class Tether extends EnemyBase {
   }
 
   get waiting() {
-    return this.active && !this.paired;
+    return this.active && !this.paired && !this.since;
   }
 
   spawn(x: number, y: number): void {
