@@ -13,6 +13,7 @@ import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAsse
 import { queueFlightPortraits } from './planetIntermission/planetPortraits';
 import { queueFlightLayers } from './shared/orbitLayers';
 import { preparingFlight } from './transfer';
+import { queueLowPass } from './gameScene/spectacle/lowPass';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -37,6 +38,7 @@ export class GameScene extends Phaser.Scene {
     if (arriving) this.events.once(Phaser.Scenes.Events.CREATE, preparingFlight(this));
     queueFlightPortraits(this, level, path, arriving);
     queueWeather(this, level);
+    queueLowPass(this, level);
     const { width, height } = this.game.canvas;
     const key =
       getVisualQualityProfile().tier !== 'low' &&

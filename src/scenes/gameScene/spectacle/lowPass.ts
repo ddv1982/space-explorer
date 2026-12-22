@@ -1,0 +1,122 @@
+import type Phaser from 'phaser';
+import { dimCombat, getVisualQualityProfile } from '@/config/visualQuality';
+import type { setPieceAt } from '@/systems/flight/setPiece';
+import { LAMPS, terrainShader } from './terrainShader';
+
+const ROCK = 'lowpass-rock';
+const RELIEF = 'lowpass-relief';
+const CRUST = 'lowpass-crust';
+/** Above every orbital layer and below the flight shade. */
+const DEPTH = -13.2;
+
+/** Sectors rebuilt so far. The remaining worlds keep their orbital finale. */
+const GROUNDS: Partial<Record<number, string>> = { 3: 'cinderreach' };
+
+export function queueLowPass(scene: Phaser.Scene, level: number) {
+  const ground = GROUNDS[level];
+  if (scene.textures.exists(ROCK) && scene.registry.get(ROCK) !== ground)
+    for (const key of [ROCK, RELIEF, CRUST]) scene.textures.remove(key);
+  if (!ground || scene.textures.exists(ROCK)) return;
+  scene.registry.set(ROCK, ground);
+  scene.load.image(ROCK, `/assets/lowpass/${ground}.webp`);
+  scene.load.image(RELIEF, `/assets/lowpass/${ground}-relief.webp`);
+  scene.load.image(CRUST, '/assets/materials/embers.webp');
+}
+
+export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
+  const side = mirrored ? -1 : 1;
+  if (![ROCK, RELIEF, CRUST].every((key) => scene.textures.exists(key))) return;
+  const quad = scene.add
+    .shader(
+      { name: 'LowPass', fragmentSource: terrainShader, initialUniforms: { uRock: 0, uRelief: 1, uCrust: 2 } },
+      0,
+      0,
+      1,
+      1,
+      [ROCK, RELIEF, CRUST]
+    )
+    .setDepth(DEPTH)
+    .setVisible(false);
+  const detail = Number(getVisualQualityProfile().tier !== 'low');
+  const view = [0, 0, 0, 0],
+    veil = [0, 0, 0, detail],
+    lake = [0, 0, 0.3, 0],
+    lamps = new Array<number>(LAMPS * 4).fill(0),
+    hues = new Array<number>(LAMPS * 3).fill(0),
+    life = new Array<number>(LAMPS).fill(0),
+    peak = new Array<number>(LAMPS).fill(0);
+  let slot = 0,
+    clock = 0,
+    scale = 1,
+    originX = 0,
+    originY = 0;
+  const orbit = new Set<Phaser.GameObjects.GameObject>();
+  /** The camera skips the whole orbital view while solid ground covers it. */
+  function bury(ground: boolean) {
+    const camera = scene.cameras.main;
+    for (const item of orbit) item.cameraFilter &= ~camera.id;
+    orbit.clear();
+    if (!ground) return;
+    for (const item of scene.children.list) {
+      const { depth } = item as Phaser.GameObjects.Image;
+      if (item === quad || depth > DEPTH) continue;
+      orbit.add(item);
+      item.cameraFilter |= camera.id;
+    }
+  }
+  return {
+    /** Draws the pass around the view centre. `delta` is 0 whenever the scenery is held. */
+    layout(
+      { cover, ground, travel }: ReturnType<typeof setPieceAt>,
+      { width, height, left }: { width: number; height: number; left: number },
+      delta: number
+    ) {
+      if (ground !== orbit.size > 0) bury(ground);
+      const visible = ground || cover > 0;
+      if (quad.visible !== visible) quad.setVisible(visible);
+      if (!visible) return;
+      clock += delta / 1000;
+      // A phone sees the middle of the canyon at the same scale as a desktop window.
+      scale = Math.max(width, height * 1.18);
+      originX = left + width / 2;
+      originY = height / 2;
+      quad.setPosition(originX, originY).setScale(width, height);
+      view[0] = (side * width) / scale / 2;
+      view[1] = height / scale / 2;
+      view[2] = travel;
+      view[3] = clock;
+      veil[0] = cover;
+      veil[1] = Number(ground);
+      veil[2] = dimCombat.get() === 'on' ? 0.62 : 1;
+      for (let i = 0; i < LAMPS; i++) {
+        life[i] = Math.max(0, life[i] - delta / 420);
+        lamps[i * 4 + 3] = detail * peak[i] * life[i] * life[i];
+      }
+      quad
+        .setUniform('uView', view)
+        .setUniform('uVeil', veil)
+        .setUniform('uLake', lake)
+        .setUniform('uLamp[0]', lamps)
+        .setUniform('uHue[0]', hues);
+    },
+    /** World-space light on the ground. The oldest one gives way. */
+    flash(x: number, y: number, colour: number, radius: number, strength: number) {
+      lamps[slot * 4] = (side * (x - originX)) / scale;
+      lamps[slot * 4 + 1] = (originY - y) / scale;
+      lamps[slot * 4 + 2] = radius / scale;
+      hues[slot * 3] = (colour >> 16) / 255;
+      hues[slot * 3 + 1] = ((colour >> 8) & 255) / 255;
+      hues[slot * 3 + 2] = (colour & 255) / 255;
+      peak[slot] = strength;
+      life[slot] = 1;
+      slot = (slot + 1) % LAMPS;
+    },
+    /** Lift the lava around a point until it drowns the canyon floor. */
+    flood(x: number, y: number, radius: number, rise: number) {
+      lake[0] = (side * (x - originX)) / scale;
+      lake[1] = (originY - y) / scale;
+      lake[2] = radius / scale;
+      lake[3] = rise;
+    },
+  };
+}

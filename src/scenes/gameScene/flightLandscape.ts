@@ -19,6 +19,11 @@ import { getBackgroundMotion } from '@/config/motionSettings';
 import { mixColor } from '@/utils/colorUtils';
 import { glint, expose } from '../shared/orbit';
 import { createOrbitalPassage } from './orbitalPassage';
+import { createLowPass } from './spectacle/lowPass';
+import { setPieceAt } from '@/systems/flight/setPiece';
+import { SCROLL_SPEED } from '@/config/constants';
+import { prefersReducedMotion } from '@/utils/device';
+import { flightInset } from '@/utils/flightFrame';
 import { neonLabelStyle } from '@/ui/neonTheme';
 
 export function createFlightLandscape(
@@ -35,6 +40,21 @@ export function createFlightLandscape(
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
   const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
+  const ground = createLowPass(scene, parallax.sky.mirrored);
+  const climax = config.sections?.find(({ phase }) => phase === 'climax');
+  const descent = ((climax?.startProgress ?? 1) * config.levelDistance) / (SCROLL_SPEED * 60);
+  const view = { width: 0, height: 0, left: 0 };
+  let bossSeconds = 0;
+  function lowPass(delta: number) {
+    if (!ground) return;
+    if (level.hasBossSpawned()) bossSeconds += delta / 1000;
+    const still = getBackgroundMotion() === 'still' || prefersReducedMotion();
+    view.width = Number(scene.scale.width);
+    view.height = Number(scene.scale.height);
+    view.left = -flightInset(scene.scale);
+    const pose = setPieceAt({ seconds: level.travelSeconds, start: descent, bossSeconds, ended: 0 }, still);
+    ground.layout(pose, view, still ? 0 : delta);
+  }
   const localLight = { x: 0, y: 0, visible: false };
   const route = createSectorRoute(number, state.surveys ?? 0, random);
   const landmarks = route.landmarks.map((point, index) => {
@@ -67,6 +87,7 @@ export function createFlightLandscape(
     lastPulse = 0,
     resonant = false;
   function weather(delta: number, signal = 0) {
+    lowPass(delta);
     const width = combatWidth(scene.scale);
     const pressure = player.isAlive ? player.edgePressure : 0;
     wash.setVisible(pressure !== 0);
@@ -148,6 +169,7 @@ export function createFlightLandscape(
   };
   layout();
   parallax.optics = { lens: orbit.singularity, wave: effects.shockwave };
+  effects.onLight = ground?.flash;
   effects.followSun(orbit.sun);
   effects.followStation(localLight);
   const arrive = (boss: Boss) => {

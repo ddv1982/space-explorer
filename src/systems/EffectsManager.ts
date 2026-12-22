@@ -102,9 +102,13 @@ export class EffectsManager {
     this.fragments?.update(delta, this.secondaryBlast);
   }
 
+  /** Ground below the fight catches the same flashes as the hulls. */
+  onLight?: (x: number, y: number, colour: number, radius: number, strength: number) => void;
+
   /** A short dynamic light flash (no particles); respects the tier's light budget. */
   pulseLight(x: number, y: number, color: number, radius: number, intensity: number, durationMs: number): void {
     this.lighting?.pulse(x, y, color, radius, intensity, durationMs);
+    this.onLight?.(x, y, color, radius * 1.6, intensity);
   }
 
   /** One player hull lives for the entire sector, including respawns. */

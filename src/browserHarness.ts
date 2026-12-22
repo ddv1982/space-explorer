@@ -23,7 +23,8 @@ const HARNESS_GLOBAL = '__SPACE_EXPLORER_BROWSER_HARNESS__';
 
 declare global {
   interface Window {
-    spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final') => {
+    /** A stage, or seconds on the gameplay clock, which keeps running through a boss fight. */
+    spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final' | number) => {
       level: number;
       seconds: number;
       enemies: number;
@@ -78,6 +79,7 @@ export function installBrowserHarness(game: Phaser.Game): void {
         enemyPool.getEnemyGroupRegistry().reduce((sum, entry) => sum + entry.group.countActive(true), 0);
       const dt = 1000 / 60;
       const reached = () => {
+        if (typeof stage === 'number') return session.gameplayClock.now >= stage * 1000;
         if (stage === 'play') return levelManager.travelSeconds >= 2;
         if (stage === 'combat') return levelManager.travelSeconds >= 7.35 && count() > 0;
         return levelManager.progress / limit >= (stage === 'mid' ? 0.5 : 0.99);
