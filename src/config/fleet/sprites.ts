@@ -47,5 +47,5 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
         capital(bossTextureKey(style), `capital-${style}`)
       : sheet(bossTextureKey(style), `boss-${style}`, 88, 56)
   ),
-  { ...sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS), edge: 0.8 },
+  { ...sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS), edge: 0.8, makes: true },
 ];

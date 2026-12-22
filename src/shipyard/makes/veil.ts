@@ -12,9 +12,10 @@ export function livingSkin(
   { userData }: THREE.Material
 ) {
   shader.uniforms.inner = { value: userData.inner };
+  shader.uniforms.grain = { value: userData.grain ?? 1 };
   shader.vertexShader =
-    'varying vec3 grown;\n' +
-    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngrown=position;');
+    'varying vec3 grown; uniform float grain;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngrown=position*grain;');
   shader.fragmentShader =
     'varying vec3 grown; uniform vec3 inner;\n' +
     shader.fragmentShader
@@ -35,7 +36,7 @@ export function livingSkin(
 }
 
 /** The Veil grows its ships: one smooth skin, no two sides alike, and the light is on the inside. */
-function veil(paint: string, glow: string, hot = '#ffffff') {
+export function veil(paint: string, glow: string, hot = '#ffffff', { grain = 1, inside = 1, bone = '#d9d2ee' } = {}) {
   const light = (color: string, strength: number) =>
     new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: strength });
   const skin = (color: string, inner: number) => {
@@ -48,13 +49,13 @@ function veil(paint: string, glow: string, hot = '#ffffff') {
       iridescence: 0.5,
       iridescenceIOR: 1.6,
     });
-    material.userData = { inner: new THREE.Color(glow).multiplyScalar(inner), skin: livingSkin };
+    material.userData = { inner: new THREE.Color(glow).multiplyScalar(inner * inside), skin: livingSkin, grain };
     material.onBeforeCompile = (shader) => livingSkin(shader, material);
     material.customProgramCacheKey = () => 'veil';
     return material;
   };
   return {
-    pearl: skin('#d9d2ee', 0.16),
+    pearl: skin(bone, 0.16),
     flesh: skin(paint, 0.62),
     night: skin('#2a2560', 0.3),
     lamp: light(glow, 2.6),
@@ -62,7 +63,7 @@ function veil(paint: string, glow: string, hot = '#ffffff') {
     hot: light(hot, 3.4),
   };
 }
-type Veil = ReturnType<typeof veil>;
+export type Veil = ReturnType<typeof veil>;
 
 function launch(...parts: readonly (THREE.Object3D | readonly THREE.Object3D[])[]) {
   const hull = new THREE.Group();
@@ -71,7 +72,7 @@ function launch(...parts: readonly (THREE.Object3D | readonly THREE.Object3D[])[
 }
 
 /** A limb tapering through points, thickest at `swell` along its length. */
-function limb(points: readonly Point[], r: number, material: THREE.Material, swell = 0.4, flat = 0.7) {
+export function limb(points: readonly Point[], r: number, material: THREE.Material, swell = 0.4, flat = 0.7) {
   const spine = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   const rings = spine.getPoints(18).map(({ x, y, z }, i): Ring => {
     const u = i / 18;
@@ -82,13 +83,22 @@ function limb(points: readonly Point[], r: number, material: THREE.Material, swe
 }
 
 /** A nerve of light under the skin. */
-function vein(points: readonly Point[], r: number, material: THREE.Material) {
+export function vein(points: readonly Point[], r: number, material: THREE.Material) {
   const path = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   return new THREE.Mesh(new THREE.TubeGeometry(path, points.length * 10, r, 8), material);
 }
 
 /** Points along an arc, from one angle to another, with the radius drifting. */
-function arc(cx: number, cy: number, z: number, from: number, to: number, r0: number, r1 = r0, steps = 9): Point[] {
+export function arc(
+  cx: number,
+  cy: number,
+  z: number,
+  from: number,
+  to: number,
+  r0: number,
+  r1 = r0,
+  steps = 9
+): Point[] {
   return Array.from({ length: steps }, (_, i) => {
     const u = i / (steps - 1);
     const a = from + (to - from) * u;
@@ -98,7 +108,7 @@ function arc(cx: number, cy: number, z: number, from: number, to: number, r0: nu
 }
 
 /** An eye: dark socket, lit iris, white pupil. */
-function eye(m: Veil, x: number, y: number, z: number, r: number) {
+export function eye(m: Veil, x: number, y: number, z: number, r: number) {
   return [
     ellipsoid(x, y, z, r * 1.35, r * 1.35, r * 0.8, m.night),
     ringZ(x, y, z + r * 0.62, r * 0.92, r * 0.13, m.pearl),
@@ -108,7 +118,7 @@ function eye(m: Veil, x: number, y: number, z: number, r: number) {
 }
 
 /** A breath of drive light in place of an engine. */
-const wake = (m: Veil, x: number, y: number, z: number, r: number) => [
+export const wake = (m: Veil, x: number, y: number, z: number, r: number) => [
   ellipsoid(x, y, z, r, r * 2.1, r * 0.8, m.lamp),
   ellipsoid(x, y + r * 0.5, z + r * 0.4, r * 0.45, r * 1.1, r * 0.5, m.hot),
 ];

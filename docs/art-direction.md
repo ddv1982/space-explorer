@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
+Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the asteroids — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -11,9 +11,11 @@ Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is
 - **Surface finish.** The offline bake anchors staggered plating and wear to each mesh. The docking bay uses a separate 1024 px flight deck with twin reflected engine lights. The bay loads it on demand, and the ring and ship can render independently if the deck is unavailable.
 - **Factions by material.** The player and helper wear pale ceramic over titanium with cyan / teal emissives. Hostiles are dark gunmetal with armour panels and glowing accents in their family colour (scout red, fighter orange, diver magenta, dodger cyan, gunship blue, sower violet, bomber amber, lancer steel, splitter orange, swarm yellow, swarmling pink). Bosses are capital ships in their attack style's colour.
 - **Silhouette first.** Hulls display at roughly 14–167 px, so readable outlines and plate value contrast beat micro-detail. The shipyard renders a separate emission mask so bright armour stays sharp.
-- **Asteroids** are neutral grey stone so encounter-specific MULTIPLY tints (corridor walls, boss-launched rocks) can recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
+- **Asteroids** follow the sector's maker: ember basalt, ice around wreckage, or crystal. Each has four shapes and stays near neutral so encounter-specific MULTIPLY tints (corridor walls, boss-launched rocks) can recolour them; they spin, so their sheet bakes a softer key and relies on the normal map for direction.
 - **Orbital reflections.** The shipyard generates a linear HDR panorama with a warm star and a cool planetary limb. Each pose uses filtered shadows and a depth prepass for ambient occlusion. Brushed roughness stays in model space. ACES filmic tone mapping applies to the colour sheet only. Keep the matching surface maps linear.
-- **Surface maps.** The lossless `_n.webp` sheets store view-space normal X and Y in red and green. Blue encodes the response to light from roughness and metalness up to 0.65, with 1 reserved for emission. Alpha stores coverage. `hullShader.ts` removes premultiplication, reconstructs positive Z and evaluates the highlight and rim against Phaser’s existing lights. Low uses the baked colour alone.
+- **Civil works.** `works.ts` holds the parts for stations, slips and traffic: windowed hulls, girders, solar wings, tanks and gardens. These fly below the action, so their colours are dimmed in play and their surface maps are lossy.
+- **Command ships.** One per maker. The drive sits at x = 24, the battery at x = −24 and the reactor at the centre, because `Flagship` draws its target rings there.
+- **Surface maps.** The `_n.webp` sheets, lossless except for scenery, rocks, command ships and small parts (`SOFT_SURFACES`), store view-space normal X and Y in red and green. Blue encodes the response to light from roughness and metalness up to 0.65, with 1 reserved for emission. Alpha stores coverage. `hullShader.ts` removes premultiplication, reconstructs positive Z and evaluates the highlight and rim against Phaser’s existing lights. Low uses the baked colour alone.
 - **Pose changes.** Fighter and dodger sheets have five bank frames. Scouts and swarms have three. The diver, bomber and lancer each have three action poses. Use string frame names for indexed cuts because Phaser treats numeric zero as the default frame, which is the centre of a bank sheet.
 - **Mechanisms.** Six moving fittings and a burnt socket share a sheet. The flight clock drives the turret, armour, shutter, fin, turbine and reactor motions. Only the hull has an Arcade body. The breakup pool reuses these pieces, with at most 18 active across the scene.
 - Regenerate with `bun run art:shipyard` (or `--only a,b`); the contact sheet is generated locally. Run `bun run art:shipyard --passage` for the rear views, docking ring and deck.
@@ -76,7 +78,6 @@ Every small hull and rock carries a baked edge (`edge` in `spriteSheet.ts`): a p
 
 Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
 
-
 ### Makers, capital ships and scale
 
 Every enemy role has three makes in `src/shipyard/makes`. **Foundry** (sectors 1–5) is riveted, scorched and open to its engines. **Blockade** (6–9) is armoured and angular. **Veil** (10–14) is smooth, asymmetric and lit from inside. `makeFor(level)` picks one, and a sector downloads only its own. A make changes shape and material, never the hitbox, health or attack. Magpie and Korven have one look each, because they are characters.
@@ -124,7 +125,7 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 | Swarm                 | yellow `#ffff5d`                                                                                                                             | weak, numerous          |
 | Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire            |
 | Bosses                | per-attack-style accent (existing palette, neon-ized)                                                                                        | set piece               |
-| Asteroids             | neutral grey 3D stone, with encounter-specific tints                                                                                         | neutral hazard          |
+| Asteroids             | basalt, ice or crystal by sector, with encounter-specific tints                                                                              | neutral hazard          |
 | Power-ups             | green health / blue shield / gold rapidfire, white halo                                                                                      | pickup                  |
 
 ## Shape Language
@@ -132,7 +133,7 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 - **Player ship.** A tapered ceramic fuselage sits between two drive nacelles. Nine frames carry the bank, a small rotation adds yaw and the exhaust stretches under thrust.
 - **Enemies**: single-gesture silhouettes (dart, chevron, hex, twin-prong, tri-shard) readable at 14–44 px, built as plated 3D hulls.
 - **Bosses**: wide multi-part capital ships, one silhouette per attack style; glowing reactor cores and engine banks.
-- **Asteroids**: four lumpy, cratered stone shapes; each spawn picks one and spins it.
+- **Asteroids**: four shapes in each of three materials; each spawn picks one and spins it.
 
 ## Backgrounds
 
