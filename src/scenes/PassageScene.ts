@@ -41,6 +41,12 @@ export class PassageScene extends Phaser.Scene {
   constructor() {
     super('Passage');
   }
+  /** Hold the colour the sector closed on while the crossing loads, then clear out of it. */
+  init({ veil }: { veil?: number } = {}) {
+    if (veil === undefined) return;
+    const camera = this.cameras.main.setBackgroundColor(veil);
+    this.events.once(Phaser.Scenes.Events.CREATE, () => camera.fadeIn(1100, veil >> 16, (veil >> 8) & 255, veil & 255));
+  }
   preload() {
     const state = getPlayerState(this.registry);
     const { level } = state;

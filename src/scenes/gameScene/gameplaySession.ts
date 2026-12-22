@@ -249,6 +249,8 @@ export function createGameplaySession(scene: Phaser.Scene) {
     () => pauseStateController.isGameplayPaused() || flow.isGameplayLocked() || !player.isAlive,
     gunSwap
   );
+  /** What the pilot sees as the sector closes. The crossing opens from the same colour. */
+  let veil: number | undefined;
   const flowContext: GameSceneFlowContext = {
     ...sector,
     registry: scene.registry,
@@ -273,6 +275,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
       const leave = (after: number) => {
         if (left) return;
         left = true;
+        veil = colour;
         scene.cameras.main.fadeOut(after, colour >> 16, (colour >> 8) & 255, colour & 255);
         scene.time.delayedCall(after, complete);
       };
@@ -283,7 +286,7 @@ export function createGameplaySession(scene: Phaser.Scene) {
     startScene: (key) =>
       key === 'GameOver'
         ? endRun(scene, key)
-        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff() }),
+        : advanceScene(scene, key, { elapsed: landscape.forecast?.elapsed, sky: parallax.handoff(), veil }),
     getPlayerRespawnPosition: () => getPlayerSpawnPoint(scene),
   };
   const persistHelperWingState = () =>
