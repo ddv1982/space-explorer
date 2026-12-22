@@ -92,6 +92,8 @@ function createFiringHarness(chainMultiplier: number) {
     },
     player: {
       isAlive: true,
+      x: 0,
+      y: 0,
       fireRate: 100,
       getFireDirection: (out) => out,
       getMuzzlePosition: (_distance, out) => out,
@@ -142,7 +144,12 @@ function createFiringHarness(chainMultiplier: number) {
         firedAt.push(currentTime);
       },
     },
-    effectsManager: { createMuzzleFlash: () => {}, updateLighting: () => {} },
+    effectsManager: {
+      createMuzzleFlash: () => {},
+      createChargedMuzzle: () => {},
+      createHeatVent: () => {},
+      updateLighting: () => {},
+    },
     getBoss: () => null,
     updateHud: () => {},
     shotDirection: vector,

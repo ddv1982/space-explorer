@@ -60,6 +60,8 @@ export interface FlashSpawnSpec {
   frame: ParticleFrame;
   tint: number;
   depth: number;
+  /** Radians. */
+  rotation?: number;
   fromScaleX: number;
   toScaleX: number;
   fromScaleY?: number;
@@ -208,6 +210,7 @@ export class FlashPool {
       .setPosition(spec.x, spec.y)
       .setDepth(spec.depth)
       .setTint(spec.tint)
+      .setRotation(spec.rotation ?? 0)
       .setScale(spec.fromScaleX, fromScaleY)
       .setAlpha(fromAlpha)
       .setVisible(true)

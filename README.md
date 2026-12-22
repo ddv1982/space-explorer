@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v43.5.0](https://img.shields.io/badge/game-v43.5.0-38bdb7)](package.json)
+[![Space Explorer v43.6.0](https://img.shields.io/badge/game-v43.6.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -191,7 +191,7 @@ Try **Pilot** for a first flight. **Elite** gives you less time to dodge a lock 
 
 Change difficulty in **Settings** or **Pause**. The easiest tier you played determines the score table. Launch bonuses can put you above the pickup limit. You keep those shields until you take a hit.
 
-The refit bay offers 18 ranks across five systems. Once a system reaches its last rank, select it again to specialise. The first choice **per system** costs 1,800 credits on Explorer, 18,000 on Pilot or 50,000 on Veteran and above. Swap between its two options for free at any later refit. Spending credits leaves your score intact.
+The refit bay offers 18 ranks across five systems. Once a system reaches its last rank, select it again to specialise. The first choice **per system** costs 1,800 credits on Explorer, 18,000 on Pilot or 50,000 on Veteran and above. Swap between its two options for free at any later refit. Each option bolts its own parts onto your ship, and the bay shows them on your hull before you choose. Spending credits leaves your score intact.
 
 | System | First option | Second option |
 |---|---|---|

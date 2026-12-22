@@ -218,6 +218,9 @@ A direct intermission start can queue a missing portrait again. The menu pair st
 - The menu and pause panel share difficulty, visual quality, autofire, screen shake, and music and effects volume settings. Changing quality on the menu reloads the game. Changing it during pause preserves the run and takes effect on restart.
 - Pause opens on Checkpoints. Keep the controls reachable on desktops and in both phone orientations.
 - Additive glow is expensive: cap simultaneous ADD-blend layers, keep halos inside texture canvases, prefer texture-baked glow over runtime filters for pooled objects.
+- A signature is one shader quad at depth 2.95, behind every ship, shot and mine (`spectacle/signatureLight.ts`). Give each hull its own shape as well as its own colour, keep it under 900 ms, and check it over both a dark sky and a bright planet. Reduced motion holds one pose that swells and fades.
+- Specialisation parts live on the `refits` sheet (`src/shipyard/refits.ts`), framed like the fittings and centred on the hull. They must read on all nine hulls, so keep them outside the cockpit and give each its own silhouette. Turret specialisations show on the pickets.
+- Tint a blue bolt with `TintModes.FILL`. Multiplying it by gold makes green.
 - The camera colour filter is reserved for brief combat pulses. Bosses reuse their mechanical parts, charge lights and shield across phases. The core brightens and the hardpoints flash white for up to 400 ms before a volley. The wind-up is capped at 60% of the cooldown (`boss/attackSchedule.ts`).
 - Generated textures are power-of-two where practical and reused via stable keys.
 

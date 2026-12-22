@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.6.0] - 2026-12-22
+
+### Signatures
+
+- Each of the nine signatures now fills the screen with its own light. Starburst throws blades ahead of its shots, Aegis locks a dome of plates together, Arc storm walks lightning through a wall of cloud and Time fold stops the hands of a clock.
+- The light stays behind ships and enemy fire, so the fight remains easy to read. With reduced motion it swells once and fades.
+
+### Specialisations
+
+- See what you chose. Every specialisation bolts its own parts onto your hull, such as rails for Armour piercing or heat fins for Sustained overdrive.
+- Pick from pictures of your own ship in the refit bay, with each part already fitted.
+- Watch them work. Piercing shots leave a needle of light behind a ship, Explosive impacts blooms to its full reach, the Reflector's facets flare and repairs wash over the hull.
+- Drones now burn incoming shots down with a visible beam, and missiles trail smoke.
+
+### Fixes
+
+- Charged shots are pale gold instead of a dull green.
+
 ## [43.5.0] - 2026-12-22
 
 ### The first two worlds

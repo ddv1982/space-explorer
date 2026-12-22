@@ -53,6 +53,9 @@ function bearing(sprite: Phaser.GameObjects.Sprite, target: EnemyBase) {
  * eligible non-boss targets in their own half of the screen, favoring
  * scouts/swarms/adds, and never inherit player damage.
  */
+/** How often a missile in flight leaves a puff behind. */
+const ROCKET_SMOKE_MS = 55;
+
 export class PicketTurretSystem {
   private scene!: Phaser.Scene;
   private enemyPool!: EnemyPool;
@@ -61,6 +64,7 @@ export class PicketTurretSystem {
   private readonly steady = prefersReducedMotion();
   private tier = 0;
   private branch?: Branches['turrets'];
+  private nextSmoke = 0;
   private fireIntervalMs = 0;
   private onlineAnnouncementPending = false;
   private onlineAnnounceAtTime = 0;
@@ -127,6 +131,13 @@ export class PicketTurretSystem {
       return;
     }
 
+    if (this.branch === 'missiles' && time >= this.nextSmoke) {
+      this.nextSmoke = time + ROCKET_SMOKE_MS;
+      for (const child of this.getBoltChildrenSafely()) {
+        const rocket = child as PicketBolt;
+        if (rocket.active) this.effectsManager.trailDamagedHull(rocket.x, rocket.y);
+      }
+    }
     for (const mount of this.mounts) {
       if (mount.drone && time >= mount.interceptAt) {
         mount.interceptAt = time + 100;
@@ -134,7 +145,7 @@ export class PicketTurretSystem {
           const shot = member as EnemyBullet;
           if (!shot.active || Math.hypot(shot.x - mount.drone.x, shot.y - mount.drone.y) > 125) continue;
           shot.kill();
-          this.effectsManager.createGrazeSpark(shot.x, shot.y);
+          this.effectsManager.createIntercept(mount.drone, shot);
           mount.interceptAt = time + 3000;
           break;
         }
@@ -189,6 +200,7 @@ export class PicketTurretSystem {
     this.targetGroups = [];
     this.boltGroup = null;
     this.tier = 0;
+    this.nextSmoke = 0;
     this.fireIntervalMs = 0;
     this.onlineAnnouncementPending = false;
     this.onlineAnnounceAtTime = 0;
@@ -304,7 +316,9 @@ export class PicketTurretSystem {
       return;
     }
 
+    const { x, y } = bolt;
     bolt.kill();
+    if (this.branch === 'missiles') this.effectsManager.createRocketImpact(x, y);
     enemy.takeDamage(this.branch === 'missiles' ? 2 * PICKET_BOLT_DAMAGE : PICKET_BOLT_DAMAGE);
 
     if (!enemy.active) {

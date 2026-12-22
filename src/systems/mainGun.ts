@@ -47,11 +47,15 @@ function rotate(direction: Point, degrees: number): Point {
   return { x: direction.x * cos - direction.y * sin, y: direction.x * sin + direction.y * cos };
 }
 
+/** Every fifth volley of a charged gun. */
+export const isCharged = (branches: Branches | undefined, volleyIndex: number) =>
+  branches?.fireRate === 'burst' && volleyIndex % 5 === 0;
+
 /** Fires one volley of the current main gun, plus the Wingman's shot when it is due. */
 export function fireMainGunVolley(volley: MainGunVolley): void {
   const profile = getMainGunProfile(volley.gun);
   const piercing = volley.branches?.damage === 'pierce';
-  const charged = volley.branches?.fireRate === 'burst' && volley.volleyIndex % 5 === 0;
+  const charged = isCharged(volley.branches, volley.volleyIndex);
   // Reward a precise lance hit on large hulls. Scatter retains all three
   // pellets against groups, with less burst when the same boss catches them.
   const scale = profile.bossScale ?? 1;

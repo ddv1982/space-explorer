@@ -195,6 +195,10 @@ export class CollisionManager {
         if (shielded) this.effectsManager.createShieldImpact(bullet.x, bullet.y);
         else this.effectsManager.createHitSplash(bullet.x, bullet.y);
       }
+      if (!shielded && bullet.charged) this.effectsManager.createChargedImpact(bullet.x, bullet.y);
+      // Still flying after the hit, so it went straight through. A boss swallows it.
+      if (!shielded && bullet.active && enemy.enemyType !== 'boss')
+        this.effectsManager.createExitFlash(enemy.x, enemy.y, bullet.rotation);
     }
   }
 

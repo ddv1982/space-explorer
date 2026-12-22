@@ -28,7 +28,9 @@ function combatAtlasSheet(sprite: ShipyardSpriteSpec) {
 const isFleet = (sprite: ShipyardSpriteSpec) =>
   (!!sprite.makes && sprite.key !== 'asteroid-texture') ||
   sprite.key.endsWith('-ship') ||
-  ['korven', 'magpie-texture', 'tether-texture', 'sleeper-texture', 'mirror-texture', 'fittings'].includes(sprite.key);
+  ['korven', 'magpie-texture', 'tether-texture', 'sleeper-texture', 'mirror-texture', 'fittings', 'refits'].includes(
+    sprite.key
+  );
 
 /**
  * Draws the fleet larger than its hitboxes on a wide view. The quad follows source resolution and the trim
@@ -110,21 +112,21 @@ function packShipyardCombatAtlas(scene: Phaser.Scene, roster: typeof fleetCatalo
     y: number;
     layout: ReturnType<typeof sheetLayout>;
   }> = [];
-  // Tallest first, each sheet onto the first shelf with room left.
-  const shelves: { x: number; y: number }[] = [];
-  let floor = COMBAT_ATLAS_PAD;
+  // Tallest first, each sheet into the smallest gap that holds it. What stays free is cut into the
+  // strip beside the sheet and the rest below.
+  const room = COMBAT_ATLAS_SIZE - COMBAT_ATLAS_PAD;
+  const gaps = [{ x: COMBAT_ATLAS_PAD, y: COMBAT_ATLAS_PAD, w: room, h: room }];
   for (const sprite of sorted) {
     const layout = sheetLayout(sprite, SPRITE_DENSITY);
-    const width = layout.sheetWidth + COMBAT_ATLAS_PAD;
-    let shelf = shelves.find(({ x }) => x + width <= COMBAT_ATLAS_SIZE);
-    if (!shelf) {
-      shelf = { x: COMBAT_ATLAS_PAD, y: floor };
-      floor += layout.sheetHeight + COMBAT_ATLAS_PAD;
-      if (floor > COMBAT_ATLAS_SIZE) return;
-      shelves.push(shelf);
-    }
-    placements.push({ sprite, x: shelf.x, y: shelf.y, layout });
-    shelf.x += width;
+    const w = layout.sheetWidth + COMBAT_ATLAS_PAD,
+      h = layout.sheetHeight + COMBAT_ATLAS_PAD;
+    const gap = gaps.filter((free) => free.w >= w && free.h >= h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    if (!gap) return;
+    const { x, y } = gap;
+    placements.push({ sprite, x, y, layout });
+    gaps.push({ x: x + w, y, w: gap.w - w, h });
+    gap.y += h;
+    gap.h -= h;
   }
 
   function atlasLayer() {

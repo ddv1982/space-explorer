@@ -1,5 +1,5 @@
 import { orbit } from './fleet/orbit.ts';
-import { branches, commander } from './fleet/refits.ts';
+import { REFIT_PARTS, branches, commander } from './fleet/refits.ts';
 import { sprites } from './fleet/sprites.ts';
 import { worlds } from './worlds.ts';
 import { hulls } from './fleet/hulls.ts';
@@ -28,6 +28,7 @@ const echoes = [
 export const fleetCatalog = {
   branches,
   commander,
+  refitParts: REFIT_PARTS,
   equipment,
   sprites,
   worlds,

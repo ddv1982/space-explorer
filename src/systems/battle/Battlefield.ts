@@ -33,6 +33,9 @@ import { chooseMission, escortDelay, type Mission } from './tactics';
 import { Terrain } from './terrain';
 import { Formation } from './formation';
 
+/** How far a secondary blast reaches another ship. */
+const BLAST_RADIUS = 106;
+
 /** One director per sector. Only the gameplay clock advances orders, support and hazards. */
 export class Battlefield {
   private ships: EnemyBase[] = [];
@@ -77,10 +80,10 @@ export class Battlefield {
     const { level, runSeed } = state;
     this.support = fieldSupport(s, state);
     this.explosive = state.branches?.damage === 'blast';
-    if (state.branches) this.refits = refitEffects(s, state.branches);
     this.level = level;
     this.next = level === 1 ? 9800 : 5100;
-    this.equipment = loadout(s);
+    this.equipment = loadout(s, state.branches);
+    if (state.branches) this.refits = refitEffects(s, state.branches, this.equipment.mend);
     this.command = new CommandWing(s, (x, y) => {
       if (!s.campaign) return;
       s.director.mark('flagships');
@@ -199,7 +202,8 @@ export class Battlefield {
     const count = Math.min(this.blasts.length, 4);
     for (let i = 0; i < count; i++) {
       const at = this.blasts.shift()!;
-      effectsManager.createSparkBurst(at.x, at.y);
+      if (this.explosive) effectsManager.createChainBlast(at.x, at.y, BLAST_RADIUS);
+      else effectsManager.createSparkBurst(at.x, at.y);
       if (this.s.campaign) {
         for (const b of this.incoming) if (b.active && near(b, at, 74)) b.kill();
         if (time >= this.nextBlastNote) {
@@ -224,7 +228,7 @@ export class Battlefield {
         }
       }
       for (const ship of this.ships) {
-        if (ship.active && ship.y > 0 && ship.enemyType !== 'rival' && near(ship, at, 106))
+        if (ship.active && ship.y > 0 && ship.enemyType !== 'rival' && near(ship, at, BLAST_RADIUS))
           damageEnemy(this.s, ship, 3);
       }
     }

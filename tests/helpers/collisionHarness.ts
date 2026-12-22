@@ -115,6 +115,7 @@ export function createCollisionHarness(outcomes: DamageOutcome[], hullDamageMult
       callLog.push(`spark:${x},${y}`);
     },
     createShieldImpact: () => callLog.push('shield-impact'),
+    createExitFlash: () => callLog.push('exit-flash'),
     createExplosion: (x: number, y: number, scale: number) => {
       callLog.push(`explosion:${x},${y},${scale}`);
     },

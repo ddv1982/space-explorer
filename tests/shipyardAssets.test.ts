@@ -105,13 +105,13 @@ function createScene(options: { shrinkPlayerFrames?: boolean; oversizedScoutShee
   return { scene, textures, removed, requests };
 }
 
-test('every sector and hull downloads at most 2150 KiB of ships', () => {
+test('every sector and hull downloads at most 2175 KiB of ships', () => {
   const size = (file: string) =>
     [false, true].reduce((sum, normal) => sum + Bun.file(`public/${shipyardAssetUrl(file, normal)}`).size, 0);
   for (const [i, { boss }] of LEVELS.entries())
     for (const hull of SHIP_HULL_IDS) {
       const bytes = shipyardFor(boss, hull, i + 1).reduce((sum, { file }) => sum + size(file), 0);
-      expect(bytes, `sector ${i + 1}, ${hull}`).toBeLessThanOrEqual(2150 * 1024);
+      expect(bytes, `sector ${i + 1}, ${hull}`).toBeLessThanOrEqual(2175 * 1024);
     }
 });
 

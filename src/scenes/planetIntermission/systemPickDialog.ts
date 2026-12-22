@@ -1,6 +1,7 @@
 import { navigate } from '@/ui/navigation';
 import { fleetCatalog } from '@/config/fleetCatalog';
-import type { UpgradeEvaluation } from '@/config/UpgradesConfig';
+import { wornRefits, type Branches, type UpgradeEvaluation } from '@/config/UpgradesConfig';
+import { shipyardAssetUrl } from '@/config/shipyardSprites';
 import {
   getSystemResonance,
   setShipSystem,
@@ -56,14 +57,42 @@ export function offerDrive(onPick: (hot: boolean) => void, hot = false, trial = 
   );
 }
 
-export function offerSpecialisation(offer: UpgradeEvaluation, done: (part?: { id: string; name: string }) => void) {
-  const parts = fleetCatalog.branches[offer.upgrade.key];
+/** The pilot's own hull with these parts bolted on, stacked from the same sheets the sector flies. */
+function pictureRefit(hull: string, branches: Branches) {
+  const { refitParts } = fleetCatalog;
+  const layers = wornRefits(branches).map((frame) => ['refits', frame / (refitParts.length - 1)] as const);
+  const sheets = [...layers.reverse(), [hull === 'vanguard' ? 'player' : hull, 0.5] as const];
+  const picture = h('span', { className: 'pick__ship', 'aria-hidden': 'true' });
+  Object.assign(picture.style, {
+    backgroundImage: sheets.map(([file]) => `url(/${shipyardAssetUrl(file)})`).join(),
+    backgroundPosition: sheets.map(([, at]) => `${at * 100}% 0`).join(),
+    // Each sheet is one row of frames, so its height sets the scale.
+    backgroundSize: 'auto 100%',
+  });
+  return picture;
+}
+
+export function offerSpecialisation(
+  offer: UpgradeEvaluation,
+  hull: string,
+  branches: Branches | undefined,
+  done: (part?: { id: string; name: string }) => void
+) {
+  const { key } = offer.upgrade;
+  const parts = fleetCatalog.branches[key];
   const current = offer.branch?.selected;
   const caption = offer.cost
     ? `CHOOSE ONE · ${offer.cost} CR · FREE SWAPS AFTER PURCHASE`
     : 'SWAP SPECIALISATION · FREE';
   return choose(
-    [...parts, { id: 'back', name: 'Back', description: 'Keep your current build.' }],
+    [
+      ...parts.map((part) => ({
+        ...part,
+        // The turrets carry their own specialisation beside the hull.
+        picture: key === 'turrets' ? undefined : pictureRefit(hull, { ...branches, [key]: part.id }),
+      })),
+      { id: 'back', name: 'Back', description: 'Keep your current build.' },
+    ],
     current ?? null,
     (id) => done(id === current ? undefined : parts.find((part) => part.id === id)),
     caption,
@@ -73,7 +102,13 @@ export function offerSpecialisation(offer: UpgradeEvaluation, done: (part?: { id
 }
 
 function choose<T extends string>(
-  choices: readonly { id: T; name: string; description: string; resonance?: SystemResonance | null }[],
+  choices: readonly {
+    id: T;
+    name: string;
+    description: string;
+    resonance?: SystemResonance | null;
+    picture?: HTMLElement;
+  }[],
   current: T | null,
   onPick: (id: T) => void,
   caption: string,
@@ -95,11 +130,12 @@ function choose<T extends string>(
       'button',
       {
         type: 'button',
-        className: 'ui-btn pick__option',
+        className: option.picture ? 'ui-btn pick__option pick__option--part' : 'ui-btn pick__option',
         'aria-label': option.name,
         'aria-describedby': resonance ? `${description.id} ${resonance.id}` : description.id,
         'aria-pressed': current ? String(option.id === current) : undefined,
       },
+      option.picture,
       h(
         'span',
         { className: 'pick__name' },

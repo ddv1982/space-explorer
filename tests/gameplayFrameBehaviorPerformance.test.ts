@@ -78,6 +78,8 @@ function createHarness(level = 1): {
     },
     player: {
       isAlive: true,
+      x: 0,
+      y: 0,
       fireRate: 100,
       getFireDirection: (out) => out,
       getMuzzlePosition: (_distance, out) => out,
@@ -126,7 +128,12 @@ function createHarness(level = 1): {
     },
     findBulletTarget: () => null,
     bulletPool: { fire: () => {} },
-    effectsManager: { createMuzzleFlash: () => {}, updateLighting: (delta) => lightingDeltas.push(delta) },
+    effectsManager: {
+      createMuzzleFlash: () => {},
+      createChargedMuzzle: () => {},
+      createHeatVent: () => {},
+      updateLighting: (delta) => lightingDeltas.push(delta),
+    },
     getBoss: () => null,
     updateHud: () => {},
     shotDirection: vector,

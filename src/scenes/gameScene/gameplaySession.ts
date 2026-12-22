@@ -30,6 +30,7 @@ import { GameSceneFlowController, type GameSceneFlowContext } from './GameSceneF
 import { bindSceneEvents, createCombatHandlers } from './combatFeedbackHandlers';
 import { createPauseController } from './createPauseController';
 import { createPoolsAndGameplaySystems } from './createPoolsAndGameplaySystems';
+import { createSignatureLight } from './spectacle/signatureLight';
 import { createFlightLandscape } from './flightLandscape';
 import { CampaignDirector } from '@/systems/narrative/CampaignDirector';
 import { Battlefield } from '@/systems/battle/Battlefield';
@@ -65,6 +66,7 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   inputManager.create(scene, mobileControls);
   const player = new Player(scene, spawn.x, spawn.y);
   player.applyState(state);
+  effectsManager.signature = createSignatureLight(scene, player);
   syncPlayerBounds(player);
   const systems = createPoolsAndGameplaySystems({
     scene,

@@ -15,6 +15,7 @@ import { buildSleeper } from './sleeper';
 import { buildMirror } from './mirror';
 import { buildTether } from './tether';
 import { buildFitting } from './fittings';
+import { buildRefit } from './refits';
 
 /**
  * Shipyard model per sheet `file` (see SHIPYARD_SPRITES). Bank sheets call the builder once with
@@ -29,6 +30,7 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   transit: buildTransit,
   player: HULLS.vanguard,
   fittings: buildFitting,
+  refits: buildRefit,
   helper: buildHelper,
   korven: buildKorven,
   magpie: buildMagpie,

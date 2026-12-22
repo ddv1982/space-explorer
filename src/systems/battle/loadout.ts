@@ -1,5 +1,6 @@
 import { combatWidth } from '@/utils/flightFrame';
 import Phaser from 'phaser';
+import { wornRefits, type Branches } from '@/config/UpgradesConfig';
 import type { LoadoutContext } from './contracts';
 import { grantBattleShield } from './actions';
 import { BULLET_SPEED } from '@/config/constants';
@@ -7,12 +8,23 @@ import { fittingFrame } from '@/config/shipSystems';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { createShipLabel } from '../effects/ephemeralOverlayTweens';
 
+const MEND_MS = 760;
+/** The repair green at its moment `t`, rising from black and falling back to it. */
+function repairGlow(t: number) {
+  const k = t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0;
+  return (Math.round(0x08 * k) << 16) | (Math.round(0xd8 * k) << 8) | Math.round(0x48 * k);
+}
 const GHOST_WING_ANGLES = [-12, 0, 12] as const;
 
 /** Equipment rides on the visual hull. The pilot's physics body never changes. */
-export function loadout(s: LoadoutContext) {
+export function loadout(s: LoadoutContext, branches: Branches = {}) {
   const { scene, player, shipSystems, enemyPool, bulletPool } = s;
   const gear = scene.add.image(0, 0, 'fittings').setVisible(false).setDepth(5.01);
+  // Same sheet, one depth: every part a specialisation bolts on costs a single draw call.
+  const parts = wornRefits(branches).map((frame) => scene.add.image(0, 0, 'refits', String(frame)).setDepth(5.005));
+  /** Repair light: the hull itself, washed in green from tail to nose. */
+  let seam: Phaser.GameObjects.Image | undefined;
+  let mending = 0;
   let ghost: Phaser.GameObjects.Image | undefined;
   let life = 0,
     cooldown = 0;
@@ -92,9 +104,47 @@ export function loadout(s: LoadoutContext) {
       gear.setPosition(player.x, player.y).setRotation(player.rotation).setAlpha(player.alpha);
     }
   }
-  scene.events.on(Phaser.Scenes.Events.PRE_RENDER, syncGear);
+  function syncParts() {
+    if (!parts.length && !seam) return;
+    const bank = Math.abs(Number(player.frame.name) - 4) / 4;
+    const shown = player.isAlive && player.visible;
+    for (const part of parts)
+      part
+        .setVisible(shown)
+        .setPosition(player.x, player.y)
+        .setRotation(player.rotation)
+        .setAlpha(player.alpha)
+        .setScale(1 - 0.16 * bank, 1);
+    if (!seam) return;
+    seam.setVisible(shown && mending > 0);
+    if (!seam.visible) return;
+    // Light enters at the tail and leaves at the nose. Black adds nothing.
+    const t = 1 - mending / MEND_MS;
+    const nose = repairGlow(t * 1.6 - 0.6),
+      tail = repairGlow(t * 1.6);
+    seam
+      .setFrame(player.frame.name)
+      .setPosition(player.x, player.y)
+      .setRotation(player.rotation)
+      .setTint(nose, nose, tail, tail);
+  }
+  function mend() {
+    const hullKey = player.hull.textureKey;
+    seam ??= scene.add
+      .image(0, 0, hullKey)
+      .setDepth(5.02)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTintMode(Phaser.TintModes.FILL);
+    mending = MEND_MS;
+  }
+  const sync = () => {
+    syncGear();
+    syncParts();
+  };
+  scene.events.on(Phaser.Scenes.Events.PRE_RENDER, sync);
   function update(dt: number) {
     recovery = Math.max(0, recovery - dt);
+    mending = Math.max(0, mending - dt);
     if (grazes && (streakTime -= dt) <= 0) resetStreak(0);
     cooldown = Math.max(0, cooldown - dt);
     if (!ghost || life <= 0) return;
@@ -107,14 +157,17 @@ export function loadout(s: LoadoutContext) {
     graze,
     deployDecoy,
     hit,
+    mend,
     update,
     destroy() {
-      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, syncGear);
+      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, sync);
       dismissDecoy();
     },
     clear() {
       dismissDecoy();
       gear.setVisible(false);
+      for (const part of parts) part.setVisible(false);
+      seam?.setVisible(false);
     },
   };
 }

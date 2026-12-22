@@ -49,6 +49,18 @@ export const branches = {
   ],
 } as const satisfies Record<UpgradeKey, readonly [Option, Option]>;
 
+/** Frames of the `refits` sheet, in catalogue order. Turret branches live on the pickets instead. */
+export const REFIT_PARTS = [
+  ['hp', 'regen'],
+  ['hp', 'armor'],
+  ['damage', 'pierce'],
+  ['damage', 'blast'],
+  ['fireRate', 'sustain'],
+  ['fireRate', 'burst'],
+  ['shield', 'recharge'],
+  ['shield', 'reflect'],
+] as const satisfies readonly (readonly [UpgradeKey, string])[];
+
 export const commander = {
   vanguard: {
     name: 'Sunburst',

@@ -11,7 +11,7 @@ const { CommandWing, Interception } = await import('../src/systems/battle/comman
 const { Signature } = await import('../src/systems/battle/signature');
 
 function createMockGraphics() {
-  const calls = { lineBetween: 0, strokeCircle: 0, fillCircle: 0, fillTriangle: 0 };
+  const calls = { lineBetween: 0, strokePath: 0, strokeCircle: 0, fillCircle: 0, fillTriangle: 0 };
   const graphics = {
     lineStyle() {
       return this;
@@ -21,6 +21,19 @@ function createMockGraphics() {
     },
     lineBetween() {
       calls.lineBetween += 1;
+      return this;
+    },
+    beginPath() {
+      return this;
+    },
+    moveTo() {
+      return this;
+    },
+    lineTo() {
+      return this;
+    },
+    strokePath() {
+      calls.strokePath += 1;
       return this;
     },
     strokeCircle() {
@@ -146,6 +159,11 @@ function createCommandHarness(level: number, progress = 0.45, campaign = true) {
     createExplosion: mock(),
     createSparkBurst: mock(),
     createSurgePulse: mock(),
+    createSignature: mock(),
+    createChainBlast: mock(),
+    createShieldReturn: mock(),
+    createReflection: mock(),
+    createArmourChip: mock(),
   };
   const scoreManager = {
     addScore: (amount: number) => scores.push(amount),
@@ -366,6 +384,7 @@ describe('Signature', () => {
       brace: mock(),
     };
     const meter = new SignatureMeter();
+    const createSignature = mock();
     const signature = new Signature({
       scene,
       player,
@@ -374,7 +393,7 @@ describe('Signature', () => {
           fired.push({ vx, vy, style });
         },
       },
-      effectsManager: { createSurgePulse: mock(), createSparkBurst: mock() },
+      effectsManager: { createSignature, createSparkBurst: mock() },
       shipSystems: { signature: meter },
       enemyPool: { findNearestEnemyAhead: () => null },
     } as never);
@@ -386,6 +405,7 @@ describe('Signature', () => {
 
     return {
       signature,
+      createSignature,
       player,
       meter,
       fired,
@@ -410,7 +430,7 @@ describe('Signature', () => {
   });
 
   test('a diagonal Falcon dash clears only shots along its actual path', () => {
-    const { signature, player, drawOverlay } = createSignatureHarness('falcon');
+    const { signature, player, drawOverlay, createSignature } = createSignatureHarness('falcon');
     player.dash.mockImplementation(() => {
       player.x += 100;
       player.y -= 100;
@@ -421,6 +441,10 @@ describe('Signature', () => {
       { x: 550, y: 330 },
     ].map((p) => ({ ...p, active: true, kill: mock() }));
     signature.update(16, true, [], shots as never, null, drawOverlay);
+    // The light starts where the ship now is and knows where the dash began.
+    expect(createSignature.mock.calls).toEqual([
+      [500, 380, player.engineTint, expect.objectContaining({ from: { x: 400, y: 480 } })],
+    ]);
     expect(shots[0].kill).toHaveBeenCalledTimes(1);
     expect(shots[1].kill).not.toHaveBeenCalled();
     expect(shots[2].kill).not.toHaveBeenCalled();
@@ -499,6 +523,7 @@ describe('Signature', () => {
     expect(damaged.every((d) => d.amount === 15)).toBe(true);
     expect(killedNearShot.kill).toHaveBeenCalledTimes(1);
     expect(sparedFarShot.kill).not.toHaveBeenCalled();
-    expect(tempest.calls.lineBetween).toBe(6);
+    // Six arcs, each a bright core inside its glow.
+    expect(tempest.calls.strokePath).toBe(12);
   });
 });

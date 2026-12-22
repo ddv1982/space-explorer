@@ -108,6 +108,7 @@ export class MenuScene extends Phaser.Scene {
             level: jump.level,
             upgrades: jump.upgrades,
             systems: jump.systems,
+            ...(jump.branches ? { branches: jump.branches } : {}),
             runSeed: jump.runSeed ?? createRunSeed(),
             currentShields: jump.upgrades.shield,
             remainingLives: 3,

@@ -4,9 +4,15 @@ import Phaser from 'phaser';
 import { getVisualQualityProfile } from '../config/visualQuality';
 import { applyCameraColorPulse, clearCameraFilters, prepareCameraColorFilter } from '../utils/renderingCompat';
 import { HullFragments } from './effects/hullFragments';
-import { PARTICLE, generateEffectsParticleTextures } from './effects/particleTextureFactory';
+import { PARTICLE, generateEffectsParticleTextures, type ParticleFrame } from './effects/particleTextureFactory';
 import { EngineFlame, type EngineFlameTarget } from './effects/engineFlame';
-import { FlashPool, NEUTRAL_EXPLOSION_STYLE, getEnemyExplosionStyle, type ExplosionStyle } from './effects/flashPool';
+import {
+  FlashPool,
+  NEUTRAL_EXPLOSION_STYLE,
+  getEnemyExplosionStyle,
+  type ExplosionStyle,
+  type FlashSpawnSpec,
+} from './effects/flashPool';
 import { OverlayPool, createFastKillPopup as createOverlayFastKillPopup } from './effects/ephemeralOverlayTweens';
 import { createPooledEmitters, type EmitterBurstState, type EmitterName } from './effects/emitterSetup';
 import {
@@ -18,6 +24,9 @@ import { LightingRig, resolveLightingBudget } from './lighting/LightingRig';
 import { prefersReducedMotion } from '../utils/device';
 
 const GRAZE_PALETTE = [0x9fe9ff, 0xdffbff] as const;
+const EXIT_PALETTE = [0x7de4ff, 0xe6fbff] as const;
+const CHAIN_PALETTE = [0xff6a1e, 0xffa63c, 0xffe6b0] as const;
+const ARMOUR_PALETTE = [0xb9c4d2, 0xffd27a, 0xffffff] as const;
 const HIT_SPLASH_PALETTE = [0xffffff, 0xffcc44, 0xff8800] as const;
 const BLAST_COALESCE_MS = 36;
 const BLAST_COALESCE_DIST_SQ = 44 * 44;
@@ -47,6 +56,17 @@ class BlastHistory {
     return clustered;
   }
 }
+/** What the light needs to know about the ability that fired it. */
+export interface SignatureCue {
+  /** Radius the ability clears, in game units. */
+  reach?: number;
+  /** Where a dash began. */
+  from?: { x: number; y: number };
+}
+
+/** Half the drawn width of the `shock` frame at scale 1. */
+const SHOCK_RADIUS = 88;
+
 export class EffectsManager {
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private emitters: Partial<Record<EmitterName, Phaser.GameObjects.Particles.ParticleEmitter>> = {};
@@ -57,6 +77,8 @@ export class EffectsManager {
     trailAngle: 90,
   };
   readonly shockwave = { x: 0, y: 0, age: 1, size: 0 };
+  /** The one signature this hull carries. The sector builds it, because its shader ships with the set pieces. */
+  signature?: { fire(cue?: SignatureCue): void; update(delta: number): void; destroy(): void };
   private fragments?: HullFragments;
   private flashPool: FlashPool | null = null;
   private colorPulse?: Phaser.Time.TimerEvent;
@@ -98,6 +120,7 @@ export class EffectsManager {
     this.lighting?.update(delta);
     if (this.shockwave.age < 1) this.shockwave.age += delta / 380;
     this.flashPool?.update(delta);
+    this.signature?.update(delta);
     this.overlayPool?.update(delta);
     this.fragments?.update(delta, this.secondaryBlast, this.crash, this.burn);
   }
@@ -173,6 +196,8 @@ export class EffectsManager {
     this.engine = undefined;
     this.lighting?.destroy();
     this.lighting = null;
+    this.signature?.destroy();
+    this.signature = undefined;
     this.fragments?.destroy();
     this.fragments = undefined;
     this.flashPool?.destroy();
@@ -348,6 +373,211 @@ export class EffectsManager {
       durationMs: 380,
       ease: 'cubicOut',
     });
+  }
+
+  createSignature(x: number, y: number, tint: number, cue: SignatureCue): void {
+    this.signature?.fire(cue);
+    if (!prefersReducedMotion()) this.pulseLight(x, y, tint, 420, 1.3, 620);
+  }
+
+  private flash(spec: Omit<FlashSpawnSpec, 'depth' | 'frame'> & { depth?: number; frame?: ParticleFrame }): void {
+    this.flashPool?.spawn({ frame: PARTICLE.flare, depth: BLAST_DEPTH, ...spec });
+  }
+
+  /** A piercing shot leaves the far side of the hull it went through as a thin needle of light. */
+  createExitFlash(x: number, y: number, heading: number): void {
+    const reach = 26;
+    this.flash({
+      x: x + Math.sin(heading) * reach,
+      y: y - Math.cos(heading) * reach,
+      tint: 0xaeeeff,
+      rotation: heading,
+      fromScaleX: 0.07,
+      fromScaleY: 0.3,
+      toScaleX: 0.02,
+      toScaleY: 0.95,
+      durationMs: 170,
+      ease: 'cubicOut',
+    });
+    if (!shouldRenderRuntimeSecondaryEffects()) return;
+    this.burstState.intensity = 0.5;
+    this.burstState.palette = EXIT_PALETTE;
+    this.burst('spark', 3, x, y);
+  }
+
+  /** The blast an explosive kill sets off, drawn to the radius it really reaches. */
+  createChainBlast(x: number, y: number, radius: number): void {
+    const scale = radius / SHOCK_RADIUS;
+    this.burstState.intensity = 0.8;
+    this.burstState.palette = CHAIN_PALETTE;
+    this.burst('fire', 6, x, y);
+    this.burst('spark', 10, x, y);
+    this.flash({
+      x,
+      y,
+      frame: PARTICLE.shock,
+      tint: 0xff8a2a,
+      fromScaleX: scale * 0.2,
+      toScaleX: scale,
+      fromAlpha: prefersReducedMotion() ? 0.4 : 0.95,
+      durationMs: 340,
+      ease: 'cubicOut',
+    });
+    this.pulseLight(x, y, 0xff7a24, radius * 1.7, 1.25, 320);
+  }
+
+  /** Heat leaves through the fins on both sides of the hull with every volley. */
+  createHeatVent(x: number, y: number, heat: number): void {
+    if (heat <= 0.05 || !shouldRenderRuntimeSecondaryEffects()) return;
+    for (const side of [-1, 1])
+      this.flash({
+        x: x + side * 14,
+        y: y + 9,
+        frame: PARTICLE.glow,
+        tint: 0xff5a1e,
+        depth: 4.9,
+        fromScaleX: 0.24 * heat,
+        fromScaleY: 0.4 * heat,
+        toScaleX: 0.4 * heat,
+        toScaleY: 0.85 * heat,
+        fromAlpha: 0.7 * heat,
+        durationMs: 190,
+      });
+  }
+
+  /** Every fifth volley empties the coils. */
+  createChargedMuzzle(x: number, y: number): void {
+    const calm = prefersReducedMotion();
+    this.flash({
+      x,
+      y,
+      frame: PARTICLE.ring,
+      tint: 0xffc23c,
+      fromScaleX: calm ? 0.24 : 0.08,
+      toScaleX: calm ? 0.24 : 0.6,
+      fromScaleY: calm ? 0.12 : 0.04,
+      toScaleY: calm ? 0.12 : 0.26,
+      durationMs: 280,
+      ease: 'cubicOut',
+    });
+    this.flash({
+      x,
+      y: y - 6,
+      tint: 0xffe39a,
+      fromScaleX: 0.5,
+      fromScaleY: 0.4,
+      toScaleX: 0.16,
+      toScaleY: 0.9,
+      fromAlpha: calm ? 0.4 : 1,
+      durationMs: 130,
+    });
+    this.pulseLight(x, y, 0xffc23c, 120, 1, 150);
+  }
+
+  createChargedImpact(x: number, y: number): void {
+    this.flash({
+      x,
+      y,
+      frame: PARTICLE.shock,
+      tint: 0xffc23c,
+      fromScaleX: 0.06,
+      toScaleX: 0.3,
+      durationMs: 220,
+      ease: 'cubicOut',
+    });
+  }
+
+  /** The generator draws a new shield in around the hull. */
+  createShieldReturn(x: number, y: number): void {
+    const calm = prefersReducedMotion();
+    for (let i = 0; i < 3; i++)
+      this.flash({
+        x,
+        y,
+        frame: PARTICLE.ring,
+        tint: 0x4fc4ff,
+        depth: 4.9,
+        fromScaleX: calm ? 0.42 : 1 + i * 0.4,
+        toScaleX: 0.4,
+        fromAlpha: calm ? 0.5 : 0.12,
+        toAlpha: calm ? 0 : 0.85,
+        durationMs: 360 + i * 110,
+        ease: 'cubicOut',
+      });
+    this.createShieldImpact(x, y);
+  }
+
+  /** Three facets flare as they turn a hit around. */
+  createReflection(x: number, y: number): void {
+    for (const lane of [-1, 0, 1])
+      this.flash({
+        x: x + lane * 17,
+        y: y - 20 + Math.abs(lane) * 6,
+        tint: lane ? 0xc7a8ff : 0xffffff,
+        rotation: lane * 0.55,
+        fromScaleX: 0.5,
+        fromScaleY: 0.16,
+        toScaleX: 0.2,
+        toScaleY: 0.05,
+        fromAlpha: prefersReducedMotion() ? 0.4 : 1,
+        durationMs: 260,
+        ease: 'quadIn',
+      });
+    this.pulseLight(x, y - 16, 0xcbb4ff, 170, 1.2, 240);
+  }
+
+  /** Plates take a hit: steel flies off and the hull stays whole. */
+  createArmourChip(x: number, y: number): void {
+    this.burst('debris', 5, x, y);
+    this.burstState.intensity = 0.7;
+    this.burstState.palette = ARMOUR_PALETTE;
+    this.burst('spark', 9, x, y);
+  }
+
+  /** A drone burns one shot out of the sky. */
+  createIntercept(from: { x: number; y: number }, to: { x: number; y: number }): void {
+    const dx = to.x - from.x,
+      dy = to.y - from.y;
+    this.flash({
+      x: from.x + dx / 2,
+      y: from.y + dy / 2,
+      tint: 0x86ffd8,
+      rotation: Math.atan2(dy, dx),
+      // The flare fades towards its tips, so it reaches a little past both ends.
+      fromScaleX: (Math.hypot(dx, dy) * 1.5) / 96,
+      toScaleX: (Math.hypot(dx, dy) * 1.5) / 96,
+      fromScaleY: 0.22,
+      toScaleY: 0.02,
+      durationMs: 190,
+    });
+    this.flash({
+      x: to.x,
+      y: to.y,
+      frame: PARTICLE.ring,
+      tint: 0x86ffd8,
+      fromScaleX: 0.05,
+      toScaleX: 0.24,
+      durationMs: 220,
+      ease: 'cubicOut',
+    });
+    this.createGrazeSpark(to.x, to.y);
+  }
+
+  createRocketImpact(x: number, y: number): void {
+    this.burstState.intensity = 0.6;
+    this.burstState.palette = CHAIN_PALETTE;
+    this.burst('fire', 4, x, y);
+    this.flash({
+      x,
+      y,
+      frame: PARTICLE.shock,
+      tint: 0xffb45a,
+      fromScaleX: 0.05,
+      toScaleX: 0.26,
+      durationMs: 240,
+      ease: 'cubicOut',
+    });
+    this.pulseLight(x, y, 0xff9a3c, 90, 0.9, 180);
   }
 
   createMuzzleFlash(x: number, y: number): void {
