@@ -1,3 +1,4 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import type { Ending } from '../config/story/memory';
 import type { View } from '../systems/narrative/epilogue';
@@ -26,6 +27,34 @@ export interface Homecoming {
   ferry?: 'safe' | 'missing';
   family: boolean;
 }
+
+/** What each shot sounds like, from the moment it starts. */
+const SOUNDS: Partial<Record<EndingView, readonly FilmCue[]>> = {
+  cradle: [
+    { at: 0.02, hush: 1 },
+    { at: 0.08, swell: 0.8 },
+  ],
+  departure: [{ at: 0.04, pass: [-0.3, 0.1], seconds: 4, size: 0.5 }],
+  origin: [
+    { at: 0.27, swell: 0.45 },
+    { at: 0.62, pass: [-0.4, 0], seconds: 3, size: 0.35 },
+  ],
+  future: [{ at: 0.04, pass: [0.7, -0.1], seconds: 3.6, size: 0.35 }],
+};
+const soundOf = (views: readonly EndingView[]) =>
+  views.flatMap((view, cut) => {
+    const again = views.slice(0, cut).filter((v) => v === view).length;
+    // The sun comes up on all of them at once. And at the very end, one ship flies on.
+    const cues: readonly FilmCue[] =
+      view === 'dawn' && again % 3 === 2
+        ? [{ at: 0.3, swell: 0.7 }]
+        : view === 'credit' && again === 3
+          ? [{ at: 0.3, pass: [0, 0], seconds: 5, size: 0.4 }]
+          : again
+            ? []
+            : (SOUNDS[view] ?? []);
+    return cues.map((cue) => ({ ...cue, at: cut + cue.at }));
+  });
 
 /** The way home. Every ship in it is there because of something the pilot did. */
 export async function createEnding(
@@ -153,7 +182,7 @@ export async function createEnding(
     });
   }
 
-  const film = await set.film(views.length, (cut, u, clock) => {
+  const film = await set.film(views.length, soundOf(views), (cut, u, clock) => {
     // The shore is a painting. Home orbit stands in until it has loaded.
     const view = views[cut] === 'shore' ? 'harbour' : views[cut];
     const again = views.slice(0, cut).filter((v) => v === views[cut]).length;

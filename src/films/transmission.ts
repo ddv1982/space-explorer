@@ -1,3 +1,4 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import type { Film, FilmOptions } from './cast';
 import { flare, GLOW } from './hulls';
@@ -6,6 +7,16 @@ import { createRelay } from './relay';
 import { CHASE, createSet, V } from './set';
 import { mix, smooth } from './stage';
 import { createStorm } from './storm';
+
+const CUES: readonly FilmCue[] = [
+  { at: 0.94, hush: 1.1 },
+  { at: 1.03, swell: 0.55 },
+  // Cabin by cabin, the low note takes hold of the ice.
+  { at: 3.4, swell: 0.7 },
+  { at: 3.93, hush: 1.4 },
+  { at: 4.02, swell: 1 },
+  { at: 5.04, pass: [0.5, -0.1], seconds: 3.4, size: 0.4 },
+];
 
 const LINES = 6;
 const DAYS = 5;
@@ -74,6 +85,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
 
   return set.film(
     LINES,
+    CUES,
     (cut, u, clock) => {
       const e = smooth(-0.1, 1.1, u);
       relay.root.visible = cut !== 0;

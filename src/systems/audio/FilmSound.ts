@@ -1,0 +1,124 @@
+import type { AudioContextManager } from './AudioContextManager';
+
+/** One sound a film asks for, at a point in its script. */
+export type FilmCue = { at: number } & (
+  | { /** Seconds of silence in the score before it returns. */ hush: number }
+  | { /** Weight of a deep swell under something vast, from 0 to 1. */ swell: number }
+  | {
+      /** Engines go past the camera, from one side to the other. -1 is far left. */
+      pass: readonly [from: number, to: number];
+      seconds: number;
+      /** 0.3 for a pilot's ship, 1 for a carrier. */
+      size: number;
+    }
+);
+
+/** The sound of mass and movement. Every source is made here, so a film downloads nothing for it. */
+export class FilmSound {
+  private live = new Set<{ gain: GainNode; sources: AudioScheduledSourceNode[] }>();
+  constructor(private audio: AudioContextManager) {}
+
+  play(cue: FilmCue) {
+    if ('hush' in cue) this.audio.hush(cue.hush);
+    else if ('swell' in cue) this.swell(cue.swell);
+    else this.pass(cue.pass, cue.seconds, cue.size);
+  }
+
+  /** Air and exhaust rise, drop in pitch as they go by, and fall away behind. */
+  private pass([from, to]: readonly [number, number], seconds: number, size: number) {
+    const voice = this.voice('engines', seconds);
+    if (!voice) return;
+    const { ctx, now, gain, noise } = voice;
+    const near = now + seconds * 0.42;
+    const pan = ctx.createStereoPanner();
+    pan.pan.setValueAtTime(from, now);
+    pan.pan.linearRampToValueAtTime(to, now + seconds);
+    pan.connect(gain);
+
+    const air = ctx.createBiquadFilter();
+    air.type = 'bandpass';
+    air.Q.value = 0.7;
+    air.frequency.setValueAtTime(620 - 330 * size, now);
+    air.frequency.exponentialRampToValueAtTime(1500 - 900 * size, near);
+    air.frequency.exponentialRampToValueAtTime(260 - 130 * size, now + seconds);
+    noise.connect(air).connect(pan);
+
+    const pitch = 108 - 62 * size;
+    const engine = ctx.createOscillator(),
+      body = ctx.createBiquadFilter(),
+      level = ctx.createGain();
+    engine.type = 'sawtooth';
+    engine.frequency.setValueAtTime(pitch * 1.12, now);
+    engine.frequency.setValueAtTime(pitch * 1.12, near - seconds * 0.12);
+    engine.frequency.exponentialRampToValueAtTime(pitch * 0.84, near + seconds * 0.16);
+    body.type = 'lowpass';
+    body.frequency.value = 300 - 110 * size;
+    level.gain.value = 0.34;
+    engine.connect(body).connect(level).connect(pan);
+    voice.start(engine);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.3 + 0.34 * size, near);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+  }
+
+  /** Felt more than heard: a low note that sinks, with air moving over it. */
+  private swell(weight: number) {
+    const seconds = 2.2 + 1.6 * weight;
+    const voice = this.voice('environment', seconds);
+    if (!voice) return;
+    const { ctx, now, gain, noise } = voice;
+    const low = ctx.createOscillator(),
+      air = ctx.createBiquadFilter();
+    low.frequency.setValueAtTime(74, now);
+    low.frequency.exponentialRampToValueAtTime(41, now + seconds);
+    low.connect(gain);
+    voice.start(low);
+    air.type = 'lowpass';
+    air.frequency.setValueAtTime(420, now);
+    air.frequency.exponentialRampToValueAtTime(90, now + seconds);
+    noise.connect(air).connect(gain);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.62 * weight, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+  }
+
+  private voice(channel: 'engines' | 'environment', seconds: number) {
+    const ctx = this.audio.getCtx(),
+      mix = this.audio.getLandscape(),
+      buffer = this.audio.getNoiseBuffer('pink');
+    if (!ctx || !mix || !buffer) return;
+    const now = ctx.currentTime;
+    const gain = ctx.createGain(),
+      noise = ctx.createBufferSource();
+    const sources: AudioScheduledSourceNode[] = [];
+    const entry = { gain, sources };
+    const start = (source: AudioScheduledSourceNode) => {
+      source.start(now);
+      source.stop(now + seconds);
+      sources.push(source);
+    };
+    noise.buffer = buffer;
+    noise.loop = true;
+    start(noise);
+    gain.connect(mix[channel]);
+    noise.onended = () => {
+      gain.disconnect();
+      this.live.delete(entry);
+    };
+    this.live.add(entry);
+    return { ctx, now, gain, noise, start };
+  }
+
+  /** Skipping a film takes its sounds with it and gives the score back. */
+  stop() {
+    this.audio.hush(0);
+    for (const { gain, sources } of this.live) {
+      const now = gain.context.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, 0.05);
+      for (const source of sources) source.stop(now + 0.3);
+    }
+    this.live.clear();
+  }
+}

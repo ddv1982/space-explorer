@@ -8,6 +8,9 @@ type WebkitAudioWindow = Window &
   };
 
 const MUSIC_BUS_LEVEL = 0.26;
+/** The score's lowest note passes at the first, and only its upper half at the second. */
+const FULL_SCORE_HZ = 12;
+const THIN_SCORE_HZ = 260;
 const SFX_BUS_LEVEL = 0.5;
 
 export class AudioContextManager {
@@ -16,6 +19,8 @@ export class AudioContextManager {
   private musicDuck: GainNode | null = null;
   private voiceBus: GainNode | null = null;
   private voiceDuck: GainNode | null = null;
+  /** Takes the low end out of the score while the flight is close to the ground. */
+  private body: BiquadFilterNode | null = null;
   private landscape?: { environment: GainNode; engines: GainNode; mix: GainNode };
   private sfxBus: GainNode | null = null;
   private sfxVolume = 1;
@@ -93,6 +98,25 @@ export class AudioContextManager {
     gain.setTargetAtTime(1, now + 0.09, seconds / 3);
   }
 
+  /** Holds the score silent for `seconds`, then lets it swell back. 0 brings it back at once. */
+  hush(seconds: number): void {
+    if (!this.ctx || !this.musicDuck) return;
+    const now = this.ctx.currentTime;
+    this.duckDepth = seconds ? 1 : 0;
+    this.duckUntil = now + seconds;
+    const { gain } = this.musicDuck;
+    gain.cancelScheduledValues(now);
+    if (seconds) gain.setTargetAtTime(0.02, now, 0.07);
+    gain.setTargetAtTime(1, now + seconds, seconds ? 0.5 : 0.1);
+  }
+
+  /** Thin the score out, or give it its weight back. */
+  thinScore(thin: boolean): void {
+    if (!this.ctx || !this.body) return;
+    // Losing weight takes the length of the descent. It returns in one breath.
+    this.body.frequency.setTargetAtTime(thin ? THIN_SCORE_HZ : FULL_SCORE_HZ, this.ctx.currentTime, thin ? 0.9 : 0.16);
+  }
+
   getState(): AudioContextState | null {
     return this.ctx?.state ?? null;
   }
@@ -146,7 +170,11 @@ export class AudioContextManager {
       this.musicDuck = this.ctx.createGain();
       this.musicBus.connect(this.musicDuck);
       this.voiceDuck = this.ctx.createGain();
-      this.musicDuck.connect(this.voiceDuck);
+      this.body = this.ctx.createBiquadFilter();
+      this.body.type = 'highpass';
+      this.body.frequency.value = FULL_SCORE_HZ;
+      this.musicDuck.connect(this.body);
+      this.body.connect(this.voiceDuck);
       this.voiceDuck.connect(limiter);
       this.voiceBus = this.ctx.createGain();
       this.voiceBus.connect(limiter);
@@ -256,7 +284,7 @@ export class AudioContextManager {
     this.ctx = null;
     this.voiceBus = this.voiceDuck = null;
     this.musicBus = null;
-    this.musicDuck = null;
+    this.musicDuck = this.body = null;
     this.sfxBus = null;
     this.landscape = undefined;
     this.duckDepth = 0;

@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, expect, mock, spyOn, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 
 /** Just enough of the DOM for the host: a tree, properties and listeners. */
@@ -62,7 +62,10 @@ mock.module('../src/ui/dom', () => ({
 }));
 
 const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
-afterAll(() => Object.assign(globalThis, saved));
+afterAll(() => {
+  Object.assign(globalThis, saved);
+  mock.restore();
+});
 const root = new Node('div');
 Object.assign(globalThis, {
   document: { getElementById: () => root, body: root },
@@ -73,6 +76,9 @@ Object.assign(globalThis, {
   },
 });
 
+const { audioManager } = await import('../src/systems/AudioManager');
+const played = spyOn(audioManager, 'playFilmCue').mockImplementation(() => {});
+const stopped = spyOn(audioManager, 'stopFilm').mockImplementation(() => {});
 const { filmHost } = await import('../src/scenes/shared/filmHost');
 const { exhausted } = await import('../src/scenes/shared/moduleRequest');
 type Load = Parameters<typeof filmHost>[1];
@@ -99,6 +105,8 @@ beforeEach(() => {
   Node.chip = true;
   Node.renderer = 'Apple M4';
   root.replaceChildren();
+  played.mockClear();
+  stopped.mockClear();
 });
 
 test.each([
@@ -294,4 +302,47 @@ test('a film that fails while it is being built gives its context back', async (
   expect(host.state).toBe('failed');
   // Once for the graphics-chip probe, once for the film.
   expect(Node.lost).toHaveBeenCalledTimes(2);
+});
+
+const cues = [
+  { at: 0, swell: 0.5 },
+  { at: 1.5, hush: 1 },
+  { at: 1.6, swell: 1 },
+];
+async function scored() {
+  const { host, ...rest } = run((async () => async () => ({ ...reel(), cues })) as unknown as Load);
+  await settle();
+  return { host, ...rest };
+}
+
+test('each sound plays once, in script order, when the picture reaches it', async () => {
+  const { host } = await scored();
+  for (let t = 0; t <= 2; t += 0.004) host.frame(t, t, 0.016);
+  expect(played.mock.calls.map(([cue]) => cue)).toEqual(cues);
+});
+
+test('a skip races through the script in silence, and what follows still sounds', async () => {
+  const { host } = await scored();
+  host.frame(0, 0, 0.016);
+  played.mockClear();
+  for (let t = 0; t < 1.55; t += 0.05) host.frame(t, t, 0.016);
+  expect(played).not.toHaveBeenCalled();
+  for (let t = 1.55; t < 1.7; t += 0.004) host.frame(t, t, 0.016);
+  expect(played.mock.calls.map(([cue]) => cue)).toEqual([cues[2]]);
+});
+
+test('leaving or losing the picture takes its sounds away; a handoff lets them ring out', async () => {
+  const left = await scored();
+  left.host.destroy();
+  expect(stopped).toHaveBeenCalledTimes(1);
+  stopped.mockClear();
+  const lost = await scored();
+  Node.gone = false;
+  root.children.at(-1)!.children[0].dispatchEvent(new Event('webglcontextlost'));
+  expect(lost.host.state).toBe('still');
+  expect(stopped).toHaveBeenCalledTimes(1);
+  stopped.mockClear();
+  const done = await scored();
+  done.host.handoff();
+  expect(stopped).not.toHaveBeenCalled();
 });

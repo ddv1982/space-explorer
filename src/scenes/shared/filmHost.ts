@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Film } from '@/films/cast';
+import { audioManager } from '@/systems/AudioManager';
 import { h } from '@/ui/dom';
 import { exhausted } from './moduleRequest';
 
@@ -14,6 +15,8 @@ const SETTLED_FRAMES = 4;
 /** A frame this long is a slide show. After a few in a row, the painting tells the story better. */
 const STALLED_SECONDS = 0.24;
 const STALLED_FRAMES = 5;
+/** Spoken lines a second. A skip races through the script far faster than any voice, and in silence. */
+const RACING = 0.7;
 
 /** False when the browser would draw WebGL on the processor. The 3D film needs a graphics chip. */
 function hasGraphicsChip() {
@@ -38,6 +41,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   let ended = false;
   let last: [t: number, clock: number] = [0, 0];
   let stalled = 0;
+  let cued = 0;
 
   function size() {
     const { clientWidth, clientHeight } = frame;
@@ -58,6 +62,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   }
   function still() {
     release();
+    audioManager.stopFilm();
     state = 'still';
     frame.style.backgroundImage = `url(${poster})`;
   }
@@ -128,6 +133,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     unbind();
     watch.disconnect();
     release();
+    audioManager.stopFilm();
     frame.remove();
     ask.replaceChildren();
   }
@@ -146,11 +152,15 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       return state;
     },
     frame(t: number, clock: number, dt: number) {
+      const told = t - last[0];
       last = [t, clock];
       // Phaser smooths its delta and caps it at 200 ms, which hides a slide show.
       stalled = game.loop.rawDelta / 1000 > STALLED_SECONDS ? stalled + 1 : 0;
       if (film && stalled >= STALLED_FRAMES) still();
-      film?.frame(t, clock, dt);
+      if (!film) return;
+      film.frame(t, clock, dt);
+      for (let cue; (cue = film.cues?.[cued]) && cue.at <= t; cued++)
+        if (told < RACING * dt) audioManager.playFilmCue(cue);
     },
     /**
      * Keep the last shot alive until the next picture has drawn, free the renderer, then dissolve.

@@ -83,7 +83,10 @@ export function createFlightLandscape(
   const view = { width: 0, height: 0, left: 0 };
   let bossSeconds = 0,
     ended = 0,
-    leaving = false;
+    leaving = false,
+    falling = false,
+    thin = false;
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => audioManager.thinScore(false));
   let escort: Arrival['update'];
   function lowPass(delta: number) {
     if (!ground) return;
@@ -96,6 +99,14 @@ export function createFlightLandscape(
     view.left = -flightInset(scene.scale);
     const pose = setPieceAt({ seconds: level.travelSeconds, start: descent, bossSeconds, ended }, still);
     ground.layout(pose, view, still ? 0 : delta);
+    if (pose.cover > 0 !== falling) {
+      falling = !falling;
+      // Air tears past on the way down, and again on the way up.
+      if (falling) audioManager.playFilmCue({ at: 0, pass: [-0.3, 0.3], seconds: DESCENT_SECONDS + 1, size: 0.8 });
+    }
+    // Close to the ground the score loses its weight. The boss brings it back.
+    const low = pose.ground && !level.hasBossSpawned();
+    if (low !== thin) audioManager.thinScore((thin = low));
     ground.shadows.begin(ground.strike);
     if (ground.down) {
       ground.shadows.cast(player);

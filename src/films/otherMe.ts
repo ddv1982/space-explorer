@@ -1,3 +1,4 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import { MODEL_BUILDERS } from '../shipyard';
 import { createSeededRandom } from '../utils/seededRandom';
@@ -7,6 +8,17 @@ import { createSea, mirrored } from './sea';
 import { CHASE, createSet, V } from './set';
 import { mix, smooth } from './stage';
 import { createWindows } from './windows';
+
+const CUES: readonly FilmCue[] = [
+  { at: 2.94, hush: 1.2 },
+  { at: 3.1, swell: 0.7 },
+  { at: 3.5, swell: 0.5 },
+  { at: 3.86, swell: 0.6 },
+  { at: 8.36, pass: [-0.5, 0.2], seconds: 2.8, size: 0.35 },
+  { at: 8.62, pass: [0.5, 0.1], seconds: 2.8, size: 0.35 },
+  // She stays with her convoy.
+  { at: 10.05, pass: [0.3, 0.9], seconds: 3.4, size: 0.4 },
+];
 
 const LINES = 11;
 /** The one window somebody hums behind. */
@@ -104,7 +116,7 @@ export async function createOtherMe(canvas: HTMLCanvasElement, options: FilmOpti
     her.rotation.set(0, 0, -bank);
   }
 
-  const film = await set.film(LINES, (cut, u, clock) => {
+  const film = await set.film(LINES, CUES, (cut, u, clock) => {
     const e = smooth(-0.1, 1.1, u);
     const { uniforms } = sea;
     const indoors = cut === 1 || cut === 4;

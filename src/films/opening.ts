@@ -1,10 +1,23 @@
+import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import { MODEL_BUILDERS } from '../shipyard';
-import { createDirector, elaraFlyer, pilotFlyer, sway, type Film, type FilmOptions } from './cast';
+import { createDirector, elaraFlyer, pilotFlyer, sway, soundtrack, type Film, type FilmOptions } from './cast';
 import { filmHull, flare, signalRings } from './hulls';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
 import { createStorm } from './storm';
+
+const CUES: readonly FilmCue[] = [
+  // The storm opens. There are ships inside.
+  { at: 2.95, hush: 1.4 },
+  { at: 3.1, swell: 1 },
+  { at: 4.04, pass: [0.5, 0], seconds: 3.4, size: 0.4 },
+  { at: 4.8, swell: 0.9 },
+  // Six days later, somewhere quiet.
+  { at: 4.88, hush: 2.6 },
+  { at: 5.42, swell: 0.45 },
+  { at: 5.9, pass: [-0.6, 0], seconds: 3, size: 0.35 },
+];
 
 const SIGNAL = new THREE.Color(1, 0.56, 0.22);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -270,6 +283,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
   }
 
   const film: Film = {
+    cues: soundtrack(options, CUES),
     resize(width, height, dpr) {
       stage.resize(width, height, dpr);
     },

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ShipHullId } from '../config/shipHulls';
 import { MODEL_BUILDERS } from '../shipyard';
+import type { FilmCue } from '../systems/audio/FilmSound';
 import { filmHull, flare, plume } from './hulls';
 import { mix, type Stage } from './stage';
 
@@ -16,6 +17,8 @@ interface Landing {
 }
 
 export interface Film {
+  /** Sounds that belong to the picture, in script order. */
+  cues?: readonly FilmCue[];
   /** `t` counts spoken lines: 3.5 is halfway through the fourth. `clock` never stops. */
   frame(t: number, clock: number, dt: number): void;
   resize(width: number, height: number, dpr: number): void;
@@ -31,6 +34,10 @@ export interface FilmOptions {
   /** Hold one composed frame per line instead of moving the camera. */
   still: boolean;
 }
+
+/** Reduced motion keeps the silences and the swells. Nothing flies past, so nothing sounds as if it did. */
+export const soundtrack = ({ still }: FilmOptions, cues: readonly FilmCue[]) =>
+  still ? cues.filter((cue) => !('pass' in cue)) : cues;
 
 /** A slow hand-held drift, so a locked camera still breathes. */
 export const sway = (clock: number, k: number) =>
