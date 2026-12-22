@@ -47,8 +47,8 @@ test('the deck keeps locked hulls out of launch and swaps the hero for unlocked 
   await expect(open).toContainText('BASTION');
   await page.getByRole('button', { name: 'NEW RUN', exact: true }).click();
   await waitForScene(page, 'Prologue');
-  // The opening flies the chosen hull in its own 3D canvas.
-  await expect(page.locator('.film[data-playing] canvas')).toBeVisible();
+  // The opening flies the chosen hull in its own 3D canvas, or holds a still where there is no graphics chip.
+  await expect(page.locator('.film[data-playing] canvas, .film[style*="opening.webp"]')).toBeVisible();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await waitForScene(page, 'Game');
   await expect
