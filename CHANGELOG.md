@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Buttons in orbit respond to the first press when another button has focus.
+- A film that your computer cannot draw smoothly now changes to a still picture, with the voices intact.
 
 ## [43.1.0] - 2026-12-22
 
