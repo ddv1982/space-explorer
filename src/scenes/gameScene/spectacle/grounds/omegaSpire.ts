@@ -31,7 +31,7 @@ vec3 below(vec2 eye, float time){
   vec2 ribbon=vec2(cos(a+spin),sin(a+spin));
   float gas=smoke(ribbon*(3.2+r*7.)+vec2(r*26.,0.)), fine=smoke(ribbon*(7.+r*20.)+vec2(r*70.,4.));
   float disc=smoothstep(HOLE*1.16,HOLE*1.55,r)*(1.-smoothstep(.12,.36,r));
-  float heat=smoothstep(.27,HOLE*1.1,r);
+  float heat=1.-smoothstep(HOLE*1.1,.27,r);
   vec3 hue=mix(vec3(.34,.05,.62),mix(vec3(1.5,.20,.22),vec3(2.1,.92,.42),heat*heat),smoothstep(.05,.75,heat));
   // The side that turns towards the pilot is brighter.
   float beam=.62+.48*sin(a+2.4);

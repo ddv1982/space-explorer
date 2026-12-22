@@ -49,8 +49,8 @@ const STYLES: Record<ShipHullId, Style> = {
   vec2 path=-uLean; float span=max(length(path),.001); vec2 way=path/span;
   float along=dot(p,way), across=p.x*way.y-p.y*way.x;
   float inside=smoothstep(-.1,.1,along)*(1.-smoothstep(span,span+1.4,along));
-  float rail=abs(abs(across)-.1-.05*along*t);
-  light+=vec3(1.,.55,.2)*exp(-min(80.,rail*rail*900.))*inside*1.5;
+  float rail=min(9.,abs(abs(across)-.1-.05*along*t)*30.);
+  light+=vec3(1.,.55,.2)*exp(-rail*rail)*inside*1.5;
   light+=uTint*exp(-abs(across)*7.)*inside*.7;
   for(int i=0;i<4;i++){
     float at=span*(float(i)+.5)/4., age=max(0.,t-.05*float(3-i));
@@ -181,8 +181,8 @@ const STYLES: Record<ShipHullId, Style> = {
     light+=mix(uTint,vec3(1.),.35)*ring(r,at,.13)*(1.-smoothstep(.02,.05,notch))*open;
   }
   vec2 h=vec2(sin(slow*5.),cos(slow*5.));
-  float hand=abs(p.x*h.y-p.y*h.x);
-  light+=vec3(1.,.95,.85)*exp(-min(80.,hand*hand*1400.))*step(0.,dot(p,h))*(1.-smoothstep(size+2.2,size+2.6,r))*smoothstep(.3,.6,r)*.8;
+  float hand=min(9.,abs(p.x*h.y-p.y*h.x)*37.4);
+  light+=vec3(1.,.95,.85)*exp(-hand*hand)*step(0.,dot(p,h))*(1.-smoothstep(size+2.2,size+2.6,r))*smoothstep(.3,.6,r)*.8;
   shade=.62*(1.-smoothstep(size-.05,size+.02,r))+.26*(1.-smoothstep(2.,5.5,r));`,
   },
 };
@@ -203,7 +203,7 @@ float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); retu
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y); }
 float wander(float x,float seed){ float i=floor(x),f=x-i; return mix(hash(vec2(i,seed)),hash(vec2(i+1.,seed)),f*f*(3.-2.*f)); }
-float ring(float r,float at,float wide){ float d=(r-at)/wide; return exp(-d*d); }
+float ring(float r,float at,float wide){ float d=min(9.,abs(r-at)/wide); return exp(-d*d); }
 // Cell centre, then the distance to its nearest seam.
 vec3 hexagon(vec2 p){
   vec2 s=vec2(1.,1.7320508), a=mod(p,s)-s*.5, b=mod(p-s*.5,s)-s*.5;
