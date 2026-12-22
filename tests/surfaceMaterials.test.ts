@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import { statSync } from 'node:fs';
 import { surfaces } from '../src/config/surfaces';
+import { LIP, sheetDepth, sheetRow } from '../src/config/groundLayout';
+import { groundSheet, ROADS } from '../scripts/renderGround';
 import { materialField, materialMaps } from '../scripts/renderMaterials';
 
 test('the crossing sheets keep alpha channels and complete frame grids', async () => {
@@ -56,4 +58,38 @@ test('every planetary material tiles across both axes and has a distinct repeata
   }
   expect(signatures.size).toBe(surfaces.length);
   expect(bytes).toBeLessThan(5 * 1024 * 1024);
+});
+
+test('each road has its own painted ground that closes on itself, in both sizes', () => {
+  expect<string[]>([...ROADS].sort()).toEqual(
+    surfaces
+      .filter(({ vehicle }) => vehicle !== 'Skimming')
+      .map(({ event }) => event)
+      .sort()
+  );
+  for (const d of [-180, -48, 0, 42, LIP, 64, 180, 304, 900, 1580]) expect(sheetDepth(sheetRow(d))).toBeCloseTo(d, 6);
+  const width = 256,
+    height = 64;
+  const seen = new Set<string>();
+  let bytes = 0;
+  for (const event of ROADS) {
+    const { albedo } = groundSheet(event, width, height);
+    seen.add(albedo.join());
+    // Across the wrap the picture changes no more than between two columns inside it.
+    const change = (a: number, b: number) => {
+      let sum = 0;
+      for (let y = 0; y < height; y++)
+        for (let c = 0; c < 3; c++)
+          sum += Math.abs(albedo[(y * width + a) * 3 + c]! - albedo[(y * width + b) * 3 + c]!);
+      return sum;
+    };
+    const inside = Math.max(...Array.from({ length: width - 1 }, (_, x) => change(x, x + 1)));
+    expect(change(width - 1, 0), event).toBeLessThanOrEqual(inside);
+    for (const name of [event, event + '-normal']) {
+      bytes += statSync(new URL(`../public/assets/ground/${name}.webp`, import.meta.url)).size;
+      expect(statSync(new URL(`../public/assets/hd/ground/${name}.webp`, import.meta.url)).size).toBeGreaterThan(0);
+    }
+  }
+  expect(seen.size).toBe(ROADS.length);
+  expect(bytes).toBeLessThan(2 * 1024 * 1024);
 });

@@ -63,7 +63,13 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const { chunks, minRoad, maxTop, height, attach } = buildTerrain(world, surface, protectedSites, fine);
+  const { chunks, minRoad, maxTop, height, attach } = buildTerrain(
+    world,
+    surface,
+    protectedSites,
+    fine,
+    scene.textures.exists('surface-bank')
+  );
   const roadside = verge(scene, world, rover, pads, height, attach);
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;

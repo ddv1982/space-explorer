@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.9.0] - 2026-12-23
+
+### Exploration
+
+- Every road on land has new ground. The road has wheel tracks and gravel, breaks off at a clear edge, and shows its layers of rock below: grass over a sea cliff at Lumen Gate, cooled lava at Cinderreach, wind-cut sandstone at Bastion Fall, blue slate at Umbral Rook, pearl shelves at Nacre.
+- The roads no longer glare. Your vehicle and the lights beside the road stand out better by day.
+- The loose boulders that seemed to float on the slopes are gone. The stones now lie in the ground.
+
 ## [43.8.0] - 2026-12-22
 
 ### Exploration

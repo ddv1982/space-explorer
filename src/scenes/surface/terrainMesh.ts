@@ -5,12 +5,14 @@ import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 import { outcrop, type Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { mixColor } from '@/utils/colorUtils';
+import { GROUND_TILES, LIP, sheetRow } from '@/config/groundLayout';
 type World = Phaser.GameObjects.World3D;
 const smooth = (t: number) => SmoothStep(t, 0, 1);
 const frequencies = [72, 170, 355].map((n) => (n * 2 * Math.PI) / circumference);
 // The centre lane and foundations use the same height as the physics sampler.
 // Only the shoulders change with depth. One World3D unit is 100 game pixels.
-function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surface, x)) {
+// A painted bank breaks off at the lip, so its beds face the lens.
+function terrain(surface: Surface, x: number, d: number, painted: boolean, y = surfaceHeight(surface, x)) {
   if (Math.abs(d) < 42) return y;
   const n = frequencies.reduce(
     (s, f, i) =>
@@ -25,7 +27,12 @@ function terrain(surface: Surface, x: number, d: number, y = surfaceHeight(surfa
   const rim = smooth((d - 57) / 68);
 
   return (
-    y + n * (0.87 * rim + shore) - Math.max(0, d - 102) * 0.53 - Math.max(0, -d - 73) * 0.29 + Math.sin(d * 0.06) * 0.35
+    y +
+    n * (0.87 * rim + shore) -
+    Math.max(0, d - 102) * 0.53 -
+    Math.max(0, -d - 73) * 0.29 +
+    Math.sin(d * 0.06) * 0.35 -
+    (painted ? 34 * smooth((d - LIP + 2) / 40) : 0)
   );
 }
 export const CHUNK_SPAN = 2048;
@@ -50,6 +57,7 @@ function strip(
   surface: Surface,
   start: number,
   step: number,
+  painted: boolean,
   minRoad: Float32Array,
   maxTop: Float32Array
 ) {
@@ -68,7 +76,7 @@ function strip(
     for (let i = 0; i <= columns; i++) {
       const local = i * step;
       const x = start + local,
-        y = terrain(surface, x, d, heights[i]);
+        y = terrain(surface, x, d, painted, heights[i]);
       const y3d = y * 0.01;
       const bucket = bucketAt(x);
       if (y3d > maxTop[bucket]) maxTop[bucket] = y3d;
@@ -76,6 +84,16 @@ function strip(
       const fold = Math.sin(x * frequencies[0]);
       const grit = fold * 4;
       v.push((local - half) * 0.01, y3d, d * 0.01);
+      const a = v.length / 3 - 1,
+        b = a - columns - 1;
+      if (row && i) tri.push(b - 1, a - 1, b, b, a - 1, a);
+      if (painted) {
+        // The sheet carries the colour. Broad, slow shades keep its repeats apart.
+        uv.push(((x - westEdge) * GROUND_TILES) / circumference, sheetRow(d));
+        const shade = 0.9 + 0.1 * Math.sin(x * turn * 5 + d * 0.011) * Math.cos(x * turn * 9 - d * 0.007);
+        color.push(mixColor(0, 0xffffff, shade));
+        continue;
+      }
       // A periodic offset breaks up repeating ledges without seams at strip edges or wrap.
       // Increase texel density on the exposed banks, leaving the foreshortened road calm.
       uv.push((grain * x) / circumference, vOffset * 2.4 - y / 1140 + fold * 0.009);
@@ -87,9 +105,6 @@ function strip(
         verge > 42 && verge < 240 ? SmoothStep(Math.cos(x * turn * cuts + d * pitch + fold * 0.44), 0.62, 1) : 0;
       const base = verge < 36 ? mixColor(palette[band], palette[2], 0.18) : palette[band];
       color.push(vein ? mixColor(base, palette[7], vein * 0.48) : base);
-      const a = v.length / 3 - 1,
-        b = a - columns - 1;
-      if (row && i) tri.push(b - 1, a - 1, b, b, a - 1, a);
     }
   }
   // Phaser averages only triangles in this mesh. Sample through each cut so
@@ -100,8 +115,8 @@ function strip(
     const back = row ? stride : 0;
     const front = row === DEPTHS.length - 1 ? 0 : stride;
     const d = DEPTHS[row];
-    const west = terrain(surface, start - step, d) * 0.01;
-    const east = terrain(surface, start + CHUNK_SPAN + step, d) * 0.01;
+    const west = terrain(surface, start - step, d, painted) * 0.01;
+    const east = terrain(surface, start + CHUNK_SPAN + step, d, painted) * 0.01;
     for (let i = 0; i <= columns; i++) {
       const j = row * stride + i * 3;
       const dx = ((i ? v[j - 2] : west) - (i < columns ? v[j + 4] : east)) / (step * 0.02);
@@ -111,10 +126,11 @@ function strip(
     }
   }
   const geo = world.createGeometry('coast' + start, v, uv, tri, normals, color);
-  return world.addMesh((start + half) * 0.01, 0, 0, geo, 'surface-basalt').setTextureRepeat(2);
+  const mesh = world.addMesh((start + half) * 0.01, 0, 0, geo, painted ? 'surface-bank' : 'surface-basalt');
+  return painted ? mesh : mesh.setTextureRepeat(2);
 }
-export function buildTerrain(world: World, surface: Surface, pads: number[], fine = false) {
-  const height = (x: number, d: number) => terrain(surface, x, d);
+export function buildTerrain(world: World, surface: Surface, pads: number[], fine = false, painted = false) {
+  const height = (x: number, d: number) => terrain(surface, x, d, painted);
   const rand = createSeededRandom(surface.title + ' rim');
   const { palette, spread, rise, gaps, cuts, wet } = surface.strata;
   const { vertices, uv, indices, bands } = outcrop;
@@ -142,7 +158,7 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     if (top > maxTop[b]) maxTop[b] = top;
   }
   for (let x = westEdge; x < extent; x += CHUNK_SPAN) {
-    const road = strip(world, surface, x, fine ? 8 : 16, minRoad, maxTop);
+    const road = strip(world, surface, x, fine ? 8 : 16, painted, minRoad, maxTop);
     attach(x, road);
     if (wet) road.setReflection(0.085);
   }
@@ -166,7 +182,8 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     const right = bucketAt(x + reach);
     if (peak > maxTop[right]) maxTop[right] = peak;
   }
-  for (let i = 0; i < 980; i++) {
+  // Painted ground has its own stones. Loose meshes would look dropped onto it.
+  for (let i = 0; i < (painted ? 0 : 980); i++) {
     const x = westEdge + rand() * circumference;
     const front = rand() > 0.51;
     const d = (front ? 1 : -1) * (48 + rand() * 106);

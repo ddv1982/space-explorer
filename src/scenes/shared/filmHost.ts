@@ -107,6 +107,7 @@ export function filmHost(
     const waiting = h('p', { className: 'film__wait', role: 'status' });
     ask.replaceChildren(waiting);
     const signal = setTimeout(() => {
+      if (unwanted()) return;
       const bars = [0, 1, 2].map(() => h('i', { 'aria-hidden': 'true' }));
       waiting.replaceChildren(h('span', {}, 'Receiving transmission'), ...bars);
     }, PATIENCE_MS);
