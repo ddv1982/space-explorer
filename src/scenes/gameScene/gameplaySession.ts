@@ -37,12 +37,7 @@ import { createGameplayFrame } from './gameplayFrameBehavior';
 import { showControlsHint } from './showControlsHint';
 import { GameplayClock, runGameSceneUpdateFrame } from './updateFrame';
 import { syncPlayerBounds, syncSceneViewport } from './flightViewport';
-import { getCombatBounds } from '@/utils/layout';
-
-function getPlayerSpawnPoint(scene: Phaser.Scene): { x: number; y: number } {
-  const viewport = getCombatBounds(scene);
-  return { x: viewport.centerX, y: viewport.bottom - 80 };
-}
+import { getPlayerSpawnPoint } from '@/utils/layout';
 
 function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
   const state = noteRunDifficulty(scene.registry, getGameplayDifficultyTier());

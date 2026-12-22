@@ -1,0 +1,136 @@
+import Phaser from 'phaser';
+import type { Film } from '@/films/opening';
+import { h } from '@/ui/dom';
+
+export type FilmMaker = (canvas: HTMLCanvasElement) => Promise<Film>;
+
+/** `loading` holds the script. `still` carries the voices over one painted frame. */
+type FilmState = 'loading' | 'failed' | 'playing' | 'still';
+
+const FADE_MS = 620;
+/** Frames the next scene draws before the film lets go of the picture. */
+const SETTLED_FRAMES = 4;
+
+/** Runs one 3D film above the game canvas and below its captions, and hands over without a cut. */
+export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, poster: string, ask: HTMLElement) {
+  const root = document.getElementById('game-root') ?? document.body;
+  const frame = h('div', { className: 'film', 'aria-hidden': 'true' });
+  root.append(frame);
+  let film: Film | undefined;
+  let canvas: HTMLCanvasElement | undefined;
+  let state: FilmState = 'loading';
+  let ended = false;
+  let last: [t: number, clock: number] = [0, 0];
+
+  const size = () => film?.resize(frame.clientWidth, frame.clientHeight, window.devicePixelRatio);
+  const watch = new ResizeObserver(size);
+  watch.observe(frame);
+
+  function release() {
+    const old = film;
+    film = undefined;
+    old?.dispose();
+    canvas?.remove();
+    canvas = undefined;
+  }
+  function still() {
+    release();
+    state = 'still';
+    frame.style.backgroundImage = `url(${poster})`;
+  }
+  const lost = (event: Event) => {
+    // Disposing also ends the context. Only an unexpected loss needs the painting.
+    if (film && event.target === canvas) still();
+  };
+
+  function offer() {
+    state = 'failed';
+    const choose = (action: () => void) => () => {
+      ask.replaceChildren();
+      action();
+    };
+    const retry = h('button', { type: 'button', className: 'ui-btn ui-btn--primary' }, 'Retry');
+    const go = h('button', { type: 'button', className: 'ui-btn' }, 'Continue without film');
+    retry.onclick = choose(() => void start());
+    go.onclick = choose(still);
+    ask.replaceChildren(h('p', { role: 'status' }, 'The film could not be loaded.'), retry, go);
+    retry.focus();
+  }
+
+  async function start() {
+    state = 'loading';
+    const next = h('canvas', {});
+    next.addEventListener('webglcontextlost', lost);
+    try {
+      const make = await load();
+      if (ended) return;
+      frame.append(next);
+      canvas = next;
+      const made = await make(next);
+      if (ended) {
+        made.dispose();
+        return;
+      }
+      film = made;
+      size();
+      state = 'playing';
+      frame.dataset.playing = '';
+    } catch (error) {
+      if (ended) return;
+      console.warn('[film]', error);
+      next.remove();
+      canvas = undefined;
+      offer();
+    }
+  }
+  void start();
+
+  function destroy() {
+    ended = true;
+    watch.disconnect();
+    release();
+    frame.remove();
+    ask.replaceChildren();
+  }
+
+  return {
+    get state() {
+      return state;
+    },
+    frame(t: number, clock: number, dt: number) {
+      last = [t, clock];
+      film?.frame(t, clock, dt);
+    },
+    /** Keep the last shot alive until the next scene has drawn, free the renderer, then dissolve. */
+    handoff() {
+      const { game } = scene;
+      const from = scene.scene.key;
+      let drawn = 0;
+      const step = () => {
+        const [t, clock] = last;
+        if (game.scene.isActive(from) || ++drawn < SETTLED_FRAMES) {
+          const dt = game.loop.delta / 1000;
+          last = [t, clock + dt];
+          film?.frame(t, last[1], dt);
+          return;
+        }
+        game.events.off(Phaser.Core.Events.POST_RENDER, step);
+        if (canvas) {
+          // A flat copy fades out while combat already has the GPU to itself.
+          film?.frame(t, clock, 0);
+          const copy = h('canvas', { width: canvas.width, height: canvas.height });
+          copy.getContext('2d')?.drawImage(canvas, 0, 0);
+          frame.append(copy);
+        }
+        ended = true;
+        watch.disconnect();
+        release();
+        const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' });
+        fade.onfinish = fade.oncancel = () => frame.remove();
+      };
+      game.events.on(Phaser.Core.Events.POST_RENDER, step);
+      game.events.once(Phaser.Core.Events.DESTROY, destroy);
+    },
+    destroy,
+  };
+}

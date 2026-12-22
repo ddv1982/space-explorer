@@ -25,6 +25,11 @@ export function getCombatBounds(scene: Phaser.Scene) {
   return bounds(0, 0, combatWidth(view), view.height);
 }
 
+export function getPlayerSpawnPoint(scene: Phaser.Scene) {
+  const field = getCombatBounds(scene);
+  return { x: field.centerX, y: field.bottom - 80 };
+}
+
 /** World space for piloting and hazards. On panoramic displays the left limit can be negative. */
 export function getMovementBounds(scene: Phaser.Scene) {
   const view = scene.scale.getViewPort();

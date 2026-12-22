@@ -130,7 +130,7 @@ function playFilm(scene: Phaser.Scene, load: () => Promise<FilmFactory>, options
 
 ### 7. Ships, enemies and effects
 
-- [ ] Rebuild Vanguard and the sector 3 enemies: fighter, sower, swarm, diver, courier, gunship, scout. Keep silhouettes and hitboxes.
+- [ ] Rebuild Vanguard, Kestrel and the sector 3 enemies from new models: fighter, sower, swarm, diver, courier, gunship, scout. These enemies are the **Foundry** make; phase 2 adds Blockade and Veil. Keep roles recognisable and hitboxes unchanged. Judge each at play size and close up in the film renderer.
 - [ ] Rebuild shots, impacts, explosions, engine and shield as one family.
 - [ ] Check shots, warnings and pickups in grayscale over the brightest lava.
 

@@ -1,57 +1,11 @@
 import * as THREE from 'three';
 import type { ShipHullId } from '../config/shipHulls';
 import { fleetModels } from './fleet';
-import { buildBastionShip, buildKestrelShip, buildPlayerShip } from './playerShip';
-import { MATERIALS, box, ellipsoid, podY, slab } from './kit';
-import { bandY, ringZ } from './bossKit';
-
-function interceptor() {
-  const ship = buildPlayerShip();
-  const chrome = MATERIALS.edge(),
-    steel = MATERIALS.titanium(),
-    glow = MATERIALS.glow('#6eefff');
-  for (const side of [-1, 1]) {
-    for (const [radius, depth, material] of [
-      [2.08, -18, steel],
-      [1.75, -18.54, chrome],
-      [1.54, -18.9, steel],
-      [1.32, -19.2, MATERIALS.recess()],
-      [1.1, -19.3, glow],
-      [0.62, -19.41, MATERIALS.glow('#defcff', 4)],
-    ] as const) {
-      ship.add(podY(side * 3.2, depth, 1.5, radius, 0.65, material));
-    }
-    ship.add(bandY(side * 3.2, -19.45, 1.5, 1.23, 0.09, glow));
-    for (let j = 0; j < 5; j++) {
-      const z = 3.67 - j * 0.26;
-      ship.add(box(side * 5.49, -7.75 - j * 1.27, z, 2.33, 0.68, 0.44, j % 2 ? steel : chrome));
-    }
-    ship.add(
-      box(side * 9.85, -7, 2.52, 1.7, 0.15, 0.15, chrome),
-      box(side * 10.15, -7.62, 2.5, 1.2, 0.12, 0.17, chrome)
-    );
-    const fin = slab(
-      [
-        [0, 1],
-        [0, -8],
-        [4, -10],
-        [3, -5],
-      ],
-      0.28,
-      0.09,
-      chrome
-    );
-    fin.add(
-      box(1.2, -5, 0.34, 1.25, 4, 0.2, MATERIALS.armour('#143355')),
-      box(2.4, -7, 0.45, 0.55, 2, 0.28, MATERIALS.armour('#ff6716')),
-      box(3.48, -9.6, 0.24, 0.68, 0.48, 0.42, glow)
-    );
-    fin.position.set(6 * side, -6, 3);
-    fin.rotation.y = -side * 1.25;
-    ship.add(fin);
-  }
-  return ship;
-}
+import { buildBastionShip } from './playerShip';
+import { buildKestrel } from './kestrel';
+import { buildVanguard } from './vanguard';
+import { MATERIALS, box, ellipsoid } from './kit';
+import { ringZ } from './bossKit';
 
 // Sweep two continuous, ribbed fins from the spine to the hooked tips. Their light-bearing
 // veins follow the same curved surface so the ray also holds up in the closing flyby.
@@ -171,8 +125,8 @@ const rearModels = {
   oriole: { build: fleetModels.oriole, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
   eclipse: { build: fleetModels.eclipse, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
 
-  vanguard: { build: interceptor, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
-  kestrel: { build: buildKestrelShip, x: 3.05, y: -19.2, z: 1.4, radius: 1.53 },
+  vanguard: { build: buildVanguard, x: 3.2, y: -19, z: 1.5, radius: 1.6 },
+  kestrel: { build: buildKestrel, x: 3.05, y: -19.2, z: 1.4, radius: 1.53 },
   bastion: { build: buildBastionShip, x: 5.2, y: -19, z: 1.68, radius: 2.13 },
 };
 

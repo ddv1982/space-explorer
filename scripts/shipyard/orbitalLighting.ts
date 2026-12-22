@@ -156,7 +156,7 @@ export function createSurfacePass(renderer: THREE.WebGLRenderer, camera: THREE.O
         const polish = (1 - source.roughness) * (0.54 + 0.46 * source.metalness);
         surface = new THREE.ShaderMaterial({
           uniforms: {
-            plate: { value: [plate?.bay ?? 0, plate?.depth ?? 0] },
+            plate: { value: [plate?.bay ?? 0, plate?.depth ?? 0, plate?.calm ?? 0] },
             response: { value: emissive ? 1 : Math.min(0.65, polish) },
           },
           vertexShader: `
@@ -169,10 +169,10 @@ export function createSurfacePass(renderer: THREE.WebGLRenderer, camera: THREE.O
             varying vec3 viewNormal, point, face;
             uniform mat3 normalMatrix;
             uniform float response;
-            uniform vec2 plate;
+            uniform vec3 plate;
             ${PLATING}
             void main(){
-              vec3 n=plate.x>0.?normalMatrix*plateBump(point,normalize(face),plate.x,plate.y):viewNormal;
+              vec3 n=plate.x>0.?normalMatrix*plateBump(point,normalize(face),plate.x,plate.y,plate.z):viewNormal;
               gl_FragColor=vec4(normalize(n).xy*.5+.5,response,1.);
             }`,
         });

@@ -12,15 +12,17 @@ import { buildDodger } from './dodger';
 import { buildFighter } from './fighter';
 import { buildGunship } from './gunship';
 import { buildHelper } from './helper';
+import { buildKestrel } from './kestrel';
 import { buildLancer } from './lancer';
 import { buildMine } from './mine';
-import { buildPlayerShip, buildKestrelShip, buildBastionShip, buildFitting } from './playerShip';
+import { buildBastionShip, buildFitting } from './playerShip';
 import { buildScout } from './scout';
 import { buildSower } from './sower';
 import { buildSplitter } from './splitter';
 import { buildSwarm } from './swarm';
 import { buildSwarmling } from './swarmling';
 import { buildTurret } from './turret';
+import { buildVanguard } from './vanguard';
 
 /**
  * Shipyard model per sheet `file` (see SHIPYARD_SPRITES). Bank sheets call the builder once with
@@ -33,8 +35,8 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   orbital: buildOrbital,
   frontier: buildFrontier,
   transit: buildTransit,
-  player: buildPlayerShip,
-  kestrel: buildKestrelShip,
+  player: buildVanguard,
+  kestrel: buildKestrel,
   bastion: buildBastionShip,
   fittings: buildFitting,
   helper: buildHelper,

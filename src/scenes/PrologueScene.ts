@@ -1,16 +1,23 @@
 import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
-import { CROSSINGS } from '@/config/crossings';
+import { getBackgroundMotion } from '@/config/motionSettings';
+import { hullTint } from '@/config/mastery';
+import { getShipHull } from '@/config/shipHulls';
 import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
-import { ease } from '@/systems/flight/passage';
+import { h } from '@/ui/dom';
+import { getPlayerSpawnPoint } from '@/utils/layout';
+import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { crossingView } from './passage/view';
-import { filmImage } from '@/systems/flight/filmSprites';
-import { createVista, approachShip, queueFilm } from './passage/vista';
 import { dialogue } from './cinematics/radio';
-import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
-import { queueOrbitLayer } from './shared/orbitLayers';
+import { filmHost } from './shared/filmHost';
+import { moduleRequest } from './shared/moduleRequest';
+
+const loadOpening = moduleRequest(async () => (await import('@/films/opening')).createOpening, 3);
+/** Skip still turns the ship and rises into the flight view. */
+const SHORTCUT = 6.28;
+const SHORTCUT_SECONDS = 1.15;
 
 export class PrologueScene extends Phaser.Scene {
   private roster!: ReturnType<typeof deckShipyard>;
@@ -21,65 +28,78 @@ export class PrologueScene extends Phaser.Scene {
   preload() {
     const { hull } = getPlayerState(this.registry);
     this.roster = queueShipyardAssets(this, deckShipyard(hull, 'helper-ship', 'orbital'));
-    queueOrbitLayer(this, 'aurora');
-    queueFilm(this, hull);
   }
   create() {
     if (!finishShipyardLoading(this, this.roster)) return;
     void ensureSceneRegistered(this, 'Game').catch(() => {});
-    const vista = createVista(this, 1, CROSSINGS[0], 0);
-    const ship = approachShip(this, getPlayerState(this.registry).hull);
-    const fold = filmImage(this, 4, 0);
+    const { hull: id, voyage } = getPlayerState(this.registry);
+    const hull = getShipHull(id);
     let stopped = false,
-      done = false;
+      done = false,
+      hurry = 0,
+      clock = 0;
+    const leave = () => {
+      if (done) return;
+      done = true;
+      film.handoff();
+      void advanceScene(this, 'Game');
+    };
     const skip = () => {
       if (done || stopped) return;
-      done = true;
-      advanceScene(this, 'Game');
+      if (hurry || film.state !== 'playing' || getBackgroundMotion() !== 'glide') return leave();
+      hurry = 1e-6;
+      view.root.dataset.leaving = '';
+      audioManager.speech.clear();
     };
     const view = crossingView('The last transmission', 'Skip intro', skip, (paused) => {
       stopped = paused;
       audioManager.setPaused('gameplay', paused);
     });
+    const ask = h('div', { className: 'film__ask' });
+    view.root.append(ask);
+    const film = filmHost(
+      this,
+      async () => {
+        const make = await loadOpening();
+        return (canvas) =>
+          make(canvas, {
+            hull: hull.id,
+            tint: hullTint(hull.id, voyage?.mode === 'plus'),
+            engine: hull.id === 'vanguard' ? 0x22c4ff : hull.engineTint,
+            still: getBackgroundMotion() !== 'glide',
+            landing: () => {
+              // The combat field is centred on every display. Sheets fit each model to its frame.
+              return { x: 0.5, y: getPlayerSpawnPoint(this).y / this.scale.height, scale: 0.965 };
+            },
+          });
+      },
+      '/assets/films/opening.webp',
+      ask
+    );
     audioManager.startMusic('ambient');
     const script = dialogue(story.opening, 35, view.speak);
+    const lines = story.opening.length;
     const draw = (_time: number, delta: number) => {
-      if (stopped || done) return;
-      script.update(Math.min(delta, 100) / 1000);
-      const t = script.progress;
-      if (t >= 1) {
-        skip();
-        return;
+      if (stopped || done || film.state === 'loading' || film.state === 'failed') return;
+      const dt = Math.min(delta, 100) / 1000;
+      clock += dt;
+      let t: number;
+      if (hurry) {
+        hurry += dt / SHORTCUT_SECONDS;
+        t = SHORTCUT + (lines - SHORTCUT) * Math.min(1, hurry);
+      } else {
+        t = script.update(dt);
+        if (script.progress >= 1) t = lines;
+        view.progress(script.progress);
       }
-      const { width: w, height: h } = this.scale,
-        span = Math.min(w, h);
-      vista.draw(delta, t, false, true);
-      const close = ease((t - 0.48) / 0.12),
-        launch = ease((t - 0.73) / 0.27);
-      const radius = span * (vista.motion ? 0.24 + 0.55 * ease(t * 2) : 0.55);
-      fold
-        .setVisible(t < 0.73)
-        .setPosition(w * 0.4, h * 0.39)
-        .setDisplaySize(radius, radius * 0.8)
-        .setAlpha(ease(t * 4) * (1 - ease((t - 0.55) / 0.12)))
-        .setRotation(vista.motion ? t * 0.45 : 0);
-      if (t < 0.73) {
-        ship.place(
-          w * 0.4,
-          h * (vista.motion ? 0.62 - 0.23 * close : 0.53),
-          span * (vista.motion ? 0.32 * (1 - close) : 0.27),
-          0,
-          0.38,
-          1 - close
-        );
-      } else
-        ship.place(w * 0.5, h * 0.56, span * (vista.motion ? 0.49 - 0.3 * launch : 0.34), 0, 0.6, ease(launch * 5));
-      view.progress(t);
+      film.frame(t, clock, dt);
+      if (t >= lines) leave();
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, draw);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.UPDATE, draw);
       view.destroy();
+      if (!done) film.destroy();
       if (stopped) audioManager.setPaused('gameplay', false);
     });
   }
