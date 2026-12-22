@@ -88,7 +88,8 @@ export function surfaceAssets(scene: Phaser.Scene) {
         const closeUp = detailedSky && skyWidth(scene) === 4096;
         scene.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);
       }
-      if (verges[world.event]) {
+      const painted = getVisualQualityProfile().tier !== 'low';
+      if (painted && verges[world.event]) {
         owned.push('surface-verge');
         scene.load.spritesheet('surface-verge', '/assets/verge/' + world.event + '.webp', {
           frameWidth: 320,
@@ -111,7 +112,7 @@ export function surfaceAssets(scene: Phaser.Scene) {
       }
       const material = detailedSky && skyWidth(scene) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
       scene.load.image('surface-basalt', material + world.event + '.webp');
-      if (world.vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
+      if (painted && world.vehicle !== 'Skimming') {
         owned.push('surface-normal');
         scene.load.image('surface-normal', material + world.event + '-normal.webp');
       }

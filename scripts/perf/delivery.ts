@@ -34,8 +34,12 @@ export function checkDelivery(deck: Awaited<ReturnType<typeof delivery>>, flight
     throw Error(`Command Deck: ${deck.requests} requests, ${deck.encoded} encoded bytes`);
   // The approach is random (a horizon adds 0.43 MiB) and the opening film's code may start before Skip is
   // pressed (0.19 MiB). Together they reach 4.59 MiB.
-  if (flight.encoded <= deck.encoded || flight.encoded > 4.65 * mib)
-    throw Error(`First flight: ${flight.encoded} encoded bytes`);
+  // The song streams while it plays and only counts here once it is complete, so a slow machine would fail.
+  const encoded = flight.resources.reduce(
+    (sum, { path, encodedBodySize }) => sum + (path.includes('/music/') ? 0 : encodedBodySize),
+    0
+  );
+  if (encoded <= deck.encoded || encoded > 4.65 * mib) throw Error(`First flight: ${encoded} encoded bytes`);
   if (deck.resources.some(({ path }) => /\/(?:music\/|shipyard\/scout|planets\/ice-plane|hd\/)/.test(path)))
     throw Error('Command Deck downloaded off-route content');
 }

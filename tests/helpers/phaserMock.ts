@@ -58,6 +58,12 @@ function createDefaultPhaserMock() {
       Display: {
         Color: {
           HexStringToColor: (hex: string) => ({ color: parseInt(hex.replace('#', ''), 16) }),
+          IntegerToColor: (color: number) => ({
+            red: (color >> 16) & 255,
+            green: (color >> 8) & 255,
+            blue: color & 255,
+          }),
+          GetColor: (red: number, green: number, blue: number) => (red << 16) | (green << 8) | blue,
         },
       },
       GameObjects: {
@@ -79,6 +85,11 @@ function createDefaultPhaserMock() {
         RadToDeg: (radians: number) => radians * (180 / Math.PI),
         Linear: (a: number, b: number, t: number) => a + (b - a) * t,
         Clamp: (value: number, min: number, max: number) => Math.min(max, Math.max(min, value)),
+        SmoothStep: (value: number, min: number, max: number) => {
+          const t = Math.min(1, Math.max(0, (value - min) / (max - min)));
+          return t * t * (3 - 2 * t);
+        },
+        Vector3: class {},
         FloatBetween: (min: number, _max?: number) => min,
         Between: (min: number, _max?: number) => min,
         Angle: {

@@ -10,6 +10,8 @@ export type FilmMaker = (canvas: HTMLCanvasElement) => Promise<Film>;
 type FilmState = 'loading' | 'failed' | 'playing' | 'still';
 
 const FADE_MS = 620;
+/** A film that is ready sooner needs no waiting line, on screen or in a screen reader. */
+const PATIENCE_MS = 500;
 /** Frames the next scene draws before the film lets go of the picture. */
 const SETTLED_FRAMES = 4;
 /** A frame this long is a slide show. After a few in a row, the painting tells the story better. */
@@ -101,9 +103,13 @@ export function filmHost(
   async function start() {
     if (!hasGraphicsChip()) return still();
     state = 'loading';
-    ask.replaceChildren(
-      h('p', { className: 'film__wait', role: 'status' }, 'Receiving transmission', h('i', {}), h('i', {}), h('i', {}))
-    );
+    // Screen readers announce what arrives in a status line that is already on the page.
+    const waiting = h('p', { className: 'film__wait', role: 'status' });
+    ask.replaceChildren(waiting);
+    const signal = setTimeout(() => {
+      const bars = [0, 1, 2].map(() => h('i', { 'aria-hidden': 'true' }));
+      waiting.replaceChildren(h('span', {}, 'Receiving transmission'), ...bars);
+    }, PATIENCE_MS);
     const next = h('canvas', {});
     next.addEventListener('webglcontextlost', lost);
     let making = false;
@@ -133,6 +139,8 @@ export function filmHost(
       canvas = undefined;
       console.warn('[film]', error);
       offer(error !== exhausted);
+    } finally {
+      clearTimeout(signal);
     }
   }
   void start();

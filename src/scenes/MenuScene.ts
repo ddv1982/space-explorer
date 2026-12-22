@@ -153,7 +153,8 @@ export class MenuScene extends Phaser.Scene {
     this.cancelIdleWarmup = idleWarmup(() => {
       this.cancelIdleWarmup = undefined;
       void ensureSceneRegistered(this, 'Prologue')
-        .then(prepareOpening)
+        // The pilot may have left for the Atlas or a sector by now.
+        .then(() => (this.view ? prepareOpening() : undefined))
         .catch(() => {});
       void ensureSceneRegistered(this, 'Game').catch(() => {});
     });

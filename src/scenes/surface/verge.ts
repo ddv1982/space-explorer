@@ -94,7 +94,8 @@ export function verge(
     attach(plant.x, body, (y + plant.size) * 0.01);
     return { ...plant, body };
   });
-  const pool = Array.from({ length: 18 }, () => ({
+  // Enough for the widest screen at the highest climb.
+  const pool = Array.from({ length: 40 }, () => ({
     lamp: scene.add
       .image(0, 0, 'surface-verge', LAMP)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -116,7 +117,9 @@ export function verge(
     const warm = light.dusk * 0.14;
     let n = 0;
     for (const plant of plants) {
-      if (Math.abs(offsetTo(middle, plant.x)) > reach + 90) continue;
+      const away = Math.abs(offsetTo(middle, plant.x));
+      // The far shoulder shows more of itself than the road does.
+      if (away > reach * 1.15 + 130) continue;
       const near = Math.max(0, 1 - Math.abs(offsetTo(rover.x, plant.x)) / 260);
       // What passes right behind the machine steps back, so its outline stays clear.
       const behind = 1 - Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, plant.x)), 45, 120);
