@@ -107,7 +107,7 @@ export function createCage() {
     uniforms: flow,
     vertexShader: `varying float u; varying vec3 n, v; void main(){ u=uv.x; vec4 e=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-e.xyz); gl_Position=projectionMatrix*e; }`,
     fragmentShader: `varying float u; varying vec3 n, v; uniform float clock, power;
-      void main(){ float beat=pow(.5+.5*sin((u*9.-clock*.55)*6.28318),10.), face=abs(dot(normalize(n),normalize(v)));
+      void main(){ float beat=pow(max(0.,.5+.5*sin((u*9.-clock*.55)*6.28318)),10.), face=abs(dot(normalize(n),normalize(v)));
         gl_FragColor=vec4(vec3(.02,.03,.035)*(.4+face)+vec3(.24,1.,.7)*(beat*3.4+.07)*power*(.35+.65*face),1.); }`,
   });
   for (let i = 0; i < ARMS; i++) {

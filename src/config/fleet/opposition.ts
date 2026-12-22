@@ -101,7 +101,7 @@ export const capitals: Record<BossStyle, Capital> = {
     span: 0.42,
     core: [0, 0],
     guns: [
-      [-26.4, 1],
+      [-26.4, -1],
       [26.6, 16],
     ],
     joints: [
@@ -112,41 +112,41 @@ export const capitals: Record<BossStyle, Capital> = {
   breaker: {
     colour: 0xff9a32,
     span: 0.42,
-    core: [0, 1],
+    core: [0, -1],
     guns: [
-      [-31.6, 13],
-      [31.6, 2],
+      [-31.6, -13],
+      [31.6, 6.5],
     ],
     joints: [
-      [-12, 6],
-      [12, 6],
+      [-12, -6],
+      [12, -6],
     ],
   },
   gemini: {
     paired: true,
     colour: 0x97eaff,
     span: 0.24,
-    core: [0, 1],
+    core: [0, -1],
     guns: [
-      [-20.6, 9.6],
-      [20.6, -5],
+      [-20.6, -9.6],
+      [21, 9],
     ],
     joints: [
-      [-9, 4],
-      [9, 4],
+      [-9, -4],
+      [9, -4],
     ],
   },
   harvester: {
     colour: 0x65ffbd,
     span: 0.42,
-    core: [0, -1],
+    core: [0, 1],
     guns: [
-      [-31.4, 18],
-      [31.4, 4],
+      [-31.4, -18],
+      [33, 0],
     ],
     joints: [
-      [-13, 3],
-      [13, 3],
+      [-13, -3],
+      [13, -3],
     ],
   },
   architect: {
@@ -154,8 +154,8 @@ export const capitals: Record<BossStyle, Capital> = {
     span: 0.46,
     core: [0, 0],
     guns: [
-      [-28.6, 5.4],
-      [28.6, -8],
+      [-28.6, -5.4],
+      [28.6, 12],
     ],
     joints: [
       [-14, 0],

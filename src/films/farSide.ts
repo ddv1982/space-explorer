@@ -162,7 +162,7 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
     } else if (cut === 2) {
       // It is coming from us: the same ship, upside down, on its way out.
       folds.root.position.z = mix(10, 17, u);
-      const pass = u * 1.12 - 0.06;
+      const pass = u * 1.12;
       other.position.set(mix(-1.4, 0.5, pass), mix(0.9, 1.35, smooth(0, 0.6, pass)), mix(-19, 7, pass ** 1.25));
       other.rotation.set(0, Math.PI, Math.PI + 0.1 * Math.sin(clock * 0.6));
       ship.rotation.set(0, 0, 0.1 * Math.sin(clock * 0.6));

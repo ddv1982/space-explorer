@@ -160,6 +160,11 @@ export class Boss extends EnemyBase {
     return !!this.entrance;
   }
 
+  /** The height it hovers around, whatever the window does. */
+  get homeY() {
+    return this.baseY;
+  }
+
   // The ship in the background has no body. Keep the pooled combat hull off the flight plane.
   enter(entrance: BossEntrance) {
     this.entrance = entrance;

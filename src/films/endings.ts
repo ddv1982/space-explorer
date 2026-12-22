@@ -184,6 +184,7 @@ export async function createEnding(
     let turn = 0,
       shining = 0;
 
+    const onWatch = ending === 'guardian' && view === 'credit';
     if (view === 'cradle') {
       // The star the Architect was building around. What happens to it now is the ending.
       ship.position.set(1.5, -0.6, 0);
@@ -432,10 +433,17 @@ export async function createEnding(
         clock
       );
     } else if (view === 'credit') {
-      earth.mesh.visible = true;
+      earth.mesh.visible = !onWatch;
+      if (onWatch && again !== 2) {
+        // The pilot never went home. The lamp still turns behind them.
+        gate.root.visible = true;
+        shining = 1.1;
+        turn = clock * 0.5 + 1;
+      }
       if (again === 0) {
         // Every plate on it has been somewhere.
         sun.set(-0.5, 0.35, 0.79).normalize();
+        gate.root.position.set(16, 5, 40);
         ship.rotation.set(0, 0, 0.04 * Math.sin(clock * 0.5));
         look(
           from.set(mix(-1.5, -0.7, u), mix(0.42, 0.62, u), mix(-1.9, 1.5, u)),
@@ -448,6 +456,7 @@ export async function createEnding(
         // The far side of dawn.
         ship.visible = false;
         earth.mesh.position.set(0, -930, -260);
+        gate.root.position.set(0, 2, -34);
         sun.set(0.08, mix(-0.12, 0.09, e), -1).normalize();
         day.intensity = 0.6;
         look(from.set(0, 0.4, 6), at.set(0, 1.4, -12), set.wide ? 50 : 46, clock, 0.001);
@@ -462,19 +471,25 @@ export async function createEnding(
         const go = smooth(0.2, 1.05, u);
         earth.mesh.position.set(0, -940, -260);
         sun.set(-0.02, 0.1, -1).normalize();
-        ship.position.set(0, 0.3 * go, mix(0, -30, go ** 1.8));
-        pilot.thrust(mix(0.5, 1, go), clock);
+        gate.root.position.set(2, 3.4, -26);
+        if (onWatch) pilot.thrust(0.1, clock);
+        else {
+          ship.position.set(0, 0.3 * go, mix(0, -30, go ** 1.8));
+          pilot.thrust(mix(0.5, 1, go), clock);
+        }
         if (rays.length) swim(clock, 10, 6, -26, 4, 0.2, 5);
         look(from.set(0, 0.85, mix(4.4, 5, u)), at.set(0, 0.5, -6), 44, clock, 0.004);
       }
     } else ship.visible = false;
 
     // Whoever changed sides flies beside the pilot whenever there is an escort to fly in.
-    if (
-      ['departure', 'harbour'].includes(view) ||
-      (view === 'dawn' && again % 3 !== 1) ||
-      (view === 'credit' && again === 3)
-    )
+    const together = (view === 'dawn' && again % 3 !== 1) || (view === 'credit' && again === 3);
+    if (lark && together) {
+      lark.visible = true;
+      lark.position.set(mix(-7, -5.5, e), 2.8, mix(-13, -17, e));
+      lark.rotation.set(0, 0, 0.05);
+    }
+    if (together || view === 'departure' || view === 'harbour')
       mates.forEach((mate, i) => {
         const side = i ? 1 : -1;
         mate.ship.visible = true;

@@ -94,6 +94,7 @@ export async function createKeeper(canvas: HTMLCanvasElement, options: FilmOptio
     gate.root.visible = cut === 9;
     for (const vessel of convoy) vessel.visible = cut === 10;
     forge.star.clock.value = clock;
+    globe.uniforms.lamps.value.set('#ffd27a');
     heart.intensity = caged ? 60 : 0;
     heart.position.copy(cage.root.position).add(at.set(0, 0, 1));
     lamp.color.set('#7dffdc');

@@ -23,7 +23,7 @@ export function createStar(radius: number, core: THREE.ColorRepresentation, edge
           float face=max(0.,dot(normalize(n),normalize(v)));
           float hot=smoothstep(.3,.72,cell)*(.75+.25*fine)*(1.-.8*spot);
           vec3 c=mix(edge*.55,core*2.4,hot*(.35+.65*face));
-          c+=edge*pow(1.-face,3.)*2.2;
+          c+=edge*pow(max(0.,1.-face),3.)*2.2;
           gl_FragColor=vec4(c*heat*(1.+fall*3.),1.);
         }`,
     })

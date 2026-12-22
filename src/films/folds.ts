@@ -63,10 +63,10 @@ export function createFolds(nebula: THREE.Texture, pixel: THREE.IUniform<number>
             vec3 cloud=texture2D(nebula,vec2(atan(k.z,k.x)/6.28318,asin(clamp(k.y,-1.,1.))/3.14159+.5)).rgb;
             vec3 col=colour*(.03+.5*cloud.r+.8*cloud.g*cloud.g)+field(k,46.,.1)*.8+field(k,120.,.08)*.4;
             // Light runs down the pleats to the rim.
-            float pleat=pow(.5+.5*sin(at.x*6.28318*42.+sin(at.x*6.28318*5.+order)*3.),6.);
+            float pleat=pow(max(0.,.5+.5*sin(at.x*6.28318*42.+sin(at.x*6.28318*5.+order)*3.)),6.);
             float flow=.5+.5*sin(at.y*16.+clock*1.7+sin(at.x*6.28318*3.)*2.);
             col+=mix(colour,next,at.y)*pleat*(.08+.42*flow*flow)*exp(-at.y*2.4);
-            col+=mix(next,colour,.5)*pow(1.-face,3.)*.5;
+            col+=mix(next,colour,.5)*pow(max(0.,1.-face),3.)*.5;
             // The rim is where two places touch.
             float rim=exp(-at.y*120.); col+=mix(colour,vec3(1.),.4)*(rim*1.6+.22*exp(-at.y*16.))*(1.1+.5*sin(clock*2.+order));
             float hit=exp(-abs(pulse-order-at.y*.6)*5.); col+=mix(colour,vec3(1.,.9,.7),.6)*hit*(.2+.5*pleat+1.2*rim);

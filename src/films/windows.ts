@@ -248,7 +248,7 @@ export function createWindows(renderer: THREE.WebGLRenderer) {
             if(order==sill){ float wave=.62+.045*sin(q.x*19.-clock*5.)*exp(-q.x*q.x*3.)*(.5+.5*sin(clock*2.1));
               c+=vec3(.4,1.1,1.)*exp(-abs(q.y-wave)*70.)*hum*(1.-abs(q.x)); }
             float edge=smoothstep(1.,.8,length(q)); vec3 g=normalize(v);
-            c=c*(.5+.5*edge)+vec3(.35,.14,.2)*pow(1.-abs(g.z),2.);
+            c=c*(.5+.5*edge)+vec3(.35,.14,.2)*pow(max(0.,1.-abs(g.z)),2.);
             gl_FragColor=vec4(c,1.);
           }`,
       })

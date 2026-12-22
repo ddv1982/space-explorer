@@ -93,7 +93,7 @@ export function createSea(renderer: THREE.WebGLRenderer) {
           float back=w.z-wake.z, side=abs(abs(w.x-wake.x)-back*.22);
           if(back>0.) g.x+=wake.y*sin(side*7.)*exp(-side*2.2)*exp(-back*.07)*.16*sign(w.x-wake.x);
           vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y);
-          float f=.1+.9*pow(1.-max(0.,-dot(v,n)),4.);
+          float f=.1+.9*pow(max(0.,1.-max(0.,-dot(v,n))),4.);
           vec3 c=heaven(r)*mix(.5,.94,f)+mix(vec3(.01,.02,.09),vec3(.0,.002,.01),night)*(1.-f);
           float haze=smoothstep(200.,1500.,far); c=mix(c,heaven(normalize(vec3(v.x,.004,v.z))),haze);
           gl_FragColor=vec4(c,1.-smoothstep(0.,.55,space));

@@ -19,7 +19,7 @@ float stars(vec2 q, float size){
   return step(.80,id)*smoothstep(size,0.,length(f-o*.7))*(.4+4.*(id-.8));
 }
 vec3 below(vec2 eye, float time){
-  vec2 q=eye-vec2(0.,.012); q.y*=1.10; float r=max(length(q),.001), a=atan(q.y,q.x);
+  vec2 q=eye-vec2(0.,.012); q.y*=1.10; float r=max(length(q),.001), a=atan(q.y,abs(q.x)<1e-5?1e-5:q.x);
   // Light passes the hole on a bent path, so the sky slides around it instead of behind it.
   vec2 bent=q*(1.-HOLE*HOLE*2.1/(r*r));
   vec2 sky=bent+vec2(0.,uView.z*.35);
