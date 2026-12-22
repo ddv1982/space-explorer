@@ -133,6 +133,13 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
     },
   };
 
+  enemyPool.cable = (from, to) => collisionManager.cutByCable(from, to);
+  enemyPool.stirred = (x, y) => {
+    createShipLabel(scene, x, y - 26, 'IT MOVED', '#ffb46a');
+    effectsManager.createSparkBurst(x, y);
+    audioManager.playSfx('spawnWarning', stereoPan(scene, x));
+  };
+
   const getEnemyBullets = () => enemyPool.getEnemyBulletGroup().children as unknown as Iterable<GrazeSurgeBullet>;
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level, hull.homeGun, {
     getEnemyBullets,

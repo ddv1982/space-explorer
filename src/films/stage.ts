@@ -214,8 +214,10 @@ export function createStage(canvas: HTMLCanvasElement) {
     dispose() {
       for (const target of [farTarget, nearTarget, joined, veil, ...mips]) target.dispose();
       farTarget.depthTexture?.dispose();
+      for (const pass of [down, up, join, develop]) pass.material.dispose();
       for (const scene of [far, near])
         scene.traverse((part) => {
+          if (part instanceof THREE.InstancedMesh || part instanceof THREE.Light) part.dispose();
           if (!(part instanceof THREE.Mesh)) return;
           part.geometry.dispose();
           for (const material of [part.material].flat()) (material as THREE.Material).dispose();

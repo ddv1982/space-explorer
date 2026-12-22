@@ -15,6 +15,8 @@ import { Swarmling } from '../entities/enemies/Swarmling';
 import { Rival } from '../entities/enemies/Rival';
 import { Courier } from '../entities/enemies/Courier';
 import { Magpie, type Cargo } from '../entities/enemies/Magpie';
+import { Sleeper } from '../entities/enemies/Sleeper';
+import { Tether, type Cable } from '../entities/enemies/Tether';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { Boss } from '../entities/enemies/Boss';
 import type { BossBeamLauncher } from '../entities/enemies/boss/BossAttackRuntime';
@@ -54,6 +56,8 @@ const ENEMY_DESCRIPTORS = {
   rival: { maxSize: 3, classType: Rival, playerCollisionBehavior: 'impact' },
   courier: { maxSize: 6, classType: Courier, playerCollisionBehavior: 'impact' },
   magpie: { maxSize: 4, classType: Magpie, playerCollisionBehavior: 'impact' },
+  tether: { maxSize: 6, classType: Tether, playerCollisionBehavior: 'impact' },
+  sleeper: { maxSize: 8, classType: Sleeper, playerCollisionBehavior: 'impact', armed: true },
 } satisfies Record<EnemyType, EnemyDescriptor>;
 const ENEMY_TYPES = Object.keys(ENEMY_DESCRIPTORS) as EnemyType[];
 const GROUP_DESCRIPTORS: Record<PoolGroupKey, GroupDescriptor> = {
@@ -81,6 +85,8 @@ export class EnemyPool {
   rivalStandsDown?: () => boolean;
   onDefeat?: EnemyBase['onDefeat'];
   cargo?: Cargo;
+  cable?: Cable;
+  stirred?: Sleeper['stirred'];
   decoy: { x: number; y: number } | null = null;
   masked = false;
   seekerDecoy?: { x: number; y: number };
@@ -224,6 +230,23 @@ export class EnemyPool {
     return magpie;
   }
 
+  private spawnSleeper(x: number, y: number): Sleeper | null {
+    const sleeper = this.spawnArmedEnemy<Sleeper>('sleeper', x, y);
+    if (sleeper) sleeper.stirred = this.stirred;
+    return sleeper;
+  }
+
+  /** The second ship to arrive takes the other end of the cable. */
+  private spawnTether(x: number, y: number): Tether | null {
+    let other: Tether | undefined;
+    for (const child of this.groups.tether?.children ?? []) if ((child as Tether).waiting) other = child as Tether;
+    const tether = this.spawnFromGroup<Tether>('tether', x, y);
+    if (!tether) return null;
+    tether.cable = this.cable;
+    if (other) other.join(tether);
+    return tether;
+  }
+
   /** Rivals still in the fight; a duel holds the sector while any remain. */
   getActiveRivals(): Rival[] {
     const active: Rival[] = [];
@@ -260,6 +283,10 @@ export class EnemyPool {
         return this.spawnSplitter(x, y);
       case 'magpie':
         return this.spawnMagpie(x, y);
+      case 'sleeper':
+        return this.spawnSleeper(x, y);
+      case 'tether':
+        return this.spawnTether(x, y);
       case 'rival':
         return this.rivalStandsDown?.() ? null : this.spawnRival(x, y);
       default: {

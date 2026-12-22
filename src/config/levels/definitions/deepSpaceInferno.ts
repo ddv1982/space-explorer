@@ -25,7 +25,7 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
   entrance: { kind: 'belt', bank: 1.12, bow: -0.19, count: 8 },
   boss: {
     name: 'Reef Stalker',
-    maxHp: 550,
+    maxHp: 1010,
     parSeconds: 52,
     escalatesPastPar: true,
     phaseChangePauseMs: 280,
@@ -113,7 +113,7 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           bonusOnClearMs: 4200,
           bonusWave: { type: 'scout', count: 3 },
         }),
-        wave(19000, 'bomber', 'column', 1, 2),
+        wave(19000, 'tether', 'line', 2, 3),
       ],
       enemyFocus: [
         { type: 'splitter', weight: 40 },
@@ -169,7 +169,7 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
           midBossBeat: true,
           aceCount: 1,
         }),
-        wave(17000, 'fighter', 'column', 2, 3),
+        wave(17000, 'tether', 'line', 2, 3),
       ],
       encounterSizeOverride: { min: 2, max: 3 },
       signatureWaves: [

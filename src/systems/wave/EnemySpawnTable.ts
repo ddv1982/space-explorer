@@ -74,6 +74,8 @@ export function createEnemySpawnHandlers(
     splitter: (anchorX) => repeated('splitter', waveRandom.between(1, 2), anchorX, 80, -90),
     rival: (anchorX) => repeated('rival', 1, anchorX, 120),
     magpie: (anchorX) => repeated('magpie', 1, anchorX, 80),
+    tether: (anchorX) => repeated('tether', 2, anchorX, 90),
+    sleeper: (anchorX) => repeated('sleeper', 1, anchorX, 90),
     courier: (anchorX) => repeated('courier', 1, anchorX, 60),
     swarmling: (anchorX) => {
       const baseX = context.getSpawnX(anchorX, 60);

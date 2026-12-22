@@ -66,7 +66,14 @@ export function orbitInput(
     options
   );
   window.addEventListener('pointercancel', cancel, options);
-  window.addEventListener('blur', cancel, options);
+  window.addEventListener(
+    'blur',
+    (e) => {
+      // Capture also sees a button losing focus to the one being pressed.
+      if (e.target === window) cancel();
+    },
+    options
+  );
   document.addEventListener('visibilitychange', cancel, options);
   scene.scale.on('resize', cancel);
   scene.events.once('shutdown', () => {

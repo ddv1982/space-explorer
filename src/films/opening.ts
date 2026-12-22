@@ -1,45 +1,15 @@
 import * as THREE from 'three';
-import type { ShipHullId } from '../config/shipHulls';
 import { MODEL_BUILDERS } from '../shipyard';
-import { filmHull, flare, plume } from './hulls';
+import { createDirector, flyer, pilotFlyer, sway, type Film, type FilmOptions } from './cast';
+import { filmHull, flare } from './hulls';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
 import { createStorm } from './storm';
 
-/** Where the first combat frame draws the ship, in fractions of the view. */
-interface Landing {
-  x: number;
-  y: number;
-  /** CSS pixels per model unit. */
-  scale: number;
-}
-
-export interface Film {
-  /** `t` counts spoken lines: 3.5 is halfway through the fourth. `clock` never stops. */
-  frame(t: number, clock: number, dt: number): void;
-  resize(width: number, height: number, dpr: number): void;
-  dispose(): void;
-}
-
-export interface OpeningOptions {
-  hull: ShipHullId;
-  /** Livery, as combat multiplies it over the sheet. */
-  tint: number;
-  engine: number;
-  landing: () => Landing;
-  /** Hold one composed frame per line instead of moving the camera. */
-  still: boolean;
-}
-
-const UNIT = 0.05;
 const SIGNAL = new THREE.Color(1, 0.56, 0.22);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** A slow hand-held drift, so a locked camera still breathes. */
-const sway = (clock: number, k: number) =>
-  Math.sin(clock * 0.61 + k * 2.1) * 0.6 + Math.sin(clock * 0.23 + k * 5.3) * 0.8;
-
-export async function createOpening(canvas: HTMLCanvasElement, options: OpeningOptions): Promise<Film> {
+export async function createOpening(canvas: HTMLCanvasElement, options: FilmOptions): Promise<Film> {
   const stage = createStage(canvas);
   stage.resize(canvas.clientWidth || 1280, canvas.clientHeight || 720, devicePixelRatio);
   const { camera, near, far, renderer, lens } = stage;
@@ -71,40 +41,8 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
   const signal = new THREE.PointLight(SIGNAL, 0, 0, 1.2);
   near.add(key, key.target, bounce, signal);
 
-  function flyer(file: string, engine: THREE.ColorRepresentation, bay?: number) {
-    const ship = filmHull(MODEL_BUILDERS[file](0), UNIT, bay);
-    const jets = [-1, 1].map((side) => {
-      const jet = plume(engine, 0.085, 1.5);
-      jet.mesh.position.set(side * 3.12 * UNIT, 1.45 * UNIT, 17.5 * UNIT);
-      ship.add(jet.mesh);
-      return jet;
-    });
-    const wash = new THREE.PointLight(engine, 0, 2.4, 1.6);
-    wash.position.set(0, 0.35, 1.25);
-    ship.add(wash);
-    return {
-      ship,
-      thrust(power: number, clock: number) {
-        for (const jet of jets) {
-          jet.uniforms.thrust.value = power;
-          jet.uniforms.clock.value = clock;
-          jet.mesh.visible = power > 0.01;
-        }
-        wash.intensity = power * 0.55;
-      },
-    };
-  }
-
   const kestrel = flyer('kestrel', '#3dffc4');
-  const file = options.hull === 'vanguard' ? 'player' : options.hull;
-  const pilot = flyer(file, options.engine);
-  const livery = new THREE.Color().setHex(options.tint, THREE.SRGBColorSpace);
-  const painted = new Set<THREE.Material>();
-  pilot.ship.traverse((part) => {
-    if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial)) return;
-    if (!painted.has(part.material)) part.material.color.multiply(livery);
-    painted.add(part.material);
-  });
+  const pilot = pilotFlyer(options);
   near.add(kestrel.ship, pilot.ship);
   // Elara's bridge light: the only warm thing on the ship.
   const bridge = flare('#ffb45e');
@@ -171,23 +109,8 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
   wave.frustumCulled = false;
   near.add(wave);
 
-  const target = V(0, 0, 0);
-  const up = V(0, 1, 0);
-  let base = 40;
-  /** How much the frame is widened for portrait, and lifted clear of the captions. */
-  let room = 1;
-
-  function look(from: THREE.Vector3, at: THREE.Vector3, fov: number, clock: number, shake = 0.004) {
-    const reach = from.distanceTo(at) * shake;
-    camera.position.set(
-      from.x + sway(clock, 1) * reach,
-      from.y + sway(clock, 2) * reach,
-      from.z + sway(clock, 3) * reach
-    );
-    base = fov;
-    target.copy(at);
-    up.set(0, 1, 0);
-  }
+  const director = createDirector(stage);
+  const { look } = director;
 
   const at = V(0, 0, 0);
   const from = V(0, 0, 0);
@@ -374,23 +297,8 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
       clock,
       0.007 * (1 - settle)
     );
-    if (settle <= 0) return 0;
     // Overhead, exactly where combat will draw the ship.
-    const { x, y, scale } = options.landing();
-    const fov = mix(36, 16, settle);
-    const tall = stage.height * (UNIT / scale);
-    const wide = stage.width * (UNIT / scale);
-    const high = tall / 2 / Math.tan(THREE.MathUtils.degToRad(8));
-    const angle = mix(Math.atan2(camera.position.y, camera.position.z), Math.PI / 2 - 1e-4, settle);
-    const range = Math.exp(mix(Math.log(camera.position.length()), Math.log(high), settle));
-    // Slide the ship to its start mark in screen space, so it never leaves the frame.
-    const seen = (range * Math.tan(THREE.MathUtils.degToRad(fov / 2))) / (high * Math.tan(THREE.MathUtils.degToRad(8)));
-    const dx = (0.5 - x) * wide * settle * seen,
-      dz = (0.5 - y) * tall * settle * seen;
-    camera.position.set(camera.position.x * (1 - settle) + dx, Math.sin(angle) * range, Math.cos(angle) * range + dz);
-    target.set(target.x * (1 - settle) + dx, target.y * (1 - settle), target.z * (1 - settle) + dz);
-    up.set(0, Math.cos(angle), -Math.sin(angle)).normalize();
-    base = fov;
+    if (settle > 0) director.settle(settle, options.landing(), Math.PI / 2 - 1e-4);
     return settle;
   }
 
@@ -413,7 +321,6 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
       sky.uniforms.sun.value = sun;
       sky.uniforms.sunColour.value.setRGB(1, 0.72, 0.42).multiplyScalar(early ? 1 : 0);
       sky.uniforms.stars.value = early ? 0.8 : 1.15;
-      let settled = 0;
       if (early) {
         above(t, clock);
         key.color.set('#ffb680');
@@ -422,7 +329,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
         key.target.position.copy(kestrel.ship.position);
         bounce.intensity = 0.7;
       } else {
-        settled = apart(Math.max(5, t), clock);
+        const settled = apart(Math.max(5, t), clock);
         key.color.set('#d8ecff');
         key.intensity = mix(1.25, 3.4, settled);
         key.position.set(mix(4, -7, settled), 6, mix(-8, -5, settled));
@@ -433,14 +340,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
         smooth(0, 0.16, options.still ? 1 : t) *
         (early ? 1 - smooth(4.885, 4.9, t) : options.still ? 1 : smooth(5.02, 5.2, t));
 
-      const aspect = stage.width / stage.height;
-      room = mix(Math.min(2.2, Math.max(1, 1.28 / aspect)), 1, settled);
-      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * room));
-      camera.up.copy(up);
-      camera.lookAt(target);
-      const lift = (aspect < 1 ? 0.07 : 0.045) * (1 - settled) * stage.height;
-      camera.setViewOffset(stage.width, stage.height, 0, lift, stage.width, stage.height);
-      camera.updateMatrixWorld();
+      director.aim();
       sky.update(stage.height);
       lens.x = 0.5;
       lens.y = 0.5;

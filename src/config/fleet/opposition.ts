@@ -34,15 +34,63 @@ export const fittings: Record<BossStyle, { part: Part; colour: number; scale: nu
       ],
     },
   },
-  bulwark: { scale: 1.8, part: 'plate', colour: 0x76dcff },
+  bulwark: {
+    scale: 1.8,
+    part: 'plate',
+    colour: 0x6fe4ff,
+    capital: {
+      span: 0.4,
+      core: [0, 2],
+      guns: [
+        [-21.4, 4],
+        [21.4, 18],
+      ],
+      joints: [
+        [-14, 4],
+        [14, 4],
+      ],
+    },
+  },
   carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
-  pursuit: { scale: 1.45, part: 'fin', colour: 0xf473ff },
+  pursuit: {
+    scale: 1.45,
+    part: 'fin',
+    colour: 0xff62d0,
+    capital: {
+      span: 0.31,
+      core: [0, 5],
+      guns: [
+        [-25, 4.4],
+        [25, 16],
+      ],
+      joints: [
+        [-16, 0],
+        [16, 0],
+      ],
+    },
+  },
   maelstrom: { scale: 1.8, part: 'rotor', colour: 0xff4779 },
   breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
   gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
   harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },
   architect: { scale: 1.9, part: 'plate', colour: 0xffde81 },
-  pressure: { scale: 1.65, part: 'turret', colour: 0xff803e },
+  pressure: {
+    scale: 1.65,
+    part: 'turret',
+    colour: 0xff9a3c,
+    capital: {
+      span: 0.32,
+      core: [0, 0],
+      guns: [
+        [-26, 3],
+        [26, 18],
+      ],
+      joints: [
+        [-17, 3],
+        [17, 3],
+      ],
+    },
+  },
 };
 
 export const commanders = [

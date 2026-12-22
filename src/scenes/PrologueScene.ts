@@ -1,8 +1,6 @@
 import Phaser from 'phaser';
 import { story } from '@/config/story/catalog';
 import { getBackgroundMotion } from '@/config/motionSettings';
-import { hullTint } from '@/config/mastery';
-import { getShipHull } from '@/config/shipHulls';
 import { getPlayerState } from '@/systems/PlayerState';
 import { audioManager } from '@/systems/AudioManager';
 import { h } from '@/ui/dom';
@@ -13,6 +11,7 @@ import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { crossingView } from './passage/view';
 import { dialogue } from './cinematics/radio';
 import { filmHost } from './shared/filmHost';
+import { filmOptions } from './shared/filmOptions';
 import { moduleRequest } from './shared/moduleRequest';
 
 const loadOpening = moduleRequest(async () => (await import('@/films/opening')).createOpening, 3);
@@ -33,8 +32,7 @@ export class PrologueScene extends Phaser.Scene {
   create() {
     if (!finishShipyardLoading(this, this.roster)) return;
     void ensureSceneRegistered(this, 'Game').catch(() => {});
-    const { hull: id, voyage } = getPlayerState(this.registry);
-    const hull = getShipHull(id);
+    const state = getPlayerState(this.registry);
     let stopped = false,
       done = false,
       hurry = 0,
@@ -63,20 +61,15 @@ export class PrologueScene extends Phaser.Scene {
       async () => {
         const make = await loadOpening();
         return (canvas) =>
-          make(canvas, {
-            hull: hull.id,
-            tint: hullTint(hull.id, voyage?.mode === 'plus'),
-            engine: hull.id === 'vanguard' ? 0x22c4ff : hull.engineTint,
-            still: getBackgroundMotion() !== 'glide',
-            landing: () => {
+          make(
+            canvas,
+            filmOptions(state, () => ({
               // The combat field is centred on every display. Sheets fit each model to its frame.
-              return {
-                x: 0.5,
-                y: getPlayerSpawnPoint(this).y / this.scale.height,
-                scale: 0.965 * hullScale(this.scale),
-              };
-            },
-          });
+              x: 0.5,
+              y: getPlayerSpawnPoint(this).y / this.scale.height,
+              scale: 0.965 * hullScale(this.scale),
+            }))
+          );
       },
       '/assets/films/opening.webp',
       ask

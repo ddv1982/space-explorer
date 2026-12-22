@@ -579,7 +579,7 @@ function strata(surface: Pick<Surface, 'event' | 'rock'>) {
     },
     // A regular cut through tarnished copper and green oxide.
     clock: {
-      palette: [0xdbcb9e, 0xb28b56, 0x8e613b, 0x5c4335, 0x3e3336, 0x272536, 0x121323, 0x5b908a],
+      palette: [0xdbcb9e, 0xb28b56, 0x8e613b, 0x714f38, 0x604339, 0x4c363a, 0x372a35, 0x5fa39b],
       grain: 32,
       cuts: 80,
       pitch: 0.006,

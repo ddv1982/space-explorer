@@ -44,7 +44,8 @@ export function filmHull(model: THREE.Object3D, scale: number, bay = 2.3) {
     if (material instanceof THREE.MeshStandardMaterial) {
       const lit = material.emissiveIntensity > 0.3 && material.emissive.getHex() !== 0;
       const glass = material.roughness < 0.12;
-      if (!lit && !glass && !plateOf(material)) plated(material, { bay, wear: 0.34, depth: 0.55, calm: 0.4 });
+      if (!lit && !glass && !material.userData.skin && !plateOf(material))
+        plated(material, { bay, wear: 0.34, depth: 0.55, calm: 0.4 });
     }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -83,10 +84,11 @@ export function plume(colour: THREE.ColorRepresentation, radius: number, length:
         void main(){ vec3 p=position; u=p.z/reach; p.z*=.25+.75*thrust; p.xy*=.7+.3*thrust;
           vec4 e=modelViewMatrix*vec4(p,1.); v=normalize(-e.xyz); n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*e; }`,
       fragmentShader: `varying vec3 n, v; varying float u; uniform vec3 colour; uniform float thrust, clock;
-        void main(){ float core=pow(abs(dot(normalize(n),normalize(v))),1.7);
+        void main(){ float left=1.-u; if(left<.01) discard; // The tip has no surface normal.
+          float core=pow(abs(dot(normalize(n),normalize(v))),1.7);
           float beat=.86+.14*sin(u*34.-clock*60.)+.06*sin(clock*91.);
-          float a=core*pow(1.-u,1.5)*beat*thrust;
-          gl_FragColor=vec4((colour*2.6+vec3(1.)*pow(core,3.)*pow(1.-u,5.)*5.)*a,0.); }`,
+          float a=core*pow(left,1.5)*beat*thrust;
+          gl_FragColor=vec4((colour*2.6+vec3(1.)*pow(core,3.)*pow(left,5.)*5.)*a,0.); }`,
     })
   );
   return { mesh, uniforms };

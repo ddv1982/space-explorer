@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { ShipHullId } from '@/config/shipHulls';
 import type { Region } from '@/config/regions';
 import { gates } from '@/config/gates';
+import { verges } from '@/config/verges';
 import { surfaces } from '@/config/surfaces';
 import type { AtlasFeature } from './atlasFilm';
 import { detailedVehicles, grotto, plateUrl, plates, skyWidth } from './plates';
@@ -86,6 +87,20 @@ export function surfaceAssets(scene: Phaser.Scene) {
       if (assets.includes('surface-grotto')) {
         const closeUp = detailedSky && skyWidth(scene) === 4096;
         scene.load.image('surface-grotto', closeUp ? '/assets/hd/grotto.webp' : grotto);
+      }
+      if (verges[world.event]) {
+        owned.push('surface-verge');
+        scene.load.spritesheet('surface-verge', '/assets/verge/' + world.event + '.webp', {
+          frameWidth: 320,
+          frameHeight: 320,
+        });
+      }
+      if (gates[world.event]?.parts) {
+        owned.push('surface-gate-parts');
+        scene.load.spritesheet('surface-gate-parts', '/assets/gates/' + world.event + '-parts.webp', {
+          frameWidth: 640,
+          frameHeight: 640,
+        });
       }
       if (gates[world.event]) {
         owned.push('surface-gate');

@@ -1,43 +1,10 @@
-/** Cinderreach from above. One strip repeats along the flight axis; the sides never repeat. */
-export const canyon = /* glsl */ `#version 300 es
-precision highp float;
-uniform vec2 uSize;
-uniform int uPass;
-out vec4 ink;
-const float LONG = 2.0; // strip length in widths
+import { library } from './library';
 
-float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-vec2 hash2(vec2 p){ return vec2(hash(p), hash(p+71.7)); }
-// Lattices wrap after LONG widths, so every octave needs an integer frequency.
-float noise(vec2 p, float f){
-  p*=f; vec2 i=floor(p), u=fract(p); u=u*u*u*(u*(u*6.-15.)+10.);
-  float r=LONG*f;
-  #define H(a,b) hash(vec2(i.x+a, mod(i.y+b, r))+f*7.13)
-  return mix(mix(H(0.,0.),H(1.,0.),u.x), mix(H(0.,1.),H(1.,1.),u.x), u.y);
-}
-float fbm(vec2 p, float f){ float s=0., a=.5; for(int i=0;i<6;i++){ s+=a*noise(p,f); f*=2.; a*=.5; } return s; }
-float ridge(vec2 p, float f){ float s=0., a=.5, w=1.; for(int i=0;i<6;i++){ float n=1.-abs(2.*noise(p,f)-1.); n*=n*w; w=clamp(n*1.8,0.,1.); s+=a*n; f*=2.; a*=.52; } return s; }
-// Distance to the nearest joint between basalt plates, and a value for each plate.
-vec2 plates(vec2 p, float f){
-  p*=f; vec2 i=floor(p), u=fract(p); float r=LONG*f, a=9., b=9., id=0.;
-  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
-    vec2 g=vec2(x,y), c=i+g; c.y=mod(c.y,r);
-    vec2 o=hash2(c+f); float d=length(g+.1+.8*o-u);
-    if(d<a){ b=a; a=d; id=hash(c+3.1); } else if(d<b) b=d;
-  }
-  return vec2(b-a, id);
-}
+/** Cinderreach from above. */
+export const canyon =
+  library +
+  /* glsl */ `
 float river(float y){ float t=y*3.14159265; return .5+.155*sin(t+.4)+.062*sin(2.*t+2.1)+.026*sin(5.*t); }
-// Water-cut gullies: each octave bends away from the slope of the last.
-float eroded(vec2 p, float f){
-  float s=0., a=.55; vec2 bend=vec2(0.);
-  for(int i=0;i<6;i++){
-    vec2 q=p+bend; float n=1.-abs(2.*noise(q,f)-1.);
-    float e=.35/f; vec2 g=vec2(noise(q+vec2(e,0.),f)-noise(q-vec2(e,0.),f), noise(q+vec2(0.,e),f)-noise(q-vec2(0.,e),f));
-    s+=a*n*n; bend+=g*.16/f; f*=2.; a*=.47;
-  }
-  return s;
-}
 float relief(vec2 p){
   vec2 warp=vec2(fbm(p,3.),fbm(p+4.7,3.))-.5;
   vec2 q=p+warp*vec2(.2,.24);

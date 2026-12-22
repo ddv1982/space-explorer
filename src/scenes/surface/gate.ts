@@ -17,7 +17,7 @@ const pour = shaderSource(`
 precision mediump float;
 varying vec2 outTexCoord;
 uniform sampler2D uStone;
-uniform vec4 uFlow; // seconds, speed, aspect, opacity
+uniform vec4 uFlow; // seconds, speed, own light, opacity
 uniform vec3 uCool;
 uniform vec3 uHot;
 void main(){
@@ -33,8 +33,13 @@ void main(){
   float splash=smoothstep(.8,1.,drop);
   float halo=exp(-abs(side-sway)*(.62-.3*splash))*(.35+.65*splash);
   float lip=smoothstep(0.,.02,drop);
-  vec3 c=mix(uCool,uHot,core)*body*lip*1.2+uCool*halo*.42*lip;
-  float a=max(body*lip,0.)*uFlow.w;
+  // Sand and water fall in loose threads and drift apart. Metal holds together and glows.
+  float thread=texture2D(uStone,abs(fract(vec2(side*.31+.13*sin(drop*5.+t*.6),fall*1.7-t*.8))*2.-1.)).r;
+  float loose=mix(smoothstep(.2,.62,thread+.34*(1.-abs(side-sway)))*(1.-.35*drop),1.,uFlow.z);
+  body*=loose;
+  float dust=(1.-uFlow.z)*splash*exp(-abs(side)*.5)*(.35+.5*grain);
+  vec3 c=mix(uCool,uHot,core*mix(.55,1.,uFlow.z))*body*lip*mix(.9,1.2,uFlow.z)+uCool*halo*.42*lip*uFlow.z+uHot*dust*.5;
+  float a=max(body*lip,dust*.6)*uFlow.w;
   gl_FragColor=vec4(c*uFlow.w,a);
 }`);
 
@@ -63,6 +68,23 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
       .setDepth(depth);
   const pool = glow(2.6),
     wash = glow(8.2);
+  const parts = scene.textures.exists('surface-gate-parts')
+    ? (spec.parts ?? []).map((part) => ({
+        ...part,
+        image: scene.add.image(0, 0, 'surface-gate-parts', part.frame).setDepth(part.near ? 9.55 : 0.49),
+      }))
+    : [];
+  // Swell breaks white around both feet.
+  const foam = spec.afloat ? [-1, 1].flatMap((side) => [0, 1, 2].map((i) => ({ side, i, image: glow(2.3) }))) : [];
+  // Only the sheen, a little darker than the thing itself, broken by the swell.
+  const mirror = spec.afloat
+    ? scene.add
+        .image(0, 0, 'surface-gate', 0)
+        .setDepth(2.2)
+        .setFlipY(true)
+        .setOrigin(0.5, GATE.below / GATE.height)
+        .setCrop(0, 0, far.width, far.height * origin)
+    : undefined;
   const { pour: stream } = spec;
   const fall =
     stream &&
@@ -76,8 +98,21 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const sparks = stream
     ? Array.from({ length: 14 }, (_, i) => ({ image: glow(2.7), seed: (i * 0.618) % 1, side: i % 2 ? 1 : -1 }))
     : [];
-  const flow = [0, stream?.speed ?? 0, 1, 1];
-  const all = [far, near, ...lamps, pool, wash, ...(fall ? [fall] : []), ...sparks.map(({ image }) => image)];
+  const flow = [0, stream?.speed ?? 0, stream?.lit ? 0 : 1, stream?.lit ? 0.8 : 1];
+  const cool = rgb(stream?.cool ?? 0),
+    hot = rgb(stream?.hot ?? 0);
+  const all: Phaser.GameObjects.Components.Visible[] = [
+    far,
+    near,
+    ...lamps,
+    pool,
+    wash,
+    ...parts.map(({ image }) => image),
+    ...(mirror ? [mirror] : []),
+    ...foam.map(({ image }) => image),
+    ...(fall ? [fall] : []),
+    ...sparks.map(({ image }) => image),
+  ];
   const air = Phaser.Display.Color.IntegerToColor(spec.tint);
   const cold = warmShader(scene);
   let shown = true;
@@ -117,6 +152,34 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         .setDisplaySize(layer.displayWidth, layer.displayHeight)
         .setAlpha(0.78 - 0.6 * light.day);
     });
+    for (const { image, x: dx, y: dy, size, near: front, turn, swing } of parts) {
+      const grow = front ? CLOSER : 1;
+      const layer = front ? near : far;
+      const angle = swing ? swing * Math.sin(light.time * 1.25) : light.time * turn!;
+      // The pendulum hangs from the top of its own picture.
+      const arm = swing ? size * 0.45 : 0;
+      image
+        .setPosition(
+          layer.x + (dx - Math.sin(angle) * arm) * z * grow,
+          layer.y - (dy + arm - Math.cos(angle) * arm) * z * grow
+        )
+        .setDisplaySize(size * z * grow, size * z * grow)
+        .setRotation(angle)
+        .setTint(front ? near.tintTopLeft : far.tintTopLeft);
+    }
+    mirror
+      ?.setPosition(x + Math.sin(light.time * 1.7) * 2 * z, y)
+      .setDisplaySize(GATE.width * z, GATE.height * z * 0.72)
+      .setTint(far.tintTopLeft)
+      .setAlpha(0.2 + 0.1 * light.day);
+    for (const { side, i, image } of foam) {
+      const wash = Math.sin(light.time * (0.9 + i * 0.23) + i * 2 + side);
+      image
+        .setPosition(x + side * (322 + i * 46 + wash * 7) * z, y + (i - 1) * 3 * z)
+        .setDisplaySize((190 - i * 24 + wash * 16) * z, (17 + i * 3) * z)
+        .setTint(0xc8f4ff)
+        .setAlpha((0.34 + 0.12 * wash) * (0.35 + 0.65 * light.day));
+    }
     const beat = 0.86 + 0.14 * Math.sin(light.time * 2.3) * Math.sin(light.time * 0.9);
     const source = x + (stream?.x ?? 0) * z;
     const strength = beat * (1 - 0.45 * light.day);
@@ -134,6 +197,19 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
     if (!stream || !fall) return;
     const top = stream.y + spec.rise;
     const tall = top + 46;
+    if (stream.lit) {
+      // Ordinary matter: as bright as the hour, warmer at dusk.
+      const level = 0.2 + 0.72 * Math.max(light.day, light.flash);
+      fall
+        .setUniform(
+          'uCool',
+          cool.map((c) => c * level)
+        )
+        .setUniform(
+          'uHot',
+          hot.map((c) => c * level)
+        );
+    }
     flow[0] = light.time;
     fall
       .setPosition(source, y - (top - tall / 2) * z)

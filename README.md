@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v43.1.0](https://img.shields.io/badge/game-v43.1.0-38bdb7)](package.json)
+[![Space Explorer v43.2.0](https://img.shields.io/badge/game-v43.2.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -349,7 +349,7 @@ The [v42.4 Foundation checks](docs/performance.md#foundation-v4240-21-december-2
 [![Three.js films and ship art](https://img.shields.io/badge/Three.js-0.187.0-f9f1e1?logo=threedotjs&logoColor=white&labelColor=132b44)](src/films)
 [![ESLint](https://img.shields.io/badge/ESLint-checked-8066dc?logo=eslint&logoColor=white&labelColor=132b44)](eslint.config.js)
 
-Phaser runs the game. Three.js renders the opening film live and loads only when a film plays. Arcade Physics advances combat at 60 Hz. [Render interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. WebGL shaders, World3D terrain and WebP sprites share the scene with [HTML and CSS controls](src/ui/styles/controls.css). Web Audio mixes procedural scores, recorded effects and 261 locally hosted voice lines.
+Phaser runs the game. Three.js renders the 3D films live and loads only when one plays. Arcade Physics advances combat at 60 Hz. [Render interpolation](src/systems/flight/renderMotion.ts) follows the display between steps. WebGL shaders, World3D terrain and WebP sprites share the scene with [HTML and CSS controls](src/ui/styles/controls.css). Web Audio mixes procedural scores, recorded effects and 261 locally hosted voice lines.
 
 Vite packages the campaign and [destination tables](src/config/destinations.ts) separately. Opening the Atlas leaves the driving simulation and optional films unloaded. The same Three.js models are rendered offline into the sprite sheets used in combat and on the surface. ElevenLabs and FFmpeg produce voice and environmental recordings offline. Playing requires no account or external AI service.
 

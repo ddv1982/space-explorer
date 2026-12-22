@@ -1,3 +1,4 @@
+import { fittings } from './opposition.ts';
 import {
   capital,
   hostile,
@@ -28,6 +29,8 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   { ...sheet('helper-ship', 'helper', 24, 30), edge: 0.8 },
   { ...sheet('korven', 'korven', 36, 44, 5, 35), edge: 1 },
   { ...sheet('magpie-texture', 'magpie', 32, 32, 5, 34), edge: 1 },
+  { ...sheet('tether-texture', 'tether', 32, 30, 5, 34), edge: 1 },
+  { ...sheet('sleeper-texture', 'sleeper', 32, 32, 5), edge: 1 },
   hostile('scout-texture', 'scout', 26, 28, 3, 26),
   hostile('fighter-texture', 'fighter', 36, 36, 5, 39),
   hostile('bomber-texture', 'bomber', 44, 38, 3),
@@ -42,8 +45,8 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   hostile('picket-turret', 'turret', 24, 24),
   hostile('sower-mine', 'mine', 16, 16),
   ...BOSS_STYLES.map((style) =>
-    style === 'barrage'
-      ? // Its own file name: a tab still open on an older release loads `boss-barrage`.
+    fittings[style].capital
+      ? // Its own file name: a tab still open on an older release loads `boss-<style>`.
         capital(bossTextureKey(style), `capital-${style}`)
       : sheet(bossTextureKey(style), `boss-${style}`, 88, 56)
   ),

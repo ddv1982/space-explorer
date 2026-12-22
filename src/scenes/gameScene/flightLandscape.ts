@@ -4,6 +4,9 @@ import { flightDetails } from '@/config/flightDetails';
 import type { Boss } from '@/entities/enemies/Boss';
 import type { EnemyBase } from '@/entities/enemies/EnemyBase';
 import { createRiseEntrance } from './spectacle/riseEntrance';
+import { createGearEntrance } from './spectacle/gearEntrance';
+import { createAssembleEntrance } from './spectacle/assembleEntrance';
+import { createStalkEntrance } from './spectacle/stalkEntrance';
 import { createBossEntrance } from './bossEntrance';
 import Phaser from 'phaser';
 import { ease } from '@/systems/flight/passage';
@@ -29,8 +32,12 @@ import { prefersReducedMotion } from '@/utils/device';
 import { flightInset } from '@/utils/flightFrame';
 import { neonLabelStyle } from '@/ui/neonTheme';
 
-/** The ash bank at full cover. The crossing opens from the same colour. */
-const ASH = 0x1c0e16;
+/** How each boss leaves the scenery it was hiding in. */
+const ARRIVALS: Partial<Record<number, typeof createRiseEntrance>> = {
+  4: createGearEntrance,
+  5: createStalkEntrance,
+  6: createAssembleEntrance,
+};
 
 export function createFlightLandscape(
   scene: Phaser.Scene,
@@ -47,7 +54,7 @@ export function createFlightLandscape(
   const random = createSeededRandom(`orbit-${number}-${state.runSeed}`);
   const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
   const { entrance, echo } = flightDetails(number, state.runSeed, state.voyage?.mode === 'plus', config.entrance);
-  const ground = createLowPass(scene, parallax.sky.mirrored);
+  const ground = createLowPass(scene, number, parallax.sky.mirrored);
   const climax = config.sections?.find(({ phase }) => phase === 'climax');
   const descent = ((climax?.startProgress ?? 1) * config.levelDistance) / (SCROLL_SPEED * 60);
   const view = { width: 0, height: 0, left: 0 };
@@ -200,7 +207,7 @@ export function createFlightLandscape(
       lamp.setVisible(false);
     }
     if (ground?.down && boss.capital) {
-      boss.enter(createRiseEntrance(scene, boss, ground, effects));
+      boss.enter((ARRIVALS[number] ?? createRiseEntrance)(scene, boss, ground, effects));
       return;
     }
     const enter = (ship: Boss, wing: -1 | 0 | 1) =>
@@ -239,7 +246,7 @@ export function createFlightLandscape(
     const sink = fought && effects.dropsWreckage ? SINK_MS : 0;
     const settle = fought ? 650 : 0;
     scene.time.delayedCall(sink + settle, () => (leaving = true));
-    return { hold: sink + settle + (DESCENT_SECONDS / 2) * 1000 - 260, fade: 260, colour: ASH };
+    return { hold: sink + settle + (DESCENT_SECONDS / 2) * 1000 - 260, fade: 260, colour: ground.veil };
   }
 
   return {

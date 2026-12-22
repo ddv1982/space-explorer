@@ -1,0 +1,18 @@
+import type { Surface } from './surfaces';
+
+interface Verge {
+  /** The air between the lens and the near shoulder. */
+  tint: number;
+  /** Colour thrown by the lamps, buds or crystals as you pass. */
+  glow: number;
+  /** How far the wind bends each standing kind: iron barely moves, reeds bow. */
+  sway: [number, number, number];
+}
+
+/** What stands beside each road and lies buried in its bank. */
+export const verges: Partial<Record<Surface['event'], Verge>> = {
+  embers: { tint: 0xffc4a6, glow: 0xff7a2e, sway: [0, 0, 0.07] },
+  clock: { tint: 0xf6d6b0, glow: 0xffb44e, sway: [0.006, 0, 0.09] },
+  nursery: { tint: 0xe6d2ff, glow: 0x74f4ff, sway: [0, 0.03, 0.08] },
+  beacon: { tint: 0xf2c49c, glow: 0xffb25e, sway: [0.13, 0.012, 0] },
+};

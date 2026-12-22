@@ -4,10 +4,17 @@ import { bindFlightKeys } from '@/systems/InputManager';
 import { keyboardCoastDrag, stepFlight } from '@/systems/flight/flightModel';
 import { beginDrag, dragTarget, dragDesiredVelocity, type DragState } from '@/systems/input/relativeDrag';
 
+/** Where free flight in orbit begins, in fractions of the view. */
+export const PILOT_START = { x: 0.5, y: 0.66 };
+/** Model units across one frame of the ship seen from behind. */
+export const PASSAGE_FRAME = 40;
+/** The ship shrinks as it climbs away from the camera. */
+export const approachWidth = (width: number, height: number, y: number) =>
+  Math.min(width, height) * 0.23 * (0.7 + y * 0.47);
+
 export function createPilot(scene: Phaser.Scene) {
   const keys = bindFlightKeys(scene);
-  let u = 0.5,
-    v = 0.66;
+  let { x: u, y: v } = PILOT_START;
   let flight = { vx: 0, vy: 0, bank: 0 };
   let drag: DragState | undefined;
   let coast = FLIGHT_CONFIG.drag;
