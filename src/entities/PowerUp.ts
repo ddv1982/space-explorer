@@ -32,6 +32,8 @@ export function resolvePowerUpOverlap(...values: unknown[]): PowerUp | null {
 
 export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   powerUpType: PowerUpType = 'health';
+  /** Relief the sector promised. A Magpie leaves it alone. */
+  scripted = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     ensurePowerUpTextures(scene);
@@ -46,7 +48,8 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(PICKUP_DEPTH);
   }
 
-  spawn(x: number, y: number, type: PowerUpType): void {
+  spawn(x: number, y: number, type: PowerUpType, scripted = false): void {
+    this.scripted = scripted;
     this.powerUpType = type;
     this.setTexture(`powerup-${type}`);
     // A ship can break up just beyond the playable area while leaving the formation.

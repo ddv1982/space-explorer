@@ -25,8 +25,9 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   sheet('frontier', 'frontier', 108, 88, 3),
   sheet('transit', 'transit', 96, 80, 5),
   sheet('mechanisms', 'mechanisms', 32, 32, MECHANISMS.length),
-  sheet('helper-ship', 'helper', 24, 30),
-  sheet('korven', 'korven', 36, 44, 5, 35),
+  { ...sheet('helper-ship', 'helper', 24, 30), edge: 0.8 },
+  { ...sheet('korven', 'korven', 36, 44, 5, 35), edge: 1 },
+  { ...sheet('magpie-texture', 'magpie', 32, 32, 5, 34), edge: 1 },
   hostile('scout-texture', 'scout', 26, 28, 3, 26),
   hostile('fighter-texture', 'fighter', 36, 36, 5, 39),
   hostile('bomber-texture', 'bomber', 44, 38, 3),
@@ -46,5 +47,5 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
         capital(bossTextureKey(style), `capital-${style}`)
       : sheet(bossTextureKey(style), `boss-${style}`, 88, 56)
   ),
-  sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS),
+  { ...sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS), edge: 0.8 },
 ];

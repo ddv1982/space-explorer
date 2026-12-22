@@ -127,6 +127,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
         wave(2000, 'scout', 'crescent', 6, 3),
         wave(8000, 'fighter', 'pincer', 2, 3),
         wave(13000, 'courier', 'column', 1, 2),
+        wave(15500, 'magpie', 'column', 1, 5),
       ],
       musicIntensity: 0.46,
       visualModifiers: {

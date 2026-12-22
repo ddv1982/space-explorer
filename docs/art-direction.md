@@ -27,9 +27,9 @@ The original cavern background was created with OpenAI image generation and expo
 
 The two revised paintings use OpenAI image generation with the existing game art as the reference. Cinderreach keeps its caldera, lava channels and lightning with open sky behind the plume. The former Bastion Fall cutout is archived outside the shipped build. The WebP exports use quality 87. The parent images are in revision `fe1ba199`.
 
-| Game asset | Export dimensions | SHA-256 |
-| --- | --- | --- |
-| `surfaces/3.webp` | 1774 × 887 | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
+| Game asset                                     | Export dimensions    | SHA-256                                                            |
+| ---------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `surfaces/3.webp`                              | 1774 × 887           | `d277bf707a722bc679833bf98a75856097d9f71c87f978b3999b55390990580c` |
 | `assets/source/surfaces/wreck.webp` (archived) | 576 × 576 with alpha | `5526759dd86450d7864f67937f2812b2c1e42137031b5382dc29b071ecb14adf` |
 
 ### Spectra · 20 December 2026
@@ -72,6 +72,8 @@ The cached flight shade sits above decorative structures and drifting rocks, bel
 
 Live mines, bombs and enemy shots draw above impact flashes. Use normal blending for the dark edges of active beams and picket bolts. Tactical lines share the existing graphics layer. Keep dashed warnings and solid live boundaries aligned to the same damaging band. Emphasise the two rails beside the safe opening, retaining the dark border and hot core on every live beam. Taper only the outer glow of the solar flare at the gap.
 
+Every small hull and rock carries a baked edge (`edge` in `spriteSheet.ts`): a pale line inside the silhouette and a thin dark falloff outside it, so one of them contrasts on any sky. `bun scripts/visual/legibility.ts` measures the result. Keep the world colourful and make the targets lighter; do not grey the scenery to win contrast.
+
 Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
 
 ## Palette System
@@ -89,20 +91,20 @@ Per-level identity: each level keeps its `accentColor` from the level definition
 
 ### Entity color coding (gameplay readability, fixed regardless of level)
 
-| Entity | Glow color | Meaning |
-| --- | --- | --- |
-| Player ship | cyan `#5bd8ff` | hero |
-| Helper wing | teal `#58f0d8` | ally |
-| Player bullets | cyan-white; each main gun varies shape, length and brightness (faceted bolt, long lance, diamond pellet, swept dart), never the palette | friendly fire |
-| Scout | red `#ff5d73` | fast flanker |
-| Fighter | orange | pursuit and ranged fire |
-| Bomber | amber `#ffb14b` | heavy ordnance |
-| Gunship | blue `#63a4ff` | ranged |
-| Swarm | yellow `#ffff5d` | weak, numerous |
-| Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire |
-| Bosses | per-attack-style accent (existing palette, neon-ized) | set piece |
-| Asteroids | neutral grey 3D stone, with encounter-specific tints | neutral hazard |
-| Power-ups | green health / blue shield / gold rapidfire, white halo | pickup |
+| Entity                | Glow color                                                                                                                                   | Meaning                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Player ship           | cyan `#5bd8ff`                                                                                                                               | hero                    |
+| Helper wing           | teal `#58f0d8`                                                                                                                               | ally                    |
+| Player bullets        | cyan-white; each main gun varies shape, length and brightness (faceted bolt, long lance, diamond pellet, swept dart), never the palette      | friendly fire           |
+| Scout                 | red `#ff5d73`                                                                                                                                | fast flanker            |
+| Fighter               | orange                                                                                                                                       | pursuit and ranged fire |
+| Bomber                | amber `#ffb14b`                                                                                                                              | heavy ordnance          |
+| Gunship               | blue `#63a4ff`                                                                                                                               | ranged                  |
+| Swarm                 | yellow `#ffff5d`                                                                                                                             | weak, numerous          |
+| Enemy bullets / bombs | crimson / amber. Dark-edged shards, split bolts, barbs and finned darts point along their velocity and stay distinct from stars in grayscale | hostile fire            |
+| Bosses                | per-attack-style accent (existing palette, neon-ized)                                                                                        | set piece               |
+| Asteroids             | neutral grey 3D stone, with encounter-specific tints                                                                                         | neutral hazard          |
+| Power-ups             | green health / blue shield / gold rapidfire, white halo                                                                                      | pickup                  |
 
 ## Shape Language
 

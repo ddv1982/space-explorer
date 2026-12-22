@@ -14,6 +14,7 @@ import { Splitter } from '../entities/enemies/Splitter';
 import { Swarmling } from '../entities/enemies/Swarmling';
 import { Rival } from '../entities/enemies/Rival';
 import { Courier } from '../entities/enemies/Courier';
+import { Magpie, type Cargo } from '../entities/enemies/Magpie';
 import { EnemyBase } from '../entities/enemies/EnemyBase';
 import { Boss } from '../entities/enemies/Boss';
 import type { BossBeamLauncher } from '../entities/enemies/boss/BossAttackRuntime';
@@ -52,6 +53,7 @@ const ENEMY_DESCRIPTORS = {
   swarmling: { maxSize: 32, classType: Swarmling, playerCollisionBehavior: 'kamikaze' },
   rival: { maxSize: 3, classType: Rival, playerCollisionBehavior: 'impact' },
   courier: { maxSize: 6, classType: Courier, playerCollisionBehavior: 'impact' },
+  magpie: { maxSize: 4, classType: Magpie, playerCollisionBehavior: 'impact' },
 } satisfies Record<EnemyType, EnemyDescriptor>;
 const ENEMY_TYPES = Object.keys(ENEMY_DESCRIPTORS) as EnemyType[];
 const GROUP_DESCRIPTORS: Record<PoolGroupKey, GroupDescriptor> = {
@@ -78,6 +80,7 @@ export class EnemyPool {
   private bucketed = new WeakSet<object>();
   rivalStandsDown?: () => boolean;
   onDefeat?: EnemyBase['onDefeat'];
+  cargo?: Cargo;
   decoy: { x: number; y: number } | null = null;
   masked = false;
   seekerDecoy?: { x: number; y: number };
@@ -215,6 +218,12 @@ export class EnemyPool {
     return rival;
   }
 
+  private spawnMagpie(x: number, y: number): Magpie | null {
+    const magpie = this.spawnFromGroup<Magpie>('magpie', x, y);
+    if (magpie) magpie.cargo = this.cargo;
+    return magpie;
+  }
+
   /** Rivals still in the fight; a duel holds the sector while any remain. */
   getActiveRivals(): Rival[] {
     const active: Rival[] = [];
@@ -249,6 +258,8 @@ export class EnemyPool {
         return this.spawnSower(x, y);
       case 'splitter':
         return this.spawnSplitter(x, y);
+      case 'magpie':
+        return this.spawnMagpie(x, y);
       case 'rival':
         return this.rivalStandsDown?.() ? null : this.spawnRival(x, y);
       default: {

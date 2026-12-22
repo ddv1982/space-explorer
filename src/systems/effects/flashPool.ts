@@ -38,6 +38,7 @@ const ENEMY_STYLES: Record<string, ExplosionStyle> = {
   lancer: STYLE([0xd8e9ff, 0x8bb9ff, 0xffffff], 0xc9e3ff, 0.58, 1.45, true),
   fighter: STYLE([0xff8a3a, 0xc8452f, 0xffe2c8], 0xff9a5a),
   rival: STYLE([0xff5d73, 0xffb0bc, 0xffffff], 0xff8a9a, 1.3, 1.3, true),
+  magpie: STYLE([0x3dffd8, 0xf2f4f2, 0xffffff], 0x8affe8, 1.2, 0.8),
   courier: STYLE([0xffd76a, 0xfff0c4, 0xffffff], 0xffe08a),
 };
 

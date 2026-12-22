@@ -155,6 +155,12 @@ The surface paintings are the benchmark. Use strong silhouettes, coloured shadow
 - **Space.** Replace the planets, skies and rings with richer clouds, night lights, atmosphere and terminators. Each world needs its own light, not just a tint.
 - **Effects.** Rebuild shots, impacts, explosions, engines, shields, smoke and debris as one family. Size and timing should show power before brightness does.
 - **Surfaces.** Keep the 42 painted views. Rebuild the foreground ground, water, vehicles, weather and shadows to sit inside them. Recover shape and colour in the dark lower third, including at night.
+- **Exploration (extended by Douwe, 22 December 2026).** The surface drives get the same treatment as flight, not just a repair.
+  - Rebuild every vehicle as a shipyard model with working suspension, lamps and moving parts. Handling does not change.
+  - Give each world its own ground, water, foreground life and weather, so a drive is recognisable with the painting hidden.
+  - Give each world one large moment on the drive that the pilot passes through or under. It uses the existing route and discoveries and never blocks the way.
+  - The painting's light falls on the vehicle, road and foreground at every hour, and the lower third keeps its shape and colour at night.
+  - A world's surface ships together with its flight.
 - **Combat depth.** Ships cast shadows on terrain and boss parts sit at different depths. Crater walls, gear teeth and ribs sweep past the edges. Heat haze and sun shafts stay outside the flight lane.
 - **Colour.** Give each world one colour script across its film, orbit, combat, surface and refit view. Threat colours never change.
 
@@ -206,7 +212,7 @@ Each phase is one or more reviewable PRs. **A merge to `main` deploys to players
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | **0. Groundwork and look** | Baseline captures and timings, load chunks and budgets, low-pass prototype with a full-size boss, 3D film prototype and handoff. Three target frames: Cinderreach combat, its surface and the opening film. | Prototypes meet the limits. The target frames share one look and beat today's frames side by side.               |
 | **1. The proof**           | The complete 3D opening. Cinderreach in full: orbit, lava run, Pyre Herald, Magpie, surface and seamless boss exit. New Vanguard, sector 3 enemies and effects.                                             | All checks below pass. The original stop for Douwe was lifted on 22 December 2026: continue through every phase. |
-| **2. Fleet and effects**   | Remaining hulls, every enemy role in three makes, helper wing, stations, traffic, vehicles, shared effects                                                                                                                     | The whole game uses one ship and effects style                                                                   |
+| **2. Fleet and effects**   | Remaining hulls, every enemy role in three makes, helper wing, stations, traffic, vehicles, shared effects                                                                                                  | The whole game uses one ship and effects style                                                                   |
 | **3. Sectors 4–6**         | Three worlds, bosses, Tether pair, Sleeper; "The blockade"                                                                                                                                                  | All three worlds and the film pass the checks below                                                              |
 | **4. Sectors 7–9**         | Three worlds, bosses, Mirror; "The last flash"                                                                                                                                                              | Same                                                                                                             |
 | **5. Sectors 10–14**       | Five worlds and bosses; three chapter films and every ending                                                                                                                                                | Same, plus complete campaigns reaching all four endings                                                          |
@@ -222,7 +228,8 @@ If the phase 0 prototypes miss the performance limit, reduce shader work, terrai
 
 1. Capture the same seed before and after at 1280 × 720, 2560 × 1440, 390 × 844 and 844 × 390.
 2. Look at every capture. With the HUD hidden, the sector must be recognisable and must not repeat another sector's composition.
-3. Check shots, warnings and pickups in colour and grayscale at the brightest moment.
+3. Check shots, warnings and pickups in colour and grayscale at the brightest moment. Run `bun scripts/visual/legibility.ts` over the sector, portrait included: hulls, shots and pickups need 3:1 against the scenery around them, or 2:1 with a strong colour difference. Rocks need 1.6:1. Look at everything it lists.
+   Colour stays rich. Win contrast with lighter hulls, a lit edge and a calmer flight lane, not by greying the world.
 4. Run `bun run balance:bosses` for the sector on Pilot and Veteran. Median fight time stays within 10% of baseline, and deaths and hull hits do not rise beyond normal run variation.
 5. Test Auto, Low, Still, reduced motion, Dim combat background, mirrored seeds, touch, Pause, resize, retry and checkpoint load.
 6. Run the full verification list in `README.md`, including desktop and mobile end-to-end tests.

@@ -25,6 +25,8 @@ export interface ShipyardSpriteSpec {
   maxBankDeg: number;
   /** Physical pixels per logical pixel, where a hull is drawn far above its logical size. */
   density?: number;
+  /** 0–1. A light line inside the silhouette and a dark one outside, so a small hull reads on any sky. */
+  edge?: number;
   /** Hostiles come in one sheet per make. Every make shares the frame, hitbox and texture key. */
   makes?: true;
 }
@@ -46,7 +48,7 @@ export const MAKES = ['foundry', 'blockade', 'veil'] as const;
 export type Make = (typeof MAKES)[number];
 
 export function hostile(...spec: Parameters<typeof sheet>): ShipyardSpriteSpec {
-  return { ...sheet(...spec), makes: true };
+  return { ...sheet(...spec), makes: true, edge: 1 };
 }
 
 /** The same sheet, pointing at the file for one make. */

@@ -19,6 +19,13 @@ bun run visual:audit cinematic --quality ultra --hd --metal
 
 `cinematic` has its own optional `--scope ferry,cyclone,crossing` selection and fixed times and locations. `ferry` seeds the completed wonder and compares the same crossing at midnight, 03:02, sunrise and sunset, then checks the far shore. `cyclone` opens Mira at 12:31, samples 17 poses through one outer revolution, and compares two frames in Still. These are sky poses, not elapsed survey time. `crossing` actually drives east and west across the first seam. The setup checks that a forced storm does not leak into clear captures. These routes never run as part of `matrix --scope all`.
 
+`legibility.ts` answers a different question: can a pilot spot it? It draws one instant of a sector with and without its targets and compares each hull, shot, pickup and rock with the scenery around it. Run it for every sector whose art changes, at desktop and portrait size. It exits with 1 when something is hard to see.
+
+```sh
+bun scripts/visual/legibility.ts --level 3 --at 22,50,62 --out output/spectra/legible
+bun scripts/visual/legibility.ts --level 3 --at 22,50,62 --size 390x844
+```
+
 PNG files and `report.json` go to `output/spectra/<mode>` or `--out DIR`. Use a separate directory for each reference run:
 
 ```sh

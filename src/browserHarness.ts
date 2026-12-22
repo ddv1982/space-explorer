@@ -23,6 +23,8 @@ const HARNESS_GLOBAL = '__SPACE_EXPLORER_BROWSER_HARNESS__';
 
 declare global {
   interface Window {
+    /** Everything a pilot must spot, as fractions of the view. `show: false` draws the same instant without it. */
+    spectraTargets?: (show: boolean) => { kind: string; name: string; x: number; y: number; w: number; h: number }[];
     spectraStep?: (ms: number, damage?: number, side?: number) => void;
     /** A stage, or seconds on the gameplay clock, which keeps running through a boss fight. */
     spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final' | number) => {
@@ -79,6 +81,49 @@ export function installBrowserHarness(game: Phaser.Game): void {
         game.headlessStep((game.loop.now += dt), dt);
       }
       game.step((game.loop.now += dt), dt);
+    };
+    window.spectraTargets = (show) => {
+      const scene = game.scene.getScene('Game');
+      const session = gameSession(scene);
+      if (!session) throw new Error('Expected an active sector');
+      const { player, enemyPool } = session;
+      const shots = enemyPool.getEnemyBulletGroup();
+      const hostiles = new Set<unknown>(enemyPool.getAllEnemies());
+      const found = (scene.children.list as Phaser.Physics.Arcade.Sprite[]).flatMap((object) => {
+        if (!object.active || !object.body || !object.texture) return [];
+        const kind =
+          (object as unknown) === player
+            ? 'player'
+            : hostiles.has(object)
+              ? 'hostile'
+              : shots.contains(object)
+                ? 'shot'
+                : object.texture.key.startsWith('powerup-')
+                  ? 'pickup'
+                  : object.texture.key === 'asteroid-texture'
+                    ? 'rock'
+                    : '';
+        return kind ? [{ object, kind, visible: object.visible }] : [];
+      });
+      for (const { object, visible } of found) object.setVisible(visible && show);
+      game.renderer.preRender();
+      game.scene.render(game.renderer);
+      game.renderer.postRender();
+      for (const { object, visible } of found) object.setVisible(visible);
+      const view = scene.cameras.main.worldView;
+      return found
+        .filter((entry) => entry.visible)
+        .map(({ object, kind }) => {
+          const { x, y, width: w, height: h } = object.getBounds();
+          return {
+            kind,
+            name: object.texture.key,
+            x: (x - view.x) / view.width,
+            y: (y - view.y) / view.height,
+            w: w / view.width,
+            h: h / view.height,
+          };
+        });
     };
     window.spectraFlight = (stage) => {
       const session = gameSession(game.scene.getScene('Game'));

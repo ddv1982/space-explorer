@@ -7,8 +7,8 @@ import { noseDown } from '../../lightCraftParts';
 /** The Foundry builds from scorched iron: riveted skins, open furnaces and pipework left outside the hull. */
 export function foundry(paint: string, glow: string, hot = '#fff0cf') {
   return craftMaterials({
-    shell: '#8b8580',
-    coat: '#474a55',
+    shell: '#b3aba2',
+    coat: '#5d6170',
     accent: paint,
     glow,
     hot,

@@ -96,6 +96,7 @@ export const DEEP_SPACE_INFERNO_LEVEL: LevelConfig = {
         wave(2000, 'swarm', 'braid', 7, 3),
         wave(9000, 'swarm', 'crescent', 6, 3),
         wave(14000, 'courier', 'column', 1, 4),
+        wave(15500, 'magpie', 'column', 1, 1),
       ],
       musicIntensity: 0.44,
       tensionArc: 'constant',

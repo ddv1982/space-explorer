@@ -116,7 +116,7 @@ describe('WaveManager', () => {
     harness.manager.update(2500, 2500, 0.4);
 
     expect(harness.manager.asteroidGroup).toBe(harness.asteroidGroup);
-    expect(harness.rocks).toEqual([{ x: 20, y: -50, speed: 60, config: {} }]);
+    expect(harness.rocks).toEqual([{ x: 20, y: -50, speed: 60, config: { tint: expect.any(Number) } }]);
     expect(harness.spawnedEnemies).toEqual([
       {
         type: 'scout',

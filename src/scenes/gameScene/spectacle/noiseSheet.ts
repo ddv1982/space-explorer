@@ -7,7 +7,7 @@ const SIZE = 256;
 const CELLS = 16;
 
 /** Smooth value noise in red and four octaves of it in green, both repeating without a seam. */
-export function paintNoise() {
+function paintNoise() {
   const random = createSeededRandom(KEY);
   const lattice = Array.from({ length: CELLS * CELLS }, random);
   const at = (x: number, y: number) => lattice[(y % CELLS) * CELLS + (x % CELLS)];

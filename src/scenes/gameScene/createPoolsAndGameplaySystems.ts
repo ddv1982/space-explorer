@@ -5,7 +5,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { stereoPan } from '@/utils/layout';
 import type { Player } from '@/entities/Player';
 import { PowerUp, resolvePowerUpOverlap } from '@/entities/PowerUp';
-import { applyPowerUpPickup } from '@/systems/powerUps';
+import { applyPowerUpPickup, spawnPowerUp } from '@/systems/powerUps';
 import { BulletPool } from '@/systems/BulletPool';
 import { CollisionManager } from '@/systems/CollisionManager';
 import type { EffectsManager } from '@/systems/EffectsManager';
@@ -124,6 +124,14 @@ export function createPoolsAndGameplaySystems(setup: GameplaySetup) {
     }
   });
   waveManager.setPowerUpGroup(powerUpGroup);
+  enemyPool.cargo = {
+    loose: () => powerUpGroup.children as unknown as Iterable<PowerUp>,
+    drop: (x, y, type) => spawnPowerUp(powerUpGroup, x, y, type),
+    stolen: (x, y) => {
+      createShipLabel(scene, x, y, 'THIEF', '#8affe8');
+      audioManager.playSfx('graze', stereoPan(scene, x));
+    },
+  };
 
   const getEnemyBullets = () => enemyPool.getEnemyBulletGroup().children as unknown as Iterable<GrazeSurgeBullet>;
   const shipSystems = new ShipSystemsRuntime(scene, player, powerUpGroup, state.systems, state.level, hull.homeGun, {

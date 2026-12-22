@@ -1,3 +1,4 @@
+import { edgeLight } from './edgeLight';
 import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { buildDeck } from '../../src/shipyard/deck';
 import { buildPassage, rearView } from '../../src/shipyard/passage';
@@ -210,6 +211,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
       layout.frameHeight,
       FRAME_MARGIN * (spec.density ?? density)
     );
+    if (spec.edge) edgeLight(albedoContext, x, layout.frameWidth, layout.frameHeight, density, spec.edge);
     scene.remove(model);
   }
 
