@@ -1,12 +1,14 @@
 import { shaderSource } from '@/config/shaderSource';
+import { PARTS } from './grounds/ground';
 
 export const LAMPS = 4;
 
 /**
- * Cinderreach from above, in one quad. The height sheet gives parallax and floods itself with lava,
- * so raising the level turns the river into a crater lake without a second painting.
+ * A world from above, in one quad. The height sheet gives parallax, and the ground supplies its own
+ * `surface`, the constants for its air and veil, and the level of whatever fills its low places.
  */
-export const terrainShader = shaderSource(`
+export const terrainShader = (ground: string) =>
+  shaderSource(`
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -15,21 +17,25 @@ precision mediump float;
 varying vec2 outTexCoord;
 uniform sampler2D uRock;
 uniform sampler2D uRelief;
-uniform sampler2D uCrust;
+uniform sampler2D uDetail;
 uniform sampler2D uNoise;
 uniform vec4 uView;  // half width and height in strip widths, travel, seconds
 uniform vec4 uVeil;  // ash cover, ground, exposure, detail
 uniform vec4 uLake;  // centre from the view centre, radius, rise
 uniform vec4 uLamp[${LAMPS}]; // position from the view centre, radius, strength
 uniform vec3 uHue[${LAMPS}];
+uniform vec4 uPart[${PARTS}]; // whatever this ground moves
 
 const float LONG = 2.;
 vec2 strip(vec2 p){ return vec2(clamp(p.x,.002,.998), clamp(fract(p.y/LONG),.0004,.9996)); }
-vec4 relief(vec2 p){ return texture2D(uRelief, strip(p)); }
+// Height fills the left half of the sheet, soft masks the right.
+float rise(vec2 p){ return texture2D(uRelief, strip(p)*vec2(.5,1.)).r; }
+vec4 relief(vec2 p){ return vec4(rise(p),texture2D(uRelief, strip(p)*vec2(.5,1.)+vec2(.5,0.)).gb,1.); }
 // One fetch each: the sheet repeats every sixteen cells. See noiseSheet.ts.
 float noise(vec2 p){ return texture2D(uNoise,p*.0625).r; }
 float smoke(vec2 p){ return texture2D(uNoise,p*.0625).g; }
 
+${ground}
 void main(){
   vec2 eye=(outTexCoord*2.-1.)*uView.xy;
   float time=uView.w;
@@ -39,50 +45,29 @@ void main(){
     vec2 p=vec2(.5,uView.z)+eye;
     float h;
     vec2 toLake=eye-uLake.xy;
-    float lake=uLake.w*(1.-smoothstep(uLake.z*.35,uLake.z,length(toLake)+.03*(noise(p*11.)-.5)));
-    float level=.127+lake*.6, sink=lake*1.9;
+    float lake=FLOOD*uLake.w*(1.-smoothstep(uLake.z*.35,uLake.z,length(toLake)+.03*(noise(p*11.)-.5)));
+    float level=LEVEL+lake*.6, sink=lake*1.9;
     if(uVeil.w>.5){
       // March down through the relief. High ground leans outwards and overtakes the river.
-      const float DEPTH=.24;
       float top=1.;
       vec2 q=p-eye*DEPTH;
-      h=max(relief(q).r-sink,level);
+      h=max(rise(q)-sink,level);
       for(int i=0;i<9;i++){
         if(h>=top) break;
-        top-=.1111; q=p-eye*DEPTH*top; h=max(relief(q).r-sink,level);
+        top-=.1111; q=p-eye*DEPTH*top; h=max(rise(q)-sink,level);
       }
-      vec2 back=p-eye*DEPTH*(top+.1111);
-      float over=h-top, under=(top+.1111)-max(relief(back).r-sink,level);
-      p=mix(q,back,clamp(over/max(over+under,.001),0.,1.));
+      // Halve the last step until the edge of a cliff is sharp.
+      float above=top+.1111;
+      for(int i=0;i<4;i++){
+        float half_=(top+above)*.5;
+        if(max(rise(p-eye*DEPTH*half_)-sink,level)>=half_) top=half_; else above=half_;
+      }
+      p-=eye*DEPTH*top;
     }
     vec4 land=relief(p);
     h=land.r-sink;
-    c=texture2D(uRock,strip(p)).rgb; c*=c; float lum=dot(c,vec3(.3,.5,.2)); c*=.36+3.2*lum; c=mix(c,c*vec3(.55,.78,1.7),smoothstep(.09,.012,lum)); c*=.75+.5*h;
-    float molten=1.-smoothstep(level-.012,level+.004,h);
-    float shore=exp(-max(0.,h-level)*26.);
-    if(molten>0.){
-    // Two phases of the same crust travel downstream, so the plates never stretch.
-    vec2 flow=vec2(.02*sin(p.y*7.),-.055);
-    float a=fract(time*.21), b=fract(time*.21+.5);
-    vec2 lava=vec2(p.x*1.05,p.y*1.7)+.05*vec2(noise(p*9.),noise(p*9.+5.));
-    float first=texture2D(uCrust,fract(lava+flow*a*1.4)).g, second=texture2D(uCrust,fract(lava+.37+flow*b*1.4)).g;
-    float plate=mix(first,second,abs(2.*a-1.));
-    float depth=clamp((level-h)*16.,0.,1.);
-    // The current runs hottest along its bends and wherever the crust has torn open.
-    float heat=smoothstep(.30,.72,noise(vec2(p.x*7.+sin(p.y*5.),p.y*4.+time*.10))*.7+.3*noise(p*17.+vec2(0.,time*.2)))*.8+.2*depth;
-    float joint=1.-smoothstep(.10,.34+.10*heat,plate);
-    float beat=.88+.12*sin(time*1.7+p.y*11.);
-    float seam=pow(joint,2.2);
-    vec3 fire=mix(vec3(.018,.007,.016),vec3(.085,.013,.013),heat)*(.35+1.1*plate);
-    fire+=vec3(1.25,.15,.012)*joint*(.10+.62*heat);
-    fire+=vec3(2.6,1.15,.22)*seam*heat*heat;
-    fire*=beat;
-    float edge=1.-smoothstep(0.,.05,abs(level-.004-h));
-    fire+=vec3(1.9,.52,.06)*edge*(.35+.65*heat);
-    c=mix(c,fire,molten);
-    }
-    c+=vec3(.62,.105,.016)*shore*(1.-molten)*(.55+.45*land.b);
-    c+=vec3(.5,.10,.02)*lake*shore;
+    float shore=0.;
+    c=surface(p,land,h,level,lake,eye,shore);
     for(int i=0;i<${LAMPS};i++){
       vec4 lamp=uLamp[i];
       if(lamp.w<=0.) continue;
@@ -92,7 +77,7 @@ void main(){
     // Smoke gathers in the deep ground and drifts faster than the rock.
     float haze=smoke(vec2(p.x*3.2+time*.03,p.y*2.6-time*.05)+land.b);
     float edgeward=smoothstep(.16,.5,abs(eye.x));
-    vec3 air=mix(vec3(.095,.030,.052),vec3(.30,.075,.05),shore*.6);
+    vec3 air=mix(AIR,AIR_LIT,shore*.6);
     c=mix(c,air,smoothstep(.45,.8,haze)*(.26+.34*edgeward));
     c*=uVeil.z;
     c=sqrt(c/(1.+c*.28));
@@ -107,10 +92,10 @@ void main(){
     float front=smoke(near+curl*2.4+4.);
     float ash=smoothstep(1.02-uVeil.x*1.12,1.16-uVeil.x*1.02,mix(bank,front,.4)+.42*uVeil.x);
     ash=max(ash,smoothstep(.93,1.,uVeil.x));
-    vec3 body=mix(vec3(.050,.026,.048),vec3(.27,.115,.115),smoothstep(.28,.72,bank));
-    body+=vec3(.62,.20,.075)*clamp(lit*3.2,0.,1.)*(.55+.45*eye.y/uView.y);
-    body=mix(body,vec3(.045,.022,.040),smoothstep(.52,.74,front)*.72);
-    body+=vec3(.55,.10,.015)*smoothstep(.45,.2,bank)*(.5-.5*eye.y/uView.y);
+    vec3 body=mix(VEIL_DARK,VEIL_BODY,smoothstep(.28,.72,bank));
+    body+=VEIL_LIT*clamp(lit*3.2,0.,1.)*(.55+.45*eye.y/uView.y);
+    body=mix(body,VEIL_NEAR,smoothstep(.52,.74,front)*.72);
+    body+=VEIL_FIRE*smoothstep(.45,.2,bank)*(.5-.5*eye.y/uView.y);
     c=mix(c,body*uVeil.z,ash);
     alpha=max(alpha,ash);
   }

@@ -284,13 +284,13 @@ describe('Boss fight engine', () => {
       ],
     });
     const { boss, summoned } = createBoss(config);
-    // 320 px to the left and 60 below the HUD-adjusted home line: about 1.3 s at 260 px/s, then a full 300 ms wind-up.
+    // 320 px to the left and 60 below a capital ship's home line: about 1.3 s at 260 px/s, then a full 300 ms wind-up.
     play(boss, 0, 1200);
     expect(summoned).toEqual([]);
     play(boss, 1200, 2000);
     expect(summoned).toEqual(['flank']);
     expect(boss.x).toBe(80);
-    expect(boss.y).toBe(118 + 60);
+    expect(boss.y).toBe(49 + 60);
   });
 
   test('pause and hit-stop do not advance the fight clock', () => {

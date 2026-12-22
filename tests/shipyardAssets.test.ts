@@ -105,13 +105,13 @@ function createScene(options: { shrinkPlayerFrames?: boolean; oversizedScoutShee
   return { scene, textures, removed, requests };
 }
 
-test('every sector and hull downloads at most 1750 KiB of ships', () => {
+test('every sector and hull downloads at most 2000 KiB of ships', () => {
   const size = (file: string) =>
     [false, true].reduce((sum, normal) => sum + Bun.file(`public/${shipyardAssetUrl(file, normal)}`).size, 0);
   for (const [i, { boss }] of LEVELS.entries())
     for (const hull of SHIP_HULL_IDS) {
       const bytes = shipyardFor(boss, hull, i + 1).reduce((sum, { file }) => sum + size(file), 0);
-      expect(bytes, `sector ${i + 1}, ${hull}`).toBeLessThanOrEqual(1750 * 1024);
+      expect(bytes, `sector ${i + 1}, ${hull}`).toBeLessThanOrEqual(2000 * 1024);
     }
 });
 
@@ -122,18 +122,18 @@ test('crossing into another maker’s space reloads the hostiles and nothing twi
     requests.length = 0;
     for (const { key } of queueShipyardAssets(scene as never, shipyardFor(null, 'vanguard', level)))
       textures.set(key, {});
-    return requests.filter((url) => /(fighter|mine)(-[a-z]+)?\.webp/.test(url));
+    return requests.filter((url) => /(fighter|mine|asteroid)(-[a-z]+)?\.webp/.test(url));
   };
-  expect(asked(5)).toEqual(['assets/shipyard/fighter.webp', 'assets/shipyard/mine.webp']);
+  expect(asked(5)).toEqual(['fighter', 'mine', 'asteroid'].map((file) => `assets/shipyard/${file}.webp`));
   textures.set('shipyard-combat-atlas', {});
   expect(asked(4)).toEqual([]);
   expect(textures.has('shipyard-combat-atlas')).toBe(true);
-  expect(asked(6)).toEqual(['assets/shipyard/fighter-blockade.webp', 'assets/shipyard/mine-blockade.webp']);
+  expect(asked(6)).toEqual(['fighter', 'mine', 'asteroid'].map((file) => `assets/shipyard/${file}-blockade.webp`));
   expect(textures.has('shipyard-combat-atlas')).toBe(false);
   // The deck and crossings hold no hostiles, so they leave the packed fleet alone.
   queueShipyardAssets(scene as never, deckShipyard());
   expect(asked(9)).toEqual([]);
-  expect(asked(10)).toEqual(['assets/shipyard/fighter-veil.webp', 'assets/shipyard/mine-veil.webp']);
+  expect(asked(10)).toEqual(['fighter', 'mine', 'asteroid'].map((file) => `assets/shipyard/${file}-veil.webp`));
 });
 
 test('a wide view draws ships larger while their logical size stays put', () => {
@@ -189,6 +189,7 @@ describe('shipyard sheet loading', () => {
       for (const layer of ['source', 'dataSource']) {
         // Scenery keeps the atlas itself. Ships share one handle on it with their own resolution.
         expect(source('orbital', layer)).toBe(source(atlas, layer));
+        expect(source('asteroid-texture', layer)).toBe(source(atlas, layer));
         expect(source('scout-texture', layer)).toBe(source('player-ship', layer));
         expect(source('player-ship', layer)).toMatchObject({ glTexture: layer });
       }

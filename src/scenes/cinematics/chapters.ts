@@ -7,7 +7,77 @@ import type { PlayerStateData } from '@/systems/PlayerState';
 import { ease } from '@/systems/flight/passage';
 import { filmImage } from '@/systems/flight/filmSprites';
 import { approachShip, type createVista } from '../passage/vista';
+import type { Film, FilmOptions } from '@/films/cast';
+import { h } from '@/ui/dom';
+import { approachWidth, PASSAGE_FRAME, PILOT_START } from '../passage/pilot';
+import { filmHost } from '../shared/filmHost';
+import { filmOptions } from '../shared/filmOptions';
+import { moduleRequest } from '../shared/moduleRequest';
 import { dialogue, signature } from './radio';
+
+const loadBlockade = moduleRequest(async () => (await import('@/films/blockade')).createBlockade, 3);
+
+export interface ChapterFilm {
+  title: string;
+  /** Offers Retry when a download fails. */
+  ask?: HTMLElement;
+  /** Advance by this many milliseconds and return progress, 0–1. */
+  draw(dt: number): number;
+  finish(): void;
+  destroy(): void;
+}
+
+/** A 3D film over the crossing. Its last frame shows the ship exactly where free flight picks it up. */
+function stagedFilm(
+  scene: Phaser.Scene,
+  state: PlayerStateData,
+  title: string,
+  end: number,
+  script: ReturnType<typeof dialogue>,
+  load: () => Promise<(canvas: HTMLCanvasElement, options: FilmOptions) => Promise<Film>>,
+  poster: string
+): ChapterFilm {
+  const ask = h('div', { className: 'film__ask' });
+  const options = filmOptions(state, () => ({
+    x: PILOT_START.x,
+    y: PILOT_START.y,
+    scale: approachWidth(scene.scale.width, scene.scale.height, PILOT_START.y) / PASSAGE_FRAME,
+  }));
+  const host = filmHost(
+    scene,
+    async () => {
+      const make = await load();
+      return (canvas) => make(canvas, options);
+    },
+    `/assets/films/${poster}.webp`,
+    ask
+  );
+  const camera = scene.cameras.main.setVisible(false);
+  let clock = 0,
+    over = false;
+  return {
+    title,
+    ask,
+    draw(ms) {
+      if (host.state === 'loading' || host.state === 'failed') return 0;
+      const dt = ms / 1000;
+      clock += dt;
+      const beat = script.update(dt);
+      const { progress } = script;
+      host.frame(progress === 1 ? end : beat, clock, dt);
+      return progress;
+    },
+    finish() {
+      over = true;
+      seen.add(state.level);
+      camera.setVisible(true);
+      host.handoff(true);
+    },
+    destroy() {
+      if (!over) host.destroy();
+    },
+  };
+}
 
 /** A replay of the same voyage goes straight to the crossing. */
 let lastSeed: number | undefined;
@@ -19,7 +89,7 @@ export function chapterFilm(
   vista: ReturnType<typeof createVista>,
   ship: ReturnType<typeof approachShip>,
   say: (line: Line) => void
-) {
+): ChapterFilm | undefined {
   const { level, runSeed, voyage } = state;
   const { film } = story.chapters[level - 1];
   if (!film || radioSetting.get() === 'off' || !storyFlight(voyage)) return;
@@ -34,13 +104,12 @@ export function chapterFilm(
     say(line);
     if (line === 'mineToo' && radioSetting.get() === 'full') signature('echo', 0.19);
   });
+  if (feature === 'contact') return stagedFilm(scene, state, title, lines.length, script, loadBlockade, 'blockade');
   const loss = lines.indexOf('film7_5');
   const forecast = loss >= 0 ? approachShip(scene, state.hull) : undefined;
   forecast?.image.setTint(0x82e9ff);
   const vessel = (i: number) => {
     switch (feature) {
-      case 'contact':
-        return filmImage(scene, 1, -1).setFlipY(true).setTint(0xffb76b);
       case 'drifter':
         return scene.add.image(0, 0, 'orbital', '2').setDepth(-2);
       case 'rescue':
@@ -53,7 +122,7 @@ export function chapterFilm(
         return filmImage(scene, 4, -3).setTint(0xbc9fff);
     }
   };
-  const count = { contact: 1, drifter: 1, rescue: 2, cradle: 5, city: 14, veil: 3 }[feature];
+  const count = { drifter: 1, rescue: 2, cradle: 5, city: 14, veil: 3 }[feature];
   const cast = Array.from({ length: count }, (_, i) => vessel(i).setVisible(false));
   function draw(dt: number) {
     const beat = script.update(dt / 1000);
@@ -88,12 +157,6 @@ export function chapterFilm(
           y = -0.06;
           size = 0.64 - 0.26 * p;
           roll = -0.34 + 0.63 * p;
-          break;
-        case 'contact':
-          x = -0.25 + 0.43 * p;
-          y = -0.22 + 0.21 * p;
-          size = 0.16 + 0.44 * p;
-          roll = 0.55 - 0.9 * p;
           break;
         case 'rescue':
           x = -0.05 + side * (0.29 - 0.22 * p);
@@ -138,19 +201,13 @@ export function chapterFilm(
         .setRotation(roll)
         .setAlpha(alpha);
     }
-    ship.place(
-      w * 0.5 + u * (feature === 'contact' ? -0.17 : 0.12),
-      h * 0.6,
-      u * (0.31 - 0.16 * p),
-      -0.32 * (1 - p),
-      0.37,
-      close ? 0 : fade
-    );
+    ship.place(w * 0.5 + u * 0.12, h * 0.6, u * (0.31 - 0.16 * p), -0.32 * (1 - p), 0.37, close ? 0 : fade);
     return t;
   }
   return {
     title,
     draw,
+    destroy() {},
     finish() {
       scene.cameras.main.setAlpha(1);
       seen.add(level);

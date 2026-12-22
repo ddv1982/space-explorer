@@ -104,6 +104,9 @@ function body(frame: number, region: Region) {
       crystal: [0.17, 0.155, 0.21],
     }[region].map((c) => c * tone * (1 - 0.6 * crack));
     if (region === 'basalt') {
+      // Pale ash settles between the glowing cracks and parts the rock from brass, lava and night alike.
+      const ash = THREE.MathUtils.smoothstep(fractal(p, 1.7, 3), -0.16, 0.06) * (1 - crack);
+      for (let k = 0; k < 3; k++) rgb[k] = THREE.MathUtils.lerp(rgb[k], [0.5, 0.53, 0.58][k] * tone, ash * 0.85);
       const heat = crack * crack * THREE.MathUtils.smoothstep(noise(p.x * 1.3, p.y * 1.3, p.z * 1.3), 0.45, 0.75);
       rgb[0] += heat * 3.4;
       rgb[1] += heat * 0.95;
@@ -127,7 +130,7 @@ function body(frame: number, region: Region) {
 }
 
 /** Hexagonal crystal standing along +Y from the origin. */
-function crystal(length: number, r: number, material: THREE.Material) {
+export function crystal(length: number, r: number, material: THREE.Material) {
   const shard = new THREE.Group();
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r, length * 0.7, 6), material);
   const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.86, length * 0.3, 6), material);

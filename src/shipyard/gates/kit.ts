@@ -10,7 +10,10 @@ export const GATE_FRAME = { width: 96, height: 88, below: 30 };
 export interface GateModel {
   far: () => THREE.Object3D;
   near: () => THREE.Object3D;
+  /** Pieces that move by themselves, each centred in a square of PART_FRAME. */
+  parts?: (() => THREE.Object3D)[];
 }
+export const PART_FRAME = 64;
 
 /** Bake at the frame's centre with the road at its own height. */
 export function stand(parts: THREE.Object3D[]) {
@@ -110,4 +113,69 @@ export function lancet(
     slab(outline(w / 2 + 0.5, y - 0.5, y + h + 0.5), 0.7, 0.12, frame, z),
     slab(outline(w / 2, y, y + h), 0.2, 0.02, fill, z + 0.8),
   ];
+}
+
+/** Toothed wheel facing the road, with round-shouldered teeth and open spokes. */
+export function cog(
+  r: number,
+  teeth: number,
+  spokes: number,
+  skin: { rim: THREE.Material; web: THREE.Material; hub: THREE.Material; pin: THREE.Material },
+  deep = 2.4
+) {
+  const wheel = new THREE.Group();
+  const outline: Pt[] = [];
+  const bite = (Math.PI * r) / teeth;
+  for (let i = 0; i < teeth; i++)
+    for (const [at, reach] of [
+      [0.04, 0],
+      [0.2, bite * 0.95],
+      [0.48, bite * 0.95],
+      [0.64, 0],
+    ] as const) {
+      const a = ((i + at) / teeth) * Math.PI * 2;
+      outline.push([Math.cos(a) * (r + reach), Math.sin(a) * (r + reach)]);
+    }
+  const rim = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  rim.holes.push(new THREE.Path().absarc(0, 0, r * 0.8, 0, Math.PI * 2, true));
+  const ring = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(rim, {
+      depth: deep,
+      bevelThickness: 0.3,
+      bevelSize: 0.3,
+      bevelSegments: 2,
+      curveSegments: 60,
+    }),
+    skin.rim
+  );
+  ring.position.z = -deep / 2;
+  wheel.add(ring);
+  for (const [radius, tube] of [
+    [0.8, 0.028],
+    [0.93, 0.014],
+  ]) {
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(r * radius, r * tube, 8, 90), skin.hub);
+    lip.position.z = deep / 2 + 0.2;
+    wheel.add(lip);
+  }
+  for (let i = 0; i < spokes; i++) {
+    const a = (i / spokes) * Math.PI * 2;
+    const x = Math.cos(a),
+      y = Math.sin(a);
+    wheel.add(strip(x * r * 0.14, y * r * 0.14, x * r * 0.83, y * r * 0.83, r * 0.1, 0, skin.web, deep * 0.8));
+    const stud = new THREE.Mesh(new THREE.SphereGeometry(r * 0.026, 12, 8), skin.pin);
+    stud.position.set(x * r * 0.88, y * r * 0.88, deep / 2 + 0.3);
+    wheel.add(stud);
+  }
+  for (const [radius, z, material] of [
+    [0.24, 0.4, skin.rim],
+    [0.15, 0.9, skin.hub],
+    [0.07, 1.4, skin.pin],
+  ] as const) {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * radius * 0.92, r * radius, deep, 36), material);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.z = z;
+    wheel.add(cap);
+  }
+  return wheel;
 }

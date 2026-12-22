@@ -27,6 +27,9 @@ const hints: Partial<Record<Site, string>> = {
   sail: 'FLARE COVER UNDER THE SAIL',
 };
 
+/** Sites that also stand on the ground of a set piece. */
+const LOW_PASS_SITES = new Set<Site>(['vent', 'rotor', 'prism', 'wreck']);
+
 /** A single local interaction, visible before it can affect the player. All motion is world-space. */
 export class Terrain {
   private object: Phaser.GameObjects.Image;
@@ -174,8 +177,8 @@ export class Terrain {
     const { landmarks } = this.s.landscape;
     const point = landmarks[this.state.pass];
     const spare = this.state.pass - landmarks.length;
-    // The lava run opens two vents of its own between the last survey and the boss.
-    if (site === 'vent' && this.s.landscape.ground?.down && spare >= 0 && spare < 2) {
+    // The low pass brings two sites of its own between the last survey and the boss.
+    if (LOW_PASS_SITES.has(site) && this.s.landscape.ground?.down && spare >= 0 && spare < 2) {
       this.state.pass++;
       this.enter(site, spare ? -0.3 : 0.34);
       return;

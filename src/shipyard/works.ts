@@ -66,8 +66,7 @@ export function girder(
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize());
     group.add(mesh);
   };
-  const corner = (k: number, y: number) =>
-    new THREE.Vector3(((k & 1) - 0.5) * wide, y, (((k ^ (k >> 1)) & 1 ? 1 : 0) - 0.5) * wide);
+  const corner = (k: number, y: number) => new THREE.Vector3(((k & 1) - 0.5) * wide, y, ((k >> 1) - 0.5) * wide);
   const corners = [0, 1, 3, 2];
   for (const k of corners) bar(corner(k, 0), corner(k, length), thick, chord);
   for (let i = 0; i < bays; i++)

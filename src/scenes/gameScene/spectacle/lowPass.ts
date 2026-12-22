@@ -5,28 +5,34 @@ import { warmShader } from '@/utils/warmShader';
 import { showLoadRetry } from '@/ui/loadRetry';
 import { noiseSheet } from './noiseSheet';
 import { createShadows } from './shadows';
+import { cinderreach } from './grounds/cinderreach';
+import { gearhaven } from './grounds/gearhaven';
+import { bastionFall } from './grounds/bastionFall';
+import { korraVale } from './grounds/korraVale';
+import { PARTS, type Ground } from './grounds/ground';
 import { LAMPS, terrainShader } from './terrainShader';
 
 const ROCK = 'lowpass-rock';
 const RELIEF = 'lowpass-relief';
-const CRUST = 'lowpass-crust';
-const SHEETS = [ROCK, RELIEF, CRUST] as const;
+const DETAIL = 'lowpass-detail';
+const SHEETS = [ROCK, RELIEF, DETAIL] as const;
 /** Above every orbital layer and below the flight shade. */
 const DEPTH = -13.2;
 
 /** Sectors rebuilt so far. The remaining worlds keep their orbital finale. */
-const GROUNDS: Partial<Record<number, string>> = { 3: 'cinderreach' };
+const GROUNDS: Partial<Record<number, Ground>> = { 3: cinderreach, 4: gearhaven, 5: korraVale, 6: bastionFall };
 
 export function queueLowPass(scene: Phaser.Scene, level: number) {
   const ground = GROUNDS[level];
   const { textures } = scene;
-  if (scene.registry.get(ROCK) !== ground) for (const key of SHEETS) if (textures.exists(key)) textures.remove(key);
-  scene.registry.set(ROCK, ground);
+  if (scene.registry.get(ROCK) !== ground?.file)
+    for (const key of SHEETS) if (textures.exists(key)) textures.remove(key);
+  scene.registry.set(ROCK, ground?.file);
   if (!ground) return;
   const files = {
-    [ROCK]: `/assets/lowpass/${ground}.webp`,
-    [RELIEF]: `/assets/lowpass/${ground}-relief.webp`,
-    [CRUST]: '/assets/materials/crust.webp',
+    [ROCK]: `/assets/lowpass/${ground.file}.webp`,
+    [RELIEF]: `/assets/lowpass/${ground.file}-form.webp`,
+    [DETAIL]: ground.detail,
   };
   // One lost sheet is fetched again on its own.
   for (const key of SHEETS) if (!textures.exists(key)) scene.load.image(key, files[key]);
@@ -43,15 +49,16 @@ export function finishLowPassLoading(scene: Phaser.Scene, level: number) {
 
 export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;
 
-export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
+export function createLowPass(scene: Phaser.Scene, level: number, mirrored: boolean) {
+  const world = GROUNDS[level];
   const side = mirrored ? -1 : 1;
-  if (!loaded(scene)) return;
+  if (!world || !loaded(scene)) return;
   const quad = scene.add
     .shader(
       {
-        name: 'LowPass',
-        fragmentSource: terrainShader,
-        initialUniforms: { uRock: 0, uRelief: 1, uCrust: 2, uNoise: 3 },
+        name: `LowPass-${world.file}`,
+        fragmentSource: terrainShader(world.source),
+        initialUniforms: { uRock: 0, uRelief: 1, uDetail: 2, uNoise: 3 },
       },
       0,
       0,
@@ -68,7 +75,8 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
     lamps = new Array<number>(LAMPS * 4).fill(0),
     hues = new Array<number>(LAMPS * 3).fill(0),
     life = new Array<number>(LAMPS).fill(0),
-    peak = new Array<number>(LAMPS).fill(0);
+    peak = new Array<number>(LAMPS).fill(0),
+    parts = new Array<number>(PARTS * 4).fill(0);
   let slot = 0,
     clock = 0,
     scale = 1,
@@ -92,6 +100,7 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
   }
   return {
     shadows,
+    veil: world.veil,
     get down() {
       return orbit.size > 0;
     },
@@ -126,8 +135,10 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
         splash = Math.max(0, splash - delta / 1500);
         lake[3] = 0.2 * splash * splash;
       }
+      world.move?.(clock, parts);
       quad
         .setUniform('uView', view)
+        .setUniform('uPart[0]', parts)
         .setUniform('uVeil', veil)
         .setUniform('uLake', lake)
         .setUniform('uLamp[0]', lamps)
@@ -161,7 +172,7 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
     /** Something heavy falls into the ground: the lava jumps, then settles. */
     crash(x: number, y: number, size: number) {
       this.flood(x, y, size * 34, 0.2);
-      this.flash(x, y, 0xff7a2a, size * 110, 3);
+      this.flash(x, y, world.ember, size * 110, 3);
       splash = 1;
     },
   };

@@ -37,7 +37,7 @@ export const WARZONE_CORRIDOR_LEVEL: LevelConfig = {
   entrance: { kind: 'ice', bank: -0.38, bow: 0.12, count: 6 },
   boss: {
     name: 'Marshal Vectra',
-    maxHp: 440,
+    maxHp: 590,
     parSeconds: 50,
     escalatesPastPar: true,
     phaseChangePauseMs: 280,

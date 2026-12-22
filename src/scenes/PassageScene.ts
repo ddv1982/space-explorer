@@ -17,7 +17,7 @@ import { crossingLayers, queueOrbitLayer } from './shared/orbitLayers';
 import { ensureSceneRegistered, advanceScene } from './sceneRegistry';
 import { exhausted } from './shared/moduleRequest';
 import { collapsingSails } from './passage/escape';
-import { createPilot } from './passage/pilot';
+import { approachWidth, createPilot } from './passage/pilot';
 import { orbitInput } from './passage/orbitInput';
 import { orbitLanding } from './passage/landing';
 import { crossingView } from './passage/view';
@@ -188,6 +188,7 @@ export class PassageScene extends Phaser.Scene {
       },
       repeat
     );
+    if (film?.ask) view.root.append(film.ask);
     const canLand = () => story && !escaping && !film && !secret && !docking && !done && !stopped && !visiting;
     const explore = (initial = 0) => {
       if (!canLand()) return;
@@ -370,7 +371,7 @@ export class PassageScene extends Phaser.Scene {
       fleetClock += dt / 1000;
       const rollCall = fleet?.(fleetClock);
       vista.draw(dt, secret ? 1 - secret / ANOMALY_SECONDS : t, secret > 0, false);
-      ship.place(px, py, sail * (0.7 + pilot.y * 0.47), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
+      ship.place(px, py, approachWidth(w, h, pilot.y), vista.motion ? pilot.roll : 0, 0.32 + (1 - pilot.y) * 0.25);
       station
         .setVisible(!secret && elapsed > 34)
         .setPosition(w * 0.5, h * 0.43)
@@ -409,6 +410,7 @@ export class PassageScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       audioManager.flight.stop();
       this.events.off(Phaser.Scenes.Events.UPDATE, step);
+      film?.destroy();
       view.destroy();
       if (stopped) audioManager.setPaused('gameplay', false);
     });

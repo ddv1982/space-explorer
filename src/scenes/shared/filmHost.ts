@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Film } from '@/films/opening';
+import type { Film } from '@/films/cast';
 import { h } from '@/ui/dom';
 
 export type FilmMaker = (canvas: HTMLCanvasElement) => Promise<Film>;
@@ -136,8 +136,11 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       if (film && stalled >= STALLED_FRAMES) still();
       film?.frame(t, clock, dt);
     },
-    /** Keep the last shot alive until the next scene has drawn, free the renderer, then dissolve. */
-    handoff() {
+    /**
+     * Keep the last shot alive until the next picture has drawn, free the renderer, then dissolve.
+     * `within` marks a film that hands over to its own scene.
+     */
+    handoff(within = false) {
       const from = scene.scene.key;
       let drawn = 0;
       // A film still on its way is no longer wanted.
@@ -145,7 +148,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       ask.replaceChildren();
       step = () => {
         const [t, clock] = last;
-        if (game.scene.isActive(from) || ++drawn < SETTLED_FRAMES) {
+        if ((!within && game.scene.isActive(from)) || ++drawn < SETTLED_FRAMES) {
           const dt = game.loop.delta / 1000;
           last = [t, clock + dt];
           film?.frame(t, last[1], dt);

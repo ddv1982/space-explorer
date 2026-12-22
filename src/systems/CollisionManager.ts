@@ -154,6 +154,17 @@ export class CollisionManager {
     if (this.canProcessPlayerCollision()) this.processAcceptedPlayerDamage({ amount: 1, source: 'eruption' });
   }
 
+  /** A cable strung between two ships cuts whatever its bright core touches. */
+  cutByCable(from: { x: number; y: number }, to: { x: number; y: number }) {
+    if (!this.canProcessPlayerCollision()) return;
+    const { x, y } = this.player;
+    const dx = to.x - from.x,
+      dy = to.y - from.y;
+    const along = Math.max(0, Math.min(1, ((x - from.x) * dx + (y - from.y) * dy) / Math.max(1, dx * dx + dy * dy)));
+    if (Math.hypot(from.x + dx * along - x, from.y + dy * along - y) > 14) return;
+    this.processAcceptedPlayerDamage({ amount: 1, source: 'beam' });
+  }
+
   private bulletVsEnemy(a: unknown, b: unknown): void {
     const bullet = resolveCollisionTarget(Bullet, a, b);
     const enemy = resolveCollisionTarget(EnemyBase, a, b);

@@ -297,7 +297,7 @@ export function createCombatHandlers(deps: CombatSystems): GameSceneHandlers {
     eliteWave: (title): void => {
       deps.hud.showEliteWaveAnnouncement(title);
       runBestEffort(() => audioManager.playSfx('eliteWave'));
-      runBestEffort(() => deps.scene.cameras.main.flash(120, 178, 132, 255, false));
+      // No camera flash: the pilot must see the wave that is arriving.
       runBestEffort(() =>
         deps.effectsManager.pulseCameraColor({ brightness: 1.06, contrast: 0.08, saturation: 0.16 }, 200)
       );

@@ -1,4 +1,5 @@
-import { GATE_FRAME, GATE_MODELS } from '../../src/shipyard/gates';
+import { VERGE_FRAME, VERGE_KINDS, VERGES } from '../../src/shipyard/verge';
+import { GATE_FRAME, GATE_MODELS, PART_FRAME } from '../../src/shipyard/gates';
 import { CRAWLER_FRAME } from '../../src/shipyard/crawlers';
 import { sprites } from '../../src/config/fleet/sprites';
 /// <reference types="bun" />
@@ -110,6 +111,32 @@ async function writePreview(page: Page, albedos: string[], name: string): Promis
     return canvas.toDataURL('image/png');
   }, albedos);
   writeFileSync(join(SOURCE_DIRECTORY, name), decodeDataUrl(dataUrl));
+}
+
+/** Buried frames lose their edges to the soil, so the bank seems to hold them. */
+async function wearIn(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+  const context = canvas.getContext('2d')!;
+  context.drawImage(image, 0, 0);
+  const side = image.height;
+  const pixels = context.getImageData(0, 0, image.width, side);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < image.width; x++) {
+      if (Math.floor(x / side) % 5 < 3) continue;
+      const u = (x % side) / side - 0.5,
+        v = y / side - 0.5;
+      const soil =
+        Math.sin(u * 19 + 2 * Math.sin(v * 13)) * 0.5 +
+        Math.sin(v * 31 + 2 * Math.sin(u * 23)) * 0.3 +
+        Math.sin((u + v) * 71 + Math.sin(v * 57)) * 0.2;
+      const kept = 0.36 + 0.1 * soil - Math.hypot(u, v * 1.1) - Math.max(0, v) * 0.25;
+      pixels.data[(y * image.width + x) * 4 + 3]! *= Math.min(1, Math.max(0, kept * 14));
+    }
+  context.putImageData(pixels, 0, 0);
+  return canvas.toDataURL('image/png');
 }
 
 async function renderShips(page: Page, only: Set<string> | null): Promise<void> {
@@ -263,6 +290,48 @@ if (import.meta.main) {
         const png = join(SOURCE_DIRECTORY, file + '.png');
         writeFileSync(png, decodeDataUrl(result.albedo));
         encodeWebp(png, `public/assets/gates/${event}.webp`, false, '86');
+        const count = GATE_MODELS[event as keyof typeof GATE_MODELS]?.parts?.length;
+        if (!count) continue;
+        const moving = 'parts-' + event;
+        const parts = await page.evaluate((request) => window.renderShipSheet(request), {
+          spec: {
+            key: moving,
+            file: moving,
+            width: PART_FRAME,
+            height: PART_FRAME,
+            frames: count,
+            pose: 'variant' as const,
+            maxBankDeg: 0,
+          },
+          density: 10,
+          precise: true,
+        });
+        if (!parts.borderClear) throw new Error(moving + ' touches the frame border');
+        const sheet = join(SOURCE_DIRECTORY, moving + '.png');
+        writeFileSync(sheet, decodeDataUrl(parts.albedo));
+        encodeWebp(sheet, `public/assets/gates/${event}-parts.webp`, false, '86');
+      }
+    } else if (process.argv.includes('--verge')) {
+      mkdirSync('public/assets/verge', { recursive: true });
+      for (const event of VERGES) {
+        if (only && !only.has(event)) continue;
+        const file = 'verge-' + event;
+        const result = await page.evaluate((request) => window.renderShipSheet(request), {
+          spec: {
+            key: file,
+            file,
+            width: VERGE_FRAME,
+            height: VERGE_FRAME,
+            frames: VERGE_KINDS * 2,
+            pose: 'variant' as const,
+            maxBankDeg: 0,
+          },
+          density: 8,
+          precise: true,
+        });
+        const png = join(SOURCE_DIRECTORY, file + '.png');
+        writeFileSync(png, decodeDataUrl(await page.evaluate(wearIn, result.albedo)));
+        encodeWebp(png, `public/assets/verge/${event}.webp`, false, '86');
       }
     } else if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [

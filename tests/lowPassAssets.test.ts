@@ -34,9 +34,14 @@ test('a lost ground sheet asks for a retry, which fetches only that sheet', () =
 });
 
 test('leaving the sector frees every sheet that arrived, whichever one was lost', () => {
-  const { enter, held } = world();
+  const { enter, held, queued } = world();
   enter(3, 'lowpass-rock');
   expect(held.size).toBe(2);
-  expect(enter(4)).toBe(true);
+  // Sector 7 has no ground of its own. Sector 4 brings one.
+  expect(enter(7)).toBe(true);
   expect(held.size).toBe(0);
+  enter(3);
+  // The names are shared, so the next ground must fetch its own copy of all three.
+  expect(enter(4)).toBe(true);
+  expect(queued()).toHaveLength(3);
 });

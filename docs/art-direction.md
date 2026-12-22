@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the asteroids — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
+Every hull in the game — player, helper wing, all thirteen enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the asteroids — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -86,7 +86,11 @@ Ships draw up to 30% larger than their logical size on a wide view (`hullScale`)
 
 ### Low passes and films
 
-A low pass (`src/scenes/gameScene/spectacle`) is one full-view terrain shader over a painted map. It hides the orbital view while it covers the screen, so it replaces that work. Films (`src/films`) are pure functions of script time and an endless clock. Give every shot one subject, a reason to move and something that shows scale. The last frame matches the first combat frame.
+A low pass (`src/scenes/gameScene/spectacle`) is one full-view terrain shader over a painted map. It hides the orbital view while it covers the screen, so it replaces that work. Films (`src/films`) are pure functions of script time and an endless clock. Give every shot one subject, a reason to move and something that shows scale. The last frame matches the first frame of play: `createDirector` in `src/films/cast.ts` settles the camera on the exact place, size and angle the next view draws the ship.
+
+Each ground lives in `spectacle/grounds`: its own sheets, relief, light and one moving thing. Cinderreach flows, Gearhaven turns, Korra Vale is a deep canyon and Bastion Fall sways inside the ribs of a dead carrier. Give each its own depth as well as its own colour. The command ship must arrive out of that ground: it climbs from the crater, unlocks from the gearing, uncurls from the crystal or assembles from wreckage.
+
+Every film runs through `src/scenes/shared/filmHost.ts`. It holds the script while the film downloads, offers a retry, and falls back to a still in `public/assets/films` without a graphics chip. Add the still with each new film. A chapter film hands over inside its own crossing, so it calls `handoff(true)`.
 
 ### Effects
 
@@ -94,7 +98,9 @@ A low pass (`src/scenes/gameScene/spectacle`) is one full-view terrain shader ov
 
 ### Rovers and gates
 
-`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels. `bun run art:shipyard --gates [--only embers]` bakes a world's large roadside moment from `src/shipyard/gates`: the part behind the road, the part in front of it and the lamps of each, in one 4096-pixel row that phones can load. `src/config/gates.ts` places it on level ground, clear of landings and crossings. The lamps are additive, so they stay lit at night.
+`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels. `bun run art:shipyard --gates [--only embers]` bakes a world's large roadside moment from `src/shipyard/gates`: the part behind the road, the part in front of it and the lamps of each, in one 4096-pixel row that phones can load. `src/config/gates.ts` places it on level ground, clear of landings and crossings. The lamps are additive, so they stay lit at night. A gate can carry moving parts in a second sheet (`<event>-parts.webp`): Gearhaven's wheels and pendulum turn in place.
+
+`bun run art:shipyard --verge [--only clock]` bakes the small things that stand beside the road from `src/shipyard/verge.ts`: three that stand and two half buried, with their lights. `src/config/verges.ts` spaces them. Keep them below the sightline to a landing, a discovery or a crossing.
 
 Bake the ground with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
 

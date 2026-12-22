@@ -10,6 +10,13 @@ async function orbit(page: Page) {
   await expect(page.getByRole('heading', { name: 'Cinderreach · In orbit' })).toBeVisible();
 }
 
+test('a press on one orbit button counts while another holds focus @webkit', async ({ page }) => {
+  await orbit(page);
+  await page.getByRole('button', { name: 'Pause' }).focus();
+  await page.getByRole('button', { name: 'Landing sites', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Fly to / })).toBeVisible();
+});
+
 function advance(page: Page, ticks: number) {
   return page.evaluate((n) => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.advancePassage(n), ticks);
 }

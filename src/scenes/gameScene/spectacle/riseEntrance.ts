@@ -16,7 +16,7 @@ export function createRiseEntrance(scene: Phaser.Scene, boss: Boss, ground: LowP
   const parts = [1, 2, 0].map((frame) =>
     scene.add
       .image(0, 0, boss.texture.key, String(frame))
-      .setDepth(frame ? -5.01 : -5)
+      .setDepth(frame ? -4.99 : -5)
       .setVisible(false)
   );
   let beat = 0;

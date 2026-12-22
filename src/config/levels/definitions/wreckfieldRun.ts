@@ -37,7 +37,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
   entrance: { kind: 'wreck', bank: -0.16, bow: 0.09, count: 12 },
   boss: {
     name: 'Bastion Bulwark',
-    maxHp: 460,
+    maxHp: 1000,
     parSeconds: 50,
     escalatesPastPar: true,
     phaseChangePauseMs: 300,
@@ -146,7 +146,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       waves: [
         wave(3000, 'bomber', 'pincer', 2, 3),
         wave(11000, 'fighter', 'staircase', 3, 0),
-        wave(18000, 'scout', 'braid', 5, 3),
+        wave(18000, 'sleeper', 'column', 1, 2),
       ],
       enemyFocus: [{ type: 'scout', weight: 1 }],
       encounterSizeOverride: { min: 1, max: 1 },
@@ -176,7 +176,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
       endProgress: 0.5,
       phase: 'hazard',
       waves: [
-        wave(3000, 'gunship', 'line', 2, 3),
+        wave(3000, 'sleeper', 'staircase', 3, 2),
         wave(11000, 'scout', 'echelon', 4, 6),
         wave(16000, 'courier', 'column', 1, 3),
       ],
@@ -244,7 +244,7 @@ export const WRECKFIELD_RUN_LEVEL: LevelConfig = {
           midBossBeat: true,
           aceCount: 1,
         }),
-        wave(19000, 'scout', 'crescent', 5, 3),
+        wave(19000, 'sleeper', 'pincer', 2, 3),
       ],
       signatureWaves: [
         {

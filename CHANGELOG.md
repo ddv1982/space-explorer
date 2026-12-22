@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.2.0] - 2026-12-22
+
+### Three more worlds up close
+
+- Fly down into Gearhaven, Korra Vale and Bastion Fall at the end of sectors 4, 5 and 6. Cross a city of turning gears, a crystal canyon, and the open ribs of a dead carrier.
+- Watch three command ships arrive out of the world itself. Marshal Vectra unlocks from the gears, the Reef Stalker uncurls from the crystals, and Bastion Bulwark builds itself from wreckage.
+- Meet two new enemies. A Tether is a pair of ships with a live cable between them: destroy either one to cut it. A Sleeper drifts like a rock until you come close.
+- See ships through a laser curtain.
+
+### The blockade
+
+- Watch the film after Sector 4 in real-time 3D. Follow your own ship beneath Veyra’s carrier and past forty lamps as they go out. The last shot becomes the view you steer.
+
+### On the ground
+
+- Drive through Gearhaven’s great clock, beneath Korra Vale’s crystal arch and along the inside of a wrecked carrier.
+- Pass machinery, coral, wreckage and lights beside the road on Cinderreach, Gearhaven, Korra Vale and Bastion Fall.
+
+### Fixed
+
+- Buttons in orbit respond to the first press when another button has focus.
+
 ## [43.1.0] - 2026-12-22
 
 ### The rest of the fleet

@@ -118,7 +118,8 @@ export class HazardBeam extends Phaser.Physics.Arcade.Sprite {
     this.setFrame(
       config.curtainFill ? 'fill' : config.gapY ? 'flare' : config.height >= config.width ? 'active' : 'crossActive'
     );
-    this.setAlpha(0.95);
+    // The curtain stays see-through, so its two rails mark the opening and ships behind it still show.
+    this.setAlpha(config.curtainFill ? 0.5 : 0.95);
     this.damageActive = true;
 
     const body = this.body as Phaser.Physics.Arcade.Body | null;
