@@ -168,6 +168,8 @@ export function loadout(s: LoadoutContext, branches: Branches = {}) {
       gear.setVisible(false);
       for (const part of parts) part.setVisible(false);
       seam?.setVisible(false);
+      // A repair cut short by a loss must not play on the ship that replaces it.
+      mending = 0;
     },
   };
 }

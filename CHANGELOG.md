@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 ### Fixes
 
 - Charged shots are pale gold instead of a dull green.
+- The terrain, film and signature shaders no longer rely on behaviour that some phones may draw differently.
 
 ## [43.5.0] - 2026-12-22
 

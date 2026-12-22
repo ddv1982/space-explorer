@@ -16,7 +16,7 @@ const float HOLE=.082;
 float stars(vec2 q, float size){
   vec2 cell=floor(q), f=fract(q)-.5; float id=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5);
   vec2 o=vec2(fract(id*71.3),fract(id*193.7))-.5;
-  return step(.80,id)*smoothstep(size,0.,length(f-o*.7))*(.4+4.*(id-.8));
+  return step(.80,id)*(1.-smoothstep(0.,size,length(f-o*.7)))*(.4+4.*(id-.8));
 }
 vec3 below(vec2 eye, float time){
   vec2 q=eye-vec2(0.,.012); q.y*=1.10; float r=max(length(q),.001), a=atan(q.y,abs(q.x)<1e-5?1e-5:q.x);
@@ -30,7 +30,7 @@ vec3 below(vec2 eye, float time){
   float spin=time*.55/(1.+r*9.)+.42*log(r)*6.2831853;
   vec2 ribbon=vec2(cos(a+spin),sin(a+spin));
   float gas=smoke(ribbon*(3.2+r*7.)+vec2(r*26.,0.)), fine=smoke(ribbon*(7.+r*20.)+vec2(r*70.,4.));
-  float disc=smoothstep(HOLE*1.16,HOLE*1.55,r)*smoothstep(.36,.12,r);
+  float disc=smoothstep(HOLE*1.16,HOLE*1.55,r)*(1.-smoothstep(.12,.36,r));
   float heat=smoothstep(.27,HOLE*1.1,r);
   vec3 hue=mix(vec3(.34,.05,.62),mix(vec3(1.5,.20,.22),vec3(2.1,.92,.42),heat*heat),smoothstep(.05,.75,heat));
   // The side that turns towards the pilot is brighter.
@@ -51,7 +51,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
   float flash=pow(max(0.,.5+.5*sin(time*1.7+land.g*31.)),6.);
   c=c*(.42+1.35*lum)*mix(1.,.55+1.9*flash,vein);
   // The disc lights every edge that faces it.
-  c+=c*vec3(1.5,.62,.40)*smoothstep(.42,.10,length(eye))*1.1;
+  c+=c*vec3(1.5,.62,.40)*(1.-smoothstep(.10,.42,length(eye)))*1.1;
   if(open>.0) c=mix(c,below(eye,time),open);
   return c;
 }`,

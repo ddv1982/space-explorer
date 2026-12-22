@@ -134,7 +134,7 @@ export function createNightCity() {
             float storey=h21(vec2(cell.y,box.w*77.));
             float lit=step(mix(.70,.22,step(.86,storey)),id);
             float blur=smoothstep(26.,120.,far);
-            vec2 e=smoothstep(vec2(.12),vec2(.2),f)*smoothstep(vec2(.9),vec2(.8),f);
+            vec2 e=smoothstep(vec2(.12),vec2(.2),f)*(1.-smoothstep(vec2(.8),vec2(.9),f));
             float pane=mix(e.x*e.y,.42,blur);
             float on=powered(root+q.xx*.2,fract(id*17.3));
             // A pier between bays and a ledge at every fifth floor.
@@ -173,13 +173,13 @@ export function createNightCity() {
         void main(){
           vec2 p=at.xz; float far=length(eye); float bank=abs(p.x-(sin(p.y*.021)*15.+sin(p.y*.047+1.)*5.));
           vec2 lane=abs(fract(p/${block.toFixed(1)})-.5)*${block.toFixed(1)};
-          float road=max(smoothstep(.62,.5,lane.x),smoothstep(.62,.5,lane.y));
+          float road=max((1.-smoothstep(.5,.62,lane.x)),(1.-smoothstep(.5,.62,lane.y)));
           float on=powered(p,.5);
           vec3 c=vec3(.010,.010,.022)*(.7+.6*h21(floor(p*4.)));
           // Pools of light under the street lamps, then two streams of traffic: white coming, red going.
           bool along=lane.x<lane.y; float run=along?p.y:p.x, across=along?p.x:p.y;
           float side=fract(across/${block.toFixed(1)}+.5)-.5, lampAt=fract(run/1.3)-.5, wide=abs(side)*${block.toFixed(1)}, kerb=wide-.46;
-          float soft=smoothstep(110.,30.,far);
+          float soft=(1.-smoothstep(30.,110.,far));
           c+=road*on*vec3(1.7,.78,.26)*(.10+.34*mix(.35,exp(-lampAt*lampAt*22.)*exp(-kerb*kerb*26.)*1.6,soft));
           float way=sign(side), flow=run*1.15+way*clock*1.9, car=h21(vec2(floor(flow),floor(across/${block.toFixed(1)})*2.+way));
           vec2 dot2=vec2((fract(flow)-.5)*.9,wide-.2);
@@ -187,7 +187,7 @@ export function createNightCity() {
           c+=road*on*head*(way>0.?vec3(7.,5.6,3.6):vec3(5.5,.5,.22))*1.1;
           if(bank<6.){
             // Lamps on both quays pull long wavering streaks across the black water.
-            float w=smoothstep(6.,5.5,bank), ripple=h21(floor(vec2(p.x*9.,p.y*2.4)))-.5;
+            float w=(1.-smoothstep(5.5,6.,bank)), ripple=h21(floor(vec2(p.x*9.,p.y*2.4)))-.5;
             float from=fract(p.y*.55+ripple*.10*(6.-bank)*.3)-.25, streak=exp(-from*from*60.)*exp(-(6.-bank)*1.05);
             vec3 water=vec3(.006,.009,.024)+vec3(1.5,.68,.22)*streak*on*.55+vec3(.02,.016,.04)*smoothstep(.2,.5,ripple);
             c=mix(c,water+vec3(.5,.55,1.)*flash*.12*(ripple+.5),w);

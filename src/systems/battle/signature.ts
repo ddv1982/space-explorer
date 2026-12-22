@@ -20,6 +20,12 @@ type SignatureContext = Pick<
 
 const LANCE = { pierce: true, signature: true };
 
+/** Width, colour and strength of the glow, then of the core. */
+const ARC = [
+  [9, 0x3aa8ff, 0.24],
+  [2.4, 0xd8f8ff, 1],
+] as const;
+
 /** One arc of the chain: a jagged core inside a wide glow. Its shape holds while it fades. */
 function fork(
   ink: Phaser.GameObjects.Graphics,
@@ -32,10 +38,7 @@ function fork(
     dy = to.y - from.y;
   const length = Math.max(1, Math.hypot(dx, dy));
   const joints = Math.max(3, Math.round(length / 22));
-  for (const [width, colour, strength] of [
-    [9, 0x3aa8ff, 0.24],
-    [2.4, 0xd8f8ff, 1],
-  ] as const) {
+  for (const [width, colour, strength] of ARC) {
     ink
       .lineStyle(width, colour, alpha * strength)
       .beginPath()

@@ -50,7 +50,7 @@ const STYLES: Record<ShipHullId, Style> = {
   float along=dot(p,way), across=p.x*way.y-p.y*way.x;
   float inside=smoothstep(-.1,.1,along)*(1.-smoothstep(span,span+1.4,along));
   float rail=abs(abs(across)-.1-.05*along*t);
-  light+=vec3(1.,.55,.2)*exp(-rail*rail*900.)*inside*1.5;
+  light+=vec3(1.,.55,.2)*exp(-min(80.,rail*rail*900.))*inside*1.5;
   light+=uTint*exp(-abs(across)*7.)*inside*.7;
   for(int i=0;i<4;i++){
     float at=span*(float(i)+.5)/4., age=max(0.,t-.05*float(3-i));
@@ -61,7 +61,7 @@ const STYLES: Record<ShipHullId, Style> = {
     light+=uTint*exp(-s*s/(wide*wide)*2.)*.1*(1.-t);
   }
   float streak=noise(vec2(across*9.,along*.7-t*9.));
-  light+=uTint*smoothstep(.7,.95,streak)*exp(-abs(across)*.9)*smoothstep(5.,0.,abs(along))*.55*(1.-t);`,
+  light+=uTint*smoothstep(.7,.95,streak)*exp(-abs(across)*.9)*(1.-smoothstep(0.,5.,abs(along)))*.55*(1.-t);`,
   },
   // Plates of light lock together outwards until the dome reaches its edge.
   bastion: {
@@ -71,7 +71,7 @@ const STYLES: Record<ShipHullId, Style> = {
   float edge=uBeat.w, front=edge*(1.-pow(1.-min(1.,t*2.6),3.));
   vec3 cell=hexagon(p*3.2);
   float inside=1.-smoothstep(front-.04,front,r), bow=clamp(r/edge,0.,1.);
-  float seam=smoothstep(.07,.0,cell.z), wave=exp(-abs(r-front)*5.);
+  float seam=(1.-smoothstep(.0,.07,cell.z)), wave=exp(-abs(r-front)*5.);
   light+=uTint*inside*(seam*(.16+.55*bow*bow)+.1*bow*bow*bow);
   light+=mix(uTint,vec3(1.),.4)*inside*step(.72,hash(cell.xy))*wave*.8;
   light+=mix(uTint,vec3(1.),.55)*(ring(r,front,.035)*1.5+ring(r,front,.22)*.5);`,
@@ -96,7 +96,7 @@ const STYLES: Record<ShipHullId, Style> = {
     ms: 900,
     follows: true,
     paint: `
-  float a=atan(p.x,p.y+.0001), cone=smoothstep(1.35,1.15,abs(a));
+  float a=atan(p.x,p.y+.0001), cone=(1.-smoothstep(1.15,1.35,abs(a)));
   for(int i=0;i<3;i++){
     float at=t*9.-float(i)*1.15;
     if(at<=0.) continue;
@@ -104,8 +104,8 @@ const STYLES: Record<ShipHullId, Style> = {
     light+=uTint*ring(r,at,.045)*cone*(i==0?1.3:.75*dash);
   }
   float bearing=mix(-1.2,1.2,smoothstep(0.,.85,t)), lag=bearing-a;
-  light+=uTint*cone*step(0.,lag)*exp(-lag*4.5)*(.32+.2*smoothstep(.1,.0,abs(fract(r*1.2)-.5)))*smoothstep(8.,1.,r);
-  light+=vec3(.9,1.,.95)*cone*exp(-abs(lag)*r*26.)*smoothstep(8.,1.,r)*.7;`,
+  light+=uTint*cone*step(0.,lag)*exp(-max(0.,lag)*4.5)*(.32+.2*(1.-smoothstep(.0,.1,abs(fract(r*1.2)-.5))))*(1.-smoothstep(1.,8.,r));
+  light+=vec3(.9,1.,.95)*cone*exp(-abs(lag)*r*26.)*(1.-smoothstep(1.,8.,r))*.7;`,
   },
   // Lightning walks out through a wall of cloud. Each fork strikes twice and holds, so it never strobes.
   tempest: {
@@ -122,7 +122,7 @@ const STYLES: Record<ShipHullId, Style> = {
     if(abs(off)>1.05) continue; // A bolt strays .6 at most, and its glow is gone by there.
     off-=((wander(r*2.2+seed,seed)-.5)*.86+(wander(r*7.+seed,seed+4.)-.5)*.34)*smoothstep(0.,1.2,r);
     float live=smoothstep(.15,.4,r)*(1.-smoothstep(reach*.6,reach*1.3,r))*(1.-beat*.8);
-    light+=(vec3(.86,.96,1.)*exp(-off*off*900.)*1.3+uTint*exp(-abs(off)*9.)*.42)*live;
+    light+=(vec3(.86,.96,1.)*exp(-min(80.,off*off*900.))*1.3+uTint*exp(-abs(off)*9.)*.42)*live;
   }
   float wall=ring(r,reach,.75)*(1.-t);
   if(wall>.02){
@@ -145,7 +145,7 @@ const STYLES: Record<ShipHullId, Style> = {
   light+=mix(uTint,vec3(1.),.3)*column*(.45+.3*noise(vec2(side*22.,p.y*1.3-t*16.)));
   for(int i=0;i<3;i++){
     float d=p.y+side*.62-t*9.5+float(i)*.95;
-    light+=uTint*exp(-d*d*42.)*smoothstep(3.6,.4,side)*(.85-.2*float(i));
+    light+=uTint*exp(-d*d*42.)*(1.-smoothstep(.4,3.6,side))*(.85-.2*float(i));
   }`,
   },
   // A dawn comes up from behind the ship and draws the lanes it is about to burn.
@@ -154,8 +154,8 @@ const STYLES: Record<ShipHullId, Style> = {
     paint: `
   float up=smoothstep(0.,.75,t), sun=1.35+.35*up;
   float y=p.y-t*7.5, band=exp(-y*y*.9), line=exp(-y*y*60.);
-  light+=mix(vec3(1.,.42,.36),vec3(1.,.8,.4),smoothstep(-1.2,1.,y))*band*.42*smoothstep(9.,1.,abs(p.x));
-  light+=vec3(1.,.93,.72)*line*smoothstep(8.,.5,abs(p.x))*1.1;
+  light+=mix(vec3(1.,.42,.36),vec3(1.,.8,.4),smoothstep(-1.2,1.,y))*band*.42*(1.-smoothstep(1.,9.,abs(p.x)));
+  light+=vec3(1.,.93,.72)*line*(1.-smoothstep(.5,8.,abs(p.x)))*1.1;
   float disc=1.-smoothstep(sun-.03,sun,r), stripe=smoothstep(.1,.24,abs(fract(p.y*4.+t)-.5)+max(0.,p.y)*.4);
   light+=mix(vec3(1.,.36,.3),vec3(1.,.82,.36),clamp(.5+p.y/sun*.5,0.,1.))*disc*stripe*.62;
   light+=vec3(1.,.78,.4)*ring(r,sun,.05)*.9;
@@ -171,18 +171,18 @@ const STYLES: Record<ShipHullId, Style> = {
   float a=atan(p.x,p.y+.0001), slow=1.-pow(1.-t,3.), size=1.5*smoothstep(0.,.3,t);
   if(r>size-.06 && r<size+3.4){
     float flare=noise(vec2(a*3.,r*.6-t))*.6+noise(vec2(a*8.,r-t*2.))*.4;
-    light+=uTint*exp(-max(0.,r-size)*(1.5+2.4*flare))*smoothstep(size-.06,size+.02,r)*smoothstep(size+3.4,size+2.,r)*.8;
+    light+=uTint*exp(-max(0.,r-size)*(1.5+2.4*flare))*smoothstep(size-.06,size+.02,r)*(1.-smoothstep(size+2.,size+3.4,r))*.8;
   }
   light+=mix(uTint,vec3(1.),.5)*ring(r,size,.03);
   for(int i=0;i<3;i++){
     float at=1.9+float(i)*1.35, open=smoothstep(.06*float(i),.25+.06*float(i),t);
     float turn=a+slow*(i==1?-1.:1.)*(1.2-.3*float(i)), notch=abs(fract(turn*1.9099+.5)-.5);
     light+=uTint*ring(r,at,.02)*.55*open;
-    light+=mix(uTint,vec3(1.),.35)*ring(r,at,.13)*smoothstep(.05,.02,notch)*open;
+    light+=mix(uTint,vec3(1.),.35)*ring(r,at,.13)*(1.-smoothstep(.02,.05,notch))*open;
   }
   vec2 h=vec2(sin(slow*5.),cos(slow*5.));
   float hand=abs(p.x*h.y-p.y*h.x);
-  light+=vec3(1.,.95,.85)*exp(-hand*hand*1400.)*step(0.,dot(p,h))*(1.-smoothstep(size+2.2,size+2.6,r))*smoothstep(.3,.6,r)*.8;
+  light+=vec3(1.,.95,.85)*exp(-min(80.,hand*hand*1400.))*step(0.,dot(p,h))*(1.-smoothstep(size+2.2,size+2.6,r))*smoothstep(.3,.6,r)*.8;
   shade=.62*(1.-smoothstep(size-.05,size+.02,r))+.26*(1.-smoothstep(2.,5.5,r));`,
   },
 };
@@ -269,10 +269,7 @@ export function createSignatureLight(scene: Phaser.Scene, hull: Hull) {
       const t = age / style.ms;
       const live = t < 1;
       quad.setVisible(live || cold());
-      if (!live) {
-        beat[1] = 0;
-        return;
-      }
+      if (!live) return;
       if (style.follows) place();
       // Reduced motion holds one pose that swells and fades, with nothing sudden in it.
       beat[0] = still ? 0.42 : t;

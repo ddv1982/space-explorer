@@ -114,7 +114,7 @@ export function flare(colour: THREE.ColorRepresentation) {
       vertexShader: `uniform float size; varying vec2 q;
         void main(){ q=position.xy; vec4 e=modelViewMatrix*vec4(0.,0.,0.,1.); e.xy+=q*size; gl_Position=projectionMatrix*e; }`,
       fragmentShader: `varying vec2 q; uniform vec3 colour; uniform float power, streak;
-        void main(){ float r=length(q), edge=smoothstep(1.,.2,r);
+        void main(){ float r=length(q), edge=(1.-smoothstep(.2,1.,r));
           float core=exp(-r*r*900.)*26.+exp(-r*26.)*3.+exp(-r*7.)*.22;
           float ray=exp(-abs(q.y)*150.)*exp(-abs(q.x)*4.2)*1.3+exp(-abs(q.x)*190.)*exp(-abs(q.y)*8.)*.7;
           gl_FragColor=vec4((colour*(core+ray*streak)+vec3(1.)*exp(-r*r*1500.)*18.)*edge*power,0.); }`,
@@ -137,7 +137,7 @@ export function signalRings() {
       fragmentShader: `varying vec2 q; uniform float power;
         void main(){ float r=length(q), a=0.;
           for(int i=0;i<3;i++){ float d=r-(.9-float(i)*.13); a+=(exp(-d*d*(d>0.?90000.:2600.))+.10*exp(-abs(d)*22.))*(1.-.27*float(i)); }
-          gl_FragColor=vec4(vec3(1.,.6,.27)*a*smoothstep(1.,.95,r)*power,0.); }`,
+          gl_FragColor=vec4(vec3(1.,.6,.27)*a*(1.-smoothstep(.95,1.,r))*power,0.); }`,
     })
   );
   mesh.frustumCulled = false;

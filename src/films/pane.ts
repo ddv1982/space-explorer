@@ -44,9 +44,9 @@ export function createPane() {
           float thick=clamp(.74+.30*smoothstep(.2,1.1,rim)+.75*(sheet-.5)+.30*(grain-.4),0.,.985);
           vec2 c=mat2(.985,.174,-.174,.985)*(p-vec2(.015,-.035)); float d=hand(c)+.010*(fbm3(vec3(p*24.,4.))-.5);
           // First the skin, then its warmth runs outwards and the drops run down.
-          float skin=touch*smoothstep(.012,-.010,d)*(.80+.20*smoothstep(.7,.3,fbm3(vec3(p*34.,2.))));
+          float skin=touch*(1.-smoothstep(-.010,.012,d))*(.80+.20*(1.-smoothstep(.3,.7,fbm3(vec3(p*34.,2.)))));
           float drop=pow(n3(vec3(p.x*26.,p.y*1.5+clock*.05,6.)),3.)*step(c.y,.1);
-          float warm=melt*smoothstep(.17*melt+.02,-.03,d-drop*.16*melt);
+          float warm=melt*(1.-smoothstep(-.03,.17*melt+.02,d-drop*.16*melt));
           float clear=clamp(max(skin,warm*.92),0.,1.);
           float a=thick*(1.-clear);
           // Light from outside catches in the crystals, most where the ice is thinnest.
@@ -54,8 +54,8 @@ export function createPane() {
           vec3 ice=mix(vec3(.010,.040,.066),vec3(.20,.40,.52),clamp((grain*.85+.30*smoothstep(.45,1.2,rim))*mix(.35,1.15,smoothstep(.35,.62,sheet))*thick,0.,1.));
           vec3 glow=vec3(1.,.55,.22)*voice*(near*(.16+.80*grain)*.85+edge*.60*(.4+grain));
           // Struts of the canopy, close and out of focus.
-          float bar=smoothstep(.055,.0,abs(abs(at.x)-(.93+.05*at.y))-.045)*step(1.,aspect);
-          float sill=smoothstep(-.80,-.98,at.y+.05*at.x*at.x);
+          float bar=(1.-smoothstep(.0,.055,abs(abs(at.x)-(.93+.05*at.y))-.045))*step(1.,aspect);
+          float sill=(1.-smoothstep(-.98,-.80,at.y+.05*at.x*at.x));
           float frame=clamp(max(bar,sill),0.,1.);
           vec3 col=ice*a+glow*max(a,.06*clear);
           gl_FragColor=vec4(mix(col,vec3(.006,.010,.014)+glow*.05,frame),mix(a*.96,1.,frame));

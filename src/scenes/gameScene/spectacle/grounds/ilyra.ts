@@ -37,7 +37,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     vec2 deep=(sky-bend*.82)*vec2(44.,30.), cell=floor(deep), f=fract(deep)-.5;
     float id=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5);
     f-=vec2(fract(id*71.),fract(id*37.))*.6-.3;
-    water+=mix(vec3(.55,.80,1.4),vec3(1.4,.95,.75),fract(id*13.))*step(.70,id)*smoothstep(.11,.0,length(f*vec2(1.2,1.)))*(.35+1.1*a);
+    water+=mix(vec3(.55,.80,1.4),vec3(1.4,.95,.75),fract(id*13.))*step(.70,id)*(1.-smoothstep(.0,.11,length(f*vec2(1.2,1.))))*(.35+1.1*a);
     // The ice glows through the shallows around it.
     water+=vec3(.030,.120,.170)*land.g*land.g*(.6+.8*b);
   }

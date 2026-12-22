@@ -72,7 +72,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     vec3 metal=mix(vec3(.105,.058,.020),vec3(.024,.062,.056),patina*.7)*(.55+.6*g.b);
     vec3 lit=metal*(vec3(.20,.26,.40)+vec3(2.6,1.75,.95)*key)+metal*vec3(5.,3.4,1.8)*shine*(1.-patina);
     // Fire from the shaft catches the undersides near the middle.
-    lit+=metal*vec3(2.6,.8,.12)*smoothstep(.30,.0,abs(eye.x))*max(0.,-m.y+.15);
+    lit+=metal*vec3(2.6,.8,.12)*(1.-smoothstep(.0,.30,abs(eye.x)))*max(0.,-m.y+.15);
     // A cold edge towards the sky lifts each wheel off the works.
     lit+=vec3(.10,.24,.30)*(1.-m.z)*(1.-m.z)*max(0.,.3+dot(m.xy,vec2(.5,.7)));
     c=mix(c,lit,body);

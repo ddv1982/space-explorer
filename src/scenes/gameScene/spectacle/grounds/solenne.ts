@@ -30,7 +30,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
   float side=smoothstep(.08,.30,abs(eye.x));
   c*=.44+1.25*lum;
   // Panels turn to follow the light. A band of sun slides over each in its own time.
-  float sweep=fract(p.y*1.5+p.x*.4-time*.05+land.g*.6), shine=smoothstep(.06,.0,abs(sweep-.5));
+  float sweep=fract(p.y*1.5+p.x*.4-time*.05+land.g*.6), shine=(1.-smoothstep(.0,.06,abs(sweep-.5)));
   float cells=smoothstep(.0,.05,c.b-c.r*.9);
   c+=vec3(.42,.30,.20)*shine*cells*mix(.10,.42,side);
   // The star lights the machinery from below.

@@ -129,6 +129,7 @@
     gap: 3px;
   }
   .pick__option--part.ui-btn {
+    column-gap: 12px;
     grid-template-columns: 48px 1fr;
   }
   .pick__ship {

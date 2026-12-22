@@ -63,7 +63,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
       float path=bolt.x+(smoke(vec2(y*3.2+seed,seed))-.5)*.20+(noise(vec2(y*31.,seed))-.5)*.030+(noise(vec2(y*83.,seed))-.5)*.010;
       float fork=path+sign(bolt.x)*max(0.,y+.06)*.62+(noise(vec2(y*44.,seed+5.))-.5)*.026;
       float near=abs(eye.x-path), split=abs(eye.x-fork)+step(y,-.06);
-      float run=smoothstep(.30,.16,abs(y))*(.30+.95*smoothstep(.36,.62,smoke(vec2(eye.x*7.+seed,p.y*7.))));
+      float run=(1.-smoothstep(.16,.30,abs(y)))*(.30+.95*smoothstep(.36,.62,smoke(vec2(eye.x*7.+seed,p.y*7.))));
       float line=exp(-near*near*160000.)+.26*exp(-near*85.)+.55*exp(-split*split*260000.)+.12*exp(-split*110.);
       c+=(1.-sea)*vec3(.86,.98,1.45)*line*run*bolt.z*1.9;
     }
