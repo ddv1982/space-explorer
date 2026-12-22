@@ -20,6 +20,8 @@ interface Ground {
   road: number;
   /** Soil of the shoulders on both sides of the road. */
   soil: number;
+  /** Mother of pearl: a second colour that drifts over the road. */
+  sheen?: number;
   /** What hangs over the lip: grass blades, or nothing but broken stone. */
   grass?: [root: number, tip: number];
   beds: Bed[];
@@ -42,16 +44,16 @@ type Road = Exclude<Surface['event'], 'leviathan' | 'nursery' | 'suns'>;
 const grounds: Record<Road, Ground> = {
   // Mossy sea cliff, like the falls behind it.
   shoal: {
-    road: 0x9a9a78,
-    soil: 0x5d7a48,
-    grass: [0x2d4a34, 0x7c9a5c],
+    road: 0x8c9c88,
+    soil: 0x4c7a58,
+    grass: [0x234a3c, 0x66a074],
     beds: [
-      bed(0x5a5a45, 34, 0.9),
+      bed(0x4e5f56, 34, 0.9),
       bed(0x37443c, 13, 0.1),
-      bed(0x6f6d54, 24, 1),
-      bed(0x4b5548, 40, 0.8),
+      bed(0x62706a, 24, 1),
+      bed(0x415652, 40, 0.8),
       bed(0x2d3d3e, 16, 0),
-      bed(0x57604f, 30, 0.9),
+      bed(0x4b605a, 30, 0.9),
     ],
     block: 46,
     fold: 12,
@@ -117,7 +119,7 @@ const grounds: Record<Road, Ground> = {
     beds: [
       bed(0x6f59ab, 44, 1),
       bed(0x43366f, 12, 0),
-      bed(0x9680d6, 18, 1),
+      bed(0x7a68ba, 18, 1),
       bed(0x53438a, 46, 1),
       bed(0x33285a, 14, 0),
       bed(0x5f4d9a, 34, 1),
@@ -134,7 +136,7 @@ const grounds: Record<Road, Ground> = {
     beds: [
       bed(0x4a5275, 34, 1),
       bed(0x23263f, 10, 0),
-      bed(0x5d6690, 16, 1),
+      bed(0x505880, 16, 1),
       bed(0x3b4161, 44, 0.9),
       bed(0x1f2239, 14, 0),
       bed(0x434a6b, 30, 1),
@@ -166,7 +168,7 @@ const grounds: Record<Road, Ground> = {
     beds: [
       bed(0x5a4a8c, 42, 1),
       bed(0x2b2150, 12, 0),
-      bed(0x7d6bb8, 18, 1),
+      bed(0x67579e, 18, 1),
       bed(0x473b78, 50, 0.9),
       bed(0x221a44, 14, 0),
       bed(0x504283, 34, 1),
@@ -196,12 +198,13 @@ const grounds: Record<Road, Ground> = {
   },
   // Pearl shelves, worn by cloud.
   migration: {
-    road: 0xb9d3cf,
+    road: 0xb0c4c2,
+    sheen: 0xd2adc4,
     soil: 0x86b9b9,
     beds: [
       bed(0x73b3b5, 26, 0.7),
       bed(0x36707f, 14, 0.1),
-      bed(0x98cdc6, 16, 0.8),
+      bed(0x79b6b4, 16, 0.8),
       bed(0x4d8b98, 40, 0.5),
       bed(0x275a6e, 16, 0),
       bed(0x5a9aa3, 30, 0.7),
@@ -294,6 +297,7 @@ export function groundField(event: Road) {
   const road = bytes(spec.road),
     soil = bytes(spec.soil);
   const blades = spec.grass?.map(bytes);
+  const sheen = spec.sheen === undefined ? undefined : bytes(spec.sheen);
   const out = { r: 0, g: 0, b: 0, h: 0 };
   function paint(c: readonly number[], shade: number, h: number) {
     out.r = c[0]! * shade;
@@ -387,6 +391,7 @@ export function groundField(event: Road) {
     const track = Math.exp(-(((Math.abs(d + 6 * noise(x, 0, 300, 1, 77)) - 17) / 8) ** 2));
     const verge = step(26, 46, Math.abs(d) + 34 * grain + 10 * patch);
     paint(road, 0.65 + 0.3 * grain + 0.14 * patch - 0.1 * track, 0.5 + 0.18 * grain - 0.12 * track);
+    if (sheen) blend(sheen, 0.74 + 0.3 * grain, clamp(0.3 + 2.4 * patch + 0.8 * noise(x, d, 61, 48, 75)) * 0.6);
     blend(soil, 0.68 + 0.62 * grain + 0.28 * patch, verge * 0.9);
     // Gravel, pressed flat where the wheels go.
     const [grit, speck] = stone(x, d, 5.5, 7, 0.75 * (1 - 0.6 * track), 90);

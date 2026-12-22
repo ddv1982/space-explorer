@@ -92,7 +92,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       ? undefined
       : world.addLight(0, surfaceHeight(surface, pads[site]) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1);
   let sector = -1;
-  const projection = { left: 0, base: 0, z: 0 };
+  const projection = { left: 0, base: 0, z: 0, deep: true };
   // Reuse the existing colour target for the slow daylight cycle when
   // parked. Weather, sky and wildlife continue at the display cadence.
   const stillFrame = scene.add.image(0, 0, world.texture).setDepth(1).setOrigin(0).setVisible(false);

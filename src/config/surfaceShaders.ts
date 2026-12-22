@@ -382,7 +382,7 @@ uniform vec4 uSun;
 uniform vec4 uWest;
 uniform vec4 uEast;
 uniform float uWheels;
-uniform float uReach;
+uniform vec2 uReach; // in front of the wheels, and behind them where there is a road to see
 uniform vec3 uInk;
 float maskAt(vec2 uv){
   return texture2D(uHull,uCell.xy+clamp(uv,.004,.996)*uCell.zw).a;
@@ -393,8 +393,7 @@ void main(){
   float floorY=dot(road-vec4(0.,road.xyz),clamp(abs(p.x)/32.-vec4(0.,1.,2.,3.),0.,1.));
   float d=p.y+24.-floorY;
   // Only the surface catches the shadow. Leave the cliff below clear.
-  // Behind the near tyres lies the ground under the hull.
-  if(d<-13. || d>uReach) discard;
+  if(d<-uReach.y || d>uReach.x) discard;
   float height=(d-uSun.y*.13)/.36;
   float x=p.x-uSun.x*height;
   float cosine=cos(uPose.w),sine=sin(uPose.w);
@@ -411,12 +410,14 @@ void main(){
   }
   // The higher the part, the more sky fills its shadow.
   ink*=smoothstep(-softness,softness,height)*(1.-.0075*clamp(height,0.,60.));
-  float contact=exp(-max(d,-.4*d)*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.74;
+  // Contact ends where the wheels or the hull leave the ground.
+  float contact=exp(-max(d,-.25*d)*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.74;
   float tyre=p.x-32.*clamp(floor(p.x/32.+.5),-1.,1.);
-  contact+=uWheels*.34*exp(-abs(d)*.42-tyre*tyre*.012);
-  contact*=smoothstep(-13.,-6.,d);
+  contact*=1.-smoothstep(4.,16.,uSun.y);
+  contact+=uWheels*.34*exp(-abs(d)*.42-tyre*tyre*.012)*(1.-smoothstep(3.,9.,uSun.y));
+  if(d<0.) contact*=smoothstep(-uReach.y,-.5*uReach.y,d);
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
-  a*=1.-smoothstep(.42*uReach,uReach,d);
+  a*=1.-smoothstep(.42*uReach.x,uReach.x,d);
   a*=(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
   gl_FragColor=vec4(uInk*a,a);
 }`;

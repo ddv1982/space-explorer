@@ -13,7 +13,7 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
         name: 'VehicleShadow',
         fragmentSource: surfaceShaders.shadow,
         // Warm the program on a one-pixel quad during descent. Negative reach discards every fragment.
-        initialUniforms: { uHull: 0, uReach: -1 },
+        initialUniforms: { uHull: 0, uReach: [-1, 0] },
       },
       0.5,
       0.5,
@@ -32,9 +32,19 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
   const water = rover.world.vehicle === 'Skimming';
   const tint = mixColor(0x020515, rover.world.rock, water ? 0.38 : 0.21);
   cast.setUniform('uInk', [(tint >> 16) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255]);
+  const reach = [0, 0];
   let previous = NaN,
     bridge = false;
-  return (base: number, z: number, light: Light, at: number, rise: number, altitude: number, ceiling = 0) => {
+  return (
+    base: number,
+    z: number,
+    light: Light,
+    at: number,
+    rise: number,
+    altitude: number,
+    ceiling = 0,
+    deep = false
+  ) => {
     // Water already carries a mirror image. Leave only soft contact at
     // the waterline instead of painting a second hull over the reflection.
     const strength = body.alpha * (1 - 4 * ceiling * (1 - ceiling)) * (water ? 0.34 : 1);
@@ -68,6 +78,9 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
     sun[2] = strength * (0.26 + 0.55 * light.day * light.shade);
     sun[3] = rise;
     const inverted = ceiling > 0.5;
+    // The road is seen from above only on the 3D ground. A deck, open water and a ceiling start at the wheels.
+    reach[0] = rover.bridge ? 10 : water ? 16 : 32;
+    reach[1] = deep && !rover.bridge && !water && !inverted ? 20 : 0;
     const y = base - floor * z + 24 * z;
     cast
       .setScale(256 * z, (inverted ? -1 : 1) * 176 * z)
@@ -78,6 +91,6 @@ export function castShadow(scene: Phaser.Scene, rover: Rover, body: Phaser.GameO
       .setUniform('uWest', west)
       .setUniform('uEast', east)
       .setUniform('uWheels', Number(wheels))
-      .setUniform('uReach', rover.bridge ? 10 : water ? 16 : 32);
+      .setUniform('uReach', reach);
   };
 }

@@ -199,7 +199,8 @@ export function surfaceVista({
       flock(left, base, z, light, branch, studied, leaving, reveal);
       scanner(left, base, z, light, log.mask, deploy);
     }
-    ({ left, base, z } = land(left, base, z, light, deploy, mask));
+    const road = land(left, base, z, light, deploy, mask);
+    ({ left, base, z } = road);
     if (!skimming) scanner(left, base, z, light, log.mask, deploy);
     passage?.(left, base, z, light);
     const travel = rover.travel * scale;
@@ -268,7 +269,8 @@ export function surfaceVista({
       branch,
       scanTime,
       m.height,
-      1 - ease((arrival - 0.48) / 0.52)
+      1 - ease((arrival - 0.48) / 0.52),
+      road.deep
     );
     if (!skimming) flock(left, base, z, light, branch, studied, leaving);
     scenery(left, base, z, light, mask, branch, lamp);
