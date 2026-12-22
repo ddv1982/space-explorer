@@ -9,8 +9,12 @@ import { rgb } from './climate';
 import type { Light } from './light';
 import type { Rover } from '@/systems/exploration/rover';
 
-/** The front columns stand closer to the lens, so they pass faster and larger than the road. */
-const CLOSER = 1.16;
+/** The front legs stand on the near edge of the road, a little closer to the lens than the wheels. */
+const CLOSER = 1.05;
+/** That edge lies this much lower on the screen than the middle of the road. */
+const EDGE = 15;
+/** Where the front legs come down, from the centre of the structure. */
+const LEG = 372;
 const SPILL = 9;
 
 const pour = shaderSource(`
@@ -51,15 +55,24 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const ground = terrain(world, spec.x);
   // Behind the terrain mesh, so the far shoulder hides the footings.
   const far = scene.add.image(0, 0, 'surface-gate', 0).setDepth(0.5);
-  const near = scene.add.image(0, 0, 'surface-gate', 1).setDepth(9.6);
+  // Each front leg ends at its own spot on the road's edge. Afloat, both run on into the water.
+  const legs = [-1, 1].map((side) => ({
+    side,
+    foot: spec.afloat ? undefined : terrain(world, spec.x + side * LEG) - ground,
+    image: scene.add.image(0, 0, 'surface-gate', 1).setDepth(9.6),
+    lamp: scene.add.image(0, 0, 'surface-gate', 3).setDepth(9.61).setBlendMode(Phaser.BlendModes.ADD),
+    shade: scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(2.4).setTint(0),
+  }));
+  const near = legs[0]!.image;
   const origin = 1 - GATE.below / GATE.height;
-  const lamps = [2, 3].map((frame, i) =>
-    scene.add
-      .image(0, 0, 'surface-gate', frame)
-      .setDepth(i ? 9.61 : 0.51)
-      .setBlendMode(Phaser.BlendModes.ADD)
-  );
-  for (const layer of [far, near, ...lamps]) layer.setOrigin(0.5, origin);
+  const lamps = scene.add.image(0, 0, 'surface-gate', 2).setDepth(0.51).setBlendMode(Phaser.BlendModes.ADD);
+  for (const layer of [far, lamps]) layer.setOrigin(0.5, origin);
+  for (const { side, foot, image, lamp } of legs)
+    for (const layer of [image, lamp]) {
+      const { width, height } = layer;
+      const row = foot === undefined ? height : height * (origin - foot / (GATE.height * CLOSER));
+      layer.setOrigin(0.5, origin).setCrop(side < 0 ? 0 : width / 2, 0, width / 2, Math.min(height, row));
+    }
   const glow = (depth: number) =>
     scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
@@ -105,8 +118,8 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
     hot = rgb(stream?.hot ?? 0);
   const all: Phaser.GameObjects.Components.Visible[] = [
     far,
-    near,
-    ...lamps,
+    lamps,
+    ...legs.flatMap(({ image, lamp, shade }) => (spec.afloat ? [image, lamp] : [image, lamp, shade])),
     pool,
     wash,
     ...parts.map(({ image }) => image),
@@ -143,17 +156,20 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
       .setPosition(x, y - spec.rise * z)
       .setDisplaySize(GATE.width * z, GATE.height * z)
       .setTint(tint(light, 0.66));
-    near
-      .setPosition(w / 2 + (x - w / 2) * CLOSER, y + 26 * z)
-      .setDisplaySize(GATE.width * z * CLOSER, GATE.height * z * CLOSER)
-      .setTint(tint(light, 0.42));
-    lamps.forEach((lamp, i) => {
-      const layer = i ? near : far;
-      lamp
-        .setPosition(layer.x, layer.y)
-        .setDisplaySize(layer.displayWidth, layer.displayHeight)
-        .setAlpha(0.78 - 0.6 * light.day);
-    });
+    const glare = 0.78 - 0.6 * light.day;
+    lamps.setPosition(far.x, far.y).setDisplaySize(far.displayWidth, far.displayHeight).setAlpha(glare);
+    for (const { side, foot, image, lamp, shade } of legs) {
+      const nearX = w / 2 + (x - w / 2) * CLOSER;
+      for (const layer of [image, lamp])
+        layer.setPosition(nearX, y + EDGE * z).setDisplaySize(GATE.width * z * CLOSER, GATE.height * z * CLOSER);
+      image.setTint(tint(light, 0.42));
+      lamp.setAlpha(glare);
+      if (foot !== undefined)
+        shade
+          .setPosition(nearX + side * LEG * z * CLOSER, y + (EDGE - foot) * z)
+          .setDisplaySize(260 * z, 40 * z)
+          .setAlpha(0.75);
+    }
     for (const { image, x: dx, y: dy, size, near: front, lit, turn, swing } of parts) {
       const grow = front ? CLOSER : 1;
       const layer = front ? near : far;

@@ -98,14 +98,14 @@ export function surfaceAssets(scene: Phaser.Scene) {
       }
       if (gates[world.event]?.parts) {
         owned.push('surface-gate-parts');
-        scene.load.spritesheet('surface-gate-parts', '/assets/gates/' + world.event + '-parts.webp', {
+        scene.load.spritesheet('surface-gate-parts', '/assets/gates/' + world.event + '-parts-painted.webp', {
           frameWidth: 640,
           frameHeight: 640,
         });
       }
       if (gates[world.event]) {
         owned.push('surface-gate');
-        scene.load.spritesheet('surface-gate', '/assets/gates/' + world.event + '.webp', {
+        scene.load.spritesheet('surface-gate', '/assets/gates/' + world.event + '-painted.webp', {
           frameWidth: 1024,
           frameHeight: 938,
         });
