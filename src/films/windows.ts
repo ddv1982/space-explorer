@@ -244,10 +244,10 @@ export function createWindows(renderer: THREE.WebGLRenderer) {
             // Whoever drew it is standing underneath, looking out.
             if(mod(order,3.)<1.5||order==sill){ float sway=.02*sin(clock*.9+order);
               float d=min(head(q,vec2(-.3+sway,-.6),1.12),head(q,vec2(.32-sway*.6,-.74),.92)); if(order!=sill) d+=.1;
-              c=mix(c,vec3(.03,.014,.012),smoothstep(.015,-.015,d)); c+=vec3(1.,.5,.2)*exp(-abs(d)*34.)*.3; }
+              c=mix(c,vec3(.03,.014,.012),(1.-smoothstep(-.015,.015,d))); c+=vec3(1.,.5,.2)*exp(-abs(d)*34.)*.3; }
             if(order==sill){ float wave=.62+.045*sin(q.x*19.-clock*5.)*exp(-q.x*q.x*3.)*(.5+.5*sin(clock*2.1));
               c+=vec3(.4,1.1,1.)*exp(-abs(q.y-wave)*70.)*hum*(1.-abs(q.x)); }
-            float edge=smoothstep(1.,.8,length(q)); vec3 g=normalize(v);
+            float edge=(1.-smoothstep(.8,1.,length(q))); vec3 g=normalize(v);
             c=c*(.5+.5*edge)+vec3(.35,.14,.2)*pow(max(0.,1.-abs(g.z)),2.);
             gl_FragColor=vec4(c,1.);
           }`,

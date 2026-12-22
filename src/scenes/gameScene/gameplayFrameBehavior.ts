@@ -8,7 +8,7 @@ import { audioManager } from '@/systems/AudioManager';
 import type { BulletTargetFinder } from '@/entities/Bullet';
 import type { MainGunId } from '@/config/shipSystems';
 import type { ShipSystemsRuntime } from '@/systems/ShipSystemsRuntime';
-import { fireMainGunVolley, resolveMainGunCooldownMs, type MainGunVolley } from '@/systems/mainGun';
+import { fireMainGunVolley, isCharged, resolveMainGunCooldownMs, type MainGunVolley } from '@/systems/mainGun';
 import { GAME_SCENE_EVENTS } from '@/systems/GameSceneEvents';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { InputManager } from '@/systems/InputManager';
@@ -36,6 +36,8 @@ interface FrameSystems {
   parallax: Pick<ParallaxBackground, 'update' | 'setSectionAtmosphere'>;
   player: {
     isAlive: boolean;
+    x: number;
+    y: number;
     fireRate: number;
     getFireDirection(out: Phaser.Math.Vector2): Phaser.Math.Vector2;
     getMuzzlePosition(distance: number, out: Phaser.Math.Vector2): Phaser.Math.Vector2;
@@ -78,7 +80,10 @@ interface FrameSystems {
   bulletPool: Pick<MainGunVolley, 'fire'>;
   /** The nearest live enemy to a point, for seeking shots. */
   findBulletTarget: BulletTargetFinder;
-  effectsManager: Pick<EffectsManager, 'createMuzzleFlash' | 'updateLighting'>;
+  effectsManager: Pick<
+    EffectsManager,
+    'createMuzzleFlash' | 'createChargedMuzzle' | 'createHeatVent' | 'updateLighting'
+  >;
   getBoss(): Boss | null;
   updateHud(): void;
   shotDirection: Phaser.Math.Vector2;
@@ -108,6 +113,7 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
 
   let lastFireTime = 0;
   let volleyIndex = 0;
+  let heat = 0;
   let cachedLevelConfig: Parameters<typeof getActiveSection>[0] | null = null;
   let cachedSection: ActiveSection = null;
   let lastPresentedSection: ActiveSection | undefined;
@@ -165,6 +171,8 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       return;
     }
 
+    // Fins glow while the gun keeps running and cool within a second of silence.
+    heat = Math.min(1, Math.max(0, heat - (time - lastFireTime - fireCooldown) / 900) + 0.09);
     lastFireTime = time;
 
     const shotSpeed = Math.abs(BULLET_SPEED);
@@ -187,7 +195,11 @@ export function createGameplayFrame(delegate: FrameSystems): GameplayFrame {
       fire: (x, y, velocityX, velocityY, behaviour, look) =>
         delegate.bulletPool.fire(x, y, velocityX, velocityY, behaviour, look),
     });
-    delegate.effectsManager.createMuzzleFlash(muzzleFlashOrigin.x, muzzleFlashOrigin.y);
+    if (isCharged(delegate.branches, volleyIndex))
+      delegate.effectsManager.createChargedMuzzle(muzzleFlashOrigin.x, muzzleFlashOrigin.y);
+    else delegate.effectsManager.createMuzzleFlash(muzzleFlashOrigin.x, muzzleFlashOrigin.y);
+    if (delegate.branches?.fireRate === 'sustain')
+      delegate.effectsManager.createHeatVent(delegate.player.x, delegate.player.y, heat);
     audioManager.playSfx(`${gun ?? 'player'}Shot`);
   };
 

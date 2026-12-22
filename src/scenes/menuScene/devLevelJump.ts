@@ -5,6 +5,8 @@ import { getTotalLevels } from '../../config/LevelsConfig';
 import {
   getUpgradeByKey,
   getUpgradeProgressionLimit,
+  readBranches,
+  type Branches,
   type PlayerUpgradeLevels,
   type UpgradeKey,
 } from '../../config/UpgradesConfig';
@@ -12,6 +14,7 @@ import {
 const START_LEVEL_PARAM = 'startLevel';
 const UPGRADES_PARAM = 'upgrades';
 const SYSTEMS_PARAM = 'systems';
+const REFITS_PARAM = 'refits';
 const HULL_PARAM = 'hull';
 const SEED_PARAM = 'seed';
 const UPGRADE_KEYS: UpgradeKey[] = ['hp', 'damage', 'fireRate', 'shield', 'turrets'];
@@ -22,6 +25,7 @@ export interface DevLevelJumpRequest {
   level: number;
   upgrades: PlayerUpgradeLevels;
   systems: ShipSystems;
+  branches?: Branches;
   hull?: ShipHullId;
   /** `&seed=123` replays one run's waves and sky; null leaves the game to pick a fresh seed. */
   runSeed: number | null;
@@ -69,7 +73,8 @@ function resolveJumpUpgrades(raw: string | null, level: number): PlayerUpgradeLe
  * fireRate,shield) forces an explicit loadout with stock turrets; append an optional
  * fifth value (`&upgrades=3,3,3,2,1`) to include a turret tier. `&upgrades=0` jumps
  * with a stock ship. `&systems=magnet,overdrive` (support,doctrine) picks ship systems; leave a place
- * empty to skip it (`&systems=wingman` or `&systems=,bulwark`).
+ * empty to skip it (`&systems=wingman` or `&systems=,bulwark`). `&refits=regen,blast,,reflect` fits
+ * specialisations in upgrade order, each on a maxed upgrade.
  */
 export function resolveDevLevelJump(search: string): DevLevelJumpRequest | null {
   const params = new URLSearchParams(search);
@@ -86,6 +91,8 @@ export function resolveDevLevelJump(search: string): DevLevelJumpRequest | null 
   const level = Math.min(getTotalLevels(), Math.max(1, parsed));
   const upgrades = resolveJumpUpgrades(params.get(UPGRADES_PARAM), level);
   const [support, late] = (params.get(SYSTEMS_PARAM) ?? '').split(',').map((part) => part.trim());
+  const refits = (params.get(REFITS_PARAM) ?? '').split(',').map((part) => part.trim());
+  const branches = readBranches(Object.fromEntries(UPGRADE_KEYS.map((key, i) => [key, refits[i]])), upgrades);
   const rawHull = params.get(HULL_PARAM);
   const hull = rawHull ? normalizeShipHull(rawHull.trim().toLowerCase()) : undefined;
   const seed = Number.parseInt(params.get(SEED_PARAM) ?? '', 10);
@@ -93,6 +100,7 @@ export function resolveDevLevelJump(search: string): DevLevelJumpRequest | null 
     level,
     upgrades,
     systems: normalizeShipSystems({ support, late }),
+    ...(branches ? { branches } : {}),
     ...(hull && hull !== 'vanguard' ? { hull } : {}),
     runSeed: Number.isFinite(seed) && seed > 0 ? seed : null,
   };

@@ -275,7 +275,7 @@ export function createBridgeWindow() {
           float head=ball(p,vec2(0.,.9),vec2(.118,.15))*.13;
           float neck=max(abs(p.x)-.045,abs(p.y-.72)-.12);
           float shoulders=ball(p,vec2(0.,.45),vec2(.285,.19))*.2;
-          float coat=max(abs(p.x)-mix(.2,.27,smoothstep(.3,-.5,p.y)),p.y-.45);
+          float coat=max(abs(p.x)-mix(.2,.27,(1.-smoothstep(-.5,.3,p.y))),p.y-.45);
           return blend(blend(shoulders,coat,.1),blend(head,neck,.05),.09)*s; }
         float limb(vec2 p, vec2 a, vec2 b, float r){ vec2 d=b-a; return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r; }
         void main(){
@@ -291,7 +291,7 @@ export function createBridgeWindow() {
           tall=blend(tall,blend(limb(q,vec2(-.1+sway,-.3),vec2(.06,-.62),.095),limb(q,vec2(.06,-.62),vec2(.4,-.6),.07),.08),.06);
           // Hair, tied back.
           child=min(child,limb(q,vec2(.44,-.2),vec2(.56,-.42),.045));
-          float a=smoothstep(.02,-.02,tall), b=smoothstep(.02,-.02,child)*small;
+          float a=(1.-smoothstep(-.02,.02,tall)), b=(1.-smoothstep(-.02,.02,child))*small;
           float edge=exp(-abs(tall)*22.)*smoothstep(-.6,.1,q.x)+exp(-abs(child)*24.)*small*smoothstep(.2,.7,q.x);
           c=mix(c,vec3(.018,.012,.016),max(a,b)); c+=vec3(1.1,.5,.18)*edge*max(a,b)*.8;
           gl_FragColor=vec4(c*glow,1.);

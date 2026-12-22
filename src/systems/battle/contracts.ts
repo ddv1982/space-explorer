@@ -198,5 +198,9 @@ export type BattlefieldContext = LoadoutContext &
       Pick<CampaignDirector, 'allied' | 'defeatRival' | 'claimRepair' | 'report'>;
     readonly effectsManager: BossSupportContext['effectsManager'] &
       TerrainContext['effectsManager'] &
-      FormationContext['effectsManager'];
+      FormationContext['effectsManager'] &
+      Pick<
+        EffectsManager,
+        'createSignature' | 'createChainBlast' | 'createShieldReturn' | 'createReflection' | 'createArmourChip'
+      >;
   };

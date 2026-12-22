@@ -80,15 +80,15 @@ function createRay(sun: THREE.Vector3, geometry: THREE.BufferGeometry) {
           vec3 m=normalize(n); float s=abs(q.x), belly=step(kind.x,0.)*(1.-kind.y);
           float grain=noise(vec2(q.x*26.,q.y*17.))*.6+noise(vec2(q.x*71.,q.y*60.))*.4;
           // Ribs fan out from the shoulder.
-          float fan=atan(s*1.3,q.y+.16)*9.5, rib=smoothstep(.13,.0,abs(fract(fan)-.5))*smoothstep(.06,.2,s)*smoothstep(1.,.75,s);
-          float brow=smoothstep(.13,.02,q.y)*smoothstep(.08,.3,s), hem=smoothstep(.8,1.,q.y)*smoothstep(.05,.2,s);
+          float fan=atan(s*1.3,q.y+.16)*9.5, rib=(1.-smoothstep(.0,.13,abs(fract(fan)-.5)))*smoothstep(.06,.2,s)*(1.-smoothstep(.75,1.,s));
+          float brow=(1.-smoothstep(.02,.13,q.y))*smoothstep(.08,.3,s), hem=smoothstep(.8,1.,q.y)*smoothstep(.05,.2,s);
           vec3 c=mix(vec3(.02,.055,.13),vec3(.045,.2,.3),smoothstep(.1,.8,q.y+grain*.3-.1));
           c=mix(c,vec3(.13,.46,.46),max(rib*.45,hem*.75)); c=mix(c,vec3(.78,.86,.72),max(brow*.9,exp(-s*s*900.)*.5));
           c=mix(c,vec3(.62,.78,.72)*(.75+.35*grain),belly*(1.-.75*smoothstep(.15,.6,s)));
           c*=.72+.5*grain; if(kind.y>.5) c=mix(vec3(.06,.3,.36),vec3(.5,.8,.74),q.y);
           // Pale scars where a clamp held, all on one side.
           vec2 k=vec2(q.x-.42,q.y-.46); float cut=0.;
-          for(int i=0;i<3;i++){ float d=abs(k.x+k.y*.35+float(i)*.075-.07+.012*sin(k.y*22.)); cut=max(cut,smoothstep(.016,.004,d)*smoothstep(.3,.16,abs(k.y+float(i)*.03))); }
+          for(int i=0;i<3;i++){ float d=abs(k.x+k.y*.35+float(i)*.075-.07+.012*sin(k.y*22.)); cut=max(cut,(1.-smoothstep(.004,.016,d))*(1.-smoothstep(.16,.3,abs(k.y+float(i)*.03)))); }
           cut*=scar*step(0.,q.x)*(1.-kind.y);
           c=mix(c,vec3(.95,.66,.6),cut*.85);
           float lit=dot(m,sun), thin=smoothstep(.12,.5,s)+kind.y;
@@ -98,7 +98,7 @@ function createRay(sun: THREE.Vector3, geometry: THREE.BufferGeometry) {
           float rim=pow(max(0.,1.-abs(dot(m,normalize(v)))),3.); col+=vec3(.2,.7,.74)*rim*(.2+.5*day);
           // A lamp between every two ribs, and a stripe down each side.
           float cell=floor(s*9.), row=abs(q.y-.17-.05*sin(cell*2.)); vec2 spot=vec2((fract(s*9.)-.5)*.14,row);
-          float lamp=exp(-dot(spot,spot)*3600.)*step(1.,cell)*step(cell,8.)+exp(-sq((s-.115)*90.)-sq((fract(q.y*13.)-.5)*5.))*smoothstep(.14,.24,q.y)*smoothstep(.94,.8,q.y);
+          float lamp=exp(-dot(spot,spot)*3600.)*step(1.,cell)*step(cell,8.)+exp(-sq((s-.115)*90.)-sq((fract(q.y*13.)-.5)*5.))*smoothstep(.14,.24,q.y)*(1.-smoothstep(.8,.94,q.y));
           float hum=exp(-sq((s-song)*5.)); lamp*=1.-kind.y;
           col+=vec3(.42,1.,.86)*lamp*glow*(1.6+7.*hum); col+=vec3(.12,.7,.6)*hum*(rib+brow*.5)*glow*.9;
           float eye=exp(-sq((s-.085)*120.)-sq((q.y-.17)*42.))*(1.-kind.y); col=mix(col,vec3(.9,1.6,1.4)*min(1.,glow*1.5),min(1.,eye));

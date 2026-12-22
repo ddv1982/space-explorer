@@ -15,7 +15,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
   float time=uView.w;
   vec3 c=texture2D(uRock,strip(p)).rgb; c*=c;
   float lum=dot(c,vec3(.3,.5,.2)); c*=.36+3.2*lum;
-  c=mix(c,c*vec3(.55,.78,1.7),smoothstep(.09,.012,lum)); c*=.75+.5*h;
+  c=mix(c,c*vec3(.55,.78,1.7),(1.-smoothstep(.012,.09,lum))); c*=.75+.5*h;
   float molten=1.-smoothstep(level-.012,level+.004,h);
   shore=exp(-max(0.,h-level)*26.);
   if(molten>0.){

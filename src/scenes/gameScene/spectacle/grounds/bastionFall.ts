@@ -76,7 +76,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     vec2 s=(vec2(0.,uView.z*(1.3+k*.5))+eye*(1.-.25*k))*(26.-9.*k)+vec2(time*(.5+.3*k),time*.4);
     vec2 cell=floor(s); float seed=fract(sin(dot(cell,vec2(12.9,78.2)))*437.5);
     vec2 o=fract(s)-.5-.3*vec2(seed-.5,fract(seed*7.)-.5);
-    c+=vec3(.30,.36,.42)*step(.72,seed)*smoothstep(.07+.03*k,.0,length(o))*(.3+.3*k);
+    c+=vec3(.30,.36,.42)*step(.72,seed)*(1.-smoothstep(.0,.07+.03*k,length(o)))*(.3+.3*k);
   }
   return c;
 }`,

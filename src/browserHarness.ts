@@ -25,8 +25,8 @@ declare global {
   interface Window {
     /** Everything a pilot must spot, as fractions of the view. `show: false` draws the same instant without it. */
     spectraTargets?: (show: boolean) => { kind: string; name: string; x: number; y: number; w: number; h: number }[];
-    /** One of every kind of blast in the middle of the view, to step through with `spectraStep`. */
-    spectraBlast?: () => void;
+    /** One of every kind of blast, or of every specialisation's effect, to step through with `spectraStep`. */
+    spectraBlast?: (refits?: boolean) => void;
     spectraStep?: (ms: number, damage?: number, side?: number) => void;
     /** A stage, or seconds on the gameplay clock, which keeps running through a boss fight. */
     spectraFlight?: (stage: 'play' | 'combat' | 'mid' | 'final' | number) => {
@@ -84,12 +84,26 @@ export function installBrowserHarness(game: Phaser.Game): void {
       }
       game.step((game.loop.now += dt), dt);
     };
-    window.spectraBlast = () => {
+    window.spectraBlast = (refits) => {
       const scene = game.scene.getScene('Game');
       const effects = gameSession(scene)?.effectsManager;
       const { width, height } = scene.scale;
       const at = (column: number, row: number) =>
         [width * (0.33 + column * 0.115), height * (0.3 + row * 0.27)] as const;
+      if (refits) {
+        effects?.createExitFlash(...at(0, 0), 0);
+        effects?.createChainBlast(...at(1, 0), 106);
+        effects?.createChargedMuzzle(...at(2, 0));
+        effects?.createChargedImpact(...at(3, 0));
+        effects?.createShieldReturn(...at(0, 1));
+        effects?.createReflection(...at(1, 1));
+        effects?.createArmourChip(...at(2, 1));
+        const [x, y] = at(3, 1);
+        effects?.createIntercept({ x, y }, { x: x + 90, y: y - 60 });
+        effects?.createRocketImpact(...at(4, 0));
+        effects?.createHeatVent(...at(4, 1), 1);
+        return;
+      }
       ['fighter', 'gunship', 'dodger', 'magpie'].forEach((kind, i) => effects?.createEnemyExplosion(...at(i, 0), kind));
       effects?.createExplosion(...at(0.4, 1), 2.2);
       effects?.createHitSplash(...at(1.5, 1));

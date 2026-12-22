@@ -96,7 +96,7 @@ export function createRelay() {
         along=(p.y+60.)/122.; gl_Position=projectionMatrix*modelViewMatrix*p; }`,
       fragmentShader: `varying float along; varying vec2 q; uniform float wake, flash;
         void main(){ float d=(wake-along-.03)*16.; float on=smoothstep(along,along+.045,wake), first=exp(-d*d)*step(.001,wake);
-          float pane=smoothstep(1.,.75,max(abs(q.x),abs(q.y)));
+          float pane=(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))));
           gl_FragColor=vec4(vec3(1.,.62,.27)*pane*(.012+on*2.6+first*5.+flash*3.4),1.); }`,
     }),
     places.length

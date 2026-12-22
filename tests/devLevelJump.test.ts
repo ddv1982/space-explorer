@@ -77,4 +77,15 @@ describe('resolveDevLevelJump', () => {
       turrets: 2,
     });
   });
+
+  test('fits specialisations only on maxed upgrades', () => {
+    const jump = (query: string) => resolveDevLevelJump('?startLevel=9&' + query)?.branches;
+    expect(jump('upgrades=5,4,4,3&refits=regen,blast,,reflect')).toEqual({
+      hp: 'regen',
+      damage: 'blast',
+      shield: 'reflect',
+    });
+    expect(jump('upgrades=2,4,4,2&refits=regen,pierce')).toEqual({ damage: 'pierce' });
+    expect(jump('refits=nonsense')).toBeUndefined();
+  });
 });

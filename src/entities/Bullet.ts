@@ -63,8 +63,9 @@ export class Bullet extends Phaser.Physics.Arcade.Sprite {
     this.lastTrailTime = 0;
     if (this.charged !== !!behaviour.charged) {
       this.charged = !!behaviour.charged;
-      if (this.charged) this.setTint(0xffcb70);
-      else this.clearTint();
+      // Filled, because a gold tint on a blue bolt would only turn it green.
+      this.setTint(this.charged ? 0xfff0b4 : 0xffffff);
+      this.setTintMode(this.charged ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
     }
     this.bossScale = behaviour.bossScale ?? 1;
     this.pierce = behaviour.pierce === true;

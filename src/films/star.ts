@@ -40,7 +40,7 @@ export function createStar(radius: number, core: THREE.ColorRepresentation, edge
       fragmentShader: /* glsl */ `varying vec2 q; uniform vec3 core, edge; uniform float heat, clock; ${NOISE}
         void main(){ float r=length(q); if(r<.9||r>4.2) discard;
           vec2 d=q/r; float ray=fbm3(vec3(d*3.2,clock*.03)), thread=fbm3(vec3(d*17.,r*.7-clock*.05));
-          float a=exp(-(r-1.)*(2.6-1.9*ray))*(.35+.9*thread)*smoothstep(4.2,2.6,r);
+          float a=exp(-(r-1.)*(2.6-1.9*ray))*(.35+.9*thread)*(1.-smoothstep(2.6,4.2,r));
           gl_FragColor=vec4(mix(edge,core,exp(-(r-1.)*3.))*a*heat*1.5,1.); }`,
     })
   );

@@ -40,7 +40,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
   float flock=step(.62,id)*step(.52,smoke(cell*.21+3.));
   f-=vec2(fract(id*71.),fract(id*37.))*.5-.25;
   float beat=.55+.45*sin(time*9.+id*40.), span=abs(f.x);
-  float bird=step(span,.085)*smoothstep(.016,.006,abs(f.y+span*(.25+.5*beat)-.02))*flock;
+  float bird=step(span,.085)*(1.-smoothstep(.006,.016,abs(f.y+span*(.25+.5*beat)-.02)))*flock;
   c=mix(c,vec3(.62,.60,.54),bird*.85);
   return c;
 }`,

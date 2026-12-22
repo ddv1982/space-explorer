@@ -21,6 +21,7 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   sheet('oriole-ship', 'oriole', 36, 44, 9, 36),
   sheet('command', 'command', 88, 56, 3),
   sheet('fittings', 'fittings', 36, 44, 9),
+  sheet('refits', 'refits', 36, 44, 8),
   sheet('orbital', 'orbital', 92, 88, 3),
   sheet('frontier', 'frontier', 108, 88, 3),
   sheet('transit', 'transit', 96, 80, 5),

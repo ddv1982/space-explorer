@@ -34,7 +34,16 @@ import {
 
 const SHIPYARD_SPRITES = sprites.flatMap((spec) => (spec.makes ? MAKES.map((make) => madeBy(spec, make)) : [spec]));
 /** Scenery, rocks and small parts, where the exact slope of a plate never shows. Their surface maps are lossy. */
-const SOFT_SURFACES = new Set(['asteroid', 'orbital', 'frontier', 'transit', 'command', 'fittings', 'mechanisms']);
+const SOFT_SURFACES = new Set([
+  'asteroid',
+  'orbital',
+  'frontier',
+  'transit',
+  'command',
+  'fittings',
+  'refits',
+  'mechanisms',
+]);
 const SOURCE_DIRECTORY = 'assets/source/shipyard';
 const PUBLIC_DIRECTORY = 'public/assets/shipyard';
 export const PROBE_SPEC: ShipyardSpriteSpec = {

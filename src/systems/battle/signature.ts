@@ -20,6 +20,38 @@ type SignatureContext = Pick<
 
 const LANCE = { pierce: true, signature: true };
 
+/** Width, colour and strength of the glow, then of the core. */
+const ARC = [
+  [9, 0x3aa8ff, 0.24],
+  [2.4, 0xd8f8ff, 1],
+] as const;
+
+/** One arc of the chain: a jagged core inside a wide glow. Its shape holds while it fades. */
+function fork(
+  ink: Phaser.GameObjects.Graphics,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  seed: number,
+  alpha: number
+) {
+  const dx = to.x - from.x,
+    dy = to.y - from.y;
+  const length = Math.max(1, Math.hypot(dx, dy));
+  const joints = Math.max(3, Math.round(length / 22));
+  for (const [width, colour, strength] of ARC) {
+    ink
+      .lineStyle(width, colour, alpha * strength)
+      .beginPath()
+      .moveTo(from.x, from.y);
+    for (let i = 1; i < joints; i++) {
+      const t = i / joints;
+      const kick = ((Math.sin(seed * 12.9 + i * 78.2) * 11) / length) * Math.min(1, 4 * t * (1 - t) + 0.3);
+      ink.lineTo(from.x + dx * t - dy * kick, from.y + dy * t + dx * kick);
+    }
+    ink.lineTo(to.x, to.y).strokePath();
+  }
+}
+
 export class Signature {
   private volleyCooldownMs = 0;
   private escorts: Phaser.GameObjects.Image[] = [];
@@ -33,6 +65,14 @@ export class Signature {
     this.hullId = context.player.hull.id;
     const profile = fleetCatalog.commander[this.hullId];
     this.durationMs = context.player.variant ? profile.commanderMs : profile.standardMs;
+  }
+
+  /** Radius in which the ability clears incoming fire. */
+  private get reach() {
+    const { variant } = this.context.player;
+    if (this.hullId === 'bastion') return variant ? 310 : 165;
+    if (this.hullId === 'tempest') return 200;
+    return this.hullId === 'oriole' ? 135 : 150;
   }
 
   stop(): void {
@@ -60,8 +100,11 @@ export class Signature {
       this.volleyCooldownMs = 0;
       audioManager.playSfx('gunSwap');
       createShipLabel(scene, player.x, player.y, player.hull.ability.toUpperCase(), '#8effec', 1300);
-      effectsManager.createSurgePulse(player.x, player.y);
       this.triggerImmediateEffect(ships, shots, boss);
+      effectsManager.createSignature(player.x, player.y, player.engineTint, {
+        reach: this.reach,
+        from: this.hullId === 'falcon' ? { x: this.dashFromX, y: this.dashFromY } : undefined,
+      });
     }
 
     const active = meter.remaining > 0;
@@ -73,12 +116,6 @@ export class Signature {
     if (!active) return;
 
     const { x, y } = player;
-    if (this.hullId === 'falcon') {
-      const ink = drawOverlay().lineStyle(2, player.engineTint, (0.75 * meter.remaining) / this.durationMs);
-      ink
-        .lineBetween(x - 9, y, this.dashFromX - 9, this.dashFromY)
-        .lineBetween(x + 9, y, this.dashFromX + 9, this.dashFromY);
-    }
     if (this.hullId === 'bastion' || this.hullId === 'eclipse') {
       const width = this.hullId === 'bastion' ? 32 : 78;
       const ink = drawOverlay().lineStyle(2, player.engineTint, 0.8);
@@ -94,7 +131,7 @@ export class Signature {
       for (let i = 1; i < this.chainPoints.length; i++) {
         const from = this.chainPoints[i - 1];
         const to = this.chainPoints[i];
-        overlay.lineStyle(3, 0x68edff, alpha).lineBetween(from.x, from.y, to.x, to.y);
+        fork(overlay, from, to, i, alpha);
       }
     }
 
@@ -152,10 +189,10 @@ export class Signature {
     const { player, bulletPool } = this.context;
     switch (this.hullId) {
       case 'eclipse':
-        if (player.variant) clearShots(shots, player, 150);
+        if (player.variant) clearShots(shots, player, this.reach);
         break;
       case 'oriole':
-        clearShots(shots, player, 135);
+        clearShots(shots, player, this.reach);
         break;
       case 'falcon': {
         const { x, y } = player;
@@ -174,7 +211,7 @@ export class Signature {
       }
       case 'bastion':
         player.brace(this.durationMs);
-        clearShots(shots, player, player.variant ? 310 : 165);
+        clearShots(shots, player, this.reach);
         break;
       case 'spectre':
         player.phased = true;
@@ -182,7 +219,7 @@ export class Signature {
           for (let i = -2; i <= 2; i++) bulletPool.fire(player.x, player.y - 15, 60 * i, -675, LANCE, 'lance');
         break;
       case 'tempest': {
-        clearShots(shots, player, 200);
+        clearShots(shots, player, this.reach);
         this.chainPoints.length = 0;
         this.chainPoints.push({ x: player.x, y: player.y });
         const candidates = ships.filter(

@@ -237,6 +237,8 @@ function createFrameHarness(level: number, touch = false) {
     parallax: { update: () => {}, setSectionAtmosphere: () => {} },
     player: {
       isAlive: true,
+      x: 0,
+      y: 0,
       fireRate: 150,
       getFireDirection: (out) => out,
       getMuzzlePosition: (_distance, out) => out,
@@ -278,7 +280,12 @@ function createFrameHarness(level: number, touch = false) {
     },
     bulletPool: { fire: () => shots.push(clock.now) },
     findBulletTarget: () => null,
-    effectsManager: { createMuzzleFlash: () => {}, updateLighting: () => {} },
+    effectsManager: {
+      createMuzzleFlash: () => {},
+      createChargedMuzzle: () => {},
+      createHeatVent: () => {},
+      updateLighting: () => {},
+    },
     getBoss: () => null,
     updateHud: () => {},
     shotDirection: vector,

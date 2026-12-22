@@ -27,6 +27,11 @@ type UpgradeBlockReason = 'maxed' | 'locked' | 'progression' | 'credits' | null;
 export type Branches = { [K in UpgradeKey]?: (typeof fleetCatalog.branches)[K][number]['id'] };
 type Branch = NonNullable<Branches[UpgradeKey]>;
 
+/** Frames of the `refits` sheet a pilot has bolted on. */
+export function wornRefits(branches: Branches = {}) {
+  return fleetCatalog.refitParts.flatMap(([key, id], frame) => (branches[key] === id ? [frame] : []));
+}
+
 export function readBranches(raw: unknown, levels: PlayerUpgradeLevels) {
   if (!raw || typeof raw !== 'object') return;
   const result: Branches = {};

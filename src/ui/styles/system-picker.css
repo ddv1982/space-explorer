@@ -47,6 +47,32 @@
   color: var(--t-secondary);
 }
 
+/* A specialisation shows the pilot's own ship with the part bolted on. */
+.pick__option--part.ui-btn {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  grid-template-rows: 1fr auto auto 1fr;
+  gap: 3px 16px;
+}
+
+.pick__option--part > * {
+  grid-column: 2;
+}
+
+.pick__option--part .pick__name {
+  grid-row: 2;
+}
+
+.pick__option--part .pick__detail {
+  grid-row: 3;
+}
+
+.pick__ship {
+  grid-area: 1 / 1 / -1 / 2;
+  width: 72px;
+  aspect-ratio: 36 / 44;
+}
+
 /* A swap marks the current option with the pressed key's fill and a tag at the end of its name line. */
 .pick__option[aria-pressed='true'] :is(.pick__name, .pick__detail) {
   color: inherit;
@@ -101,6 +127,13 @@
   .pick__option.ui-btn {
     padding: 6px 12px;
     gap: 3px;
+  }
+  .pick__option--part.ui-btn {
+    column-gap: 12px;
+    grid-template-columns: 48px 1fr;
+  }
+  .pick__ship {
+    width: 48px;
   }
   .pick__name {
     font-size: 14px;

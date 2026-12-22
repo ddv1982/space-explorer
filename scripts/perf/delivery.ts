@@ -32,7 +32,9 @@ export function checkDelivery(deck: Awaited<ReturnType<typeof delivery>>, flight
   const mib = 1024 * 1024;
   if (!deck.encoded || deck.requests > 40 || deck.encoded > 3.25 * mib)
     throw Error(`Command Deck: ${deck.requests} requests, ${deck.encoded} encoded bytes`);
-  if (flight.encoded <= deck.encoded || flight.encoded > 4.5 * mib)
+  // The approach is random (a horizon adds 0.43 MiB) and the opening film's code may start before Skip is
+  // pressed (0.19 MiB). Together they reach 4.59 MiB.
+  if (flight.encoded <= deck.encoded || flight.encoded > 4.65 * mib)
     throw Error(`First flight: ${flight.encoded} encoded bytes`);
   if (deck.resources.some(({ path }) => /\/(?:music\/|shipyard\/scout|planets\/ice-plane|hd\/)/.test(path)))
     throw Error('Command Deck downloaded off-route content');

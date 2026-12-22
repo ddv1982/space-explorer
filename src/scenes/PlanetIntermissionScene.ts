@@ -302,7 +302,7 @@ export class PlanetIntermissionScene extends Phaser.Scene {
 
     if (evaluation.branch) {
       this.view?.setInert(true);
-      this.dialog = offerSpecialisation(evaluation, (part) => {
+      this.dialog = offerSpecialisation(evaluation, this.state.hull ?? 'vanguard', this.state.branches, (part) => {
         this.closeDialog();
         this.view?.setInert(false);
         if (!part) return;

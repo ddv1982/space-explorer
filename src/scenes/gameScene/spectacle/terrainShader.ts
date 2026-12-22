@@ -95,7 +95,7 @@ void main(){
     vec3 body=mix(VEIL_DARK,VEIL_BODY,smoothstep(.28,.72,bank));
     body+=VEIL_LIT*clamp(lit*3.2,0.,1.)*(.55+.45*eye.y/uView.y);
     body=mix(body,VEIL_NEAR,smoothstep(.52,.74,front)*.72);
-    body+=VEIL_FIRE*smoothstep(.45,.2,bank)*(.5-.5*eye.y/uView.y);
+    body+=VEIL_FIRE*(1.-smoothstep(.2,.45,bank))*(.5-.5*eye.y/uView.y);
     c=mix(c,body*uVeil.z,ash);
     alpha=max(alpha,ash);
   }

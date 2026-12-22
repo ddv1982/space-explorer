@@ -20,7 +20,7 @@ Size budgets rose where the gain is visible. Frame time, load time and memory li
 
 | Budget | Before | Now |
 | --- | ---: | ---: |
-| Ship art downloaded per sector | 1,450 KiB | 2,150 KiB |
+| Ship art downloaded per sector | 1,450 KiB | 2,175 KiB |
 | Core JavaScript, raw / gzip | 534 / 197 KiB | 568 / 210 KiB |
 | Surface JavaScript, raw / gzip | 170 / 75 KiB | 200 / 90 KiB |
 | 3D films, raw / gzip | – | 960 / 260 KiB |
@@ -32,6 +32,8 @@ Size budgets rose where the gain is visible. Frame time, load time and memory li
 Ground art has its own allowance: 900 KiB per sector and 9 MiB for all fourteen. Lumen Gate is the heaviest at 870 KiB, because thousands of small ice blocks compress badly.
 
 At 3840 × 2160 on an M4, GPU p95 was 4.97 ms inside the aurora and 6.82 ms in the eye of the storm, at 17 draws or fewer and without a shader compile. Driving Lumen Gate measured 9.4–10.8 ms before and after its new gate.
+
+Each signature adds one full-screen shader for up to 900 ms. The sector compiles it while loading, and only for the hull in flight. At 3840 × 2160 on an M4 in Sector 12, the most expensive ones added 1–3 ms and peaked at a GPU p95 of 7.9 ms in the 0.9 seconds after firing, with 35 draws or fewer and no shader compile. Test distance before sampling noise: Arc storm fell from 14 ms that way. The parts share one sheet and one depth. Ship art rose from 2,150 to 2,175 KiB for that sheet. The combat atlas now fills the gaps beside short sheets, because plain shelves ran out of room at 88% full and would have stopped batching without a word.
 
 The command deck loads no film code. Pressing Skip on a machine that renders in software used to wait for the film's shaders. `filmHost.ts` now checks for a graphics chip first and tells the story over a still picture.
 
@@ -197,7 +199,7 @@ bun run perf:compare output/velocity/reference/report.json output/velocity/candi
 
 `perf:startup` serves `dist` (or `--dist PATH`) through Vite preview. It measures the first contentful paint, New Run visibility, two seconds of idle warmup, play after skipping the intro, and reload. The second route measures a muted Atlas landing separately. Resource Timing reports encoded and decoded body bytes, not texture memory. `transferSize` includes protocol overhead and reflects browser caching. The local server does not measure production CDN compression. Only Vite's hashed output gets immutable caching; art and music keep revalidating URLs.
 
-At 1280 × 720, Auto on an M4, Chromium went from 67 requests and 4.83 MiB to 21 and 1.83 MiB at New Run visibility. After two seconds idle, the deck went from 70 requests and 4.94 MiB to 24 and 1.93 MiB. The first playable flight varied with the randomly selected approach (3.35–3.49 MiB cumulative). A standard Lumen Gate landing added 2.04 MiB. Gates: 40 deck requests, 3.25 MiB deck, 4.50 MiB cumulative flight and 2.50 MiB extra for that landing. WebKit also passed both routes. A separate test checks additional standard sector art against 1.50 MiB per route.
+At 1280 × 720, Auto on an M4, Chromium went from 67 requests and 4.83 MiB to 21 and 1.83 MiB at New Run visibility. After two seconds idle, the deck went from 70 requests and 4.94 MiB to 24 and 1.93 MiB. The first playable flight varied with the randomly selected approach (3.35–3.49 MiB cumulative). A standard Lumen Gate landing added 2.04 MiB. Gates: 40 deck requests, 3.25 MiB deck, 4.65 MiB cumulative flight (4.50 before v43.6.0; the largest route, with a horizon and the opening film's code, is 4.59) and 2.50 MiB extra for that landing. WebKit also passed both routes. A separate test checks additional standard sector art against 1.50 MiB per route.
 
 The full build is 79.47 MiB, including 38.69 MiB of optional HD assets. The largest destination-specific HD set (all coasts, portrait, terrain and any cave, excluding common vehicle sheets) was 3.63 MiB. Limits are 80 MiB installed, 50 MiB HD, 4 MiB per destination and 1.5 MiB per HD file. Application JS excluding Phaser was 271.94 KiB gzip, above the 265 KiB goal. Estimated Brotli at quality 6 was 258.95 KiB. These estimates are not interchangeable. No speculative chunk splitting or property renaming.
 

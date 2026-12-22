@@ -58,7 +58,7 @@ export function createSea(renderer: THREE.WebGLRenderer) {
       vec3 warm=mix(vec3(.95,.26,.44),vec3(1.5,.8,.42),min(1.,toward));
       c=mix(c+glow,warm*(.26+.95*k.g)*(.5+toward),k.r*.82);
       for(int i=0;i<2;i++){ float a=acos(clamp(dot(d,suns[i]),-1.,1.));
-        c=mix(c,colours[i]*(3.4-1.1*smoothstep(0.,sizes[i],a)),smoothstep(sizes[i]*1.02,sizes[i]*.98,a)*(1.-.35*k.r)); }
+        c=mix(c,colours[i]*(3.4-1.1*smoothstep(0.,sizes[i],a)),(1.-smoothstep(sizes[i]*.98,sizes[i]*1.02,a))*(1.-.35*k.r)); }
       vec3 storm=vec3(.012,.016,.045)*(.5+k.b)+vec3(.62,.72,1.)*flash*(.12+1.1*k.b*k.b);
       return mix(c*.62,storm,night);
     }`;

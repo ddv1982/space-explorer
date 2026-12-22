@@ -27,17 +27,17 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
   vec2 high=vec2(.5,uView.z)+eye*.80;
   for(int i=0;i<2;i++){
     float side=float(i)*2.-1., x=(high.x-.5-side*.33);
-    float fallen=(x-.040)/SHAFT; c*=1.-.62*smoothstep(1.25,.75,abs(fallen));
+    float fallen=(x-.040)/SHAFT; c*=1.-.62*(1.-smoothstep(.75,1.25,abs(fallen)));
     float u=x/SHAFT; if(abs(u)>1.06) continue;
     // Seen from above, a thread runs across at a slant and slides along as the shaft turns.
     float around=asin(clamp(u,-1.,1.)), turn=time*.42;
     float coil=high.y*TURNS+side*(around/6.2831853+turn);
-    float f=fract(coil), crest=smoothstep(.10,.24,f)*smoothstep(.90,.76,f);
+    float f=fract(coil), crest=smoothstep(.10,.24,f)*(1.-smoothstep(.76,.90,f));
     float r=mix(.90,1.05,crest); if(abs(u)>r) continue;
-    float slope=(smoothstep(.10,.17,f)*smoothstep(.24,.17,f)-smoothstep(.76,.83,f)*smoothstep(.90,.83,f));
+    float slope=(smoothstep(.10,.17,f)*(1.-smoothstep(.17,.24,f))-smoothstep(.76,.83,f)*(1.-smoothstep(.83,.90,f)));
     vec3 n=normalize(vec3(u/r*1.15+.18*side*slope,-slope*1.1,sqrt(max(.02,1.-u*u/(r*r)))));
     float grain=.5+.5*sin(high.y*900.)*smoke(vec2(around*.7+side*turn*6.2831853,high.y*46.));
-    vec3 metal=mix(vec3(.040,.034,.036),mix(vec3(.050,.056,.070),vec3(.235,.125,.030),smoothstep(.30,.42,f)*smoothstep(.70,.58,f)),crest)*(.6+.7*grain);
+    vec3 metal=mix(vec3(.040,.034,.036),mix(vec3(.050,.056,.070),vec3(.235,.125,.030),smoothstep(.30,.42,f)*(1.-smoothstep(.58,.70,f))),crest)*(.6+.7*grain);
     float key=max(0.,dot(n,SUN)), shine=pow(max(0.,dot(n,normalize(SUN+vec3(0.,0.,1.)))),40.);
     vec3 lit=metal*(vec3(.16,.23,.36)+vec3(2.3,1.55,.85)*key)+metal*vec3(4.6,3.2,1.7)*shine*(.3+.7*crest);
     // Light from the melt below catches the flanks.
@@ -51,7 +51,7 @@ vec3 surface(vec2 p, vec4 land, float h, float level, float lake, vec2 eye, out 
     // The cutter itself: a dark carriage across the shaft with one lit eye.
     float at=(cut>.5?cut-1.:cut)*2./CUTTERS, block=step(-.034,at)*step(at,.003);
     vec3 iron=vec3(.030,.032,.040)*(1.+1.6*step(at,-.029)+1.2*step(abs(fract(u*4.)-.5),.06));
-    iron+=vec3(.05,.55,.62)*smoothstep(.010,.004,length(vec2((u-.35*side)*SHAFT,at+.017)));
+    iron+=vec3(.05,.55,.62)*(1.-smoothstep(.004,.010,length(vec2((u-.35*side)*SHAFT,at+.017))));
     iron+=vec3(2.4,1.1,.25)*smoothstep(-.006,.003,at)*(.6+.4*sin(time*31.+u*20.));
     c=mix(c,iron,block);
   }

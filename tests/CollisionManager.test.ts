@@ -59,6 +59,29 @@ describe('CollisionManager boss damage sources', () => {
   });
 });
 
+test('only a bolt that flies on through a ship leaves an exit flash, and a boss swallows it', () => {
+  const harness = createCollisionHarness(['damaged']);
+  const { groups } = harness;
+  const hit = (target: object, pierce: boolean, group: object = groups.impact) => {
+    harness.callLog.length = 0;
+    const bullet = createInstance(Bullet, { active: true, pierce, piercedTargets: new Set(), x: 100, y: 90 });
+    Object.assign(bullet, { kill: () => Object.assign(bullet, { active: false }) });
+    harness.getOverlap(groups.bullet, group as never)(bullet, target);
+    return harness.callLog.filter((entry) => entry === 'exit-flash').length;
+  };
+  const target = { active: true, x: 100, y: 80, solidAt: () => true, guards: () => false, takeDamage() {} };
+  const ship = createInstance(EnemyBase, { ...target, enemyType: 'scout' });
+  expect(hit(ship, true)).toBe(1);
+  expect(hit(ship, false)).toBe(0);
+  expect(
+    hit(
+      createInstance(Boss, { ...target, enemyType: 'boss', tintController: { isShieldActive: false } }),
+      true,
+      groups.boss
+    )
+  ).toBe(0);
+});
+
 describe('CollisionManager player damage dedupe regression coverage', () => {
   test('scales accepted player hull damage for low, normal, and high without changing hazard damage', () => {
     for (const [multiplier, expectedDamage] of [
