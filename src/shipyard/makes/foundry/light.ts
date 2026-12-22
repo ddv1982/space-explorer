@@ -30,9 +30,9 @@ export function buildFighter() {
     furnace(m, 0, -4.4, 4.7, 2.5),
     nozzle(m, 0, -13.6, 1.6, 2.1, 4),
     twin((side) => [
-      aerofoil(wing, m.accent, { side }),
-      aerofoil(wing, m.coat, { side, span: [0.06, 0.46], chord: [0.44, 0.94], lift: 0.16 }),
-      aerofoil(wing, m.shell, { side, span: [0.1, 0.98], chord: [0.01, 0.13], lift: 0.16 }),
+      aerofoil(wing, m.shell, { side }),
+      aerofoil(wing, m.coat, { side, span: [0.06, 0.4], chord: [0.5, 0.94], lift: 0.16 }),
+      aerofoil(wing, m.accent, { side, span: [0.52, 0.98], chord: [0.01, 0.97], lift: 0.16 }),
       strip(side * 9.8, 2.6, side * 14, 7.2, 0.6, 2, m.lamp),
       gun(m, side * 7, 6.6, 1.2, 8, 0.6),
       pipe(
