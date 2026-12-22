@@ -17,6 +17,8 @@ export interface BrowserHarnessApi
   gameFeel: ReturnType<typeof createGameFeelProbes>;
   renderStats: ReturnType<typeof createRenderStatsProbe>;
   destroyGame: () => void;
+  /** Resume the clock after `spectraFlight` stopped it. */
+  wake: () => void;
   snapshot: () => BrowserHarnessSnapshot;
   waitForRender: () => Promise<void>;
   probeArcadeOverlap: () => Promise<boolean>;

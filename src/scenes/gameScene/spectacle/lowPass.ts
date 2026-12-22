@@ -1,12 +1,14 @@
 import type Phaser from 'phaser';
 import { dimCombat, getVisualQualityProfile } from '@/config/visualQuality';
 import type { setPieceAt } from '@/systems/flight/setPiece';
+import { noiseSheet } from './noiseSheet';
 import { createShadows } from './shadows';
 import { LAMPS, terrainShader } from './terrainShader';
 
 const ROCK = 'lowpass-rock';
 const RELIEF = 'lowpass-relief';
 const CRUST = 'lowpass-crust';
+const SHEETS = [ROCK, RELIEF, CRUST] as const;
 /** Above every orbital layer and below the flight shade. */
 const DEPTH = -13.2;
 
@@ -16,7 +18,7 @@ const GROUNDS: Partial<Record<number, string>> = { 3: 'cinderreach' };
 export function queueLowPass(scene: Phaser.Scene, level: number) {
   const ground = GROUNDS[level];
   if (scene.textures.exists(ROCK) && scene.registry.get(ROCK) !== ground)
-    for (const key of [ROCK, RELIEF, CRUST]) scene.textures.remove(key);
+    for (const key of SHEETS) scene.textures.remove(key);
   if (!ground || scene.textures.exists(ROCK)) return;
   scene.registry.set(ROCK, ground);
   scene.load.image(ROCK, `/assets/lowpass/${ground}.webp`);
@@ -28,15 +30,19 @@ export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;
 
 export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
   const side = mirrored ? -1 : 1;
-  if (![ROCK, RELIEF, CRUST].every((key) => scene.textures.exists(key))) return;
+  if (!SHEETS.every((key) => scene.textures.exists(key))) return;
   const quad = scene.add
     .shader(
-      { name: 'LowPass', fragmentSource: terrainShader, initialUniforms: { uRock: 0, uRelief: 1, uCrust: 2 } },
+      {
+        name: 'LowPass',
+        fragmentSource: terrainShader,
+        initialUniforms: { uRock: 0, uRelief: 1, uCrust: 2, uNoise: 3 },
+      },
       0,
       0,
       1,
       1,
-      [ROCK, RELIEF, CRUST]
+      [...SHEETS, noiseSheet(scene)]
     )
     .setDepth(DEPTH)
     .setVisible(false);

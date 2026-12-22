@@ -179,13 +179,27 @@ export default defineConfig({
         // Shared chunks are referenced from many import tables. Preserve
         // meaningful names for scenes and the separately budgeted engine.
         chunkFileNames: ({ name, moduleIds }) => {
-          if (name.endsWith('Scene') || name === 'phaser') return 'assets/[name]-[hash].js';
+          if (name.endsWith('Scene') || ['phaser', 'Film', 'Spectacle'].includes(name))
+            return 'assets/[name]-[hash].js';
           if (moduleIds.some((id) => id.includes('/scenes/surface/'))) return 'assets/Surface-[name]-[hash].js';
           return 'assets/[hash].js';
         },
         codeSplitting: {
           includeDependenciesRecursively: false,
           groups: [
+            // The 3D films: only a dynamic import may reach these modules.
+            {
+              name: 'Film',
+              test: (id) => id.includes('/node_modules/three/') || /\/src\/(films|shipyard)\//.test(id),
+            },
+            // The low pass and capital ships load beside GameScene, behind the sector loading screen.
+            {
+              name: 'Spectacle',
+              test: (id) =>
+                /\/src\/(scenes\/gameScene\/spectacle\/|systems\/flight\/setPiece|entities\/enemies\/boss\/(hull|CapitalRig))/.test(
+                  id
+                ),
+            },
             { name: 'phaser', test: (id) => id === bindings || id.includes('/node_modules/phaser/') },
             // Combine the common surface imports shared by the Atlas, films and driving.
             {

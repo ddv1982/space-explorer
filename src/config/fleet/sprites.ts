@@ -42,7 +42,8 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   hostile('sower-mine', 'mine', 16, 16),
   ...BOSS_STYLES.map((style) =>
     style === 'barrage'
-      ? capital(bossTextureKey(style), `boss-${style}`)
+      ? // Its own file name: a tab still open on an older release loads `boss-barrage`.
+        capital(bossTextureKey(style), `capital-${style}`)
       : sheet(bossTextureKey(style), `boss-${style}`, 88, 56)
   ),
   sheet('asteroid-texture', 'asteroid', 44, 44, ASTEROID_VARIANTS),

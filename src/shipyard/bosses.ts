@@ -9,7 +9,7 @@ import { buildBossPursuit } from './bossPursuit';
 
 /** Boss hulls keyed by sheet file (`boss-<style>`), each 88×56 logical, nose down. */
 export const BOSS_BUILDERS: Record<string, () => THREE.Object3D> = {
-  'boss-barrage': buildPyreHerald,
+  'capital-barrage': buildPyreHerald,
   'boss-bulwark': buildBossBulwark,
   'boss-carrier': buildBossCarrier,
   'boss-pursuit': buildBossPursuit,

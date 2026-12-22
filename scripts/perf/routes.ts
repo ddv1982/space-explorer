@@ -136,16 +136,22 @@ export async function play(
   page: Page,
   cdp: CDPSession,
   mobile: boolean,
-  route: 'approach' | 'combat' | 'exploration',
+  route: 'approach' | 'combat' | 'setpiece' | 'exploration',
   level: number,
   count: number,
-  hz: number
+  hz: number,
+  at = 84
 ) {
   const combat = route !== 'exploration';
   const [coast, front] = regions[surfaces[level - 1].event];
   if (combat) {
     await page.waitForFunction(() => !!window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats.combat());
     if (mobile) await page.touchscreen.tap(195, 700);
+    if (route === 'setpiece')
+      await page.evaluate((at) => {
+        window.spectraFlight!(at);
+        window.__SPACE_EXPLORER_BROWSER_HARNESS__!.wake();
+      }, at);
     if (route === 'combat')
       await page.waitForFunction(
         () => (window.__SPACE_EXPLORER_BROWSER_HARNESS__!.renderStats.combat()?.enemies ?? 0) > 0

@@ -59,6 +59,13 @@ export function checkLayerBoundary(sourceFile: string, targetFile: string, kind:
   return null;
 }
 
+/** Three.js stays out of the game's own bundles: only the films and the ship models may use it. */
+export function checkFilmImport(file: string, specifier: string): string | null {
+  const layer = layerOf(file);
+  if (!/^three(\/|$)/.test(specifier) || layer === 'films' || layer === 'shipyard') return null;
+  return `${file} must reach Three.js through a lazy film in src/films/`;
+}
+
 if (import.meta.main) {
   // Inspect emitted imports so a type-only dependency can never complete a cycle.
   // Lazy scene imports are intentional load boundaries and do not link the startup graph.
@@ -72,6 +79,8 @@ if (import.meta.main) {
 
     // Enforce architectural dependency direction on all static imports, including `import type`.
     for (const specifier of scanStaticImports(source)) {
+      const film = checkFilmImport(file, specifier);
+      if (film) boundaryViolations.push(film);
       const target = resolveSourceTarget(files, file, specifier);
       if (!target) continue;
       const violation = checkLayerBoundary(file, target, 'static');
@@ -82,6 +91,10 @@ if (import.meta.main) {
     if (layerOf(file) !== 'storage' && /\blocalStorage\b/.test(js)) {
       boundaryViolations.push(`${file} must access browser storage through src/storage/ instead of localStorage`);
     }
+    if (!['films', 'shipyard'].includes(layerOf(file)))
+      for (const { kind, path } of compiler.scanImports(js))
+        if (kind === 'import-statement' && /(^|\/)(films|shipyard)\/\w/.test(path))
+          boundaryViolations.push(`${file} must load ${path} with a dynamic import`);
     const runtimeImports: string[] = [];
     for (const { kind, path } of compiler.scanImports(js)) {
       if (kind !== 'import-statement') continue;

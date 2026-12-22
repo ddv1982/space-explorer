@@ -16,6 +16,7 @@ varying vec2 outTexCoord;
 uniform sampler2D uRock;
 uniform sampler2D uRelief;
 uniform sampler2D uCrust;
+uniform sampler2D uNoise;
 uniform vec4 uView;  // half width and height in strip widths, travel, seconds
 uniform vec4 uVeil;  // ash cover, ground, exposure, detail
 uniform vec4 uLake;  // centre from the view centre, radius, rise
@@ -25,10 +26,9 @@ uniform vec3 uHue[${LAMPS}];
 const float LONG = 2.;
 vec2 strip(vec2 p){ return vec2(clamp(p.x,.002,.998), clamp(fract(p.y/LONG),.0004,.9996)); }
 vec4 relief(vec2 p){ return texture2D(uRelief, strip(p)); }
-float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float noise(vec2 p){ vec2 i=floor(p),u=fract(p); u=u*u*(3.-2.*u);
-  return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y); }
-float smoke(vec2 p){ return .54*noise(p)+.27*noise(p*2.1+7.)+.13*noise(p*4.3+3.)+.06*noise(p*8.9); }
+// One fetch each: the sheet repeats every sixteen cells. See noiseSheet.ts.
+float noise(vec2 p){ return texture2D(uNoise,p*.0625).r; }
+float smoke(vec2 p){ return texture2D(uNoise,p*.0625).g; }
 
 void main(){
   vec2 eye=(outTexCoord*2.-1.)*uView.xy;
@@ -60,6 +60,7 @@ void main(){
     c=texture2D(uRock,strip(p)).rgb; c*=c; float lum=dot(c,vec3(.3,.5,.2)); c*=.36+3.2*lum; c=mix(c,c*vec3(.55,.78,1.7),smoothstep(.09,.012,lum)); c*=.75+.5*h;
     float molten=1.-smoothstep(level-.012,level+.004,h);
     float shore=exp(-max(0.,h-level)*26.);
+    if(molten>0.){
     // Two phases of the same crust travel downstream, so the plates never stretch.
     vec2 flow=vec2(.02*sin(p.y*7.),-.055);
     float a=fract(time*.21), b=fract(time*.21+.5);
@@ -68,7 +69,7 @@ void main(){
     float plate=mix(first,second,abs(2.*a-1.));
     float depth=clamp((level-h)*16.,0.,1.);
     // The current runs hottest along its bends and wherever the crust has torn open.
-    float heat=smoothstep(.36,.78,noise(vec2(p.x*7.+sin(p.y*5.),p.y*4.+time*.10))*.7+.3*noise(p*17.+vec2(0.,time*.2)))*.8+.2*depth;
+    float heat=smoothstep(.30,.72,noise(vec2(p.x*7.+sin(p.y*5.),p.y*4.+time*.10))*.7+.3*noise(p*17.+vec2(0.,time*.2)))*.8+.2*depth;
     float joint=1.-smoothstep(.10,.34+.10*heat,plate);
     float beat=.88+.12*sin(time*1.7+p.y*11.);
     float seam=pow(joint,2.2);
@@ -78,11 +79,13 @@ void main(){
     fire*=beat;
     float edge=1.-smoothstep(0.,.05,abs(level-.004-h));
     fire+=vec3(1.9,.52,.06)*edge*(.35+.65*heat);
-    c+=vec3(.62,.105,.016)*shore*(1.-molten)*(.55+.45*land.b);
     c=mix(c,fire,molten);
+    }
+    c+=vec3(.62,.105,.016)*shore*(1.-molten)*(.55+.45*land.b);
     c+=vec3(.5,.10,.02)*lake*shore;
     for(int i=0;i<${LAMPS};i++){
       vec4 lamp=uLamp[i];
+      if(lamp.w<=0.) continue;
       float reach=1.-min(1.,length(eye-lamp.xy)/max(lamp.z,.001));
       c+=uHue[i]*reach*reach*lamp.w*(c*3.4+.012);
     }

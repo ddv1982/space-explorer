@@ -46,6 +46,7 @@ function createBrowserHarnessApi(game: Phaser.Game): BrowserHarnessApi {
     gameFeel: createGameFeelProbes(game),
     renderStats: createRenderStatsProbe(game),
     destroyGame: () => game.destroy(true),
+    wake: () => game.loop.wake(),
     snapshot: () => createBrowserHarnessSnapshot(game),
     waitForRender: () => new Promise<void>((resolve) => game.events.once(Phaser.Core.Events.POST_RENDER, resolve)),
     suspendAudioContextForPolicyTest: async () => {

@@ -1,0 +1,160 @@
+import { afterAll, beforeEach, expect, mock, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
+
+/** Just enough of the DOM for the host: a tree, properties and listeners. */
+class Node extends EventTarget {
+  children: Node[] = [];
+  parent?: Node;
+  style: Record<string, string> = {};
+  dataset: Record<string, string> = {};
+  clientWidth = 640;
+  clientHeight = 360;
+  width = 0;
+  height = 0;
+  onclick?: () => void;
+  fade?: { onfinish?: () => void; oncancel?: () => void };
+  constructor(
+    readonly tag: string,
+    readonly text = ''
+  ) {
+    super();
+  }
+  append(...nodes: Node[]) {
+    for (const node of nodes) {
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  replaceChildren(...nodes: Node[]) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+  }
+  focus() {}
+  getContext() {
+    return { drawImage() {} };
+  }
+  animate() {
+    return (this.fade = {});
+  }
+}
+
+mock.module('phaser', () => ({ default: { Core: { Events: { POST_RENDER: 'postrender', DESTROY: 'destroy' } } } }));
+const dom = await import('../src/ui/dom');
+mock.module('../src/ui/dom', () => ({
+  ...dom,
+  h: (tag: string, props: object, ...children: (Node | string)[]) => {
+    const text = children.filter((child) => typeof child === 'string').join('');
+    const node = Object.assign(new Node(tag, text), props);
+    node.append(...children.filter((child) => child instanceof Node));
+    return node;
+  },
+}));
+
+const saved = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
+afterAll(() => Object.assign(globalThis, saved));
+const root = new Node('div');
+Object.assign(globalThis, {
+  document: { getElementById: () => root, body: root },
+  window: { devicePixelRatio: 1 },
+  ResizeObserver: class {
+    observe() {}
+    disconnect() {}
+  },
+});
+
+const { filmHost } = await import('../src/scenes/shared/filmHost');
+type Load = Parameters<typeof filmHost>[1];
+const settle = () => new Promise((done) => setTimeout(done));
+
+function reel() {
+  return { frame: mock(), resize: mock(), dispose: mock() };
+}
+function run(load: Load) {
+  const events = new EventEmitter();
+  let active = true;
+  const scene = {
+    scene: { key: 'Prologue' },
+    game: { events, loop: { delta: 16 }, scene: { isActive: () => active } },
+  };
+  const ask = new Node('div');
+  const host = filmHost(scene as never, load, '/still.webp', ask as never);
+  return { host, ask, events, leave: () => (active = false) };
+}
+const press = (ask: Node, label: string) => ask.children.find((child) => child.text === label)!.onclick!();
+
+beforeEach(() => root.replaceChildren());
+
+test('a failed download offers Retry, and the second try plays', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  const film = reel();
+  const load = mock(async () => async () => film);
+  load.mockImplementationOnce(async () => {
+    throw new Error('offline');
+  });
+  const { host, ask } = run(load as unknown as Load);
+  await settle();
+  expect(host.state).toBe('failed');
+  press(ask, 'Retry');
+  await settle();
+  console.warn = warn;
+  expect(host.state).toBe('playing');
+  expect(ask.children).toHaveLength(0);
+  host.frame(1, 1, 0.016);
+  expect(film.frame).toHaveBeenCalledWith(1, 1, 0.016);
+});
+
+test('Continue carries the script over a still, so a film never blocks the campaign', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  const { host, ask } = run(async () => {
+    throw new Error('offline');
+  });
+  await settle();
+  console.warn = warn;
+  press(ask, 'Continue without film');
+  expect(host.state).toBe('still');
+  expect(root.children[0].style.backgroundImage).toContain('/still.webp');
+  expect(() => host.frame(3, 3, 0.016)).not.toThrow();
+});
+
+test('a lost context falls back to the still and frees the film once', async () => {
+  const film = reel();
+  const { host } = run((async () => async () => film) as unknown as Load);
+  await settle();
+  root.children[0].children[0].dispatchEvent(new Event('webglcontextlost'));
+  expect(host.state).toBe('still');
+  host.destroy();
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+});
+
+test('leaving while the film is still being built frees it as soon as it arrives', async () => {
+  const film = reel();
+  let deliver!: (value: typeof film) => void;
+  const { host } = run((async () => () => new Promise((done) => (deliver = done))) as unknown as Load);
+  await settle();
+  host.destroy();
+  deliver(film);
+  await settle();
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+  expect(root.children).toHaveLength(0);
+});
+
+test('the handoff holds the last shot until the next scene has drawn, then lets go of the GPU', async () => {
+  const film = reel();
+  const { host, events, leave } = run((async () => async () => film) as unknown as Load);
+  await settle();
+  host.frame(7, 20, 0.016);
+  host.handoff();
+  for (let i = 0; i < 5; i++) events.emit('postrender');
+  expect(film.dispose).not.toHaveBeenCalled();
+  leave();
+  for (let i = 0; i < 6; i++) events.emit('postrender');
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+  expect(events.listenerCount('postrender')).toBe(0);
+  root.children[0].fade!.onfinish!();
+  expect(root.children).toHaveLength(0);
+});

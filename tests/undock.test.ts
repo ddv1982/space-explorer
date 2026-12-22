@@ -3,7 +3,7 @@ import { mockPhaserModule } from './helpers/phaserMock';
 
 mockPhaserModule();
 
-const { checkLayerBoundary } = await import('../scripts/ci/checkArchitecture');
+const { checkFilmImport, checkLayerBoundary } = await import('../scripts/ci/checkArchitecture');
 const { undock } = await import('../src/scenes/planetIntermission/undock');
 const { audioManager } = await import('../src/systems/AudioManager');
 
@@ -70,6 +70,9 @@ describe('undock', () => {
 
 describe('storage layer boundary', () => {
   test('forbids src/storage from importing higher layers while allowing config -> storage', () => {
+    expect(checkFilmImport('src/scenes/PrologueScene.ts', 'three')).toContain('lazy film');
+    expect(checkFilmImport('src/films/opening.ts', 'three')).toBeNull();
+    expect(checkFilmImport('src/shipyard/kit.ts', 'three/examples/jsm/x.js')).toBeNull();
     expect(checkLayerBoundary('src/storage/storedPreference.ts', 'src/config/shipHulls.ts', 'static')).toContain(
       'must not import config'
     );

@@ -6,6 +6,7 @@
       "name": "space-explorer",
       "dependencies": {
         "phaser": "4.3.0",
+        "three": "0.187.0",
       },
       "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -16,7 +17,6 @@
         "globals": "^17.15.0",
         "knip": "^6.56.2",
         "prettier": "^3.10.3",
-        "three": "0.187.0",
         "typescript": "7.1.2",
         "vite": "^8.4.4",
       },

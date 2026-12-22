@@ -8,7 +8,7 @@ import path from 'node:path';
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const DEFAULT_MAX_ASSET_KB = 3500;
 // Account for destination-only assets separately from the base installation.
-const BASE_KB = 29600;
+const BASE_KB = 44 * 1024;
 const TRAVEL_KB = 9550;
 const HD_KB = 50 * 1024;
 const LANDSCAPE_KB = 1280;
@@ -16,18 +16,25 @@ const WILDLIFE_KB = 700;
 const REPLIES_KB = 512;
 const FRONTIER_KB = 960;
 const DEFAULT_MAX_TOTAL_KB = Math.min(
-  80 * 1024,
+  120 * 1024,
   BASE_KB + TRAVEL_KB + HD_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB
 );
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-const DEFAULT_MAX_TOTAL_JS_KB = 2108;
-// Boss arenas and the score ship with combat. Wildlife and road systems load on landing.
-const DEFAULT_MAX_APP_JS_KB = 534;
-const DEFAULT_MAX_APP_JS_GZIP_KB = 197;
+// Phaser and the core keep their 2,108 KiB. Films and set pieces add their own limits below.
+const DEFAULT_MAX_TOTAL_JS_KB = 2960;
+// Boss arenas, the score and the enemy make loader ship with combat. Wildlife and road systems load on landing.
+const DEFAULT_MAX_APP_JS_KB = 552;
+const DEFAULT_MAX_APP_JS_GZIP_KB = 204;
 const SURFACE_GZIP_KB = 75;
 const SURFACE_RAW_KB = 170;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
+// Three.js, the ship models and the 3D films. Fetched on demand, never on the Command Deck.
+const STAGE_RAW_KB = 960;
+const STAGE_GZIP_KB = 260;
+// The low pass and capital ships. Fetched with combat.
+const SPECTACLE_RAW_KB = 110;
+const SPECTACLE_GZIP_KB = 40;
 
 interface BundleArgs {
   check: boolean;
@@ -273,8 +280,23 @@ async function main() {
   const filmGzip = film.reduce((size, item) => size + item.gzipBytes, 0);
   const surfaceRaw = landing.reduce((size, item) => size + item.rawBytes, 0);
   const surfaceGzip = landing.reduce((size, item) => size + item.gzipBytes, 0);
-  const coreRaw = totalAppJsRawBytes - surfaceRaw - filmRaw;
-  const coreGzip = appGzipBytes - surfaceGzip - filmGzip;
+  const chunk = (name: string) => {
+    const items = appJsReport.filter((item) => item.file.includes(`/${name}-`));
+    return {
+      raw: items.reduce((size, item) => size + item.rawBytes, 0),
+      gzip: items.reduce((size, item) => size + item.gzipBytes, 0),
+    };
+  };
+  const stage = chunk('Film');
+  const spectacle = chunk('Spectacle');
+  const coreRaw = totalAppJsRawBytes - surfaceRaw - filmRaw - stage.raw - spectacle.raw;
+  const coreGzip = appGzipBytes - surfaceGzip - filmGzip - stage.gzip - spectacle.gzip;
+  console.log(
+    `Optional 3D films: ${formatKb(stage.raw)} raw / ${formatKb(stage.gzip)} gzip (limit ${STAGE_RAW_KB} / ${STAGE_GZIP_KB} KiB)`
+  );
+  console.log(
+    `Set pieces: ${formatKb(spectacle.raw)} raw / ${formatKb(spectacle.gzip)} gzip (limit ${SPECTACLE_RAW_KB} / ${SPECTACLE_GZIP_KB} KiB)`
+  );
   console.log(`Optional film entry: ${formatKb(filmRaw)} raw / ${formatKb(filmGzip)} gzip`);
   const remaining = maxAppJsKb * 1024 - coreRaw;
   const remainingGzip = maxAppJsGzipKb * 1024 - coreGzip;
@@ -373,6 +395,11 @@ async function main() {
     violations.push('Optional Atlas film code exceeds its lazy JS budget');
   if (surfaceRaw > SURFACE_RAW_KB * 1024 || surfaceGzip > SURFACE_GZIP_KB * 1024)
     violations.push('Surface scene exceeds its lazy JS budget');
+  if (!stage.raw || !spectacle.raw) violations.push('Missing production film or set piece bundle');
+  if (stage.raw > STAGE_RAW_KB * 1024 || stage.gzip > STAGE_GZIP_KB * 1024)
+    violations.push('3D film code exceeds its lazy JS budget');
+  if (spectacle.raw > SPECTACLE_RAW_KB * 1024 || spectacle.gzip > SPECTACLE_GZIP_KB * 1024)
+    violations.push('Set piece code exceeds its JS budget');
   if (coreRaw > maxAppJsKb * 1024) {
     violations.push(`Core JS size is ${formatKb(coreRaw)} (max ${maxAppJsKb.toFixed(2)} KiB)`);
   }
