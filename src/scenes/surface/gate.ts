@@ -4,6 +4,7 @@ import { shaderSource } from '@/config/shaderSource';
 import { offsetTo } from '@/systems/exploration/survey';
 import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { warmShader } from '@/utils/warmShader';
 import { rgb } from './climate';
 import type { Light } from './light';
 import type { Rover } from '@/systems/exploration/rover';
@@ -78,6 +79,7 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const flow = [0, stream?.speed ?? 0, 1, 1];
   const all = [far, near, ...lamps, pool, wash, ...(fall ? [fall] : []), ...sparks.map(({ image }) => image)];
   const air = Phaser.Display.Color.IntegerToColor(spec.tint);
+  const cold = warmShader(scene);
   let shown = true;
   const tint = (light: Light, floor: number) => {
     const level = floor + (1 - floor) * Math.max(light.day, light.flash * 0.7);
@@ -95,7 +97,10 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
     const visible = x > -reach && x < w + reach;
     if (visible !== shown) for (const item of all) item.setVisible(visible);
     shown = visible;
-    if (!visible) return;
+    if (!visible) {
+      if (fall && fall.visible !== cold()) fall.setVisible(cold());
+      return;
+    }
     const y = base - ground * z;
     far
       .setPosition(x, y - spec.rise * z)

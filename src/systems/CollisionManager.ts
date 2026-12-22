@@ -163,7 +163,12 @@ export class CollisionManager {
       const critical =
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
       const scale = enemy.enemyType === 'boss' ? bullet.bossScale : 1;
-      enemy.takeDamage(this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1), bullet.x);
+      enemy.takeDamage(
+        this.bulletDamage * scale * (critical ? 2 : 1) * (bullet.charged ? 2 : 1),
+        bullet.x,
+        'combat',
+        bullet.y
+      );
       if (!shielded && !enemy.standingDown && (critical || this.firstImpact)) {
         this.firstImpact = false;
         this.effectsManager.createSparkBurst(bullet.x, bullet.y);

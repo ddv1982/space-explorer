@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { dimCombat, getVisualQualityProfile } from '@/config/visualQuality';
 import type { setPieceAt } from '@/systems/flight/setPiece';
+import { warmShader } from '@/utils/warmShader';
+import { showLoadRetry } from '@/ui/loadRetry';
 import { noiseSheet } from './noiseSheet';
 import { createShadows } from './shadows';
 import { LAMPS, terrainShader } from './terrainShader';
@@ -17,20 +19,33 @@ const GROUNDS: Partial<Record<number, string>> = { 3: 'cinderreach' };
 
 export function queueLowPass(scene: Phaser.Scene, level: number) {
   const ground = GROUNDS[level];
-  if (scene.textures.exists(ROCK) && scene.registry.get(ROCK) !== ground)
-    for (const key of SHEETS) scene.textures.remove(key);
-  if (!ground || scene.textures.exists(ROCK)) return;
+  const { textures } = scene;
+  if (scene.registry.get(ROCK) !== ground) for (const key of SHEETS) if (textures.exists(key)) textures.remove(key);
   scene.registry.set(ROCK, ground);
-  scene.load.image(ROCK, `/assets/lowpass/${ground}.webp`);
-  scene.load.image(RELIEF, `/assets/lowpass/${ground}-relief.webp`);
-  scene.load.image(CRUST, '/assets/materials/crust.webp');
+  if (!ground) return;
+  const files = {
+    [ROCK]: `/assets/lowpass/${ground}.webp`,
+    [RELIEF]: `/assets/lowpass/${ground}-relief.webp`,
+    [CRUST]: '/assets/materials/crust.webp',
+  };
+  // One lost sheet is fetched again on its own.
+  for (const key of SHEETS) if (!textures.exists(key)) scene.load.image(key, files[key]);
+}
+
+const loaded = (scene: Phaser.Scene) => SHEETS.every((key) => scene.textures.exists(key));
+
+/** Offers another download when part of this sector's ground is missing. */
+export function finishLowPassLoading(scene: Phaser.Scene, level: number) {
+  if (!GROUNDS[level] || loaded(scene)) return true;
+  showLoadRetry(scene, 'Artwork');
+  return false;
 }
 
 export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;
 
 export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
   const side = mirrored ? -1 : 1;
-  if (!SHEETS.every((key) => scene.textures.exists(key))) return;
+  if (!loaded(scene)) return;
   const quad = scene.add
     .shader(
       {
@@ -44,8 +59,8 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
       1,
       [...SHEETS, noiseSheet(scene)]
     )
-    .setDepth(DEPTH)
-    .setVisible(false);
+    .setDepth(DEPTH);
+  const cold = warmShader(scene);
   const detail = Number(getVisualQualityProfile().tier !== 'low');
   const view = [0, 0, 0, 0],
     veil = [0, 0, 0, detail],
@@ -88,7 +103,7 @@ export function createLowPass(scene: Phaser.Scene, mirrored: boolean) {
     ) {
       if (ground !== orbit.size > 0) bury(ground);
       const visible = ground || cover > 0;
-      if (quad.visible !== visible) quad.setVisible(visible);
+      if (quad.visible !== (visible || cold())) quad.setVisible(visible || cold());
       if (!visible) return;
       clock += delta / 1000;
       // A phone sees the middle of the canyon at the same scale as a desktop window.

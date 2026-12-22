@@ -70,7 +70,7 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     return !!this.order?.yielding;
   }
 
-  takeDamage(amount: number, _impactX?: number, cause: DefeatCause = 'combat'): void {
+  takeDamage(amount: number, _impactX?: number, cause: DefeatCause = 'combat', _impactY?: number): void {
     // Give shots already in flight a moment to clear the surrender signal.
     if (this.order?.yielding && this.order.yielding > 1350) return;
     this.hp -= this.order?.protected ? amount * 0.5 : amount;

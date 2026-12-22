@@ -85,7 +85,7 @@ function createSector(scene: Phaser.Scene, getGameplayNow: () => number) {
     systems.scoreManager,
     player,
     state,
-    () => systems.enemyPool.getAllEnemies(fleet)
+    () => systems.enemyPool.getHulls(fleet)
   );
   const hud = new HUD();
   hud.create(scene, levelConfig);

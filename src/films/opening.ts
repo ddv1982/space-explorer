@@ -191,6 +191,8 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
 
   const at = V(0, 0, 0);
   const from = V(0, 0, 0);
+  const home = V(-19, 7.5, -70);
+  const bend = V(0, 0, 0);
   const bolts = [
     [-70, 9, 30, 2.7, 0.35],
     [60, 8, -50, 3.9, 0.2],
@@ -327,7 +329,6 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
     stage.flash.setRGB(0, 0, 0);
     // Light warms the cabin first. Then the source, and three rings going past.
     const cut = 0.4;
-    const home = V(-19, 7.5, -70);
     const swept = smooth(cut + 0.06, cut + 0.24, u);
     spark.mesh.visible = wave.visible = u >= cut;
     spark.mesh.position.copy(home);
@@ -363,7 +364,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
     signal.position
       .copy(home)
       .multiplyScalar(0.05)
-      .add(V(0, 0.4, 0));
+      .setY(home.y * 0.05 + 0.4);
     signal.intensity = (10 * Math.exp(-(((u - cut - 0.16) / 0.13) ** 2)) + 1.6) * (1 - smooth(1.3, 1.8, u));
     const e = smooth(cut, 1.5, u);
     look(
@@ -444,7 +445,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: OpeningO
       lens.x = 0.5;
       lens.y = 0.5;
       if (early && t >= 4) {
-        const p = star.mesh.position.clone().project(camera);
+        const p = bend.copy(star.mesh.position).project(camera);
         lens.x = p.x * 0.5 + 0.5;
         lens.y = p.y * 0.5 + 0.5;
       }

@@ -102,6 +102,11 @@ export class EffectsManager {
     this.fragments?.update(delta, this.secondaryBlast, this.crash, this.burn);
   }
 
+  /** Low quality and reduced motion end a capital ship in its blast alone. */
+  get dropsWreckage() {
+    return !!this.fragments;
+  }
+
   /** Wreckage reaches the ground. */
   onCrash?: (x: number, y: number, size: number) => void;
   private readonly crash = (x: number, y: number, size: number) => {

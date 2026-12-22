@@ -1,6 +1,7 @@
 import type { BossAttackConfig, BossPhaseConfig } from '@/config/LevelsConfig';
+import { PART } from './hull';
 
-/** Module offsets are measured in the original 88 × 56 hull. Each wing has its own damage budget. */
+/** Each wing has its own damage budget. */
 export class BossArmour {
   private drive = 0;
   private battery = 0;
@@ -17,9 +18,9 @@ export class BossArmour {
   }
 
   /** Return damage transferred to the hull. A spent socket transfers half and a bare core 150%. */
-  hit(amount: number, offset: number) {
-    if (Math.abs(offset) <= 10) return this.drive >= this.limit && this.battery >= this.limit ? amount * 1.5 : amount;
-    const wing = offset < 0 ? 'drive' : 'battery';
+  hit(amount: number, part: number) {
+    if (part === PART.core) return this.drive >= this.limit && this.battery >= this.limit ? amount * 1.5 : amount;
+    const wing = part === PART.drive ? 'drive' : 'battery';
     if (this[wing] >= this.limit) return amount * 0.5;
     this[wing] += amount;
     return amount;

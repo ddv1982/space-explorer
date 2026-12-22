@@ -39,6 +39,10 @@ export function partAt(mask: Uint8Array, x: number, y: number, lost: { drive: bo
   return null;
 }
 
+/** Hulls drawn in one piece carry their wings either side of a core 20 model units wide. */
+export const partBeside = (offset: number) =>
+  Math.abs(offset) <= 10 ? PART.core : offset < 0 ? PART.drive : PART.battery;
+
 const masks = new WeakMap<Phaser.Textures.Texture, Uint8Array>();
 
 /** What can be hit is what is drawn: one cell per model unit, read from the sheet once. */

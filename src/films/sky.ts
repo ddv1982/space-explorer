@@ -75,12 +75,13 @@ export function createSky(renderer: THREE.WebGLRenderer, camera: THREE.Perspecti
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
+  const turn = new THREE.Matrix4();
   return {
     mesh,
     uniforms,
     update(height: number) {
       uniforms.unproject.value.multiplyMatrices(
-        new THREE.Matrix4().extractRotation(camera.matrixWorld),
+        turn.extractRotation(camera.matrixWorld),
         camera.projectionMatrixInverse
       );
       uniforms.pixel.value = (THREE.MathUtils.degToRad(camera.fov) / height) * 1.0;

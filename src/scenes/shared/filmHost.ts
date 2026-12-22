@@ -27,6 +27,7 @@ function hasGraphicsChip() {
 
 /** Runs one 3D film above the game canvas and below its captions, and hands over without a cut. */
 export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, poster: string, ask: HTMLElement) {
+  const { game } = scene;
   const root = document.getElementById('game-root') ?? document.body;
   const frame = h('div', { className: 'film', 'aria-hidden': 'true' });
   root.append(frame);
@@ -37,7 +38,13 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   let last: [t: number, clock: number] = [0, 0];
   let stalled = 0;
 
-  const size = () => film?.resize(frame.clientWidth, frame.clientHeight, window.devicePixelRatio);
+  function size() {
+    const { clientWidth, clientHeight } = frame;
+    if (!film || !clientWidth || !clientHeight) return;
+    film.resize(clientWidth, clientHeight, window.devicePixelRatio);
+    // Resizing clears the picture, and a paused film draws no frame of its own.
+    film.frame(...last, 0);
+  }
   const watch = new ResizeObserver(size);
   watch.observe(frame);
 
@@ -92,17 +99,25 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       state = 'playing';
       frame.dataset.playing = '';
     } catch (error) {
-      if (ended) return;
-      console.warn('[film]', error);
+      // A film that failed halfway may already hold a context.
+      if (canvas === next) next.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
       next.remove();
       canvas = undefined;
+      if (ended) return;
+      console.warn('[film]', error);
       offer();
     }
   }
   void start();
 
+  let step: (() => void) | undefined;
+  function unbind() {
+    if (step) game.events.off(Phaser.Core.Events.POST_RENDER, step);
+    game.events.off(Phaser.Core.Events.DESTROY, destroy);
+  }
   function destroy() {
     ended = true;
+    unbind();
     watch.disconnect();
     release();
     frame.remove();
@@ -121,10 +136,12 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     },
     /** Keep the last shot alive until the next scene has drawn, free the renderer, then dissolve. */
     handoff() {
-      const { game } = scene;
       const from = scene.scene.key;
       let drawn = 0;
-      const step = () => {
+      // A film still on its way is no longer wanted.
+      ended = true;
+      ask.replaceChildren();
+      step = () => {
         const [t, clock] = last;
         if (game.scene.isActive(from) || ++drawn < SETTLED_FRAMES) {
           const dt = game.loop.delta / 1000;
@@ -132,15 +149,14 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
           film?.frame(t, last[1], dt);
           return;
         }
-        game.events.off(Phaser.Core.Events.POST_RENDER, step);
-        if (canvas) {
+        unbind();
+        if (film && canvas) {
           // A flat copy fades out while combat already has the GPU to itself.
-          film?.frame(t, clock, 0);
+          film.frame(t, clock, 0);
           const copy = h('canvas', { width: canvas.width, height: canvas.height });
           copy.getContext('2d')?.drawImage(canvas, 0, 0);
           frame.append(copy);
         }
-        ended = true;
         watch.disconnect();
         release();
         const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' });

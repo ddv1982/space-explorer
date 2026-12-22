@@ -13,7 +13,7 @@ import { finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAsse
 import { queueFlightPortraits } from './planetIntermission/planetPortraits';
 import { queueFlightLayers } from './shared/orbitLayers';
 import { preparingFlight } from './transfer';
-import { queueLowPass } from './gameScene/spectacle/lowPass';
+import { finishLowPassLoading, queueLowPass } from './gameScene/spectacle/lowPass';
 import { createGameplaySession, type GameplaySession } from './gameScene/gameplaySession';
 
 export class GameScene extends Phaser.Scene {
@@ -59,7 +59,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!finishShipyardLoading(this, this.roster)) {
+    const { level } = getPlayerState(this.registry);
+    if (!finishShipyardLoading(this, this.roster) || !finishLowPassLoading(this, level)) {
       // Phaser marks the scene running after create() returns. Only the DOM retry control is ready.
       this.events.once(Phaser.Scenes.Events.CREATE, () => this.sys.pause());
       return;

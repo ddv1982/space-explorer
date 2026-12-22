@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { EnemyBase } from './EnemyBase';
+import { EnemyBase, type DefeatCause } from './EnemyBase';
 import { Player } from '../Player';
 import type { BossAttackConfig, BossConfig, BossPhaseConfig } from '../../config/LevelsConfig';
 import { GAME_SCENE_EVENTS } from '../../systems/GameSceneEvents';
@@ -23,7 +23,7 @@ import { getCombatBounds } from '../../utils/layout';
 import { bossTextureKey } from '../../config/shipyardSprites';
 import { BossVisualRig } from './boss/BossVisualRig';
 import { CapitalRig } from './boss/CapitalRig';
-import { capitalReach, capitalScale, hullMask, partAt } from './boss/hull';
+import { PART, capitalReach, capitalScale, hullMask, partAt, partBeside } from './boss/hull';
 import { fleetCatalog } from '@/config/fleetCatalog';
 import { BossAttackRuntime, type BossBeamLauncher, type BossSummonHandler } from './boss/BossAttackRuntime';
 import { BossTintController } from './boss/BossTintController';
@@ -80,9 +80,13 @@ export class Boss extends EnemyBase {
 
   /** The Arcade body only finds candidates. The drawn hull decides, and a lost wing stops nothing. */
   override solidAt(x: number, y: number) {
-    if (!this.solid) return true;
+    return !this.solid || this.partAt(x, y) !== null;
+  }
+
+  private partAt(x: number, y: number) {
+    if (!this.solid) return null;
     const lost = { drive: this.driveLost, battery: this.batteryLost };
-    return partAt(this.solid, (x - this.x) / this.hullScale, (y - this.y) / this.hullScale, lost) !== null;
+    return partAt(this.solid, (x - this.x) / this.hullScale, (y - this.y) / this.hullScale, lost);
   }
 
   get combinedHp() {
@@ -170,7 +174,7 @@ export class Boss extends EnemyBase {
     return !this.entering && !this.tintController.isShieldActive;
   }
 
-  override takeDamage(amount: number, impactX?: number): void {
+  override takeDamage(amount: number, impactX?: number, _cause?: DefeatCause, impactY = this.y): void {
     if (this.entering) return;
     if (this.tintController.isShieldActive) {
       this.tintController.flashShieldImpact();
@@ -178,9 +182,9 @@ export class Boss extends EnemyBase {
     }
 
     if (impactX !== undefined) {
-      const offset = (impactX - this.x) / this.hullScale;
-      amount = this.armour.hit(amount, offset);
-      if (this.venting && Math.abs(offset) <= 10) amount *= 1.35;
+      const part = this.partAt(impactX, impactY) ?? partBeside((impactX - this.x) / this.hullScale);
+      amount = this.armour.hit(amount, part);
+      if (this.venting && part === PART.core) amount *= 1.35;
     }
     super.takeDamage(this.siphoning ? amount * 0.5 : amount);
   }

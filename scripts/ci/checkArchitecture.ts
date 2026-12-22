@@ -93,7 +93,7 @@ if (import.meta.main) {
     }
     if (!['films', 'shipyard'].includes(layerOf(file)))
       for (const { kind, path } of compiler.scanImports(js))
-        if (kind === 'import-statement' && /(^|\/)(films|shipyard)\/\w/.test(path))
+        if (kind === 'import-statement' && /(^|\/)(films|shipyard)(\/|$)/.test(path))
           boundaryViolations.push(`${file} must load ${path} with a dynamic import`);
     const runtimeImports: string[] = [];
     for (const { kind, path } of compiler.scanImports(js)) {

@@ -6,6 +6,7 @@ class Node extends EventTarget {
   /** Whether this machine draws WebGL on a graphics chip. */
   static chip = true;
   static renderer = 'Apple M4';
+  static lost = mock();
   children: Node[] = [];
   parent?: Node;
   style: Record<string, string> = {};
@@ -38,7 +39,8 @@ class Node extends EventTarget {
   focus() {}
   getContext() {
     if (!Node.chip) return null;
-    const getExtension = (name: string) => (name === 'WEBGL_debug_renderer_info' ? {} : null);
+    const getExtension = (name: string) =>
+      name === 'WEBGL_debug_renderer_info' ? {} : { loseContext: () => Node.lost(this) };
     return { drawImage() {}, getExtension, getParameter: () => Node.renderer };
   }
   animate() {
@@ -187,6 +189,53 @@ test('the handoff holds the last shot until the next scene has drawn, then lets 
   for (let i = 0; i < 6; i++) events.emit('postrender');
   expect(film.dispose).toHaveBeenCalledTimes(1);
   expect(events.listenerCount('postrender')).toBe(0);
+  expect(events.listenerCount('destroy')).toBe(0);
   root.children[0].fade!.onfinish!();
   expect(root.children).toHaveLength(0);
+});
+
+test('Skip during the download cancels the film: nothing starts and nothing is asked', async () => {
+  for (const arrives of [true, false]) {
+    root.replaceChildren();
+    const make = mock(async () => reel());
+    let settleLoad!: () => void;
+    const { host, ask, events, leave } = run(
+      (() =>
+        new Promise((done, fail) => {
+          settleLoad = () => (arrives ? done(make) : fail(new Error('offline')));
+        })) as unknown as Load
+    );
+    host.handoff();
+    settleLoad();
+    await settle();
+    expect(make).not.toHaveBeenCalled();
+    expect(ask.children).toHaveLength(0);
+    leave();
+    for (let i = 0; i < 6; i++) events.emit('postrender');
+    expect(events.listenerCount('postrender') + events.listenerCount('destroy')).toBe(0);
+  }
+});
+
+test('quitting the game during the handoff leaves no listener behind', async () => {
+  const film = reel();
+  const { host, events } = run((async () => async () => film) as unknown as Load);
+  await settle();
+  host.handoff();
+  events.emit('destroy');
+  expect(events.listenerCount('postrender') + events.listenerCount('destroy')).toBe(0);
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+});
+
+test('a film that fails while it is being built gives its context back', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  Node.lost.mockClear();
+  const { host } = run((async () => async () => {
+    throw new Error('compile');
+  }) as unknown as Load);
+  await settle();
+  console.warn = warn;
+  expect(host.state).toBe('failed');
+  // Once for the graphics-chip probe, once for the film.
+  expect(Node.lost).toHaveBeenCalledTimes(2);
 });

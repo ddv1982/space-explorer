@@ -31,7 +31,7 @@ export const ION_STORM_SECTOR_LEVEL: LevelConfig = {
   entrance: { kind: 'glare', bank: 0.52, bow: -0.13, count: 0 },
   boss: {
     name: 'Pyre Herald',
-    maxHp: 580,
+    maxHp: 600,
     parSeconds: 45,
     // The first boss keeps its pace however long the fight runs.
     escalatesPastPar: false,

@@ -3,6 +3,7 @@ import type { BossSupportContext } from '../src/systems/battle/contracts';
 import type { Bullet } from '../src/entities/Bullet';
 import type { EnemyBullet } from '../src/entities/EnemyBullet';
 import { getLevelConfig } from '../src/config/LevelsConfig';
+import { CAPITAL_HULL } from '../src/config/shipyardSprites';
 import { flags } from '../src/config/discoveries';
 import { combatTactics } from '../src/config/gameplayDifficulty';
 import { mockPhaserModule } from './helpers/phaserMock';
@@ -19,7 +20,8 @@ const rig = class {
 mock.module('../src/entities/enemies/boss/BossVisualRig', () => ({ BossVisualRig: rig }));
 mock.module('../src/entities/enemies/boss/CapitalRig', () => ({ CapitalRig: rig }));
 const hull = await import('../src/entities/enemies/boss/hull');
-mock.module('../src/entities/enemies/boss/hull', () => ({ ...hull, capitalScale: () => 1, hullMask: () => null }));
+let mask: Uint8Array | null = null;
+mock.module('../src/entities/enemies/boss/hull', () => ({ ...hull, capitalScale: () => 1, hullMask: () => mask }));
 const label = mock();
 mock.module('../src/systems/effects/ephemeralOverlayTweens', () => ({ createShipLabel: label }));
 const { BossSupportController } = await import('../src/systems/battle/bossSupport');
@@ -87,6 +89,34 @@ describe('Boss fight engine', () => {
     expect(boss.hp).toBe(69);
     play(boss, 0, 2200);
     expect(summoned).toEqual([]);
+  });
+
+  test('a capital ship takes damage on the part that is drawn under the shot', () => {
+    // The core has shoulders 18 units out for its upper half. The wings start beyond them.
+    const { PART } = hull;
+    const { width, height } = CAPITAL_HULL;
+    mask = Uint8Array.from({ length: width * height }, (_, i) => {
+      const x = (i % width) + 0.5 - width / 2;
+      const reach = i < (width * height) / 2 ? 18 : 6;
+      return 1 << (Math.abs(x) < reach ? PART.core : x < 0 ? PART.drive : PART.battery);
+    });
+    const config = createConfig();
+    for (const phase of config.phases) phase.style = 'barrage';
+    const { boss } = createBoss(config);
+    mask = null;
+    const strike = (x: number, y: number, amount: number) => {
+      const before = boss.hp;
+      expect(boss.solidAt(boss.x + x, boss.y + y)).toBe(true);
+      boss.takeDamage(amount, boss.x + x, 'combat', boss.y + y);
+      return before - boss.hp;
+    };
+    expect(strike(15, -10, 2)).toBe(2);
+    expect(boss.batteryDamage).toBe(0);
+    strike(15, 10, 12);
+    strike(-15, 10, 12);
+    expect([boss.driveLost, boss.batteryLost]).toEqual([true, true]);
+    expect(strike(15, -10, 2)).toBe(3);
+    expect(boss.solidAt(boss.x + 15, boss.y + 10)).toBe(false);
   });
 
   test('a broken drive removes its flank and exposes the centre briefly after the surviving volley', () => {

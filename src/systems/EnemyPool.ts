@@ -367,4 +367,11 @@ export class EnemyPool {
 
     return enemies;
   }
+
+  /** Everything hostile that can cast a shadow, bosses included. */
+  getHulls(hulls: EnemyBase[] = []): EnemyBase[] {
+    this.getAllEnemies(hulls);
+    for (const boss of this.groups.boss?.children ?? []) if (boss.active) hulls.push(boss as Boss);
+    return hulls;
+  }
 }

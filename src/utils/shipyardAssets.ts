@@ -26,7 +26,7 @@ function combatAtlasSheet(sprite: ShipyardSpriteSpec) {
 
 /** Everything that flies in formation with the pilot, including the fittings bolted onto a hull. */
 const isFleet = (sprite: ShipyardSpriteSpec) =>
-  !!sprite.makes || sprite.key.endsWith('-ship') || sprite.key === 'korven' || sprite.key === 'fittings';
+  !!sprite.makes || sprite.key.endsWith('-ship') || ['korven', 'magpie-texture', 'fittings'].includes(sprite.key);
 
 /**
  * Draws the fleet larger than its hitboxes on a wide view. The quad follows source resolution and the trim

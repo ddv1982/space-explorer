@@ -235,8 +235,9 @@ export function createFlightLandscape(
   /** After the last wreck lands, climb out through the ash. Returns how long the scene should stay. */
   function depart() {
     if (!ground?.down) return { hold: 740, fade: 480, colour: 0x00000c };
-    const sink = level.hasBossSpawned() ? SINK_MS : 0;
-    const settle = sink && 650;
+    const fought = level.hasBossSpawned();
+    const sink = fought && effects.dropsWreckage ? SINK_MS : 0;
+    const settle = fought ? 650 : 0;
     scene.time.delayedCall(sink + settle, () => (leaving = true));
     return { hold: sink + settle + (DESCENT_SECONDS / 2) * 1000 - 260, fade: 260, colour: ASH };
   }
