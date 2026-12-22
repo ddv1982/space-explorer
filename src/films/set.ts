@@ -119,7 +119,8 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
           const u = t - cut;
           reset(clock);
           shot(cut, u, clock);
-          const open = cuts(cut) ? smooth(0, cut ? 0.045 : 0.14, u) : 1;
+          // The host dissolves into the first shot.
+          const open = cut && cuts(cut) ? smooth(0, 0.045, u) : 1;
           const close = cut < lines - 1 && cuts(cut + 1) ? 1 - smooth(0.965, 1, u) : 1;
           stage.develop.fade.value = options.still ? 1 : open * close;
           director.aim();

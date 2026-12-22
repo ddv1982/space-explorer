@@ -295,7 +295,7 @@ export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOpt
       // Short dips to black between shots, like a breath.
       const beat = Math.floor(t),
         u = t - beat;
-      const open = beat >= LINES ? 1 : smooth(0, beat ? 0.045 : 0.14, u);
+      const open = !beat || beat >= LINES ? 1 : smooth(0, 0.045, u);
       const close = beat < LINES - 1 ? 1 - smooth(0.965, 1, u) : 1;
       stage.develop.fade.value = options.still ? 1 : open * close;
       director.aim();

@@ -85,6 +85,7 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
   const scene = {
     scale: { width: 1920, height: 1080 },
     game: { canvas: { width: 1920 } },
+    textures: { exists: () => false },
     time,
     add: { world3D: () => world, image: object },
   };
@@ -209,6 +210,7 @@ test('relief projects conservative crop/cover bounds and staggers density-only r
   const scene = {
     scale,
     game: { canvas },
+    textures: { exists: () => false },
     time,
     add: { world3D: () => world, image: () => still },
   };

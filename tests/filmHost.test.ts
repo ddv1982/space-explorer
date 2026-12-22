@@ -137,6 +137,18 @@ test('a film that has become a slide show gives way to the still; one long frame
   expect(film.dispose).toHaveBeenCalledTimes(1);
 });
 
+test('the painting and a waiting signal cover the wait, and the signal leaves when the film plays', async () => {
+  let deliver!: (make: unknown) => void;
+  const { host, ask } = run((() => new Promise((done) => (deliver = done))) as unknown as Load);
+  expect(host.state).toBe('loading');
+  expect(root.children[0].style.backgroundImage).toContain('/still.webp');
+  expect(ask.children.map((child) => child.text)).toEqual(['Receiving transmission']);
+  deliver(async () => reel());
+  await settle();
+  expect(host.state).toBe('playing');
+  expect(ask.children).toHaveLength(0);
+});
+
 test('a failed download offers Retry, and the second try plays', async () => {
   const warn = console.warn;
   console.warn = () => {};

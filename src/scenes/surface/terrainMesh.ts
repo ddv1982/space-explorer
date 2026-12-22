@@ -135,8 +135,11 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     shift: 0,
     meshes: [] as Phaser.GameObjects.Mesh3D[],
   }));
-  function attach(x: number, mesh: Phaser.GameObjects.Mesh3D) {
+  function attach(x: number, mesh: Phaser.GameObjects.Mesh3D, top = -Infinity) {
     chunks[Math.floor((x - westEdge) / CHUNK_SPAN)].meshes.push(mesh);
+    // The view is cropped to the highest thing in it.
+    const b = bucketAt(x);
+    if (top > maxTop[b]) maxTop[b] = top;
   }
   for (let x = westEdge; x < extent; x += CHUNK_SPAN) {
     const road = strip(world, surface, x, fine ? 8 : 16, minRoad, maxTop);
@@ -171,5 +174,5 @@ export function buildTerrain(world: World, surface: Surface, pads: number[], fin
     if (pads.some((s) => Math.abs(offsetTo(x, s)) < 166)) continue;
     rock(x, d, 3 + rand() ** 3 * (front ? Math.max(9, (d - 32) * 0.3) : 49));
   }
-  return { chunks, minRoad, maxTop };
+  return { chunks, minRoad, maxTop, height, attach };
 }

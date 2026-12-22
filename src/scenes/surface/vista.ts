@@ -25,7 +25,6 @@ import { approachShip } from '../passage/vista';
 import { ambient } from './ambient';
 import { phenomena } from './phenomena';
 import { gate } from './gate';
-import { verge } from './verge';
 import { ground } from './ground';
 import { fieldSignal } from './fieldSignal';
 import type { FieldTripState } from '@/systems/exploration/fieldTrip';
@@ -89,7 +88,6 @@ export function surfaceVista({
   const homecoming = landscape.returning ? returning(scene, rover) : undefined;
   const land = ground(scene, rover, points);
   const passage = gate(scene, rover);
-  const roadside = verge(scene, rover, points);
   const pilot = approachShip(scene, hull);
 
   if (!run) pilot.image.setTint(hullTint(hull));
@@ -204,7 +202,6 @@ export function surfaceVista({
     ({ left, base, z } = land(left, base, z, light, deploy, mask));
     if (!skimming) scanner(left, base, z, light, log.mask, deploy);
     passage?.(left, base, z, light);
-    roadside?.(left, base, z, light);
     const travel = rover.travel * scale;
     // Bind to the actual deck after projection. The sail and its mirror
     // use the accepted approach, so reversing cannot swap the two ends.

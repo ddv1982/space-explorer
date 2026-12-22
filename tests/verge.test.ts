@@ -18,14 +18,19 @@ test('the roadside is the same on every visit and never hides a pad, a site or t
     expect(plants).toEqual(plantVerge({ world }, sites));
     expect(plants.length).toBeGreaterThan(20);
     const [start, end] = trails[world.event].span;
-    for (const { x, y, size, kind } of plants) {
+    for (const { x, d, kind } of plants) {
       for (const site of [...sites, ...landings]) expect(Math.abs(offsetTo(x, site))).toBeGreaterThanOrEqual(190);
       expect(x > start && x < end).toBe(false);
-      // A standing plant may reach the cabin, never cover the machine.
-      if (kind < 3) expect(y + size * 0.86).toBeLessThan(terrain(world, x) + 58);
+      // Everything stands on the far shoulder, behind the wheels. The buried frames of the sheet stay unused.
+      expect(d).toBeLessThanOrEqual(-50);
+      expect(kind).toBeLessThan(3);
     }
-    for (let i = 1; i < plants.length; i++) expect(plants[i]!.x - plants[i - 1]!.x).toBeGreaterThan(60);
   }
+});
+
+test('nothing stands in open water', () => {
+  for (const world of surfaces)
+    if (world.vehicle === 'Skimming') expect(plantVerge({ world }, []), world.event).toEqual([]);
 });
 
 test('each great gate stands on level ground, clear of everything there is to do', () => {
