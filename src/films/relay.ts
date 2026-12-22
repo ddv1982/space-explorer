@@ -5,7 +5,6 @@ import type { Ring } from '../shipyard/loft';
 import { plateOf } from '../shipyard/plating';
 import { civilMaterials, girder, hullOf, solarWing, thruster } from '../shipyard/works';
 import { filmHull, flare, plume } from './hulls';
-import { smooth } from './stage';
 
 const SCALE = 0.1;
 const SHARDS = 420;
@@ -65,7 +64,6 @@ export function createRelay() {
   }
   const root = new THREE.Group().add(filmHull(model, SCALE, 5));
 
-  m.lamp.emissiveIntensity = 0;
   // Weathered smooth. Seen whole, a fine seam would only sparkle. The cabins are fitted below.
   for (const skin of [m.shell, m.plain, m.coat, m.steel, m.deep]) {
     skin.roughness = Math.max(0.62, skin.roughness);
@@ -97,7 +95,7 @@ export function createRelay() {
       vertexShader: `varying float along; varying vec2 q; void main(){ q=uv*2.-1.; vec4 p=instanceMatrix*vec4(position,1.);
         along=(p.y+60.)/122.; gl_Position=projectionMatrix*modelViewMatrix*p; }`,
       fragmentShader: `varying float along; varying vec2 q; uniform float wake, flash;
-        void main(){ float on=smoothstep(along,along+.045,wake), first=exp(-pow((wake-along-.03)*16.,2.))*step(.001,wake);
+        void main(){ float d=(wake-along-.03)*16.; float on=smoothstep(along,along+.045,wake), first=exp(-d*d)*step(.001,wake);
           float pane=smoothstep(1.,.75,max(abs(q.x),abs(q.y)));
           gl_FragColor=vec4(vec3(1.,.62,.27)*pane*(.012+on*2.6+first*5.+flash*3.4),1.); }`,
     }),
@@ -167,7 +165,6 @@ export function createRelay() {
     light(flash: number, wake: number) {
       lit.flash.value = flash;
       lit.wake.value = wake * 1.1;
-      m.lamp.emissiveIntensity = 2.8 * (flash + smooth(0, 0.3, wake));
       ice.emissiveIntensity = 0.1 * flash;
       beacon.uniforms.power.value = flash;
       beacon.mesh.visible = flash > 0.01;

@@ -208,6 +208,20 @@ test('leaving while the film is still being built frees it as soon as it arrives
   expect(root.children).toHaveLength(0);
 });
 
+test('settling for the painting while the film is being built frees the film and keeps the script running', async () => {
+  const film = reel();
+  let deliver!: (value: typeof film) => void;
+  const { host } = run((async () => () => new Promise((done) => (deliver = done))) as unknown as Load);
+  await settle();
+  host.settle();
+  expect(host.state).toBe('still');
+  deliver(film);
+  await settle();
+  expect(host.state).toBe('still');
+  expect(film.dispose).toHaveBeenCalledTimes(1);
+  expect(root.children[0].children).toHaveLength(0);
+});
+
 test('the handoff holds the last shot until the next scene has drawn, then lets go of the GPU', async () => {
   const film = reel();
   const { host, events, leave } = run((async () => async () => film) as unknown as Load);

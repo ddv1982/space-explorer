@@ -21,7 +21,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixes
 
-- Choosing Credits while the ending is still loading now goes straight to them.
+- Choosing Credits while the ending is still loading now shows the credits right away.
 - The ending no longer redraws while paused.
 
 ## [43.4.0] - 2026-12-22

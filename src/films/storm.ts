@@ -164,7 +164,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
         vec3 lip=eye>0.?core*exp(-max(0.,length(p.xz)-eye*.75)/(7.+eye*.42))*.6:vec3(0.);
         sum+=T*mix(sunColour*l.r*phase*.7+shade*(.35+.65*l.g)+lip,haze*.75+sunColour*.30*pow(s,4.),fog*fog*.94); T=0.; }
       if(ground&&solid>1e5){ vec3 base=shade*.14;
-        if(clear>0.){ vec2 q=(o+d*min(t,end)).xz; float a=texture2D(field,q*.0061+clock*.00035).b, b=texture2D(field,q*.017-clock*.0006).b;
+        if(clear>0.&&eye>0.){ vec2 q=(o+d*min(t,end)).xz; float a=texture2D(field,q*.0061+clock*.00035).b, b=texture2D(field,q*.017-clock*.0006).b;
           float far=length(q), run=min(t,end);
           base=sea*(.35+1.3*smoothstep(.25,.75,a))+(sunColour*.22+core*(.5+2.4*exp(-far*.07)))*pow(max(0.,1.-2.6*abs(a*.55+b*.45-.5)),9.);
           // Spray hangs over the water below the wall.

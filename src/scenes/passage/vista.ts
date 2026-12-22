@@ -284,9 +284,9 @@ export function createVista(
       .setDisplaySize(unit * 0.31, unit * 0.31);
     diffraction
       .setVisible(secret)
-      .setPosition(w * (secret ? 0.5 : 0.4), h * (secret ? 0.4 : 0.39))
+      .setPosition(w * 0.5, h * 0.4)
       .setDisplaySize(unit * 1.35, unit * 0.19)
-      .setAlpha(secret ? 0.96 : 0.44);
+      .setAlpha(0.96);
     fold
       .setVisible(secret)
       .setPosition(w / 2, h * 0.4)
