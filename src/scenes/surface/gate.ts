@@ -71,7 +71,9 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const parts = scene.textures.exists('surface-gate-parts')
     ? (spec.parts ?? []).map((part) => ({
         ...part,
-        image: scene.add.image(0, 0, 'surface-gate-parts', part.frame).setDepth(part.near ? 9.55 : 0.49),
+        image: scene.add
+          .image(0, 0, 'surface-gate-parts', part.frame)
+          .setDepth(part.near ? 9.55 : part.lit ? 0.505 : 0.49),
       }))
     : [];
   // Swell breaks white around both feet.
@@ -152,7 +154,7 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         .setDisplaySize(layer.displayWidth, layer.displayHeight)
         .setAlpha(0.78 - 0.6 * light.day);
     });
-    for (const { image, x: dx, y: dy, size, near: front, turn, swing } of parts) {
+    for (const { image, x: dx, y: dy, size, near: front, lit, turn, swing } of parts) {
       const grow = front ? CLOSER : 1;
       const layer = front ? near : far;
       const angle = swing ? swing * Math.sin(light.time * 1.25) : light.time * turn!;
@@ -165,7 +167,7 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         )
         .setDisplaySize(size * z * grow, size * z * grow)
         .setRotation(angle)
-        .setTint(front ? near.tintTopLeft : far.tintTopLeft);
+        .setTint(lit ? spec.tint : front ? near.tintTopLeft : far.tintTopLeft);
     }
     mirror
       ?.setPosition(x + Math.sin(light.time * 1.7) * 2 * z, y)

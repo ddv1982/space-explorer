@@ -66,6 +66,11 @@ export abstract class EnemyBase extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /** Whether armour turns a shot that lands at this height. */
+  guards(_y: number) {
+    return false;
+  }
+
   get standingDown() {
     return !!this.order?.yielding;
   }

@@ -41,6 +41,7 @@ const ENEMY_STYLES: Record<string, ExplosionStyle> = {
   magpie: STYLE([0x3dffd8, 0xf2f4f2, 0xffffff], 0x8affe8, 1.2, 0.8),
   tether: STYLE([0xff4f8a, 0xe9e2f2, 0xffffff], 0xff8ab0, 1.5, 0.6),
   sleeper: STYLE([0xff8a2a, 0x8e7f74, 0xfff0c8], 0xffb066, 1.15, 1.15, true),
+  mirror: STYLE([0xc99bff, 0xf2f0ff, 0xffffff], 0xd8b8ff, 1.4, 0.8, true),
   courier: STYLE([0xffd76a, 0xfff0c4, 0xffffff], 0xffe08a),
 };
 

@@ -2,8 +2,9 @@ import { veilHull } from './veil';
 import type * as THREE from 'three';
 import { buildPyreHerald } from './pyreHerald';
 import { buildBastionBulwark } from './bastionBulwark';
-import { buildBossCarrier } from './bossCarrier';
-import { buildBossMaelstrom } from './bossMaelstrom';
+import { buildChoirRegent } from './choirRegent';
+import { buildHiveMaelstrom } from './hiveMaelstrom';
+import { buildUmbralArk } from './umbralArk';
 import { buildMarshalVectra } from './marshalVectra';
 import { buildReefStalker } from './reefStalker';
 
@@ -11,9 +12,10 @@ import { buildReefStalker } from './reefStalker';
 export const BOSS_BUILDERS: Record<string, () => THREE.Object3D> = {
   'capital-barrage': buildPyreHerald,
   'capital-bulwark': buildBastionBulwark,
-  'boss-carrier': buildBossCarrier,
+  'capital-carrier': buildUmbralArk,
+  'capital-choir': buildChoirRegent,
   'capital-pursuit': buildReefStalker,
-  'boss-maelstrom': buildBossMaelstrom,
+  'capital-maelstrom': buildHiveMaelstrom,
   'capital-pressure': buildMarshalVectra,
   'boss-breaker': () => veilHull('breaker'),
   'boss-gemini': () => veilHull('gemini'),

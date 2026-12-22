@@ -170,7 +170,8 @@ export class CollisionManager {
     const enemy = resolveCollisionTarget(EnemyBase, a, b);
 
     if (bullet?.active && enemy?.active && enemy.solidAt(bullet.x, bullet.y) && bullet.registerHit(enemy)) {
-      const shielded = enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected;
+      const shielded =
+        enemy.enemyType === 'boss' ? !(enemy as Boss).vulnerable : !!enemy.order?.protected || enemy.guards(bullet.y);
       const critical =
         this.criticalEvery && !shielded && !enemy.standingDown && ++this.strikes % this.criticalEvery === 0;
       const scale = enemy.enemyType === 'boss' ? bullet.bossScale : 1;

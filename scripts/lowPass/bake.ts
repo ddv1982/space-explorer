@@ -13,11 +13,22 @@ import { metalArgs } from '../perf/renderer';
 import { canyon } from './canyon';
 import { geode } from './geode';
 import { carcass, ribs } from './carcass';
+import { chorale } from './chorale';
 import { clockwork, gears } from './clockwork';
+import { honeycomb } from './honeycomb';
+import { nocturne } from './nocturne';
 
 const draft = process.argv.includes('--draft');
 const only = process.argv[process.argv.indexOf('--only') + 1];
-const GROUNDS = { cinderreach: canyon, gearhaven: clockwork, 'korra-vale': geode, 'bastion-fall': carcass };
+const GROUNDS = {
+  cinderreach: canyon,
+  gearhaven: clockwork,
+  'korra-vale': geode,
+  'bastion-fall': carcass,
+  'vesper-nine': chorale,
+  'umbral-rook': nocturne,
+  'hive-lathe': honeycomb,
+};
 /** Whatever turns, swings or passes over a ground has a sheet of its own. */
 const MOVING: Record<string, { name: string; source: string; size: { width: number; height: number } } | undefined> = {
   gearhaven: { name: 'gears', source: gears, size: { width: 1536, height: 768 } },
@@ -104,7 +115,8 @@ try {
         width: draft ? width / 2 : width,
         height: draft ? width : width * 2,
       });
-      save(name, png, quality);
+      // Thousands of small roofs hide what a stronger squeeze costs.
+      save(name, png, name === 'umbral-rook' ? '66' : quality);
     }
     const moving = MOVING[world];
     if (moving) save(moving.name, await page.evaluate(paint, { source: moving.source, pass: 0, ...moving.size }), '90');

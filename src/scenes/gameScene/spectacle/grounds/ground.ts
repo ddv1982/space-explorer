@@ -12,6 +12,6 @@ export interface Ground {
   /** Light thrown when something heavy falls. */
   ember: number;
   source: string;
-  /** Fills `parts` with four numbers per moving piece. The clock stops whenever the scenery is held. */
-  move?(seconds: number, parts: number[]): void;
+  /** Fills `parts` with four numbers per moving piece. Both clocks stop whenever the scenery is held. */
+  move?(seconds: number, parts: number[], beat: number): void;
 }

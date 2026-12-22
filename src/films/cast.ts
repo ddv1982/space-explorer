@@ -47,8 +47,17 @@ export function flyer(file: string, engine: THREE.ColorRepresentation, bay?: num
   const wash = new THREE.PointLight(engine, 0, 2.4, 1.6);
   wash.position.set(0, 0.35, 1.25);
   ship.add(wash);
+  const lamps = new Map<THREE.MeshStandardMaterial, number>();
+  ship.traverse((part) => {
+    if (part instanceof THREE.Mesh && part.material instanceof THREE.MeshStandardMaterial)
+      lamps.set(part.material, part.material.emissiveIntensity);
+  });
   return {
     ship,
+    /** Every lamp and burner on the hull, from 1 for alive to 0 for dead. */
+    power(level: number) {
+      for (const [material, full] of lamps) material.emissiveIntensity = full * level;
+    },
     thrust(power: number, clock: number) {
       for (const jet of jets) {
         jet.uniforms.thrust.value = power;

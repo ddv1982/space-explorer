@@ -51,7 +51,40 @@ export const fittings: Record<BossStyle, { part: Part; colour: number; scale: nu
       ],
     },
   },
-  carrier: { scale: 1.72, part: 'door', colour: 0xffbd54 },
+  carrier: {
+    scale: 1.72,
+    part: 'door',
+    colour: 0xffbd54,
+    capital: {
+      span: 0.42,
+      core: [0, 2],
+      guns: [
+        [-34, -22],
+        [34, -7],
+      ],
+      joints: [
+        [-15, 0],
+        [15, 0],
+      ],
+    },
+  },
+  choir: {
+    scale: 1.65,
+    part: 'turret',
+    colour: 0xc08aff,
+    capital: {
+      span: 0.38,
+      core: [0, 1],
+      guns: [
+        [-22, -7.5],
+        [22, 7],
+      ],
+      joints: [
+        [-15, -6],
+        [15, -6],
+      ],
+    },
+  },
   pursuit: {
     scale: 1.45,
     part: 'fin',
@@ -69,7 +102,23 @@ export const fittings: Record<BossStyle, { part: Part; colour: number; scale: nu
       ],
     },
   },
-  maelstrom: { scale: 1.8, part: 'rotor', colour: 0xff4779 },
+  maelstrom: {
+    scale: 1.8,
+    part: 'rotor',
+    colour: 0xff4779,
+    capital: {
+      span: 0.4,
+      core: [0, 0],
+      guns: [
+        [-20.8, 1],
+        [21.5, 14],
+      ],
+      joints: [
+        [-12, 0],
+        [12, 0],
+      ],
+    },
+  },
   breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
   gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
   harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },

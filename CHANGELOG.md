@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.3.0] - 2026-12-22
+
+### Three worlds in the dark
+
+- Fly down to Vesper Nine, Umbral Rook and Hive Lathe at the end of sectors 7, 8 and 9. Crystal terraces light up in time with the music, a cathedral city turns its windows on behind you, and two great screws turn through a honeycomb foundry.
+- Watch three rebuilt command ships arrive. The Choir Regent opens its ranks of pipes on four notes, the Umbral Ark sails in dark and lights its decks row by row, and the Hive Maelstrom comes off the lathe still spinning.
+- Meet the Mirror in Sector 7. Its silver plate catches your shots and sends one slow bolt back down the same lane. Wait until the plate opens, or get behind it.
+
+### The last flash
+
+- Watch the film after Sector 7 in real-time 3D. ECHO reads the gaps between a lighthouse’s flashes, draws all fourteen worlds on one circuit, and finds your own ship over a city that goes dark window by window.
+
+### On the ground
+
+- Drive under Vesper Nine’s crystal organ, through the night gate of Umbral Rook and beneath the sun loom on Hive Lathe.
+- Pass tuning forks, glass bells, moon lilies, old railings, small sails and sun thistles beside the road.
+
 ## [43.2.0] - 2026-12-22
 
 ### Three more worlds up close

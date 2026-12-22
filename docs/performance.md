@@ -20,8 +20,8 @@ Size budgets rose where the gain is visible. Frame time, load time and memory li
 
 | Budget | Before | Now |
 | --- | ---: | ---: |
-| Ship art downloaded per sector | 1,450 KiB | 2,000 KiB |
-| Core JavaScript, raw / gzip | 534 / 197 KiB | 552 / 204 KiB |
+| Ship art downloaded per sector | 1,450 KiB | 2,150 KiB |
+| Core JavaScript, raw / gzip | 534 / 197 KiB | 568 / 210 KiB |
 | Surface JavaScript, raw / gzip | 170 / 75 KiB | 200 / 90 KiB |
 | 3D films, raw / gzip | – | 960 / 260 KiB |
 | Set pieces, raw / gzip | – | 110 / 40 KiB |

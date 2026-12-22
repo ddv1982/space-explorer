@@ -130,29 +130,6 @@ export function arcOutline(
   return points;
 }
 
-/** A tapered spiral vane from radius r0 to r1, sweeping `twist` radians. */
-export function spiralOutline(
-  r0: number,
-  r1: number,
-  start: number,
-  twist: number,
-  width0: number,
-  width1: number,
-  steps = 16
-): Pt[] {
-  const lead: Pt[] = [];
-  const trail: Pt[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const r = r0 + (r1 - r0) * t;
-    const a = start + twist * t;
-    const halfWidth = (width0 + (width1 - width0) * t) / 2 / r;
-    lead.push([Math.cos(a + halfWidth) * r, Math.sin(a + halfWidth) * r]);
-    trail.push([Math.cos(a - halfWidth) * r, Math.sin(a - halfWidth) * r]);
-  }
-  return [...lead, ...trail.reverse()];
-}
-
 /** Thin emissive strip (or any flat inset) as a box sitting on z. */
 export function strip(x: number, y: number, z: number, w: number, h: number, material: THREE.Material, rotation = 0) {
   const mesh = box(x, y, z, w, h, 0.35, material);
@@ -284,31 +261,7 @@ export function greebles(
   return group;
 }
 
-/** Grid of small square launch cells (missile VLS / drone racks) with lit hatches. */
-export function cellGrid(
-  m: BossMaterials,
-  x: number,
-  y: number,
-  z: number,
-  cols: number,
-  rows: number,
-  pitch: number,
-  lit: (c: number, r: number) => boolean
-): THREE.Group {
-  const group = new THREE.Group();
-  group.add(box(0, 0, 0, cols * pitch + 0.4, rows * pitch + 0.4, 0.3, m.recess));
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      const cx = (c - (cols - 1) / 2) * pitch;
-      const cy = (r - (rows - 1) / 2) * pitch;
-      group.add(box(cx, cy, 0.25, pitch * 0.72, pitch * 0.72, 0.3, lit(c, r) ? m.glowSoft : m.titanium));
-    }
-  }
-  group.position.set(x, y, z);
-  return group;
-}
-
-export { slab, box, ellipsoid, podY };
+export { slab, box };
 
 /** Wraps a nose-up hull so the boss faces down the screen toward the player. */
 export function noseDown(hull: THREE.Object3D): THREE.Group {

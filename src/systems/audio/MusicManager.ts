@@ -222,6 +222,15 @@ export class MusicManager {
     }
   }
 
+  /** Beats played so far by a synthesised track, for scenery that moves with the score. */
+  beat(): number | undefined {
+    const ctx = this.contextManager.getCtx();
+    if (!ctx || ctx.state !== 'running' || !this.timer || !this.activeTrack || this.activeTrack === 'ambient') return;
+    return (
+      Math.max(0, this.stepIndex - (this.nextStepTime - ctx.currentTime) / getMusicStepSeconds(this.activeTrack)) / 4
+    );
+  }
+
   private schedule(): void {
     const ctx = this.contextManager.getCtx();
     if (

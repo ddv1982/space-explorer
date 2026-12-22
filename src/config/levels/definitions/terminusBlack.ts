@@ -42,7 +42,7 @@ export const TERMINUS_BLACK_LEVEL: LevelConfig = {
   entrance: { kind: 'slingshot', bank: -1.25, bow: 0.15, count: 0 },
   boss: {
     name: 'Omega Null',
-    maxHp: 1230,
+    maxHp: 2050,
     parSeconds: 70,
     escalatesPastPar: true,
     phaseChangePauseMs: 240,

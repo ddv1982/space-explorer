@@ -31,6 +31,7 @@ export const sprites: readonly ShipyardSpriteSpec[] = [
   { ...sheet('magpie-texture', 'magpie', 32, 32, 5, 34), edge: 1 },
   { ...sheet('tether-texture', 'tether', 32, 30, 5, 34), edge: 1 },
   { ...sheet('sleeper-texture', 'sleeper', 32, 32, 5), edge: 1 },
+  { ...sheet('mirror-texture', 'mirror', 54, 43, 5), edge: 1 },
   hostile('scout-texture', 'scout', 26, 28, 3, 26),
   hostile('fighter-texture', 'fighter', 36, 36, 5, 39),
   hostile('bomber-texture', 'bomber', 44, 38, 3),

@@ -5,6 +5,10 @@ import { warmShader } from '@/utils/warmShader';
 import { showLoadRetry } from '@/ui/loadRetry';
 import { noiseSheet } from './noiseSheet';
 import { createShadows } from './shadows';
+import { audioManager } from '@/systems/AudioManager';
+import { hiveLathe } from './grounds/hiveLathe';
+import { umbralRook } from './grounds/umbralRook';
+import { vesperNine } from './grounds/vesperNine';
 import { cinderreach } from './grounds/cinderreach';
 import { gearhaven } from './grounds/gearhaven';
 import { bastionFall } from './grounds/bastionFall';
@@ -20,7 +24,15 @@ const SHEETS = [ROCK, RELIEF, DETAIL] as const;
 const DEPTH = -13.2;
 
 /** Sectors rebuilt so far. The remaining worlds keep their orbital finale. */
-const GROUNDS: Partial<Record<number, Ground>> = { 3: cinderreach, 4: gearhaven, 5: korraVale, 6: bastionFall };
+const GROUNDS: Partial<Record<number, Ground>> = {
+  3: cinderreach,
+  4: gearhaven,
+  5: korraVale,
+  6: bastionFall,
+  7: vesperNine,
+  8: umbralRook,
+  9: hiveLathe,
+};
 
 export function queueLowPass(scene: Phaser.Scene, level: number) {
   const ground = GROUNDS[level];
@@ -79,6 +91,7 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
     parts = new Array<number>(PARTS * 4).fill(0);
   let slot = 0,
     clock = 0,
+    beat = 0,
     scale = 1,
     originX = 0,
     originY = 0;
@@ -115,6 +128,8 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
       if (quad.visible !== (visible || cold())) quad.setVisible(visible || cold());
       if (!visible) return;
       clock += delta / 1000;
+      // The score keeps time. Without it the scenery keeps its own.
+      if (delta) beat = audioManager.musicBeat() ?? beat + delta / 640;
       // A phone sees the middle of the canyon at the same scale as a desktop window.
       scale = Math.max(width, height * 1.18);
       originX = left + width / 2;
@@ -135,7 +150,7 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
         splash = Math.max(0, splash - delta / 1500);
         lake[3] = 0.2 * splash * splash;
       }
-      world.move?.(clock, parts);
+      world.move?.(clock, parts, beat);
       quad
         .setUniform('uView', view)
         .setUniform('uPart[0]', parts)

@@ -386,6 +386,7 @@ function arena(level: number, claims: number[] = [], ferry?: string) {
   const effectsManager = {
     createSurgePulse: mock(),
     createExplosion: mock(),
+    shedHull: mock(),
     createSparkBurst: mock(),
     createGrazeSpark: mock(),
   };
@@ -477,7 +478,7 @@ describe('arena counterplay on the authored boss rotations', () => {
     expect(pullToward).toHaveBeenCalledWith(site.x);
     fireBullet.mockClear();
     pullToward.mockClear();
-    boss.takeDamage(145, boss.x + 25);
+    boss.takeDamage(boss.maxHp * 0.12, boss.x + 25);
     tick(600);
     expect(fireBullet).toHaveBeenCalledTimes(4);
     expect(pullToward).not.toHaveBeenCalled();

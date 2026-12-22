@@ -69,6 +69,7 @@ export const BOSS_STYLES = [
   'pursuit',
   'maelstrom',
   'pressure',
+  'choir',
   'breaker',
   'gemini',
   'harvester',

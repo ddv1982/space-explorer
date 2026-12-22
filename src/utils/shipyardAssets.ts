@@ -28,7 +28,7 @@ function combatAtlasSheet(sprite: ShipyardSpriteSpec) {
 const isFleet = (sprite: ShipyardSpriteSpec) =>
   (!!sprite.makes && sprite.key !== 'asteroid-texture') ||
   sprite.key.endsWith('-ship') ||
-  ['korven', 'magpie-texture', 'tether-texture', 'sleeper-texture', 'fittings'].includes(sprite.key);
+  ['korven', 'magpie-texture', 'tether-texture', 'sleeper-texture', 'mirror-texture', 'fittings'].includes(sprite.key);
 
 /**
  * Draws the fleet larger than its hitboxes on a wide view. The quad follows source resolution and the trim

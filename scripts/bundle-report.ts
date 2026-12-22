@@ -23,8 +23,8 @@ const DEFAULT_MAX_JS_ASSET_KB = 1500;
 // Phaser and the core keep their 2,108 KiB. Films and set pieces add their own limits below.
 const DEFAULT_MAX_TOTAL_JS_KB = 2960;
 // Boss arenas, the score and the enemy make loader ship with combat. Wildlife and road systems load on landing.
-const DEFAULT_MAX_APP_JS_KB = 552;
-const DEFAULT_MAX_APP_JS_GZIP_KB = 204;
+const DEFAULT_MAX_APP_JS_KB = 568;
+const DEFAULT_MAX_APP_JS_GZIP_KB = 210;
 const SURFACE_GZIP_KB = 90;
 const SURFACE_RAW_KB = 200;
 const FILM_RAW_KB = 6;
