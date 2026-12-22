@@ -1,6 +1,6 @@
 # Space Explorer art direction
 
-Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, three.js at build time only) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
+Every hull in the game — player, helper wing, all eleven enemy families, ten hull styles across twelve boss encounters, picket turrets, mines and the four asteroid shapes — is a code-built 3D model rendered by the **shipyard** (`scripts/shipyard`, the same models star in the 3D films) into WebP sprite sheets: a colour pass with a baked upper-left key light plus a matching surface map. In game, `LightingRig` lights every normal-mapped sprite per pixel, so explosions, engines and pulses shade nearby hulls. See [ADR 0005](adr/0005-shipyard-roster.md) for the contract and [orbital flight paths](#backgrounds) for backgrounds.
 
 Light itself — bolts, shards, beams, fire, smoke, sparks, flares, glows — is painted procedurally with Canvas 2D gradients (`withCanvasTexture`), never modelled: it has to stay soft, additive and cheap. Canvas textures register as plain texture sources, never Phaser `CanvasTexture`s, whose `getImageData` readback stalls software renderers for seconds.
 
@@ -75,6 +75,27 @@ Live mines, bombs and enemy shots draw above impact flashes. Use normal blending
 Every small hull and rock carries a baked edge (`edge` in `spriteSheet.ts`): a pale line inside the silhouette and a thin dark falloff outside it, so one of them contrasts on any sky. `bun scripts/visual/legibility.ts` measures the result. Keep the world colourful and make the targets lighter; do not grey the scenery to win contrast.
 
 Check all four shot shapes crossing a blast, the beam transition against Solenne and deep space, and the player after taking a hit. Compare identical poses in colour and grayscale at desktop and portrait size.
+
+
+### Makers, capital ships and scale
+
+Every enemy role has three makes in `src/shipyard/makes`. **Foundry** (sectors 1–5) is riveted, scorched and open to its engines. **Blockade** (6–9) is armoured and angular. **Veil** (10–14) is smooth, asymmetric and lit from inside. `makeFor(level)` picks one, and a sector downloads only its own. A make changes shape and material, never the hitbox, health or attack. Magpie and Korven have one look each, because they are characters.
+
+Ships draw up to 30% larger than their logical size on a wide view (`hullScale`). Hitboxes keep the original size. Capital ships (`capital-<style>` sheets) hold a core, a drive and a battery as three frames of one sheet. Each part takes its own hits, breaks away and falls.
+
+### Low passes and films
+
+A low pass (`src/scenes/gameScene/spectacle`) is one full-view terrain shader over a painted map. It hides the orbital view while it covers the screen, so it replaces that work. Films (`src/films`) are pure functions of script time and an endless clock. Give every shot one subject, a reason to move and something that shows scale. The last frame matches the first combat frame.
+
+### Effects
+
+`src/systems/effects/blastPaint.ts` paints fire, smoke, the shock front and hull shards pixel by pixel into the shared particle atlas. Power shows in size and timing: a white flash for a few frames, structured fire for up to 0.56 s, then lit smoke. Smoke draws beneath the ships, fire above them and enemy shots above both. Titles draw beneath rocks and ships (`TITLE_DEPTH` in `hudSprites.ts`). Use `window.spectraBlast()` with `spectraStep(ms)` in a `?spectra&browserHarness=1` session to look at every blast frame by frame.
+
+### Rovers and gates
+
+`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels. `bun run art:shipyard --gates [--only embers]` bakes a world's large roadside moment from `src/shipyard/gates`: the part behind the road, the part in front of it and the lamps of each, in one 4096-pixel row that phones can load. `src/config/gates.ts` places it on level ground, clear of landings and crossings. The lamps are additive, so they stay lit at night.
+
+Bake the ground with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
 
 ## Palette System
 

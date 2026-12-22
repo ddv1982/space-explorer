@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.0.0] - 2026-12-22
+
+### Painted light
+
+- Watch the opening as a real-time 3D film. Your own ship and livery fly in it, and the last shot settles into the first moment of flight. Computers without a graphics chip hear the same story over a still picture.
+- Dive below the clouds of Cinderreach. The last stretch of Sector 3 skims a lava river between crater walls, and vents glow before they erupt.
+- Face a Pyre Herald nearly three times its former size. It climbs out of the crater, loses its drive and its battery to your fire, and falls burning into the lava.
+- Chase the Magpie, a new thief that steals loose pickups. Shoot it before it escapes to take your cargo back.
+
+### Fleet
+
+- Fly nine rebuilt ships, each with its own body, wings, cockpit and engine layout. Handling and hitboxes are unchanged.
+- Recognise where you are by who attacks. Every enemy now comes from one of three makers: the riveted Foundry, the armoured Blockade and the living Veil. Korven flies a ship of their own.
+- Spot targets sooner. Ships are drawn up to 30% larger, with a lit edge that stands out from lava, cloud and shadow. Titles no longer cover the fight.
+- See fire tear, cool and turn to smoke in every explosion.
+
+### On the ground
+
+- Drive rebuilt Nomad and Atlas rovers with working suspension, lit cabins and roof cargo.
+- Pass beneath Cinderreach’s last working foundry while a ladle pours above the road. Lava now leaks through the banks and falls down the cave walls.
+- See more shape and colour in the ground at night on every world.
+
 ## [42.4.4] - 2026-12-21
 
 ### Open flights
