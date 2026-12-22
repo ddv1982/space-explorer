@@ -24,9 +24,11 @@ function combatAtlasSheet(sprite: ShipyardSpriteSpec) {
   return !sprite.key.startsWith('boss-') && !isAlternateHull(sprite);
 }
 
-/** Everything that flies in formation with the pilot, including the fittings bolted onto a hull. */
+/** Everything that flies in formation with the pilot, including the fittings bolted onto a hull. Rocks keep their size. */
 const isFleet = (sprite: ShipyardSpriteSpec) =>
-  !!sprite.makes || sprite.key.endsWith('-ship') || ['korven', 'magpie-texture', 'fittings'].includes(sprite.key);
+  (!!sprite.makes && sprite.key !== 'asteroid-texture') ||
+  sprite.key.endsWith('-ship') ||
+  ['korven', 'magpie-texture', 'fittings'].includes(sprite.key);
 
 /**
  * Draws the fleet larger than its hitboxes on a wide view. The quad follows source resolution and the trim

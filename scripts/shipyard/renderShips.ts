@@ -32,6 +32,8 @@ import {
  */
 
 const SHIPYARD_SPRITES = sprites.flatMap((spec) => (spec.makes ? MAKES.map((make) => madeBy(spec, make)) : [spec]));
+/** Scenery, rocks and small parts, where the exact slope of a plate never shows. Their surface maps are lossy. */
+const SOFT_SURFACES = new Set(['asteroid', 'orbital', 'frontier', 'transit', 'command', 'fittings', 'mechanisms']);
 const SOURCE_DIRECTORY = 'assets/source/shipyard';
 const PUBLIC_DIRECTORY = 'public/assets/shipyard';
 export const PROBE_SPEC: ShipyardSpriteSpec = {
@@ -130,7 +132,8 @@ async function renderShips(page: Page, only: Set<string> | null): Promise<void> 
       writeFileSync(png, decodeDataUrl(dataUrl));
       // Spend the alternate hulls' download budget on lossless normal maps.
       const alternate = isAlternateHull(spec);
-      encodeWebp(png, webp, lossless && !spec.density, alternate ? '80' : '90');
+      const exact = lossless && !spec.density && !SOFT_SURFACES.has(spec.file.split('-')[0]!);
+      encodeWebp(png, webp, exact, alternate ? '80' : '90');
       const bytes = statSync(webp).size;
       process.stdout.write(`${webp}\t${bytes} bytes\n`);
     }

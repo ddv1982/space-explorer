@@ -4,7 +4,7 @@ Date: 2026-11-09. Status: implemented in v1.23.0. Supersedes ADR 0003 (retired f
 
 ## Decision
 
-Every hull is a code-built three.js model rendered at build time by `scripts/shipyard` into a one-row WebP sprite sheet plus a normal map: the player (9 bank frames), helper wing, all eleven enemy families, one boss per attack style, the picket turret, the sower mine and four asteroid variants. `sprites` in `src/config/fleet/sprites.ts` supplies the campaign manifest with each sheet’s key, file, logical size, frame count and pose (`bank` rolls one model; `variant` builds a distinct model per frame).
+Every hull is a code-built three.js model rendered at build time by `scripts/shipyard` into a one-row WebP sprite sheet plus a normal map: the player (9 bank frames), helper wing, all eleven enemy families, one boss per attack style, the picket turret, the sower mine and four asteroid shapes in three materials. `sprites` in `src/config/fleet/sprites.ts` supplies the campaign manifest with each sheet’s key, file, logical size, frame count and pose (`bank` rolls one model; `variant` builds a distinct model per frame).
 
 The authored image-model hulls, the generated neon vector hulls (`shipTextures`, `bossTextures`, `worldTextures`, `neonStyle`), the `?art=neon` comparison mode and the cinematic export/evidence scripts were deleted. One art pipeline, one loader, one look.
 

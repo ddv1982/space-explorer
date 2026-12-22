@@ -31,5 +31,7 @@ export const MODEL_BUILDERS: Record<string, (frame: number) => THREE.Object3D> =
   magpie: buildMagpie,
   ...HOSTILES,
   asteroid: buildAsteroid,
+  'asteroid-blockade': (frame) => buildAsteroid(frame, 'ice'),
+  'asteroid-veil': (frame) => buildAsteroid(frame, 'crystal'),
   ...BOSS_BUILDERS,
 };

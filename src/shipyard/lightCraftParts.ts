@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { MATERIALS, ellipsoid, podY } from './kit';
 
 /**
  * Shared parts for the light craft (player, helper and the small hostiles). Same conventions as
@@ -39,60 +38,6 @@ export function polygon(cx: number, cy: number, radius: number, sides: number, r
     const angle = rotation + (i / sides) * Math.PI * 2;
     return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius] as const;
   });
-}
-
-/**
- * Engine pointing down -Y: housing, dark nozzle ring, a coloured plume that pokes past the tail so
- * it reads from above, and a white-hot core on top of the plume.
- */
-export function engine(
-  x: number,
-  y: number,
-  z: number,
-  radius: number,
-  housing: THREE.Material,
-  glow: string,
-  hot: string,
-  length = radius * 2.6
-): THREE.Group {
-  const group = new THREE.Group();
-  group.add(podY(x, y + length / 2, z, radius, length, housing));
-  // Heat bluing gives way to a bronze band at the nozzle.
-  group.add(podY(x, y + 0.74, z, radius * 1.04, 1.15, MATERIALS.armour('#373859')));
-  group.add(podY(x, y + 0.29, z, radius * 1.07, 0.37, MATERIALS.armour('#b57141')));
-  group.add(podY(x, y - 0.15, z, radius * 1.08, 0.6, MATERIALS.recess()));
-  group.add(ellipsoid(x, y - radius * 0.55, z, radius * 0.92, radius * 1.15, radius * 0.9, MATERIALS.glow(glow, 3)));
-  group.add(
-    ellipsoid(
-      x,
-      y - radius * 0.4,
-      z + radius * 0.35,
-      radius * 0.5,
-      radius * 0.6,
-      radius * 0.6,
-      MATERIALS.glow(hot, 3.2)
-    )
-  );
-  return group;
-}
-
-/** Glass canopy seated in a dark frame, with a small specular glint toward the key light. */
-export function canopy(
-  x: number,
-  y: number,
-  z: number,
-  rx: number,
-  ry: number,
-  rz: number,
-  tint: string,
-  glint = true
-): THREE.Group {
-  const group = new THREE.Group();
-  group.add(ellipsoid(x, y, z - rz * 0.25, rx + 0.45, ry + 0.5, rz * 0.9, MATERIALS.recess()));
-  group.add(ellipsoid(x, y, z, rx, ry, rz, MATERIALS.glass(tint)));
-  if (glint)
-    group.add(ellipsoid(x - rx * 0.35, y + ry * 0.35, z + rz * 0.75, rx * 0.28, ry * 0.3, 0.2, MATERIALS.edge()));
-  return group;
 }
 
 /** A row of `count` vent slats across a w×h patch centred at (x, y). */

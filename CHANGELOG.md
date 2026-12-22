@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.1.0] - 2026-12-22
+
+### The rest of the fleet
+
+- Meet three rebuilt command ships. Rael’s destroyer is a Foundry fork built around a burning rail, Iska’s carrier launches from two lit runways, and Oryx’s dreadnought is alive. Their drive, battery and reactor are now part of the hull, right where you aim.
+- Pass new stations, shipyards, freighters and wrecks on every route: a garden wheel, a slip with welders at work, a golden telescope, and a carrier with its decks torn open.
+- Tell regions apart by their rocks. Basalt still glows inside in the inner sectors, ice holds frozen wreckage in the Blockade’s space, and crystal breaks through the stone beyond Aurelia.
+- See rebuilt turrets, vents, rotors and reactors on bosses, and new parts on your own ship when you fit a late system.
+
 ## [43.0.0] - 2026-12-22
 
 ### Painted light
