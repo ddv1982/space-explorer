@@ -12,9 +12,8 @@ import { crossingView } from './passage/view';
 import { dialogue } from './cinematics/radio';
 import { filmHost } from './shared/filmHost';
 import { filmOptions } from './shared/filmOptions';
-import { moduleRequest } from './shared/moduleRequest';
+import { loadOpening, OPENING_FIRST } from './shared/openingFilm';
 
-const loadOpening = moduleRequest(async () => (await import('@/films/opening')).createOpening, 3);
 /** Skip still turns the ship and rises into the flight view. */
 const SHORTCUT = 6.28;
 const SHORTCUT_SECONDS = 1.15;
@@ -73,7 +72,8 @@ export class PrologueScene extends Phaser.Scene {
           );
       },
       '/assets/films/opening.webp',
-      ask
+      ask,
+      OPENING_FIRST
     );
     audioManager.startMusic('ambient');
     const script = dialogue(story.opening, 35, view.speak);

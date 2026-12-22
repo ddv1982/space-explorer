@@ -87,7 +87,7 @@ const settle = () => new Promise((done) => setTimeout(done));
 function reel() {
   return { frame: mock(), resize: mock(), dispose: mock() };
 }
-function run(load: Load) {
+function run(load: Load, first?: string) {
   const events = new EventEmitter();
   const loop = { delta: 16, rawDelta: 16 };
   let active = true;
@@ -96,7 +96,7 @@ function run(load: Load) {
     game: { events, loop, scene: { isActive: () => active } },
   };
   const ask = new Node('div');
-  const host = filmHost(scene as never, load, '/still.webp', ask as never);
+  const host = filmHost(scene as never, load, '/still.webp', ask as never, first);
   return { host, ask, events, loop, leave: () => (active = false) };
 }
 const press = (ask: Node, label: string) => ask.children.find((child) => child.text === label)!.onclick!();
@@ -135,6 +135,38 @@ test('a film that has become a slide show gives way to the still; one long frame
   draw(400);
   expect(host.state).toBe('still');
   expect(film.dispose).toHaveBeenCalledTimes(1);
+});
+
+test('the painting and a waiting signal cover the wait, and the signal leaves when the film plays', async () => {
+  let deliver!: (make: unknown) => void;
+  const { host, ask } = run((() => new Promise((done) => (deliver = done))) as unknown as Load);
+  expect(host.state).toBe('loading');
+  expect(root.children[0].style.backgroundImage).toContain('/still.webp');
+  // The status line stands empty first, so a screen reader hears its text arrive.
+  const [waiting] = ask.children;
+  expect(waiting.children).toHaveLength(0);
+  await new Promise((done) => setTimeout(done, 550));
+  expect(waiting.children.map((child) => child.text)).toEqual(['Receiving transmission', '', '', '']);
+  deliver(async () => reel());
+  await settle();
+  expect(host.state).toBe('playing');
+  expect(ask.children).toHaveLength(0);
+  expect(root.children[0].dataset.playing).toBe('');
+});
+
+test('a film that is ready at once never announces a wait', async () => {
+  const { ask } = run((async () => async () => reel()) as unknown as Load);
+  const [waiting] = ask.children;
+  await new Promise((done) => setTimeout(done, 550));
+  expect(waiting.children).toHaveLength(0);
+});
+
+test('the wait shows the first frame of the film, and a film that never comes leaves the painting', async () => {
+  const { host } = run((() => new Promise(() => {})) as unknown as Load, '/first.webp');
+  const [frame] = root.children;
+  expect(frame.style.backgroundImage).toContain('/first.webp');
+  host.settle();
+  expect(frame.style.backgroundImage).toContain('/still.webp');
 });
 
 test('a failed download offers Retry, and the second try plays', async () => {
@@ -256,6 +288,8 @@ test('the handoff holds the last shot until the next scene has drawn, then lets 
   expect(film.dispose).toHaveBeenCalledTimes(1);
   expect(events.listenerCount('postrender')).toBe(0);
   expect(events.listenerCount('destroy')).toBe(0);
+  // The flat copy must not dissolve in a second time.
+  expect((root.children[0].children.at(-1) as unknown as { className: string }).className).toBe('film__last');
   root.children[0].fade!.onfinish!();
   expect(root.children).toHaveLength(0);
 });

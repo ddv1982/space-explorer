@@ -277,6 +277,20 @@
   height: 100%;
 }
 
+.film > canvas:not(.film__last) {
+  animation: film-in 0.5s ease-out both paused;
+}
+
+.film[data-playing] > canvas:not(.film__last) {
+  animation-play-state: running;
+}
+
+@keyframes film-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .film__ask {
   position: absolute;
   inset: 0;
@@ -295,6 +309,49 @@
 .film__ask p {
   flex-basis: 100%;
   text-align: center;
+}
+
+.film__ask .film__wait {
+  display: flex;
+  gap: 5px;
+  align-items: flex-end;
+  justify-content: center;
+  letter-spacing: 0.08em;
+}
+
+.film__wait > * {
+  animation: film-in 0.4s ease-out both;
+}
+
+.film__wait i {
+  width: 3px;
+  height: 14px;
+  background: currentcolor;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .film__wait > i {
+    animation: film-signal 0.9s ease-in-out infinite alternate;
+  }
+}
+
+.film__wait i:first-of-type {
+  margin-left: 8px;
+}
+
+.film__wait i:nth-of-type(2) {
+  animation-delay: -0.35s;
+}
+
+.film__wait i:nth-of-type(3) {
+  animation-delay: -0.7s;
+}
+
+@keyframes film-signal {
+  from {
+    transform: scaleY(0.25);
+  }
 }
 
 .film__ask button {

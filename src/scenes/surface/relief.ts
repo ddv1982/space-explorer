@@ -9,6 +9,7 @@ import { BUCKET_SPAN, bucketAt, buildTerrain, CHUNK_SPAN } from './terrainMesh';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
+import { verge } from './verge';
 
 export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const surface = rover.world;
@@ -62,7 +63,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const { chunks, minRoad, maxTop } = buildTerrain(world, surface, protectedSites, fine);
+  const { chunks, minRoad, maxTop, height, attach } = buildTerrain(world, surface, protectedSites, fine);
+  const roadside = verge(scene, world, rover, pads, height, attach);
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
   let film = -1;
@@ -303,6 +305,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
 
     // Mute the source behind a tunnel without changing the shader variant.
     beacon?.setColor(emission ? surface.colour : 0).setIntensity(emission === 2 ? 1.1 - 0.6 * day : 0.14);
+    roadside?.(left + (w * 0.5) / z, w / 2 / z, w / rw, lighting);
     cam.project(x, y, 0, q);
     const zoom = (z * distance) / q.z;
 

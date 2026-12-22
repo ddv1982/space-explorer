@@ -13,10 +13,11 @@ export const test = base.extend<BrowserErrorFixture>({
     });
     page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
     page.on('requestfailed', (request) => {
-      // Leaving a screen cancels its voices, room sounds and HD planet on purpose. Any other failure still counts.
+      // Leaving a screen cancels its voices, room sounds and HD planet on purpose, and a reload cancels the next song.
+      // Any other failure still counts.
       if (
         /^(net::ERR_ABORTED|cancelled)$/i.test(request.failure()?.errorText ?? '') &&
-        /\/assets\/(voice\/|landscape\/|planets\/portrait-hd-)/.test(request.url())
+        /\/assets\/(voice\/|landscape\/|music\/|planets\/portrait-hd-)/.test(request.url())
       )
         return;
       errors.push(`request: ${request.url()} (${request.failure()?.errorText ?? 'unknown failure'})`);

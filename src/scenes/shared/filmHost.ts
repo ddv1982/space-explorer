@@ -10,6 +10,8 @@ export type FilmMaker = (canvas: HTMLCanvasElement) => Promise<Film>;
 type FilmState = 'loading' | 'failed' | 'playing' | 'still';
 
 const FADE_MS = 620;
+/** A film that is ready sooner needs no waiting line, on screen or in a screen reader. */
+const PATIENCE_MS = 500;
 /** Frames the next scene draws before the film lets go of the picture. */
 const SETTLED_FRAMES = 4;
 /** A frame this long is a slide show. After a few in a row, the painting tells the story better. */
@@ -30,10 +32,19 @@ function hasGraphicsChip() {
 }
 
 /** Runs one 3D film above the game canvas and below its captions, and hands over without a cut. */
-export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, poster: string, ask: HTMLElement) {
+export function filmHost(
+  scene: Phaser.Scene,
+  load: () => Promise<FilmMaker>,
+  poster: string,
+  ask: HTMLElement,
+  /** Shown while the film loads: its own first frame where every pilot sees the same one. */
+  first = poster
+) {
   const { game } = scene;
   const root = document.getElementById('game-root') ?? document.body;
   const frame = h('div', { className: 'film', 'aria-hidden': 'true' });
+  // A picture shows at once. The film dissolves in over it, or never comes.
+  frame.style.backgroundImage = `url(${first})`;
   root.append(frame);
   let film: Film | undefined;
   let canvas: HTMLCanvasElement | undefined;
@@ -63,6 +74,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   function still() {
     release();
     audioManager.stopFilm();
+    ask.replaceChildren();
     state = 'still';
     frame.style.backgroundImage = `url(${poster})`;
   }
@@ -91,6 +103,13 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   async function start() {
     if (!hasGraphicsChip()) return still();
     state = 'loading';
+    // Screen readers announce what arrives in a status line that is already on the page.
+    const waiting = h('p', { className: 'film__wait', role: 'status' });
+    ask.replaceChildren(waiting);
+    const signal = setTimeout(() => {
+      const bars = [0, 1, 2].map(() => h('i', { 'aria-hidden': 'true' }));
+      waiting.replaceChildren(h('span', {}, 'Receiving transmission'), ...bars);
+    }, PATIENCE_MS);
     const next = h('canvas', {});
     next.addEventListener('webglcontextlost', lost);
     let making = false;
@@ -109,6 +128,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       // A context lost during the build raises no error, only a black picture.
       if (next.getContext('webgl2')?.isContextLost()) return still();
       size();
+      ask.replaceChildren();
       state = 'playing';
       frame.dataset.playing = '';
     } catch (error) {
@@ -119,6 +139,8 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
       canvas = undefined;
       console.warn('[film]', error);
       offer(error !== exhausted);
+    } finally {
+      clearTimeout(signal);
     }
   }
   void start();
@@ -146,7 +168,6 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
     /** Give up on a film that is late or failed, and tell the rest over the painting. */
     settle() {
       if (ended) return;
-      ask.replaceChildren();
       still();
     },
     get state() {
@@ -186,7 +207,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
         if (film && canvas) {
           // A flat copy fades out while combat already has the GPU to itself.
           film.frame(t, clock, 0);
-          const copy = h('canvas', { width: canvas.width, height: canvas.height });
+          const copy = h('canvas', { className: 'film__last', width: canvas.width, height: canvas.height });
           copy.getContext('2d')?.drawImage(canvas, 0, 0);
           frame.append(copy);
         }

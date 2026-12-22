@@ -317,9 +317,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
         key.target.position.set(0, 0, 0);
         bounce.intensity = mix(0.18, 0.6, settled);
       }
-      stage.develop.fade.value =
-        smooth(0, 0.16, options.still ? 1 : t) *
-        (early ? 1 - smooth(4.885, 4.9, t) : options.still ? 1 : smooth(5.02, 5.2, t));
+      stage.develop.fade.value = early ? 1 - smooth(4.885, 4.9, t) : options.still ? 1 : smooth(5.02, 5.2, t);
 
       director.aim();
       sky.update(stage.height);

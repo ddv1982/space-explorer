@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.8.0] - 2026-12-22
+
+### Exploration
+
+- Reeds, flowers, crystals and lamps beside the road now stand in the ground itself, in loose groups on the far shoulder. The soil covers their feet and their colours follow the daylight.
+- The anchors, shells, cogs and other things that seemed stuck onto the hillside are gone, and so are the buoys and plants that hung in the water of Mira Shoal, Korra Vale and Ilyra.
+
+### Films
+
+- A film opens on its painting straight away and dissolves into motion, instead of starting on a black screen. If it needs longer, a signal shows that the transmission is on its way.
+- The opening film downloads quietly while you are on the Command Deck, unless your browser asks to save data.
+
 ## [43.7.0] - 2026-12-22
 
 ### Sound
