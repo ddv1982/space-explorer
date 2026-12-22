@@ -110,7 +110,7 @@ test('the art of each roadside and gate is there to load', async () => {
   for (const { event } of surfaces) {
     if (verges[event]) expect(await Bun.file(`public/assets/verge/${event}.webp`).exists()).toBe(true);
     const gate = gates[event];
-    if (gate) expect(await Bun.file(`public/assets/gates/${event}.webp`).exists()).toBe(true);
-    if (gate?.parts) expect(await Bun.file(`public/assets/gates/${event}-parts.webp`).exists()).toBe(true);
+    if (gate) expect(await Bun.file(`public/assets/gates/${event}-painted.webp`).exists()).toBe(true);
+    if (gate?.parts) expect(await Bun.file(`public/assets/gates/${event}-parts-painted.webp`).exists()).toBe(true);
   }
 });

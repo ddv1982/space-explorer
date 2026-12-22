@@ -55,10 +55,10 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const ground = terrain(world, spec.x);
   // Behind the terrain mesh, so the far shoulder hides the footings.
   const far = scene.add.image(0, 0, 'surface-gate', 0).setDepth(0.5);
-  // Each front leg ends at its own spot on the road's edge. Afloat, both run on into the water.
+  // Each front leg ends at its own spot on the road's edge.
   const legs = [-1, 1].map((side) => ({
     side,
-    foot: spec.afloat ? undefined : terrain(world, spec.x + side * LEG) - ground,
+    foot: terrain(world, spec.x + side * LEG) - ground,
     image: scene.add.image(0, 0, 'surface-gate', 1).setDepth(9.6),
     lamp: scene.add.image(0, 0, 'surface-gate', 3).setDepth(9.61).setBlendMode(Phaser.BlendModes.ADD),
     shade: scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(2.4).setTint(0),
@@ -70,7 +70,7 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   for (const { side, foot, image, lamp } of legs)
     for (const layer of [image, lamp]) {
       const { width, height } = layer;
-      const row = foot === undefined ? height : height * (origin - foot / (GATE.height * CLOSER));
+      const row = height * (origin - foot / (GATE.height * CLOSER));
       layer.setOrigin(0.5, origin).setCrop(side < 0 ? 0 : width / 2, 0, width / 2, Math.min(height, row));
     }
   const glow = (depth: number) =>
@@ -89,17 +89,6 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
           .setDepth(part.near ? 9.55 : part.lit ? 0.505 : 0.49),
       }))
     : [];
-  // Swell breaks white around both feet.
-  const foam = spec.afloat ? [-1, 1].flatMap((side) => [0, 1, 2].map((i) => ({ side, i, image: glow(2.3) }))) : [];
-  // Only the sheen, a little darker than the thing itself, broken by the swell.
-  const mirror = spec.afloat
-    ? scene.add
-        .image(0, 0, 'surface-gate', 0)
-        .setDepth(2.2)
-        .setFlipY(true)
-        .setOrigin(0.5, GATE.below / GATE.height)
-        .setCrop(0, 0, far.width, far.height * origin)
-    : undefined;
   const { pour: stream } = spec;
   const fall =
     stream &&
@@ -119,12 +108,10 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const all: Phaser.GameObjects.Components.Visible[] = [
     far,
     lamps,
-    ...legs.flatMap(({ image, lamp, shade }) => (spec.afloat ? [image, lamp] : [image, lamp, shade])),
+    ...legs.flatMap(({ image, lamp, shade }) => [image, lamp, shade]),
     pool,
     wash,
     ...parts.map(({ image }) => image),
-    ...(mirror ? [mirror] : []),
-    ...foam.map(({ image }) => image),
     ...(fall ? [fall] : []),
     ...sparks.map(({ image }) => image),
   ];
@@ -164,11 +151,10 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         layer.setPosition(nearX, y + EDGE * z).setDisplaySize(GATE.width * z * CLOSER, GATE.height * z * CLOSER);
       image.setTint(tint(light, 0.42));
       lamp.setAlpha(glare);
-      if (foot !== undefined)
-        shade
-          .setPosition(nearX + side * LEG * z * CLOSER, y + (EDGE - foot) * z)
-          .setDisplaySize(260 * z, 40 * z)
-          .setAlpha(0.75);
+      shade
+        .setPosition(nearX + side * LEG * z * CLOSER, y + (EDGE - foot) * z)
+        .setDisplaySize(260 * z, 40 * z)
+        .setAlpha(0.75);
     }
     for (const { image, x: dx, y: dy, size, near: front, lit, turn, swing } of parts) {
       const grow = front ? CLOSER : 1;
@@ -184,19 +170,6 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         .setDisplaySize(size * z * grow, size * z * grow)
         .setRotation(angle)
         .setTint(lit ? spec.tint : front ? near.tintTopLeft : far.tintTopLeft);
-    }
-    mirror
-      ?.setPosition(x + Math.sin(light.time * 1.7) * 2 * z, y)
-      .setDisplaySize(GATE.width * z, GATE.height * z * 0.72)
-      .setTint(far.tintTopLeft)
-      .setAlpha(0.2 + 0.1 * light.day);
-    for (const { side, i, image } of foam) {
-      const wash = Math.sin(light.time * (0.9 + i * 0.23) + i * 2 + side);
-      image
-        .setPosition(x + side * (322 + i * 46 + wash * 7) * z, y + (i - 1) * 3 * z)
-        .setDisplaySize((190 - i * 24 + wash * 16) * z, (17 + i * 3) * z)
-        .setTint(0xc8f4ff)
-        .setAlpha((0.34 + 0.12 * wash) * (0.35 + 0.65 * light.day));
     }
     const beat = 0.86 + 0.14 * Math.sin(light.time * 2.3) * Math.sin(light.time * 0.9);
     const source = x + (stream?.x ?? 0) * z;

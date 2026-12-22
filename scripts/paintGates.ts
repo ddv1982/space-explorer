@@ -23,57 +23,65 @@ function read(path: string) {
 type Sheet = ReturnType<typeof read>;
 
 /**
- * Brush strokes: every pixel takes the colour of the calmest patch that touches it. Edges stay sharp and flat
- * renders break into dabs of paint.
+ * Brush strokes: every pixel takes the colour of the calmest slice of a disc around it. Edges stay sharp and flat
+ * renders break into round dabs of paint.
  */
-function brush({ width, height, pixels }: Sheet, radius: number) {
-  const stride = width + 1;
-  const sums = Array.from({ length: 6 }, () => new Float64Array(stride * (height + 1)));
-  for (let y = 0; y < height; y++) {
-    const row = new Float64Array(6);
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      const [r, g, b] = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!];
-      const a = pixels[i + 3]! / 255;
-      const l = 0.3 * r + 0.59 * g + 0.11 * b;
-      [r * a, g * a, b * a, a, l * a, l * l * a].forEach((value, k) => {
-        row[k]! += value;
-        const at = (y + 1) * stride + x + 1;
-        sums[k]![at] = sums[k]![at - stride]! + row[k]!;
-      });
+function brush({ width, height, pixels }: Sheet, radius: number, end: number) {
+  const slices = 8;
+  const taps: number[] = [];
+  for (let dy = -radius; dy <= radius; dy++)
+    for (let dx = -radius; dx <= radius; dx++) {
+      const far = dx * dx + dy * dy;
+      if (far > radius * radius + 1) continue;
+      const slice = Math.floor(((Math.atan2(dy, dx) / Math.PI + 1) / 2) * slices) % slices;
+      const weight = Math.exp((-1.6 * far) / (radius * radius));
+      // The middle belongs to every slice.
+      if (far) taps.push(dx, dy, slice * 6, weight);
+      else for (let k = 0; k < slices; k++) taps.push(0, 0, k * 6, weight);
     }
-  }
+  const tap = Float64Array.from(taps);
   const out = new Uint8ClampedArray(pixels);
-  const box = (k: number, x0: number, y0: number, x1: number, y1: number) =>
-    sums[k]![y1 * stride + x1]! -
-    sums[k]![y0 * stride + x1]! -
-    sums[k]![y1 * stride + x0]! +
-    sums[k]![y0 * stride + x0]!;
+  const sums = new Float64Array(slices * 6);
   for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
+    for (let x = 0; x < end; x++) {
       const i = (y * width + x) * 4;
       if (!pixels[i + 3]) continue;
+      sums.fill(0);
+      for (let t = 0; t < tap.length; t += 4) {
+        const px = x + tap[t]!,
+          py = y + tap[t + 1]!;
+        if (px < 0 || px >= width || py < 0 || py >= height) continue;
+        const j = (py * width + px) * 4,
+          k = tap[t + 2]!;
+        const a = tap[t + 3]! * pixels[j + 3]!;
+        if (!a) continue;
+        const r = pixels[j]!,
+          g = pixels[j + 1]!,
+          b = pixels[j + 2]!;
+        const l = 0.3 * r + 0.59 * g + 0.11 * b;
+        sums[k]! += a * r;
+        sums[k + 1]! += a * g;
+        sums[k + 2]! += a * b;
+        sums[k + 3]! += a;
+        sums[k + 4]! += a * l;
+        sums[k + 5]! += a * l * l;
+      }
       let r = 0,
         g = 0,
         b = 0,
         total = 0;
-      for (let q = 0; q < 4; q++) {
-        const x0 = Math.max(0, x - (q & 1 ? 0 : radius)),
-          y0 = Math.max(0, y - (q & 2 ? 0 : radius));
-        const x1 = Math.min(width, x + 1 + (q & 1 ? radius : 0)),
-          y1 = Math.min(height, y + 1 + (q & 2 ? radius : 0));
-        const n = box(3, x0, y0, x1, y1);
-        if (n < 0.01) continue;
-        const mean = box(4, x0, y0, x1, y1) / n;
-        const spread = Math.max(0, box(5, x0, y0, x1, y1) / n - mean * mean);
-        // The calmest patch wins, with a soft vote so strokes do not turn into blocks.
-        const vote = 1 / (4 + spread) ** 3;
-        r += (vote * box(0, x0, y0, x1, y1)) / n;
-        g += (vote * box(1, x0, y0, x1, y1)) / n;
-        b += (vote * box(2, x0, y0, x1, y1)) / n;
+      for (let k = 0; k < sums.length; k += 6) {
+        const n = sums[k + 3]!;
+        if (!n) continue;
+        const mean = sums[k + 4]! / n;
+        const spread = Math.max(0, sums[k + 5]! / n - mean * mean);
+        // The calmest slice wins, with a soft vote so dabs blend at their edges.
+        const vote = 1 / (6 + spread) ** 3;
+        r += (vote * sums[k]!) / n;
+        g += (vote * sums[k + 1]!) / n;
+        b += (vote * sums[k + 2]!) / n;
         total += vote;
       }
-      if (!total) continue;
       out[i] = r / total;
       out[i + 1] = g / total;
       out[i + 2] = b / total;
@@ -115,7 +123,7 @@ function paint(event: Surface['event'], suffix: string, side: number) {
     return y > 0.3 && y < 0.8 && (i / 4) % 5 === 0;
   });
   const own = mood(sheet.pixels, (i) => sheet.pixels[i + 3]! > 200 && (i / 4) % width < side * 2);
-  const out = brush(sheet, suffix ? BRUSH - 1 : BRUSH);
+  const out = brush(sheet, suffix ? BRUSH - 1 : BRUSH, suffix ? width : side * 2);
   const random = createSeededRandom(event + ' paint');
   const table = Float32Array.from({ length: 4096 }, random);
   const noise = (x: number, y: number, size: number) => {
@@ -146,8 +154,11 @@ function paint(event: Surface['event'], suffix: string, side: number) {
         return mix(value, to.mean + ((value - from.mean) * to.spread) / from.spread, pull * (1 - lamp));
       };
       // Weather stains and brushwork, larger than any brick.
+      const u = x + 26 * noise(x, y, 47) + 9 * noise(y, x, 17),
+        v = y + 26 * noise(y + 900, x, 53) + 9 * noise(y, x + 700, 19);
       const wear =
-        1 + (0.34 * noise(x, y * 0.5, 74) + 0.24 * noise(x * 1.7, y, 21) + 0.14 * noise(x, y * 2.2, 8)) * (1 - lamp);
+        1 +
+        (0.34 * noise(u, v * 0.5, 74) + 0.24 * noise(u * 1.4, v, 23) + 0.16 * noise(u, v * 1.8, 9)) * (1 - lamp);
       // Light comes from the sky. The foot stands in the shade of the ground.
       const fall = suffix ? 1 : mix(1.08, 0.6, smooth(clamp((y / height - 0.15) / 0.55)));
       const light = near(l, 0, 0.3) * wear * mix(fall, 1, lamp);
