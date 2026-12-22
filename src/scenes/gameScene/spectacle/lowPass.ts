@@ -23,7 +23,7 @@ export function queueLowPass(scene: Phaser.Scene, level: number) {
   scene.registry.set(ROCK, ground);
   scene.load.image(ROCK, `/assets/lowpass/${ground}.webp`);
   scene.load.image(RELIEF, `/assets/lowpass/${ground}-relief.webp`);
-  scene.load.image(CRUST, '/assets/materials/embers.webp');
+  scene.load.image(CRUST, '/assets/materials/crust.webp');
 }
 
 export type LowPass = NonNullable<ReturnType<typeof createLowPass>>;

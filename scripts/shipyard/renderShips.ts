@@ -1,3 +1,5 @@
+import { GATE_FRAME, GATE_MODELS } from '../../src/shipyard/gates';
+import { CRAWLER_FRAME } from '../../src/shipyard/crawlers';
 import { sprites } from '../../src/config/fleet/sprites';
 /// <reference types="bun" />
 import { paintGear } from './gear';
@@ -69,10 +71,11 @@ function decodeDataUrl(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
-function encodeWebp(input: string, output: string, lossless: boolean, quality = '90', crop?: number): void {
+function encodeWebp(input: string, output: string, lossless: boolean, quality = '90', crop?: number, width = 0): void {
   const args = lossless
     ? ['cwebp', '-quiet', '-lossless', '-m', '6', '-q', '100', '-exact', input, '-o', output]
     : ['cwebp', '-quiet', '-m', '6', '-q', quality, '-alpha_q', '100', input, '-o', output];
+  if (width) args.splice(2, 0, '-resize', String(width), '0');
   if (crop !== undefined) args.splice(2, 0, '-crop', String(1536 * crop), '0', '1536', '960');
   const result = Bun.spawnSync(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString() || `cwebp failed for ${input}`);
@@ -216,6 +219,48 @@ if (import.meta.main) {
       writeFileSync(png, decodeDataUrl(result.albedo));
       // A landing only needs the selected hull, even on a nine-ship save.
       SHIP_HULL_IDS.forEach((hull, i) => encodeWebp(png, 'public/assets/hd/profile-' + hull + '.webp', false, '91', i));
+    } else if (process.argv.includes('--crawlers')) {
+      for (const [file, frames, size, width] of [
+        ['rovers', 2, CRAWLER_FRAME, 1600],
+        ['wheel', 1, 40, 160],
+      ] as const) {
+        const result = await page.evaluate((request) => window.renderShipSheet(request), {
+          spec: {
+            key: file,
+            file,
+            width: size,
+            height: size,
+            frames,
+            pose: 'variant' as const,
+            maxBankDeg: 0,
+            // The body has to stand out from basalt at night. The wheel spins, so its light cannot be baked.
+            edge: frames > 1 ? 0.75 : undefined,
+          },
+          density: width / frames / size,
+          precise: true,
+        });
+        if (!result.borderClear) throw new Error(file + ' touches the frame border');
+        const png = join(SOURCE_DIRECTORY, file + '.png');
+        writeFileSync(png, decodeDataUrl(result.albedo));
+        if (frames > 1) encodeWebp(png, 'public/assets/hd/' + file + '.webp', false, '92');
+        encodeWebp(png, 'public/assets/surfaces/' + file + '.webp', false, '90', undefined, frames > 1 ? 800 : 0);
+      }
+    } else if (process.argv.includes('--gates')) {
+      mkdirSync('public/assets/gates', { recursive: true });
+      for (const event of Object.keys(GATE_MODELS)) {
+        if (only && !only.has(event)) continue;
+        const { width, height } = GATE_FRAME;
+        const file = 'gate-' + event;
+        // Behind the road, in front of it, then the lamps of each. Phones stop at 4096 pixels.
+        const result = await page.evaluate((request) => window.renderShipSheet(request), {
+          spec: { key: file, file, width, height, frames: 4, pose: 'variant' as const, maxBankDeg: 0 },
+          density: 32 / 3,
+          precise: true,
+        });
+        const png = join(SOURCE_DIRECTORY, file + '.png');
+        writeFileSync(png, decodeDataUrl(result.albedo));
+        encodeWebp(png, `public/assets/gates/${event}.webp`, false, '86');
+      }
     } else if (process.argv.includes('--passage')) {
       for (const [file, size, frames] of [
         ['passage', 40, 4],

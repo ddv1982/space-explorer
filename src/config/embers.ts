@@ -10,7 +10,11 @@ export const embersGround = `
   float heat=1.-smoothstep(20.,132.,vent);
   surface+=vec3(.85,.21,.03)*heat*(.46+grain)*edge*(1.-cold);
   float valley=smoothstep(2140.,2600.,p.x)*(1.-smoothstep(4150.,4510.,p.x));
-  if(valley>0. && depth>12.){
+  // Outside the canyon the bank still leaks. Lava threads run down the open cliff wherever the crust has torn.
+  float lap=p.x*(6.2831853/uStrip.y);
+  float rift=smoothstep(-1.05,-.2,sin(lap*9.+1.1)+.7*sin(lap*23.))*smoothstep(150.,420.,abs(p.x-uLanding));
+  float leak=max(valley*uWater.x,rift);
+  if(leak>0. && depth>12.){
     float x=p.x;
     float fold=sin(.026*x+2.6*sin(.007*x));
     float bed=depth+6.*fold+28.*(grain-.49);
@@ -22,11 +26,17 @@ export const embersGround = `
     float foot=136.+36.*sin(.013*x+2.1*cos(.005*x));
     vec3 split=abs(bed-vec3(head,pool,foot));
     float bank=min(split.x,min(split.y*.8,split.z*1.6));
-    float reach=valley*smoothstep(18.,42.,depth)*(1.-smoothstep(121.,229.,depth));
+    float cell=floor(x/310.), seed=fract(sin(cell*12.9898)*43758.55);
+    float thread=abs(mod(x,310.)-155.-70.*(seed-.5)+13.*sin(depth*.031+seed*40.)+17.*(grain-.5)-.12*depth);
+    float drop=thread-4.*seed+60.*(1.-smoothstep(head-6.,head+10.,bed))+90.*step(.72,seed);
+    bank=min(bank+9.*(1.-valley),drop*(1.1+.0016*depth));
+    float reach=smoothstep(18.,42.,depth)*(1.-smoothstep(mix(300.,121.,valley),mix(460.,229.,valley),depth));
     // The same eruption that lights the dome floods the distributaries.
     // A ribbon of fused sky runs behind each advancing front.
     float flood=smoothstep(.04,.77,uFilm+.24*heat-.17*grain);
     float stream=bank-(6.+2.*fold+4.*heat+3.*branch+19.*flood);
+    // Its light climbs the rock on either side.
+    glare=leak*reach*exp(-.052*max(0.,stream))*(.1+1.5*grain*grain)*vec3(.74,.17,.035);
     if(reach>0. && stream<45.){
       float glow=1.-smoothstep(0.,45.,stream);
       vec2 flow=vec2(x*.0014-uTime*.014,bank*.004+fold*.01);
@@ -41,7 +51,7 @@ export const embersGround = `
       vec3 shore=vec3(.13,.05,.058)*grain+vec3(.47,.087,.015)*grain*glow;
       float cover=reach*glow;
       surface=mix(surface,mix(shore,fire,molten),smoothstep(.0,.63,cover));
-      fade=max(fade,uWater.x*cover);
+      fade=max(fade,leak*cover);
     }
   }`;
 
@@ -96,6 +106,25 @@ export const embersSky = `
       float beam=smoothstep(30.,88.,ray)*(1.-smoothstep(112.,315.,ray));
       float cone=1.-smoothstep(.0,1.,abs(y-42.-.1*ray)/(16.+.31*abs(ray)));
       cliff+=vec3(1.,.71,.39)*beam*cone*scale*.85;
+      // Lavafalls: thin and slow on the far wall, broad and close on the near one.
+      for(int i=0;i<2;i++){
+        bool close=i==1;
+        float along=x-(close?.21:.64)*uTrail.w;
+        float pitch=close?930.:610.;
+        float cell=floor(along/pitch), seed=fract(sin(cell*12.9898+float(i)*4.1)*43758.55);
+        float tall=(close?rim:farRim)-.02*seed;
+        float drop=tall-uv.y;
+        float off=abs(mod(along,pitch)-pitch*(.3+.4*seed)+(close?7.:4.)*sin(drop*15.+seed*30.)+24.*(grit-.5));
+        float width=(close?15.:7.)*(.7+.6*seed)*(.8+.9*max(0.,drop));
+        float body=smoothstep(0.,.02,drop);
+        vec2 pour=vec2(along*.004,uv.y*1.7+uClimate.x*(close?.21:.12)+seed);
+        float crust=texture2D(uInterior,abs(fract(pour)*2.-1.)).r;
+        float melt=(1.-smoothstep(width*.55,width,off+width*.5*crust))*body;
+        vec3 heat=mix(vec3(.95,.17,.02),vec3(1.,.74,.27),smoothstep(.35,.75,1.-crust+.35*exp(-off*.16)));
+        vec3 spill=vec3(.85,.19,.04)*exp(-off/(close?90.:46.))*(.15+scale)*smoothstep(-.12,.1,drop);
+        if(close) cliff=mix(cliff+spill*.8,heat,melt);
+        else farRock=mix(farRock+spill*.7,heat*.72,melt);
+      }
       sky=mix(mix(sky,farRock,wall),cliff,face);
     }
   }`;

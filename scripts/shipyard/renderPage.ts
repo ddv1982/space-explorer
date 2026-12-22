@@ -1,5 +1,8 @@
 import { edgeLight } from './edgeLight';
 import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
+import { buildCrawler, buildWheel } from '../../src/shipyard/crawlers';
+import { GATE_MODELS } from '../../src/shipyard/gates';
+import { lightsOnly } from '../../src/shipyard/gates/kit';
 import { buildDeck } from '../../src/shipyard/deck';
 import { buildPassage, rearView } from '../../src/shipyard/passage';
 import * as THREE from 'three';
@@ -21,6 +24,17 @@ export const FRAME_MARGIN = 2;
 const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
   deck: buildDeck,
+  ...Object.fromEntries(
+    Object.entries(GATE_MODELS).map(([event, gate]) => [
+      'gate-' + event,
+      (i: number) => {
+        const model = i % 2 ? gate.near() : gate.far();
+        return i < 2 ? model : lightsOnly(model);
+      },
+    ])
+  ),
+  rovers: buildCrawler,
+  wheel: buildWheel,
   'passage-falcon': (i) => rearView(i, 'falcon'),
   'passage-spectre': (i) => rearView(i, 'spectre'),
   'passage-tempest': (i) => rearView(i, 'tempest'),
@@ -54,6 +68,8 @@ const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
 interface RenderRequest {
   spec: ShipyardSpriteSpec;
   density: number;
+  /** Measure the turned model itself, not the boxes around its parts. */
+  precise?: boolean;
 }
 
 interface RenderResult {
@@ -127,8 +143,8 @@ function borderIsClear(context: CanvasRenderingContext2D, x: number, w: number, 
  * Uniformly scales a model so its level pose fits the logical frame minus the transparent margin,
  * and returns a root whose rotation is free for banking.
  */
-function fitToFrame(model: THREE.Object3D, spec: ShipyardSpriteSpec): THREE.Group {
-  const bounds = new THREE.Box3().setFromObject(model);
+function fitToFrame(model: THREE.Object3D, spec: ShipyardSpriteSpec, precise = false): THREE.Group {
+  const bounds = new THREE.Box3().setFromObject(model, precise);
   const halfX = Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x));
   const halfY = Math.max(Math.abs(bounds.min.y), Math.abs(bounds.max.y));
   const scale = Math.min(
@@ -142,7 +158,7 @@ function fitToFrame(model: THREE.Object3D, spec: ShipyardSpriteSpec): THREE.Grou
   return root;
 }
 
-function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
+function renderShipSheet({ spec, density, precise }: RenderRequest): RenderResult {
   const layout = sheetLayout(spec, density);
   const renderer = createRenderer(layout.frameWidth * SUPERSAMPLE, layout.frameHeight * SUPERSAMPLE);
   const scene = createLitScene(renderer, spec.pose === 'variant');
@@ -179,7 +195,7 @@ function renderShipSheet({ spec, density }: RenderRequest): RenderResult {
       spec.pose !== 'bank' || spec.frames === 1
         ? 0
         : -spec.maxBankDeg + (frame * 2 * spec.maxBankDeg) / (spec.frames - 1);
-    const model = shared ?? fitToFrame(build(frame), spec);
+    const model = shared ?? fitToFrame(build(frame), spec, precise);
     // Every part keeps the whole ship's framing, so the frames stack back into one hull.
     if (spec.pose === 'parts')
       for (const [index, name] of HULL_PARTS.entries()) model.getObjectByName(name)!.visible = index === frame;

@@ -19,7 +19,7 @@ export function requiredAssets(world: Surface, hull: ShipHullId, feature?: Atlas
   if (world.event === 'gravity') sheets.push('surface-stone');
   if (!feature) {
     sheets.push('profile-' + hull, 'surface-basalt');
-    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-gear');
+    if (!vehicles[world.vehicle].lift) sheets.push('surface-vehicle', 'surface-wheel', 'surface-gear');
     if (world.event === 'suns' || world.event === 'sails') sheets.push('surface-monuments');
     if (world.event === 'shoal') sheets.push('surface-grotto', 'surface-crystal');
     if (world.event === 'clock' || world.event === 'beacon') sheets.push('surface-rail', 'surface-coaches');

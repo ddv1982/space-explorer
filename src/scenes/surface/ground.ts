@@ -87,7 +87,7 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   let cold = true;
   return (left: number, base: number, z: number, light: Light, deploy: number, ceiling?: number) => {
     if (!skimming && material < 0) water[0] = Clamp(depth(world, rover.x) / 480, 0, 1);
-    if (ceiling === 0 || (overlay && !water[0])) {
+    if (ceiling === 0 || (overlay && !water[0] && material !== -2)) {
       floor.setVisible(cold);
       cold = false;
       return;

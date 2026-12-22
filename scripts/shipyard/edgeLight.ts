@@ -18,9 +18,29 @@ export function edgeLight(
   const lip = density * 0.75,
     halo = density * 1.6,
     reach = Math.ceil(halo);
+  // Running totals of solid pixels, so the search only runs where an edge is within reach.
+  const totals = new Uint32Array((width + 1) * (height + 1));
+  for (let v = 0; v < height; v++)
+    for (let u = 0; u < width; u++) {
+      const at = (v + 1) * (width + 1) + u + 1;
+      totals[at] = totals[at - 1] + totals[at - width - 1] - totals[at - width - 2] + (solid(u, v) ? 1 : 0);
+    }
+  const uniform = (u: number, v: number, inside: boolean) => {
+    const left = Math.max(0, u - reach),
+      top = Math.max(0, v - reach),
+      right = Math.min(width, u + reach + 1),
+      bottom = Math.min(height, v + reach + 1);
+    const count =
+      totals[bottom * (width + 1) + right] -
+      totals[top * (width + 1) + right] -
+      totals[bottom * (width + 1) + left] +
+      totals[top * (width + 1) + left];
+    return count === (inside ? (2 * reach + 1) ** 2 : 0);
+  };
   for (let v = 0; v < height; v++)
     for (let u = 0; u < width; u++) {
       const inside = solid(u, v);
+      if (uniform(u, v, inside)) continue;
       let near = Infinity,
         du = 0,
         dv = 0;
