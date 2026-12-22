@@ -15,7 +15,7 @@ const LOCKS = [0.52, 0.74] as const;
 
 /** A bare keep rises from the breach and pulls its shields out of the wreckage, one after the other. */
 export function createAssembleEntrance(scene: Phaser.Scene, boss: Boss, ground: LowPass, effects: EffectsManager) {
-  const { joints } = boss.capital!;
+  const { joints } = boss.capital;
   const steady = prefersReducedMotion() || getBackgroundMotion() === 'still';
   const parts = [1, 2, 0].map((frame) =>
     scene.add

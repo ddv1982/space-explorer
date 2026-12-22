@@ -11,6 +11,8 @@ export interface Ground {
   veil: number;
   /** Light thrown when something heavy falls. */
   ember: number;
+  /** What a ship leaves on it. Open sky takes nothing. */
+  casts?: 'shadow' | 'reflection' | 'nothing';
   source: string;
   /** Fills `parts` with four numbers per moving piece. Both clocks stop whenever the scenery is held. */
   move?(seconds: number, parts: number[], beat: number): void;

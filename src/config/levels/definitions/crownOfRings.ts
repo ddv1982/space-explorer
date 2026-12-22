@@ -37,9 +37,9 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
   spawnRateMultiplier: 2,
   levelDistance: 19500,
   terrain: 'shadow',
-  entrance: { kind: 'eclipse', bank: 0.2, bow: 0.09, count: 0 },
   boss: {
     name: 'Umbral Ark',
+    style: 'carrier',
     maxHp: 2100,
     parSeconds: 62,
     escalatesPastPar: true,
@@ -50,7 +50,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       {
         // Hangar: a fighter pair, then two crossing broadsides; the crossing leaves the flanks open.
         startsAtHull: 1,
-        style: 'carrier',
         movement: ARK_PATROL,
         attacks: [
           {
@@ -67,7 +66,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
       {
         // Convoy: a gunship rides ahead of the hull, flak follows the player, and the rotary turns.
         startsAtHull: 0.66,
-        style: 'carrier',
         movement: { ...ARK_PATROL, speed: 75 },
         attacks: [
           { cooldownMs: 1700, volley: [{ kind: 'summon', escorts: ['gunship'] }, ...ARK_BROADSIDE] },
@@ -79,7 +77,6 @@ export const CROWN_OF_RINGS_LEVEL: LevelConfig = {
         // Narrows: every launch comes with a wall, so the dodger pair is met inside the one corridor
         // left open, and the gap moves each time.
         startsAtHull: 0.33,
-        style: 'carrier',
         movement: { ...ARK_PATROL, speed: 90 },
         attacks: [
           {

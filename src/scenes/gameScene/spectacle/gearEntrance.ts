@@ -14,7 +14,7 @@ const TURN = Math.PI * 1.4;
 
 /** One wheel of the works below was a ship. It ticks to a stop, lifts clear and opens its rims. */
 export function createGearEntrance(scene: Phaser.Scene, boss: Boss, ground: LowPass, effects: EffectsManager) {
-  const { joints } = boss.capital!;
+  const { joints } = boss.capital;
   const steady = prefersReducedMotion() || getBackgroundMotion() === 'still';
   const parts = [1, 2, 0].map((frame) =>
     scene.add

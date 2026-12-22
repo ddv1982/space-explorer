@@ -1,7 +1,7 @@
 import { flags } from '@/config/discoveries';
 import { CROSSINGS } from '@/config/crossings';
 import { EXPEDITION, hasSurvey, surveyBit, surveysFound } from '@/config/expedition';
-import { flightDetails } from '@/config/flightDetails';
+import { surveyEcho } from '@/config/surveyEcho';
 import type { Line } from '@/config/story/chapters';
 import { story } from '@/config/story/catalog';
 import type { PlayerStateData } from '../PlayerState';
@@ -93,7 +93,7 @@ export function flightLog(state: PlayerStateData) {
       const line = i === 2 && level === 5 ? 'relic' : calls[i];
       add(label, line ? story.script[line][1] : stories[i]);
     }
-    const { echo } = flightDetails(level, state.runSeed, state.voyage?.mode === 'plus');
+    const echo = surveyEcho(level, state.runSeed, state.voyage?.mode === 'plus');
     EXPEDITION[level - 1].sites.forEach((site, i) => {
       if (hasSurvey(state.surveys ?? 0, surveyBit(level, i))) add(site.name, i === 1 && echo ? echo : site.discovery);
     });

@@ -10,7 +10,7 @@ import type { LowPass } from './lowPass';
 
 /** The boss climbs out of the ground flown over: molten and folded, then cooling as its wings open. */
 export function createRiseEntrance(scene: Phaser.Scene, boss: Boss, ground: LowPass, effects: EffectsManager) {
-  const { joints } = boss.capital!;
+  const { joints } = boss.capital;
   const colour = 0xff7a2a;
   const steady = prefersReducedMotion() || getBackgroundMotion() === 'still';
   const parts = [1, 2, 0].map((frame) =>

@@ -4,7 +4,6 @@ import { resolveBossPhaseIndex } from '../src/entities/enemies/boss/attackSchedu
 
 const phase = (startsAtHull: number): BossPhaseConfig => ({
   startsAtHull,
-  style: 'bulwark',
   movement: { kind: 'patrol', speed: 36, edgePadding: 100 },
   attacks: [],
 });

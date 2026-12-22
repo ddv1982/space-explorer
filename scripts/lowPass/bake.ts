@@ -15,8 +15,13 @@ import { geode } from './geode';
 import { carcass, ribs } from './carcass';
 import { chorale } from './chorale';
 import { clockwork, gears } from './clockwork';
+import { floes } from './floes';
+import { heliostat } from './heliostat';
 import { honeycomb } from './honeycomb';
+import { leviathan } from './leviathan';
 import { nocturne } from './nocturne';
+import { orchard } from './orchard';
+import { shatter } from './shatter';
 
 const draft = process.argv.includes('--draft');
 const only = process.argv[process.argv.indexOf('--only') + 1];
@@ -28,6 +33,11 @@ const GROUNDS = {
   'vesper-nine': chorale,
   'umbral-rook': nocturne,
   'hive-lathe': honeycomb,
+  'omega-spire': shatter,
+  aurelia: orchard,
+  ilyra: floes,
+  nacre: leviathan,
+  solenne: heliostat,
 };
 /** Whatever turns, swings or passes over a ground has a sheet of its own. */
 const MOVING: Record<string, { name: string; source: string; size: { width: number; height: number } } | undefined> = {

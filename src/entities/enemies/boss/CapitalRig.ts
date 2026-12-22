@@ -32,8 +32,8 @@ export class CapitalRig {
   }
 
   update(boss: Boss, style: BossStyle, time: number, windup: number, recoil: number, shielded: boolean) {
-    const { capital, colour } = fleetCatalog.fittings[style];
-    if (!capital) return;
+    const capital = fleetCatalog.capitals[style];
+    const { colour } = capital;
     const { x, y, hullScale: size, phase } = boss;
     if (phase !== this.phase) {
       this.phase = phase;

@@ -1,24 +1,31 @@
-import { veilHull } from './veil';
+import { buildArchitect } from './architect';
+import { buildArchitectShell } from './architectShell';
+import { buildGemini } from './gemini';
+import { buildHarvester } from './harvester';
+import { buildWorldbreaker } from './worldbreaker';
 import type * as THREE from 'three';
 import { buildPyreHerald } from './pyreHerald';
 import { buildBastionBulwark } from './bastionBulwark';
 import { buildChoirRegent } from './choirRegent';
 import { buildHiveMaelstrom } from './hiveMaelstrom';
+import { buildOmegaNull } from './omegaNull';
 import { buildUmbralArk } from './umbralArk';
 import { buildMarshalVectra } from './marshalVectra';
 import { buildReefStalker } from './reefStalker';
 
-/** Boss hulls keyed by sheet file (`boss-<style>`), each 88×56 logical, nose down. */
+/** Boss hulls keyed by sheet file (`capital-<style>`), nose down. */
 export const BOSS_BUILDERS: Record<string, () => THREE.Object3D> = {
   'capital-barrage': buildPyreHerald,
   'capital-bulwark': buildBastionBulwark,
   'capital-carrier': buildUmbralArk,
   'capital-choir': buildChoirRegent,
   'capital-pursuit': buildReefStalker,
+  'capital-eclipse': buildOmegaNull,
   'capital-maelstrom': buildHiveMaelstrom,
   'capital-pressure': buildMarshalVectra,
-  'boss-breaker': () => veilHull('breaker'),
-  'boss-gemini': () => veilHull('gemini'),
-  'boss-harvester': () => veilHull('harvester'),
-  'boss-architect': () => veilHull('architect'),
+  'capital-breaker': buildWorldbreaker,
+  'capital-gemini': buildGemini,
+  'capital-harvester': buildHarvester,
+  'capital-architect': buildArchitect,
+  'architect-shell': buildArchitectShell,
 };

@@ -1,144 +1,179 @@
 import type { EnemyType, BossStyle } from '../LevelsConfig';
-import type { MECHANISMS } from '../shipyardSprites';
 export type Mission =
   'scout' | 'courier' | 'intercept' | 'escort' | 'ambush' | 'hive' | 'siege' | 'flock' | 'fleet' | 'scissors';
 export type Assignment = 'lead' | 'guard' | 'flank' | 'cutoff' | 'heavy' | 'cross';
 export type Specialist = 'phantom' | 'shepherd' | 'architect' | 'parasite';
-type Part = (typeof MECHANISMS)[number];
 type Point = readonly [x: number, y: number];
 /** A hull large enough to fight part by part. Points are model units from its centre, nose down. */
 export interface Capital {
+  colour: number;
   /** Share of a 16:9 view the hull spans. */
   span: number;
+  /** Two of these fight side by side. */
+  paired?: true;
   core: Point;
   /** Muzzles that charge before a volley, one per wing. */
   guns: readonly [drive: Point, battery: Point];
   /** Where each wing joins the hull. */
   joints: readonly [drive: Point, battery: Point];
 }
-export const fittings: Record<BossStyle, { part: Part; colour: number; scale: number; capital?: Capital }> = {
+export const capitals: Record<BossStyle, Capital> = {
   barrage: {
-    scale: 1.55,
-    part: 'turret',
     colour: 0xff6742,
-    capital: {
-      span: 0.31,
-      core: [0, 4.5],
-      guns: [
-        [-22.8, -3.8],
-        [22.6, 15],
-      ],
-      joints: [
-        [-16, -6],
-        [16, -6],
-      ],
-    },
+    span: 0.31,
+    core: [0, 4.5],
+    guns: [
+      [-22.8, -3.8],
+      [22.6, 15],
+    ],
+    joints: [
+      [-16, -6],
+      [16, -6],
+    ],
   },
   bulwark: {
-    scale: 1.8,
-    part: 'plate',
     colour: 0x6fe4ff,
-    capital: {
-      span: 0.4,
-      core: [0, 2],
-      guns: [
-        [-21.4, 4],
-        [21.4, 18],
-      ],
-      joints: [
-        [-14, 4],
-        [14, 4],
-      ],
-    },
+    span: 0.4,
+    core: [0, 2],
+    guns: [
+      [-21.4, 4],
+      [21.4, 18],
+    ],
+    joints: [
+      [-14, 4],
+      [14, 4],
+    ],
   },
   carrier: {
-    scale: 1.72,
-    part: 'door',
     colour: 0xffbd54,
-    capital: {
-      span: 0.42,
-      core: [0, 2],
-      guns: [
-        [-34, -22],
-        [34, -7],
-      ],
-      joints: [
-        [-15, 0],
-        [15, 0],
-      ],
-    },
+    span: 0.42,
+    core: [0, 2],
+    guns: [
+      [-34, -22],
+      [34, -7],
+    ],
+    joints: [
+      [-15, 0],
+      [15, 0],
+    ],
   },
   choir: {
-    scale: 1.65,
-    part: 'turret',
     colour: 0xc08aff,
-    capital: {
-      span: 0.38,
-      core: [0, 1],
-      guns: [
-        [-22, -7.5],
-        [22, 7],
-      ],
-      joints: [
-        [-15, -6],
-        [15, -6],
-      ],
-    },
+    span: 0.38,
+    core: [0, 1],
+    guns: [
+      [-22, -7.5],
+      [22, 7],
+    ],
+    joints: [
+      [-15, -6],
+      [15, -6],
+    ],
   },
   pursuit: {
-    scale: 1.45,
-    part: 'fin',
     colour: 0xff62d0,
-    capital: {
-      span: 0.31,
-      core: [0, 5],
-      guns: [
-        [-25, 4.4],
-        [25, 16],
-      ],
-      joints: [
-        [-16, 0],
-        [16, 0],
-      ],
-    },
+    span: 0.31,
+    core: [0, 5],
+    guns: [
+      [-25, 4.4],
+      [25, 16],
+    ],
+    joints: [
+      [-16, 0],
+      [16, 0],
+    ],
   },
   maelstrom: {
-    scale: 1.8,
-    part: 'rotor',
     colour: 0xff4779,
-    capital: {
-      span: 0.4,
-      core: [0, 0],
-      guns: [
-        [-20.8, 1],
-        [21.5, 14],
-      ],
-      joints: [
-        [-12, 0],
-        [12, 0],
-      ],
-    },
+    span: 0.4,
+    core: [0, 0],
+    guns: [
+      [-20.8, 1],
+      [21.5, 14],
+    ],
+    joints: [
+      [-12, 0],
+      [12, 0],
+    ],
   },
-  breaker: { scale: 1.82, part: 'turret', colour: 0xff9a32 },
-  gemini: { scale: 1.28, part: 'fin', colour: 0x97eaff },
-  harvester: { scale: 1.75, part: 'door', colour: 0x65ffbd },
-  architect: { scale: 1.9, part: 'plate', colour: 0xffde81 },
+  eclipse: {
+    colour: 0x8fd3ff,
+    span: 0.42,
+    core: [0, 0],
+    guns: [
+      [-26.4, 1],
+      [26.6, 16],
+    ],
+    joints: [
+      [-14, 0],
+      [14, 0],
+    ],
+  },
+  breaker: {
+    colour: 0xff9a32,
+    span: 0.42,
+    core: [0, 1],
+    guns: [
+      [-31.6, 13],
+      [31.6, 2],
+    ],
+    joints: [
+      [-12, 6],
+      [12, 6],
+    ],
+  },
+  gemini: {
+    paired: true,
+    colour: 0x97eaff,
+    span: 0.24,
+    core: [0, 1],
+    guns: [
+      [-20.6, 9.6],
+      [20.6, -5],
+    ],
+    joints: [
+      [-9, 4],
+      [9, 4],
+    ],
+  },
+  harvester: {
+    colour: 0x65ffbd,
+    span: 0.42,
+    core: [0, -1],
+    guns: [
+      [-31.4, 18],
+      [31.4, 4],
+    ],
+    joints: [
+      [-13, 3],
+      [13, 3],
+    ],
+  },
+  architect: {
+    colour: 0xffde81,
+    span: 0.46,
+    core: [0, 0],
+    guns: [
+      [-28.6, 5.4],
+      [28.6, -8],
+    ],
+    joints: [
+      [-14, 0],
+      [14, 0],
+    ],
+  },
   pressure: {
-    scale: 1.65,
-    part: 'turret',
     colour: 0xff9a3c,
-    capital: {
-      span: 0.32,
-      core: [0, 0],
-      guns: [
-        [-26, 3],
-        [26, 18],
-      ],
-      joints: [
-        [-17, 3],
-        [17, 3],
-      ],
-    },
+    span: 0.32,
+    core: [0, 0],
+    guns: [
+      [-26, 3],
+      [26, 18],
+    ],
+    joints: [
+      [-17, 3],
+      [17, 3],
+    ],
   },
 };
 

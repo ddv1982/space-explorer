@@ -130,6 +130,10 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
   }
 
   return {
+    /** Hide the film while the scene below shows a picture of its own. */
+    hide(hidden: boolean) {
+      frame.style.opacity = hidden ? '0' : '';
+    },
     get state() {
       return state;
     },
@@ -168,7 +172,7 @@ export function filmHost(scene: Phaser.Scene, load: () => Promise<FilmMaker>, po
         }
         watch.disconnect();
         release();
-        const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' });
+        const fade = frame.animate([{}, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' });
         fade.onfinish = fade.oncancel = () => frame.remove();
       };
       game.events.on(Phaser.Core.Events.POST_RENDER, step);

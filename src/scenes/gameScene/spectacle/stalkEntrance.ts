@@ -15,7 +15,7 @@ const EYE_Y = 20.5;
 
 /** Two eyes open among the crystals. Then the shape around them moves. */
 export function createStalkEntrance(scene: Phaser.Scene, boss: Boss, ground: LowPass, effects: EffectsManager) {
-  const { joints } = boss.capital!;
+  const { joints } = boss.capital;
   const colour = 0xff6ad4;
   const steady = prefersReducedMotion() || getBackgroundMotion() === 'still';
   const parts = [1, 2, 0].map((frame) =>

@@ -6,7 +6,12 @@ import { showLoadRetry } from '@/ui/loadRetry';
 import { noiseSheet } from './noiseSheet';
 import { createShadows } from './shadows';
 import { audioManager } from '@/systems/AudioManager';
+import { aurelia } from './grounds/aurelia';
+import { ilyra } from './grounds/ilyra';
+import { nacre } from './grounds/nacre';
+import { solenne } from './grounds/solenne';
 import { hiveLathe } from './grounds/hiveLathe';
+import { omegaSpire } from './grounds/omegaSpire';
 import { umbralRook } from './grounds/umbralRook';
 import { vesperNine } from './grounds/vesperNine';
 import { cinderreach } from './grounds/cinderreach';
@@ -32,6 +37,11 @@ const GROUNDS: Partial<Record<number, Ground>> = {
   7: vesperNine,
   8: umbralRook,
   9: hiveLathe,
+  10: omegaSpire,
+  11: aurelia,
+  12: ilyra,
+  13: nacre,
+  14: solenne,
 };
 
 export function queueLowPass(scene: Phaser.Scene, level: number) {
@@ -95,7 +105,7 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
     scale = 1,
     originX = 0,
     originY = 0;
-  const shadows = createShadows(scene, DEPTH + 0.05);
+  const shadows = createShadows(scene, DEPTH + 0.05, world.casts);
   let splash = 0;
   const orbit = new Set<Phaser.GameObjects.GameObject>();
   /** The camera skips the whole orbital view while solid ground covers it. */
@@ -116,6 +126,10 @@ export function createLowPass(scene: Phaser.Scene, level: number, mirrored: bool
     veil: world.veil,
     get down() {
       return orbit.size > 0;
+    },
+    /** Screen pixels flown over so far. */
+    get travel() {
+      return view[2] * scale;
     },
     /** Draws the pass around the view centre. `delta` is 0 whenever the scenery is held. */
     layout(

@@ -1,4 +1,6 @@
 import type { Surface } from '../../config/surfaces';
+import { answerGate } from './answer';
+import { aqueductGate } from './aqueduct';
 import { carrierGate } from './carrier';
 import { cathedralGate } from './cathedral';
 import { escapementGate } from './escapement';
@@ -6,7 +8,10 @@ import { foundryGate } from './foundry';
 import type { GateModel } from './kit';
 import { lanternGate } from './lantern';
 import { loomGate } from './loom';
+import { looseGate } from './loose';
 import { organGate } from './organ';
+import { ribGate } from './ribs';
+import { sundialGate } from './sundial';
 
 export const GATE_MODELS: Partial<Record<Surface['event'], GateModel>> = {
   embers: foundryGate,
@@ -16,5 +21,10 @@ export const GATE_MODELS: Partial<Record<Surface['event'], GateModel>> = {
   choir: organGate,
   windows: cathedralGate,
   sails: loomGate,
+  gravity: looseGate,
+  garden: aqueductGate,
+  suns: sundialGate,
+  migration: ribGate,
+  dawn: answerGate,
 };
 export { GATE_FRAME, PART_FRAME } from './kit';

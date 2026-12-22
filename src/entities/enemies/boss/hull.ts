@@ -12,14 +12,10 @@ const HALF = 44;
 const VITAL = 28;
 
 export function capitalScale(style: BossStyle, width: number, height: number) {
-  const { scale, capital } = fleetCatalog.fittings[style];
-  if (capital) {
-    // A phone crops the wing tips instead of shrinking the ship.
-    const vital = (width * 0.74) / (VITAL * 2);
-    return Math.min(6.4, vital, (capital.span * height * 16) / 9 / (HALF * 2));
-  }
-  const span = style === 'gemini' ? 0.28 : 0.42;
-  return Math.max(1, Math.min(scale * 1.16, (width * span) / 88, height / 245));
+  const { span, paired } = fleetCatalog.capitals[style];
+  // A phone crops the wing tips instead of shrinking the ship. Two ships share the width in full.
+  const vital = paired ? (width * 0.47) / (HALF * 2) : (width * 0.74) / (VITAL * 2);
+  return Math.min(6.4, vital, (span * height * 16) / 9 / (HALF * 2));
 }
 
 /** How close the centre may come to an edge of the combat width. */
@@ -39,7 +35,7 @@ export function partAt(mask: Uint8Array, x: number, y: number, lost: { drive: bo
   return null;
 }
 
-/** Hulls drawn in one piece carry their wings either side of a core 20 model units wide. */
+/** Where a hit lands when only its side is known, such as a boarding strike. */
 export const partBeside = (offset: number) =>
   Math.abs(offset) <= 10 ? PART.core : offset < 0 ? PART.drive : PART.battery;
 

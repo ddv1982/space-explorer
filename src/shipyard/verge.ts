@@ -10,6 +10,8 @@ import { choirStone } from './gates/organ';
 import { craftMaterials } from './craft';
 import { box, ellipsoid } from './kit';
 import { strip } from './lightCraftParts';
+import { blade, type Parts } from './vergeParts';
+import { dawnRoad, garden, gravity, migration, twinSuns } from './vergeVeil';
 
 /**
  * What grows, stands and lies buried along each road. Three frames stand on the near shoulder with their feet at
@@ -17,7 +19,6 @@ import { strip } from './lightCraftParts';
  */
 export const VERGE_FRAME = 40;
 export const VERGE_KINDS = 5;
-type Parts = THREE.Object3D[];
 
 function group(parts: Parts) {
   const root = new THREE.Group();
@@ -25,20 +26,6 @@ function group(parts: Parts) {
   const frame = new THREE.Group();
   frame.add(root);
   return frame;
-}
-
-/** A tapering blade that bends with its height. */
-function blade(x: number, tall: number, lean: number, wide: number, z: number, skin: THREE.Material) {
-  const steps = 7;
-  const at = (i: number) => {
-    const t = i / steps;
-    return [x + lean * tall * t * t, -18 + tall * t] as const;
-  };
-  return Array.from({ length: steps }, (_, i) => {
-    const [x0, y0] = at(i),
-      [x1, y1] = at(i + 1.15);
-    return strip(x0, y0, x1, y1, wide * (1 - (i / steps) * 0.85), z, skin, 0.4);
-  });
 }
 
 const brass = () =>
@@ -491,6 +478,11 @@ const KINDS: Partial<Record<Surface['event'], (kind: number) => Parts>> = {
   choir: chorus,
   windows: vigil,
   sails: sailyard,
+  gravity,
+  garden,
+  suns: twinSuns,
+  migration,
+  dawn: dawnRoad,
 };
 export const VERGES = Object.keys(KINDS) as Surface['event'][];
 export const buildVerge = (event: Surface['event']) => (frame: number) => group(KINDS[event]!(frame % VERGE_KINDS));

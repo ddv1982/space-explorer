@@ -25,8 +25,8 @@ Size budgets rose where the gain is visible. Frame time, load time and memory li
 | Surface JavaScript, raw / gzip | 170 / 75 KiB | 200 / 90 KiB |
 | 3D films, raw / gzip | – | 960 / 260 KiB |
 | Set pieces, raw / gzip | – | 110 / 40 KiB |
-| All JavaScript, raw | 2,108 KiB | 2,960 KiB |
-| Base files | 29,600 KiB | 44 MiB |
+| All JavaScript, raw | 2,108 KiB | 3,150 KiB |
+| Base files | 29,600 KiB | 50 MiB |
 | Whole build | 80 MiB | 120 MiB |
 
 The command deck loads no film code. Pressing Skip on a machine that renders in software used to wait for the film's shaders. `filmHost.ts` now checks for a graphics chip first and tells the story over a still picture.

@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.4.0] - 2026-12-22
+
+### Beyond the Veil
+
+- Fly down to all five worlds past the Veil at the end of sectors 10 to 14: a broken road around a black star, the river gardens of Aurelia, the mirror sea of Ilyra, Nacre’s pearl reef and the inside of Solenne’s golden shell.
+- Watch five rebuilt command ships arrive. Omega Null draws itself in starlight around the black star, Worldbreaker drills up through a garden, and Gemini is a reflection that gets up and flies. The Harvester hauls itself down four harpoon lines, and the Architect unfolds as its shell closes around the star.
+
+### Three more films
+
+- Watch the films after sectors 10, 12 and 13 in real-time 3D. Fall through the folds behind the Veil, meet the other you above a sea with two suns, and take a family of rays out of its cage.
+
+### The way home
+
+- All four endings are now a 3D film cut from your own flight. The convoys you saved fill the lane, the rays you freed swim beside it, and Elara, Veyra and Korven fly with you if they came along. If Lark never made it, two lamps still mark its berth.
+
+### On the ground
+
+- Drive through a floating arch on Omega Spire, under Aurelia’s aqueduct, past Ilyra’s giant sundial, between the ribs of Nacre and through the amber lens on Solenne.
+- Pass new plants, lamps and stones beside the road on all five worlds.
+
 ## [43.3.0] - 2026-12-22
 
 ### Three worlds in the dark

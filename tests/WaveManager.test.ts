@@ -22,7 +22,7 @@ const { WaveManager } = await import('../src/systems/WaveManager');
 const { GAME_SCENE_EVENTS } = await import('../src/systems/GameSceneEvents');
 const { GameplayClock, runGameSceneUpdateFrame } = await import('../src/scenes/gameScene/updateFrame');
 
-function createLevelConfig(overrides: Partial<Extract<LevelConfig, { boss: null }>> = {}): LevelConfig {
+function createLevelConfig(overrides: Partial<LevelConfig> = {}): LevelConfig {
   return {
     name: 'Test Level',
     planetName: 'Test Planet',

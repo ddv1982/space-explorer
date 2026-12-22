@@ -26,7 +26,6 @@ export class HullFragments {
       spin: 0,
       scale: 0,
       ignite: 0,
-      hull: false,
     }));
   }
 
@@ -40,7 +39,6 @@ export class HullFragments {
       life,
       wait,
       sinking: true,
-      hull: true,
       scale: boss.hullScale,
       vx: side * 46,
       vy: side ? 34 : 22,
@@ -69,40 +67,11 @@ export class HullFragments {
     return Object.assign(piece, { life: LIFE, wait: 0, sinking: false });
   }
 
-  /** Cut the current phase in two on its existing sheet. The halves have no Arcade bodies. */
+  /** The core falls first and drags the surviving wings after it. */
   splitHull(boss: Boss) {
-    if (boss.capital) {
-      if (!boss.driveLost) this.shed(boss, PART.drive, 120);
-      if (!boss.batteryLost) this.shed(boss, PART.battery, 420);
-      this.shed(boss, PART.core);
-      return;
-    }
-    const { texture, frame, hullScale } = boss;
-    const half = frame.cutWidth / 2;
-    for (const side of [-1, 1]) {
-      const key = side < 0 ? 'port' : 'starboard';
-      if (!texture.has(key)) {
-        const cut = texture.add(key, 0, side < 0 ? 0 : half, 0, half, frame.cutHeight)!;
-        cut.setTrim(44, 56, 0, 0, 44, 56);
-      }
-      const piece = this.next();
-      piece.hull = true;
-      piece.age = 0;
-      piece.scale = hullScale;
-      piece.vx = side * 78;
-      piece.vy = side * 29;
-      piece.spin = side * 1.35;
-      piece.ignite = side < 0 ? 165 : 340;
-      piece.image
-        .setTexture(texture.key, key)
-        .setDepth(2.94)
-        .setScale(hullScale)
-        .setPosition(boss.x + side * 22 * hullScale, boss.y)
-        .setAlpha(1)
-        .setRotation(0)
-        .setVisible(true)
-        .setTint(0xffcc88);
-    }
+    if (!boss.driveLost) this.shed(boss, PART.drive, 120);
+    if (!boss.batteryLost) this.shed(boss, PART.battery, 420);
+    this.shed(boss, PART.core);
   }
 
   scatter(x: number, y: number, count: number, spread: number, split: boolean) {
@@ -116,7 +85,6 @@ export class HullFragments {
       piece.vy = Math.sin(angle) * speed - 24;
       piece.spin = side * (2.5 + (i % 5));
       piece.scale = split ? 0.48 : (0.21 + (i % 4) * 0.078) * spread;
-      piece.hull = false;
       piece.ignite = count >= 6 && (i === 1 || i === 4 || i === 8) ? 105 + Math.abs(piece.spin) * 32 : 0;
       piece.image
         .setTexture('mechanisms', String(split ? 1 : i % MECHANISMS.length))
@@ -153,16 +121,10 @@ export class HullFragments {
       image.x += (piece.vx * delta) / 1000;
       image.y += (piece.vy * delta) / 1000;
       image.rotation += (piece.spin * delta) / 1000;
-      if (piece.hull) {
-        image
-          .setScale(piece.scale * (1 - 0.45 * t))
-          .setTint(t < 0.24 ? 0xffc28b : 0x984e3a)
-          .setAlpha(1 - t);
-      } else
-        image
-          .setScale(piece.scale * (0.34 + 0.66 * Math.abs(Math.cos(image.rotation))), piece.scale)
-          .setTint(t < 0.24 ? 0xffcc89 : 0x9ca9bb)
-          .setAlpha(1 - t * t);
+      image
+        .setScale(piece.scale * (0.34 + 0.66 * Math.abs(Math.cos(image.rotation))), piece.scale)
+        .setTint(t < 0.24 ? 0xffcc89 : 0x9ca9bb)
+        .setAlpha(1 - t * t);
       if (piece.ignite && piece.age > piece.ignite) {
         piece.ignite = 0;
         ignite(image.x, image.y);
