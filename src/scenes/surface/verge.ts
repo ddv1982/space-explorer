@@ -81,12 +81,14 @@ export function verge(
   const spec = verges[rover.world.event];
   if (!spec || !scene.textures.exists('surface-verge')) return;
   const plants = plantVerge(rover, sites).map((plant) => {
-    const y = height(plant.x, plant.d) - plant.size * 0.03;
+    const y = height(plant.x, plant.d) - plant.size * 0.07;
     const body = world
       .addBillboard(plant.x * 0.01, y * 0.01, plant.d * 0.01, 'surface-verge', plant.kind)
       .setSize(plant.size * 0.01)
       .setOrigin(0.5, FEET)
       .setFlip(plant.flip)
+      // Face the lens squarely, so the lamp drawn over it lands on its own bulb.
+      .setUpright(false)
       .setLighting(false)
       .setTransparent(true);
     attach(plant.x, body, (y + plant.size) * 0.01);
@@ -116,14 +118,18 @@ export function verge(
     for (const plant of plants) {
       if (Math.abs(offsetTo(middle, plant.x)) > reach + 90) continue;
       const near = Math.max(0, 1 - Math.abs(offsetTo(rover.x, plant.x)) / 260);
+      // What passes right behind the machine steps back, so its outline stays clear.
+      const behind = 1 - Phaser.Math.SmoothStep(Math.abs(offsetTo(rover.x, plant.x)), 45, 120);
       // The wind bends it. A machine rushing by bends it further.
       const sway = spec.sway[plant.kind]!;
       const wind = sway * (Math.sin(light.time * 1.6 + plant.x) + light.storm * 1.6);
       const wake = sway * 3 * near * near * Phaser.Math.Clamp(rover.speed / 160, -1, 1);
       const angle = plant.lean + wind + wake;
       // The headlights find what stands just ahead.
-      const lit = Math.min(1, level + 0.3 * near * (1 - light.day));
+      const lit = Math.min(1, level + 0.3 * near * (1 - light.day)) * (1 - 0.45 * behind);
       plant.body
+        // Stalks and posts would show between a flying ship and the ground, so there they fade.
+        .setAlpha(rover.spec.lift ? 1 - 0.9 * behind : 1)
         .setRotation(-angle)
         .setTint(
           Phaser.Display.Color.GetColor(air.red * lit, air.green * lit * (1 - warm), air.blue * lit * (1 - warm * 2))
@@ -142,12 +148,12 @@ export function verge(
         .setPosition(x, y)
         .setDisplaySize(size, size)
         .setRotation(angle)
-        .setAlpha(Math.min(1, 0.6 * dark + 0.4 * near * near));
+        .setAlpha(Math.min(1, 0.6 * dark + 0.4 * near * near) * (1 - behind));
       halo
         .setVisible(light.detail)
         .setPosition(x + Math.sin(angle) * size * 0.6, y - size * 0.6)
         .setDisplaySize(size * 1.3, size * 1.1)
-        .setAlpha((0.1 + 0.2 * near * near) * dark);
+        .setAlpha((0.1 + 0.2 * near * near) * dark * (1 - behind));
     }
     for (let i = n; i < shown; i++) for (const layer of Object.values(pool[i]!)) layer.setVisible(false);
     shown = n;
