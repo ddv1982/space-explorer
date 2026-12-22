@@ -13,6 +13,9 @@ export const test = base.extend<BrowserErrorFixture>({
     });
     page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
     page.on('requestfailed', (request) => {
+      // Leaving a screen cancels its voices and room sounds on purpose. Any other failure still counts.
+      if (request.failure()?.errorText === 'net::ERR_ABORTED' && /\/assets\/(voice|landscape)\//.test(request.url()))
+        return;
       errors.push(`request: ${request.url()} (${request.failure()?.errorText ?? 'unknown failure'})`);
     });
 
