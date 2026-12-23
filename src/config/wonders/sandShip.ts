@@ -85,7 +85,8 @@ void main(){
     vec3 gust=air(vec2(q.x*.24-t*.045,q.y*1.7+.3+.02*sin(t*.7)));
     vec3 fine=air(vec2(q.x*1.3-t*.11,q.y*6.1));
     vec3 paintwork=air(vec2(q.x*.8+.2,q.y*2.3));
-    float loose=1.-uShip.w;
+    // The wind takes the hull first. The lights stay on until there is almost nothing left.
+    float loose=1.-uShip.w,light=smoothstep(.02,.4,uShip.w);
     // Plates never sat quite flush, and some have slipped.
     float R=hull(q.x)*(.985+.03*hash(vec2(floor(q.x*8.5+.3),2.))*step(-.86,q.x)+.05*(paintwork.r-.5));
     float v=q.y/max(R,.001);
@@ -119,8 +120,8 @@ void main(){
       put(dune(.05+.4*fine.r+q.y,paintwork.g)*.85,back*hold);
       // The bridge is a low ridge with one row of lights.
       vec2 b=(q-vec2(-.3,hull(-.3)*.93))/vec2(.13,.034);
-      float ridge=1.-smoothstep(.9,1.04,length(vec2(b.x+.25*b.y,max(b.y,0.))));
-      put(dune(.2+.4*b.y,paintwork.g),ridge*step(-1.,b.y)*hold);
+      float ridge=1.-smoothstep(.95,1.02,length(vec2(b.x+.25*b.y,max(b.y,0.)))+.12*(fine.b-.5));
+      put(dune(.1+.55*b.y,mix(paintwork.g,fine.g,.6))*(.6+.4*smoothstep(-.1,.35,b.y)),ridge*step(-1.,b.y)*hold);
       // The torn mouth, seen a little from the side.
       vec2 m=vec2(q.x-.93,q.y)/vec2(.075,hull(.93));
       float d=length(m),around=d>0.?atan(m.y,m.x):0.;
@@ -169,8 +170,8 @@ void main(){
           float pane=1.-smoothstep(tall-soft*.7,tall+soft*1.3+.0006,length(vec2(w.x*1.25,max(0.,abs(w.y)-tall*.5))));
           float flame=.84+.16*sin(t*(1.+name)+name*50.);
           vec3 glass=mix(vec3(1.,.58,.22),vec3(1.,.84,.56),name);
-          put(mix(dune(-.6,.5)*.5,glass*1.1,lit*flame),pane*mix(hold,1.,.45*lit)*(1.-loose));
-          c+=glass*lit*flame*exp(-dot(w,w)*(1400./(.25+R*4.)))*sq(1.-sq(fract(round1*many)*2.-1.))*.3*on*(1.-inside)*uPose.z*(1.-loose);
+          put(mix(dune(-.6,.5)*.5,glass*1.1,lit*flame),pane*mix(hold,1.,lit*(.45+.55*loose))*light);
+          c+=glass*lit*flame*exp(-dot(w,w)*(1400./(.25+R*4.)))*sq(1.-sq(fract(round1*many)*2.-1.))*.3*on*(1.-inside)*uPose.z*light;
         }
       }
       // Small panes that keep clear of its rounded ends.
@@ -178,8 +179,8 @@ void main(){
       vec2 w=vec2((fract(many)-.5)/8.*.13,(b.y-.36)*.034);
       float pane=(1.-smoothstep(.0035-soft*.5,.0045+soft,length(vec2(w.x,max(0.,abs(w.y)-.003)))))*step(abs(floor(many)+.5),5.)*step(.2,name);
       float lit=smoothstep(.0,.05,uPose.y-.3-.2*name)*(.7+.3*name);
-      put(mix(dune(-.6,.5)*.5,mix(vec3(1.,.58,.22),vec3(1.,.84,.56),name),lit),pane*ridge*mix(hold,1.,.45*lit)*(1.-loose));
-      c+=vec3(1.,.66,.3)*lit*ridge*exp(-dot(w,w)*9000.)*sq(1.-sq(fract(many)*2.-1.))*.22*uPose.z*(1.-loose);
+      put(mix(dune(-.6,.5)*.5,mix(vec3(1.,.58,.22),vec3(1.,.84,.56),name),lit),pane*ridge*mix(hold,1.,lit*(.45+.55*loose))*light);
+      c+=vec3(1.,.66,.3)*lit*ridge*exp(-dot(w,w)*9000.)*sq(1.-sq(fract(many)*2.-1.))*.22*uPose.z*light;
       c+=lampglow*exp(-dot(m,m)*.55)*.2*uPose.z*sq(max(0.,1.-loose*1.8));
     }
     // Grains that glint while they let go.

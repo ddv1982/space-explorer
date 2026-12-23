@@ -6,11 +6,11 @@ import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 
-// Where something still burns in each painting: from the left and from the top.
+// Where something still burns in each painting: from the left, from the top, and how the wreck slopes there.
 const lamps = [
-  [0.67, 0.35],
-  [0.54, 0.46],
-  [0.52, 0.2],
+  [0.67, 0.35, 0.32],
+  [0.54, 0.46, 0],
+  [0.52, 0.2, 0],
 ];
 // How high the sky is open in each painting, from the middle of the picture.
 const skies = [0.3, 0.27, 0.23];
@@ -49,6 +49,9 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     x = 0,
     y = 0,
     open = 0,
+    shift = 0,
+    poolX = 0,
+    poolY = 0,
     renew = true,
     fresh: typeof visitor.kind;
 
@@ -63,17 +66,27 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const aspect = w / h;
     const narrow = 1 - Math.min(1, aspect / 1.3);
     // In Still it stays where it came, however you steer.
-    renew = !still || fresh !== kind || frame[0] !== aspect || frame[1] !== h;
+    const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
+    renew = !still || begins;
     fresh = kind;
+    // The lamp belongs to the painting and goes where that goes.
+    let slope = 0,
+      above = 0;
+    x = y = 0;
+    for (let i = 0; i < lamps.length; i++) {
+      const share = weight(i, view[2] + view[0] * 0.5);
+      x += lamps[i][0] * share;
+      y += lamps[i][1] * share;
+      slope += lamps[i][2] * share;
+      above += skies[i] * share;
+    }
+    // A narrow screen may not show that place: then somebody signals from the nearest part that it does show.
+    if (begins) shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
+    x += shift;
+    y -= shift * slope;
     if (renew) {
       place = (((rover.x - left) * z) / w - 0.5) * aspect;
-      x = y = open = 0;
-      for (let i = 0; i < lamps.length; i++) {
-        const share = weight(i, view[2] + view[0] * 0.5);
-        x += lamps[i][0] * share;
-        y += lamps[i][1] * share;
-        open += skies[i] * share;
-      }
+      open = above;
     }
     frame[0] = aspect;
     frame[1] = h;
@@ -143,7 +156,8 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         road = 1;
         high = 0.03;
         lamp[0] = 1.15 * found * (1 - 0.85 * wink);
-        lamp[1] = 1.1 * found * (1 - 0.6 * wink);
+        // The lamp itself is the last that goes out.
+        lamp[1] = 1.1 * ease((age - finds + 1) / 3) * ease((37 - age) / 4) * (1 - 0.6 * wink);
         mood[1] = 0.8 * ease((age - 26) / 4) * ease((39 - age) / 5);
         mood[2] = ship[0] * 0.5;
         near = lamp[0] / 1.15;
@@ -180,14 +194,18 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   function draw(left: number, base: number, z: number, { aura }: Light) {
     const { width: w, height: h } = scene.scale;
     // The road under the rover.
-    if (renew) level = 0.5 - (base - rover.surface(rover.x) * z) / h;
+    if (renew) {
+      level = 0.5 - (base - rover.surface(rover.x) * z) / h;
+      poolX = (rover.x - left) * z;
+      poolY = base - (rover.y + 30) * z;
+    }
     beam[3] = high + road * level;
     ghost.setUniform('uBeam', beam);
     if (!cold) ghost.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
     pool
       .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 30) * z)
+      .setPosition(poolX, poolY)
       .setDisplaySize(460 * z, 220 * z)
       .setAlpha(0.6 * aura.power);
   }

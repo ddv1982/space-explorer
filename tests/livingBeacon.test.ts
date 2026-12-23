@@ -63,8 +63,65 @@ test('later it passes whole and small in the open sky', () => {
       expect(Math.abs(x) + size * 0.5).toBeLessThan((0.5 * w) / h);
       expect(y).toBeGreaterThan(0.2);
       expect(y + 0.2 * size).toBeLessThan(0.42);
+      const { uShip, uPose, uShow } = show('greeting', Math.max(4, Math.min(12, age)), 100).uniforms;
+      expect(uShip[3]).toBeGreaterThan(0.9);
+      expect(uPose[2] * Number(uShow)).toBeGreaterThan(0.8);
     }
   }
+});
+
+test('the first signal is in the picture on every screen, in every region', () => {
+  for (const [w, h] of screens)
+    for (const region of [0, 1, 2])
+      for (const time of [0, 100]) {
+        const { show, sight } = stage(w, h);
+        // As wide a part of the painting as the game shows on this screen, from the left, the middle and the right.
+        const wide = Math.min(0.85, (w / h) * 0.44);
+        for (const start of [0, 0.5, 1]) {
+          sight.region = region;
+          sight.view = [wide, 0.875, (1 - wide) * start, 0.06];
+          show(undefined, 0, time);
+          const { uniforms, aura } = show('ripple', 4.2, time);
+          expect(Math.abs(uniforms.uBeam[0])).toBeLessThan((0.4 * w) / h);
+          expect(Math.abs(uniforms.uBeam[1])).toBeLessThan(0.45);
+          expect(uniforms.uLamp[1]).toBeGreaterThan(0.5);
+          expect(aura.power).toBeGreaterThan(0.05);
+        }
+      }
+});
+
+test('its lamp stays in the painting that is in view, and its light where the beam ends', () => {
+  const { show, sight, rover } = stage();
+  const before = show('gaze', 10, 0);
+  sight.view = [0.8, 0.875, 0.15, 0.06];
+  const moved = show('gaze', 11, 0).uniforms.uBeam;
+  expect(moved[0]).toBeCloseTo(before.uniforms.uBeam[0] - (0.05 / 0.8) * (1280 / 720), 5);
+  sight.region = 1;
+  const next = show('gaze', 12, 0).uniforms.uBeam;
+  expect(next[0]).toBeCloseTo(((0.54 - 0.15) / 0.8 - 0.5) * (1280 / 720), 5);
+  rover.x += 700;
+  const later = show('gaze', 13, 0, 19, 0.7);
+  expect(later.uniforms.uBeam.slice(2)).toEqual(before.uniforms.uBeam.slice(2));
+  expect(later.spot).toEqual(before.spot);
+});
+
+test('a turned screen in Still gets its own road, and an interrupted ship dissolves', () => {
+  const { show, resize, rover } = stage(390, 844);
+  show('descent', 10, 0);
+  resize(844, 390);
+  expect(show('descent', 12, 0).uniforms.uBeam[3]).toBeCloseTo(rover.surface(rover.x) / 390 - 0.2 + 0.03, 5);
+  const whole = show('descent', finds + 4, 100).aura.power;
+  expect(show('descent', finds + 4, 100, 19, 0.42, 0.5).aura.power).toBeCloseTo(whole / 2, 5);
+  const gone = show('descent', finds + 4, 100, 19, 0.42, 0);
+  expect(gone.visible || gone.glows).toBe(false);
+});
+
+test('the wind takes the hull before the lights', () => {
+  const { show } = stage();
+  const { uShip, uLamp, uPose } = show('descent', 32.5, 100).uniforms;
+  expect(uShip[3]).toBeLessThan(0.5);
+  expect(uLamp[1]).toBeGreaterThan(0.8);
+  expect(uPose[1]).toBeGreaterThan(1);
 });
 
 test('nothing jumps, and every number stays finite', () => {
@@ -72,9 +129,13 @@ test('nothing jumps, and every number stays finite', () => {
     const { show } = stage(w, h);
     for (const kind of kinds) {
       let last: number[] | undefined,
-        place: number[] = [];
+        place: number[] = [],
+        from = NaN;
       for (let i = 0; i < tempo[kind] * 30; i++) {
-        const { uniforms } = show(kind, i / 30, 100 + i / 30);
+        const { uniforms, aura } = show(kind, i / 30, 100 + i / 30);
+        // Song and animals follow its light.
+        if (aura.power > 0.03 && from >= 0) expect(Math.abs(aura.x - from)).toBeLessThan(0.05);
+        from = aura.power > 0.03 ? aura.x : NaN;
         for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
         const all = [uniforms.uPose, uniforms.uLamp, uniforms.uMood[0], uniforms.uMood[1]].flat();
         const now = [...uniforms.uShip, ...uniforms.uBeam];
