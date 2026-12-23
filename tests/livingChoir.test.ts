@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { answers, bows, leaves } from '../src/config/wonders/crystalStag';
+import { answers, bows, crystalStag, leaves } from '../src/config/wonders/crystalStag';
 import { wonderStage } from './helpers/wonderStage';
 
 const { livingChoir } = await import('../src/scenes/surface/wonders/livingChoir');
@@ -7,6 +7,16 @@ const tempo = { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: bows + 3 }
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingChoir }, 7, width, height);
 const legs = ['uKneeA', 'uKneeB', 'uKneeC', 'uKneeD'];
+/** How far the tips of the near antler reach forward (0) or up (1), from the same points as in the shader. */
+const tines = [...crystalStag.matchAll(/shard\(p,vec2\([^)]*\),vec2\(([^,]*),([^)]*)\)/g)].map((m) => [+m[1], +m[2]]);
+const tip = ([hx, hy, c, s]: number[], axis = 0) =>
+  Math.max(
+    ...tines.map(([x, y]) => {
+      const u = x + 0.01,
+        v = y + 0.06;
+      return axis ? hy + u * s + v * c : hx + u * c - v * s;
+    })
+  ) + 0.02;
 const screens = [
   [240, 1500],
   [320, 568],
@@ -25,11 +35,12 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
           rover.direction = way;
           for (let age = bows; age < leaves; age += 0.5) {
             const { uStag, uHead, uGlow } = show('descent', age, time, 20, at).uniforms;
-            const [x, , size, looks] = uStag;
+            const [x, y, size, looks] = uStag;
             expect(looks).toBe(way);
-            // From its tail to the tips of its antlers.
+            // From its tail to the tips of its antlers, and all of them below the top.
+            expect(y + (0.68 + tip(uHead, 1)) * size).toBeLessThan(0.5);
             expect(way * x - 0.47 * size).toBeGreaterThan((-0.5 * w) / h);
-            expect(way * x + 0.88 * size).toBeLessThan((0.5 * w) / h);
+            expect(way * x + tip(uHead) * size).toBeLessThan((0.5 * w) / h);
             expect(uGlow[3]).toBeGreaterThan(0.9);
             if (age > bows + 2 && age < leaves - 4) expect(uHead[1]).toBeLessThan(0.3);
           }
@@ -51,31 +62,46 @@ test('when it lifts its head it stands ahead of you and looks at you', () => {
     }
 });
 
-test('its hooves stay on the ground while they carry it, and its knees never come apart', () => {
-  const { show } = stage();
-  let last: Record<string, number[]> | undefined;
-  for (let age = 5; age < 12; age += 1 / 60) {
-    const u = show('descent', age, 100).uniforms;
-    if (last)
-      for (const leg of legs) {
-        const [, , x, y] = u[leg],
-          [, , wasX, wasY] = last[leg];
-        if (y < -0.6799 && wasY < -0.6799)
-          expect(Math.abs(u.uStag[0] + x * u.uStag[2] - last.uStag[0] - wasX * u.uStag[2])).toBeLessThan(0.0006);
+test('a hoof never slides on the ground, from the first step to the last, and no leg comes apart', () => {
+  expect(tines.length).toBe(12);
+  for (const [name, body, at, big] of [
+    ['uKnee', 'uStag', 0, 2],
+    ['uCalf', 'uYoung', 0, 1],
+  ] as const) {
+    const { show } = stage();
+    let last: Record<string, number[]> | undefined;
+    for (let i = 2.5 * 60; i < 40 * 60; i++) {
+      const u = show('descent', i / 60, 100).uniforms;
+      let up = 0;
+      for (const leg of ['A', 'B', 'C', 'D']) {
+        const [kx, ky, x, y] = u[name + leg];
+        const front = leg === 'A' || leg === 'C';
+        const hip = front ? [0.23, -0.06] : [-0.2, -0.2];
+        expect(Math.hypot(kx - hip[0], ky - hip[1])).toBeCloseTo(front ? 0.335 : 0.255, 3);
+        expect(Math.hypot(x - kx, y - ky)).toBeCloseTo(front ? 0.31 : 0.285, 3);
+        if (y > -0.6799) up++;
+        // The young one is moved into place before it can be seen.
+        if (!last || (name === 'uCalf' && !last.uYoung[2])) continue;
+        const [, , wasX, wasY] = last[name + leg];
+        if (y < -0.67999 && wasY < -0.67999)
+          expect(Math.abs(u[body][at] + x * u[body][big] - last[body][at] - wasX * last[body][big])).toBeLessThan(2e-5);
       }
-    last = u;
-    // Never more than two hooves in the air.
-    expect(legs.filter((leg) => u[leg][3] > -0.66).length).toBeLessThan(3);
-    for (const [leg, upper, lower] of [
-      ['uKneeA', 0.33, 0.31],
-      ['uKneeB', 0.255, 0.285],
-    ] as const) {
-      const [kx, ky, fx, fy] = u[leg];
-      const hip = leg === 'uKneeA' ? [0.23, -0.06] : [-0.2, -0.2];
-      expect(Math.hypot(kx - hip[0], ky - hip[1])).toBeCloseTo(upper, 3);
-      expect(Math.hypot(fx - kx, fy - ky)).toBeCloseTo(lower, 3);
+      expect(up).toBeLessThan(2);
+      // Four hooves on the ground while it bows.
+      if (name === 'uKnee' && i > 15.6 * 60 && i < leaves * 60) expect(up).toBe(0);
+      last = u;
     }
   }
+});
+
+test('a window that changes a little does not move it, and it does not follow you once it has set out', () => {
+  const { show, resize } = stage();
+  show('descent', 1, 100, 19, 0.4);
+  const before = show('descent', bows + 3, 100, 19, 0.4);
+  resize(1281, 720);
+  const after = show('descent', bows + 3, 100, 19, 0.58);
+  expect(after.uniforms.uStag[0]).toBeCloseTo(before.uniforms.uStag[0], 2);
+  expect(after.aura.x).toBeCloseTo(before.aura.x, 2);
 });
 
 test('neither of them ever walks backwards, also when you turn', () => {
@@ -83,10 +109,9 @@ test('neither of them ever walks backwards, also when you turn', () => {
     for (const way of [1, -1]) {
       const { rover, show } = stage(w, h);
       rover.direction = way;
-      show('descent', 2.9, 100);
       let x = -Infinity,
         small = -Infinity;
-      for (let age = 3; age < 39; age += 0.05) {
+      for (let age = 2.4; age < 39; age += 0.05) {
         if (age > 14) rover.direction = -way;
         const { uStag, uYoung } = show('descent', age, 100, 19, 0.45 + 0.2 * Math.sin(age * 1.7)).uniforms;
         expect(way * uStag[0]).toBeGreaterThanOrEqual(x - 1e-9);

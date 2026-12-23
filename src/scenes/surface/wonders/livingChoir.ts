@@ -19,25 +19,26 @@ const walk = (u: number) => {
 };
 /** How far one hoof reaches, and which part of a step it stands still on the ground. */
 const reach = 0.155,
-  stand = 0.66;
+  stand = 0.78;
 const stride = (2 * reach) / stand;
 
-/** Poses the four legs; `gone` is how far the animal has walked, `on` whether it walks at all. */
-function pace(legs: number[][], gone: number, on: number) {
+/**
+ * Poses the four legs. `gone` is how far the animal has walked from the place where it stops: there, and only
+ * there, all four hooves are on the ground, so nothing has to slide into place.
+ */
+function pace(legs: number[][], gone: number) {
   for (let i = 0; i < 4; i++) {
     const hind = i % 2,
       far = i > 1 ? 1 : 0;
-    const u = (((gone / stride + 0.5 * far + 0.25 * (1 - hind)) % 1) + 1) % 1;
+    const u = (((gone / stride + 0.015 + 0.5 * far + 0.25 * (1 - hind)) % 1) + 1) % 1;
     const swing = u < stand ? 0 : (u - stand) / (1 - stand);
     const step = u < stand ? reach - (2 * reach * u) / stand : mix(-reach, reach, ease(swing));
-    const rest = (far ? -0.085 : 0.06) * (hind ? -0.8 : 1);
-    const lift = 0.085 * Math.sin(Math.PI * swing) ** 1.4 * on;
     const hx = hind ? -0.2 : 0.23,
       hy = hind ? -0.2 : -0.06;
-    const fx = hx + (hind ? -0.06 : 0.01) + mix(rest, step, on),
-      fy = -0.68 + lift;
+    const fx = hx + (hind ? -0.06 : 0.01) + step,
+      fy = -0.68 + 0.085 * Math.sin(Math.PI * swing) ** 1.4;
     // Two bones; the front knee bends forward, the hock backward.
-    const upper = hind ? 0.255 : 0.33,
+    const upper = hind ? 0.255 : 0.335,
       lower = hind ? 0.285 : 0.31;
     const dx = fx - hx,
       dy = fy - hy,
@@ -84,7 +85,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     .setVisible(false);
   let cold = true,
     place = 0,
-    // Where it comes beside you. It does not follow your turns after that.
+    // Where it comes beside you, as a part of the width. It does not follow your turns after it has set out.
     berth = 0,
     // It walks the way you were driving when it came.
     way = 1,
@@ -120,7 +121,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
     renew = !still || begins;
     if (renew) place = (((rover.x - left) * z) / w - 0.5) * aspect;
-    if (begins || age < 3) berth = place;
+    if (fresh !== kind || (still && begins) || age < 2.4) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
     fresh = kind;
     frame[0] = aspect;
@@ -134,7 +135,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let near = 0,
       middle = 0;
     const breath = still ? 0 : 0.012 * Math.sin(age * 0.9);
-    const whole = Math.min(0.365, 0.66 * (aspect - 0.03));
+    const whole = Math.min(0.365, 0.64 * (aspect - 0.03));
     if (kind === 'ripple') {
       // You drive, and a tone runs away through the crystals. A moment later it comes back.
       const back = age > 5.2;
@@ -155,7 +156,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         stag[3] = -way;
         stag[0] = way * Math.min(0.3 * aspect, 0.5 * aspect - 0.55 * size);
         foot = 0.05;
-        pace(legs, 0, 0);
+        pace(legs, 0);
         glow[0] = (0.3 + 0.6 * wake) * ease((age - 1) / 5) * ease((27 - age) / 5);
         glow[1] = 0.35 + 0.65 * wake;
         glow[2] = ease((age - 12) / 1.5) * ease((25 - age) / 2);
@@ -167,19 +168,19 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         const size = whole;
         const goal = Math.max(
           0.5 * size - 0.5 * aspect,
-          Math.min(berth * way - 0.68 * size, 0.5 * aspect - 0.9 * size)
+          Math.min(berth * aspect * way - 0.68 * size, 0.5 * aspect - 1.03 * size)
         );
-        const from = Math.max(-0.5 * aspect - 0.85 * size, goal - 3.6 * size);
+        const from = Math.max(-0.5 * aspect - 0.85 * size, goal - 2.7 * size);
         const come = (goal - from) * walk((age - 2.5) / 13),
-          go = 3.1 * size * walk((age - leaves) / 13);
-        const on = ease((age - 2.5) / 1.6) * ease((15.5 - age) / 1.6) + ease((age - leaves) / 1.6);
-        const gone = (come + go) / size;
-        pace(legs, gone, on);
+          go = 2.4 * size * walk((age - leaves) / 13);
+        // Measured from where it stops.
+        const gone = (from + come - goal + go) / size;
+        pace(legs, gone);
         const bow = ease((age - bows + 1.6) / 2.6) * ease((leaves - 1 - age) / 3);
-        nod(bow + breath + 0.05 * on * Math.sin((gone / stride) * Math.PI * 4));
+        nod(bow + breath + 0.05 * Math.sin((gone / stride) * Math.PI * 4));
         stag[0] = way * (from + come + go);
         stag[2] = size;
-        foot = -0.02 + (still ? 0 : 0.006 * on * size * Math.sin((gone / stride) * Math.PI * 4));
+        foot = -0.02;
         mood[0] = ease((age - 0.5) / 5) * ease((39 - age) / 6);
         mood[3] = 1;
         glow[3] = ease((age - 2.5) / 5) * ease((38.6 - age) / 6);
@@ -191,11 +192,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         // The young one comes out of the mist behind it and stands before its legs.
         const out = walk((age - answers + 4) / 4.5);
         const small = 0.5 * size;
-        pace(
-          calf,
-          (0.88 * size * out + go) / small,
-          Math.max(ease((age - answers + 4) / 0.8) * ease((answers + 0.5 - age) / 0.8), ease((age - leaves) / 1.2))
-        );
+        pace(calf, (0.88 * size * (out - 1) + go) / small);
         young[0] = way * (from + come + go + size * mix(-1, -0.12, out));
         young[1] = small;
         young[2] = ease((age - answers + 4) / 2);
@@ -208,8 +205,8 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         // Far away the two of them walk along the ridge.
         const size = Math.min(0.1, 0.15 * aspect);
         const gone = 0.13 * age;
-        pace(legs, gone, 1);
-        pace(calf, gone / 0.5 + 0.2, 1);
+        pace(legs, gone);
+        pace(calf, gone / 0.5 + 0.2);
         nod(0.1 + breath);
         stag[0] = way * (0.1 * aspect + size * (gone - 0.5));
         stag[2] = size;

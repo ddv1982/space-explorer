@@ -61,7 +61,7 @@ vec3 fur(vec2 n,vec2 q,float far){
   skin+=mix(vec3(.36,.3,.62),vec3(.62,.45,.5),uFrame.w)*edge*smoothstep(-.2,.9,up)*.65;
   return skin*(1.-.4*far);
 }
-void part(vec3 d,vec2 q,float far){put(fur(d.yz,q,far),1.-smoothstep(-soft,soft,d.x));}
+void part(vec3 d,vec2 q,float far){if(d.x<soft)put(fur(d.yz,q,far),1.-smoothstep(-soft,soft,d.x));}
 // The upper leg belongs to the body; below the knee it is thin.
 vec3 thigh(vec2 q,vec4 k,vec2 hip,float ra){return limb(q,hip,k.xy,ra,.029);}
 void shin(vec2 q,vec4 k,float far){
