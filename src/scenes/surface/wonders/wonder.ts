@@ -49,6 +49,7 @@ const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise
   sails: moduleRequest(() => import('./sails')),
   gravity: moduleRequest(() => import('./gravity')),
   garden: moduleRequest(() => import('./garden')),
+  suns: moduleRequest(() => import('./suns')),
 };
 
 /** An old graphics chip that cannot draw it gets the world without it. */
