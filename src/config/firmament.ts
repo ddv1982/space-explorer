@@ -1,4 +1,4 @@
-import { polarLight, livingLight } from './polarLight.ts';
+import { fjordSun, polarLight, livingLight } from './polarLight.ts';
 import { polarStorm } from './polarStorm.ts';
 import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
@@ -63,6 +63,7 @@ vec3 cloudAt(vec2 d,float row){
 }
 ${polarStorm}
 ${polarLight}
+${fjordSun}
 ${livingLight}
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
@@ -122,7 +123,8 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float t=uClimate.x,storm=uClimate.z,w=PLANET;
   float day=uSun.x,dusk=uSun.y;
   vec3 horizon=profile(q.x,row);
-  float sky=1.-smoothstep(horizon.r-.073,horizon.r+.002,q.y);
+  // Lumen's ridge is traced to the pixel. The others need a soft margin.
+  float sky=1.-smoothstep(horizon.r-(w==WORLD_SHOAL?.004:.073),horizon.r+(w==WORLD_SHOAL?.005:.002),q.y);
   vec2 panel=clamp(vec2(q.x,1.-q.y),vec2(.5/512.,.5/256.),1.-vec2(.5/512.,.5/256.));
   panel=vec2(panel.x*.5,(panel.y+2.-row)/3.);
   vec3 field=(texture2D(uFlow,panel).rgb*255.-128.)/126.;
@@ -137,7 +139,8 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     // Compress the ripples towards the horizon and leave the bank fixed.
     // Two crossing fronts carry small glints over the much slower swell.
     float depth=max(.0,q.y-horizon.g);
-    float perspective=log(1.+depth*8.);
+    // Lumen's shore slants, and the map stores it in steps that would cut the ripples.
+    float perspective=log(1.+(w==WORLD_SHOAL?max(0.,q.y-.5):depth)*8.);
     vec2 waves=air(vec2(q.x-.007*t,perspective+.027*t)).rg;
     float roll=sin(39.*q.x+21.*perspective-.34*t+waves.r*3.);
     float ripple=sin(117.*perspective-23.*q.x+.83*t+waves.g*6.+roll);
@@ -289,6 +292,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   if(w==WORLD_SHOAL){
     c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
+    c=fjordSun(c,base,q,sky,sea,crest,stream.r,storm,shade,horizon,row,t);
     c=livingLight(c,base,q,sky,t);
   }
   if(w==WORLD_GARDEN && row<2.){

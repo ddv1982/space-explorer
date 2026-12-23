@@ -42,18 +42,19 @@ const bed = (color: number, deep: number, hard: number): Bed => ({ color, deep, 
 
 type Road = Exclude<Surface['event'], 'leviathan' | 'nursery' | 'suns'>;
 const grounds: Record<Road, Ground> = {
-  // Wet slate under sea grass. The rock keeps the blue of the bay, so the sky stays the brightest thing in view.
+  // Wet slate under the moss of the cliffs across the bay, with a track of pale sand worn through it.
+  // The rock keeps the blue of the bay, so the sky stays the brightest thing in view.
   shoal: {
-    road: 0x7fa596,
-    soil: 0x2f7a66,
-    grass: [0x12463f, 0x68bd83],
+    road: 0xb3aa8c,
+    soil: 0x55804e,
+    grass: [0x1c4a34, 0x9fca6c],
     beds: [
-      bed(0x2c5a68, 34, 0.9),
-      bed(0x17323f, 13, 0.1),
-      bed(0x3a7180, 24, 1),
-      bed(0x244c60, 40, 0.8),
-      bed(0x122838, 16, 0),
-      bed(0x2a5669, 30, 0.9),
+      bed(0x3f6a74, 34, 0.9),
+      bed(0x1f3c48, 13, 0.1),
+      bed(0x5a8a8f, 24, 1),
+      bed(0x345f72, 40, 0.8),
+      bed(0x1a3446, 16, 0),
+      bed(0x3b687a, 30, 0.9),
     ],
     block: 46,
     fold: 12,

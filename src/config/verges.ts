@@ -16,7 +16,7 @@ interface Verge {
 
 /** What grows beside each road. The water worlds and the falling sky keep a clear surface. */
 export const verges: Partial<Record<Surface['event'], Verge>> = {
-  shoal: { tint: 0xd8fff0, glow: 0x7dffd0, sway: 0.1 },
+  shoal: { tint: 0xfbf6cf, glow: 0x7dffd0, sway: 0.1 },
   embers: { tint: 0xffc4a6, glow: 0xff7a2e, sway: 0.07 },
   clock: { tint: 0xf6d6b0, sway: 0.09 },
   beacon: { tint: 0xf2c49c, sway: 0.13 },

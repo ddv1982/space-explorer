@@ -1,17 +1,14 @@
+import { execFileSync } from 'node:child_process';
 import { surfaces, type Surface } from '../../src/config/surfaces';
 import { createSeededRandom } from '../../src/utils/seededRandom';
-import { iceEdge } from './cyclones';
+import { iceEdge, ridge } from './cyclones';
 import { field, mix, smooth, writeWebP } from '../worldBake';
 
 // Highest solid silhouette at 20 px intervals on a 360 × 180 proof. Slopes
 // occlude the moving sky. Keep open air at the centre of arches and bridges.
 type Profile = [number[], number[], number[]];
 // prettier-ignore
-const skyline: Record<Surface['event'], Profile> = {
-  shoal: [
-    [12,22,32,40,58,66,79,85,80,74,63,78,81,87,86,83,84,86,85],
-    [64,73,71,76,80,76,66,65,56,47,44,41,31,31,18,19,10,5,0],
-    [77,78,72,76,60,54,30,44,34,27,40,51,61,73,71,75,73,82,80]],
+const skyline: Record<Exclude<Surface['event'], 'shoal'>, Profile> = {
   leviathan: [
     [54,58,57,72,75,73,78,72,61,55,61,54,52,36,26,16,12,8,2],
     [69,70,78,82,86,92,95,96,98,97,96,96,93,85,81,77,73,71,69],
@@ -66,6 +63,31 @@ const skyline: Record<Surface['event'], Profile> = {
     [60,77,81,85,86,92,91,84,88,91,81,89,92,87,84,80,70,73,62]],
 };
 
+// Lumen Gate has a blue sky by day, which shows every gap along the ridge. Its towers, spires
+// and crystals are traced in a 1000 × 500 proof.
+// prettier-ignore
+const fjord = [
+  [[0,37],[40,38],[49,44],[54,90],[65,87],[95,85],[109,94],[111,106],[132,109],[150,106],[172,105],[197,114],
+    [200,150],[206,165],[220,168],[292,172],[295,183],[301,186],[312,194],[316,210],[320,204],[340,207],
+    [370,207],[389,201],[407,214],[425,220],[450,224],[460,220],[480,217],[495,218],[515,212],[530,208],
+    [555,205],[564,192],[569,167],[572,159],[576,167],[580,192],[590,210],[610,227],[625,234],[645,234],
+    [670,230],[682,226],[697,234],[740,239],[780,245],[800,238],[845,235],[870,228],[895,229],[900,240],
+    [915,243],[960,245],[995,237],[1000,237]],
+  [[0,146],[45,152],[80,160],[97,172],[120,169],[145,165],[150,181],[172,189],[185,189],[197,197],[225,199],
+    [230,216],[250,210],[270,204],[285,201],[295,195],[340,187],[365,192],[395,196],[410,185],[425,181],
+    [435,165],[445,152],[460,146],[495,150],[512,155],[522,142],[535,132],[550,115],[590,119],[615,125],
+    [627,131],[660,120],[665,105],[675,91],[707,89],[712,77],[745,75],[772,71],[795,62],[812,70],[816,61],
+    [850,57],[897,54],[902,42],[925,36],[928,22],[950,14],[1000,11]],
+  [[0,196],[30,192],[45,186],[65,181],[87,192],[110,192],[130,186],[150,187],[185,170],[215,181],[232,183],
+    [250,192],[262,192],[265,177],[295,178],[299,161],[320,160],[325,139],[347,135],[350,122],[367,106],
+    [382,117],[387,124],[400,111],[425,92],[426,125],[428,142],[432,131],[445,117],[446,127],[460,111],
+    [465,122],[475,116],[479,90],[492,80],[498,60],[500,45],[502,60],[507,80],[521,90],[525,116],[530,120],
+    [544,114],[550,131],[565,129],[572,150],[582,150],[595,165],[602,182],[609,160],[624,180],[631,176],
+    [640,192],[655,205],[665,204],[680,212],[690,220],[710,216],[730,204],[745,197],[760,194],[772,202],
+    [776,205],[795,210],[825,207],[850,216],[870,212],[895,211],[915,220],[935,220],[952,217],[980,230],
+    [1000,234]],
+];
+
 // Major light sources in the same proof coordinates, including both suns.
 const lights: Record<Surface['event'], [number[], number[], number[]]> = {
   shoal: [[205], [221], [180]],
@@ -88,6 +110,79 @@ const lights: Record<Surface['event'], [number[], number[], number[]]> = {
   dawn: [[180], [181], [180]],
 };
 
+// The hand trace is close, but a blue sky needs the exact edge. In every column, take the row
+// where the painting changes most from above to below, without tearing the line apart.
+function snap(points: number[][], region: number) {
+  const width = 512,
+    height = 1024,
+    span = 26;
+  const file = `public/assets/hd/1-${region}.webp`;
+  const art = execFileSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-i',
+      file,
+      '-vf',
+      `scale=${width}:${height}:flags=area`,
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ],
+    { maxBuffer: width * height * 3 }
+  );
+  const contrast = (x: number, y: number) => {
+    let sum = 0;
+    for (let k = 0; k < 3; k++) {
+      let change = 0;
+      for (let d = 0; d < 5; d++) {
+        const above = Math.max(0, y - 1 - d),
+          below = Math.min(height - 1, y + d);
+        change += art[(above * width + x) * 3 + k] - art[(below * width + x) * 3 + k];
+      }
+      sum += Math.abs(change) / 5;
+    }
+    return sum;
+  };
+  const rows = 2 * span + 1;
+  const line = Array.from({ length: width }, (_, x) => Math.round(ridge(points, x / (width - 1)) * height));
+  const from: Int16Array[] = [];
+  let best = new Float32Array(rows);
+  for (let x = 0; x < width; x++) {
+    const next = new Float32Array(rows),
+      came = new Int16Array(rows);
+    for (let j = 0; j < rows; j++) {
+      let top = -Infinity;
+      for (let i = 0; i < rows; i++) {
+        const score = best[i] - 5 * Math.abs(i - j);
+        if (score > top) {
+          top = score;
+          came[j] = i;
+        }
+      }
+      const off = j - span;
+      next[j] = top + contrast(x, Math.max(1, line[x] + off)) - 2.2 * Math.abs(off);
+    }
+    from.push(came);
+    best = next;
+  }
+  let j = best.indexOf(Math.max(...best));
+  for (let x = width - 1; x >= 0; x--) {
+    line[x] += j - span;
+    j = from[x][j];
+  }
+  return line.map((y) => Math.max(0, y) / height);
+}
+
+function proof(heights: number[], u: number) {
+  const column = u * (heights.length - 1);
+  const index = Math.min(heights.length - 2, Math.floor(column));
+  return mix(heights[index], heights[index + 1], column - index) / 180;
+}
+
 // A toroidal field keeps the two independently advected cloud decks seamless.
 function periodic(x: number, y: number, frequency: number) {
   const at = (u: number, v: number) => field(u * frequency, v * frequency * 0.5);
@@ -96,6 +191,7 @@ function periodic(x: number, y: number, frequency: number) {
 
 export function atmosphere(shores: Float32Array[]) {
   const random = createSeededRandom('wind');
+  const coast = fjord.map(snap);
   const pixels = new Uint8ClampedArray(512 * 298 * 4);
   function put(x: number, y: number, r: number, g: number, b: number) {
     pixels.set([r * 255, g * 255, b * 255, 255], (y * 512 + x) * 4);
@@ -113,18 +209,20 @@ export function atmosphere(shores: Float32Array[]) {
       );
     }
     for (const [i, world] of surfaces.entries()) {
-      skyline[world.event].forEach((heights, region) => {
-        const column = u * (heights.length - 1);
-        const index = Math.min(heights.length - 2, Math.floor(column));
-        const height = mix(heights[index], heights[index + 1], column - index);
+      for (let region = 0; region < 3; region++) {
         const row = 3 * i + region;
         const beams = lights[world.event][region].reduce((sum, source) => {
           const dx = (u * 360 - source) / 5;
           return sum + 1 / (1 + dx * dx);
         }, 0);
-        const edge = world.event === 'leviathan' && region < 2 ? iceEdge(region, u) : height / 180;
+        const edge =
+          world.event === 'shoal'
+            ? coast[region][x]
+            : world.event === 'leviathan' && region < 2
+              ? iceEdge(region, u)
+              : proof(skyline[world.event][region], u);
         put(x, 256 + row, edge, shores[row][x], beams);
-      });
+      }
     }
   }
   writeWebP('atmosphere', 512, 298, new Uint8Array(pixels.buffer), ['-lossless'], 'regions');

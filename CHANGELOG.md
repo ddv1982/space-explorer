@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.25.0] - 2026-12-23
+
+### Exploration
+
+- Lumen Gate has a real day now: blue sky, white clouds and sun on the cliffs, with the aurora as thin as silk above it.
+- At dusk the last light reaches the waterfalls and breaks up on the water. Dawn has its own colours, pale gold and lilac.
+- The road along the coast is pale sand through green moss. Ripples on the lake no longer break into steps.
+
 ## [43.24.0] - 2026-12-23
 
 ### Exploration
