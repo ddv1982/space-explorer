@@ -154,3 +154,18 @@ test('it lets go of the sky when it has left', () => {
   const { uniforms } = show('descent', 35.2, 100);
   expect(uniforms.uHull[0] + 0.7 * uniforms.uHull[2]).toBeLessThan(-0.5 * (1280 / 720));
 });
+
+test('its neck keeps its length while it walks, bends down and gets up', () => {
+  const { show } = stage();
+  const long = (age: number) => {
+    const { uniforms } = show('descent', age, 100 + age),
+      neck = uniforms['uNeck[0]'];
+    let sum = 0;
+    for (let i = 4; i < neck.length; i += 4) sum += Math.hypot(neck[i] - neck[i - 4], neck[i + 1] - neck[i - 3]);
+    return sum / uniforms.uHull[2];
+  };
+  const standing = long(12.9);
+  expect(long(18.5) / standing).toBeGreaterThan(0.85);
+  expect(long(18.5) / standing).toBeLessThan(1.15);
+  for (let age = 13; age < 25; age += 0.1) expect(long(age) / standing).toBeGreaterThan(0.75);
+});

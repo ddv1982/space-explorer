@@ -142,7 +142,7 @@ void main(){
   c=vec3(.012,.026,.036)*shade;
   // The tick spreads from the great clock, and all metal and glass answers.
   float far=length(p-uBeat.xy);
-  c+=vec3(1.,.66,.26)*uBeat.w*((.12+1.2*glow)*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.85*smoothstep(.3,.95,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
+  c+=vec3(1.,.66,.26)*uBeat.w*((.12+1.2*max(glow,smoothstep(.62,.85,paint.g)))*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.85*smoothstep(.3,.95,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
   float s=uHull.z;
   float bare=shade;
   if(uMood.z>0. && s>0.){

@@ -212,14 +212,14 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       close = near ? ease((age - 6) / 6) * ease((34 - age) / 5) : 0;
       const nod = still ? 0 : 0.012 * Math.sin(age * 1.3);
       // Up close it carries its head low, so that you keep seeing it.
-      const highX = bx + facing * (near ? 0.6 : 0.42) * size,
-        highY = by + (near ? 0.13 : 0.42) * size;
+      const highX = bx + facing * (near ? 0.69 : 0.42) * size,
+        highY = by + (near ? 0.17 : 0.42) * size;
       const lowX = Math.max(
           -0.5 * aspect + 0.12,
           Math.min(0.5 * aspect - 0.1, place + 0.42 * Math.min(1, aspect / 1.6))
         ),
         lowY = 0.04 + nod;
-      const hx = mix(highX, lowX, bow),
+      const hx = mix(highX, lowX, bow) + facing * 0.22 * size * Math.sin(Math.PI * bow),
         hy = mix(highY, lowY, bow) + 0.05 * Math.sin(Math.PI * bow);
       const watch = kind === 'gaze' ? ease((age - 11) / 1.5) * ease((19 - age) / 1.5) : 0;
       const angle = mix(-0.12 - 0.35 * watch, -0.5, bow);
@@ -228,10 +228,11 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       // Out of the chest, up and over, and into the back of the skull.
       const cx = bx + facing * 0.27 * size,
         cy = by + 0.06 * size;
-      const ax = cx + facing * mix(0.24, 0.22, bow) * size,
-        ay = cy + mix(0.02, -0.02, bow) * size;
-      const ex = hx - head[0] * mix(0.2, 0.22, bow) * size,
-        ey = hy - head[1] * 0.3 * size - mix(near ? 0.07 : 0.24, -0.04, bow) * size;
+      // Folded like the neck of a heron while it walks, and about as long when it bends down.
+      const ax = cx + facing * mix(near ? 0.44 : 0.24, 0.3, bow) * size,
+        ay = cy + mix(near ? -0.18 : 0.02, -0.02, bow) * size;
+      const ex = hx - facing * mix(near ? 0.3 : 0.2, 0.193, bow) * size,
+        ey = hy + mix(near ? 0.08 : -0.2, 0.18, bow) * size;
       for (let i = 0; i < NECK; i++) {
         const u = i / (NECK - 1),
           v = 1 - u;
