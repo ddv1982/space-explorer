@@ -21,6 +21,8 @@ mock.module('phaser', () => ({
   },
 }));
 
+const copy = (value: number[] | number) => (Array.isArray(value) ? [...value] : value);
+
 /** One wonder on a screen of any size, posed at any moment, with the numbers its shader gets. */
 export function wonderStage(
   { tempo, view: make }: Pick<Wonder, 'tempo' | 'view'>,
@@ -51,10 +53,12 @@ export function wonderStage(
             if (mine === count && name === 'setDisplaySize') wide = args[0] as number;
             if (!record && name === 'setVisible') seen[mine] = args[0] as boolean;
             if (record && name === 'setVisible') layer.visible = args[0] as boolean;
-            if (record && name === 'setUniform')
-              uniforms[args[0] as string] = layer.uniforms[args[0] as string] = Array.isArray(args[1])
-                ? [...args[1]]
-                : (args[1] as number);
+            if (record && name === 'setUniform') {
+              const value = args[1] as number[] | number;
+              uniforms[args[0] as string] = copy(value);
+              // A shader keeps the array that it gets, not what was in it.
+              layer.uniforms[args[0] as string] = value;
+            }
             return self;
           };
         },
@@ -116,7 +120,12 @@ export function wonderStage(
       view.draw(left, height * 0.7, sight.zoom, sky, false);
       return {
         visible: layers.some((layer) => layer.visible),
-        layers: layers.map((layer) => ({ ...layer, uniforms: { ...layer.uniforms } as Record<string, number[]> })),
+        layers: layers.map((layer) => ({
+          ...layer,
+          uniforms: Object.fromEntries(
+            Object.entries(layer.uniforms).map(([name, value]) => [name, copy(value)])
+          ) as Record<string, number[]>,
+        })),
         glows: seen.some(Boolean),
         spot: [place, placeY, wide],
         aura: sky.aura,

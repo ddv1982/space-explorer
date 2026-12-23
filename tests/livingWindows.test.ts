@@ -61,6 +61,64 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
         }
 });
 
+/** Every point of its outline on the screen, as the shader draws it. */
+function outline({ uMoth, uPose, uFlap, uShow }: Record<string, number[]>) {
+  const arc = (x: number) => Math.sqrt(Math.max(0, 1 - x * x)),
+    points: number[][] = [];
+  for (const side of [-1, 1]) {
+    const add = (r: number, a: number, down: number) => {
+      const wx = r * Math.cos(a),
+        y = r * Math.sin(a) - down + 0.1 + uFlap[0] * wx * (0.6 + 0.4 * wx),
+        x = side * (0.035 + wx * Math.max(0.06, uPose[side < 0 ? 2 : 3])),
+        near = uMoth[2] / (1 - uShow[2] * x);
+      points.push([uMoth[0] + near * (x * uPose[1] + y * uPose[0]), uMoth[1] + near * (y * uPose[1] - x * uPose[0])]);
+    };
+    for (let a = -0.49; a < 0.67; a += 0.04) {
+      const u = Math.max(0, Math.min(1, (a + 0.34) / 0.8));
+      const r = 0.66 + 0.4 * u * u * (1.5 - 0.5 * u);
+      add(r * arc(Math.max(0, a - 0.4) / 0.27) * arc(Math.max(0, -0.3 - a) / 0.2), a, 0);
+    }
+    for (let a = -1.5; a < 0.2; a += 0.1)
+      add(
+        (0.72 + 0.018 * Math.cos(a * 22)) * arc(Math.max(0, a + 0.35) / 0.62) * arc(Math.max(0, -1 - a) / 0.62),
+        a,
+        0.05
+      );
+    for (const r of [0.8, 0.9, 0.98])
+      for (const wide of [-0.08, 0.08])
+        add(r, -1.12 + (uFlap[1] + side * uFlap[3]) * r * r - 0.14 * r + wide / r, 0.05);
+  }
+  return points;
+}
+
+test('it stays whole in the picture while you drive on and the painting moves', () => {
+  for (const [w, h] of screens)
+    for (const way of [1, -1])
+      for (const pace of [-0.05, -0.02, -0.008, 0.008, 0.02, 0.05]) {
+        const { rover, show, sight } = stage(w, h);
+        rover.direction = way;
+        const at = pace > 0 ? 0.1 : 0.9;
+        let entered = false;
+        for (let age = 0.1; age < goes + 8; age += 0.1) {
+          sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)), 1);
+          const { uniforms } = show('descent', age, 100 + age, 20);
+          const { uHome, uMoth } = uniforms,
+            half = (0.5 * w) / h;
+          const points = outline(uniforms);
+          // Until it is in the picture it may still come from a window that you drove past.
+          entered ||= points.every(([x]) => Math.abs(x) < half);
+          if (age > 8) expect(entered).toBe(true);
+          if (age > 8 || Math.abs(uHome[0]) < half)
+            for (const [x, y] of points) {
+              expect(Math.abs(x)).toBeLessThan(half + 0.001);
+              expect(y).toBeLessThan(roof(w, h) + 0.01);
+            }
+          // It never appears out of nothing at the edge.
+          if (age < 3 && Math.abs(uHome[0]) > 1.2 * half) expect(Math.abs(uMoth[0])).toBeGreaterThan(half);
+        }
+      }
+});
+
 test('it always sits on a lit wall that you can see, and on the great window when that is in sight', () => {
   for (const [w, h] of screens)
     for (const [region, limit, great] of [

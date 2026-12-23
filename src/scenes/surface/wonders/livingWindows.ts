@@ -41,6 +41,17 @@ const perches = [
     [0.906, 0.395, 0.07],
   ],
 ];
+// The corners of its outline with the wings spread: sideways, up, and how much a stroke lifts them.
+const corners = [
+  [0.23, 0.57, 0],
+  [0.8, 0.57, 0.7],
+  [0.98, 0.56, 1],
+  [0.98, 0.48, 1],
+  [0.9, 0.27, 0.85],
+  [0.8, 0.1, 0.7],
+  [0.68, -0.3, 0.55],
+  [0.5, -0.8, 0.3],
+];
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4.6, gaze: 16, descent: 24, greeting: 8 };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -109,24 +120,32 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     seen[0][2] = seen[1][2] = 0.32 * turn;
   }
 
-  /** Keeps its wings in the picture and below the buttons, as wide and high as this beat can make them. */
-  function keep(aspect: number, roof: number, beat: number) {
-    const tip = 0.52 + 0.28 * Math.sin(Math.min(Math.PI / 2, beat)),
-      size = body[2];
+  /**
+   * Keeps all of it in the picture and below the buttons, however far its wings go in this beat. While it comes from
+   * a window that you no longer see, `hold` is less than 1.
+   */
+  function keep(aspect: number, roof: number, raised: number, reach: number, hold: number) {
+    const size = body[2],
+      strokes = [raised + reach, raised - reach].map((swing) => 0.28 * Math.sin(Math.min(Math.PI / 2, swing)));
     let left = 0,
       right = 0,
       top = 0;
-    for (const x of [-1.015, 1.015]) {
-      // What is turned to you is nearer, and larger.
-      const near = size / (1 - seen[0][2] * x);
-      const across = near * (x * pose[1] + tip * pose[0]);
-      left = Math.max(left, -across);
-      right = Math.max(right, across);
-      top = Math.max(top, near * (tip * pose[1] - x * pose[0]));
-    }
+    for (const [wide, high, lift] of corners)
+      for (const x of [-wide, wide]) {
+        // What is turned to you is nearer, and larger.
+        const near = size / (1 - seen[0][2] * x);
+        for (const stroke of strokes) {
+          const y = high + lift * stroke,
+            across = near * (x * pose[1] + y * pose[0]);
+          left = Math.max(left, -across);
+          right = Math.max(right, across);
+          top = Math.max(top, near * (y * pose[1] - x * pose[0]));
+        }
+      }
     const least = left - 0.5 * aspect,
       most = 0.5 * aspect - right;
-    body[0] = least > most ? 0.5 * (least + most) : Math.max(least, Math.min(most, body[0]));
+    const kept = least > most ? 0.5 * (least + most) : Math.max(least, Math.min(most, body[0]));
+    body[0] = mix(body[0], kept, hold);
     body[1] = Math.min(body[1], roof - top);
   }
   /** Where a place in the painting is on the screen. */
@@ -258,7 +277,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // Each stroke lifts it a little.
         body[1] = mix(mix(home[1], high, come) + 0.07 * bend, 0.62, away) + 0.022 * reach * Math.cos(beat);
         body[2] = mix(mix(0.05, size, come ** 1.6), 0.09, away);
-        keep(aspect, roof, 0.34 * calm + reach);
+        // You drove past its window: it comes into the picture from there.
+        const past = ease((Math.abs(home[0]) - 0.5 * aspect) / (0.1 * aspect));
+        keep(aspect, roof, 0.34 * calm, reach, 1 - past * (1 - ease(2.5 * come)));
         body[3] = ease((age - 2) / 2) * ease((goes + 8 - age) / 2.5);
         wing[0] = 1;
         wing[2] = 0.25 + 0.75 * ease((age - looks) / 2.4);
