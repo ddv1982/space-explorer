@@ -98,6 +98,8 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     poolY = 0,
     poolZ = 1,
     renew = true,
+    settle = true,
+    was = 0,
     fresh: typeof visitor.kind;
 
   /** Holds the head up (0), bows to you (1), or grazes (2). */
@@ -123,6 +125,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     // In Still it stays where it came, however you steer.
     const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
     renew = !still || begins;
+    settle ||= begins;
     if (renew) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2.4) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
@@ -260,13 +263,20 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
             low = Math.min(low, rover.surface(left + (w / 2 + (x + 0.11 * i * size) * h) / z));
         return 0.5 - (base - low * z) / h;
       };
-      level = under(stag[0], stag[2]);
-      nest = under(young[0], young[1]);
+      // They do not bob over the bumps that you drive over: the ground sinks under them in a second, and rises slower.
+      const dt = Math.max(0, Math.min(0.1, frame[2] - was));
+      const calm = (from: number, to: number) => {
+        return settle ? to : from + (to - from) * (1 - Math.exp(-dt * (to < from ? 1.1 : 0.5)));
+      };
+      level = calm(level, under(stag[0], stag[2]));
+      nest = calm(nest, under(young[0], young[1]));
+      settle = false;
       poolX = (rover.x - left) * z;
       poolY = base - (rover.y + 30) * z;
       poolZ = z;
     }
     stag[1] = level + foot;
+    was = frame[2];
     beast.setUniform('uStag', stag).setUniform('uShow', [shown, nest + foot]);
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;

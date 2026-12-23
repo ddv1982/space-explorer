@@ -123,6 +123,28 @@ test('none of its hooves hangs in the air on a slope', () => {
     }
 });
 
+test('they do not bob over the bumps that you drive over', () => {
+  const { rover, show } = stage();
+  let last = NaN,
+    road = NaN,
+    most = 0,
+    bumps = 0;
+  for (let i = 0; i < 37 * 60; i++) {
+    rover.x += 200 / 60;
+    const { uStag, uShow } = show('descent', 1 + i / 60, 100 + i / 60).uniforms;
+    const now = rover.surface(rover.x) / 720;
+    if (i) {
+      most = Math.max(most, Math.abs(uStag[1] - last));
+      bumps = Math.max(bumps, Math.abs(now - road));
+      expect(Number.isFinite(uShow[1])).toBe(true);
+    }
+    last = uStag[1];
+    road = now;
+  }
+  // The stage does not move its camera, so all of the road moves here.
+  expect(most).toBeLessThan(0.35 * bumps);
+});
+
 test('the last tone is heard where its light runs', () => {
   for (const way of [1, -1]) {
     const { rover, show } = stage();
