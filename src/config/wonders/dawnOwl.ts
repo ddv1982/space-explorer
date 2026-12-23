@@ -18,6 +18,7 @@ uniform vec4 uHead; // turned, nodding, tilted, how far up
 uniform vec4 uEye; // how far each eye is open, how wide the pupils are, how they shine
 uniform vec4 uWing; // how far open, the stroke, mist round its feet, whether you see its back
 uniform vec4 uLamp; // how many lamps burn, how bright, haze before it, how far its ears are up
+uniform vec4 uHill; // how much of a hill it still is
 uniform vec4 uSun; // where the sun is, how warm, show
 vec3 c=vec3(0.);
 float shade=0.,soft=.003;
@@ -41,9 +42,9 @@ vec3 limb(vec2 p,vec2 a,vec2 b,float ra,float rb){
 }
 // The light of the hour, of the sun behind it, and the mist before it.
 vec3 lit(vec3 colour,float rim){
-  colour*=mix(vec3(.46,.49,.72),vec3(1.04,1.,.97),uFrame.w);
+  colour*=mix(vec3(.4,.46,.76),vec3(1.04,1.,.97),uFrame.w);
   colour+=vec3(1.,.62,.26)*rim*mix(.35,.8,uFrame.w);
-  return mix(colour,mix(vec3(.1,.1,.17),vec3(.2,.145,.17),uFrame.w),uLamp.z);
+  return mix(colour,mix(vec3(.12,.115,.2),vec3(.26,.2,.27),uFrame.w),uLamp.z);
 }
 // Small feathers in rows: how far down one you are, and a number of its own.
 vec2 rows(vec2 p){
@@ -142,15 +143,15 @@ void body(vec2 q){
     // Its breast: pale down with a long dark drop in every feather, in rows between each other.
     float hair=down(q),row=floor((1.3-q.y)/.2),odd=mod(row,2.),x=q.x/.215+.5*odd;
     float place=floor(x+.5)-.5*odd,own=air(vec2(place*.113,row*.171)+.3).r,other=air(vec2(place*.071,row*.231)+.6).g;
-    vec2 cell=vec2((fract(x+.5)-.5)*.215,q.y-1.2+.2*row)+vec2(own-.5,other-.5)*vec2(.06,.03);
     // Five, four, three and two of them are lamps.
     float mine=row>=0.&&row<=3.&&abs(place)<2.55-.5*row?1.:0.;
-    float length1=mix(1.,.62+.5*other,1.-mine);
+    vec2 cell=vec2((fract(x+.5)-.5)*.215,q.y-1.2+.2*row)+vec2(own-.5,other-.5)*mix(vec2(.12,.09),vec2(.05,.03),mine);
+    float length1=mix(.4+.75*other,1.,mine);
     // A drop with a long thin point above, and hairs at its edge.
     float across=abs(cell.x)+.016*(hair-.5),drop=clamp((cell.y/length1+.075)/.165,0.,1.);
     float broad=mix(.016,.024,mine)*sqrt(drop)*(1.-drop)*2.6;
-    float streak=1.-smoothstep(-.006,.009,across-broad);
-    streak*=mix(.35+.65*own,1.,mine);
+    float streak=1.-smoothstep(-.006,.009,across-broad+.012*(1.-smoothstep(0.,.12,drop*(1.-drop))));
+    streak*=mix(.15+.85*own,1.,mine);
     // Thin broken lines run across all of it.
     float wave=q.y*64.+9.*air(q*vec2(.6,.2)+.7).r+.8*cos(6.28*x);
     float bars=smoothstep(.1,.9,sin(wave))*smoothstep(.35,.62,air(q*vec2(.9,.37)+.15).g);
@@ -168,6 +169,8 @@ void body(vec2 q){
     // Its head throws a shadow on it.
     s*=1.-.5*exp(-sq(max(0.,length((q-vec2(0.,1.72+uHead.w))*vec2(.78,1.))-.48)*4.));
     s=lit(s,rim*(1.-.3*back));
+    // By day the breast darkens under the lamps, so that you see each of them.
+    s*=1.-.6*uFrame.w*(1.-back)*uLamp.y*smoothstep(0.,4.,uLamp.x)*exp(-pow(length((q-vec2(0.,.95))/vec2(.8,.75)),4.));
     // Every lamp has the colour of its own world, and its light spreads through the down.
     if(uLamp.x>0.&&back<.5){
       for(int i=0;i<14;i++){
@@ -175,13 +178,13 @@ void body(vec2 q){
         if(on<=0.)continue;
         float r0=k<5.?0.:k<9.?1.:k<12.?2.:3.,p0=k-(k<5.?0.:k<9.?5.:k<12.?9.:12.)-.5*(4.-r0);
         vec2 d=q-vec2(p0*.215,1.2-.2*r0);
-        vec3 light=mix(vec3(1.,.76,.4),vec3(1.,.9,.95)*(.55+.5*cos(6.28*(k*.071+.02)+vec3(0.,1.5,3.6))),.55);
-        s+=light*on*(.26*exp(-dot(d,d)*150.)+.075*exp(-dot(d,d)*20.))*(.6+.8*hair);
-        if(abs(k-index)<.5)s+=light*on*streak*mine*.85;
+        vec3 light=vec3(1.,.88,.95)*(.62+.38*cos(6.28*(k*.071+.02)+vec3(0.,4.4,2.3)));
+        s+=light*on*mix(1.,.8,uFrame.w)*(.26*exp(-dot(d,d)*150.)+.075*exp(-dot(d,d)*20.))*(.6+.8*hair);
+        if(abs(k-index)<.5)s=mix(s,mix(light*1.05,vec3(1.,.97,.9),.75*on*on*smoothstep(0.,.016,broad-across)),on*streak*mine*.95);
       }
     }
     // All together they warm the whole breast.
-    s+=vec3(.5,.27,.12)*uLamp.x/14.*uLamp.y*(1.-back)*exp(-dot(q-vec2(0.,1.1),q-vec2(0.,1.1))*2.2)*.4;
+    s+=vec3(.5,.27,.12)*uLamp.x/14.*uLamp.y*(1.-back)*exp(-dot(q-vec2(0.,1.1),q-vec2(0.,1.1))*2.2)*mix(.4,.08,uFrame.w);
     put(s,1.-smoothstep(1.-soft*2.,1.+soft*2.,r+fluff));
   }
 }
@@ -199,10 +202,14 @@ void head(vec2 q){
   float grain=air(q*vec2(.5,.4)+.6).g;
   for(int i=0;i<2;i++){
     float s=i==0?-1.:1.;
-    vec3 a=onHead(vec3(s*.5,.66,.25)),b=onHead(mix(vec3(s*.6,.7,.1),vec3(s*.84,1.32,.05),uLamp.w));
-    vec3 d=limb(q,a.xy,b.xy,.15,.012);
+    vec3 a=onHead(vec3(s*.5,.66,.25)),b=onHead(mix(vec3(s*.55,.7,.1),vec3(s*.86,1.17,.05),uLamp.w));
+    // Tufts of loose feathers that bend inward.
+    vec2 along=b.xy-a.xy;
+    float u=clamp(dot(q-a.xy,along)/max(dot(along,along),1e-4),0.,1.),hair=down(turn(q,s*.5)*1.6);
+    vec3 d=limb(q+vec2(s*.13*u*u,0.),a.xy,b.xy,.19,.02);
+    d.x+=.12*(hair-.5)*(.35+u)*(1.2-u);
     float stripes=smoothstep(-.2,.6,sin(d.y*7.+2.*grain));
-    put(lit(mix(vec3(.13,.085,.09),vec3(.62,.44,.3),.65*stripes)*(.8+.25*d.y*toSun.x),.45*smoothstep(.5,1.,dot(d.yz,toSun))),1.-smoothstep(-soft*2.,soft*2.,d.x+.02*(grain-.5)));
+    put(lit(mix(vec3(.13,.085,.09),vec3(.62,.44,.3),(.25+.4*stripes)*(.3+1.2*hair))*(.8+.25*d.y*toSun.x),.45*smoothstep(.5,1.,dot(d.yz,toSun))),1.-smoothstep(-soft*2.,soft*2.,d.x+.02*(grain-.5)));
   }
   vec2 h=turn(q-vec2(0.,1.83+uHead.w),-uHead.z)/size;
   float r=length(h),fluff=.05*(air(h*vec2(.9,.8)+.3).r-.5);
@@ -247,7 +254,7 @@ void head(vec2 q){
       s=mix(s,lids,in1*(1.-see));
       s*=.55+.5*n.z+.1*side;
       s=lit(s,rim*(1.-eyes));
-      s=mix(s,mix(iris,vec3(.2,.145,.17),.25*uLamp.z),eyes);
+      s=mix(s,mix(iris,vec3(.26,.2,.27),.25*uLamp.z),eyes);
     }else s=lit(s*(.55+.5*n.z+.1*side),rim);
     put(s,1.-smoothstep(1.-soft*2.,1.+soft*2.,r+fluff));
   }
@@ -261,7 +268,7 @@ void head(vec2 q){
 }
 void main(){
   vec2 p=(outTexCoord-.5)*vec2(uFrame.x,1.);
-  shade=uMood.x*(.2+.2*smoothstep(-.1,.5,p.y));
+  shade=uMood.x*(.2+.14*uFrame.w+.2*smoothstep(-.1,.5,p.y));
   c=vec3(.03,.015,.04)*shade;
   if(uMood.w>0.){
     // Something wide goes by before the light, and makes no sound.
@@ -282,6 +289,17 @@ void main(){
       body(q);
       if(uWing.w>.5){wing(q,-1.);wing(q,1.);}
       head(q);
+      // A hill lies there, wide and low. It thins out like mist, and somebody rises out of it.
+      if(uHill.x>0.){
+        float up=1.-smoothstep(.62,.95,uHill.x);
+        c=mix(behind,c,up);
+        shade=mix(cover,shade,up);
+        vec3 n=air(vec2(q.x*.17+.3,q.y*.12));
+        float top=1.5*exp(-sq(q.x/1.75))+.5*(air(vec2(q.x*.09+.1,.37)).r-.5)+.07*(air(vec2(q.x*.9,.7)).g-.5)-q.y;
+        vec3 land=mix(vec3(.1,.1,.18),vec3(.23,.17,.2),uFrame.w)*(.72+.5*n.g);
+        land+=mix(vec3(.02,.02,.05),vec3(.2,.1,.07),uFrame.w)*exp(-max(0.,top)*5.)*(.5+.8*n.b);
+        put(land,.86*smoothstep(-.03,.03,top)*(1.-smoothstep(2.4,3.2,abs(q.x)))*smoothstep(0.,.4,1.4*uHill.x-n.r));
+      }
       // Morning mist lies round its feet.
       float mist=mix(1.,smoothstep(-.05,.55,q.y+.35*(air(vec2(q.x*.13+.004*uFrame.z,q.y*.1)).r-.5)),uWing.z)*uBody.w;
       c=mix(behind,c,mist);

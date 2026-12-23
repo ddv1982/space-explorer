@@ -6,7 +6,7 @@ const { livingDawn } = await import('../src/scenes/surface/wonders/livingDawn');
 const tempo = { ripple: 11, gaze: 32, descent: 42, greeting: 19, met: looks + 6 };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 const animals = ['gaze', 'descent', 'greeting'] as const;
-const names = ['uFrame', 'uMood', 'uBody', 'uHead', 'uEye', 'uWing', 'uLamp', 'uSun'];
+const names = ['uFrame', 'uMood', 'uBody', 'uHead', 'uEye', 'uWing', 'uLamp', 'uHill', 'uSun'];
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingDawn }, 14, width, height);
 const screens = [
   [320, 568],
@@ -147,8 +147,8 @@ test('nothing jumps, and every number stays finite', () => {
       for (let i = 0; i < tempo[kind] * 60; i++) {
         const { uniforms, aura } = show(kind, i / 60, 100 + i / 60);
         expect(names.every((name) => uniforms[name].every(Number.isFinite))).toBe(true);
-        const { uMood, uBody, uHead, uWing, uLamp, uSun } = uniforms;
-        const now = [...uMood, ...uBody, ...uHead, ...uWing, ...uLamp, ...uSun, aura.power];
+        const { uMood, uBody, uHead, uWing, uLamp, uHill, uSun } = uniforms;
+        const now = [...uMood, ...uBody, ...uHead, ...uWing, ...uLamp, ...uHill, ...uSun, aura.power];
         if (last) for (let k = 0; k < now.length; k++) expect(Math.abs(now[k] - last[k])).toBeLessThan(0.11);
         last = i ? now : undefined;
       }

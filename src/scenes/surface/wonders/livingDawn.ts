@@ -31,6 +31,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     eye = four(),
     wing = four(),
     lamp = four(),
+    hill = four(),
     sun = four();
   // Built while the ship is still landing, so its program is ready long before it is needed.
   const beast = scene.add
@@ -122,7 +123,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       sun[0] = clamp(sun[0] / sum, -0.5 * aspect, 0.5 * aspect);
       sun[1] /= sum;
     }
-    for (const numbers of [mood, head, eye, wing, lamp]) numbers.fill(0);
+    for (const numbers of [mood, head, eye, wing, lamp, hill]) numbers.fill(0);
     body[3] = 0;
     eye[2] = 0.5;
     lamp[3] = 1;
@@ -155,7 +156,9 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       eye[0] = eye[1] = open;
       eye[2] = 0.62;
       eye[3] = 0.25 * (1 - day) + 0.1;
-      lamp[2] = mix(0.8, 0.28, wake);
+      lamp[2] = mix(0.8, 0.25, wake);
+      // The hill thins out before the head turns, and closes over it again.
+      hill[0] = 1 - ease((age - 7) / 3.6) * ease((28.6 - age) / 3.6);
       lamp[3] = ease((age - 12.4) / 1.2) * ease((24.5 - age) / 1.4);
       light = 0.22 * open;
       middle = body[0];
@@ -197,7 +200,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       // One lamp for every world that you know.
       lamp[0] = 14 * clamp((age - burns) / 10.5, 0, 1);
       lamp[1] = (still ? 1 : 0.9 + 0.1 * Math.sin(age * 1.7)) * ease((leaves + 3 - age) / 3);
-      lamp[2] = 0.55 * (1 - ease((age - 2) / (lands - 2)));
+      lamp[2] = 0.85 * (1 - ease((age - 3) / (lands - 3)));
       mood[0] = ease(age / 5) * ease((41.6 - age) / 5);
       light = (0.2 * come + (0.5 * lamp[0] * lamp[1]) / 14) * (1 - up);
       middle = body[0];
@@ -235,6 +238,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       .setUniform('uEye', eye)
       .setUniform('uWing', wing)
       .setUniform('uLamp', lamp)
+      .setUniform('uHill', hill)
       .setUniform('uSun', sun);
   }
   function draw(left: number, base: number, z: number, light: Light) {
