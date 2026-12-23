@@ -1,3 +1,4 @@
+import { nightTint } from './light';
 import { signalLight } from '@/systems/flight/signal';
 import { ease } from '@/systems/flight/passage';
 import { groundedArt } from './landmarks';
@@ -101,15 +102,18 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
       }
     }
     if (rail && cars) {
+      const hue = nightTint(rover.world.event, sky.day);
       const head = t ? ((t * 0.075) % 1) * (w + 380 * z) - 30 * z : w * 0.7;
       cars
         .setPosition(head, y + 6 * z)
         .setScale(z * 0.185)
+        .setTint(hue)
         .setAlpha(clock ? power * 0.77 : strength * 0.69);
       rail
         .setPosition(w * 0.5, y + 6 * z)
         .setSize(w / z + 1, 256)
         .setScale(z)
+        .setTint(hue)
         .setAlpha(clock ? power * 0.46 : strength * 0.62);
       rail.tilePositionX = left;
       if (clock) glow(head - 4 * z, y - z, 78 * z, 20 * z, strength);

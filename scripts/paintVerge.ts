@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -413,27 +413,31 @@ function draw(growth: Growth, cell: number, feet: number, variants: number, seed
 }
 
 const selected = process.argv.slice(2);
-const browser = await chromium.launch();
-const page = await browser.newPage();
-await page.evaluate('globalThis.__name = (value) => value');
 const folder = mkdtempSync(join(tmpdir(), 'verge-'));
-for (const [index, [event, growth]] of Object.entries(GROWTH).entries()) {
-  if (selected.length && !selected.includes(event)) continue;
-  const image: string = await page.evaluate(
-    `(${draw.toString()})(${JSON.stringify(growth)}, ${VERGE_CELL}, ${VERGE_FEET}, ${VERGE_VARIANTS}, ${index * 977 + 31})`
-  );
-  const png = join(folder, event + '.png');
-  writeFileSync(png, Buffer.from(image.split(',')[1]!, 'base64'));
-  const { status, stderr } = spawnSync('cwebp', [
-    '-quiet',
-    '-q',
-    '88',
-    '-m',
-    '6',
-    png,
-    '-o',
-    `public/assets/verge/${event}-painted.webp`,
-  ]);
-  if (status !== 0) throw new Error(stderr.toString());
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  await page.evaluate('globalThis.__name = (value) => value');
+  for (const [index, [event, growth]] of Object.entries(GROWTH).entries()) {
+    if (selected.length && !selected.includes(event)) continue;
+    const image: string = await page.evaluate(
+      `(${draw.toString()})(${JSON.stringify(growth)}, ${VERGE_CELL}, ${VERGE_FEET}, ${VERGE_VARIANTS}, ${index * 977 + 31})`
+    );
+    const png = join(folder, event + '.png');
+    writeFileSync(png, Buffer.from(image.split(',')[1]!, 'base64'));
+    const { status, stderr, error } = spawnSync('cwebp', [
+      '-quiet',
+      '-q',
+      '88',
+      '-m',
+      '6',
+      png,
+      '-o',
+      `public/assets/verge/${event}-painted.webp`,
+    ]);
+    if (status !== 0) throw error ?? new Error(stderr.toString());
+  }
+} finally {
+  await browser.close();
+  rmSync(folder, { recursive: true });
 }
-await browser.close();

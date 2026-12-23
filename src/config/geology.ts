@@ -67,14 +67,17 @@ if(world==WORLD_BEACON || world==WORLD_WINDOWS || world==WORLD_GRAVITY){
     c+=vec3(.49,.34,.49)*hall*(highlight+trim)*(.23+.41*day);
     float id=floor(street.x/344.);
     float lift=uResponse*(1.-smoothstep(35.,440.,abs(near)));
-    float lamp=y+32.-78.*lift-6.*sin(id+1.1*t);
-    float dx=abs(x-115.+lift*12.*sin(t+id));
+    float lamp=y-46.-62.*lift-4.*sin(id+1.1*t);
+    // Each hangs on a chain from the crown of its arch.
+    float swing=lift*7.*sin(t+id)*clamp((168.-y)/120.,0.,1.);
+    float dx=abs(x+swing);
+    float chain=(1.-smoothstep(.5,1.7,dx))*step(9.,lamp)*step(y,163.)*(.6+.4*sin(y*1.3));
     float body=max(dx-5.+.14*abs(lamp),abs(lamp)-9.);
     float glow=exp(-length(vec2(dx,lamp))*.056);
     float lid=max(dx-9.,abs(abs(lamp)-9.)-1.6);
     float brass=1.-smoothstep(.0,1.5,min(lid,body-1.8));
-    c=mix(c,vec3(.11,.055,.08),brass*hall);
-    c+=hall*amber*(.41+.42*lift)*(.53*glow+.68*(1.-smoothstep(-.5,1.5,body)));
+    c=mix(c,vec3(.11,.055,.08),max(brass,chain*.9)*hall);
+    c+=hall*amber*(.41+.42*lift)*(.53*glow+.68*(1.-smoothstep(-.5,1.5,body))*(.45+.9*exp(-.035*(dx*dx+.4*lamp*lamp))));
     for(int i=0;i<3;i++){
       float k=float(i);
       vec2 q=vec2(x-75.+k*39.,y+56.+k*15.-lift*(60.+k*23.));

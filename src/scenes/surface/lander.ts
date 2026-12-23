@@ -5,7 +5,7 @@ import { getShipHull } from '@/config/shipHulls';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { pickupHeight, berth, rampEnd, rampStart, type Landing } from '@/systems/exploration/landing';
 import { offsetTo } from '@/systems/exploration/survey';
-import { mixColor } from '@/utils/colorUtils';
+import { mixColor, shaded } from '@/utils/colorUtils';
 
 import type { Light } from './light';
 
@@ -80,17 +80,12 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
     const y = sill - (depth - 12 * (1 - open)) * z;
     const sun = Math.min(1, sky.day * sky.shade + sky.flash * 0.5);
     // Every plate takes the hour, or the white leg covers shine at night.
-    const lit = (color: number) => {
-      const { r, g, b } = Phaser.Display.Color.IntegerToRGB(color);
-      return Phaser.Display.Color.GetColor(
-        r * Math.min(1, 0.46 + 0.54 * sun + sky.heat * 0.22),
-        g * (0.56 + 0.44 * sun),
-        b * (0.8 + 0.2 * sun - sky.dusk * 0.19)
-      );
-    };
-    const steel = lit(paint);
-    const plate = lit(gear.shell);
-    const trim = lit(gear.trim);
+    const red = Math.min(1, 0.46 + 0.54 * sun + sky.heat * 0.22);
+    const green = 0.56 + 0.44 * sun;
+    const blue = 0.8 + 0.2 * sun - sky.dusk * 0.19;
+    const steel = shaded(paint, red, green, blue);
+    const plate = shaded(gear.shell, red, green, blue);
+    const trim = shaded(gear.trim, red, green, blue);
     const openBay = open > 0 && !pickup;
     // The front jamb masks the rolling chassis, but the far leg stays behind it.
     if (shell.depth > 7 !== openBay) {
@@ -111,6 +106,7 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       leg.ram.setTint(steel);
       leg.cover.setTint(plate, plate, steel, steel);
       leg.pad.setTint(steel, steel, bounce, bounce);
+      leg.joint.setTint(trim);
     }
     deckShade.setAlpha(pickup ? 0.65 * open : (0.44 + 0.34 * sun) * extension);
     if (pose.kind === 'parked') {
@@ -169,7 +165,6 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       leg.joint
         .setPosition(sx, sy)
         .setDisplaySize(29 * z * wide, 29 * z * wide)
-        .setTint(trim)
         .setAlpha(extension);
       leg.pad
         .setPosition(fx, fy - 8 * z)

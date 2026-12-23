@@ -5,7 +5,7 @@ import { trails } from '@/config/trails';
 import { circumference, landings, offsetTo, westEdge } from '@/systems/exploration/survey';
 import type { Rover } from '@/systems/exploration/rover';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
-import { mixColor, tinted } from '@/utils/colorUtils';
+import { mixColor, shaded, tinted } from '@/utils/colorUtils';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { Light } from './light';
 
@@ -79,8 +79,8 @@ export function verge(
     attach(plant.x, body, (y + plant.size) * 0.01);
     return { ...plant, body };
   });
-  // Enough for the widest screen at the highest climb.
-  const pool = Array.from({ length: 40 }, () => ({
+  // Enough for the widest screen at the highest climb. Plain reeds carry no light.
+  const pool = Array.from({ length: spec.glow === undefined ? 0 : 40 }, () => ({
     lamp: scene.add
       .image(0, 0, 'surface-verge', VERGE_VARIANTS)
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -90,7 +90,7 @@ export function verge(
     halo: scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(spec.glow)
+      .setTint(spec.glow!)
       .setDepth(2.03)
       .setVisible(false),
   }));
@@ -100,7 +100,7 @@ export function verge(
   return (middle: number, reach: number, scale: number, light: Light) => {
     const level = 0.3 + 0.64 * Math.max(light.day * (0.75 + 0.25 * light.shade), light.flash * 0.7);
     const warm = light.dusk * 0.14;
-    const hue = Phaser.Display.Color.IntegerToColor(mixColor(moon, spec.tint, 0.2 + 0.8 * light.day));
+    const hue = mixColor(moon, spec.tint, 0.2 + 0.8 * light.day);
     let n = 0;
     for (const plant of plants) {
       const away = Math.abs(offsetTo(middle, plant.x));
@@ -120,9 +120,7 @@ export function verge(
         // Stalks and posts would show between a flying ship and the ground, so there they fade.
         .setAlpha(rover.spec.lift ? 1 - 0.9 * behind : 1)
         .setRotation(-angle)
-        .setTint(
-          Phaser.Display.Color.GetColor(hue.red * lit, hue.green * lit * (1 - warm), hue.blue * lit * (1 - warm * 2))
-        );
+        .setTint(shaded(hue, lit, lit * (1 - warm), lit * (1 - warm * 2)));
       if (n === pool.length) continue;
       world.camera.project(plant.body.x, plant.body.y, plant.body.z, point);
       const { lamp, halo } = pool[n++]!;

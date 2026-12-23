@@ -24,8 +24,14 @@ export function colorToHexString(color: number): string {
 
 /** The same hue at a chosen strength. */
 export function tinted(color: number, level: number): number {
-  const channels = [color >> 16, (color >> 8) & 255, color & 255] as const;
-  const gain = level / (0.3 * channels[0] + 0.59 * channels[1] + 0.11 * channels[2]);
-  const [r, g, b] = channels.map((channel) => Math.min(255, Math.round(channel * gain)));
-  return (r! << 16) | (g! << 8) | b!;
+  const gain = level / (0.3 * (color >> 16) + 0.59 * ((color >> 8) & 255) + 0.11 * (color & 255));
+  return shaded(color, gain, gain, gain);
+}
+
+/** A colour under light of the given strength per channel. */
+export function shaded(color: number, red: number, green: number, blue: number): number {
+  const r = Math.min(255, Math.round((color >> 16) * red));
+  const g = Math.min(255, Math.round(((color >> 8) & 255) * green));
+  const b = Math.min(255, Math.round((color & 255) * blue));
+  return (r << 16) | (g << 8) | b;
 }

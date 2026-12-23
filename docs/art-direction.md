@@ -108,7 +108,7 @@ The deck shows the selected hull as its 648 × 792 hangar portrait with a normal
 
 `bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels.
 
-`bun run art:verge [event…]` paints the plants beside the road: four loose clumps per world in three depths, with a second row for what glows at night. `src/config/verges.ts` sets the light and sway of each world, and `src/scenes/surface/verge.ts` stands the clumps in the 3D ground on the far shoulder, so the soil covers their feet.
+`bun run art:verge [event…]` paints the plants beside the road: four loose clumps per world in three depths, followed on the same row by what glows on each of them at night. `src/config/verges.ts` sets the light and sway of each world, and `src/scenes/surface/verge.ts` stands the clumps in the 3D ground on the far shoulder, so the soil covers their feet.
 
 Only plants, crystals and embers belong beside the road. Large gates and man-made stands were tried and left out: in a blind comparison every view looked better without them, because the painting already holds the landmark. Never draw an object as a flat picture over the finished ground, and if a view looks better without one, leave it out. Landmarks and discoveries that must stay use `groundedArt` in `src/scenes/surface/landmarks.ts`, which lets the ground cover their feet.
 

@@ -1,3 +1,4 @@
+import { nightTint } from './light';
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
@@ -294,10 +295,20 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       })
     : [];
   const moving = [...cranks, ...rails];
+  // Gearhaven's brass takes the night like the painting behind it. The petals at Hive Lathe
+  // carry their own light, and the steel at Umbral Rook is cold enough.
+  const metal =
+    world.event !== 'clock' ? [] : [deck, ...moving.flatMap(({ group }) => group.list as Phaser.GameObjects.Image[])];
+  let tint = 0xffffff;
   return (left: number, base: number, z: number, day: number, time: number) => {
     // Use the nearest copy of the bridge when the camera straddles the date line.
     left = start - offsetTo(left, start);
     const right = left + scene.scale.width / z;
+    const hue = nightTint(world.event, day);
+    if (hue !== tint) {
+      tint = hue;
+      for (const image of metal) image.setTint(hue);
+    }
     for (const piece of moving) {
       const { x, y, radius, group } = piece;
       group.setVisible(x + radius >= left && x - radius <= right);

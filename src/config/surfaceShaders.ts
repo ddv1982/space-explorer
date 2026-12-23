@@ -366,7 +366,8 @@ void main(){
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;
   float cover=min(1.,uCell.w*.005)*(4.+rock*15.+9.*smoothstep(.45,1.05,edge));
   c*=uTint;
-  float buried=contactWeight*(1.-smoothstep(cover-5.,cover+2.,height));
+  // A sail stands on its rail, where no soil can cover it.
+  float buried=contactWeight*step(0.,uGround.w)*(1.-smoothstep(cover-5.,cover+2.,height));
   vec4 surface=vec4(c,art.a)*(1.-buried);
   surface+=vec4(.008,.015,.025,1.)*shade*.62*(1.-surface.a);
   gl_FragColor=surface*uGround.y;
