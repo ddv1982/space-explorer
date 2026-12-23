@@ -366,6 +366,8 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // Far away they fly off through the open air at the side, she and the small one behind her.
       const go = age / 19;
       const size = Math.min(0.12, 0.17 * aspect);
+      // A low and wide window may show only what is above or below that lane.
+      const high = Math.max(0, 0.5 - (lane - (1 - view[1] - view[3])) / view[1]);
       for (const [it, much, late] of [
         [mother, 1, 0],
         [calf, 0.45, 1.1],
@@ -380,9 +382,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         trail(it, age, 0.7);
         it.body[2] = size * much;
         it.body[0] = way * (mix(0.06, 0.4, go) * aspect - 1.25 * size * late);
-        it.body[1] =
-          Math.min(0.5 - (lane - 0.05 * go - (1 - view[1] - view[3])) / view[1], roof - 0.9 * size) -
-          0.35 * size * late;
+        it.body[1] = Math.min(high + 0.05 * go, roof - 0.9 * size) - 0.35 * size * late;
         it.body[3] = ease((age - 0.5) / 3) * ease((18.6 - age) / 3);
         it.glow[2] = 1;
       }

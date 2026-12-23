@@ -131,7 +131,7 @@ test('she looks at you before the calf comes out, and it goes twice round your s
   }
 });
 
-test('she is never below a low and wide window', () => {
+test('they are never below a low and wide window', () => {
   for (const at of [0.1, 0.5, 0.9]) {
     const { show, sight, resize } = stage(1280, 720);
     sight.view = crop(1280, 720, at);
@@ -139,6 +139,16 @@ test('she is never below a low and wide window', () => {
     resize(3840, 480);
     sight.view = crop(3840, 480, at);
     for (const { uBody } of both(show('gaze', 16.1, 116.1))) expect(uBody[1]).toBeGreaterThan(-0.2);
+    for (const share of [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ]) {
+      sight.share = share;
+      show(undefined, 0, 120);
+      for (let age = 0.1; age < 19; age += 0.5)
+        for (const { uBody } of both(show('greeting', age, 130 + age))) expect(uBody[1]).toBeGreaterThan(-0.1);
+    }
   }
 });
 
