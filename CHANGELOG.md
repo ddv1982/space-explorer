@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.14.0] - 2026-12-23
+
+### Exploration
+
+- Somebody keeps the clocks of Gearhaven running. Stop on the road for a while and watch the bridges, and be there when the sun is low.
+
 ## [43.13.0] - 2026-12-23
 
 ### Exploration

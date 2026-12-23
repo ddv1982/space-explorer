@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0. The other 12 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0. The other 10 worlds follow one at a time.
 
 ## Why
 
@@ -49,6 +49,17 @@ All three paintings are full of glowing rivers. They are one creature, asleep.
 4. **After that.** On some later visits it swims through the ash clouds, far away.
 
 `config/wonders/riverSerpent.ts` draws the fire, the body and the head in one pass. `livingRiver.ts` moves the head along a path that is measured by length, so the body goes exactly where the head went. The links are drawn in groups, and a pixel only looks at the groups near it. Measured on the development Mac, that keeps 4K at 60 frames per second. A graphics chip that is too old for the shader gets the world without the creature. The glass road (Obsidian run) keeps its own quiet.
+
+## Gearhaven: the maker of the city
+
+Somebody winds all those clocks. It is a heron of old brass, as tall as the sky.
+
+1. **Ripple.** The city ticks a few times. Light runs outwards from the great clock and every gilded edge answers.
+2. **Gaze.** You stop. Far behind the bridges a long-legged bird walks its round, one step for every tick. In the middle it stops, turns its head and looks.
+3. **Descent.** The ticking stops and the lamps go out. Heavy steps come closer. It lowers its head beside you, and its eye is a clock that shows the hour of this world. It strikes three times, blinks, steps over you and walks away, and every step lights the city again.
+4. **After that.** On some later visits it passes in the distance.
+
+`config/wonders/brassStrider.ts` draws the bird from its joints. The brass mirrors the painting around it. `livingClockwork.ts` lets it walk: a foot that stands does not move, and it rests between steps like the hand of a clock.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

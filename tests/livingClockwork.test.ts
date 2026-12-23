@@ -1,0 +1,150 @@
+import { expect, mock, test } from 'bun:test';
+import type Phaser from 'phaser';
+import { surfaces } from '../src/config/surfaces';
+import { footfalls, read, strides } from '../src/config/wonders/brassStrider';
+import type { Light } from '../src/scenes/surface/light';
+import { Rover } from '../src/systems/exploration/rover';
+import { cargo } from '../src/systems/exploration/survey';
+import { type Appearance, Visitor } from '../src/systems/exploration/visitor';
+
+mock.module('phaser', () => ({ default: { BlendModes: { ADD: 1 } } }));
+const { livingClockwork } = await import('../src/scenes/surface/wonders/livingClockwork');
+const tempo = { ripple: 11, gaze: 28, descent: 37, greeting: 15, met: read };
+const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
+
+function stage(width = 1280, height = 720) {
+  const uniforms: Record<string, number[] | number> = {};
+  let visible = false;
+  const thing = (record: boolean) => {
+    const self: Record<string, unknown> = new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            if (record && name === 'setVisible') visible = args[0] as boolean;
+            if (record && name === 'setUniform')
+              uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
+            return self;
+          },
+      }
+    );
+    return self;
+  };
+  const scene = {
+    scale: { width, height },
+    add: { shader: () => thing(true), image: () => thing(false) },
+  } as unknown as Phaser.Scene;
+  const visitor = new Visitor(4, tempo);
+  const rover = new Rover(surfaces[3], cargo([]), 1500);
+  const view = livingClockwork(scene, rover, visitor);
+  const light = (time: number, hour: number) =>
+    ({
+      aura: { x: 0, power: 0, hush: 0, gaze: false, busy: false },
+      view: [0.8, 0.875, 0.1, 0.06],
+      time,
+      hour,
+      day: 0,
+      weight: (i: number) => Number(i === 0),
+    }) as unknown as Light;
+  view.draw(900, 0, 1, light(1, 19));
+  return {
+    visitor,
+    rover,
+    show(kind: Appearance | undefined, age: number, time: number, hour = 19) {
+      if (kind) visitor.pose(kind, age);
+      else visitor.kind = undefined;
+      const sky = light(time, hour);
+      view.shine(rover.x - 0.42 * width, 1, sky);
+      return { visible, aura: sky.aura, uniforms: { ...uniforms } as Record<string, number[]> };
+    },
+  };
+}
+const feet = (legs: number[]) => [legs.slice(4, 6), legs.slice(12, 14)];
+
+test('one foot always stands still, and both stand while it looks at you', () => {
+  const { show } = stage();
+  for (const kind of ['gaze', 'descent', 'greeting'] as const) {
+    let before = feet(show(kind, 0, 100).uniforms['uLegs[0]']);
+    for (let i = 1; i < tempo[kind] * 30; i++) {
+      const now = feet(show(kind, i / 30, 100 + i / 30).uniforms['uLegs[0]']);
+      const moved = now.map(([x, y], k) => Math.hypot(x - before[k][0], y - before[k][1]));
+      expect(Math.min(...moved)).toBeLessThan(1e-9);
+      if (kind === 'descent' && i / 30 > footfalls[3] + 0.1 && i / 30 < strides) expect(Math.max(...moved)).toBe(0);
+      // Never faster than a foot can swing.
+      expect(Math.max(...moved)).toBeLessThan(0.08);
+      before = now;
+    }
+  }
+});
+
+test('no joint jumps, and every number stays finite', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 720],
+    [3000, 300],
+  ]) {
+    const { show } = stage(w, h);
+    for (const kind of kinds) {
+      let last: number[] | undefined;
+      for (let i = 0; i < tempo[kind] * 30; i++) {
+        const { uniforms } = show(kind, i / 30, 100 + i / 30);
+        for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
+        const all = [...uniforms['uLegs[0]'], ...uniforms['uNeck[0]'], ...uniforms.uHull];
+        if (last && kind !== 'ripple')
+          for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.1);
+        last = all;
+      }
+    }
+  }
+});
+
+test('its clock is in the picture when it looks, wherever you are, and shows the hour', () => {
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1024, 768],
+    [1280, 720],
+    [2560, 1080],
+  ]) {
+    const { show, rover } = stage(w, h);
+    for (const lean of [-0.2, 0, 0.25]) {
+      rover.x = 1500;
+      const { uniforms } = show('descent', 18, 100, 21.5);
+      rover.x += lean * w;
+      const neck = uniforms['uNeck[0]'],
+        x = neck[neck.length - 3],
+        y = neck[neck.length - 2];
+      expect(Math.abs(x)).toBeLessThan((0.5 * w) / h);
+      expect(Math.abs(y)).toBeLessThan(0.3);
+      expect(uniforms.uHead[2]).toBeGreaterThan(0.9);
+      expect(uniforms.uDial[0]).toBeCloseTo((21.5 / 12) * 2 * Math.PI);
+      expect(uniforms.uDial[1]).toBeCloseTo(Math.PI);
+    }
+  }
+});
+
+test('Still holds one picture of each appearance and only fades it', () => {
+  const { show, rover } = stage();
+  for (const kind of kinds) {
+    const early = show(kind, 1, 0).uniforms;
+    rover.x += 40;
+    const late = show(kind, tempo[kind] / 2, 0).uniforms;
+    expect(Number(early.uShow)).toBeLessThan(Number(late.uShow));
+    for (const name of ['uHull', 'uLegs[0]', 'uNeck[0]', 'uHead', 'uDial', 'uBeat', 'uMood'])
+      expect(late[name]).toEqual(early[name]);
+  }
+  expect(show('descent', 18, 0).uniforms.uHead[2]).toBeGreaterThan(0.9);
+});
+
+test('it lets go of the sky when it has left', () => {
+  const { show } = stage();
+  expect(show('descent', 18, 100).visible).toBe(true);
+  const gone = show(undefined, 0, 101);
+  expect(gone.visible).toBe(false);
+  expect(gone.aura.power).toBe(0);
+  // It is out of the picture before the meeting ends.
+  const { uniforms } = show('descent', 36.5, 100);
+  expect(uniforms.uHull[0] + 0.7 * uniforms.uHull[2]).toBeLessThan(-0.5 * (1280 / 720));
+});
