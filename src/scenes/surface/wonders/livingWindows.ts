@@ -93,6 +93,8 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
     berth = 0,
+    // Where on the screen it left its window, as a part of the width. From there it flies free of the painting.
+    start = 0,
     // The window that it left to come to you.
     from = 0,
     way = 1,
@@ -122,7 +124,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
 
   /**
    * Keeps all of it in the picture and below the buttons, however far its wings go in this beat. While it comes from
-   * a window that you no longer see, `hold` is less than 1.
+   * a window that you drove past, `hold` is less than 1.
    */
   function keep(aspect: number, roof: number, raised: number, reach: number, hold: number) {
     const size = body[2],
@@ -198,18 +200,20 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     // Two rows of buttons where hud.css stacks them, else one.
     const roof = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     // In Still it stays where it came, however you steer.
-    const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
+    const comes = fresh !== kind;
+    const begins = comes || frame[0] !== aspect || frame[1] !== h;
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
-    if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
-    if (fresh !== kind) way = rover.direction;
+    if (comes || (still && begins) || age < 2) berth = place / aspect;
+    if (comes) way = rover.direction;
     // A window that changes a little does not make it move to another wall.
-    if (fresh !== kind || (begins && hidden(perch, view, aspect, roof) > 0.02)) choose(sky, aspect, roof);
+    if (comes || (begins && hidden(perch, view, aspect, roof) > 0.02)) choose(sky, aspect, roof);
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;
     frame[2] = time;
     frame[3] = day;
     look(perch, view, aspect);
+    if (comes || (still && begins) || age < 2) start = home[0] / aspect;
     // In Still the painting may move on, but the meeting stays as it is.
     if (!still || begins || kind !== 'descent') from = home[0];
     home[3] = 0;
@@ -273,12 +277,12 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
           0.34 * calm
         );
         nigh = come > 0.2;
-        body[0] = mix(mix(home[0], beside, come) + way * 0.2 * Math.min(1, aspect) * bend, 0.3 * home[0], away);
+        body[0] = mix(mix(start * aspect, beside, come) + way * 0.2 * Math.min(1, aspect) * bend, 0.3 * home[0], away);
         // Each stroke lifts it a little.
         body[1] = mix(mix(home[1], high, come) + 0.07 * bend, 0.62, away) + 0.022 * reach * Math.cos(beat);
         body[2] = mix(mix(0.05, size, come ** 1.6), 0.09, away);
         // You drove past its window: it comes into the picture from there.
-        const past = ease((Math.abs(home[0]) - 0.5 * aspect) / (0.1 * aspect));
+        const past = ease((Math.abs(start) - 0.5) / 0.1);
         keep(aspect, roof, 0.34 * calm, reach, 1 - past * (1 - ease(2.5 * come)));
         body[3] = ease((age - 2) / 2) * ease((goes + 8 - age) / 2.5);
         wing[0] = 1;

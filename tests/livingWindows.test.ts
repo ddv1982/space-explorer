@@ -94,11 +94,12 @@ function outline({ uMoth, uPose, uFlap, uShow }: Record<string, number[]>) {
 test('it stays whole in the picture while you drive on and the painting moves', () => {
   for (const [w, h] of screens)
     for (const way of [1, -1])
-      for (const pace of [-0.05, -0.02, -0.008, 0.008, 0.02, 0.05]) {
+      for (const pace of [-0.05, -0.03, -0.02, -0.008, 0.008, 0.02, 0.03, 0.05]) {
         const { rover, show, sight } = stage(w, h);
         rover.direction = way;
         const at = pace > 0 ? 0.1 : 0.9;
-        let entered = false;
+        let entered = false,
+          starts = false;
         for (let age = 0.1; age < goes + 8; age += 0.1) {
           sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)), 1);
           const { uniforms } = show('descent', age, 100 + age, 20);
@@ -106,15 +107,17 @@ test('it stays whole in the picture while you drive on and the painting moves', 
             half = (0.5 * w) / h;
           const points = outline(uniforms);
           // Until it is in the picture it may still come from a window that you drove past.
-          entered ||= points.every(([x]) => Math.abs(x) < half);
+          if (age < 2) starts = Math.abs(uHome[0]) < half;
+          entered ||= uMoth[3] > 0 && points.every(([x]) => Math.abs(x) < half);
           if (age > 8) expect(entered).toBe(true);
-          if (age > 8 || Math.abs(uHome[0]) < half)
+          // Once you have seen it, it does not leave the picture and come back.
+          if (uMoth[3] > 0 && (starts || entered))
             for (const [x, y] of points) {
               expect(Math.abs(x)).toBeLessThan(half + 0.001);
               expect(y).toBeLessThan(roof(w, h) + 0.01);
             }
           // It never appears out of nothing at the edge.
-          if (age < 3 && Math.abs(uHome[0]) > 1.2 * half) expect(Math.abs(uMoth[0])).toBeGreaterThan(half);
+          if (age < 2.05 && Math.abs(uHome[0]) > 1.2 * half) expect(Math.abs(uMoth[0])).toBeGreaterThan(half);
         }
       }
 });
