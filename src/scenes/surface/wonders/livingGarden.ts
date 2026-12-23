@@ -353,7 +353,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (glides - 2.5)),
         away = ease((age - leaves) / 9.5);
-      const size = Math.max(0.04, Math.min(0.29, (aspect - 0.03) / 2.85, (roof + 0.05) / 1.45));
+      const size = Math.max(0.04, Math.min(0.29, (aspect - 0.03) / 2.85, (roof - 0.03) / 1.25));
       // Strong strokes when it comes and goes. In between it glides.
       const calm = ease((age - glides + 2) / 3) * ease((leaves + 1 - age) / 2);
       const beat = still ? 0.9 : age * 3.1;

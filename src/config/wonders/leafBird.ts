@@ -63,7 +63,6 @@ void plumage(vec3 d,vec2 q,vec3 dark,vec3 bright,float far){
   vec2 g=q*vec2(40.,52.);
   g.x+=.5*mod(floor(g.y),2.);
   float row=.7+.3*(1.-smoothstep(.1,.55,length(fract(g)-vec2(.5,.35))));
-  row=mix(row,.9,smoothstep(.004,.012,soft));
   vec3 skin=mix(dark,bright,clamp(.35+.5*up,0.,1.))*row*dusk();
   skin+=gold*edge*smoothstep(0.,.9,up)*(.3+.35*uFrame.w);
   put(skin*(1.-.4*far),1.-smoothstep(-soft,soft,d.x));
@@ -71,7 +70,7 @@ void plumage(vec3 d,vec2 q,vec3 dark,vec3 bright,float far){
 // One leaf of its tail. l goes along it and v across, both from -1 or 0 to 1.
 vec3 leaf(float l,float v,float id,float deep,float eye){
   vec3 hue=mix(mix(vec3(.72,.16,.05),vec3(.95,.42,.07),smoothstep(0.,.5,id)),vec3(1.,.72,.16),smoothstep(.4,.9,id));
-  float vein=(1.-smoothstep(.04,.12+soft*8.,abs(v)))*.5+.22*(1.-smoothstep(.1,.3,abs(fract((l-.35*abs(v))*7.)-.5)))*(1.-smoothstep(.004,.012,soft));
+  float vein=(1.-smoothstep(.04,.12+soft*8.,abs(v)))*.5+.22*(1.-smoothstep(.1,.3,abs(fract((l-.35*abs(v))*7.)-.5)));
   float round1=.62+.38*sqrt(max(0.,1.-v*v)),side=.5+.5*v;
   hue*=(.55+.5*round1)*mix(.75,1.1,side)*dusk()*deep;
   hue+=gold*vein*(.1+.35*uFrame.w)*deep;
@@ -94,9 +93,9 @@ void train(vec2 p){
   // Short feathers cover its root, row over row.
   float R=L*mix(.3,.24,open),tall=r/R*9.,wide0=S*r+.075*(1.-r/R);
   if(r<R*1.15){
-    float line=th*r/max(wide0,.01)*(3.5+5.*open)+.5*mod(floor(tall),2.);
-    float x0=fract(line)-.5,y0=fract(tall)+1.4*x0*x0;
-    vec3 down=mix(vec3(.74,.36,.1),vec3(.98,.64,.22),r/R)*(1.-.4*smoothstep(.45,1.05,y0));
+    float line=th*r/max(wide0,.01)*(6.+3.*open)+.5*mod(floor(tall),2.);
+    float x0=fract(line)-.5,y0=fract(tall)+2.4*x0*x0;
+    vec3 down=mix(vec3(.74,.36,.1),vec3(.98,.64,.22),r/R)*(1.-.3*smoothstep(.3,1.1,y0));
     // Its edge is made of loose tips.
     all=vec4(down*dusk(),1.)*(1.-smoothstep(-soft,soft,abs(th)*r-wide0))*(1.-smoothstep(-soft,soft,r-R*(1.1-1.3*x0*x0)));
   }
@@ -216,9 +215,8 @@ void bird(vec2 p){
   vec2 s=uTrunk.xy,h=uTrunk.zw;
   wing(p,uFarA,uFarB,uFarC,1.);
   train(p);
-  if(uGlow.w<.5)leg(p,1.);
+  leg(p,1.);
   float there=1.-smoothstep(.35,.75,uGlow.w);
-  if(there<=0.)return;
   vec4 before=vec4(c,shade);
   vec3 d=limb(p,s,h,.105,.085);
   vec2 n=normalize(s-h+vec2(1e-5,0.));
@@ -280,10 +278,10 @@ void fall(vec2 p){
     vec2 at=vec2(uMood.y+(col+.5+.2*(hash(vec2(f,turn))-.5))*.056+.01*sin(u*9.+f),mix(uBody.y+.05,-.3,u));
     vec2 q=p-at;
     if(dot(q,q)>.0002)continue;
-    float a=f+u*7.,flat1=.35+.65*abs(sin(u*11.+f));
+    float a=f+u*7.,flat1=.35+.65*abs(sin(a));
     q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))/vec2(.011,.0055*flat1);
     float px=1./(uFrame.y*.0055*flat1),edge=abs(q.y)+q.x*q.x;
-    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2,0.),uMood.w*step(.4,hash(vec2(f,turn+3.)))*(1.-smoothstep(1.-px,1.+px,edge))*min(1.,8.*u*(1.-u)));
+    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2,0.),uMood.w*step(.4,id)*(1.-smoothstep(1.-px,1.+px,edge))*min(1.,8.*u*(1.-u)));
   }
 }
 void main(){
