@@ -32,17 +32,17 @@ const awake: Key[] = [
   [21, -0.04, 0.1, 1],
   [23, 0.18, 0.2, 0.95],
   [25.2, 0.46, 0.27, 0.8],
-  [27.4, 0.66, 0.16, 0.62],
-  [29.4, 0.73, -0.08, 0.48],
-  [31, 0.75, -0.4, 0.42],
-  [36, 0.76, -2.4, 0.4],
+  [27.4, 0.66, 0.16, 0.7],
+  [29.4, 0.73, -0.08, 0.6],
+  [31, 0.75, -0.4, 0.52],
+  [36, 0.76, -2.4, 0.5],
 ];
 const passing: Key[] = [
   [-6, 2.4, 0.26, 0.2],
-  [0, 1.05, 0.33, 0.2],
-  [4, 0.5, 0.4, 0.2],
-  [8, 0, 0.34, 0.21],
-  [12, -0.55, 0.4, 0.19],
+  [0, 1.05, 0.3, 0.2],
+  [4, 0.5, 0.35, 0.2],
+  [8, 0, 0.31, 0.21],
+  [12, -0.55, 0.36, 0.19],
   [16, -1.6, 0.34, 0.18],
 ];
 const back: Key[] = [
@@ -243,13 +243,13 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       if (kind === 'gaze') {
         // Its back rises out of the lava in slow arches, the highest in the middle, and sinks away again.
         const up = ease((age - 3) / 4) * ease((26 - age) / 4);
-        const tall = 1 - 0.6 * narrow;
+        const tall = 1 - 0.4 * narrow;
         for (let i = 0; i < LINKS; i++) {
           const o = i * 4,
             body = Math.sin((Math.PI * i) / (LINKS - 1)) ** 2;
           const arch =
             Math.sin((links[o] / tall) * 14 - (still ? 0 : age * 0.22)) + 0.35 * Math.sin(links[o] * 5.3 + 1);
-          links[o + 1] = frame[3] + tall * (0.062 * arch * body - 0.01 - 0.1 * (1 - body) - 0.12 * (1 - up));
+          links[o + 1] = frame[3] + tall * (0.07 * arch * body - 0.01 - 0.1 * (1 - body) - 0.12 * (1 - up));
         }
       }
       // Its back stays on top. Where the way turns over, the body rolls with it over a few links.
