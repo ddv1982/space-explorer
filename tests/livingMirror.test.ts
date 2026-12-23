@@ -80,9 +80,23 @@ test('waves do not throw it up and down', () => {
   for (let i = 1; i < 120; i++) {
     sight.floor = 0.7 + 0.03 * Math.sin(i / 4);
     const now = show('gaze', 10 + i / 30, 100 + i / 30).uniforms.uBody[1];
-    expect(Math.abs(now - last)).toBeLessThan(0.0012);
+    expect(Math.abs(now - last)).toBeLessThan(0.0018);
     last = now;
   }
+});
+
+test('it stays on the water when you drive on in Still, and so do the rings', () => {
+  for (const kind of ['ripple', ...animals] as const)
+    for (const time of [0, 100]) {
+      const { show, sight } = stage(3840, 1080);
+      const at = (age: number) => show(kind, age, time && time + age).uniforms.uBody[1];
+      sight.floor = 0.62;
+      const before = at(1);
+      sight.floor = 0.75;
+      for (let age = 1; age < 6; age += 0.1) at(age);
+      const share = kind === 'greeting' ? 0.4 : 1;
+      expect(before - at(6)).toBeGreaterThan(0.12 * share);
+    }
 });
 
 test('its rings stay where they are when you turn', () => {
@@ -281,6 +295,8 @@ test('Still holds one picture of each appearance and only fades it', () => {
     const late = show(kind, tempo[kind] / 2, 0, 19, 0.6);
     expect(early.uniforms.uArms[3]).toBeLessThan(late.uniforms.uArms[3]);
     early.uniforms.uArms[3] = late.uniforms.uArms[3];
+    // Only the water carries it.
+    early.uniforms.uBody[1] = late.uniforms.uBody[1];
     for (const name of names) expect(late.uniforms[name]).toEqual(early.uniforms[name]);
   }
 });

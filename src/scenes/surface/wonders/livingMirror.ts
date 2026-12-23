@@ -127,7 +127,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       middle = 0;
     if (kind === 'ripple') {
       // Rings, and nobody who made them.
-      middle = mood[1] = (berth + 0.16 * way) * aspect;
+      middle = body[0] = mood[1] = (berth + 0.16 * way) * aspect;
       drop = -0.035;
       mood[2] = 0.13 * age;
       mood[3] = ease((age - 0.3) / 1) * ease((10.4 - age) / 4);
@@ -225,12 +225,13 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const { width: w, height: h } = scene.scale;
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
-    // It lies on the water, but does not go up and down with every wave.
-    const past = Math.max(0, frame[2] - before);
-    before = frame[2];
+    // It lies on the water, but does not go up and down with every wave. You can also drive on in Still, so this
+    // runs on the clock of the visit.
+    const past = Math.max(0, visitor.age - before);
+    before = visitor.age;
     if (anew || past) {
       const edge = 0.5 - (base - rover.surface(left + (w / 2 + body[0] * h) / z) * z) / h;
-      sea = anew ? edge : mix(edge, sea, Math.exp(-0.8 * past));
+      sea = anew ? edge : mix(edge, sea, Math.exp(-1.6 * past));
       // How large it can be depends on the water, and that is only known here.
       if (anew) {
         anew = false;
