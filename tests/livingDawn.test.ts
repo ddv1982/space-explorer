@@ -84,6 +84,19 @@ test('where the land is high it sits lower behind it, and stays below the button
     }
 });
 
+test('a slightly wider window does not throw it up or down', () => {
+  for (const age of [lands - 0.2, 14, leaves + 2.8]) {
+    const { show, sight, resize } = stage();
+    show('descent', age - 1, 100);
+    // It still lags behind the land.
+    sight.floor = 0.8;
+    show('descent', age - 0.7, 100.3);
+    const before = show('descent', age, 101).uniforms.uBody[1];
+    resize(1281, 720);
+    expect(Math.abs(show('descent', age + 0.001, 101.001).uniforms.uBody[1] - before)).toBeLessThan(0.004);
+  }
+});
+
 test('when it greets you, another window does not move it to where you are now', () => {
   const { rover, show, resize } = stage();
   show('greeting', 0.1, 100, 19, 0.46);

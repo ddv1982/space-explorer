@@ -51,8 +51,9 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     // stays where it sits when you drive on.
     spotX = 0.5,
     across = 0,
-    // Where the ground beside the road begins, and whether that starts anew.
+    // Where the ground beside the road begins, how far that is behind the land itself, and whether to look anew.
     ground = -0.2,
+    behind = 0,
     anew = true,
     before = 0,
     roof = 0.4,
@@ -97,6 +98,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       small = 0.55 * large;
     const most = (size: number) => Math.max(0, 0.5 - (half * size + 0.01) / aspect);
     if (comes) {
+      behind = 0;
       const x = clamp(place / aspect + (kind === 'descent' ? 0.24 : 0.3) * way, -most(large), most(large));
       spotX = view[2] + (x + 0.5) * view[0];
     } else if (begins && (kind === 'gaze' || kind === 'descent')) {
@@ -256,7 +258,9 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     if (anew || past) {
       const x = left + (w / 2 + clamp(visitor.kind === 'greeting' ? share : across, -0.5, 0.5) * w) / z;
       const edge = 0.5 - (base - rover.surface(x) * z) / h - 0.03;
-      ground = anew ? edge : mix(edge, ground, Math.exp(-0.8 * past));
+      // Another window keeps it as far behind as it was.
+      ground = anew ? edge + behind : mix(edge, ground, Math.exp(-0.8 * past));
+      behind = ground - edge;
       // How large it can be depends on the land, and that is only known here.
       if (anew) {
         anew = false;
