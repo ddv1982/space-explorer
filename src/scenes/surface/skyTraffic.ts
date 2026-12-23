@@ -61,9 +61,10 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, tools: Surve
       Math.abs(journey.home) > 500 &&
       Math.abs(offsetTo(rover.x, journey.habitat)) > (studied ? 1350 : 640);
     const before = rest;
+    const waiting = rest <= 5 || (rest >= 16 && rest <= 48);
     if (!clear) rest = 0;
     // No family lands and no migration sets off while the aurora is here. One that is on its way goes on.
-    else if (light.aura.gaze && (rest <= 5 || (rest >= 16 && rest <= 48))) rest = Math.min(rest, 47);
+    else if (light.aura.gaze && waiting) rest = Math.abs(rover.speed) < 1 ? Math.min(rest, 47) : 0;
     else if ((Math.abs(rover.speed) < 1 && !flush) || (rest > 48 && rest < 61)) {
       if (rest <= 5) perch = rover.x + (studied || encounter === 'curious' ? 112 : encounter === 'timid' ? 177 : 140);
       rest += dt;

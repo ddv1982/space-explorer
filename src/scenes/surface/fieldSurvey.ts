@@ -72,13 +72,14 @@ export function fieldSurvey(
   function guide(hour: number, sweeping = false) {
     return guidance({ journey, points, mask: log.mask, hour, trip, sweeping, journal: log.journal, tools });
   }
+  // A record and its note are immediate. The sky answers once it is free.
+  function reveal(chime = true) {
+    if (visitor?.active) owed = chime;
+    else story.reveal(chime);
+  }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) {
-      // The record and its note are immediate. The sky answers once it is free.
-      if (visitor?.active) owed = index === site.secret;
-      else story.reveal(index === site.secret);
-    }
+    if (index === site.wonder || index === site.secret) reveal(index === site.secret);
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -128,13 +129,13 @@ export function fieldSurvey(
         }
         if (region === 2) {
           tools.sights.record(region);
-          story.reveal();
+          reveal();
           return note(title, detail);
         }
-        if (region === 0) story.reveal();
+        if (region === 0) reveal();
         actions.sight(region, () => {
           tools.sights.record(region);
-          if (region === 1) story.reveal();
+          if (region === 1) reveal();
           else chime(region);
           note(title, region === 0 ? hints.view : detail);
         });
@@ -226,6 +227,10 @@ export function fieldSurvey(
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
       return quiet;
+    },
+    /** A show or the way home takes over, so the aurora bows out. */
+    part(dt: number) {
+      visitor?.part(dt);
     },
     tick(dt: number) {
       story.tick(dt);

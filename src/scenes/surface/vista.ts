@@ -283,6 +283,8 @@ export function surfaceVista({
     );
     if (!skimming) flock(left, base, z, light, branch, studied, leaving);
     roadside?.(left, base, z, light, deploy === 1 && !branch && !leaving && !visitor?.active);
+    // Flights that began first may finish before the aurora comes.
+    if (visitor) visitor.held = light.aura.busy;
     scenery(left, base, z, light, mask, branch, lamp);
     sites?.(left, base, z, light, lamp, mask);
     beacon(left, base, z, light, deploy === 1 && light.detail);

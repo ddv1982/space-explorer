@@ -104,6 +104,13 @@ export class Visitor {
     this.presence = 0;
   }
 
+  /** Dissolve while something bigger than the drive has the picture. */
+  part(dt: number) {
+    if (!this.kind) return;
+    this.leaving = true;
+    this.step(dt, this.hour, 0, false);
+  }
+
   /** Stage one moment for a picture or a test. */
   pose(kind: Appearance, age: number) {
     this.kind = kind;

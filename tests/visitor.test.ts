@@ -106,6 +106,17 @@ test('it waits for a flight that is already on its way', () => {
   expect(run(visitor, 1)).toEqual(['descent']);
 });
 
+test('a show or the way home lets it dissolve without counting as a meeting', () => {
+  visitors.add(12, known.ripple | known.gaze);
+  const visitor = new Visitor(12, () => 0.5);
+  while (visitor.kind !== 'descent' || visitor.age < overhead - 0.5) visitor.step(dt, 19, 0, true);
+  visitor.part(dt);
+  expect(visitor.presence).toBeGreaterThan(0.9);
+  for (let t = 0; t < 2; t += dt) visitor.part(dt);
+  expect(visitor.active).toBe(false);
+  expect(mask(12)).toBe(known.ripple | known.gaze);
+});
+
 test('nothing in the game explains it', () => {
   for (const file of ['systems/exploration/visitor', 'scenes/surface/livingAurora', 'scenes/surface/swallowSong'])
     expect(readFileSync(`src/${file}.ts`, 'utf8')).not.toMatch(/messages|note\(|announce/);

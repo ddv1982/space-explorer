@@ -36,6 +36,7 @@ export function expeditionFrame(
     if (passage.controls?.paused) dt = 0;
     if (!still) view.time += dt;
     if (visit.showing) {
+      survey.part(dt);
       render(dt, false, show.tick(dt));
       if (show.finished) actions.endShow();
       return;
@@ -46,6 +47,7 @@ export function expeditionFrame(
     if (visit.mode === 'landing') {
       if (passage.step(dt)) actions.land();
     } else if (visit.mode === 'recall') {
+      survey.part(dt);
       if (passage.step(dt)) return actions.finish();
     } else if (visit.mode === 'drive') {
       const input = hud.read();
