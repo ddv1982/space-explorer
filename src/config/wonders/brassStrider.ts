@@ -6,8 +6,15 @@ export const bows = 14,
   strides = 24.5;
 /** When a foot comes down. Every one is a tick of the city. */
 export const footfalls = [6.5, 8.6, 10.7, 12.8, 26.2, 28, 29.8, 31.6, 33.4, 35.1];
+/** The same on its rounds far away. */
+export const rounds = {
+  gaze: [2, 3.8, 5.6, 7.4, 9.2, 20, 21.8, 23.6],
+  greeting: [1.6, 3.3, 5, 6.7, 8.4, 10.1, 11.8, 13.5],
+};
 /** Points along its neck, from the chest to the head. */
 export const NECK = 11;
+/** What the graphics chip must hold for it: the neck, the legs and the eight single uniforms. */
+export const VECTORS = NECK + 4 + 8;
 
 /** The maker of the clockwork city: a heron of old brass, as tall as the sky, with a clock for an eye. */
 export const brassStrider = shaderSource(`
@@ -21,7 +28,7 @@ uniform vec4 uBeat; // where the city ticks, how far the tick has spread, its st
 uniform vec3 uMood; // how dark the city is, haze in front of the bird, how much of the bird is here
 uniform vec4 uHull; // middle of the body, size, facing
 uniform vec4 uLegs[4]; // hip and knee, then foot and thickness: the far leg first
-uniform vec3 uNeck[${NECK}]; // place and radius
+uniform vec4 uNeck[${NECK}]; // place, radius and the way it runs there
 uniform vec4 uHead; // facing, how far the eye is open, its light
 uniform vec3 uDial; // hour hand, minute hand, turn of the wheels
 uniform float uShow; // how much of all this is here
@@ -135,7 +142,7 @@ void main(){
   c=vec3(.012,.026,.036)*shade;
   // The tick spreads from the great clock, and all metal and glass answers.
   float far=length(p-uBeat.xy);
-  c+=vec3(1.,.66,.26)*uBeat.w*((.12+1.2*glow)*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.8*smoothstep(.42,.75,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
+  c+=vec3(1.,.66,.26)*uBeat.w*((.12+1.2*glow)*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.85*smoothstep(.3,.95,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
   float s=uHull.z;
   float bare=shade;
   if(uMood.z>0. && s>0.){
@@ -148,9 +155,15 @@ void main(){
     float best=9.,along=0.,across=0.,rad=1.;
     vec2 way=vec2(0.,1.);
     for(int i=0;i<${NECK - 1};i++){
-      vec3 a=uNeck[i],b=uNeck[i+1];
-      vec3 l=limb(p,a.xy,b.xy,a.z,b.z);
-      if(l.z<best){best=l.z;along=float(i)+l.x;across=l.y;rad=mix(a.z,b.z,l.x);way=normalize(b.xy-a.xy);}
+      vec4 a=uNeck[i],b=uNeck[i+1];
+      // Two pieces share the cut between them, so that no ring breaks in a bend.
+      vec2 ta=vec2(cos(a.w),sin(a.w)),tb=vec2(cos(b.w),sin(b.w));
+      float da=dot(p-a.xy,ta),db=dot(b.xy-p,tb);
+      if(da<0.||db<0.)continue;
+      float k=da/max(1e-5,da+db),wide=mix(a.z,b.z,k);
+      vec2 t=normalize(mix(ta,tb,k)),o=p-mix(a.xy,b.xy,k);
+      float side=t.x*o.y-t.y*o.x;
+      if(abs(side)-wide<best){best=abs(side)-wide;along=float(i)+k;across=side/wide;rad=wide;way=t;}
     }
     if(best<soft){
       float r=fract(along*2.6);
@@ -158,7 +171,7 @@ void main(){
       vec3 n=round3(way,across);
       n=normalize(n+vec3(way*(r-.5)*1.1,0.));
       float gap=1.-smoothstep(.03,.1,min(r,1.-r));
-      vec3 skin=brass(n,vec2(along*.09,across*.07),1.3)*(.6+.5*bead);
+      vec3 skin=brass(n,vec2(along*.09,across*.07),1.3)*(.6+.5*bead)*(.35+.65*smoothstep(.3,2.4,along));
       skin=mix(skin,vec3(1.,.5,.13)*(.35+.35*sin(uDial.z*2.-along*.9))*n.z,gap*.55);
       put(skin,1.-smoothstep(-soft,soft,best));
     }
@@ -210,7 +223,7 @@ void main(){
         vec3 n=round3(normalize(tip-root),b.y);
         n.x*=facing;
         float quill=1.-smoothstep(.04,.16,abs(b.y));
-        float barb=.82+.18*sin(b.x*90.+abs(b.y)*5.);
+        float barb=1.-.3*air(vec2(b.x*1.7+k*.37,b.y*.12)).g*(.6+.4*sin(b.x*61.+k*2.+abs(b.y)*5.));
         put((brass(n,vec2(b.x*.45+k*.21,b.y*.05),.7+.08*k)*barb+vec3(.5,.3,.1)*quill*.25)*(.45+.55*smoothstep(-1.,-.55,b.y)),1.-smoothstep(-soft,soft,b.z));
       }
       vec2 joint=q-vec2(.17,.095);
@@ -221,7 +234,7 @@ void main(){
     leg(p,uLegs[2],uLegs[3],1.);
     // The head, in lengths of its own skull.
     vec2 fwd=uHead.xy;
-    vec3 root=uNeck[${NECK - 1}];
+    vec4 root=uNeck[${NECK - 1}];
     float size=root.z*2.95;
     vec2 o=p-root.xy;
     vec2 h=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))*facing)/size;
@@ -274,6 +287,9 @@ void main(){
         vec3 hand=limb(f,vec2(0.),vec2(sin(uDial.x),cos(uDial.x))*.33,.05,.022),tall=limb(f,vec2(0.),vec2(sin(uDial.y),cos(uDial.y))*.54,.034,.012);
         ink=max(ink,1.-smoothstep(-soft,soft,min(min(hand.z,tall.z),r-.07)));
         face=mix(face,vec3(.06,.03,.02),ink*.94);
+        // Old enamel under curved glass.
+        face*=.74+.42*air(f*.22+.3).r;
+        face+=vec3(.5,.48,.42)*smoothstep(.02,.1,.5-length(f-vec2(-.1,.12)))*(1.-smoothstep(.02,.1,.52-length(f-vec2(-.03,.04))))*.3;
         put(face,1.-smoothstep(.63-soft,.63+soft,r));
         // Lids: the blades of an iris.
         float wide=.68*uHead.z;

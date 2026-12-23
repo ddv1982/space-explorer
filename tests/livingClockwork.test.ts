@@ -56,11 +56,11 @@ function stage(width = 1280, height = 720) {
   return {
     visitor,
     rover,
-    show(kind: Appearance | undefined, age: number, time: number, hour = 19) {
+    show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42) {
       if (kind) visitor.pose(kind, age);
       else visitor.kind = undefined;
       const sky = light(time, hour);
-      view.shine(rover.x - 0.42 * width, 1, sky);
+      view.shine(rover.x - at * width, 1, sky);
       return { visible, aura: sky.aura, uniforms: { ...uniforms } as Record<string, number[]> };
     },
   };
@@ -95,7 +95,8 @@ test('no joint jumps, and every number stays finite', () => {
       for (let i = 0; i < tempo[kind] * 30; i++) {
         const { uniforms } = show(kind, i / 30, 100 + i / 30);
         for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
-        const all = [...uniforms['uLegs[0]'], ...uniforms['uNeck[0]'], ...uniforms.uHull];
+        // The way the neck runs is an angle, which may turn faster than a joint moves.
+        const all = [...uniforms['uLegs[0]'], ...uniforms['uNeck[0]'].filter((_, k) => k % 4 < 3), ...uniforms.uHull];
         if (last && kind !== 'ripple')
           for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.1);
         last = all;
@@ -113,14 +114,12 @@ test('its clock is in the picture when it looks, wherever you are, and shows the
     [1280, 720],
     [2560, 1080],
   ]) {
-    const { show, rover } = stage(w, h);
-    for (const lean of [-0.2, 0, 0.25]) {
-      rover.x = 1500;
-      const { uniforms } = show('descent', 18, 100, 21.5);
-      rover.x += lean * w;
+    const { show } = stage(w, h);
+    for (const at of [0.2, 0.42, 0.7]) {
+      const { uniforms } = show('descent', 18, 100, 21.5, at);
       const neck = uniforms['uNeck[0]'],
-        x = neck[neck.length - 3],
-        y = neck[neck.length - 2];
+        x = neck[neck.length - 4],
+        y = neck[neck.length - 3];
       expect(Math.abs(x)).toBeLessThan((0.5 * w) / h);
       expect(Math.abs(y)).toBeLessThan(0.3);
       expect(uniforms.uHead[2]).toBeGreaterThan(0.9);
@@ -149,7 +148,9 @@ test('it lets go of the sky when it has left', () => {
   const gone = show(undefined, 0, 101);
   expect(gone.visible).toBe(false);
   expect(gone.aura.power).toBe(0);
-  // It is out of the picture before the meeting ends.
-  const { uniforms } = show('descent', 36.5, 100);
+  // On the widest screen nothing is left of it when the meeting ends.
+  expect(stage(3840, 1080).show('descent', 36.9, 100).uniforms.uMood[2]).toBe(0);
+  // On others it has walked out of the picture by then.
+  const { uniforms } = show('descent', 35.2, 100);
   expect(uniforms.uHull[0] + 0.7 * uniforms.uHull[2]).toBeLessThan(-0.5 * (1280 / 720));
 });

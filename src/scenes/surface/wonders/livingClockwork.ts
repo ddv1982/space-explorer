@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { bows, brassStrider, footfalls, NECK, strides } from '@/config/wonders/brassStrider';
+import { bows, brassStrider, footfalls, NECK, rounds, strides } from '@/config/wonders/brassStrider';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
@@ -26,12 +26,11 @@ interface Walk {
   times: readonly number[];
   facing: 1 | -1;
 }
-const every = (from: number, gap: number, count: number) => Array.from({ length: count }, (_, i) => from + i * gap);
 const walks: Record<'gaze' | 'descent' | 'greeting', Walk> = {
   // Far away behind the bridges. In the middle of its round it stops and looks.
   gaze: {
     steps: [-1.16, -1, -0.84, -0.68, -0.52, -0.36, -0.2, -0.04, 0.12, 0.28].map((x) => [x + 0.36, -0.2, 0.42]),
-    times: [2, 3.8, 5.6, 7.4, 9.2, 20, 21.8, 23.6],
+    times: rounds.gaze,
     facing: 1,
   },
   descent: {
@@ -54,7 +53,7 @@ const walks: Record<'gaze' | 'descent' | 'greeting', Walk> = {
   },
   greeting: {
     steps: [0.95, 0.83, 0.71, 0.59, 0.47, 0.35, 0.23, 0.11, -0.01, -0.13].map((x) => [x, -0.18, 0.31]),
-    times: every(1.6, 1.7, 8),
+    times: rounds.greeting,
     facing: -1,
   },
 };
@@ -67,7 +66,7 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     mood = [0, 0, 0],
     hull = [0, 0, 1, 1],
     legs = new Array<number>(16).fill(0),
-    neck = new Array<number>(NECK * 3).fill(0),
+    neck = new Array<number>(NECK * 4).fill(0),
     head = [1, 0, 0, 0],
     dial = [0, 0, 0],
     feet = [
@@ -198,12 +197,13 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       const near = kind === 'descent';
       const wide = Math.min(1.25, aspect / 1.78) * (1 + (near ? 0.6 : 0.25) * narrow);
       // On a phone the road lies higher in the picture, and so does the ground it walks on.
-      walk(way, age, wide, 1 - 0.42 * narrow, (near ? 0.26 : -0.05) * narrow);
+      walk(way, age, wide, 1 - 0.42 * narrow, near ? 0.26 * narrow : 0);
       const [bx, by, size, facing] = hull;
       let last = -1;
       for (const at of way.times) if (at <= age) last = at;
       dial[2] = still ? 0.4 : way.times.reduce((sum, at) => sum + ease((age - at + STEP) / STEP), 0) * 0.45;
-      mood[2] = near ? 1 : ease(age / 3) * ease((visitor.tempo[kind] - age) / 3.5);
+      // On a very wide screen it dissolves at the edge of the picture instead of walking all the way out.
+      mood[2] = near ? ease((36.8 - age) / 1.8) : ease(age / 3) * ease((visitor.tempo[kind] - age) / 3.5);
       mood[1] = near ? 0.04 : kind === 'gaze' ? 0.34 : 0.5;
       mood[0] = near ? ease((age - 1) / 4) * ease((35.5 - age) / 6) : 0.3 * mood[2];
       if (last >= 0) tick(age - last, near ? (age > strides ? 1 : 0.35) : 0.7);
@@ -228,10 +228,10 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       // Out of the chest, up and over, and into the back of the skull.
       const cx = bx + facing * 0.27 * size,
         cy = by + 0.06 * size;
-      const ax = cx + facing * mix(0.24, 0.2, bow) * size,
-        ay = cy + mix(0.02, 0.16, bow) * size;
-      const ex = hx - head[0] * mix(0.2, 0.3, bow) * size,
-        ey = hy - head[1] * 0.3 * size - mix(near ? 0.07 : 0.24, -0.1, bow) * size;
+      const ax = cx + facing * mix(0.24, 0.22, bow) * size,
+        ay = cy + mix(0.02, -0.02, bow) * size;
+      const ex = hx - head[0] * mix(0.2, 0.22, bow) * size,
+        ey = hy - head[1] * 0.3 * size - mix(near ? 0.07 : 0.24, -0.04, bow) * size;
       for (let i = 0; i < NECK; i++) {
         const u = i / (NECK - 1),
           v = 1 - u;
@@ -239,9 +239,13 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
           b = 3 * v * v * u,
           c = 3 * v * u * u,
           d = u * u * u;
-        neck[i * 3] = a * cx + b * ax + c * ex + d * hx;
-        neck[i * 3 + 1] = a * cy + b * ay + c * ey + d * hy;
-        neck[i * 3 + 2] = size * mix(0.062, 0.031, ease(u * 1.3));
+        neck[i * 4] = a * cx + b * ax + c * ex + d * hx;
+        neck[i * 4 + 1] = a * cy + b * ay + c * ey + d * hy;
+        neck[i * 4 + 2] = size * mix(0.062, 0.031, ease(u * 1.3));
+        neck[i * 4 + 3] = Math.atan2(
+          v * v * (ay - cy) + 2 * v * u * (ey - ay) + u * u * (hy - ey),
+          v * v * (ax - cx) + 2 * v * u * (ex - ax) + u * u * (hx - ex)
+        );
       }
       const blink = still || !near ? 1 : 1 - Math.exp(-(((age - 21) * 4.5) ** 2));
       head[2] = near ? ease((age - bows - 1.2) / 1.6) * blink : 0.35 + 0.65 * watch;
@@ -249,7 +253,7 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     }
     const shown = show > 0.002;
     bird.setVisible(shown || cold);
-    aura.x = Math.max(0, Math.min(1, 0.5 + (close ? neck[(NECK - 1) * 3] : beat[0]) / aspect));
+    aura.x = Math.max(0, Math.min(1, 0.5 + (close ? neck[(NECK - 1) * 4] : beat[0]) / aspect));
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.6 * close * head[2] + 0.16 * beat[3]) * show;
     if (!shown && !cold) return;

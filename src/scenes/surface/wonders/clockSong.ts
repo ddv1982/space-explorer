@@ -1,4 +1,4 @@
-import { bows, footfalls, read } from '@/config/wonders/brassStrider';
+import { bows, footfalls, read, rounds } from '@/config/wonders/brassStrider';
 import { audioManager } from '@/systems/AudioManager';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
@@ -51,7 +51,7 @@ export function clockSong(voice: Voice, chord: readonly number[], visitor: Visit
         // Three slow strokes, while it looks at you.
         for (let i = 0; i < 3; i++) ring(read - 2.6 + i * 1.3, chord[2 - i], 0.36, pan * 0.4);
         footfalls.forEach((at, i) => i > 3 && ring(at, chord[i % 2 ? 1 : 2] + 12, 0.24 - 0.02 * i, -0.2));
-      } else for (let i = 0; i < 5; i++) ring(2 + i * 1.8, chord[i % 2 ? 1 : 2] + 12, 0.12, pan);
+      } else rounds[kind].forEach((at, i) => ring(at, chord[i % 2 ? 1 : 2] + 12, 0.12, pan));
       before = age;
     },
   };
