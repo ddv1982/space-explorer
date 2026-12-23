@@ -104,15 +104,17 @@ The deck shows the selected hull as its 648 × 792 hangar portrait with a normal
 
 `src/systems/effects/blastPaint.ts` paints fire, smoke, the shock front and hull shards pixel by pixel into the shared particle atlas. Power shows in size and timing: a white flash for a few frames, structured fire for up to 0.56 s, then lit smoke. Smoke draws beneath the ships, fire above them and enemy shots above both. Titles draw beneath rocks and ships (`TITLE_DEPTH` in `hudSprites.ts`). Use `window.spectraBlast()` with `spectraStep(ms)` in a `?spectra&browserHarness=1` session to look at every blast frame by frame.
 
-### Rovers and gates
+### Rovers and roadside
 
-`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels. `bun run art:shipyard --gates [--only embers]` bakes a world's large roadside moment from `src/shipyard/gates`: the part behind the road, the part in front of it and the lamps of each, in one 4096-pixel row that phones can load. `src/config/gates.ts` places it on level ground, clear of landings and crossings. The lamps are additive, so they stay lit at night. A gate can carry moving parts in a second sheet (`<event>-parts.webp`): Gearhaven's wheels and pendulum turn in place. Mark a part `lit` when it carries its own light, so night does not tint it. Stone, ice and cast metal take their surface from `gates/natural.ts`, which also keeps the baker’s armour seams off them.
+`bun run art:shipyard --crawlers` bakes the two rovers and their wheel from `src/shipyard/crawlers.ts`. The body leaves its wheel wells empty because the suspension moves the live wheels.
 
-`bun run art:shipyard --verge [--only clock]` bakes the small things that grow and stand beside the road from `src/shipyard/verge.ts`. `src/config/verges.ts` picks the frames each road uses, and `src/scenes/surface/verge.ts` stands them in the 3D ground on the far shoulder, so the soil covers their feet. Never draw one as a flat picture over the finished ground. If a view looks better without an object, leave it out.
+`bun run art:verge [event…]` paints the plants beside the road: four loose clumps per world in three depths, with a second row for what glows at night. `src/config/verges.ts` sets the light and sway of each world, and `src/scenes/surface/verge.ts` stands the clumps in the 3D ground on the far shoulder, so the soil covers their feet.
+
+Only plants, crystals and embers belong beside the road. Large gates and man-made stands were tried and left out: in a blind comparison every view looked better without them, because the painting already holds the landmark. Never draw an object as a flat picture over the finished ground, and if a view looks better without one, leave it out. Landmarks and discoveries that must stay use `groundedArt` in `src/scenes/surface/landmarks.ts`, which lets the ground cover their feet.
 
 `bun scripts/renderGround.ts [--hd] [event…]` paints the ground of the 11 worlds with a road: one long sheet per world with the road, its broken edge and the beds of rock below. `src/config/groundLayout.ts` maps the distance from the road to a row on the sheet. The bank gets most of the rows because it faces the lens. The terrain drops at `LIP`, exactly where the painting breaks off, so change both together. Keep the road darker than the sky behind it and quiet enough that the vehicle reads first.
 
-Bake the rock of gates, landmarks, lava and the water worlds with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
+Bake the rock of landmarks, lava and the water worlds with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
 
 ## Palette System
 
