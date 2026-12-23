@@ -33,9 +33,9 @@ const awake: Key[] = [
   [23, 0.18, 0.2, 0.95],
   [25.2, 0.46, 0.27, 0.8],
   [27.4, 0.66, 0.16, 0.7],
-  [29.4, 0.73, -0.08, 0.6],
-  [31, 0.75, -0.4, 0.52],
-  [36, 0.76, -2.4, 0.5],
+  [29.4, 0.73, -0.08, 0.54],
+  [31, 0.75, -0.4, 0.46],
+  [36, 0.76, -2.4, 0.44],
 ];
 const passing: Key[] = [
   [-6, 2.4, 0.26, 0.2],
@@ -194,7 +194,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const again = age - returns;
       if (again > 0) {
         fire[0] = (0.42 - again * 0.22) * aspect;
-        fire[1] = 1.8 * ease(again / 1) * ease((7 - again) / 2);
+        fire[1] = 1.8 * ease(again / 1) * ease((5.9 - again) / 1.2);
       }
       power = ease((age - rises + 1.5) / 1.5);
     } else if (kind === 'greeting') {
@@ -289,19 +289,20 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       head[0] = fx / unit;
       head[1] = fy / unit;
       const side = fx < 0 ? -1 : 1;
-      roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 8));
-      head[2] = Math.abs(roll) < 0.4 ? 0.4 * side : roll;
+      roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 10));
+      // Thin for a moment while it turns over, but never without a side.
+      head[2] = Math.abs(roll) < 0.06 ? 0.06 * side : roll;
       const px = (still ? rests : place) - links[0],
         py = -0.22 - links[1],
         reachOut = Math.hypot(px, py) || 1;
       look[0] = (px * head[0] + py * head[1]) / reachOut;
-      look[1] = (py * head[0] - px * head[1]) / reachOut / head[2];
+      look[1] = ((py * head[0] - px * head[1]) / reachOut) * Math.sign(head[2]);
       const blink = still ? 1 : 1 - Math.exp(-(((age - 19.6) * 5) ** 2));
       head[3] = kind === 'descent' ? ease((age - 12) / 3) * blink : 1;
     }
     const shown = show > 0.002;
     river.setVisible(shown || cold);
-    const near = kind === 'descent' ? power * (0.3 + 0.7 * close) : 0.2 * power;
+    const near = kind === 'descent' ? power * (0.3 + 0.7 * close) * ease((returns + 4 - age) / 5) : 0.2 * power;
     aura.x = power
       ? Math.max(0, Math.min(1, 0.5 + links[kind === 'gaze' ? MIDDLE : 0] / aspect))
       : 0.5 + (kind === 'gaze' ? place : fire[0]) / aspect;

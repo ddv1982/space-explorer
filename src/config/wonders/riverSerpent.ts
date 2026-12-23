@@ -10,8 +10,8 @@ export const LINKS = 55;
 export const GROUPS = 9;
 export const GROUP = (LINKS - 1) / GROUPS;
 
-/** What the graphics chip must hold for it: the links, their groups and their twist. */
-export const VECTORS = LINKS * 2 + GROUPS + 16;
+/** What the graphics chip must hold for it: the links, their twist, their groups and the nine single uniforms. */
+export const VECTORS = LINKS * 2 + GROUPS + 9;
 
 /** The river of lava, asleep in every valley and awake in the sky: black glass over fire, with a mane of blue flame. */
 export const riverSerpent = shaderSource(`
@@ -50,7 +50,8 @@ void main(){
   float grain=air(p*vec2(.35,.6)+vec2(-t*.03,0.)).r;
   // As the fire flows together the country goes dark. The fire is what is more yellow than the sky, or white-hot.
   // Taking exactly that away leaves the brushwork, and no outline between the lava and the land.
-  float yellow=max(0.,sky.g-sky.b),white=max(0.,min(sky.g,sky.b)-.42);
+  // High up the sun keeps some of it, and lightning is pink and keeps its light.
+  float yellow=max(0.,sky.g-sky.b)*(1.-.45*smoothstep(.3,.42,p.y)),white=max(0.,min(sky.g,sky.b)-.42)*(1.-smoothstep(.2,.35,sky.r-sky.g));
   float warm=smoothstep(0.,.12,yellow+white)*min(1.,uFire.z*5.);
   // By degrees and red last, so that yellow goes through orange to red.
   vec3 cold=max(vec3(0.),sky*vec3(1.-.4*uFire.z*uFire.z,vec2(1.-.4*uFire.z))-uFire.z*(yellow*vec3(.4*uFire.z,.82,.16)+white*vec3(.4*uFire.z,1.25,1.1)));
@@ -82,8 +83,8 @@ void main(){
       float z=mix(a.w,b.w,h);
       // Where it has not left the lava yet it stays under it.
       float under=0.;
-      if(z<.56){
-        float sunk=1.-smoothstep(.4,.56,z);
+      if(z<.62){
+        float sunk=1.-smoothstep(.5,.62,z);
         under=sunk*(1.-smoothstep(-.012,.012,level));
         // The lava lights up where it breaks the surface.
         surf=max(surf,sunk*exp(-abs(level)*130.)*(1.-smoothstep(.4,2.4,d/r)));
@@ -162,7 +163,7 @@ void main(){
     float live=(1.-smoothstep(${LINKS - 6}.,${LINKS - 1}.,maneAt))*(.3+.7*smoothstep(.5,5.,maneAt))*(.5+.5*smoothstep(.2,.6,maneZ))*uAwake;
     c=mix(c,skin,solid*uAwake);
     shade=mix(shade,1.,solid*uAwake);
-    c+=vec3(1.,.62,.22)*surf*(.7+.8*grain)*(.25+.75*hot)*uAwake;
+    c+=vec3(1.,.46,.13)*surf*(.7+.8*grain)*(.4+.6*hot)*uAwake;
     c+=flame*mane*smoothstep(0.,.14,maneUp+.05)*live;
     shade=max(shade,.45*mane*live);
     // The head, in lengths of its own neck.
@@ -171,7 +172,9 @@ void main(){
     vec2 o=p-root.xy;
     vec2 q=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))/uHead.z)/max(root.z*1.3,1e-4);
     // Just large enough for the horns, the whiskers and the glow of the eye.
-    if(root.z>0. && abs(q.x+.25)<3.5 && abs(q.y-.25)<2.4){
+    // It goes under together with the neck.
+    float above=uAwake*(1.-(1.-smoothstep(.5,.62,root.w))*(1.-smoothstep(-.012,.012,level)));
+    if(root.z>0. && above>0. && abs(q.x+.25)<3.5 && abs(q.y-.25)<2.4){
       float s=1./(root.z*uFrame.y);
       // A short, deep head: the snout is no longer than the skull.
       float x=q.x*(q.x>0.?1.32:1.),y=q.y;
@@ -190,8 +193,8 @@ void main(){
       float at=h1.x<=ridge?h1.y:(h2.x<=ridge?h2.y:h3.y);
       vec3 bone=mix(vec3(.03,.024,.045),vec3(1.,.5,.13),smoothstep(.45,1.,at))+blue*.25*(1.-smoothstep(-.12,-.03,-ridge-.15));
       float hs=1.-smoothstep(-s,s,ridge);
-      c=mix(c,bone+vec3(.3,.2,.3)*smoothstep(.0,.1,-ridge)*.35,hs*uAwake);
-      shade=mix(shade,1.,hs*uAwake);
+      c=mix(c,bone+vec3(.3,.2,.3)*smoothstep(.0,.1,-ridge)*.35,hs*above);
+      shade=mix(shade,1.,hs*above);
       // It grows out of the neck, without a seam.
       float on=smoothstep(-s,s,head)*smoothstep(-.9,.15,x);
       // The scales of the neck run out over the cheek. The snout is one smooth plate.
@@ -229,17 +232,17 @@ void main(){
       orb+=vec3(1.)*exp(-dot(e-vec2(.07,.08),e-vec2(.07,.08))*900.);
       face=mix(face,orb,eye);
       face+=vec3(.5,.35,.4)*exp(-abs(e.y-.3*(1.-.6*sq(e.x/.5)))*22.)*step(abs(e.x),.6)*.35;
-      c=mix(c,face,on*uAwake);
-      shade=mix(shade,1.,on*uAwake);
+      c=mix(c,face,on*above);
+      shade=mix(shade,1.,on*above);
       // Two long whiskers of light trail from its lip.
       for(int k=0;k<2;k++){
         float side=float(k);
         float back=2.9-x;
         float wave=mix(.05,-.32,side)-(.1+.28*side)*back+.05*back*back+.24*sin(back*1.05-t*(1.5+.3*side)+side*2.)*smoothstep(0.,2.5,back);
         float hair=exp(-abs(y-wave)/(.035+s))*smoothstep(0.,.25,back)*(1.-smoothstep(3.6,6.4,back));
-        c+=mix(gold,pale,.4)*hair*.8*uAwake;
+        c+=mix(gold,pale,.4)*hair*.8*above;
       }
-      c+=blue*exp(-dot(e,e)*1.3)*.16*open*uAwake;
+      c+=blue*exp(-dot(e,e)*1.3)*.16*open*above;
     }
   }
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;

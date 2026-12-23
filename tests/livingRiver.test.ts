@@ -107,9 +107,30 @@ test('the whole head stays in the picture while it looks, wherever the pilot is'
         const { uHead, uLook, 'uBody[0]': body } = show('descent', age, 50 + age).uniforms;
         const snout = body[0] + uHead[0] * body[2] * 3.8;
         expect(Math.abs(snout)).toBeLessThan(width / height / 2);
-        expect(Math.hypot(...uLook)).toBeLessThan(2.6);
+        expect(Math.hypot(...uLook)).toBeLessThanOrEqual(1.001);
       }
     }
+});
+
+test('nothing jumps between two frames of the descent', () => {
+  const { show } = stage();
+  let last = show('descent', 0, 100);
+  for (let age = 1 / 60; age < tempo.descent; age += 1 / 60) {
+    const next = show('descent', age, 100 + age);
+    if (age > 6) {
+      expect(Math.abs(next.uniforms.uHead[2] - last.uniforms.uHead[2])).toBeLessThan(0.35);
+      expect(
+        Math.hypot(
+          ...links(next)[0]
+            .slice(0, 2)
+            .map((v, i) => v - links(last)[0][i])
+        )
+      ).toBeLessThan(0.02);
+    }
+    expect(Math.abs(next.aura.power - last.aura.power)).toBeLessThan(0.05);
+    last = next;
+  }
+  expect(last.aura.power).toBeLessThan(0.02);
 });
 
 test('its eye follows the pilot', () => {
@@ -128,6 +149,7 @@ test('a graphics chip that is too old gets the world without it', () => {
       getShaderPrecisionFormat: () => ({ precision }),
     }) as unknown as WebGLRenderingContext;
   expect(drawable(chip(224, 23), wonder)).toBe(true);
+  expect(drawable(chip(128, 23), wonder)).toBe(true);
   expect(drawable(chip(64, 23), wonder)).toBe(false);
   expect(drawable(chip(224, 0), wonder)).toBe(false);
 });
@@ -147,7 +169,7 @@ test('every link stays finite and whole on wide and narrow screens', () => {
         expect(uniforms['uBody[0]']).toHaveLength(LINKS * 4);
         expect(Math.hypot(uniforms.uHead[0], uniforms.uHead[1])).toBeCloseTo(1);
         // The head shader divides by its roll.
-        expect(Math.abs(uniforms.uHead[2])).toBeGreaterThanOrEqual(0.4);
+        expect(Math.abs(uniforms.uHead[2])).toBeGreaterThanOrEqual(0.06);
         expect(aura.power).toBeGreaterThanOrEqual(0);
         expect(aura.power).toBeLessThanOrEqual(1);
       }
