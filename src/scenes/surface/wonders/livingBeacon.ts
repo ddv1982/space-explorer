@@ -50,8 +50,10 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     y = 0,
     open = 0,
     shift = 0,
+    sink = 0,
     poolX = 0,
     poolY = 0,
+    poolZ = 1,
     renew = true,
     fresh: typeof visitor.kind;
 
@@ -80,10 +82,15 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       slope += lamps[i][2] * share;
       above += skies[i] * share;
     }
-    // A narrow screen may not show that place: then somebody signals from the nearest part that it does show.
-    if (begins) shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
+    // A narrow or a very wide screen may not show that place: then somebody signals from the nearest part that it does show.
+    const top = 1 - view[1] - view[3];
+    if (begins) {
+      shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
+      const lit = y - shift * slope;
+      sink = Math.max(top + 0.14 * view[1], Math.min(top + 0.86 * view[1], lit)) - lit;
+    }
     x += shift;
-    y -= shift * slope;
+    y += sink - shift * slope;
     if (renew) {
       place = (((rover.x - left) * z) / w - 0.5) * aspect;
       open = above;
@@ -96,7 +103,7 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     pose.fill(0);
     lamp[0] = lamp[1] = ship[3] = 0;
     beam[0] = ((x - view[2]) / view[0] - 0.5) * aspect;
-    beam[1] = 0.5 - (y - (1 - view[1] - view[3])) / view[1];
+    beam[1] = 0.5 - (y - top) / view[1];
     beam[2] = place;
     road = high = 0;
     let near = 0;
@@ -197,6 +204,7 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (renew) {
       level = 0.5 - (base - rover.surface(rover.x) * z) / h;
       poolX = (rover.x - left) * z;
+      poolZ = z;
       poolY = base - (rover.y + 30) * z;
     }
     beam[3] = high + road * level;
@@ -206,7 +214,7 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     pool
       .setVisible(aura.power > 0.01)
       .setPosition(poolX, poolY)
-      .setDisplaySize(460 * z, 220 * z)
+      .setDisplaySize(460 * poolZ, 220 * poolZ)
       .setAlpha(0.6 * aura.power);
   }
   return { shine, draw };

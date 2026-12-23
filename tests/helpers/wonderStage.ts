@@ -25,6 +25,7 @@ export function wonderStage(
   let visible = false,
     place = NaN,
     placeY = NaN,
+    wide = NaN,
     count = 0;
   const seen: boolean[] = [];
   const thing = (record: boolean) => {
@@ -37,6 +38,7 @@ export function wonderStage(
           return (...args: unknown[]) => {
             // The last picture that was made is the outermost puff of dust.
             if (mine === count && name === 'setPosition') [place, placeY] = args as number[];
+            if (mine === count && name === 'setDisplaySize') wide = args[0] as number;
             if (!record && name === 'setVisible') seen[mine] = args[0] as boolean;
             if (record && name === 'setVisible') visible = args[0] as boolean;
             if (record && name === 'setUniform')
@@ -55,8 +57,8 @@ export function wonderStage(
   const visitor = new Visitor(level, tempo);
   const rover = new Rover(surfaces[level - 1], cargo([]), 1500);
   const view = make(scene, rover, visitor);
-  /** The part of the painting in view, and which painting. */
-  const sight = { view: [0.8, 0.875, 0.1, 0.06], region: 0 };
+  /** The part of the painting in view, which painting, and how near the camera is. */
+  const sight = { view: [0.8, 0.875, 0.1, 0.06], region: 0, zoom: 1 };
   const light = (time: number, hour: number) =>
     ({
       aura: { x: 0, power: 0, hush: 0, gaze: false, busy: false },
@@ -90,12 +92,13 @@ export function wonderStage(
       else visitor.kind = undefined;
       visitor.presence = presence;
       const sky = light(time, hour);
-      view.shine(rover.x - at * width, 1, sky);
-      view.draw(rover.x - at * width, height * 0.7, 1, sky);
+      const left = rover.x - (at * width) / sight.zoom;
+      view.shine(left, sight.zoom, sky);
+      view.draw(left, height * 0.7, sight.zoom, sky);
       return {
         visible,
         glows: seen.some(Boolean),
-        spot: [place, placeY],
+        spot: [place, placeY, wide],
         aura: sky.aura,
         uniforms: { ...uniforms } as Record<string, number[]>,
       };

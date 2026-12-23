@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { finds, greets, scatters } from '../src/config/wonders/sandShip';
 import { wonderStage } from './helpers/wonderStage';
 
+const { topInset } = await import('../src/scenes/surface/light');
 const { livingBeacon } = await import('../src/scenes/surface/wonders/livingBeacon');
 const tempo = { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: greets };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
@@ -75,11 +76,14 @@ test('the first signal is in the picture on every screen, in every region', () =
     for (const region of [0, 1, 2])
       for (const time of [0, 100]) {
         const { show, sight } = stage(w, h);
-        // As wide a part of the painting as the game shows on this screen, from the left, the middle and the right.
-        const wide = Math.min(0.85, (w / h) * 0.44);
+        // The part of the painting that the game shows on this screen, from the left, the middle and the right.
+        const cover = Math.max(w / 2, h) * 1.12;
+        const wide = w / (cover * 2),
+          tall = h / cover;
+        const top = topInset('beacon', region, -0.26, tall);
         for (const start of [0, 0.5, 1]) {
           sight.region = region;
-          sight.view = [wide, 0.875, (1 - wide) * start, 0.06];
+          sight.view = [wide, tall, (1 - wide) * start, 1 - tall - top];
           show(undefined, 0, time);
           const { uniforms, aura } = show('ripple', 4.2, time);
           expect(Math.abs(uniforms.uBeam[0])).toBeLessThan((0.4 * w) / h);
@@ -100,6 +104,8 @@ test('its lamp stays in the painting that is in view, and its light where the be
   const next = show('gaze', 12, 0).uniforms.uBeam;
   expect(next[0]).toBeCloseTo(((0.54 - 0.15) / 0.8 - 0.5) * (1280 / 720), 5);
   rover.x += 700;
+  // The wide camera changes the zoom, not the screen.
+  sight.zoom = 0.75;
   const later = show('gaze', 13, 0, 19, 0.7);
   expect(later.uniforms.uBeam.slice(2)).toEqual(before.uniforms.uBeam.slice(2));
   expect(later.spot).toEqual(before.spot);
