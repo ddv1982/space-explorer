@@ -53,6 +53,8 @@ const suns = [
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4.4, gaze: 17, descent: 22.5, greeting: 8 };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** A low sun may stand behind the hills. The animal comes and goes above them. */
+const horizon = (y: number) => Math.max(0.09, y);
 const bump = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u))) ** 2;
 
 /** How it holds itself. Angles in radians, all of them measured on the animal. */
@@ -287,7 +289,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     }
     if (anew || (still && begins) || age < 2) {
       startX = sun[0] / aspect;
-      startY = sun[1];
+      startY = horizon(sun[1]);
     }
     mood.fill(0);
     glow.fill(0);
@@ -362,7 +364,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const arc = Math.sin(Math.PI * come);
       const high = 0.08;
       body[0] = mix(mix(startX * aspect, beside, come), sun[0], away) - way * 0.16 * arc * Math.min(1, aspect);
-      body[1] = mix(mix(startY, high, come) + 0.05 * arc, sun[1], away) - 0.03 * reach * Math.sin(beat);
+      body[1] = mix(mix(startY, high, come) + 0.05 * arc, horizon(sun[1]), away) - 0.03 * reach * Math.sin(beat);
       body[2] = mix(mix(0.05, size, come ** 1.5), 0.05, away);
       const whole = (body[2] / size) ** 3;
       // As much room as its wings need in the widest beat, so that none of them leaves the picture.

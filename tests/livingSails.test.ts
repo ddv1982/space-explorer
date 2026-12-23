@@ -247,8 +247,28 @@ test('it sets out from the sun', () => {
     show(undefined, 0, 100);
     const { uBody } = show('descent', 2.4, 102).uniforms;
     expect(uBody[0]).toBeCloseTo(((x - sight.view[2]) / sight.view[0] - 0.5) * (1280 / 720), 1);
-    expect(uBody[1]).toBeCloseTo(0.5 - (y - (1 - sight.view[1] - sight.view[3])) / sight.view[1], 1);
+    // Above the hills, where the sun itself is lower than those.
+    expect(uBody[1]).toBeCloseTo(Math.max(0.09, 0.5 - (y - (1 - sight.view[1] - sight.view[3])) / sight.view[1]), 1);
   }
+});
+
+test('it never comes or goes behind the hills', () => {
+  for (const [w, h] of screens)
+    for (const [region, limit] of [
+      [0, 0.018],
+      [1, 0.075],
+      [2, 0.08],
+    ])
+      for (const at of [0.05, 0.3, 0.55, 0.8, 1]) {
+        const { show, sight } = stage(w, h);
+        sight.view = crop(w, h, at, limit);
+        sight.share = [0, 1, 2].map((i) => Number(i === region));
+        for (let age = 2; age < leaves + 9.5; age += 0.25) {
+          const { uBody } = show('descent', age, 100 + age).uniforms;
+          // Near you it hangs in front of the land. Far away it is small.
+          if (uBody[3] > 0 && uBody[2] < 0.08) expect(uBody[1] - 0.3 * uBody[2]).toBeGreaterThan(0.03);
+        }
+      }
 });
 
 test('you can see every appearance', () => {
