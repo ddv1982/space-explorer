@@ -92,7 +92,7 @@ Fourteen voices in the stone, and one of them is a child. Not all of them are st
 3. **Descent.** A stag as high as the spires walks out of the mist and stops beside you. It bows, and light climbs up its antlers, tine by tine. Then its young steps in front of its legs and sings your three notes, the last one a little flat. They walk on together.
 4. **After that.** On some later visits the two of them cross the valley far away.
 
-No wonder begins while you are beside your parked ship, because the ship would stand in front of it.
+No wonder begins while you are beside your parked ship, because the ship would stand in front of it. Skimming and flying craft leave no ship behind, so there it can begin anywhere.
 
 `config/wonders/crystalStag.ts` draws both animals. `livingChoir.ts` walks them: each hoof stands still on the ground while it carries weight, and the knees follow from that.
 

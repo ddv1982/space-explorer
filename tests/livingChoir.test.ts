@@ -21,6 +21,9 @@ const screens = [
   [240, 1500],
   [320, 568],
   [390, 844],
+  [768, 600],
+  [840, 480],
+  [568, 320],
   [844, 390],
   [1280, 720],
   [3840, 1080],
@@ -41,7 +44,7 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
             expect(y + (0.68 + tip(uHead, 1)) * size).toBeLessThan(0.5);
             // On an even road also below the buttons.
             if (age > bows + 1.5 && age < leaves - 4)
-              expect((0.68 + tip(uHead, 1)) * size - 0.19).toBeLessThan(0.5 - (w < 700 ? 128 : 72) / h);
+              expect((0.68 + tip(uHead, 1)) * size - 0.19).toBeLessThan(0.5 - (w <= 840 && h >= 480 ? 128 : 72) / h);
             expect(way * x - 0.47 * size).toBeGreaterThan((-0.5 * w) / h);
             expect(way * x + tip(uHead) * size).toBeLessThan((0.5 * w) / h);
             expect(uGlow[3]).toBeGreaterThan(0.9);
@@ -143,6 +146,20 @@ test('they do not bob over the bumps that you drive over', () => {
   }
   // The stage does not move its camera, so all of the road moves here.
   expect(most).toBeLessThan(0.35 * bumps);
+});
+
+test('the ground under both of them moves only a few pixels at a time, on any slope', () => {
+  for (const at of [500, 800, 1500, 2200, 3100, 4700, 6400]) {
+    const { rover, show } = stage();
+    rover.x = at;
+    let last: number[] | undefined;
+    for (let i = 0; i < 39 * 30; i++) {
+      const { uStag, uShow } = show('descent', i / 30, 100 + i / 30).uniforms;
+      const now = [uStag[1] * 720, uShow[1] * 720];
+      if (last) for (const k of [0, 1]) expect(Math.abs(now[k] - last[k])).toBeLessThan(4);
+      last = i ? now : undefined;
+    }
+  }
 });
 
 test('the last tone is heard where its light runs', () => {

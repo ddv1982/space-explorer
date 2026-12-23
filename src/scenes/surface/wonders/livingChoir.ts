@@ -141,8 +141,8 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let near = 0,
       middle = 0;
     const breath = still ? 0 : 0.012 * Math.sin(age * 0.9);
-    // The antlers stay below the buttons when it bows: two rows on a narrow screen, one on a wide one.
-    const open = 0.67 - (w < 700 ? 136 : 80) / h;
+    // The antlers stay below the buttons when it bows: two rows where hud.css stacks them, else one.
+    const open = 0.67 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     const whole = Math.max(0.05, Math.min(0.365, 0.64 * (aspect - 0.03), open / 1.45));
     if (kind === 'ripple') {
       // You drive, and a tone runs away through the crystals. A moment later it comes back.

@@ -16,6 +16,7 @@ import { audioManager } from '@/systems/AudioManager';
 import { beyondFalls } from '@/systems/exploration/forces';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Journey } from '@/systems/exploration/journey';
+import { berth } from '@/systems/exploration/landing';
 import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
@@ -227,13 +228,13 @@ export function fieldSurvey(
         dt,
         hour,
         rover.speed,
-        // The parked ship would stand in front of it.
         messages.quiet &&
           story.elapsed > 14 &&
           !frontier.kind &&
           !frontier.moments.kind &&
           !journey.riding &&
-          Math.abs(journey.home) > 650,
+          // A parked ship would stand in front of it. From here it is out of the widest view of a narrow screen.
+          (!!rover.spec.lift || Math.abs(journey.home - berth) > 720),
         // The scripted route of a world has its own animals and its own quiet.
         world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );
