@@ -21,7 +21,7 @@ uniform vec4 uPose; // which way its head points, how wide each half of it looks
 uniform vec4 uWing; // how far the wings are open, light that shines through them, light in the eyes, haze before it
 uniform vec4 uFlap; // how high the wing tips are, how the tails sway, light from below, how its tail end bends aside
 uniform vec4 uSwarm; // the small ones: how many, how far they have come, where they gather, where the buttons begin
-uniform vec2 uShow; // how much of all this is here; 0 draws all of it, 1 all but the moth, 2 only the moth
+uniform vec4 uShow; // how much of all this is here; 0 draws all of it, 1 all but the moth, 2 only the moth; how it is turned; side of the windows
 const vec3 lamp=vec3(1.,.66,.3),corona=vec3(.82,.62,1.),milk=vec3(1.,.9,.98);
 vec3 c=vec3(0.);
 float shade=0.,soft=.004;
@@ -51,7 +51,7 @@ float tail(float a,float r,float side){
 }
 // The pupil is a dark moon, and light stands round it as it does round the one in the sky.
 vec4 eye(vec2 q,float size,float open,float id){
-  float d=length(q)/size,a=angle(q);
+  float a=angle(q),d=length(q)/size*(1.+.03*sin(a*2.+id*9.));
   if(d>2.)return vec4(0.);
   float ray=air(vec2(a*.48+id,.2+d*.05+uFrame.z*.004)).g*.6+air(vec2(a*1.27+id,.7)).r*.4;
   float moon=1.-smoothstep(.5,.535+soft/size,d),out1=max(0.,d-.52);
@@ -60,12 +60,12 @@ vec4 eye(vec2 q,float size,float open,float id){
   float bead=exp(-dot(q/size-vec2(-.3,.42),q/size-vec2(-.3,.42))*110.);
   float iris=smoothstep(.76,.86,d)*(1.-smoothstep(.95,1.02,d)),lid=smoothstep(.96,1.04,d)*(1.-smoothstep(1.08,1.22,d));
   vec3 colour=mix(vec3(.075,.03,.13),vec3(.36,.17,.13)*(.25+1.1*ray),iris*.85);
-  colour=mix(colour,vec3(.018,.009,.035),max(moon,lid*.8));
-  colour+=(mix(vec3(.26,.17,.36),vec3(.5,.24,.86),open)*crown*(.35+.5*open)+mix(vec3(.4,.32,.5),milk,open)*(edge*.6+bead*.8*open))*(1.-moon);
+  colour=mix(colour,vec3(.03,.014,.055),max(moon,lid*.7));
+  colour+=(mix(vec3(.24,.16,.32),vec3(.42,.25,.68),open)*crown*(.35+.4*open)*(.35+1.1*ray)+mix(vec3(.4,.32,.5),milk,open)*(edge*(.2+.35*smoothstep(-.6,1.,dot(q,vec2(-.55,.83))/size/.55))+bead*.5*open))*(1.-moon);
   return vec4(colour,1.-smoothstep(1.1,1.22,d));
 }
 // One wing, in its own frame: velvet, with bands that follow its rim and veins that run out from the shoulder.
-void wing(vec2 q,float r,float a,float v,float d,float back,float tilt){
+void wing(vec2 q,float r,float a,float v,float d,float back,float tilt,float side){
   // A fringe of fine hair.
   d+=(air(vec2(a*6.,r*.3+back*.4)).r-.5)*.02;
   float body=1.-smoothstep(-soft-.004,soft+.004,d);
@@ -79,7 +79,7 @@ void wing(vec2 q,float r,float a,float v,float d,float back,float tilt){
   velvet=mix(velvet,vec3(.25,.085,.14),.8*smoothstep(.29,.4,zig)*(1.-smoothstep(.42,.6,zig)));
   // Frost on the outer part, that fades into a dark rim.
   velvet=mix(velvet,vec3(.36,.29,.5),.75*smoothstep(.8,.835,zig)*(1.-smoothstep(.85,.96,zig)));
-  velvet=mix(velvet,vec3(.07,.035,.1),smoothstep(.9,.99,v));
+  velvet=mix(velvet,vec3(.13,.075,.19),smoothstep(.93,1.,v)*(.5+.5*dust));
   // Two pale lines with a dark one beside each.
   velvet=mix(velvet,vec3(.02,.01,.045),.75*exp(-sq((zig-.765)*34.))+.6*exp(-sq((zig-.29)*36.)));
   velvet=mix(velvet,vec3(.74,.56,.62),(.5+.4*dust)*exp(-sq((zig-.8)*78.))+.4*exp(-sq((zig-.262)*80.)));
@@ -89,11 +89,15 @@ void wing(vec2 q,float r,float a,float v,float d,float back,float tilt){
   float vein=exp(-sq(cell*24.*max(r,.25)))+.6*exp(-sq((fract(a*4.6+.5*back+.5)-.5)*34.*max(r,.25)))*smoothstep(.4,.6,v);
   velvet*=(1.-.34*vein)*(.72+.56*grain);
   // The rim and the shoulder lie in shade; a slanting wing catches less light.
-  velvet*=(.5+.6*smoothstep(0.,.11,-d))*(.5+.65*tilt)*(1.-.4*exp(-r*6.));
+  velvet*=(.72+.36*smoothstep(0.,.07,-d))*(.28+.85*tilt)*(1.-.4*exp(-r*6.));
   velvet*=mix(.95,1.3,uFrame.w)*mix(.34,1.,uWing.x);
-  // The crown of the hidden sun lights it from above, the lamps of the rover from below.
-  velvet+=velvet*vec3(.7,.5,1.3)*smoothstep(-.1,.8,q.y)*.7;
-  velvet+=velvet*lamp*uFlap.z*2.4*(1.-smoothstep(-1.,.35,q.y));
+  // The far wing lies in shade. The city lights the side that is turned to it, the lamps of the rover its lower end.
+  float to=clamp(.5+.5*q.x*side*uShow.w,0.,1.),edge=exp(d*13.);
+  velvet=mix(vec3(dot(velvet,vec3(.3,.5,.2))),velvet,.9);
+  velvet*=1.+vec3(.45,.4,.8)*smoothstep(-.1,.8,q.y);
+  velvet*=mix(vec3(1.),mix(vec3(.42,.4,.62),vec3(1.45,1.12,.95),to),uFlap.z);
+  velvet+=uFlap.z*edge*(.35+.65*dust)*(lamp*vec3(.5,.36,.3)*to*to+vec3(.1,.07,.24)*(1.-to))*.8;
+  velvet+=velvet*lamp*uFlap.z*.9*(1.-smoothstep(-1.,-.1,q.y));
   // The great window shines through it, as through stained glass.
   vec3 glass=mix(vec3(.3,.07,.42),vec3(.95,.4,.1),smoothstep(.2,.75,zig))*(.1+1.15*dust);
   glass=mix(glass,vec3(1.,.8,.46),exp(-sq((zig-.8)*26.)))*(1.-.92*clamp(vein,0.,1.));
@@ -107,6 +111,8 @@ void moth(vec2 p){
   q/=uMoth.z;
   q=vec2(dot(q,vec2(uPose.y,-uPose.x)),dot(q,uPose.xy));
   if(abs(q.x)>1.7 || abs(q.y)>1.8)return;
+  // The side that is turned away is further off, and smaller.
+  q/=1.+uShow.z*q.x;
   float side=q.x<0.?uPose.z:uPose.w,flat1=q.x;
   float open=uWing.x,tilt=side;
   // Its tail end swings a little behind the turn.
@@ -128,15 +134,15 @@ void moth(vec2 p){
   c+=lamp*uWing.y*.42*exp(-dot(q+vec2(0.,.15),q+vec2(0.,.15))*2.6);
   // Its bands follow the rim, and only the outer one runs on into the tail.
   float past=smoothstep(.7,1.02,br/max(bR,.05)),rim=max(1.+1.5*bd,.8+.06*past);
-  wing(b,br,ba,mix(br/max(bR,.05),mix(br/max(bR,.05),rim,past),1.-smoothstep(.16,.42,abs(ba+1.21))),bd,1.,tilt);
+  wing(b,br,ba,mix(br/max(bR,.05),mix(br/max(bR,.05),rim,past),1.-smoothstep(.16,.42,abs(ba+1.21))),bd,1.,tilt,half1);
   float inside=1.-smoothstep(-soft,soft,bd);
   vec4 e=eye(b-vec2(.36,-.27),.158,uWing.z,.1);
-  put(e.rgb*(.4+.6*tilt+uWing.z*.3),e.a*inside);
+  put(e.rgb*(.3+.75*tilt),e.a*inside);
   // The front wing throws a shade on the one behind it.
   put(vec3(.02,.01,.04),.5*inside*exp(-max(0.,fd)*11.)*smoothstep(-.62,-.28,fa));
-  wing(f,fr,fa,fr/max(fR,.05),fd,0.,tilt);
+  wing(f,fr,fa,fr/max(fR,.05),fd,0.,tilt,half1);
   e=eye(f-vec2(.6,.13),.085,uWing.z*.8,.6);
-  put(e.rgb*(.4+.6*tilt+uWing.z*.3),e.a*(1.-smoothstep(-soft,soft,fd)));
+  put(e.rgb*(.3+.75*tilt),e.a*(1.-smoothstep(-soft,soft,fd)));
   // Body: a tail with rings, a chest and a head in fur. The hair lies outwards and down.
   float x=abs(flat1);
   vec2 lie=vec2(x*2.2+q.y*.35,q.y*.75-x*.9);
@@ -147,10 +153,12 @@ void moth(vec2 p){
   float round1=arc(min(1.,x/.085)),lit=mix(.62,1.05,uFrame.w)*mix(.45,1.,uWing.x)*(1.-.55*uWing.y);
   put(mix(vec3(.1,.045,.15),vec3(.5,.31,.4),ring*.8)*(.12+.98*round1*round1)*(.7+.6*hair)*lit*(1.+lamp*uFlap.z*1.1*down),1.-smoothstep(-.008,.008,ab+fuzz*.5));
   float ch=length(vec2(x,q.y-.085)/vec2(.122+.03*smoothstep(.0,.2,q.y),.19));
+  // Round, with the light of the city on one side.
+  float turned=mix(1.,.62+.55*clamp(.5+flat1*uShow.w*5.,0.,1.),uFlap.z);
   float tuft=smoothstep(.28,.78,hair);
   // A pale ruff round the neck, darker towards the back.
   vec3 ruff=mix(vec3(.15,.07,.2),vec3(.56,.4,.56),smoothstep(.02,.22,q.y-x*.5));
-  put(ruff*(.35+.95*tuft)*(.3+.8*arc(min(1.,ch*.97)))*lit,1.-smoothstep(.9,1.02,ch+fuzz*6.));
+  put(turned*ruff*(.35+.95*tuft)*(.3+.8*arc(min(1.,ch*.97)))*lit,1.-smoothstep(.9,1.02,ch+fuzz*6.));
   // A head with two dark eyes.
   vec2 head=vec2(x,q.y-.272);
   put(vec3(.2,.11,.24)*(.45+.95*tuft)*(1.3-9.*x)*lit*1.4,1.-smoothstep(.044,.054,length(head)+fuzz*.4));
@@ -160,10 +168,10 @@ void moth(vec2 p){
   vec2 s=vec2(x-.022,q.y-.305);
   float u=clamp(dot(s,vec2(.62,.78))/.33,0.,1.);
   float bend=dot(s,vec2(.78,-.62))-.055*sin(u*2.6),on=step(.001,u)*step(u,.999);
-  float wide=.05*sin(3.14*min(1.,u*.93+.07));
+  float wide=.047*sin(3.14*pow(clamp(u,0.,1.),.8))*(.86+.28*hash(vec2(floor(u*24.),3.)));
   float comb=.5+.5*sin(u*150.+abs(bend)*190.);
   float fine=clamp(.012/soft,0.,1.);
-  put(mix(vec3(.1,.05,.13),vec3(.5,.35,.46),uWing.x*(1.-.7*uWing.y))*mix(.6,1.,uFrame.w)*(1.+lamp*uFlap.z),on*max(1.-smoothstep(.004,.007+soft,abs(bend)),(1.-smoothstep(wide*.8,wide+.001,abs(bend)))*mix(.45,comb,fine)*.8));
+  put(mix(vec3(.1,.05,.13),vec3(.36,.24,.33),uWing.x*(1.-.7*uWing.y))*mix(.6,1.,uFrame.w)*(1.+.5*lamp*uFlap.z),on*max(1.-smoothstep(.004,.007+soft,abs(bend)),(1.-smoothstep(wide*.8,wide+.001,abs(bend)))*mix(.45,comb,fine)*.8));
 }
 // The small ones: each has a place of its own in a stream that goes up, and flaps on its own.
 void swarm(vec2 p){
@@ -209,7 +217,7 @@ void main(){
     float street=air(p*vec2(1.3,2.1)).r-.5;
     // It has the shape of two wings, swept back.
     float x=p.x-uMood.y+.1*street+.75*abs(p.y-.08)*sign(uMood.w+1e-6);
-    float wave=exp(-sq(x*3.4));
+    float wave=exp(-sq(x*3.4))*(1.-smoothstep(.3,.62,abs(p.y-.08)));
     put(vec3(.045,.024,.085),wave*uMood.z*(.3+.58*warm));
     // One window after the other goes on again, brighter for a moment.
     float after=(1.-smoothstep(-.18,0.,x*sign(uMood.w+1e-6)))*exp(-sq((abs(x)-.3)*3.4));

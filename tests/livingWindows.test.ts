@@ -36,13 +36,21 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
           const { rover, show } = stage(w, h);
           rover.direction = way;
           for (let age = hangs + 1; age < goes; age += 0.23) {
-            const { uMoth, uWing, uFlap } = show('descent', age, time, 20, at).uniforms;
+            const { uMoth, uWing, uFlap, uPose, uShow } = show('descent', age, time, 20, at).uniforms;
             const [x, y, size, here] = uMoth;
             expect(here).toBe(1);
-            expect(Math.abs(x) + 1.01 * size).toBeLessThan((0.5 * w) / h);
-            // The tip of a front wing is at (0.98, 0.52), and the antennae end a little higher.
-            expect(y + (0.52 + uFlap[0]) * size).toBeLessThan(roof(w, h) + 0.005);
-            expect(y + 0.6 * size).toBeLessThan(roof(w, h));
+            // The tips of its front wings and of its antennae, turned, leaning and nearer or further as in the shader.
+            for (const side of [-1, 1])
+              for (const [px, py] of [
+                [side * (0.035 + 0.98 * uPose[side < 0 ? 2 : 3]), 0.52 + uFlap[0]],
+                [side * 0.23, 0.57],
+              ]) {
+                const near = 1 / (1 - uShow[2] * px),
+                  u = px * near * size,
+                  v = py * near * size;
+                expect(Math.abs(x + u * uPose[1] + v * uPose[0])).toBeLessThan((0.5 * w) / h);
+                expect(y + v * uPose[1] - u * uPose[0]).toBeLessThan(roof(w, h) + 0.003);
+              }
             // Its eyes look at you above the road.
             expect(y - 0.45 * size).toBeGreaterThan(-0.1);
             // Its tails hang no lower than the road.

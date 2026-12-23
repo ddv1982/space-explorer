@@ -52,7 +52,12 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     pose = [0, 1, 1, 1],
     wing = [1, 0, 0, 0],
     flap = [0, 0, 0, 0],
-    swarm = [0, 0, 0, 0];
+    swarm = [0, 0, 0, 0],
+    // A shader keeps the array itself, so each layer has one of its own.
+    seen = [
+      [0, 0, 0, 0],
+      [0, 2, 0, 0],
+    ];
   // Built while the ship is still landing, so its program is ready long before it is needed.
   const layer = (depth: number) =>
     scene.add
@@ -84,17 +89,21 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     lower = 0,
     fresh: typeof visitor.kind;
 
-  /** Beats its wings: where in the beat, how far, how much it leans over, and how much it turns aside. */
-  function fly(beat: number, reach: number, lean: number, turn = 0.35 * lean) {
-    const swing = reach * Math.sin(beat);
+  /**
+   * Beats its wings: where in the beat, how far, how much it leans over, how much it turns aside, and how high it
+   * holds its wings.
+   */
+  function fly(beat: number, reach: number, lean: number, turn = 0.35 * lean, raised = 0) {
+    const swing = raised + reach * Math.sin(beat);
     pose[0] = Math.sin(lean);
     pose[1] = Math.cos(lean);
     // It turns a little towards the side it leans to, so one wing looks shorter.
     pose[2] = Math.cos(swing + turn);
     pose[3] = Math.cos(swing - turn);
-    flap[0] = 0.42 * Math.sin(swing);
+    flap[0] = 0.28 * Math.sin(swing);
     flap[1] = 0.1 * reach * Math.sin(beat - 1.3);
     flap[3] = -0.35 * lean;
+    seen[0][2] = seen[1][2] = 0.32 * turn;
   }
 
   /** Where a place in the painting is on the screen. */
@@ -194,12 +203,17 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     } else if (kind) {
       const near = kind === 'descent';
       if (near) {
-        const size = Math.min(0.4, 0.44 * (aspect - 0.03), (roof + 0.2) / 1.75);
+        const size = Math.min(0.4, 0.43 * (aspect - 0.02), (roof + 0.2) / 1.87);
         const come = ease((age - 2.5) / (hangs - 2.5)),
           away = ease((age - goes) / 9);
-        const room = 0.5 * aspect - 1.02 * size;
-        const beside = Math.max(-room, Math.min(room, berth * aspect + 0.3 * way * Math.min(1, aspect)));
-        const high = roof - 0.72 * size;
+        // The wing that is turned to you reaches further than the other.
+        const beside =
+          way *
+          Math.max(
+            0.9 * size - 0.5 * aspect,
+            Math.min(0.5 * aspect - 1.4 * size, berth * aspect * way + 0.3 * Math.min(1, aspect))
+          );
+        const high = roof - 0.87 * size;
         const beat = still ? 0 : age * 3.1;
         // It comes round in a wide bend, as a moth comes to a lamp.
         const bend = Math.sin(Math.PI * come);
@@ -210,8 +224,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         fly(
           beat,
           reach,
-          way * (0.44 * bend * (1 - come) + 0.96 * away * (1 - away) + 0.09 * come * drift),
-          way * (0.4 * bend * (1 - come) + (0.34 + 0.12 * drift) * come)
+          way * (0.44 * bend * (1 - come) + 0.96 * away * (1 - away) + 0.05 * come * (1.4 + drift)),
+          way * (0.4 * bend * (1 - come) + (0.5 + 0.12 * drift) * come),
+          0.34 * calm
         );
         nigh = come > 0.2;
         body[0] = mix(mix(home[0], beside, come) + way * 0.2 * Math.min(1, aspect) * bend, 0.3 * home[0], away);
@@ -255,6 +270,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.7 * light) * show;
     if (!shown && !cold) return;
+    seen[0][0] = seen[1][0] = show;
+    seen[0][1] = Number(nigh);
+    seen[0][3] = seen[1][3] = Math.max(-1, Math.min(1, 3 * (home[0] - body[0])));
     parts.forEach((part, i) =>
       part
         .setUniform('uView', view)
@@ -266,7 +284,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         .setUniform('uWing', wing)
         .setUniform('uFlap', flap)
         .setUniform('uSwarm', swarm)
-        .setUniform('uShow', [show, i ? 2 : Number(nigh)])
+        .setUniform('uShow', seen[i])
     );
   }
   function draw(left: number, base: number, z: number, { aura }: Light) {
