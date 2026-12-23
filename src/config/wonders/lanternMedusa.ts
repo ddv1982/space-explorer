@@ -27,6 +27,8 @@ vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
 float sq(float x){return x*x;}
+// The direction of a point, also of the middle itself.
+float angle(vec2 v){return dot(v,v)>0.?atan(v.y,v.x):0.;}
 vec3 c=vec3(0.);
 float shade=0.;
 // Light in jelly: some of it hides what is behind, most of it only adds.
@@ -71,7 +73,7 @@ void main(){
     q.y*=3.1;
     vec3 swell=air(vec2(p.x*.55+t*.012,p.y*1.7-t*.02));
     q+=(swell.rg-.5)*.07;
-    float r=length(q)/uPool.z,a=atan(q.y,q.x+1e-5);
+    float r=length(q)/uPool.z,a=angle(q);
     if(r<2.4){
       // Eight petals.
       float petal=.5+.5*cos(a*8.);
@@ -110,7 +112,7 @@ void main(){
     float pull=uBell.w,w=1.-.17*pull,h=.98+.17*pull;
     float px=1./(R*uFrame.y);
     // Threads from the rim, that trail far behind her.
-    if(abs(q.x)<2.2 && q.y<.3 && q.y>-5.){
+    if(abs(q.x)<2.2 && q.y<.3 && q.y>-6.4){
       float down=max(0.,-q.y);
       for(int i=0;i<15;i++){
         float k=(float(i)-7.)/7.,id=fract(float(i)*.618);
@@ -169,7 +171,7 @@ void main(){
         tone=mix(tone,sea,uSeed.z*.3);
         float shine=.12+.5*edge+.28*rib*(1.-.6*high)+.13*vein*(1.-high)*(.4+.6*abs(side))+.16*grain.r;
         // Light of the sky that reaches her shoulder.
-        float gloss=exp(-sq((d-.84)*15.))*exp(-sq((atan(x,up+1e-5)+.62)*3.4))*(.35+1.1*smoothstep(.35,.7,grain.b));
+        float gloss=exp(-sq((d-.84)*15.))*exp(-sq((angle(vec2(up,x))+.62)*3.4))*(.35+1.1*smoothstep(.35,.7,grain.b));
         vec3 light=tone*shine+milk*gloss*.3;
         // The rim: a bright hem with a lamp on every lappet.
         float hem=q.y+lip;
@@ -188,7 +190,7 @@ void main(){
       f+=(stir.rg-.5)*.07;
       float drop=length(vec2(f.x*(1.+.45*smoothstep(-.05,.3,f.y)),f.y*.9))/.27;
       // Four folds of silk around it.
-      float fold=.5+.5*cos(atan(f.x,f.y+.34001)*13.+stir.b*3.);
+      float fold=.5+.5*cos(angle(vec2(f.y+.34,f.x))*13.+stir.b*3.);
       fold=mix(.4,fold,smoothstep(.04,.3,length(vec2(f.x,f.y+.34))));
       float lamp=uHeart.y*keep*(.88+.12*sin(t*1.9));
       c+=gold*lamp*(.5*exp(-drop*drop*.55)+.12*exp(-drop*.7));
@@ -217,7 +219,7 @@ void main(){
         float whole=smoothstep(0.,.08,s)*(1.-smoothstep(.92,1.,s))*uAwake.x*sea1*(.55+.6*smoothstep(.36,.66,lines.g));
         // They glide level, so you see them at a slant.
         b.y*=1.75;
-        float one=ray(b,atan(go.y*1.75,go.x+1e-6),size,sin(t*3.+k*1.9));
+        float one=ray(b,angle(go*vec2(1.,1.75)),size,sin(t*3.+k*1.9));
         // Rosy wings with light at the edge, and a warm lamp in the middle.
         float core=exp(-dot(b,b)/sq(size*.42));
         jelly((mix(gold,rose,.25+.6*fract(k*.41))*(.3+.4*(1.-smoothstep(0.,size*1.1,length(b))))*one+milk*core*one*.22)*whole,one*whole*.6);

@@ -67,6 +67,11 @@ export function wonderStage(
   return {
     visitor,
     rover,
+    resize(w: number, h: number) {
+      width = w;
+      height = h;
+      Object.assign(scene.scale, { width: w, height: h });
+    },
     /** Where the last loose picture hangs during the meeting. */
     loose(age: number) {
       visitor.pose('descent', age);
@@ -76,9 +81,10 @@ export function wonderStage(
       view.draw(rover.x - 500, height * 0.7, 1, sky);
       return seen[count] ? place : NaN;
     },
-    show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42) {
+    show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42, presence = 1) {
       if (kind) visitor.pose(kind, age);
       else visitor.kind = undefined;
+      visitor.presence = presence;
       const sky = light(time, hour);
       view.shine(rover.x - at * width, 1, sky);
       view.draw(rover.x - at * width, height * 0.7, 1, sky);

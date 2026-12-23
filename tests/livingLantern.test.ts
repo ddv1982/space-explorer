@@ -45,15 +45,22 @@ test('she never leaves the sea', () => {
   }
 });
 
-test('she comes from behind, dives ahead of you and is gone before the meeting ends', () => {
-  for (const [w, h] of screens) {
-    const { show } = stage(w, h);
+test('she comes from behind, dives ahead of you and is gone before the meeting ends, whichever way you fly', () => {
+  for (const [w, h, way] of screens.flatMap(([w, h]) => [
+    [w, h, 1],
+    [w, h, -1],
+  ])) {
+    const { rover, show } = stage(w, h);
+    rover.direction = way;
     const edge = (0.5 * w) / h;
     const first = show('descent', turns - 1, 100).uniforms;
-    expect(first.uBell[0] + first.uBell[2]).toBeLessThan(-edge);
+    expect(way * first.uBell[0] + first.uBell[2]).toBeLessThan(-edge);
+    // Her bell points where she goes, also when you turn round.
+    expect(way * first.uAwake[1]).toBeGreaterThan(0.95);
+    rover.direction = -way;
     const near = show('descent', dives, 100).uniforms.uBell[1];
     const last = show('descent', tempo.descent - 0.4, 100).uniforms;
-    expect(last.uBell[0] - last.uBell[2]).toBeGreaterThan(edge);
+    expect(way * last.uBell[0] - last.uBell[2]).toBeGreaterThan(edge);
     expect(last.uBell[1]).toBeLessThan(near);
     expect(last.uMood[0]).toBe(0);
     expect(last.uSeed[1]).toBeLessThan(0.02);
@@ -67,9 +74,13 @@ test('nothing jumps, and every number stays finite', () => {
     for (const kind of kinds) {
       let last: number[] | undefined,
         spot: number[] = [],
-        before = 0;
+        before = 0,
+        from = NaN;
       for (let i = 0; i < tempo[kind] * 30; i++) {
-        const { uniforms } = show(kind, i / 30, 100 + i / 30);
+        const { uniforms, aura } = show(kind, i / 30, 100 + i / 30);
+        // Song and animals follow her light.
+        if (aura.power > 0.03 && from >= 0) expect(Math.abs(aura.x - from)).toBeLessThan(0.05);
+        from = aura.power > 0.03 ? aura.x : NaN;
         for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
         const all = [uniforms.uBell, uniforms.uHeart, uniforms.uSeed, uniforms.uAwake].flat();
         // The flower may change places only while it is dark.
@@ -95,6 +106,26 @@ test('Still holds one picture of each appearance and only fades it', () => {
     for (const name of ['uBell', 'uHeart', 'uPool', 'uMood', 'uSeed', 'uAwake'])
       expect(late[name]).toEqual(early[name]);
   }
+});
+
+test('in Still a turned screen gets its own waterline', () => {
+  const { show, resize, rover } = stage(390, 844);
+  show('descent', 10, 0);
+  resize(844, 390);
+  const { uniforms } = show('descent', 12, 0);
+  expect(uniforms.uFrame.slice(0, 2)).toEqual([844 / 390, 390]);
+  expect(uniforms.uMood[3]).toBeCloseTo(rover.surface(rover.x) / 390 - 0.2, 5);
+});
+
+test('she dissolves when you turn to something else', () => {
+  const { show } = stage();
+  const whole = show('descent', held, 100).aura.power;
+  const half = show('descent', held, 100, 19, 0.42, 0.5);
+  expect(Number(half.uniforms.uShow)).toBeCloseTo(0.5, 5);
+  expect(half.aura.power).toBeCloseTo(whole / 2, 5);
+  const gone = show('descent', held, 100, 19, 0.42, 0);
+  expect(gone.visible).toBe(false);
+  expect(gone.glows).toBe(false);
 });
 
 test('every appearance starts and ends without a trace', () => {
