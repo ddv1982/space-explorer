@@ -149,6 +149,28 @@ test('a lamp that you can see stays where it is painted, up to the edge of the p
       }
 });
 
+test('a lamp just inside the picture is not moved, one just outside starts well inside and keeps that place', () => {
+  const [w, h] = [390, 844],
+    aspect = w / h;
+  for (const time of [0, 100])
+    for (const side of [1, -1]) {
+      const at = (off: number, kind: 'gaze' | undefined, age: number, held: ReturnType<typeof stage>) => {
+        const [wide, tall, , low] = crop(w, h, 0.5, 1);
+        held.sight.share = only(1);
+        held.sight.view = [wide, tall, 0.54 - (0.5 + side * off) * wide, low];
+        return (side * held.show(kind, age, time).uniforms.uBeam[0]) / aspect;
+      };
+      const inside = stage(w, h);
+      at(0.46, undefined, 0, inside);
+      expect(at(0.46, 'gaze', 12, inside)).toBeCloseTo(0.46, 5);
+      const outside = stage(w, h);
+      at(0.6, undefined, 0, outside);
+      expect(at(0.6, 'gaze', 12, outside)).toBeCloseTo(0.36, 5);
+      // The picture pans, and it pans along.
+      expect(at(0.5, 'gaze', 12.1, outside)).toBeCloseTo(0.26, 5);
+    }
+});
+
 test('its searchlight stays in the picture, without a jump, while you drive into the next painting', () => {
   for (const [w, h] of screens)
     for (const time of [0, 100])
