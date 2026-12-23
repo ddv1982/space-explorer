@@ -1,0 +1,75 @@
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { visitors } from '@/config/atlas';
+import { known, overhead, Visitor } from '@/systems/exploration/visitor';
+
+const dt = 1 / 30;
+type Scene = { hour?: number; speed?: number; open?: boolean; sheltered?: boolean };
+function run(visitor: Visitor, seconds: number, { hour = 19, speed = 0, open = true, sheltered }: Scene = {}) {
+  const seen: string[] = [];
+  for (let t = 0; t < seconds; t += dt) {
+    const before = visitor.kind;
+    visitor.step(dt, hour, speed, open, sheltered);
+    if (visitor.kind && visitor.kind !== before) seen.push(visitor.kind);
+  }
+  return seen;
+}
+// The journal outlives a visit, so every test lands on a world of its own.
+const mask = (level: number) => visitors.read()[level - 1];
+
+test('the aurora introduces itself in three steps, and the first meeting is remembered', () => {
+  const visitor = new Visitor(1, () => 0.5);
+  expect(run(visitor, 20)).toEqual([]);
+  expect(run(visitor, 220)).toEqual(['ripple', 'gaze', 'descent']);
+  expect(mask(1)).toBe(known.ripple | known.gaze | known.descent);
+  // One meeting per visit is enough.
+  expect(run(visitor, 300)).toEqual([]);
+  const again = new Visitor(1, () => 0.5);
+  expect(again.met).toBe(true);
+  expect(run(again, 300)).toEqual(['greeting']);
+  expect(run(new Visitor(1, () => 0.9), 300)).toEqual([]);
+});
+
+test('it takes an interest in pilots who stop, and comes to those who never do', () => {
+  const visitor = new Visitor(2, () => 0.5);
+  run(visitor, 40, { speed: 200 });
+  expect(mask(2)).toBe(known.ripple);
+  expect(run(visitor, 60, { speed: 200 })).toEqual([]);
+  expect(run(visitor, 4, { speed: 0 })).toEqual(['gaze']);
+  visitors.add(6, known.ripple);
+  const driver = new Visitor(6, () => 0.5);
+  expect(run(driver, 110, { speed: 200 })).toEqual(['gaze']);
+});
+
+test('the descent waits for a low sun and never shares the sky', () => {
+  visitors.add(3, known.ripple | known.gaze);
+  const visitor = new Visitor(3, () => 0.5);
+  expect(run(visitor, 60, { hour: 12 })).toEqual([]);
+  expect(run(visitor, 60, { open: false })).toEqual([]);
+  expect(run(visitor, 1)).toEqual(['descent']);
+  run(visitor, 10);
+  expect(visitor.hush).toBeGreaterThan(0.9);
+});
+
+test('driving into the grotto ends a descent softly, and a missed one comes back', () => {
+  visitors.add(4, known.ripple | known.gaze);
+  const visitor = new Visitor(4, () => 0.5);
+  run(visitor, 40);
+  expect(visitor.kind).toBe('descent');
+  let before = visitor.presence;
+  for (let t = 0; t < 3 && visitor.active; t += dt) {
+    visitor.step(dt, 19, 200, true, true);
+    expect(before - visitor.presence).toBeLessThan(0.05);
+    before = visitor.presence;
+  }
+  expect(visitor.active).toBe(false);
+  expect(mask(4) & known.descent).toBe(0);
+  expect(run(visitor, 60)).toEqual(['descent']);
+  run(visitor, overhead);
+  expect(mask(4) & known.descent).toBe(known.descent);
+});
+
+test('nothing in the game explains it', () => {
+  for (const file of ['systems/exploration/visitor', 'scenes/surface/livingAurora', 'scenes/surface/swallowSong'])
+    expect(readFileSync(`src/${file}.ts`, 'utf8')).not.toMatch(/messages|note\(|announce/);
+});

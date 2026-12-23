@@ -8,6 +8,7 @@ import { markerAt, routeMarkers, navigate, clue } from '../src/systems/explorati
 import { guidance, automaticDiscovery } from '../src/systems/exploration/guidance';
 import { fieldTrip, hourForPhase } from '../src/systems/exploration/fieldTrip';
 import { Companion } from '../src/systems/exploration/companion';
+import { lens } from '../src/systems/exploration/framing';
 import { Rover } from '../src/systems/exploration/rover';
 import { Journey } from '../src/systems/exploration/journey';
 import {
@@ -396,6 +397,36 @@ test('a companion falls back under boost, catches up and crosses over at rest', 
   bird.step(1 / 60, 0, 100, 0, true);
   expect(bird.opacity).toBeGreaterThan(0);
   expect(bird.opacity).toBeLessThan(1);
+});
+
+test('a companion glides over the bumps under the pilot', () => {
+  const loose: string[] = [];
+  for (const world of surfaces) {
+    if (world.vehicle === 'Skimming') continue; // Swimmers follow the waterline.
+    for (const boost of [false, true]) {
+      const rover = new Rover(world, cargo([]), landings[0]);
+      const bird = new Companion(rover, 1, 0);
+      // What the pilot sees is height in the picture, which itself rides part of every hill.
+      const shake = [0, 0];
+      const past = [
+        [0, 0],
+        [0, 0],
+      ];
+      for (let frame = 0; frame < 2400; frame++) {
+        rover.step(1 / 60, { drive: 1, brake: false, boost, lift: 0 });
+        bird.step(1 / 60, 0, 120, 0, !frame);
+        for (const [i, y] of [rover.y - lens(rover), bird.y - lens(rover)].entries()) {
+          const [last, earlier] = past[i];
+          if (frame > 2) shake[i] += Math.abs(y - 2 * last + earlier);
+          past[i] = [y, last];
+        }
+        expect(bird.y).toBeGreaterThan(rover.y + 40);
+      }
+      const passed = shake[1] / shake[0];
+      if (passed > 0.35) loose.push(world.event + (boost ? ' boost ' : ' ') + passed.toFixed(2));
+    }
+  }
+  expect(loose).toEqual([]);
 });
 
 test('a stopped guide stays on the bearing while casual swimmers dive away', () => {

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.11.0] - 2026-12-23
+
+### Exploration
+
+- Something lives in the aurora over Lumen Gate. It takes notice of pilots who take their time there, most of all when the sun is low, and it remembers the ones it has met.
+- Lumen Gate has its colour back by day and dusk: blue-teal slate under sea-green grass, with the sky as the brightest thing in view again. Aurelia and Nacre get the colour back in their rock too.
+- Birds, rays and other company glide over the bumps under your vehicle instead of copying every one. They still climb with you over a hill and when you fly up.
+- Young swallows burst out of the reeds when you drive through Lumen Gate, and after dusk the plants you pass ring softly in the key of the music.
+
 ## [43.10.0] - 2026-12-23
 
 ### Exploration

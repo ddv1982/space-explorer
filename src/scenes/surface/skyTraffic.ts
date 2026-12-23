@@ -45,7 +45,7 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, tools: Surve
     const { journey } = tools;
     const blocked = hidden || reveal < 14 || light.ice[1] > 0;
     // Radio contacts stay on the radio. Keep the horizon open.
-    moments.step(dt, tools, light, rainbow, blocked, kind);
+    moments.step(dt, tools, light, rainbow, blocked || light.aura.gaze, kind);
     const { age, launch, anchor } = moments;
     // Keep the pad, the habitat and the scripted route clear. One family
     // settles per stop. The last youngster takes flight after its parent.

@@ -22,7 +22,7 @@ export const spectra: Record<Surface['event'], Spectrum> = {
 // shade on the 3D ground take this colour, so the ground stands in the same air. Light
 // multiplies the rock, so moonlight is set apart: bluer on orange rock, paler on violet.
 export const air: Record<Surface['event'], [day: number, night: number, moon: number]> = {
-  shoal: [0x76897c, 0x193c54, 0x1d3c56],
+  shoal: [0x5b9088, 0x193c54, 0x1d3c56],
   leviathan: [0x6f8fb0, 0x24365e, 0x24365e],
   embers: [0x572426, 0x301920, 0x3a2024],
   clock: [0x664b3b, 0x1b2c36, 0x3c5496],

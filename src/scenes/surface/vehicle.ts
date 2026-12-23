@@ -166,7 +166,9 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     rim
       .setPosition(px + side * 22 * z, py - (rise + 31) * z)
       .setDisplaySize(78 * z, 14 * z)
-      .setAlpha(lights * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.6));
+      .setAlpha(
+        lights * (day * (0.12 + 0.6 * dusk) + lighting.heat * 0.62 + lighting.flash * 0.6 + lighting.aura.power * 0.55)
+      );
     reflection?.setVisible(lighting.detail);
     if (reflection?.visible)
       reflection

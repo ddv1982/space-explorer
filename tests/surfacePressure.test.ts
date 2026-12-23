@@ -90,9 +90,9 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
     add: { world3D: () => world, image: object },
   };
   const draw = relief(scene as unknown as Phaser.Scene, new Rover(surfaces[0], cargo([])), route(1));
-  function frame(now: number, base = 640) {
+  function frame(now: number, base = 640, power = 0) {
     time.now = now;
-    draw(0, base, 1, { detail: surfaceDetail(), flash: 0, hour: 12, time: 0 } as Light, 1);
+    draw(0, base, 1, { detail: surfaceDetail(), flash: 0, hour: 12, time: 0, aura: { power } } as Light, 1);
     return world.visible;
   }
   expect(frame(1)).toBe(true);
@@ -226,6 +226,7 @@ test('relief projects conservative crop/cover bounds and staggers density-only r
     angle: 1,
     shade: 1,
     heat: 0,
+    aura: { power: 0 },
     wetness: 0,
     coverGround: (top: number) => covers.push(top),
   } as unknown as Light;

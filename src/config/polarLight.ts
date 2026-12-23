@@ -49,3 +49,26 @@ vec3 polarLight(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,float wa
   return mix(c,airglow,sky*night);
 }
 `;
+
+// The swallow is made of the painted ribbons. Its attention travels along them as a
+// swell of light. When it takes wing the ribbons fade, and the bay darkens around it.
+export const livingLight = `
+vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
+  if(uAlive.y+uAlive.z+uAlive.w<=0.)return c;
+  float green=min(base.g-dot(base.rb,vec2(.52,.48)),base.g-base.b+.07);
+  float ribbon=smoothstep(.03,.24,green)*sky;
+  float near=exp(-sq((q.x-uAlive.x)*7.2));
+  float silk=.6+.4*sin(150.*q.x+9.*sin(11.*q.y+.4*t)-2.6*t);
+  // Afterglow: once it has met you, slow light keeps wandering through the ribbons.
+  float wander=uAlive.w*sq(.5+.5*sin(9.*q.x-.19*t))*(.7+.3*silk);
+  vec3 glow=mix(vec3(.32,1.,.74),vec3(.82,.72,1.),1.-smoothstep(.02,.34,q.y));
+  c*=1.-uAlive.z*(.34+.46*ribbon);
+  float gather=near*uAlive.y;
+  // Even by day, when the paint is bright already, the swell turns it to silver.
+  c=mix(c,mix(glow,vec3(.93,1.,.97),.55)*(.72+.42*silk),clamp(ribbon*gather*(.22+.5*silk),0.,.8));
+  c+=ribbon*glow*(gather*(.3+.36*silk)+wander*.2)*(1.-.62*clamp(c,0.,1.));
+  // Between the ribbons the air itself lights up a little.
+  c+=sky*vec3(.06,.24,.2)*gather*near*(1.-smoothstep(.2,.55,q.y));
+  return c;
+}
+`;

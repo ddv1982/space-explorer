@@ -5,6 +5,7 @@ import { pausedCanvas } from '../shared/pausedCanvas';
 import { Landing } from '@/systems/exploration/landing';
 import { surfaceFlight } from './flight';
 import { WeatherFront } from '@/systems/exploration/weatherFront';
+import { Visitor, type Appearance } from '@/systems/exploration/visitor';
 import { Frontier } from '@/systems/exploration/frontier';
 import { SurveyTools } from '@/systems/exploration/surveyTools';
 import { celebration } from './celebration';
@@ -47,6 +48,7 @@ declare global {
         hour: number,
         seconds: number
       ): Pick<import('./light').Light, 'hour' | 'time' | 'turn' | 'returning' | 'storm'> & { x: number };
+      visit(kind: Appearance, age: number): void;
       advance(frames: number): { x: number; speed: number; hour: number };
     };
   }
@@ -101,7 +103,8 @@ export function expedition(context: SurfaceContext & { run: boolean; region: Reg
   const messages = notices(layer, hud.note);
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history, messages, snapshot);
-  const ambience = soundscape(kit, frontier, log.networkCount, messages);
+  const visitor = world.event === 'shoal' ? new Visitor(level) : undefined;
+  const ambience = soundscape(kit, frontier, log.networkCount, messages, visitor);
   weather.advance(0);
   const front = new WeatherFront(world, weather);
   function sampleWeather(dt: number) {
@@ -128,12 +131,14 @@ export function expedition(context: SurfaceContext & { run: boolean; region: Reg
     frontier,
     tools: kit,
     log,
+    visitor,
+    quiet: () => messages.quiet && !journey.riding,
   });
   function redraw() {
     frame.render();
     dashboard();
   }
-  const field = { tools: kit, points, trip, log, messages, history, frontier, snapshot };
+  const field = { tools: kit, points, trip, log, messages, history, frontier, snapshot, visitor };
   const menus = createFieldMenus(context, hud, visit, field, front, {
     idle: ambience?.idle,
     redraw,
@@ -251,6 +256,9 @@ export function expedition(context: SurfaceContext & { run: boolean; region: Reg
           idle: false,
         });
         return { hour, x: rover.x, time, turn, returning, storm };
+      },
+      visit(kind, age) {
+        visitor?.pose(kind, age);
       },
       advance(frames) {
         for (let i = 0; i < frames; i++) frame.update(1 / 60);

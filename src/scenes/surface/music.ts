@@ -74,6 +74,7 @@ export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface) 
         returning?: boolean;
         resonance?: number;
         shelter?: number;
+        aura?: { hush: number };
       },
       idle: boolean,
       swell: boolean
@@ -83,7 +84,7 @@ export function surfaceScore(stage: ProceduralMusicTrackConfig, world: Surface) 
       rest = idle && !swell ? Math.min(12, rest + dt) : Math.max(0, rest - 12 * dt);
       // Leave the ferryman and the water alone at the heart of the grotto.
       // Duck melodic voices in a squall while the original bass keeps time.
-      hush += ((light.shelter ?? 0) - hush) * (1 - Math.exp(-dt * 2));
+      hush += (Math.max(light.shelter ?? 0, light.aura?.hush ?? 0) - hush) * (1 - Math.exp(-dt * 2));
       const echo = light.returning ? 0.005 : 0;
       const resonance = world.event === 'choir' ? (light.resonance ?? 0) : 0;
       track.masterGain = hush > 0.99 ? 0 : 0.8 * (1 - hush) * (1 - (0.54 * Math.max(0, rest - 4)) / 8);

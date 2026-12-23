@@ -156,6 +156,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       deploy === 1 &&
       lastEmission === emission &&
       lighting.flash < 0.001 &&
+      lighting.aura.power < 0.001 &&
       Math.abs(lastHour - lighting.hour) < 0.01;
     const now = scene.time.now;
     if (!settled || !quiet) quiet = now;
@@ -296,7 +297,9 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       76 + day * 89 + lighting.heat * 17,
       132 + day * 58 + lighting.flash * 48
     );
-    world.setAmbientColor(mixColor(ambient, tinted(mixColor(moon, noon, day), 100 + 60 * day), 0.85 - 0.4 * day));
+    const shade = mixColor(ambient, tinted(mixColor(moon, noon, day), 100 + 60 * day), 0.85 - 0.4 * day);
+    // The swallow of light turns the whole shore to its own colour.
+    world.setAmbientColor(mixColor(shade, 0x5cffcb, 0.62 * lighting.aura.power));
     world.setDirectionalLight(
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,

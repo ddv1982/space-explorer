@@ -178,6 +178,11 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
     heat: 0,
     restored: 0,
     reflection: scene.textures.get('surface-sky-light'),
+    // The living aurora: where it is in the frame, how much light it casts and how quiet it makes the world.
+    aura: { x: 0.5, power: 0, hush: 0, gaze: false },
+    awaken(alive: number[]) {
+      dome.setUniform('uAlive', alive);
+    },
     scan(power: number) {
       sky.setUniform('uSweep', power).setUniform('uRig', frame.rig);
     },

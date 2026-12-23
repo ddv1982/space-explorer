@@ -13,6 +13,8 @@ import { minerals } from '@/config/surfaces';
 import { nightLetter } from './nightLetter';
 import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
+import { beyondFalls } from '@/systems/exploration/forces';
+import type { Visitor } from '@/systems/exploration/visitor';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
@@ -38,6 +40,7 @@ export function fieldSurvey(
     history,
     frontier,
     snapshot,
+    visitor,
   }: {
     tools: SurveyTools;
     points: number[];
@@ -47,6 +50,7 @@ export function fieldSurvey(
     history?: PlayerStateData;
     frontier: Frontier;
     snapshot: Atlas;
+    visitor?: Visitor;
   },
   actions: SurveyActions
 ) {
@@ -191,7 +195,15 @@ export function fieldSurvey(
           if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }
-      if (!journey.riding && event !== 'echo') story.step(dt, here, hour);
+      // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
+      if (!journey.riding && event !== 'echo' && !visitor?.active) story.step(dt, here, hour);
+      visitor?.step(
+        dt,
+        hour,
+        rover.speed,
+        messages.quiet && story.elapsed > 14 && !frontier.kind && !frontier.moments.kind && !journey.riding,
+        beyondFalls(rover.x) > 0
+      );
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);
         chime(1);
@@ -203,7 +215,7 @@ export function fieldSurvey(
       else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
-      listen(dt, hour, quiet);
+      if (visitor?.kind !== 'descent') listen(dt, hour, quiet);
       return quiet;
     },
     tick(dt: number) {
