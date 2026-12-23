@@ -265,7 +265,10 @@ test('when you left it behind and turn the phone it does not cross over to your 
     // It is ahead of you, and you turn round and leave it out of sight, up to the end of the painting.
     for (let age = 0.1; age < 12; age += 0.1) pose(390, 844, Math.max(0, 0.25 - 0.03 * age), age);
     expect(pose(390, 844, 0, 12)).toBeGreaterThan(0.1);
-    expect(pose(844, 390, 0, 12.03)).toBeGreaterThan(0.1);
+    const after = pose(844, 390, 0, 12.03);
+    expect(after).toBeGreaterThan(0.1);
+    // Well inside the picture, not at its edge.
+    expect(after).toBeLessThan(0.33);
   }
 });
 
