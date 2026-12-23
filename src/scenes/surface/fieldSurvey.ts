@@ -106,7 +106,8 @@ export function fieldSurvey(
     const name = index === site.station ? trip.plan.name : siteName(world, index);
     // A held sweep can finish just after the rover crosses Solarite.
     const crossing = mineral && world.event === 'embers' && journey.current?.[1] === 'sweep' && journey.inRange;
-    if (paired || crossing || !messages.quiet) return messages.recorded(name);
+    // A living wonder has the picture to itself, so a find only gets a line in the bearing row.
+    if (paired || crossing || visitor?.active || !messages.quiet) return messages.recorded(name);
     const text = mineral
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station
@@ -213,7 +214,8 @@ export function fieldSurvey(
         hour,
         rover.speed,
         messages.quiet && story.elapsed > 14 && !frontier.kind && !frontier.moments.kind && !journey.riding,
-        beyondFalls(rover.x) > 0
+        // The scripted route of a world has its own animals and its own quiet.
+        world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);

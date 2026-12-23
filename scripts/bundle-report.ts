@@ -27,6 +27,9 @@ const DEFAULT_MAX_APP_JS_KB = 568;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 210;
 const SURFACE_GZIP_KB = 90;
 const SURFACE_RAW_KB = 200;
+// The living wonder of one world. A landing fetches only its own.
+const WONDER_RAW_KB = 24;
+const WONDER_GZIP_KB = 9;
 const FILM_RAW_KB = 6;
 const FILM_GZIP_KB = 3;
 // Three.js, the ship models and the 3D films. Fetched on demand, never on the Command Deck.
@@ -274,6 +277,11 @@ async function main() {
   );
   console.log('Application JavaScript, estimated Brotli q6:', formatKb(brotli.reduce((a, b) => a + b, 0)));
   const surface = appJsReport.filter((item) => /\/Surface(?:Scene)?-[^/]+\.js$/.test(item.file));
+  const wonders = appJsReport.filter((item) => item.file.includes('/Wonder-'));
+  const wonderRaw = wonders.reduce((size, item) => size + item.rawBytes, 0);
+  const wonderGzip = wonders.reduce((size, item) => size + item.gzipBytes, 0);
+  for (const item of wonders)
+    console.log(`Living wonder: ${item.file} ${formatKb(item.rawBytes)} raw / ${formatKb(item.gzipBytes)} gzip`);
   const film = surface.filter((item) => item.file.includes('/Surface-atlasFilm-'));
   const landing = surface.filter((item) => !film.includes(item));
   const filmRaw = film.reduce((size, item) => size + item.rawBytes, 0);
@@ -289,8 +297,8 @@ async function main() {
   };
   const stage = chunk('Film');
   const spectacle = chunk('Spectacle');
-  const coreRaw = totalAppJsRawBytes - surfaceRaw - filmRaw - stage.raw - spectacle.raw;
-  const coreGzip = appGzipBytes - surfaceGzip - filmGzip - stage.gzip - spectacle.gzip;
+  const coreRaw = totalAppJsRawBytes - surfaceRaw - filmRaw - stage.raw - spectacle.raw - wonderRaw;
+  const coreGzip = appGzipBytes - surfaceGzip - filmGzip - stage.gzip - spectacle.gzip - wonderGzip;
   console.log(
     `Optional 3D films: ${formatKb(stage.raw)} raw / ${formatKb(stage.gzip)} gzip (limit ${STAGE_RAW_KB} / ${STAGE_GZIP_KB} KiB)`
   );
@@ -396,6 +404,10 @@ async function main() {
     violations.push('Optional Atlas film code exceeds its lazy JS budget');
   if (surfaceRaw > SURFACE_RAW_KB * 1024 || surfaceGzip > SURFACE_GZIP_KB * 1024)
     violations.push('Surface scene exceeds its lazy JS budget');
+  if (!wonders.length) violations.push('Missing the living wonders');
+  for (const item of wonders)
+    if (item.rawBytes > WONDER_RAW_KB * 1024 || item.gzipBytes > WONDER_GZIP_KB * 1024)
+      violations.push(item.file + ' exceeds the budget of one living wonder');
   if (!stage.raw || !spectacle.raw) violations.push('Missing production film or set piece bundle');
   if (stage.raw > STAGE_RAW_KB * 1024 || stage.gzip > STAGE_GZIP_KB * 1024)
     violations.push('3D film code exceeds its lazy JS budget');

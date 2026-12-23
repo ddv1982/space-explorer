@@ -181,6 +181,9 @@ export default defineConfig({
         chunkFileNames: ({ name, moduleIds }) => {
           if (name.endsWith('Scene') || ['phaser', 'Film', 'Spectacle'].includes(name))
             return 'assets/[name]-[hash].js';
+          // The living wonder of a world loads with that world only.
+          if (moduleIds.some((id) => /\/surface\/wonders\/(?!wonder)/.test(id)))
+            return 'assets/Wonder-[name]-[hash].js';
           if (moduleIds.some((id) => id.includes('/scenes/surface/'))) return 'assets/Surface-[name]-[hash].js';
           return 'assets/[hash].js';
         },

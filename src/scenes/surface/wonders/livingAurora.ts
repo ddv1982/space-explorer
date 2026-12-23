@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { lightSwallow, SWALLOW_HEIGHT, SWALLOW_WIDTH } from '@/config/lightSwallow';
+import { lightSwallow, overhead, SWALLOW_HEIGHT, SWALLOW_WIDTH } from '@/config/wonders/lightSwallow';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
-import { overhead, type Visitor } from '@/systems/exploration/visitor';
+import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
-import type { Light } from './light';
+import type { Light } from '../light';
 
 // Time, place in the frame, width of the wings and how far they have opened.
 type Key = [age: number, x: number, y: number, width: number, open: number, power: number];

@@ -10,6 +10,7 @@ import { cargo, route } from '../src/systems/exploration/survey';
 import { SurveyTools } from '../src/systems/exploration/surveyTools';
 import { Frontier } from '../src/systems/exploration/frontier';
 import { Visitor } from '../src/systems/exploration/visitor';
+import type { Wonder } from '../src/scenes/surface/wonders/wonder';
 import type { Light } from '../src/scenes/surface/light';
 
 const starts: [number, number][] = [];
@@ -76,6 +77,11 @@ mock.module('../src/systems/audio/landscape', () => ({
 mock.module('../src/scenes/cinematics/radio', () => ({ preloadPortrait() {} }));
 mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false }));
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
+const { swallowSong } = await import('../src/scenes/surface/wonders/swallowSong');
+const { citySong } = await import('../src/scenes/surface/wonders/citySong');
+const tempo = { ripple: 11, gaze: 28, descent: 37, greeting: 15, met: 24 };
+const wonder = { tempo, song: swallowSong } as unknown as Wonder;
+const city = { tempo, song: citySong } as unknown as Wonder;
 const { soundscape } = await import('../src/scenes/surface/soundscape');
 const light = {
   eyeX: 0,
@@ -113,12 +119,38 @@ function visit(level: number, ferry?: Journey['ferry'], ports = 0) {
   return { rover, journey, mix, drive, radio, tools, frontier };
 }
 
+test('the city under the ice knocks twice, and never once its pilot has turned away', () => {
+  const { tools, frontier, mix: other } = visit(2);
+  other.destroy();
+  tools.journey.rover.relocate(1500);
+  const visitor = new Visitor(2, tempo);
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, city)!;
+  function listen(kind: 'gaze' | 'descent', from: number, to: number) {
+    starts.length = 0;
+    for (let age = from; age < to; age += 0.05) {
+      visitor.pose(kind, age);
+      context.currentTime += 0.05;
+      mix.update(light);
+    }
+    return starts.length;
+  }
+  listen('gaze', 5, 5.9);
+  expect(listen('gaze', 5.9, 6.4)).toBe(1);
+  expect(listen('gaze', 6.4, 7)).toBe(1);
+  expect(listen('gaze', 7, 12.8)).toBe(0);
+  listen('descent', 6, 6.8);
+  expect(listen('descent', 6.8, 8.2)).toBe(2);
+  visitor.leaving = true;
+  expect(listen('descent', 17, 19)).toBe(0);
+  mix.destroy();
+});
+
 test('the swallow of light calls one note at a time, and a menu silences the rest', () => {
   const { tools, frontier, mix: other } = visit(1);
   other.destroy();
   tools.journey.rover.relocate(1500);
-  const visitor = new Visitor(1);
-  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor)!;
+  const visitor = new Visitor(1, wonder.tempo);
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, wonder)!;
   function listen(from: number, to: number) {
     starts.length = 0;
     for (let age = from; age < to; age += 0.05) {
@@ -346,7 +378,7 @@ test('The calf, sail and lighthouse have a single response, longer for restored 
 
 // Last, because the shared journal remembers the wonder.
 test('a view framed during the descent gets its answer while the camera is still open', () => {
-  const visitor = new Visitor(1);
+  const visitor = new Visitor(1, wonder.tempo);
   const { journey, mix, survey, brake, rover } = surveyVisit(1, visitor);
   rover.relocate(1500);
   visitor.pose('descent', 10);
@@ -363,7 +395,7 @@ test('a view framed during the descent gets its answer while the camera is still
 });
 
 test('a discovery during the descent is recorded, but its fanfare and the finale wait', () => {
-  const visitor = new Visitor(1);
+  const visitor = new Visitor(1, wonder.tempo);
   const { journey, mix, survey, brake, log, messages, rover } = surveyVisit(1, visitor);
   rover.relocate(1500);
   log.takeCompletion = () => true;

@@ -4,7 +4,7 @@ import { crystalRise } from '@/systems/exploration/geography/choir';
 import { landscapeLoop } from '@/systems/audio/landscape';
 import { vehicleSound } from './vehicleSound';
 import type { Visitor } from '@/systems/exploration/visitor';
-import { swallowSong } from './swallowSong';
+import type { Wonder } from './wonders/wonder';
 import { weatherSound } from './weatherSound';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { audioManager } from '@/systems/AudioManager';
@@ -20,7 +20,8 @@ export function soundscape(
   frontier: Frontier,
   ports: number,
   messages: Pick<ReturnType<typeof notices>, 'onAir'>,
-  visitor?: Visitor
+  visitor?: Visitor,
+  living?: Wonder
 ) {
   const effects = audioManager.ambience();
   if (!effects) return;
@@ -86,7 +87,7 @@ export function soundscape(
   const roar = volcano && voice(130, undefined, 0.42);
   const crossing = voice(580, 'sine');
   const bird = voice(2800, 'sine');
-  const being = visitor && swallowSong(voice, chord, visitor);
+  const being = visitor && living?.song(voice, chord, visitor);
   let next = 0,
     sheltered = false;
   let ringAt = 0,

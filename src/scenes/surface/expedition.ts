@@ -27,6 +27,7 @@ import { arrivalHour, cargo, route, landings } from '@/systems/exploration/surve
 import { h } from '@/ui/dom';
 import { controls } from './controls';
 import { surfaceScore } from './music';
+import type { Wonder } from './wonders/wonder';
 import { soundscape } from './soundscape';
 import { surfaceVista } from './vista';
 import { createFieldMenus } from './fieldMenus';
@@ -54,8 +55,10 @@ declare global {
   }
 }
 
-export function expedition(context: SurfaceContext & { run: boolean; region: Region; weather: Weather }) {
-  const { scene, layer, level, hull, still, run, region, weather } = context;
+export function expedition(
+  context: SurfaceContext & { run: boolean; region: Region; weather: Weather; living?: Wonder }
+) {
+  const { scene, layer, level, hull, still, run, region, weather, living } = context;
   const world = surfaces[level - 1];
   const { planetName, music: score } = getLevelConfig(level);
   const ship = getShipHull(hull).name;
@@ -103,8 +106,8 @@ export function expedition(context: SurfaceContext & { run: boolean; region: Reg
   const messages = notices(layer, hud.note);
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history, messages, snapshot);
-  const visitor = world.event === 'shoal' ? new Visitor(level) : undefined;
-  const ambience = soundscape(kit, frontier, log.networkCount, messages, visitor);
+  const visitor = living && new Visitor(level, living.tempo);
+  const ambience = soundscape(kit, frontier, log.networkCount, messages, visitor, living);
   weather.advance(0);
   const front = new WeatherFront(world, weather);
   function sampleWeather(dt: number) {
@@ -132,6 +135,7 @@ export function expedition(context: SurfaceContext & { run: boolean; region: Reg
     tools: kit,
     log,
     visitor,
+    living,
     quiet: () => messages.quiet && !journey.riding,
   });
   function redraw() {

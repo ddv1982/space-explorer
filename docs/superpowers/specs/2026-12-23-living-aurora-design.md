@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0. The other 13 worlds wait until this one has been played.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0. The other 12 worlds follow one at a time.
 
 ## Why
 
@@ -26,7 +26,18 @@ The aurora over Lumen Gate is a swallow of light, the giant kin of the mist swal
 
 ## Where it lives
 
-`systems/exploration/visitor.ts` decides when. `config/lightSwallow.ts` paints the figure, and `livingLight` in `config/polarLight.ts` moves the ribbons of the painted sky. `surface/livingAurora.ts` brings both on screen and publishes `light.aura`, which the ground, plants, vehicle, birds and music read. `surface/swallowSong.ts` is its voice. `window.spectraSurface.visit(kind, age)` poses it for a picture in development.
+`systems/exploration/visitor.ts` decides when. `config/wonders/lightSwallow.ts` paints the figure, and `livingLight` in `config/polarLight.ts` moves the ribbons of the painted sky. `surface/wonders/livingAurora.ts` brings both on screen and publishes `light.aura`, which the ground, plants, vehicle, birds and music read. `surface/wonders/swallowSong.ts` is its voice. `window.spectraSurface.visit(kind, age)` poses it for a picture in development.
+
+## Mira Shoal: the living city
+
+The painting shows a drowned city under the water. It is the back of a sleeping creature.
+
+1. **Ripple.** Far below, streets of light come on, run ahead of you and go out.
+2. **Gaze.** You stop. The quarter under you wakes, follows you and knocks twice, as the calf does under the ice.
+3. **Descent.** The sea and the storm go dark and the city rises. The round square in its middle opens: it is an eye. It looks at your ship, blinks and knocks. Then the whole city swims away under you, and a tail as tall as the cliffs stands over the sea.
+4. **After that.** On some later visits it lifts its tail for you, far out.
+
+One shader (`config/wonders/cityBelow.ts`) draws the water, city, eye and tail in the perspective of the painted sea. Solid ice stays in place and the city glows through it. The family channel keeps its own quiet: entering it lets the city dissolve.
 
 ## Still to be judged by a person
 

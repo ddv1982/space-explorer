@@ -9,6 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { skyWidth } from './surface/plates';
+import { loadWonder } from './surface/wonders/wonder';
 import { landingRecovery, type Visit } from './surface/recovery';
 import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
@@ -40,14 +41,14 @@ interface Entry extends Visit {
 const film = moduleRequest(() => import('./surface/atlasFilm'), 3);
 const drive = moduleRequest(() => import('./surface/expedition'), 3);
 
-async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, signal: AbortSignal) {
+async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, level: number, signal: AbortSignal) {
   if (feature) {
     const { atlasFilm } = await film(signal);
     return (context: SurfaceContext) => atlasFilm(context, feature);
   }
   if (region === undefined || !weather) return;
-  const { expedition } = await drive(signal);
-  return (context: SurfaceContext) => expedition({ ...context, region, weather, run: !!(bay || orbit) });
+  const [{ expedition }, living] = await Promise.all([drive(signal), loadWonder(surfaces[level - 1])]);
+  return (context: SurfaceContext) => expedition({ ...context, region, weather, living, run: !!(bay || orbit) });
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
@@ -81,7 +82,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.layer.classList.add('field');
     this.recovery = landingRecovery(this, this.layer, entry, () => this.exit(entry));
     if (this.level && !this.choosing && surfaces.length)
-      this.playback = loadPlayback(entry, this.recovery.signal).catch((error: Error) => error);
+      this.playback = loadPlayback(entry, this.level, this.recovery.signal).catch((error: Error) => error);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {
