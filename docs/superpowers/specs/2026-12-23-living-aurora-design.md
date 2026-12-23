@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0. The other 4 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0, Aurelia in v43.21.0. The other 3 worlds follow one at a time.
 
 ## Why
 
@@ -128,6 +128,17 @@ Islands hang in the sky. The slowest of them has a heart.
 4. **After that.** On some later visits it swims from island to island, far away.
 
 `livingIsland.ts` holds its three axes in space and the stroke of its flippers. `config/wonders/islandTurtle.ts` meets every part of the body as a solid in that space, so it can turn and roll in any light. While it sleeps it lies in an island of broken blocks: cells whose middle falls inside the outline, so that the outline is as jagged as the rock. Nine loose stones lie beside the road where you meet it, and stay there while you drive on. When the window changes it glides to its new place, it never jumps.
+
+## Aurelia: the tree that flies away
+
+Golden trees stand on every bank of the hanging gardens. One of them is a bird.
+
+1. **Ripple.** Wind goes through all the golden trees in the painting, one after the other.
+2. **Gaze.** You stop. One tree among the others lets go of its leaves. What stays is a tail, and under it a blue neck comes up. It opens its tail, an eye opens in every feather, and it looks at you. Later the leaves grow back.
+3. **Descent.** It comes out of the sun with strong strokes and glides beside you, with a long train behind it. It looks. Then it spreads its train, and leaves come down around you. It flies back to the sun.
+4. **After that.** On some later visits it flies from one garden to the next, far away.
+
+`livingGarden.ts` works out its joints in space, as for the sail dragon, and lists the banks that can carry it. When you drive on until it is out of sight, it stands on a bank further on. `config/wonders/leafBird.ts` paints the feathers between those joints, and the tree: clouds of leaves that go one leaf at a time.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

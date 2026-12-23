@@ -53,7 +53,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 /** A low sun may stand behind the hills. The bird comes and goes above them. */
 const horizon = (y: number) => Math.max(0.09, y);
 /** How high its crown reaches above its feet. */
-const high = 1.36;
+const high = 1.42;
 const bump = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u))) ** 2;
 
 /** How it holds itself. Angles in radians, all of them measured on the bird. */
@@ -191,7 +191,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     tail[3] = pose.long;
     wing(near, 1, pose);
     // The far wing is held a little higher, or you would see it from its edge.
-    wing(far, -1, { ...pose, lift: pose.lift + 0.2 });
+    wing(far, -1, { ...pose, lift: pose.lift + 0.38 });
   }
 
   function look([x, y]: number[], view: number[], aspect: number) {
@@ -202,18 +202,18 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   function room(spot: number[], view: number[], aspect: number) {
     look(spot, view, aspect);
     const over = (spot[2] / view[0]) * aspect;
-    const size = Math.min(0.15, 0.3 * aspect, (roof - spotY) / high, (0.5 * aspect - Math.abs(spotX) + over) / 1.1);
+    const size = Math.min(0.15, 0.3 * aspect, (roof - spotY) / high, (0.5 * aspect - Math.abs(spotX) + over) / 1.15);
     return spotY < -0.1 ? 0 : size;
   }
   /** How far it has to stand beside its spot, to be in the picture. */
   function shift(size: number, aspect: number) {
-    const most = Math.max(0, 0.5 * aspect - 1.1 * size);
+    const most = Math.max(0, 0.5 * aspect - 1.15 * size);
     return Math.max(-most, Math.min(most, spotX)) - spotX;
   }
   /** Whether a part of it is outside the picture where it sits, or behind the buttons. */
   function cut(view: number[], aspect: number) {
     look(perch, view, aspect);
-    const out = Math.abs(spotX + aside) + 1.1 * small - 0.5 * aspect;
+    const out = Math.abs(spotX + aside) + 1.15 * small - 0.5 * aspect;
     return out > 0.02 || spotY + high * small > roof + 0.02 || spotY < -0.15;
   }
   function choose({ view, weight }: Light, aspect: number) {
@@ -259,7 +259,11 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
-    const lost = kind === 'gaze' && shape !== `${w} ${h}` && (weight(region, perch[0]) < 0.5 || cut(view, aspect));
+    // The same when you drive on until it is out of sight.
+    look(perch, view, aspect);
+    const behind = !still && Math.abs(spotX + aside) > 0.5 * aspect + 0.6 * small;
+    const lost =
+      kind === 'gaze' && (behind || (shape !== `${w} ${h}` && (weight(region, perch[0]) < 0.5 || cut(view, aspect))));
     const anew = turned || (lost && (still || !there));
     there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) {
@@ -351,7 +355,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (glides - 2.5)),
         away = ease((age - leaves) / 9.5);
-      const size = Math.min(0.3, (aspect - 0.03) / 2.75, (roof + 0.05) / 1.3);
+      const size = Math.min(0.29, (aspect - 0.03) / 2.85, (roof + 0.05) / 1.45);
       // Strong strokes when it comes and goes. In between it glides.
       const calm = ease((age - glides + 2) / 3) * ease((leaves + 1 - age) / 2);
       const beat = still ? 0.9 : age * 3.1;
@@ -359,12 +363,12 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const wind = still ? 0 : Math.sin(age * 0.7);
       const eye = ease((age - looks) / 2) * ease((leaves + 1 - age) / 2);
       const give = ease((age - shares) / 2.5) * ease((leaves + 1 - age) / 3);
-      const yaw = mix(mix(1.1, 0.42, come), -0.45, away);
+      const yaw = mix(mix(1.1, 0.5, come), -0.45, away);
       hold({
         yaw,
         pitch: mix(mix(-0.15, 0.1, come), 0.4, away) + 0.03 * wind,
         roll: mix(mix(0.45, 0.08, come), 0.4, away) + 0.03 * wind + 0.08 * give,
-        lift: 0.48 + reach * Math.sin(beat),
+        lift: mix(0.38, 0.16, calm) + reach * Math.sin(beat),
         // The hand follows the arm.
         hand: 0.22 + 0.8 * reach * Math.sin(beat - 0.9),
         fold: 0.12 * reach * (1 + Math.cos(beat)),
@@ -384,12 +388,13 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       body[2] = mix(mix(0.04, size, come ** 1.5), 0.04, away);
       const whole = (body[2] / size) ** 3;
       // As much room as it needs in the widest beat, so that no feather leaves the picture.
-      const back = body[2] * mix(1.6, 2, whole),
-        ahead = body[2] * mix(1.6, 0.72, whole);
+      const back = body[2] * mix(1.88, 2, whole),
+        ahead = body[2] * mix(1.6, 0.8, whole);
       body[0] = way * Math.max(back - 0.5 * aspect, Math.min(0.5 * aspect - ahead, way * body[0]));
-      body[1] = Math.min(body[1], roof - body[2] * 1.3);
+      // Its wings reach highest when they beat.
+      body[1] = Math.min(body[1], roof - body[2] * mix(1.62, 1.26, still ? 1 : calm));
       body[3] = ease((age - 2) / 2) * ease((leaves + 9.5 - age) / 2.5);
-      glow[0] = 0.35 + 0.65 * give;
+      glow[0] = 0.4 + 0.6 * give;
       glow[1] = 0.6 + 0.4 * eye;
       glow[2] = 0.45 * (1 - come) + 0.45 * away;
       mood[0] = ease(age / 5) * ease((38.6 - age) / 6);
@@ -418,7 +423,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       face[2] = 0.3;
       body[2] = Math.min(0.09, 0.15 * aspect);
       body[0] = way * mix(-0.22, 0.33, age / 17) * aspect;
-      body[1] = Math.min(roof - 1.3 * body[2], 0.26) - 0.04 * Math.sin((age / 17) * Math.PI);
+      body[1] = Math.min(roof - 1.65 * body[2], 0.26) - 0.04 * Math.sin((age / 17) * Math.PI);
       body[3] = ease(age / 3) * ease((16.6 - age) / 3);
       glow[0] = 0.75;
       glow[2] = 0.36;

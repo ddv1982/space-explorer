@@ -68,17 +68,17 @@ void plumage(vec3 d,vec2 q,vec3 dark,vec3 bright,float far){
   put(skin*(1.-.4*far),1.-smoothstep(-soft,soft,d.x));
 }
 // One leaf of its tail. l goes along it and v across, both from -1 or 0 to 1.
-vec3 leaf(float l,float v,float id,float deep){
+vec3 leaf(float l,float v,float id,float deep,float eye){
   vec3 hue=mix(mix(vec3(.72,.16,.05),vec3(.95,.42,.07),smoothstep(0.,.5,id)),vec3(1.,.72,.16),smoothstep(.4,.9,id));
   float vein=(1.-smoothstep(.04,.12+soft*8.,abs(v)))*.5+.22*(1.-smoothstep(.1,.3,abs(fract((l-.35*abs(v))*7.)-.5)))*(1.-smoothstep(.004,.012,soft));
   float round1=.62+.38*sqrt(max(0.,1.-v*v)),side=.5+.5*v;
   hue*=(.55+.5*round1)*mix(.75,1.1,side)*mix(.6,1.05,uFrame.w)*deep;
   hue+=gold*vein*(.18+.3*uGlow.x)*deep;
-  // In every leaf sleeps an eye.
-  float e=length(vec2((l-.6)*2.1,v*.95));
-  hue=mix(hue,gold*(.6+.6*uGlow.x),(1.-smoothstep(.36,.46,e))*uGlow.x);
-  hue=mix(hue,mix(teal,vec3(.2,.85,.85),.5*uGlow.x)*(.7+.5*side),(1.-smoothstep(.24,.31,e))*uGlow.x);
-  return mix(hue,vec3(.03,.06,.2),(1.-smoothstep(.1,.15,e))*uGlow.x);
+  // In every leaf sleeps an eye. It opens.
+  float e=length(vec2((l-.55)*2.1,v*.95))/max(eye,.01),blur=soft*6.;
+  hue=mix(hue,gold*1.2*deep,1.-smoothstep(.36,.46+blur,e));
+  hue=mix(hue,mix(teal,vec3(.2,.85,.85),.5)*(.7+.5*side)*deep,1.-smoothstep(.24,.31+blur,e));
+  return mix(hue,vec3(.03,.06,.2),1.-smoothstep(.1,.15+blur,e));
 }
 // The tail: four rows of long feathers from one root, each with a leaf at its end.
 void train(vec2 p){
@@ -102,7 +102,7 @@ void train(vec2 p){
       float a=(1.-smoothstep(-soft,soft,abs(at)-wide));
       if(a<=0.)continue;
       float deep=(.5+.5*smoothstep(.1,1.,r/L))*(.86+.14*row/3.);
-      vec3 skin=l>0.?leaf(l,at/wide,id,deep):vec3(.35,.2,.08)*deep;
+      vec3 skin=l>0.?leaf(l,at/wide,id,deep,uGlow.x):vec3(.35,.2,.08)*deep;
       put(skin,a);
     }
   }
@@ -158,7 +158,7 @@ void wing(vec2 p,vec4 arm,vec4 ends,vec4 tips,float far){
   vanes(p,w,hand,mix(w,ends.zw,.5),mix(hand,tips.xy,.45),7.,rust,cream,far);
   vanes(p,e,w,mix(e,ends.xy,.5),mix(w,ends.zw,.5),9.,rust,cream,far);
   vanes(p,back,e,mix(back,ends.xy,.4),mix(e,ends.xy,.5),5.,rust,cream,far);
-  vec3 d=limb(p,s,e,.075,.035);
+  vec3 d=limb(p,mix(s,uTrunk.zw,.15),e,.06,.035);
   d=join(d,limb(p,e,w,.034,.022),.03);
   d=join(d,limb(p,w,hand+(hand-w)*.6,.022,.008),.02);
   plumage(d,p,vec3(.42,.16,.05),vec3(.95,.55,.16),far);
@@ -183,7 +183,7 @@ void head(vec2 p){
     float f=float(i),a=mix(2.85,2.35-.27*f,uFace.z)+.05*f,reach=.17+.02*f;
     vec2 to=vec2(cos(a),sin(a)),root=vec2(-.02,.035),n=q-root;
     float u=dot(n,to)/reach,v=cross2(to,n),l=clamp((u-.55)/.45,0.,1.),wide=mix(.003,.02,sin(3.1416*l));
-    if(u>0. && u<1.)put(mix(vec3(.5,.3,.1),leaf(l,clamp(v/wide,-1.,1.),.35+.13*f,1.),step(.001,l)),1.-smoothstep(-soft,soft,abs(v)-max(wide,soft*.6)));
+    if(u>0. && u<1.)put(mix(vec3(.5,.3,.1),leaf(l,clamp(v/wide,-1.,1.),.35+.13*f,1.,uGlow.x),step(.001,l)),1.-smoothstep(-soft,soft,abs(v)-max(wide,soft*.6)));
   }
   vec3 s=limb(q,vec2(-.012,.004),vec2(.03,.002),.05,.036);
   plumage(s,q,vec3(.02,.16,.22),vec3(.1,.55,.62),0.);
@@ -231,7 +231,7 @@ void bird(vec2 p){
 }
 // As long as it sleeps it is a tree among the others. It wakes leaf by leaf.
 void tree(vec2 p){
-  if(abs(p.x)>1.15 || p.y>1.5 || p.y<-.1)return;
+  if(abs(p.x)>1.3 || p.y>1.5 || p.y<-.1)return;
   float grain=air(vec2(p.x*3.,p.y*.7)).r,x=p.x+.035*sin(p.y*9.+.6),still=smoothstep(.3,.7,uGlow.w);
   vec3 d=limb(vec2(x,p.y),vec2(0.,-.02),vec2(.02,.42),.075,.045);
   d=join(d,limb(p,vec2(-.02,-.03),vec2(0.,.12),.13,.04),.06);
@@ -240,19 +240,23 @@ void tree(vec2 p){
   d=join(d,limb(p,vec2(0.,.4),vec2(.06,.95),.036,.014),.05);
   put(mix(vec3(.1,.06,.05),vec3(.5,.34,.21),clamp(grain*.8+.4*dot(d.yz,toSun())-.1,0.,1.))*mix(.6,1.,uFrame.w),(1.-smoothstep(-soft,soft,d.x))*still);
   // Clouds of leaves, the lower ones behind.
-  vec2 rag=air(p*.55+.3).rg-.5,fine=air(p*2.1+.17).gb-.5;
-  for(int i=0;i<10;i++){
-    float f=float(i),id=hash(vec2(f,9.)),row=floor(f/4.),r=.36-.04*row+.06*id;
-    vec2 at=vec2((mod(f,4.)-1.5+.5*mod(row,2.))*(.42-.05*row)+.12*(id-.5),.66+.23*row+.09*hash(vec2(f,2.)));
-    vec2 q=(p-at)/vec2(r,r*.52)+.55*rag+.5*fine;
+  vec2 rag=air(p*.55+.3).rg-.5,g=mat2(.8,.6,-.6,.8)*p*34.+2.*(air(p*.9).rg-.5);
+  g.y+=.5*mod(floor(g.x),2.);
+  float kind=hash(floor(g)),dab=length((fract(g)-.5)*vec2(1.,1.5)+.3*(kind-.5));
+  // Which leaves have gone already.
+  float left1=1.-smoothstep(-.02,.02,dab-1.1*smoothstep(0.,.3,uGlow.w*1.3-kind));
+  float fleck=mix((kind-.5)*(1.-smoothstep(.3,.55,dab))*1.5,0.,smoothstep(.006,.02,soft));
+  for(int i=0;i<13;i++){
+    float f=float(i),id=hash(vec2(f,9.)),row=i<5?0.:i<9?1.:i<12?2.:3.,at0=f-(row<.5?0.:row<1.5?5.:row<2.5?9.:12.);
+    float r=.33-.02*row+.08*id;
+    vec2 at=vec2((at0-.5*(5.-row-1.)+step(2.5,row)*.5)*(.33-.03*row)+.1*(id-.5),.62+.18*row+.08*hash(vec2(f,2.)));
+    vec2 q=(p-at)/vec2(r*(.8+.5*fract(id*7.)),r*.58)+.8*rag;
     float l=length(q);
     if(l>1.1)continue;
-    float up=dot(q,toSun()),dab=air(p*3.1+f*.13).r,clump=air(p*1.3+f*.37).g;
-    vec3 skin=mix(vec3(.3,.09,.03),mix(vec3(.86,.36,.06),vec3(1.,.7,.18),.35+.5*id),clamp(.12+.5*up+.75*(dab-.5)+.5*(clump-.5)+.3,0.,1.));
-    skin+=gold*.35*smoothstep(.35,.95,up+.5*(dab-.5));
-    // Which leaves have gone already.
-    float gone=smoothstep(-.08,.08,uGlow.w*1.2-.1-hash(floor(p*46.+4.*fine)+f));
-    put(skin*mix(.5,1.,uFrame.w),(1.-smoothstep(.86,.98,l+.3*(dab-.5)))*gone);
+    float up=dot(q,toSun())*.6+q.y*.4,clump=air(p*1.3+f*.37).g-.5;
+    vec3 skin=mix(vec3(.5,.17,.04),mix(vec3(.98,.5,.08),vec3(1.,.78,.22),.3+.6*id),clamp(.45+.75*up+.6*clump+.55*fleck,0.,1.));
+    skin+=gold*.4*smoothstep(.3,.95,up+.5*fleck);
+    put(skin*mix(.5,1.,uFrame.w),(1.-smoothstep(.84,.96,l+.35*fleck+.12*clump))*left1);
   }
 }
 // Loose leaves that turn as they come down.
@@ -265,7 +269,7 @@ void fall(vec2 p){
     float a=f+u*7.,flat1=.35+.65*abs(sin(u*11.+f));
     q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))/vec2(.011,.0055*flat1);
     float px=1./(uFrame.y*.0055*flat1),edge=abs(q.y)+q.x*q.x;
-    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2),uMood.w*(1.-smoothstep(1.-px,1.+px,edge))*smoothstep(0.,.15,u)*(1.-smoothstep(.85,1.,u)));
+    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2,0.),uMood.w*(1.-smoothstep(1.-px,1.+px,edge))*smoothstep(0.,.15,u)*(1.-smoothstep(.85,1.,u)));
   }
 }
 void main(){
