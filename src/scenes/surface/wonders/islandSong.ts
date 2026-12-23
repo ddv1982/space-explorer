@@ -59,7 +59,7 @@ export function islandSong(voice: Voice, chord: readonly number[], visitor: Visi
         ring(looks + 0.5, chord[1], 0.18, pan);
         // One note for every stone that lets go.
         for (let i = 0; i < 9; i++)
-          ring(shares + 0.5 + i * 0.7, chord[i % 3] + 12 * (1 + Math.floor(i / 5)), 0.11, pan * 0.6);
+          ring(shares + 0.5 + i * 0.5, chord[i % 3] + 12 * (1 + Math.floor(i / 5)), 0.11, pan * 0.6);
         for (let i = 0; i < 3; i++) ring(leaves + 2 + i * 1.7, chord[2 - i] + 12, 0.12 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(6 + i * 2, chord[i], 0.1, pan);
       before = age;

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { arrives, leaves, looks, shares } from '../src/config/wonders/islandTurtle';
+import { extent, westEdge } from '../src/systems/exploration/survey';
 import { wonderStage } from './helpers/wonderStage';
 
 const { livingIsland } = await import('../src/scenes/surface/wonders/livingIsland');
@@ -88,25 +89,20 @@ test('it is whole in the picture and below the buttons, also while you drive and
               const { uniforms } = show(kind, age, 100 + age);
               if (!uniforms.uBody[3]) continue;
               const points = outline(uniforms);
-              // Among the islands it moves with the painting.
-              if (kind !== 'gaze' || !pace) expect(far(points)).toBeLessThan((0.5 * w) / h);
+              expect(far(points)).toBeLessThan((0.5 * w) / h);
               expect(high(points)).toBeLessThan(roof(w, h));
             }
           }
 });
 
-test('beside you it stays above the road, and below you when you drive over the ceiling', () => {
-  for (const [w, h] of screens)
-    for (const turn of [0, 1]) {
-      const { rover, show } = stage(w, h);
-      Object.defineProperty(rover, 'turn', { value: turn });
-      for (let age = arrives; age < leaves; age += 0.2) {
-        const { uniforms } = show('descent', age, 100 + age);
-        const [, y, size] = uniforms.uBody;
-        expect(y - 0.45 * size).toBeGreaterThan(-0.2);
-        if (turn) expect(high(outline(uniforms))).toBeLessThan(0.21);
-      }
+test('beside you it stays above the road', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    for (let age = arrives; age < leaves; age += 0.2) {
+      const [, y, size] = show('descent', age, 100 + age).uniforms.uBody;
+      expect(y - 0.45 * size).toBeGreaterThan(-0.2);
     }
+  }
 });
 
 test('it looks at you first, and its crystals light up after that', () => {
@@ -126,6 +122,18 @@ test('the loose stones rise after it looked at you, and lie down again', () => {
   expect(loose(shares - 1)).toBeNaN();
   expect(loose(shares + 6)).not.toBeNaN();
   expect(loose(41.5)).toBeNaN();
+});
+
+test('the loose stones stay where they are when you drive over the seam of the world', () => {
+  const { rover, loose } = stage();
+  const at = (x: number) => {
+    rover.x = x;
+    return loose(shares + 6);
+  };
+  rover.x = extent - 700;
+  loose(shares - 1);
+  const before = at(extent - 1);
+  expect(Math.abs(at(westEdge) - before)).toBeLessThan(5);
 });
 
 test('you can see every appearance', () => {
@@ -226,25 +234,17 @@ test('every appearance starts and ends without a trace', () => {
   expect(gone.aura.power).toBe(0);
 });
 
-test('a window that you drag narrower step by step never leaves it outside the picture', () => {
+test('a window that you drag narrower step by step always shows all of it', () => {
   for (const at of [0.1, 0.25, 0.42, 0.6, 0.8]) {
     const { show, sight, resize } = stage();
-    let outside = 0;
     for (let i = 0; i <= 240; i++) {
       const w = 1280 - 4 * i;
       resize(w, 720);
       sight.view = crop(w, 720, at, 0.018);
       const { uniforms } = show('gaze', 12 + i / 30, 100 + i / 30);
-      const { uBody: body } = uniforms;
-      // Its island may slide out of the picture, but then it fades within half a second and comes back elsewhere.
-      outside = body[3] > 0 && Math.abs(body[0]) >= (0.5 * w) / 720 ? outside + 1 : 0;
-      expect(outside).toBeLessThanOrEqual(15);
+      expect(uniforms.uBody[3]).toBe(1);
+      expect(far(outline(uniforms))).toBeLessThan((0.5 * w) / 720 + 0.01);
     }
-    // A second later all of it is there.
-    for (let i = 1; i < 30; i++) show('gaze', 20 + i / 30, 108 + i / 30);
-    const { uniforms } = show('gaze', 21, 109);
-    expect(Math.max(...outline(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
-    expect(uniforms.uBody[3]).toBeGreaterThan(0.9);
   }
 });
 

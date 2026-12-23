@@ -124,7 +124,7 @@ Islands hang in the sky. The slowest of them has a heart.
 
 1. **Ripple.** A wave of light goes out from the black hole. Loose stones beside the road leave the ground for a moment.
 2. **Gaze.** You stop. One island among the others cracks, and its rock comes loose. Under it an old animal puts out its flippers and its head, turns to you and opens its eyes. Later the rock closes round it again.
-3. **Descent.** A turtle, so old that rock and crystals grew on its shell, swims down with slow strokes and hangs beside you. It looks. Then the seams of its shell light up, and the stones round you rise and turn in the air. When it swims back they come down softly. Where you drive over the ceiling, it hangs below you and the stones fall up.
+3. **Descent.** A turtle, so old that rock and crystals grew on its shell, swims down with slow strokes and hangs beside you. It looks. Then the seams of its shell light up, and the stones round you rise and turn in the air. When it swims back they come down softly.
 4. **After that.** On some later visits it swims from island to island, far away.
 
 `livingIsland.ts` holds its three axes in space and the stroke of its flippers. `config/wonders/islandTurtle.ts` meets every part of the body as a solid in that space, so it can turn and roll in any light. While it sleeps it lies in an island of broken blocks: cells whose middle falls inside the outline, so that the outline is as jagged as the rock. The stones are the ones that the world already has, at fixed places on the road.

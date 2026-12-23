@@ -3,6 +3,7 @@ import { arrives, islandTurtle, leaves, looks, shares } from '@/config/wonders/i
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
+import { offsetTo } from '@/systems/exploration/survey';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
@@ -84,16 +85,10 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     startY = 0,
     // How high it may be, from the middle of the screen.
     roof = 0,
-    // The window for which it chose its place.
-    shape = '',
-    // How much of it is there while it changes places.
-    there = 1,
     // How large it is among the islands.
     small = 0.1,
     // The middle of the loose stones, on the road.
     heap = 0,
-    // 1 while you drive over the ceiling.
-    over = 0,
     age = 0,
     fresh: typeof visitor.kind;
 
@@ -168,35 +163,24 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const comes = fresh !== kind,
       begins = comes || frame[0] !== aspect || frame[1] !== h;
     // In Still it stays where it came, however you steer.
-    if (!still || begins) {
-      place = (((rover.x - left) * z) / w - 0.5) * aspect;
-      over = rover.turn;
-    }
+    if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
     if (comes || (!still && age < (kind === 'ripple' ? 1 : shares))) heap = rover.x;
     // A screen that you turn is another picture. A window that changes a little is not.
     const turned = comes || Math.abs(aspect / frame[0] - 1) > 0.1,
       past = Math.max(0, time - frame[2]);
-    // Two rows of buttons where hud.css stacks them, else one. Below the ceiling road there is less room. When that
-    // changes, it glides to its new place.
-    const buttons = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h,
-      under = mix(buttons, Math.min(buttons, 0.2), over);
+    // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
+    const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
     const see = (x: number, y: number) => [
       ((x - view[2]) / view[0] - 0.5) * aspect,
       0.5 - (y - (1 - view[1] - view[3])) / view[1],
     ];
     const space = Math.min(0.12, 0.2 * aspect, 0.3 * (roof + 0.12));
-    // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
-    const lost =
-      kind === 'gaze' && shape !== `${w} ${h}` && Math.abs(see(spotX, spotY)[0]) + 1.3 * small > 0.5 * aspect;
-    const anew = turned || (lost && (still || !there));
-    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
-    small = anew ? space : Math.min(small, space);
-    if (anew) {
-      shape = `${w} ${h}`;
-      // An open piece of sky ahead of you. While you drag it keeps away from the sides, or it would soon have to go again.
-      const most = Math.max(0.05, 0.5 - ((turned ? 2 : 4) * small) / aspect);
+    small = turned ? space : Math.min(small, space);
+    if (turned) {
+      // An open piece of sky ahead of you.
+      const most = Math.max(0.05, 0.5 - (2 * small) / aspect);
       const x = clamp(place / aspect + 0.34 * rover.direction, -most, most);
       facing = x > place / aspect ? -1 : 1;
       spotX = view[2] + (x + 0.5) * view[0];
@@ -253,9 +237,12 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // The far one lies back along its shell, or its end would stick out beside the head.
       front[3] += 0.65 * out;
       [body[0], body[1]] = see(spotX, spotY);
+      // It floats, so it can swim along when you leave its piece of sky, or drag the window.
+      const most = Math.max(0, 0.5 * aspect - 1.6 * small);
+      body[0] = clamp(body[0], -most, most);
       body[1] = Math.min(body[1], roof - 1.3 * small);
       body[2] = small;
-      body[3] = ease((age - 1) / 5) * ease((31.6 - age) / 4) * ease(there);
+      body[3] = ease((age - 1) / 5) * ease((31.6 - age) / 4);
       glow[0] = 0.12 + 0.6 * turn;
       glow[1] = ease((age - 14) / 2) * ease((26 - age) / 2);
       glow[2] = 0.2;
@@ -282,16 +269,14 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const arc = Math.sin(Math.PI * come);
       body[2] = mix(mix(0.04, size, come ** 1.5), 0.04, away);
       body[0] = mix(mix(startX * aspect, beside, come), lamp[0], away) - way * 0.12 * arc * Math.min(1, aspect);
-      body[1] =
-        mix(mix(startY, mix(0.15, -0.03, over), come), lamp[1], away) +
-        (still ? 0 : 0.008 * Math.sin(age * 1.15 - 1.8));
+      body[1] = mix(mix(startY, 0.15, come), lamp[1], away) + (still ? 0 : 0.008 * Math.sin(age * 1.15 - 1.8));
       keep(aspect, reach);
       body[3] = ease((age - 2) / 2.5) * ease((leaves + 10 - age) / 2.5);
       glow[0] = 0.2 + 0.8 * give;
       glow[1] = 0.55 * come * (1 - away) + 0.45 * eye;
       glow[2] = 0.45 * (1 - come) + 0.5 * away;
       mood[0] = ease(age / 5) * ease((41.6 - age) / 6);
-      mood[3] = 0.55 * come * (1 - away) * (1 - over);
+      mood[3] = 0.55 * come * (1 - away);
       light = 0.4 * come * (1 - away) + 0.6 * give;
       middle = body[0];
     } else if (kind) {
@@ -339,25 +324,25 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   }
   /** Loose stones let go of the road, one after the other, turn in the air and come down softly. */
   function drift(left: number, base: number, z: number, time: number) {
-    const { height: h } = scene.scale;
     const { kind } = visitor;
     stones.forEach((stone, i) => {
       const chance = (i * 0.618) % 1;
       const high =
         kind === 'descent'
-          ? ease((age - shares - 0.35 * i) / 5) * ease((leaves + 5 - 0.25 * i - age) / 5)
+          ? ease((age - shares - 0.5 * i) / 5) * ease((leaves + 5 - 0.25 * i - age) / 5)
           : kind === 'ripple'
             ? 0.3 * bump((age - 2 - 0.3 * i) / 4.5)
             : 0;
       const seen = Math.min(1, high * 9) * side[3];
       stone.setVisible(seen > 0.01);
       if (seen <= 0.01) return;
-      const x = heap + (i - 4) * 74 + 50 * chance,
+      // The road is a circle: they lie on the side of it that is nearest to you.
+      const x = rover.x + offsetTo(rover.x, heap + (i - 4) * 74 + 50 * chance),
         size = (18 + 32 * ((i * 0.381) % 1)) * z;
       const rise = 6 + high * (46 + 120 * chance) + (time ? 5 * high * Math.sin(time * 0.7 + i * 2) : 0);
       const y = base - (terrain(rover.world, x) + rise) * z;
       stone
-        .setPosition((x - left) * z, over > 0.5 ? h - y : y)
+        .setPosition((x - left) * z, y)
         .setDisplaySize(size, size)
         .setRotation(i * 1.9 + high * (chance - 0.5) * 3)
         .setAlpha(seen);

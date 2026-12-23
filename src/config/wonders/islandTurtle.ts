@@ -182,7 +182,7 @@ void shell(){
 void spire(vec3 foot,vec3 tip,float wide,float id,float glass){
   vec2 a=seen(foot),n=seen(tip)-a,p=seen(from)-a;
   float long1=max(length(n),1e-3),u=dot(p,n)/(long1*long1),v=(p.x*n.y-p.y*n.x)/long1;
-  if(u<0. || u>1.02 || abs(v)>wide*1.6)return;
+  if(u<0. || u>1. || abs(v)>wide*1.6)return;
   // Rock breaks off in steps, each side in its own way.
   float rough=air(vec2(u*.5+id,.2+.4*step(0.,v)+id*.3)).r-.5;
   float r=wide*(1.-u)*(1.+.95*rough*(1.-glass))*(1.+.35*(1.-glass)*sq(1.-u)*(1.-u))+1e-4,x=v/r;
