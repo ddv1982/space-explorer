@@ -157,8 +157,7 @@ function paint(event: Surface['event'], suffix: string, side: number) {
       const u = x + 26 * noise(x, y, 47) + 9 * noise(y, x, 17),
         v = y + 26 * noise(y + 900, x, 53) + 9 * noise(y, x + 700, 19);
       const wear =
-        1 +
-        (0.34 * noise(u, v * 0.5, 74) + 0.24 * noise(u * 1.4, v, 23) + 0.16 * noise(u, v * 1.8, 9)) * (1 - lamp);
+        1 + (0.34 * noise(u, v * 0.5, 74) + 0.24 * noise(u * 1.4, v, 23) + 0.16 * noise(u, v * 1.8, 9)) * (1 - lamp);
       // Light comes from the sky. The foot stands in the shade of the ground.
       const fall = suffix ? 1 : mix(1.08, 0.6, smooth(clamp((y / height - 0.15) / 0.55)));
       const light = near(l, 0, 0.3) * wear * mix(fall, 1, lamp);
@@ -173,7 +172,11 @@ function paint(event: Surface['event'], suffix: string, side: number) {
     'latin1'
   );
   const target = `public/assets/gates/${event}${suffix}-painted.webp`;
-  run('cwebp', ['-quiet', '-q', '84', '-m', '6', '-o', target, '--', '-'], Buffer.concat([head, new Uint8Array(out.buffer)]));
+  run(
+    'cwebp',
+    ['-quiet', '-q', '84', '-m', '6', '-o', target, '--', '-'],
+    Buffer.concat([head, new Uint8Array(out.buffer)])
+  );
 }
 
 if (import.meta.main) {

@@ -411,11 +411,13 @@ void main(){
   // The higher the part, the more sky fills its shadow.
   ink*=smoothstep(-softness,softness,height)*(1.-.0075*clamp(height,0.,60.));
   // Contact ends where the wheels or the hull leave the ground.
-  float contact=exp(-max(d,-.25*d)*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.74;
+  // Under the hull it is dark from one axle to the other.
+  float under=step(d,0.);
+  float contact=(1.-smoothstep(1.,15.,d))*(1.-smoothstep(mix(23.,38.,under),mix(57.,52.,under),abs(p.x)))*.96;
   float tyre=p.x-32.*clamp(floor(p.x/32.+.5),-1.,1.);
   contact*=1.-smoothstep(4.,16.,uSun.y);
   contact+=uWheels*.34*exp(-abs(d)*.42-tyre*tyre*.012)*(1.-smoothstep(3.,9.,uSun.y));
-  if(d<0.) contact*=smoothstep(-uReach.y,-.5*uReach.y,d);
+  if(d<0.) contact*=smoothstep(-uReach.y,-.75*uReach.y,d);
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
   a*=1.-smoothstep(.42*uReach.x,uReach.x,d);
   a*=(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));

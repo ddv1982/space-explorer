@@ -1,7 +1,7 @@
 import type { Surface } from './surfaces';
 
 /** The one large thing you drive through on a world. Sizes are game units. */
-interface Gate {
+export interface Gate {
   /** Where it crosses the road. Keep it on level ground, clear of pads, sites and the wonder. */
   x: number;
   /** What falls inside it: position from the centre, height above the road, width, colours and speed. */
@@ -26,6 +26,8 @@ interface Gate {
     turn?: number;
     swing?: number;
   }[];
+  /** Front legs that stand elsewhere than usual: position from the centre and width. */
+  feet?: readonly (readonly [x: number, wide: number])[];
   /** Lift the far layer until its footings clear the shoulder of the road. */
   rise: number;
   /** The painting's own air between the lens and the iron. */
@@ -64,6 +66,11 @@ export const gates: Partial<Record<Surface['event'], Gate>> = {
     ],
   },
   beacon: {
+    feet: [
+      [-436, 40],
+      [-377, 26],
+      [429, 40],
+    ],
     x: 13860,
     rise: 58,
     tint: 0xffd6ae,
@@ -71,6 +78,12 @@ export const gates: Partial<Record<Surface['event'], Gate>> = {
     pour: { x: 96, y: 400, width: 46, cool: 0x8a4a22, hot: 0xffcf92, speed: 1.3, lit: true },
   },
   choir: {
+    feet: [
+      [-392, 120],
+      [-300, 44],
+      [300, 44],
+      [390, 106],
+    ],
     x: 13800,
     rise: 58,
     tint: 0xe2ccff,
@@ -99,6 +112,12 @@ export const gates: Partial<Record<Surface['event'], Gate>> = {
     ],
   },
   migration: {
+    feet: [
+      [-428, 32],
+      [-364, 34],
+      [364, 34],
+      [428, 32],
+    ],
     x: 4600,
     rise: 58,
     tint: 0xc4ffee,
@@ -106,6 +125,10 @@ export const gates: Partial<Record<Surface['event'], Gate>> = {
     parts: [{ frame: 0, x: 0, y: 292, size: 330, lit: true, swing: 0.08 }],
   },
   dawn: {
+    feet: [
+      [-399, 48],
+      [399, 48],
+    ],
     x: 7840,
     rise: 56,
     tint: 0xffe6b8,

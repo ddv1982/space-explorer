@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { GATE, gates } from '@/config/gates';
+import { GATE, gates, type Gate } from '@/config/gates';
 import { shaderSource } from '@/config/shaderSource';
 import { offsetTo } from '@/systems/exploration/survey';
 import { terrain } from '@/systems/exploration/terrain';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { mixColor } from '@/utils/colorUtils';
 import { warmShader } from '@/utils/warmShader';
 import { rgb } from './climate';
 import type { Light } from './light';
@@ -13,8 +14,11 @@ import type { Rover } from '@/systems/exploration/rover';
 const CLOSER = 1.05;
 /** That edge lies this much lower on the screen than the middle of the road. */
 const EDGE = 15;
-/** Where the front legs come down, from the centre of the structure. */
-const LEG = 372;
+/** Where most front legs come down, from the centre, and how wide they are. */
+const FEET: NonNullable<Gate['feet']> = [
+  [-386, 58],
+  [386, 58],
+];
 const SPILL = 9;
 
 const pour = shaderSource(`
@@ -47,6 +51,30 @@ void main(){
   gl_FragColor=vec4(c*uFlow.w,a);
 }`);
 
+/** Columns this wide let the foot of a leg follow the road. */
+const COLUMN = 12;
+
+/** One front leg, cut along the ground it stands on. Its origin is the middle of the gate, on the road's edge. */
+function leg(scene: Phaser.Scene, frame: number, side: number, soil: (x: number) => number) {
+  const { u0, v0, u1, v1 } = scene.textures.getFrame('surface-gate', frame)!;
+  const count = GATE.width / 2 / COLUMN;
+  const top = GATE.below - GATE.height;
+  const vertices: number[] = [],
+    indices: number[] = [];
+  const add = (x: number, y: number) =>
+    vertices.push(x, y, u0 + (u1 - u0) * (0.5 + x / GATE.width), v0 + ((v1 - v0) * (y - top)) / GATE.height);
+  for (let i = 0; i <= count; i++) {
+    const x = side * i * COLUMN;
+    add(x, top);
+    // Loose soil lies unevenly against it.
+    add(x, Math.min(GATE.below, soil(x) + 2.5 * Math.sin(i * 2.4)));
+    if (i) indices.push(2 * i - 2, 2 * i - 1, 2 * i, 0, 2 * i - 1, 2 * i, 2 * i + 1, 0);
+  }
+  const mesh = scene.add.mesh2d(0, 0, 'surface-gate', vertices, indices);
+  mesh.buildOrderedIndices();
+  return mesh.setUseOrderedIndices(true);
+}
+
 /** A single great structure on each world. The road runs between its two layers. */
 export function gate(scene: Phaser.Scene, rover: Rover) {
   const { world } = rover;
@@ -55,24 +83,22 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const ground = terrain(world, spec.x);
   // Behind the terrain mesh, so the far shoulder hides the footings.
   const far = scene.add.image(0, 0, 'surface-gate', 0).setDepth(0.5);
-  // Each front leg ends at its own spot on the road's edge.
+  const soil = (x: number) => (ground - terrain(world, spec.x + x * CLOSER)) / CLOSER;
   const legs = [-1, 1].map((side) => ({
-    side,
-    foot: terrain(world, spec.x + side * LEG) - ground,
-    image: scene.add.image(0, 0, 'surface-gate', 1).setDepth(9.6),
-    lamp: scene.add.image(0, 0, 'surface-gate', 3).setDepth(9.61).setBlendMode(Phaser.BlendModes.ADD),
+    image: leg(scene, 1, side, soil).setDepth(9.6),
+    lamp: leg(scene, 3, side, soil).setDepth(9.61).setBlendMode(Phaser.BlendModes.ADD),
+  }));
+  // The road darkens behind each foot, and loose soil lies in front of it.
+  const feet = (spec.feet ?? FEET).map(([foot, wide]) => ({
+    foot,
+    wide,
     shade: scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(2.4).setTint(0),
+    heap: scene.add.image(0, 0, PARTICLE_ATLAS, PARTICLE.glow).setDepth(9.62),
   }));
   const near = legs[0]!.image;
   const origin = 1 - GATE.below / GATE.height;
   const lamps = scene.add.image(0, 0, 'surface-gate', 2).setDepth(0.51).setBlendMode(Phaser.BlendModes.ADD);
   for (const layer of [far, lamps]) layer.setOrigin(0.5, origin);
-  for (const { side, foot, image, lamp } of legs)
-    for (const layer of [image, lamp]) {
-      const { width, height } = layer;
-      const row = height * (origin - foot / (GATE.height * CLOSER));
-      layer.setOrigin(0.5, origin).setCrop(side < 0 ? 0 : width / 2, 0, width / 2, Math.min(height, row));
-    }
   const glow = (depth: number) =>
     scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
@@ -108,7 +134,8 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
   const all: Phaser.GameObjects.Components.Visible[] = [
     far,
     lamps,
-    ...legs.flatMap(({ image, lamp, shade }) => [image, lamp, shade]),
+    ...legs.flatMap(({ image, lamp }) => [image, lamp]),
+    ...feet.flatMap(({ shade, heap }) => [shade, heap]),
     pool,
     wash,
     ...parts.map(({ image }) => image),
@@ -145,15 +172,24 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
       .setTint(tint(light, 0.66));
     const glare = 0.78 - 0.6 * light.day;
     lamps.setPosition(far.x, far.y).setDisplaySize(far.displayWidth, far.displayHeight).setAlpha(glare);
-    for (const { side, foot, image, lamp, shade } of legs) {
-      const nearX = w / 2 + (x - w / 2) * CLOSER;
-      for (const layer of [image, lamp])
-        layer.setPosition(nearX, y + EDGE * z).setDisplaySize(GATE.width * z * CLOSER, GATE.height * z * CLOSER);
+    const nearX = w / 2 + (x - w / 2) * CLOSER;
+    for (const { image, lamp } of legs) {
+      for (const layer of [image, lamp]) layer.setPosition(nearX, y + EDGE * z).setScale(z * CLOSER);
       image.setTint(tint(light, 0.42));
       lamp.setAlpha(glare);
+    }
+    const earth = mixColor(0x05060c, world.rock, 0.12 + 0.3 * light.day);
+    for (const { foot, wide, shade, heap } of feet) {
+      const footX = nearX + foot * z * CLOSER,
+        footY = y + (EDGE + soil(foot) * CLOSER) * z;
       shade
-        .setPosition(nearX + side * LEG * z * CLOSER, y + (EDGE - foot) * z)
-        .setDisplaySize(260 * z, 40 * z)
+        .setPosition(footX, footY)
+        .setDisplaySize((wide * 2 + 90) * z, 40 * z)
+        .setAlpha(0.75);
+      heap
+        .setPosition(footX, footY)
+        .setDisplaySize((wide * 1.6 + 40) * z, 24 * z)
+        .setTint(earth)
         .setAlpha(0.75);
     }
     for (const { image, x: dx, y: dy, size, near: front, lit, turn, swing } of parts) {
@@ -169,7 +205,7 @@ export function gate(scene: Phaser.Scene, rover: Rover) {
         )
         .setDisplaySize(size * z * grow, size * z * grow)
         .setRotation(angle)
-        .setTint(lit ? spec.tint : front ? near.tintTopLeft : far.tintTopLeft);
+        .setTint(lit ? spec.tint : front ? near.tint : far.tintTopLeft);
     }
     const beat = 0.86 + 0.14 * Math.sin(light.time * 2.3) * Math.sin(light.time * 0.9);
     const source = x + (stream?.x ?? 0) * z;
