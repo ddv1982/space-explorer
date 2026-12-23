@@ -70,11 +70,12 @@ const fjord = [
   [[0,37],[40,38],[49,44],[54,90],[65,87],[95,85],[109,94],[111,106],[132,109],[150,106],[172,105],[197,114],
     [200,150],[206,165],[220,168],[292,172],[295,183],[301,186],[312,194],[316,210],[320,204],[340,207],
     [370,207],[389,201],[407,214],[425,220],[450,224],[460,220],[480,217],[495,218],[515,212],[530,208],
-    [555,205],[564,192],[569,167],[572,159],[576,167],[580,192],[590,210],[610,227],[625,234],[645,234],
+    [540,208],[549,206.5],[555,204],[560.4,200],[564.3,195],[566.6,190],[567.2,172],[569,164],[573,158],
+    [576,164],[578,171],[578.3,191],[580.7,201],[584.7,208],[590,215],[596.5,220],[605,226],[625,234],[645,234],
     [670,230],[682,226],[697,234],[740,239],[780,245],[800,238],[845,235],[870,228],[895,229],[900,240],
     [915,243],[960,245],[995,237],[1000,237]],
-  [[0,146],[45,152],[80,160],[97,172],[120,169],[145,165],[150,181],[172,189],[185,189],[197,197],[225,199],
-    [230,216],[250,210],[270,204],[285,201],[295,195],[340,187],[365,192],[395,196],[410,185],[425,181],
+  [[0,146],[45,152],[80,160],[97,172],[120,169],[145,165],[150,181],[172,189],[185,189],[197,197],[227.2,199.5],
+    [228.6,208.5],[236,208],[249,206.5],[259,208.5],[266,208],[269.4,203.7],[277,206.5],[286,203],[288,197],[291,195],[297,195],[340,187],[365,192],[395,196],[410,185],[425,181],
     [435,165],[445,152],[460,146],[495,150],[512,155],[522,142],[535,132],[550,115],[590,119],[615,125],
     [627,131],[660,120],[665,105],[675,91],[707,89],[712,77],[745,75],[772,71],[795,62],[812,70],[816,61],
     [850,57],[897,54],[902,42],[925,36],[928,22],[950,14],[1000,11]],
@@ -86,6 +87,14 @@ const fjord = [
     [640,192],[655,205],[665,204],[680,212],[690,220],[710,216],[730,204],[745,197],[760,194],[772,202],
     [776,205],[795,210],[825,207],[850,216],[870,212],[895,211],[915,220],[935,220],[952,217],[980,230],
     [1000,234]],
+];
+
+// Parts of the trace that are exact already: the lighthouse, and faint hills whose own edge is
+// weaker than the cloud below them.
+const exact = [
+  [540, 612],
+  [226, 295],
+  [0, 0],
 ];
 
 // Major light sources in the same proof coordinates, including both suns.
@@ -114,6 +123,7 @@ const lights: Record<Surface['event'], [number[], number[], number[]]> = {
 // where the painting changes most from above to below, without tearing the line apart.
 function snap(points: number[][], region: number) {
   const width = 512,
+    fine = 2 * width,
     height = 1024,
     span = 26;
   const file = `public/assets/hd/1-${region}.webp`;
@@ -125,33 +135,37 @@ function snap(points: number[][], region: number) {
       '-i',
       file,
       '-vf',
-      `scale=${width}:${height}:flags=area`,
+      `scale=${fine}:${height}:flags=area`,
       '-f',
       'rawvideo',
       '-pix_fmt',
       'rgb24',
       '-',
     ],
-    { maxBuffer: width * height * 3 }
+    { maxBuffer: fine * height * 3 }
   );
-  const contrast = (x: number, y: number) => {
+  // The shader reads the first and last column at the very edges of the painting.
+  const contrast = (column: number, y: number) => {
+    const x = Math.min(fine - 1, Math.floor((column / (width - 1)) * fine));
     let sum = 0;
     for (let k = 0; k < 3; k++) {
       let change = 0;
       for (let d = 0; d < 5; d++) {
         const above = Math.max(0, y - 1 - d),
           below = Math.min(height - 1, y + d);
-        change += art[(above * width + x) * 3 + k] - art[(below * width + x) * 3 + k];
+        change += art[(above * fine + x) * 3 + k] - art[(below * fine + x) * 3 + k];
       }
       sum += Math.abs(change) / 5;
     }
     return sum;
   };
   const rows = 2 * span + 1;
+  const [start, end] = exact[region].map((x) => (x / 1000) * (width - 1));
   const line = Array.from({ length: width }, (_, x) => Math.round(ridge(points, x / (width - 1)) * height));
   const from: Int16Array[] = [];
   let best = new Float32Array(rows);
   for (let x = 0; x < width; x++) {
+    const pull = x > start && x < end ? 60 : 2.2;
     const next = new Float32Array(rows),
       came = new Int16Array(rows);
     for (let j = 0; j < rows; j++) {
@@ -164,7 +178,7 @@ function snap(points: number[][], region: number) {
         }
       }
       const off = j - span;
-      next[j] = top + contrast(x, Math.max(1, line[x] + off)) - 2.2 * Math.abs(off);
+      next[j] = top + contrast(x, Math.max(1, line[x] + off)) - pull * Math.abs(off);
     }
     from.push(came);
     best = next;

@@ -140,7 +140,8 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     // Two crossing fronts carry small glints over the much slower swell.
     float depth=max(.0,q.y-horizon.g);
     // Lumen's shore slants, and the map stores it in steps that would cut the ripples.
-    float perspective=log(1.+(w==WORLD_SHOAL?max(0.,q.y-.5):depth)*8.);
+    float away=w==WORLD_SHOAL?max(0.,q.y-.5):depth;
+    float perspective=log(1.+away*8.);
     vec2 waves=air(vec2(q.x-.007*t,perspective+.027*t)).rg;
     float roll=sin(39.*q.x+21.*perspective-.34*t+waves.r*3.);
     float ripple=sin(117.*perspective-23.*q.x+.83*t+waves.g*6.+roll);
@@ -149,7 +150,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     crest=smoothstep(.56,.92,waves.g+.22*ripple)*swell;
     uv+=sea*vec2(.00085*roll*swell,.0025*wave);
     if(w!=WORLD_EMBERS){
-      float wash=sin(398.*depth-3.1*t+waves.g*5.);
+      float wash=sin(398.*away-3.1*t+waves.g*5.);
       foam=(stream.b+.12)*(1.-smoothstep(.012,.065,depth))*smoothstep(-.2,.96,wash);
     }
   }
