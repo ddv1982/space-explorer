@@ -9,6 +9,7 @@ import { Rover } from '../src/systems/exploration/rover';
 import { cargo, route } from '../src/systems/exploration/survey';
 import { SurveyTools } from '../src/systems/exploration/surveyTools';
 import { Frontier } from '../src/systems/exploration/frontier';
+import { Visitor } from '../src/systems/exploration/visitor';
 import type { Light } from '../src/scenes/surface/light';
 
 const starts: [number, number][] = [];
@@ -76,7 +77,17 @@ mock.module('../src/scenes/cinematics/radio', () => ({ preloadPortrait() {} }));
 mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false }));
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
 const { soundscape } = await import('../src/scenes/surface/soundscape');
-const light = { eyeX: 0, cyclone: 0, turn: 0, wind: 0, storm: 1, day: 1, breach: 0, swell: 0 } as Light;
+const light = {
+  eyeX: 0,
+  cyclone: 0,
+  turn: 0,
+  wind: 0,
+  storm: 1,
+  day: 1,
+  breach: 0,
+  swell: 0,
+  aura: { x: 0.5, power: 0, hush: 0 },
+} as Light;
 function visit(level: number, ferry?: Journey['ferry'], ports = 0) {
   gains.length = pans.length = 0;
   exposure = 0;
@@ -101,6 +112,33 @@ function visit(level: number, ferry?: Journey['ferry'], ports = 0) {
   }
   return { rover, journey, mix, drive, radio, tools, frontier };
 }
+
+test('the swallow of light calls one note at a time, and a menu silences the rest', () => {
+  const { tools, frontier, mix: other } = visit(1);
+  other.destroy();
+  tools.journey.rover.relocate(1500);
+  const visitor = new Visitor(1);
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor)!;
+  function listen(from: number, to: number) {
+    starts.length = 0;
+    for (let age = from; age < to; age += 0.05) {
+      visitor.pose('descent', age);
+      context.currentTime += 0.05;
+      mix.update(light);
+    }
+    return starts.length;
+  }
+  listen(17, 18.4);
+  expect(listen(18.4, 18.7)).toBe(1);
+  expect(listen(18.7, 19.2)).toBe(1);
+  // Photo mode stops the drive. Nothing may be waiting on the bus.
+  starts.length = 0;
+  mix.idle();
+  context.currentTime += 5;
+  expect(starts).toEqual([]);
+  expect(listen(19.2, 20.4)).toBe(2);
+  mix.destroy();
+});
 
 test('Bastion rings one pair per stop, even on a long wait or an Atlas visit', () => {
   for (const ferry of ['safe', 'missing', undefined] as const) {
