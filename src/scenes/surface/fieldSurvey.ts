@@ -77,6 +77,11 @@ export function fieldSurvey(
     if (visitor?.active) owed = chime;
     else story.reveal(chime);
   }
+  function settle() {
+    if (owed === undefined || visitor?.active) return;
+    story.reveal(owed);
+    owed = undefined;
+  }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
     if (index === site.wonder || index === site.secret) reveal(index === site.secret);
@@ -220,17 +225,15 @@ export function fieldSurvey(
       if (pickup === site.secret) report('echo');
       else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
-      if (owed !== undefined && !visitor?.active) {
-        story.reveal(owed);
-        owed = undefined;
-      }
+      settle();
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
       return quiet;
     },
-    /** A show or the way home takes over, so the aurora bows out. */
-    part(dt: number) {
+    /** A show, a framed view or the way home takes over, so the aurora bows out. A framed view still gets its answer. */
+    part(dt: number, framing = false) {
       visitor?.part(dt);
+      if (framing) settle();
     },
     tick(dt: number) {
       story.tick(dt);

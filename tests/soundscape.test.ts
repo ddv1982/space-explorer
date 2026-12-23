@@ -345,6 +345,23 @@ test('The calf, sail and lighthouse have a single response, longer for restored 
 });
 
 // Last, because the shared journal remembers the wonder.
+test('a view framed during the descent gets its answer while the camera is still open', () => {
+  const visitor = new Visitor(1);
+  const { journey, mix, survey, brake, rover } = surveyVisit(1, visitor);
+  rover.relocate(1500);
+  visitor.pose('descent', 10);
+  const { step } = journey;
+  journey.step = () => 'wonder';
+  survey.drive(0.01, 12, brake, 0);
+  journey.step = step;
+  survey.part(0.1, true);
+  expect(survey.swell).toBe(false);
+  for (let i = 0; i < 20; i++) survey.part(0.1, true);
+  expect(visitor.active).toBe(false);
+  expect(survey.swell).toBe(true);
+  mix.destroy();
+});
+
 test('a discovery during the descent is recorded, but its fanfare and the finale wait', () => {
   const visitor = new Visitor(1);
   const { journey, mix, survey, brake, log, messages, rover } = surveyVisit(1, visitor);

@@ -46,6 +46,8 @@ export function expeditionFrame(
     let boost = false;
     if (visit.mode === 'landing') {
       if (passage.step(dt)) actions.land();
+    } else if (visit.mode === 'framing') {
+      survey.part(dt, true);
     } else if (visit.mode === 'recall') {
       survey.part(dt);
       if (passage.step(dt)) return actions.finish();
