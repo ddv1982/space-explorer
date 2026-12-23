@@ -49,6 +49,7 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     x = 0,
     y = 0,
     open = 0,
+    shift = 0,
     poolX = 0,
     poolY = 0,
     poolZ = 1,
@@ -81,11 +82,15 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       above += skies[i] * share;
     }
     // A narrow or a very wide screen may not show that place: then somebody signals from the nearest part that it does
-    // show. This holds all the way into the next painting.
+    // show. A lamp that is in the picture stays exactly where it is painted.
     const top = 1 - view[1] - view[3];
-    const shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
-    x += shift;
-    y = Math.max(top + 0.1 * view[1], Math.min(top + 0.9 * view[1], y - shift * slope));
+    const hold = (v: number, from: number, size: number, edge: number) =>
+      Math.max(from + edge * size, Math.min(from + (1 - edge) * size, v));
+    if (begins) shift = hold(x, view[2], view[0], 0.03) === x ? 0 : hold(x, view[2], view[0], 0.14) - x;
+    // While you drive on it may reach the edge, but it does not go out of the picture.
+    const seen = hold(x + shift, view[2], view[0], 0.03);
+    y = hold(y - (seen - x) * slope, top, view[1], 0.04);
+    x = seen;
     if (renew) {
       place = (((rover.x - left) * z) / w - 0.5) * aspect;
       open = above;

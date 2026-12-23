@@ -90,8 +90,8 @@ test('the first signal is in the picture on every screen, in every region', () =
           sight.view = crop(w, h, start, region);
           show(undefined, 0, time);
           const { uniforms, aura } = show('ripple', 4.2, time);
-          expect(Math.abs(uniforms.uBeam[0])).toBeLessThan((0.4 * w) / h);
-          expect(Math.abs(uniforms.uBeam[1])).toBeLessThan(0.45);
+          expect(Math.abs(uniforms.uBeam[0])).toBeLessThan((0.471 * w) / h);
+          expect(Math.abs(uniforms.uBeam[1])).toBeLessThan(0.461);
           expect(uniforms.uLamp[1]).toBeGreaterThan(0.5);
           expect(aura.power).toBeGreaterThan(0.05);
         }
@@ -116,6 +116,39 @@ test('its lamp hangs exactly where it is painted when the screen shows that plac
     }
 });
 
+test('a lamp that you can see stays where it is painted, up to the edge of the picture', () => {
+  for (const [w, h] of [
+    [1024, 768],
+    [1280, 480],
+    [1280, 720],
+    [390, 844],
+  ])
+    for (const time of [0, 100])
+      for (const [region, x, y] of [
+        [0, 0.67, 0.35],
+        [1, 0.54, 0.46],
+        [2, 0.52, 0.2],
+      ]) {
+        const { show, sight } = stage(w, h);
+        sight.share = only(region);
+        let checked = 0;
+        // It comes in at one side while you drive, and goes out at the other. It starts in the middle.
+        for (const way of [1, -1])
+          for (let u = 0; u < 0.47; u += 0.01) {
+            const [wide, tall, , low] = crop(w, h, 0.5, region);
+            const left = x - (0.5 + way * u) * wide;
+            if (left < 0 || left > 1 - wide) continue;
+            sight.view = [wide, tall, left, low];
+            const { uniforms, aura } = show('gaze', 12 + u, time);
+            expect(uniforms.uBeam[0]).toBeCloseTo((way * u * w) / h, 5);
+            expect(uniforms.uBeam[1]).toBeCloseTo(0.5 - (y - (1 - tall - low)) / tall, 5);
+            expect(aura.x).toBeCloseTo(0.5 + way * u, 5);
+            checked++;
+          }
+        expect(checked).toBeGreaterThan(5);
+      }
+});
+
 test('its searchlight stays in the picture, without a jump, while you drive into the next painting', () => {
   for (const [w, h] of screens)
     for (const time of [0, 100])
@@ -131,14 +164,19 @@ test('its searchlight stays in the picture, without a jump, while you drive into
             const a = crop(w, h, 0.2, from),
               b = crop(w, h, 0.8, to);
             sight.view = a.map((v, k) => v + (b[k] - v) * u);
-            const [x, y] = show('gaze', 4 + u * 16, time).uniforms.uBeam;
-            expect(Math.abs(x)).toBeLessThan(0.73 * edge);
-            expect(Math.abs(y)).toBeLessThan(0.45);
+            const { uniforms, aura } = show('gaze', 4 + u * 16, time);
+            const [x, y, tx, ty] = uniforms.uBeam;
+            expect(Math.abs(x)).toBeLessThan(0.941 * edge);
+            expect(Math.abs(y)).toBeLessThan(0.461);
             if (last) {
               expect(Math.abs(x - last[0])).toBeLessThan(0.02 * Math.max(1, 2 * edge));
               expect(Math.abs(y - last[1])).toBeLessThan(0.02);
+              expect(Math.abs(tx - last[2])).toBeLessThan(0.05 * Math.max(1, 2 * edge));
+              // The beam comes down from 1.75 at most in three seconds: 0.07 in one step.
+              expect(Math.abs(ty - last[3])).toBeLessThan(0.07);
+              expect(Math.abs(aura.x - last[4])).toBeLessThan(0.03);
             }
-            last = [x, y];
+            last = [x, y, tx, ty, aura.x];
           }
         }
 });
