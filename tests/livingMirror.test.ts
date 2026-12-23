@@ -29,8 +29,8 @@ function crop(w: number, h: number, at: number) {
     top = Math.min((1 - tall) / 2, 0.018);
   return [wide, tall, at * (1 - wide), 1 - tall - top];
 }
-/** Its sides and its top. The shell is one wide, and its arms reach one and a half to the front. */
-const sides = ({ uBody, uGlow }: Numbers) => [-1, 1.5].map((x) => uBody[0] + uGlow[3] * uBody[2] * x);
+/** Its sides and its top. What its shell takes behind the middle, and its arms before it, measured in pictures. */
+const sides = ({ uBody, uGlow }: Numbers) => [-0.76, 1.68].map((x) => uBody[0] + uGlow[3] * uBody[2] * x);
 const far = (u: Numbers) => Math.max(...sides(u).map(Math.abs));
 const high = ({ uBody }: Numbers) => uBody[1] + uBody[2] * (uBody[3] + 1);
 

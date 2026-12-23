@@ -98,19 +98,21 @@ void shell(vec2 d,vec2 sun){
   // Every flame starts at the back of the shell and has its own width and length.
   float reach=.25+.6*fract(id*9.)-.13*(back-2.),wide=(.17+.2*fract(id*23.))*smoothstep(1.5,3.4,back)*smoothstep(reach,reach+.5,x);
   float flame=(1.-smoothstep(wide*.75,wide*1.1+.02,abs(fract(row)-.5)))*smoothstep(.01,.05,wide)*(.72+.5*(grain-.5));
-  vec3 pearl=mix(vec3(.62,.58,.74),vec3(1.,.95,.9),clamp(.35+.65*light,0.,1.));
+  vec3 pearl=mix(vec3(.62,.58,.74),vec3(1.,.92,.85),clamp(.35+.65*light,0.,1.));
   pearl+=.085*cos(turn*(x*1.1+.35*back+.5*n.z)+vec3(0.,2.1,4.2));
   vec3 s=mix(pearl,mix(vec3(.36,.13,.24),vec3(.82,.38,.3),clamp(.4+.6*light,0.,1.)),flame);
   s*=.88+.12*smoothstep(-.7,.4,sin(ribs*70.+6.*grain))*smoothstep(.1,.3,x)+.1*grain;
   s*=mix(.35,1.,clamp(.45+.75*light,0.,1.))*mix(.55,1.,hollow);
-  s+=milk*pow(max(0.,light),24.)*.7+gold*.5*smoothstep(.8,1.,x)*max(0.,dot(out1,sun));
+  s+=milk*vec3(1.,.86,.76)*pow(max(0.,light),24.)*.4+gold*.5*smoothstep(.8,1.,x)*max(0.,dot(out1,sun));
   s*=dusk();
   // Behind the wall lie its chambers, turn within turn, each a little smaller than the next.
   if(uGlow.y>0.){
     float wind=floor(-log(x)/(grow*turn)),in1=-log(x)/(grow*turn)-wind,far=back+wind*turn-1.7;
     float cell=(far+.9*sq(in1-.45))*2.4,index=floor(cell),w=fract(cell);
     float wall=smoothstep(0.,.1+soft*3.,w)*(1.-smoothstep(.9-soft*3.,1.,w))*smoothstep(0.,.12,in1)*(1.-smoothstep(.88,1.,in1));
-    float lit=smoothstep(0.,1.,uGlow.x*30.-(26.-index))*step(0.,far)*smoothstep(.03,.07,x);
+    float lit=smoothstep(0.,1.,uGlow.x*30.-(26.-index))*smoothstep(0.,1.1,far)*smoothstep(.03,.07,x);
+    // Some of it shines through the wall into the room where it lives.
+    s+=gold*mix(.22,.12,uFrame.w)*uGlow.y*uGlow.x*(1.-smoothstep(0.,1.1,far))*exp(1.3*min(0.,far));
     vec3 fire=mix(gold,mix(rose,vec3(.5,.55,1.),smoothstep(12.,24.,index)),smoothstep(2.,12.,index));
     s=mix(s,s*.45+fire*(.35+.9*wall*(1.-.5*sq(w-.5)*4.)),lit*uGlow.y*.85);
   }
@@ -125,28 +127,37 @@ void nautilus(vec2 p,float high,float up){
   sun/=max(length(sun),.15);
   vec2 lip=vec2(cos(mouth),sin(mouth)),ahead=vec2(-lip.y,lip.x);
   // What looks out of the mouth: arms, head, and a hood that can close it.
-  arms(d,lip*.66+ahead*.3,ahead,up,sun,1.);
-  vec3 h=limb(d,lip*.64-ahead*.05,lip*.62+ahead*.24,.32,.23);
+  arms(d,lip*.66+ahead*.4,ahead,up,sun,1.);
+  vec3 h=limb(d,lip*.64-ahead*.05,lip*.61+ahead*.32,.32,.25);
   skin(h,d,sun,0.);
-  arms(d,lip*.72+ahead*.3,ahead,up,sun,0.);
+  arms(d,lip*.72+ahead*.42,ahead,up,sun,0.);
   h=limb(d,lip*.3-ahead*.02,lip*.42+ahead*.42,.17,.07);
   skin(join(h,limb(d,lip*.42,lip*.55+ahead*.2,.15,.12),.08),d*1.3+.2,sun,.1);
   shell(d,sun);
   // Its eye is a bowl with a slit, older than any lens.
-  vec2 e=d-lip*.6-ahead*.17;
-  float r=length(e),open=uGlow.z,lid=smoothstep(-.01,.01,.125*open*1.3-.03-dot(e,-lip)-.3*sq(e.x*6.)*.1);
-  put(vec3(.2,.06,.14)*dusk(),1.-smoothstep(.115,.125,r));
-  put(mix(vec3(.95,.5,.4),milk,.3+.3*dot(e,sun)/.1)*dusk(),1.-smoothstep(.1,.108,r));
-  put(mix(vec3(.6,.2,.1),gold,(1.-smoothstep(.03,.09,r)))*mix(.8,1.1,uFrame.w),(1.-smoothstep(.082,.09,r))*lid);
-  put(vec3(.03,.01,.05),(1.-smoothstep(.03,.038,length(e*vec2(1.,.62))))*lid);
-  c+=milk*.8*lid*exp(-dot(e-vec2(.028,.035),e-vec2(.028,.035))*5000.);
+  vec2 e=d-lip*.6-ahead*.3;
+  float r=length(e),open=uGlow.z,top=dot(e,-lip)+.25*e.x;
+  // It lies in the skin, under a lid that never goes all the way up.
+  float lid=1.-smoothstep(-.012,.012,top-mix(-.1,.055,open)+3.*sq(dot(e,ahead)));
+  vec3 night=mix(vec3(.42,.4,.62),vec3(1.),uFrame.w);
+  c*=1.-.5*(1.-smoothstep(.085,.16,r))*step(1e-4,shade);
+  put(mix(vec3(.6,.27,.27),vec3(.95,.68,.58),clamp(.5+4.*dot(e,sun),0.,1.))*dusk(),(1.-smoothstep(.092,.108,r))*lid);
+  float ray=.85+.15*sin(atan(e.y,e.x+1e-5)*23.);
+  put(mix(vec3(.3,.11,.07),vec3(.92,.6,.24),1.-smoothstep(.025,.085,r))*ray*night,(1.-smoothstep(.076,.088,r))*lid);
+  put(vec3(.03,.01,.05),(1.-smoothstep(.026,.038,length(e*vec2(1.,.62))))*lid);
+  // The shadow of the lid, and what the sky leaves on it.
+  c*=1.-.45*lid*(1.-smoothstep(.09,.1,r))*smoothstep(-.05,.055,top);
+  c+=milk*.7*night*lid*exp(-dot(e-vec2(.028,.025),e-vec2(.028,.025))*6000.);
 }
 void main(){
   float aspect=uFrame.x,px=1./uFrame.y,t=uFrame.z;
   vec2 p=vec2((outTexCoord.x-.5)*aspect,outTexCoord.y-.5);
   shade=uMood.x*(.22+.2*smoothstep(-.1,.5,p.y));
   c=vec3(.03,.02,.07)*shade;
-  float deep=uBody.y-p.y,below=step(0.,deep);
+  // The water line is never quite straight.
+  float deep=uBody.y-p.y;
+  deep+=(.0016*sin(p.x*61.+t*1.3)+.0011*sin(p.x*127.-t))*(1.-smoothstep(0.,.02,abs(deep)));
+  float below=step(0.,deep);
   // Rings on the water, flat because we look along it.
   vec2 w=vec2(p.x-uMood.y,deep*4.2);
   float far=length(w),ring=0.;
@@ -164,7 +175,7 @@ void main(){
     soft=.8*px/uBody.z;
     vec2 q=vec2((p.x-uBody.x)*uGlow.w,abs(deep))/uBody.z;
     // Water moves the picture that lies on it, more where it is nearer to you.
-    float sway=below*(.012+.05*q.y);
+    float sway=below*(.005+.055*q.y);
     q.x+=sway*(sin(q.y*21.+t*1.7)+.6*sin(q.y*47.-t*2.3))+below*.12*ring;
     q.y+=below*.02*sin(q.x*9.+t);
     vec3 behind=c;
