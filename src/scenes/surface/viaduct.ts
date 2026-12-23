@@ -97,13 +97,14 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         ctx.save();
         ctx.translate(x, foot);
         if (reach) ctx.rotate(Math.atan2(profile[i - 1].floor - profile[i + 1].floor, 10));
-        ctx.fillStyle = '#11131e';
-        ctx.fillRect(-11, -4, 22, 7);
-        ctx.fillStyle = gold ? '#b98a5c' : '#8599bb';
-        ctx.fillRect(-10, -4, 20, 1.5);
-        ctx.translate(0, 2);
+        // The soil closes over the foot, and a soft shadow lies around it.
+        ctx.translate(0, 3);
         ctx.scale(1, 0.32);
         ctx.fillStyle = shadow;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillRect(-22, -22, 44, 44);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.55;
         ctx.fillRect(-22, -22, 44, 44);
         ctx.restore();
       }

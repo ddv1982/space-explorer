@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - The plants beside the road are painted anew for each world: thistles and grass, cattails, plumes, lilies, embers and crystals in loose clumps, some with a soft light at night.
 - The large gates over the road are gone, and so are the lamps, flags and other stands beside it. The view is open, and the great landmarks in the paintings carry it.
-- Landmarks and the grotto crystals stand in the ground, with soil and grass over their feet. Discoveries in the ground glow through its cracks.
+- Landmarks, rail posts and the grotto crystals stand in the ground, with soil and grass over their feet. Discoveries in the ground glow through its cracks.
 - Spores drift and glow in the water of Korra Vale, in place of its flat flowers.
 - Moving sand at Bastion Fall and warm crust at Cinderreach blend into the road without a hard edge.
 - The square patch of light over Lumen Gate's beach at night is gone, and Gearhaven's rack posts reach the ground.
