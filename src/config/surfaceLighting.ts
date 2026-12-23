@@ -43,6 +43,7 @@ export const wonderLight: Partial<Record<Surface['event'], number>> = {
   shoal: 0x5cffcb,
   leviathan: 0x5cffcb,
   embers: 0xb07a50,
+  clock: 0xd09a55,
 };
 
 // Highest important feature in top-origin painting coordinates. Leave
