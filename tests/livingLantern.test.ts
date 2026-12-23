@@ -21,10 +21,13 @@ test('she swims in the picture, under the ship, when she has seen you, wherever 
         const { rover, show } = stage(w, h);
         rover.direction = way;
         // From the first long look until she dives.
-        for (let age = held - 2; age <= dives; age += 0.1) {
+        for (let i = 0; i <= 80; i++) {
+          const age = held - 2 + ((dives - held + 2) * i) / 80;
           const [x, , size] = show('descent', age, 100, 20, at).uniforms.uBell;
-          expect(way * x + size * 1.15).toBeLessThan((0.5 * w) / h);
-          expect(way * x - size).toBeGreaterThan((-0.5 * w) / h);
+          // The waves bend her outline by at most 0.0295: half of 0.045 and half of 0.014 in the shader.
+          expect(way * x + size * 1.15 + 0.0295).toBeLessThan((0.5 * w) / h);
+          // Behind her middle the bell ends at its rim: 0.28 of lip and 0.21 because she leans.
+          expect(way * x - 0.5 * size - 0.0295).toBeGreaterThan((-0.5 * w) / h);
         }
       }
       const { uniforms } = stage(w, h).show('descent', held, 100, 20, at);

@@ -99,10 +99,10 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // Every beat is a push, and between two beats she still glides on.
         const push = 0.012 * (age - held) + (still ? 0 : 0.014 * (beat(age - turns - 0.5) - 0.5));
         const size = (0.145 - 0.055 * narrow) * (1 - 0.35 * away);
-        // All of her stays in the picture until she dives.
+        // All of her stays in the picture until she dives, also where the waves bend her outline.
         const beside = Math.min(
           place * way + 0.16 * Math.min(1, aspect),
-          0.49 * aspect - size * 1.15 - 0.012 * (dives - held) - 0.007
+          0.465 * aspect - 0.02 - size * 1.15 - 0.012 * (dives - held) - 0.007
         );
         bell[0] = way * (mix(-0.5 * aspect - 0.3, beside, come) + push + (0.5 * aspect + 1.1) * away ** 1.5);
         depth = -0.135 - 0.03 * (1 - come) - 0.09 * away + (still ? 0 : 0.008 * Math.sin(age * 0.7));
