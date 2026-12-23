@@ -1,0 +1,230 @@
+import { shaderSource } from '../shaderSource.ts';
+
+/** Seconds into the descent: it hangs beside you, its eyes light up, the small ones come, it goes. */
+export const hangs = 13,
+  looks = 16,
+  rises = 21,
+  goes = 29;
+
+/** A moth as wide as a cathedral, that sits on the largest window. The eyes on its wings are eclipses. */
+export const nightMoth = shaderSource(`
+precision highp float;
+varying vec2 outTexCoord;
+uniform sampler2D uAir;
+uniform sampler2D uDome;
+uniform vec4 uView; // the part of the painting in view, as for the sky
+uniform vec4 uFrame; // aspect, height in pixels, clock, daylight
+uniform vec4 uMood; // darkness, place of the shade that crosses the windows, how dark it is, light that comes after it
+uniform vec4 uHome; // the great window: place, how wide its light is, how much of it is covered
+uniform vec4 uMoth; // middle, size, how much of it is here
+uniform vec4 uPose; // which way its head points, how wide each half of it looks
+uniform vec4 uWing; // how far the wings are open, light that shines through them, light in the eyes, haze before it
+uniform vec4 uFlap; // how high the wing tips are, how the tails sway, light from below
+uniform vec4 uSwarm; // the small ones: how many, how far they have come, where they gather
+uniform float uShow; // how much of all this is here
+const vec3 lamp=vec3(1.,.66,.3),corona=vec3(.82,.62,1.),milk=vec3(1.,.9,.98);
+vec3 c=vec3(0.);
+float shade=0.,soft=.004;
+float sq(float x){return x*x;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.55);}
+vec3 air(vec2 p){
+  return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
+}
+void put(vec3 colour,float a){
+  a=clamp(a,0.,1.);
+  c=mix(c,colour,a);
+  shade=mix(shade,1.,a);
+}
+float angle(vec2 v){return dot(v,v)>0.?atan(v.y,v.x):0.;}
+float arc(float x){return sqrt(max(0.,1.-x*x));}
+// How far each wing reaches in every direction from the shoulder.
+float fore(float a){
+  float u=clamp((a+.34)/.8,0.,1.);
+  float r=mix(.66,1.06,u*u*(1.5-.5*u));
+  return r*arc(max(0.,a-.4)/.27)*arc(max(0.,-.3-a)/.2);
+}
+float fan(float a){return (.72+.018*cos(a*22.))*arc(max(0.,a+.35)/.62)*arc(max(0.,-1.-a)/.62);}
+// A long tail that gets wider at its end, and trails behind.
+float tail(float a,float r){
+  float middle=-1.1+uFlap.y*r*r-.16*r;
+  return 1.12*arc((a-middle)/(.12+.045*smoothstep(.75,1.1,r)));
+}
+float hind(float a,float r){return max(fan(a),tail(a,r)*smoothstep(.3,.5,r));}
+// The pupil is a dark moon, and light stands round it as it does round the one in the sky.
+vec4 eye(vec2 q,float size,float open,float id){
+  float d=length(q)/size,a=angle(q);
+  if(d>2.)return vec4(0.);
+  float ray=air(vec2(a*.48+id,.2+d*.05+uFrame.z*.004)).g*.6+air(vec2(a*1.27+id,.7)).r*.4;
+  float moon=1.-smoothstep(.5,.535+soft/size,d),out1=max(0.,d-.52);
+  // A hair of light on the edge, and a soft crown with rays round that.
+  float edge=smoothstep(.485,.525,d)*exp(-out1*30.),crown=smoothstep(.49,.54,d)*exp(-out1*(9.5-7.*ray));
+  float bead=exp(-dot(q/size-vec2(-.3,.42),q/size-vec2(-.3,.42))*110.);
+  float iris=smoothstep(.76,.86,d)*(1.-smoothstep(.95,1.02,d)),lid=smoothstep(.96,1.04,d)*(1.-smoothstep(1.08,1.22,d));
+  vec3 colour=mix(vec3(.075,.03,.13),vec3(.36,.17,.13)*(.25+1.1*ray),iris*.85);
+  colour=mix(colour,vec3(.018,.009,.035),max(moon,lid*.8));
+  colour+=(mix(vec3(.26,.17,.36),vec3(.56,.24,1.),open)*crown*(.35+.75*open)+mix(vec3(.4,.32,.5),milk,open)*(edge*.8+bead*open))*(1.-moon);
+  return vec4(colour,1.-smoothstep(1.1,1.22,d));
+}
+// One wing, in its own frame: velvet, with bands that follow its rim and veins that run out from the shoulder.
+void wing(vec2 q,float r,float a,float rim,float d,float back,float tilt){
+  // A fringe of fine hair.
+  d+=(air(vec2(a*6.,r*.3+back*.4)).r-.5)*.02;
+  float body=1.-smoothstep(-soft-.004,soft+.004,d);
+  if(body<=0.)return;
+  float v=clamp(r/max(rim,.05),0.,1.);
+  // Scales lie in rows along the veins.
+  float dust=air(vec2(a*1.1+back*.4,r*.5)).r*.6+air(vec2(a*3.7,r*1.1+back*.3)).g*.4;
+  float grain=hash(floor(vec2(a*170.,r*110.)))*.6+hash(floor(vec2(a*90.+.5,r*230.)))*.4;
+  float zig=v+.016*sin(a*31.+back*2.)+.012*sin(a*57.)+.05*(dust-.5);
+  vec3 velvet=mix(vec3(.05,.03,.1),vec3(.2,.115,.29),smoothstep(.05,.7,zig+.3*(dust-.5)));
+  velvet=mix(velvet,vec3(.25,.085,.14),.8*smoothstep(.29,.4,zig)*(1.-smoothstep(.42,.6,zig)));
+  // Frost on the outer part, that fades into a dark rim.
+  velvet=mix(velvet,vec3(.36,.29,.5),.75*smoothstep(.8,.835,zig)*(1.-smoothstep(.85,.96,zig)));
+  velvet=mix(velvet,vec3(.07,.035,.1),smoothstep(.9,.99,v));
+  // Two pale lines with a dark one beside each.
+  velvet=mix(velvet,vec3(.02,.01,.045),.75*exp(-sq((zig-.765)*34.))+.6*exp(-sq((zig-.29)*36.)));
+  velvet=mix(velvet,vec3(.74,.56,.62),(.5+.4*dust)*exp(-sq((zig-.8)*78.))+.4*exp(-sq((zig-.262)*80.)));
+  // Small moons along the rim.
+  float cell=fract(a*4.6+.5*back)-.5;
+  velvet=mix(velvet,vec3(.6,.29,.17),.6*exp(-sq(cell*4.6))*exp(-sq((v-.905-.2*cell*cell)*44.)));
+  float vein=exp(-sq(cell*24.*max(r,.25)))+.6*exp(-sq((fract(a*4.6+.5*back+.5)-.5)*34.*max(r,.25)))*smoothstep(.4,.6,v);
+  velvet*=(1.-.34*vein)*(.72+.56*grain);
+  // The rim and the shoulder lie in shade; a slanting wing catches less light.
+  velvet*=(.5+.6*smoothstep(0.,.11,-d))*(.5+.65*tilt)*(1.-.4*exp(-r*6.));
+  velvet*=mix(.95,1.3,uFrame.w)*mix(.34,1.,uWing.x);
+  // The crown of the hidden sun lights it from above, the lamps of the rover from below.
+  velvet+=velvet*vec3(.7,.5,1.3)*smoothstep(-.1,.8,q.y)*.7;
+  velvet+=velvet*lamp*uFlap.z*2.4*(1.-smoothstep(-1.,.35,q.y));
+  // The great window shines through it, as through stained glass.
+  vec3 glass=mix(vec3(.3,.07,.42),vec3(.95,.4,.1),smoothstep(.2,.75,zig))*(.1+1.15*dust);
+  glass=mix(glass,vec3(1.,.8,.46),exp(-sq((zig-.8)*26.)))*(1.-.92*clamp(vein,0.,1.));
+  velvet+=glass*uWing.y*(.45+.55*(1.-smoothstep(.1,1.15,r)))*smoothstep(-.005,.05,-d);
+  put(velvet,body);
+}
+void moth(vec2 p){
+  vec2 q=p-uMoth.xy;
+  q/=uMoth.z;
+  q=vec2(dot(q,vec2(uPose.y,-uPose.x)),dot(q,uPose.xy));
+  if(abs(q.x)>1.7 || abs(q.y)>1.8)return;
+  float side=q.x<0.?uPose.z:uPose.w,flat1=q.x;
+  float open=uWing.x,tilt=side;
+  vec2 w=vec2(max(0.,abs(q.x)-.035)/max(.06,side),q.y-.1);
+  w.y-=uFlap.x*w.x*(.6+.4*w.x);
+  // Closed, the front wings lie over the others like a roof.
+  float turn=1.2*(1.-open),tuck=.42*(1.-open);
+  vec2 f=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*w;
+  vec2 b=mat2(cos(tuck),sin(tuck),-sin(tuck),cos(tuck))*(w+vec2(0.,.05));
+  float fr=length(f),fa=angle(f),br=length(b),ba=angle(b);
+  float fR=fore(fa),bR=hind(ba,br);
+  float fd=(fr-fR)/sqrt(1.+sq((fore(fa+.01)-fR)/.01/max(fr,.2))),bd=(br-bR)/sqrt(1.+sq((hind(ba+.01,br)-bR)/.01/max(br,.2)));
+  // Light that leaks round the edges of what covers the window.
+  c+=lamp*uWing.y*.34*exp(-dot(q+vec2(0.,.15),q+vec2(0.,.15))*2.6);
+  // The bands of the wing run on into its tail.
+  float bf=fan(ba),bt=tail(ba,br);
+  wing(b,br,ba,mix(bf,max(bf,bt),smoothstep(.62,1.02,br/max(bf,.05))*smoothstep(.55,.95,bt)),bd,1.,tilt);
+  float inside=1.-smoothstep(-soft,soft,bd);
+  vec4 e=eye(b-vec2(.36,-.27),.158,uWing.z,.1);
+  put(e.rgb*(.4+.6*tilt+uWing.z*.3),e.a*inside);
+  // The front wing throws a shade on the one behind it.
+  put(vec3(.02,.01,.04),.55*inside*exp(-max(0.,fd)*16.));
+  wing(f,fr,fa,fR,fd,0.,tilt);
+  e=eye(f-vec2(.6,.13),.085,uWing.z*.8,.6);
+  put(e.rgb*(.4+.6*tilt+uWing.z*.3),e.a*(1.-smoothstep(-soft,soft,fd)));
+  // Body: a tail with rings, a chest and a head in fur. The hair lies outwards and down.
+  float x=abs(flat1);
+  vec2 lie=vec2(x*2.2+q.y*.35,q.y*.75-x*.9);
+  float hair=air(lie*vec2(5.,2.2)).r*.5+air(lie*vec2(11.,4.)+.3).g*.5,fuzz=(hair-.5)*.05;
+  float down=clamp((.02-q.y)/.56,0.,1.);
+  float ab=max(x-.078*arc(down*.985)*(1.-.12*down)-.004,max(q.y-.04,-.545-q.y));
+  float ring=smoothstep(.2,.8,.5+.5*sin(q.y*58.+x*x*150.+hair*1.6));
+  float round1=arc(min(1.,x/.085)),lit=mix(.62,1.05,uFrame.w)*mix(.45,1.,uWing.x);
+  put(mix(vec3(.1,.045,.15),vec3(.5,.31,.4),ring*.8)*(.25+.85*round1)*(.7+.6*hair)*lit*(1.+lamp*uFlap.z*1.1*down),1.-smoothstep(-.008,.008,ab+fuzz*.5));
+  float ch=length(vec2(x,q.y-.085)/vec2(.122+.03*smoothstep(.0,.2,q.y),.19));
+  float tuft=smoothstep(.28,.78,hair);
+  // A pale ruff round the neck, darker towards the back.
+  vec3 ruff=mix(vec3(.15,.07,.2),vec3(.56,.4,.56),smoothstep(.02,.22,q.y-x*.5));
+  put(ruff*(.35+.95*tuft)*(.3+.8*arc(min(1.,ch*.97)))*lit,1.-smoothstep(.9,1.02,ch+fuzz*6.));
+  // A head with two dark eyes.
+  vec2 head=vec2(x,q.y-.272);
+  put(vec3(.2,.11,.24)*(.45+.95*tuft)*(1.3-9.*x)*lit*1.4,1.-smoothstep(.044,.054,length(head)+fuzz*.4));
+  put(vec3(.02,.012,.03),1.-smoothstep(.013,.019,length((head-vec2(.047,.006))*vec2(1.2,.85))));
+  c+=milk*uWing.z*.6*exp(-dot(head-vec2(.049,.014),head-vec2(.049,.014))*26000.);
+  // Antennae like feathers.
+  vec2 s=vec2(x-.022,q.y-.305);
+  float u=clamp(dot(s,vec2(.62,.78))/.33,0.,1.);
+  float bend=dot(s,vec2(.78,-.62))-.055*sin(u*2.6),on=step(.001,u)*step(u,.999);
+  float wide=.05*sin(3.14*min(1.,u*.93+.07));
+  float comb=.5+.5*sin(u*150.+abs(bend)*190.);
+  float fine=clamp(.012/soft,0.,1.);
+  put(vec3(.62,.46,.6)*mix(.55,1.,uFrame.w)*(1.+lamp*uFlap.z),on*max(1.-smoothstep(.004,.007+soft,abs(bend)),(1.-smoothstep(wide*.8,wide+.001,abs(bend)))*mix(.45,comb,fine)*.8));
+}
+// The small ones: each has a place of its own in a stream that goes up, and flaps on its own.
+void swarm(vec2 p){
+  for(int k=0;k<2;k++){
+    float deep=float(k),grid=.105-.035*deep;
+    vec2 q=p;
+    q.x-=(.05*sin(p.y*5.+uFrame.z*.5+deep*2.)+.02*sin(p.y*13.-uFrame.z*.8));
+    q.y-=uSwarm.y*(.75-.2*deep);
+    vec2 g=q/grid+deep*7.3,cell=floor(g);
+    float id=hash(cell),id2=hash(cell+3.1);
+    vec2 o=(fract(g)-.5)*grid-vec2(.26*(id2-.5),.26*(fract(id2*7.)-.5))*grid;
+    // They come out of the windows, and gather where it is.
+    vec2 at=p-o;
+    float rise=1.-smoothstep(uSwarm.y*1.4-.38,uSwarm.y*1.4-.18,at.y);
+    float near=exp(-sq((at.x-uSwarm.z)*(1.5+1.2*smoothstep(-.1,.4,at.y))));
+    float here=smoothstep(0.,.08,.5*uSwarm.x*rise*near-id);
+    if(here<=0.)continue;
+    float t=uFrame.z*(1.1+id2)+id2*6.3,lean=.7*sin(t);
+    o=vec2(o.x*cos(lean)-o.y*sin(lean),o.x*sin(lean)+o.y*cos(lean));
+    float size=(.0125-.004*deep)*(.7+.6*id2);
+    float beat=.35+.65*abs(sin(uFrame.z*(8.+3.*id2)+id2*20.));
+    vec2 m=vec2(abs(o.x)/beat,o.y)/size;
+    // Two pairs of wings, no larger than a few pixels.
+    vec2 v=vec2(m.x*.82+m.y*.57,m.y*.82-m.x*.57);
+    float front=max(length((v-vec2(.6,.0))*vec2(.8,1.7))-.56,-m.x),back=max(length((m-vec2(.3,-.38))*vec2(1.3,1.))-.42,-m.x);
+    float d=min(front,back),px=1.4/uFrame.y/size;
+    float body=1.-smoothstep(-px,px,d);
+    put(mix(vec3(.75,.5,.42),milk,id2)*(.55+.45*beat),body*.92*here);
+    c+=here*lamp*.13*exp(-dot(m,m)*.33);
+  }
+}
+void main(){
+  float aspect=uFrame.x,px=1./uFrame.y;
+  vec2 p=vec2((outTexCoord.x-.5)*aspect,outTexCoord.y-.5);
+  vec3 paint=texture2D(uDome,vec2(outTexCoord.x,outTexCoord.y*uView.y+uView.w)).rgb;
+  shade=uMood.x*(.42+.2*smoothstep(-.2,.5,p.y));
+  c=vec3(.03,.016,.07)*shade;
+  // Every lamp in the city is warmer than the sky.
+  float warm=smoothstep(-.04,.2,paint.r*.55+paint.g*.6-paint.b*.8)*(1.-smoothstep(.16,.34,p.y));
+  if(uMood.z+uMood.w>0.){
+    float street=air(p*vec2(1.3,2.1)).r-.5;
+    float x=p.x-uMood.y+.14*street;
+    float wave=exp(-sq(x*3.4));
+    put(vec3(.045,.024,.085),wave*uMood.z*(.3+.58*warm));
+    // One window after the other goes on again, brighter for a moment.
+    float after=(1.-smoothstep(-.18,0.,x*sign(uMood.w+1e-6)))*exp(-sq((abs(x)-.3)*3.4));
+    c+=(paint*.5+lamp*.2)*lamp*warm*after*abs(uMood.w);
+  }
+  // Something is in front of the great window.
+  if(uHome.w>0.){
+    vec2 o=(p-uHome.xy)/uHome.z;
+    put(vec3(.045,.022,.085),uHome.w*exp(-dot(o,o)*1.5)*(.35+.6*warm));
+  }
+  if(uSwarm.x>0.)swarm(p);
+  float alpha=uMoth.w;
+  if(alpha>0.){
+    vec3 behind=c;
+    float cover=shade;
+    soft=.8*px/uMoth.z;
+    moth(p);
+    // Haze lies between you and what is far away.
+    vec3 haze=mix(vec3(.17,.1,.32),vec3(.36,.19,.48),uFrame.w);
+    c=mix(c,haze*shade,uWing.w*step(cover+.001,shade));
+    c=mix(behind,c,alpha);
+    shade=mix(cover,shade,alpha);
+    vec2 o=(p-uMoth.xy)/uMoth.z;
+    c+=corona*uWing.z*alpha*.07*exp(-dot(o,o)*1.4);
+  }
+  // Premultiplied: shade is what it covers, and colour beyond that is light added to the world.
+  gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
+}`);

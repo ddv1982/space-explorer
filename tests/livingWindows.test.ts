@@ -1,0 +1,182 @@
+import { expect, test } from 'bun:test';
+import { goes, hangs, looks, rises } from '../src/config/wonders/nightMoth';
+import { wonderStage } from './helpers/wonderStage';
+
+const { livingWindows } = await import('../src/scenes/surface/wonders/livingWindows');
+const tempo = { ripple: 11, gaze: 28, descent: 38, greeting: 16, met: looks + 4 };
+const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
+const names = ['uMood', 'uHome', 'uMoth', 'uPose', 'uWing', 'uFlap', 'uSwarm'];
+const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingWindows }, 8, width, height);
+const screens = [
+  [320, 568],
+  [390, 844],
+  [768, 600],
+  [840, 480],
+  [568, 320],
+  [844, 390],
+  [1280, 720],
+  [3840, 1080],
+];
+/** Where the buttons end, from the middle of the screen. */
+const roof = (w: number, h: number) => 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
+/** The part of the painting in view on a screen, as in light.ts: `at` is its left side, `low` the inset at the top. */
+function crop(w: number, h: number, at: number, limit: number) {
+  const cover = Math.max(w / 2, h) * 1.12 * 1.02;
+  const wide = w / (2 * cover),
+    tall = h / cover,
+    top = Math.min((1 - tall) / 2, limit);
+  return [wide, tall, at * (1 - wide), 1 - tall - top];
+}
+
+test('it hangs whole in the picture and clear of the buttons, wherever you are', () => {
+  for (const [w, h] of screens)
+    for (const at of [0.1, 0.42, 0.9])
+      for (const way of [1, -1])
+        for (const time of [0, 100]) {
+          const { rover, show } = stage(w, h);
+          rover.direction = way;
+          for (let age = hangs + 1; age < goes; age += 0.23) {
+            const { uMoth, uWing, uFlap } = show('descent', age, time, 20, at).uniforms;
+            const [x, y, size, here] = uMoth;
+            expect(here).toBe(1);
+            expect(Math.abs(x) + 1.01 * size).toBeLessThan((0.5 * w) / h);
+            // The tip of a front wing is at (0.98, 0.52), and the antennae end a little higher.
+            expect(y + (0.52 + uFlap[0]) * size).toBeLessThan(roof(w, h) + 0.005);
+            expect(y + 0.6 * size).toBeLessThan(roof(w, h));
+            // Its eyes look at you above the road.
+            expect(y - 0.45 * size).toBeGreaterThan(-0.22);
+            if (age > looks + 2.5) expect(uWing[2]).toBe(1);
+          }
+        }
+});
+
+test('it always sits on a lit wall that you can see, and on the great window when that is in sight', () => {
+  for (const [w, h] of screens)
+    for (const [region, limit, great] of [
+      [0, 1, 0.4956],
+      [1, 1, 0.53],
+      [2, 0.08, 0.5],
+    ])
+      for (let at = 0.12; at < 0.9; at += 0.04)
+        for (const way of [1, -1]) {
+          const { rover, sight, show } = stage(w, h);
+          rover.direction = way;
+          sight.view = crop(w, h, at, limit);
+          sight.share = [0, 1, 2].map((i) => Number(i === region));
+          const { uMoth, uHome } = show('gaze', 16, 100).uniforms;
+          const [x, y, size] = uMoth;
+          // Both eyes on its wings are in the picture.
+          expect(Math.abs(x) + 0.5 * size).toBeLessThan((0.5 * w) / h);
+          expect(y + 0.3 * size).toBeLessThan(roof(w, h));
+          expect(y).toBeGreaterThan(-0.15);
+          const window = ((great - sight.view[2]) / sight.view[0] - 0.5) * (w / h);
+          const seen = Math.abs(window) + 1.3 * size < (0.5 * w) / h;
+          if (seen && w / h < 3) expect(uHome[0]).toBeCloseTo(window, 5);
+        }
+});
+
+test('a window that changes a little does not move it, and it does not follow you once it has set out', () => {
+  const { show, resize } = stage();
+  show('descent', 1, 100, 19, 0.4);
+  const before = show('descent', looks, 100, 19, 0.4);
+  resize(1281, 720);
+  const after = show('descent', looks, 100, 19, 0.58);
+  for (const i of [0, 1, 2]) expect(after.uniforms.uMoth[i]).toBeCloseTo(before.uniforms.uMoth[i], 2);
+  expect(after.aura.x).toBeCloseTo(before.aura.x, 2);
+});
+
+test('it stays on its wall while the painting moves behind the road', () => {
+  const { show, sight } = stage();
+  const first = show('gaze', 8, 100).uniforms.uMoth[0];
+  for (let i = 1; i <= 20; i++) {
+    sight.view = [0.8, 0.875, 0.1 + 0.005 * i, 0.06];
+    const { uMoth } = show('gaze', 8, 100).uniforms;
+    expect(uMoth[0]).toBeCloseTo(first - ((0.005 * i) / 0.8) * (1280 / 720), 5);
+  }
+});
+
+test('it opens its wings before its eyes light up, and closes them after', () => {
+  const { show } = stage();
+  let open = false;
+  for (let age = 5; age < 24; age += 0.1) {
+    const { uWing } = show('gaze', age, 100).uniforms;
+    if (uWing[2] > 0.1) expect(uWing[0]).toBeGreaterThan(0.6);
+    open ||= uWing[0] > 0.9 && uWing[2] === 1;
+    if (age < 9) expect(uWing[0]).toBe(0);
+  }
+  expect(open).toBe(true);
+});
+
+test('the small ones come out after it looked at you, and leave with it', () => {
+  const { show } = stage();
+  expect(show('descent', rises - 0.1, 100).uniforms.uSwarm[0]).toBe(0);
+  const { uSwarm, uMoth } = show('descent', goes, 100).uniforms;
+  expect(uSwarm[0]).toBe(1);
+  expect(Math.abs(uSwarm[2] - uMoth[0])).toBeLessThan(0.1);
+  expect(show('descent', 37.6, 100).uniforms.uSwarm[0]).toBe(0);
+});
+
+test('far away it crosses the sky with its head first, below the buttons', () => {
+  for (const [w, h] of screens)
+    for (const way of [1, -1]) {
+      const { rover, show } = stage(w, h);
+      rover.direction = way;
+      let last = -Infinity;
+      for (let age = 1; age < 15; age += 0.1) {
+        const { uMoth, uPose } = show('greeting', age, 100).uniforms;
+        expect(way * uMoth[0]).toBeGreaterThan(last);
+        last = way * uMoth[0];
+        expect(way * uPose[0]).toBeGreaterThan(0.5);
+        expect(uMoth[1] + 0.9 * uMoth[2]).toBeLessThan(roof(w, h) + 0.01);
+        expect(Math.abs(uMoth[0]) + uMoth[2]).toBeLessThan((0.55 * w) / h);
+      }
+    }
+});
+
+test('nothing jumps, and every number stays finite', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    for (const kind of kinds) {
+      let last: number[] | undefined,
+        from = NaN;
+      for (let i = 0; i < tempo[kind] * 30; i++) {
+        const { uniforms, aura } = show(kind, i / 30, 100 + i / 30);
+        // Song and light follow it.
+        if (aura.power > 0.03 && from >= 0) expect(Math.abs(aura.x - from)).toBeLessThan(0.05);
+        from = aura.power > 0.03 ? aura.x : NaN;
+        for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
+        const all = [uniforms.uMoth, uniforms.uPose, uniforms.uWing, uniforms.uFlap, uniforms.uMood[0]].flat();
+        if (last) for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.12);
+        last = i ? all : undefined;
+      }
+    }
+  }
+});
+
+test('Still holds one picture of each appearance and only fades it', () => {
+  for (const kind of kinds) {
+    const { show, rover, sight } = stage();
+    const early = show(kind, 1, 0);
+    rover.x += 1960;
+    rover.direction = -1;
+    sight.zoom = 0.75;
+    const late = show(kind, tempo[kind] / 2, 0, 19, 0.6);
+    expect(early.uniforms.uShow).toBeLessThan(late.uniforms.uShow as unknown as number);
+    for (const name of names) expect(late.uniforms[name]).toEqual(early.uniforms[name]);
+  }
+});
+
+test('every appearance starts and ends without a trace', () => {
+  const { show } = stage();
+  for (const kind of kinds)
+    for (const age of [0.05, tempo[kind] - 0.02]) {
+      const { uniforms, aura } = show(kind, age, 100);
+      const { uMood, uMoth, uHome, uSwarm } = uniforms;
+      expect(uMood[0] + uMood[2] + Math.abs(uMood[3]) + uMoth[3] + uHome[3] + uSwarm[0]).toBeLessThan(0.02);
+      expect(aura.power).toBeLessThan(0.02);
+    }
+  expect(show('descent', looks + 2, 100).glows).toBe(true);
+  const gone = show(undefined, 0, 101);
+  expect(gone.visible || gone.glows).toBe(false);
+  expect(gone.aura.power).toBe(0);
+});
