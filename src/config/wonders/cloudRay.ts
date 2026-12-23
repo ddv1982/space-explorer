@@ -21,6 +21,7 @@ uniform vec4 uUp; // out of its back, and how much haze lies before it
 uniform vec4 uTail; // where its tail bends and ends
 uniform vec4 uGlow; // how far its song is along the wings, how loud, how far its eye is open, how much cloud covers it
 uniform vec4 uSun; // where the sun is, how young it is
+uniform vec4 uMist; // how bright the cloud is in which it hides
 uniform vec4 uQuad; // the part of the screen that this draws: its middle and its size
 const vec3 mint=vec3(.54,1.,.9),milk=vec3(1.,.96,.88);
 vec3 c=vec3(0.);
@@ -54,7 +55,7 @@ vec3 skin(float s,float f,vec3 n,float back,float edge){
   vec3 sun=vec3(uSun.xy-uBody.xy,.35);
   sun/=max(length(sun),.5);
   float light=dot(n,sun),a=abs(s),grain=air(vec2(s*.7,f*1.1)+.2*uSun.z).r,far=length(vec2(s,f*1.3));
-  float lit=clamp(.45+.6*light,0.,1.);
+  float lit=clamp(.58+.5*light+.12*n.z,0.,1.);
   // Her back is the colour of deep air, with two pale shoulders behind the head, and muscle that runs out into the wings.
   float cloudy=air(vec2(s*.23,f*.31)+.4).g,run=sin(atan(f+.12,a+.05)*46.+5.*cloudy)*smoothstep(.12,.3,a);
   vec3 top=mix(vec3(.05,.16,.22),vec3(.36,.68,.68),lit*lit)*(.72+.35*grain+.3*cloudy+.07*run);
@@ -62,7 +63,7 @@ vec3 skin(float s,float f,vec3 n,float back,float edge){
   float w=f-.13+.34*a+.16*(cloudy-.5)+.05*(grain-.5);
   float hook=smoothstep(-.09,.02,w)*(1.-smoothstep(.03,.075,w))*smoothstep(.06,.2,a+.1*(grain-.5))*(1.-smoothstep(.28,.62,a));
   vec3 pale=vec3(.9,.98,.93)*(.3+.65*lit);
-  top=mix(top,pale,.65*hook*(.55+.6*grain)+.4*(1.-smoothstep(0.,.03+.1*a*cloudy,edge))+.32*uSun.z);
+  top=mix(top,pale,.65*hook*(.55+.6*grain)+.4*(1.-smoothstep(0.,.03+.1*a*cloudy,edge))+.15*uSun.z);
   // Below she is mother of pearl.
   vec3 pearl=mix(vec3(.42,.55,.62),vec3(1.,.97,.9),lit)+.1*cos(6.28*(.9*far+.6*grain+.5*n.x)+vec3(0.,2.1,4.2));
   float gill=smoothstep(.55,.9,sin((f+.35*a)*88.))*smoothstep(.09,.12,a)*(1.-smoothstep(.19,.23,a))*smoothstep(-.1,-.07,f)*(1.-smoothstep(.12,.15,f));
@@ -131,31 +132,6 @@ void ray(vec2 q){
   put(mix(vec3(.03,.07,.09),vec3(.42,.36,.2)*mix(.45,1.,uFrame.w),smoothstep(.009,.02,r)*(1.-smoothstep(.02,.027,r))),(1.-smoothstep(.024,.028,r))*lid);
   c+=milk*mix(.4,.7,uFrame.w)*lid*exp(-dot(e-vec2(.007,.004),e-vec2(.007,.004))*40000.);
 }
-// A cloud of round puffs, painted from the back to the front. When it opens they drift apart.
-void cloud(vec2 q){
-  float t=uFrame.z,open=1.-uGlow.w;
-  if(length(q)>2.6)return;
-  vec2 sun=uSun.xy-uBody.xy;
-  sun/=max(length(sun),.2);
-  vec3 n1=air(q*.11+vec2(-.003*t,.2)),n2=air(q*.37+vec2(.004*t,.6));
-  float rough=.34*(n1.r-.5)+.2*(n2.g-.5);
-  for(int i=0;i<17;i++){
-    float f=float(i),id=fract(f*.618),id2=fract(f*.383+.2),row=floor(f/6.);
-    // Three rows: a high one behind, and a wide flat one in front.
-    vec2 o=vec2((mod(f,6.)-2.5+.5*(row-1.)+.5*(id-.5))*(.36+.05*row),.42-.4*row+.16*(id2-.5));
-    o.y-=.24*o.x*o.x*(1.-.5*row);
-    o+=o*open*(.5+.9*id)+vec2(.02,.03)*sin(t*.35+f*2.);
-    float r=(.33+.14*id2)*(1.-.35*open);
-    vec2 d=(q-o)/r;
-    float far=length(d)-rough*2.1,a=(1.-smoothstep(.35,1.05,far))*uGlow.w;
-    if(a<=0.)continue;
-    // Sharper above, where the light comes from, and a veil below.
-    a*=1.-.8*smoothstep(0.,1.,-d.y-rough);
-    float light=clamp(.42+.42*dot(d,sun)+.22*d.y+1.5*rough,0.,1.);
-    vec3 s=mix(vec3(.2,.5,.52),mix(vec3(.6,.86,.78),vec3(1.,.97,.86),smoothstep(.45,.95,light)),smoothstep(.05,.6,light));
-    put(s*mix(vec3(.2,.43,.45),vec3(1.),uFrame.w),.88*a);
-  }
-}
 void main(){
   vec2 p=uQuad.xy+(outTexCoord-.5)*uQuad.zw;
   shade=uMood.x*(.2+.24*smoothstep(-.1,.5,p.y));
@@ -178,11 +154,12 @@ void main(){
     float cover=shade;
     ray(q);
     if(uGlow.w>0.){
-      // Nothing of it sticks out while the cloud is still closed.
-      float see=1.-smoothstep(.75,1.,uGlow.w);
+      // It hides in a cloud that the painter made. That breathes a little light, and then lets it through in wisps.
+      float n=.6*air(q*.13+vec2(-.004*uFrame.z,.2)).r+.4*air(q*.31+vec2(.006*uFrame.z,.6)).g;
+      float see=smoothstep(-.35,.1,n-1.3*uGlow.w+.35*(1.-uGlow.w));
       c=mix(behind,c,see);
       shade=mix(cover,shade,see);
-      cloud(q);
+      c+=mix(mint,milk,.65)*uMist.x*exp(-dot(q*vec2(.8,1.15),q*vec2(.8,1.15)))*(.25+1.1*n)*mix(.5,.7,uFrame.w);
     }
     c=mix(behind,c,uBody.w);
     shade=mix(cover,shade,uBody.w);

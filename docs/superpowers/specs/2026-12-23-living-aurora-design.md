@@ -156,7 +156,7 @@ The sea is a mirror. It remembers who floats on it, also when nobody does.
 Whales sing in the painting. Somebody else sings lower than you can hear, and only the clouds show it.
 
 1. **Ripple.** A note goes through the clouds in wide, slow rings.
-2. **Gaze.** You stop. One cloud among the clouds breathes. It opens, and a great ray looks at you from inside it. A small one looks out from under her wing. Then the cloud closes again.
+2. **Gaze.** You stop. One of the painted clouds breathes light. It opens, and a great ray looks at you from inside it. A small one looks out from under her wing. Then the cloud closes again.
 3. **Descent.** The ray comes from behind and flies beside you. She looks. Then she lets her calf go: it flies twice round your ship, before it and behind it, and returns under her wing. The spots on her back light up when the two sing. They leave for the light.
 4. **After that.** On some later visits the two cross the sky, far away.
 

@@ -12,6 +12,24 @@ const suns = [
   [0.565, 0.26],
   [0.5, 0.2],
 ];
+/** Clouds in each painting where somebody fits in. */
+const skies = [
+  [
+    [0.05, 0.27],
+    [0.72, 0.3],
+    [0.95, 0.15],
+  ],
+  [
+    [0.08, 0.2],
+    [0.7, 0.18],
+    [0.91, 0.15],
+  ],
+  [
+    [0.22, 0.14],
+    [0.76, 0.22],
+    [0.96, 0.23],
+  ],
+];
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4, gaze: 18, descent: 21.5, greeting: 9 };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -47,10 +65,10 @@ function ray(scene: Phaser.Scene) {
     1,
     ['surface-air']
   );
-  function hold({ ahead: [x, y, z], roll, lift, hand }: Pose) {
+  function hold({ ahead: [x, y, z], roll, lift, hand }: Pose, steep = 1.8) {
     // It never flies straight at you or away from you: there is always something of its side to see.
     const flat = Math.hypot(x, y),
-      depth = clamp(z, -1.8 * flat, 1.8 * flat),
+      depth = clamp(z, -steep * flat, steep * flat),
       long = Math.hypot(flat, depth) || 1;
     const [ax, ay, az] = [x / long, y / long, depth / long];
     const level = Math.hypot(ax, az) || 1;
@@ -88,7 +106,8 @@ function ray(scene: Phaser.Scene) {
 }
 
 export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor) {
-  const frame = [1, 720, 0, 0];
+  const frame = [1, 720, 0, 0],
+    mist = [0, 0, 0, 0];
   // Built while the ship is still landing, so the program is ready long before it is needed.
   const mother = ray(scene),
     calf = ray(scene);
@@ -111,6 +130,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     way = 1,
     // Where in the painting the cloud hangs, as a part of its width, and the same on the screen.
     spotX = 0.5,
+    spotY = 0.3,
     across = 0,
     roof = 0.4,
     fresh: typeof visitor.kind;
@@ -161,6 +181,19 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const most = Math.max(0.05, 0.5 - (1.2 * small) / aspect);
       const x = clamp(place / aspect + 0.3 * rover.direction, -most, most);
       spotX = view[2] + (x + 0.5) * view[0];
+      spotY = 1 - view[1] - view[3] + 0.33 * view[1];
+      // Better still, one where the painter made a cloud.
+      let best = 0.45;
+      skies.forEach((spots, region) => {
+        for (const [sx, sy] of spots) {
+          const at = (sx - view[2]) / view[0] - 0.5,
+            off = Math.abs(at - x) + (Math.abs(at - place / aspect) < 0.16 ? 1 : 0);
+          if (weight(region, sx) < 0.6 || Math.abs(at) > most || off > best) continue;
+          best = off;
+          spotX = sx;
+          spotY = sy;
+        }
+      });
     } else if (begins && kind === 'gaze') {
       // Another window shows another part of the painting. It stays where it was on the screen. If you had left it
       // behind, it stays in its own piece of sky, unless that is now on the other side of you. Then it
@@ -205,7 +238,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       mood[3] = ease((age - 0.3) / 1) * ease((10.5 - age) / 4);
       light = 0.14 * mood[3];
     } else if (kind === 'gaze') {
-      // A cloud among the clouds. It breathes. Then it opens, and there is somebody in it, with somebody under her wing.
+      // One of the painted clouds breathes. Then it opens, and there is somebody in it, with somebody under her wing.
       across = (spotX - view[2]) / view[0] - 0.5;
       const face = across > place / aspect ? -1 : 1;
       if (comes) way = face;
@@ -219,11 +252,13 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       });
       trail(mother, still ? 1 : age, 0.75);
       body[0] = across * aspect;
-      body[1] = 0.17 + (still ? 0 : 0.006 * beat(age, 0.5));
+      body[1] = 0.5 - (spotY - (1 - view[1] - view[3])) / view[1] + (still ? 0 : 0.006 * beat(age, 0.5));
       body[2] = small;
       keep(mother, aspect, 0.16);
       body[3] = ease((age - 0.5) / 5) * ease((31.6 - age) / 4);
       glow[2] = ease((age - 10) / 1.2) * ease((26 - age) / 1.2);
+      // The cloud breathes light, twice before it opens and once after it has closed.
+      mist[0] = 0.55 * body[3] * (still ? 0.4 : 0.5 - 0.5 * Math.cos(age * 1.5)) * (1 - 0.7 * wake);
       glow[3] = 1 - ease((age - 8) / 5) * ease((29 - age) / 5);
       glow[0] = 0.32 * Math.max(0, age - 16);
       glow[1] = 0.8 * ease((age - 15.5) / 1) * ease((21 - age) / 2);
@@ -276,7 +311,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const where = (at: number): Point => {
         const go = ease((at - slips) / 3.4) * ease((returns + 3 - at) / 3.4);
         // It joins its circle and leaves it in full flight, so that it never has to stop and turn on the spot.
-        const turn = (at - slips - 3.55) * 1.18,
+        const turn = (at - slips - 3.45) * 1.18,
           wide = Math.min(0.24, 0.3 * aspect);
         const home = [body[0] - way * 0.05 * size, body[1] - 0.12 * size, -0.4];
         const x = clamp(berth * aspect, -0.5 * aspect + wide + 0.1, 0.5 * aspect - wide - 0.1);
@@ -287,15 +322,18 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         ];
       };
       const here = where(age),
-        next = where(age + 0.3);
+        next = where(age + 0.25);
       const out = age > slips && age < returns + 3;
       if (out) {
-        calf.hold({
-          ahead: [next[0] - here[0], next[1] - here[1], next[2] - here[2]],
-          roll: 0.65,
-          lift: 0.12 + (still ? 0.1 : 0.34 * beat(age, 4.2)),
-          hand: still ? 0 : 0.2 * beat(age - 0.2, 4.2),
-        });
+        calf.hold(
+          {
+            ahead: [next[0] - here[0], next[1] - here[1], next[2] - here[2]],
+            roll: 0.8,
+            lift: 0.08 + (still ? 0.1 : 0.22 * beat(age, 4.2)),
+            hand: still ? 0 : 0.14 * beat(age - 0.2, 4.2),
+          },
+          1.2
+        );
         trail(calf, age * 1.6, 0.55);
         const go = ease((age - slips) / 3.4) * ease((returns + 3 - age) / 3.4);
         calf.body[0] = here[0];
@@ -358,6 +396,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         .setUniform('uTail', it.tail)
         .setUniform('uGlow', it.glow)
         .setUniform('uSun', it.sun)
+        .setUniform('uMist', mist)
         .setUniform('uQuad', it.quad);
     }
   }
