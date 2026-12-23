@@ -27,7 +27,7 @@ import { arrivalHour, cargo, route, landings } from '@/systems/exploration/surve
 import { h } from '@/ui/dom';
 import { controls } from './controls';
 import { surfaceScore } from './music';
-import type { Wonder } from './wonders/wonder';
+import { drawable, type Wonder } from './wonders/wonder';
 import { soundscape } from './soundscape';
 import { surfaceVista } from './vista';
 import { createFieldMenus } from './fieldMenus';
@@ -58,7 +58,9 @@ declare global {
 export function expedition(
   context: SurfaceContext & { run: boolean; region: Region; weather: Weather; living?: Wonder }
 ) {
-  const { scene, layer, level, hull, still, run, region, weather, living } = context;
+  const { scene, layer, level, hull, still, run, region, weather } = context;
+  const { gl } = scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  const living = context.living && drawable(gl, context.living) ? context.living : undefined;
   const world = surfaces[level - 1];
   const { planetName, music: score } = getLevelConfig(level);
   const ship = getShipHull(hull).name;
