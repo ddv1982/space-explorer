@@ -19,7 +19,8 @@ const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 
 function stage(width = 1280, height = 720) {
   const uniforms: Record<string, number[] | number> = {};
-  let visible = false;
+  let visible = false,
+    place = 0;
   const thing = (record: boolean) => {
     const self: Record<string, unknown> = new Proxy(
       {},
@@ -27,6 +28,7 @@ function stage(width = 1280, height = 720) {
         get:
           (_, name) =>
           (...args: unknown[]) => {
+            if (!record && name === 'setPosition') place = args[0] as number;
             if (record && name === 'setVisible') visible = args[0] as boolean;
             if (record && name === 'setUniform')
               uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
@@ -56,6 +58,14 @@ function stage(width = 1280, height = 720) {
   return {
     visitor,
     rover,
+    /** Where the last puff of dust hangs. */
+    dust(age: number) {
+      visitor.pose('descent', age);
+      const sky = light(100 + age, 19);
+      view.shine(rover.x - 500, 1, sky);
+      view.draw(rover.x - 500, height * 0.7, 1, sky);
+      return place;
+    },
     show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42) {
       if (kind) visitor.pose(kind, age);
       else visitor.kind = undefined;
@@ -155,17 +165,36 @@ test('it lets go of the sky when it has left', () => {
   expect(uniforms.uHull[0] + 0.7 * uniforms.uHull[2]).toBeLessThan(-0.5 * (1280 / 720));
 });
 
-test('its neck keeps its length while it walks, bends down and gets up', () => {
-  const { show } = stage();
-  const long = (age: number) => {
-    const { uniforms } = show('descent', age, 100 + age),
-      neck = uniforms['uNeck[0]'];
-    let sum = 0;
-    for (let i = 4; i < neck.length; i += 4) sum += Math.hypot(neck[i] - neck[i - 4], neck[i + 1] - neck[i - 3]);
-    return sum / uniforms.uHull[2];
-  };
-  const standing = long(12.9);
-  expect(long(18.5) / standing).toBeGreaterThan(0.85);
-  expect(long(18.5) / standing).toBeLessThan(1.15);
-  for (let age = 13; age < 25; age += 0.1) expect(long(age) / standing).toBeGreaterThan(0.75);
+test('its neck keeps its length on every screen, wherever you are', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 720],
+    [3840, 1080],
+  ])
+    for (const at of [0.2, 0.36, 0.56, 0.7]) {
+      const { show } = stage(w, h);
+      const all: number[] = [];
+      for (let age = 4; age < 34; age += 0.1) {
+        const { uniforms } = show('descent', age, 100 + age, 19, at),
+          neck = uniforms['uNeck[0]'];
+        let sum = 0;
+        for (let i = 4; i < neck.length; i += 4) sum += Math.hypot(neck[i] - neck[i - 4], neck[i + 1] - neck[i - 3]);
+        all.push(sum / uniforms.uHull[2]);
+      }
+      expect(Math.max(...all) / Math.min(...all)).toBeLessThan(1.05);
+    }
+});
+
+test('dust stays where the foot came down', () => {
+  const { dust } = stage(3840, 1080);
+  for (const at of [footfalls[2], footfalls[4]]) {
+    dust(at - 0.01);
+    // It spreads to its own side, and never follows the leg back.
+    let before = dust(at + 0.02);
+    for (let age = at + 0.05; age < at + 1.5; age += 0.05) {
+      const now = dust(age);
+      expect(now).toBeGreaterThanOrEqual(before);
+      before = now;
+    }
+  }
 });

@@ -56,6 +56,18 @@ export default defineConfig({
       },
     },
     {
+      name: 'wonder-shaders',
+      apply: 'build',
+      enforce: 'pre',
+      transform(code, id) {
+        // What shaderSource() drops in the browser does not have to travel there.
+        if (id.startsWith(path.join(source, 'config', 'wonders') + path.sep))
+          return code.replace(/shaderSource\(`[^`]*`\)/g, (text) =>
+            text.replace(/[ \t]*\/\/[^\n]*/g, '').replace(/\n\s+/g, '\n')
+          );
+      },
+    },
+    {
       name: 'retry-scene-imports',
       apply: 'build',
       enforce: 'post',

@@ -29,7 +29,7 @@ interface Walk {
 const walks: Record<'gaze' | 'descent' | 'greeting', Walk> = {
   // Far away behind the bridges. In the middle of its round it stops and looks.
   gaze: {
-    steps: [-1.16, -1, -0.84, -0.68, -0.52, -0.36, -0.2, -0.04, 0.12, 0.28].map((x) => [x + 0.36, -0.2, 0.42]),
+    steps: [-0.8, -0.64, -0.48, -0.32, -0.16, 0, 0.16, 0.32, 0.48, 0.64].map((x) => [x, -0.2, 0.42]),
     times: rounds.gaze,
     facing: 1,
   },
@@ -59,6 +59,8 @@ const walks: Record<'gaze' | 'descent' | 'greeting', Walk> = {
 };
 
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** How long its neck is, for a bird of size 1. */
+const LONG = 0.66;
 
 export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visitor) {
   const frame = [1, 720, 0, 0],
@@ -69,6 +71,7 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     neck = new Array<number>(NECK * 4).fill(0),
     head = [1, 0, 0, 0],
     dial = [0, 0, 0],
+    run = [0, 0],
     feet = [
       [0, 0],
       [0, 0],
@@ -102,8 +105,31 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
   let cold = true,
     landed = -1,
     heavy = 0,
-    trodden = -1,
-    aside = 0;
+    trodden = 9,
+    aside = 0,
+    bend: number[] = [];
+
+  /** The joints of the neck, with its two bends pulled out so far. Gives its length. */
+  function fold(far: number, size: number) {
+    let sum = 0;
+    for (let i = 0; i < NECK; i++) {
+      const u = i / (NECK - 1),
+        v = 1 - u,
+        o = i * 4;
+      for (let k = 0; k < 2; k++) {
+        const a = bend[k],
+          d = bend[k + 6];
+        const b = mix(a, bend[k + 2], far),
+          c = mix(d, bend[k + 4], far);
+        neck[o + k] = v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
+        run[k] = v * v * (b - a) + 2 * v * u * (c - b) + u * u * (d - c);
+      }
+      neck[o + 2] = size * mix(0.062, 0.031, ease(u * 1.3));
+      neck[o + 3] = Math.atan2(run[1], run[0]);
+      if (i) sum += Math.hypot(neck[o] - neck[o - 4], neck[o + 1] - neck[o - 3]);
+    }
+    return sum;
+  }
 
   /** Feet, knees and body at a moment of its walk. A foot that stands does not move. */
   function walk({ steps, times, facing }: Walk, age: number, wide: number, small: number, lift: number) {
@@ -221,8 +247,8 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
           Math.min(0.5 * aspect - 0.1, place + 0.42 * Math.min(1, aspect / 1.6))
         ),
         lowY = 0.04 + nod;
-      const hx = mix(highX, lowX, bow) + facing * 0.22 * size * Math.sin(Math.PI * bow),
-        hy = mix(highY, lowY, bow) + 0.05 * Math.sin(Math.PI * bow);
+      let hx = mix(highX, lowX, bow) + facing * 0.22 * size * Math.sin(Math.PI * bow);
+      const hy = mix(highY, lowY, bow) + 0.05 * Math.sin(Math.PI * bow);
       const watch = kind === 'gaze' ? ease((age - 11) / 1.5) * ease((19 - age) / 1.5) : 0;
       const angle = mix(-0.12 - 0.35 * watch, -0.5, bow);
       head[0] = Math.cos(angle) * facing;
@@ -230,26 +256,24 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       // Out of the chest, up and over, and into the back of the skull.
       const cx = bx + facing * 0.27 * size,
         cy = by + 0.06 * size;
-      // Folded like the neck of a heron while it walks, and about as long when it bends down.
-      const ax = cx + facing * mix(near ? 0.44 : 0.24, 0.3, bow) * size,
-        ay = cy + mix(near ? -0.18 : 0.02, -0.02, bow) * size;
-      const ex = hx - facing * mix(near ? 0.3 : 0.2, 0.193, bow) * size,
-        ey = hy + mix(near ? 0.08 : -0.2, 0.18, bow) * size;
-      for (let i = 0; i < NECK; i++) {
-        const u = i / (NECK - 1),
-          v = 1 - u;
-        const a = v * v * v,
-          b = 3 * v * v * u,
-          c = 3 * v * u * u,
-          d = u * u * u;
-        neck[i * 4] = a * cx + b * ax + c * ex + d * hx;
-        neck[i * 4 + 1] = a * cy + b * ay + c * ey + d * hy;
-        neck[i * 4 + 2] = size * mix(0.062, 0.031, ease(u * 1.3));
-        neck[i * 4 + 3] = Math.atan2(
-          v * v * (ay - cy) + 2 * v * u * (ey - ay) + u * u * (hy - ey),
-          v * v * (ax - cx) + 2 * v * u * (ex - ax) + u * u * (hx - ex)
-        );
-      }
+      // A neck of brass does not stretch: on a wide screen the head stops where the neck ends.
+      const reach = Math.sqrt(Math.max(0, (0.97 * LONG * size) ** 2 - (hy - cy) ** 2));
+      hx = Math.max(cx - reach, Math.min(cx + reach, hx));
+      // Folded like the neck of a heron while it walks, and it only unfolds to bend down.
+      bend = [
+        cx,
+        cy,
+        cx + facing * mix(near ? 0.44 : 0.24, 0.3, bow) * size,
+        cy + mix(near ? -0.18 : 0.02, -0.02, bow) * size,
+        hx - facing * mix(near ? 0.3 : 0.2, 0.193, bow) * size,
+        hy + mix(near ? 0.08 : -0.2, 0.18, bow) * size,
+        hx,
+        hy,
+      ];
+      // It folds deeper when the head is close, until the length is right.
+      let low = 0.05;
+      for (let step = 3; step > 0.001; step /= 2) if (fold(low + step, size) < LONG * size) low += step;
+      fold(low, size);
       const blink = still || !near ? 1 : 1 - Math.exp(-(((age - 21) * 4.5) ** 2));
       head[2] = near ? ease((age - bows - 1.2) / 1.6) * blink : 0.35 + 0.65 * watch;
       head[3] = near ? 0.45 + 0.55 * bow : 0.4 + 1.1 * watch;
@@ -287,7 +311,7 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     const down = (kneeY - 0.5 + ridge(w / 2 + footX * h) / h) / Math.max(0.05, kneeY - footY);
     const rise = visitor.kind === 'descent' && time ? landed / 1.7 : -1;
     // Dust stays where the foot came down, also when the leg above it leans on.
-    if (rise < trodden || trodden < 0) aside = (kneeX - footX) * (1 - Math.max(0, Math.min(1, down)));
+    if (rise < trodden || rise < 0) aside = (kneeX - footX) * (1 - Math.max(0, Math.min(1, down)));
     trodden = rise;
     const at = w / 2 + (footX + aside) * h;
     dust.forEach((puff, i) => {
