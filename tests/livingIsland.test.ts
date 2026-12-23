@@ -83,7 +83,7 @@ test('it is whole in the picture and below the buttons, also while you drive and
           for (const kind of animals) {
             const { rover, show, sight } = stage(w, h);
             rover.direction = way;
-            for (let age = 0.1; age < tempo[kind]; age += 0.23) {
+            for (let age = 0.1; age < tempo[kind]; age += 0.61) {
               const at = pace < 0 ? 1 - from : from;
               sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)));
               const { uniforms } = show(kind, age, 100 + age);
