@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.15.0] - 2026-12-23
+
+### Exploration
+
+- The lanterns of Korra Vale have a mother. Stop over the water for a while, and be there when the sun is low.
+
 ## [43.14.0] - 2026-12-23
 
 ### Exploration

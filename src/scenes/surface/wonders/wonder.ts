@@ -42,6 +42,7 @@ const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise
   leviathan: moduleRequest(() => import('./leviathan')),
   embers: moduleRequest(() => import('./embers')),
   clock: moduleRequest(() => import('./clock')),
+  nursery: moduleRequest(() => import('./nursery')),
 };
 
 /** An old graphics chip that cannot draw it gets the world without it. */

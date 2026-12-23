@@ -1,0 +1,99 @@
+import { mock } from 'bun:test';
+import type Phaser from 'phaser';
+import { surfaces } from '../../src/config/surfaces';
+import type { Light } from '../../src/scenes/surface/light';
+import type { Wonder } from '../../src/scenes/surface/wonders/wonder';
+import { Rover } from '../../src/systems/exploration/rover';
+import { cargo } from '../../src/systems/exploration/survey';
+import { type Appearance, Visitor } from '../../src/systems/exploration/visitor';
+
+mock.module('phaser', () => ({
+  default: {
+    BlendModes: { ADD: 1 },
+    Math: { Clamp: (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)) },
+  },
+}));
+
+/** One wonder on a screen of any size, posed at any moment, with the numbers its shader gets. */
+export function wonderStage(
+  { tempo, view: make }: Pick<Wonder, 'tempo' | 'view'>,
+  level: number,
+  width = 1280,
+  height = 720
+) {
+  const uniforms: Record<string, number[] | number> = {};
+  let visible = false,
+    place = NaN,
+    count = 0;
+  const seen: boolean[] = [];
+  const thing = (record: boolean) => {
+    const mine = record ? 0 : ++count;
+    const self: Record<string, unknown> = new Proxy(
+      {},
+      {
+        get(_, name) {
+          if (name === 'visible') return seen[mine];
+          return (...args: unknown[]) => {
+            // The last picture that was made is the outermost puff of dust.
+            if (mine === count && name === 'setPosition') place = args[0] as number;
+            if (!record && name === 'setVisible') seen[mine] = args[0] as boolean;
+            if (record && name === 'setVisible') visible = args[0] as boolean;
+            if (record && name === 'setUniform')
+              uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
+            return self;
+          };
+        },
+      }
+    );
+    return self;
+  };
+  const scene = {
+    scale: { width, height },
+    add: { shader: () => thing(true), image: () => thing(false) },
+  } as unknown as Phaser.Scene;
+  const visitor = new Visitor(level, tempo);
+  const rover = new Rover(surfaces[level - 1], cargo([]), 1500);
+  const view = make(scene, rover, visitor);
+  const light = (time: number, hour: number) =>
+    ({
+      aura: { x: 0, power: 0, hush: 0, gaze: false, busy: false },
+      view: [0.8, 0.875, 0.1, 0.06],
+      time,
+      hour,
+      day: 0,
+      weight: (i: number) => Number(i === 0),
+    }) as unknown as Light;
+  view.draw(900, height * 0.7, 1, light(1, 19));
+  return {
+    visitor,
+    rover,
+    resize(w: number, h: number) {
+      width = w;
+      height = h;
+      Object.assign(scene.scale, { width: w, height: h });
+    },
+    /** Where the last loose picture hangs during the meeting. */
+    loose(age: number) {
+      visitor.pose('descent', age);
+      const sky = light(100 + age, 19);
+      place = NaN;
+      view.shine(rover.x - 500, 1, sky);
+      view.draw(rover.x - 500, height * 0.7, 1, sky);
+      return seen[count] ? place : NaN;
+    },
+    show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42, presence = 1) {
+      if (kind) visitor.pose(kind, age);
+      else visitor.kind = undefined;
+      visitor.presence = presence;
+      const sky = light(time, hour);
+      view.shine(rover.x - at * width, 1, sky);
+      view.draw(rover.x - at * width, height * 0.7, 1, sky);
+      return {
+        visible,
+        glows: seen.some(Boolean),
+        aura: sky.aura,
+        uniforms: { ...uniforms } as Record<string, number[]>,
+      };
+    },
+  };
+}
