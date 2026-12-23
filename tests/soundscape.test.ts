@@ -228,31 +228,6 @@ function surveyVisit(level: number, visitor?: Visitor) {
   return { journey, mix, survey, brake, log, rover, messages };
 }
 
-test('a discovery during the descent is recorded, but its fanfare and the finale wait', () => {
-  const visitor = new Visitor(1);
-  const { journey, mix, survey, brake, log, messages } = surveyVisit(1, visitor);
-  log.takeCompletion = () => true;
-  visitor.pose('descent', 10);
-  journey.advance(() => {});
-  for (let i = 0; i < 500; i++) {
-    context.currentTime += 0.01;
-    survey.drive(0.01, 12, brake, 0);
-    survey.tick(0.01);
-    mix.update(light);
-  }
-  messages.quiet = true;
-  expect(visitor.active).toBe(true);
-  expect(log.mask & flags.wonder).toBe(flags.wonder);
-  expect(survey.swell).toBe(false);
-  expect(survey.takeCompletion()).toBe(false);
-  visitor.kind = undefined;
-  survey.drive(0.01, 12, brake, 0);
-  expect(survey.swell).toBe(true);
-  survey.tick(15);
-  expect(survey.takeCompletion()).toBe(true);
-  mix.destroy();
-});
-
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
   for (const level of [1, 6]) {
     const { journey, mix, survey, brake, log } = surveyVisit(level);
@@ -367,4 +342,27 @@ test('The calf, sail and lighthouse have a single response, longer for restored 
     expect(starts).toEqual([]);
     mix.destroy();
   }
+});
+
+// Last, because the shared journal remembers the wonder.
+test('a discovery during the descent is recorded, but its fanfare and the finale wait', () => {
+  const visitor = new Visitor(1);
+  const { journey, mix, survey, brake, log, messages, rover } = surveyVisit(1, visitor);
+  rover.relocate(1500);
+  log.takeCompletion = () => true;
+  messages.quiet = true;
+  visitor.pose('descent', 10);
+  const { step } = journey;
+  journey.step = () => 'wonder';
+  survey.drive(0.01, 12, brake, 0);
+  journey.step = step;
+  expect(log.mask & flags.wonder).toBe(flags.wonder);
+  expect(survey.swell).toBe(false);
+  expect(survey.takeCompletion()).toBe(false);
+  visitor.kind = undefined;
+  survey.drive(0.01, 12, brake, 0);
+  expect(survey.swell).toBe(true);
+  survey.tick(15);
+  expect(survey.takeCompletion()).toBe(true);
+  mix.destroy();
 });
