@@ -100,9 +100,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
   function nod(u: number) {
     const low = Math.min(1, u),
       deep = Math.max(0, u - 1);
-    head[0] = mix(mix(0.42, 0.56, low), 0.55, deep);
-    head[1] = mix(mix(0.37, 0.08, low), -0.2, deep);
-    const angle = mix(mix(-0.12, -0.8, low), -1.1, deep);
+    head[0] = mix(mix(0.42, 0.53, low), 0.55, deep);
+    head[1] = mix(mix(0.37, 0.25, low), -0.2, deep);
+    const angle = mix(mix(-0.12, -0.72, low), -1.1, deep);
     head[2] = Math.cos(angle);
     head[3] = Math.sin(angle);
   }
@@ -134,7 +134,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let near = 0,
       middle = 0;
     const breath = still ? 0 : 0.012 * Math.sin(age * 0.9);
-    const whole = Math.min(0.38, 0.7 * (aspect - 0.03));
+    const whole = Math.min(0.38, 0.66 * (aspect - 0.03));
     if (kind === 'ripple') {
       // You drive, and a tone runs away through the crystals. A moment later it comes back.
       const back = age > 5.2;
@@ -185,13 +185,13 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         glow[2] = ease((age - 13) / 2) * glow[3];
         // The young one comes out of the mist behind it and stands before its legs.
         const out = walk((age - answers + 4) / 4.5);
-        const small = 0.42 * size;
+        const small = 0.5 * size;
         pace(
           calf,
-          (0.85 * size * out + go) / small,
+          (0.88 * size * out + go) / small,
           Math.max(ease((age - answers + 4) / 0.8) * ease((answers + 0.5 - age) / 0.8), ease((age - leaves) / 1.2))
         );
-        young[0] = way * (from + come + go + size * mix(-0.85, 0, out));
+        young[0] = way * (from + come + go + size * mix(-1, -0.12, out));
         young[1] = small;
         young[2] = ease((age - answers + 4) / 2);
         young[3] = still ? 1 : 0.55 + 0.45 * ease((age - answers + 0.3) / 0.8) - 0.3 * bump((age - leaves + 3) / 2);
@@ -201,12 +201,12 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         mood[2] = way * mix(-0.6, 0.6, (age - 32) / 6) * aspect;
       } else {
         // Far away the two of them walk along the ridge.
-        const size = Math.min(0.1, 0.22 * aspect);
+        const size = Math.min(0.1, 0.15 * aspect);
         const gone = 0.13 * age;
         pace(legs, gone, 1);
-        pace(calf, gone / 0.42 + 0.2, 1);
+        pace(calf, gone / 0.5 + 0.2, 1);
         nod(0.1 + breath);
-        stag[0] = way * (-0.02 * aspect + size * (gone - 0.5));
+        stag[0] = way * (0.1 * aspect + size * (gone - 0.5));
         stag[2] = size;
         foot = 0.1;
         glow[3] = 0.85 * ease(age / 4) * ease((16.6 - age) / 4);
@@ -214,7 +214,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         glow[1] = 1;
         mood[3] = 1;
         young[0] = way * (way * stag[0] - 0.95 * size);
-        young[1] = 0.42 * size;
+        young[1] = 0.5 * size;
         young[2] = 1;
         young[3] = 1;
         near = 0.12 * glow[0];

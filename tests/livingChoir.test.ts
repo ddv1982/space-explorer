@@ -31,7 +31,7 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
             expect(way * x - 0.47 * size).toBeGreaterThan((-0.5 * w) / h);
             expect(way * x + 0.88 * size).toBeLessThan((0.5 * w) / h);
             expect(uGlow[3]).toBeGreaterThan(0.9);
-            if (age > bows + 2 && age < leaves - 4) expect(uHead[1]).toBeLessThan(0.15);
+            if (age > bows + 2 && age < leaves - 4) expect(uHead[1]).toBeLessThan(0.3);
           }
         }
 });
@@ -88,8 +88,8 @@ test('the voice of a child has a child, that stands close when it sings', () => 
     expect(show('descent', bows, 100).uniforms.uYoung[2]).toBe(0);
     const { uStag, uYoung } = show('descent', answers + 1, 100).uniforms;
     expect(uYoung[2]).toBe(1);
-    expect(uYoung[1]).toBeLessThan(0.5 * uStag[2]);
-    expect(Math.abs(uYoung[0] - uStag[0])).toBeLessThan(0.1 * uStag[2]);
+    expect(uYoung[1]).toBeLessThan(0.55 * uStag[2]);
+    expect(Math.abs(uYoung[0] - uStag[0])).toBeLessThan(0.2 * uStag[2]);
     // It holds up its head to sing.
     expect(uYoung[3]).toBe(1);
   }
