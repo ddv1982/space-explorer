@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { checkDestinations } from './scripts/checkDestinations.ts';
 import * as math from './scripts/nativeMath.ts';
 import { destinationModules, destinations } from './src/config/destinations.ts';
-import { defineConfig } from 'vite';
+import { defineConfig, normalizePath } from 'vite';
 import path from 'path';
 
 // Browser tests run against the dev server (the harness is dev-only); keep their pages stable.
@@ -28,7 +28,8 @@ for (const [module, tables] of Object.entries(destinationModules)) {
 const boot = new Set<string>();
 const consumers = new Map<string, number>();
 let guardedPreload = false;
-const source = path.resolve(import.meta.dirname, 'src');
+// Module ids have forward slashes on every system.
+const source = normalizePath(path.resolve(import.meta.dirname, 'src'));
 
 const bindings = path.resolve(import.meta.dirname, 'scripts/nativeMath.ts');
 const engine = path.resolve(import.meta.dirname, 'scripts/engine.ts');
@@ -51,7 +52,7 @@ export default defineConfig({
       transform(code, id) {
         // Leave the engine references for Rolldown's scoped inject pass below.
         // An unfamiliar import shape keeps normal module semantics.
-        if (id.startsWith(source + path.sep) && id.endsWith('.ts') && code.includes("from 'phaser'"))
+        if (id.startsWith(`${source}/`) && id.endsWith('.ts') && code.includes("from 'phaser'"))
           return code.replace(/^import Phaser from 'phaser';$/m, '');
       },
     },
@@ -61,7 +62,7 @@ export default defineConfig({
       enforce: 'pre',
       transform(code, id) {
         // What shaderSource() drops in the browser does not have to travel there.
-        if (id.startsWith(path.join(source, 'config', 'wonders') + path.sep))
+        if (id.startsWith(`${source}/config/wonders/`))
           return {
             code: code.replace(/shaderSource\(`[^`]*`\)/g, (text) => {
               const short = text
@@ -242,7 +243,7 @@ export default defineConfig({
             {
               name: 'flight',
               minShareCount: 2,
-              test: (id) => id.startsWith(source + path.sep) && id.endsWith('.ts') && !boot.has(id),
+              test: (id) => id.startsWith(`${source}/`) && id.endsWith('.ts') && !boot.has(id),
             },
             // The deck already fetches every static dependency. Keep the module
             // preload polyfill in the HTML entry so Vite retains its script.
@@ -251,7 +252,7 @@ export default defineConfig({
               test: (id) =>
                 id === engine ||
                 id.includes('preload-helper') ||
-                (boot.has(id) && id.startsWith(source + path.sep) && id.endsWith('.ts')),
+                (boot.has(id) && id.startsWith(`${source}/`) && id.endsWith('.ts')),
             },
             // Passage prefetches refit. Share their import table and compression window.
             {

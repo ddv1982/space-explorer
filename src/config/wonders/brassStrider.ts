@@ -71,6 +71,8 @@ vec3 limb(vec2 p,vec2 a,vec2 b,float ra,float rb){
   float side=(pa.x*-ba.y+pa.y*ba.x)/sqrt(span);
   return vec3(h,side/r,length(pa-ba*h)-r);
 }
+// The direction of a point, also of the middle itself.
+float angle(vec2 v){return dot(v,v)>0.?atan(v.y,v.x):0.;}
 vec3 round3(vec2 dir,float across){
   across=clamp(across,-1.,1.);
   return vec3(vec2(-dir.y,dir.x)*across,sqrt(max(0.,1.-across*across)));
@@ -79,7 +81,7 @@ vec3 round3(vec2 dir,float across){
 void wheel(vec2 p,float r,float teeth,float turn,float lit){
   float d=length(p);
   if(d>r*1.2)return;
-  float a=atan(p.y,p.x+1e-5)+turn;
+  float a=angle(p)+turn;
   float tooth=smoothstep(-.35,.35,cos(a*teeth));
   float rim=r*(.9+.13*tooth);
   float spoke=abs(sin(a*2.5))*d;
@@ -195,13 +197,13 @@ void main(){
     }
     if(abs(q.x)<.75 && abs(q.y)<.5){
       float keep=soft;
+      soft/=s;
       // Tail: long blades of brass.
       for(int i=0;i<6;i++){
         float k=float(i);
         vec2 tip=vec2(-.6+.045*k,-.17-.035*k+.012*sin(uDial.z*.5+k));
         vec3 b=limb(q,vec2(-.1,.03-.012*k),tip,.042,.012);
-        if(b.z>keep/s)continue;
-        soft=keep/s;
+        if(b.z>soft)continue;
         vec3 n=round3(normalize(tip),b.y);
         n.x*=facing;
         put(brass(n,vec2(b.x*.5+k*.13,b.y*.05),.62+.07*k)*(.6+.4*smoothstep(.05,.2,abs(b.y))),1.-smoothstep(-soft,soft,b.z));
@@ -287,7 +289,7 @@ void main(){
       if(d<1.+soft*2.){
         n=vec3(h*.9,sqrt(max(.03,1.-d*d)));
         n=vec3(n.x*fwd.x-n.y*fwd.y*facing,n.x*fwd.y+n.y*fwd.x*facing,n.z);
-        float seam=smoothstep(.012,.045,abs(abs(atan(h.y,h.x+1e-5))-2.1))*smoothstep(.01,.03,abs(d-.86));
+        float seam=smoothstep(.012,.045,abs(abs(angle(h))-2.1))*smoothstep(.01,.03,abs(d-.86));
         put(brass(n,h*.11+.7,1.05)*(.45+.55*seam),1.-smoothstep(1.-soft,1.+soft,d));
       }
       // Its eye is a clock, and it is right.
@@ -295,7 +297,7 @@ void main(){
         put(brass(normalize(vec3(o/size/max(r,.01)*(r-.7)*8.,1.)),e*.2,1.35),1.-smoothstep(.74-soft,.74+soft,r));
         // Upright, however it holds its head.
         vec2 f=(o-(fwd*.12+vec2(-fwd.y,fwd.x)*facing*.08)*size)/size;
-        float a=atan(f.x,f.y+1e-5);
+        float a=angle(f.yx);
         vec3 face=mix(vec3(1.,.93,.72),vec3(1.,.62,.2),smoothstep(.1,.66,r))*(.5+.5*uHead.w);
         float hour=abs(fract(a*12./6.28318+.5)-.5)*6.28318/12.*r,minute=abs(fract(a*60./6.28318+.5)-.5)*6.28318/60.*r;
         float ink=(1.-smoothstep(.022,.022+soft,hour))*smoothstep(.44,.44+soft,r)*(1.-smoothstep(.58,.58+soft,r));
