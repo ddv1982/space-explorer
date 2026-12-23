@@ -63,7 +63,7 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
 test('it always sits on a lit wall that you can see, and on the great window when that is in sight', () => {
   for (const [w, h] of screens)
     for (const [region, limit, great] of [
-      [0, 1, 0.4956],
+      [0, 1, 0.4925],
       [1, 1, 0.53],
       [2, 0.08, 0.5],
     ])

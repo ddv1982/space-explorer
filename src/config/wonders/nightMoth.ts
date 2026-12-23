@@ -156,14 +156,16 @@ void moth(vec2 p){
   // Round, with the light of the city on one side.
   float turned=mix(1.,.62+.55*clamp(.5+flat1*uShow.w*5.,0.,1.),uFlap.z);
   float tuft=smoothstep(.28,.78,hair);
+  // The lamps draw a thin line of light along the fur.
+  vec3 thin=mix(corona*.12,vec3(.3,.15,.19),clamp(.5+flat1*uShow.w*7.,0.,1.))*uFlap.z;
   // A pale ruff round the neck, darker towards the back.
-  vec3 ruff=mix(vec3(.15,.07,.2),vec3(.56,.4,.56),smoothstep(.02,.22,q.y-x*.5));
-  put(turned*ruff*(.35+.95*tuft)*(.3+.8*arc(min(1.,ch*.97)))*lit,1.-smoothstep(.9,1.02,ch+fuzz*6.));
+  vec3 ruff=mix(vec3(.13,.05,.12),vec3(.6,.4,.47),smoothstep(.02,.22,q.y-x*.5));
+  put(turned*ruff*(.35+.95*tuft)*(.3+.8*arc(min(1.,ch*.97)))*lit+thin*smoothstep(.45,1.,ch)*tuft,1.-smoothstep(.9,1.02,ch+fuzz*6.));
   // A head with two dark eyes.
   vec2 head=vec2(x,q.y-.272);
-  put(vec3(.2,.11,.24)*(.45+.95*tuft)*(1.3-9.*x)*lit*1.4,1.-smoothstep(.044,.054,length(head)+fuzz*.4));
+  put(vec3(.28,.14,.19)*(.45+.95*tuft)*(1.3-9.*x)*lit*1.4+thin*smoothstep(.02,.05,length(head))*(.4+.6*tuft),1.-smoothstep(.044,.054,length(head)+fuzz*.4));
   put(vec3(.02,.012,.03),1.-smoothstep(.013,.019,length((head-vec2(.047,.006))*vec2(1.2,.85))));
-  c+=milk*uWing.z*.6*exp(-dot(head-vec2(.049,.014),head-vec2(.049,.014))*26000.);
+  c+=milk*uWing.z*.9*exp(-dot(head-vec2(.049,.014),head-vec2(.049,.014))*15000.);
   // Antennae like feathers.
   vec2 s=vec2(x-.022,q.y-.305);
   float u=clamp(dot(s,vec2(.62,.78))/.33,0.,1.);
@@ -235,6 +237,9 @@ void main(){
     vec3 behind=c;
     float cover=shade;
     soft=.8*px/uMoth.z;
+    // The light of the window falls on the wall round it.
+    vec2 w=(p-uMoth.xy)/uMoth.z;
+    c+=paint*lamp*uWing.y*1.2*exp(-dot(w,w)*.9);
     moth(p);
     // Haze lies between you and what is far away.
     vec3 haze=mix(vec3(.17,.1,.32),vec3(.36,.19,.48),uFrame.w);
@@ -242,7 +247,7 @@ void main(){
     c=mix(behind,c,alpha);
     shade=mix(cover,shade,alpha);
     vec2 o=(p-uMoth.xy)/uMoth.z;
-    c+=corona*uWing.z*alpha*.07*exp(-dot(o,o)*1.4);
+    c+=corona*uWing.z*alpha*.07*(1.-shade)*exp(-dot(o,o)*1.4);
   }
   // Premultiplied: shade is what it covers, and colour beyond that is light added to the world.
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow.x;
