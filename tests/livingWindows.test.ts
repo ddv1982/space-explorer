@@ -162,7 +162,8 @@ test('a window that changes a little leaves it on its wall, and it glides away f
       for (const moment of [8, 11, 13])
         for (const from of [0.1, 0.35, 0.6]) {
           const { show, sight, resize } = stage(w, h);
-          let last: number[] | undefined;
+          let last: number[] | undefined,
+            seen = 0;
           for (let age = 0.1; age < end; age += 1 / 30) {
             const late = age > moment;
             if (late) resize(wide, tall);
@@ -170,9 +171,11 @@ test('a window that changes a little leaves it on its wall, and it glides away f
             const { uniforms } = show(kind, age, 100 + age);
             const { uMoth, uHome } = uniforms;
             const now = kind === 'gaze' ? [uMoth[0], uMoth[1], uHome[0]] : [uMoth[0], uMoth[1]];
-            if (last && age > 2.2)
+            // It may only choose another wall while you cannot see it.
+            if (last && age > 2.2 && seen > 0.02 && uMoth[3] > 0.02)
               for (const [i, value] of now.entries()) expect(Math.abs(value - last[i])).toBeLessThan(0.03);
             last = now;
+            seen = uMoth[3];
             if (age > moment + 1)
               expect(Math.max(...outline(uniforms).map(([, y]) => y))).toBeLessThan(roof(wide, tall) + 0.01);
           }
@@ -342,4 +345,120 @@ test('one of its two layers draws it, never both and never none', () => {
     }
   show('descent', looks, 100);
   expect(show(undefined, 0, 101).layers.map((layer) => layer.visible)).toEqual([false, false]);
+});
+
+test('a window that you drag narrower step by step never leaves it outside the picture', () => {
+  for (const at of [0.1, 0.25, 0.42, 0.6, 0.8]) {
+    const { show, sight, resize } = stage();
+    let outside = 0;
+    for (let i = 0; i <= 240; i++) {
+      const w = 1280 - 4 * i;
+      resize(w, 720);
+      sight.view = crop(w, 720, at, 0.018);
+      const { uniforms } = show('gaze', 12 + i / 30, 100 + i / 30);
+      const { uMoth: body } = uniforms;
+      // Its wall may slide out of the picture, but then it fades within half a second and comes back elsewhere.
+      outside = body[3] > 0 && Math.abs(body[0]) >= (0.5 * w) / 720 ? outside + 1 : 0;
+      expect(outside).toBeLessThanOrEqual(15);
+    }
+    // A second later all of it is there.
+    for (let i = 1; i < 30; i++) show('gaze', 20 + i / 30, 108 + i / 30);
+    const { uniforms } = show('gaze', 21, 109);
+    expect(Math.max(...outline(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
+    expect(uniforms.uMoth[3]).toBeGreaterThan(0.9);
+  }
+});
+
+test('in flight it glides down when a dragged window gets a second row of buttons', () => {
+  for (const kind of ['descent', 'greeting'] as const) {
+    const { show, sight, resize } = stage(930, 720);
+    let last: number | undefined;
+    for (let i = 0; i <= 130; i++) {
+      const w = 930 - i;
+      resize(w, 720);
+      sight.view = crop(w, 720, 0.42, 0.018);
+      const y = show(kind, 5 + i / 30, 100 + i / 30).uniforms.uMoth[1];
+      if (last !== undefined) expect(Math.abs(y - last)).toBeLessThan(0.02);
+      last = y;
+    }
+  }
+});
+
+test('while you drag the window it never jumps where you can see it', () => {
+  for (const kind of ['gaze', 'descent'] as const)
+    for (const way of [1, -1])
+      for (const at of [0.1, 0.35, 0.6, 0.85]) {
+        const { rover, show, sight, resize } = stage(930, 720);
+        rover.direction = way;
+        sight.view = crop(930, 720, at, 0.018);
+        show(kind, 1, 95);
+        let last: number[] | undefined;
+        for (let i = 0; i <= 200; i++) {
+          const w = 930 - i;
+          resize(w, 720);
+          sight.view = crop(w, 720, at, 0.018);
+          const now = show(kind, 5 + i / 30, 100 + i / 30).uniforms.uMoth;
+          if (last && last[3] > 0.02 && now[3] > 0.02)
+            for (const k of [0, 1]) expect(Math.abs(now[k] - last[k])).toBeLessThan(0.025);
+          last = now;
+        }
+      }
+});
+
+test('while it still fits in the picture it stays as it is when you drag the window', () => {
+  for (const way of [1, -1])
+    for (const at of [0.35, 0.6]) {
+      const { rover, show, sight, resize } = stage(930, 720);
+      rover.direction = way;
+      sight.view = crop(930, 720, at, 0.018);
+      show('gaze', 1, 89);
+      show('gaze', 12, 100);
+      // Wider, and then back again.
+      for (let i = 0; i <= 250; i++) {
+        const w = 930 + 4 * Math.min(i, 250 - i);
+        resize(w, 720);
+        sight.view = crop(w, 720, at, 0.018);
+        expect(show('gaze', 12 + i / 30, 100 + i / 30).uniforms.uMoth[3]).toBeGreaterThan(0.9);
+      }
+    }
+});
+
+test('when you let go of the window it is as whole in the picture as if you had come with that window', () => {
+  for (const [w0, h0, w1, h1] of [
+    [1280, 720, 320, 720],
+    [640, 720, 320, 720],
+    [930, 720, 730, 720],
+    [840, 720, 800, 720],
+    [1200, 600, 1800, 600],
+    [1024, 768, 640, 500],
+    [880, 480, 320, 480],
+    [1280, 720, 1280, 970],
+  ])
+    for (const way of [1, -1])
+      for (let at = 0; at <= 1; at += 0.07) {
+        // The paintings change while you drag, as they do where two of them meet.
+        const share = (far: number) => [1 - far * (at > 0.5 ? 1 : 0), far * (at > 0.5 ? 1 : 0), 0];
+        const { rover, show, sight, resize } = stage(w0, h0);
+        const pose = (it: { sight: typeof sight; show: typeof show }, w: number, h: number, far: number, i: number) => {
+          it.sight.share = share(far);
+          it.sight.view = crop(w, h, at, 0.018);
+          return it.show('gaze', 10 + i / 30, 100 + i / 30).uniforms;
+        };
+        rover.direction = way;
+        const steps = Math.max(Math.abs(w1 - w0), Math.abs(h1 - h0)) / 5;
+        let now: Record<string, number[]> = {};
+        for (let i = 0; i <= 300; i++) {
+          const far = Math.min(1, i / steps);
+          const w = Math.round(w0 + (w1 - w0) * far),
+            h = Math.round(h0 + (h1 - h0) * far);
+          resize(w, h);
+          now = pose({ sight, show }, w, h, far, i);
+        }
+        const come = stage(w1, h1);
+        come.rover.direction = way;
+        const other = pose(come, w1, h1, 1, 300);
+        const far = (u: typeof now) => Math.max(...outline(u).map(([x]) => Math.abs(x)));
+        expect(now.uMoth[3]).toBeGreaterThan(other.uMoth[3] - 0.1);
+        expect(far(now)).toBeLessThan(Math.max((0.5 * w1) / h1 + 0.025, far(other) + 0.01));
+      }
 });

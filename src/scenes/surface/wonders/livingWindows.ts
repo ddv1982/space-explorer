@@ -105,6 +105,10 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     aside = 0,
     // Where the buttons end, from the middle of the screen.
     roof = 0,
+    // The window for which it chose its place.
+    shape = '',
+    // How much of it is there while it changes places.
+    there = 1,
     fresh: typeof visitor.kind;
 
   /**
@@ -188,6 +192,20 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     aside = Math.max(-room, Math.min(room, home[0])) - home[0];
   }
 
+  /** Whether a part of it is outside the picture where it sits. */
+  function cut(view: number[], aspect: number) {
+    look(perch, view, aspect);
+    return Math.abs(home[0] + aside) + 1.25 * home[2] > 0.5 * aspect + 0.02 || home[1] < -0.15;
+  }
+  /** Whether it would sit better elsewhere. */
+  function better(sky: Light, aspect: number) {
+    const was = [perch, region, aside] as const;
+    choose(sky, aspect);
+    const other = perch !== was[0] || Math.abs(aside - was[2]) > 0.02;
+    [perch, region, aside] = was;
+    return other;
+  }
+
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age: clock, presence } = visitor;
@@ -204,10 +222,20 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     if (comes || (still && begins) || age < 2) berth = place / aspect;
     if (comes) way = rover.direction;
     // A screen that you turn is another picture. A window that changes a little is not.
-    const anew = comes || Math.abs(aspect / frame[0] - 1) > 0.1;
+    const turned = comes || Math.abs(aspect / frame[0] - 1) > 0.1,
+      past = Math.max(0, time - frame[2]);
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
-    roof = anew || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
+    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
+    // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
+    const lost =
+      kind === 'gaze' &&
+      shape !== `${w} ${h}` &&
+      (weight(region, perch[0]) < 0.5 || cut(view, aspect)) &&
+      better(sky, aspect);
+    const anew = turned || (lost && (still || !there));
+    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
+    if (anew) shape = `${w} ${h}`;
     // It keeps to its wall. You first see it fly in second 2, so until then it can still come from another window, when
     // you drove past this one.
     const free = kind === 'descent' ? age < 2 : anew;
@@ -238,7 +266,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     } else if (kind === 'gaze') {
       // The great window is dark, because something sits on it. Then it opens its wings.
       // It goes when its wall goes, where one painting gives way to the next.
-      const here = ease((age - 0.5) / 4) * ease((27.5 - age) / 4) * ease(2 * weight(region, perch[0]));
+      const here = ease((age - 0.5) / 4) * ease((27.5 - age) / 4) * ease(2 * weight(region, perch[0])) * ease(there);
       const open = ease((age - 9.5) / 3.5) * ease((23.5 - age) / 3);
       const breath = still ? 0 : 0.05 * Math.sin(age * 1.5) * open;
       fly(0, 0, 0);

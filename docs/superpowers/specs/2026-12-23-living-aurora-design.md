@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0. The other 6 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0. The other 5 worlds follow one at a time.
 
 ## Why
 
@@ -106,6 +106,17 @@ Moths come to light, and this whole city is light.
 4. **After that.** On some later visits it crosses the sky far away.
 
 `config/wonders/nightMoth.ts` draws it, large and small. `livingWindows.ts` flies it, and knows the lit walls in each painting where it can sit: the great window when you can see that, else the best one in sight. While it hangs beside you it is drawn in front of the hills, so that none of them cuts through its tails.
+
+## Hive Lathe: the living sail
+
+A thousand sails hang over the works. One of them is a wing.
+
+1. **Ripple.** One sail after the other catches the sun, and behind that light a shade passes with the shape of a wing.
+2. **Gaze.** You stop. What stood on the wall as one more sail lifts a long neck, opens its wings and looks at you.
+3. **Descent.** It comes out of the sun with strong strokes and then hangs beside you on the warm wind, almost still. It looks. Then it tips a wing into the light, and the sun falls through it on your vehicle. It climbs away to where it came from.
+4. **After that.** On some later visits it glides past, far away.
+
+`livingSails.ts` works out every joint of the animal in space and hands the shader their places on the screen, so each stroke and each turn has the right perspective. `config/wonders/sailDragon.ts` stretches the foil between those joints and paints the animal. The walls that can carry it are listed for each painting.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
