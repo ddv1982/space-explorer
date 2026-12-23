@@ -1,8 +1,8 @@
 import { audioManager } from '@/systems/AudioManager';
-import { overhead, type Visitor } from '@/systems/exploration/visitor';
-import type { Light } from './light';
-
-type Voice = (hz: number, wave?: OscillatorType, rate?: number) => (level: number, pitch: number, pan?: number) => void;
+import type { Visitor } from '@/systems/exploration/visitor';
+import type { Light } from '../light';
+import { overhead } from '@/config/wonders/lightSwallow';
+import type { Voice } from './wonder';
 
 // When it calls during the descent, and which notes. The last call comes from behind the pilot.
 type Call = [at: number, notes: number[], strength: number];

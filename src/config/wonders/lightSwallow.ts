@@ -1,4 +1,7 @@
-import { shaderSource } from './shaderSource.ts';
+import { shaderSource } from '../shaderSource.ts';
+
+/** Seconds into the descent when the swallow passes overhead. */
+export const overhead = 24;
 
 /** Size of the target it is drawn in. It is all soft light, so it can be shown many times larger. */
 export const SWALLOW_WIDTH = 1280;

@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { lightSwallow, SWALLOW_HEIGHT, SWALLOW_WIDTH } from '@/config/lightSwallow';
+import { lightSwallow, overhead, SWALLOW_HEIGHT, SWALLOW_WIDTH } from '@/config/wonders/lightSwallow';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
-import { overhead, type Visitor } from '@/systems/exploration/visitor';
+import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
-import type { Light } from './light';
+import type { Light } from '../light';
 
 // Time, place in the frame, width of the wings and how far they have opened.
 type Key = [age: number, x: number, y: number, width: number, open: number, power: number];
@@ -185,7 +185,6 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     figure.setVisible(!!power);
     // Everything else in the frame reads its light from here.
     aura.x = power ? key[0] : look;
-    aura.gaze = visitor.active;
     aura.power = Math.min(1, near + (kind === 'gaze' ? 0.16 * alive[1] : 0));
     aura.hush = visitor.hush;
   }

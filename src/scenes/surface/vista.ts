@@ -5,7 +5,7 @@ import { arrivalArt } from './arrival';
 import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
 import type { Visitor } from '@/systems/exploration/visitor';
-import { livingAurora } from './livingAurora';
+import type { Wonder } from './wonders/wonder';
 import { reeds } from './reeds';
 import { overlook } from './overlook';
 import { wildlifeView } from './wildlife';
@@ -58,6 +58,7 @@ export function surfaceVista({
   tools,
   log,
   visitor,
+  living,
   quiet,
 }: {
   scene: Phaser.Scene;
@@ -71,8 +72,9 @@ export function surfaceVista({
   trip: FieldTripState;
   frontier: Frontier;
   tools: SurveyTools;
-  /** The living sky of this world, if it has one. */
+  /** The living wonder of this world, if it has one. */
   visitor?: Visitor;
+  living?: Wonder;
   quiet(): boolean;
   log: Pick<ReturnType<typeof discoveryLedger>, 'journal' | 'mask' | 'networkCount'>;
 }) {
@@ -107,7 +109,7 @@ export function surfaceVista({
   const beacon = fieldSignal(scene, rover, trip);
   const flock = wildlifeView(scene, tools);
   const scenery = trailArt(scene, journey);
-  const aurora = visitor && livingAurora(scene, rover, visitor);
+  const being = visitor && living?.view(scene, rover, visitor);
   const roadside = event === 'shoal' ? reeds(scene, rover, points, quiet) : undefined;
   let panorama = 0,
     downhill = 0,
@@ -202,12 +204,14 @@ export function surfaceVista({
           : event === 'migration'
             ? (spec.lift - rover.y) / 240
             : journey.reply;
+    // Everything that would cross the picture yields from its very first frame.
+    light.aura.gaze = !!visitor?.active;
     if (skimming) {
       flock(left, base, z, light, branch, studied, leaving, reveal);
       scanner(left, base, z, light, log.mask, deploy);
     }
     // The shore, the plants and the music take its light, so it goes first.
-    aurora?.shine(left, z, light);
+    being?.shine(left, z, light);
     const road = land(left, base, z, light, deploy, mask);
     ({ left, base, z } = road);
     if (!skimming) scanner(left, base, z, light, log.mask, deploy);
@@ -226,7 +230,7 @@ export function surfaceVista({
       rig[2] = h / z;
       rig[3] = event === 'embers' ? rover.direction : rover.y;
     }
-    aurora?.draw(left, base, z, light);
+    being?.draw(left, base, z, light);
     light.scan(time ? tools.sweep : 0);
     const sheltered = event === 'shoal' && beyondFalls(rover.x) > 0;
     // Give the guide, the local pod and the wave escort priority over a flyby.
@@ -283,8 +287,8 @@ export function surfaceVista({
     );
     if (!skimming) flock(left, base, z, light, branch, studied, leaving);
     roadside?.(left, base, z, light, deploy === 1 && !branch && !leaving && !visitor?.active);
-    // Flights that began first may finish before the aurora comes.
-    if (visitor) visitor.held = light.aura.busy;
+    // Flights that began first, and the shadow under the ice, may finish before it comes.
+    if (visitor) visitor.held = light.aura.busy || (ice && light.ice[0] > 0 && light.ice[0] < 1);
     scenery(left, base, z, light, mask, branch, lamp);
     sites?.(left, base, z, light, lamp, mask);
     beacon(left, base, z, light, deploy === 1 && light.detail);

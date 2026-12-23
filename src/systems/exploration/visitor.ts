@@ -1,14 +1,13 @@
 import { visitors } from '@/config/atlas';
 import { ease } from '../flight/passage';
 
-// The aurora over Lumen Gate is alive. It shows itself in three steps that build
-// on each other, over one long visit or several short ones. Nothing asks for them,
-// nothing explains them, and a missed one comes back.
-const lengths = { ripple: 11, gaze: 28, descent: 34, greeting: 15 };
-export type Appearance = keyof typeof lengths;
+// Something on every world is alive that did not look it. It shows itself in three steps
+// that build on each other, over one long visit or several short ones. Nothing asks for
+// them, nothing explains them, and a missed one comes back.
+export type Appearance = 'ripple' | 'gaze' | 'descent' | 'greeting';
+/** Seconds that each appearance lasts, and the second of the descent from which it has been met. */
+export type Tempo = Record<Appearance | 'met', number>;
 export const known = { ripple: 1, gaze: 2, descent: 4 } as const;
-/** Seconds into the descent when the swallow passes overhead. From here on it has been met. */
-export const overhead = 24;
 /** How long an interrupted appearance takes to dissolve. */
 const farewell = 1.6;
 
@@ -34,6 +33,7 @@ export class Visitor {
 
   constructor(
     private readonly level: number,
+    readonly tempo: Tempo,
     private readonly roll: () => number = Math.random
   ) {
     this.seen = visitors.read()[level - 1];
@@ -49,7 +49,7 @@ export class Visitor {
   }
   /** The one moment that deserves silence. */
   get hush() {
-    return this.kind === 'descent' ? ease(this.age / 4) * ease((lengths.descent - this.age) / 6) * this.presence : 0;
+    return this.kind === 'descent' ? ease(this.age / 4) * ease((this.tempo.descent - this.age) / 6) * this.presence : 0;
   }
 
   private next(hour: number): Appearance | undefined {
@@ -90,10 +90,10 @@ export class Visitor {
     this.age += dt;
     if (sheltered) this.leaving = true;
     this.presence = Math.max(0, Math.min(1, this.presence + (this.leaving ? -dt / farewell : dt)));
-    const over = this.age >= lengths[this.kind];
+    const over = this.age >= this.tempo[this.kind];
     // Only what the pilot saw to the end counts.
     if (!this.leaving) {
-      if (this.kind === 'descent' && this.age >= overhead) this.learn(known.descent);
+      if (this.kind === 'descent' && this.age >= this.tempo.met) this.learn(known.descent);
       else if (over && this.kind === 'ripple') this.learn(known.ripple);
       else if (over && this.kind === 'gaze') this.learn(known.gaze);
     }

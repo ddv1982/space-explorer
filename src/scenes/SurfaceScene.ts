@@ -9,6 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { skyWidth } from './surface/plates';
+import { requestWonder } from './surface/wonders/wonder';
 import { landingRecovery, type Visit } from './surface/recovery';
 import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
@@ -40,14 +41,25 @@ interface Entry extends Visit {
 const film = moduleRequest(() => import('./surface/atlasFilm'), 3);
 const drive = moduleRequest(() => import('./surface/expedition'), 3);
 
-async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, signal: AbortSignal) {
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
+  });
+}
+
+async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, level: number, signal: AbortSignal) {
   if (feature) {
     const { atlasFilm } = await film(signal);
     return (context: SurfaceContext) => atlasFilm(context, feature);
   }
   if (region === undefined || !weather) return;
+  const wonder = requestWonder(surfaces[level - 1], signal);
   const { expedition } = await drive(signal);
-  return (context: SurfaceContext) => expedition({ ...context, region, weather, run: !!(bay || orbit) });
+  // With all the artwork in the cache it may need a moment more. The ship never waits longer than this.
+  await Promise.race([wonder.settled, pause(600, signal)]);
+  return (context: SurfaceContext) =>
+    expedition({ ...context, region, weather, living: wonder.current, run: !!(bay || orbit) });
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
@@ -81,7 +93,7 @@ export class SurfaceScene extends Phaser.Scene {
     this.layer.classList.add('field');
     this.recovery = landingRecovery(this, this.layer, entry, () => this.exit(entry));
     if (this.level && !this.choosing && surfaces.length)
-      this.playback = loadPlayback(entry, this.recovery.signal).catch((error: Error) => error);
+      this.playback = loadPlayback(entry, this.level, this.recovery.signal).catch((error: Error) => error);
     rebindSceneLifecycleHandlers(this, { onShutdown: this.cleanup, context: this });
   }
   preload() {

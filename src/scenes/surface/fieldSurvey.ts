@@ -77,6 +77,15 @@ export function fieldSurvey(
     if (visitor?.active) owed = chime;
     else story.reveal(chime);
   }
+  /** A living wonder has the picture to itself, so a find only gets a line in the bearing row. */
+  function watched() {
+    return !!visitor?.active;
+  }
+  /** News that comes by itself must not cover a living wonder. The Journal keeps its story. */
+  function tell(name: string, title: string, text: string) {
+    if (watched()) messages.recorded(name);
+    else note(title, text);
+  }
   function settle() {
     if (owed === undefined || visitor?.active) return;
     story.reveal(owed);
@@ -85,7 +94,10 @@ export function fieldSurvey(
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
     if (index === site.wonder || index === site.secret) reveal(index === site.secret);
-    note(name + (award ? '  /  ' + award : ''), text);
+    const title = name + (award ? '  /  ' + award : '');
+    // The step that the pilot is working on keeps its card.
+    if (index === site.wonder) note(title, text);
+    else tell(name, title, text);
   }
   function report(event: ReturnType<Journey['step']>) {
     if (event === 'answer') tools.sweep = 1;
@@ -106,7 +118,7 @@ export function fieldSurvey(
     const name = index === site.station ? trip.plan.name : siteName(world, index);
     // A held sweep can finish just after the rover crosses Solarite.
     const crossing = mineral && world.event === 'embers' && journey.current?.[1] === 'sweep' && journey.inRange;
-    if (paired || crossing || !messages.quiet) return messages.recorded(name);
+    if (paired || crossing || watched() || !messages.quiet) return messages.recorded(name);
     const text = mineral
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station
@@ -189,7 +201,9 @@ export function fieldSurvey(
       return !!frontier.kind || story.elapsed < 14;
     },
     takeCompletion() {
-      return !visitor?.active && messages.quiet && story.elapsed >= 14 && log.takeCompletion();
+      // The finale clears every message, so the last one gets its reading time first.
+      const read = messages.quiet && !messages.guidance(false);
+      return !visitor?.active && read && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
@@ -203,7 +217,8 @@ export function fieldSurvey(
         const reward = log.award('skills');
         if (reward) {
           stepChime(2);
-          if (messages.quiet) note(manoeuvre, reward, 2);
+          if (watched()) messages.receipt(manoeuvre + ' · ' + reward);
+          else if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }
       // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
@@ -213,12 +228,13 @@ export function fieldSurvey(
         hour,
         rover.speed,
         messages.quiet && story.elapsed > 14 && !frontier.kind && !frontier.moments.kind && !journey.riding,
-        beyondFalls(rover.x) > 0
+        // The scripted route of a world has its own animals and its own quiet.
+        world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);
         chime(1);
-        if (messages.quiet) note(plan.species + (award ? ' · ' + award : ''), studyNote(world));
+        if (messages.quiet) tell(plan.species, plan.species + (award ? ' · ' + award : ''), studyNote(world));
       }
       if (trip.approach(rover.x, rover.listening)) discover(site.station);
       const pickup = event === 'echo' ? undefined : automaticDiscovery(journey, points, log.mask, hour);
@@ -228,7 +244,8 @@ export function fieldSurvey(
       settle();
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
-      return quiet;
+      // The controls fade for a parked pilot, but come back when there is a line to read.
+      return quiet && !messages.guidance(false);
     },
     /** A show, a framed view or the way home takes over, so the aurora bows out. A framed view still gets its answer. */
     part(dt: number, framing = false) {

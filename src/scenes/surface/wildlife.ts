@@ -84,7 +84,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
     const finishing = farewell > 0 && (leaving || farewell < 3);
     // Let an existing pass fade out before a new sweep reuses the lead.
     const guide = leaving || finishing ? 0 : tools.companion;
-    if (shoal) shoal(time, light.ice, !!guide || leaving || reveal < 14 || escort);
+    if (shoal) shoal(time, light.ice, !!guide || leaving || reveal < 14 || escort || light.aura.gaze);
     const home = studied && !guide && (journey.canBoard || (leaving && visible) || finishing);
     if (!home) farewell = 0;
     else {

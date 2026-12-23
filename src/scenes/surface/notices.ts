@@ -17,6 +17,7 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
   // During crew dialogue the latest request temporarily occupies the bearing
   // row. It has its own reading time and never pauses or cancels the voice.
   let receipt = false,
+    optional = false,
     guidance = '',
     guidanceSeconds = 0;
   function clear() {
@@ -24,21 +25,29 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
     radio.node.hidden = panel.hidden = true;
     remaining = guidanceSeconds = 0;
   }
+  /** One short line in the bearing row, without a card. The latest one wins. */
+  function brief(text: string, yields = false) {
+    receipt = true;
+    optional = yields;
+    guidance = text;
+    guidanceSeconds = 2;
+  }
   return {
     clear,
     guidance(local: boolean) {
-      return guidanceSeconds > 0 && !(receipt && local) ? guidance : '';
+      return guidanceSeconds > 0 && !(receipt && optional && local) ? guidance : '';
     },
     clearNote() {
       panel.hidden = true;
       guidanceSeconds = 0;
     },
+    /** Points are only told once, so this line always shows. */
+    receipt(text: string) {
+      brief(text);
+    },
     recorded(name: string) {
-      if (guidanceSeconds <= 0) {
-        receipt = true;
-        guidance = 'Journal · ' + name;
-        guidanceSeconds = 2;
-      }
+      // The Journal has it anyway, so it gives way to any other line.
+      if (guidanceSeconds <= 0) brief('Journal · ' + name, true);
     },
     get onAir() {
       return !radio.node.hidden;
