@@ -391,3 +391,34 @@ test('while it still fits in the picture it stays as it is when you drag the win
       }
     }
 });
+
+test('when you let go of the window all of it is in the picture', () => {
+  for (const [from, to] of [
+    [1280, 320],
+    [640, 320],
+    [930, 730],
+    [1200, 1800],
+  ])
+    for (const share of [
+      [1, 0, 0],
+      [0.5, 0.5, 0],
+      [0, 1, 0],
+      [0, 0.5, 0.5],
+      [0, 0, 1],
+    ])
+      for (const way of [1, -1])
+        for (let at = 0; at <= 1; at += 0.07) {
+          const { rover, show, sight, resize } = stage(from, 720);
+          rover.direction = way;
+          sight.share = share;
+          let now: Record<string, number[]> = {};
+          for (let i = 0; i <= 300; i++) {
+            const w = from + Math.sign(to - from) * Math.min(5 * i, Math.abs(to - from));
+            resize(w, 720);
+            sight.view = crop(w, 720, at, 0.018);
+            now = show('gaze', 10 + i / 30, 100 + i / 30).uniforms;
+          }
+          expect(now.uBody[3]).toBeGreaterThan(0.9);
+          expect(Math.max(...points(now).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * to) / 720);
+        }
+});

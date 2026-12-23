@@ -192,6 +192,11 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     aside = Math.max(-room, Math.min(room, home[0])) - home[0];
   }
 
+  /** Whether a part of it is outside the picture where it sits. */
+  function cut(view: number[], aspect: number) {
+    look(perch, view, aspect);
+    return Math.abs(home[0] + aside) + 1.25 * home[2] > 0.5 * aspect + 0.02 || home[1] < -0.12;
+  }
   /** Whether it would sit better elsewhere. */
   function better(sky: Light, aspect: number) {
     const was = [perch, region, aside] as const;
@@ -223,11 +228,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag a window far, it may not fit in its place any more. Then it fades, chooses a new one unseen, and comes back.
-    const lost =
-      kind === 'gaze' &&
-      Math.abs(aspect / shape - 1) > 0.1 &&
-      hidden(perch, view, aspect) > 0.02 &&
-      better(sky, aspect);
+    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.05 && cut(view, aspect) && better(sky, aspect);
     const anew = turned || (lost && (still || !there));
     there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) shape = aspect;

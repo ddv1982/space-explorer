@@ -220,15 +220,20 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       (left + over) / back,
       (right + over) / front
     );
-    aside = Math.max(size * back - left, Math.min(right - size * front, 0));
     return spotY < -0.06 ? 0 : size;
   }
-  /** Whether it no longer fits where it sits. */
-  function cramped(view: number[], aspect: number) {
-    const was = aside,
-      size = Math.max(0.04, room(perch, view, aspect, looking));
-    aside = was;
-    return size < 0.9 * small;
+  /** How far it has to sit beside its spot, to be in the picture with its tail and its head. */
+  function shift(size: number, aspect: number, side: number) {
+    const back = side > 0 ? 1.4 : 1;
+    return Math.max(size * back - 0.5 * aspect - spotX, Math.min(0.5 * aspect - spotX - size * (2.4 - back), 0));
+  }
+  /** Whether a part of it is outside the picture where it sits, or behind the buttons. */
+  function cut(view: number[], aspect: number) {
+    look(perch, view, aspect);
+    const back = looking > 0 ? 1.4 : 1,
+      x = spotX + aside,
+      out = Math.max(small * back - x, x + small * (2.4 - back)) - 0.5 * aspect;
+    return out > 0.02 || spotY + 1.4 * small > roof + 0.04 || spotY < -0.08;
   }
   function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
@@ -276,13 +281,15 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag a window far, it may not fit in its place any more. Then it fades, chooses a new one unseen, and comes back.
-    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.1 && cramped(view, aspect);
+    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.05 && cut(view, aspect);
     const anew = turned || (lost && (still || !there));
     there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
-    if (anew) shape = aspect;
     if (anew) {
+      shape = aspect;
       choose(sky, aspect);
-      small = Math.max(0.04, room(perch, view, aspect, looking));
+      // While you drag it keeps some room, or it would soon have to go again.
+      small = Math.max(0.04, (turned ? 1 : 0.75) * room(perch, view, aspect, looking));
+      aside = shift(small, aspect, looking);
     }
     fresh = kind;
     frame[0] = aspect;
