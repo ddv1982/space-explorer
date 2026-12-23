@@ -73,8 +73,8 @@ export function wonderStage(
   const visitor = new Visitor(level, tempo);
   const rover = new Rover(surfaces[level - 1], cargo([]), 1500);
   const view = make(scene, rover, visitor);
-  /** The part of the painting in view, how much of each painting, and how near the camera is. */
-  const sight = { view: [0.8, 0.875, 0.1, 0.06], share: [1, 0, 0], zoom: 1 };
+  /** The part of the painting in view, how much of each painting, how near the camera is, and how low the road lies. */
+  const sight = { view: [0.8, 0.875, 0.1, 0.06], share: [1, 0, 0], zoom: 1, floor: 0.7 };
   const light = (time: number, hour: number) =>
     ({
       aura: { x: 0, power: 0, hush: 0, gaze: false, busy: false },
@@ -117,7 +117,7 @@ export function wonderStage(
       const sky = light(time, hour);
       const left = rover.x - (at * width) / sight.zoom;
       view.shine(left, sight.zoom, sky);
-      view.draw(left, height * 0.7, sight.zoom, sky, false);
+      view.draw(left, height * sight.floor, sight.zoom, sky, false);
       return {
         visible: layers.some((layer) => layer.visible),
         layers: layers.map((layer) => ({

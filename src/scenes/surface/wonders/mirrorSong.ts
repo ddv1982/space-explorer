@@ -12,7 +12,8 @@ export function mirrorSong(voice: Voice, chord: readonly number[], visitor: Visi
     horn = voice(420, 'triangle'),
     twin = voice(900, 'sine');
   const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
+  let before = 0,
+    heard = 0;
   // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
   function ring(at: number, note: number, strength: number, pan: number) {
     if (!visitor.leaving && before < at && visitor.age >= at)
@@ -26,7 +27,10 @@ export function mirrorSong(voice: Voice, chord: readonly number[], visitor: Visi
   return {
     idle,
     update({ aura }: Light, now: number) {
-      const { kind, age, presence } = visitor;
+      const { kind, presence } = visitor;
+      // When it has to go, no new call begins.
+      if (!visitor.leaving) heard = visitor.age;
+      const age = heard;
       if (!kind) {
         before = 0;
         return idle();

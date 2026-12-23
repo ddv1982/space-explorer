@@ -12,6 +12,8 @@ const suns = [
   [0.63, 0.48],
   [0.412, 0.235],
 ];
+/** How far down each painting its own sea begins. */
+const horizons = [0.478, 0.5, 0.52];
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4, gaze: 19, descent: 27, greeting: 9 };
 /** How high the middle of its shell floats, and where nothing of it is above the water. */
@@ -53,7 +55,14 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     facing = 1,
     fresh: typeof visitor.kind,
     // Where the buttons end.
-    roof = 0.5;
+    roof = 0.5,
+    // Where the water beside you begins, how far from there it floats, and whether that starts anew.
+    sea = -0.11,
+    drop = 0,
+    anew = true,
+    // Where the sea of the painting begins.
+    far = 0,
+    before = 0;
 
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
@@ -69,12 +78,12 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     // In Still it stays where it came, however you steer.
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
-    if (comes || (still && begins) || age < 2) berth = place / aspect;
+    if (comes || (still && begins) || age < (kind === 'ripple' ? 0.3 : 1.5)) berth = place / aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it slowly takes the room there is.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h,
       past = Math.max(0, time - frame[2]);
     roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
-    const small = Math.max(0.04, Math.min(0.13, 0.23 * aspect, (roof + 0.09) / 1.7));
+    const small = Math.max(0.04, Math.min(0.13, 0.23 * aspect, (roof - sea - 0.02) / 1.7));
     if (comes) {
       // Open water ahead of you.
       const most = Math.max(0.05, 0.5 - (1.72 * small) / aspect);
@@ -90,19 +99,23 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       if (Math.abs(across) <= 0.5) spotX = view[2] + (across + 0.5) * view[0];
     }
     fresh = kind;
+    anew ||= begins;
+    drop = 0;
     frame[0] = aspect;
     frame[1] = h;
     frame[2] = time;
     frame[3] = day;
     if (!still || begins) {
       let sum = 0;
-      sun[0] = sun[1] = 0;
+      sun[0] = sun[1] = far = 0;
       suns.forEach(([x, y], region) => {
         const much = weight(region, x) + 1e-3;
         sun[0] += much * ((x - view[2]) / view[0] - 0.5) * aspect;
         sun[1] += much * (0.5 - (y - (1 - view[1] - view[3])) / view[1]);
+        far += much * (0.5 - (horizons[region] - (1 - view[1] - view[3])) / view[1]);
         sum += much;
       });
+      far /= sum;
       sun[0] = clamp(sun[0] / sum, -0.8 * aspect, 0.8 * aspect);
       sun[1] /= sum;
     }
@@ -115,7 +128,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (kind === 'ripple') {
       // Rings, and nobody who made them.
       middle = mood[1] = (berth + 0.16 * way) * aspect;
-      body[1] = -0.14;
+      drop = -0.035;
       mood[2] = 0.13 * age;
       mood[3] = ease((age - 0.3) / 1) * ease((10.4 - age) / 4);
       light = 0.14 * mood[3];
@@ -127,7 +140,6 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const most = Math.max(0, 0.5 * aspect - 1.72 * small);
       across = (spotX - view[2]) / view[0] - 0.5;
       body[0] = clamp(across * aspect, -most, most);
-      body[1] = -0.105;
       body[2] = small;
       body[3] = twin[0] = afloat;
       twin[1] = real;
@@ -143,7 +155,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       light = 0.2 * real;
       middle = body[0];
     } else if (kind === 'descent') {
-      const size = Math.max(0.04, Math.min(0.26, (aspect - 0.04) / 2.55, (roof + 0.11) / 1.72));
+      const size = Math.max(0.04, Math.min(0.26, (aspect - 0.04) / 2.55, (roof - sea) / 1.72));
       const come = ease((age - 1.5) / (rises - 1)),
         up = ease((age - rises) / 4.5),
         down = ease((age - leaves) / 4.5),
@@ -154,7 +166,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const target = way * clamp(way * beside, 0.8 * size - 0.5 * aspect, 0.5 * aspect - 1.72 * size);
       // First only its reflection passes under you.
       body[0] = mix(-way * (0.5 * aspect + 1.7 * size), target, come);
-      body[1] = -0.13;
+      drop = -0.022;
       body[2] = size;
       body[3] = mix(sunk, afloat, up) + (sunk - afloat) * down + breath * up;
       twin[0] = afloat + breath;
@@ -180,7 +192,8 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // Far away it drifts along the horizon, and its reflection runs a little ahead.
       body[2] = Math.min(0.05, 0.1 * aspect);
       body[0] = way * mix(-0.25, 0.3, age / 19) * aspect;
-      body[1] = -0.06;
+      // On the sea of the painting, or where the water beside you begins when that hides it.
+      drop = Math.max(0, 0.6 * (far - sea));
       body[3] = twin[0] = afloat;
       twin[1] = ease((age - 2) / 3) * ease((16 - age) / 3);
       twin[2] = ease(age / 3) * ease((18.6 - age) / 3);
@@ -202,16 +215,30 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     beast
       .setUniform('uFrame', frame)
       .setUniform('uMood', mood)
-      .setUniform('uBody', body)
       .setUniform('uTwin', twin)
       .setUniform('uGlow', glow)
       .setUniform('uArms', arms)
       .setUniform('uSun', sun);
   }
-  function draw(left: number, base: number, z: number, { aura }: Light) {
+  function draw(left: number, base: number, z: number, light: Light) {
+    const { aura } = light;
     const { width: w, height: h } = scene.scale;
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
+    // It lies on the water, but does not go up and down with every wave.
+    const past = Math.max(0, frame[2] - before);
+    before = frame[2];
+    if (anew || past) {
+      const edge = 0.5 - (base - rover.surface(left + (w / 2 + body[0] * h) / z) * z) / h;
+      sea = anew ? edge : mix(edge, sea, Math.exp(-0.8 * past));
+      // How large it can be depends on the water, and that is only known here.
+      if (anew) {
+        anew = false;
+        shine(left, z, light);
+      }
+    }
+    body[1] = sea + drop;
+    beast.setUniform('uBody', body);
     warmth
       .setVisible(aura.power > 0.01)
       .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)

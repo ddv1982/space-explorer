@@ -53,6 +53,47 @@ test('it is whole in the picture and below the buttons, also while you fly and t
           }
 });
 
+test('it lies on the water, whatever the shape of the screen and wherever the water begins', () => {
+  for (const [w, h] of screens)
+    for (const floor of [0.62, 0.7, 0.78]) {
+      const { show, sight } = stage(w, h);
+      sight.floor = floor;
+      sight.view = crop(w, h, 0.4);
+      const at = (kind: (typeof animals)[number], age: number) => {
+        show(kind, 0.1, 90);
+        return show(kind, age, 90 + age).uniforms.uBody[1];
+      };
+      // The road is close to level here.
+      const edge = 0.5 - floor;
+      expect(Math.abs(at('gaze', 18) - edge)).toBeLessThan(0.03);
+      expect(Math.abs(at('descent', 20) - edge + 0.022)).toBeLessThan(0.03);
+      // Far away it lies between that and the horizon of the painting.
+      const horizon = 0.5 - (0.478 - (1 - sight.view[1] - sight.view[3])) / sight.view[1];
+      expect(at('greeting', 9)).toBeGreaterThan(edge - 0.03);
+      expect(at('greeting', 9)).toBeLessThan(Math.max(edge, horizon) + 0.03);
+    }
+});
+
+test('waves do not throw it up and down', () => {
+  const { show, sight } = stage();
+  let last = show('gaze', 10, 100).uniforms.uBody[1];
+  for (let i = 1; i < 120; i++) {
+    sight.floor = 0.7 + 0.03 * Math.sin(i / 4);
+    const now = show('gaze', 10 + i / 30, 100 + i / 30).uniforms.uBody[1];
+    expect(Math.abs(now - last)).toBeLessThan(0.0012);
+    last = now;
+  }
+});
+
+test('its rings stay where they are when you turn', () => {
+  const { rover, show } = stage();
+  show('ripple', 0.1, 100);
+  const before = show('ripple', 0.5, 100.4, 19, 0.42).uniforms.uMood[1];
+  rover.direction = -1;
+  for (let age = 0.6; age < 3; age += 0.1)
+    expect(show('ripple', age, 100 + age, 19, 0.42 + 0.05 * age).uniforms.uMood[1]).toBeCloseTo(before, 6);
+});
+
 test('its reflection is there first and stays longest', () => {
   const { show } = stage();
   const at = (kind: 'gaze' | 'descent', age: number) => show(kind, age, 100 + age).uniforms;

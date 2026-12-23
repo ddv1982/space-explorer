@@ -60,7 +60,7 @@ vec3 bow(vec2 p,vec2 a,vec2 n,float k,float l,float ra,float rb){
   k=k<0.?min(k,-.05):max(k,.05);
   float w=k<0.?-1.:1.,R=1./abs(k),far=l/R;
   vec2 m=vec2(-n.y,n.x)*w,o=a+m*R,q=p-o;
-  float g=atan(dot(q,n),-dot(q,m)),u=clamp(g/far,0.,1.),b=u*far;
+  float g=dot(q,q)<1e-9?0.:atan(dot(q,n),-dot(q,m)),u=clamp(g/far,0.,1.),b=u*far;
   q-=(n*sin(b)-m*cos(b))*R;
   tip=o+(n*sin(far)-m*cos(far))*R;
   to=n*cos(far)+m*sin(far);
@@ -142,7 +142,7 @@ void nautilus(vec2 p,float high,float up){
   vec3 night=mix(vec3(.42,.4,.62),vec3(1.),uFrame.w);
   c*=1.-.5*(1.-smoothstep(.085,.16,r))*step(1e-4,shade);
   put(mix(vec3(.6,.27,.27),vec3(.95,.68,.58),clamp(.5+4.*dot(e,sun),0.,1.))*dusk(),(1.-smoothstep(.092,.108,r))*lid);
-  float ray=.85+.15*sin(atan(e.y,e.x+1e-5)*23.);
+  float ray=.85+.15*sin(atan(e.y,abs(e.x)+1e-4)*23.);
   put(mix(vec3(.3,.11,.07),vec3(.92,.6,.24),1.-smoothstep(.025,.085,r))*ray*night,(1.-smoothstep(.076,.088,r))*lid);
   put(vec3(.03,.01,.05),(1.-smoothstep(.026,.038,length(e*vec2(1.,.62))))*lid);
   // The shadow of the lid, and what the sky leaves on it.
