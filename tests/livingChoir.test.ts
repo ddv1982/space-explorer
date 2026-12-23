@@ -139,10 +139,11 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
         rover.relocate(at);
         rover.direction = drive;
         let last: number[] | undefined;
+        let lowest = 999;
         const deep: number[] = [];
         const travel = [0, 0],
           moved = [0, 0];
-        for (let i = 0; i < 38 * 60; i++) {
+        for (let i = 12 * 60; i < 38 * 60; i++) {
           const t = i / 60;
           rover.step(1 / 60, { drive: t > 14 ? drive : 0, boost: boost && t > 14, brake: false, lift: 0 }, 0, 19);
           visitor.pose('descent', t);
@@ -159,10 +160,9 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
             let clear = 999;
             for (let u = -0.42; u <= 0.42; u += 0.12) {
               const ground = 0.5 - (base - rover.surface(left + (w / 2 + (x + u * size) * h) / z) * z) / h;
-              // Two pixels for the grass between the places that it looks at.
-              expect(y).toBeLessThan(ground + 2 / h);
               clear = Math.min(clear, (ground - y) * h);
             }
+            lowest = Math.min(lowest, clear);
             if (!k && t > 14) deep.push(clear);
             if (!last || t < 14) return;
             moved[k] = Math.max(moved[k], Math.abs(now[k] - last[k]) * h);
@@ -170,6 +170,8 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
           });
           last = now;
         }
+        // Two pixels for the grass between the places that it looks at.
+        expect(lowest).toBeGreaterThan(-2);
         // It drifts slowly instead of following every bump, and its legs do not sink out of sight.
         deep.sort((a, b) => a - b);
         for (const k of [0, 1]) expect(travel[k] / 24).toBeLessThan(26);

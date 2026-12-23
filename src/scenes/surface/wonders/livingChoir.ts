@@ -62,26 +62,42 @@ function pace(legs: number[][], gone: number) {
  * it, so it neither bobs nor hangs in the air.
  */
 function footing(rover: Rover, ahead: number, size: number, near: boolean, drives: number) {
-  const low = (x: number, stride = 2) => {
-    let y = rover.surface(x);
-    if (near)
-      for (let i = -9; i <= 9; i += stride)
-        y = Math.min(y, rover.surface(x + ahead + 0.11 * i * size) + 0.35 * 0.11 * size * Math.max(0, Math.abs(i) - 4));
-    return y;
-  };
-  const road = low(rover.x, 1);
+  // Round its hooves the road counts fully, and what is further away counts little by little.
+  const half = 0.44 * size,
+    under = (off: number) => 0.35 * Math.max(0, Math.abs(off) - half);
+  let road = rover.surface(rover.x);
+  if (near)
+    for (let i = -9; i <= 9; i++) {
+      const off = 0.11 * i * size;
+      road = Math.min(road, rover.surface(rover.x + ahead + off) + under(off));
+    }
   // While you stand still it stands right on the ground.
   if (!drives) return road;
   const here = framed(rover, rover.x),
     far = 1500,
-    step = 40;
-  let ground = road;
+    step = 20,
+    reaches = near ? half + 400 : 0;
   // Always the same places on the road, so nothing jumps when one of them comes near.
-  for (let i = Math.ceil((rover.x - far) / step); i * step <= rover.x + far; i++) {
+  const first = Math.floor((rover.x - far + Math.min(0, ahead - reaches)) / step),
+    last = Math.ceil((rover.x + far + Math.max(0, ahead + reaches)) / step);
+  const heights: number[] = [];
+  for (let i = first; i <= last; i++) heights.push(rover.surface(i * step));
+  // The lowest that each place gets from all places round it, in one sweep each way.
+  const dips = [...heights];
+  for (let i = 1; i < dips.length; i++) dips[i] = Math.min(dips[i], dips[i - 1] + 0.35 * step);
+  for (let i = dips.length - 2; i >= 0; i--) dips[i] = Math.min(dips[i], dips[i + 1] + 0.35 * step);
+  let ground = road;
+  for (let i = 2 * Math.ceil((rover.x - far) / step / 2); i * step <= rover.x + far; i += 2) {
     const x = i * step,
       off = Math.abs(x - rover.x);
-    // What is far away counts little by little.
-    ground = Math.min(ground, low(x) - framed(rover, x) + here + 0.08 * off + 0.4 * Math.max(0, off - far + 400));
+    let low = heights[i - first];
+    if (near) {
+      const from = Math.floor((x + ahead - half) / step),
+        to = Math.ceil((x + ahead + half) / step);
+      for (let k = from; k <= to; k++)
+        low = Math.min(low, (k === from || k === to ? dips : heights)[k - first] + under(k * step - x - ahead));
+    }
+    ground = Math.min(ground, low - framed(rover, x) + here + 0.08 * off + 0.4 * Math.max(0, off - far + 400));
   }
   return road + (ground - road) * drives;
 }
