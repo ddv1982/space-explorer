@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.21.0] - 2026-12-23
+
+### Exploration
+
+- On Aurelia the wind goes through the golden trees. Stop on the road and look for the one that keeps moving when the wind has gone.
+
 ## [43.20.0] - 2026-12-23
 
 ### Exploration
