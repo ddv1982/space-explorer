@@ -158,7 +158,7 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
 // The swallow is made of the painted ribbons. Its attention travels along them as a
 // swell of light. When it takes wing the ribbons fade, and the bay darkens around it.
 export const livingLight = `
-vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
+vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float side,float t){
   if(uAlive.y+uAlive.z+uAlive.w<=0.)return c;
   float green=min(base.g-dot(base.rb,vec2(.52,.48)),base.g-base.b+.07);
   float light=dot(c,vec3(.27,.58,.15));
@@ -170,19 +170,25 @@ vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
   float wander=uAlive.w*sq(.5+.5*sin(9.*q.x-.19*t))*(.7+.3*silk);
   vec3 glow=mix(vec3(.32,1.,.74),vec3(.82,.72,1.),1.-smoothstep(.02,.34,q.y));
   if(uAlive.z>0.){
-    // An empty sky, not a dirty one: the ribbons sink into the colour of the air around them.
-    float low=smoothstep(.16,.43,q.y);
-    float rose=smoothstep(.04,.59,uTwilight)*low;
-    float faint=.085+.13*light;
-    vec3 air=faint*vec3(.68,.72,1.3)+vec3(.006,.012,.03)+rose*vec3(.15,.05,.035);
-    air=mix(air,fjordAir(1.-2.*q.y),smoothstep(.62,1.,uSun.x)*(1.-uSun.y));
-    c=mix(c,air,uAlive.z*.94*smoothstep(-.03,.09,green)*sky);
+    // An empty sky, not a dirty one: all of it gives way to clear air. Of what was there, only
+    // the warm clouds stay behind as shapes, and the moon and the spire of the gate as they are.
+    float high=1.-2.*q.y;
+    float rose=smoothstep(.04,.59,uTwilight);
+    float noon=smoothstep(.62,1.,uSun.x)*(1.-uSun.y);
+    vec3 air=mix(vec3(.05,.085,.16)+rose*vec3(.46,.19,.10),vec3(.03,.045,.105)+rose*vec3(.05,.02,.045),smoothstep(-.05,.5,high));
+    air=mix(air,fjordAir(high),noon);
+    float plain=1.-smoothstep(-.03,.08,green);
+    float keep=.26*plain*smoothstep(.06,.5,base.r-base.b);
+    float moon=side==0.?smoothstep(.74,.78,q.x)*(1.-smoothstep(.3,.34,q.y)):side==2.?1.-smoothstep(.03,.06,abs(q.x-.5)):0.;
+    keep=max(keep,moon*plain*smoothstep(.12,.3,dot(base,vec3(.27,.58,.15))));
+    c=mix(c,mix(air,c,keep),uAlive.z*.97*sky);
     c*=1.-uAlive.z*.3;
   }
   float gather=near*uAlive.y;
   // Even by day, when the paint is bright already, the swell turns it to silver. Its folds stay.
+  float fold=mix(.8,.5,smoothstep(.62,1.,uSun.x));
   vec3 silver=(.1+1.12*light)*mix(glow,vec3(.93,1.,.97),.5);
-  c=mix(c,silver*(.84+.3*silk),clamp(ribbon*gather*(.3+.5*silk),0.,.8));
+  c=mix(c,silver*(.84+.3*silk),clamp(ribbon*gather*(.3+.5*silk),0.,fold));
   c+=ribbon*glow*(gather*(.08+.2*silk)+wander*.2)*(1.-.75*clamp(c,0.,1.));
   // Between the ribbons the air itself lights up a little.
   c+=sky*vec3(.06,.24,.2)*gather*near*(1.-smoothstep(.2,.55,q.y));

@@ -10,10 +10,11 @@ import type { Light } from '../light';
 // Time, place in the frame, width of the wings and how far they have opened.
 type Key = [age: number, x: number, y: number, width: number, open: number, power: number];
 const arrival: Key[] = [
-  [3.5, 0.7, 0.2, 0.05, 0, 0],
-  [6.5, 0.69, 0.19, 0.12, 0.25, 0.75],
-  [10, 0.6, 0.23, 0.26, 0.8, 0.9],
-  [15, 0.5, 0.31, 0.72, 1, 1],
+  // It is already wide when it steps out of the light, and only then does it take shape.
+  [3, 0.7, 0.15, 0.2, 0.3, 0],
+  [6.5, 0.69, 0.17, 0.3, 0.55, 0.5],
+  [10, 0.62, 0.22, 0.4, 0.9, 0.9],
+  [15, 0.5, 0.31, 0.74, 1, 1],
   [19.5, 0.49, 0.29, 1.04, 1, 1],
   [overhead, 0.48, -0.08, 1.9, 1, 0.9],
   [27, 0.47, -0.62, 2.7, 1, 0],
@@ -25,6 +26,25 @@ const passing: Key[] = [
   [12, 0.2, 0.19, 0.17, 1, 0.7],
   [15, -0.08, 0.13, 0.13, 1, 0],
 ];
+
+// The first sign: a great bird crosses the lake, and the sky above it is empty.
+const glimpse: Key[] = [
+  [0.8, 0.98, 0, 0.24, 1, 0],
+  [3, 0.76, 0, 0.28, 1, 0.8],
+  [6, 0.48, 0, 0.32, 1, 1],
+  [8.6, 0.22, 0, 0.3, 1, 0.8],
+  [10.8, 0, 0, 0.26, 1, 0],
+];
+// The second: for a moment the ribbons over the pilot fold into two wings.
+const hint: Key[] = [
+  [6, 0.5, 0.15, 0.3, 0.45, 0],
+  [11, 0.5, 0.17, 0.36, 0.8, 0.5],
+  [16, 0.5, 0.18, 0.38, 0.95, 0.55],
+  [22, 0.5, 0.15, 0.34, 0.6, 0],
+];
+const paths = { ripple: glimpse, gaze: hint, descent: arrival, greeting: passing };
+/** The moment of each path that says the most, for pilots who keep the picture still. */
+const stills = { ripple: 6, gaze: 14, descent: 15, greeting: 8 };
 
 /** A smooth path through the keys, without a stop at any of them. Writes place, width, opening and power. */
 function follow(keys: Key[], age: number, pose: number[]) {
@@ -165,11 +185,11 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     alive[3] = afterglow;
     sky.awaken(alive);
 
-    const path = kind === 'descent' ? arrival : kind === 'greeting' ? passing : undefined;
     // Still keeps the composition and leaves out the flight.
-    const shown = !!path && follow(path, still ? (kind === 'descent' ? 15 : 8) : age, key);
+    const shown = !!kind && follow(paths[kind], still ? stills[kind] : age, key);
+    if (kind === 'gaze') key[0] = Math.max(0.22, Math.min(0.78, look));
     power = shown ? Math.max(0, Math.min(1, key[4])) * presence : 0;
-    if (still) power *= ease(age / 3) * ease(((kind === 'descent' ? 28 : 15) - age) / 3);
+    if (still) power *= ease(age / 3) * ease(((kind === 'descent' ? 28 : visitor.tempo[kind!]) - age) / 3);
     if (power < 0.002) power = 0;
     const near = Math.min(1, key[2]) * power;
     if (power) {
@@ -191,7 +211,8 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   function draw(left: number, base: number, z: number, { aura, view, time }: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age, presence } = visitor;
-    body.setVisible(!!power);
+    const above = kind !== 'ripple';
+    body.setVisible(!!power && above);
     if (power) {
       const [x, y, size] = key;
       // Wide screens show the whole wing. A tall one lets the tips run past its sides.
@@ -207,11 +228,12 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // The bay under it is a mirror. The road covers the near end of it.
       const shore = ((view[1] + view[3] - 0.425) * h) / view[1];
       mirror
-        .setVisible(!low && y * h < shore)
-        .setPosition((x + drift) * w, shore + (shore - y * h) * 0.62)
-        .setDisplaySize(width * (1 + 0.012 * Math.sin(time * 2.1)), height * (0.6 + 0.02 * Math.sin(time * 3.1)))
+        .setVisible(!above || (!low && y * h < shore))
+        // Seen at a low angle, so the lake flattens it and the road hides little of it.
+        .setPosition((x + drift) * w, shore + (above ? (shore - y * h) * 0.3 : 0.002 * h))
+        .setDisplaySize(width * (1 + 0.012 * Math.sin(time * 2.1)), height * (0.46 + 0.02 * Math.sin(time * 3.1)))
         .setRotation(-bank)
-        .setAlpha(0.42 * power * Math.min(1, size * 1.6));
+        .setAlpha(above ? 0.42 * power * Math.min(1, size * 1.6) : 0.9 * power);
     } else mirror.setVisible(false);
 
     pool

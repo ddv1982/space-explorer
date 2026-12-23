@@ -31,7 +31,7 @@ void main(){
   // Shoulder, wrist, then the long hand of the wing: a scythe that lags behind the stroke.
   float arm=sqrt(s*s+.0016);
   float hand=smoothstep(.22,1.05,s);
-  float edge=.012+.15*sin(1.5708*min(1.,arm/.36))*(1.+.55*stroke)+hand*(.27*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
+  float edge=.03+.125*sin(1.5708*min(1.,arm/.36))*(1.+.55*stroke)+hand*(.27*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
   float below=edge-p.y;
   // The feathers sweep outward, and the wing narrows to a blade.
   float sweep=s-below*(.12+.75*s);
@@ -54,7 +54,7 @@ void main(){
   vec2 b=p-vec2(0.,.03+.02*stroke);
   float along=clamp((.066-b.y)/.29,0.,1.);
   // A beak, a small round head, then full shoulders.
-  float girth=.0125*smoothstep(0.,.13,along)+.017*smoothstep(.1,.34,along)*(1.-smoothstep(.34,1.,along))-.009*smoothstep(.5,1.,along);
+  float girth=1.12*(.0125*smoothstep(0.,.13,along)+.017*smoothstep(.1,.34,along)*(1.-smoothstep(.34,1.,along))-.009*smoothstep(.5,1.,along));
   float body=(1.-smoothstep(-.018,.016,abs(b.x)-girth))*smoothstep(0.,.06,along)*(1.-smoothstep(.35,1.,along));
   // The tail opens as a fan and splits into two long streamers.
   float down=clamp((-.07-b.y)/.46,0.,1.);
@@ -73,7 +73,7 @@ void main(){
   hue=mix(hue,violet,smoothstep(.3,.78,depth));
   hue=mix(hue,rose,.75*smoothstep(.5,.95,s)*smoothstep(-.1,.5,depth));
   vec3 c=hue*veil*1.12+mix(teal,violet,.55)*thread*.42+mix(hue,ice,.7)*rim*.75;
-  c=mix(c,mix(jade,ice,.55)*(.72+.3*ray),body*.62);
+  c=mix(c,mix(jade,ice,.55)*(.82+.3*ray),body*.74);
   c+=mix(mix(jade,ice,.3),mix(teal,violet,.6),smoothstep(0.,.6,down))*tail*.85;
   c+=vec3(1.,.97,.86)*stars*1.6;
   // A breath of light around the whole figure.

@@ -294,7 +294,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   if(w==WORLD_SHOAL){
     c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
     c=fjordSun(c,base,q,sky,sea,crest,stream.r,storm,shade,horizon,row,t);
-    c=livingLight(c,base,q,sky,t);
+    c=livingLight(c,base,q,sky,row,t);
   }
   if(w==WORLD_GARDEN && row<2.){
     c+=${pigment(signals.garden.hue)}*stream.r*.13;
