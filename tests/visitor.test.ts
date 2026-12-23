@@ -125,3 +125,12 @@ test('nothing in the game explains it', () => {
   for (const file of ['src/systems/exploration/visitor.ts', ...wonders])
     expect(readFileSync(file, 'utf8')).not.toMatch(/messages|note\(|announce/);
 });
+
+test('the first world does not let a new pilot wait long', () => {
+  const visitor = new Visitor(13, { ...tempo, waits: [10, 24] }, () => 0.5);
+  expect(run(visitor, 9, { hour: 12 })).toEqual([]);
+  expect(run(visitor, 2, { hour: 12 })).toEqual(['ripple']);
+  // Eleven seconds of light, then the shorter pause.
+  expect(run(visitor, 40, { hour: 12 })).toEqual([]);
+  expect(run(visitor, 3, { hour: 12 })).toEqual(['gaze']);
+});

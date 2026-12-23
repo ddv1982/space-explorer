@@ -10,10 +10,14 @@ Exploration is relaxing, but nothing on the road surprises you. Most events are 
 
 The aurora over Lumen Gate is a swallow of light, the giant kin of the mist swallows that follow you. It shows itself in steps, over one long visit or several short ones.
 
-1. **Ripple.** A swell of light runs through the ribbons, once. The birds turn to look.
-2. **Gaze.** You stop. The light gathers above you and follows when you drive on. A pilot who never stops meets it later.
-3. **Descent.** With a low sun and a quiet road, the ribbons drain and the bay goes dark and silent. The swallow unfolds out of the sky, grows to the width of the view, passes over you and leaves feathers of light.
+1. **Ripple.** A swell of light runs through the ribbons, once. In the lake below it a great bird crosses, and the sky above the lake is empty. The birds turn to look.
+2. **Gaze.** You stop. The light gathers above you, folds into the hint of two wings for a moment, and follows when you drive on. A pilot who never stops meets it later.
+3. **Descent.** With a low sun and a quiet road, the ribbons drain and the bay goes dark and silent. The swallow steps out of the light with its wings already wide, grows to the width of the view, passes over you and leaves feathers of light.
 4. **After that.** Slow light keeps wandering through the ribbons. On some later visits it passes in the distance and greets you, and now and then it comes close again.
+
+Pilots begin on this world, so its first sign comes after ten quiet seconds instead of 24 (`waits` in `wonders/shoal.ts`).
+
+Two small neighbours live in the same lake, in `surface/lakeLife.ts`: char that leap along with a passing machine, and a young seal that comes up to look at a pilot who has stopped. They wait for the swallow, and it waits for them.
 
 ## Rules
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.26.0] - 2026-12-23
+
+### Exploration
+
+- The lake of Lumen Gate shows more than what is above it. Keep an eye on the water, by day too.
+- Fish leap along with you, and if you stop at the water for a while, somebody may come up to look at you.
+
 ## [43.25.0] - 2026-12-23
 
 ### Exploration

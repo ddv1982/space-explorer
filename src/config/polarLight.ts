@@ -130,7 +130,7 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
       float streak=smoothstep(.40,.74,.72*grain.r+.2*grain.g+.24*crest);
       vec3 sheen=mix(vec3(1.,.80,.58),vec3(1.,.58,.52),evening);
       c=mix(c,c*mix(vec3(1.),cool*2.1,.8)+cool*.035,surface*.8);
-      c+=surface*sheen*streak*(.10+.62*light)*(.3+.7*exp(-6.*away))*(1.-clamp(c,0.,1.));
+      c+=surface*sheen*streak*((side==0.?.19:.10)+.62*light)*(.3+.7*exp(-6.*away))*(1.-clamp(c,0.,1.));
     }
     if(sky>0.){
       float ribbon=smoothstep(.0,.16,green);
@@ -143,6 +143,9 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
       vec3 dawn=mix(vec3(1.,.80,.56),vec3(.50,.58,.94),smoothstep(.06,.8,up))*(.52+.8*light);
       dawn+=vec3(.16,.02,.05)*smoothstep(0.,.4,up)*(1.-smoothstep(.4,.8,up));
       c=mix(c,dawn,pale*(.68-.46*ribbon));
+      // Where the last faint green meets the warm sky they would mix to mud. There the sky wins.
+      float murk=smoothstep(-.03,.02,green)*(1.-smoothstep(.06,.18,green))*smoothstep(.05,.3,band);
+      c=mix(c,light*mix(warm,vec3(1.),.35)*1.35,sky*(1.-heart)*murk*low*clear*.6);
       // Low ribbons hang in the same warm air as the clouds around them.
       // The loose scraps beside the eastern gate melt into them.
       float scrap=side==2.?smoothstep(.62,.68,q.x)*smoothstep(.25,.31,q.y):0.;
