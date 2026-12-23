@@ -23,8 +23,8 @@ export interface Wonder {
   ): {
     /** Before the ground is drawn: decide how it looks and what light it casts. */
     shine(left: number, z: number, light: Light): void;
-    /** After the ground is drawn, in the same projection. */
-    draw(left: number, base: number, z: number, light: Light): void;
+    /** After the ground is drawn, in the same projection. `deep` ground has a bank behind the road. */
+    draw(left: number, base: number, z: number, light: Light, deep: boolean): void;
   };
   song(
     voice: Voice,

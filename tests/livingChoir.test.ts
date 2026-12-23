@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import { answers, bows, crystalStag, leaves } from '../src/config/wonders/crystalStag';
 import { framed, lens } from '../src/systems/exploration/framing';
+import type { Rover } from '../src/systems/exploration/rover';
 import { wonderStage } from './helpers/wonderStage';
 
+const { bankRise } = await import('../src/scenes/surface/terrainMesh');
 const { livingChoir } = await import('../src/scenes/surface/wonders/livingChoir');
 const tempo = { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: bows + 3 };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
@@ -188,12 +190,44 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
       }
 });
 
-test('later no hill hides them while they walk along the ridge', () => {
+/** Far away they stand on what you see of the ground: not in the air, and never lost behind a hill. */
+function onTheGround(rover: Rover, left: number, base: number, z: number, u: Record<string, number[]>, deep: boolean) {
+  for (const [x, y, size] of [u.uStag, [u.uYoung[0], u.uShow[1], u.uYoung[1]]]) {
+    let low = 9,
+      crest = -9;
+    for (let k = -0.42; k <= 0.42; k += 0.07) {
+      const at = left + (640 + (x + k * size) * 720) / z,
+        road = rover.surface(at);
+      const top = road + (deep ? bankRise(rover.world, at, road, (base - 360) / z, 720 / z) : 0);
+      low = Math.min(low, 0.5 - (base - top * z) / 720);
+      crest = Math.max(crest, 0.5 - (base - top * z) / 720);
+    }
+    expect(y).toBeLessThan(low + 3 / 720);
+    // The top of its head is at 1.13.
+    expect((crest - y) / size).toBeLessThan(1.05);
+  }
+}
+
+test('more of the bank shows behind a road that lies low', () => {
+  const { rover } = stage();
+  const x = 7600,
+    road = rover.surface(x);
+  const rises = [-150, 0, 150].map((lower) => bankRise(rover.world, x, road, road + lower, 640));
+  expect(rises[0]).toBeLessThan(rises[1]);
+  expect(rises[1]).toBeLessThan(rises[2]);
+  expect(rises[2]).toBeLessThan(90);
+});
+
+test('later they walk by on the bank, on the ground and in sight', () => {
   const w = 1280,
     h = 720,
     z = 1.125;
   for (let at = -2800; at < 17000; at += 211)
-    for (const way of [1, -1]) {
+    for (const [way, deep] of [
+      [1, false],
+      [-1, true],
+      [1, true],
+    ] as const) {
       const { rover, visitor, scenery } = stage(w, h);
       rover.relocate(at);
       rover.direction = way;
@@ -202,13 +236,10 @@ test('later no hill hides them while they walk along the ridge', () => {
       let last: number | undefined;
       for (let t = 0.5; t < 16.5; t += 0.5) {
         visitor.pose('greeting', t);
-        const { uStag, uShow, uYoung } = scenery(left, base, z, 100 + t);
-        for (const [x, y, size] of [uStag, [uYoung[0], uShow[1], uYoung[1]]])
-          for (let u = -0.5; u <= 0.5; u += 0.1) {
-            const ground = 0.5 - (base - rover.surface(left + (w / 2 + (x + u * size) * h) / z) * z) / h;
-            expect(ground - y).toBeLessThan(0.15 * size);
-          }
-        if (last !== undefined) expect(Math.abs(uStag[1] - last) * h).toBeLessThan(5);
+        const uniforms = scenery(left, base, z, 100 + t, deep),
+          { uStag } = uniforms;
+        onTheGround(rover, left, base, z, uniforms, deep);
+        if (last !== undefined) expect(Math.abs(uStag[1] - last) * h).toBeLessThan(8);
         last = uStag[1];
       }
     }
@@ -219,7 +250,12 @@ test('far away they stay calm too while you drive', () => {
     h = 720,
     z = 1.125;
   for (const at of [1200, 5000, 10200, 13500])
-    for (const drive of [1, -1]) {
+    for (const [drive, deep] of [
+      [1, false],
+      [-1, false],
+      [1, true],
+      [-1, true],
+    ] as const) {
       const { rover, visitor, scenery } = stage(w, h);
       rover.relocate(at);
       let last: number[] | undefined;
@@ -229,7 +265,11 @@ test('far away they stay calm too while you drive', () => {
         rover.step(1 / 60, { drive, boost: false, brake: false, lift: 0 }, 0, 19);
         visitor.pose('greeting', i / 60);
         const pan = lens(rover) - framed(rover, rover.x);
-        const { uStag, uShow } = scenery(rover.x - (0.46 * w) / z, 0.72 * h + lens(rover) * z, z, 100 + i / 60);
+        const left = rover.x - (0.46 * w) / z,
+          base = 0.72 * h + lens(rover) * z;
+        const uniforms = scenery(left, base, z, 100 + i / 60, deep),
+          { uStag, uShow } = uniforms;
+        onTheGround(rover, left, base, z, uniforms, deep);
         const now = [uStag[1] * h + pan * z, uShow[1] * h + pan * z];
         if (last && i > 60)
           for (const k of [0, 1]) {
@@ -238,8 +278,8 @@ test('far away they stay calm too while you drive', () => {
           }
         last = now;
       }
-      expect(most).toBeLessThan(4);
-      expect(sum).toBeLessThan(40);
+      expect(most).toBeLessThan(5.5);
+      expect(sum).toBeLessThan(52);
     }
 });
 

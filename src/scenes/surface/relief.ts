@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 
 import type { Rover } from '@/systems/exploration/rover';
-import { BUCKET_SPAN, bucketAt, buildTerrain, CHUNK_SPAN } from './terrainMesh';
+import { BUCKET_SPAN, bucketAt, buildTerrain, CHUNK_SPAN, lensHalf, lensPitch } from './terrainMesh';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
@@ -199,14 +199,13 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       y = surfaceHeight(surface, rover.x) * 0.01;
     const span = h / (z * 100);
     const cam = world.camera;
-    const elevation = 0.236;
-    const distance = span / (2 * Math.tan(0.292));
+    const distance = span / (2 * Math.tan(lensHalf));
     const dx = (left + (w * 0.5) / z) * 0.01;
     const center = (base - h * 0.5) / (100 * z);
-    const camZ = distance * Math.cos(elevation);
+    const camZ = distance * Math.cos(lensPitch);
     cam
       .setPerspective((0.584 * 180) / Math.PI, 0.1, 95)
-      .setPosition(dx, center + distance * Math.sin(elevation), camZ)
+      .setPosition(dx, center + distance * Math.sin(lensPitch), camZ)
       .lookAt(dx, center, 0)
       .update();
     // Bound the visible 3D terrain vertically to skip compositing empty sky

@@ -35,6 +35,24 @@ function terrain(surface: Surface, x: number, d: number, painted: boolean, y = s
     (painted ? 34 * smooth((d - LIP + 2) / 40) : 0)
   );
 }
+/** The lens over the road: half its view, and how far it looks down. */
+export const lensHalf = 0.292,
+  lensPitch = 0.236;
+/**
+ * How far the bank behind the road shows above a road at `y`, in road units. The lens looks down on it, so it shows
+ * more of the bank in a dip than on a hill. `middle` is the height in the middle of the picture, `tall` what it spans.
+ */
+export function bankRise(surface: Surface, x: number, y: number, middle: number, tall: number) {
+  const away = tall / (2 * Math.tan(lensHalf)),
+    sin = Math.sin(lensPitch),
+    cos = Math.cos(lensPitch);
+  const seen = (height: number, back: number) =>
+    ((height - middle) * cos + back * sin) / (1 + (back * cos - (height - middle) * sin) / away);
+  const road = seen(y, 0);
+  let rise = 0;
+  for (const back of [24, 48, 92, 148, 180]) rise = Math.max(rise, seen(terrain(surface, x, -back, true), back) - road);
+  return rise;
+}
 export const CHUNK_SPAN = 2048;
 export const BUCKET_SPAN = 256;
 const BUCKET_COUNT = circumference / BUCKET_SPAN;
