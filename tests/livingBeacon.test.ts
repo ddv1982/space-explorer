@@ -122,18 +122,23 @@ test('its searchlight stays in the picture, without a jump, while you drive into
       for (const from of [0, 1, 2])
         for (const to of [(from + 1) % 3, (from + 2) % 3]) {
           const { show, sight } = stage(w, h);
-          let last = NaN;
-          for (let i = 0; i <= 100; i++) {
-            const u = i / 100;
+          const edge = (0.5 * w) / h;
+          let last: number[] | undefined;
+          for (let i = 0; i <= 200; i++) {
+            const u = i / 200;
             sight.share = [0, 1, 2].map((k) => (k === from ? 1 - u : k === to ? u : 0));
-            const a = crop(w, h, 0.5, from),
-              b = crop(w, h, 0.5, to);
+            // The picture also pans, from one side of the painting to the other.
+            const a = crop(w, h, 0.2, from),
+              b = crop(w, h, 0.8, to);
             sight.view = a.map((v, k) => v + (b[k] - v) * u);
-            const { uniforms } = show('gaze', 4 + u * 16, time);
-            const y = uniforms.uBeam[1];
+            const [x, y] = show('gaze', 4 + u * 16, time).uniforms.uBeam;
+            expect(Math.abs(x)).toBeLessThan(0.73 * edge);
             expect(Math.abs(y)).toBeLessThan(0.45);
-            if (i) expect(Math.abs(y - last)).toBeLessThan(0.02);
-            last = y;
+            if (last) {
+              expect(Math.abs(x - last[0])).toBeLessThan(0.02 * Math.max(1, 2 * edge));
+              expect(Math.abs(y - last[1])).toBeLessThan(0.02);
+            }
+            last = [x, y];
           }
         }
 });
