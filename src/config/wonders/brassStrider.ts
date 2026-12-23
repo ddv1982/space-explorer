@@ -161,7 +161,9 @@ void main(){
       float da=dot(p-a.xy,ta),db=dot(b.xy-p,tb);
       if(da<0.||db<0.)continue;
       float k=da/max(1e-5,da+db),wide=mix(a.z,b.z,k);
-      vec2 t=normalize(mix(ta,tb,k)),o=p-mix(a.xy,b.xy,k);
+      vec2 t=normalize(mix(ta,tb,k)+1e-5),o=p-mix(a.xy,b.xy,k);
+      // Where it folds back on itself the two cuts also meet far away from it.
+      if(dot(o,o)>sq(wide*1.6+soft))continue;
       float side=t.x*o.y-t.y*o.x;
       if(abs(side)-wide<best){best=abs(side)-wide;along=float(i)+k;across=side/wide;rad=wide;way=t;}
     }

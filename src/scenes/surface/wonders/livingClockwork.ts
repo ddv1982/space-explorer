@@ -101,7 +101,9 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
   );
   let cold = true,
     landed = -1,
-    heavy = 0;
+    heavy = 0,
+    trodden = -1,
+    aside = 0;
 
   /** Feet, knees and body at a moment of its walk. A foot that stands does not move. */
   function walk({ steps, times, facing }: Walk, age: number, wide: number, small: number, lift: number) {
@@ -283,8 +285,11 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     const ridge = (x: number) => base - rover.surface(left + x / z) * z - h * 0.06;
     const [kneeX, kneeY, footX, footY] = legs.slice(heavy + 2, heavy + 6);
     const down = (kneeY - 0.5 + ridge(w / 2 + footX * h) / h) / Math.max(0.05, kneeY - footY);
-    const at = w / 2 + mix(kneeX, footX, Math.max(0, Math.min(1, down))) * h,
-      rise = visitor.kind === 'descent' && time ? landed / 1.7 : -1;
+    const rise = visitor.kind === 'descent' && time ? landed / 1.7 : -1;
+    // Dust stays where the foot came down, also when the leg above it leans on.
+    if (rise < trodden || trodden < 0) aside = (kneeX - footX) * (1 - Math.max(0, Math.min(1, down)));
+    trodden = rise;
+    const at = w / 2 + (footX + aside) * h;
     dust.forEach((puff, i) => {
       puff.setVisible(rise > 0 && rise < 1 && Math.abs(at - w / 2) < 0.6 * w);
       if (!puff.visible) return;
