@@ -201,7 +201,9 @@ export function fieldSurvey(
       return !!frontier.kind || story.elapsed < 14;
     },
     takeCompletion() {
-      return !visitor?.active && messages.quiet && story.elapsed >= 14 && log.takeCompletion();
+      // The finale clears every message, so the last one gets its reading time first.
+      const read = messages.quiet && !messages.guidance(false);
+      return !visitor?.active && read && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);

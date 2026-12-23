@@ -413,6 +413,9 @@ test('a discovery during the descent is recorded, but its fanfare and the finale
   survey.drive(0.01, 12, brake, 0);
   expect(survey.swell).toBe(true);
   survey.tick(15);
+  messages.guidance = () => 'Wave rider · +300 pts';
+  expect(survey.takeCompletion()).toBe(false);
+  messages.guidance = () => '';
   expect(survey.takeCompletion()).toBe(true);
   mix.destroy();
 });
