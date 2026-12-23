@@ -101,6 +101,8 @@ test('beside you it stays above the road', () => {
     for (let age = arrives; age < leaves; age += 0.2) {
       const [, y, size] = show('descent', age, 100 + age).uniforms.uBody;
       expect(y - 0.45 * size).toBeGreaterThan(-0.2);
+      // Its head is higher than the highest hill beside the road.
+      expect(y).toBeGreaterThan(0.05);
     }
   }
 });
@@ -183,6 +185,7 @@ test('a window that changes at once does not turn it round or throw it across th
       [1120, 720],
       [1000, 720],
       [1280, 600],
+      [390, 844],
     ]) {
       const { rover, show, sight, resize } = stage(1280, 720);
       sight.view = crop(1280, 720, 0.4, 0.018);

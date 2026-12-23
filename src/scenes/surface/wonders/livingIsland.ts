@@ -77,6 +77,8 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     way = 1,
     // Where in the painting it hangs, as one island among the others: a part of its width.
     spotX = 0.5,
+    // The same on the screen.
+    across = 0,
     // Which way it lies there: with its face to you.
     facing = 1,
     // Where on the screen it sets out: a part of the width, and the height.
@@ -182,6 +184,9 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const x = clamp(place / aspect + 0.34 * rover.direction, -most, most);
       facing = x > place / aspect ? -1 : 1;
       spotX = view[2] + (x + 0.5) * view[0];
+    } else if (begins && kind === 'gaze') {
+      // Another window shows another part of the painting. It stays where it was on the screen, on the same side of you.
+      spotX = view[2] + (across + 0.5) * view[0];
     }
     fresh = kind;
     frame[0] = aspect;
@@ -236,6 +241,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // It floats, so it can swim along when you leave its piece of sky, or drag the window.
       const most = Math.max(0, 0.5 * aspect - 1.6 * small);
       body[0] = clamp(see(spotX, 0)[0], -most, most);
+      across = body[0] / aspect;
       body[1] = roof - 1.35 * small;
       body[2] = small;
       body[3] = ease((age - 1) / 5) * ease((31.6 - age) / 4);
@@ -247,7 +253,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (arrives - 2.5)),
         away = ease((age - leaves) / 10);
-      const size = Math.max(0.04, Math.min(0.25, (aspect - 0.03) / 3.15, (roof + 0.1) / 1.6));
+      const size = Math.max(0.04, Math.min(0.25, (aspect - 0.03) / 3.15, (roof - 0.04) / 1.45));
       const eye = ease((age - looks) / 2.5) * ease((leaves + 1 - age) / 2.5);
       const give = ease((age - shares) / 4) * ease((leaves + 2 - age) / 4);
       const reach = still ? 0.2 : mix(0.5, 0.26, come * (1 - away));
