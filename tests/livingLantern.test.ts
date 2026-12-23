@@ -101,6 +101,18 @@ test('she never slides backwards', () => {
   }
 });
 
+test('she comes to where you are when she sets out, not to where you were before', () => {
+  const met = (before: number, after: number) => {
+    const { show } = stage();
+    show('descent', 1, 100, 19, before);
+    show('descent', turns - 1.1, 100, 19, before);
+    show('descent', turns - 1.05, 100, 19, after);
+    return show('descent', held, 100, 19, 0.9).uniforms.uBell[0];
+  };
+  expect(met(0.2, 0.4)).toBeCloseTo(met(0.4, 0.4), 5);
+  expect(met(0.4, 0.2)).toBeLessThan(met(0.4, 0.4) - 0.1);
+});
+
 test('Still shows her young too', () => {
   const [out] = stage().show('descent', 5, 0).uniforms.uHeart;
   expect(out).toBeGreaterThan(0.1);

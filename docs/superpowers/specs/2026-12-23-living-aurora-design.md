@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0. The other 9 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0. The other 8 worlds follow one at a time.
 
 ## Why
 
@@ -71,6 +71,17 @@ The lanterns in the coral trees were hung by something that lives in the water.
 4. **After that.** On some later visits a small light passes under the waves, far out. She never leaves the sea.
 
 `config/wonders/lanternMedusa.ts` draws her and what the water shows of her. `livingLantern.ts` moves everything on one beat: her bell draws together fast and opens slowly, and every beat carries her a little further.
+
+## Bastion Fall: the ship of sand
+
+The wreck in the desert remembers how it flew.
+
+1. **Ripple.** Deep in the old wreck a lamp blinks: short, short, long. Sand lifts off the dunes.
+2. **Gaze.** You stop. A searchlight goes over the sky, stops, and looks at you.
+3. **Descent.** The desert goes dark. Sand gathers in the sky and the wreck flies again, whole, as long as the horizon. Its windows go on deck by deck. The lamp under its bow finds you and greets you the way it always did. Then the wind takes it back: first the hull, last the lights.
+4. **After that.** On some later visits it passes far away, small, on its old route.
+
+`config/wonders/sandShip.ts` draws the hull after the painted wreck, and the wind that wears it away. `livingBeacon.ts` moves the ship and its lamp.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.16.0] - 2026-12-23
+
+### Exploration
+
+- The old wreck of Bastion Fall still answers. Stop on the road when its lamp blinks, and be there when the sun is low.
+
 ## [43.15.0] - 2026-12-23
 
 ### Exploration
