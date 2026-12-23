@@ -139,7 +139,8 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
         rover.relocate(at);
         rover.direction = drive;
         let last: number[] | undefined;
-        let lowest = 999;
+        let lowest = 999,
+          hidden = 0;
         const deep: number[] = [];
         const travel = [0, 0],
           moved = [0, 0];
@@ -163,6 +164,8 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
               clear = Math.min(clear, (ground - y) * h);
             }
             lowest = Math.min(lowest, clear);
+            // The hoof is 0.68 below the middle and the head of the young one 0.45 above it.
+            if (k && uYoung[2]) hidden = Math.max(hidden, clear / (size * h));
             if (!k && t > 14) deep.push(clear);
             if (!last || t < 14) return;
             moved[k] = Math.max(moved[k], Math.abs(now[k] - last[k]) * h);
@@ -174,9 +177,12 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
         expect(lowest).toBeGreaterThan(-2);
         // It drifts slowly instead of following every bump, and its legs do not sink out of sight.
         deep.sort((a, b) => a - b);
-        for (const k of [0, 1]) expect(travel[k] / 24).toBeLessThan(26);
+        expect(travel[0] / 24).toBeLessThan(26);
+        expect(travel[1] / 24).toBeLessThan(48);
+        expect(hidden).toBeLessThan(1);
         expect(deep[deep.length >> 1]).toBeLessThan(75);
-        for (const jolt of moved) expect(jolt).toBeLessThan(3.3);
+        expect(moved[0]).toBeLessThan(3.3);
+        expect(moved[1]).toBeLessThan(4.6);
       }
 });
 

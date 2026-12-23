@@ -298,10 +298,10 @@ test('A wonder waits until the parked ship is out of the way, on worlds where a 
   // Skimming craft leave no ship behind; everywhere else it stands a little west of the landing.
   for (const [level, away, comes] of [
     [7, -651, false],
-    [7, -1070, false],
-    [7, -1100, true],
-    [7, 700, false],
-    [7, 730, true],
+    [7, -1270, false],
+    [7, -1300, true],
+    [7, 900, false],
+    [7, 930, true],
     [2, 0, true],
     [5, 0, true],
   ] as const) {

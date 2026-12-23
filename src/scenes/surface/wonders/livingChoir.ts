@@ -61,18 +61,24 @@ function pace(legs: number[][], gone: number) {
  * picture while you drive. The animal looks ahead instead: it goes down gently before a dip comes and up gently after
  * it, so it neither bobs nor hangs in the air.
  */
-function footing(rover: Rover, ahead: number, size: number, near: boolean, drives: number) {
+function footing(rover: Rover, ahead: number, size: number, near: boolean, slope: number, drives: number) {
   // Round its hooves the road counts fully, and what is further away counts little by little.
   const half = 0.44 * size,
     under = (off: number) => 0.35 * Math.max(0, Math.abs(off) - half);
-  let road = rover.surface(rover.x);
-  if (near)
+  let road = rover.surface(rover.x),
+    // Its head and neck always show above its own piece of the road.
+    least = -Infinity;
+  if (near) {
+    let feet = Infinity;
     for (let i = -9; i <= 9; i++) {
       const off = 0.11 * i * size;
-      road = Math.min(road, rover.surface(rover.x + ahead + off) + under(off));
+      feet = Math.min(feet, rover.surface(rover.x + ahead + off) + under(off));
     }
+    road = Math.min(road, feet);
+    least = feet - 0.8 * size;
+  }
   // While you stand still it stands right on the ground.
-  if (!drives) return road;
+  if (!drives) return Math.max(least, road);
   const here = framed(rover, rover.x),
     far = 1500,
     step = 20,
@@ -97,9 +103,9 @@ function footing(rover: Rover, ahead: number, size: number, near: boolean, drive
       for (let k = from; k <= to; k++)
         low = Math.min(low, (k === from || k === to ? dips : heights)[k - first] + under(k * step - x - ahead));
     }
-    ground = Math.min(ground, low - framed(rover, x) + here + 0.08 * off + 0.4 * Math.max(0, off - far + 400));
+    ground = Math.min(ground, low - framed(rover, x) + here + slope * off + 0.4 * Math.max(0, off - far + 400));
   }
-  return road + (ground - road) * drives;
+  return Math.max(least, road + (ground - road) * drives);
 }
 const four = () => [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
 
@@ -303,17 +309,20 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
   }
   function draw(left: number, base: number, z: number, { aura }: Light) {
     const { width: w, height: h } = scene.scale;
-    if (renew) {
+    if (!visitor.kind) begun = true;
+    else if (renew) {
       const drives = Math.abs(rover.speed) > 20 ? 1 : 0,
         turn = Math.max(0, frame[2] - was) / 3;
       roams = begun ? drives : Math.max(roams - turn, Math.min(roams + turn, drives));
       begun = false;
       const at = left - rover.x + w / 2 / z;
-      const height = (x: number, size: number) =>
+      const height = (x: number, size: number, slope: number) =>
         0.5 -
-        (base - footing(rover, at + (x * h) / z, (size * h) / z, foot < 0.05, frame[2] ? ease(roams) : 0) * z) / h;
-      level = height(stag[0], stag[2]);
-      nest = height(young[0], young[1]);
+        (base - footing(rover, at + (x * h) / z, (size * h) / z, foot < 0.05, slope, frame[2] ? ease(roams) : 0) * z) /
+          h;
+      level = height(stag[0], stag[2], 0.08);
+      // A small one would be lost behind the hills, so it follows the road more closely.
+      nest = height(young[0], young[1], 0.3);
       poolX = (rover.x - left) * z;
       poolY = base - (rover.y + 30) * z;
       poolZ = z;
