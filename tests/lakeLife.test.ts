@@ -9,8 +9,9 @@ import { cargo } from '../src/systems/exploration/survey';
 /** The lake behind a flat stretch of road, with everything that is visible in it by name. */
 function lake() {
   const things: { key: string; visible: boolean; x: number; y: number }[] = [];
+  const scale = { width: 1280, height: 720 };
   const scene = {
-    scale: { width: 1280, height: 720 },
+    scale,
     textures: { exists: () => true },
     add: {
       image(x: number, y: number, key: string) {
@@ -37,18 +38,18 @@ function lake() {
   const aura = { busy: false };
   let time = 0;
   /** Play some seconds and count the frames in which each kind was in view. */
-  function play(seconds: number, speed: number, { open = true, still = false } = {}) {
+  function play(seconds: number, speed: number, { open = true, still = false, frozen = false } = {}) {
     const seen = { char: 0, seal: 0 };
     rover.speed = speed;
     for (let i = 0; i < seconds * 30; i++) {
-      if (!still) time += 1 / 30;
-      rover.x += speed / 30;
+      if (!still && !frozen) time += 1 / 30;
+      if (!frozen) rover.x += speed / 30;
       aura.busy = false;
       draw(
         rover.x - 500,
-        560,
+        (560 / 720) * scale.height,
         1,
-        { time, day: 1, dusk: 0, view: [0.8, 0.875, 0.1, 0.06], aura } as unknown as Light,
+        { time: still ? 0 : time, day: 1, dusk: 0, view: [0.8, 0.875, 0.1, 0.06], aura } as unknown as Light,
         open
       );
       for (const { key, visible, x, y } of things) {
@@ -60,7 +61,9 @@ function lake() {
     }
     return seen;
   }
-  return { play, aura };
+  /** One frame in which no time passes. */
+  const look = () => play(1 / 30, rover.speed, { frozen: true });
+  return { play, look, aura, rover, scale, things };
 }
 
 test('char leap along with a passing machine, and rest in between', () => {
@@ -85,4 +88,34 @@ test('nothing stirs in Still, or while something bigger has the picture', () => 
   expect(play(60, 0, { still: true })).toEqual({ char: 0, seal: 0 });
   expect(play(60, 145, { open: false })).toEqual({ char: 0, seal: 0 });
   expect(play(30, 0, { open: false })).toEqual({ char: 0, seal: 0 });
+});
+
+test('leaping char let go of the picture when the lake goes out of view', () => {
+  for (const leave of ['roof', 'far', 'still'] as const) {
+    const { play, aura, rover, things } = lake();
+    play(17.5, 145);
+    expect(aura.busy).toBe(true);
+    if (leave === 'far') rover.x += 3000;
+    play(leave === 'far' ? 0.04 : 0.6, 145, { open: leave !== 'roof', still: leave === 'still' });
+    expect(aura.busy).toBe(false);
+    expect(things.some(({ visible }) => visible)).toBe(false);
+    // They do not go on where they left off.
+    expect(play(5, 145).char).toBe(0);
+  }
+});
+
+test('the seal and its rings keep their place when the window changes', () => {
+  const { play, look, scale, things } = lake();
+  play(23, 0);
+  const spots = () => things.filter(({ visible }) => visible).map(({ x, y }) => [x / scale.width, y / scale.height]);
+  const before = spots();
+  expect(before.length).toBeGreaterThan(2);
+  Object.assign(scale, { width: 1920, height: 1080 });
+  look();
+  const after = spots();
+  expect(after.length).toBe(before.length);
+  after.forEach(([x, y], i) => {
+    expect(x).toBeCloseTo(before[i][0], 3);
+    expect(y).toBeCloseTo(before[i][1], 1);
+  });
 });

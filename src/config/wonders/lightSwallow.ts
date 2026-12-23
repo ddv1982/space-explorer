@@ -21,9 +21,12 @@ vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
 float sq(float x){return x*x;}
+uniform vec2 uGuise; // how much of it is only a reflection, and only a hint in the ribbons
 void main(){
   float t=uPose.x,stroke=uPose.y,open=uPose.z;
   vec2 p=(outTexCoord-vec2(.5,.56))*vec2(2.,1.25);
+  // The lake pulls its picture apart in level lines.
+  p.x+=uGuise.x*(.016*sin(p.y*58.-2.3*t)+.01*sin(p.y*131.+3.1*t));
   float side=p.x<0.?-1.:1.;
   // The wing on the inside of its turn is the nearer one.
   float span=.95*mix(.16,1.,open)*(1.-.09*abs(uPose.w)+.09*side*uPose.w);
@@ -64,6 +67,8 @@ void main(){
   float plume=smoothstep(-.012,.006,x-inner)*(1.-smoothstep(-.006,.012,x-outer));
   float tail=plume*smoothstep(0.,.1,down)*pow(1.-down,1.5)*(.55+.45*air(vec2(x*2.2/max(.02,outer)*.12,.3+.03*t)).g);
   // It carries the night with it: stars shine through the wings.
+  body*=1.-.6*uGuise.x-uGuise.y;
+  tail*=1.-uGuise.y;
   float star=air(vec2(s*side*.83+.017*t,p.y*.9+.2)).b;
   float stars=sq(star)*star*veil*(.6+.4*sin(4.*t+s*70.));
 
@@ -78,6 +83,8 @@ void main(){
   c+=vec3(1.,.97,.86)*stars*1.6;
   // A breath of light around the whole figure.
   c+=jade*.1*exp(-dot(p*vec2(1.5,3.4),p*vec2(1.5,3.4)))*open;
+  float wave=air(vec2(p.x*.55+.013*t,p.y*3.7-.05*t)).r;
+  c*=mix(1.,.12+1.15*smoothstep(.36,.62,wave),uGuise.x);
   // Nothing may touch the edge of the target.
   vec2 frame=smoothstep(vec2(0.),vec2(.05,.07),outTexCoord)*smoothstep(vec2(0.),vec2(.05,.07),1.-outTexCoord);
   c*=frame.x*frame.y;

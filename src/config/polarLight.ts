@@ -186,8 +186,10 @@ vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float side,float t){
     keep=max(keep,moon*plain*smoothstep(.12,.3,dot(base,vec3(.27,.58,.15))));
     c=mix(c,mix(air,c,keep),uAlive.z*.97*sky);
     c*=1.-uAlive.z*.3;
+    // The great gate turns its lamp down for it.
+    if(side==2.)c*=1.-.6*uAlive.z*exp(-sq((q.x-.5)*17.)-sq((q.y-.17)*8.));
   }
-  float gather=near*uAlive.y;
+  float gather=near*uAlive.y*(1.-uAlive.z);
   // Even by day, when the paint is bright already, the swell turns it to silver. Its folds stay.
   float fold=mix(.8,.5,smoothstep(.62,1.,uSun.x));
   vec3 silver=(.1+1.12*light)*mix(glow,vec3(.93,1.,.97),.5);
