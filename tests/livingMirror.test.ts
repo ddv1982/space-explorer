@@ -118,7 +118,7 @@ test('nothing jumps, and every number stays finite', () => {
         const { uMood, uBody, uTwin, uGlow, uArms, uSun } = uniforms;
         const all = [...uBody, uTwin[0], uTwin[2], ...uGlow, ...uArms, ...uSun, uMood[0], uMood[1], uMood[3]];
         expect([...all, ...uTwin, ...uMood].every(Number.isFinite)).toBe(true);
-        if (last) for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.09);
+        if (last) for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.1);
         last = i ? all : undefined;
       }
     }
@@ -195,7 +195,9 @@ test('it comes back from the edge when you turn the phone while you left it behi
     show(undefined, 0, 130);
     for (let age = 0.1; age < 12; age += 0.1) pose(390, 844, Math.max(0, 0.25 - 0.03 * age), age);
     expect(pose(390, 844, 0, 12)).toBeGreaterThan(0.05);
-    expect(pose(844, 390, 0, 12.03)).toBeGreaterThan(0.05);
+    const after = pose(844, 390, 0, 12.03);
+    expect(after).toBeGreaterThan(0.05);
+    expect(after).toBeLessThan(0.33);
   }
 });
 

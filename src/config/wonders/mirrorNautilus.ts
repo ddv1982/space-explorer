@@ -120,7 +120,9 @@ void shell(vec2 d,vec2 sun){
 }
 void nautilus(vec2 p,float high,float up){
   if(p.x<-1. || p.x>1.75 || p.y>1.8)return;
-  vec2 sun=normalize(vec2((uSun.x-uBody.x)*uGlow.w,uSun.y-uBody.y+.35)+1e-4),d=p-vec2(0.,high);
+  vec2 sun=vec2((uSun.x-uBody.x)*uGlow.w,uSun.y-uBody.y+.35),d=p-vec2(0.,high);
+  // Shorter when the sun is right behind it, so that its light never flips.
+  sun/=max(length(sun),.15);
   vec2 lip=vec2(cos(mouth),sin(mouth)),ahead=vec2(-lip.y,lip.x);
   // What looks out of the mouth: arms, head, and a hood that can close it.
   arms(d,lip*.66+ahead*.3,ahead,up,sun,1.);

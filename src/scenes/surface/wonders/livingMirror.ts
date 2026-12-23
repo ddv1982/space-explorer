@@ -83,9 +83,11 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       spotX = view[2] + (x + 0.5) * view[0];
     } else if (begins && kind === 'gaze') {
       // Another window shows another part of the painting. It stays where it was on the screen. If you had left it
-      // behind, it stays on its own piece of water, unless that is now on the other side of you.
+      // behind, it stays on its own piece of water, unless that is now on the other side of you. Then it
+      // takes a place on its own side.
       const there = (spotX - view[2]) / view[0] - 0.5;
-      if (Math.abs(across) <= 0.5 || there * across < 0) spotX = view[2] + (clamp(across, -0.5, 0.5) + 0.5) * view[0];
+      if (Math.abs(across) > 0.5 && there * across < 0) across = 0.3 * Math.sign(across);
+      if (Math.abs(across) <= 0.5) spotX = view[2] + (across + 0.5) * view[0];
     }
     fresh = kind;
     frame[0] = aspect;
