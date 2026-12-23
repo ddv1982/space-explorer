@@ -160,9 +160,7 @@ void main(){
     vec4 site=abs(x-uSite.w)<abs(x-uOtherSite.w)?uSite:uOtherSite;
     float dx=x-site.w;
     if(abs(dx)<120. && waterDepth<80.){
-      float glow=GROUND_MAT<0.
-        ? .26+.69*smoothstep(.34,.66,grain+.11*ripple+.07*swell)
-        : min(1.,1.45*crest+.19*smoothstep(-.35,.8,ripple));
+      float glow=min(1.,.1+1.2*crest+.22*smoothstep(-.35,.8,ripple))*(.6+.8*grain);
       vec2 q=vec2(dx+12.*swell+6.*ripple,waterDepth-31.+7.*swell)/vec2(83.,39.);
       c+=site.rgb*glow*(1.-smoothstep(0.,1.,dot(q,q)))*smoothstep(0.,16.,waterDepth)*max(vec3(0.),1.-.7*c);
     }

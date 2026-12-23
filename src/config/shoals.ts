@@ -99,59 +99,30 @@ if(glade>0. && depth<260.){
   float facing=.5+.5*uIce.w;
   float side=p.x-uLamp.x;
   float reach=mix(smoothstep(-44.,54.,-side),smoothstep(-44.,54.,side),facing)*(1.-smoothstep(168.,475.,abs(side)));
-  float lightPath=exp(-abs(depth-35.-.18*abs(side))*.017)*(.46+grain);
+  float lightPath=exp(-abs(depth-35.-.18*abs(side))*.017)*(.46+grain)*smoothstep(0.,58.,depth);
   c=mix(c,vec3(.014,.21,.23)*(.54+.46*uDay.z),.43*glade*smoothstep(12.,112.,depth));
-  c+=vec3(.085,.43,.24)*reach*glade*lightPath*(1.-c);
+  c+=vec3(.03,.2,.17)*reach*glade*lightPath*(1.-c);
 
-  // Young buds grow beside one mature lantern. Leave stretches of open
-  // water between the clumps, with a second thicket deeper in the reef.
-  for(int i=0;i<4;i++){
-    float farLayer=i==0 ? 1. : 0.;
-    float width=i==0 ? 83. : 199.;
-    float lane=p.x-.46*farLayer*(uPatch.z+.5*uPatch.x);
-    float cell=floor(lane/width);
-    float root=fract(.813*cell*fract(.491*cell));
-    float offset=i==0 ? 0. : float(i)-2.;
-    float seed=fract(37.1*root+offset*.361+cell*.17);
-    if(offset!=0. && seed<.27) continue;
-    float size=(i==0 ? .4 : i==2 ? .69 : .32)+seed*(i==0 ? .26 : .56);
-    float dx=(fract(lane/width)-.5+.24*(root-.5))*width-offset*(34.+18.*seed);
-    if(abs(dx)>32.*size) continue;
-    float gap=side-dx;
-    float lift=25.+13.*size+10.*root+24.*farLayer+42.*(seed-.48)*abs(offset);
-    // Sample the same cone as the headlight once at the closed bud. This
-    // keeps all its petals connected while the hull crosses the root.
-    float beam=mix(smoothstep(32.,70.,-gap),smoothstep(32.,70.,gap),facing);
-    beam*=(1.-smoothstep(80.,225.,abs(gap)))*(1.-smoothstep(4.,38.,lift-18.*size));
-    float night=1.-smoothstep(.0,.51,seed*.45+uDay.z-.35);
-    float open=max(night,smoothstep(.008,.24,beam)*smoothstep(.0,.18,uLamp.w));
-    float dy=depth-lift;
-    float stem=dx/size+4.*sin(cell+.048*dy+.7*uTime);
-    float y=dy/size;
-    float branch=mod(y+seed*37.,39.)-19.5;
-    float leaf=abs(branch+.7*abs(stem))-4.*smoothstep(0.,7.,abs(stem));
-    float blade=max(leaf,abs(stem)-17.+.66*abs(branch));
-    float plant=(1.-smoothstep(.1,2.4,min(blade,abs(stem)-.7)))*smoothstep(.0,12.,y);
-    float alpha=glade*(1.-.49*farLayer);
-    c=mix(c,mix(vec3(.006,.103,.15),vec3(.15,.83,.5),.11+.55*open+.12*grain),plant*alpha);
-
-    // Silken lantern blossoms cup upwards. The outer petals unfurl first.
-    if(abs(y)<34.){
-      float x=dx/size+4.*sin(cell+.7*uTime);
-      float wing=abs(x);
-      float bend=.22+1.04*open;
-      vec2 petal=vec2(wing*cos(bend)+y*sin(bend),wing*sin(bend)-y*cos(bend));
-      vec2 side=(petal-vec2(0.,12.))/vec2(4.5,14.);
-      vec2 heart=vec2(x/(5.+4.*open),(y+11.)/14.);
-      float silk=min(dot(side,side),dot(heart,heart));
-      float bloom=1.-smoothstep(.8,1.16,silk);
-      float thread=.5+.5*cos(petal.x*1.25+.14*petal.y);
-      vec3 pink=mix(vec3(.55,.078,.28),vec3(1.,.51,.59),seed);
-      vec3 petalLight=mix(pink,vec3(1.,.81,.44),.17*thread+.63*smoothstep(-22.,.0,y));
-      float lumen=.29+.21*uDay.z+.68*open+.24*night;
-      c=mix(c,petalLight*lumen,alpha*bloom);
-      c+=vec3(.99,.52,.19)*alpha*open/(1.+.013*(x*x+y*y))*(1.-c);
-    }
+  // Spores from the lantern trees sink through the water. They glow at
+  // night, and by day where the headlight finds them.
+  for(int i=0;i<3;i++){
+    float layer=float(i);
+    float size=.55+.33*layer;
+    vec2 cell=vec2(58.,44.)*(.8+.5*layer);
+    vec2 q=vec2(p.x-(.5-.2*layer)*(uPatch.z+.5*uPatch.x)+9.*sin(uTime*.23+depth*.021+layer),depth-uTime*(1.2+layer))/cell;
+    vec2 id=floor(q);
+    float seed=fract(.813*id.x*fract(.491*id.x+.317*id.y)+.271*id.y);
+    vec2 away=(q-id-.5-.44*(vec2(seed,fract(seed*7.3))-.5))*cell;
+    float gap=length(away*vec2(1.,1.25))/(20.*size);
+    if(gap>1. || seed<.34) continue;
+    float beam=reach*(1.-smoothstep(20.,150.,depth));
+    float night=1.-smoothstep(.1,.7,uDay.z);
+    float awake=.16+.84*max(night,beam*uLamp.w);
+    float pulse=.66+.34*sin(uTime*(.5+seed)+seed*40.);
+    float halo=(1.-gap)*(1.-gap);
+    float core=1.-smoothstep(.04,.13,gap);
+    vec3 warm=mix(vec3(1.,.42,.5),vec3(1.,.74,.38),fract(seed*5.1));
+    c+=warm*(.75*halo*halo+1.2*core)*awake*pulse*glade*smoothstep(8.,60.,depth)*(1.-smoothstep(150.,250.,depth))*(1.-c);
   }
 }
 `;
