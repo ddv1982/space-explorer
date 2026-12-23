@@ -7,7 +7,12 @@ import { Rover } from '../src/systems/exploration/rover';
 import { cargo } from '../src/systems/exploration/survey';
 import { type Appearance, Visitor } from '../src/systems/exploration/visitor';
 
-mock.module('phaser', () => ({ default: { BlendModes: { ADD: 1 } } }));
+mock.module('phaser', () => ({
+  default: {
+    BlendModes: { ADD: 1 },
+    Math: { Clamp: (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)) },
+  },
+}));
 const { livingClockwork } = await import('../src/scenes/surface/wonders/livingClockwork');
 const tempo = { ripple: 11, gaze: 28, descent: 37, greeting: 15, met: read };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;

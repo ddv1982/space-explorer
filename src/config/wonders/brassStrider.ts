@@ -18,7 +18,7 @@ uniform sampler2D uDome;
 uniform vec4 uView; // the part of the painting in view, as for the sky
 uniform vec4 uFrame; // aspect, height in pixels, clock, daylight
 uniform vec4 uBeat; // where the city ticks, how far the tick has spread, its strength
-uniform vec4 uMood; // how dark the city is, haze in front of the bird, height of the mist, how much of the bird is here
+uniform vec3 uMood; // how dark the city is, haze in front of the bird, how much of the bird is here
 uniform vec4 uHull; // middle of the body, size, facing
 uniform vec4 uLegs[4]; // hip and knee, then foot and thickness: the far leg first
 uniform vec3 uNeck[${NECK}]; // place and radius
@@ -33,7 +33,7 @@ vec3 c=vec3(0.);
 float shade=0.;
 float soft=.002;
 void put(vec3 colour,float a){
-  a*=uMood.w;
+  a*=uMood.z;
   c=mix(c,colour,a);
   shade=mix(shade,1.,a);
 }
@@ -55,7 +55,7 @@ vec3 brass(vec3 n,vec2 grain,float lit){
   colour+=vec3(.5,.24,.07)*sq(max(0.,-n.y))*.5;
   // At night brass is grey, and only the moon draws its edge.
   colour=mix(mix(vec3(dot(colour,vec3(.3,.5,.2))),colour,.66)*vec3(1.12,1.22,1.26),colour,uFrame.w);
-  colour+=mix(vec3(.3,.46,.56),vec3(.75,.6,.4),uFrame.w)*sq(sq(1.-n.z))*smoothstep(-.35,.6,n.y-.35*n.x)*.8;
+  colour+=mix(vec3(.3,.46,.56),vec3(.75,.6,.4),uFrame.w)*sq(sq(1.-n.z))*smoothstep(-.35,.6,n.y-.35*n.x)*(.8+1.6*uMood.y);
   return colour*(.72+.5*g.g)*lit;
 }
 // Along and across a tapered limb. z is the distance beyond its skin.
@@ -135,10 +135,10 @@ void main(){
   c=vec3(.012,.026,.036)*shade;
   // The tick spreads from the great clock, and all metal and glass answers.
   float far=length(p-uBeat.xy);
-  c+=vec3(1.,.66,.26)*uBeat.w*((.1+glow)*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.8*smoothstep(.55,.9,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
+  c+=vec3(1.,.66,.26)*uBeat.w*((.12+1.2*glow)*exp(-sq((far-uBeat.z)*9.))*exp(-far*far*1.6)*(1.-.8*smoothstep(.42,.75,paint.g))+.5*exp(-far*far*90.)*exp(-uBeat.z*4.));
   float s=uHull.z;
-  vec4 bare=vec4(c,shade);
-  if(uMood.w>0. && s>0.){
+  float bare=shade;
+  if(uMood.z>0. && s>0.){
     soft=px*.9;
     float facing=uHull.w;
     vec2 q=(p-uHull.xy)/s;
@@ -157,9 +157,9 @@ void main(){
       float bead=sqrt(max(0.,1.-sq(r*2.-1.)));
       vec3 n=round3(way,across);
       n=normalize(n+vec3(way*(r-.5)*1.1,0.));
-      float gap=1.-smoothstep(.06,.14,min(r,1.-r));
-      vec3 skin=brass(n,vec2(along*.09,across*.07),.95)*(.35+.75*bead);
-      skin=mix(skin,vec3(1.,.5,.13)*(.35+.35*sin(uDial.z*2.-along*.9))*n.z,gap*.7);
+      float gap=1.-smoothstep(.03,.1,min(r,1.-r));
+      vec3 skin=brass(n,vec2(along*.09,across*.07),1.3)*(.6+.5*bead);
+      skin=mix(skin,vec3(1.,.5,.13)*(.35+.35*sin(uDial.z*2.-along*.9))*n.z,gap*.55);
       put(skin,1.-smoothstep(-soft,soft,best));
     }
     if(abs(q.x)<.75 && abs(q.y)<.5){
@@ -284,15 +284,11 @@ void main(){
         put(brass(normalize(vec3(sin(floor(turn/part)*part),cos(floor(turn/part)*part),1.4)),f*.3+blade*.4,.85+.25*blade)*(.5+.5*smoothstep(0.,.05,abs(mod(turn,part)-.02))),lid);
       }
       soft=keep;
-      c+=vec3(1.,.68,.3)*uHead.w*uHead.z*(.34*exp(-r*r*.55)+.1*exp(-r*.8))*uMood.w;
+      c+=vec3(1.,.68,.3)*uHead.w*uHead.z*(.34*exp(-r*r*.55)+.1*exp(-r*.8))*uMood.z;
     }
-    // Distance gives it the colour of the air, and mist hides its feet.
-    float solid=clamp((shade-bare.a)/max(.05,1.-bare.a),0.,1.);
-    c=mix(c,mix(vec3(.12,.19,.23),vec3(.6,.42,.33),uFrame.w),uMood.y*solid);
-    float fog=1.-smoothstep(uMood.z-.02,uMood.z+.045,p.y+.05*(air(p*vec2(.7,1.4)+vec2(uFrame.z*.006,0.)).r-.5));
-    vec4 clear=mix(vec4(c,shade),bare,fog);
-    c=clear.rgb;
-    shade=clear.a;
+    // Distance gives it the colour of the air, most of all low down.
+    float solid=clamp((shade-bare)/max(.05,1.-bare),0.,1.);
+    c=mix(c,mix(vec3(.15,.2,.27),vec3(.6,.42,.33),uFrame.w),uMood.y*(1.15-.9*smoothstep(-.2,.25,p.y))*solid);
   }
   // Premultiplied: shade is what it covers, and colour beyond that is light added to the sky.
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
