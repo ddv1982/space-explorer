@@ -68,14 +68,17 @@ function footing(
   size: number,
   slope: number,
   drives: number,
-  far?: false | ((x: number) => number)
+  /** The highest ground that you see at each place along the road. */
+  top: (x: number) => number,
+  far: boolean,
+  /** It may stand higher than you. */
+  free: boolean
 ) {
   // Round its hooves the road counts fully, and what is further away counts little by little.
   const half = 0.44 * size,
     // One far away crosses the picture slowly, so it can follow each slope.
     steep = far ? 0.9 : 0.35,
     under = (off: number) => steep * Math.max(0, Math.abs(off) - half);
-  const top = far || ((x: number) => rover.surface(x));
   let feet = Infinity,
     crest = -Infinity;
   for (let i = -9; i <= 9; i++) {
@@ -84,7 +87,7 @@ function footing(
     feet = Math.min(feet, y + under(off));
     crest = Math.max(crest, y - under(off));
   }
-  const road = far ? feet : Math.min(rover.surface(rover.x), feet),
+  const road = free ? feet : Math.min(rover.surface(rover.x), feet),
     // Its head and neck always show above the road in front of it.
     least = Math.min(feet, crest - 0.85 * size);
   // While you stand still it stands right on the ground.
@@ -108,7 +111,7 @@ function footing(
   for (let i = 2 * Math.ceil((rover.x - reach) / step / 2); i * step <= rover.x + reach; i += 2) {
     const x = i * step,
       off = Math.abs(x - rover.x);
-    let low = far ? Infinity : heights[i - first];
+    let low = free ? Infinity : heights[i - first] - bank;
     const from = Math.floor((x + ahead - half) / step),
       to = Math.ceil((x + ahead + half) / step);
     for (let k = from; k <= to; k++)
@@ -326,17 +329,16 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       begun = false;
       const far = visitor.kind === 'greeting';
       const at = left - rover.x + w / 2 / z;
-      // Far away they walk along the top of the bank behind the road.
-      const bank = deep ? skyline(rover, left, base, z, w, h) : (x: number) => rover.surface(x);
-      const height = (x: number, size: number, slope: number) => {
+      const top = deep ? skyline(rover, left, base, z, w, h) : (x: number) => rover.surface(x);
+      const height = (x: number, size: number, slope: number, free: boolean) => {
         const ahead = at + (x * h) / z,
           wide = (size * h) / z;
-        const ground = footing(rover, ahead, wide, slope, frame[2] ? ease(roams) : 0, far && bank);
+        const ground = footing(rover, ahead, wide, slope, frame[2] ? ease(roams) : 0, top, far, free);
         return 0.5 - (base - ground * z) / h;
       };
-      level = height(stag[0], stag[2], far ? 0.15 : 0.08);
+      level = height(stag[0], stag[2], far ? 0.15 : 0.08, far);
       // A small one would be lost behind the hills, so it follows the road more closely.
-      nest = height(young[0], young[1], far ? 0.15 : 0.3);
+      nest = height(young[0], young[1], far ? 0.15 : 0.3, true);
       poolX = (rover.x - left) * z;
       poolY = base - (rover.y + 30) * z;
       poolZ = z;

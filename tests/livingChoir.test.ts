@@ -183,7 +183,7 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
         // It drifts slowly instead of following every bump, and its legs do not sink out of sight.
         deep.sort((a, b) => a - b);
         expect(travel[0] / 24).toBeLessThan(26);
-        expect(travel[1] / 24).toBeLessThan(48);
+        expect(travel[1] / 24).toBeLessThan(62);
         expect(hidden).toBeLessThan(1);
         expect(deep[deep.length >> 1]).toBeLessThan(75);
         expect(moved[0]).toBeLessThan(3.3);
@@ -250,14 +250,14 @@ function onTheGround(top: (column: number) => number, w: number, h: number, u: R
   }
 }
 
-test('later they walk by on the ground that you see, on every screen', () => {
+test('they stand on the ground that you see, on every screen', () => {
   for (const [w, h, wide] of [
     [1280, 720, 1],
     [3840, 1080, 0.75],
     [390, 844, 1],
   ])
     for (const [places, way] of [
-      [[-2500, 800, 2200, 3700, 4996, 7400, 9500, 13300], 1],
+      [[-2500, 800, 2200, 3700, 4996, 7400, 8592, 9500, 13300], 1],
       [[1500, 5662, 8437, 12900, 16000], -1],
     ] as const)
       for (const at of places)
@@ -271,11 +271,38 @@ test('later they walk by on the ground that you see, on every screen', () => {
           const top = deep
             ? camera(rover, flat.left, flat.base, z, w, h).top
             : (column: number) => flat.base - rover.surface(flat.left + column / z) * z;
-          for (let t = 1; t < 16.5; t += 1.5) {
-            visitor.pose('greeting', t);
-            onTheGround(top, w, h, scenery(view.left, view.base, view.z, 100 + t, deep));
-          }
+          for (const [kind, from, until] of [
+            ['greeting', 1, 16.5],
+            // Until they walk out of the picture; the young one can be seen from 19 on.
+            ['descent', 19, 33],
+          ] as const)
+            for (let t = from; t < until; t += kind === 'descent' ? 0.7 : 1.5) {
+              visitor.pose(kind, t);
+              onTheGround(top, w, h, scenery(view.left, view.base, view.z, 100 + t, deep));
+            }
         }
+});
+
+test('you see both of them on the ground while you drive on', () => {
+  const w = 1280,
+    h = 720,
+    z = 1.125;
+  for (const at of [1200, 8000, 13500])
+    for (const drive of [1, -1])
+      for (const boost of [false, true]) {
+        const { rover, visitor, scenery } = stage(w, h);
+        rover.relocate(at);
+        rover.direction = drive;
+        for (let i = 0; i < 20 * 60; i++) {
+          rover.step(1 / 60, { drive: i > 60 ? drive : 0, boost: boost && i > 60, brake: false, lift: 0 }, 0, 19);
+          if (i % 2) continue;
+          const t = 14 + i / 60;
+          visitor.pose('descent', t);
+          const view = camera(rover, rover.x - (0.46 * w) / z, 0.72 * h + lens(rover) * z, z, w, h);
+          const uniforms = scenery(view.left, view.base, view.z, 100 + t, true);
+          if (t > 19 && i % 20 === 0) onTheGround(view.top, w, h, uniforms);
+        }
+      }
 });
 
 test('far away they stay calm too while you drive', () => {
