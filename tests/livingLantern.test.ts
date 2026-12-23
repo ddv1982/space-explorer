@@ -7,6 +7,7 @@ const tempo = { ripple: 11, gaze: 28, descent: 38, greeting: 16, met: held };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingLantern }, 5, width, height);
 const screens = [
+  [320, 1080],
   [320, 568],
   [390, 844],
   [844, 390],
@@ -16,7 +17,7 @@ const screens = [
 
 test('she swims in the picture, under the ship, when she has seen you, wherever you are', () => {
   for (const [w, h] of screens)
-    for (const at of [0.2, 0.42, 0.46, 0.7]) {
+    for (const at of [0.1, 0.2, 0.42, 0.46, 0.7, 0.9]) {
       for (const way of [1, -1]) {
         const { rover, show } = stage(w, h);
         rover.direction = way;
