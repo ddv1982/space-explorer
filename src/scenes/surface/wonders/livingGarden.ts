@@ -126,6 +126,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     spotY = 0,
     aside = 0,
     small = 0,
+    before = 0,
     fresh: typeof visitor.kind;
 
   /** Puts a point of the animal on the screen: forward, up, and out towards you. */
@@ -252,18 +253,21 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
     const comes = fresh !== kind,
-      past = Math.max(0, time - frame[2]);
+      // On the clock of the visit, which also runs in Still.
+      past = comes ? 0 : Math.max(0, clock - before);
+    before = clock;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
-    // The same when you drive on until it is out of sight.
+    // The same when you drive on until it is out of the picture, or into the next painting.
     look(perch, view, aspect);
-    const behind = !still && Math.abs(spotX + aside) > 0.5 * aspect + 0.6 * small;
-    const lost =
-      kind === 'gaze' && (behind || (shape !== `${w} ${h}` && (weight(region, perch[0]) < 0.5 || cut(view, aspect))));
-    const anew = comes || (lost && (still || !there));
-    there = comes || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
+    const stands = spotX + aside,
+      head = stands + 0.4 * looking * small;
+    const behind = Math.max(Math.abs(stands), Math.abs(head)) > 0.5 * aspect || weight(region, perch[0]) < 0.3;
+    const lost = kind === 'gaze' && (behind || (shape !== `${w} ${h}` && cut(view, aspect)));
+    const anew = comes || (lost && !there);
+    there = comes ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) {
       shape = `${w} ${h}`;
       choose(sky, aspect);
@@ -354,8 +358,15 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const come = ease((age - 2.5) / (glides - 2.5)),
         away = ease((age - leaves) / 9.5);
       const size = Math.max(0.04, Math.min(0.29, (aspect - 0.03) / 2.85, (roof - 0.03) / 1.25));
-      // Strong strokes when it comes and goes. In between it glides.
-      const calm = ease((age - glides + 2) / 3) * ease((leaves + 1 - age) / 2);
+      body[2] = mix(mix(0.04, size, come ** 1.5), 0.04, away);
+      // How high its wings reach while it glides. When it turns, that is a little more.
+      const least = 1.26 + 0.1 * Math.min(1, 8 * Math.max(away, 1 - come));
+      // Strong strokes when it comes and goes. In between it glides, and as long as it is too large to lift its wings
+      // without going down behind the hills.
+      const calm = Math.max(
+        ease((age - glides + 2) / 3) * ease((leaves + 1 - age) / 2),
+        Math.min(1, (1.66 - (roof - 0.03) / body[2]) / (1.66 - least))
+      );
       const beat = still ? 0.9 : age * 3.1;
       const reach = still ? 0 : mix(0.62, 0.07, calm);
       const wind = still ? 0 : Math.sin(age * 0.7);
@@ -383,14 +394,13 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       body[0] = mix(mix(startX * aspect, beside, come), sun[0], away) - way * 0.16 * arc * Math.min(1, aspect);
       body[1] =
         mix(mix(startY, 0.1, come) + 0.05 * arc, horizon(sun[1]), away) - 0.04 * reach * body[2] * Math.sin(beat);
-      body[2] = mix(mix(0.04, size, come ** 1.5), 0.04, away);
       const whole = (body[2] / size) ** 3;
       // As much room as it needs in the widest beat, so that no feather leaves the picture.
       const back = body[2] * mix(1.88, 2, whole),
         ahead = body[2] * mix(1.6, 0.8, whole);
       body[0] = way * Math.max(back - 0.5 * aspect, Math.min(0.5 * aspect - ahead, way * body[0]));
       // Its wings reach highest when they beat.
-      body[1] = Math.min(body[1], roof - body[2] * mix(1.62, 1.26, still ? 1 : calm));
+      body[1] = Math.min(body[1], roof - body[2] * mix(1.66, least, still ? 1 : calm));
       body[3] = ease((age - 2) / 2) * ease((leaves + 9.5 - age) / 2.5);
       glow[0] = 0.4 + 0.6 * give;
       glow[1] = 0.6 + 0.4 * eye;

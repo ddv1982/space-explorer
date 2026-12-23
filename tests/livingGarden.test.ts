@@ -212,17 +212,72 @@ test('on its bank and far away it is whole in the picture and below the buttons'
           }
 });
 
-test('it goes when its bank goes, where one painting gives way to the next', () => {
-  const { show, sight } = stage();
-  expect(show('gaze', 15, 100).uniforms.uBody[3]).toBe(1);
-  let last = 1;
-  for (let i = 0; i <= 20; i++) {
-    sight.share = [1 - i / 20, i / 20, 0];
-    const here = show('gaze', 15 + i / 20, 100 + i / 20).uniforms.uBody[3];
-    expect(here).toBeLessThanOrEqual(last);
-    last = here;
+test('it goes with its bank, and stands in the next painting a moment later', () => {
+  for (const [w, h] of screens)
+    for (const time of [0, 100]) {
+      const { show, sight } = stage(w, h);
+      const pose = (i: number) => {
+        sight.view = crop(w, h, 0.5, 0.04);
+        sight.share = [1 - Math.min(1, i / 60), Math.min(1, i / 60), 0];
+        return show('gaze', 14 + i / 30, time && time + i / 30).uniforms.uBody;
+      };
+      show('gaze', 1, time && 87);
+      let last = pose(0);
+      expect(last[3]).toBe(1);
+      let gone = 0;
+      for (let i = 1; i <= 120; i++) {
+        const now = pose(i);
+        if (now[3] < 0.02) gone++;
+        // It only changes places where you cannot see it.
+        if (now[3] > 0.02 && last[3] > 0.02) expect(Math.abs(now[0] - last[0])).toBeLessThan(0.001);
+        last = now;
+      }
+      expect(gone).toBeLessThan(20);
+      expect(last[3]).toBe(1);
+    }
+});
+
+test('when it leaves, its wings do not push it down behind the hills', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    const low = show('descent', leaves - 2, 98 + leaves).uniforms.uBody;
+    for (let age = leaves - 2; age < leaves + 9; age += 0.1) {
+      const { uBody } = show('descent', age, 100 + age).uniforms;
+      expect(uBody[1]).toBeGreaterThan(Math.min(0.02, low[1] - 0.01));
+    }
   }
-  expect(last).toBeLessThan(0.01);
+});
+
+test('in Still it also chooses another bank only while you cannot see it', () => {
+  for (const [from, to] of [
+    [844, 390],
+    [390, 844],
+  ].map(([w, h]) => [
+    [w, h],
+    [h, w],
+  ]))
+    for (const at of [0.1, 0.3, 0.5, 0.7, 0.9])
+      for (const share of [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ]) {
+        const { show, sight, resize } = stage(from[0], from[1]);
+        sight.share = share;
+        sight.view = crop(from[0], from[1], at, 0.04);
+        for (let i = 0; i < 90; i++) show('gaze', 10 + i / 30, 0);
+        resize(to[0], to[1]);
+        sight.view = crop(to[0], to[1], at, 0.04);
+        // Where on the painting it stands.
+        const bank = (body: number[]) => (body[0] / (to[0] / to[1]) + 0.5) * sight.view[0] + sight.view[2];
+        let last = show('gaze', 13, 0).uniforms.uBody;
+        for (let i = 1; i < 60; i++) {
+          const now = show('gaze', 13 + i / 30, 0).uniforms.uBody;
+          if (now[3] > 0.02 && last[3] > 0.02) expect(Math.abs(bank(now) - bank(last))).toBeLessThan(0.001);
+          last = now;
+        }
+        expect(last[3]).toBeGreaterThan(0.9);
+      }
 });
 
 test('it sets out from the sun', () => {
@@ -272,8 +327,8 @@ test('when you drive on until it is out of sight, it stands on the next bank', (
       for (let i = 0; i < 26 * 30; i++) {
         const age = i / 30;
         sight.view = crop(w, h, 0.5 - way * 0.45 + way * 0.035 * age, 0.018);
-        const { uBody } = show('gaze', age, 100 + age).uniforms;
-        away = Math.abs(uBody[0]) > (0.5 * w) / h + 0.7 * uBody[2] ? away + 1 : 0;
+        const { uBody, uNeck } = show('gaze', age, 100 + age).uniforms;
+        away = uBody[3] > 0.02 && Math.abs(uBody[0] + uNeck[2] * uBody[2]) > (0.5 * w) / h ? away + 1 : 0;
         // Half a second to fade where you cannot see it.
         expect(away).toBeLessThan(18);
       }

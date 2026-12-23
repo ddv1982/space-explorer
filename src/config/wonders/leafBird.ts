@@ -55,7 +55,8 @@ vec3 join(vec3 a,vec3 b,float k){
   float u=clamp(.5+.5*(b.x-a.x)/k,0.,1.);
   return mix(b,a,u)-vec3(k*u*(1.-u),0.,0.);
 }
-vec2 toSun(){return normalize(uSun.xy-uBody.xy+vec2(1e-4,.25));}
+// Shorter when the sun is right behind it, so that its light never flips.
+vec2 toSun(){vec2 d=uSun.xy-uBody.xy+vec2(0.,.25);return d/max(length(d),.15);}
 // Small feathers, with the sun on one side.
 void plumage(vec3 d,vec2 q,vec3 dark,vec3 bright,float far){
   if(d.x>=soft)return;
