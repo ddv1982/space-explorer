@@ -300,7 +300,8 @@ test('a window that changes a little does not turn it round or move it to anothe
             const { rover, show, sight, resize } = stage(w, h);
             sight.share = share;
             sight.view = crop(w, h, at, 0.075);
-            let last: number[] | undefined;
+            let last: number[] | undefined,
+              seen = 0;
             for (let age = 0.1; age < Math.min(moment + 2, tempo[kind]); age += age > moment - 0.7 ? 1 / 30 : 0.5) {
               if (age > moment) {
                 resize(wide, tall);
@@ -309,9 +310,11 @@ test('a window that changes a little does not turn it round or move it to anothe
               }
               const { uniforms } = show(kind, age, 100 + age);
               const now = [...points(uniforms).flat()];
-              if (last && age > moment - 0.1)
+              // It may only choose another wall while you cannot see it.
+              if (last && age > moment - 0.1 && seen > 0.02 && uniforms.uBody[3] > 0.02)
                 expect(Math.max(...now.map((value, i) => Math.abs(value - last![i])))).toBeLessThan(0.05);
               last = now;
+              seen = uniforms.uBody[3];
             }
           }
 });
@@ -392,33 +395,42 @@ test('while it still fits in the picture it stays as it is when you drag the win
     }
 });
 
-test('when you let go of the window all of it is in the picture', () => {
-  for (const [from, to] of [
-    [1280, 320],
-    [640, 320],
-    [930, 730],
-    [1200, 1800],
+test('when you let go of the window it is as whole in the picture as if you had come with that window', () => {
+  for (const [w0, h0, w1, h1] of [
+    [1280, 720, 320, 720],
+    [640, 720, 320, 720],
+    [930, 720, 730, 720],
+    [840, 720, 800, 720],
+    [1200, 600, 1800, 600],
+    [1024, 768, 640, 500],
+    [880, 480, 320, 480],
+    [1280, 720, 1280, 970],
   ])
-    for (const share of [
-      [1, 0, 0],
-      [0.5, 0.5, 0],
-      [0, 1, 0],
-      [0, 0.5, 0.5],
-      [0, 0, 1],
-    ])
-      for (const way of [1, -1])
-        for (let at = 0; at <= 1; at += 0.07) {
-          const { rover, show, sight, resize } = stage(from, 720);
-          rover.direction = way;
-          sight.share = share;
-          let now: Record<string, number[]> = {};
-          for (let i = 0; i <= 300; i++) {
-            const w = from + Math.sign(to - from) * Math.min(5 * i, Math.abs(to - from));
-            resize(w, 720);
-            sight.view = crop(w, 720, at, 0.018);
-            now = show('gaze', 10 + i / 30, 100 + i / 30).uniforms;
-          }
-          expect(now.uBody[3]).toBeGreaterThan(0.9);
-          expect(Math.max(...points(now).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * to) / 720);
+    for (const way of [1, -1])
+      for (let at = 0; at <= 1; at += 0.07) {
+        // The paintings change while you drag, as they do where two of them meet.
+        const share = (far: number) => [1 - far * (at > 0.5 ? 1 : 0), far * (at > 0.5 ? 1 : 0), 0];
+        const { rover, show, sight, resize } = stage(w0, h0);
+        const pose = (it: { sight: typeof sight; show: typeof show }, w: number, h: number, far: number, i: number) => {
+          it.sight.share = share(far);
+          it.sight.view = crop(w, h, at, 0.018);
+          return it.show('gaze', 10 + i / 30, 100 + i / 30).uniforms;
+        };
+        rover.direction = way;
+        const steps = Math.max(Math.abs(w1 - w0), Math.abs(h1 - h0)) / 5;
+        let now: Record<string, number[]> = {};
+        for (let i = 0; i <= 300; i++) {
+          const far = Math.min(1, i / steps);
+          const w = Math.round(w0 + (w1 - w0) * far),
+            h = Math.round(h0 + (h1 - h0) * far);
+          resize(w, h);
+          now = pose({ sight, show }, w, h, far, i);
         }
+        const come = stage(w1, h1);
+        come.rover.direction = way;
+        const other = pose(come, w1, h1, 1, 300);
+        const far = (u: typeof now) => Math.max(...points(u).map(([x]) => Math.abs(x)));
+        expect(now.uBody[3]).toBeGreaterThan(other.uBody[3] - 0.1);
+        expect(far(now)).toBeLessThan(Math.max((0.5 * w1) / h1 + 0.025, far(other) + 0.01));
+      }
 });

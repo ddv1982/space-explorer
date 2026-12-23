@@ -123,8 +123,8 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     region = 0,
     // Where the buttons end, from the middle of the screen.
     roof = 0,
-    // The shape of the screen for which it chose its place.
-    shape = 0,
+    // The window for which it chose its place.
+    shape = '',
     // How much of it is there while it changes places.
     there = 1,
     // Where on the screen it sets out from the sun: a part of the width, and the height.
@@ -233,7 +233,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     const back = looking > 0 ? 1.4 : 1,
       x = spotX + aside,
       out = Math.max(small * back - x, x + small * (2.4 - back)) - 0.5 * aspect;
-    return out > 0.02 || spotY + 1.4 * small > roof + 0.04 || spotY < -0.08;
+    return out > 0.02 || spotY + 1.2 * small > roof || spotY < -0.15;
   }
   function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
@@ -280,12 +280,12 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
-    // When you drag a window far, it may not fit in its place any more. Then it fades, chooses a new one unseen, and comes back.
-    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.05 && cut(view, aspect);
+    // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
+    const lost = kind === 'gaze' && shape !== `${w} ${h}` && (weight(region, perch[0]) < 0.5 || cut(view, aspect));
     const anew = turned || (lost && (still || !there));
     there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) {
-      shape = aspect;
+      shape = `${w} ${h}`;
       choose(sky, aspect);
       // While you drag it keeps some room, or it would soon have to go again.
       small = Math.max(0.04, (turned ? 1 : 0.75) * room(perch, view, aspect, looking));
