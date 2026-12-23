@@ -43,8 +43,8 @@ vec3 limb(vec2 p,vec2 a,vec2 b,float ra,float rb){
 // The light of the hour, of the sun behind it, and the mist before it.
 vec3 lit(vec3 colour,float rim){
   colour*=mix(vec3(.4,.46,.76),vec3(1.04,1.,.97),uFrame.w);
-  colour+=vec3(1.,.62,.26)*rim*mix(.35,.8,uFrame.w);
-  return mix(colour,mix(vec3(.12,.115,.2),vec3(.26,.2,.27),uFrame.w),uLamp.z);
+  colour+=vec3(1.,.62,.26)*rim*(1.-uLamp.z*(1.-uWing.x))*mix(.35,.8,uFrame.w);
+  return mix(colour,mix(vec3(.12,.115,.2),mix(vec3(.26,.2,.27),vec3(.2,.1,.075)+vec3(.9,.45,.15)*rim,uWing.x),uFrame.w),uLamp.z);
 }
 // Small feathers in rows: how far down one you are, and a number of its own.
 vec2 rows(vec2 p){
@@ -178,7 +178,7 @@ void body(vec2 q){
         if(on<=0.)continue;
         float r0=k<5.?0.:k<9.?1.:k<12.?2.:3.,p0=k-(k<5.?0.:k<9.?5.:k<12.?9.:12.)-.5*(4.-r0);
         vec2 d=q-vec2(p0*.215,1.2-.2*r0);
-        vec3 light=vec3(1.,.88,.95)*(.62+.38*cos(6.28*(k*.071+.02)+vec3(0.,4.4,2.3)));
+        vec3 light=vec3(1.,.88,.95)*(.66+.34*cos(6.28*(k*.071+.02)+vec3(0.,4.4,2.3)));
         s+=light*on*mix(1.,.8,uFrame.w)*(.26*exp(-dot(d,d)*150.)+.075*exp(-dot(d,d)*20.))*(.6+.8*hair);
         if(abs(k-index)<.5)s=mix(s,mix(light*1.05,vec3(1.,.97,.9),.75*on*on*smoothstep(0.,.016,broad-across)),on*streak*mine*.95);
       }
