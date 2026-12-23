@@ -201,6 +201,21 @@ test('a window that changes at once does not turn it round or throw it across th
     }
 });
 
+test('when you turn the phone it stays on the same side of you', () => {
+  for (const way of [1, -1])
+    for (const at of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const { rover, show, sight, resize } = stage(390, 844);
+      rover.direction = way;
+      sight.view = crop(390, 844, at, 0.018);
+      for (let age = 0.1; age < 18; age += 0.1) show('gaze', age, 100 + age);
+      const before = show('gaze', 18, 118).uniforms.uBody[0] / (390 / 844);
+      resize(844, 390);
+      sight.view = crop(844, 390, at, 0.018);
+      const after = show('gaze', 18.03, 118.03).uniforms.uBody[0] / (844 / 390);
+      expect(Math.abs(after - before)).toBeLessThan(0.05);
+    }
+});
+
 test('it keeps a size in a window that is hardly there', () => {
   const { show } = stage(800, 120);
   for (const kind of animals)
