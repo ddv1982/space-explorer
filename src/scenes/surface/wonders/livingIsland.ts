@@ -240,8 +240,8 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       front[3] += 0.65 * out;
       // It floats, so it can swim along when you leave its piece of sky, or drag the window.
       const most = Math.max(0, 0.5 * aspect - 1.6 * small);
-      body[0] = clamp(see(spotX, 0)[0], -most, most);
-      across = body[0] / aspect;
+      across = see(spotX, 0)[0] / aspect;
+      body[0] = clamp(across * aspect, -most, most);
       body[1] = roof - 1.35 * small;
       body[2] = small;
       body[3] = ease((age - 1) / 5) * ease((31.6 - age) / 4);

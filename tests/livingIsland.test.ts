@@ -216,6 +216,23 @@ test('when you turn the phone it stays on the same side of you', () => {
     }
 });
 
+test('when you turn the phone and turn it back it is where it was', () => {
+  for (const way of [1, -1])
+    for (const at of [0.1, 0.5, 0.9]) {
+      const { rover, show, sight, resize } = stage(844, 390);
+      rover.direction = way;
+      const pose = (w: number, h: number, age: number) => {
+        resize(w, h);
+        sight.view = crop(w, h, at, 0.018);
+        return show('gaze', age, 100 + age).uniforms.uBody[0];
+      };
+      for (let age = 0.1; age < 18; age += 0.1) pose(844, 390, age);
+      const before = pose(844, 390, 18);
+      pose(390, 844, 18.5);
+      expect(pose(844, 390, 19)).toBeCloseTo(before, 2);
+    }
+});
+
 test('it keeps a size in a window that is hardly there', () => {
   const { show } = stage(800, 120);
   for (const kind of animals)
