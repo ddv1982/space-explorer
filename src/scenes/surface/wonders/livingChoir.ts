@@ -3,6 +3,7 @@ import { answers, bows, crystalStag, leaves } from '@/config/wonders/crystalStag
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
+import { framed } from '@/systems/exploration/framing';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 
@@ -54,6 +55,36 @@ function pace(legs: number[][], gone: number) {
     legs[i][3] = hy + ey * d;
   }
 }
+/**
+ * The height of the ground that an animal stands on, `ahead` of the rover. It stands behind the lowest road between
+ * its hooves, never higher than the road under the rover. The camera rises with the road, so the ground bobs in the
+ * picture while you drive. The animal looks ahead instead: it goes down gently before a dip comes and up gently after
+ * it, so it neither bobs nor hangs in the air.
+ */
+function footing(rover: Rover, ahead: number, size: number, near: boolean, drives: number) {
+  const low = (x: number, stride = 2) => {
+    let y = rover.surface(x);
+    if (near)
+      for (let i = -9; i <= 9; i += stride)
+        y = Math.min(y, rover.surface(x + ahead + 0.11 * i * size) + 0.35 * 0.11 * size * Math.max(0, Math.abs(i) - 4));
+    return y;
+  };
+  const road = low(rover.x, 1);
+  // While you stand still it stands right on the ground.
+  if (!drives) return road;
+  const here = framed(rover, rover.x),
+    far = 1500,
+    step = 40;
+  let ground = road;
+  // Always the same places on the road, so nothing jumps when one of them comes near.
+  for (let i = Math.ceil((rover.x - far) / step); i * step <= rover.x + far; i++) {
+    const x = i * step,
+      off = Math.abs(x - rover.x);
+    // What is far away counts little by little.
+    ground = Math.min(ground, low(x) - framed(rover, x) + here + 0.08 * off + 0.4 * Math.max(0, off - far + 400));
+  }
+  return road + (ground - road) * drives;
+}
 const four = () => [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
 
 export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor) {
@@ -98,7 +129,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     poolY = 0,
     poolZ = 1,
     renew = true,
-    settle = true,
+    // Whether you drive (1) or stand still (0). It takes three seconds to change.
+    roams = 0,
+    begun = true,
     was = 0,
     fresh: typeof visitor.kind;
 
@@ -125,7 +158,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     // In Still it stays where it came, however you steer.
     const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
     renew = !still || begins;
-    settle ||= begins;
+    begun ||= begins;
     if (renew) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2.4) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
@@ -255,22 +288,16 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
   function draw(left: number, base: number, z: number, { aura }: Light) {
     const { width: w, height: h } = scene.scale;
     if (renew) {
-      // Each stands behind the lowest part of the road between its hooves, never higher than the road under the rover.
-      const under = (x: number, size: number) => {
-        let low = rover.surface(rover.x);
-        if (foot < 0.05)
-          for (let i = -4; i <= 4; i++)
-            low = Math.min(low, rover.surface(left + (w / 2 + (x + 0.11 * i * size) * h) / z));
-        return 0.5 - (base - low * z) / h;
-      };
-      // They do not bob over the bumps that you drive over: the ground sinks under them in a second, and rises slower.
-      const dt = Math.max(0, Math.min(0.1, frame[2] - was));
-      const calm = (from: number, to: number) => {
-        return settle ? to : from + (to - from) * (1 - Math.exp(-dt * (to < from ? 1.1 : 0.5)));
-      };
-      level = calm(level, under(stag[0], stag[2]));
-      nest = calm(nest, under(young[0], young[1]));
-      settle = false;
+      const drives = Math.abs(rover.speed) > 20 ? 1 : 0,
+        turn = Math.max(0, frame[2] - was) / 3;
+      roams = begun ? drives : Math.max(roams - turn, Math.min(roams + turn, drives));
+      begun = false;
+      const at = left - rover.x + w / 2 / z;
+      const height = (x: number, size: number) =>
+        0.5 -
+        (base - footing(rover, at + (x * h) / z, (size * h) / z, foot < 0.05, frame[2] ? ease(roams) : 0) * z) / h;
+      level = height(stag[0], stag[2]);
+      nest = height(young[0], young[1]);
       poolX = (rover.x - left) * z;
       poolY = base - (rover.y + 30) * z;
       poolZ = z;

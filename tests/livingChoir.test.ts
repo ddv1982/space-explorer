@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { answers, bows, crystalStag, leaves } from '../src/config/wonders/crystalStag';
+import { framed, lens } from '../src/systems/exploration/framing';
 import { wonderStage } from './helpers/wonderStage';
 
 const { livingChoir } = await import('../src/scenes/surface/wonders/livingChoir');
@@ -126,26 +127,55 @@ test('none of its hooves hangs in the air on a slope', () => {
     }
 });
 
-test('they do not bob over the bumps that you drive over', () => {
-  const { rover, show } = stage();
-  let last = NaN,
-    road = NaN,
-    most = 0,
-    bumps = 0;
-  for (let i = 0; i < 37 * 60; i++) {
-    rover.x += 200 / 60;
-    const { uStag, uShow } = show('descent', 1 + i / 60, 100 + i / 60).uniforms;
-    const now = rover.surface(rover.x) / 720;
-    if (i) {
-      most = Math.max(most, Math.abs(uStag[1] - last));
-      bumps = Math.max(bumps, Math.abs(now - road));
-      expect(Number.isFinite(uShow[1])).toBe(true);
-    }
-    last = uStag[1];
-    road = now;
-  }
-  // The stage does not move its camera, so all of the road moves here.
-  expect(most).toBeLessThan(0.35 * bumps);
+test('while you drive they neither bob over your bumps nor hang in the air', () => {
+  // The camera of the road: it rises with the ground under the rover.
+  const w = 1280,
+    h = 720,
+    z = 1.125;
+  for (const at of [1200, 5000, 10200, 13500])
+    for (const drive of [1, -1])
+      for (const boost of [false, true]) {
+        const { rover, visitor, scenery } = stage(w, h);
+        rover.relocate(at);
+        rover.direction = drive;
+        let last: number[] | undefined;
+        const deep: number[] = [];
+        const travel = [0, 0],
+          moved = [0, 0];
+        for (let i = 0; i < 38 * 60; i++) {
+          const t = i / 60;
+          rover.step(1 / 60, { drive: t > 14 ? drive : 0, boost: boost && t > 14, brake: false, lift: 0 }, 0, 19);
+          visitor.pose('descent', t);
+          const left = rover.x - (0.46 * w) / z,
+            base = 0.72 * h + lens(rover) * z;
+          const { uStag, uShow, uYoung } = scenery(left, base, z, 100 + t);
+          // A long jump lifts the camera, and then all of the land goes down together.
+          const pan = ((lens(rover) - framed(rover, rover.x)) * z) / h;
+          const now = [uStag[1] + pan, uShow[1] + pan];
+          [
+            [uStag[0], uStag[1], uStag[2]],
+            [uYoung[0], uShow[1], uYoung[1]],
+          ].forEach(([x, y, size], k) => {
+            let clear = 999;
+            for (let u = -0.42; u <= 0.42; u += 0.12) {
+              const ground = 0.5 - (base - rover.surface(left + (w / 2 + (x + u * size) * h) / z) * z) / h;
+              // Two pixels for the grass between the places that it looks at.
+              expect(y).toBeLessThan(ground + 2 / h);
+              clear = Math.min(clear, (ground - y) * h);
+            }
+            if (!k && t > 14) deep.push(clear);
+            if (!last || t < 14) return;
+            moved[k] = Math.max(moved[k], Math.abs(now[k] - last[k]) * h);
+            travel[k] += Math.abs(now[k] - last[k]) * h;
+          });
+          last = now;
+        }
+        // It drifts slowly instead of following every bump, and its legs do not sink out of sight.
+        deep.sort((a, b) => a - b);
+        for (const k of [0, 1]) expect(travel[k] / 24).toBeLessThan(26);
+        expect(deep[deep.length >> 1]).toBeLessThan(75);
+        for (const jolt of moved) expect(jolt).toBeLessThan(3.3);
+      }
 });
 
 test('the ground under both of them moves only a few pixels at a time, on any slope', () => {

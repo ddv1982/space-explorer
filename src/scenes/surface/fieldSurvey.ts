@@ -233,8 +233,8 @@ export function fieldSurvey(
           !frontier.kind &&
           !frontier.moments.kind &&
           !journey.riding &&
-          // A parked ship would stand in front of it. From here it is out of the widest view of a narrow screen.
-          (!!rover.spec.lift || Math.abs(journey.home - berth) > 720),
+          // A parked ship would stand in front of it. From here it is out of view, also at full speed.
+          (!!rover.spec.lift || Math.abs(journey.home - berth) > 900),
         // The scripted route of a world has its own animals and its own quiet.
         world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );

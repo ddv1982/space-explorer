@@ -78,6 +78,13 @@ export function wonderStage(
       height = h;
       Object.assign(scene.scale, { width: w, height: h });
     },
+    /** The numbers of its shader in a picture of your own. */
+    scenery(left: number, base: number, z: number, time: number) {
+      const sky = light(time, 19);
+      view.shine(left, z, sky);
+      view.draw(left, base, z, sky);
+      return { ...uniforms } as Record<string, number[]>;
+    },
     /** Where the last loose picture hangs during the meeting. */
     loose(age: number) {
       visitor.pose('descent', age);
