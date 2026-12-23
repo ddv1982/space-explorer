@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.17.0] - 2026-12-23
+
+### Exploration
+
+- On Vesper Nine the crystals answer you. Stop on the road when a tone runs through the valley, and listen for the smallest voice.
+
 ## [43.16.0] - 2026-12-23
 
 ### Exploration

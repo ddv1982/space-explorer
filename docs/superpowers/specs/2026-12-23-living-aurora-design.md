@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0. The other 8 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0. The other 7 worlds follow one at a time.
 
 ## Why
 
@@ -82,6 +82,17 @@ The wreck in the desert remembers how it flew.
 4. **After that.** On some later visits it passes far away, small, on its old route.
 
 `config/wonders/sandShip.ts` draws the hull after the painted wreck, and the wind that wears it away. `livingBeacon.ts` moves the ship and its lamp.
+
+## Vesper Nine: the crystal stag
+
+Fourteen voices in the stone, and one of them is a child. Not all of them are stones.
+
+1. **Ripple.** A tone runs away through the crystals of the valley. A moment later it comes back from the other side.
+2. **Gaze.** You stop. Some of the crystals in the mist are antlers. A head comes up, and it looks at you.
+3. **Descent.** A stag as high as the spires walks out of the mist and stops beside you. It bows, and light climbs up its antlers, tine by tine. Then its young steps in front of its legs and sings your three notes, the last one a little flat. They walk on together.
+4. **After that.** On some later visits the two of them cross the valley far away.
+
+`config/wonders/crystalStag.ts` draws both animals. `livingChoir.ts` walks them: each hoof stands still on the ground while it carries weight, and the knees follow from that.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
