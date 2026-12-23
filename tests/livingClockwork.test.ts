@@ -22,21 +22,24 @@ function stage(width = 1280, height = 720) {
   let visible = false,
     place = NaN,
     loose = 0;
+  const shown: boolean[] = [];
   const thing = (record: boolean) => {
     const mine = record ? 0 : ++loose;
     const self: Record<string, unknown> = new Proxy(
       {},
       {
-        get:
-          (_, name) =>
-          (...args: unknown[]) => {
+        get(_, name) {
+          if (name === 'visible') return shown[mine];
+          return (...args: unknown[]) => {
+            if (name === 'setVisible') shown[mine] = args[0] as boolean;
             // The last picture that was made is the outermost puff of dust.
             if (mine === loose && name === 'setPosition') place = args[0] as number;
             if (record && name === 'setVisible') visible = args[0] as boolean;
             if (record && name === 'setUniform')
               uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
             return self;
-          },
+          };
+        },
       }
     );
     return self;
@@ -68,7 +71,7 @@ function stage(width = 1280, height = 720) {
       place = NaN;
       view.shine(rover.x - 500, 1, sky);
       view.draw(rover.x - 500, height * 0.7, 1, sky);
-      return place;
+      return shown[loose] ? place : NaN;
     },
     show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42) {
       if (kind) visitor.pose(kind, age);

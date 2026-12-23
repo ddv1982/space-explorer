@@ -79,7 +79,7 @@ vec3 round3(vec2 dir,float across){
 void wheel(vec2 p,float r,float teeth,float turn,float lit){
   float d=length(p);
   if(d>r*1.2)return;
-  float a=atan(p.y,p.x)+turn;
+  float a=atan(p.y,p.x+1e-5)+turn;
   float tooth=smoothstep(-.35,.35,cos(a*teeth));
   float rim=r*(.9+.13*tooth);
   float spoke=abs(sin(a*2.5))*d;
@@ -161,21 +161,24 @@ void main(){
     vec4 box=vec4(min(min(uNeck[0].xy,uNeck[0].zw),min(uNeck[1].xy,uNeck[1].zw)),max(max(uNeck[0].xy,uNeck[0].zw),max(uNeck[1].xy,uNeck[1].zw)));
     float thick=.07*s;
     if(p.x>box.x-thick&&p.y>box.y-thick&&p.x<box.z+thick&&p.y<box.w+thick){
-      float u=0.;
-      for(int i=0;i<=20;i++){
-        float k=float(i)*.05,far1=length(neck(k)-p)-girth(k)*s;
-        if(far1<best){best=far1;u=k;}
+      float u=0.,near=9.,last=9.;
+      // Where it folds, two or three stretches of it can be equally near: follow each to its own nearest point.
+      for(int i=0;i<=21;i++){
+        float k=float(i)*.05,next=i>20?9.:length(neck(k)-p)-girth(k)*s;
+        if(last<=near&&last<next&&last<thick){
+          float from=max(0.,k-.1),to=min(1.,k);
+          for(int j=0;j<10;j++){
+            float a=mix(from,to,.382),b=mix(from,to,.618);
+            if(length(neck(a)-p)-girth(a)*s<length(neck(b)-p)-girth(b)*s)to=b;else from=a;
+          }
+          float at=(from+to)*.5,gap=length(neck(at)-p)-girth(at)*s;
+          if(gap<best){best=gap;u=at;}
+        }
+        near=last;
+        last=next;
       }
-      // From there to the nearest point of the curve itself.
-      float from=max(0.,u-.05),to=min(1.,u+.05);
-      for(int i=0;i<10;i++){
-        float a=mix(from,to,.382),b=mix(from,to,.618);
-        if(length(neck(a)-p)-girth(a)*s<length(neck(b)-p)-girth(b)*s)to=b;else from=a;
-      }
-      u=(from+to)*.5;
       vec2 o=p-neck(u);
       float wide=girth(u)*s,v=1.-u;
-      best=min(best,length(o)-wide);
       way=normalize(v*v*(uNeck[0].zw-uNeck[0].xy)+2.*v*u*(uNeck[1].xy-uNeck[0].zw)+u*u*(uNeck[1].zw-uNeck[1].xy)+1e-5);
       along=u*10.;
       across=clamp((way.x*o.y-way.y*o.x)/wide,-1.,1.);
@@ -252,6 +255,8 @@ void main(){
     float size=.09145*s;
     vec2 o=p-uNeck[1].zw;
     vec2 h=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))*facing)/size;
+    vec2 e=h-vec2(.12,.08);
+    float r=length(e);
     if(h.x>-3.4 && h.x<5. && abs(h.y)<2.6){
       float keep=soft;
       soft/=size;
@@ -282,17 +287,15 @@ void main(){
       if(d<1.+soft*2.){
         n=vec3(h*.9,sqrt(max(.03,1.-d*d)));
         n=vec3(n.x*fwd.x-n.y*fwd.y*facing,n.x*fwd.y+n.y*fwd.x*facing,n.z);
-        float seam=smoothstep(.012,.045,abs(abs(atan(h.y,h.x))-2.1))*smoothstep(.01,.03,abs(d-.86));
+        float seam=smoothstep(.012,.045,abs(abs(atan(h.y,h.x+1e-5))-2.1))*smoothstep(.01,.03,abs(d-.86));
         put(brass(n,h*.11+.7,1.05)*(.45+.55*seam),1.-smoothstep(1.-soft,1.+soft,d));
       }
       // Its eye is a clock, and it is right.
-      vec2 e=h-vec2(.12,.08);
-      float r=length(e);
       if(r<.8){
         put(brass(normalize(vec3(o/size/max(r,.01)*(r-.7)*8.,1.)),e*.2,1.35),1.-smoothstep(.74-soft,.74+soft,r));
         // Upright, however it holds its head.
         vec2 f=(o-(fwd*.12+vec2(-fwd.y,fwd.x)*facing*.08)*size)/size;
-        float a=atan(f.x,f.y);
+        float a=atan(f.x,f.y+1e-5);
         vec3 face=mix(vec3(1.,.93,.72),vec3(1.,.62,.2),smoothstep(.1,.66,r))*(.5+.5*uHead.w);
         float hour=abs(fract(a*12./6.28318+.5)-.5)*6.28318/12.*r,minute=abs(fract(a*60./6.28318+.5)-.5)*6.28318/60.*r;
         float ink=(1.-smoothstep(.022,.022+soft,hour))*smoothstep(.44,.44+soft,r)*(1.-smoothstep(.58,.58+soft,r));
@@ -314,8 +317,9 @@ void main(){
         put(brass(normalize(vec3(sin(floor(turn/part)*part),cos(floor(turn/part)*part),1.4)),f*.3+blade*.4,.85+.25*blade)*(.5+.5*smoothstep(0.,.05,abs(mod(turn,part)-.02))),lid);
       }
       soft=keep;
-      c+=vec3(1.,.68,.3)*uHead.w*uHead.z*(.34*exp(-r*r*.55)+.1*exp(-r*.8))*uMood.z;
     }
+    // Its light reaches further than its head.
+    c+=vec3(1.,.68,.3)*uHead.w*uHead.z*(.34*exp(-r*r*.55)+.1*exp(-r*.8))*uMood.z;
     // Distance gives it the colour of the air, most of all low down.
     float solid=clamp((shade-bare)/max(.05,1.-bare),0.,1.);
     c=mix(c,mix(vec3(.15,.2,.27),vec3(.6,.42,.33),uFrame.w),uMood.y*(1.15-.9*smoothstep(-.2,.25,p.y))*solid);
