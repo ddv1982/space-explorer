@@ -112,7 +112,7 @@ void train(vec2 p){
       float at=(x-i)*2.*S/n*r;
       float a=(1.-smoothstep(-soft,soft,abs(at)-wide));
       if(a<=0.)continue;
-      float deep=(.5+.5*smoothstep(.1,1.,r/L))*(.86+.14*row/3.);
+      float deep=(.5+.5*smoothstep(.1,1.,r/L));
       vec3 skin=l>0.?leaf(l,at/wide,id,deep,uGlow.x):vec3(.35,.2,.08)*deep;
       all+=vec4(skin,1.)*a*(1.-all.a);
       if(all.a>.99)break;
@@ -250,7 +250,6 @@ void tree(vec2 p){
   vec2 to=p/1.16-uNeck.zw;
   p.x-=.16*(p.y-.7);
   vec2 rag=air(p*.55+.3).rg-.5,g=mat2(.8,.6,-.6,.8)*p*34.+2.*(air(p*.9).rg-.5);
-  g.y+=.5*mod(floor(g.x),2.);
   float kind=hash(floor(g)),dab=length((fract(g)-.5)*vec2(1.,1.5)+.3*(kind-.5));
   // Which leaves have gone already.
   float left1=1.-smoothstep(-.02,.02,dab-1.1*smoothstep(0.,.3,uGlow.w*1.3-kind-(1.-uGlow.w)*exp(-dot(to,to)*9.)));
@@ -258,7 +257,7 @@ void tree(vec2 p){
   for(int i=0;i<13;i++){
     float f=float(i),id=hash(vec2(f,9.)),row=i<5?0.:i<9?1.:i<12?2.:3.,at0=f-(row<.5?0.:row<1.5?5.:row<2.5?9.:12.);
     float r=.33-.02*row+.08*id;
-    vec2 at=vec2((at0-.5*(5.-row-1.)+step(2.5,row)*.5)*(.33-.03*row)+.1*(id-.5),.62+.18*row+.08*hash(vec2(f,2.)));
+    vec2 at=vec2((at0-.5*(5.-row-1.)+step(2.5,row)*.5)*(.33-.03*row)+.1*(id-.5),.62+.18*row+.08*id);
     vec2 q=(p-at)/vec2(r*(.8+.5*fract(id*7.)),r*.58)+.8*rag;
     float l=length(q);
     if(l>1.1)continue;
