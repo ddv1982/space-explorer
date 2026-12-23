@@ -125,6 +125,8 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     roof = 0,
     // The shape of the screen for which it chose its place.
     shape = 0,
+    // How much of it is there while it changes places.
+    there = 1,
     // Where on the screen it sets out from the sun: a part of the width, and the height.
     startX = 0,
     startY = 0,
@@ -260,14 +262,17 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
-    // A screen that you turn is another picture, and so is a window that you drag far. A window that changes a little is
-    // not.
-    const anew = fresh !== kind || Math.abs(aspect / shape - 1) > 0.1,
-      turned = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1;
+    // A screen that you turn is another picture. A window that changes a little is not.
+    const turned = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1,
+      past = Math.max(0, time - frame[2]);
+    // When you drag a window far, its place may be gone. It fades, chooses a new one unseen, and comes back.
+    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.1;
+    const anew = turned || (lost && (still || !there));
+    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) shape = aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
-    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
+    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
     if (anew) {
       choose(sky, aspect);
       small = Math.max(0.04, room(perch, view, aspect, looking));
@@ -292,7 +297,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       sun[0] = Math.max(-0.7 * aspect, Math.min(0.7 * aspect, sunX / sum));
       sun[1] = Math.min(0.55, sunY / sum);
     }
-    if (anew || (still && begins) || age < 2) {
+    if (turned || (still && begins) || age < 2) {
       startX = sun[0] / aspect;
       startY = horizon(sun[1]);
     }
@@ -331,7 +336,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       body[0] = spotX + aside - trunk[2] * size;
       body[1] = spotY - (trunk[3] - 0.24) * size;
       // It goes when its wall goes, where one painting gives way to the next.
-      const wall = ease(2 * weight(region, perch[0])) * ease((2 * high) / small - 0.5);
+      const wall = ease(2 * weight(region, perch[0])) * ease((2 * high) / small - 0.5) * ease(there);
       body[3] = ease((age - 1) / 5) * ease((28.4 - age) / 4.5) * wall;
       glow[0] = 0.55 + 0.55 * wake;
       glow[1] = ease((age - 11.5) / 1.5) * ease((25 - age) / 2);

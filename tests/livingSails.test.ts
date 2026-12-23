@@ -319,16 +319,20 @@ test('a window that changes a little does not turn it round or move it to anothe
 test('a window that you drag narrower step by step never leaves it outside the picture', () => {
   for (const at of [0.1, 0.25, 0.42, 0.6, 0.8]) {
     const { show, sight, resize } = stage();
+    let outside = 0;
     for (let i = 0; i <= 240; i++) {
       const w = 1280 - 4 * i;
       resize(w, 720);
       sight.view = crop(w, 720, at, 0.018);
       const { uniforms } = show('gaze', 12 + i / 30, 100 + i / 30);
       const { uBody: body } = uniforms;
-      expect(Math.abs(body[0])).toBeLessThan((0.5 * w) / 720);
+      // Its wall may slide out of the picture, but then it fades within half a second and comes back elsewhere.
+      outside = body[3] > 0 && Math.abs(body[0]) >= (0.5 * w) / 720 ? outside + 1 : 0;
+      expect(outside).toBeLessThanOrEqual(15);
     }
-    // At the end all of it is there.
-    const { uniforms } = show('gaze', 20.1, 108.1);
+    // A second later all of it is there.
+    for (let i = 1; i < 30; i++) show('gaze', 20 + i / 30, 108 + i / 30);
+    const { uniforms } = show('gaze', 21, 109);
     expect(Math.max(...points(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
   }
 });
@@ -346,4 +350,25 @@ test('in flight it glides down when a dragged window gets a second row of button
       last = y;
     }
   }
+});
+
+test('while you drag the window it never jumps where you can see it', () => {
+  for (const kind of ['gaze', 'descent'] as const)
+    for (const way of [1, -1])
+      for (const at of [0.1, 0.35, 0.6, 0.85]) {
+        const { rover, show, sight, resize } = stage(930, 720);
+        rover.direction = way;
+        sight.view = crop(930, 720, at, 0.018);
+        show(kind, 1, 95);
+        let last: number[] | undefined;
+        for (let i = 0; i <= 200; i++) {
+          const w = 930 - i;
+          resize(w, 720);
+          sight.view = crop(w, 720, at, 0.018);
+          const now = show(kind, 5 + i / 30, 100 + i / 30).uniforms.uBody;
+          if (last && last[3] > 0.02 && now[3] > 0.02)
+            for (const k of [0, 1]) expect(Math.abs(now[k] - last[k])).toBeLessThan(0.025);
+          last = now;
+        }
+      }
 });
