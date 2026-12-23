@@ -62,17 +62,24 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
 });
 
 /** Every point of its outline on the screen, as the shader draws it. */
-function outline({ uMoth, uPose, uFlap, uShow }: Record<string, number[]>) {
+function outline({ uMoth, uPose, uWing, uFlap, uShow }: Record<string, number[]>) {
   const arc = (x: number) => Math.sqrt(Math.max(0, 1 - x * x)),
     points: number[][] = [];
   for (const side of [-1, 1]) {
-    const add = (r: number, a: number, down: number) => {
-      const wx = r * Math.cos(a),
-        y = r * Math.sin(a) - down + 0.1 + uFlap[0] * wx * (0.6 + 0.4 * wx),
-        x = side * (0.035 + wx * Math.max(0.06, uPose[side < 0 ? 2 : 3])),
-        near = uMoth[2] / (1 - uShow[2] * x);
+    const put = (x: number, y: number) => {
+      const near = uMoth[2] / (1 - uShow[2] * x);
       points.push([uMoth[0] + near * (x * uPose[1] + y * uPose[0]), uMoth[1] + near * (y * uPose[1] - x * uPose[0])]);
     };
+    const add = (r: number, angle: number, down: number) => {
+      // Closed, its wings hang down.
+      const a = angle - (down ? 0.42 : 1.2) * (1 - uWing[0]),
+        wx = r * Math.cos(a);
+      if (wx < 0) return;
+      const y = r * Math.sin(a) - down + 0.1 + uFlap[0] * wx * (0.6 + 0.4 * wx);
+      put(side * (0.035 + wx * Math.max(0.06, uPose[side < 0 ? 2 : 3])), y);
+    };
+    // Its antennae.
+    put(side * 0.23, 0.57);
     for (let a = -0.49; a < 0.67; a += 0.04) {
       const u = Math.max(0, Math.min(1, (a + 0.34) / 0.8));
       const r = 0.66 + 0.4 * u * u * (1.5 - 0.5 * u);
@@ -97,17 +104,17 @@ test('it stays whole in the picture while you drive on and the painting moves', 
       for (const pace of [-0.05, -0.03, -0.02, -0.008, 0.008, 0.02, 0.03, 0.05]) {
         const { rover, show, sight } = stage(w, h);
         rover.direction = way;
-        const at = pace > 0 ? 0.1 : 0.9;
-        for (let age = 0.1; age < goes + 8; age += 0.1) {
-          sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)), 1);
-          const { uniforms } = show('descent', age, 100 + age, 20);
-          // Whole from the moment that you see it until it is gone.
-          if (!uniforms.uMoth[3]) continue;
-          for (const [x, y] of outline(uniforms)) {
-            expect(Math.abs(x)).toBeLessThan((0.5 * w) / h + 0.001);
-            expect(y).toBeLessThan(roof(w, h) + 0.01);
+        for (const from of [0.1, 0.3, 0.5, 0.7])
+          for (let age = 0.1; age < goes + 8; age += 0.2) {
+            const at = pace > 0 ? from : 1 - from;
+            sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)), 1);
+            const { uniforms } = show('descent', age, 100 + age, 20);
+            // Whole from the moment that you see it until it is gone.
+            if (!uniforms.uMoth[3]) continue;
+            const points = outline(uniforms);
+            expect(Math.max(...points.map(([x]) => Math.abs(x)))).toBeLessThan((0.5 * w) / h + 0.001);
+            expect(Math.max(...points.map(([, y]) => y))).toBeLessThan(roof(w, h) + 0.01);
           }
-        }
       }
 });
 
@@ -124,6 +131,52 @@ test('a window that changes while it flies does not throw it to another place', 
       last = x;
     }
   }
+});
+
+test('on its wall it stays below the buttons, also when the painting moves up behind them', () => {
+  for (const [w, h] of screens)
+    for (const at of [0.15, 0.5, 0.85])
+      for (const region of [0, 1, 2]) {
+        const { show, sight } = stage(w, h);
+        sight.share = [0, 1, 2].map((i) => Number(i === region));
+        for (let age = 0.1; age < 28; age += 0.2) {
+          sight.view = crop(w, h, at, 0.4 * (age / 28));
+          const { uniforms } = show('gaze', age, 100 + age);
+          if (!uniforms.uMoth[3]) continue;
+          expect(Math.max(...outline(uniforms).map(([, y]) => y))).toBeLessThan(roof(w, h) + 0.001);
+        }
+      }
+});
+
+test('a window that changes a little leaves it on its wall, and it glides away from a new row of buttons', () => {
+  for (const [w, h, wide, tall] of [
+    [390, 844, 391, 844],
+    [840, 479, 840, 480],
+    [840, 480, 841, 480],
+  ])
+    for (const [kind, end] of [
+      ['gaze', 27],
+      ['descent', goes],
+      ['greeting', 15],
+    ] as const)
+      for (const moment of [8, 11, 13])
+        for (const from of [0.1, 0.35, 0.6]) {
+          const { show, sight, resize } = stage(w, h);
+          let last: number[] | undefined;
+          for (let age = 0.1; age < end; age += 1 / 30) {
+            const late = age > moment;
+            if (late) resize(wide, tall);
+            sight.view = crop(late ? wide : w, late ? tall : h, from + 0.012 * age, 0.2);
+            const { uniforms } = show(kind, age, 100 + age);
+            const { uMoth, uHome } = uniforms;
+            const now = kind === 'gaze' ? [uMoth[0], uMoth[1], uHome[0]] : [uMoth[0], uMoth[1]];
+            if (last && age > 2.2)
+              for (const [i, value] of now.entries()) expect(Math.abs(value - last[i])).toBeLessThan(0.03);
+            last = now;
+            if (age > moment + 1)
+              expect(Math.max(...outline(uniforms).map(([, y]) => y))).toBeLessThan(roof(wide, tall) + 0.01);
+          }
+        }
 });
 
 test('it always sits on a lit wall that you can see, and on the great window when that is in sight', () => {

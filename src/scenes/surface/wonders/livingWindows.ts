@@ -102,7 +102,8 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     perch = perches[0][0],
     // How far it moved over on that wall to be whole in the picture.
     aside = 0,
-    lower = 0,
+    // Where the buttons end, from the middle of the screen.
+    roof = 0,
     fresh: typeof visitor.kind;
 
   /**
@@ -155,7 +156,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     home[2] = Math.min(wide / view[1], 0.38 * aspect);
   }
   /** How much of it would be out of sight there. */
-  function hidden(spot: number[], view: number[], aspect: number, roof: number) {
+  function hidden(spot: number[], view: number[], aspect: number) {
     look(spot, view, aspect);
     const size = 1.25 * home[2];
     return (
@@ -166,11 +167,11 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     );
   }
   /** The largest window when you can see all of it, else the lit wall that is best in sight, a little ahead of you. */
-  function choose({ view, weight }: Light, aspect: number, roof: number) {
+  function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
     perches.forEach((painting, region) =>
       painting.forEach((spot, i) => {
-        const out = hidden(spot, view, aspect, roof);
+        const out = hidden(spot, view, aspect);
         const far = Math.abs(home[0] - 0.2 * way * aspect) / aspect;
         const cost = 9 * (1 - weight(region, spot[0])) + 20 * out + far + (i ? 1 : 0);
         if (cost < best) {
@@ -183,7 +184,6 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     const size = 1.25 * home[2],
       room = Math.max(0, 0.5 * aspect - 1.05 * size);
     aside = Math.max(-room, Math.min(room, home[0])) - home[0];
-    lower = Math.min(0, roof - 0.75 * size - home[1]);
   }
 
   function shine(left: number, z: number, sky: Light) {
@@ -195,18 +195,21 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     const rest = kind ? visitor.tempo[kind] - clock : 0;
     const show = kind ? presence * (still ? ease(clock / 3) * ease(rest / 3) : 1) : 0;
     const aspect = w / h;
-    // Two rows of buttons where hud.css stacks them, else one.
-    const roof = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     // In Still it stays where it came, however you steer.
     const comes = fresh !== kind;
     const begins = comes || frame[0] !== aspect || frame[1] !== h;
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes || (still && begins) || age < 2) berth = place / aspect;
     if (comes) way = rover.direction;
-    // A window that changes a little does not make it move to another wall. You first see it fly in second 2, so until
-    // then it can still come from another window, when you drove past this one.
-    const free = kind === 'descent' ? age < 2 : begins;
-    if (comes || (free && hidden(perch, view, aspect, roof) > 0.02)) choose(sky, aspect, roof);
+    // A screen that you turn is another picture. A window that changes a little is not.
+    const anew = comes || Math.abs(aspect / frame[0] - 1) > 0.1;
+    // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
+    const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
+    roof = anew || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
+    // It keeps to its wall. You first see it fly in second 2, so until then it can still come from another window, when
+    // you drove past this one.
+    const free = kind === 'descent' ? age < 2 : anew;
+    if (comes || (free && hidden(perch, view, aspect) > 0.02)) choose(sky, aspect);
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;
@@ -237,9 +240,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       const breath = still ? 0 : 0.05 * Math.sin(age * 1.5) * open;
       fly(0, 0, 0);
       body[0] = home[0] + aside;
-      // Closed, it hangs below its shoulders, right over the glass.
-      body[1] = home[1] + lower + 0.3 * home[2] * (1 - open);
       body[2] = 1.25 * home[2];
+      // Closed, it hangs below its shoulders, right over the glass. It can sit a little lower on the same wall.
+      body[1] = Math.min(home[1] + 0.3 * home[2] * (1 - open), roof - 0.75 * body[2]);
       body[3] = here;
       wing[0] = open - Math.abs(breath);
       wing[1] = 0.1 * here + 0.85 * open;
