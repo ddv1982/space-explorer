@@ -207,11 +207,12 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     if (comes) way = rover.direction;
     // A screen that you turn is another picture, and so is a window that you drag far. A window that changes a little is
     // not.
-    const anew = comes || Math.abs(aspect / shape - 1) > 0.1;
+    const anew = comes || Math.abs(aspect / shape - 1) > 0.1,
+      turned = comes || Math.abs(aspect / frame[0] - 1) > 0.1;
     if (anew) shape = aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
-    roof = anew || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
+    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
     // It keeps to its wall. You first see it fly in second 2, so until then it can still come from another window, when
     // you drove past this one.
     const free = kind === 'descent' ? age < 2 : anew;

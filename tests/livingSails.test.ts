@@ -332,3 +332,18 @@ test('a window that you drag narrower step by step never leaves it outside the p
     expect(Math.max(...points(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
   }
 });
+
+test('in flight it glides down when a dragged window gets a second row of buttons', () => {
+  for (const kind of ['descent', 'greeting'] as const) {
+    const { show, sight, resize } = stage(930, 720);
+    let last: number | undefined;
+    for (let i = 0; i <= 130; i++) {
+      const w = 930 - i;
+      resize(w, 720);
+      sight.view = crop(w, 720, 0.42, 0.018);
+      const y = show(kind, 5 + i / 30, 100 + i / 30).uniforms.uBody[1];
+      if (last !== undefined) expect(Math.abs(y - last)).toBeLessThan(0.02);
+      last = y;
+    }
+  }
+});
