@@ -135,8 +135,10 @@ export class Rover {
     this.impact = 0;
     this.springs.fill(0);
     this.rates.fill(0);
-    this.speed = this.vertical = this.altitude = this.tilt = this.pan = this.updraft = 0;
+    this.speed = this.vertical = this.altitude = this.pan = this.updraft = 0;
     this.y = this.floor() + this.spec.lift;
+    // Stand on the slope from the first frame, with every wheel in its arch.
+    this.tilt = this.spec.lift ? 0 : Math.atan((this.wheels[2] - this.wheels[0]) / 64);
   }
   private lastX = NaN;
   private lastBridge = false;

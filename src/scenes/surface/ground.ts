@@ -166,7 +166,7 @@ export function ground(scene: Phaser.Scene, rover: Rover, sites: number[]) {
     };
   }
   const draw = rockFace(scene, rover);
-  const projection = { left: 0, base: 0, z: 0 };
+  const projection = { left: 0, base: 0, z: 0, deep: false };
   return (left: number, base: number, z: number, light: Light, deploy: number) => {
     draw(left, base, z, light, deploy);
     light.coverGround(Math.min(1, (base + trails[world.event].range[0] * z) / scene.scale.height));

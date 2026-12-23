@@ -112,9 +112,12 @@ export function surfaceAssets(scene: Phaser.Scene) {
       }
       const material = detailedSky && skyWidth(scene) >= 3072 ? '/assets/hd/terrain/' : '/assets/materials/';
       scene.load.image('surface-basalt', material + world.event + '.webp');
-      if (painted && world.vehicle !== 'Skimming') {
-        owned.push('surface-normal');
+      if (world.vehicle !== 'Skimming' && getVisualQualityProfile().tier !== 'low') {
+        owned.push('surface-normal', 'surface-bank', 'surface-bank-normal');
         scene.load.image('surface-normal', material + world.event + '-normal.webp');
+        const bank = (detailedSky && skyWidth(scene) >= 3072 ? '/assets/hd/ground/' : '/assets/ground/') + world.event;
+        scene.load.image('surface-bank', bank + '.webp');
+        scene.load.image('surface-bank-normal', bank + '-normal.webp');
       }
       const profile = 'profile-' + hull;
       const detailed = detailedSky && detailedVehicles(scene.game.canvas);
@@ -130,16 +133,23 @@ export function surfaceAssets(scene: Phaser.Scene) {
     prepare(landing: Region) {
       const absent = [...assets, plates[landing]].filter(missing);
       if (absent.length) return absent;
-      if (scene.textures.exists('surface-normal')) {
-        // Keep the normal optional. Transfer its uploaded source to the material
-        // instead of asking setDataSource to allocate and upload a second copy.
-        const material = scene.textures.get('surface-basalt');
-        const normal = scene.textures.get('surface-normal').source.pop()!;
+      // Keep each normal optional. Transfer its uploaded source to the material
+      // instead of asking setDataSource to allocate and upload a second copy.
+      for (const [key, relief] of [
+        ['surface-basalt', 'surface-normal'],
+        ['surface-bank', 'surface-bank-normal'],
+      ] as const) {
+        if (missing(relief)) continue;
+        if (missing(key)) {
+          scene.textures.remove(relief);
+          continue;
+        }
+        const material = scene.textures.get(key);
+        const normal = scene.textures.get(relief).source.pop()!;
         normal.texture = material;
         material.dataSource[0] = normal;
-        scene.textures.remove('surface-normal');
+        scene.textures.remove(relief);
       }
-
       return absent;
     },
     release() {

@@ -63,9 +63,13 @@ test('the shared outcrop uses valid triangle and palette indices on every world'
   }
 });
 
-for (const [index, surface] of surfaces.entries()) {
+const grounds = [...surfaces.entries()].flatMap(([index, surface]) => [
+  { index, surface, painted: false },
+  { index, surface, painted: true },
+]);
+for (const { index, surface, painted } of grounds) {
   if (surface.vehicle === 'Skimming') continue;
-  test(surface.event + ' keeps the wheel lane, pads and strip joins clear', () => {
+  test(`${surface.event}${painted ? ', painted,' : ''} keeps the wheel lane, pads and strip joins clear`, () => {
     expect(surface.strata.cuts).toBeGreaterThan(0);
     expect(Number.isInteger(surface.strata.cuts)).toBe(true);
     const pads = [...route(index + 1), ...landings];
@@ -101,9 +105,11 @@ for (const [index, surface] of surfaces.entries()) {
       world as unknown as Phaser.GameObjects.World3D,
       surface,
       pads,
-      index % 2 === 0
+      index % 2 === 0,
+      painted
     );
-    expect(stones).toBeGreaterThan(0);
+    // Painted ground carries its own stones.
+    expect(stones > 0).toBe(!painted);
     expect(stones).toBeLessThan(490);
     expect(strips.length * CHUNK_SPAN).toBe(circumference);
     for (const [i, { v, uv, color, normals }] of strips.entries()) {

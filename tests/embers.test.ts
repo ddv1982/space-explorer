@@ -54,3 +54,14 @@ test('All three channels carry a coasting Atlas in either direction, release on 
     }
   }
 });
+
+test('A crawler set down on a slope leans with it from the first frame', () => {
+  const rover = new Rover(world, cargo(surfaces.map(() => 255)));
+  let steepest = 0;
+  for (let x = -1800; x < 1800; x += 40) {
+    rover.relocate(x);
+    expect(Math.tan(rover.tilt)).toBeCloseTo((rover.wheels[2]! - rover.wheels[0]!) / 64, 6);
+    steepest = Math.max(steepest, Math.abs(rover.tilt));
+  }
+  expect(steepest).toBeGreaterThan(0.1);
+});

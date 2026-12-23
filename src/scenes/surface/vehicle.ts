@@ -106,7 +106,8 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
     branch: number,
     scanTime: number,
     altitude: number,
-    glide: number
+    glide: number,
+    deep: boolean
   ) => {
     const { x, y, direction, tilt, speed } = rover;
     const inverted = !pose.cut && rover.inverted;
@@ -197,7 +198,7 @@ export function vehicle(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pa
       .setRotation(angle)
       .setDisplaySize((boost ? 95 : 41 + amountOfThrust * 20) * z, 24 * z)
       .setAlpha(lights * (spec.lift || boost ? 0.93 : 0.22));
-    shadow(base, z, lighting, x - deploying, spec.lift ? 15 : rise, contact - floor + air / z, turn);
+    shadow(base, z, lighting, x - deploying, spec.lift ? 15 : rise, contact - floor + air / z, turn, deep);
     const dirty =
       pose.pickup ||
       deploy !== 1 ||

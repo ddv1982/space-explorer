@@ -18,6 +18,26 @@ export const spectra: Record<Surface['event'], Spectrum> = {
   dawn: [0x64508a, 0xffd351, 0xff912e, 0x35203d],
 };
 
+// The air just above the road in each painting, by day and by night. Haze and
+// shade on the 3D ground take this colour, so the ground stands in the same air. Light
+// multiplies the rock, so moonlight is set apart: bluer on orange rock, paler on violet.
+export const air: Record<Surface['event'], [day: number, night: number, moon: number]> = {
+  shoal: [0x76897c, 0x193c54, 0x1d3c56],
+  leviathan: [0x6f8fb0, 0x24365e, 0x24365e],
+  embers: [0x572426, 0x301920, 0x3a2024],
+  clock: [0x664b3b, 0x1b2c36, 0x3c5496],
+  nursery: [0x6d7f9c, 0x27305a, 0x27305a],
+  beacon: [0x7a5441, 0x1a2544, 0x4454c8],
+  choir: [0x9875b9, 0x4b3f7a, 0x8a84ae],
+  windows: [0x523f91, 0x524499, 0xab8bd2],
+  sails: [0x7a5135, 0x353944, 0x545eb4],
+  gravity: [0xa36fca, 0x5d4492, 0xb096c8],
+  garden: [0x77947f, 0x1f4149, 0x2c4474],
+  suns: [0xa582b4, 0x463a6e, 0x463a6e],
+  migration: [0x9ca29a, 0x285564, 0x33586a],
+  dawn: [0xc08a60, 0x43405f, 0x6266c8],
+};
+
 // Highest important feature in top-origin painting coordinates. Leave
 // centred compositions alone. Ease the framing across each regional seam.
 export const headroom: Partial<Record<Surface['event'], number[]>> = {

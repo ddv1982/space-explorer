@@ -348,7 +348,8 @@ async function main() {
     const level = i + 1;
     const files = [0, 1, 2].map((region) => `hd/${level}-${region}`);
     files.push(`planets/portrait-hd-${level}`, `hd/terrain/${event}`);
-    if (vehicle !== 'Skimming') files.push(`hd/terrain/${event}-normal`);
+    if (vehicle !== 'Skimming')
+      files.push(`hd/terrain/${event}-normal`, `hd/ground/${event}`, `hd/ground/${event}-normal`);
     if (event === 'shoal') files.push('hd/grotto');
     const bytes = files.reduce((sum, name) => {
       const size = sizes.get(name + '.webp');

@@ -174,7 +174,7 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       leg.shadow
         .setPosition(fx, contact)
         .setRotation(leg.angle)
-        .setDisplaySize(105 * z, 20 * z)
+        .setDisplaySize(138 * z, 34 * z)
         .setAlpha(extension * Math.max(0, 1 - (contact - fy) / (50 * z)));
     }
     flood

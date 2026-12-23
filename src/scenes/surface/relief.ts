@@ -10,6 +10,16 @@ import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
 import { verge } from './verge';
+import { air } from '@/config/surfaceLighting';
+
+// The hue of the air at a chosen strength.
+function tinted(color: number, level: number) {
+  const r = color >> 16,
+    g = (color >> 8) & 255,
+    b = color & 255;
+  const gain = level / (0.3 * r + 0.59 * g + 0.11 * b);
+  return Phaser.Display.Color.GetColor(Math.min(255, r * gain), Math.min(255, g * gain), Math.min(255, b * gain));
+}
 
 export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const surface = rover.world;
@@ -63,7 +73,13 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       : surface.event === 'choir'
         ? [...pads, ...trails.choir.steps.map(([offset]) => rover.wonder.centre + offset)]
         : pads;
-  const { chunks, minRoad, maxTop, height, attach } = buildTerrain(world, surface, protectedSites, fine);
+  const { chunks, minRoad, maxTop, height, attach } = buildTerrain(
+    world,
+    surface,
+    protectedSites,
+    fine,
+    scene.textures.exists('surface-bank')
+  );
   const roadside = verge(scene, world, rover, pads, height, attach);
   // The first mesh in each strip is the road. Keep outcrops matte.
   const roads = wet || surface.event === 'migration' ? chunks.map((chunk) => chunk.meshes[0]) : undefined;
@@ -76,7 +92,7 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       ? undefined
       : world.addLight(0, surfaceHeight(surface, pads[site]) * 0.01 + 0.28, -0.15, 1.05, surface.colour, 0.1);
   let sector = -1;
-  const projection = { left: 0, base: 0, z: 0 };
+  const projection = { left: 0, base: 0, z: 0, deep: true };
   // Reuse the existing colour target for the slow daylight cycle when
   // parked. Weather, sky and wildlife continue at the display cadence.
   const stillFrame = scene.add.image(0, 0, world.texture).setDepth(1).setOrigin(0).setVisible(false);
@@ -281,13 +297,15 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
     const rgb = Phaser.Display.Color.GetColor;
     // Radial fog should begin beyond the road, including its widescreen edges.
     const fog = Math.max(distance + 1.6, Math.hypot(distance, w / (200 * z)) + 0.18);
-    world.setFog(mixColor(0x233555, surface.colour, day), fog, fog + 6.1);
+    const [noon, night, moon] = air[surface.event];
+    const haze = mixColor(night, noon, day);
+    world.setFog(haze, fog, fog + 6.1);
     const ambient = rgb(
-      66 + day * 60 + lighting.heat * 84,
+      58 + day * 68 + lighting.heat * 84,
       76 + day * 89 + lighting.heat * 17,
-      118 + day * 72 + lighting.flash * 48
+      132 + day * 58 + lighting.flash * 48
     );
-    world.setAmbientColor(mixColor(ambient, surface.strata.palette[0], 0.06 + 0.09 * day));
+    world.setAmbientColor(mixColor(ambient, tinted(mixColor(moon, noon, day), 100 + 60 * day), 0.85 - 0.4 * day));
     world.setDirectionalLight(
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,

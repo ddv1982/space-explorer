@@ -110,7 +110,9 @@ The deck shows the selected hull as its 648 × 792 hangar portrait with a normal
 
 `bun run art:shipyard --verge [--only clock]` bakes the small things that grow and stand beside the road from `src/shipyard/verge.ts`. `src/config/verges.ts` picks the frames each road uses, and `src/scenes/surface/verge.ts` stands them in the 3D ground on the far shoulder, so the soil covers their feet. Never draw one as a flat picture over the finished ground. If a view looks better without an object, leave it out.
 
-Bake the ground with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
+`bun scripts/renderGround.ts [--hd] [event…]` paints the ground of the 11 worlds with a road: one long sheet per world with the road, its broken edge and the beds of rock below. `src/config/groundLayout.ts` maps the distance from the road to a row on the sheet. The bank gets most of the rows because it faces the lens. The terrain drops at `LIP`, exactly where the painting breaks off, so change both together. Keep the road darker than the sky behind it and quiet enough that the vehicle reads first.
+
+Bake the rock of gates, landmarks, lava and the water worlds with `bun scripts/renderMaterials.ts [--hd] [event…]`. Every field must tile on both axes; `tests/surfaceMaterials.test.ts` checks it.
 
 ## Palette System
 
