@@ -44,11 +44,11 @@ One shader (`config/wonders/cityBelow.ts`) draws the water, city, eye and tail i
 All three paintings are full of glowing rivers. They are one creature, asleep.
 
 1. **Ripple.** One beat of light runs down every river at once.
-2. **Gaze.** You stop. The rivers beat like a heart, and a long back with a mane of blue flame rolls through the lava.
+2. **Gaze.** You stop. The rivers beat like a heart, and a long back rises out of the lava in low arches and sinks away again.
 3. **Descent.** The fire drains out of the mountain and the country goes dark. The river gets up: black glass over fire, as long as the sky is wide. It swings around the volcano, comes down beside you, looks, blinks and breathes out. Then it lies down in its bed again, and the fire comes back.
 4. **After that.** On some later visits it swims through the ash clouds, far away.
 
-`config/wonders/riverSerpent.ts` draws the fire, the body and the head in one pass. `livingRiver.ts` moves the head along a path that is measured by length, so the body goes exactly where the head went. The links are drawn in groups, and a pixel only looks at the groups near it. That keeps 4K at 60 frames per second. The glass road (Obsidian run) keeps its own quiet.
+`config/wonders/riverSerpent.ts` draws the fire, the body and the head in one pass. `livingRiver.ts` moves the head along a path that is measured by length, so the body goes exactly where the head went. The links are drawn in groups, and a pixel only looks at the groups near it. Measured on the development Mac, that keeps 4K at 60 frames per second. A graphics chip that is too old for the shader gets the world without the creature. The glass road (Obsidian run) keeps its own quiet.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

@@ -7,12 +7,15 @@ import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 
 // How high the lava stands in each painting, from the top.
-const beds = [0.64, 0.515, 0.645];
+const beds = [0.64, 0.497, 0.636];
 // The second of each appearance that Still shows.
 const pictures = { ripple: 5, gaze: 13, descent: 19.5, greeting: 8 };
+/** Where the pilot is in the picture when parked, from the middle. */
+const rests = -0.08;
 const RADIUS = 0.046;
 /** Length of one link, in screen heights when it is right in front of you. */
 const LINK = 0.078;
+const MIDDLE = ((LINKS - 1) / 2) * 4;
 
 // Time, place from the middle of the screen in screen heights, and size: 1 is close enough to touch.
 type Key = [age: number, x: number, y: number, size: number];
@@ -28,27 +31,28 @@ const awake: Key[] = [
   [19.2, -0.22, 0.05, 1],
   [21, -0.04, 0.1, 1],
   [23, 0.18, 0.2, 0.95],
-  [25.2, 0.46, 0.27, 0.72],
-  [27.4, 0.66, 0.16, 0.48],
-  [29.4, 0.73, -0.08, 0.34],
-  [31, 0.75, -0.4, 0.3],
-  [36, 0.76, -2.4, 0.3],
+  [25.2, 0.46, 0.27, 0.8],
+  [27.4, 0.66, 0.16, 0.62],
+  [29.4, 0.73, -0.08, 0.48],
+  [31, 0.75, -0.4, 0.42],
+  [36, 0.76, -2.4, 0.4],
 ];
 const passing: Key[] = [
-  [-6, 2.4, 0.2, 0.2],
-  [0, 1.05, 0.27, 0.2],
-  [4, 0.5, 0.36, 0.2],
-  [8, 0, 0.27, 0.21],
-  [12, -0.55, 0.36, 0.19],
-  [16, -1.6, 0.3, 0.18],
+  [-6, 2.4, 0.26, 0.2],
+  [0, 1.05, 0.33, 0.2],
+  [4, 0.5, 0.4, 0.2],
+  [8, 0, 0.34, 0.21],
+  [12, -0.55, 0.4, 0.19],
+  [16, -1.6, 0.34, 0.18],
 ];
 const back: Key[] = [
-  [0, 1.05, 0, 0.52],
-  [28, -1.75, 0, 0.52],
+  // It is long, so it starts far away.
+  [-150, 3.18, 0, 0.52],
+  [28, -1.45, 0, 0.52],
 ];
 
 /** A smooth path, measured along its length, so that the body goes exactly where the head went. */
-export function route(keys: Key[]) {
+function route(keys: Key[]) {
   const steps = 420,
     first = keys[0][0],
     span = keys[keys.length - 1][0] - first;
@@ -109,6 +113,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     links = new Array<number>(LINKS * 4).fill(0),
     twist = new Array<number>(LINKS).fill(1),
     circles = new Array<number>(GROUPS * 3).fill(0),
+    look = [0, 0],
     spot = [0, 0, 0];
   const ways = { descent: route(awake), greeting: route(passing), gaze: route(back) };
   // Built while the ship is still landing, so its program is ready long before it is needed.
@@ -159,7 +164,8 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     then = time;
     const aspect = w / h;
     const place = (((rover.x - left) * z) / w - 0.5) * aspect;
-    const bed = beds.reduce((sum, y, i) => sum + y * weight(i, view[2] + view[0] * 0.5), 0);
+    let bed = 0;
+    for (let i = 0; i < beds.length; i++) bed += beds[i] * weight(i, view[2] + view[0] * 0.5);
     frame[0] = aspect;
     frame[1] = h;
     frame[2] = time;
@@ -184,10 +190,10 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       fire[0] = 0.1;
       fire[1] = 1.6 * ease((age - 1) / 3) * ease((8 - age) / 3);
       fire[2] = ease((age - 2) / 5) * ease((returns + 5 - age) / 5);
-      // The fire comes back into its bed in one long wave.
+      // From where it lies down the fire runs back through the country in one long wave.
       const again = age - returns;
       if (again > 0) {
-        fire[0] = (again / 6 - 0.6) * 1.6 * aspect;
+        fire[0] = (0.42 - again * 0.22) * aspect;
         fire[1] = 1.8 * ease(again / 1) * ease((7 - again) / 2);
       }
       power = ease((age - rises + 1.5) / 1.5);
@@ -198,10 +204,18 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let close = 0;
     if (power && kind && kind !== 'ripple') {
       const way = ways[kind];
-      const wide = Math.max(0.25, Math.min(1.2, aspect / 1.78));
       // On a phone it stays small enough to see whole.
       const narrow = 1 - Math.min(1, aspect / 1.2);
-      const scale = 1 - 0.62 * narrow;
+      const wide =
+        kind === 'gaze'
+          ? Math.max(0.42, Math.min(1.2, aspect / 1.78))
+          : Math.min(1.2, aspect / 1.78) * (1 - 0.2 * narrow);
+      const scale = Math.min(1 - 0.62 * narrow, aspect * 1.35);
+      // It comes down where the pilot is.
+      const lean =
+        kind === 'descent' && !still
+          ? Math.max(-0.15, Math.min(0.15, place - rests)) * wide * ease((age - 13) / 4) * ease((25 - age) / 4)
+          : 0;
       const lift = 1 - 0.38 * narrow;
       const reach = way.reach(age);
       for (let i = 0; i < LINKS; i++) {
@@ -210,14 +224,8 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         way.at(reach - i * LINK, spot);
         const [x, y, size] = spot;
         const sway = Math.sin(i * 0.52 - (still ? 0 : age * 2.1)) * Math.min(1, i / 7);
-        links[o] = x * wide;
+        links[o] = x * wide + lean;
         links[o + 1] = y * lift + sway * 0.05 * size;
-        // The back rises and sinks in slow arches.
-        if (kind === 'gaze') {
-          // Both ends stay deep in the lava.
-          const end = Math.min(1, Math.min(i, LINKS - 1 - i) / 9);
-          links[o + 1] = frame[3] - 0.04 + 0.074 * Math.sin((reach - i * LINK) * 5.2) - 0.16 * (1 - end) ** 2;
-        }
         links[o + 2] =
           RADIUS *
           size *
@@ -232,6 +240,18 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       for (let pass = 0; pass < passes; pass++)
         for (let i = 1; i < LINKS - 1; i++)
           for (let k = i * 4; k < i * 4 + 2; k++) links[k] = 0.5 * links[k] + 0.25 * (links[k - 4] + links[k + 4]);
+      if (kind === 'gaze') {
+        // Its back rises out of the lava in slow arches, the highest in the middle, and sinks away again.
+        const up = ease((age - 3) / 4) * ease((26 - age) / 4);
+        const tall = 1 - 0.6 * narrow;
+        for (let i = 0; i < LINKS; i++) {
+          const o = i * 4,
+            body = Math.sin((Math.PI * i) / (LINKS - 1)) ** 2;
+          const arch =
+            Math.sin((links[o] / tall) * 14 - (still ? 0 : age * 0.22)) + 0.35 * Math.sin(links[o] * 5.3 + 1);
+          links[o + 1] = frame[3] + tall * (0.062 * arch * body - 0.01 - 0.1 * (1 - body) - 0.12 * (1 - up));
+        }
+      }
       // Its back stays on top. Where the way turns over, the body rolls with it over a few links.
       for (let i = 0; i < LINKS; i++) {
         let sum = 0;
@@ -253,7 +273,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         circles[g * 3] = links[middle];
         circles[g * 3 + 1] = links[middle + 1];
         // Room for the flames and most of the glow.
-        circles[g * 3 + 2] = far + 6.5 * thick;
+        circles[g * 3 + 2] = far + 4.6 * thick;
       }
       // In the lava only its back shows.
       if (kind === 'gaze') links[2] = 0;
@@ -271,6 +291,11 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const side = fx < 0 ? -1 : 1;
       roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 8));
       head[2] = Math.abs(roll) < 0.4 ? 0.4 * side : roll;
+      const px = (still ? rests : place) - links[0],
+        py = -0.22 - links[1],
+        reachOut = Math.hypot(px, py) || 1;
+      look[0] = (px * head[0] + py * head[1]) / reachOut;
+      look[1] = (py * head[0] - px * head[1]) / reachOut / head[2];
       const blink = still ? 1 : 1 - Math.exp(-(((age - 19.6) * 5) ** 2));
       head[3] = kind === 'descent' ? ease((age - 12) / 3) * blink : 1;
     }
@@ -278,7 +303,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     river.setVisible(shown || cold);
     const near = kind === 'descent' ? power * (0.3 + 0.7 * close) : 0.2 * power;
     aura.x = power
-      ? Math.max(0, Math.min(1, 0.5 + links[0] / aspect))
+      ? Math.max(0, Math.min(1, 0.5 + links[kind === 'gaze' ? MIDDLE : 0] / aspect))
       : 0.5 + (kind === 'gaze' ? place : fire[0]) / aspect;
     aura.hush = visitor.hush;
     aura.power = Math.min(1, near + 0.12 * fire[1] + 0.12 * fire[3]) * show;
@@ -288,6 +313,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       .setUniform('uFrame', frame)
       .setUniform('uFire', fire)
       .setUniform('uHead', head)
+      .setUniform('uLook', look)
       .setUniform('uAwake', power)
       .setUniform('uShow', show)
       .setUniform('uBody[0]', links)

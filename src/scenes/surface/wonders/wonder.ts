@@ -14,6 +14,8 @@ export type Voice = (
 /** The one living thing of a world that is far bigger than the pilot. */
 export interface Wonder {
   tempo: Tempo;
+  /** How many uniform vectors its shader needs, when that is more than any graphics chip has. */
+  vectors?: number;
   view(
     scene: Phaser.Scene,
     rover: Rover,
@@ -40,6 +42,13 @@ const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise
   leviathan: moduleRequest(() => import('./leviathan')),
   embers: moduleRequest(() => import('./embers')),
 };
+
+/** An old graphics chip that cannot draw it gets the world without it. */
+export function drawable(gl: WebGLRenderingContext, { vectors }: Wonder) {
+  if (!vectors) return true;
+  const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ?? 0;
+  return precision > 0 && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= vectors;
+}
 
 /** Each one ships in its own file, and a landing never fails without it. Read `current` when the ship sets out. */
 export function requestWonder({ event }: Surface, signal: AbortSignal) {

@@ -8,8 +8,10 @@ import { cargo } from '../src/systems/exploration/survey';
 import { type Appearance, Visitor } from '../src/systems/exploration/visitor';
 
 mock.module('phaser', () => ({ default: { BlendModes: { ADD: 1 } } }));
-const { livingRiver, route } = await import('../src/scenes/surface/wonders/livingRiver');
-const tempo = { ripple: 11, gaze: 28, descent: 37, greeting: 15, met: 21 };
+const { livingRiver } = await import('../src/scenes/surface/wonders/livingRiver');
+const { wonder } = await import('../src/scenes/surface/wonders/embers');
+const { drawable } = await import('../src/scenes/surface/wonders/wonder');
+const { tempo } = wonder;
 
 function stage(width = 1280, height = 720) {
   const uniforms: Record<string, number[] | number> = {};
@@ -61,18 +63,73 @@ function stage(width = 1280, height = 720) {
   };
 }
 
-test('the body follows exactly where the head has been', () => {
-  const way = route([
-    [0, 0, 0, 1],
-    [5, 1, 0.5, 1],
-    [10, 0, 1, 0.5],
-  ]);
-  const head = [0, 0, 0],
-    later = [0, 0, 0];
-  way.at(way.reach(4), head);
-  way.at(way.reach(8) - (way.reach(8) - way.reach(4)), later);
-  for (let i = 0; i < 3; i++) expect(later[i]).toBeCloseTo(head[i], 5);
-  for (let age = 1; age <= 10; age++) expect(way.reach(age)).toBeGreaterThan(way.reach(age - 1));
+const links = ({ uniforms }: { uniforms: Record<string, number[]> }) =>
+  Array.from({ length: LINKS }, (_, i) => uniforms['uBody[0]'].slice(i * 4, i * 4 + 4));
+
+test('the body goes where the head has been', () => {
+  const { show } = stage();
+  for (let age = 14; age < 26; age++) {
+    const [[x, y]] = links(show('descent', age, 50 + age));
+    const later = links(show('descent', age + 2, 52 + age));
+    expect(Math.min(...later.map(([u, v]) => Math.hypot(u - x, v - y)))).toBeLessThan(0.1);
+  }
+});
+
+test('its back rises out of the lava in the middle of every screen', () => {
+  for (const [width, height] of [
+    [1280, 720],
+    [390, 844],
+  ]) {
+    const { show } = stage(width, height);
+    for (let age = 8; age <= 21; age++) {
+      const frame = show('gaze', age, 50 + age);
+      const body = links(frame);
+      const seen = body.filter(([x]) => Math.abs(x) < width / height / 2);
+      expect(Math.max(...seen.map(([, y, r]) => y + r)) - frame.uniforms.uFrame[3]).toBeGreaterThan(0.025);
+      for (let i = 1; i < LINKS; i++) expect(body[i][0] - body[i - 1][0]).toBeGreaterThan(0.008);
+    }
+  }
+});
+
+test('the whole head stays in the picture while it looks, wherever the pilot is', () => {
+  for (const [width, height] of [
+    [320, 926],
+    [390, 844],
+    [768, 1024],
+    [844, 390],
+    [1280, 720],
+    [3440, 1440],
+  ])
+    for (const away of [-0.2, 0, 0.2]) {
+      const { show, rover } = stage(width, height);
+      rover.x = 900 + (0.5 + away) * width;
+      for (let age = 14; age <= 23; age += 0.25) {
+        const { uHead, uLook, 'uBody[0]': body } = show('descent', age, 50 + age).uniforms;
+        const snout = body[0] + uHead[0] * body[2] * 3.8;
+        expect(Math.abs(snout)).toBeLessThan(width / height / 2);
+        expect(Math.hypot(...uLook)).toBeLessThan(2.6);
+      }
+    }
+});
+
+test('its eye follows the pilot', () => {
+  const { show, rover } = stage();
+  const at = (x: number) => {
+    rover.x = 900 + x * 1280;
+    return show('descent', 20, 70).uniforms.uLook[0];
+  };
+  expect(at(0.7)).toBeGreaterThan(at(0.3));
+});
+
+test('a graphics chip that is too old gets the world without it', () => {
+  const chip = (vectors: number, precision: number) =>
+    ({
+      getParameter: () => vectors,
+      getShaderPrecisionFormat: () => ({ precision }),
+    }) as unknown as WebGLRenderingContext;
+  expect(drawable(chip(224, 23), wonder)).toBe(true);
+  expect(drawable(chip(64, 23), wonder)).toBe(false);
+  expect(drawable(chip(224, 0), wonder)).toBe(false);
 });
 
 test('every link stays finite and whole on wide and narrow screens', () => {
@@ -109,7 +166,7 @@ test('Still holds one picture of each appearance and only fades it', () => {
     rover.x += 40;
     const late = show(kind, tempo[kind] / 2, 0).uniforms;
     expect(Number(early.uShow)).toBeLessThan(Number(late.uShow));
-    for (const name of ['uFire', 'uHead', 'uBody[0]', 'uTwist[0]']) expect(late[name]).toEqual(early[name]);
+    for (const name of ['uFire', 'uHead', 'uLook', 'uBody[0]', 'uTwist[0]']) expect(late[name]).toEqual(early[name]);
   }
 });
 

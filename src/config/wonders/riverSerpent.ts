@@ -10,13 +10,12 @@ export const LINKS = 55;
 export const GROUPS = 9;
 export const GROUP = (LINKS - 1) / GROUPS;
 
+/** What the graphics chip must hold for it: the links, their groups and their twist. */
+export const VECTORS = LINKS * 2 + GROUPS + 16;
+
 /** The river of lava, asleep in every valley and awake in the sky: black glass over fire, with a mane of blue flame. */
 export const riverSerpent = shaderSource(`
-#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
-#else
-precision mediump float;
-#endif
 varying vec2 outTexCoord;
 uniform sampler2D uAir;
 uniform sampler2D uDome;
@@ -24,6 +23,7 @@ uniform vec4 uView; // the part of the painting in view, as for the sky
 uniform vec4 uFrame; // aspect, height in pixels, clock, height of the lava above the middle
 uniform vec4 uFire; // place of the pulse, its strength, how far the fire has drained, the beat under you
 uniform vec4 uHead; // facing, roll, how far the eye is open
+uniform vec2 uLook; // the way to the pilot, as the head sees it
 uniform float uAwake; // how much of the creature is here
 uniform float uShow; // how much of all this is here
 uniform vec4 uBody[${LINKS}]; // place, radius and closeness of every link
@@ -49,13 +49,17 @@ void main(){
   float low=1.-smoothstep(.1,.34,p.y-uFrame.w);
   float grain=air(p*vec2(.35,.6)+vec2(-t*.03,0.)).r;
   // As the fire flows together the country goes dark. What is left in the beds is crust, with a few embers.
-  float crusted=hot*uFire.z*mix(.62,.96,low);
-  float shade=mix(.4*uFire.z,1.,crusted);
-  vec3 c=crusted*(vec3(.34,.075,.07)*sq(dot(sky,vec3(.3,.5,.2)))*1.4+vec3(.03,.016,.022)+vec3(.5,.09,.02)*smoothstep(.56,.8,grain)*low*.7);
+  // Everything yellow turns to one deep red, by how yellow it is, so that no outline is left around it. So does what is white-hot.
+  float warm=max(smoothstep(0.,.15,sky.g-sky.b)*smoothstep(.06,.25,sky.r-sky.b),smoothstep(.6,.85,sky.g))*uFire.z;
+  float shade=mix(.4*uFire.z,1.,warm);
+  float glow=dot(sky,vec3(.4,.45,.15));
+  vec3 c=warm*(mix(vec3(.74,.2,.24),vec3(.46,.1,.1)*(.35+glow),low)*glow+vec3(.5,.09,.02)*smoothstep(.56,.8,grain)*low*hot*.6);
   // One beat of light runs down every river at once.
   float pulse=exp(-sq((p.x-uFire.x)*3.4))*uFire.y;
   c+=hot*low*pulse*vec3(1.,.72,.34)*(.55+.9*grain);
   c+=hot*low*uFire.w*vec3(1.,.6,.24)*(.25+.5*grain);
+  // The surface of the lava is never quite still.
+  float level=p.y-uFrame.w+.03*(grain-.5)+.004*sin(p.x*46.+t*1.3);
   if(uAwake>0.){
     float best=-1.,first=-9.,along=0.,across=0.,rad=1.,lean=1.,haze=0.,mane=0.,maneAt=0.,maneUp=0.,maneZ=-1.,surf=0.;
     for(int g=0;g<${GROUPS};g++){
@@ -64,23 +68,27 @@ void main(){
     for(int j=0;j<${GROUP};j++){
       vec4 a=uBody[g*${GROUP}+j],b=uBody[g*${GROUP}+j+1];
       vec2 pa=p-a.xy,ba=b.xy-a.xy;
-      float len=max(1e-5,length(ba));
-      float h=clamp(dot(pa,ba)/(len*len),0.,1.);
-      float r=mix(a.z,b.z,h),z=mix(a.w,b.w,h);
-      float d=length(pa-ba*h);
-      if(r<=0.)continue;
+      float span=max(1e-9,dot(ba,ba));
+      float h=clamp(dot(pa,ba)/span,0.,1.);
+      float r=mix(a.z,b.z,h);
+      vec2 gap=pa-ba*h;
+      float d=dot(gap,gap);
+      // Beyond this there is not even a glow.
+      if(d>=r*r*21.)continue;
+      d=sqrt(d);
+      float z=mix(a.w,b.w,h);
       // Where it has not left the lava yet it stays under it.
       float under=0.;
       if(z<.56){
         float sunk=1.-smoothstep(.4,.56,z);
-        under=sunk*(1.-smoothstep(-.012,.012,p.y-uFrame.w));
+        under=sunk*(1.-smoothstep(-.012,.012,level));
         // The lava lights up where it breaks the surface.
-        surf=max(surf,sunk*exp(-abs(p.y-uFrame.w)*110.)*(1.-smoothstep(.6,2.2,d/r)));
+        surf=max(surf,sunk*exp(-abs(level)*130.)*(1.-smoothstep(.4,2.4,d/r)));
       }
-      haze+=exp(-max(0.,d-r)/(r*1.5))*r*(1.-under);
+      haze+=sq(1.-max(0.,d-r)/(r*3.6))*r*(1.-under);
       // The flames reach no further than this.
       if(under>.5 || d>r*2.8)continue;
-      float side=dot(pa,vec2(-ba.y,ba.x))/(len*r),turn=mix(uTwist[g*${GROUP}+j],uTwist[g*${GROUP}+j+1],h);
+      float side=dot(pa,vec2(-ba.y,ba.x))/(sqrt(span)*r),turn=mix(uTwist[g*${GROUP}+j],uTwist[g*${GROUP}+j+1],h);
       float u=float(g*${GROUP}+j)+h;
       // Links overlap at every joint. The one that lies right across this point goes first, then the nearest joint.
       float fit=z-((h<=0.||h>=1.)?.12+.35*d/r:0.);
@@ -135,7 +143,9 @@ void main(){
       vec3 melt=mix(ember,gold,flow*(.35+.65*id));
       stone*=.55+1.1*edge;
       skin=mix(stone,melt*(.55+.75*flow)*(.3+.7*round),seam*(.66-.26*v));
-      skin=mix(skin,mix(ember*.75,vec3(1.,.8,.42),rib*(.35+.65*flow))*(.35+.75*round),belly*(.25+.75*smoothstep(0.,5.,along)));
+      skin=mix(skin,mix(ember*.75,vec3(1.,.8,.42),rib*(.35+.65*flow)*(.45+1.1*crust.b))*(.35+.75*round),belly*(.25+.75*smoothstep(0.,5.,along)));
+      // The flames take root in its back.
+      skin+=vec3(.42,.58,.95)*smoothstep(.8,1.,abs(edgeOn))*smoothstep(.45,.85,v)*smoothstep(1.,6.,along)*.6;
       // Far away it takes the colour of the air.
       skin=mix(skin,sky*.8+vec3(.03,.01,.02),.45*(1.-smoothstep(.2,.55,best)));
       skin+=ember*.3*exp(-px*.07);
@@ -201,15 +211,17 @@ void main(){
       e=vec2(e.x*.96+e.y*.28,e.y*.96-e.x*.28);
       float open=uHead.w;
       float almond=.25*open*(1.-sq(e.x/.42))-abs(e.y);
+      // The upper lid hangs over it.
+      almond=min(almond,.12*open-.12*e.x-e.y);
       float socket=exp(-dot(e*vec2(1.7,2.6),e*vec2(1.7,2.6))*2.);
       face*=1.-.75*socket;
       face+=blue*socket*.3*open;
       float eye=smoothstep(-s,s*2.,almond)*step(abs(e.x),.42);
       float iris=length(e*vec2(1.,.9));
-      vec3 orb=mix(white,blue,smoothstep(.05,.24,iris))*(1.2-.9*smoothstep(.18,.32,iris));
-      // A wide, soft pupil that looks down at the pilot.
-      vec2 aim=e-vec2(.05,-.05);
-      orb*=.06+.94*smoothstep(.075,.115,length(aim*vec2(1.35,.8)));
+      vec3 orb=mix(white,blue,smoothstep(.05,.24,iris))*(1.-.75*smoothstep(.18,.32,iris));
+      // A wide, soft pupil that follows the pilot.
+      vec2 aim=e-uLook*vec2(.14,.06);
+      orb*=.06+.94*smoothstep(.095,.14,length(aim*vec2(1.35,.8)));
       orb+=vec3(1.)*exp(-dot(e-vec2(.07,.08),e-vec2(.07,.08))*900.);
       face=mix(face,orb,eye);
       face+=vec3(.5,.35,.4)*exp(-abs(e.y-.3*(1.-.6*sq(e.x/.5)))*22.)*step(abs(e.x),.6)*.35;
@@ -223,7 +235,7 @@ void main(){
         float hair=exp(-abs(y-wave)/(.035+s))*smoothstep(0.,.25,back)*(1.-smoothstep(3.6,6.4,back));
         c+=mix(gold,white,.4)*hair*.8*uAwake;
       }
-      c+=blue*exp(-dot(e,e)*1.3)*.22*open*uAwake;
+      c+=blue*exp(-dot(e,e)*1.3)*.16*open*uAwake;
     }
   }
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
