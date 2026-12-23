@@ -124,9 +124,11 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     .setVisible(false);
   let cold = true,
     place = 0,
-    // How high the ship is on the screen. The calf follows it slowly.
+    // How high the ship is on the screen, and where the calf thinks it is. It follows slowly, also when you turn round.
     height = -0.2,
     ship = -0.2,
+    shipX = 0,
+    layer = -1.6,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
     berth = 0,
     way = 1,
@@ -174,7 +176,9 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
     if (comes || (still && begins) || age < (kind === 'ripple' ? 0.3 : 1.5)) berth = place / aspect;
-    ship = comes || (still && begins) ? height : still ? ship : mix(height, ship, Math.exp(-1.2 * past));
+    const late = Math.exp(-1.2 * past);
+    ship = comes || (still && begins) ? height : still ? ship : mix(height, ship, late);
+    shipX = comes || (still && begins) ? place / aspect : still ? shipX : mix(place / aspect, shipX, late);
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
@@ -236,7 +240,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const { body, mood, glow } = mother;
     let light = 0,
       middle = 0;
-    calf.picture.setDepth(-1.6);
+    let near = -1.6;
     if (kind === 'ripple') {
       // A note goes through the clouds, and nobody hears it.
       middle = mood[1] = (berth + 0.2 * way) * aspect;
@@ -258,7 +262,9 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       });
       trail(mother, still ? 1 : age, 0.75);
       body[0] = across * aspect;
-      body[1] = 0.5 - (spotY - (1 - view[1] - view[3])) / view[1] + (still ? 0 : 0.006 * beat(age, 0.5));
+      // A low and wide window may show only what is above or below its cloud.
+      body[1] =
+        Math.max(0.02, 0.5 - (spotY - (1 - view[1] - view[3])) / view[1]) + (still ? 0 : 0.006 * beat(age, 0.5));
       body[2] = small;
       keep(mother, aspect, 0.16);
       body[3] = ease((age - 0.5) / 5) * ease((31.6 - age) / 4);
@@ -320,10 +326,11 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         const turn = (at - slips - 3.45) * 1.18,
           wide = Math.min(0.24, 0.3 * aspect);
         const home = [body[0] - way * 0.05 * size, body[1] - 0.12 * size, -0.4];
-        const x = clamp(berth * aspect, -0.5 * aspect + wide + 0.1, 0.5 * aspect - wide - 0.1);
+        const most = Math.max(0, 0.5 * aspect - wide - 0.45 * size),
+          x = clamp(shipX * aspect, -most, most);
         return [
           mix(home[0], x + way * wide * Math.cos(turn), go),
-          mix(home[1], ship + 0.075 + 0.075 * Math.sin(turn), go),
+          mix(home[1], ship + 0.075 + 0.31 * wide * Math.sin(turn), go),
           mix(home[2], -wide * Math.sin(turn), go),
         ];
       };
@@ -350,7 +357,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         calf.glow[0] = glow[0];
         calf.glow[1] = glow[1];
         // Behind her wing, behind your ship, or between you and the ship.
-        calf.picture.setDepth(go < 0.4 ? -1.6 : here[2] > 0 ? 9.5 : 2.9);
+        if (go >= 0.4) near = here[2] > 0 ? 9.5 : 2.9;
       }
       mood[0] = ease(age / 5) * ease((42.6 - age) / 6);
       light = 0.35 * come * (1 - away) + 0.4 * glow[1];
@@ -382,6 +389,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       light = 0.12 * body[3];
       middle = body[0];
     }
+    if (near !== layer) calf.picture.setDepth((layer = near));
     mother.sun[3] = calf.sun[3] = show;
     aura.x = clamp(0.5 + middle / aspect, 0, 1);
     aura.hush = visitor.hush;

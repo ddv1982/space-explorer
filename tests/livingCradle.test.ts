@@ -9,6 +9,7 @@ const animals = ['gaze', 'descent', 'greeting'] as const;
 const names = ['uFrame', 'uMood', 'uBody', 'uAhead', 'uSide', 'uUp', 'uTail', 'uGlow', 'uSun', 'uQuad'];
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingCradle }, 13, width, height);
 const screens = [
+  [320, 1280],
   [320, 568],
   [390, 844],
   [768, 1024],
@@ -106,16 +107,39 @@ test('she looks at you before the calf comes out, and it goes twice round your s
   expect(at(looks + 2)[0].uGlow[2]).toBe(1);
   expect(at(slips - 0.1)[1].uBody[3]).toBe(0);
   expect(at(returns + 3.1)[1].uBody[3]).toBe(0);
-  let last = 0,
-    turned = 0;
-  for (let age = slips + 3.5; age < returns - 0.5; age += 0.1) {
-    const [, calf] = at(age);
-    // Nearer is larger, so its size tells on which side of the ship it is.
-    const now = Math.sign(calf.uAhead[0]);
-    if (last && now !== last) turned++;
-    last = now;
+  // Before the ship and behind it, twice, and each time from one side of it to the other. Also when you turn round.
+  for (const turns of [false, true]) {
+    const { rover, show } = stage(3840, 1080);
+    const sides: Record<number, number[]> = { 9.5: [], 2.9: [] };
+    let passes = 0,
+      last = 0;
+    for (let age = 0.1; age < returns + 3; age += 0.05) {
+      if (turns && age > slips) rover.direction = -1;
+      const at = turns && age > slips ? 0.58 : 0.42;
+      const { depth, uniforms } = show('descent', age, 100 + age, 19, at).layers[1];
+      if (!uniforms.uBody?.[3] || depth < 0 || age < slips + 3.4) continue;
+      const side = uniforms.uBody[0] - ((at - 0.5) * 3840) / 1080;
+      sides[depth].push(side);
+      if (last && side * last < 0) passes++;
+      last = side;
+    }
+    expect(passes).toBeGreaterThanOrEqual(3);
+    for (const path of Object.values(sides)) {
+      expect(Math.min(...path)).toBeLessThan(-0.1);
+      expect(Math.max(...path)).toBeGreaterThan(0.1);
+    }
   }
-  expect(turned).toBeGreaterThanOrEqual(3);
+});
+
+test('she is never below a low and wide window', () => {
+  for (const at of [0.1, 0.5, 0.9]) {
+    const { show, sight, resize } = stage(1280, 720);
+    sight.view = crop(1280, 720, at);
+    for (let age = 0.1; age < 16; age += 0.1) show('gaze', age, 100 + age);
+    resize(3840, 480);
+    sight.view = crop(3840, 480, at);
+    for (const { uBody } of both(show('gaze', 16.1, 116.1))) expect(uBody[1]).toBeGreaterThan(-0.2);
+  }
 });
 
 test('the calf does not follow the bumps in the road', () => {
@@ -151,15 +175,15 @@ test('nothing jumps, and every number stays finite', () => {
     const { show } = stage(w, h);
     for (const kind of kinds) {
       let last: number[][] = [];
-      for (let i = 0; i < tempo[kind] * 30; i++) {
-        const now = both(show(kind, i / 30, 100 + i / 30)).map((it) => {
+      for (let i = 0; i < tempo[kind] * 60; i++) {
+        const now = both(show(kind, i / 60, 100 + i / 60)).map((it) => {
           expect(names.every((name) => it[name].every(Number.isFinite))).toBe(true);
           const seen = it.uBody[3] > 0.02;
           return seen ? [...it.uBody, ...it.uAhead, ...it.uSide, ...it.uUp, ...it.uTail, ...it.uSun, it.uGlow[1]] : [];
         });
         if (i > 1)
           now.forEach((numbers, k) => {
-            if (last[k].length) numbers.forEach((n, j) => expect(Math.abs(n - last[k][j])).toBeLessThan(0.16));
+            if (last[k].length) numbers.forEach((n, j) => expect(Math.abs(n - last[k][j])).toBeLessThan(0.12));
           });
         last = now;
       }
