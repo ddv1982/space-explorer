@@ -88,11 +88,13 @@ void train(vec2 p){
   float way=uSun.z,open=smoothstep(.2,1.,S),wave=.07*(1.-open)*sin(r*4.-uFrame.z*1.6);
   float th=atan(cross2(ax,d),dot(ax,d)+1e-5)*way-uTail.z*r-wave;
   if(abs(th)>S+.3/max(r,.1))return;
+  // From the front to the back, until nothing shows through.
+  vec4 all=vec4(0.);
   for(int k=0;k<4;k++){
-    float row=float(k),n=14.-2.*row;
+    float row=3.-float(k),n=14.-2.*row;
     float x=(th/S+1.)*.5*n;
     for(int j=0;j<2;j++){
-      float i=2.*floor((x-float(j))*.5+.5)+float(j);
+      float odd=1.-float(j),i=2.*floor((x-odd)*.5+.5)+odd;
       if(i<0. || i>n)continue;
       float id=hash(vec2(i,row+3.)),out1=i/n*2.-1.;
       float len=L*(1.-.19*row)*(1.-(.12+.4*(1.-open))*hash(vec2(i,row)))*(1.-.16*open*out1*out1),u=r/len;
@@ -103,9 +105,13 @@ void train(vec2 p){
       if(a<=0.)continue;
       float deep=(.5+.5*smoothstep(.1,1.,r/L))*(.86+.14*row/3.);
       vec3 skin=l>0.?leaf(l,at/wide,id,deep,uGlow.x):vec3(.35,.2,.08)*deep;
-      put(skin,a);
+      all+=vec4(skin,1.)*a*(1.-all.a);
+      if(all.a>.99)break;
     }
+    if(all.a>.99)break;
   }
+  c=c*(1.-all.a)+all.rgb;
+  shade=mix(shade,1.,all.a);
 }
 // Feathers side by side between two edges: from a to a2, and from b to b2.
 void vanes(vec2 p,vec2 a,vec2 b,vec2 a2,vec2 b2,float n,vec3 near1,vec3 end1,float far){
@@ -261,15 +267,18 @@ void tree(vec2 p){
 }
 // Loose leaves that turn as they come down.
 void fall(vec2 p){
-  for(int i=0;i<16;i++){
-    float f=float(i),id=hash(vec2(f,5.)),t=uFrame.z*(.09+.05*id)+id*7.,u=fract(t),turn=floor(t);
-    vec2 at=vec2(uMood.y+(hash(vec2(f,turn))-.5)*.9+.05*sin(u*9.+f),mix(uBody.y+.05,-.3,u));
+  // Every leaf has its own column.
+  float col=floor((p.x-uMood.y)/.056);
+  if(abs(col+.5)>9. || p.y>uBody.y+.08)return;
+  for(int i=0;i<2;i++){
+    float f=col+20.*float(i),id=hash(vec2(f,5.)),t=uFrame.z*(.09+.05*id)+id*7.,u=fract(t),turn=floor(t);
+    vec2 at=vec2(uMood.y+(col+.5+.2*(hash(vec2(f,turn))-.5))*.056+.01*sin(u*9.+f),mix(uBody.y+.05,-.3,u));
     vec2 q=p-at;
-    if(dot(q,q)>.0009)continue;
+    if(dot(q,q)>.0002)continue;
     float a=f+u*7.,flat1=.35+.65*abs(sin(u*11.+f));
     q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a))/vec2(.011,.0055*flat1);
     float px=1./(uFrame.y*.0055*flat1),edge=abs(q.y)+q.x*q.x;
-    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2,0.),uMood.w*(1.-smoothstep(1.-px,1.+px,edge))*smoothstep(0.,.15,u)*(1.-smoothstep(.85,1.,u)));
+    put(leaf(q.x*.5+.5,clamp(q.y,-1.,1.),id,1.2,0.),uMood.w*step(.4,hash(vec2(f,turn+3.)))*(1.-smoothstep(1.-px,1.+px,edge))*smoothstep(0.,.15,u)*(1.-smoothstep(.85,1.,u)));
   }
 }
 void main(){
