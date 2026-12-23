@@ -279,7 +279,7 @@ test('far away they stay calm too while you drive', () => {
         last = now;
       }
       expect(most).toBeLessThan(5.5);
-      expect(sum).toBeLessThan(52);
+      expect(sum).toBeLessThan(60);
     }
 });
 

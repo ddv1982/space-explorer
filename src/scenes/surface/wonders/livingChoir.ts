@@ -100,7 +100,9 @@ function footing(
   const first = Math.floor((rover.x - reach + Math.min(0, ahead - reaches)) / step),
     last = Math.ceil((rover.x + reach + Math.max(0, ahead + reaches)) / step);
   const heights: number[] = [];
-  for (let i = first; i <= last; i++) heights.push(top(i * step));
+  // Further on the bank is about as high as it is here.
+  const bank = top(rover.x + ahead) - rover.surface(rover.x + ahead);
+  for (let i = first; i <= last; i++) heights.push(rover.surface(i * step) + bank);
   // The lowest that each place gets from all places round it, in one sweep each way.
   const dips = [...heights];
   for (let i = 1; i < dips.length; i++) dips[i] = Math.min(dips[i], dips[i - 1] + steep * step);
