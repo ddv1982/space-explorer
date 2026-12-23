@@ -39,6 +39,9 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
             expect(looks).toBe(way);
             // From its tail to the tips of its antlers, and all of them below the top.
             expect(y + (0.68 + tip(uHead, 1)) * size).toBeLessThan(0.5);
+            // On an even road also below the buttons.
+            if (age > bows + 1.5 && age < leaves - 4)
+              expect((0.68 + tip(uHead, 1)) * size - 0.19).toBeLessThan(0.5 - (w < 700 ? 128 : 72) / h);
             expect(way * x - 0.47 * size).toBeGreaterThan((-0.5 * w) / h);
             expect(way * x + tip(uHead) * size).toBeLessThan((0.5 * w) / h);
             expect(uGlow[3]).toBeGreaterThan(0.9);
@@ -102,6 +105,33 @@ test('a window that changes a little does not move it, and it does not follow yo
   const after = show('descent', bows + 3, 100, 19, 0.58);
   expect(after.uniforms.uStag[0]).toBeCloseTo(before.uniforms.uStag[0], 2);
   expect(after.aura.x).toBeCloseTo(before.aura.x, 2);
+});
+
+test('none of its hooves hangs in the air on a slope', () => {
+  for (const at of [500, 800, 1500, 2200, 3100, 4700, 6400])
+    for (const time of [0, 100]) {
+      const { rover, show } = stage();
+      rover.x = at;
+      const { uStag, uYoung, uShow } = show('descent', answers + 1, time).uniforms;
+      for (let u = -0.42; u <= 0.42; u += 0.12) {
+        for (const [middle, ground, size] of [uStag, [uYoung[0], uShow[1], uYoung[1]]]) {
+          const x = rover.x - 0.42 * 1280 + 640 + (middle + u * size) * 720;
+          // The stage puts the ground line at 0.7 of the height.
+          expect(ground).toBeLessThan(rover.surface(x) / 720 - 0.2 + 0.005);
+        }
+      }
+    }
+});
+
+test('the last tone is heard where its light runs', () => {
+  for (const way of [1, -1]) {
+    const { rover, show } = stage();
+    rover.direction = way;
+    const early = show('descent', 33.4, 100).aura.x - 0.5,
+      late = show('descent', 37, 100).aura.x - 0.5;
+    expect(way * early).toBeLessThan(0);
+    expect(way * late).toBeGreaterThan(0.1);
+  }
 });
 
 test('neither of them ever walks backwards, also when you turn', () => {
@@ -176,7 +206,7 @@ test('Still holds one picture of each appearance and only fades it', () => {
     rover.direction = -1;
     sight.zoom = 0.75;
     const late = show(kind, tempo[kind] / 2, 0, 19, 0.6);
-    expect(Number(early.uniforms.uShow)).toBeLessThan(Number(late.uniforms.uShow));
+    expect(early.uniforms.uShow[0]).toBeLessThan(late.uniforms.uShow[0]);
     for (const name of ['uMood', 'uStag', 'uHead', 'uGlow', 'uYoung', ...legs])
       expect(late.uniforms[name]).toEqual(early.uniforms[name]);
     expect(late.spot).toEqual(early.spot);

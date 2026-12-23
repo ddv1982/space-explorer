@@ -227,7 +227,13 @@ export function fieldSurvey(
         dt,
         hour,
         rover.speed,
-        messages.quiet && story.elapsed > 14 && !frontier.kind && !frontier.moments.kind && !journey.riding,
+        // The parked ship would stand in front of it.
+        messages.quiet &&
+          story.elapsed > 14 &&
+          !frontier.kind &&
+          !frontier.moments.kind &&
+          !journey.riding &&
+          Math.abs(journey.home) > 650,
         // The scripted route of a world has its own animals and its own quiet.
         world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );

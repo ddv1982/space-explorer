@@ -26,7 +26,7 @@ uniform vec4 uCalfA;
 uniform vec4 uCalfB;
 uniform vec4 uCalfC;
 uniform vec4 uCalfD;
-uniform float uShow; // how much of all this is here
+uniform vec2 uShow; // how much of all this is here, height of the ground under its young
 const vec3 chime=vec3(.86,.66,1.),frost=vec3(.7,.86,1.);
 vec3 c=vec3(0.);
 float shade=0.,soft=.002,dim=1.;
@@ -194,9 +194,9 @@ void main(){
     q.x*=uStag.w;
     soft=.8*px/s;
     dim=uGlow.w;
-    if(abs(q.x)<1. && q.y>-.05 && q.y<1.9)beast(q-vec2(0.,.68),uKneeA,uKneeB,uKneeC,uKneeD,uHead,0.);
+    if(abs(q.x)<1.5 && q.y>-.05 && q.y<2.2)beast(q-vec2(0.,.68),uKneeA,uKneeB,uKneeC,uKneeD,uHead,0.);
     if(uYoung.z>0.){
-      vec2 y=(p-vec2(uYoung.x,uStag.y))/uYoung.y;
+      vec2 y=(p-vec2(uYoung.x,uShow.y))/uYoung.y;
       y.x*=uStag.w;
       if(abs(y.x)<.85 && y.y>-.05 && y.y<1.5){
         soft=.8*px/uYoung.y;
@@ -219,10 +219,10 @@ void main(){
     vec2 crown=q-vec2(0.,.68)-uHead.xy-uHead.wz*vec2(-.3,.3);
     c+=chime*uGlow.x*uGlow.y*uGlow.w*.09*exp(-dot(crown,crown)*3.5);
     if(uYoung.z>0.){
-      vec2 y=(p-vec2(uYoung.x,uStag.y))/uYoung.y-vec2(.15*uStag.w,.95);
+      vec2 y=(p-vec2(uYoung.x,uShow.y))/uYoung.y-vec2(.15*uStag.w,.95);
       c+=chime*uYoung.z*uGlow.w*smoothstep(.75,1.,uYoung.w)*uGlow.x*.2*exp(-dot(y,y)*2.2);
     }
   }
   // Premultiplied: shade is what it covers, and colour beyond that is light added to the world.
-  gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
+  gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow.x;
 }`);

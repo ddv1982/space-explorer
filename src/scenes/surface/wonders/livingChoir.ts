@@ -91,6 +91,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     way = 1,
     level = -0.17,
     foot = 0,
+    // The same for the ground under its young.
+    nest = -0.17,
+    shown = 0,
     poolX = 0,
     poolY = 0,
     poolZ = 1,
@@ -135,7 +138,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let near = 0,
       middle = 0;
     const breath = still ? 0 : 0.012 * Math.sin(age * 0.9);
-    const whole = Math.min(0.365, 0.64 * (aspect - 0.03));
+    // The antlers stay below the buttons when it bows: two rows on a narrow screen, one on a wide one.
+    const open = 0.67 - (w < 700 ? 136 : 80) / h;
+    const whole = Math.max(0.05, Math.min(0.365, 0.64 * (aspect - 0.03), open / 1.45));
     if (kind === 'ripple') {
       // You drive, and a tone runs away through the crystals. A moment later it comes back.
       const back = age > 5.2;
@@ -155,7 +160,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         // It stands ahead of you, with its face to you.
         stag[3] = -way;
         stag[0] = way * Math.min(0.3 * aspect, 0.5 * aspect - 0.55 * size);
-        foot = 0.05;
+        foot = -0.01;
         pace(legs, 0);
         glow[0] = (0.3 + 0.6 * wake) * ease((age - 1) / 5) * ease((27 - age) / 5);
         glow[1] = 0.35 + 0.65 * wake;
@@ -186,7 +191,10 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         glow[3] = ease((age - 2.5) / 5) * ease((38.6 - age) / 6);
         // Its antlers ring when it bows, once more when its young has sung, and then they go out.
         const ring = ease((age - bows) / 3.2);
-        glow[0] = (0.22 + 0.85 * ring * (still ? 0.8 : 0.8 + 0.2 * Math.sin(age * 1.9))) * glow[3];
+        glow[0] =
+          (0.22 + 0.85 * ring * (still ? 0.8 : 0.8 + 0.2 * Math.sin(age * 1.9))) *
+          glow[3] *
+          (1 - 0.75 * ease((age - 31) / 2.5));
         glow[1] = 0.3 + 0.7 * ring;
         glow[2] = ease((age - 13) / 2) * glow[3];
         // The young one comes out of the mist behind it and stands before its legs.
@@ -198,7 +206,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         young[2] = ease((age - answers + 4) / 2);
         young[3] = still ? 1 : 0.55 + 0.45 * ease((age - answers + 0.3) / 0.8) - 0.3 * bump((age - leaves + 3) / 2);
         near = ring * ease((leaves + 6 - age) / 6);
-        // A last tone runs through the valley when they have gone.
+        // The light leaves the antlers and runs through the valley as a last tone.
         mood[1] = 0.8 * bump((age - 32) / 6);
         mood[2] = way * mix(-0.6, 0.6, (age - 32) / 6) * aspect;
       } else {
@@ -221,35 +229,45 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         young[3] = 1;
         near = 0.12 * glow[0];
       }
-      middle = stag[0] + stag[3] * stag[2] * 0.4;
+      // Where most of the light is: in the antlers, or in the valley.
+      const lit = glow[0] * glow[3],
+        tone = 1.2 * mood[1];
+      middle = (lit * (stag[0] + stag[3] * stag[2] * 0.4) + tone * mood[2]) / (lit + tone + 1e-6);
     }
-    const shown = show > 0.002;
-    beast.setVisible(shown || cold);
+    shown = show;
+    beast.setVisible(show > 0.002 || cold);
     aura.x = Math.max(0, Math.min(1, 0.5 + middle / aspect));
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.8 * near) * show;
-    if (!shown && !cold) return;
+    if (show <= 0.002 && !cold) return;
     beast
       .setUniform('uView', view)
       .setUniform('uFrame', frame)
       .setUniform('uMood', mood)
       .setUniform('uHead', head)
       .setUniform('uGlow', glow)
-      .setUniform('uYoung', young)
-      .setUniform('uShow', show);
+      .setUniform('uYoung', young);
     for (let i = 0; i < 4; i++) beast.setUniform(knees[i], legs[i]).setUniform(calves[i], calf[i]);
   }
   function draw(left: number, base: number, z: number, { aura }: Light) {
     const { width: w, height: h } = scene.scale;
-    // The road under the rover.
     if (renew) {
-      level = 0.5 - (base - rover.surface(rover.x) * z) / h;
+      // Each stands behind the lowest part of the road between its hooves, never higher than the road under the rover.
+      const under = (x: number, size: number) => {
+        let low = rover.surface(rover.x);
+        if (foot < 0.05)
+          for (let i = -4; i <= 4; i++)
+            low = Math.min(low, rover.surface(left + (w / 2 + (x + 0.11 * i * size) * h) / z));
+        return 0.5 - (base - low * z) / h;
+      };
+      level = under(stag[0], stag[2]);
+      nest = under(young[0], young[1]);
       poolX = (rover.x - left) * z;
       poolY = base - (rover.y + 30) * z;
       poolZ = z;
     }
     stag[1] = level + foot;
-    beast.setUniform('uStag', stag);
+    beast.setUniform('uStag', stag).setUniform('uShow', [shown, nest + foot]);
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
     warmth
