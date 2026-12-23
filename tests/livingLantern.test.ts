@@ -1,0 +1,113 @@
+import { expect, test } from 'bun:test';
+import { dives, held, turns } from '../src/config/wonders/lanternMedusa';
+import { wonderStage } from './helpers/wonderStage';
+
+const { livingLantern } = await import('../src/scenes/surface/wonders/livingLantern');
+const tempo = { ripple: 11, gaze: 28, descent: 38, greeting: 16, met: held };
+const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
+const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingLantern }, 5, width, height);
+const screens = [
+  [320, 568],
+  [390, 844],
+  [844, 390],
+  [1280, 720],
+  [3840, 1080],
+];
+
+test('she swims in the picture, under the ship, when she has seen you, wherever you are', () => {
+  for (const [w, h] of screens)
+    for (const at of [0.2, 0.42, 0.7]) {
+      const { uniforms } = stage(w, h).show('descent', held, 100, 20, at);
+      const [x, y, size] = uniforms.uBell;
+      expect(Math.abs(x) + size).toBeLessThan((0.5 * w) / h);
+      // The sea under the ship is about this deep on the screen.
+      expect(y - size).toBeGreaterThan(uniforms.uMood[3] - 0.285);
+      expect(uniforms.uHeart[0]).toBeGreaterThan(0);
+      expect(uniforms.uAwake[0]).toBeGreaterThan(1);
+    }
+});
+
+test('she never leaves the sea', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    for (const kind of kinds)
+      for (const time of [0, 100])
+        for (let age = 0; age < tempo[kind]; age += 0.1) {
+          const { uBell, uMood, uAwake } = show(kind, age, time).uniforms;
+          if (!uAwake?.[0]) continue;
+          const [, y, size] = uBell;
+          // Half her height on her side; the far waves behind her start 0.055 above the ship's own water.
+          const tall = size * Math.hypot(uAwake[1], 1.15 * uAwake[2]);
+          expect(y + tall).toBeLessThan(uMood[3] + 0.03);
+          // She swims the way her bell points: with you, and mostly level.
+          expect(uAwake[1]).toBeGreaterThan(0.95);
+        }
+  }
+});
+
+test('she comes from behind, dives ahead of you and is gone before the meeting ends', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    const edge = (0.5 * w) / h;
+    const first = show('descent', turns - 1, 100).uniforms;
+    expect(first.uBell[0] + first.uBell[2]).toBeLessThan(-edge);
+    const near = show('descent', dives, 100).uniforms.uBell[1];
+    const last = show('descent', tempo.descent - 0.4, 100).uniforms;
+    expect(last.uBell[0] - last.uBell[2]).toBeGreaterThan(edge);
+    expect(last.uBell[1]).toBeLessThan(near);
+    expect(last.uMood[0]).toBe(0);
+    expect(last.uSeed[1]).toBeLessThan(0.02);
+    expect(last.uAwake[0]).toBe(0);
+  }
+});
+
+test('nothing jumps, and every number stays finite', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    for (const kind of kinds) {
+      let last: number[] | undefined,
+        spot: number[] = [],
+        before = 0;
+      for (let i = 0; i < tempo[kind] * 30; i++) {
+        const { uniforms } = show(kind, i / 30, 100 + i / 30);
+        for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
+        const all = [uniforms.uBell, uniforms.uHeart, uniforms.uSeed, uniforms.uAwake].flat();
+        // The flower may change places only while it is dark.
+        all.push(uniforms.uPool[3], uniforms.uMood[0]);
+        if (last && uniforms.uPool[3] > 0.02 && before > 0.02)
+          for (const k of [0, 1, 2]) expect(Math.abs(uniforms.uPool[k] - spot[k])).toBeLessThan(0.05);
+        before = uniforms.uPool[3];
+        spot = uniforms.uPool;
+        if (last) for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.12);
+        last = i ? all : undefined;
+      }
+    }
+  }
+});
+
+test('Still holds one picture of each appearance and only fades it', () => {
+  for (const kind of kinds) {
+    const { show, rover } = stage();
+    const early = show(kind, 1, 0).uniforms;
+    rover.x += 1960;
+    const late = show(kind, tempo[kind] / 2, 0, 19, 0.6).uniforms;
+    expect(Number(early.uShow)).toBeLessThan(Number(late.uShow));
+    for (const name of ['uBell', 'uHeart', 'uPool', 'uMood', 'uSeed', 'uAwake'])
+      expect(late[name]).toEqual(early[name]);
+  }
+});
+
+test('every appearance starts and ends without a trace', () => {
+  const { show } = stage();
+  for (const kind of kinds)
+    for (const age of [0, tempo[kind] - 0.02]) {
+      const { uniforms, aura } = show(kind, age, 100);
+      expect(uniforms.uMood[0] + uniforms.uMood[2] + uniforms.uPool[3] + uniforms.uAwake[0]).toBeLessThan(0.02);
+      expect(aura.power).toBeLessThan(0.02);
+    }
+  const gone = show(undefined, 0, 101);
+  expect(gone.visible).toBe(false);
+  expect(gone.glows).toBe(false);
+  expect(show('descent', held, 100).glows).toBe(true);
+  expect(gone.aura.power).toBe(0);
+});

@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0. The other 10 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0. The other 9 worlds follow one at a time.
 
 ## Why
 
@@ -60,6 +60,17 @@ Somebody winds all those clocks. It is a heron of old brass, as tall as the sky.
 4. **After that.** On some later visits it passes in the distance.
 
 `config/wonders/brassStrider.ts` draws the bird from its joints. The brass mirrors the painting around it. `livingClockwork.ts` lets it walk: a foot that stands does not move, and it rests between steps like the hand of a clock.
+
+## Korra Vale: the mother of the lanterns
+
+The lanterns in the coral trees were hung by something that lives in the water.
+
+1. **Ripple.** A blush runs through the coral, from one end of the reef to the other.
+2. **Gaze.** You stop. A pale flower of light opens under your ship and beats slowly. It follows when you fly on.
+3. **Descent.** The reef goes dark. The flower fades, and a medusa longer than any ship glides under you, just below the waves, with her threads far behind her. The heart in her bell is a lantern and a nest: young rays swim out, circle in the water under your ship and go home. Then she dives ahead of you, seeds of light rise out of the sea into the reef, and the coral lights up again behind her.
+4. **After that.** On some later visits a small light passes under the waves, far out. She never leaves the sea.
+
+`config/wonders/lanternMedusa.ts` draws her and what the water shows of her. `livingLantern.ts` moves everything on one beat: her bell draws together fast and opens slowly, and every beat carries her a little further.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
