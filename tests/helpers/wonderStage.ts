@@ -69,6 +69,7 @@ export function wonderStage(
   };
   const scene = {
     scale: { width, height },
+    textures: { exists: () => true },
     add: { shader: () => thing(true), image: () => thing(false) },
   } as unknown as Phaser.Scene;
   const visitor = new Visitor(level, tempo);
@@ -84,6 +85,7 @@ export function wonderStage(
       hour,
       day: 0,
       weight: (i: number) => sight.share[i],
+      awaken() {},
     }) as unknown as Light;
   view.draw(900, height * 0.7, 1, light(1, 19), false);
   return {

@@ -130,7 +130,7 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
       float streak=smoothstep(.40,.74,.72*grain.r+.2*grain.g+.24*crest);
       vec3 sheen=mix(vec3(1.,.80,.58),vec3(1.,.58,.52),evening);
       c=mix(c,c*mix(vec3(1.),cool*2.1,.8)+cool*.035,surface*.8);
-      c+=surface*sheen*streak*(.10+.62*light)*(.3+.7*exp(-6.*away))*(1.-clamp(c,0.,1.));
+      c+=surface*sheen*streak*((side==0.?.19:.10)+.62*light)*(.3+.7*exp(-6.*away))*(1.-clamp(c,0.,1.));
     }
     if(sky>0.){
       float ribbon=smoothstep(.0,.16,green);
@@ -143,6 +143,9 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
       vec3 dawn=mix(vec3(1.,.80,.56),vec3(.50,.58,.94),smoothstep(.06,.8,up))*(.52+.8*light);
       dawn+=vec3(.16,.02,.05)*smoothstep(0.,.4,up)*(1.-smoothstep(.4,.8,up));
       c=mix(c,dawn,pale*(.68-.46*ribbon));
+      // Where the last faint green meets the warm sky they would mix to mud. There the sky wins.
+      float murk=smoothstep(-.03,.02,green)*(1.-smoothstep(.06,.18,green))*smoothstep(.05,.3,band);
+      c=mix(c,light*mix(warm,vec3(1.),.35)*1.35,sky*(1.-heart)*murk*low*clear*.6);
       // Low ribbons hang in the same warm air as the clouds around them.
       // The loose scraps beside the eastern gate melt into them.
       float scrap=side==2.?smoothstep(.62,.68,q.x)*smoothstep(.25,.31,q.y):0.;
@@ -158,7 +161,7 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
 // The swallow is made of the painted ribbons. Its attention travels along them as a
 // swell of light. When it takes wing the ribbons fade, and the bay darkens around it.
 export const livingLight = `
-vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
+vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float side,float t){
   if(uAlive.y+uAlive.z+uAlive.w<=0.)return c;
   float green=min(base.g-dot(base.rb,vec2(.52,.48)),base.g-base.b+.07);
   float light=dot(c,vec3(.27,.58,.15));
@@ -170,19 +173,27 @@ vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
   float wander=uAlive.w*sq(.5+.5*sin(9.*q.x-.19*t))*(.7+.3*silk);
   vec3 glow=mix(vec3(.32,1.,.74),vec3(.82,.72,1.),1.-smoothstep(.02,.34,q.y));
   if(uAlive.z>0.){
-    // An empty sky, not a dirty one: the ribbons sink into the colour of the air around them.
-    float low=smoothstep(.16,.43,q.y);
-    float rose=smoothstep(.04,.59,uTwilight)*low;
-    float faint=.085+.13*light;
-    vec3 air=faint*vec3(.68,.72,1.3)+vec3(.006,.012,.03)+rose*vec3(.15,.05,.035);
-    air=mix(air,fjordAir(1.-2.*q.y),smoothstep(.62,1.,uSun.x)*(1.-uSun.y));
-    c=mix(c,air,uAlive.z*.94*smoothstep(-.03,.09,green)*sky);
+    // An empty sky, not a dirty one: all of it gives way to clear air. Of what was there, only
+    // the warm clouds stay behind as shapes, and the moon and the spire of the gate as they are.
+    float high=1.-2.*q.y;
+    float rose=smoothstep(.04,.59,uTwilight);
+    float noon=smoothstep(.62,1.,uSun.x)*(1.-uSun.y);
+    vec3 air=mix(vec3(.05,.085,.16)+rose*vec3(.46,.19,.10),vec3(.03,.045,.105)+rose*vec3(.05,.02,.045),smoothstep(-.05,.5,high));
+    air=mix(air,fjordAir(high),noon);
+    float plain=1.-smoothstep(-.03,.08,green);
+    float keep=.26*plain*smoothstep(.06,.5,base.r-base.b);
+    float moon=side==0.?smoothstep(.74,.78,q.x)*(1.-smoothstep(.3,.34,q.y)):side==2.?1.-smoothstep(.03,.06,abs(q.x-.5)):0.;
+    keep=max(keep,moon*plain*smoothstep(.12,.3,dot(base,vec3(.27,.58,.15))));
+    c=mix(c,mix(air,c,keep),uAlive.z*.97*sky);
     c*=1.-uAlive.z*.3;
+    // The great gate turns its lamp down for it.
+    if(side==2.)c*=1.-.6*uAlive.z*exp(-sq((q.x-.5)*17.)-sq((q.y-.17)*8.));
   }
-  float gather=near*uAlive.y;
+  float gather=near*uAlive.y*(1.-uAlive.z);
   // Even by day, when the paint is bright already, the swell turns it to silver. Its folds stay.
+  float fold=mix(.8,.5,smoothstep(.62,1.,uSun.x));
   vec3 silver=(.1+1.12*light)*mix(glow,vec3(.93,1.,.97),.5);
-  c=mix(c,silver*(.84+.3*silk),clamp(ribbon*gather*(.3+.5*silk),0.,.8));
+  c=mix(c,silver*(.84+.3*silk),clamp(ribbon*gather*(.3+.5*silk),0.,fold));
   c+=ribbon*glow*(gather*(.08+.2*silk)+wander*.2)*(1.-.75*clamp(c,0.,1.));
   // Between the ribbons the air itself lights up a little.
   c+=sky*vec3(.06,.24,.2)*gather*near*(1.-smoothstep(.2,.55,q.y));

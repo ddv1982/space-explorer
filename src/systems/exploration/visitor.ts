@@ -6,7 +6,11 @@ import { ease } from '../flight/passage';
 // them, nothing explains them, and a missed one comes back.
 export type Appearance = 'ripple' | 'gaze' | 'descent' | 'greeting';
 /** Seconds that each appearance lasts, and the second of the descent from which it has been met. */
-export type Tempo = Record<Appearance | 'met', number>;
+export type Tempo = Record<Appearance | 'met', number> & {
+  /** Quiet seconds before the first sign, and the least between two appearances. */
+  waits?: [first: number, between: number];
+};
+const waits = [24, 38];
 export const known = { ripple: 1, gaze: 2, descent: 4 } as const;
 /** How long an interrupted appearance takes to dissolve. */
 const farewell = 1.6;
@@ -18,7 +22,7 @@ export class Visitor {
   presence = 0;
   /** Where its attention hangs beside the pilot: it stops when you stop and catches up when you drive. */
   trail = 0;
-  private wait = 24;
+  private wait: number;
   private rest = 0;
   private hour = -1;
   /** Seconds the clock has stood still, as it does for pilots who keep the sky still. */
@@ -38,7 +42,7 @@ export class Visitor {
   ) {
     this.seen = visitors.read()[level - 1];
     this.greets = this.met && roll() < 0.6;
-    if (this.met) this.wait = 40 + 50 * roll();
+    this.wait = this.met ? 40 + 50 * roll() : (tempo.waits ?? waits)[0];
   }
 
   get met() {
@@ -99,7 +103,7 @@ export class Visitor {
     }
     if (!over && !(this.leaving && !this.presence)) return;
     if (this.met) this.greets = false;
-    this.wait = 38 + 14 * this.roll();
+    this.wait = (this.tempo.waits ?? waits)[1] + 14 * this.roll();
     this.kind = undefined;
     this.presence = 0;
   }

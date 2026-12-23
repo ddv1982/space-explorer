@@ -165,7 +165,7 @@ function snap(points: number[][], region: number) {
   const from: Int16Array[] = [];
   let best = new Float32Array(rows);
   for (let x = 0; x < width; x++) {
-    const pull = x > start && x < end ? 60 : 2.2;
+    const fixed = x > start && x < end;
     const next = new Float32Array(rows),
       came = new Int16Array(rows);
     for (let j = 0; j < rows; j++) {
@@ -178,7 +178,7 @@ function snap(points: number[][], region: number) {
         }
       }
       const off = j - span;
-      next[j] = top + contrast(x, Math.max(1, line[x] + off)) - pull * Math.abs(off);
+      next[j] = fixed && off ? -1e6 : top + contrast(x, Math.max(1, line[x] + off)) - 2.2 * Math.abs(off);
     }
     from.push(came);
     best = next;

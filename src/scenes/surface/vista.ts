@@ -6,6 +6,7 @@ import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Wonder } from './wonders/wonder';
+import { lakeLife } from './lakeLife';
 import { reeds } from './reeds';
 import { overlook } from './overlook';
 import { wildlifeView } from './wildlife';
@@ -42,6 +43,8 @@ export interface VistaFrame {
   scanTime: number;
   boost: boolean;
   idle: boolean;
+  /** The closing show has the picture. */
+  showing: boolean;
 }
 
 export function surfaceVista({
@@ -111,10 +114,11 @@ export function surfaceVista({
   const scenery = trailArt(scene, journey);
   const being = visitor && living?.view(scene, rover, visitor);
   const roadside = event === 'shoal' ? reeds(scene, rover, points, quiet) : undefined;
+  const lake = event === 'shoal' ? lakeLife(scene, rover) : undefined;
   let panorama = 0,
     downhill = 0,
     previousTime = 0;
-  return ({ time, hour, eventTime, scanTime, boost, idle }: VistaFrame) => {
+  return ({ time, hour, eventTime, scanTime, boost, idle, showing }: VistaFrame) => {
     const { width: w, height: h } = scene.scale;
     const mask = log.journal;
     const m = pose;
@@ -286,7 +290,9 @@ export function surfaceVista({
       road.deep
     );
     if (!skimming) flock(left, base, z, light, branch, studied, leaving);
-    roadside?.(left, base, z, light, deploy === 1 && !branch && !leaving && !visitor?.active);
+    const calm = deploy === 1 && !branch && !leaving && !visitor?.active;
+    roadside?.(left, base, z, light, calm);
+    lake?.(left, base, z, light, calm && !showing);
     // Flights that began first, and the shadow under the ice, may finish before it comes.
     if (visitor) visitor.held = light.aura.busy || (ice && light.ice[0] > 0 && light.ice[0] < 1);
     scenery(left, base, z, light, mask, branch, lamp);

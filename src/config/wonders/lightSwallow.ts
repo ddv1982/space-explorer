@@ -21,9 +21,12 @@ vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
 float sq(float x){return x*x;}
+uniform vec2 uGuise; // how much of it is only a reflection, and only a hint in the ribbons
 void main(){
   float t=uPose.x,stroke=uPose.y,open=uPose.z;
   vec2 p=(outTexCoord-vec2(.5,.56))*vec2(2.,1.25);
+  // The lake pulls its picture apart in level lines.
+  p.x+=uGuise.x*(.011*sin(p.y*58.-2.3*t)+.006*sin(p.y*131.+3.1*t));
   float side=p.x<0.?-1.:1.;
   // The wing on the inside of its turn is the nearer one.
   float span=.95*mix(.16,1.,open)*(1.-.09*abs(uPose.w)+.09*side*uPose.w);
@@ -31,7 +34,7 @@ void main(){
   // Shoulder, wrist, then the long hand of the wing: a scythe that lags behind the stroke.
   float arm=sqrt(s*s+.0016);
   float hand=smoothstep(.22,1.05,s);
-  float edge=.012+.15*sin(1.5708*min(1.,arm/.36))*(1.+.55*stroke)+hand*(.27*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
+  float edge=.03+.125*sin(1.5708*min(1.,arm/.36))*(1.+.55*stroke)+hand*(.27*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
   float below=edge-p.y;
   // The feathers sweep outward, and the wing narrows to a blade.
   float sweep=s-below*(.12+.75*s);
@@ -54,7 +57,7 @@ void main(){
   vec2 b=p-vec2(0.,.03+.02*stroke);
   float along=clamp((.066-b.y)/.29,0.,1.);
   // A beak, a small round head, then full shoulders.
-  float girth=.0125*smoothstep(0.,.13,along)+.017*smoothstep(.1,.34,along)*(1.-smoothstep(.34,1.,along))-.009*smoothstep(.5,1.,along);
+  float girth=1.12*(.0125*smoothstep(0.,.13,along)+.017*smoothstep(.1,.34,along)*(1.-smoothstep(.34,1.,along))-.009*smoothstep(.5,1.,along));
   float body=(1.-smoothstep(-.018,.016,abs(b.x)-girth))*smoothstep(0.,.06,along)*(1.-smoothstep(.35,1.,along));
   // The tail opens as a fan and splits into two long streamers.
   float down=clamp((-.07-b.y)/.46,0.,1.);
@@ -64,6 +67,8 @@ void main(){
   float plume=smoothstep(-.012,.006,x-inner)*(1.-smoothstep(-.006,.012,x-outer));
   float tail=plume*smoothstep(0.,.1,down)*pow(1.-down,1.5)*(.55+.45*air(vec2(x*2.2/max(.02,outer)*.12,.3+.03*t)).g);
   // It carries the night with it: stars shine through the wings.
+  body*=1.-.6*uGuise.x-uGuise.y;
+  tail*=1.-uGuise.y;
   float star=air(vec2(s*side*.83+.017*t,p.y*.9+.2)).b;
   float stars=sq(star)*star*veil*(.6+.4*sin(4.*t+s*70.));
 
@@ -73,14 +78,19 @@ void main(){
   hue=mix(hue,violet,smoothstep(.3,.78,depth));
   hue=mix(hue,rose,.75*smoothstep(.5,.95,s)*smoothstep(-.1,.5,depth));
   vec3 c=hue*veil*1.12+mix(teal,violet,.55)*thread*.42+mix(hue,ice,.7)*rim*.75;
-  c=mix(c,mix(jade,ice,.55)*(.72+.3*ray),body*.62);
+  c=mix(c,mix(jade,ice,.55)*(.82+.3*ray),body*.74);
   c+=mix(mix(jade,ice,.3),mix(teal,violet,.6),smoothstep(0.,.6,down))*tail*.85;
   c+=vec3(1.,.97,.86)*stars*1.6;
   // A breath of light around the whole figure.
   c+=jade*.1*exp(-dot(p*vec2(1.5,3.4),p*vec2(1.5,3.4)))*open;
+  float wave=air(vec2(p.x*.55+.013*t,p.y*3.7-.05*t)).r;
+  c*=mix(1.,.42+.8*smoothstep(.36,.62,wave),uGuise.x);
+  // On bright water it is the dark under the wings that draws it.
+  float shade=uGuise.x*.62*inside*smoothstep(-.05,.01,below)*(1.-smoothstep(chord*.7,chord*1.5+.03,below));
+  c+=vec3(0.,.1,.16)*shade;
   // Nothing may touch the edge of the target.
   vec2 frame=smoothstep(vec2(0.),vec2(.05,.07),outTexCoord)*smoothstep(vec2(0.),vec2(.05,.07),1.-outTexCoord);
   c*=frame.x*frame.y;
   // Nearly solid at its core, so that a lamp in the bay does not shine through its heart.
-  gl_FragColor=vec4(c,min(.8,.7*max(c.r,max(c.g,c.b))));
+  gl_FragColor=vec4(c,min(.8,max(shade*frame.x*frame.y,.7*max(c.r,max(c.g,c.b)))));
 }`);

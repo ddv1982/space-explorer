@@ -260,6 +260,7 @@ export function expedition(
           scanTime: survey.scanTime,
           boost: false,
           idle: false,
+          showing: false,
         });
         return { hour, x: rover.x, time, turn, returning, storm };
       },
