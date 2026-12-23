@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.24.0] - 2026-12-23
+
+### Exploration
+
+- On Solenne somebody has kept the light burning all this time. Stop on the road and count the hills. One of them has two windows.
+
 ## [43.23.0] - 2026-12-23
 
 ### Exploration

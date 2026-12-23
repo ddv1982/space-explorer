@@ -58,7 +58,17 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     // Where it sits when it greets you from far away, and how high it is above the ground.
     far = 0,
     lifted = 0,
+    // Which way its face turns to see you: -1 to 1. And the side over which its head comes round.
+    face = 1,
+    round = 1,
     fresh: typeof visitor.kind;
+
+  /** Turns its face to you, slowly when you change sides. */
+  function look(x: number, starts: boolean, still: boolean, past: number) {
+    const side = x > place ? -1 : 1;
+    if (starts) face = side;
+    else if (!still) face = mix(side, face, Math.exp(-2.5 * past));
+  }
 
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
@@ -133,10 +143,11 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       body[2] = small;
       body[3] = ease((age - 0.5) / 5) * ease((31.5 - age) / 4);
       wing[3] = 1;
-      const toYou = body[0] > place ? -1 : 1;
-      head[0] = toYou * mix(Math.PI, 0.3, wake);
+      look(body[0], comes || (still && begins), still, past);
+      if (comes) round = face;
+      head[0] = mix(round * Math.PI, 0.3 * face, wake);
       head[1] = -0.12 * wake;
-      head[2] = toYou * 0.38 * ease((age - 17) / 1.4) * ease((22 - age) / 1.4);
+      head[2] = face * 0.38 * ease((age - 17) / 1.4) * ease((22 - age) / 1.4);
       // While it is a hill, its head lies low between its shoulders.
       head[3] = breath + mix(-0.42, 0.05, wake);
       const open =
@@ -160,19 +171,21 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       body[0] = mix(sun[0], sits, ease((age - 1) / (lands - 1.6))) + up * way * 0.1;
       const above = 0.42 * Math.sin(Math.PI * Math.min(1, near)) * large;
       body[1] =
-        mix(mix(Math.min(sun[1], roof - 0.2) - 0.12, 0, near) + above, 0.75, up * up) + 0.02 * beat * large * flies;
+        mix(mix(clamp(sun[1], -0.05, roof - 0.15) - 0.13 * large * 1.4 - ground, 0, near) + above, 0.75, up * up) +
+        0.02 * beat * large * flies;
       body[2] = large * mix(mix(0.1, 1, near), 1.35, up);
       body[3] = ease((age - 1) / 2) * (1 - ease((up - 0.55) / 0.4));
       wing[0] = flies;
       wing[1] = beat * mix(0.35, 0.75, Math.max(up, bellAt(age, lands - 1, 1.8)));
       wing[2] = 1 - Math.max(1 - ease((age - lands + 1) / 1.5), ease((age - leaves - 1) / 1.5));
-      const facing = body[0] > place ? -1 : 1;
+      // It knows on which side it will sit.
+      look(sits, comes || (still && begins), still, past);
       const attends = ease((age - looks + 1.2) / 1) * ease((leaves - age) / 1);
       // It looks at you, puts its head on one side, and then on the other.
-      head[0] = facing * mix(-0.75 * ease((age - lands - 1.5) / 0.7), 0.36, attends);
+      head[0] = face * mix(-0.75 * ease((age - lands - 1.5) / 0.7), 0.36, attends);
       head[1] = mix(0, 0.16, attends);
       head[2] =
-        facing *
+        face *
         (0.42 * ease((age - looks - 1) / 0.6) * ease((looks + 2.6 - age) / 0.6) - 0.3 * bellAt(age, burns + 13.4, 1.6));
       head[3] = breath + 0.06 * attends - 0.12 * bellAt(age, leaves + 0.6, 1);
       const open =
@@ -196,8 +209,9 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       body[0] = far;
       body[2] = size;
       body[3] = ease((age - 0.5) / 3) * ease((18.6 - age) / 3);
-      const facing = far > place ? -1 : 1;
-      head[0] = facing * mix(2.6, 0.25, ease((age - 4) / 1.6) * ease((16.4 - age) / 1.4));
+      look(far, comes || (still && begins), still, past);
+      if (comes) round = face;
+      head[0] = mix(round * 2.6, 0.25 * face, ease((age - 4) / 1.6) * ease((16.4 - age) / 1.4));
       eye[0] = ease((age - 5) / 0.6) * (1 - wink(age, 10.5, 0.4));
       eye[1] = ease((age - 5) / 0.6) * (1 - wink(age, 11.4, 0.4));
       eye[2] = 0.4;

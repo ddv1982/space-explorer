@@ -90,7 +90,7 @@ void wing(vec2 q,float side){
     float n=T*15.,f=fract(n)-.5,own=air(vec2(floor(n)*.071+.03,.4)).r,hand=smoothstep(.45,.8,T);
     float reach=mix(1.,mix(.95,1.42,smoothstep(.2,.75,T))*(1.-.22*smoothstep(.9,1.,T)),open)*(.96+.07*own);
     float tip=reach-mix(.16,.5,hand*open)*f*f*(1.+.4*hand*open)-R;
-    float gap=mix(1.,smoothstep(.5,.5-.05-.09*hand,abs(f)+.12*smoothstep(.6,1.,R/reach)*hand),open*smoothstep(.45,.75,R/reach)*hand);
+    float gap=mix(1.,(1.-smoothstep(.45-.09*hand,.5,abs(f)+.12*smoothstep(.6,1.,R/reach)*hand)),open*smoothstep(.45,.75,R/reach)*hand);
     float along=R/reach;
     float bar=smoothstep(-.1,.45,sin(R*17.+1.6*own-2.5*f*f)+.5*(grain-.5));
     vec3 dark=vec3(.17,.105,.09),pale=vec3(.66,.47,.3);
@@ -162,7 +162,7 @@ void body(vec2 q){
     // Its back: brown, with a pale edge on every feather.
     vec2 b=rows(vec2(q.x*(6.5-1.2*q.y),q.y*5.6));
     vec3 mantle=mix(vec3(.16,.1,.105),vec3(.56,.39,.28),(.35+.4*smoothstep(.1,.9,1.-b.x))*(.3+.7*b.y)*(.5+.9*hair));
-    mantle=mix(mantle,vec3(.85,.68,.48),.4*smoothstep(.25,.02,b.x)*b.y*hair);
+    mantle=mix(mantle,vec3(.85,.68,.48),.4*(1.-smoothstep(.02,.25,b.x))*b.y*hair);
     vec3 s=mix(front,mantle,back);
     s*=.52+.55*n.z+.12*side;
     // Its head throws a shadow on it.
@@ -241,7 +241,7 @@ void head(vec2 q){
       iris=mix(iris,vec3(.05,.03,.04),smoothstep(.84,.94,ball));
       vec2 shine=e-vec2(m.x<0.?.05:-.05,.06);
       iris+=vec3(1.,.95,.85)*(1.-smoothstep(.014,.03,length(shine)));
-      vec3 lids=mix(vec3(.74,.53,.36),vec3(.4,.24,.18),.5+.5*sin(e.y*70.))*(.75+.4*smoothstep(1.,.2,ball));
+      vec3 lids=mix(vec3(.74,.53,.36),vec3(.4,.24,.18),.5+.5*sin(e.y*70.))*(.75+.4*(1.-smoothstep(.2,1.,ball)));
       lids=mix(lids,vec3(.07,.045,.05),1.-smoothstep(.008,.02,abs(e.y-line)));
       eyes=in1*see;
       s=mix(s,lids,in1*(1.-see));
@@ -266,9 +266,9 @@ void main(){
   if(uMood.w>0.){
     // Something wide goes by before the light, and makes no sound.
     vec2 w=p-uMood.yz;
-    float x=abs(w.x)/.62,y=w.y-.1*sin(min(x,1.)*3.14)+.05*x;
-    float dark=(1.-smoothstep(.2,1.,x))*exp(-sq(y/(.12*(1.15-.8*min(1.,x)))))+.6*exp(-dot(w,w)*70.);
-    put(vec3(.03,.02,.06),.55*uMood.w*min(1.,dark));
+    float x=abs(w.x)/.42,k=sqrt(x*x+.03)-.17,y=w.y-.06*sin(min(k,1.)*3.),thick=.05*sqrt(max(0.,1.-x))*(1.+.7*x-.5*x*x)+.028*exp(-sq(x/.13));
+    float dark=(1.-smoothstep(-.022,.022,abs(y)-thick))*(1.-smoothstep(.85,1.,x));
+    put(vec3(.03,.02,.06),.42*uMood.w*dark);
   }
   if(uBody.w>0.){
     soft=.7/(uFrame.y*uBody.z);

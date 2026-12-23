@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0, Aurelia in v43.21.0, Ilyra in v43.22.0, Nacre in v43.23.0. The last world follows.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0, Aurelia in v43.21.0, Ilyra in v43.22.0, Nacre in v43.23.0, Solenne in v43.24.0. Every world has one now.
 
 ## Why
 
@@ -161,6 +161,17 @@ Whales sing in the painting. Somebody else sings lower than you can hear, and on
 4. **After that.** On some later visits the two cross the sky, far away.
 
 `config/wonders/cloudRay.ts` draws a wing that bends in space: for each pixel it looks for the place on the wing that is there. One shader makes both animals. The first covers the picture, the calf only its own square, so that it can fly before your ship as well as behind it. `livingCradle.ts` holds how they fly.
+
+## Solenne: the keeper of the lamps
+
+"The first keeper lit a single window at dawn. Across fourteen worlds, someone was watching." The keeper is still here.
+
+1. **Ripple.** Something wide goes by before the sun. You hear nothing at all.
+2. **Gaze.** You stop. There is one hill more than before. Its top turns round, and two lamps burn in it: the eyes of an owl as large as a hill. It puts its head on one side to see you better, and becomes a hill again.
+3. **Descent.** The owl comes out of the sun without a sound and lands beside you. It looks, and calls. Then fourteen feathers on its breast light up one by one, each in its own colour, one for every world. It closes its eyes for a moment. It opens its wings and flies on over your head.
+4. **After that.** On some later visits two small lamps burn on a hill beside the road, and one of them winks.
+
+`config/wonders/dawnOwl.ts` draws the head as a ball that can turn right round, with the face on it. Each wing is a row of feathers along an arm that bends: a pixel looks for the feather on which it lies. `livingDawn.ts` lets it sit in one place in the painting, so it stays behind when you drive on.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
