@@ -362,6 +362,7 @@ test('a window that you drag narrower step by step never leaves it outside the p
     for (let i = 1; i < 30; i++) show('gaze', 20 + i / 30, 108 + i / 30);
     const { uniforms } = show('gaze', 21, 109);
     expect(Math.max(...outline(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
+    expect(uniforms.uMoth[3]).toBeGreaterThan(0.9);
   }
 });
 
@@ -399,4 +400,22 @@ test('while you drag the window it never jumps where you can see it', () => {
           last = now;
         }
       }
+});
+
+test('while it still fits in the picture it stays as it is when you drag the window', () => {
+  for (const way of [1, -1])
+    for (const at of [0.35, 0.6]) {
+      const { rover, show, sight, resize } = stage(930, 720);
+      rover.direction = way;
+      sight.view = crop(930, 720, at, 0.018);
+      show('gaze', 1, 89);
+      show('gaze', 12, 100);
+      // Wider, and then back again.
+      for (let i = 0; i <= 250; i++) {
+        const w = 930 + 4 * Math.min(i, 250 - i);
+        resize(w, 720);
+        sight.view = crop(w, 720, at, 0.018);
+        expect(show('gaze', 12 + i / 30, 100 + i / 30).uniforms.uMoth[3]).toBeGreaterThan(0.9);
+      }
+    }
 });

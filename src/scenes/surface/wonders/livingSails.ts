@@ -223,6 +223,13 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     aside = Math.max(size * back - left, Math.min(right - size * front, 0));
     return spotY < -0.06 ? 0 : size;
   }
+  /** Whether it no longer fits where it sits. */
+  function cramped(view: number[], aspect: number) {
+    const was = aside,
+      size = Math.max(0.04, room(perch, view, aspect, looking));
+    aside = was;
+    return size < 0.9 * small;
+  }
   function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
     const most = Math.min(0.2, 0.32 * aspect);
@@ -265,14 +272,14 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     // A screen that you turn is another picture. A window that changes a little is not.
     const turned = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1,
       past = Math.max(0, time - frame[2]);
-    // When you drag a window far, its place may be gone. It fades, chooses a new one unseen, and comes back.
-    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.1;
-    const anew = turned || (lost && (still || !there));
-    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
-    if (anew) shape = aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
+    // When you drag a window far, it may not fit in its place any more. Then it fades, chooses a new one unseen, and comes back.
+    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.1 && cramped(view, aspect);
+    const anew = turned || (lost && (still || !there));
+    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
+    if (anew) shape = aspect;
     if (anew) {
       choose(sky, aspect);
       small = Math.max(0.04, room(perch, view, aspect, looking));

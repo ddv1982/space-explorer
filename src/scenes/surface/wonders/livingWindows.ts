@@ -192,6 +192,15 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     aside = Math.max(-room, Math.min(room, home[0])) - home[0];
   }
 
+  /** Whether it would sit better elsewhere. */
+  function better(sky: Light, aspect: number) {
+    const was = [perch, region, aside] as const;
+    choose(sky, aspect);
+    const other = perch !== was[0] || Math.abs(aside - was[2]) > 0.02;
+    [perch, region, aside] = was;
+    return other;
+  }
+
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age: clock, presence } = visitor;
@@ -210,14 +219,18 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     // A screen that you turn is another picture. A window that changes a little is not.
     const turned = comes || Math.abs(aspect / frame[0] - 1) > 0.1,
       past = Math.max(0, time - frame[2]);
-    // When you drag a window far, its place may be gone. It fades, chooses a new one unseen, and comes back.
-    const lost = kind === 'gaze' && Math.abs(aspect / shape - 1) > 0.1;
-    const anew = turned || (lost && (still || !there));
-    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
-    if (anew) shape = aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
+    // When you drag a window far, it may not fit in its place any more. Then it fades, chooses a new one unseen, and comes back.
+    const lost =
+      kind === 'gaze' &&
+      Math.abs(aspect / shape - 1) > 0.1 &&
+      hidden(perch, view, aspect) > 0.02 &&
+      better(sky, aspect);
+    const anew = turned || (lost && (still || !there));
+    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
+    if (anew) shape = aspect;
     // It keeps to its wall. You first see it fly in second 2, so until then it can still come from another window, when
     // you drove past this one.
     const free = kind === 'descent' ? age < 2 : anew;
