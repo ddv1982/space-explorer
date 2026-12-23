@@ -252,6 +252,8 @@ void main(){
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(0.,14.,bed)));
       fade=max(fade,uWater.x*reach*(1.-smoothstep(24.,38.,bed)));
       if(GROUND_OVERLAY==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
+      // Blown sand thins out over the painted road.
+      else fade*=smoothstep(-2.,14.,depth);
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
       // catch the light as the incandescent surface cools.
@@ -266,7 +268,7 @@ void main(){
       vec3 mirror=texture2D(uDome,sky).rgb;
       surface=mix(surface,mirror*vec3(.52,.65,.82),.46*cold);
       // On the painted road the crust only shows through: no edge down the middle, no bright speckle.
-      if(GROUND_OVERLAY>0.){fade*=.6*smoothstep(4.,44.,depth);}
+      if(GROUND_OVERLAY>0.)fade*=.6*smoothstep(4.,44.,depth);
       ${embersGround}
       float lift=min(56.,uWater.w);
       float jet=depth-10.-.37*lift+3.*grain;

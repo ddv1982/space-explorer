@@ -1,12 +1,15 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import type Phaser from 'phaser';
 import { surfaces } from '../src/config/surfaces';
-import { crossings } from '../src/scenes/surface/crossings';
 import type { Light } from '../src/scenes/surface/light';
 import { Journey } from '../src/systems/exploration/journey';
 import { Rover } from '../src/systems/exploration/rover';
 import { cargo } from '../src/systems/exploration/survey';
+import { mockPhaserModule } from './helpers/phaserMock';
 
+mockPhaserModule();
+mock.module('../src/utils/warmShader', () => ({ warmShader: () => () => false }));
+const { crossings } = await import('../src/scenes/surface/crossings');
 const quiet = () => {};
 const parked = { drive: 0, brake: true, boost: false, lift: 0 };
 
@@ -28,7 +31,7 @@ function stop(level: number, ferry?: Journey['ferry']) {
   const scene = {
     textures: { exists: () => true },
     scale: { width: 390 },
-    add: { image, tileSprite: image },
+    add: { image, tileSprite: image, shader: image },
   } as unknown as Phaser.Scene;
   const rover = new Rover(surfaces[level - 1], cargo([]));
   const journey = new Journey(rover, 12, ferry);
