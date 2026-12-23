@@ -131,19 +131,30 @@ void ray(vec2 q){
   put(mix(vec3(.03,.07,.09),vec3(.42,.36,.2)*mix(.45,1.,uFrame.w),smoothstep(.009,.02,r)*(1.-smoothstep(.02,.027,r))),(1.-smoothstep(.024,.028,r))*lid);
   c+=milk*mix(.4,.7,uFrame.w)*lid*exp(-dot(e-vec2(.007,.004),e-vec2(.007,.004))*40000.);
 }
+// A cloud of round puffs, painted from the back to the front. When it opens they drift apart.
 void cloud(vec2 q){
-  float t=uFrame.z,cover=uGlow.w;
-  vec2 p=q*vec2(.06,.085)+vec2(.31-.0022*t,.2);
-  float n=.6*air(p).r+.28*air(p*2.7+vec2(.004*t,.3)).g+.12*air(p*7.1+.6).r;
-  float body=1.-length(q*vec2(.6,.95)+vec2(0.,.06))+2.*(n-.42);
-  float a=smoothstep(.02,.55,body-1.9*(1.-cover))*smoothstep(0.,.25,cover);
-  if(a<=0.)return;
+  float t=uFrame.z,open=1.-uGlow.w;
+  if(length(q)>2.6)return;
   vec2 sun=uSun.xy-uBody.xy;
   sun/=max(length(sun),.2);
-  vec2 o=p+sun*vec2(.012,.017);
-  float up=.6*air(o).r+.28*air(o*2.7+vec2(.004*t,.3)).g+.12*n;
-  float light=clamp(.5+3.6*(n-up)+.3*dot(q,sun)+.25*q.y,0.,1.);
-  put(mix(mix(vec3(.2,.47,.5),vec3(.98,.95,.84),light),vec3(.62,.86,.78),.25)*mix(vec3(.2,.32,.42),vec3(1.),uFrame.w),.93*a);
+  vec3 n1=air(q*.11+vec2(-.003*t,.2)),n2=air(q*.37+vec2(.004*t,.6));
+  float rough=.34*(n1.r-.5)+.2*(n2.g-.5);
+  for(int i=0;i<17;i++){
+    float f=float(i),id=fract(f*.618),id2=fract(f*.383+.2),row=floor(f/6.);
+    // Three rows: a high one behind, and a wide flat one in front.
+    vec2 o=vec2((mod(f,6.)-2.5+.5*(row-1.)+.5*(id-.5))*(.36+.05*row),.42-.4*row+.16*(id2-.5));
+    o.y-=.24*o.x*o.x*(1.-.5*row);
+    o+=o*open*(.5+.9*id)+vec2(.02,.03)*sin(t*.35+f*2.);
+    float r=(.33+.14*id2)*(1.-.35*open);
+    vec2 d=(q-o)/r;
+    float far=length(d)-rough*2.1,a=(1.-smoothstep(.55,1.02,far))*uGlow.w;
+    if(a<=0.)continue;
+    // Sharper above, where the light comes from, and a veil below.
+    a*=1.-.55*smoothstep(-.1,-1.,d.y+rough);
+    float light=clamp(.42+.42*dot(d,sun)+.22*d.y+1.5*rough,0.,1.);
+    vec3 s=mix(vec3(.2,.5,.52),mix(vec3(.6,.86,.78),vec3(1.,.97,.86),smoothstep(.45,.95,light)),smoothstep(.05,.6,light));
+    put(s*mix(vec3(.17,.28,.38),vec3(1.),uFrame.w),.92*a);
+  }
 }
 void main(){
   vec2 p=uQuad.xy+(outTexCoord-.5)*uQuad.zw;

@@ -224,7 +224,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       keep(mother, aspect, 0.16);
       body[3] = ease((age - 0.5) / 5) * ease((31.6 - age) / 4);
       glow[2] = ease((age - 10) / 1.2) * ease((26 - age) / 1.2);
-      glow[3] = 1 - 0.93 * wake;
+      glow[3] = 1 - wake;
       glow[0] = 0.32 * Math.max(0, age - 16);
       glow[1] = 0.8 * ease((age - 15.5) / 1) * ease((21 - age) / 2);
       // The small one looks out from under her, and goes back.
@@ -247,12 +247,13 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const calm = ease((age - arrives + 2) / 3) * ease((leaves + 2 - age) / 3);
       const eye = ease((age - looks) / 1.2) * ease((leaves + 1 - age) / 1.5);
       const pace = 1.35,
-        reach = mix(0.42, 0.13, calm);
+        reach = mix(0.38, 0.13, calm);
       const flap = still ? 0.3 : beat(age, pace);
       mother.hold({
         ahead: [way * 0.95, mix(mix(-0.16, 0.06, come), 0.3, away), mix(mix(-0.1, 0.32, come), -0.55, away)],
-        roll: mix(mix(0.72, 0.66, come), 0.8, away),
-        lift: 0.1 + reach * flap,
+        roll: mix(0.42, 0.66, calm),
+        // Mostly down, so that she keeps her height.
+        lift: mix(-0.16, 0.1, calm) + reach * flap,
         hand: (still ? 0 : 0.6 * reach * beat(age - 0.5, pace)) - 0.05,
       });
       trail(mother, still ? 1 : age, 0.85);
