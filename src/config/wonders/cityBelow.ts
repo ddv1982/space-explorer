@@ -91,7 +91,10 @@ void main(){
     float body=smoothstep(-.5,1.9,flank+(wave.r-.5)*1.4+(chop.g-.5)*.8);
     // It is round: the streets sink away towards its sides.
     float dome=mix(.3,1.,smoothstep(0.,4.5,flank));
-    if(uBody.z<=0.)body=dome=1.;
+    // At rest it fills the sea. Its outline comes in as it swims away.
+    float leaving=smoothstep(0.,2.5,uBody.z);
+    body=mix(1.,body,leaving);
+    dome=mix(1.,dome,leaving);
     vec2 e=vec2(ground.x,ground.y-uEye.z*under)/uEye.w;
     e.y-=uBody.z/uEye.w;
     float r=length(e);
@@ -159,7 +162,7 @@ void main(){
     glow*=1.+1.5*uLit.w;
     // Its own dark mass covers the bed, with a thin line of light along the flank.
     glow*=body*lit*dome;
-    glow+=skin*exp(-abs(flank)*1.9)*.3*lit*step(.001,uBody.z);
+    glow+=skin*exp(-abs(flank)*1.9)*.3*lit*leaving;
     float there=min(1.,uBody.w);
     shade=max(shade,there*body*lit*(.82-.42*uDay)*haze*far);
     // The square in the middle of the city was never a square.

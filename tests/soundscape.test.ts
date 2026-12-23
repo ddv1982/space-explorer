@@ -416,7 +416,7 @@ test('a discovery during the descent is recorded, but its fanfare and the finale
   mix.destroy();
 });
 
-test('a secret by the road does not cover the city, but is recorded and answered later', () => {
+test('a secret, a lap and a skill do not cover the city, but are recorded', () => {
   const visitor = new Visitor(2, tempo);
   const { journey, mix, survey, brake, log, messages, rover } = surveyVisit(2, visitor);
   rover.relocate(1500);
@@ -431,10 +431,17 @@ test('a secret by the road does not cover the city, but is recorded and answered
   const { step } = journey;
   journey.step = () => 'echo';
   survey.drive(0.01, 12, brake, 0);
+  journey.step = () => 'circuit';
+  rover.skill = () => 'Long glide';
+  log.award = () => 'Reward';
+  survey.drive(0.01, 12, brake, 0);
   journey.step = step;
+  rover.skill = () => undefined;
   expect(log.journal & flags.secret).toBe(flags.secret);
   expect(cards).toEqual([]);
-  expect(receipts).toHaveLength(1);
+  expect(receipts).toHaveLength(3);
+  expect(receipts).toContain('Full circuit');
+  expect(receipts).toContain('Long glide');
   expect(survey.swell).toBe(false);
   visitor.kind = undefined;
   survey.drive(0.01, 12, brake, 0);

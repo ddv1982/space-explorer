@@ -34,6 +34,8 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     before = rover.x,
     drift = 0,
     look = 0,
+    place = 0,
+    held: typeof visitor.kind,
     then = 0;
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
@@ -52,7 +54,10 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     then = time;
     road[0] = left;
     road[1] = w / z;
-    const place = ((rover.x - left) * z) / w - 0.5;
+    // In Still the light and the eye stay where they were when it came, however you steer.
+    const fresh = kind !== held;
+    held = kind;
+    if (!still || fresh) place = ((rover.x - left) * z) / w - 0.5;
     frame[0] = w / h;
     frame[1] = shores.reduce((sum, y, i) => sum + y * weight(i, view[2] + view[0] * 0.5), 0);
     frame[1] = (frame[1] - (1 - view[1] - view[3])) / view[1];
@@ -75,7 +80,7 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       // The quarter under you wakes, follows you, and knocks back.
       body[0] = 4 - ease(age / 12);
       body[3] = ease(age / 4) * ease((28 - age) / 4);
-      lit[0] = hull + ((trail * z) / h) * 0.8;
+      lit[0] = still ? hull : hull + ((trail * z) / h) * 0.8;
       lit[1] = 7 + 11 * ease(age / 10);
       const since = (age - 6) % 7;
       lit[3] = still || age < 6 ? 0 : beat(since) + beat(since - 0.7);
@@ -110,7 +115,8 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     const portrait = Math.min(1, frame[0] / 1.2);
     // The eye follows the ship, a little late.
     const aim = Math.max(-0.22, Math.min(0.22, hull * 1.6 + rover.lookAhead * 0.12));
-    look += (aim - look) * (still ? 1 : 1 - Math.exp(-dt * 2.4));
+    if (!still) look += (aim - look) * (1 - Math.exp(-dt * 2.4));
+    else if (fresh) look = aim;
     eye[1] = look;
     // It lies between the ship and the controls, whatever the height of the sea.
     eye[2] = 1 / Math.max(0.12, 0.785 - frame[1]);

@@ -79,6 +79,20 @@ test('after verified responses fail native import, exhausted requests stop trans
   expect(retry).toHaveBeenCalledTimes(3);
 });
 
+test('without a limit, a later visit recovers however often the import failed', async () => {
+  globalThis.fetch = mock(async () => script()) as unknown as typeof fetch;
+  let failures = 0;
+  const load = moduleRequest(async () => {
+    if (failures < 5) {
+      failures++;
+      throw offline();
+    }
+    return 'ready';
+  });
+  for (let i = 0; i < 5; i++) await expect(load()).rejects.toThrow('offline');
+  expect(await load()).toBe('ready');
+});
+
 test('a visit can adopt the last native import until it actually fails', async () => {
   globalThis.fetch = mock(async () => script()) as unknown as typeof fetch;
   const old = new AbortController();

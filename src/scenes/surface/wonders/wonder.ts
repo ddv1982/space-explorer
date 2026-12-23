@@ -34,9 +34,10 @@ export interface Wonder {
   };
 }
 
+// Without a limit on retries: nobody waits for these, and each landing asks only once.
 const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise<{ wonder: Wonder }>>> = {
-  shoal: moduleRequest(() => import('./shoal'), 3),
-  leviathan: moduleRequest(() => import('./leviathan'), 3),
+  shoal: moduleRequest(() => import('./shoal')),
+  leviathan: moduleRequest(() => import('./leviathan')),
 };
 
 /** Each one ships in its own file, and a landing never fails without it. Read `current` when the ship sets out. */

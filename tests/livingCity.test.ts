@@ -28,10 +28,12 @@ function stage(width = 1280, height = 720) {
   };
   const scene = { scale: { width, height }, add: { shader: () => water } } as unknown as Phaser.Scene;
   const visitor = new Visitor(2, tempo);
-  const view = livingCity(scene, new Rover(surfaces[1], cargo([]), 1500), visitor);
+  const rover = new Rover(surfaces[1], cargo([]), 1500);
+  const view = livingCity(scene, rover, visitor);
   view.draw();
   return {
     visitor,
+    rover,
     show(kind: Appearance | undefined, age: number, time: number, presence = 1, crop = [0.36, 0.875, 0.3, 0.06]) {
       if (kind) visitor.pose(kind, age);
       else visitor.kind = undefined;
@@ -59,6 +61,20 @@ test('Still holds one picture of each appearance and only fades it', () => {
   }
   expect(show('greeting', 7, 0).uniforms.uTail[1]).toBeGreaterThan(0.5);
   expect(show('descent', 7, 0).uniforms.uEye[0]).toBeGreaterThan(0.5);
+});
+
+test('steering does not move the eye or its light in Still', () => {
+  const { show, rover, visitor } = stage();
+  const before = show('descent', 14, 0).uniforms;
+  rover.speed = 300;
+  rover.x += 60;
+  visitor.trail = 200;
+  const after = show('descent', 15, 0).uniforms;
+  expect(after.uEye).toEqual(before.uEye);
+  expect(after.uLit).toEqual(before.uLit);
+  // With motion it does follow.
+  show('descent', 15, 40);
+  expect(show('descent', 15, 40.1).uniforms.uEye[1]).not.toBe(before.uEye[1]);
 });
 
 test('an interrupted appearance dissolves as a whole and then lets go of the water', () => {

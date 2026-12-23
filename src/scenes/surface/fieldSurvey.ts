@@ -81,6 +81,11 @@ export function fieldSurvey(
   function watched() {
     return !!visitor?.active && !visitor.leaving;
   }
+  /** News that comes by itself must not cover a living wonder. The Journal keeps its story. */
+  function tell(name: string, title: string, text: string, seconds?: number) {
+    if (watched()) messages.recorded(name);
+    else note(title, text, seconds);
+  }
   function settle() {
     if (owed === undefined || visitor?.active) return;
     story.reveal(owed);
@@ -89,9 +94,10 @@ export function fieldSurvey(
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
     if (index === site.wonder || index === site.secret) reveal(index === site.secret);
-    // A find by the road must not cover a living wonder. The Journal keeps its story.
-    if (index === site.secret && watched()) messages.recorded(name);
-    else note(name + (award ? '  /  ' + award : ''), text);
+    const title = name + (award ? '  /  ' + award : '');
+    // The step that the pilot is working on keeps its card.
+    if (index === site.wonder) note(title, text);
+    else tell(name, title, text);
   }
   function report(event: ReturnType<Journey['step']>) {
     if (event === 'answer') tools.sweep = 1;
@@ -209,7 +215,7 @@ export function fieldSurvey(
         const reward = log.award('skills');
         if (reward) {
           stepChime(2);
-          if (messages.quiet) note(manoeuvre, reward, 2);
+          if (messages.quiet) tell(manoeuvre, manoeuvre, reward, 2);
         }
       }
       // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
@@ -225,7 +231,7 @@ export function fieldSurvey(
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);
         chime(1);
-        if (messages.quiet) note(plan.species + (award ? ' · ' + award : ''), studyNote(world));
+        if (messages.quiet) tell(plan.species, plan.species + (award ? ' · ' + award : ''), studyNote(world));
       }
       if (trip.approach(rover.x, rover.listening)) discover(site.station);
       const pickup = event === 'echo' ? undefined : automaticDiscovery(journey, points, log.mask, hour);

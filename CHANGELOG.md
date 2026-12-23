@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Exploration
 
 - The drowned city under Mira Shoal is not what it seems. Stop above it for a while, and come back when the sun is low.
-- A find on the road no longer covers the view with a card while something larger has your attention. It gets a short line instead.
+- A find on the road, a finished lap or a new skill no longer covers the view with a card while something larger has your attention. It gets a short line instead.
 
 ## [43.11.0] - 2026-12-23
 
