@@ -19,8 +19,8 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 /** From 0 to 1 and back, round `at`. */
 const wink = (age: number, at: number, long = 0.22) => Math.max(0, 1 - Math.abs(age - at) / long) ** 0.7;
 /** How high it is when it sits, measured in its own size, and half as wide as its body. */
-const tall = 2.75,
-  half = 0.86;
+const tall = 2.92,
+  half = 0.98;
 
 export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) {
   const four = () => [0, 0, 0, 0];
@@ -79,7 +79,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
     const room = Math.max(0.12, roof - ground);
-    const large = Math.max(0.03, Math.min(room / tall, (0.46 * aspect) / half)),
+    const large = Math.max(0.03, Math.min(room / tall, (0.49 * aspect) / half)),
       small = 0.55 * large;
     const most = (size: number) => Math.max(0, 0.5 - (half * size + 0.01) / aspect);
     if (comes) {
