@@ -21,8 +21,9 @@ export function swallowSong(voice: Voice, chord: readonly number[], visitor: Vis
     wings = voice(300, undefined, 0.5);
   const pitch = (note: number) => 440 * 2 ** (note / 12);
   let before = 0;
-  // One note at a time, on the clock of the drive. A menu or the way home silences the rest.
+  // One note at a time, on the clock of the drive. A menu, a roof or the way home silences the rest.
   function sing([at, notes, strength]: Call, age: number, pan: number) {
+    if (visitor.leaving) return;
     for (let i = 0; i < notes.length; i++) {
       const due = at + i * 0.55;
       if (before < due && age >= due) audioManager.playDiscoveryNote(chord[notes[i]] + 12, strength, 0, 'sine', pan);
@@ -48,7 +49,9 @@ export function swallowSong(voice: Voice, chord: readonly number[], visitor: Vis
       fifth(0.014 * power * breath, pitch(chord[1] - 12) * (1 + 0.003 * Math.sin(now * 1.7)), pan);
       const passing = Math.exp(-(((age - overhead + 1.5) / 1.8) ** 2));
       wings(
-        kind === 'descent' ? 0.09 * aura.power * (0.4 + 0.6 * Math.max(0, Math.sin(now * 1.2))) + 0.3 * passing : 0,
+        kind === 'descent'
+          ? 0.09 * aura.power * (0.4 + 0.6 * Math.max(0, Math.sin(now * 1.2))) + 0.3 * passing * presence
+          : 0,
         260 + 900 * passing,
         pan
       );

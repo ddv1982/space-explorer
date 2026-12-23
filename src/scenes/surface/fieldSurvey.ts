@@ -61,6 +61,7 @@ export function fieldSurvey(
   const story = encounter(tools, messages, history?.ferry, log, frontier);
   const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
+  let owed: boolean | undefined;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
@@ -73,7 +74,11 @@ export function fieldSurvey(
   }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) story.reveal(index === site.secret);
+    if (index === site.wonder || index === site.secret) {
+      // The record and its note are immediate. The sky answers once it is free.
+      if (visitor?.active) owed = index === site.secret;
+      else story.reveal(index === site.secret);
+    }
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -178,7 +183,7 @@ export function fieldSurvey(
       return !!frontier.kind || story.elapsed < 14;
     },
     takeCompletion() {
-      return messages.quiet && story.elapsed >= 14 && log.takeCompletion();
+      return !visitor?.active && messages.quiet && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
@@ -214,6 +219,10 @@ export function fieldSurvey(
       if (pickup === site.secret) report('echo');
       else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
+      if (owed !== undefined && !visitor?.active) {
+        story.reveal(owed);
+        owed = undefined;
+      }
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
       return quiet;

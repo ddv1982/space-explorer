@@ -19,6 +19,8 @@ export function reeds(scene: Phaser.Scene, rover: Rover, sites: number[], quiet:
     delay: i * 0.075 + ((i * 0.37) % 1) * 0.12,
   }));
   const { chord } = rover.world;
+  // Up and down the chord of this world, so the road plays a tune at the speed you drive.
+  const tune = [chord[0], chord[1], chord[2], chord[0] + 12, chord[2], chord[1]];
   let from = 0,
     side = 1,
     age = flight,
@@ -37,7 +39,8 @@ export function reeds(scene: Phaser.Scene, rover: Rover, sites: number[], quiet:
     const step = offsetTo(before, x);
     before = x;
     if (dt && open && Math.abs(step) < 120) {
-      for (const [i, plant] of stands.entries()) {
+      for (let i = 0; i < stands.length; i++) {
+        const plant = stands[i];
         const ahead = offsetTo(x, plant.x) * direction;
         // Close enough to be startled, far enough to see it happen.
         if (rest <= 0 && Math.abs(speed) > 90 && ahead > 95 && ahead < 135) {
@@ -49,12 +52,12 @@ export function reeds(scene: Phaser.Scene, rover: Rover, sites: number[], quiet:
         const crossed = step && ahead <= 0 && ahead + Math.abs(step) > 0;
         if (!crossed || ringing > 0 || light.day > 0.55 || light.storm > 0.3 || !quiet()) continue;
         ringing = 0.42;
-        // Walk up and down the chord of this world, so the road plays a tune at the speed you drive.
-        const scale = [chord[0], chord[1], chord[2], chord[0] + 12, chord[2], chord[1]];
-        audioManager.playDiscoveryNote(scale[note++ % scale.length] + 12, 0.13, 0, 'sine', (i % 3) * 0.3 - 0.3);
+        audioManager.playDiscoveryNote(tune[note++ % tune.length] + 12, 0.13, 0, 'sine', (i % 3) * 0.3 - 0.3);
       }
     }
-    for (const [i, { image, pace, delay }] of birds.entries()) {
+    if (age < flight) light.aura.busy = true;
+    for (let i = 0; i < birds.length; i++) {
+      const { image, pace, delay } = birds[i];
       const t = age - delay;
       image.setVisible(t > 0 && t < flight - 0.6);
       if (!image.visible) continue;

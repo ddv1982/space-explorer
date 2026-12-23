@@ -137,6 +137,10 @@ test('the swallow of light calls one note at a time, and a menu silences the res
   context.currentTime += 5;
   expect(starts).toEqual([]);
   expect(listen(19.2, 20.4)).toBe(2);
+  // Turning into the grotto ends the call halfway.
+  listen(17, 18.4);
+  visitor.leaving = true;
+  expect(listen(18.4, 20.4)).toBe(0);
   mix.destroy();
 });
 
@@ -199,7 +203,7 @@ test('Aurelia shelters a dive after the climb, then opens the weather on ascent'
   mix.destroy();
 });
 
-function surveyVisit(level: number) {
+function surveyVisit(level: number, visitor?: Visitor) {
   const { journey, mix, tools, frontier, rover } = visit(level);
   const snapshot = readAtlas();
   const log = discoveryLedger(new Map(), tools, snapshot, false, () => {});
@@ -217,12 +221,37 @@ function surveyVisit(level: number) {
     tick() {},
   };
   const survey = fieldSurvey(
-    { tools, frontier, snapshot, log, points, trip, messages },
+    { tools, frontier, snapshot, log, points, trip, messages, visitor },
     { board() {}, wonderStep() {}, sight() {}, setHour() {} }
   );
   const brake = { drive: 0, brake: true, boost: false, lift: 0 };
-  return { journey, mix, survey, brake, log, rover };
+  return { journey, mix, survey, brake, log, rover, messages };
 }
+
+test('a discovery during the descent is recorded, but its fanfare and the finale wait', () => {
+  const visitor = new Visitor(1);
+  const { journey, mix, survey, brake, log, messages } = surveyVisit(1, visitor);
+  log.takeCompletion = () => true;
+  visitor.pose('descent', 10);
+  journey.advance(() => {});
+  for (let i = 0; i < 500; i++) {
+    context.currentTime += 0.01;
+    survey.drive(0.01, 12, brake, 0);
+    survey.tick(0.01);
+    mix.update(light);
+  }
+  messages.quiet = true;
+  expect(visitor.active).toBe(true);
+  expect(log.mask & flags.wonder).toBe(flags.wonder);
+  expect(survey.swell).toBe(false);
+  expect(survey.takeCompletion()).toBe(false);
+  visitor.kind = undefined;
+  survey.drive(0.01, 12, brake, 0);
+  expect(survey.swell).toBe(true);
+  survey.tick(15);
+  expect(survey.takeCompletion()).toBe(true);
+  mix.destroy();
+});
 
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
   for (const level of [1, 6]) {

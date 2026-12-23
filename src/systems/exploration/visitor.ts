@@ -24,7 +24,10 @@ export class Visitor {
   private hour = -1;
   /** Seconds the clock has stood still, as it does for pilots who keep the sky still. */
   private frozen = 0;
-  private leaving = false;
+  /** The pilot turned to something else, and it is dissolving. */
+  leaving = false;
+  /** Something else is still crossing the picture. It waits for that to finish. */
+  held = false;
   /** Only pilots who met it before can be greeted, once per visit. */
   private greets: boolean;
   private seen: number;
@@ -75,7 +78,7 @@ export class Visitor {
     this.hour = hour;
     if (!this.kind) {
       this.wait -= dt;
-      if (this.wait > 0 || !open || sheltered || !this.next(hour)) return;
+      if (this.wait > 0 || !open || this.held || sheltered || !this.next(hour)) return;
       // They may have met in another tab since this visit began.
       this.seen |= visitors.read()[this.level - 1];
       this.kind = this.next(hour);

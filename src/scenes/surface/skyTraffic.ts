@@ -62,6 +62,8 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, tools: Surve
       Math.abs(offsetTo(rover.x, journey.habitat)) > (studied ? 1350 : 640);
     const before = rest;
     if (!clear) rest = 0;
+    // No family lands and no migration sets off while the aurora is here. One that is on its way goes on.
+    else if (light.aura.gaze && (rest <= 5 || (rest >= 16 && rest <= 48))) rest = Math.min(rest, 47);
     else if ((Math.abs(rover.speed) < 1 && !flush) || (rest > 48 && rest < 61)) {
       if (rest <= 5) perch = rover.x + (studied || encounter === 'curious' ? 112 : encounter === 'timid' ? 177 : 140);
       rest += dt;
@@ -81,6 +83,7 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, tools: Surve
     }
     const family = visiting && rest > 5 && rest < 16;
     const migration = !moments.kind && rest > 48 && rest < 61;
+    light.aura.busy = migration;
     const p = migration ? (rest - 48) / 13 : frontier.progress;
     const event = kind === 'flock' || kind === 'shower' || kind === 'signal' ? kind : moments.kind;
     const next = !hidden && t ? (migration ? 'flock' : family ? 'family' : event) : undefined;
@@ -147,13 +150,13 @@ export function skyTraffic(scene: Phaser.Scene, frontier: Frontier, tools: Surve
         const width = pod ? (i ? (light.returning ? 112 : 76) : 162) : i ? 56 - 6 * i : 85;
         size = (family ? width : 70) * z;
         animateWing(actor, 5.18 + (patrol ? local * 0.67 : lift - glide) * beat * (1 + 0.16 * i));
+        const px = (offsetTo(left, spot) + dx) * z;
+        // They look up at the light too, until they leave.
+        actor.setFlipX(!light.aura.gaze || lift > 0 || light.aura.x * w < px);
         actor
           .setVisible(true)
           .setAngle(19 * lift - 17 * land - 16 * peck - 7 * sway)
-          .setPosition(
-            (offsetTo(left, spot) + dx) * z,
-            base - (rover.surface(spot + dx) + hover + 136 * land + 166 * lift) * z - 0.08 * size
-          )
+          .setPosition(px, base - (rover.surface(spot + dx) + hover + 136 * land + 166 * lift) * z - 0.08 * size)
           .setDisplaySize(size, size * 0.625)
           .setAlpha(ease(2 * local) * ease(2 - 2 * lift));
         if (aquatic)

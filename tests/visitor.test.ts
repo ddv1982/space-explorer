@@ -97,6 +97,15 @@ test('a meeting in another tab is not introduced again', () => {
   expect(visitor.met).toBe(true);
 });
 
+test('it waits for a flight that is already on its way', () => {
+  visitors.add(11, known.ripple | known.gaze);
+  const visitor = new Visitor(11, () => 0.5);
+  visitor.held = true;
+  expect(run(visitor, 60)).toEqual([]);
+  visitor.held = false;
+  expect(run(visitor, 1)).toEqual(['descent']);
+});
+
 test('nothing in the game explains it', () => {
   for (const file of ['systems/exploration/visitor', 'scenes/surface/livingAurora', 'scenes/surface/swallowSong'])
     expect(readFileSync(`src/${file}.ts`, 'utf8')).not.toMatch(/messages|note\(|announce/);
