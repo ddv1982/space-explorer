@@ -46,6 +46,7 @@ const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise
   beacon: moduleRequest(() => import('./beacon')),
   choir: moduleRequest(() => import('./choir')),
   windows: moduleRequest(() => import('./windows')),
+  sails: moduleRequest(() => import('./sails')),
 };
 
 /** An old graphics chip that cannot draw it gets the world without it. */
