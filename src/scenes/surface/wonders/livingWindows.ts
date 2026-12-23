@@ -10,7 +10,7 @@ import type { Light } from '../light';
 // The first is the largest window.
 const perches = [
   [
-    [0.4956, 0.49, 0.13],
+    [0.4956, 0.45, 0.12],
     [0.0875, 0.33, 0.1],
     [0.25, 0.3, 0.09],
     [0.335, 0.41, 0.1],
@@ -54,13 +54,18 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     flap = [0, 0, 0, 0],
     swarm = [0, 0, 0, 0];
   // Built while the ship is still landing, so its program is ready long before it is needed.
-  const moth = scene.add
-    .shader({ name: 'NightMoth', fragmentSource: nightMoth, initialUniforms: { uAir: 0, uDome: 1 } }, -2, -2, 1, 1, [
-      'surface-air',
-      'surface-sky-light',
-    ])
-    // In front of the sky, behind the hills beside the road.
-    .setDepth(-1.5);
+  const layer = (depth: number) =>
+    scene.add
+      .shader({ name: 'NightMoth', fragmentSource: nightMoth, initialUniforms: { uAir: 0, uDome: 1 } }, -2, -2, 1, 1, [
+        'surface-air',
+        'surface-sky-light',
+      ])
+      .setDepth(depth);
+  // Beside you it hangs in front of the hills and behind the rover, so that no hill cuts through it.
+  const close = layer(2.7).setVisible(false);
+  // In front of the sky, behind the hills beside the road.
+  const far = layer(-1.5);
+  const parts = [far, close];
   const warmth = scene.add
     .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
     .setBlendMode(Phaser.BlendModes.ADD)
@@ -79,16 +84,17 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     lower = 0,
     fresh: typeof visitor.kind;
 
-  /** Beats its wings: how fast, how far, and how much it leans over. */
-  function fly(beat: number, reach: number, lean: number) {
+  /** Beats its wings: where in the beat, how far, how much it leans over, and how much it turns aside. */
+  function fly(beat: number, reach: number, lean: number, turn = 0.35 * lean) {
     const swing = reach * Math.sin(beat);
     pose[0] = Math.sin(lean);
     pose[1] = Math.cos(lean);
     // It turns a little towards the side it leans to, so one wing looks shorter.
-    pose[2] = Math.cos(swing + 0.35 * lean);
-    pose[3] = Math.cos(swing - 0.35 * lean);
+    pose[2] = Math.cos(swing + turn);
+    pose[3] = Math.cos(swing - turn);
     flap[0] = 0.42 * Math.sin(swing);
     flap[1] = 0.1 * reach * Math.sin(beat - 1.3);
+    flap[3] = -0.35 * lean;
   }
 
   /** Where a place in the painting is on the screen. */
@@ -156,8 +162,10 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     home[3] = 0;
     mood.fill(0);
     swarm.fill(0);
-    body[3] = wing[1] = wing[2] = flap[2] = 0;
+    swarm[3] = roof;
+    body[3] = wing[1] = wing[2] = flap[2] = flap[3] = 0;
     let light = 0,
+      nigh = false,
       middle = home[0];
     if (kind === 'ripple') {
       // A shade goes over the city, and one window after the other goes on again behind it.
@@ -179,14 +187,14 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       wing[0] = open - Math.abs(breath);
       wing[1] = 0.1 * here + 0.85 * open;
       wing[2] = ease((age - 12) / 1.6) * ease((22 - age) / 2);
-      wing[3] = 0.1 + 0.12 * day;
+      wing[3] = 0.05 + 0.08 * day;
       home[3] = here * (1 - 0.4 * open);
-      mood[0] = 0.4 * here;
+      mood[0] = (0.4 - 0.2 * day) * here;
       light = 0.22 * open;
     } else if (kind) {
       const near = kind === 'descent';
       if (near) {
-        const size = Math.min(0.4, 0.44 * (aspect - 0.03), (roof + 0.24) / 1.6);
+        const size = Math.min(0.4, 0.44 * (aspect - 0.03), (roof + 0.2) / 1.75);
         const come = ease((age - 2.5) / (hangs - 2.5)),
           away = ease((age - goes) / 9);
         const room = 0.5 * aspect - 1.02 * size;
@@ -197,7 +205,15 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         const bend = Math.sin(Math.PI * come);
         const calm = ease((age - hangs + 1) / 3) * ease((goes + 2 - age) / 2);
         const reach = still ? 0.12 : mix(1.05, 0.3, calm);
-        fly(beat, reach, still ? 0 : way * (0.55 * bend * (1 - come) + 0.3 * away * (1 - away) * 4) * 0.8);
+        // It never hangs quite straight.
+        const drift = still ? 0.8 : Math.sin(age * 0.55);
+        fly(
+          beat,
+          reach,
+          way * (0.44 * bend * (1 - come) + 0.96 * away * (1 - away) + 0.09 * come * drift),
+          way * (0.4 * bend * (1 - come) + (0.34 + 0.12 * drift) * come)
+        );
+        nigh = come > 0.2;
         body[0] = mix(mix(home[0], beside, come) + way * 0.2 * Math.min(1, aspect) * bend, 0.3 * home[0], away);
         // Each stroke lifts it a little.
         body[1] = mix(mix(home[1], high, come) + 0.07 * bend, 0.62, away) + 0.022 * reach * Math.cos(beat);
@@ -233,26 +249,29 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       middle = body[0];
     }
     const shown = show > 0.002;
-    moth.setVisible(shown || cold);
+    close.setVisible(shown && nigh);
+    far.setVisible(shown || cold);
     aura.x = Math.max(0, Math.min(1, 0.5 + middle / aspect));
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.7 * light) * show;
     if (!shown && !cold) return;
-    moth
-      .setUniform('uView', view)
-      .setUniform('uFrame', frame)
-      .setUniform('uMood', mood)
-      .setUniform('uHome', home)
-      .setUniform('uMoth', body)
-      .setUniform('uPose', pose)
-      .setUniform('uWing', wing)
-      .setUniform('uFlap', flap)
-      .setUniform('uSwarm', swarm)
-      .setUniform('uShow', show);
+    parts.forEach((part, i) =>
+      part
+        .setUniform('uView', view)
+        .setUniform('uFrame', frame)
+        .setUniform('uMood', mood)
+        .setUniform('uHome', home)
+        .setUniform('uMoth', body)
+        .setUniform('uPose', pose)
+        .setUniform('uWing', wing)
+        .setUniform('uFlap', flap)
+        .setUniform('uSwarm', swarm)
+        .setUniform('uShow', [show, i ? 2 : Number(nigh)])
+    );
   }
   function draw(left: number, base: number, z: number, { aura }: Light) {
     const { width: w, height: h } = scene.scale;
-    if (!cold) moth.setPosition(w / 2, h / 2).setScale(w, h);
+    if (!cold) for (const part of parts) part.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
     warmth
       .setVisible(aura.power > 0.01)

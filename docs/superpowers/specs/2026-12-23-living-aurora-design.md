@@ -105,7 +105,7 @@ Moths come to light, and this whole city is light.
 3. **Descent.** It comes down to the lamps of your rover in a wide bend, and hangs beside you with slow wings. Its eyes light up. Then small moths rise out of all the windows and gather round it, and they leave together. Behind them the city goes on again.
 4. **After that.** On some later visits it crosses the sky far away.
 
-`config/wonders/nightMoth.ts` draws it, large and small. `livingWindows.ts` flies it, and knows the lit walls in each painting where it can sit: the great window when you can see that, else the best one in sight.
+`config/wonders/nightMoth.ts` draws it, large and small. `livingWindows.ts` flies it, and knows the lit walls in each painting where it can sit: the great window when you can see that, else the best one in sight. While it hangs beside you it is drawn in front of the hills, so that none of them cuts through its tails.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

@@ -44,7 +44,9 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
             expect(y + (0.52 + uFlap[0]) * size).toBeLessThan(roof(w, h) + 0.005);
             expect(y + 0.6 * size).toBeLessThan(roof(w, h));
             // Its eyes look at you above the road.
-            expect(y - 0.45 * size).toBeGreaterThan(-0.22);
+            expect(y - 0.45 * size).toBeGreaterThan(-0.1);
+            // Its tails hang no lower than the road.
+            expect(y - size).toBeGreaterThan(-0.22);
             if (age > looks + 2.5) expect(uWing[2]).toBe(1);
           }
         }
@@ -161,7 +163,7 @@ test('Still holds one picture of each appearance and only fades it', () => {
     rover.direction = -1;
     sight.zoom = 0.75;
     const late = show(kind, tempo[kind] / 2, 0, 19, 0.6);
-    expect(early.uniforms.uShow).toBeLessThan(late.uniforms.uShow as unknown as number);
+    expect(early.uniforms.uShow[0]).toBeLessThan(late.uniforms.uShow[0]);
     for (const name of names) expect(late.uniforms[name]).toEqual(early.uniforms[name]);
   }
 });
