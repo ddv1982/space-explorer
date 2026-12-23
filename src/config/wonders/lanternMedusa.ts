@@ -62,7 +62,7 @@ void main(){
   // A blush runs through the reef.
   float wave=exp(-sq((p.x-uMood.y+.12*sin(p.y*5.))*2.6))*uMood.z;
   // Coral is redder than any cloud or nebula behind it.
-  float branch=smoothstep(.16,.42,paint.r-max(paint.g,paint.b*.94))*(1.-deep);
+  float branch=smoothstep(.02+.14*uFrame.w,.2+.22*uFrame.w,paint.r-max(paint.g*(1.3-.3*uFrame.w),paint.b*(.8+.14*uFrame.w)))*(1.-deep);
   c+=mix(coral,gold,.3)*branch*wave*(.12+.8*paint.r)*(1.-.68*uFrame.w);
   c+=rose*deep*wave*.12*smoothstep(.45,.75,air(vec2(p.x*.7+t*.02,p.y*6.-t*.03)).r)*smoothstep(-.5,-.1,p.y);
   // From above, under the water: a pale flower that opens and closes.
@@ -182,7 +182,7 @@ void main(){
         }
         jelly(light*in1*keep,in1*keep*(.26+.3*edge+.12*vein+.08*(1.-high)));
       }
-      // Her heart is a lantern, and it is a nest.
+      // Her heart is a lantern, and her young sleep in its light.
       vec2 f=vec2(q.x,q.y-.4*h);
       vec3 stir=air(vec2(f.x*.35+.2,f.y*.35-t*.012));
       f+=(stir.rg-.5)*.07;
@@ -195,12 +195,6 @@ void main(){
       float shell=smoothstep(.35,.95,drop)*(1.-smoothstep(.95,1.3,drop));
       c+=mix(gold,rose,.45)*lamp*shell*(.1+.34*fold*fold);
       c+=milk*lamp*.5*exp(-drop*drop*2.6);
-      for(int i=0;i<4;i++){
-        float k=float(i),turnBy=k*1.5708+t*.42;
-        vec2 at=vec2(cos(turnBy)*(.1+.02*k),sin(turnBy+.3*k)*.12);
-        float small=ray(f-at,turnBy+1.2+.35*k,.07+.012*k,sin(t*4.+k*2.))*(1.-uHeart.x);
-        c=mix(c,vec3(.95,.44,.3)*keep,small*.5*uHeart.y);
-      }
     }
     // The young swim out, once around you and home again.
     if(uHeart.x>0.){
@@ -209,10 +203,10 @@ void main(){
         float k=float(i),s=uHeart.x*1.4-k*.078;
         if(s<=0.||s>=1.)continue;
         float a=s*6.28318;
-        vec2 home=uBell.xy+vec2(-uAwake.y,uAwake.z)*.4*R,far=vec2(uHeart.w,uMood.w-.1);
+        vec2 home=uBell.xy+vec2(-uAwake.y,uAwake.z)*.4*R,far=vec2(uHeart.w,uMood.w-.145);
         float out1=.5-.5*cos(a);
         // Each on a course of its own, so that they never crowd where they turn.
-        vec2 reach=vec2((.17+.052*k)*tight,.036*(mod(k*2.,5.)-2.));
+        vec2 reach=vec2((.17+.052*k)*tight,.027*(mod(k*2.,5.)-2.));
         vec2 at=mix(home,far,out1)+vec2(sin(a)*reach.x,.03*sin(a*2.+k)+reach.y*out1);
         float e=a+.03,out2=.5-.5*cos(e);
         vec2 next=mix(home,far,out2)+vec2(sin(e)*reach.x,.03*sin(e*2.+k)+reach.y*out2);
