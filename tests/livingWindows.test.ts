@@ -224,6 +224,21 @@ test('it stays on its wall while the painting moves behind the road', () => {
   }
 });
 
+test('it goes when its wall goes, where one painting gives way to the next', () => {
+  const { show, sight } = stage();
+  expect(show('gaze', 12, 100).uniforms.uMoth[3]).toBe(1);
+  let last = 1;
+  for (let i = 0; i <= 20; i++) {
+    const gone = i / 20;
+    sight.share = [1 - gone, gone, 0];
+    const { uMoth, uHome } = show('gaze', 12 + gone, 100 + gone).uniforms;
+    expect(uMoth[3]).toBeLessThanOrEqual(last);
+    expect(uHome[3]).toBeLessThanOrEqual(uMoth[3]);
+    last = uMoth[3];
+  }
+  expect(last).toBeLessThan(0.01);
+});
+
 test('it opens its wings before its eyes light up, and closes them after', () => {
   const { show } = stage();
   let open = false;

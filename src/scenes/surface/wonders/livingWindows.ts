@@ -100,6 +100,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     way = 1,
     // Where in which painting it sits. It chooses once.
     perch = perches[0][0],
+    region = 0,
     // How far it moved over on that wall to be whole in the picture.
     aside = 0,
     // Where the buttons end, from the middle of the screen.
@@ -169,14 +170,15 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
   /** The largest window when you can see all of it, else the lit wall that is best in sight, a little ahead of you. */
   function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
-    perches.forEach((painting, region) =>
+    perches.forEach((painting, index) =>
       painting.forEach((spot, i) => {
         const out = hidden(spot, view, aspect);
         const far = Math.abs(home[0] - 0.2 * way * aspect) / aspect;
-        const cost = 9 * (1 - weight(region, spot[0])) + 20 * out + far + (i ? 1 : 0);
+        const cost = 9 * (1 - weight(index, spot[0])) + 20 * out + far + (i ? 1 : 0);
         if (cost < best) {
           best = cost;
           perch = spot;
+          region = index;
         }
       })
     );
@@ -189,7 +191,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age: clock, presence } = visitor;
-    const { aura, view, time, day } = sky;
+    const { aura, view, time, day, weight } = sky;
     const still = !time;
     const age = still && kind ? pictures[kind] : clock;
     const rest = kind ? visitor.tempo[kind] - clock : 0;
@@ -209,7 +211,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     // It keeps to its wall. You first see it fly in second 2, so until then it can still come from another window, when
     // you drove past this one.
     const free = kind === 'descent' ? age < 2 : anew;
-    if (comes || (free && hidden(perch, view, aspect) > 0.02)) choose(sky, aspect);
+    if (comes || (free && (hidden(perch, view, aspect) > 0.02 || weight(region, perch[0]) < 0.5))) choose(sky, aspect);
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;
@@ -235,7 +237,8 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       light = 0.1 * mood[2];
     } else if (kind === 'gaze') {
       // The great window is dark, because something sits on it. Then it opens its wings.
-      const here = ease((age - 0.5) / 4) * ease((27.5 - age) / 4);
+      // It goes when its wall goes, where one painting gives way to the next.
+      const here = ease((age - 0.5) / 4) * ease((27.5 - age) / 4) * ease(2 * weight(region, perch[0]));
       const open = ease((age - 9.5) / 3.5) * ease((23.5 - age) / 3);
       const breath = still ? 0 : 0.05 * Math.sin(age * 1.5) * open;
       fly(0, 0, 0);
@@ -250,7 +253,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       wing[3] = 0.05 + 0.08 * day;
       home[3] = here * (1 - 0.4 * open);
       mood[0] = (0.4 - 0.2 * day) * here;
-      light = 0.22 * open;
+      light = 0.22 * open * here;
     } else if (kind) {
       const near = kind === 'descent';
       if (near) {
