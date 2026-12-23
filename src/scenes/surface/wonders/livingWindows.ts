@@ -123,10 +123,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
   }
 
   /**
-   * Keeps all of it in the picture and below the buttons, however far its wings go in this beat. While it comes from
-   * a window that you drove past, `hold` is less than 1.
+   * Keeps all of it in the picture and below the buttons, however far its wings go in this beat.
    */
-  function keep(aspect: number, roof: number, raised: number, reach: number, hold: number) {
+  function keep(aspect: number, roof: number, raised: number, reach: number) {
     const size = body[2],
       strokes = [raised + reach, raised - reach].map((swing) => 0.28 * Math.sin(Math.min(Math.PI / 2, swing)));
     let left = 0,
@@ -146,8 +145,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
       }
     const least = left - 0.5 * aspect,
       most = 0.5 * aspect - right;
-    const kept = least > most ? 0.5 * (least + most) : Math.max(least, Math.min(most, body[0]));
-    body[0] = mix(body[0], kept, hold);
+    body[0] = least > most ? 0.5 * (least + most) : Math.max(least, Math.min(most, body[0]));
     body[1] = Math.min(body[1], roof - top);
   }
   /** Where a place in the painting is on the screen. */
@@ -205,8 +203,10 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes || (still && begins) || age < 2) berth = place / aspect;
     if (comes) way = rover.direction;
-    // A window that changes a little does not make it move to another wall.
-    if (comes || (begins && hidden(perch, view, aspect, roof) > 0.02)) choose(sky, aspect, roof);
+    // A window that changes a little does not make it move to another wall. You first see it fly in second 2, so until
+    // then it can still come from another window, when you drove past this one.
+    const free = kind === 'descent' ? age < 2 : begins;
+    if (comes || (free && hidden(perch, view, aspect, roof) > 0.02)) choose(sky, aspect, roof);
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;
@@ -281,9 +281,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // Each stroke lifts it a little.
         body[1] = mix(mix(home[1], high, come) + 0.07 * bend, 0.62, away) + 0.022 * reach * Math.cos(beat);
         body[2] = mix(mix(0.05, size, come ** 1.6), 0.09, away);
-        // You drove past its window: it comes into the picture from there.
-        const past = ease((Math.abs(start) - 0.5) / 0.1);
-        keep(aspect, roof, 0.34 * calm, reach, 1 - past * (1 - ease(2.5 * come)));
+        keep(aspect, roof, 0.34 * calm, reach);
         body[3] = ease((age - 2) / 2) * ease((goes + 8 - age) / 2.5);
         wing[0] = 1;
         wing[2] = 0.25 + 0.75 * ease((age - looks) / 2.4);

@@ -98,28 +98,32 @@ test('it stays whole in the picture while you drive on and the painting moves', 
         const { rover, show, sight } = stage(w, h);
         rover.direction = way;
         const at = pace > 0 ? 0.1 : 0.9;
-        let entered = false,
-          starts = false;
         for (let age = 0.1; age < goes + 8; age += 0.1) {
           sight.view = crop(w, h, Math.max(0, Math.min(1, at + pace * age)), 1);
           const { uniforms } = show('descent', age, 100 + age, 20);
-          const { uHome, uMoth } = uniforms,
-            half = (0.5 * w) / h;
-          const points = outline(uniforms);
-          // Until it is in the picture it may still come from a window that you drove past.
-          if (age < 2) starts = Math.abs(uHome[0]) < half;
-          entered ||= uMoth[3] > 0 && points.every(([x]) => Math.abs(x) < half);
-          if (age > 8) expect(entered).toBe(true);
-          // Once you have seen it, it does not leave the picture and come back.
-          if (uMoth[3] > 0 && (starts || entered))
-            for (const [x, y] of points) {
-              expect(Math.abs(x)).toBeLessThan(half + 0.001);
-              expect(y).toBeLessThan(roof(w, h) + 0.01);
-            }
-          // It never appears out of nothing at the edge.
-          if (age < 2.05 && Math.abs(uHome[0]) > 1.2 * half) expect(Math.abs(uMoth[0])).toBeGreaterThan(half);
+          // Whole from the moment that you see it until it is gone.
+          if (!uniforms.uMoth[3]) continue;
+          for (const [x, y] of outline(uniforms)) {
+            expect(Math.abs(x)).toBeLessThan((0.5 * w) / h + 0.001);
+            expect(y).toBeLessThan(roof(w, h) + 0.01);
+          }
         }
       }
+});
+
+test('a window that changes while it flies does not throw it to another place', () => {
+  for (const moment of [4, 8, looks, goes + 2, goes + 5]) {
+    const { show, sight, resize } = stage(390, 844);
+    let last = 0;
+    for (let age = 0.1; age < goes + 8; age += 1 / 30) {
+      const at = Math.min(1, 0.1 + 0.02 * age);
+      if (age > moment) resize(391, 844);
+      sight.view = crop(age > moment ? 391 : 390, 844, at, 1);
+      const [x, , , here] = show('descent', age, 100 + age, 20).uniforms.uMoth;
+      if (here && age > 2.2) expect(Math.abs(x - last)).toBeLessThan(0.02);
+      last = x;
+    }
+  }
 });
 
 test('it always sits on a lit wall that you can see, and on the great window when that is in sight', () => {
