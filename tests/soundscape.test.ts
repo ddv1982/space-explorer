@@ -248,6 +248,7 @@ function surveyVisit(level: number, visitor?: Visitor) {
     guidance: () => '',
     clearNote() {},
     recorded() {},
+    receipt() {},
     note() {},
     speak() {},
     tick() {},
@@ -426,8 +427,11 @@ test('a secret, a lap and a skill do not cover the city, but are recorded', () =
     quiet: true,
     note: (name: string) => cards.push(name),
     recorded: (name: string) => receipts.push(name),
+    receipt: (text: string) => receipts.push(text),
   });
   visitor.pose('descent', 14);
+  // Also while it dissolves.
+  visitor.leaving = true;
   const { step } = journey;
   journey.step = () => 'echo';
   survey.drive(0.01, 12, brake, 0);
@@ -441,7 +445,7 @@ test('a secret, a lap and a skill do not cover the city, but are recorded', () =
   expect(cards).toEqual([]);
   expect(receipts).toHaveLength(3);
   expect(receipts).toContain('Full circuit');
-  expect(receipts).toContain('Long glide');
+  expect(receipts).toContain('Long glide · Reward');
   expect(survey.swell).toBe(false);
   visitor.kind = undefined;
   survey.drive(0.01, 12, brake, 0);

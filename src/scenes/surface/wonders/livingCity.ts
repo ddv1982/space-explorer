@@ -129,7 +129,6 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     const shown = show > 0.002;
     water.setVisible(shown || cold);
     aura.x = tail[1] ? 0.5 + tail[0] / frame[0] : 0.5 + lit[0] / frame[0];
-    aura.gaze = visitor.active;
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.55 * body[3] * (kind === 'descent' ? ease(age / 10) : 0.25) + 0.4 * lit[3]) * show;
     if (!shown) return;

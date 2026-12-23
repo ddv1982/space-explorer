@@ -185,7 +185,6 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     figure.setVisible(!!power);
     // Everything else in the frame reads its light from here.
     aura.x = power ? key[0] : look;
-    aura.gaze = visitor.active;
     aura.power = Math.min(1, near + (kind === 'gaze' ? 0.16 * alive[1] : 0));
     aura.hush = visitor.hush;
   }

@@ -204,6 +204,8 @@ export function surfaceVista({
           : event === 'migration'
             ? (spec.lift - rover.y) / 240
             : journey.reply;
+    // Everything that would cross the picture yields from its very first frame.
+    light.aura.gaze = !!visitor?.active;
     if (skimming) {
       flock(left, base, z, light, branch, studied, leaving, reveal);
       scanner(left, base, z, light, log.mask, deploy);

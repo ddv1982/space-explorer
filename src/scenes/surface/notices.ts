@@ -24,6 +24,13 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
     radio.node.hidden = panel.hidden = true;
     remaining = guidanceSeconds = 0;
   }
+  /** One short line in the bearing row, without a card. */
+  function brief(text: string) {
+    if (guidanceSeconds > 0) return;
+    receipt = true;
+    guidance = text;
+    guidanceSeconds = 2;
+  }
   return {
     clear,
     guidance(local: boolean) {
@@ -33,12 +40,9 @@ export function notices(layer: HTMLElement, panel: HTMLElement) {
       panel.hidden = true;
       guidanceSeconds = 0;
     },
+    receipt: brief,
     recorded(name: string) {
-      if (guidanceSeconds <= 0) {
-        receipt = true;
-        guidance = 'Journal · ' + name;
-        guidanceSeconds = 2;
-      }
+      brief('Journal · ' + name);
     },
     get onAir() {
       return !radio.node.hidden;

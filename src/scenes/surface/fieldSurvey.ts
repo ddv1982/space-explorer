@@ -79,12 +79,12 @@ export function fieldSurvey(
   }
   /** A living wonder has the picture to itself, so a find only gets a line in the bearing row. */
   function watched() {
-    return !!visitor?.active && !visitor.leaving;
+    return !!visitor?.active;
   }
   /** News that comes by itself must not cover a living wonder. The Journal keeps its story. */
-  function tell(name: string, title: string, text: string, seconds?: number) {
+  function tell(name: string, title: string, text: string) {
     if (watched()) messages.recorded(name);
-    else note(title, text, seconds);
+    else note(title, text);
   }
   function settle() {
     if (owed === undefined || visitor?.active) return;
@@ -215,7 +215,8 @@ export function fieldSurvey(
         const reward = log.award('skills');
         if (reward) {
           stepChime(2);
-          if (messages.quiet) tell(manoeuvre, manoeuvre, reward, 2);
+          if (watched()) messages.receipt(manoeuvre + ' · ' + reward);
+          else if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }
       // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
