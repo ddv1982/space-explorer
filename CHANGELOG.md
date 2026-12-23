@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - Spores drift and glow in the water of Korra Vale, in place of its flat flowers.
 - Moving sand at Bastion Fall and warm crust at Cinderreach blend into the road without a hard edge.
 - The square patch of light over Lumen Gate's beach at night is gone, and Gearhaven's rack posts reach the ground.
+- The landing legs of your parked ship darken with the night instead of shining white.
 
 ## [43.9.0] - 2026-12-23
 
