@@ -65,12 +65,15 @@ void part(vec3 d,vec2 q,float far){if(d.x<soft)put(fur(d.yz,q,far),1.-smoothstep
 // The upper leg belongs to the body; below the knee it is thin.
 vec3 thigh(vec2 q,vec4 k,vec2 hip,float ra){return limb(q,hip,k.xy,ra,.029);}
 void shin(vec2 q,vec4 k,float far){
-  vec3 d=limb(q,k.xy,k.zw+vec2(0.,.03),.027,.0165);
-  d=join(d,limb(q,k.xy+vec2(0.,.012),k.xy-vec2(0.,.012),.03,.028),.02);
-  part(d,q,far);
-  // The hoof is of the same stone as the antlers.
-  vec3 hoof=limb(q,k.zw+vec2(.0,.028),k.zw+vec2(.018,.006),.019,.022);
-  put(mix(vec3(.12,.09,.22),chime,.25+.4*uFrame.w)*(1.-.4*far),1.-smoothstep(-soft,soft,hoof.x));
+  vec3 d=limb(q,k.xy,k.zw+vec2(0.,.03),.028,.0175);
+  d=join(d,limb(q,k.xy+vec2(0.,.012),k.xy-vec2(0.,.012),.031,.029),.02);
+  // Where it stands, the ground is dark.
+  vec2 g=(q-vec2(k.z+.01,-.683))*vec2(1.,3.4);
+  put(vec3(.02,.012,.05),.6*exp(-dot(g,g)*260.)*(1.-smoothstep(0.,.05,k.w+.68)));
+  // A thin leg catches little light on its edges.
+  if(d.x<soft)put(fur(d.yz*.72,q,far)*.82,1.-smoothstep(-soft,soft,d.x));
+  vec3 hoof=limb(q,k.zw+vec2(-.002,.03),k.zw+vec2(.02,.009),.0195,.024);
+  put(mix(vec3(.035,.022,.075),vec3(.09,.06,.16),uFrame.w)+.1*chime*smoothstep(.2,.9,hoof.z)*(1.-far),1.-smoothstep(-soft,soft,hoof.x));
 }
 // One splinter of crystal, sharp at b and a little bent: one side in the light, and light that gathers in the tip.
 void shard(vec2 p,vec2 a,vec2 b,float r,float tone,float far){
@@ -207,7 +210,7 @@ void main(){
     // Mist lies in the valley, and it stands in that.
     float bank=air(vec2(p.x*.33-t*.012,p.y*.8+.2)).g*.6+air(vec2(p.x*.9+t*.02,p.y*1.9)).r*.4;
     float low=(p.y-uStag.y)/s;
-    float mist=exp(-sq(max(0.,low-.02)*(9.-3.*bank)))*smoothstep(-.9,-.1,low)*exp(-sq((p.x-uStag.x)/s*.75));
+    float mist=exp(-sq(max(0.,low-.02)*(15.-6.*bank)))*smoothstep(-.9,-.1,low)*exp(-sq((p.x-uStag.x)/s*.75));
     vec3 cloud=mix(vec3(.2,.15,.34),vec3(.62,.44,.78),uFrame.w)+.2*chime*uGlow.x*exp(-low);
     float a=mist*smoothstep(.15,.75,bank+.25*(1.-low))*uMood.w*uGlow.w*.86;
     c=mix(c,cloud,a);

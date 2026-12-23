@@ -150,7 +150,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         // Some of the crystals in the mist are not crystals. It lifts its head and looks.
         const size = 0.62 * whole;
         const wake = ease((age - 9.5) / 3.5) * (1 - 0.55 * ease((age - 21) / 4));
-        nod(2 * (1 - wake) + breath * wake);
+        nod(mix(2, 0.3, wake) + breath * wake);
         stag[2] = size;
         // It stands ahead of you, with its face to you.
         stag[3] = -way;
@@ -193,7 +193,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         const out = walk((age - answers + 4) / 4.5);
         const small = 0.5 * size;
         pace(calf, (0.88 * size * (out - 1) + go) / small);
-        young[0] = way * (from + come + go + size * mix(-1, -0.12, out));
+        young[0] = way * (from + come + go + size * mix(-0.9, -0.02, out));
         young[1] = small;
         young[2] = ease((age - answers + 4) / 2);
         young[3] = still ? 1 : 0.55 + 0.45 * ease((age - answers + 0.3) / 0.8) - 0.3 * bump((age - leaves + 3) / 2);
