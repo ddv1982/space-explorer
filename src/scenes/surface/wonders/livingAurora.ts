@@ -151,10 +151,10 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   const alive = [0, 0, 0, 0];
   // Place in the frame, width, opening and power of the figure this frame.
   const key = [0, 0, 0, 0, 0];
-  /** The widest stretch of lake that the road leaves open, from right to left. */
-  const lake = [1, 0];
-  let surveyed = false,
-    last: typeof visitor.kind,
+  /** The largest stretch of lake that the road leaves open, from right to left, and whether there is any. */
+  const open = [1, 0, 0],
+    lake = [1, 0, 0];
+  let last: typeof visitor.kind,
     side = 1;
   let stroke = 0,
     then = 0,
@@ -195,24 +195,38 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
 
     // Still keeps the composition and leaves out the flight.
     const shown = !!kind && follow(paths[kind], still ? stills[kind] : age, key);
-    if (kind === 'ripple') key[0] = lake[1] + (lake[0] - lake[1]) * key[0];
+    if (kind === 'ripple') {
+      // The open water moves along with the road, and the bird follows it calmly.
+      const follows = kind === last && !still ? 1 - Math.exp(-dt * 0.8) : 1;
+      for (let i = 0; i < 3; i++) lake[i] += (open[i] - lake[i]) * follows;
+      key[0] = lake[1] + (lake[0] - lake[1]) * key[0];
+      key[4] *= lake[2];
+    }
     if (kind === 'gaze') {
       key[0] = Math.max(0.22, Math.min(0.78, look));
       // By day the ribbons are pale, and so are the wings.
       key[4] *= 1 - 0.35 * sky.day;
-      if (w < h) key[1] += 0.07;
+      if (w < h) {
+        key[1] += 0.07;
+        // Clear of the high cliff.
+        key[0] += Math.max(0, 0.74 - key[0]) * sky.weight(0, 0.5);
+      }
     }
     // It keeps away from the lamp of the great gate, on the side it came from.
     const gate = (0.5 - view[2]) / view[0];
     if (kind !== last) side = gate < 0.6 ? 1 : -1;
     last = kind;
     if (kind === 'gaze' || kind === 'descent') {
-      const clear = side > 0 ? Math.max(key[0], gate + 0.24) : Math.min(key[0], gate - 0.24);
-      const beside = sky.weight(2, 0.5);
+      // It never leaves the picture for that, and a gate that is out of view does not count.
+      const clear =
+        side > 0 ? Math.max(key[0], Math.min(0.74, gate + 0.24)) : Math.min(key[0], Math.max(0.26, gate - 0.24));
+      const beside = sky.weight(2, 0.5) * ease((0.8 - Math.abs(gate - 0.5)) / 0.3);
       key[0] += (clear - key[0]) * beside;
       // On a wide screen the sky out there is open further down, clear of the buttons.
       if (kind === 'gaze' && w >= h) key[1] += 0.1 * beside;
     }
+    // On its way past the gate it dips below the lamp.
+    if (kind === 'greeting') key[1] += 0.19 * sky.weight(2, 0.5) * Math.exp(-(((key[0] - gate) / 0.2) ** 2));
     power = shown ? Math.max(0, Math.min(1, key[4])) * presence : 0;
     if (still && kind) power *= ease(age / 3) * ease(((kind === 'descent' ? 28 : visitor.tempo[kind]) - age) / 3);
     if (power < 0.002) power = 0;
@@ -236,25 +250,35 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     aura.power = Math.min(1, near + (kind === 'gaze' ? 0.16 * alive[1] : 0));
     aura.hush = visitor.hush;
   }
-  function draw(left: number, base: number, z: number, { aura, view, time }: Light) {
+  function draw(left: number, base: number, z: number, { aura, view, time, weight }: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age, presence } = visitor;
     const above = kind !== 'ripple';
     body.setVisible(!!power && above);
     const shore = ((view[1] + view[3] - 0.425) * h) / view[1];
-    if (above) surveyed = false;
-    else if (!surveyed) {
-      surveyed = true;
+    // The rocks of the first coast reach further into the lake.
+    const water = shore + 0.055 * h * weight(0, 0.5);
+    if (!above || !kind) {
+      // The largest piece of open water beside the machine.
+      const place = ((rover.x - left) * z) / w;
       let run = 0,
-        best = 0;
-      for (let x = 1; x > -0.05; x -= 0.05) {
-        const bank = base - rover.surface(left + (x * w) / z) * z - 62 * z;
-        run = bank > shore + 0.05 * h ? run + 0.05 : 0;
+        best = 0,
+        start = 1;
+      for (let x = 0.96; x > 0.02; x -= 0.04) {
+        // The verge stands a little higher than the road.
+        const bank = base - (rover.surface(left + (x * w) / z) + 20) * z;
+        const room = Math.abs(x - place) < 0.09 ? -1 : Math.min(0.12, (bank - water) / h) - 0.045;
+        if (run <= 0) {
+          run = 0;
+          start = x;
+        }
+        run += room;
         if (run <= best) continue;
         best = run;
-        lake[0] = x + run + 0.04;
-        lake[1] = x - 0.04;
+        open[0] = start;
+        open[1] = x;
       }
+      open[2] = Number(best > 0);
     }
     if (power) {
       const [x, y, size] = key;
@@ -271,8 +295,9 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // The bay under it is a mirror. The road covers the near end of it.
       mirror
         .setVisible(!above || (!low && y * h < shore))
+        .setBlendMode(above ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
         // Seen at a low angle, so the lake flattens it and the road hides little of it.
-        .setPosition((x + drift) * w, shore + (above ? (shore - y * h) * 0.3 : 0.008 * h))
+        .setPosition((x + drift) * w, above ? shore + (shore - y * h) * 0.3 : water + 0.008 * h)
         .setDisplaySize(width * (1 + 0.012 * Math.sin(time * 2.1)), height * (0.46 + 0.02 * Math.sin(time * 3.1)))
         .setRotation(-bank)
         .setAlpha(above ? 0.42 * power * Math.min(1, size * 1.6) : 0.9 * power);

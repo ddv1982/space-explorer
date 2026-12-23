@@ -48,3 +48,33 @@ test('the second sign hangs beside the great gate and below the buttons', () => 
   const { aura } = show('gaze', 14, 100);
   expect(Math.abs(aura.x - gate)).toBeGreaterThan(0.2);
 });
+
+test('the great gate never pushes the swallow out of the picture', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 720],
+  ]) {
+    const { show, sight } = wonderStage(wonder, 1, w, h);
+    sight.share = [0, 0, 1];
+    // The gate slides by from the right to the left, as it does on a drive.
+    for (const kind of ['gaze', 'descent'] as const)
+      for (let gate = 2; gate > -2; gate -= 0.1) {
+        sight.view = [0.3, 0.875, 0.5 - 0.3 * gate, 0.06];
+        const { x } = show(kind, 12, 100).aura;
+        expect(x).toBeGreaterThan(0.2);
+        expect(x).toBeLessThan(0.8);
+      }
+  }
+});
+
+test('the first sign waits out a stretch where the road hides the lake', () => {
+  const { show, rover, sight } = wonderStage(wonder, 1);
+  const bright = () => show('ripple', 6, 0).layers[0].visible;
+  sight.view = [0.8, 0.875, 0.1, 0.06];
+  rover.surface = () => -400;
+  show('ripple', 6, 0);
+  expect(bright()).toBe(true);
+  rover.surface = () => 900;
+  show('ripple', 6, 0);
+  expect(bright()).toBe(false);
+});

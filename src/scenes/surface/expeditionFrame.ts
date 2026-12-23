@@ -14,7 +14,7 @@ export function expeditionFrame(
   draw: ReturnType<typeof surfaceVista>,
   dashboard: (dt: number) => void
 ) {
-  const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false };
+  const view: VistaFrame = { time: 0, hour: 0, eventTime: 0, scanTime: 2, boost: false, idle: false, showing: false };
 
   function render(dt = 0, boost = false, elapsed?: number) {
     const showing = elapsed !== undefined;
@@ -23,6 +23,7 @@ export function expeditionFrame(
     view.eventTime = still && (showing || event < 14) ? 7 : event;
     view.scanTime = still || showing ? 2 : survey.scanTime;
     view.boost = boost;
+    view.showing = showing;
     view.idle = visit.mode === 'drive' && hud.idle;
     const light = draw(view);
     if (visit.mode === 'drive') {

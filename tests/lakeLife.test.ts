@@ -46,7 +46,7 @@ function lake() {
       if (!frozen) rover.x += speed / 30;
       aura.busy = false;
       draw(
-        rover.x - 500,
+        rover.x - 0.39 * scale.width,
         (560 / 720) * scale.height,
         1,
         { time: still ? 0 : time, day: 1, dusk: 0, view: [0.8, 0.875, 0.1, 0.06], aura } as unknown as Light,
@@ -118,4 +118,14 @@ test('the seal and its rings keep their place when the window changes', () => {
     expect(x).toBeCloseTo(before[i][0], 3);
     expect(y).toBeCloseTo(before[i][1], 1);
   });
+});
+
+test('turning a phone leaves the seal where it is', () => {
+  const { play, look, aura, scale } = lake();
+  Object.assign(scale, { width: 844, height: 390 });
+  play(23, 0);
+  expect(aura.busy).toBe(true);
+  Object.assign(scale, { width: 390, height: 844 });
+  expect(look().seal).toBeGreaterThan(0);
+  expect(play(2, 0).seal).toBeGreaterThan(60);
 });

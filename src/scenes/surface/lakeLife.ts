@@ -17,7 +17,8 @@ function picture(scene: Phaser.Scene, key: string, width: number, height: number
 const char: Draw = (c) => {
   const body = c.createLinearGradient(0, 8, 0, 40);
   body.addColorStop(0, '#2c5561');
-  body.addColorStop(0.42, '#a9cfd0');
+  body.addColorStop(0.26, '#3f6f7a');
+  body.addColorStop(0.5, '#9fc6c8');
   body.addColorStop(0.7, '#f2f4ea');
   body.addColorStop(1, '#e8987a');
   c.fillStyle = body;
@@ -197,6 +198,9 @@ export function lakeLife(scene: Phaser.Scene, rover: Rover, roll: () => number =
     veil = 0,
     then = 0,
     before = 0,
+    drove = rover.x,
+    wide = 0,
+    high = 0,
     shift = 0;
   let fish = 99,
     wait = 16,
@@ -228,9 +232,14 @@ export function lakeLife(scene: Phaser.Scene, rover: Rover, roll: () => number =
     // Everything here is kept in places on the lake, in widths of the screen. It slides by behind the road.
     const step = offsetTo(before, left);
     before = left;
-    // Another place has another lake.
-    if (Math.abs(step) < 200) shift += (step * parallax * z) / w;
-    else clear();
+    // Another place has another lake. A window that changes only shows another part of the same one.
+    const moved = offsetTo(drove, rover.x);
+    drove = rover.x;
+    const turned = w !== wide || h !== high;
+    wide = w;
+    high = h;
+    if (Math.abs(moved) >= 200) clear();
+    else if (!turned) shift += (step * parallax * z) / w;
     // Under a roof, on the way home or behind something bigger, all of it fades out.
     veil = Math.max(0, Math.min(1, veil + (open ? dt : -dt) * 2.5));
     if (!time || (!veil && !open)) clear();
@@ -339,7 +348,7 @@ export function lakeLife(scene: Phaser.Scene, rover: Rover, roll: () => number =
         .setDisplaySize(size, size)
         .setFlipX(x > place !== away)
         // Its fur is dark. Against the night water it is a shape with a bright line around it.
-        .setTint(night ? 0x28404e : tint)
+        .setTint(night ? 0x2a3c56 : tint)
         .setAlpha(veil);
       water
         .setPosition(x, y)

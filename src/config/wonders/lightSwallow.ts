@@ -26,7 +26,7 @@ void main(){
   float t=uPose.x,stroke=uPose.y,open=uPose.z;
   vec2 p=(outTexCoord-vec2(.5,.56))*vec2(2.,1.25);
   // The lake pulls its picture apart in level lines.
-  p.x+=uGuise.x*(.016*sin(p.y*58.-2.3*t)+.01*sin(p.y*131.+3.1*t));
+  p.x+=uGuise.x*(.011*sin(p.y*58.-2.3*t)+.006*sin(p.y*131.+3.1*t));
   float side=p.x<0.?-1.:1.;
   // The wing on the inside of its turn is the nearer one.
   float span=.95*mix(.16,1.,open)*(1.-.09*abs(uPose.w)+.09*side*uPose.w);
@@ -84,10 +84,13 @@ void main(){
   // A breath of light around the whole figure.
   c+=jade*.1*exp(-dot(p*vec2(1.5,3.4),p*vec2(1.5,3.4)))*open;
   float wave=air(vec2(p.x*.55+.013*t,p.y*3.7-.05*t)).r;
-  c*=mix(1.,.12+1.15*smoothstep(.36,.62,wave),uGuise.x);
+  c*=mix(1.,.42+.8*smoothstep(.36,.62,wave),uGuise.x);
+  // On bright water it is the dark under the wings that draws it.
+  float shade=uGuise.x*.62*inside*smoothstep(-.05,.01,below)*(1.-smoothstep(chord*.7,chord*1.5+.03,below));
+  c+=vec3(0.,.1,.16)*shade;
   // Nothing may touch the edge of the target.
   vec2 frame=smoothstep(vec2(0.),vec2(.05,.07),outTexCoord)*smoothstep(vec2(0.),vec2(.05,.07),1.-outTexCoord);
   c*=frame.x*frame.y;
   // Nearly solid at its core, so that a lamp in the bay does not shine through its heart.
-  gl_FragColor=vec4(c,min(.8,.7*max(c.r,max(c.g,c.b))));
+  gl_FragColor=vec4(c,min(.8,max(shade*frame.x*frame.y,.7*max(c.r,max(c.g,c.b)))));
 }`);
