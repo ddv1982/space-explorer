@@ -50,7 +50,7 @@ void main(){
   float grain=air(p*vec2(.35,.6)+vec2(-t*.03,0.)).r;
   // As the fire flows together the country goes dark. The fire is what is more yellow than the sky, or white-hot.
   // Taking exactly that away leaves the brushwork, and no outline between the lava and the land.
-  // High up the sun keeps some of it, and lightning is pink and keeps its light.
+  // High up the sun keeps some of it. Lightning is pink, so it only dims along with the country.
   float yellow=max(0.,sky.g-sky.b)*(1.-.45*smoothstep(.3,.42,p.y)),white=max(0.,min(sky.g,sky.b)-.42)*(1.-smoothstep(.2,.35,sky.r-sky.g));
   float warm=smoothstep(0.,.12,yellow+white)*min(1.,uFire.z*5.);
   // By degrees and red last, so that yellow goes through orange to red.
@@ -163,7 +163,7 @@ void main(){
     float live=(1.-smoothstep(${LINKS - 6}.,${LINKS - 1}.,maneAt))*(.3+.7*smoothstep(.5,5.,maneAt))*(.5+.5*smoothstep(.2,.6,maneZ))*uAwake;
     c=mix(c,skin,solid*uAwake);
     shade=mix(shade,1.,solid*uAwake);
-    c+=vec3(1.,.46,.13)*surf*(.7+.8*grain)*(.15+.85*hot)*uAwake;
+    c+=vec3(1.,.46,.13)*surf*(.7+.8*grain)*hot*uAwake;
     c+=flame*mane*smoothstep(0.,.14,maneUp+.05)*live;
     shade=max(shade,.45*mane*live);
     // The head, in lengths of its own neck.
@@ -245,5 +245,6 @@ void main(){
       c+=blue*exp(-dot(e,e)*1.3)*.16*open*above;
     }
   }
+  // Premultiplied: shade is what it covers, and colour beyond that is light added to the sky.
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
 }`);
