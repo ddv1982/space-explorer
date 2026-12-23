@@ -15,8 +15,8 @@ const suns = [
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4, gaze: 19, descent: 27, greeting: 9 };
 /** How high the middle of its shell floats, and where nothing of it is above the water. */
-const afloat = 0.55,
-  sunk = -1.15;
+const afloat = 0.68,
+  sunk = -1.12;
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -104,7 +104,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       middle = mood[1] = (berth + 0.16 * way) * aspect;
       body[1] = -0.14;
       mood[2] = 0.13 * age;
-      mood[3] = 1.3 * ease((age - 0.3) / 1) * ease((10.4 - age) / 4);
+      mood[3] = ease((age - 0.3) / 1) * ease((10.4 - age) / 4);
       light = 0.14 * mood[3];
     } else if (kind === 'gaze') {
       // A reflection without anything above it. It sees you first. Then the one it belongs to is there as well.

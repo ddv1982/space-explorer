@@ -27,7 +27,7 @@ float sq(float x){return x*x;}
 vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
-vec3 dusk(){return mix(vec3(.4,.4,.62),vec3(1.05),uFrame.w);}
+vec3 dusk(){return mix(vec3(.3,.34,.6),vec3(1.05),uFrame.w);}
 void put(vec3 colour,float a){
   a=clamp(a,0.,1.);
   c=mix(c,colour,a);
@@ -50,43 +50,57 @@ void skin(vec3 d,vec2 p,vec2 sun,float pale){
   float up=dot(d.yz,sun),edge=length(d.yz),spot=smoothstep(.56,.7,air(p*1.7+.3).r);
   vec3 s=mix(vec3(.4,.12,.26),vec3(1.,.52,.46),clamp(.45+.5*up,0.,1.));
   s=mix(s,milk*vec3(1.,.86,.8),max(.75*spot,pale)*(.5+.3*up));
-  s+=milk*.5*smoothstep(.6,.95,up)*smoothstep(1.,.75,edge);
+  s+=milk*.5*smoothstep(.6,.95,up)*(1.-smoothstep(.75,1.,edge));
   s+=gold*.35*smoothstep(.6,1.,edge)*max(0.,up);
   put(s*dusk(),1.-smoothstep(-soft,soft,d.x));
 }
+// The same along a part of a circle: from a, first towards n, with bend k over length l. It leaves its end in tip and to.
+vec2 tip,to;
+vec3 bow(vec2 p,vec2 a,vec2 n,float k,float l,float ra,float rb){
+  k=k<0.?min(k,-.05):max(k,.05);
+  float w=k<0.?-1.:1.,R=1./abs(k),far=l/R;
+  vec2 m=vec2(-n.y,n.x)*w,o=a+m*R,q=p-o;
+  float g=atan(dot(q,n),-dot(q,m)),u=clamp(g/far,0.,1.),b=u*far;
+  q-=(n*sin(b)-m*cos(b))*R;
+  tip=o+(n*sin(far)-m*cos(far))*R;
+  to=n*cos(far)+m*sin(far);
+  float r=mix(ra,rb,u);
+  return vec3(length(q)-r,q/r);
+}
 void arms(vec2 p,vec2 root,vec2 ahead,float up,vec2 sun,float side){
+  if(length(p-root-ahead*.3)>1.1)return;
   vec2 across=vec2(-ahead.y,ahead.x);
-  for(int i=0;i<6;i++){
-    float f=float(i),v=(f-2.5)/2.5+.17*side,id=fract(f*.618+.3*side),t=uFrame.z*.9+f*1.7+side;
+  for(int i=0;i<9;i++){
+    float f=float(i),v=(f-4.)/4.+.12*side,id=fract(f*.618+.3*side),t=uFrame.z*.8+f*1.9+side;
     // They hang forward, and when it waves they go up one after the other.
-    float lift=up*smoothstep(0.,1.,up*1.8-.8*id),a=v*.55-.35+1.05*lift+.12*sin(t)+.25*up*sin(uFrame.z*2.3-f*.5);
-    vec2 from=root+across*v*.2,d1=ahead*cos(a*.5)+across*sin(a*.5),d2=ahead*cos(a*1.5)+across*sin(a*1.5);
-    float reach=.5+.22*id+.2*lift;
-    vec2 b=from+d1*reach*.5,e=b+d2*reach*.45,g=e+(d2+.8*across*sin(t*.7+a))*reach*.22;
-    if(p.x<min(from.x,g.x)-.25 || p.x>max(from.x,g.x)+.25)continue;
-    vec3 d=join(limb(p,from,b,.055,.036),limb(p,b,e,.036,.02),.03);
-    d=join(d,limb(p,e,g,.02,.006),.02);
-    skin(d,p*3.+f,sun,.35*side+.2);
+    float lift=up*smoothstep(0.,1.,up*1.8-.8*id),a=v*.7-.2+.75*lift+.07*sin(t);
+    vec2 from=root+across*v*.2;
+    vec3 d=bow(p,from,ahead*cos(a)+across*sin(a),-1.5+.7*v+2.4*lift+.5*sin(t*.8),.34+.12*id+.08*lift,.038,.022);
+    vec3 e=bow(p,tip,to,2.6*(id-.35)+3.*sin(t*.6+1.)-2.*lift+.8*up*sin(uFrame.z*2.3-f*.5),.24+.14*fract(id*7.),.022,.005);
+    skin(join(d,e,.006),p*2.+f,sun,.3*side);
   }
 }
 void shell(vec2 d,vec2 sun){
   float r=length(d);
   if(r>1.03 || r<1e-3)return;
-  float th=atan(d.y,d.x),back=mod(mouth-th,turn);
+  float th=atan(d.y,d.x),back=mod(mouth+1.1*r*max(0.,1.-r)-th,turn);
   // It grows by the same part in every turn. back is how far behind its mouth we are.
   float R=exp(-grow*back),x=r/R;
   float a=1.-smoothstep(R-soft,R+soft,r);
   if(a<=0.)return;
+  if(r>exp(-grow*turn))a*=smoothstep(0.,2.5*soft,back*r);
   vec2 out1=d/r;
   float bulge=pow(x,1.6),hollow=smoothstep(.02,.16,x);
   vec3 n=normalize(vec3(out1*bulge*(.35+.65*hollow)-out1*.7*(1.-hollow),sqrt(max(.05,1.-bulge*bulge))));
   float light=dot(n,normalize(vec3(sun,.75))),grain=air(vec2(back*.9,x*.4)).r;
   // Mother of pearl, with flames of colour from the older end.
-  float ribs=back*1.+.55*x*x;
-  float flame=smoothstep(.1,.5,sin(ribs*9.+2.5*(air(vec2(x*.6,back*.16)).g-.5))+.25-.7*x*(1.-smoothstep(.6,2.6,back)))*smoothstep(.5,1.7,back)*smoothstep(.12,.3,x);
+  float ribs=back+.55*x*x,row=ribs*1.75+.55*(air(vec2(x*.35,back*.13)).g-.5)+.1*sin(x*9.+back*3.),id=air(vec2(floor(row)*.137,.31)).r;
+  // Every flame starts at the back of the shell and has its own width and length.
+  float reach=.25+.6*fract(id*9.)-.13*(back-2.),wide=(.17+.2*fract(id*23.))*smoothstep(1.5,3.4,back)*smoothstep(reach,reach+.5,x);
+  float flame=(1.-smoothstep(wide*.75,wide*1.1+.02,abs(fract(row)-.5)))*smoothstep(.01,.05,wide)*(.72+.5*(grain-.5));
   vec3 pearl=mix(vec3(.62,.58,.74),vec3(1.,.95,.9),clamp(.35+.65*light,0.,1.));
-  pearl+=.13*cos(turn*(x*1.1+.35*back+.5*n.z)+vec3(0.,2.1,4.2));
-  vec3 s=mix(pearl,mix(vec3(.45,.12,.3),vec3(.98,.42,.36),clamp(.4+.6*light,0.,1.)),.85*flame);
+  pearl+=.085*cos(turn*(x*1.1+.35*back+.5*n.z)+vec3(0.,2.1,4.2));
+  vec3 s=mix(pearl,mix(vec3(.36,.13,.24),vec3(.82,.38,.3),clamp(.4+.6*light,0.,1.)),flame);
   s*=.88+.12*smoothstep(-.7,.4,sin(ribs*70.+6.*grain))*smoothstep(.1,.3,x)+.1*grain;
   s*=mix(.35,1.,clamp(.45+.75*light,0.,1.))*mix(.55,1.,hollow);
   s+=milk*pow(max(0.,light),24.)*.7+gold*.5*smoothstep(.8,1.,x)*max(0.,dot(out1,sun));
@@ -117,11 +131,11 @@ void nautilus(vec2 p,float high,float up){
   skin(join(h,limb(d,lip*.42,lip*.55+ahead*.2,.15,.12),.08),d*1.3+.2,sun,.1);
   shell(d,sun);
   // Its eye is a bowl with a slit, older than any lens.
-  vec2 e=d-lip*.66-ahead*.13;
+  vec2 e=d-lip*.6-ahead*.17;
   float r=length(e),open=uGlow.z,lid=smoothstep(-.01,.01,.125*open*1.3-.03-dot(e,-lip)-.3*sq(e.x*6.)*.1);
   put(vec3(.2,.06,.14)*dusk(),1.-smoothstep(.115,.125,r));
   put(mix(vec3(.95,.5,.4),milk,.3+.3*dot(e,sun)/.1)*dusk(),1.-smoothstep(.1,.108,r));
-  put(mix(vec3(.6,.2,.1),gold,smoothstep(.09,.03,r))*mix(.8,1.1,uFrame.w),(1.-smoothstep(.082,.09,r))*lid);
+  put(mix(vec3(.6,.2,.1),gold,(1.-smoothstep(.03,.09,r)))*mix(.8,1.1,uFrame.w),(1.-smoothstep(.082,.09,r))*lid);
   put(vec3(.03,.01,.05),(1.-smoothstep(.03,.038,length(e*vec2(1.,.62))))*lid);
   c+=milk*.8*lid*exp(-dot(e-vec2(.028,.035),e-vec2(.028,.035))*5000.);
 }
@@ -140,15 +154,16 @@ void main(){
       if(at>0.)ring+=exp(-sq((far-at)/(.008+.02*at)))*exp(-2.2*at)*(1.-.18*float(i));
     }
     ring*=uMood.w*smoothstep(-.01,.02,deep);
-    c+=(mix(rose,milk,.5)*(.4+.5*uFrame.w))*ring*(.6+.4*w.y/max(far,1e-3));
+    c+=(mix(rose,milk,.65)*(.22+.4*uFrame.w))*ring*(.6+.4*w.y/max(far,1e-3));
   }
-  float here=mix(uTwin.y,uTwin.z,below);
+  // Alone it lies deeper, so that no water line cuts it off.
+  float here=mix(uTwin.y,uTwin.z*mix(smoothstep(0.,.45,deep/uBody.z),1.,min(1.,1.4*uArms.z)),below);
   if(here>0. || uArms.z>0.){
     soft=.8*px/uBody.z;
     vec2 q=vec2((p.x-uBody.x)*uGlow.w,abs(deep))/uBody.z;
     // Water moves the picture that lies on it, more where it is nearer to you.
     float sway=below*(.012+.05*q.y);
-    q.x+=sway*(sin(q.y*21.+t*1.7)+.6*sin(q.y*47.-t*2.3))+below*.4*ring;
+    q.x+=sway*(sin(q.y*21.+t*1.7)+.6*sin(q.y*47.-t*2.3))+below*.12*ring;
     q.y+=below*.02*sin(q.x*9.+t);
     vec3 behind=c;
     float cover=shade;
@@ -165,7 +180,7 @@ void main(){
     }
     // Where it breaks the surface.
     float line=exp(-sq(deep/(.008+.004*sin(q.x*13.+t*2.))))*(1.-smoothstep(.55,1.25,abs(q.x-.1)));
-    c+=mix(milk,rose,.3)*line*uArms.z*(.35+.5*uFrame.w);
+    c+=mix(milk,rose,.3)*line*uArms.z*(.1+.25*uFrame.w);
   }
   // Premultiplied: shade is what it covers, and colour beyond that is light added to the world.
   gl_FragColor=vec4(c,clamp(shade,0.,1.))*uArms.w;
