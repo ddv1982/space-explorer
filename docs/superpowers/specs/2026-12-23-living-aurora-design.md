@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0, Aurelia in v43.21.0, Ilyra in v43.22.0. The other 2 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0, Aurelia in v43.21.0, Ilyra in v43.22.0, Nacre in v43.23.0. The last world follows.
 
 ## Why
 
@@ -150,6 +150,17 @@ The sea is a mirror. It remembers who floats on it, also when nobody does.
 4. **After that.** On some later visits it drifts along the horizon, far away.
 
 `config/wonders/mirrorNautilus.ts` folds the picture over the water line, so animal and reflection cost one evaluation for each pixel. Its shell is a spiral that grows by the same part in every turn, and every arm is two parts of a circle. `livingMirror.ts` holds two heights and two poses, one for each side of the water.
+
+## Nacre: the song under her wing
+
+Whales sing in the painting. Somebody else sings lower than you can hear, and only the clouds show it.
+
+1. **Ripple.** A note goes through the clouds in wide, slow rings.
+2. **Gaze.** You stop. One cloud among the clouds breathes. It opens, and a great ray looks at you from inside it. A small one looks out from under her wing. Then the cloud closes again.
+3. **Descent.** The ray comes from behind and flies beside you. She looks. Then she lets her calf go: it flies twice round your ship, before it and behind it, and returns under her wing. The spots on her back light up when the two sing. They leave for the light.
+4. **After that.** On some later visits the two cross the sky, far away.
+
+`config/wonders/cloudRay.ts` draws a wing that bends in space: for each pixel it looks for the place on the wing that is there. One shader makes both animals. The first covers the picture, the calf only its own square, so that it can fly before your ship as well as behind it. `livingCradle.ts` holds how they fly.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

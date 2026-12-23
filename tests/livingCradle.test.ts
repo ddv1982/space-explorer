@@ -20,7 +20,9 @@ const screens = [
 ];
 type Numbers = Record<string, number[]>;
 type Shown = { layers: { visible: boolean; uniforms: Numbers }[] };
-const both = ({ layers }: Shown) => layers.map(({ uniforms }) => uniforms);
+// A shader that has not been needed yet has no numbers.
+const none = Object.fromEntries(names.map((name) => [name, [0, 0, 0, 0]]));
+const both = ({ layers }: Shown) => layers.map(({ uniforms }) => ({ ...none, ...uniforms }));
 /** Where the buttons end, from the middle of the screen. */
 const roof = (w: number, h: number) => 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
 /** The part of the painting in view on a screen, as in light.ts: `at` is its left side. */
@@ -288,6 +290,7 @@ test('Still holds one picture of each appearance and only fades it', () => {
     if (kind !== 'gaze') sight.view = [0.8, 0.875, 0.18, 0.06];
     const late = both(show(kind, tempo[kind] / 2, 0, 19, 0.6));
     late.forEach((it, i) => {
+      if (!it.uSun[3]) return;
       expect(early[i].uSun[3]).toBeLessThan(it.uSun[3]);
       early[i].uSun[3] = it.uSun[3];
       for (const name of names) expect(it[name]).toEqual(early[i][name]);

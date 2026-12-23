@@ -79,8 +79,8 @@ function ray(scene: Phaser.Scene) {
           }
         }
     for (const i of [0, 1]) {
-      out[2 * i] = Math.min(out[2 * i], tail[2 + i]) - 0.04;
-      out[2 * i + 1] = Math.max(out[2 * i + 1], tail[2 + i]) + 0.04;
+      out[2 * i] = Math.min(out[2 * i], tail[2 + i]) - 0.05;
+      out[2 * i + 1] = Math.max(out[2 * i + 1], tail[2 + i]) + 0.05;
     }
     return out;
   }
@@ -275,7 +275,8 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // The calf: out from under her wing, twice round your ship, and home.
       const where = (at: number): Point => {
         const go = ease((at - slips) / 3.4) * ease((returns + 3 - at) / 3.4);
-        const turn = (at - slips - 2.4) * 1.18,
+        // It joins its circle and leaves it in full flight, so that it never has to stop and turn on the spot.
+        const turn = (at - slips - 3.55) * 1.18,
           wide = Math.min(0.24, 0.3 * aspect);
         const home = [body[0] - way * 0.05 * size, body[1] - 0.12 * size, -0.4];
         const x = clamp(berth * aspect, -0.5 * aspect + wide + 0.1, 0.5 * aspect - wide - 0.1);
@@ -286,7 +287,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         ];
       };
       const here = where(age),
-        next = where(age + 0.05);
+        next = where(age + 0.3);
       const out = age > slips && age < returns + 3;
       if (out) {
         calf.hold({

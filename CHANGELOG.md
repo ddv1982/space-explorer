@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.23.0] - 2026-12-23
+
+### Exploration
+
+- On Nacre somebody sings in the clouds, too low to hear. Stop on the road and look for the one cloud that breathes.
+
 ## [43.22.0] - 2026-12-23
 
 ### Exploration
