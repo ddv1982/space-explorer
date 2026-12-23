@@ -174,7 +174,7 @@ export function soundscape(
       else if (event === 'gravity') lee = Math.min(1, Math.max(rover.turn, 0.5 - gravityAt(rover.x)));
       else if (event === 'migration') lee = response * (1 - journey.fall);
       else if (works || skim) lee = Math.max(response, compression, swell);
-      const airScale = 1 - 0.68 * journey.inside * lee - 0.76 * wall;
+      const airScale = (1 - 0.68 * journey.inside * lee - 0.76 * wall) * (1 - 0.72 * light.aura.hush);
       motor.update(airScale);
       const eye = Math.max(0, 1 - Math.abs(light.eyeX - 0.5) * 5) * light.cyclone;
       const storm = light.storm * (1 - 0.69 * eye) * airScale;

@@ -69,6 +69,34 @@ test('driving into the grotto ends a descent softly, and a missed one comes back
   expect(mask(4) & known.descent).toBe(known.descent);
 });
 
+test('turning away just before the pass does not count as a meeting', () => {
+  visitors.add(7, known.ripple | known.gaze);
+  const visitor = new Visitor(7, () => 0.5);
+  while (visitor.kind !== 'descent' || visitor.age < overhead - 0.8) visitor.step(dt, 19, 200, true);
+  while (visitor.active) visitor.step(dt, 19, 200, true, true);
+  expect(mask(7)).toBe(known.ripple | known.gaze);
+  // Nothing begins under a roof, however long the pilot stays.
+  expect(run(visitor, 120, { sheltered: true })).toEqual([]);
+  expect(run(visitor, 1)).toEqual(['descent']);
+});
+
+test('a pilot who keeps the sky still meets it by patience, at any hour', () => {
+  const visitor = new Visitor(8, () => 0.5);
+  expect(run(visitor, 300, { hour: 11 })).toEqual(['ripple', 'gaze', 'descent']);
+  // A clock that runs through the day has to wait for the evening.
+  visitors.add(9, known.ripple | known.gaze);
+  const moving = new Visitor(9, () => 0.5);
+  for (let t = 0; t < 120; t += dt) moving.step(dt, 7 + t / 15, 0, true);
+  expect(moving.active).toBe(false);
+});
+
+test('a meeting in another tab is not introduced again', () => {
+  const visitor = new Visitor(10, () => 0.5);
+  visitors.add(10, 7);
+  expect(run(visitor, 200)).toEqual([]);
+  expect(visitor.met).toBe(true);
+});
+
 test('nothing in the game explains it', () => {
   for (const file of ['systems/exploration/visitor', 'scenes/surface/livingAurora', 'scenes/surface/swallowSong'])
     expect(readFileSync(`src/${file}.ts`, 'utf8')).not.toMatch(/messages|note\(|announce/);

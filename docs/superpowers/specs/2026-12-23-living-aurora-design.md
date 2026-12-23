@@ -22,7 +22,7 @@ The aurora over Lumen Gate is a swallow of light, the giant kin of the mist swal
 - It is never lost. Driving into the grotto lets it dissolve and it comes back later. It counts as met from the moment it passes overhead.
 - It takes no control away. You can drive, stop or leave at any moment.
 - It lights the world: grass, plants, water, rock and your vehicle take its colour.
-- Still and reduced motion keep the light and the picture, and leave out the flight.
+- Still and reduced motion keep the light and the picture, and leave out the flight. Their clock stands still, so there the descent comes by patience instead of by the hour.
 
 ## Where it lives
 

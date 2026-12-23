@@ -26,29 +26,55 @@ const passing: Key[] = [
   [15, -0.08, 0.13, 0.13, 1, 0],
 ];
 
-/** A smooth path through the keys, without a stop at any of them. */
-function follow(keys: Key[], age: number): number[] | undefined {
+/** A smooth path through the keys, without a stop at any of them. Writes place, width, opening and power. */
+function follow(keys: Key[], age: number, pose: number[]) {
   const last = keys.length - 1;
-  if (age <= keys[0][0] || age >= keys[last][0]) return;
+  if (age <= keys[0][0] || age >= keys[last][0]) return false;
   let i = 0;
   while (keys[i + 1][0] < age) i++;
-  const at = (n: number) => keys[Math.max(0, Math.min(last, n))];
-  const [a, b] = [at(i), at(i + 1)];
-  const u = (age - a[0]) / (b[0] - a[0]);
-  const slope = (n: number, k: number) => {
-    const [before, after] = [at(n - 1), at(n + 1)];
-    return ((after[k] - before[k]) / (after[0] - before[0])) * (b[0] - a[0]);
+  const before = keys[Math.max(0, i - 1)],
+    a = keys[i],
+    b = keys[i + 1],
+    after = keys[Math.min(last, i + 2)];
+  const span = b[0] - a[0];
+  const u = (age - a[0]) / span;
+  const u2 = u * u,
+    u3 = u2 * u;
+  for (let k = 1; k < 6; k++) {
+    const leave = ((b[k] - before[k]) / (b[0] - before[0])) * span;
+    const arrive = ((after[k] - a[k]) / (after[0] - a[0])) * span;
+    pose[k - 1] =
+      (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * leave + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * arrive;
+  }
+  return true;
+}
+
+/** One soft feather with a curved quill, white so that every one can take its own colour. */
+function plume(scene: Phaser.Scene) {
+  if (scene.textures.exists('surface-plume')) return;
+  const canvas = scene.textures.createCanvas('surface-plume', 48, 128);
+  if (!canvas) return;
+  const { context } = canvas;
+  const vane = (inner: number, outer: number, alpha: number) => {
+    context.beginPath();
+    context.moveTo(25, 4);
+    context.bezierCurveTo(25 + outer, 26, 23 + outer, 82, 21, 112);
+    context.bezierCurveTo(23 + inner, 78, 25 + inner, 34, 25, 4);
+    context.fillStyle = `rgba(255,255,255,${alpha})`;
+    context.fill();
   };
-  return [1, 2, 3, 4, 5].map((k) => {
-    const u2 = u * u,
-      u3 = u2 * u;
-    return (
-      (2 * u3 - 3 * u2 + 1) * a[k] +
-      (u3 - 2 * u2 + u) * slope(i, k) +
-      (3 * u2 - 2 * u3) * b[k] +
-      (u3 - u2) * slope(i + 1, k)
-    );
-  });
+  // Layers from wide and faint to narrow and bright make a soft edge.
+  for (let i = 0; i < 7; i++) {
+    vane(0, 20 - i * 2.4, 0.09);
+    vane(0, -14 + i * 1.7, 0.07);
+  }
+  context.beginPath();
+  context.moveTo(25, 4);
+  context.quadraticCurveTo(27, 64, 19, 124);
+  context.strokeStyle = 'rgba(255,255,255,0.45)';
+  context.lineWidth = 1.4;
+  context.stroke();
+  canvas.refresh();
 }
 
 /** Everything the pilot sees of the swallow. The painted ribbons it is made of answer in the sky shader. */
@@ -67,6 +93,8 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       ['surface-air']
     )
     .setRenderToTexture('surface-swallow')
+    // Drawn before the two pictures that show it.
+    .setDepth(-3.6)
     .setVisible(false);
   const light = (depth: number) =>
     scene.add
@@ -75,7 +103,7 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       .setOrigin(0.5, 0.44)
       .setDepth(depth)
       .setVisible(false);
-  const body = light(-3.4),
+  const body = light(-3.4).setBlendMode(Phaser.BlendModes.NORMAL),
     mirror = light(-3.5).setFlipY(true).setOrigin(0.5, 0.56);
   const glow = (depth: number, tint: number) =>
     scene.add
@@ -87,17 +115,25 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   // Its light on the road and on the machine.
   const pool = glow(6.9, 0x4dffc0);
   // What it leaves behind drifts down for a while.
-  const feathers = Array.from({ length: low ? 12 : 34 }, (_, i) => ({
-    image: glow(i % 3 ? 5.2 : 8.6, i % 4 === 0 ? 0xd9c6ff : i % 2 ? 0x8dffd9 : 0xe8fff6),
-    x: (i * 0.618) % 1,
+  const feathers = Array.from({ length: low ? 14 : 36 }, (_, i) => ({
+    // The nearest ones are close enough to show their quill.
+    close: i % 4 === 1,
+    image: glow(i % 4 === 1 ? 8.6 : 5.2, i % 4 === 0 ? 0xd9c6ff : i % 2 ? 0x8dffd9 : 0xe8fff6),
+    x: (i * 0.618 + 0.09) % 1,
     delay: ((i * 0.377) % 1) * 4.5,
     speed: 0.075 + 0.06 * ((i * 0.271) % 1),
   }));
+  plume(scene);
+  for (const { close, image } of feathers) if (close) image.setTexture('surface-plume');
   const alive = [0, 0, 0, 0];
+  // Place in the frame, width, opening and power of the figure this frame.
+  const key = [0, 0, 0, 0, 0];
   let stroke = 0,
-    then = 0;
-  return (left: number, base: number, z: number, sky: Light) => {
-    const { width: w, height: h } = scene.scale;
+    then = 0,
+    afterglow = 0,
+    power = 0;
+  function shine(left: number, z: number, sky: Light) {
+    const { width: w } = scene.scale;
     const { kind, age, presence } = visitor;
     const { aura, view, time } = sky;
     const still = !time;
@@ -123,37 +159,47 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     alive[0] = view[2] + view[0] * look;
     alive[1] = Math.max(0, attention) * presence;
     alive[2] = drain;
-    alive[3] = visitor.met ? 0.5 + (kind === 'descent' ? ease((age - overhead) / 6) * ease((34 - age) / 4) : 0) : 0;
+    // It glows brightest just after the meeting, and never quite goes out again.
+    const memory = visitor.met ? (kind === 'descent' && age > overhead ? 1.4 : 0.5) : 0;
+    afterglow += (memory - afterglow) * (still ? 1 : 1 - Math.exp(-dt * 0.5));
+    alive[3] = afterglow;
     sky.awaken(alive);
 
     const path = kind === 'descent' ? arrival : kind === 'greeting' ? passing : undefined;
     // Still keeps the composition and leaves out the flight.
-    const key = path && (still ? follow(path, kind === 'descent' ? 15 : 8) : follow(path, age));
-    let power = key ? Math.max(0, Math.min(1, key[4])) * presence : 0;
-    if (still && key) power *= ease(age / 3) * ease(((kind === 'descent' ? 28 : 15) - age) / 3);
-    const visible = power > 0.002;
-    figure.setVisible(visible);
-    body.setVisible(visible);
-    let near = 0,
-      x = look;
-    if (key && visible) {
-      const y = key[1],
-        size = key[2];
-      x = key[0];
-      // Wide screens show the whole wing. A tall one lets the tips run past its sides.
-      const width = Math.min(w * 1.08, h * 1.75) * size * (w < h ? 1.5 : 1);
-      near = Math.min(1, size) * power;
+    const shown = !!path && follow(path, still ? (kind === 'descent' ? 15 : 8) : age, key);
+    power = shown ? Math.max(0, Math.min(1, key[4])) * presence : 0;
+    if (still) power *= ease(age / 3) * ease(((kind === 'descent' ? 28 : 15) - age) / 3);
+    if (power < 0.002) power = 0;
+    const near = Math.min(1, key[2]) * power;
+    if (power) {
       // Large wings beat slowly. It glides between the strokes.
-      stroke += dt * (2.9 - 1.75 * Math.min(1, size));
+      stroke += dt * (2.9 - 1.75 * Math.min(1, key[2]));
       const beat = Math.sin(stroke);
       pose[0] = time;
       pose[1] = still ? 0.35 : beat * (0.62 + 0.38 * beat * beat) + 0.12;
       pose[2] = key[3];
-      pose[3] = Math.min(1, size);
+      pose[3] = still ? 0.4 : Math.sin(age * 0.45 + 0.7);
       figure.setUniform('uPose', pose);
+    }
+    figure.setVisible(!!power);
+    // Everything else in the frame reads its light from here.
+    aura.x = power ? key[0] : look;
+    aura.gaze = visitor.active;
+    aura.power = Math.min(1, near + (kind === 'gaze' ? 0.16 * alive[1] : 0));
+    aura.hush = visitor.hush;
+  }
+  function draw(left: number, base: number, z: number, { aura, view, time }: Light) {
+    const { width: w, height: h } = scene.scale;
+    const { kind, age, presence } = visitor;
+    body.setVisible(!!power);
+    if (power) {
+      const [x, y, size] = key;
+      // Wide screens show the whole wing. A tall one lets the tips run past its sides.
+      const width = Math.min(w * 1.08, h * 1.75) * size * (w < h ? 1.5 : 1);
       const height = (width * SWALLOW_HEIGHT) / SWALLOW_WIDTH;
-      const bank = kind === 'greeting' ? -0.12 : 0.05 * Math.sin(age * 0.5);
-      const drift = (visitor.trail * z * 0.1 * near) / w;
+      const bank = 0.13 * pose[3] - (kind === 'greeting' ? 0.1 : 0);
+      const drift = (visitor.trail * z * 0.1 * Math.min(1, size)) / w;
       body
         .setPosition((x + drift) * w, y * h - pose[1] * height * 0.025)
         .setDisplaySize(width, height)
@@ -169,29 +215,29 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         .setAlpha(0.42 * power * Math.min(1, size * 1.6));
     } else mirror.setVisible(false);
 
-    // Everything else in the frame reads its light from here.
-    aura.x = x;
-    aura.gaze = alive[1] > 0.05 || visible;
-    aura.power = Math.min(1, near + 0.16 * alive[1] * Number(kind === 'gaze'));
-    aura.hush = visitor.hush;
     pool
       .setVisible(aura.power > 0.01)
-      .setPosition(place * w, base - (rover.y + 34) * z)
+      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
       .setDisplaySize(430 * z, 210 * z)
       .setAlpha(0.3 * aura.power);
 
     for (const feather of feathers) {
-      const fall = kind === 'descent' && !still ? age - overhead + 2.4 - feather.delay : -1;
+      const fall = kind === 'descent' && time ? age - overhead + 2.4 - feather.delay : -1;
       const u = fall * feather.speed * 1.35;
       feather.image.setVisible(u > 0 && u < 1);
       if (!feather.image.visible) continue;
       const sway = Math.sin(fall * 1.3 + feather.x * 40);
-      const size = h * (0.012 + 0.016 * ((feather.x * 7) % 1));
+      const size = h * (feather.close ? 0.03 : 0.012 + 0.012 * ((feather.x * 7) % 1));
       feather.image
         .setPosition((feather.x + 0.03 * sway) * w, h * (-0.05 + u * 0.98))
-        .setDisplaySize(size * (0.6 + 0.4 * Math.abs(sway)), size * 2.1)
-        .setRotation(0.7 * sway)
-        .setAlpha(0.95 * Math.sin(Math.PI * u) ** 0.6 * presence);
+        .setDisplaySize(
+          size * (0.72 + 0.28 * Math.abs(Math.cos(fall * 0.9 + feather.x * 9))),
+          size * (feather.close ? 2.2 : 2.1)
+        )
+        // They rock like boats on their way down.
+        .setRotation((feather.close ? 1.15 : 0.7) * sway)
+        .setAlpha((feather.close ? 0.8 : 0.95) * Math.sin(Math.PI * u) ** 0.6 * presence);
     }
-  };
+  }
+  return { shine, draw };
 }

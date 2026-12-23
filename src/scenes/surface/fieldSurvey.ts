@@ -215,7 +215,7 @@ export function fieldSurvey(
       else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
-      if (visitor?.kind !== 'descent') listen(dt, hour, quiet);
+      if (!visitor?.active) listen(dt, hour, quiet);
       return quiet;
     },
     tick(dt: number) {

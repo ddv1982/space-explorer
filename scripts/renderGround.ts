@@ -46,7 +46,7 @@ const grounds: Record<Road, Ground> = {
   shoal: {
     road: 0x7fa596,
     soil: 0x2f7a66,
-    grass: [0x12463f, 0x5cc79a],
+    grass: [0x12463f, 0x68bd83],
     beds: [
       bed(0x2c5a68, 34, 0.9),
       bed(0x17323f, 13, 0.1),

@@ -21,6 +21,9 @@ export class Visitor {
   trail = 0;
   private wait = 24;
   private rest = 0;
+  private hour = -1;
+  /** Seconds the clock has stood still, as it does for pilots who keep the sky still. */
+  private frozen = 0;
   private leaving = false;
   /** Only pilots who met it before can be greeted, once per visit. */
   private greets: boolean;
@@ -53,9 +56,9 @@ export class Visitor {
     if (!(this.seen & known.gaze)) return this.rest > 2 || this.wait < -45 ? 'gaze' : undefined;
     return this.lowSun(hour) ? 'descent' : undefined;
   }
-  /** From late afternoon until after sunrise, when its light can fill the bay. */
+  /** From late afternoon until after sunrise, when its light can fill the bay. A stopped clock gets there by patience. */
   private lowSun(hour: number) {
-    return hour > 17 || hour < 6.5;
+    return hour > 17 || hour < 6.5 || this.frozen > 90;
   }
   private learn(bit: number) {
     if (this.seen & bit) return;
@@ -68,9 +71,13 @@ export class Visitor {
     if (dt <= 0) return;
     this.trail += (-speed * 0.9 - this.trail) * (1 - Math.exp(-dt * 0.9));
     this.rest = Math.abs(speed) < 2 ? this.rest + dt : 0;
+    this.frozen = hour === this.hour ? this.frozen + dt : 0;
+    this.hour = hour;
     if (!this.kind) {
       this.wait -= dt;
-      if (this.wait > 0 || !open) return;
+      if (this.wait > 0 || !open || sheltered || !this.next(hour)) return;
+      // They may have met in another tab since this visit began.
+      this.seen |= visitors.read()[this.level - 1];
       this.kind = this.next(hour);
       if (!this.kind) return;
       this.age = this.presence = 0;
@@ -80,11 +87,14 @@ export class Visitor {
     this.age += dt;
     if (sheltered) this.leaving = true;
     this.presence = Math.max(0, Math.min(1, this.presence + (this.leaving ? -dt / farewell : dt)));
-    if (this.kind === 'descent' && this.age >= overhead) this.learn(known.descent);
     const over = this.age >= lengths[this.kind];
+    // Only what the pilot saw to the end counts.
+    if (!this.leaving) {
+      if (this.kind === 'descent' && this.age >= overhead) this.learn(known.descent);
+      else if (over && this.kind === 'ripple') this.learn(known.ripple);
+      else if (over && this.kind === 'gaze') this.learn(known.gaze);
+    }
     if (!over && !(this.leaving && !this.presence)) return;
-    if (over && this.kind === 'ripple') this.learn(known.ripple);
-    if (over && this.kind === 'gaze') this.learn(known.gaze);
     if (this.met) this.greets = false;
     this.wait = 38 + 14 * this.roll();
     this.kind = undefined;

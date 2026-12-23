@@ -100,6 +100,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[2] = light.day;
     day[3] = light.dusk;
     rock[0] = rgb.r / 255 + light.heat * 0.22;
+    rock[1] = rgb.g / 255 + light.aura.power * 0.5;
+    rock[2] = rgb.b / 255 + light.aura.power * 0.3;
     water[1] = rover.wonder.response;
     // Only the trailing side carries foam when the pilot reverses.
     if (skimming) {

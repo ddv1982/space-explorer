@@ -106,8 +106,12 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
   expect(frame(680, 641)).toBe(true);
   expect(frame(1280, 641)).toBe(true);
   expect(frame(1300, 641)).toBe(false);
+  // The light of the living aurora moves over ground that is standing still.
+  expect(frame(1310, 641, 0.4)).toBe(true);
+  expect(frame(1910, 641)).toBe(true);
+  expect(frame(1930, 641)).toBe(false);
   budget.reset();
-  expect(frame(1320, 641)).toBe(true);
+  expect(frame(1950, 641)).toBe(true);
   expect(world.shadows).toEqual([1024, 512, 1024]);
 });
 

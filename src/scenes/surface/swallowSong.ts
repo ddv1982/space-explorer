@@ -5,7 +5,9 @@ import type { Light } from './light';
 type Voice = (hz: number, wave?: OscillatorType, rate?: number) => (level: number, pitch: number, pan?: number) => void;
 
 // When it calls during the descent, and which notes. The last call comes from behind the pilot.
-const calls: [at: number, notes: number[], strength: number][] = [
+type Call = [at: number, notes: number[], strength: number];
+const greeting: Call = [5, [2, 1], 0.18];
+const calls: Call[] = [
   [7, [2, 1], 0.2],
   [13.5, [0, 2, 1], 0.34],
   [18.5, [2, 0, 1, 2], 0.46],
@@ -19,6 +21,13 @@ export function swallowSong(voice: Voice, chord: readonly number[], visitor: Vis
     wings = voice(300, undefined, 0.5);
   const pitch = (note: number) => 440 * 2 ** (note / 12);
   let before = 0;
+  // One note at a time, on the clock of the drive. A menu or the way home silences the rest.
+  function sing([at, notes, strength]: Call, age: number, pan: number) {
+    for (let i = 0; i < notes.length; i++) {
+      const due = at + i * 0.55;
+      if (before < due && age >= due) audioManager.playDiscoveryNote(chord[notes[i]] + 12, strength, 0, 'sine', pan);
+    }
+  }
   function idle() {
     root(0, 60);
     fifth(0, 60);
@@ -43,12 +52,8 @@ export function swallowSong(voice: Voice, chord: readonly number[], visitor: Vis
         260 + 900 * passing,
         pan
       );
-      if (kind === 'descent')
-        for (const [at, notes, strength] of calls)
-          if (before < at && age >= at)
-            notes.forEach((n, i) => audioManager.playDiscoveryNote(chord[n] + 12, strength, i * 0.55, 'sine', pan));
-      if (kind === 'greeting' && before < 5 && age >= 5)
-        [2, 1].forEach((n, i) => audioManager.playDiscoveryNote(chord[n] + 12, 0.18, i * 0.55, 'sine', pan));
+      if (kind === 'descent') for (const call of calls) sing(call, age, pan);
+      else if (kind === 'greeting') sing(greeting, age, pan);
       before = age;
     },
   };

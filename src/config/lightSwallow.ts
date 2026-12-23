@@ -13,7 +13,7 @@ precision mediump float;
 #endif
 varying vec2 outTexCoord;
 uniform sampler2D uAir;
-uniform vec4 uPose; // clock, wing stroke from -1 to 1, unfolding, how close it is
+uniform vec4 uPose; // clock, wing stroke from -1 to 1, unfolding, lean from -1 to 1
 vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
@@ -22,12 +22,13 @@ void main(){
   float t=uPose.x,stroke=uPose.y,open=uPose.z;
   vec2 p=(outTexCoord-vec2(.5,.56))*vec2(2.,1.25);
   float side=p.x<0.?-1.:1.;
-  float span=.95*mix(.16,1.,open);
+  // The wing on the inside of its turn is the nearer one.
+  float span=.95*mix(.16,1.,open)*(1.-.09*abs(uPose.w)+.09*side*uPose.w);
   float s=abs(p.x)/span;
   // Shoulder, wrist, then the long hand of the wing: a scythe that lags behind the stroke.
   float arm=sqrt(s*s+.0016);
   float hand=smoothstep(.22,1.05,s);
-  float edge=.012+.15*sin(1.5708*min(1.,arm/.36))*(1.+.45*stroke)+hand*(.2*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
+  float edge=.012+.15*sin(1.5708*min(1.,arm/.36))*(1.+.55*stroke)+hand*(.27*stroke-.06)-.2*hand*hand+.008*sin(8.*s-1.7*t)*s;
   float below=edge-p.y;
   // The feathers sweep outward, and the wing narrows to a blade.
   float sweep=s-below*(.12+.75*s);
@@ -41,19 +42,20 @@ void main(){
   float ray=air(lane).r*.6+air(vec2(lane.x*3.1,lane.y+.4)).g*.4;
   float fine=air(vec2(sweep*6.1-.05*t*side,.13+below*.1)).g;
   float silk=smoothstep(.2,.8,ray);
-  float feather=1.-smoothstep(chord*.55,chord*1.12,below);
+  float feather=1.-smoothstep(chord*.55,chord*1.12+.002,below);
   float veil=cloth*((.24+.62*silk+.42*fine*silk)*feather*mix(1.,.5,clamp(below/max(.03,chord),0.,1.))+.2*silk*exp(-below*7.));
   // Long threads of light trail far below the wing.
   float thread=cloth*exp(-below*3.1)*smoothstep(.5,.9,ray)*(1.-smoothstep(0.,.6,abs(s-.4)));
   float rim=inside*exp(-abs(below)*mix(75.,150.,s))*(.18+.82*silk)*smoothstep(.03,.2,s);
   // A slim body, seen from below: a torpedo between the shoulders.
   vec2 b=p-vec2(0.,.03+.02*stroke);
-  float along=clamp((.075-b.y)/.25,0.,1.);
-  float girth=.027*pow(max(0.,sin(3.14*pow(along,.62))),.8);
-  float body=(1.-smoothstep(-.016,.012,abs(b.x)-girth))*smoothstep(0.,.06,along)*(1.-smoothstep(.35,1.,along));
+  float along=clamp((.066-b.y)/.29,0.,1.);
+  // A beak, a small round head, then full shoulders.
+  float girth=.0125*smoothstep(0.,.13,along)+.017*smoothstep(.1,.34,along)*(1.-smoothstep(.34,1.,along))-.009*smoothstep(.5,1.,along);
+  float body=(1.-smoothstep(-.018,.016,abs(b.x)-girth))*smoothstep(0.,.06,along)*(1.-smoothstep(.35,1.,along));
   // The tail opens as a fan and splits into two long streamers.
   float down=clamp((-.07-b.y)/.46,0.,1.);
-  float outer=.012+.13*down+.17*down*down+.016*sin(6.*down-1.9*t+side)*down;
+  float outer=.011+.075*down+.15*down*down+.016*sin(6.*down-1.9*t+side)*down;
   float inner=outer*smoothstep(.02,.42,down)-.012*(1.-down);
   float x=abs(p.x);
   float plume=smoothstep(-.012,.006,x-inner)*(1.-smoothstep(-.006,.012,x-outer));
@@ -68,7 +70,7 @@ void main(){
   hue=mix(hue,violet,smoothstep(.3,.78,depth));
   hue=mix(hue,rose,.75*smoothstep(.5,.95,s)*smoothstep(-.1,.5,depth));
   vec3 c=hue*veil*1.12+mix(teal,violet,.55)*thread*.42+mix(hue,ice,.7)*rim*.75;
-  c=mix(c,mix(jade,ice,.62)*.95,body*.8);
+  c=mix(c,mix(jade,ice,.55)*(.72+.3*ray),body*.62);
   c+=mix(mix(jade,ice,.3),mix(teal,violet,.6),smoothstep(0.,.6,down))*tail*.85;
   c+=vec3(1.,.97,.86)*stars*1.6;
   // A breath of light around the whole figure.
@@ -76,5 +78,6 @@ void main(){
   // Nothing may touch the edge of the target.
   vec2 frame=smoothstep(vec2(0.),vec2(.05,.07),outTexCoord)*smoothstep(vec2(0.),vec2(.05,.07),1.-outTexCoord);
   c*=frame.x*frame.y;
-  gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));
+  // Nearly solid at its core, so that a lamp in the bay does not shine through its heart.
+  gl_FragColor=vec4(c,min(.8,.7*max(c.r,max(c.g,c.b))));
 }`);
