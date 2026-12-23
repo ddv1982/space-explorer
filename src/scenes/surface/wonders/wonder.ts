@@ -43,6 +43,7 @@ const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise
   embers: moduleRequest(() => import('./embers')),
   clock: moduleRequest(() => import('./clock')),
   nursery: moduleRequest(() => import('./nursery')),
+  beacon: moduleRequest(() => import('./beacon')),
 };
 
 /** An old graphics chip that cannot draw it gets the world without it. */
