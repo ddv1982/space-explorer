@@ -104,15 +104,17 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     } else body[3] = 0;
     const portrait = Math.min(1, frame[0] / 1.2);
     // The eye follows the ship, a little late.
-    const aim = Math.max(-0.22, Math.min(0.22, hull * 0.4 + rover.lookAhead * 0.15));
+    const aim = Math.max(-0.22, Math.min(0.22, hull * 1.6 + rover.lookAhead * 0.12));
     look += (aim - look) * (still ? 1 : 1 - Math.exp(-dt * 2.4));
     eye[1] = look;
     // It lies between the ship and the controls, whatever the height of the sea.
     eye[2] = 1 / (0.785 - frame[1]);
     eye[3] = 0.57 * eye[2] * (0.45 + 0.55 * portrait);
-    tail[0] = (kind === 'greeting' ? 0.22 : 0.13) * frame[0];
+    // A phone shows the whole tail, in the middle.
+    const beside = ease((frame[0] - 0.8) / 0.5);
+    tail[0] = (kind === 'greeting' ? 0.22 : 0.13) * frame[0] * beside;
     tail[2] = kind === 'greeting' ? -0.5 : 0.35 * Math.sin(age * 0.5);
-    tail[3] = (kind === 'greeting' ? 0.27 : 0.46) * (0.5 + 0.5 * portrait);
+    tail[3] = Math.min(kind === 'greeting' ? 0.27 : 0.46, 0.39 * frame[0]);
     body[3] *= presence;
     lit[3] *= presence;
     eye[0] *= presence;
