@@ -221,6 +221,7 @@ test('it goes with its bank, and stands in the next painting a moment later', ()
         sight.share = [1 - Math.min(1, i / 60), Math.min(1, i / 60), 0];
         return show('gaze', 14 + i / 30, time && time + i / 30).uniforms.uBody;
       };
+      sight.view = crop(w, h, 0.5, 0.04);
       show('gaze', 1, time && 87);
       let last = pose(0);
       expect(last[3]).toBe(1);

@@ -210,12 +210,6 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const most = Math.max(0, 0.5 * aspect - 1.15 * size);
     return Math.max(-most, Math.min(most, spotX)) - spotX;
   }
-  /** Whether a part of it is outside the picture where it sits, or behind the buttons. */
-  function cut(view: number[], aspect: number) {
-    look(perch, view, aspect);
-    const out = Math.abs(spotX + aside) + 1.15 * small - 0.5 * aspect;
-    return out > 0.02 || spotY + high * small > roof + 0.02 || spotY < -0.15;
-  }
   function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
     const most = Math.min(0.15, 0.3 * aspect);
@@ -250,22 +244,24 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
     // In Still it stays where it came, however you steer.
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
-    if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
-    if (fresh !== kind) way = rover.direction;
     const comes = fresh !== kind,
       // On the clock of the visit, which also runs in Still.
       past = comes ? 0 : Math.max(0, clock - before);
     before = clock;
+    if (comes) way = rover.direction;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
     // The same when you drive on until it is out of the picture, or into the next painting.
     look(perch, view, aspect);
-    const stands = spotX + aside,
-      head = stands + 0.4 * looking * small;
-    const behind = Math.max(Math.abs(stands), Math.abs(head)) > 0.5 * aspect || weight(region, perch[0]) < 0.3;
-    const lost = kind === 'gaze' && (behind || (shape !== `${w} ${h}` && cut(view, aspect)));
+    const edge = 0.5 * aspect - Math.abs(spotX + aside);
+    const lost =
+      kind === 'gaze' &&
+      // Its middle or its head, its bank, and in another window any part of it.
+      (edge < 0.4 * small ||
+        weight(region, perch[0]) < 0.3 ||
+        (shape !== `${w} ${h}` && (edge < 1.15 * small - 0.02 || spotY + high * small > roof + 0.02 || spotY < -0.15)));
     const anew = comes || (lost && !there);
     there = comes ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) {
@@ -280,25 +276,27 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     frame[1] = h;
     frame[2] = time;
     frame[3] = day;
-    look(perch, view, aspect);
     // The nearest sun of the paintings in view.
-    let sunX = 0,
-      sunY = 0,
-      sum = 0;
-    suns.forEach(([x, y], region) => {
-      const much = weight(region, x) + 1e-3;
-      sunX += much * ((x - view[2]) / view[0] - 0.5) * aspect;
-      sunY += much * (0.5 - (y - (1 - view[1] - view[3])) / view[1]);
-      sum += much;
-    });
     if (!still || begins) {
-      sun[0] = Math.max(-0.7 * aspect, Math.min(0.7 * aspect, sunX / sum));
-      sun[1] = Math.min(0.55, sunY / sum);
+      const wide = 0.7 * aspect;
+      let sum = 0;
+      sun[0] = sun[1] = 0;
+      suns.forEach((it, region) => {
+        const much = weight(region, it[0]) + 1e-3;
+        look(it, view, aspect);
+        sun[0] += much * spotX;
+        sun[1] += much * spotY;
+        sum += much;
+      });
+      sun[0] = Math.max(-wide, Math.min(wide, sun[0] / sum));
+      sun[1] = Math.min(0.55, sun[1] / sum);
     }
     if (comes || (still && begins) || age < 2) {
+      berth = place / aspect;
       startX = sun[0] / aspect;
       startY = horizon(sun[1]);
     }
+    look(perch, view, aspect);
     mood.fill(0);
     glow.fill(0);
     body[3] = 0;
@@ -346,7 +344,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       body[2] = size;
       face[2] = open;
       // It goes when its bank goes, where one painting gives way to the next.
-      const bank = ease(2 * weight(region, perch[0])) * ease((2 * size) / small - 0.5) * ease(there);
+      const bank = ease(2 * weight(region, perch[0])) * ease(there);
       body[3] = ease((age - 1) / 5) * ease((30.8 - age) / 3.5) * bank;
       glow[0] = open;
       glow[1] = ease((age - 11) / 1) * ease((26 - age) / 1.5);
