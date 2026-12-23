@@ -30,6 +30,8 @@ const skies = [
     [0.96, 0.23],
   ],
 ];
+/** How high in each painting there is open air to cross. */
+const lanes = [0.37, 0.13, 0.48];
 // The second of each appearance that Still shows.
 const pictures = { ripple: 4, gaze: 18, descent: 21.5, greeting: 9 };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -131,6 +133,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     // Where in the painting the cloud hangs, as a part of its width, and the same on the screen.
     spotX = 0.5,
     spotY = 0.3,
+    lane = 0.2,
     across = 0,
     roof = 0.4,
     fresh: typeof visitor.kind;
@@ -210,12 +213,15 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!still || begins) {
       let sum = 0;
       const lamp = [0, 0];
+      if (begins) lane = 0;
       suns.forEach(([x, y], region) => {
         const much = weight(region, x) + 1e-3;
         lamp[0] += much * ((x - view[2]) / view[0] - 0.5) * aspect;
         lamp[1] += much * (0.5 - (y - (1 - view[1] - view[3])) / view[1]);
         sum += much;
+        if (begins) lane += much * lanes[region];
       });
+      if (begins) lane /= sum;
       for (const { sun } of [mother, calf]) {
         sun[0] = clamp(lamp[0] / sum, -0.8 * aspect, 0.8 * aspect);
         sun[1] = lamp[1] / sum;
@@ -258,7 +264,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       body[3] = ease((age - 0.5) / 5) * ease((31.6 - age) / 4);
       glow[2] = ease((age - 10) / 1.2) * ease((26 - age) / 1.2);
       // The cloud breathes light, twice before it opens and once after it has closed.
-      mist[0] = 0.55 * body[3] * (still ? 0.4 : 0.5 - 0.5 * Math.cos(age * 1.5)) * (1 - 0.7 * wake);
+      mist[0] = 0.7 * body[3] * (still ? 0.4 : 0.5 - 0.5 * Math.cos(age * 1.5)) * (1 - 0.7 * wake);
       glow[3] = 1 - ease((age - 8) / 5) * ease((29 - age) / 5);
       glow[0] = 0.32 * Math.max(0, age - 16);
       glow[1] = 0.8 * ease((age - 15.5) / 1) * ease((21 - age) / 2);
@@ -350,27 +356,28 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       light = 0.35 * come * (1 - away) + 0.4 * glow[1];
       middle = body[0];
     } else if (kind) {
-      // Far away they cross the sky, she and the small one behind her.
+      // Far away they fly off through the open air at the side, she and the small one behind her.
       const go = age / 19;
-      const size = Math.min(0.13, 0.17 * aspect);
+      const size = Math.min(0.12, 0.17 * aspect);
       for (const [it, much, late] of [
         [mother, 1, 0],
-        [calf, 0.4, 1.2],
+        [calf, 0.45, 1.1],
       ] as const) {
         const speed = it === mother ? 1.3 : 2.4;
         it.hold({
           ahead: [way * 0.95, 0.1, -0.2],
           roll: 0.6,
-          lift: 0.08 + (still ? 0.1 : 0.32 * beat(age - late, speed)),
+          lift: 0.08 + (still ? 0.1 : 0.24 * beat(age - late, speed)),
           hand: still ? 0 : 0.15 * beat(age - late - 0.4, speed),
         });
         trail(it, age, 0.7);
         it.body[2] = size * much;
-        it.body[0] = way * (mix(-0.24, 0.3, go) * aspect - 1.25 * size * late);
-        it.body[1] = Math.min(0.2 + 0.05 * go, roof - 0.9 * size) - 0.35 * size * late;
+        it.body[0] = way * (mix(0.06, 0.4, go) * aspect - 1.25 * size * late);
+        it.body[1] =
+          Math.min(0.5 - (lane - 0.05 * go - (1 - view[1] - view[3])) / view[1], roof - 0.9 * size) -
+          0.35 * size * late;
         it.body[3] = ease((age - 0.5) / 3) * ease((18.6 - age) / 3);
         it.glow[2] = 1;
-        it.up[3] = 0.1;
       }
       light = 0.12 * body[3];
       middle = body[0];
