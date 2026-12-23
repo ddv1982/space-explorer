@@ -16,7 +16,17 @@ const screens = [
 
 test('she swims in the picture, under the ship, when she has seen you, wherever you are', () => {
   for (const [w, h] of screens)
-    for (const at of [0.2, 0.42, 0.7]) {
+    for (const at of [0.2, 0.42, 0.46, 0.7]) {
+      for (const way of [1, -1]) {
+        const { rover, show } = stage(w, h);
+        rover.direction = way;
+        // From the first long look until she dives.
+        for (let age = held - 2; age <= dives; age += 0.1) {
+          const [x, , size] = show('descent', age, 100, 20, at).uniforms.uBell;
+          expect(way * x + size * 1.15).toBeLessThan((0.5 * w) / h);
+          expect(way * x - size).toBeGreaterThan((-0.5 * w) / h);
+        }
+      }
       const { uniforms } = stage(w, h).show('descent', held, 100, 20, at);
       const [x, y, size] = uniforms.uBell;
       expect(Math.abs(x) + size).toBeLessThan((0.5 * w) / h);
