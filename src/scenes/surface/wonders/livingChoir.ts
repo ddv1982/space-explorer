@@ -80,10 +80,14 @@ function footing(
     steep = far ? 0.9 : 0.35,
     under = (off: number) => steep * Math.max(0, Math.abs(off) - half);
   let feet = Infinity,
-    crest = -Infinity;
+    crest = -Infinity,
+    // How far the bank rises above the road, from all of this ground together: at one single place it can jump.
+    bank = 0;
   for (let i = -9; i <= 9; i++) {
     const off = 0.11 * i * size;
-    const y = top(rover.x + ahead + off);
+    const x = rover.x + ahead + off,
+      y = top(x);
+    bank += (y - rover.surface(x)) * 0.05 * (1 + Math.cos((Math.PI * i) / 10));
     feet = Math.min(feet, y + under(off));
     crest = Math.max(crest, y - under(off));
   }
@@ -101,7 +105,6 @@ function footing(
     last = Math.ceil((rover.x + reach + Math.max(0, ahead + reaches)) / step);
   const heights: number[] = [];
   // Further on the bank is about as high as it is here.
-  const bank = top(rover.x + ahead) - rover.surface(rover.x + ahead);
   for (let i = first; i <= last; i++) heights.push(rover.surface(i * step) + bank);
   // The lowest that each place gets from all places round it, in one sweep each way.
   const dips = [...heights];

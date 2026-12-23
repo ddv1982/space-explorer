@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
 import { answers, bows, crystalStag, leaves } from '../src/config/wonders/crystalStag';
-import { framed, lens } from '../src/systems/exploration/framing';
+import { anticipation } from '../src/systems/exploration/forces';
+import { framed, hillside, lens } from '../src/systems/exploration/framing';
 import type { Rover } from '../src/systems/exploration/rover';
+import { terrain } from '../src/systems/exploration/terrain';
+import { ease } from '../src/systems/flight/passage';
 import { surfaces } from '../src/config/surfaces';
 import { wonderStage } from './helpers/wonderStage';
 
@@ -346,6 +349,49 @@ test('far away they stay calm too while you drive', () => {
       }
       expect(most).toBeLessThan(5.5);
       expect(sum).toBeLessThan(60);
+    }
+});
+
+test('neither of them jumps when you brake and the camera swings back', () => {
+  const w = 3840,
+    h = 1080;
+  for (const [at, way, stop, boost] of [
+    [7138, 1, 20, false],
+    [7997, -1, 23.99, false],
+    [3533, -1, 19.27, false],
+    [10631, -1, 21.87, false],
+    [6432, -1, 26.73, true],
+  ] as const)
+    for (const wide of [0.75, 1]) {
+      const { rover, visitor, scenery } = stage(w, h);
+      rover.relocate(at);
+      rover.direction = way;
+      let downhill = 0,
+        last: number[] | undefined;
+      for (let i = 0; i < (stop + 1.5) * 60; i++) {
+        const t = i / 60,
+          go = t < stop;
+        rover.step(1 / 60, { drive: go ? way : 0, boost: boost && go, brake: !go, lift: 0 }, 0, 19);
+        // As in vista.ts: the camera looks ahead and stands further off while you drive.
+        const speed = Math.min(1, Math.abs(rover.speed) / 300),
+          hill = hillside(rover);
+        const ahead = (far: number) => hill - terrain(rover.world, rover.x + rover.lookAhead * far);
+        downhill += (ease((ahead(460) - 48) / 110) * speed - downhill) * (1 - Math.exp(-2 / 60));
+        if (t < stop - 0.5) continue;
+        const z = (h / 640) * wide * (1 - 0.095 * speed - 0.23 * downhill),
+          left = rover.x - (w * (0.46 - rover.lookAhead * (0.104 + 0.024 * speed))) / z;
+        const sway =
+          rover.impact * 2 -
+          Math.min(34, Math.max(0, rover.y - hill - 26)) * 0.14 -
+          anticipation(rover.world, rover.x) * speed * 0.19 * ahead(154);
+        const view = camera(rover, left, 0.72 * h + (lens(rover) + sway) * z, z, w, h);
+        visitor.pose('descent', t);
+        const { uStag, uShow } = scenery(view.left, view.base, view.z, 100 + t, true);
+        const pan = (lens(rover) + sway - framed(rover, rover.x)) * z;
+        const now = [uStag[1] * h + pan, uShow[1] * h + pan];
+        if (last) for (const k of [0, 1]) expect(Math.abs(now[k] - last[k])).toBeLessThan(0.0115 * h);
+        last = now;
+      }
     }
 });
 
