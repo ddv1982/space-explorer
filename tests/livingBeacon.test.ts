@@ -71,19 +71,23 @@ test('later it passes whole and small in the open sky', () => {
   }
 });
 
+/** The part of the painting that the game shows on a screen while you drive; `start` is how far to the right. */
+const crop = (w: number, h: number, start: number, region: number, blend = -0.26) => {
+  const cover = Math.max(w / 2, h) * 1.12 * 1.02;
+  const wide = w / (cover * 2),
+    tall = h / cover;
+  return [wide, tall, (1 - wide) * start, 1 - tall - topInset('beacon', region, blend, tall)];
+};
+const only = (region: number) => [0, 1, 2].map((i) => Number(i === region));
+
 test('the first signal is in the picture on every screen, in every region', () => {
   for (const [w, h] of screens)
     for (const region of [0, 1, 2])
-      for (const time of [0, 100]) {
-        const { show, sight } = stage(w, h);
-        // The part of the painting that the game shows on this screen, from the left, the middle and the right.
-        const cover = Math.max(w / 2, h) * 1.12;
-        const wide = w / (cover * 2),
-          tall = h / cover;
-        const top = topInset('beacon', region, -0.26, tall);
+      for (const time of [0, 100])
         for (const start of [0, 0.5, 1]) {
-          sight.region = region;
-          sight.view = [wide, tall, (1 - wide) * start, 1 - tall - top];
+          const { show, sight } = stage(w, h);
+          sight.share = only(region);
+          sight.view = crop(w, h, start, region);
           show(undefined, 0, time);
           const { uniforms, aura } = show('ripple', 4.2, time);
           expect(Math.abs(uniforms.uBeam[0])).toBeLessThan((0.4 * w) / h);
@@ -91,7 +95,47 @@ test('the first signal is in the picture on every screen, in every region', () =
           expect(uniforms.uLamp[1]).toBeGreaterThan(0.5);
           expect(aura.power).toBeGreaterThan(0.05);
         }
-      }
+});
+
+test('its lamp hangs exactly where it is painted when the screen shows that place', () => {
+  for (const [w, h] of [
+    [844, 390],
+    [1280, 720],
+  ])
+    for (const [region, x, y] of [
+      [0, 0.67, 0.35],
+      [1, 0.54, 0.46],
+      [2, 0.52, 0.2],
+    ]) {
+      const { show, sight } = stage(w, h);
+      sight.share = only(region);
+      const [wide, tall, left, low] = (sight.view = crop(w, h, 0.5, region));
+      const [bx, by] = show('ripple', 4.2, 100).uniforms.uBeam;
+      expect(bx).toBeCloseTo((((x - left) / wide - 0.5) * w) / h, 5);
+      expect(by).toBeCloseTo(0.5 - (y - (1 - tall - low)) / tall, 5);
+    }
+});
+
+test('its searchlight stays in the picture, without a jump, while you drive into the next painting', () => {
+  for (const [w, h] of screens)
+    for (const time of [0, 100])
+      for (const from of [0, 1, 2])
+        for (const to of [(from + 1) % 3, (from + 2) % 3]) {
+          const { show, sight } = stage(w, h);
+          let last = NaN;
+          for (let i = 0; i <= 100; i++) {
+            const u = i / 100;
+            sight.share = [0, 1, 2].map((k) => (k === from ? 1 - u : k === to ? u : 0));
+            const a = crop(w, h, 0.5, from),
+              b = crop(w, h, 0.5, to);
+            sight.view = a.map((v, k) => v + (b[k] - v) * u);
+            const { uniforms } = show('gaze', 4 + u * 16, time);
+            const y = uniforms.uBeam[1];
+            expect(Math.abs(y)).toBeLessThan(0.45);
+            if (i) expect(Math.abs(y - last)).toBeLessThan(0.02);
+            last = y;
+          }
+        }
 });
 
 test('its lamp stays in the painting that is in view, and its light where the beam ends', () => {
@@ -100,7 +144,7 @@ test('its lamp stays in the painting that is in view, and its light where the be
   sight.view = [0.8, 0.875, 0.15, 0.06];
   const moved = show('gaze', 11, 0).uniforms.uBeam;
   expect(moved[0]).toBeCloseTo(before.uniforms.uBeam[0] - (0.05 / 0.8) * (1280 / 720), 5);
-  sight.region = 1;
+  sight.share = only(1);
   const next = show('gaze', 12, 0).uniforms.uBeam;
   expect(next[0]).toBeCloseTo(((0.54 - 0.15) / 0.8 - 0.5) * (1280 / 720), 5);
   rover.x += 700;

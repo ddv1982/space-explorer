@@ -50,7 +50,6 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     y = 0,
     open = 0,
     shift = 0,
-    sink = 0,
     poolX = 0,
     poolY = 0,
     poolZ = 1,
@@ -84,13 +83,10 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     }
     // A narrow or a very wide screen may not show that place: then somebody signals from the nearest part that it does show.
     const top = 1 - view[1] - view[3];
-    if (begins) {
-      shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
-      const lit = y - shift * slope;
-      sink = Math.max(top + 0.14 * view[1], Math.min(top + 0.86 * view[1], lit)) - lit;
-    }
+    if (begins) shift = Math.max(view[2] + 0.14 * view[0], Math.min(view[2] + 0.86 * view[0], x)) - x;
     x += shift;
-    y += sink - shift * slope;
+    // The next painting may have its lamp higher than a very wide screen shows, so this holds all the way.
+    y = Math.max(top + 0.1 * view[1], Math.min(top + 0.9 * view[1], y - shift * slope));
     if (renew) {
       place = (((rover.x - left) * z) / w - 0.5) * aspect;
       open = above;
