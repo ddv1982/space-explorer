@@ -30,7 +30,7 @@ float cross2(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
 vec3 air(vec2 p){
   return texture2D(uAir,(vec2(.5,297.5)+vec2(511.,-255.)*fract(p))/vec2(512.,298.)).rgb;
 }
-vec3 dusk(){return mix(vec3(.24,.36,.52),vec3(1.05),uFrame.w);}
+vec3 dusk(){return mix(vec3(.33,.47,.64),vec3(1.05),uFrame.w);}
 void put(vec3 colour,float a){
   a=clamp(a,0.,1.);
   c=mix(c,colour,a);
@@ -127,7 +127,7 @@ void ray(vec2 q){
   float near=uSide.z<0.?-1.:1.;
   vec2 e=q-A*.27-B*near*.2-C*bend(.2);
   float r=length(e),lid=1.-smoothstep(-.005,.005,e.y-mix(-.03,.012,uGlow.z)+9.*e.x*e.x);
-  c*=1.-.55*(1.-smoothstep(.02,.05,r))*step(.5,shade);
+  c*=1.-mix(.12,.55,uGlow.z)*(1.-smoothstep(.02,.05,r))*step(.5,shade);
   put(mix(vec3(.03,.07,.09),vec3(.42,.36,.2)*mix(.45,1.,uFrame.w),smoothstep(.009,.02,r)*(1.-smoothstep(.02,.027,r))),(1.-smoothstep(.024,.028,r))*lid);
   c+=milk*mix(.4,.7,uFrame.w)*lid*exp(-dot(e-vec2(.007,.004),e-vec2(.007,.004))*40000.);
 }
@@ -147,13 +147,13 @@ void cloud(vec2 q){
     o+=o*open*(.5+.9*id)+vec2(.02,.03)*sin(t*.35+f*2.);
     float r=(.33+.14*id2)*(1.-.35*open);
     vec2 d=(q-o)/r;
-    float far=length(d)-rough*2.1,a=(1.-smoothstep(.55,1.02,far))*uGlow.w;
+    float far=length(d)-rough*2.1,a=(1.-smoothstep(.35,1.05,far))*uGlow.w;
     if(a<=0.)continue;
     // Sharper above, where the light comes from, and a veil below.
-    a*=1.-.55*smoothstep(-.1,-1.,d.y+rough);
+    a*=1.-.8*smoothstep(0.,1.,-d.y-rough);
     float light=clamp(.42+.42*dot(d,sun)+.22*d.y+1.5*rough,0.,1.);
     vec3 s=mix(vec3(.2,.5,.52),mix(vec3(.6,.86,.78),vec3(1.,.97,.86),smoothstep(.45,.95,light)),smoothstep(.05,.6,light));
-    put(s*mix(vec3(.17,.28,.38),vec3(1.),uFrame.w),.92*a);
+    put(s*mix(vec3(.2,.43,.45),vec3(1.),uFrame.w),.88*a);
   }
 }
 void main(){
@@ -177,7 +177,13 @@ void main(){
     vec3 behind=c;
     float cover=shade;
     ray(q);
-    if(uGlow.w>0.)cloud(q);
+    if(uGlow.w>0.){
+      // Nothing of it sticks out while the cloud is still closed.
+      float see=1.-smoothstep(.75,1.,uGlow.w);
+      c=mix(behind,c,see);
+      shade=mix(cover,shade,see);
+      cloud(q);
+    }
     c=mix(behind,c,uBody.w);
     shade=mix(cover,shade,uBody.w);
   }

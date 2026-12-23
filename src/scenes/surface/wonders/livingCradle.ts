@@ -150,7 +150,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     // In Still it stays where it came, however you steer.
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
-    if (comes || (still && begins) || age < 2) berth = place / aspect;
+    if (comes || (still && begins) || age < (kind === 'ripple' ? 0.3 : 1.5)) berth = place / aspect;
     ship = comes || (still && begins) ? height : still ? ship : mix(height, ship, Math.exp(-1.2 * past));
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
@@ -224,7 +224,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       keep(mother, aspect, 0.16);
       body[3] = ease((age - 0.5) / 5) * ease((31.6 - age) / 4);
       glow[2] = ease((age - 10) / 1.2) * ease((26 - age) / 1.2);
-      glow[3] = 1 - wake;
+      glow[3] = 1 - ease((age - 8) / 5) * ease((29 - age) / 5);
       glow[0] = 0.32 * Math.max(0, age - 16);
       glow[1] = 0.8 * ease((age - 15.5) / 1) * ease((21 - age) / 2);
       // The small one looks out from under her, and goes back.
@@ -313,7 +313,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     } else if (kind) {
       // Far away they cross the sky, she and the small one behind her.
       const go = age / 19;
-      const size = Math.min(0.11, 0.17 * aspect);
+      const size = Math.min(0.13, 0.17 * aspect);
       for (const [it, much, late] of [
         [mother, 1, 0],
         [calf, 0.4, 1.2],
@@ -331,7 +331,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         it.body[1] = Math.min(0.2 + 0.05 * go, roof - 0.9 * size) - 0.35 * size * late;
         it.body[3] = ease((age - 0.5) / 3) * ease((18.6 - age) / 3);
         it.glow[2] = 1;
-        it.up[3] = 0.25;
+        it.up[3] = 0.1;
       }
       light = 0.12 * body[3];
       middle = body[0];
