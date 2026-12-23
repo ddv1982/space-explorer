@@ -158,14 +158,16 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
             [uStag[0], uStag[1], uStag[2]],
             [uYoung[0], uShow[1], uYoung[1]],
           ].forEach(([x, y, size], k) => {
-            let clear = 999;
+            let clear = 999,
+              crest = -9;
             for (let u = -0.42; u <= 0.42; u += 0.12) {
               const ground = 0.5 - (base - rover.surface(left + (w / 2 + (x + u * size) * h) / z) * z) / h;
               clear = Math.min(clear, (ground - y) * h);
+              crest = Math.max(crest, ground);
             }
             lowest = Math.min(lowest, clear);
-            // The hoof is 0.68 below the middle and the head of the young one 0.45 above it.
-            if (k && uYoung[2]) hidden = Math.max(hidden, clear / (size * h));
+            // From its hooves to the top of its head the young one is 1.13 high.
+            if (k && uYoung[2]) hidden = Math.max(hidden, (crest - y) / size);
             if (!k && t > 14) deep.push(clear);
             if (!last || t < 14) return;
             moved[k] = Math.max(moved[k], Math.abs(now[k] - last[k]) * h);
@@ -184,6 +186,61 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
         expect(moved[0]).toBeLessThan(3.3);
         expect(moved[1]).toBeLessThan(4.6);
       }
+});
+
+test('later no hill hides them while they walk along the ridge', () => {
+  const w = 1280,
+    h = 720,
+    z = 1.125;
+  for (let at = -2800; at < 17000; at += 211)
+    for (const way of [1, -1]) {
+      const { rover, visitor, scenery } = stage(w, h);
+      rover.relocate(at);
+      rover.direction = way;
+      const left = at - (0.46 * w) / z,
+        base = 0.72 * h + lens(rover) * z;
+      let last: number | undefined;
+      for (let t = 0.5; t < 16.5; t += 0.5) {
+        visitor.pose('greeting', t);
+        const { uStag, uShow, uYoung } = scenery(left, base, z, 100 + t);
+        for (const [x, y, size] of [uStag, [uYoung[0], uShow[1], uYoung[1]]])
+          for (let u = -0.5; u <= 0.5; u += 0.1) {
+            const ground = 0.5 - (base - rover.surface(left + (w / 2 + (x + u * size) * h) / z) * z) / h;
+            expect(ground - y).toBeLessThan(0.15 * size);
+          }
+        if (last !== undefined) expect(Math.abs(uStag[1] - last) * h).toBeLessThan(5);
+        last = uStag[1];
+      }
+    }
+});
+
+test('far away they stay calm too while you drive', () => {
+  const w = 1280,
+    h = 720,
+    z = 1.125;
+  for (const at of [1200, 5000, 10200, 13500])
+    for (const drive of [1, -1]) {
+      const { rover, visitor, scenery } = stage(w, h);
+      rover.relocate(at);
+      let last: number[] | undefined;
+      let most = 0,
+        sum = 0;
+      for (let i = 0; i < 16 * 60; i++) {
+        rover.step(1 / 60, { drive, boost: false, brake: false, lift: 0 }, 0, 19);
+        visitor.pose('greeting', i / 60);
+        const pan = lens(rover) - framed(rover, rover.x);
+        const { uStag, uShow } = scenery(rover.x - (0.46 * w) / z, 0.72 * h + lens(rover) * z, z, 100 + i / 60);
+        const now = [uStag[1] * h + pan * z, uShow[1] * h + pan * z];
+        if (last && i > 60)
+          for (const k of [0, 1]) {
+            most = Math.max(most, Math.abs(now[k] - last[k]));
+            sum += Math.abs(now[k] - last[k]) / 30;
+          }
+        last = now;
+      }
+      expect(most).toBeLessThan(4);
+      expect(sum).toBeLessThan(40);
+    }
 });
 
 test('the ground under both of them moves only a few pixels at a time, on any slope', () => {
