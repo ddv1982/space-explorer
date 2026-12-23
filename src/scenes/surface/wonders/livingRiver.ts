@@ -17,22 +17,22 @@ const LINK = 0.078;
 // Time, place from the middle of the screen in screen heights, and size: 1 is close enough to touch.
 type Key = [age: number, x: number, y: number, size: number];
 const awake: Key[] = [
-  [0, 0.05, -1.2, 0.2],
-  [rises, 0.12, -0.2, 0.2],
-  [8.5, 0.3, 0.1, 0.24],
-  [11, 0.52, 0.33, 0.33],
-  [13, 0.12, 0.4, 0.46],
+  [0, 0.05, -1.7, 0.32],
+  [rises, 0.1, -0.24, 0.32],
+  [8.4, 0.2, 0.04, 0.33],
+  [10.8, 0.5, 0.24, 0.38],
+  [13, 0.14, 0.38, 0.5],
   [15, -0.42, 0.3, 0.68],
   [16.7, -0.6, 0.12, 0.86],
   [17.9, -0.47, 0.03, 0.96],
   [19.2, -0.22, 0.05, 1],
   [21, -0.04, 0.1, 1],
-  [22.6, 0.22, 0.12, 0.96],
-  [25, 0.62, 0.24, 0.7],
-  [27, 0.42, 0.42, 0.46],
-  [29.5, 0.02, 0.5, 0.3],
-  [33, -0.2, 0.9, 0.2],
-  [36, -0.2, 2.2, 0.2],
+  [23, 0.18, 0.2, 0.95],
+  [25.2, 0.46, 0.27, 0.72],
+  [27.4, 0.66, 0.16, 0.48],
+  [29.4, 0.73, -0.08, 0.34],
+  [31, 0.75, -0.4, 0.3],
+  [36, 0.76, -2.4, 0.3],
 ];
 const passing: Key[] = [
   [-6, 2.4, 0.2, 0.2],
@@ -141,14 +141,17 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
   let cold = true,
     roll = 1,
     held: typeof visitor.kind,
+    last = 0,
     then = 0;
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
     const { kind, age: clock, presence } = visitor;
     const { aura, view, time, weight } = sky;
     const still = !time;
-    const fresh = kind !== held;
+    // Also after a jump in time, as for a picture.
+    const fresh = kind !== held || Math.abs(clock - last) > 1;
     held = kind;
+    last = clock;
     const age = still && kind ? pictures[kind] : clock;
     const rest = kind ? visitor.tempo[kind] - clock : 0;
     const show = kind ? presence * (still ? ease(clock / 3) * ease(rest / 3) : 1) : 0;
@@ -166,8 +169,9 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     if (kind === 'ripple') {
       // Every river lights up at once, one beat after the other.
       fire[0] = still ? 0 : (0.62 - age / 9) * 1.6 * aspect;
-      fire[1] = 1.5 * ease(age / 1.2) * ease((11 - age) / 2);
-      fire[3] = still ? 0.6 : 0.8 * Math.sin((Math.PI * Math.min(11, age)) / 11) ** 2;
+      fire[1] = 1.7 * ease(age / 1.2) * ease((11 - age) / 2);
+      fire[2] = 0.4 * ease(age / 2) * ease((11 - age) / 2);
+      fire[3] = still ? 0.4 : 0;
     } else if (kind === 'gaze') {
       // It beats like a heart under you, and a long back rolls through the lava.
       const beat = age * 1.15;
@@ -194,10 +198,11 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let close = 0;
     if (power && kind && kind !== 'ripple') {
       const way = ways[kind];
-      const wide = Math.max(0.33, Math.min(1.2, aspect / 1.78));
+      const wide = Math.max(0.25, Math.min(1.2, aspect / 1.78));
       // On a phone it stays small enough to see whole.
-      const scale = 0.6 + 0.4 * Math.min(1, aspect / 1.2);
-      const lift = 0.78 + 0.22 * Math.min(1, aspect / 1.2);
+      const narrow = 1 - Math.min(1, aspect / 1.2);
+      const scale = 1 - 0.62 * narrow;
+      const lift = 1 - 0.38 * narrow;
       const reach = way.reach(age);
       for (let i = 0; i < LINKS; i++) {
         const o = i * 4,
@@ -208,7 +213,11 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         links[o] = x * wide;
         links[o + 1] = y * lift + sway * 0.05 * size;
         // The back rises and sinks in slow arches.
-        if (kind === 'gaze') links[o + 1] = frame[3] - 0.026 + 0.06 * Math.sin((reach - i * LINK) * 5.2);
+        if (kind === 'gaze') {
+          // Both ends stay deep in the lava.
+          const end = Math.min(1, Math.min(i, LINKS - 1 - i) / 9);
+          links[o + 1] = frame[3] - 0.04 + 0.074 * Math.sin((reach - i * LINK) * 5.2) - 0.16 * (1 - end) ** 2;
+        }
         links[o + 2] =
           RADIUS *
           size *
@@ -218,6 +227,11 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         // It never leaves the lava here, however near it is.
         links[o + 3] = kind === 'gaze' ? 0.3 : size;
       }
+      // No bend may be tighter than the body is thick, also where a phone squeezes its way together.
+      const passes = 6 + Math.round(narrow * 26);
+      for (let pass = 0; pass < passes; pass++)
+        for (let i = 1; i < LINKS - 1; i++)
+          for (let k = i * 4; k < i * 4 + 2; k++) links[k] = 0.5 * links[k] + 0.25 * (links[k - 4] + links[k + 4]);
       // Its back stays on top. Where the way turns over, the body rolls with it over a few links.
       for (let i = 0; i < LINKS; i++) {
         let sum = 0;
@@ -248,15 +262,15 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         long = Math.hypot(dx, dy) || 1;
       close = ease((links[3] - 0.45) / 0.5);
       // Close to you it bows its head towards the machine.
-      const bow = close * 0.42;
+      const bow = close * (0.3 + 0.5 * ease((age - 17.5) / 2) * ease((23 - age) / 2));
       const fx = dx / long,
         fy = dy / long - bow,
         unit = Math.hypot(fx, fy) || 1;
       head[0] = fx / unit;
       head[1] = fy / unit;
       const side = fx < 0 ? -1 : 1;
-      roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 5));
-      head[2] = Math.abs(roll) < 0.2 ? 0.2 * side : roll;
+      roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 8));
+      head[2] = Math.abs(roll) < 0.4 ? 0.4 * side : roll;
       const blink = still ? 1 : 1 - Math.exp(-(((age - 19.6) * 5) ** 2));
       head[3] = kind === 'descent' ? ease((age - 12) / 3) * blink : 1;
     }
@@ -289,7 +303,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       .setVisible(aura.power > 0.01)
       .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
       .setDisplaySize(430 * z, 210 * z)
-      .setAlpha(0.3 * aura.power);
+      .setAlpha(0.45 * aura.power);
     for (const { image, x, delay, speed } of flakes) {
       const fall = kind === 'descent' && time ? age - 14 - delay : -1;
       const u = fall * speed;

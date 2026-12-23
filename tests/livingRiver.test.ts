@@ -90,7 +90,7 @@ test('every link stays finite and whole on wide and narrow screens', () => {
         expect(uniforms['uBody[0]']).toHaveLength(LINKS * 4);
         expect(Math.hypot(uniforms.uHead[0], uniforms.uHead[1])).toBeCloseTo(1);
         // The head shader divides by its roll.
-        expect(Math.abs(uniforms.uHead[2])).toBeGreaterThanOrEqual(0.2);
+        expect(Math.abs(uniforms.uHead[2])).toBeGreaterThanOrEqual(0.4);
         expect(aura.power).toBeGreaterThanOrEqual(0);
         expect(aura.power).toBeLessThanOrEqual(1);
       }

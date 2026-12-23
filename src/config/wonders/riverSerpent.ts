@@ -3,7 +3,7 @@ import { shaderSource } from '../shaderSource.ts';
 /** Seconds into the descent: the river gets up, it has looked at you, the fire comes back. */
 export const rises = 6,
   looked = 21,
-  returns = 30;
+  returns = 31;
 /** Links of its body, from the head to the tip of the tail. */
 export const LINKS = 55;
 /** They are drawn in groups, so that a pixel only looks at the links near it. */
@@ -48,16 +48,16 @@ void main(){
   float hot=smoothstep(.3,.75,sky.r-sky.b)*smoothstep(.16,.5,sky.g);
   float low=1.-smoothstep(.1,.34,p.y-uFrame.w);
   float grain=air(p*vec2(.35,.6)+vec2(-t*.03,0.)).r;
-  // What is left of the fire is a dull red.
-  vec3 c=vec3(.3,.03,.018)*hot*uFire.z;
+  // As the fire flows together the country goes dark. What is left in the beds is crust, with a few embers.
+  float crusted=hot*uFire.z*mix(.62,.96,low);
+  float shade=mix(.4*uFire.z,1.,crusted);
+  vec3 c=crusted*(vec3(.34,.075,.07)*sq(dot(sky,vec3(.3,.5,.2)))*1.4+vec3(.03,.016,.022)+vec3(.5,.09,.02)*smoothstep(.56,.8,grain)*low*.7);
   // One beat of light runs down every river at once.
   float pulse=exp(-sq((p.x-uFire.x)*3.4))*uFire.y;
   c+=hot*low*pulse*vec3(1.,.72,.34)*(.55+.9*grain);
   c+=hot*low*uFire.w*vec3(1.,.6,.24)*(.25+.5*grain);
-  // The country goes dark as the fire flows together.
-  float shade=uFire.z*(.42+.5*hot*mix(.8,1.,low));
   if(uAwake>0.){
-    float best=-1.,along=0.,across=0.,rad=1.,lean=1.,haze=0.,mane=0.,maneAt=0.,maneUp=0.,maneZ=-1.,surf=0.;
+    float best=-1.,first=-9.,along=0.,across=0.,rad=1.,lean=1.,haze=0.,mane=0.,maneAt=0.,maneUp=0.,maneZ=-1.,surf=0.;
     for(int g=0;g<${GROUPS};g++){
     vec2 off=p-uNear[g].xy;
     if(dot(off,off)>uNear[g].z*uNear[g].z)continue;
@@ -70,16 +70,22 @@ void main(){
       float d=length(pa-ba*h);
       if(r<=0.)continue;
       // Where it has not left the lava yet it stays under it.
-      float under=(1.-smoothstep(.32,.5,z))*(1.-smoothstep(-.012,.012,p.y-uFrame.w));
-      // The lava lights up where it breaks the surface.
-      surf=max(surf,(1.-smoothstep(.32,.5,z))*exp(-abs(p.y-uFrame.w)*110.)*(1.-smoothstep(.6,2.2,d/r)));
+      float under=0.;
+      if(z<.56){
+        float sunk=1.-smoothstep(.4,.56,z);
+        under=sunk*(1.-smoothstep(-.012,.012,p.y-uFrame.w));
+        // The lava lights up where it breaks the surface.
+        surf=max(surf,sunk*exp(-abs(p.y-uFrame.w)*110.)*(1.-smoothstep(.6,2.2,d/r)));
+      }
       haze+=exp(-max(0.,d-r)/(r*1.5))*r*(1.-under);
-      if(under>.5)continue;
+      // The flames reach no further than this.
+      if(under>.5 || d>r*2.8)continue;
       float side=dot(pa,vec2(-ba.y,ba.x))/(len*r),turn=mix(uTwist[g*${GROUP}+j],uTwist[g*${GROUP}+j+1],h);
       float u=float(g*${GROUP}+j)+h;
-      // Links overlap at every joint. The one that lies right across this point goes first.
-      float fit=z-((h<=0.||h>=1.)?.12:0.);
-      if(d<r){if(fit>best){best=fit;along=u;across=side;rad=r;lean=turn;mane*=.15;}}
+      // Links overlap at every joint. The one that lies right across this point goes first, then the nearest joint.
+      float fit=z-((h<=0.||h>=1.)?.12+.35*d/r:0.);
+      // On the outside of a bend, between two links, the distance to the joint counts.
+      if(d<r){if(fit>first){first=fit;best=z;along=u;across=side<0.?-d/r:d/r;rad=r;lean=turn;mane*=.15;}}
       // Flames along the spine, always on the upper side. They lie down where it climbs.
       else if(side*turn>0. && z>=best-.14){
         float tall=(d/r-.92)/(1.75*sq(turn)+.08);
@@ -113,36 +119,45 @@ void main(){
       float id=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.55);
       float detail=smoothstep(7.,24.,px);
       float seam=smoothstep(.4,.53,edge)*detail+.22*(1.-detail);
+      // The fire shows through in broad patches, as in a real crust, and goes out towards the head.
+      vec3 crust=air(vec2(along*.043+.1,bend*.13+.2));
+      seam*=(.2+1.05*smoothstep(.36,.68,crust.r))*(.55+.45*id)*(.3+.7*smoothstep(.5,7.,along));
       float flow=.45+.55*sq(sin(along*.55+t*1.5));
       float belly=1.-smoothstep(-.62,-.3,v);
       float rib=smoothstep(.1,.42,abs(fract(along*2.3)-.5))*detail;
       vec3 stone=vec3(.018,.014,.026)+vec3(.05,.04,.075)*id;
       // The sky it flies through is mirrored in every plate.
       stone+=vec3(.55,.3,.42)*sq(sq(round))*smoothstep(.15,.75,v)*(.18+.35*id)*(1.-seam);
-      stone+=blue*smoothstep(.45,1.,v)*.42*(1.-.5*seam);
+      stone+=blue*smoothstep(.4,1.,v)*(.16+.16*crust.g)*(1.-.5*seam);
+      // The neck has the slate blue of the head.
+      stone+=vec3(.05,.1,.17)*(.35+.65*round)*smoothstep(-.7,.8,v)*(1.-smoothstep(1.,9.,along));
+      stone*=.7+.7*crust.g;
       vec3 melt=mix(ember,gold,flow*(.35+.65*id));
       stone*=.55+1.1*edge;
-      skin=mix(stone,melt*(.55+.75*flow)*(.3+.7*round),seam*(.62-.42*v));
-      skin=mix(skin,mix(ember*.75,vec3(1.,.8,.42),rib*(.35+.65*flow))*(.35+.75*round),belly);
+      skin=mix(stone,melt*(.55+.75*flow)*(.3+.7*round),seam*(.66-.26*v));
+      skin=mix(skin,mix(ember*.75,vec3(1.,.8,.42),rib*(.35+.65*flow))*(.35+.75*round),belly*(.25+.75*smoothstep(0.,5.,along)));
+      // Far away it takes the colour of the air.
+      skin=mix(skin,sky*.8+vec3(.03,.01,.02),.45*(1.-smoothstep(.2,.55,best)));
       skin+=ember*.3*exp(-px*.07);
-      solid=smoothstep(0.,1.6/px,1.-abs(edgeOn));
+      solid=smoothstep(0.,1.6/px,1.-abs(edgeOn))*smoothstep(.7,2.4,px);
     }
     // The light around it: fire below, blue above.
     c+=mix(ember,gold,.25)*min(.55,haze*1.15)*uAwake*.55;
-    vec3 flame=mix(white,blue,smoothstep(0.,.45,maneUp));
+    vec3 flame=mix(vec3(.62,.8,1.),blue,smoothstep(0.,.4,maneUp));
     flame=mix(flame,vec3(.3,.16,.75),smoothstep(.5,1.,maneUp));
-    float live=(1.-smoothstep(${LINKS - 6}.,${LINKS - 1}.,maneAt))*uAwake;
+    float live=(1.-smoothstep(${LINKS - 6}.,${LINKS - 1}.,maneAt))*(.3+.7*smoothstep(.5,5.,maneAt))*(.5+.5*smoothstep(.2,.6,maneZ))*uAwake;
     c=mix(c,skin,solid*uAwake);
     shade=mix(shade,1.,solid*uAwake);
     c+=vec3(1.,.62,.22)*surf*(.7+.8*grain)*uAwake;
-    c+=flame*mane*1.25*live;
+    c+=flame*mane*smoothstep(0.,.14,maneUp+.05)*live;
     shade=max(shade,.45*mane*live);
     // The head, in lengths of its own neck.
     vec4 root=uBody[0];
     vec2 fwd=uHead.xy;
     vec2 o=p-root.xy;
     vec2 q=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))/uHead.z)/max(root.z*1.3,1e-4);
-    if(root.z>0. && abs(q.x)<9. && abs(q.y)<6.){
+    // Just large enough for the horns, the whiskers and the glow of the eye.
+    if(root.z>0. && abs(q.x+.25)<3.5 && abs(q.y-.25)<2.4){
       float s=1./(root.z*uFrame.y);
       // A short, deep head: the snout is no longer than the skull.
       float x=q.x*(q.x>0.?1.32:1.),y=q.y;
@@ -163,7 +178,8 @@ void main(){
       float hs=1.-smoothstep(-s,s,ridge);
       c=mix(c,bone+vec3(.3,.2,.3)*smoothstep(.0,.1,-ridge)*.35,hs*uAwake);
       shade=mix(shade,1.,hs*uAwake);
-      float on=smoothstep(-s,s,head);
+      // It grows out of the neck, without a seam.
+      float on=smoothstep(-s,s,head)*smoothstep(-.9,.15,x);
       // The scales of the neck run out over the cheek. The snout is one smooth plate.
       vec2 g=q*vec2(-2.3,2.6);
       g.y+=.5*mod(floor(g.x),2.);
@@ -191,7 +207,9 @@ void main(){
       float eye=smoothstep(-s,s*2.,almond)*step(abs(e.x),.42);
       float iris=length(e*vec2(1.,.9));
       vec3 orb=mix(white,blue,smoothstep(.05,.24,iris))*(1.2-.9*smoothstep(.18,.32,iris));
-      orb*=smoothstep(.022,.05,abs(e.x-.02)+.12*sq(e.y*4.));
+      // A wide, soft pupil that looks down at the pilot.
+      vec2 aim=e-vec2(.05,-.05);
+      orb*=.06+.94*smoothstep(.075,.115,length(aim*vec2(1.35,.8)));
       orb+=vec3(1.)*exp(-dot(e-vec2(.07,.08),e-vec2(.07,.08))*900.);
       face=mix(face,orb,eye);
       face+=vec3(.5,.35,.4)*exp(-abs(e.y-.3*(1.-.6*sq(e.x/.5)))*22.)*step(abs(e.x),.6)*.35;
