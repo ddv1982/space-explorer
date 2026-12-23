@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0. The other 5 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0, Hive Lathe in v43.19.0, Omega Spire in v43.20.0. The other 4 worlds follow one at a time.
 
 ## Why
 
@@ -117,6 +117,17 @@ A thousand sails hang over the works. One of them is a wing.
 4. **After that.** On some later visits it glides past, far away.
 
 `livingSails.ts` works out every joint of the animal in space and hands the shader their places on the screen, so each stroke and each turn has the right perspective. `config/wonders/sailDragon.ts` stretches the foil between those joints and paints the animal. The walls that can carry it are listed for each painting.
+
+## Omega Spire: the living island
+
+Islands hang in the sky. The slowest of them has a heart.
+
+1. **Ripple.** A wave of light goes out from the black hole. Loose stones beside the road leave the ground for a moment.
+2. **Gaze.** You stop. One island among the others cracks, and its rock comes loose. Under it an old animal puts out its flippers and its head, turns to you and opens its eyes. Later the rock closes round it again.
+3. **Descent.** A turtle, so old that rock and crystals grew on its shell, swims down with slow strokes and hangs beside you. It looks. Then the seams of its shell light up, and the stones round you rise and turn in the air. When it swims back they come down softly. Where you drive over the ceiling, it hangs below you and the stones fall up.
+4. **After that.** On some later visits it swims from island to island, far away.
+
+`livingIsland.ts` holds its three axes in space and the stroke of its flippers. `config/wonders/islandTurtle.ts` meets every part of the body as a solid in that space, so it can turn and roll in any light. While it sleeps it lies in an island of broken blocks: cells whose middle falls inside the outline, so that the outline is as jagged as the rock. The stones are the ones that the world already has, at fixed places on the road.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
