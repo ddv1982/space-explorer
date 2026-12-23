@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BEAT, dives, lanternMedusa, turns } from '@/config/wonders/lanternMedusa';
+import { BEAT, dives, held, lanternMedusa, turns } from '@/config/wonders/lanternMedusa';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
@@ -7,7 +7,7 @@ import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 
 // The second of each appearance that Still shows.
-const pictures = { ripple: 5, gaze: 13, descent: 19.5, greeting: 8 };
+const pictures = { ripple: 5, gaze: 13, descent: 21.5, greeting: 8 };
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 /** Drawn together fast, opened slowly. */
 const beat = (age: number) => {
@@ -96,7 +96,8 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
         mood[0] = ease(age / 5) * ease((37 - age) / 6);
         const come = ease((age - turns + 1) / 9),
           away = ease((age - dives) / 9);
-        const push = still ? 0 : 0.03 * (beat(age - turns - 0.5) - 0.5);
+        // Every beat is a push, and between two beats she still glides on.
+        const push = 0.012 * (age - held) + (still ? 0 : 0.014 * (beat(age - turns - 0.5) - 0.5));
         const size = (0.145 - 0.055 * narrow) * (1 - 0.35 * away);
         const beside = Math.min(place * way + 0.16 * Math.min(1, aspect), 0.47 * aspect - size * 1.15);
         bell[0] = way * (mix(-0.5 * aspect - 0.3, beside, come) + push + (0.5 * aspect + 1.1) * away ** 1.5);
@@ -104,7 +105,7 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
         bell[2] = size;
         lean += 0.12 * (1 - come) + 0.16 * away;
         awake[0] = 1.15 * ease((age - turns + 0.5) / 3) * ease((36.6 - age) / 6);
-        heart[0] = still ? 0 : Math.max(0, Math.min(1, (age - 17.5) / 9));
+        heart[0] = Math.max(0, Math.min(1, (age - 17.5) / 9));
         heart[1] = 0.45 + 0.55 * ease((age - 13) / 3);
         heart[2] = still ? 0.03 : 0.05 * Math.sin(age * 0.45);
         // Before that you only see her from above.

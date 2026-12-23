@@ -68,6 +68,29 @@ test('she comes from behind, dives ahead of you and is gone before the meeting e
   }
 });
 
+test('she never slides backwards', () => {
+  for (const [w, h] of screens) {
+    const { show } = stage(w, h);
+    for (const [kind, from] of [
+      ['descent', turns],
+      ['greeting', 0.5],
+    ] as const) {
+      let x = -Infinity;
+      for (let age = from; age < tempo[kind] - 2; age += 0.05) {
+        const now = show(kind, age, 100).uniforms.uBell[0];
+        expect(now).toBeGreaterThan(x);
+        x = now;
+      }
+    }
+  }
+});
+
+test('Still shows her young too', () => {
+  const [out] = stage().show('descent', 5, 0).uniforms.uHeart;
+  expect(out).toBeGreaterThan(0.1);
+  expect(out).toBeLessThan(0.9);
+});
+
 test('nothing jumps, and every number stays finite', () => {
   for (const [w, h] of screens) {
     const { show } = stage(w, h);
