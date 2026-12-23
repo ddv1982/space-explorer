@@ -252,25 +252,24 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
-    // A screen that you turn is another picture. A window that changes a little is not.
-    const turned = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1,
+    const comes = fresh !== kind,
       past = Math.max(0, time - frame[2]);
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
-    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
+    roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
     // When you drag the window, it may not fit in its place any more, or its place may be gone. Then it fades, chooses a new one unseen, and comes back.
     // The same when you drive on until it is out of sight.
     look(perch, view, aspect);
     const behind = !still && Math.abs(spotX + aside) > 0.5 * aspect + 0.6 * small;
     const lost =
       kind === 'gaze' && (behind || (shape !== `${w} ${h}` && (weight(region, perch[0]) < 0.5 || cut(view, aspect))));
-    const anew = turned || (lost && (still || !there));
-    there = turned || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
+    const anew = comes || (lost && (still || !there));
+    there = comes || still ? 1 : Math.max(0, Math.min(1, there + (lost && !anew ? -2 : 2) * past));
     if (anew) {
       shape = `${w} ${h}`;
       choose(sky, aspect);
       // While you drag it keeps some room, or it would soon have to go again.
-      small = Math.max(0.04, (turned ? 1 : 0.75) * room(perch, view, aspect));
+      small = Math.max(0.04, (comes ? 1 : 0.75) * room(perch, view, aspect));
       aside = shift(small, aspect);
     }
     fresh = kind;
@@ -293,7 +292,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       sun[0] = Math.max(-0.7 * aspect, Math.min(0.7 * aspect, sunX / sum));
       sun[1] = Math.min(0.55, sunY / sum);
     }
-    if (turned || (still && begins) || age < 2) {
+    if (comes || (still && begins) || age < 2) {
       startX = sun[0] / aspect;
       startY = horizon(sun[1]);
     }
@@ -322,7 +321,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         neck: wake,
         face: 0.35 * wake + 0.25 * open * (still ? 0.4 : Math.sin(age * 0.55)),
         sit: 1,
-        fan: mix(0.8, 1.5, open) + 0.012 * breath,
+        fan: mix(0.8, 1.4, open) + 0.012 * breath,
         // It shakes its tail when it opens it.
         bend: still ? 0 : 0.03 * breath + 0.03 * open * Math.sin(age * 21) * ease((14.5 - age) / 1.5),
         long: mix(0.92, 1.05, open),
@@ -348,14 +347,14 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       body[3] = ease((age - 1) / 5) * ease((30.8 - age) / 3.5) * bank;
       glow[0] = open;
       glow[1] = ease((age - 11) / 1) * ease((26 - age) / 1.5);
-      glow[2] = mix(0.2, 0.08, wake);
+      glow[2] = mix(0.2, 0.14, wake);
       glow[3] = 1 - wake;
       light = 0.3 * open * bank;
       middle = body[0];
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (glides - 2.5)),
         away = ease((age - leaves) / 9.5);
-      const size = Math.min(0.29, (aspect - 0.03) / 2.85, (roof + 0.05) / 1.45);
+      const size = Math.max(0.04, Math.min(0.29, (aspect - 0.03) / 2.85, (roof + 0.05) / 1.45));
       // Strong strokes when it comes and goes. In between it glides.
       const calm = ease((age - glides + 2) / 3) * ease((leaves + 1 - age) / 2);
       const beat = still ? 0.9 : age * 3.1;
@@ -376,7 +375,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         face: 0.35 * eye,
         sit: 0,
         fan: 0.13 + 0.2 * give,
-        bend: 0.12 + 0.05 * wind,
+        bend: 0.05 + 0.05 * wind,
         long: 1.75 * mix(0.5, 1, Math.cos(yaw)),
       });
       face[2] = 0.3 + 0.7 * eye;

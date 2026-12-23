@@ -365,6 +365,31 @@ test('in flight it glides down when a dragged window gets a second row of button
   }
 });
 
+test('a window that changes at once does not turn it round or throw it across the picture', () => {
+  for (const kind of ['gaze', 'descent', 'greeting'] as const)
+    for (const [w, h] of [
+      [1120, 720],
+      [1000, 720],
+      [1280, 600],
+    ]) {
+      const { rover, show, sight, resize } = stage(1280, 720);
+      sight.view = crop(1280, 720, 0.4, 0.018);
+      for (let age = 0.1; age < 13; age += 0.1) show(kind, age, 100 + age);
+      const before = show(kind, 13, 113).uniforms;
+      rover.direction = -1;
+      resize(w, h);
+      sight.view = crop(w, h, 0.4, 0.018);
+      const after = show(kind, 13.03, 113.03).uniforms;
+      expect(after.uSun[2]).toBe(before.uSun[2]);
+      expect(Math.abs(after.uBody[0] / (w / h) - before.uBody[0] / (1280 / 720))).toBeLessThan(0.12);
+      // What does not fit any more fades, and comes back whole.
+      for (let i = 1; i < 60; i++) show(kind, 13 + i / 30, 113 + i / 30);
+      const { uniforms } = show(kind, 15, 115);
+      expect(uniforms.uBody[3]).toBeGreaterThan(0.9);
+      expect(Math.max(...points(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.5 * w) / h + 0.025);
+    }
+});
+
 test('while you drag the window it never jumps where you can see it', () => {
   for (const kind of ['gaze', 'descent'] as const)
     for (const way of [1, -1])

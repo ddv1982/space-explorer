@@ -72,11 +72,11 @@ vec3 leaf(float l,float v,float id,float deep,float eye){
   vec3 hue=mix(mix(vec3(.72,.16,.05),vec3(.95,.42,.07),smoothstep(0.,.5,id)),vec3(1.,.72,.16),smoothstep(.4,.9,id));
   float vein=(1.-smoothstep(.04,.12+soft*8.,abs(v)))*.5+.22*(1.-smoothstep(.1,.3,abs(fract((l-.35*abs(v))*7.)-.5)))*(1.-smoothstep(.004,.012,soft));
   float round1=.62+.38*sqrt(max(0.,1.-v*v)),side=.5+.5*v;
-  hue*=(.55+.5*round1)*mix(.75,1.1,side)*mix(.6,1.05,uFrame.w)*deep;
-  hue+=gold*vein*(.18+.3*uGlow.x)*deep;
+  hue*=(.55+.5*round1)*mix(.75,1.1,side)*mix(vec3(.36,.46,.55),vec3(1.05),uFrame.w)*deep;
+  hue+=gold*vein*(.1+.35*uFrame.w)*deep;
   // In every leaf sleeps an eye. It opens.
   float e=length(vec2((l-.55)*2.1,v*.95))/max(eye,.01),blur=soft*6.;
-  hue=mix(hue,gold*1.2*deep,1.-smoothstep(.36,.46+blur,e));
+  hue=mix(hue,gold*mix(.7,1.2,uFrame.w)*deep,1.-smoothstep(.36,.46+blur,e));
   hue=mix(hue,mix(teal,vec3(.2,.85,.85),.5)*(.7+.5*side)*deep,1.-smoothstep(.24,.31+blur,e));
   return mix(hue,vec3(.03,.06,.2),1.-smoothstep(.1,.15+blur,e));
 }
@@ -90,6 +90,15 @@ void train(vec2 p){
   if(abs(th)>S+.3/max(r,.1))return;
   // From the front to the back, until nothing shows through.
   vec4 all=vec4(0.);
+  // Short feathers cover its root, row over row.
+  float R=L*mix(.3,.24,open),tall=r/R*9.,wide0=S*r+.075*(1.-r/R);
+  if(r<R*1.15){
+    float line=th*r/max(wide0,.01)*(3.5+5.*open)+.5*mod(floor(tall),2.),id0=hash(vec2(floor(line),floor(tall)));
+    float x0=fract(line)-.5,y0=fract(tall)+1.4*x0*x0,fall0=smoothstep(.45,1.05,y0);
+    vec3 down=mix(vec3(.74,.36,.1),vec3(.98,.64,.22),.6*id0+.4*r/R)*(1.-.4*fall0)*(.75+.25*smoothstep(0.,.12,abs(x0)));
+    // Its edge is made of loose tips.
+    all=vec4(down*mix(vec3(.4,.48,.55),vec3(1.05),uFrame.w),1.)*(1.-smoothstep(-soft,soft,abs(th)*r-wide0))*(1.-smoothstep(-soft,soft,r-R*(1.1-1.3*x0*x0-.25*hash(vec2(floor(line),7.)))));
+  }
   for(int k=0;k<4;k++){
     float row=3.-float(k),n=14.-2.*row;
     float x=(th/S+1.)*.5*n;
@@ -188,7 +197,7 @@ void head(vec2 p){
   for(int i=0;i<5;i++){
     float f=float(i),a=mix(2.85,2.35-.27*f,uFace.z)+.05*f,reach=.17+.02*f;
     vec2 to=vec2(cos(a),sin(a)),root=vec2(-.02,.035),n=q-root;
-    float u=dot(n,to)/reach,v=cross2(to,n),l=clamp((u-.55)/.45,0.,1.),wide=mix(.003,.02,sin(3.1416*l));
+    float u=dot(n,to)/reach,v=cross2(to,n),l=clamp((u-.55)/.45,0.,1.),wide=mix(.0055,.021,sin(3.1416*l));
     if(u>0. && u<1.)put(mix(vec3(.5,.3,.1),leaf(l,clamp(v/wide,-1.,1.),.35+.13*f,1.,uGlow.x),step(.001,l)),1.-smoothstep(-soft,soft,abs(v)-max(wide,soft*.6)));
   }
   vec3 s=limb(q,vec2(-.012,.004),vec2(.03,.002),.05,.036);
@@ -244,13 +253,15 @@ void tree(vec2 p){
   d=join(d,limb(p,vec2(0.,.36),vec2(-.42,.72),.036,.014),.05);
   d=join(d,limb(p,vec2(.02,.4),vec2(.46,.66),.034,.014),.05);
   d=join(d,limb(p,vec2(0.,.4),vec2(.06,.95),.036,.014),.05);
-  put(mix(vec3(.1,.06,.05),vec3(.5,.34,.21),clamp(grain*.8+.4*dot(d.yz,toSun())-.1,0.,1.))*mix(.6,1.,uFrame.w),(1.-smoothstep(-soft,soft,d.x))*still);
+  put(mix(vec3(.1,.06,.05),vec3(.5,.34,.21),clamp(grain*.8+.4*dot(d.yz,toSun())-.1,0.,1.))*mix(.6,1.,uFrame.w),(1.-smoothstep(-soft,soft,d.x))*still*smoothstep(-.09,-.04,p.y));
   // Clouds of leaves, the lower ones behind.
+  vec2 to=p/1.16-uNeck.zw;
+  p.x-=.16*(p.y-.7);
   vec2 rag=air(p*.55+.3).rg-.5,g=mat2(.8,.6,-.6,.8)*p*34.+2.*(air(p*.9).rg-.5);
   g.y+=.5*mod(floor(g.x),2.);
   float kind=hash(floor(g)),dab=length((fract(g)-.5)*vec2(1.,1.5)+.3*(kind-.5));
   // Which leaves have gone already.
-  float left1=1.-smoothstep(-.02,.02,dab-1.1*smoothstep(0.,.3,uGlow.w*1.3-kind));
+  float left1=1.-smoothstep(-.02,.02,dab-1.1*smoothstep(0.,.3,uGlow.w*1.3-kind-(1.-uGlow.w)*exp(-dot(to,to)*9.)));
   float fleck=mix((kind-.5)*(1.-smoothstep(.3,.55,dab))*1.5,0.,smoothstep(.006,.02,soft));
   for(int i=0;i<13;i++){
     float f=float(i),id=hash(vec2(f,9.)),row=i<5?0.:i<9?1.:i<12?2.:3.,at0=f-(row<.5?0.:row<1.5?5.:row<2.5?9.:12.);
@@ -260,9 +271,9 @@ void tree(vec2 p){
     float l=length(q);
     if(l>1.1)continue;
     float up=dot(q,toSun())*.6+q.y*.4,clump=air(p*1.3+f*.37).g-.5;
-    vec3 skin=mix(vec3(.5,.17,.04),mix(vec3(.98,.5,.08),vec3(1.,.78,.22),.3+.6*id),clamp(.45+.75*up+.6*clump+.55*fleck,0.,1.));
+    vec3 skin=mix(vec3(.5,.17,.04),mix(vec3(.98,.5,.08),vec3(1.,.78,.22),.3+.6*id),clamp(.45+.75*up+1.1*clump+.55*fleck,0.,1.));
     skin+=gold*.4*smoothstep(.3,.95,up+.5*fleck);
-    put(skin*mix(.5,1.,uFrame.w),(1.-smoothstep(.84,.96,l+.35*fleck+.12*clump))*left1);
+    put(skin*mix(vec3(.27,.42,.45),vec3(1.),uFrame.w),(1.-smoothstep(.84,.96,l+.35*fleck+.12*clump))*left1);
   }
 }
 // Loose leaves that turn as they come down.
@@ -298,11 +309,13 @@ void main(){
     soft=.8*px/uBody.z;
     vec2 q=(p-uBody.xy)/uBody.z;
     if(uGlow.w<1.)bird(q);
-    if(uGlow.w>0.)tree(q);
-    // It stands among what grows on the bank.
-    float root=1.-uFace.w*(1.-smoothstep(-.03,.09,q.y+.12*(air(q*1.7).r-.5)));
-    c=mix(behind,c,root);
-    shade=mix(cover,shade,root);
+    if(uGlow.w>0.)tree(q*1.16);
+    if(uFace.w>.5 && abs(q.x)<.5 && abs(q.y)<.2){
+      // Grass and fallen leaves around its feet, in the colours of the bank.
+      float blade=air(vec2(q.x*4.7,.3)).r-.5,moss=air(q*vec2(3.,1.3)+.2).g,top=-.05+.05*exp(-sq(q.x*4.))+.09*blade;
+      vec3 turf=mix(mix(vec3(.2,.2,.06),vec3(.8,.62,.16),moss),paint,.35)*(.75+3.*clamp(q.y-top+.08,0.,.1));
+      put(turf*mix(vec3(.35,.46,.5),vec3(1.),uFrame.w),.95*(1.-smoothstep(-soft,.012,q.y-top))*smoothstep(-.17,-.06,q.y+.12*(moss-.5))*(1.-smoothstep(.16,.36,abs(q.x)+.15*blade)));
+    }
     here=clamp((shade-cover)/max(1.-cover,1e-3),0.,1.);
     // Haze lies between you and what is far away. It has one colour, or the painting would show through the animal.
     c=mix(c,mix(vec3(.1,.17,.24),vec3(.55,.62,.62),uFrame.w)*shade,uGlow.z*here);
