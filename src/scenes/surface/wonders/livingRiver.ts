@@ -289,7 +289,8 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       head[0] = fx / unit;
       head[1] = fy / unit;
       const side = fx < 0 ? -1 : 1;
-      roll += (side - roll) * (still || fresh ? 1 : 1 - Math.exp(-dt * 10));
+      // Never a big step, so that it also turns over in several pictures on a slow device.
+      roll = still || fresh ? side : roll + Math.max(-0.25, Math.min(0.25, (side - roll) * (1 - Math.exp(-dt * 10))));
       // Thin for a moment while it turns over, but never without a side.
       head[2] = Math.abs(roll) < 0.06 ? 0.06 * side : roll;
       const px = (still ? rests : place) - links[0],

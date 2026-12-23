@@ -163,7 +163,7 @@ void main(){
     float live=(1.-smoothstep(${LINKS - 6}.,${LINKS - 1}.,maneAt))*(.3+.7*smoothstep(.5,5.,maneAt))*(.5+.5*smoothstep(.2,.6,maneZ))*uAwake;
     c=mix(c,skin,solid*uAwake);
     shade=mix(shade,1.,solid*uAwake);
-    c+=vec3(1.,.46,.13)*surf*(.7+.8*grain)*(.4+.6*hot)*uAwake;
+    c+=vec3(1.,.46,.13)*surf*(.7+.8*grain)*(.15+.85*hot)*uAwake;
     c+=flame*mane*smoothstep(0.,.14,maneUp+.05)*live;
     shade=max(shade,.45*mane*live);
     // The head, in lengths of its own neck.
@@ -172,8 +172,8 @@ void main(){
     vec2 o=p-root.xy;
     vec2 q=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))/uHead.z)/max(root.z*1.3,1e-4);
     // Just large enough for the horns, the whiskers and the glow of the eye.
-    // It goes under together with the neck.
-    float above=uAwake*(1.-(1.-smoothstep(.5,.62,root.w))*(1.-smoothstep(-.012,.012,level)));
+    // It goes under together with the neck, by the same rule.
+    float above=(1.-smoothstep(.5,.62,root.w))*(1.-smoothstep(-.012,.012,level))>.5?0.:uAwake;
     if(root.z>0. && above>0. && abs(q.x+.25)<3.5 && abs(q.y-.25)<2.4){
       float s=1./(root.z*uFrame.y);
       // A short, deep head: the snout is no longer than the skull.

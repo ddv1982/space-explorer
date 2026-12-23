@@ -112,13 +112,24 @@ test('the whole head stays in the picture while it looks, wherever the pilot is'
     }
 });
 
-test('nothing jumps between two frames of the descent', () => {
+test('the head turns over in several pictures at every frame rate', () => {
+  for (const rate of [60, 30, 10]) {
+    const { show } = stage();
+    let last = show('descent', 0, 100).uniforms.uHead[2];
+    for (let i = 1; i / rate < tempo.descent; i++) {
+      const next = show('descent', i / rate, 100 + i / rate).uniforms.uHead[2];
+      expect(Math.abs(next - last)).toBeLessThan(0.35);
+      last = next;
+    }
+  }
+});
+
+test('the head and its light never jump during the descent', () => {
   const { show } = stage();
   let last = show('descent', 0, 100);
   for (let age = 1 / 60; age < tempo.descent; age += 1 / 60) {
     const next = show('descent', age, 100 + age);
     if (age > 6) {
-      expect(Math.abs(next.uniforms.uHead[2] - last.uniforms.uHead[2])).toBeLessThan(0.35);
       expect(
         Math.hypot(
           ...links(next)[0]
