@@ -185,8 +185,10 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       facing = x > place / aspect ? -1 : 1;
       spotX = view[2] + (x + 0.5) * view[0];
     } else if (begins && kind === 'gaze') {
-      // Another window shows another part of the painting. It stays where it was on the screen, on the same side of you.
-      spotX = view[2] + (across + 0.5) * view[0];
+      // Another window shows another part of the painting. It stays where it was on the screen. If you had left it
+      // behind, it stays in its own piece of sky, unless that is now on the other side of you.
+      const there = (spotX - view[2]) / view[0] - 0.5;
+      if (Math.abs(across) <= 0.5 || there * across < 0) spotX = view[2] + (clamp(across, -0.5, 0.5) + 0.5) * view[0];
     }
     fresh = kind;
     frame[0] = aspect;

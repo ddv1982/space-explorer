@@ -233,6 +233,42 @@ test('when you turn the phone and turn it back it is where it was', () => {
     }
 });
 
+test('it comes back from the edge when you turn the phone while you left it behind', () => {
+  for (const way of [1, -1]) {
+    const { rover, show, sight, resize } = stage(390, 844);
+    rover.direction = way;
+    const pose = (w: number, h: number, at: number, age: number) => {
+      resize(w, h);
+      sight.view = crop(w, h, way > 0 ? at : 1 - at, 0.018);
+      const { uBody } = show('gaze', age, 100 + age).uniforms;
+      return Math.abs(uBody[0] / (w / h));
+    };
+    // You drive on until it is far out of the picture, turn the phone, and drive back.
+    for (let age = 0.1; age < 12; age += 0.1) pose(390, 844, 0.2 + 0.03 * age, age);
+    for (let age = 12; age < 14; age += 0.1) pose(844, 390, 0.56, age);
+    let last = 1;
+    for (let age = 14; age < 26; age += 0.1)
+      last = Math.min(last, pose(844, 390, Math.max(0, 0.56 - 0.08 * (age - 14)), age));
+    expect(last).toBeLessThan(0.3);
+  }
+});
+
+test('when you left it behind and turn the phone it does not cross over to your other side', () => {
+  for (const way of [1, -1]) {
+    const { rover, show, sight, resize } = stage(390, 844);
+    rover.direction = way;
+    const pose = (w: number, h: number, at: number, age: number) => {
+      resize(w, h);
+      sight.view = crop(w, h, way > 0 ? at : 1 - at, 0.018);
+      return (way * show('gaze', age, 100 + age).uniforms.uBody[0]) / (w / h);
+    };
+    // It is ahead of you, and you turn round and leave it out of sight, up to the end of the painting.
+    for (let age = 0.1; age < 12; age += 0.1) pose(390, 844, Math.max(0, 0.25 - 0.03 * age), age);
+    expect(pose(390, 844, 0, 12)).toBeGreaterThan(0.1);
+    expect(pose(844, 390, 0, 12.03)).toBeGreaterThan(0.1);
+  }
+});
+
 test('it keeps a size in a window that is hardly there', () => {
   const { show } = stage(800, 120);
   for (const kind of animals)
