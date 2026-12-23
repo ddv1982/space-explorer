@@ -16,9 +16,11 @@ const ridges = [
    [827,201],[847,187],[861,197],[895,196],[912,177],[937,186],[1000,170]],
 ];
 
-export function iceEdge(row: number, u: number) {
+export const iceEdge = (row: number, u: number) => ridge(ridges[row], u);
+
+/** Height of a traced ridge, from 0 at the top of the painting, where `u` runs along its width. */
+export function ridge(points: number[][], u: number) {
   const x = clamp(u) * 1000;
-  const points = ridges[row];
   const i = points.findIndex(([end]) => end > x);
   if (i < 1) return points[points.length - 1][1] / 500;
   const [left, a] = points[i - 1];

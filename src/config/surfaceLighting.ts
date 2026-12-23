@@ -22,7 +22,7 @@ export const spectra: Record<Surface['event'], Spectrum> = {
 // shade on the 3D ground take this colour, so the ground stands in the same air. Light
 // multiplies the rock, so moonlight is set apart: bluer on orange rock, paler on violet.
 export const air: Record<Surface['event'], [day: number, night: number, moon: number]> = {
-  shoal: [0x5b9088, 0x193c54, 0x1d3c56],
+  shoal: [0x8fb8b2, 0x193c54, 0x1d3c56],
   leviathan: [0x6f8fb0, 0x24365e, 0x24365e],
   embers: [0x572426, 0x301920, 0x3a2024],
   clock: [0x664b3b, 0x1b2c36, 0x3c5496],
@@ -37,6 +37,9 @@ export const air: Record<Surface['event'], [day: number, night: number, moon: nu
   migration: [0x9ca29a, 0x285564, 0x33586a],
   dawn: [0xc08a60, 0x43405f, 0x6266c8],
 };
+
+/** What the low sun leaves in the shade of the land, on a road that faces the sunset. */
+export const lowSun: Partial<Record<Surface['event'], number>> = { shoal: 0xdbb0a8 };
 
 /** The colour that a living wonder casts over the land. */
 export const wonderLight: Partial<Record<Surface['event'], number>> = {
