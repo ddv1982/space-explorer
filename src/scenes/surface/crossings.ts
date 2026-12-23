@@ -1,5 +1,7 @@
+import { nightTint } from './light';
 import { signalLight } from '@/systems/flight/signal';
 import { ease } from '@/systems/flight/passage';
+import { groundedArt } from './landmarks';
 import { terrain } from '@/systems/exploration/terrain';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
@@ -28,14 +30,14 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
         .setOrigin(1, 1)
     : undefined;
   const rail = train ? scene.add.tileSprite(0, 0, 1, 1, 'surface-rail').setOrigin(0.5, 0).setDepth(-0.6) : undefined;
+  const amber = crystal ? groundedArt(scene, rover.world, 'crystal', 112, [1.9, 1.32, 0.52]) : undefined;
+  const dark = { x: 0, y: 0, direction: 1, power: 0 };
   const building = () =>
-    crystal
-      ? scene.add.image(0, 0, 'surface-crystal').setDepth(2.1).setOrigin(0.5, 0.88).setTint(0xffce68)
-      : scene.add
-          .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : 1)
-          .setDepth(-1)
-          .setTint(dome ? 0xaaa1dd : 0xdfb394)
-          .setOrigin(0.5, 0.88);
+    scene.add
+      .image(0, 0, dome ? 'surface-monuments' : 'surface-relics', dome ? 4 : 1)
+      .setDepth(-1)
+      .setTint(dome ? 0xaaa1dd : 0xdfb394)
+      .setOrigin(0.5, 0.88);
   function lamp() {
     const glow = scene.add
       .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
@@ -45,7 +47,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
     return (x: number, y: number, width: number, height: number, alpha: number) =>
       glow.setPosition(x, y).setDisplaySize(width, height).setAlpha(alpha);
   }
-  const house = !clock && building();
+  const house = clock || crystal ? undefined : building();
   const far = station && ferry === 'safe' && building();
   const glow = lamp(),
     door = station && lamp(),
@@ -63,18 +65,19 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
     const opening = crystal ? 1 - response * 0.28 : response;
     const strength = power * Math.max(awake ? 0.68 : 0, 0.16 + 0.84 * opening);
     const y = base - (railY + (clock ? 55 * opening : 0)) * z;
-    if (house) {
+    if (!clock) {
       const px = (pier - left) * z;
-      const foot = train ? y + 14 * z : base - (sill - (dome ? 30 : crystal ? 1 : 12)) * z;
+      const foot = train ? y + 14 * z : base - (sill - (dome ? 30 : crystal ? 6 : 12)) * z;
       const size = (dome ? 180 : train ? 146 : 102) * z;
       const age = t ? lampMs : 0;
       const held = station && ferry === 'missing' && atLamp ? (t ? ease((age - cycle * 0.5) / 650) : 1) : 0;
       const pulse = signal && atLamp && (!crystal || age < cycle) ? signalLight(signal, age) : 0;
       const lit = strength * (dome ? 0.86 : 0.18 + 0.82 * Math.max(pulse, held));
+      amber?.(px, foot, z, sky, dark, 0, power);
       house
-        .setPosition(px, foot)
+        ?.setPosition(px, foot)
         .setDisplaySize(size, size)
-        .setAlpha(crystal ? power : strength * 0.87);
+        .setAlpha(strength * 0.87);
       // Keep the glint inside the quartz tip, above a parked Nomad.
       glow(
         px - (train ? 42 * z : 0),
@@ -99,18 +102,21 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
       }
     }
     if (rail && cars) {
+      const hue = nightTint(rover.world.event, sky.day);
       const head = t ? ((t * 0.075) % 1) * (w + 380 * z) - 30 * z : w * 0.7;
       cars
         .setPosition(head, y + 6 * z)
         .setScale(z * 0.185)
+        .setTint(hue)
         .setAlpha(clock ? power * 0.77 : strength * 0.69);
       rail
         .setPosition(w * 0.5, y + 6 * z)
         .setSize(w / z + 1, 256)
         .setScale(z)
+        .setTint(hue)
         .setAlpha(clock ? power * 0.46 : strength * 0.62);
       rail.tilePositionX = left;
-      if (!house) glow(head - 4 * z, y - z, 78 * z, 20 * z, strength);
+      if (clock) glow(head - 4 * z, y - z, 78 * z, 20 * z, strength);
     }
   };
 }

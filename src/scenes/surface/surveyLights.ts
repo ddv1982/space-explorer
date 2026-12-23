@@ -7,6 +7,14 @@ import { site } from '@/config/discoveries';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
 
+/** Width and strength of each stroke along a crack, from its glow to its core. */
+const BLOOM = [
+  [13, 0.05],
+  [8, 0.08],
+  [4, 0.18],
+  [1.3, 0.8],
+] as const;
+
 // Keep the drawing in local road units. The winding seams, ice fractures
 // and broken reflections follow the same profile as the moving vehicle.
 export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: number[]) {
@@ -35,12 +43,17 @@ export function surveyLights(scene: Phaser.Scene, tools: SurveyTools, points: nu
         for (let n = 1; n <= 12; n++) {
           const grain = Math.sin(n * n * 17 + side + x);
           const dx = ((n + 0.39 * grain) * side * reach) / 12;
-          const depth = 4 + n * (mineral ? 1.35 : 0.65) + grain * (mineral ? 3 : 4);
+          const depth = 4 + n * (mineral ? 1.35 : 0.65) + grain * (mineral ? 2.4 : 1.8);
           const dy = y - terrain(world, x + dx) + depth;
           const alpha = 1 - n / 13;
-          seam.lineStyle(mineral ? 1.7 : 1.4, colour, alpha).lineBetween(ax, ay, dx, dy);
-          if (n % spacing === 0)
-            seam.lineStyle(1, colour, alpha * 0.8).lineBetween(dx, dy, dx + side * 13, dy + 7 + grain * 6);
+          // Light wells up out of the crack: a wide bloom, a warm throat and a thin bright line.
+          for (const [wide, strength] of BLOOM) {
+            seam.lineStyle(wide * (0.4 + alpha), colour, alpha * strength).lineBetween(ax, ay, dx, dy);
+            if (n % spacing === 0)
+              seam
+                .lineStyle(wide * 0.6 * alpha, colour, alpha * strength * 0.7)
+                .lineBetween(dx, dy, dx + side * 13, dy + 5 + grain * 3);
+          }
           ax = dx;
           ay = dy;
         }

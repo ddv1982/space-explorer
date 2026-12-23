@@ -1,3 +1,4 @@
+import { nightTint } from './light';
 import { offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
 import type { Journey } from '@/systems/exploration/journey';
@@ -97,13 +98,14 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
         ctx.save();
         ctx.translate(x, foot);
         if (reach) ctx.rotate(Math.atan2(profile[i - 1].floor - profile[i + 1].floor, 10));
-        ctx.fillStyle = '#11131e';
-        ctx.fillRect(-11, -4, 22, 7);
-        ctx.fillStyle = gold ? '#b98a5c' : '#8599bb';
-        ctx.fillRect(-10, -4, 20, 1.5);
-        ctx.translate(0, 2);
+        // The soil closes over the foot, and a soft shadow lies around it.
+        ctx.translate(0, 3);
         ctx.scale(1, 0.32);
         ctx.fillStyle = shadow;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillRect(-22, -22, 44, 44);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.55;
         ctx.fillRect(-22, -22, 44, 44);
         ctx.restore();
       }
@@ -258,7 +260,10 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
             angle = tilt;
             if (cog && rack) {
               cog.rotation = -lift / 51;
-              rack.y = points[20].y * 0.6 + points[21].y * 0.4 + 156 - lift;
+              // It slides into its shaft: nothing shows below the ground.
+              const top = points[20].y * 0.6 + points[21].y * 0.4 - lift;
+              rack.y = Math.min(top + 156, 4 - terrain(world, x + 51));
+              rack.setDisplaySize(Math.max(1, rack.y - top), 10);
             }
             let y = points[0].y;
             for (let j = 1; j < points.length; j++) {
@@ -290,10 +295,20 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
       })
     : [];
   const moving = [...cranks, ...rails];
+  // Gearhaven's brass takes the night like the painting behind it. The petals at Hive Lathe
+  // carry their own light, and the steel at Umbral Rook is cold enough.
+  const metal =
+    world.event !== 'clock' ? [] : [deck, ...moving.flatMap(({ group }) => group.list as Phaser.GameObjects.Image[])];
+  let tint = 0xffffff;
   return (left: number, base: number, z: number, day: number, time: number) => {
     // Use the nearest copy of the bridge when the camera straddles the date line.
     left = start - offsetTo(left, start);
     const right = left + scene.scale.width / z;
+    const hue = nightTint(world.event, day);
+    if (hue !== tint) {
+      tint = hue;
+      for (const image of metal) image.setTint(hue);
+    }
     for (const piece of moving) {
       const { x, y, radius, group } = piece;
       group.setVisible(x + radius >= left && x - radius <= right);

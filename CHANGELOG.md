@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.10.0] - 2026-12-23
+
+### Exploration
+
+- The plants beside the road are painted anew for each world: thistles and grass, cattails, plumes, lilies, embers and crystals in loose clumps, some with a soft light at night.
+- The large gates over the road are gone, and so are the lamps, flags and other stands beside it. The view is open, and the great landmarks in the paintings carry it.
+- Landmarks, rail posts and the grotto crystals stand in the ground, with soil and grass over their feet. Discoveries in the ground glow through its cracks.
+- Spores drift and glow in the water of Korra Vale, in place of its flat flowers.
+- Moving sand at Bastion Fall and warm crust at Cinderreach blend into the road without a hard edge.
+- The square patch of light over Lumen Gate's beach at night is gone, and Gearhaven's rack posts reach the ground.
+- The landing legs of your parked ship darken with the night instead of shining white.
+- Landmarks take the night colour of their own world. The sail at Hive Lathe no longer turns teal, nor the furnace at Cinderreach olive.
+- The lanterns at Umbral Rook hang on chains from the arches, and Gearhaven's gears and far viaduct take the moonlight.
+- Solenne's sun stays warm at night, its loose yellow dashes in the sky are gone, and so are the blue bars on Aurelia's aqueducts.
+
 ## [43.9.0] - 2026-12-23
 
 ### Exploration

@@ -130,7 +130,7 @@ function body(frame: number, region: Region) {
 }
 
 /** Hexagonal crystal standing along +Y from the origin. */
-export function crystal(length: number, r: number, material: THREE.Material) {
+function crystal(length: number, r: number, material: THREE.Material) {
   const shard = new THREE.Group();
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r, length * 0.7, 6), material);
   const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.86, length * 0.3, 6), material);

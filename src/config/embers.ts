@@ -39,7 +39,7 @@ export const embersGround = `
     glare=leak*reach*exp(-.052*max(0.,stream))*(.1+1.5*grain*grain)*vec3(.74,.17,.035);
     if(reach>0. && stream<45.){
       float glow=1.-smoothstep(0.,45.,stream);
-      vec2 flow=vec2(x*.0014-uTime*.014,bank*.004+fold*.01);
+      vec2 flow=vec2(x*.0041-uTime*.017,bank*.013+fold*.02+depth*.003);
       float crust=texture2D(uStone,abs(fract(flow)*2.-1.)).r;
       float gap=smoothstep(.38,.72,grain*.8+crust*.53+.19*heat+.32*flood);
       float molten=(1.-smoothstep(-3.,4.,stream))*gap;

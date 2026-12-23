@@ -1,6 +1,6 @@
 {
   "name": "space-explorer",
-  "version": "43.9.0",
+  "version": "43.10.0",
   "author": "Douwe de Vries",
   "license": "MIT",
   "private": true,
@@ -14,6 +14,7 @@
     "art:coasts": "bun scripts/renderCoasts.ts",
     "visual:audit": "bun scripts/visual/audit.ts",
     "art:wildlife": "bun scripts/wildlife/bake.ts",
+    "art:verge": "bun scripts/paintVerge.ts",
     "art:voices": "bun scripts/renderVoices.ts",
     "art:shipyard": "bun scripts/shipyard/renderShips.ts",
     "test": "bun scripts/run-tests.ts",

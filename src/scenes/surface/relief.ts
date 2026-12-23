@@ -1,6 +1,6 @@
 import { trails } from '@/config/trails';
 import { circumference, westEdge, offsetTo } from '@/systems/exploration/survey';
-import { mixColor } from '@/utils/colorUtils';
+import { mixColor, tinted } from '@/utils/colorUtils';
 import Phaser from 'phaser';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 
@@ -11,15 +11,6 @@ import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFacto
 import type { Light } from './light';
 import { verge } from './verge';
 import { air } from '@/config/surfaceLighting';
-
-// The hue of the air at a chosen strength.
-function tinted(color: number, level: number) {
-  const r = color >> 16,
-    g = (color >> 8) & 255,
-    b = color & 255;
-  const gain = level / (0.3 * r + 0.59 * g + 0.11 * b);
-  return Phaser.Display.Color.GetColor(Math.min(255, r * gain), Math.min(255, g * gain), Math.min(255, b * gain));
-}
 
 export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const surface = rover.world;

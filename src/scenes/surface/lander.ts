@@ -5,7 +5,7 @@ import { getShipHull } from '@/config/shipHulls';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import { pickupHeight, berth, rampEnd, rampStart, type Landing } from '@/systems/exploration/landing';
 import { offsetTo } from '@/systems/exploration/survey';
-import { mixColor } from '@/utils/colorUtils';
+import { mixColor, shaded } from '@/utils/colorUtils';
 
 import type { Light } from './light';
 
@@ -49,7 +49,6 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
     joint: part('hub', 6.1),
     shadow: shade(3.1),
   }));
-  const panel = Phaser.Display.Color.IntegerToRGB(paint);
   const width = 394 + 42 * (gear.mass - 1);
   const wide = Math.sqrt(gear.mass);
   let shown = true;
@@ -80,11 +79,13 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
     const depth = 86 + gear.belly * 0.52;
     const y = sill - (depth - 12 * (1 - open)) * z;
     const sun = Math.min(1, sky.day * sky.shade + sky.flash * 0.5);
-    const steel = Phaser.Display.Color.GetColor(
-      panel.r * Math.min(1, 0.46 + 0.54 * sun + sky.heat * 0.22),
-      panel.g * (0.56 + 0.44 * sun),
-      panel.b * (0.8 + 0.2 * sun - sky.dusk * 0.19)
-    );
+    // Every plate takes the hour, or the white leg covers shine at night.
+    const red = Math.min(1, 0.46 + 0.54 * sun + sky.heat * 0.22);
+    const green = 0.56 + 0.44 * sun;
+    const blue = 0.8 + 0.2 * sun - sky.dusk * 0.19;
+    const steel = shaded(paint, red, green, blue);
+    const plate = shaded(gear.shell, red, green, blue);
+    const trim = shaded(gear.trim, red, green, blue);
     const openBay = open > 0 && !pickup;
     // The front jamb masks the rolling chassis, but the far leg stays behind it.
     if (shell.depth > 7 !== openBay) {
@@ -98,13 +99,14 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       .setPosition(x, y)
       .setDisplaySize(width * z, width * 0.625 * z)
       .setTint(steel, steel, bounce, bounce);
-    edge.setTint(gear.shell, steel, steel, steel);
-    tail.setTint(gear.shell, steel, steel, steel);
+    edge.setTint(plate, steel, steel, steel);
+    tail.setTint(plate, steel, steel, steel);
     door.setTint(steel);
     for (const leg of legs) {
       leg.ram.setTint(steel);
-      leg.cover.setTint(gear.shell, gear.shell, steel, steel);
+      leg.cover.setTint(plate, plate, steel, steel);
       leg.pad.setTint(steel, steel, bounce, bounce);
+      leg.joint.setTint(trim);
     }
     deckShade.setAlpha(pickup ? 0.65 * open : (0.44 + 0.34 * sun) * extension);
     if (pose.kind === 'parked') {
@@ -163,7 +165,6 @@ export function lander(scene: Phaser.Scene, pose: Landing, hull: ShipHullId, pai
       leg.joint
         .setPosition(sx, sy)
         .setDisplaySize(29 * z * wide, 29 * z * wide)
-        .setTint(gear.trim)
         .setAlpha(extension);
       leg.pad
         .setPosition(fx, fy - 8 * z)

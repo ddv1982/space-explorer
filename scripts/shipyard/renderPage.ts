@@ -1,9 +1,6 @@
 import { edgeLight } from './edgeLight';
 import { SHIP_HULL_IDS } from '../../src/config/shipHulls';
 import { buildCrawler, buildWheel } from '../../src/shipyard/crawlers';
-import { GATE_MODELS } from '../../src/shipyard/gates';
-import { lightsOnly } from '../../src/shipyard/gates/kit';
-import { buildVerge, VERGE_KINDS, VERGES } from '../../src/shipyard/verge';
 import { buildDeck } from '../../src/shipyard/deck';
 import { buildPassage, rearView } from '../../src/shipyard/passage';
 import * as THREE from 'three';
@@ -25,26 +22,6 @@ export const FRAME_MARGIN = 2;
 const BUILDERS: Record<string, (frame: number) => THREE.Object3D> = {
   ...MODEL_BUILDERS,
   deck: buildDeck,
-  ...Object.fromEntries(
-    Object.entries(GATE_MODELS).map(([event, gate]) => [
-      'gate-' + event,
-      (i: number) => {
-        const model = i % 2 ? gate.near() : gate.far();
-        return i < 2 ? model : lightsOnly(model);
-      },
-    ])
-  ),
-  ...Object.fromEntries(
-    Object.entries(GATE_MODELS).flatMap(([event, { parts }]) =>
-      parts ? [['parts-' + event, (i: number) => parts[i]!()]] : []
-    )
-  ),
-  ...Object.fromEntries(
-    VERGES.map((event) => [
-      'verge-' + event,
-      (i: number) => (i < VERGE_KINDS ? buildVerge(event)(i) : lightsOnly(buildVerge(event)(i))),
-    ])
-  ),
   rovers: buildCrawler,
   wheel: buildWheel,
   'passage-falcon': (i) => rearView(i, 'falcon'),

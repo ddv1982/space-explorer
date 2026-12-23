@@ -1,3 +1,4 @@
+import { tinted, mixColor } from '@/utils/colorUtils';
 import { bankRate, coreRate, cyclones } from '@/config/cyclones';
 import { canyon } from '@/systems/exploration/geography/embers';
 import { Clamp, Linear, SmoothStep } from './math';
@@ -12,7 +13,12 @@ import { surfaceShaders } from '@/config/surfaceShaders';
 import { waterMotion } from '@/config/water';
 import type { WeatherFront } from '@/systems/exploration/weatherFront';
 import { hasRain, rgb, surfaceDetail } from './climate';
-import { headroom, spectra } from '@/config/surfaceLighting';
+import { air, headroom, spectra } from '@/config/surfaceLighting';
+
+/** What moonlight leaves of a metal's own colour on this world. */
+export function nightTint(event: Surface['event'], day: number) {
+  return mixColor(mixColor(0xffffff, tinted(air[event][1], 150), 0.7), 0xffffff, day);
+}
 
 export interface LandscapeState {
   returning?: boolean;

@@ -21,3 +21,17 @@ export function mixColor(baseColor: number, accentColor: number, weight: number)
 export function colorToHexString(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
 }
+
+/** The same hue at a chosen strength. */
+export function tinted(color: number, level: number): number {
+  const gain = level / (0.3 * (color >> 16) + 0.59 * ((color >> 8) & 255) + 0.11 * (color & 255));
+  return shaded(color, gain, gain, gain);
+}
+
+/** A colour under light of the given strength per channel. */
+export function shaded(color: number, red: number, green: number, blue: number): number {
+  const r = Math.min(255, Math.round((color >> 16) * red));
+  const g = Math.min(255, Math.round(((color >> 8) & 255) * green));
+  const b = Math.min(255, Math.round((color & 255) * blue));
+  return (r << 16) | (g << 8) | b;
+}

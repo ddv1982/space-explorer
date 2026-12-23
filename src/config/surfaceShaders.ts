@@ -160,9 +160,7 @@ void main(){
     vec4 site=abs(x-uSite.w)<abs(x-uOtherSite.w)?uSite:uOtherSite;
     float dx=x-site.w;
     if(abs(dx)<120. && waterDepth<80.){
-      float glow=GROUND_MAT<0.
-        ? .26+.69*smoothstep(.34,.66,grain+.11*ripple+.07*swell)
-        : min(1.,1.45*crest+.19*smoothstep(-.35,.8,ripple));
+      float glow=min(1.,.1+1.2*crest+.22*smoothstep(-.35,.8,ripple))*(.6+.8*grain);
       vec2 q=vec2(dx+12.*swell+6.*ripple,waterDepth-31.+7.*swell)/vec2(83.,39.);
       c+=site.rgb*glow*(1.-smoothstep(0.,1.,dot(q,q)))*smoothstep(0.,16.,waterDepth)*max(vec3(0.),1.-.7*c);
     }
@@ -254,6 +252,8 @@ void main(){
       fade=max(fade,smoothstep(0.,3.,tide)*(1.-smoothstep(0.,14.,bed)));
       fade=max(fade,uWater.x*reach*(1.-smoothstep(24.,38.,bed)));
       if(GROUND_OVERLAY==0.)fade=max(fade,.72*(1.-smoothstep(4.,145.,bed)));
+      // Blown sand thins out over the painted road.
+      else fade*=smoothstep(-2.,14.,depth);
     }else{
       // The glass darkens near a slow crawler. Old wheel impressions
       // catch the light as the incandescent surface cools.
@@ -267,6 +267,8 @@ void main(){
       vec2 sky=vec2(outTexCoord.x,.43+depth*.003+grain*.052);
       vec3 mirror=texture2D(uDome,sky).rgb;
       surface=mix(surface,mirror*vec3(.52,.65,.82),.46*cold);
+      // On the painted road the crust only shows through: no edge down the middle, no bright speckle.
+      if(GROUND_OVERLAY>0.)fade*=.6*smoothstep(4.,44.,depth);
       ${embersGround}
       float lift=min(56.,uWater.w);
       float jet=depth-10.-.37*lift+3.*grain;
@@ -312,7 +314,9 @@ uniform vec4 uCell;    // Atlas column, row from bottom, baseline and display sp
 uniform vec4 uLight;   // Daylight, twilight, sun offset and restored flag
 uniform vec4 uLamp;    // Offset from headlight, direction and deployment
 uniform vec4 uGround; // local slope, opacity, lightning and crystal material
-uniform vec4 uSoil;    // Local bedrock colour and half-width of footing
+uniform vec3 uTint;
+uniform vec3 uNight;     // Night air of this world
+uniform float uFoot;    // Half-width of the footing
 void main(){
   vec2 uv=outTexCoord;
   // Only the root follows the slope. The crown remains upright.
@@ -329,7 +333,10 @@ void main(){
   float day=uLight.x;
   float dusk=uLight.y;
   float side=uLight.z*(uv.x-.5);
-  vec3 sky=mix(vec3(.20,.33,.54),vec3(.99,1.,1.),day);
+  // By night the painting keeps little colour of its own, so neither does the landmark.
+  float ember=smoothstep(.22,.62,abs(art.g-art.r))*smoothstep(.58,.93,max(art.g,art.r));
+  art.rgb=mix(art.rgb,vec3(dot(art.rgb,vec3(.3,.5,.2))),.62*(1.-day)*(1.-ember));
+  vec3 sky=mix(uNight,vec3(.99,1.,1.),day);
   sky=mix(sky,vec3(1.,.62,.45),dusk*(.42+side));
   sky*=.84+.23*uv.y+side*.36;
   sky+=uGround.z*vec3(.18,.24,.31);
@@ -338,9 +345,7 @@ void main(){
   float beam=smoothstep(0.,18.,d)*(1.-smoothstep(70.,196.,d))*uLamp.w;
   beam*=1.-smoothstep(.1,1.,abs(ray.y+.08*d)/(10.+.47*d));
   vec3 light=sky+vec3(1.,.81,.49)*beam*(1.12-.91*day);
-  float hot=abs(art.g-art.r);
-  float emit=smoothstep(.22,.62,hot)*smoothstep(.58,.93,max(art.g,art.r));
-  vec3 c=art.rgb*(light+emit*(1.-day)*.7);
+  vec3 c=art.rgb*(light+ember*(1.-day)*.7);
   if(uGround.w>0.){
     float facets=smoothstep(.04,.31,art.b-art.g);
     c*=mix(vec3(.44,.45,.66),vec3(.83,.88,1.),smoothstep(.0,.23,root.y-uCell.z));
@@ -351,19 +356,21 @@ void main(){
     float tone=sin(21.*uv.y+.039*uCell.w+abs(uLamp.x)*.049);
     c+=vec3(.11,.29,.43)*smoothstep(.72,1.,tone)*(1.-contactWeight)*facets*art.a;
     c+=vec3(.17,.14,.27)*rim*art.a*(1.-contactWeight)*(1.-day)*smoothstep(.18,.4,root.y);
-  }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
-  float edge=abs(p.x)/uSoil.w;
+  }else c+=art.rgb*vec3(.25,.22,.17)*uLight.w;
+  float edge=abs(p.x)/uFoot;
   float shade=contactWeight*(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
   float contact=contactWeight*exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
   c*=1.-.39*contact;
   c+=art.rgb*vec3(.09,.14,.18)*uv.y*(1.-day);
+  // The ground itself covers the feet: it shows through along a ragged line that climbs towards the sides.
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;
-  float lip=(1.-smoothstep(rock*13.-4.,rock*13.,height))*shade;
-  vec3 soil=(uSoil.rgb+.10)*(.35+rock*2.)*light;
-  if(uGround.w>0.)soil+=vec3(.12,.06,.33)*uLight.w;
-  vec4 base=vec4(soil*lip*(1.-.52*contact),lip);
-  vec4 surface=vec4(c,art.a)+vec4(.008,.015,.025,1.)*shade*.76*(1.-art.a);
-  gl_FragColor=(base+surface*(1.-base.a))*uGround.y;
+  float cover=min(1.,uCell.w*.005)*(4.+rock*15.+9.*smoothstep(.45,1.05,edge));
+  c*=uTint;
+  // A sail stands on its rail, where no soil can cover it.
+  float buried=contactWeight*step(0.,uGround.w)*(1.-smoothstep(cover-5.,cover+2.,height));
+  vec4 surface=vec4(c,art.a)*(1.-buried);
+  surface+=vec4(.008,.015,.025,1.)*shade*.62*(1.-surface.a);
+  gl_FragColor=surface*uGround.y;
 }`;
 
 // Local coordinates are in road units. Invert the projected light ray at
@@ -411,11 +418,13 @@ void main(){
   // The higher the part, the more sky fills its shadow.
   ink*=smoothstep(-softness,softness,height)*(1.-.0075*clamp(height,0.,60.));
   // Contact ends where the wheels or the hull leave the ground.
-  float contact=exp(-max(d,-.25*d)*.22)*(1.-smoothstep(23.,57.,abs(p.x)))*.74;
+  // Under the hull it is dark from one axle to the other.
+  float under=step(d,0.);
+  float contact=(1.-smoothstep(1.,15.,d))*(1.-smoothstep(mix(23.,38.,under),mix(57.,52.,under),abs(p.x)))*.96;
   float tyre=p.x-32.*clamp(floor(p.x/32.+.5),-1.,1.);
   contact*=1.-smoothstep(4.,16.,uSun.y);
   contact+=uWheels*.34*exp(-abs(d)*.42-tyre*tyre*.012)*(1.-smoothstep(3.,9.,uSun.y));
-  if(d<0.) contact*=smoothstep(-uReach.y,-.5*uReach.y,d);
+  if(d<0.) contact*=smoothstep(-uReach.y,-.75*uReach.y,d);
   float a=max(ink,contact)*uSun.z/(1.+uSun.y*.012);
   a*=1.-smoothstep(.42*uReach.x,uReach.x,d);
   a*=(1.-smoothstep(.88,1.,max(abs(p.x)/128.,abs(p.y)/88.)));
