@@ -58,7 +58,10 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     roof = 0.4,
     // Where it sits when it greets you from far away, and how high it is above the ground.
     far = 0,
+    share = 0,
     lifted = 0,
+    // The size it has when it sits.
+    seated = 0,
     // Which way its face turns to see you: -1 to 1. And the side over which its head comes round.
     face = 1,
     round = 1,
@@ -207,8 +210,8 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     } else if (kind) {
       // Far away two lamps burn on a hill. They go out one after the other, as when somebody winks.
       const size = Math.min(0.07, 0.1 * aspect);
-      const x = clamp(place / aspect + 0.3 * way, -0.42, 0.42) * aspect;
-      if (comes || begins) far = x;
+      if (comes) share = clamp(place / aspect + 0.3 * way, -0.42, 0.42);
+      far = share * aspect;
       body[0] = far;
       body[2] = size;
       body[3] = ease((age - 0.5) / 3) * ease((18.6 - age) / 3);
@@ -230,6 +233,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.85 * light) * show;
     lifted = body[1] * (kind === 'descent' ? 1 : 0);
+    seated = kind === 'descent' ? large : body[2];
     if (show <= 0.002 && !cold) return;
     beast
       .setUniform('uFrame', frame)
@@ -250,7 +254,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     const past = Math.max(0, visitor.age - before);
     before = visitor.age;
     if (anew || past) {
-      const x = left + (w / 2 + clamp(across, -0.5, 0.5) * w) / z;
+      const x = left + (w / 2 + clamp(visitor.kind === 'greeting' ? share : across, -0.5, 0.5) * w) / z;
       const edge = 0.5 - (base - rover.surface(x) * z) / h - 0.03;
       ground = anew ? edge : mix(edge, ground, Math.exp(-0.8 * past));
       // How large it can be depends on the land, and that is only known here.
@@ -259,8 +263,8 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
         shine(left, z, light);
       }
     }
-    // It lands on the ground and leaves it.
-    body[1] = ground + lifted;
+    // It lands on the ground and leaves it. Where the land is high it sits lower behind it, below the buttons.
+    body[1] = Math.min(ground, roof - tall * seated) + lifted;
     beast.setUniform('uBody', body);
     warmth
       .setVisible(aura.power > 0.01)

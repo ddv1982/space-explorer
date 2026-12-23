@@ -1,14 +1,19 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { burns, lands, leaves, looks } from '../src/config/wonders/dawnOwl';
+import type { Light } from '../src/scenes/surface/light';
+import type { Voice } from '../src/scenes/surface/wonders/wonder';
 import { wonderStage } from './helpers/wonderStage';
 
 const { livingDawn } = await import('../src/scenes/surface/wonders/livingDawn');
+const { owlSong } = await import('../src/scenes/surface/wonders/owlSong');
+const { audioManager } = await import('../src/systems/AudioManager');
 const tempo = { ripple: 11, gaze: 32, descent: 42, greeting: 19, met: looks + 6 };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 const animals = ['gaze', 'descent', 'greeting'] as const;
 const names = ['uFrame', 'uMood', 'uBody', 'uHead', 'uEye', 'uWing', 'uLamp', 'uHill', 'uSun'];
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingDawn }, 14, width, height);
 const screens = [
+  [320, 1280],
   [320, 568],
   [390, 844],
   [768, 1024],
@@ -17,6 +22,7 @@ const screens = [
   [844, 390],
   [1280, 720],
   [3840, 1080],
+  [3840, 480],
 ];
 type Numbers = Record<string, number[]>;
 /** Where the buttons end, from the middle of the screen. */
@@ -61,6 +67,51 @@ test('it is whole in the picture and below the buttons, also while you fly and t
             expect(high(uniforms)).toBeLessThan(roof(w, h));
           }
         }
+});
+
+test('where the land is high it sits lower behind it, and stays below the buttons', () => {
+  for (const [w, h] of screens)
+    for (const kind of animals) {
+      const { show, sight } = stage(w, h);
+      sight.floor = 0.25;
+      for (let age = 0.1; age < tempo[kind]; age += 0.37) {
+        const { uniforms } = show(kind, age, 100 + age);
+        if (!sits(kind, age)) continue;
+        expect(high(uniforms)).toBeLessThan(roof(w, h));
+        // Its eyes are still in the picture.
+        expect(uniforms.uBody[1] + 1.8 * uniforms.uBody[2]).toBeGreaterThan(-0.5);
+      }
+    }
+});
+
+test('when it greets you, another window does not move it to where you are now', () => {
+  const { rover, show, resize } = stage();
+  show('greeting', 0.1, 100, 19, 0.46);
+  const before = show('greeting', 8, 108, 19, 0.34).uniforms.uBody[0];
+  resize(1281, 720);
+  expect(Math.abs(show('greeting', 8.03, 108.03, 19, 0.34).uniforms.uBody[0] - before)).toBeLessThan(0.01);
+  expect(rover.direction).toBe(1);
+});
+
+test('you hear nothing when the shadow goes by, and nothing when it comes', () => {
+  const loud: number[] = [];
+  const voice = () => {
+    const mine = loud.push(0) - 1;
+    return (strength: number) => void (loud[mine] = strength);
+  };
+  const { visitor } = stage();
+  const notes = spyOn(audioManager, 'playDiscoveryNote').mockImplementation(() => {});
+  const song = owlSong(voice as unknown as Voice, [0, 4, 7], visitor);
+  const hear = (kind: 'ripple' | 'descent', age: number) => {
+    visitor.pose(kind, age);
+    song.update({ aura: { x: 0.5 } } as Light, age);
+    return Math.max(...loud.map(Math.abs));
+  };
+  for (let age = 0; age < tempo.ripple; age += 0.05) expect(hear('ripple', age)).toBe(0);
+  for (let age = 0; age < lands - 0.1; age += 0.05) expect(hear('descent', age)).toBe(0);
+  expect(notes).not.toHaveBeenCalled();
+  expect(hear('descent', looks + 1.7)).toBeGreaterThan(0.02);
+  notes.mockRestore();
 });
 
 test('it sits on the land, also when you drive on in Still', () => {

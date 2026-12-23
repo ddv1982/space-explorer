@@ -272,7 +272,7 @@ void main(){
   c=vec3(.03,.015,.04)*shade;
   if(uMood.w>0.){
     // Something wide goes by before the light, and makes no sound.
-    vec2 w=p-uMood.yz;
+    vec2 w=(p-uMood.yz)/min(1.,uFrame.x/1.1);
     float x=abs(w.x)/.42,k=sqrt(x*x+.03)-.17,y=w.y-.06*sin(min(k,1.)*3.),thick=.05*sqrt(max(0.,1.-x))*(1.+.7*x-.5*x*x)+.028*exp(-sq(x/.13));
     float dark=(1.-smoothstep(-.022,.022,abs(y)-thick))*(1.-smoothstep(.85,1.,x));
     put(vec3(.03,.02,.06),.42*uMood.w*dark);
