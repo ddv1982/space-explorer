@@ -7,6 +7,7 @@ const tempo = { ripple: 11, gaze: 28, descent: 38, greeting: 16, met: held };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 const stage = (width?: number, height?: number) => wonderStage({ tempo, view: livingLantern }, 5, width, height);
 const screens = [
+  [240, 1500],
   [320, 1080],
   [320, 568],
   [390, 844],
@@ -91,7 +92,8 @@ test('she never slides backwards', () => {
     ] as const) {
       let x = -Infinity;
       for (let age = from; age < tempo[kind] - 2; age += 0.05) {
-        const now = show(kind, age, 100).uniforms.uBell[0];
+        // You brake, turn and speed up again: the camera moves you over the screen.
+        const now = show(kind, age, 100, 19, 0.45 + 0.2 * Math.sin(age * 1.7)).uniforms.uBell[0];
         expect(now).toBeGreaterThan(x);
         x = now;
       }
