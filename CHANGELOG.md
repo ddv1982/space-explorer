@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.13.0] - 2026-12-23
+
+### Exploration
+
+- The rivers of Cinderreach have a pulse. Stop beside them for a while, and be there when the sun is low.
+- When you park with a discovery pinned, a find nearby no longer brings the controls back without anything to read.
+
 ## [43.12.0] - 2026-12-23
 
 ### Exploration

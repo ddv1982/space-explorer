@@ -8,6 +8,8 @@ import { circumference, landings } from '@/systems/exploration/survey';
 import { depth, gravityAt } from '@/systems/exploration/forces';
 import { terrain } from '@/systems/exploration/terrain';
 import { relief } from './relief';
+import { rgb as channels } from './climate';
+import { wonderLight } from '@/config/surfaceLighting';
 import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { withCanvasTexture } from '@/utils/generatedTexture';
@@ -53,6 +55,8 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
   const { world } = rover;
   const { material, cuts, pitch, vein } = world.strata;
   const rgb = Phaser.Display.Color.IntegerToRGB(world.rock);
+  // What the light of a living wonder adds to the rock.
+  const cast = channels(wonderLight[world.event] ?? 0).map((part) => 0.73 * Math.max(0, part - 0.36));
   const skimming = world.vehicle === 'Skimming';
   const cap = trails[world.event].range[1];
   const macros =
@@ -99,9 +103,9 @@ export function rockFace(scene: Phaser.Scene, rover: Rover, overlay = false) {
     day[1] = light.angle;
     day[2] = light.day;
     day[3] = light.dusk;
-    rock[0] = rgb.r / 255 + light.heat * 0.22;
-    rock[1] = rgb.g / 255 + light.aura.power * 0.5;
-    rock[2] = rgb.b / 255 + light.aura.power * 0.3;
+    rock[0] = rgb.r / 255 + light.heat * 0.22 + light.aura.power * cast[0];
+    rock[1] = rgb.g / 255 + light.aura.power * cast[1];
+    rock[2] = rgb.b / 255 + light.aura.power * cast[2];
     water[1] = rover.wonder.response;
     // Only the trailing side carries foam when the pilot reverses.
     if (skimming) {

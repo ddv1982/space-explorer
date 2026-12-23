@@ -38,6 +38,7 @@ export interface Wonder {
 const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise<{ wonder: Wonder }>>> = {
   shoal: moduleRequest(() => import('./shoal')),
   leviathan: moduleRequest(() => import('./leviathan')),
+  embers: moduleRequest(() => import('./embers')),
 };
 
 /** Each one ships in its own file, and a landing never fails without it. Read `current` when the ship sets out. */

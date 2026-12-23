@@ -40,6 +40,9 @@ export const air: Record<Surface['event'], [day: number, night: number, moon: nu
 
 // Highest important feature in top-origin painting coordinates. Leave
 // centred compositions alone. Ease the framing across each regional seam.
+/** The colour that a living wonder casts over the land. */
+export const wonderLight: Partial<Record<Surface['event'], number>> = { shoal: 0x5cffcb, embers: 0xb07a50 };
+
 export const headroom: Partial<Record<Surface['event'], number[]>> = {
   shoal: [1, 1, 0.022],
   clock: [0.012, 1, 1],

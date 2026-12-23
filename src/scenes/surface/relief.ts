@@ -10,7 +10,7 @@ import { runtimePerformanceBudget } from '@/systems/RuntimePerformanceBudget';
 import { PARTICLE_ATLAS, PARTICLE } from '@/systems/effects/particleTextureFactory';
 import type { Light } from './light';
 import { verge } from './verge';
-import { air } from '@/config/surfaceLighting';
+import { air, wonderLight } from '@/config/surfaceLighting';
 
 export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
   const surface = rover.world;
@@ -298,8 +298,8 @@ export function relief(scene: Phaser.Scene, rover: Rover, pads: number[]) {
       132 + day * 58 + lighting.flash * 48
     );
     const shade = mixColor(ambient, tinted(mixColor(moon, noon, day), 100 + 60 * day), 0.85 - 0.4 * day);
-    // The swallow of light turns the whole shore to its own colour.
-    world.setAmbientColor(mixColor(shade, 0x5cffcb, 0.62 * lighting.aura.power));
+    // A living wonder turns the whole land to its own colour.
+    world.setAmbientColor(mixColor(shade, wonderLight[surface.event] ?? shade, 0.62 * lighting.aura.power));
     world.setDirectionalLight(
       (0.5 - sun) * 2.1 - 0.23,
       -0.52 - lighting.angle * 0.68,

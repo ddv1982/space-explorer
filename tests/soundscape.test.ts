@@ -458,3 +458,16 @@ test('a secret, a lap and a skill do not cover the city, but are recorded', () =
   expect(survey.swell).toBe(true);
   mix.destroy();
 });
+
+test('a line that a pinned discovery hides does not wake the controls', () => {
+  const { mix, survey, brake, messages, rover } = surveyVisit(3);
+  rover.relocate(7600);
+  rover.speed = 0;
+  let pinned = false;
+  messages.guidance = ((local: boolean) =>
+    local || pinned ? '' : 'Journal · Cinder kite') as typeof messages.guidance;
+  expect(survey.drive(0.01, 12, brake, 0)).toBe(!!survey.guide(12).bearing || !!survey.guide(12).hold);
+  pinned = true;
+  expect(survey.drive(0.01, 12, brake, 0)).toBe(true);
+  mix.destroy();
+});
