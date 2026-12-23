@@ -32,7 +32,7 @@ export function wonderStage(
 ) {
   const uniforms: Record<string, number[] | number> = {};
   // Every shader by itself, in the order in which they were made.
-  const layers: { visible: boolean; uniforms: Record<string, number[] | number> }[] = [];
+  const layers: { visible: boolean; depth: number; uniforms: Record<string, number[] | number> }[] = [];
   let place = NaN,
     placeY = NaN,
     wide = NaN,
@@ -40,7 +40,7 @@ export function wonderStage(
   const seen: boolean[] = [];
   const thing = (record: boolean) => {
     const mine = record ? 0 : ++count;
-    const layer = { visible: true, uniforms: {} as Record<string, number[] | number> };
+    const layer = { visible: true, depth: 0, uniforms: {} as Record<string, number[] | number> };
     if (record) layers.push(layer);
     const self: Record<string, unknown> = new Proxy(
       {},
@@ -53,6 +53,7 @@ export function wonderStage(
             if (mine === count && name === 'setDisplaySize') wide = args[0] as number;
             if (!record && name === 'setVisible') seen[mine] = args[0] as boolean;
             if (record && name === 'setVisible') layer.visible = args[0] as boolean;
+            if (record && name === 'setDepth') layer.depth = args[0] as number;
             if (record && name === 'setUniform') {
               const value = args[1] as number[] | number;
               uniforms[args[0] as string] = copy(value);
