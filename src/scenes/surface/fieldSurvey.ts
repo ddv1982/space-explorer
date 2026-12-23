@@ -244,7 +244,8 @@ export function fieldSurvey(
       settle();
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
-      return quiet;
+      // The controls fade for a parked pilot, but come back when there is a line to read.
+      return quiet && !messages.guidance(false);
     },
     /** A show, a framed view or the way home takes over, so the aurora bows out. A framed view still gets its answer. */
     part(dt: number, framing = false) {
