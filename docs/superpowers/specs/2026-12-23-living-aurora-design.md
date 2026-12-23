@@ -127,7 +127,7 @@ Islands hang in the sky. The slowest of them has a heart.
 3. **Descent.** A turtle, so old that rock and crystals grew on its shell, swims down with slow strokes and hangs beside you. It looks. Then the seams of its shell light up, and the stones round you rise and turn in the air. When it swims back they come down softly.
 4. **After that.** On some later visits it swims from island to island, far away.
 
-`livingIsland.ts` holds its three axes in space and the stroke of its flippers. `config/wonders/islandTurtle.ts` meets every part of the body as a solid in that space, so it can turn and roll in any light. While it sleeps it lies in an island of broken blocks: cells whose middle falls inside the outline, so that the outline is as jagged as the rock. The stones are the ones that the world already has, at fixed places on the road.
+`livingIsland.ts` holds its three axes in space and the stroke of its flippers. `config/wonders/islandTurtle.ts` meets every part of the body as a solid in that space, so it can turn and roll in any light. While it sleeps it lies in an island of broken blocks: cells whose middle falls inside the outline, so that the outline is as jagged as the rock. Nine loose stones lie beside the road where you meet it, and stay there while you drive on. When the window changes it glides to its new place, it never jumps.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 

@@ -75,9 +75,8 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
     berth = 0,
     way = 1,
-    // Where in the painting it hangs, as one island among the others.
+    // Where in the painting it hangs, as one island among the others: a part of its width.
     spotX = 0.5,
-    spotY = 0.3,
     // Which way it lies there: with its face to you.
     facing = 1,
     // Where on the screen it sets out: a part of the width, and the height.
@@ -166,25 +165,23 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
     if (comes || (!still && age < (kind === 'ripple' ? 1 : shares))) heap = rover.x;
-    // A screen that you turn is another picture. A window that changes a little is not.
-    const turned = comes || Math.abs(aspect / frame[0] - 1) > 0.1,
-      past = Math.max(0, time - frame[2]);
+    const past = Math.max(0, time - frame[2]);
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
-    roof = turned || still ? under : mix(under, roof, Math.exp(-5 * past));
+    roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
     const see = (x: number, y: number) => [
       ((x - view[2]) / view[0] - 0.5) * aspect,
       0.5 - (y - (1 - view[1] - view[3])) / view[1],
     ];
-    const space = Math.min(0.12, 0.2 * aspect, 0.3 * (roof + 0.12));
-    small = turned ? space : Math.min(small, space);
-    if (turned) {
+    const space = Math.max(0.02, Math.min(0.12, 0.2 * aspect, 0.3 * (roof + 0.12)));
+    // It is never larger than there is room for, and grows slowly where there is more.
+    small = comes || still ? space : Math.min(space, mix(space, small, Math.exp(-past)));
+    if (comes) {
       // An open piece of sky ahead of you.
       const most = Math.max(0.05, 0.5 - (2 * small) / aspect);
       const x = clamp(place / aspect + 0.34 * rover.direction, -most, most);
       facing = x > place / aspect ? -1 : 1;
       spotX = view[2] + (x + 0.5) * view[0];
-      spotY = 1 - view[1] - view[3] + (0.5 - (roof - 1.35 * small)) * view[1];
     }
     fresh = kind;
     frame[0] = aspect;
@@ -204,7 +201,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       lamp[0] = clamp(lamp[0] / sum, -0.8 * aspect, 0.8 * aspect);
       lamp[1] /= sum;
     }
-    if (turned || (still && begins) || age < 2) {
+    if (comes || (still && begins) || age < 2) {
       berth = place / aspect;
       startX = lamp[0] / aspect;
       startY = lamp[1];
@@ -236,11 +233,10 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       });
       // The far one lies back along its shell, or its end would stick out beside the head.
       front[3] += 0.65 * out;
-      [body[0], body[1]] = see(spotX, spotY);
       // It floats, so it can swim along when you leave its piece of sky, or drag the window.
       const most = Math.max(0, 0.5 * aspect - 1.6 * small);
-      body[0] = clamp(body[0], -most, most);
-      body[1] = Math.min(body[1], roof - 1.3 * small);
+      body[0] = clamp(see(spotX, 0)[0], -most, most);
+      body[1] = roof - 1.35 * small;
       body[2] = small;
       body[3] = ease((age - 1) / 5) * ease((31.6 - age) / 4);
       glow[0] = 0.12 + 0.6 * turn;
@@ -251,7 +247,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (arrives - 2.5)),
         away = ease((age - leaves) / 10);
-      const size = Math.min(0.25, (aspect - 0.03) / 3.15, (roof + 0.1) / 1.6);
+      const size = Math.max(0.04, Math.min(0.25, (aspect - 0.03) / 3.15, (roof + 0.1) / 1.6));
       const eye = ease((age - looks) / 2.5) * ease((leaves + 1 - age) / 2.5);
       const give = ease((age - shares) / 4) * ease((leaves + 2 - age) / 4);
       const reach = still ? 0.2 : mix(0.5, 0.26, come * (1 - away));

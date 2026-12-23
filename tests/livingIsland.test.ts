@@ -177,6 +177,34 @@ test('a window that changes a little does not throw it to another place', () => 
         }
 });
 
+test('a window that changes at once does not turn it round or throw it across the picture', () => {
+  for (const kind of animals)
+    for (const [w, h] of [
+      [1120, 720],
+      [1000, 720],
+      [1280, 600],
+    ]) {
+      const { rover, show, sight, resize } = stage(1280, 720);
+      sight.view = crop(1280, 720, 0.4, 0.018);
+      for (let age = 0.1; age < 12; age += 0.1) show(kind, age, 100 + age);
+      const before = show(kind, 12, 112).uniforms;
+      rover.direction = -1;
+      resize(w, h);
+      sight.view = crop(w, h, 0.4, 0.018);
+      const after = show(kind, 12.03, 112.03).uniforms;
+      expect(Math.sign(after.uAhead[0])).toBe(Math.sign(before.uAhead[0]));
+      expect(Math.abs(after.uBody[0] / (w / h) - before.uBody[0] / (1280 / 720))).toBeLessThan(0.12);
+      expect(far(outline(after))).toBeLessThan((0.5 * w) / h);
+    }
+});
+
+test('it keeps a size in a window that is hardly there', () => {
+  const { show } = stage(800, 120);
+  for (const kind of animals)
+    for (let age = 0.1; age < tempo[kind]; age += 0.5)
+      expect(show(kind, age, 100 + age).uniforms.uBody[2]).toBeGreaterThan(0);
+});
+
 test('nothing jumps, and every number stays finite', () => {
   for (const [w, h] of screens) {
     const { show } = stage(w, h);
