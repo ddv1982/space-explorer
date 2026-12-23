@@ -146,7 +146,9 @@ vec3 fjordSun(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,
       // Low ribbons hang in the same warm air as the clouds around them.
       // The loose scraps beside the eastern gate melt into them.
       float scrap=side==2.?smoothstep(.62,.68,q.x)*smoothstep(.25,.31,q.y):0.;
-      c=mix(c,light*warm*1.5,sky*ribbon*low*clear*max(band*.75,scrap*.85));
+      c=mix(c,light*warm*1.5,sky*ribbon*low*clear*band*.75*(1.-scrap));
+      vec3 dusk=mix(vec3(.80,.56,.52),vec3(.62,.39,.31),evening);
+      c=mix(c,dusk*(.72+.5*light),sky*smoothstep(-.03,.07,green)*low*clear*scrap*.9);
     }
   }
   return c;
