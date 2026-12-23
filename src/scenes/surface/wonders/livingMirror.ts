@@ -51,7 +51,9 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     across = 0,
     // Which way it lies there: with its face to you.
     facing = 1,
-    fresh: typeof visitor.kind;
+    fresh: typeof visitor.kind,
+    // Where the buttons end.
+    roof = 0.5;
 
   function shine(left: number, z: number, sky: Light) {
     const { width: w, height: h } = scene.scale;
@@ -68,14 +70,23 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes) way = rover.direction;
     if (comes || (still && begins) || age < 2) berth = place / aspect;
-    const small = Math.min(0.13, 0.24 * aspect);
+    // Two rows of buttons where hud.css stacks them, else one. When that changes, it slowly takes the room there is.
+    const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h,
+      past = Math.max(0, time - frame[2]);
+    roof = comes || still ? under : mix(under, roof, Math.exp(-5 * past));
+    const small = Math.max(0.04, Math.min(0.13, 0.24 * aspect, (roof + 0.09) / 1.7));
     if (comes) {
       // Open water ahead of you.
-      const most = Math.max(0.05, 0.5 - (1.5 * small) / aspect);
+      const most = Math.max(0.05, 0.5 - (1.55 * small) / aspect);
       const x = clamp(place / aspect + 0.3 * rover.direction, -most, most);
       facing = x > place / aspect ? -1 : 1;
       spotX = view[2] + (x + 0.5) * view[0];
-    } else if (begins && kind === 'gaze') spotX = view[2] + (across + 0.5) * view[0];
+    } else if (begins && kind === 'gaze') {
+      // Another window shows another part of the painting. It stays where it was on the screen. If you had left it
+      // behind, it stays on its own piece of water, unless that is now on the other side of you.
+      const there = (spotX - view[2]) / view[0] - 0.5;
+      if (Math.abs(across) <= 0.5 || there * across < 0) spotX = view[2] + (clamp(across, -0.5, 0.5) + 0.5) * view[0];
+    }
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;
@@ -111,7 +122,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       way = facing;
       const mirror = ease((age - 1) / 4) * ease((29.6 - age) / 3),
         real = ease((age - 12) / 4) * ease((25.5 - age) / 3.5);
-      const most = Math.max(0, 0.5 * aspect - 1.5 * small);
+      const most = Math.max(0, 0.5 * aspect - 1.55 * small);
       across = (spotX - view[2]) / view[0] - 0.5;
       body[0] = clamp(across * aspect, -most, most);
       body[1] = -0.105;
@@ -130,7 +141,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       light = 0.2 * real;
       middle = body[0];
     } else if (kind === 'descent') {
-      const size = Math.max(0.05, Math.min(0.26, (aspect - 0.04) / 2.6));
+      const size = Math.max(0.04, Math.min(0.26, (aspect - 0.04) / 2.6, (roof + 0.11) / 1.72));
       const come = ease((age - 1.5) / (rises - 1)),
         up = ease((age - rises) / 4.5),
         down = ease((age - leaves) / 4.5),
@@ -138,7 +149,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         fill = ease((age - shares) / 8) * (1 - ease((age - leaves) / 3));
       const breath = still ? 0 : 0.025 * Math.sin(age * 0.8);
       const beside = berth * aspect + way * 0.24 * Math.min(1, aspect);
-      const target = way * clamp(way * beside, 0.95 * size - 0.5 * aspect, 0.5 * aspect - 1.6 * size);
+      const target = way * clamp(way * beside, 1.02 * size - 0.5 * aspect, 0.5 * aspect - 1.55 * size);
       // First only its reflection passes under you.
       body[0] = mix(-way * (0.5 * aspect + 1.7 * size), target, come);
       body[1] = -0.13;
