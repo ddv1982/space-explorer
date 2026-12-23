@@ -29,7 +29,7 @@ export function crossings(scene: Phaser.Scene, journey: Journey, returning: bool
         .setOrigin(1, 1)
     : undefined;
   const rail = train ? scene.add.tileSprite(0, 0, 1, 1, 'surface-rail').setOrigin(0.5, 0).setDepth(-0.6) : undefined;
-  const amber = crystal ? groundedArt(scene, 'crystal', 112, [1.9, 1.32, 0.52]) : undefined;
+  const amber = crystal ? groundedArt(scene, rover.world, 'crystal', 112, [1.9, 1.32, 0.52]) : undefined;
   const dark = { x: 0, y: 0, direction: 1, power: 0 };
   const building = () =>
     scene.add

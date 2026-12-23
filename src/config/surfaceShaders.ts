@@ -315,6 +315,7 @@ uniform vec4 uLight;   // Daylight, twilight, sun offset and restored flag
 uniform vec4 uLamp;    // Offset from headlight, direction and deployment
 uniform vec4 uGround; // local slope, opacity, lightning and crystal material
 uniform vec3 uTint;
+uniform vec3 uNight;     // Night air of this world
 uniform float uFoot;    // Half-width of the footing
 void main(){
   vec2 uv=outTexCoord;
@@ -332,7 +333,10 @@ void main(){
   float day=uLight.x;
   float dusk=uLight.y;
   float side=uLight.z*(uv.x-.5);
-  vec3 sky=mix(vec3(.20,.33,.54),vec3(.99,1.,1.),day);
+  // By night the painting keeps little colour of its own, so neither does the landmark.
+  float ember=smoothstep(.22,.62,abs(art.g-art.r))*smoothstep(.58,.93,max(art.g,art.r));
+  art.rgb=mix(art.rgb,vec3(dot(art.rgb,vec3(.3,.5,.2))),.62*(1.-day)*(1.-ember));
+  vec3 sky=mix(uNight,vec3(.99,1.,1.),day);
   sky=mix(sky,vec3(1.,.62,.45),dusk*(.42+side));
   sky*=.84+.23*uv.y+side*.36;
   sky+=uGround.z*vec3(.18,.24,.31);
@@ -341,9 +345,7 @@ void main(){
   float beam=smoothstep(0.,18.,d)*(1.-smoothstep(70.,196.,d))*uLamp.w;
   beam*=1.-smoothstep(.1,1.,abs(ray.y+.08*d)/(10.+.47*d));
   vec3 light=sky+vec3(1.,.81,.49)*beam*(1.12-.91*day);
-  float hot=abs(art.g-art.r);
-  float emit=smoothstep(.22,.62,hot)*smoothstep(.58,.93,max(art.g,art.r));
-  vec3 c=art.rgb*(light+emit*(1.-day)*.7);
+  vec3 c=art.rgb*(light+ember*(1.-day)*.7);
   if(uGround.w>0.){
     float facets=smoothstep(.04,.31,art.b-art.g);
     c*=mix(vec3(.44,.45,.66),vec3(.83,.88,1.),smoothstep(.0,.23,root.y-uCell.z));
@@ -354,7 +356,7 @@ void main(){
     float tone=sin(21.*uv.y+.039*uCell.w+abs(uLamp.x)*.049);
     c+=vec3(.11,.29,.43)*smoothstep(.72,1.,tone)*(1.-contactWeight)*facets*art.a;
     c+=vec3(.17,.14,.27)*rim*art.a*(1.-contactWeight)*(1.-day)*smoothstep(.18,.4,root.y);
-  }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
+  }else c+=art.rgb*vec3(.25,.22,.17)*uLight.w;
   float edge=abs(p.x)/uFoot;
   float shade=contactWeight*(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
   float contact=contactWeight*exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));

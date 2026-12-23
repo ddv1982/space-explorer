@@ -1,6 +1,8 @@
 import { surfaceShaders } from '@/config/surfaceShaders';
 import { bounds, trails } from '@/config/trails';
-import type Phaser from 'phaser';
+import { air } from '@/config/surfaceLighting';
+import Phaser from 'phaser';
+import { tinted } from '@/utils/colorUtils';
 import { offsetTo } from '@/systems/exploration/survey';
 import type { Surface } from '@/config/surfaces';
 import { terrain, siteSizes } from '@/systems/exploration/terrain';
@@ -13,7 +15,7 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
   if (i === undefined) return;
   const x = points[i];
   const y = terrain(world, x);
-  const draw = groundedArt(scene, relics[i], siteSizes[i]);
+  const draw = groundedArt(scene, world, relics[i], siteSizes[i]);
   return (left: number, base: number, z: number, sky: Light, lamp: Headlight, mask: number) => {
     // Set back from the wheel tracks, and sunk into the soil.
     draw(offsetTo(left, x) * z, base - (y + 2) * z, z, sky, lamp, Number(!!(mask & (1 << i))), 1);
@@ -22,7 +24,14 @@ export function landmarks(scene: Phaser.Scene, world: Surface, points: number[])
 
 // A shared light and footing pass for architecture and playable trail objects.
 // A crystal occupies a single texture. Journal illustrations use 3 × 2 sheets.
-export function groundedArt(scene: Phaser.Scene, frame: number | 'crystal', size: number, tint = [1, 1, 1]) {
+export function groundedArt(
+  scene: Phaser.Scene,
+  world: Surface,
+  frame: number | 'crystal',
+  size: number,
+  tint = [1, 1, 1]
+) {
+  const night = Phaser.Display.Color.IntegerToColor(tinted(air[world.event][1], 104));
   const crystal = frame === 'crystal';
   const [baseline, width] = crystal ? [0.885, 0.67] : bounds[frame].map((n) => n / 320);
   const foot = 1 - baseline;
@@ -38,6 +47,7 @@ export function groundedArt(scene: Phaser.Scene, frame: number | 'crystal', size
     .setDepth(2.1)
     .setUniform('uCell', crystal ? [0, 0, foot, size] : [frame % 3, 1 - Math.floor((frame % 6) / 3), foot, size])
     .setUniform('uTint', tint)
+    .setUniform('uNight', [night.redGL, night.greenGL, night.blueGL])
     .setUniform('uFoot', width * size * 0.5);
   // An offscreen pixel prepares the site shader on the first frame.
   const cold = warmShader(scene);

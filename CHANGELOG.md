@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - Moving sand at Bastion Fall and warm crust at Cinderreach blend into the road without a hard edge.
 - The square patch of light over Lumen Gate's beach at night is gone, and Gearhaven's rack posts reach the ground.
 - The landing legs of your parked ship darken with the night instead of shining white.
+- Landmarks take the night colour of their own world. The sail at Hive Lathe no longer turns teal, nor the furnace at Cinderreach olive.
+- Solenne's sun stays warm at night, its loose yellow dashes in the sky are gone, and so are the blue bars on Aurelia's aqueducts.
 
 ## [43.9.0] - 2026-12-23
 

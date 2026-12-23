@@ -84,6 +84,8 @@ vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade
         float crack=1.-smoothstep(.0,.046,abs(vein.g+.16*vein.r-.61));
         c+=heat*crack*stream.r*(.14+.27*uEffects.y);
       }
+      // Pulses run through painted light only. In a dark sky they would hang loose.
+      if(w!=WORLD_EMBERS)power*=smoothstep(.2,.66,dot(c,vec3(.27,.58,.15)));
       c+=heat*power*stream.r*smoothstep(.42,.98,flux);
     }else{
       // Dark filaments matter even in white water. Keep the rock visible
@@ -195,6 +197,8 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float chroma=max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b));
   float diffuse=pale*(1.-smoothstep(.035,.31,chroma))*(1.-stream.r);
   if(w==WORLD_SUNS || w==WORLD_MIGRATION)diffuse=max(diffuse,pale*(1.-.68*chroma));
+  // Solenne's sun is as pale as a cloud, but it is the lamp itself.
+  if(w==WORLD_DAWN)diffuse*=day;
   glow*=1.-.78*diffuse;
   if(w==WORLD_NURSERY)glow*=mix(row==2.?.3:.84,1.,day);
   float emissive=glow*.78+sky*.24;
@@ -202,6 +206,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   if(w==WORLD_EMBERS)emissive+=smoothstep(.26,.65,base.r-base.b);
   if(w==WORLD_CLOCK || w==WORLD_WINDOWS || w==WORLD_SAILS)emissive+=smoothstep(.43,.88,brightness)*.66;
   vec3 night=moon+base*min(.89,emissive);
+  if(w==WORLD_DAWN)night=mix(night,base*vec3(1.,.87,.64),pale*max(0.,field.b));
   if(w==WORLD_SUNS){
     // Fade Ilyra's solar discs into the cloud deck after sunset. The
     // adjacent prism tower and island lights remain luminous all night.
@@ -282,16 +287,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   }
   if(w==WORLD_SHOAL)c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
   if(w==WORLD_GARDEN && row<2.){
-    // The broken aqueduct runs from the city across two islands. A
-    // narrow blue rim stops at each end of the actual stone span.
-    float path=row==0.?.392+.061*(q.x-.7):.415;
-    float run=1.-smoothstep(.052,.073,abs(q.x-.736));
-    if(row==1. && q.x<.5){
-      path=.366;
-      run=1.-smoothstep(.053,.081,abs(q.x-.192));
-    }
-    float seam=run*exp(-245.*abs(q.y-path));
-    c+=${pigment(signals.garden.hue)}*(seam*(.48+.38*weather.g)+stream.r*.13);
+    c+=${pigment(signals.garden.hue)}*stream.r*.13;
   }
   if(w==WORLD_SHOAL && row==0.){
     vec2 d=q-vec2(.568,.336);
