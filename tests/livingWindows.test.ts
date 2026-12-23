@@ -35,10 +35,10 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
         for (const time of [0, 100]) {
           const { rover, show } = stage(w, h);
           rover.direction = way;
-          for (let age = hangs + 1; age < goes; age += 0.23) {
+          for (let age = 4; age < goes + 9; age += 0.23) {
             const { uMoth, uWing, uFlap, uPose, uShow } = show('descent', age, time, 20, at).uniforms;
             const [x, y, size, here] = uMoth;
-            expect(here).toBe(1);
+            if (age < goes) expect(here).toBe(1);
             // The tips of its front wings and of its antennae, turned, leaning and nearer or further as in the shader.
             for (const side of [-1, 1])
               for (const [px, py] of [
@@ -51,6 +51,7 @@ test('it hangs whole in the picture and clear of the buttons, wherever you are',
                 expect(Math.abs(x + u * uPose[1] + v * uPose[0])).toBeLessThan((0.5 * w) / h);
                 expect(y + v * uPose[1] - u * uPose[0]).toBeLessThan(roof(w, h) + 0.003);
               }
+            if (age < hangs + 1 || age > goes) continue;
             // Its eyes look at you above the road.
             expect(y - 0.45 * size).toBeGreaterThan(-0.1);
             // Its tails hang no lower than the road.
@@ -170,9 +171,13 @@ test('Still holds one picture of each appearance and only fades it', () => {
     rover.x += 1960;
     rover.direction = -1;
     sight.zoom = 0.75;
+    // The painting moves on. Only what sits on it goes along.
+    if (kind === 'descent') sight.view = [0.8, 0.875, 0.18, 0.06];
     const late = show(kind, tempo[kind] / 2, 0, 19, 0.6);
     expect(early.uniforms.uShow[0]).toBeLessThan(late.uniforms.uShow[0]);
-    for (const name of names) expect(late.uniforms[name]).toEqual(early.uniforms[name]);
+    for (const name of names)
+      if (kind !== 'descent' || name !== 'uHome') expect(late.uniforms[name]).toEqual(early.uniforms[name]);
+    expect(late.uniforms.uShow.slice(2)).toEqual(early.uniforms.uShow.slice(2));
   }
 });
 
@@ -189,4 +194,19 @@ test('every appearance starts and ends without a trace', () => {
   const gone = show(undefined, 0, 101);
   expect(gone.visible || gone.glows).toBe(false);
   expect(gone.aura.power).toBe(0);
+});
+
+test('one of its two layers draws it, never both and never none', () => {
+  const { show } = stage();
+  for (const kind of kinds)
+    for (let age = 0.5; age < tempo[kind] - 0.3; age += 0.05) {
+      const { layers } = show(kind, age, 100),
+        far = layers[1];
+      // 0 draws all of it, 1 all but the moth, 2 only the moth.
+      const drawn = layers.filter((layer) => layer.visible && layer.uniforms.uShow[1] !== 1);
+      if (far.uniforms.uMoth[3] > 0) expect(drawn.length).toBe(1);
+      expect(far.visible).toBe(true);
+    }
+  show('descent', looks, 100);
+  expect(show(undefined, 0, 101).layers.map((layer) => layer.visible)).toEqual([false, false]);
 });

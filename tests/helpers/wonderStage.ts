@@ -29,14 +29,17 @@ export function wonderStage(
   height = 720
 ) {
   const uniforms: Record<string, number[] | number> = {};
-  let visible = false,
-    place = NaN,
+  // Every shader by itself, in the order in which they were made.
+  const layers: { visible: boolean; uniforms: Record<string, number[] | number> }[] = [];
+  let place = NaN,
     placeY = NaN,
     wide = NaN,
     count = 0;
   const seen: boolean[] = [];
   const thing = (record: boolean) => {
     const mine = record ? 0 : ++count;
+    const layer = { visible: true, uniforms: {} as Record<string, number[] | number> };
+    if (record) layers.push(layer);
     const self: Record<string, unknown> = new Proxy(
       {},
       {
@@ -47,9 +50,11 @@ export function wonderStage(
             if (mine === count && name === 'setPosition') [place, placeY] = args as number[];
             if (mine === count && name === 'setDisplaySize') wide = args[0] as number;
             if (!record && name === 'setVisible') seen[mine] = args[0] as boolean;
-            if (record && name === 'setVisible') visible = args[0] as boolean;
+            if (record && name === 'setVisible') layer.visible = args[0] as boolean;
             if (record && name === 'setUniform')
-              uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
+              uniforms[args[0] as string] = layer.uniforms[args[0] as string] = Array.isArray(args[1])
+                ? [...args[1]]
+                : (args[1] as number);
             return self;
           };
         },
@@ -110,7 +115,8 @@ export function wonderStage(
       view.shine(left, sight.zoom, sky);
       view.draw(left, height * 0.7, sight.zoom, sky, false);
       return {
-        visible,
+        visible: layers.some((layer) => layer.visible),
+        layers: layers.map((layer) => ({ ...layer, uniforms: { ...layer.uniforms } as Record<string, number[]> })),
         glows: seen.some(Boolean),
         spot: [place, placeY, wide],
         aura: sky.aura,

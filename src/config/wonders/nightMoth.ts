@@ -243,7 +243,9 @@ void main(){
     moth(p);
     // Haze lies between you and what is far away.
     vec3 haze=mix(vec3(.17,.1,.32),vec3(.36,.19,.48),uFrame.w);
-    c=mix(c,haze*shade,uWing.w*step(cover+.001,shade));
+    // Its edge gets as much haze as the moth covers there.
+    float here=clamp((shade-cover)/max(1.-cover,.001),0.,1.);
+    c=mix(c,behind*(1.-here)+haze*here,uWing.w);
     c=mix(behind,c,alpha);
     shade=mix(cover,shade,alpha);
     vec2 o=(p-uMoth.xy)/uMoth.z;

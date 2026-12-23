@@ -82,6 +82,8 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
     berth = 0,
+    // The window that it left to come to you.
+    from = 0,
     way = 1,
     // Where in which painting it sits. It chooses once.
     perch = perches[0][0],
@@ -107,6 +109,26 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     seen[0][2] = seen[1][2] = 0.32 * turn;
   }
 
+  /** Keeps its wings in the picture and below the buttons, as wide and high as this beat can make them. */
+  function keep(aspect: number, roof: number, beat: number) {
+    const tip = 0.52 + 0.28 * Math.sin(Math.min(Math.PI / 2, beat)),
+      size = body[2];
+    let left = 0,
+      right = 0,
+      top = 0;
+    for (const x of [-1.015, 1.015]) {
+      // What is turned to you is nearer, and larger.
+      const near = size / (1 - seen[0][2] * x);
+      const across = near * (x * pose[1] + tip * pose[0]);
+      left = Math.max(left, -across);
+      right = Math.max(right, across);
+      top = Math.max(top, near * (tip * pose[1] - x * pose[0]));
+    }
+    const least = left - 0.5 * aspect,
+      most = 0.5 * aspect - right;
+    body[0] = least > most ? 0.5 * (least + most) : Math.max(least, Math.min(most, body[0]));
+    body[1] = Math.min(body[1], roof - top);
+  }
   /** Where a place in the painting is on the screen. */
   function look([x, y, wide]: number[], view: number[], aspect: number) {
     home[0] = ((x - view[2]) / view[0] - 0.5) * aspect;
@@ -169,6 +191,8 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     frame[2] = time;
     frame[3] = day;
     look(perch, view, aspect);
+    // In Still the painting may move on, but the meeting stays as it is.
+    if (!still || begins || kind !== 'descent') from = home[0];
     home[3] = 0;
     mood.fill(0);
     swarm.fill(0);
@@ -234,6 +258,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // Each stroke lifts it a little.
         body[1] = mix(mix(home[1], high, come) + 0.07 * bend, 0.62, away) + 0.022 * reach * Math.cos(beat);
         body[2] = mix(mix(0.05, size, come ** 1.6), 0.09, away);
+        keep(aspect, roof, 0.34 * calm + reach);
         body[3] = ease((age - 2) / 2) * ease((goes + 8 - age) / 2.5);
         wing[0] = 1;
         wing[2] = 0.25 + 0.75 * ease((age - looks) / 2.4);
@@ -243,7 +268,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // The small ones come out of the windows and follow it.
         swarm[0] = ease((age - rises) / 3) * ease((37.5 - age) / 3);
         swarm[1] = Math.max(0, age - rises) * 0.085;
-        swarm[2] = mix(0.5 * (home[0] + body[0]), body[0], ease((age - rises) / 8));
+        swarm[2] = mix(0.5 * (from + body[0]), body[0], ease((age - rises) / 8));
         // The windows go out while it is with you, and on again when it leaves.
         const back = (age - goes - 1) / 7;
         mood[1] = way * mix(-0.8, 0.9, Math.max(0, back)) * aspect;
@@ -273,7 +298,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     if (!shown && !cold) return;
     seen[0][0] = seen[1][0] = show;
     seen[0][1] = Number(nigh);
-    seen[0][3] = seen[1][3] = Math.max(-1, Math.min(1, 3 * (home[0] - body[0])));
+    seen[0][3] = seen[1][3] = Math.max(-1, Math.min(1, 3 * (from - body[0])));
     parts.forEach((part, i) =>
       part
         .setUniform('uView', view)
