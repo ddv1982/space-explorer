@@ -9,6 +9,9 @@ import type { Light } from '../light';
 // Where the sea meets the far shore in each painting, from the top.
 const shores = [0.509, 0.563, 0.56];
 
+// The second of each appearance that Still shows.
+const pictures = { ripple: 5, gaze: 12, descent: 15.5, greeting: 9 };
+
 /** A beat of light that comes up fast and dies slowly. */
 const beat = (since: number) => (since < 0 ? 0 : ease(since / 0.12) * Math.exp(-since * 2.4));
 
@@ -37,8 +40,10 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     const { kind, age: clock, presence, trail } = visitor;
     const { aura, view, time, weight } = sky;
     const still = !time;
-    // Still keeps the moment that it looks at you.
-    const age = still && kind === 'descent' ? 15.5 : clock;
+    // Still holds one picture of each appearance, such as the moment that it looks at you, and only fades it.
+    const age = still && kind ? pictures[kind] : clock;
+    const rest = kind ? visitor.tempo[kind] - clock : 0;
+    const show = kind ? presence * (still ? ease(clock / 3) * ease(rest / 3) : 1) : 0;
     let moved = rover.x - before;
     if (Math.abs(moved) > circumference / 2) moved -= Math.sign(moved) * circumference;
     before = rover.x;
@@ -108,26 +113,19 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     look += (aim - look) * (still ? 1 : 1 - Math.exp(-dt * 2.4));
     eye[1] = look;
     // It lies between the ship and the controls, whatever the height of the sea.
-    eye[2] = 1 / (0.785 - frame[1]);
+    eye[2] = 1 / Math.max(0.12, 0.785 - frame[1]);
     eye[3] = 0.57 * eye[2] * (0.45 + 0.55 * portrait);
     // A phone shows the whole tail, in the middle.
     const beside = ease((frame[0] - 0.8) / 0.5);
     tail[0] = (kind === 'greeting' ? 0.22 : 0.13) * frame[0] * beside;
     tail[2] = kind === 'greeting' ? -0.5 : 0.35 * Math.sin(age * 0.5);
     tail[3] = Math.min(kind === 'greeting' ? 0.27 : 0.46, 0.39 * frame[0]);
-    body[3] *= presence;
-    lit[3] *= presence;
-    eye[0] *= presence;
-    tail[1] *= presence;
-    night[0] *= presence;
-    night[1] *= presence;
-    night[3] *= presence;
-    const shown = body[3] > 0.002 || tail[1] > 0.002 || night[0] > 0.002;
+    const shown = show > 0.002;
     water.setVisible(shown || cold);
     aura.x = tail[1] ? 0.5 + tail[0] / frame[0] : 0.5 + lit[0] / frame[0];
     aura.gaze = visitor.active;
     aura.hush = visitor.hush;
-    aura.power = Math.min(1, 0.55 * body[3] * (kind === 'descent' ? ease(age / 10) : 0.25) + 0.4 * lit[3]);
+    aura.power = Math.min(1, 0.55 * body[3] * (kind === 'descent' ? ease(age / 10) : 0.25) + 0.4 * lit[3]) * show;
     if (!shown) return;
     water
       .setUniform('uFrame', frame)
@@ -136,6 +134,7 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       .setUniform('uEye', eye)
       .setUniform('uTail', tail)
       .setUniform('uDay', sky.day)
+      .setUniform('uShow', show)
       .setUniform('uRoad', road)
       .setUniform('uNight', night);
   }

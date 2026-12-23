@@ -415,3 +415,29 @@ test('a discovery during the descent is recorded, but its fanfare and the finale
   expect(survey.takeCompletion()).toBe(true);
   mix.destroy();
 });
+
+test('a secret by the road does not cover the city, but is recorded and answered later', () => {
+  const visitor = new Visitor(2, tempo);
+  const { journey, mix, survey, brake, log, messages, rover } = surveyVisit(2, visitor);
+  rover.relocate(1500);
+  const cards: string[] = [],
+    receipts: string[] = [];
+  Object.assign(messages, {
+    quiet: true,
+    note: (name: string) => cards.push(name),
+    recorded: (name: string) => receipts.push(name),
+  });
+  visitor.pose('descent', 14);
+  const { step } = journey;
+  journey.step = () => 'echo';
+  survey.drive(0.01, 12, brake, 0);
+  journey.step = step;
+  expect(log.journal & flags.secret).toBe(flags.secret);
+  expect(cards).toEqual([]);
+  expect(receipts).toHaveLength(1);
+  expect(survey.swell).toBe(false);
+  visitor.kind = undefined;
+  survey.drive(0.01, 12, brake, 0);
+  expect(survey.swell).toBe(true);
+  mix.destroy();
+});

@@ -22,6 +22,7 @@ uniform vec4 uLit; // centre and radius of the lit quarter, warmth of life in it
 uniform vec4 uEye; // how far it is open, where it looks, distance of its centre, size
 uniform vec4 uTail; // place, height above the sea, turn, size
 uniform float uDay;
+uniform float uShow; // how much of all this is here
 uniform vec2 uRoad; // left edge and width of the view, in road units
 uniform vec4 uNight; // darkness of the sea, darkness of the sky, ring on the water, its strength
 vec3 air(vec2 p){
@@ -159,7 +160,8 @@ void main(){
     // Its own dark mass covers the bed, with a thin line of light along the flank.
     glow*=body*lit*dome;
     glow+=skin*exp(-abs(flank)*1.9)*.3*lit*step(.001,uBody.z);
-    shade=max(shade,body*lit*(.82-.42*uDay)*haze*far);
+    float there=min(1.,uBody.w);
+    shade=max(shade,there*body*lit*(.82-.42*uDay)*haze*far);
     // The square in the middle of the city was never a square.
     if(uLit.z>0. && r<1.12){
       float open=uEye.x;
@@ -199,9 +201,9 @@ void main(){
       fold+=vec3(1.,.74,.42)*step(.72,hash(floor(bead)+31.))*exp(-dot(bit,bit)*40.)*smoothstep(.78,1.,r)*.8;
       float inside=1.-smoothstep(1.,1.05,r);
       glow=mix(glow,mix(fold,orb,ball),inside*uLit.z*body);
-      shade=max(shade,.93*inside*uLit.z*body);
+      shade=max(shade,.93*there*inside*uLit.z*body);
     }
-    c=(glow*uBody.w+vec3(.008,.028,.06)*body)*haze*far;
+    c=(glow*uBody.w+vec3(.008,.028,.06)*body*there)*haze*far;
     // Solid ice stays ice. The city only glows through it, and the eye is right against it.
     float road=uRoad.x+outTexCoord.x*uRoad.y;
     float ice=max(1.-smoothstep(1220.,1800.,abs(road-7950.)),1.-smoothstep(1170.,1420.,abs(road-15500.)));
@@ -262,5 +264,5 @@ void main(){
     c+=(vec3(.75,.93,1.)*foam*.8+spray*ringed*.22)*smoothstep(0.,.4,uTail.y)*.55;
     shade=max(shade,.3*mist);
   }
-  gl_FragColor=vec4(c,clamp(shade,0.,1.));
+  gl_FragColor=vec4(c,clamp(shade,0.,1.))*uShow;
 }`);

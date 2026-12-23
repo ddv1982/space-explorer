@@ -77,6 +77,10 @@ export function fieldSurvey(
     if (visitor?.active) owed = chime;
     else story.reveal(chime);
   }
+  /** A living wonder has the picture to itself, so a find only gets a line in the bearing row. */
+  function watched() {
+    return !!visitor?.active && !visitor.leaving;
+  }
   function settle() {
     if (owed === undefined || visitor?.active) return;
     story.reveal(owed);
@@ -85,7 +89,9 @@ export function fieldSurvey(
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
     if (index === site.wonder || index === site.secret) reveal(index === site.secret);
-    note(name + (award ? '  /  ' + award : ''), text);
+    // A find by the road must not cover a living wonder. The Journal keeps its story.
+    if (index === site.secret && watched()) messages.recorded(name);
+    else note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
     if (event === 'answer') tools.sweep = 1;
@@ -106,8 +112,7 @@ export function fieldSurvey(
     const name = index === site.station ? trip.plan.name : siteName(world, index);
     // A held sweep can finish just after the rover crosses Solarite.
     const crossing = mineral && world.event === 'embers' && journey.current?.[1] === 'sweep' && journey.inRange;
-    // A living wonder has the picture to itself, so a find only gets a line in the bearing row.
-    if (paired || crossing || visitor?.active || !messages.quiet) return messages.recorded(name);
+    if (paired || crossing || watched() || !messages.quiet) return messages.recorded(name);
     const text = mineral
       ? minerals[world.samples[index - site.sampleA]]
       : index === site.station

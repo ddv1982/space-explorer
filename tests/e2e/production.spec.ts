@@ -172,6 +172,12 @@ test('release campaign recovers from a lost download and boots every expedition 
         failures.push(new URL(route.request().url()).search);
         return route.fulfill({ status: 404, body: 'Missing after deployment' });
       });
+      // The living wonder is optional. It fails quietly here and must come back with the network.
+      const wonder = '**/Wonder-leviathan-*.js*';
+      await page.route(wonder, (route) => {
+        interrupted.add(route.request().url());
+        return route.fulfill({ status: 404, body: 'Missing after deployment' });
+      });
       await page.getByRole('button', { name: /Fly to / }).click();
       const retryLanding = async (competingActions = false) => {
         await expect(retry).toBeFocused({ timeout: 25000 });
@@ -199,11 +205,16 @@ test('release campaign recovers from a lost download and boots every expedition 
       await expect(retry).toBeFocused({ timeout: 25000 });
       expect(failures).toEqual(['', '?retry=1', '?retry=1', '?retry=1', '?retry=1']);
       await page.unroute(code);
+      await page.unroute(wonder);
+      const revived = page.waitForRequest(
+        (r) => r.resourceType() === 'script' && /\/Wonder-leviathan-[^/]+\.js\?retry=\d+$/.test(r.url())
+      );
       const recovered = page.waitForRequest(/\/Surface-expedition-[^/]+\.js\?retry=1$/);
       const clouds = page.waitForRequest('**/regions/cyclones.webp');
       await page.route('**/regions/cyclones.webp', (route) => route.abort());
       await retryLanding();
       await recovered;
+      await revived;
       await clouds;
       await page.getByRole('button', { name: 'Skip landing' }).click();
       await expect(page.getByRole('button', { name: 'Fly right' })).toBeVisible();

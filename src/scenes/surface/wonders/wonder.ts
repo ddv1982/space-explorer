@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { Surface } from '@/config/surfaces';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Tempo, Visitor } from '@/systems/exploration/visitor';
+import { moduleRequest } from '../../shared/moduleRequest';
 import type { Light } from '../light';
 
 export type Voice = (
@@ -33,19 +34,20 @@ export interface Wonder {
   };
 }
 
-const worlds: Partial<Record<Surface['event'], () => Promise<{ wonder: Wonder }>>> = {
-  shoal: () => import('./shoal'),
-  leviathan: () => import('./leviathan'),
+const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise<{ wonder: Wonder }>>> = {
+  shoal: moduleRequest(() => import('./shoal'), 3),
+  leviathan: moduleRequest(() => import('./leviathan'), 3),
 };
 
-/** Each one ships in its own file. A landing never fails or waits long for it. */
-export async function loadWonder({ event }: Surface): Promise<Wonder | undefined> {
-  const load = worlds[event];
-  if (!load) return;
-  const patience = new Promise<undefined>((resolve) => setTimeout(resolve, 4000));
-  try {
-    return (await Promise.race([load(), patience]))?.wonder;
-  } catch {
-    return;
+/** Each one ships in its own file, and a landing never fails without it. Read `current` when the ship sets out. */
+export function requestWonder({ event }: Surface, signal: AbortSignal) {
+  const request: { current?: Wonder } = {};
+  async function load() {
+    try {
+      request.current = (await worlds[event]?.(signal))?.wonder;
+    } catch {
+      // The next landing asks again.
+    }
   }
+  return Object.assign(request, { settled: load() });
 }

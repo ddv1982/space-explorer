@@ -9,7 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { skyWidth } from './surface/plates';
-import { loadWonder } from './surface/wonders/wonder';
+import { requestWonder } from './surface/wonders/wonder';
 import { landingRecovery, type Visit } from './surface/recovery';
 import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
@@ -41,14 +41,25 @@ interface Entry extends Visit {
 const film = moduleRequest(() => import('./surface/atlasFilm'), 3);
 const drive = moduleRequest(() => import('./surface/expedition'), 3);
 
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
+  });
+}
+
 async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, level: number, signal: AbortSignal) {
   if (feature) {
     const { atlasFilm } = await film(signal);
     return (context: SurfaceContext) => atlasFilm(context, feature);
   }
   if (region === undefined || !weather) return;
-  const [{ expedition }, living] = await Promise.all([drive(signal), loadWonder(surfaces[level - 1])]);
-  return (context: SurfaceContext) => expedition({ ...context, region, weather, living, run: !!(bay || orbit) });
+  const wonder = requestWonder(surfaces[level - 1], signal);
+  const { expedition } = await drive(signal);
+  // With all the artwork in the cache it may need a moment more. The ship never waits longer than this.
+  await Promise.race([wonder.settled, pause(600, signal)]);
+  return (context: SurfaceContext) =>
+    expedition({ ...context, region, weather, living: wonder.current, run: !!(bay || orbit) });
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
