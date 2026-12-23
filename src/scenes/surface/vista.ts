@@ -230,7 +230,7 @@ export function surfaceVista({
       rig[2] = h / z;
       rig[3] = event === 'embers' ? rover.direction : rover.y;
     }
-    being?.draw(left, base, z, light);
+    being?.draw(left, base, z, light, road.deep);
     light.scan(time ? tools.sweep : 0);
     const sheltered = event === 'shoal' && beyondFalls(rover.x) > 0;
     // Give the guide, the local pod and the wave escort priority over a flyby.

@@ -294,6 +294,32 @@ test('Vesper accepts only low, high, middle despite a jump and a missed crystal'
   mix.destroy();
 });
 
+test('A wonder waits until the parked ship is out of the way, on worlds where a ship is parked', () => {
+  // Skimming craft leave no ship behind; everywhere else it stands a little west of the landing.
+  for (const [level, away, comes] of [
+    [7, -651, false],
+    [7, -1270, false],
+    [7, -1300, true],
+    [7, 900, false],
+    [7, 930, true],
+    [2, 0, true],
+    [5, 0, true],
+  ] as const) {
+    const visitor = new Visitor(level, { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: 20 }, () => 0);
+    const { mix, survey, brake, rover, messages } = surveyVisit(level, visitor);
+    messages.quiet = true;
+    rover.relocate(rover.landing + away);
+    let came = false;
+    for (let i = 0; i < 3000; i++) {
+      survey.drive(0.02, 12, brake, 0);
+      survey.tick(0.02);
+      came ||= visitor.active;
+    }
+    expect([level, away, came]).toEqual([level, away, comes]);
+    mix.destroy();
+  }
+});
+
 test('Weather follows the wake, tide, eclipse, counterweight and flight formation in either direction', () => {
   for (const level of [2, 4, 5, 8, 12, 13]) {
     const { drive, rover, journey, mix } = visit(level);

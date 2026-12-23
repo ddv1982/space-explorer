@@ -10,7 +10,14 @@ import { type Appearance, Visitor } from '../../src/systems/exploration/visitor'
 mock.module('phaser', () => ({
   default: {
     BlendModes: { ADD: 1 },
-    Math: { Clamp: (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)) },
+    Display: { Color: { IntegerToRGB: () => ({ r: 1, g: 1, b: 1 }) } },
+    Math: {
+      Clamp: (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)),
+      SmoothStep: (x: number, a: number, b: number) => {
+        const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      },
+    },
   },
 }));
 
@@ -68,7 +75,7 @@ export function wonderStage(
       day: 0,
       weight: (i: number) => sight.share[i],
     }) as unknown as Light;
-  view.draw(900, height * 0.7, 1, light(1, 19));
+  view.draw(900, height * 0.7, 1, light(1, 19), false);
   return {
     visitor,
     rover,
@@ -78,13 +85,20 @@ export function wonderStage(
       height = h;
       Object.assign(scene.scale, { width: w, height: h });
     },
+    /** The numbers of its shader in a picture of your own. */
+    scenery(left: number, base: number, z: number, time: number, deep = false) {
+      const sky = light(time, 19);
+      view.shine(left, z, sky);
+      view.draw(left, base, z, sky, deep);
+      return { ...uniforms } as Record<string, number[]>;
+    },
     /** Where the last loose picture hangs during the meeting. */
     loose(age: number) {
       visitor.pose('descent', age);
       const sky = light(100 + age, 19);
       place = NaN;
       view.shine(rover.x - 500, 1, sky);
-      view.draw(rover.x - 500, height * 0.7, 1, sky);
+      view.draw(rover.x - 500, height * 0.7, 1, sky, false);
       return seen[count] ? place : NaN;
     },
     show(kind: Appearance | undefined, age: number, time: number, hour = 19, at = 0.42, presence = 1) {
@@ -94,7 +108,7 @@ export function wonderStage(
       const sky = light(time, hour);
       const left = rover.x - (at * width) / sight.zoom;
       view.shine(left, sight.zoom, sky);
-      view.draw(left, height * 0.7, sight.zoom, sky);
+      view.draw(left, height * 0.7, sight.zoom, sky, false);
       return {
         visible,
         glows: seen.some(Boolean),

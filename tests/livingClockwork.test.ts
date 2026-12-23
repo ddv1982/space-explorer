@@ -124,7 +124,8 @@ test('its neck has one length on every screen, wherever you are, and never snaps
           sum += Math.hypot(curve[i] - curve[i - 2], curve[i + 1] - curve[i - 1]);
         expect(Math.abs(sum - 0.66)).toBeLessThan(0.02);
         // Within one frame no part of it moves further than a fifth of its own thickness.
-        if (last) for (let i = 0; i < curve.length; i++) expect(Math.abs(curve[i] - last[i])).toBeLessThan(0.025);
+        const before = last;
+        if (before) expect(Math.max(...curve.map((v, i) => Math.abs(v - before[i])))).toBeLessThan(0.025);
         last = curve;
       }
     }

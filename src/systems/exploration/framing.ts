@@ -15,7 +15,10 @@ export function lens(rover: Rover, roof = 0) {
   return rise(hill) + Math.max(0, rover.y - hill - 110) * 0.87 * (1 - roof);
 }
 
+/** How far the picture will have risen once the pilot gets to `x`. */
+export const framed = (rover: Rover, x: number) => rise(terrain(rover.world, x));
+
 /** Height of the road in the picture once the pilot gets there. */
 export function framedRoad(rover: Rover, x: number) {
-  return rover.surface(x) - rise(terrain(rover.world, x));
+  return rover.surface(x) - framed(rover, x);
 }

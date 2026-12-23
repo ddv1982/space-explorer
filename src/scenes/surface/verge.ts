@@ -8,6 +8,7 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import { mixColor, shaded, tinted } from '@/utils/colorUtils';
 import { createSeededRandom } from '@/utils/seededRandom';
 import type { Light } from './light';
+import { lensHalf } from './terrainMesh';
 
 /** Room for one group. Open ground between groups keeps the road calm. */
 const STEP = 430;
@@ -127,7 +128,7 @@ export function verge(
       const { lamp, halo } = pool[n++]!;
       const x = point.x * scale,
         y = point.y * scale;
-      const size = ((plant.size * 0.01 * world.height) / (2 * Math.tan(0.292) * point.z)) * scale;
+      const size = ((plant.size * 0.01 * world.height) / (2 * Math.tan(lensHalf) * point.z)) * scale;
       const dark = (1 - 0.75 * light.day) * (1 + 0.8 * light.aura.power);
       lamp
         .setVisible(true)
