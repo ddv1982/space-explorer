@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.18.0] - 2026-12-23
+
+### Exploration
+
+- On Umbral Rook a shade goes over the city, and one window stays dark. Stop on the road and look at what sits on it.
+
 ## [43.17.0] - 2026-12-23
 
 ### Exploration

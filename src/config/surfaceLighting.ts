@@ -47,6 +47,7 @@ export const wonderLight: Partial<Record<Surface['event'], number>> = {
   nursery: 0xff9d92,
   beacon: 0xffc277,
   choir: 0xc79bff,
+  windows: 0xc9a2ff,
 };
 
 // Highest important feature in top-origin painting coordinates. Leave

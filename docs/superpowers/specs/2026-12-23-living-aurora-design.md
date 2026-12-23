@@ -1,6 +1,6 @@
 # The living aurora: one wonder per world
 
-Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0. The other 7 worlds follow one at a time.
+Status: Lumen Gate built in v43.11.0, Mira Shoal in v43.12.0, Cinderreach in v43.13.0, Gearhaven in v43.14.0, Korra Vale in v43.15.0, Bastion Fall in v43.16.0, Vesper Nine in v43.17.0, Umbral Rook in v43.18.0. The other 6 worlds follow one at a time.
 
 ## Why
 
@@ -95,6 +95,17 @@ Fourteen voices in the stone, and one of them is a child. Not all of them are st
 No wonder begins while you are beside your parked ship, because the ship would stand in front of it. Skimming and flying craft leave no ship behind, so there it can begin anywhere.
 
 `config/wonders/crystalStag.ts` draws both animals. `livingChoir.ts` walks them: each hoof stands still on the ground while it carries weight, and the knees follow from that.
+
+## Umbral Rook: the moth on the window
+
+Moths come to light, and this whole city is light.
+
+1. **Ripple.** A shade goes over the city. The windows go out as it passes, and on again behind it, one after the other.
+2. **Gaze.** You stop. The largest window is dark, because something sits on it. It opens its front wings, as a moth with eyes on its wings does. The window shines through them like stained glass, and the eyes are two eclipses.
+3. **Descent.** It comes down to the lamps of your rover in a wide bend, and hangs beside you with slow wings. Its eyes light up. Then small moths rise out of all the windows and gather round it, and they leave together. Behind them the city goes on again.
+4. **After that.** On some later visits it crosses the sky far away.
+
+`config/wonders/nightMoth.ts` draws it, large and small. `livingWindows.ts` flies it, and knows the lit walls in each painting where it can sit: the great window when you can see that, else the best one in sight. While it hangs beside you it is drawn in front of the hills, so that none of them cuts through its tails.
 
 `wonderLight` in `config/surfaceLighting.ts` holds the colour that each wonder casts over the land.
 
