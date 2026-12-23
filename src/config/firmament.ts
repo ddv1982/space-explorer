@@ -175,9 +175,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     lit*=mix(vec3(1.),vec3(.77,.71,.86),basalt);
     moon*=1.-.32*basalt;
   }
-  // The flow map extends beyond the lantern. Keep its luminous centre
-  // on the painted lens, leaving the supporting arch visible at night.
-  if(w==WORLD_SHOAL && row==0.)glow*=mix(smoothstep(.35,.8,brightness),1.,day);
+  // The flow map extends beyond the lantern and the crystals. Keep the
+  // light on the painted lens and facets, with no edge in the open sky.
+  if(w==WORLD_SHOAL && row!=1.)glow*=mix(smoothstep(.35,.8,brightness),1.,day);
   // The clock's broad mask spans open sky between the spokes. Light
   // the existing brass, not the space swept out by the wheel.
   if(w==WORLD_CLOCK && row==0.)glow*=.46*smoothstep(.35,.76,brightness);

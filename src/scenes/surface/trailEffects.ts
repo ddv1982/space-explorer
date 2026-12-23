@@ -20,7 +20,7 @@ export function trailEffects(scene: Phaser.Scene, journey: Journey, returning: b
   const spray = event === 'shoal' || event === 'garden' || event === 'suns';
   const scenery = crossings(scene, journey, returning);
   function instrument(i: number, frame: 'crystal' | number, size: number, wing = 0) {
-    const draw = groundedArt(scene, rover.world, frame, size);
+    const draw = groundedArt(scene, frame, size);
     let x = NaN,
       y = 0,
       slope = 0;

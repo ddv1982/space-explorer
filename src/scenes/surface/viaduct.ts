@@ -258,7 +258,10 @@ export function viaduct(scene: Phaser.Scene, journey: Journey) {
             angle = tilt;
             if (cog && rack) {
               cog.rotation = -lift / 51;
-              rack.y = points[20].y * 0.6 + points[21].y * 0.4 + 156 - lift;
+              // It slides into its shaft: nothing shows below the ground.
+              const top = points[20].y * 0.6 + points[21].y * 0.4 - lift;
+              rack.y = Math.min(top + 156, 4 - terrain(world, x + 51));
+              rack.setDisplaySize(Math.max(1, rack.y - top), 10);
             }
             let y = points[0].y;
             for (let j = 1; j < points.length; j++) {

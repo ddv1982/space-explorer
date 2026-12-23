@@ -265,6 +265,8 @@ void main(){
       vec2 sky=vec2(outTexCoord.x,.43+depth*.003+grain*.052);
       vec3 mirror=texture2D(uDome,sky).rgb;
       surface=mix(surface,mirror*vec3(.52,.65,.82),.46*cold);
+      // On the painted road the crust only shows through: no edge down the middle, no bright speckle.
+      if(GROUND_OVERLAY>0.){fade*=.6*smoothstep(4.,44.,depth);}
       ${embersGround}
       float lift=min(56.,uWater.w);
       float jet=depth-10.-.37*lift+3.*grain;
@@ -310,7 +312,8 @@ uniform vec4 uCell;    // Atlas column, row from bottom, baseline and display sp
 uniform vec4 uLight;   // Daylight, twilight, sun offset and restored flag
 uniform vec4 uLamp;    // Offset from headlight, direction and deployment
 uniform vec4 uGround; // local slope, opacity, lightning and crystal material
-uniform vec4 uSoil;    // Local bedrock colour and half-width of footing
+uniform vec3 uTint;
+uniform float uFoot;    // Half-width of the footing
 void main(){
   vec2 uv=outTexCoord;
   // Only the root follows the slope. The crown remains upright.
@@ -350,18 +353,19 @@ void main(){
     c+=vec3(.11,.29,.43)*smoothstep(.72,1.,tone)*(1.-contactWeight)*facets*art.a;
     c+=vec3(.17,.14,.27)*rim*art.a*(1.-contactWeight)*(1.-day)*smoothstep(.18,.4,root.y);
   }else c+=art.rgb*vec3(.09,.27,.19)*uLight.w;
-  float edge=abs(p.x)/uSoil.w;
+  float edge=abs(p.x)/uFoot;
   float shade=contactWeight*(1.-smoothstep(.42,1.19,edge))*(1.-smoothstep(0.,12.,abs(height+1.)));
   float contact=contactWeight*exp(-abs(height+1.)*.37)*(1.-smoothstep(.46,1.1,edge));
   c*=1.-.39*contact;
   c+=art.rgb*vec3(.09,.14,.18)*uv.y*(1.-day);
+  // The ground itself covers the feet: it shows through along a ragged line that climbs towards the sides.
   float rock=texture2D(uStone,vec2(uv.x*.74+.12,uv.y*1.6)).r;
-  float lip=(1.-smoothstep(rock*13.-4.,rock*13.,height))*shade;
-  vec3 soil=(uSoil.rgb+.10)*(.35+rock*2.)*light;
-  if(uGround.w>0.)soil+=vec3(.12,.06,.33)*uLight.w;
-  vec4 base=vec4(soil*lip*(1.-.52*contact),lip);
-  vec4 surface=vec4(c,art.a)+vec4(.008,.015,.025,1.)*shade*.76*(1.-art.a);
-  gl_FragColor=(base+surface*(1.-base.a))*uGround.y;
+  float cover=min(1.,uCell.w*.005)*(4.+rock*15.+9.*smoothstep(.45,1.05,edge));
+  c*=uTint;
+  float buried=contactWeight*(1.-smoothstep(cover-5.,cover+2.,height));
+  vec4 surface=vec4(c,art.a)*(1.-buried);
+  surface+=vec4(.008,.015,.025,1.)*shade*.62*(1.-surface.a);
+  gl_FragColor=surface*uGround.y;
 }`;
 
 // Local coordinates are in road units. Invert the projected light ray at
