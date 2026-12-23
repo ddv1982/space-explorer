@@ -343,3 +343,20 @@ test('one of its two layers draws it, never both and never none', () => {
   show('descent', looks, 100);
   expect(show(undefined, 0, 101).layers.map((layer) => layer.visible)).toEqual([false, false]);
 });
+
+test('a window that you drag narrower step by step never leaves it outside the picture', () => {
+  for (const at of [0.1, 0.25, 0.42, 0.6, 0.8]) {
+    const { show, sight, resize } = stage();
+    for (let i = 0; i <= 240; i++) {
+      const w = 1280 - 4 * i;
+      resize(w, 720);
+      sight.view = crop(w, 720, at, 0.018);
+      const { uniforms } = show('gaze', 12 + i / 30, 100 + i / 30);
+      const { uMoth: body } = uniforms;
+      expect(Math.abs(body[0])).toBeLessThan((0.5 * w) / 720);
+    }
+    // At the end all of it is there.
+    const { uniforms } = show('gaze', 20.1, 108.1);
+    expect(Math.max(...outline(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.55 * 320) / 720);
+  }
+});

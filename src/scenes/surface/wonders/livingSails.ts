@@ -123,6 +123,8 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     region = 0,
     // Where the buttons end, from the middle of the screen.
     roof = 0,
+    // The shape of the screen for which it chose its place.
+    shape = 0,
     // Where on the screen it sets out from the sun: a part of the width, and the height.
     startX = 0,
     startY = 0,
@@ -258,8 +260,10 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
-    // A screen that you turn is another picture. A window that changes a little is not.
-    const anew = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1;
+    // A screen that you turn is another picture, and so is a window that you drag far. A window that changes a little is
+    // not.
+    const anew = fresh !== kind || Math.abs(aspect / shape - 1) > 0.1;
+    if (anew) shape = aspect;
     // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
     const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     roof = anew || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
