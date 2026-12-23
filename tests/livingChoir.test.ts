@@ -36,6 +36,21 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
         }
 });
 
+test('when it lifts its head it stands ahead of you and looks at you', () => {
+  for (const [w, h] of screens)
+    for (const way of [1, -1]) {
+      const { rover, show } = stage(w, h);
+      rover.direction = way;
+      const grazing = show('gaze', 6, 100).uniforms.uHead[1];
+      const { uStag, uHead } = show('gaze', 16, 100).uniforms;
+      expect(uHead[1]).toBeGreaterThan(grazing + 0.4);
+      expect(uStag[3]).toBe(-way);
+      expect(way * uStag[0]).toBeGreaterThan(0);
+      expect(way * uStag[0] + 0.47 * uStag[2]).toBeLessThan((0.5 * w) / h);
+      expect(way * uStag[0] - 0.9 * uStag[2]).toBeGreaterThan((-0.5 * w) / h);
+    }
+});
+
 test('its hooves stay on the ground while they carry it, and its knees never come apart', () => {
   const { show } = stage();
   let last: Record<string, number[]> | undefined;

@@ -30,7 +30,7 @@ function pace(legs: number[][], gone: number, on: number) {
     const u = (((gone / stride + 0.5 * far + 0.25 * (1 - hind)) % 1) + 1) % 1;
     const swing = u < stand ? 0 : (u - stand) / (1 - stand);
     const step = u < stand ? reach - (2 * reach * u) / stand : mix(-reach, reach, ease(swing));
-    const rest = (far ? -0.045 : 0.03) * (hind ? -1 : 1);
+    const rest = (far ? -0.085 : 0.06) * (hind ? -0.8 : 1);
     const lift = 0.085 * Math.sin(Math.PI * swing) ** 1.4 * on;
     const hx = hind ? -0.2 : 0.23,
       hy = hind ? -0.2 : -0.06;
@@ -100,9 +100,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
   function nod(u: number) {
     const low = Math.min(1, u),
       deep = Math.max(0, u - 1);
-    head[0] = mix(mix(0.42, 0.53, low), 0.55, deep);
-    head[1] = mix(mix(0.37, 0.25, low), -0.2, deep);
-    const angle = mix(mix(-0.12, -0.72, low), -1.1, deep);
+    head[0] = mix(mix(0.42, 0.54, low), 0.55, deep);
+    head[1] = mix(mix(0.37, 0.19, low), -0.2, deep);
+    const angle = mix(mix(-0.12, -0.84, low), -1.1, deep);
     head[2] = Math.cos(angle);
     head[3] = Math.sin(angle);
   }
@@ -134,7 +134,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     let near = 0,
       middle = 0;
     const breath = still ? 0 : 0.012 * Math.sin(age * 0.9);
-    const whole = Math.min(0.38, 0.66 * (aspect - 0.03));
+    const whole = Math.min(0.365, 0.66 * (aspect - 0.03));
     if (kind === 'ripple') {
       // You drive, and a tone runs away through the crystals. A moment later it comes back.
       const back = age > 5.2;
@@ -151,7 +151,9 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         const wake = ease((age - 9.5) / 3.5) * (1 - 0.55 * ease((age - 21) / 4));
         nod(2 * (1 - wake) + breath * wake);
         stag[2] = size;
-        stag[0] = way * Math.min(0.16 * aspect, 0.5 * aspect - 0.82 * size);
+        // It stands ahead of you, with its face to you.
+        stag[3] = -way;
+        stag[0] = way * Math.min(0.3 * aspect, 0.5 * aspect - 0.55 * size);
         foot = 0.05;
         pace(legs, 0, 0);
         glow[0] = (0.3 + 0.6 * wake) * ease((age - 1) / 5) * ease((27 - age) / 5);
@@ -163,7 +165,10 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         near = 0.2 * glow[0];
       } else if (kind === 'descent') {
         const size = whole;
-        const goal = Math.max(0.5 * size - 0.5 * aspect, Math.min(berth * way - 0.5 * size, 0.5 * aspect - 0.9 * size));
+        const goal = Math.max(
+          0.5 * size - 0.5 * aspect,
+          Math.min(berth * way - 0.68 * size, 0.5 * aspect - 0.9 * size)
+        );
         const from = Math.max(-0.5 * aspect - 0.85 * size, goal - 3.6 * size);
         const come = (goal - from) * walk((age - 2.5) / 13),
           go = 3.1 * size * walk((age - leaves) / 13);
@@ -219,7 +224,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         young[3] = 1;
         near = 0.12 * glow[0];
       }
-      middle = stag[0] + way * stag[2] * 0.4;
+      middle = stag[0] + stag[3] * stag[2] * 0.4;
     }
     const shown = show > 0.002;
     beast.setVisible(shown || cold);

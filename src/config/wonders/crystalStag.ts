@@ -136,7 +136,7 @@ void beast(vec2 q,vec4 a,vec4 b,vec4 d,vec4 e,vec4 head,float young){
   body=join(body,limb(q,back,knee,.13*thin,.085*thin),.07);
   body=join(body,thigh(q,b,knee,.078*thin),.06);
   body=join(body,thigh(q,a,front,.085*thin),.075);
-  float ragged=(air(vec2(q.x*4.+q.y*3.,q.y*4.)).r-.5)*.012;
+  float ragged=(air(vec2(q.x*4.+q.y*3.,q.y*4.)).r-.5)*.007;
   body.x+=ragged;
   // Tail.
   vec3 tail=limb(q,vec2(-.4,.07),vec2(-.455,-.03+.012*sin(uFrame.z*1.3)),.024,.014);
@@ -207,7 +207,7 @@ void main(){
     // Mist lies in the valley, and it stands in that.
     float bank=air(vec2(p.x*.33-t*.012,p.y*.8+.2)).g*.6+air(vec2(p.x*.9+t*.02,p.y*1.9)).r*.4;
     float low=(p.y-uStag.y)/s;
-    float mist=exp(-sq(max(0.,low-.02)*(6.4-2.4*bank)))*smoothstep(-.9,-.1,low)*exp(-sq((p.x-uStag.x)/s*.75));
+    float mist=exp(-sq(max(0.,low-.02)*(9.-3.*bank)))*smoothstep(-.9,-.1,low)*exp(-sq((p.x-uStag.x)/s*.75));
     vec3 cloud=mix(vec3(.2,.15,.34),vec3(.62,.44,.78),uFrame.w)+.2*chime*uGlow.x*exp(-low);
     float a=mist*smoothstep(.15,.75,bank+.25*(1.-low))*uMood.w*uGlow.w*.86;
     c=mix(c,cloud,a);
