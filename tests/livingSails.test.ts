@@ -31,13 +31,23 @@ function crop(w: number, h: number, at: number, limit: number) {
 /** Every joint and every tip on the screen. */
 function points(uniforms: Record<string, number[]>) {
   const [x, y, size] = uniforms.uBody;
-  return bones.flatMap((name) => {
+  const all = bones.flatMap((name) => {
     const [a, b, c, d] = uniforms[name];
     return [
-      [x + a * size, y + b * size],
-      [x + c * size, y + d * size],
+      [a, b],
+      [c, d],
     ];
   });
+  const { uTrunk, uTail, uNeck, uFace } = uniforms;
+  // The sail at the end of its tail, and its snout.
+  const curve = (i: number) =>
+    0.14 ** 3 * uTrunk[2 + i] +
+    3 * 0.14 ** 2 * 0.86 * uFace[2 + i] +
+    3 * 0.14 * 0.86 ** 2 * uTail[i] +
+    0.86 ** 3 * uTail[2 + i];
+  all.push([0, 1].map((i) => 1.9 * uTail[2 + i] - 0.9 * curve(i)));
+  all.push([0, 1].map((i) => uNeck[2 + i] + 0.22 * uFace[i]));
+  return all.map(([a, b]) => [x + a * size, y + b * size]);
 }
 
 test('it flies whole in the picture and clear of the buttons, wherever you are', () => {
@@ -190,15 +200,98 @@ test('every appearance starts and ends without a trace', () => {
   expect(gone.aura.power).toBe(0);
 });
 
-test('a window that changes does not turn it round or move it to another wall', () => {
-  for (const kind of ['gaze', 'descent'] as const) {
-    const { rover, show, resize } = stage();
-    show(kind, 1, 100);
-    const before = show(kind, 17, 100).uniforms;
-    rover.direction = -1;
-    resize(1281, 720);
-    const after = show(kind, 17, 100).uniforms;
-    for (const name of [...bones, 'uBody'])
-      for (let i = 0; i < 4; i++) expect(after[name][i]).toBeCloseTo(before[name][i], 2);
+test('on its wall and far away it is whole in the picture and below the buttons', () => {
+  for (const [w, h] of [...screens, [768, 1024]])
+    for (const [region, limit] of [
+      [0, 0.018],
+      [1, 0.075],
+      [2, 0.08],
+    ])
+      for (const at of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95])
+        for (const way of [1, -1])
+          for (const kind of ['gaze', 'greeting'] as const) {
+            const { rover, sight, show } = stage(w, h);
+            rover.direction = way;
+            sight.view = crop(w, h, at, limit);
+            sight.share = [0, 1, 2].map((i) => Number(i === region));
+            for (let age = 0.2; age < tempo[kind]; age += 0.4) {
+              const { uniforms } = show(kind, age, 100 + age);
+              if (!uniforms.uBody[3]) continue;
+              const all = points(uniforms);
+              expect(Math.max(...all.map(([x]) => Math.abs(x)))).toBeLessThan((0.5 * w) / h);
+              expect(Math.max(...all.map(([, y]) => y))).toBeLessThan(roof(w, h));
+            }
+          }
+});
+
+test('it goes when its wall goes, where one painting gives way to the next', () => {
+  const { show, sight } = stage();
+  expect(show('gaze', 15, 100).uniforms.uBody[3]).toBe(1);
+  let last = 1;
+  for (let i = 0; i <= 20; i++) {
+    sight.share = [1 - i / 20, i / 20, 0];
+    const here = show('gaze', 15 + i / 20, 100 + i / 20).uniforms.uBody[3];
+    expect(here).toBeLessThanOrEqual(last);
+    last = here;
   }
+  expect(last).toBeLessThan(0.01);
+});
+
+test('it sets out from the sun', () => {
+  const { show, sight } = stage();
+  for (const [at, x, y] of [
+    [0.9, 0.823, 0.478],
+    [0.7, 0.823, 0.478],
+  ]) {
+    sight.view = crop(1280, 720, at, 0.018);
+    show(undefined, 0, 100);
+    const { uBody } = show('descent', 2.4, 102).uniforms;
+    expect(uBody[0]).toBeCloseTo(((x - sight.view[2]) / sight.view[0] - 0.5) * (1280 / 720), 1);
+    expect(uBody[1]).toBeCloseTo(0.5 - (y - (1 - sight.view[1] - sight.view[3])) / sight.view[1], 1);
+  }
+});
+
+test('you can see every appearance', () => {
+  const { show } = stage();
+  expect(show('ripple', 5, 100).uniforms.uMood[2]).toBe(1);
+  for (const kind of ['gaze', 'descent', 'greeting'] as const) {
+    const { visible, uniforms } = show(kind, tempo[kind] / 2, 100);
+    expect(visible).toBe(true);
+    expect(uniforms.uBody[3]).toBe(1);
+    expect(uniforms.uSun[3]).toBe(1);
+  }
+});
+
+test('a window that changes a little does not turn it round or move it to another wall', () => {
+  for (const [w, h, wide, tall] of [
+    [1280, 720, 1281, 720],
+    [390, 844, 391, 844],
+    [840, 479, 840, 480],
+    [841, 480, 840, 480],
+  ])
+    for (const kind of ['gaze', 'descent', 'greeting'] as const)
+      for (const moment of [4, 8, 13, 17, 23])
+        for (const at of [0.1, 0.35, 0.6, 0.85])
+          for (const share of [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+          ]) {
+            const { rover, show, sight, resize } = stage(w, h);
+            sight.share = share;
+            sight.view = crop(w, h, at, 0.075);
+            let last: number[] | undefined;
+            for (let age = 0.1; age < Math.min(moment + 2, tempo[kind]); age += age > moment - 0.7 ? 1 / 30 : 0.5) {
+              if (age > moment) {
+                resize(wide, tall);
+                rover.direction = -1;
+                sight.view = crop(wide, tall, at, 0.075);
+              }
+              const { uniforms } = show(kind, age, 100 + age);
+              const now = [...points(uniforms).flat()];
+              if (last && age > moment - 0.1)
+                expect(Math.max(...now.map((value, i) => Math.abs(value - last![i])))).toBeLessThan(0.05);
+              last = now;
+            }
+          }
 });

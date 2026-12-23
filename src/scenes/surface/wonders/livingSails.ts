@@ -118,6 +118,12 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     // Which way it looks from its wall.
     looking = 1,
     perch = perches[0][0],
+    region = 0,
+    // Where the buttons end, from the middle of the screen.
+    roof = 0,
+    // Where on the screen it sets out from the sun: a part of the width, and the height.
+    startX = 0,
+    startY = 0,
     spotX = 0,
     spotY = 0,
     aside = 0,
@@ -193,33 +199,33 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     spotY = 0.5 - (y - (1 - view[1] - view[3])) / view[1];
   }
   /** How large it can be there, looking that way, with its head and its wings in the picture. */
-  function room(spot: number[], view: number[], aspect: number, roof: number, side: number) {
+  function room(spot: number[], view: number[], aspect: number, side: number) {
     look(spot, view, aspect);
     const over = (spot[2] / view[0]) * aspect,
       left = 0.5 * aspect + spotX,
       right = 0.5 * aspect - spotX,
-      back = side > 0 ? 1.3 : 1.05,
-      front = 2.35 - back;
+      back = side > 0 ? 1.4 : 1,
+      front = 2.4 - back;
     const size = Math.min(
       0.2,
       0.32 * aspect,
-      (roof - spotY) / 1.4,
-      aspect / 2.35,
+      (roof - spotY) / 1.5,
+      aspect / 2.4,
       (left + over) / back,
       (right + over) / front
     );
     aside = Math.max(size * back - left, Math.min(right - size * front, 0));
     return spotY < -0.06 ? 0 : size;
   }
-  function choose({ view, weight }: Light, aspect: number, roof: number) {
+  function choose({ view, weight }: Light, aspect: number) {
     let best = Infinity;
     const most = Math.min(0.2, 0.32 * aspect);
-    perches.forEach((painting, region) =>
+    perches.forEach((painting, index) =>
       painting.forEach((spot, i) => {
         for (const side of [1, -1]) {
-          const lack = 1 - room(spot, view, aspect, roof, side) / most;
+          const lack = 1 - room(spot, view, aspect, side) / most;
           const cost =
-            9 * (1 - weight(region, spot[0])) +
+            9 * (1 - weight(index, spot[0])) +
             4 * lack +
             Math.abs(spotX - 0.2 * rover.direction * aspect) / aspect +
             (i ? 0.6 : 0) +
@@ -228,6 +234,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
           if (cost < best) {
             best = cost;
             perch = spot;
+            region = index;
             looking = side;
           }
         }
@@ -244,17 +251,19 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     const rest = kind ? visitor.tempo[kind] - clock : 0;
     const show = kind ? presence * (still ? ease(clock / 3) * ease(rest / 3) : 1) : 0;
     const aspect = w / h;
-    // Two rows of buttons where hud.css stacks them, else one.
-    const roof = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
     const begins = fresh !== kind || frame[0] !== aspect || frame[1] !== h;
     // In Still it stays where it came, however you steer.
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2) berth = place / aspect;
     if (fresh !== kind) way = rover.direction;
-    if (begins) {
-      // A window that changes a little does not make it move to another wall.
-      if (fresh !== kind || room(perch, view, aspect, roof, looking) < 0.8 * small) choose(sky, aspect, roof);
-      small = Math.max(0.04, room(perch, view, aspect, roof, looking));
+    // A screen that you turn is another picture. A window that changes a little is not.
+    const anew = fresh !== kind || Math.abs(aspect / frame[0] - 1) > 0.1;
+    // Two rows of buttons where hud.css stacks them, else one. When that changes, it glides to its new place.
+    const under = 0.5 - (w <= 840 && h >= 480 ? 136 : 80) / h;
+    roof = anew || still ? under : mix(under, roof, Math.exp(-5 * Math.max(0, time - frame[2])));
+    if (anew) {
+      choose(sky, aspect);
+      small = Math.max(0.04, room(perch, view, aspect, looking));
     }
     fresh = kind;
     frame[0] = aspect;
@@ -275,6 +284,10 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     if (!still || begins) {
       sun[0] = Math.max(-0.7 * aspect, Math.min(0.7 * aspect, sunX / sum));
       sun[1] = Math.min(0.55, sunY / sum);
+    }
+    if (anew || (still && begins) || age < 2) {
+      startX = sun[0] / aspect;
+      startY = sun[1];
     }
     mood.fill(0);
     glow.fill(0);
@@ -303,16 +316,21 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         rest: 1 - wake,
         tail: 0,
       });
-      body[2] = small;
+      // Its wings stay below the buttons, also when the painting moves up behind them.
+      const high = (roof - spotY) / 1.5,
+        size = Math.max(0.02, Math.min(small, high));
+      body[2] = size;
       // Its feet stand on the wall.
-      body[0] = spotX + aside - trunk[2] * small;
-      body[1] = spotY - (trunk[3] - 0.24) * small;
-      body[3] = ease((age - 1) / 5) * ease((28.4 - age) / 4.5);
+      body[0] = spotX + aside - trunk[2] * size;
+      body[1] = spotY - (trunk[3] - 0.24) * size;
+      // It goes when its wall goes, where one painting gives way to the next.
+      const wall = ease(2 * weight(region, perch[0])) * ease((2 * high) / small - 0.5);
+      body[3] = ease((age - 1) / 5) * ease((28.4 - age) / 4.5) * wall;
       glow[0] = 0.55 + 0.55 * wake;
       glow[1] = ease((age - 11.5) / 1.5) * ease((25 - age) / 2);
       glow[2] = mix(0.24, 0.12, wake);
       glow[3] = 1;
-      light = 0.25 * wake;
+      light = 0.25 * wake * wall;
       middle = body[0];
     } else if (kind === 'descent') {
       const come = ease((age - 2.5) / (glides - 2.5)),
@@ -343,8 +361,8 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const beside = berth * aspect + way * 0.4 * Math.min(1, aspect);
       const arc = Math.sin(Math.PI * come);
       const high = 0.08;
-      body[0] = mix(mix(0.7 * sun[0], beside, come), 0.8 * sun[0], away) - way * 0.16 * arc * Math.min(1, aspect);
-      body[1] = mix(mix(0.24, high, come) + 0.05 * arc, 0.3, away) - 0.03 * reach * Math.sin(beat);
+      body[0] = mix(mix(startX * aspect, beside, come), sun[0], away) - way * 0.16 * arc * Math.min(1, aspect);
+      body[1] = mix(mix(startY, high, come) + 0.05 * arc, sun[1], away) - 0.03 * reach * Math.sin(beat);
       body[2] = mix(mix(0.05, size, come ** 1.5), 0.05, away);
       const whole = (body[2] / size) ** 3;
       // As much room as its wings need in the widest beat, so that none of them leaves the picture.
@@ -379,8 +397,8 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         tail: 0,
       });
       body[2] = Math.min(0.1, 0.17 * aspect);
-      body[0] = way * mix(-0.34, 0.34, age / 17) * aspect;
-      body[1] = Math.min(roof - 0.13, 0.24) - 0.04 * Math.sin((age / 17) * Math.PI);
+      body[0] = way * mix(-0.25, 0.33, age / 17) * aspect;
+      body[1] = Math.min(roof - 1.9 * body[2], 0.24) - 0.04 * Math.sin((age / 17) * Math.PI);
       body[3] = ease(age / 3) * ease((16.6 - age) / 3);
       glow[0] = 0.75;
       glow[2] = 0.36;
