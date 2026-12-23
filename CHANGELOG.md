@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.20.0] - 2026-12-23
+
+### Exploration
+
+- On Omega Spire even the stones listen when the dark sun breathes. Stop on the road and watch the islands. One of them is slower than the rest.
+
 ## [43.19.0] - 2026-12-23
 
 ### Exploration

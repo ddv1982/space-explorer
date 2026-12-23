@@ -20,8 +20,9 @@ const DEFAULT_MAX_TOTAL_KB = Math.min(
   BASE_KB + TRAVEL_KB + HD_KB + LANDSCAPE_KB + WILDLIFE_KB + REPLIES_KB + FRONTIER_KB
 );
 const DEFAULT_MAX_JS_ASSET_KB = 1500;
-// Phaser and the core keep their 2,108 KiB. Films and set pieces add their own limits below.
-const DEFAULT_MAX_TOTAL_JS_KB = 3150;
+// Phaser and the core keep their 2,108 KiB. Films, set pieces and the living wonder of each
+// of the 14 worlds add their own limits below.
+const DEFAULT_MAX_TOTAL_JS_KB = 3240;
 // Boss arenas, the score and the enemy make loader ship with combat. Wildlife and road systems load on landing.
 const DEFAULT_MAX_APP_JS_KB = 568;
 const DEFAULT_MAX_APP_JS_GZIP_KB = 210;
