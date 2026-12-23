@@ -10,6 +10,7 @@ import { type Appearance, Visitor } from '../../src/systems/exploration/visitor'
 mock.module('phaser', () => ({
   default: {
     BlendModes: { ADD: 1 },
+    Display: { Color: { IntegerToRGB: () => ({ r: 1, g: 1, b: 1 }) } },
     Math: {
       Clamp: (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)),
       SmoothStep: (x: number, a: number, b: number) => {

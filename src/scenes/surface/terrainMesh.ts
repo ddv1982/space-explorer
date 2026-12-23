@@ -1,6 +1,7 @@
 import { SmoothStep } from './math';
 import { circumference, westEdge, extent, offsetTo } from '@/systems/exploration/survey';
 import type Phaser from 'phaser';
+import type { Rover } from '@/systems/exploration/rover';
 import { terrain as surfaceHeight } from '@/systems/exploration/terrain';
 import { outcrop, type Surface } from '@/config/surfaces';
 import { createSeededRandom } from '@/utils/seededRandom';
@@ -38,21 +39,6 @@ function terrain(surface: Surface, x: number, d: number, painted: boolean, y = s
 /** The lens over the road: half its view, and how far it looks down. */
 export const lensHalf = 0.292,
   lensPitch = 0.236;
-/**
- * How far the bank behind the road shows above a road at `y`, in road units. The lens looks down on it, so it shows
- * more of the bank in a dip than on a hill. `middle` is the height in the middle of the picture, `tall` what it spans.
- */
-export function bankRise(surface: Surface, x: number, y: number, middle: number, tall: number) {
-  const away = tall / (2 * Math.tan(lensHalf)),
-    sin = Math.sin(lensPitch),
-    cos = Math.cos(lensPitch);
-  const seen = (height: number, back: number) =>
-    ((height - middle) * cos + back * sin) / (1 + (back * cos - (height - middle) * sin) / away);
-  const road = seen(y, 0);
-  let rise = 0;
-  for (const back of [24, 48, 92, 148, 180]) rise = Math.max(rise, seen(terrain(surface, x, -back, true), back) - road);
-  return rise;
-}
 export const CHUNK_SPAN = 2048;
 export const BUCKET_SPAN = 256;
 const BUCKET_COUNT = circumference / BUCKET_SPAN;
@@ -69,6 +55,40 @@ const turn = (Math.PI * 2) / circumference;
 const DEPTHS = [
   -180, -148, -118, -92, -68, -48, -36, -24, 0, 24, 36, 48, 64, 82, 102, 128, 158, 196, 244, 304, 384, 496, 1580,
 ];
+
+/**
+ * The top of the land that you see at each place along the road: the road itself, or the bank behind it. It takes and
+ * gives places in the projection that the drawn ground returns, which is exact at the rover only. From there it finds
+ * the lens back, because the bank is further away: it is smaller, and shifted towards the middle of the picture.
+ */
+export function skyline(rover: Rover, left: number, base: number, z: number, w: number, h: number) {
+  const sin = Math.sin(lensPitch),
+    cos = Math.cos(lensPitch),
+    open = 2 * Math.tan(lensHalf);
+  const at = surfaceHeight(rover.world, rover.x),
+    above = ((h / 2 - base) / z + at) / cos,
+    centre = at - above,
+    zoom = z / (1 + (z * above * sin * open) / h),
+    away = h / (zoom * open),
+    middle = left + w / 2 / z;
+  return (x: number) => {
+    const aside = ((x - middle) * z) / zoom;
+    let top = -Infinity,
+      height = rover.surface(x);
+    for (const d of DEPTHS) {
+      if (d > 0) break;
+      let far = 1;
+      // Its depth depends a little on its height, so the second look is the exact one.
+      for (let look = 0; look < 2; look++) {
+        far = 1 + (-d * cos - (height - centre) * sin) / away;
+        const place = middle + aside * far;
+        height = d > -42 ? rover.surface(place) : terrain(rover.world, place, d, true);
+      }
+      top = Math.max(top, (((height - centre) * cos - d * sin) / far) * zoom);
+    }
+    return (base - h / 2 + top) / z;
+  };
+}
 
 function strip(
   world: World,

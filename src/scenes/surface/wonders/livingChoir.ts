@@ -6,7 +6,7 @@ import type { Visitor } from '@/systems/exploration/visitor';
 import { framed } from '@/systems/exploration/framing';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
-import { bankRise } from '../terrainMesh';
+import { skyline } from '../terrainMesh';
 
 // The second of each appearance that Still shows.
 const pictures = { ripple: 3.4, gaze: 17, descent: 25, greeting: 8 };
@@ -68,17 +68,14 @@ function footing(
   size: number,
   slope: number,
   drives: number,
-  far?: false | ((x: number, road: number) => number)
+  far?: false | ((x: number) => number)
 ) {
   // Round its hooves the road counts fully, and what is further away counts little by little.
   const half = 0.44 * size,
     // One far away crosses the picture slowly, so it can follow each slope.
     steep = far ? 0.9 : 0.35,
     under = (off: number) => steep * Math.max(0, Math.abs(off) - half);
-  const top = (x: number) => {
-    const y = rover.surface(x);
-    return far ? y + far(x, y) : y;
-  };
+  const top = far || ((x: number) => rover.surface(x));
   let feet = Infinity,
     crest = -Infinity;
   for (let i = -9; i <= 9; i++) {
@@ -330,7 +327,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const far = visitor.kind === 'greeting';
       const at = left - rover.x + w / 2 / z;
       // Far away they walk along the top of the bank behind the road.
-      const bank = (x: number, y: number) => (deep ? bankRise(rover.world, x, y, (base - h / 2) / z, h / z) : 0);
+      const bank = deep ? skyline(rover, left, base, z, w, h) : (x: number) => rover.surface(x);
       const height = (x: number, size: number, slope: number) => {
         const ahead = at + (x * h) / z,
           wide = (size * h) / z;

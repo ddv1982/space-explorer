@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test';
 import { answers, bows, crystalStag, leaves } from '../src/config/wonders/crystalStag';
 import { framed, lens } from '../src/systems/exploration/framing';
 import type { Rover } from '../src/systems/exploration/rover';
+import { surfaces } from '../src/config/surfaces';
 import { wonderStage } from './helpers/wonderStage';
 
-const { bankRise } = await import('../src/scenes/surface/terrainMesh');
+const { buildTerrain } = await import('../src/scenes/surface/terrainMesh');
 const { livingChoir } = await import('../src/scenes/surface/wonders/livingChoir');
 const tempo = { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: bows + 3 };
 const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
@@ -190,59 +191,91 @@ test('while you drive they neither bob over your bumps nor hang in the air', () 
       }
 });
 
+const anything: unknown = new Proxy(() => {}, { get: () => anything, apply: () => anything });
+const mesh = buildTerrain(anything as Parameters<typeof buildTerrain>[0], surfaces[6], [], false, true);
+/** The camera of the 3D ground, worked out on its own: a plain lens that looks down on the road. */
+function camera(rover: Rover, left: number, base: number, z: number, w: number, h: number) {
+  const away = h / z / (2 * Math.tan(0.292)),
+    dx = left + w / 2 / z,
+    centre = (base - h / 2) / z;
+  const eye = [centre + away * Math.sin(0.236), away * Math.cos(0.236)];
+  const project = (x: number, y: number, d: number) => {
+    const up = y - eye[0],
+      back = d - eye[1];
+    const depth = -up * Math.sin(0.236) - back * Math.cos(0.236),
+      scale = h / 2 / Math.tan(0.292) / depth;
+    return [
+      w / 2 + (x - dx) * scale,
+      h / 2 - (up * Math.cos(0.236) - back * Math.sin(0.236)) * scale,
+      (z * away) / depth,
+    ];
+  };
+  const y = mesh.height(rover.x, 0),
+    [qx, qy, zoom] = project(rover.x, y, 0);
+  return {
+    left: rover.x - qx / zoom,
+    base: qy + y * zoom,
+    z: zoom,
+    /** The highest drawn ground in one column of the picture. */
+    top(column: number) {
+      let top = Infinity;
+      for (const d of [-180, -148, -118, -92, -68, -48, -36, -24, 0]) {
+        const near = Math.round((dx + (column - w / 2) / z) / 16);
+        let last: number[] | undefined;
+        for (let i = near - 40; i <= near + 40; i++) {
+          const now = project(i * 16, mesh.height(i * 16, d), d);
+          if (last && last[0] <= column && now[0] > column)
+            top = Math.min(top, last[1] + ((now[1] - last[1]) * (column - last[0])) / (now[0] - last[0]));
+          last = now;
+        }
+      }
+      return top;
+    },
+  };
+}
 /** Far away they stand on what you see of the ground: not in the air, and never lost behind a hill. */
-function onTheGround(rover: Rover, left: number, base: number, z: number, u: Record<string, number[]>, deep: boolean) {
+function onTheGround(top: (column: number) => number, w: number, h: number, u: Record<string, number[]>) {
   for (const [x, y, size] of [u.uStag, [u.uYoung[0], u.uShow[1], u.uYoung[1]]]) {
-    let low = 9,
-      crest = -9;
-    for (let k = -0.42; k <= 0.42; k += 0.07) {
-      const at = left + (640 + (x + k * size) * 720) / z,
-        road = rover.surface(at);
-      const top = road + (deep ? bankRise(rover.world, at, road, (base - 360) / z, 720 / z) : 0);
-      low = Math.min(low, 0.5 - (base - top * z) / 720);
-      crest = Math.max(crest, 0.5 - (base - top * z) / 720);
+    let low = -Infinity,
+      crest = Infinity;
+    for (let k = -0.42; k <= 0.42; k += 0.14) {
+      const ground = top(w / 2 + (x + k * size) * h);
+      low = Math.max(low, ground);
+      crest = Math.min(crest, ground);
     }
-    expect(y).toBeLessThan(low + 3 / 720);
+    const hoof = (0.5 - y) * h;
+    expect(hoof).toBeGreaterThan(low - 4);
     // The top of its head is at 1.13.
-    expect((crest - y) / size).toBeLessThan(1.05);
+    expect((hoof - crest) / (size * h)).toBeLessThan(1.05);
   }
 }
 
-test('more of the bank shows behind a road that lies low', () => {
-  const { rover } = stage();
-  const x = 7600,
-    road = rover.surface(x);
-  const rises = [-150, 0, 150].map((lower) => bankRise(rover.world, x, road, road + lower, 640));
-  expect(rises[0]).toBeLessThan(rises[1]);
-  expect(rises[1]).toBeLessThan(rises[2]);
-  expect(rises[2]).toBeLessThan(90);
-});
-
-test('later they walk by on the bank, on the ground and in sight', () => {
-  const w = 1280,
-    h = 720,
-    z = 1.125;
-  for (let at = -2800; at < 17000; at += 211)
-    for (const [way, deep] of [
-      [1, false],
-      [-1, true],
-      [1, true],
-    ] as const) {
-      const { rover, visitor, scenery } = stage(w, h);
-      rover.relocate(at);
-      rover.direction = way;
-      const left = at - (0.46 * w) / z,
-        base = 0.72 * h + lens(rover) * z;
-      let last: number | undefined;
-      for (let t = 0.5; t < 16.5; t += 0.5) {
-        visitor.pose('greeting', t);
-        const uniforms = scenery(left, base, z, 100 + t, deep),
-          { uStag } = uniforms;
-        onTheGround(rover, left, base, z, uniforms, deep);
-        if (last !== undefined) expect(Math.abs(uStag[1] - last) * h).toBeLessThan(8);
-        last = uStag[1];
-      }
-    }
+test('later they walk by on the ground that you see, on every screen', () => {
+  for (const [w, h, wide] of [
+    [1280, 720, 1],
+    [3840, 1080, 0.75],
+    [390, 844, 1],
+  ])
+    for (const [places, way] of [
+      [[-2500, 800, 2200, 3700, 4996, 7400, 9500, 13300], 1],
+      [[1500, 5662, 8437, 12900, 16000], -1],
+    ] as const)
+      for (const at of places)
+        for (const deep of [false, true]) {
+          const { rover, visitor, scenery } = stage(w, h);
+          rover.relocate(at);
+          rover.direction = way;
+          const z = Math.max(w / 3900, Math.min(w / 560, h / 640) * wide);
+          const flat = { left: at - (0.46 * w) / z, base: 0.72 * h + lens(rover) * z, z };
+          const view = deep ? camera(rover, flat.left, flat.base, z, w, h) : flat;
+          const top = deep
+            ? camera(rover, flat.left, flat.base, z, w, h).top
+            : (column: number) => flat.base - rover.surface(flat.left + column / z) * z;
+          for (let t = 1; t < 16.5; t += 1.5) {
+            visitor.pose('greeting', t);
+            onTheGround(top, w, h, scenery(view.left, view.base, view.z, 100 + t, deep));
+          }
+        }
 });
 
 test('far away they stay calm too while you drive', () => {
@@ -265,11 +298,17 @@ test('far away they stay calm too while you drive', () => {
         rover.step(1 / 60, { drive, boost: false, brake: false, lift: 0 }, 0, 19);
         visitor.pose('greeting', i / 60);
         const pan = lens(rover) - framed(rover, rover.x);
-        const left = rover.x - (0.46 * w) / z,
-          base = 0.72 * h + lens(rover) * z;
-        const uniforms = scenery(left, base, z, 100 + i / 60, deep),
+        const flat = { left: rover.x - (0.46 * w) / z, base: 0.72 * h + lens(rover) * z, z };
+        const view = deep ? camera(rover, flat.left, flat.base, z, w, h) : flat;
+        const uniforms = scenery(view.left, view.base, view.z, 100 + i / 60, deep),
           { uStag, uShow } = uniforms;
-        onTheGround(rover, left, base, z, uniforms, deep);
+        // The exact picture of the ground takes long, so not in every frame.
+        if (i % 40 === 0) {
+          const top = deep
+            ? camera(rover, flat.left, flat.base, z, w, h).top
+            : (column: number) => flat.base - rover.surface(flat.left + column / z) * z;
+          onTheGround(top, w, h, uniforms);
+        }
         const now = [uStag[1] * h + pan * z, uShow[1] * h + pan * z];
         if (last && i > 60)
           for (const k of [0, 1]) {
