@@ -3,6 +3,8 @@ import { canyon, channel } from '@/systems/exploration/geography/embers';
 import { crystalRise } from '@/systems/exploration/geography/choir';
 import { landscapeLoop } from '@/systems/audio/landscape';
 import { vehicleSound } from './vehicleSound';
+import type { Visitor } from '@/systems/exploration/visitor';
+import { swallowSong } from './swallowSong';
 import { weatherSound } from './weatherSound';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { audioManager } from '@/systems/AudioManager';
@@ -17,7 +19,8 @@ export function soundscape(
   tools: SurveyTools,
   frontier: Frontier,
   ports: number,
-  messages: Pick<ReturnType<typeof notices>, 'onAir'>
+  messages: Pick<ReturnType<typeof notices>, 'onAir'>,
+  visitor?: Visitor
 ) {
   const effects = audioManager.ambience();
   if (!effects) return;
@@ -83,6 +86,7 @@ export function soundscape(
   const roar = volcano && voice(130, undefined, 0.42);
   const crossing = voice(580, 'sine');
   const bird = voice(2800, 'sine');
+  const being = visitor && swallowSong(voice, chord, visitor);
   let next = 0,
     sheltered = false;
   let ringAt = 0,
@@ -93,6 +97,7 @@ export function soundscape(
       motor.idle();
       weather.shelter();
       bird(0, 400);
+      being?.idle();
       crossing(0, 60);
       next = 0;
       bell = beat?.length ?? 0;
@@ -136,6 +141,7 @@ export function soundscape(
           bell += 2;
         }
       }
+      being?.update(light, now);
       const region = regionAt(rover.x);
       const dx = offsetTo(rover.x, tools.sights.places[region][0]) / 950;
       const proximity = Math.max(0, 1 - Math.abs(dx));
@@ -168,7 +174,7 @@ export function soundscape(
       else if (event === 'gravity') lee = Math.min(1, Math.max(rover.turn, 0.5 - gravityAt(rover.x)));
       else if (event === 'migration') lee = response * (1 - journey.fall);
       else if (works || skim) lee = Math.max(response, compression, swell);
-      const airScale = 1 - 0.68 * journey.inside * lee - 0.76 * wall;
+      const airScale = (1 - 0.68 * journey.inside * lee - 0.76 * wall) * (1 - 0.72 * light.aura.hush);
       motor.update(airScale);
       const eye = Math.max(0, 1 - Math.abs(light.eyeX - 0.5) * 5) * light.cyclone;
       const storm = light.storm * (1 - 0.69 * eye) * airScale;

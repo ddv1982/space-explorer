@@ -174,7 +174,16 @@ test('both horizon rows preserve the road through every shelf and valley', () =>
   }
 });
 
-const still = { time: 0, day: 1, heat: 0, wetness: 0, storm: 0, surge: 0, school: [300, 510, 0.7] } as Light;
+const still = {
+  time: 0,
+  day: 1,
+  heat: 0,
+  wetness: 0,
+  storm: 0,
+  surge: 0,
+  aura: { power: 0 },
+  school: [300, 510, 0.7],
+} as Light;
 function groundProbe() {
   const uniforms = new Map<string, number | number[]>();
   const shader = new Proxy(

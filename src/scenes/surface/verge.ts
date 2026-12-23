@@ -98,7 +98,8 @@ export function verge(
   const point = new Phaser.Math.Vector3();
   let shown = 0;
   return (middle: number, reach: number, scale: number, light: Light) => {
-    const level = 0.3 + 0.64 * Math.max(light.day * (0.75 + 0.25 * light.shade), light.flash * 0.7);
+    const level =
+      0.3 + 0.64 * Math.max(light.day * (0.75 + 0.25 * light.shade), light.flash * 0.7, light.aura.power * 0.8);
     const warm = light.dusk * 0.14;
     const hue = mixColor(moon, spec.tint, 0.2 + 0.8 * light.day);
     let n = 0;
@@ -127,7 +128,7 @@ export function verge(
       const x = point.x * scale,
         y = point.y * scale;
       const size = ((plant.size * 0.01 * world.height) / (2 * Math.tan(0.292) * point.z)) * scale;
-      const dark = 1 - 0.75 * light.day;
+      const dark = (1 - 0.75 * light.day) * (1 + 0.8 * light.aura.power);
       lamp
         .setVisible(true)
         .setFrame(plant.kind + VERGE_VARIANTS, false, false)

@@ -60,7 +60,7 @@ test('every plant on screen has its colour and its lamp, on the widest screen an
     },
   };
   const tops: number[] = [];
-  const light = { day: 0, dusk: 0, shade: 1, flash: 0, storm: 0, time: 1, detail: true };
+  const light = { day: 0, dusk: 0, shade: 1, flash: 0, storm: 0, time: 1, detail: true, aura: { power: 0 } };
   const reach = 1950;
   for (const middle of [westEdge + 40, 9000]) {
     bodies.length = lamps.length = 0;

@@ -40,6 +40,7 @@ function visit(level: number, studied = false) {
     ice: [0, 0, 0, 0],
     school: [0, 0, 0],
     view: [1, 1],
+    aura: { x: 0.5, power: 0, hush: 0, gaze: false },
     detail: true,
     returning: false,
   } as Light;

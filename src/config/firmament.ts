@@ -1,4 +1,4 @@
-import { polarLight } from './polarLight.ts';
+import { polarLight, livingLight } from './polarLight.ts';
 import { polarStorm } from './polarStorm.ts';
 import { signals } from './recognition.ts';
 import { shaderSource } from './shaderSource.ts';
@@ -23,6 +23,7 @@ uniform sampler2D uCyclone;
 uniform vec2 uEye; // common centre during a regional dissolve
 uniform vec2 uTurn; // inner and outer circulation
 uniform float uTwilight;
+uniform vec4 uAlive; // attention of the aurora: place, strength, how much light has left it, afterglow
 uniform float uMoment;
 uniform vec4 uLife; // gust, wetness, return visit, wonder proximity
 uniform vec4 uEffects; // incident light, eruption or lighthouse, repair, lightning
@@ -62,6 +63,7 @@ vec3 cloudAt(vec2 d,float row){
 }
 ${polarStorm}
 ${polarLight}
+${livingLight}
 
 vec3 current(vec3 c,vec2 q,vec3 stream,float t,float day,float storm,float shade){
   float w=PLANET;
@@ -285,7 +287,10 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
     c=mix(c,vec3(.108,.065,.09)+vec3(1.,.27,.04)*exp(-11.*max(0.,rise))*(.4+uEffects.y),plume*smoke*.72);
     c+=vec3(1.,.39,.082)*uEffects.y*exp(-19.*abs(rise)-30.*abs(dx));
   }
-  if(w==WORLD_SHOAL)c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
+  if(w==WORLD_SHOAL){
+    c=polarLight(c,base,q,sky,sea,crest,wave,weather,day,storm,t,row);
+    c=livingLight(c,base,q,sky,t);
+  }
   if(w==WORLD_GARDEN && row<2.){
     c+=${pigment(signals.garden.hue)}*stream.r*.13;
   }

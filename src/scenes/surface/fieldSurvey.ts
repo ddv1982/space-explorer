@@ -13,6 +13,8 @@ import { minerals } from '@/config/surfaces';
 import { nightLetter } from './nightLetter';
 import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
+import { beyondFalls } from '@/systems/exploration/forces';
+import type { Visitor } from '@/systems/exploration/visitor';
 import type { Journey } from '@/systems/exploration/journey';
 import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
@@ -38,6 +40,7 @@ export function fieldSurvey(
     history,
     frontier,
     snapshot,
+    visitor,
   }: {
     tools: SurveyTools;
     points: number[];
@@ -47,6 +50,7 @@ export function fieldSurvey(
     history?: PlayerStateData;
     frontier: Frontier;
     snapshot: Atlas;
+    visitor?: Visitor;
   },
   actions: SurveyActions
 ) {
@@ -57,6 +61,7 @@ export function fieldSurvey(
   const story = encounter(tools, messages, history?.ferry, log, frontier);
   const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
+  let owed: boolean | undefined;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
   }
@@ -67,9 +72,19 @@ export function fieldSurvey(
   function guide(hour: number, sweeping = false) {
     return guidance({ journey, points, mask: log.mask, hour, trip, sweeping, journal: log.journal, tools });
   }
+  // A record and its note are immediate. The sky answers once it is free.
+  function reveal(chime = true) {
+    if (visitor?.active) owed = chime;
+    else story.reveal(chime);
+  }
+  function settle() {
+    if (owed === undefined || visitor?.active) return;
+    story.reveal(owed);
+    owed = undefined;
+  }
   function recover(index: number, name: string, text: string) {
     const award = log.recover(index);
-    if (index === site.wonder || index === site.secret) story.reveal(index === site.secret);
+    if (index === site.wonder || index === site.secret) reveal(index === site.secret);
     note(name + (award ? '  /  ' + award : ''), text);
   }
   function report(event: ReturnType<Journey['step']>) {
@@ -119,13 +134,13 @@ export function fieldSurvey(
         }
         if (region === 2) {
           tools.sights.record(region);
-          story.reveal();
+          reveal();
           return note(title, detail);
         }
-        if (region === 0) story.reveal();
+        if (region === 0) reveal();
         actions.sight(region, () => {
           tools.sights.record(region);
-          if (region === 1) story.reveal();
+          if (region === 1) reveal();
           else chime(region);
           note(title, region === 0 ? hints.view : detail);
         });
@@ -174,7 +189,7 @@ export function fieldSurvey(
       return !!frontier.kind || story.elapsed < 14;
     },
     takeCompletion() {
-      return messages.quiet && story.elapsed >= 14 && log.takeCompletion();
+      return !visitor?.active && messages.quiet && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
@@ -191,7 +206,15 @@ export function fieldSurvey(
           if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }
-      if (!journey.riding && event !== 'echo') story.step(dt, here, hour);
+      // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
+      if (!journey.riding && event !== 'echo' && !visitor?.active) story.step(dt, here, hour);
+      visitor?.step(
+        dt,
+        hour,
+        rover.speed,
+        messages.quiet && story.elapsed > 14 && !frontier.kind && !frontier.moments.kind && !journey.riding,
+        beyondFalls(rover.x) > 0
+      );
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);
         chime(1);
@@ -202,9 +225,15 @@ export function fieldSurvey(
       if (pickup === site.secret) report('echo');
       else if (pickup !== undefined) discover(pickup, event === 'wonder');
       report(event);
+      settle();
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
-      listen(dt, hour, quiet);
+      if (!visitor?.active) listen(dt, hour, quiet);
       return quiet;
+    },
+    /** A show, a framed view or the way home takes over, so the aurora bows out. A framed view still gets its answer. */
+    part(dt: number, framing = false) {
+      visitor?.part(dt);
+      if (framing) settle();
     },
     tick(dt: number) {
       story.tick(dt);

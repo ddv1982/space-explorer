@@ -115,6 +115,19 @@ describe('music key', () => {
     expect(stage.masterGain).toBe(gain);
   });
 
+  test('after a replay the score takes up the quiet of the place, not the hush it left', () => {
+    const music = surfaceScore(LEVELS[0].music.stage, surfaces[0]);
+    const sky = { hour: 20, day: 0, dusk: 0, storm: 0 };
+    music.update(5, { ...sky, aura: { hush: 1 } }, false, false);
+    expect(music.track.masterGain).toBeLessThan(0.05);
+    music.reprise();
+    music.update(1 / 60, { ...sky, aura: { hush: 0 } }, false, false);
+    expect(music.track.masterGain).toBeGreaterThan(0.7);
+    music.reprise();
+    music.update(1 / 60, { ...sky, shelter: 1 }, false, false);
+    expect(music.track.masterGain).toBe(0);
+  });
+
   test('the falls leave room for the ferry call and the score resumes outside', () => {
     const music = surfaceScore(LEVELS[0].music.stage, surfaces[0]);
     const sky = { hour: 12, day: 1, dusk: 0, storm: 0, shelter: 1 };

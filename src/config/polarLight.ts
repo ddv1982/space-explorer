@@ -49,3 +49,37 @@ vec3 polarLight(vec3 c,vec3 base,vec2 q,float sky,float sea,float crest,float wa
   return mix(c,airglow,sky*night);
 }
 `;
+
+// The swallow is made of the painted ribbons. Its attention travels along them as a
+// swell of light. When it takes wing the ribbons fade, and the bay darkens around it.
+export const livingLight = `
+vec3 livingLight(vec3 c,vec3 base,vec2 q,float sky,float t){
+  if(uAlive.y+uAlive.z+uAlive.w<=0.)return c;
+  float green=min(base.g-dot(base.rb,vec2(.52,.48)),base.g-base.b+.07);
+  float light=dot(c,vec3(.27,.58,.15));
+  // The colour of the paint is coarser than its light. Let the light draw the edges.
+  float ribbon=smoothstep(.0,.2,green)*smoothstep(.1,.42,light)*sky;
+  float near=exp(-sq((q.x-uAlive.x)*7.2));
+  float silk=.6+.4*sin(150.*q.x+9.*sin(11.*q.y+.4*t)-2.6*t);
+  // Afterglow: once it has met you, slow light keeps wandering through the ribbons.
+  float wander=uAlive.w*sq(.5+.5*sin(9.*q.x-.19*t))*(.7+.3*silk);
+  vec3 glow=mix(vec3(.32,1.,.74),vec3(.82,.72,1.),1.-smoothstep(.02,.34,q.y));
+  if(uAlive.z>0.){
+    // An empty sky, not a dirty one: the ribbons sink into the colour of the air around them.
+    float low=smoothstep(.16,.43,q.y);
+    float rose=smoothstep(.04,.59,uTwilight)*low;
+    float faint=.085+.13*light;
+    vec3 air=faint*vec3(.68,.72,1.3)+vec3(.006,.012,.03)+rose*vec3(.15,.05,.035);
+    c=mix(c,air,uAlive.z*.94*smoothstep(-.03,.09,green)*sky);
+    c*=1.-uAlive.z*.3;
+  }
+  float gather=near*uAlive.y;
+  // Even by day, when the paint is bright already, the swell turns it to silver. Its folds stay.
+  vec3 silver=(.1+1.12*light)*mix(glow,vec3(.93,1.,.97),.5);
+  c=mix(c,silver*(.84+.3*silk),clamp(ribbon*gather*(.3+.5*silk),0.,.8));
+  c+=ribbon*glow*(gather*(.08+.2*silk)+wander*.2)*(1.-.75*clamp(c,0.,1.));
+  // Between the ribbons the air itself lights up a little.
+  c+=sky*vec3(.06,.24,.2)*gather*near*(1.-smoothstep(.2,.55,q.y));
+  return c;
+}
+`;

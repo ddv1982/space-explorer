@@ -1,4 +1,11 @@
+import { framedRoad, lens } from './framing';
+import { longitude } from './survey';
 import type { Rover } from './rover';
+
+// The stretch of road one glide has to clear, ahead of the pilot and a little behind.
+const route = [-260, -60, 160, 380, 600];
+/** Room between the pilot and the lowest wingbeat. */
+const clearance = 74;
 
 // One pose per pooled animal. X is relative to the pilot, height is in
 // terrain coordinates. Neither the camera pan nor longitude wrap is motion.
@@ -13,6 +20,11 @@ export class Companion {
   private departed?: number;
   private pace = 0;
   private idle = 0;
+  // Height of the glide over the frame, and how fast it is changing.
+  private lane = 0;
+  private climb = 0;
+  private hover = 0;
+  private way = 0;
   private readonly response: number;
 
   constructor(
@@ -24,8 +36,39 @@ export class Companion {
     this.cycles = index * 0.27;
   }
 
+  /**
+   * World height of a calm glide past the pilot. An animal reads the whole hill,
+   * not the bumps on it. The picture follows part of every bump, so the glide is
+   * kept in the frame of the picture, where the pilot sees it.
+   */
+  glide(dt: number, fresh: boolean) {
+    const { rover } = this;
+    const frame = lens(rover);
+    let target = 0;
+    for (const ahead of route) target += framedRoad(rover, longitude(rover.x + ahead * rover.direction)) / route.length;
+    // Flying machines choose their own height. A jump on wheels is not a climb.
+    if (rover.spec.lift) target += Math.min(110, rover.y - rover.wheels[1]);
+    if (fresh) {
+      this.lane = target;
+      this.climb = 0;
+    } else if (dt) {
+      // Critically damped: it leans into a climb and never overshoots.
+      const pull = 0.7;
+      this.climb += ((target - this.lane) * pull * pull - 2 * pull * this.climb) * dt;
+      this.lane += this.climb * dt;
+    }
+    return frame + this.lane;
+  }
+
+  /** A pilot who jumps or flies into the flock is let through: it makes way at once and drifts back at leisure. */
+  above(y: number, dt: number, fresh: boolean) {
+    const need = Math.max(0, this.rover.y + clearance - y);
+    this.way += (need - this.way) * (fresh ? 1 : 1 - Math.exp(-dt * (need > this.way ? 7 : 1.2)));
+    return y + this.way;
+  }
+
   step(dt: number, guide: number, altitude: number, phase: number, fresh: boolean, escort = false) {
-    const { speed, direction, y, travel } = this.rover;
+    const { speed, direction, travel } = this.rover;
     const moving = Math.abs(speed) > 1;
     // A departed animal stays away until the pilot travels or calls it.
     if (this.departed !== undefined) {
@@ -63,9 +106,9 @@ export class Companion {
     this.x += dx;
     const lift = this.rover.world.vehicle === 'Skimming' ? -out * 96 : pass * 14 + out * 80;
     this.lift += (lift - this.lift) * ease;
-    // Follow a jump in a shallower arc and bank away from a hard landing.
-    const bounce = this.rover.airborne ? Math.max(0, y - this.rover.wheels[1]) * 0.38 : 0;
-    this.y += (y + altitude + lift - bounce + this.rover.impact * 23 - this.y) * ease;
+    const level = this.glide(dt, fresh);
+    this.hover = fresh ? altitude : this.hover + (altitude - this.hover) * ease;
+    this.y = this.above(level + this.hover + this.lift, dt, fresh);
 
     const turn = this.facing - this.bank;
     this.bank += turn * ease;

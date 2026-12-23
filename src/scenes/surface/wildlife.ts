@@ -167,7 +167,8 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         offset = distance * (bond ? 0.26 : 0.79) + Math.sin(orbit) * reach;
         spacing *= 1 - 0.43 * shelter;
         facing = Math.sign(Math.cos(orbit));
-        height -= (nocturnal ? 66 : 31) * Math.cos(orbit * 2) + shelter * i * 15;
+        height += motion.glide(dt, fresh) - (nocturnal ? 66 : 31) * Math.cos(orbit * 2) - shelter * i * 15;
+        height = motion.above(height, dt, fresh);
         angle = facing * (angle - 12 * Math.sin(orbit * 2));
         // A first encounter can turn into an escort without changing sprites.
         motion.lift = 0;
@@ -175,6 +176,9 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         motion.y = height;
         motion.cycles = time * motion.beat + i * 0.27;
       }
+      // Every bird on the shore turns to look before the pilot knows why. A guide keeps its heading.
+      if (light.aura.gaze && !guiding && !home)
+        facing = Math.sign(light.aura.x * scene.scale.width - centre - offset * z) || facing;
       actor.setVisible(true);
       visible = true;
       animateWing(actor, motion.cycles);
@@ -236,7 +240,7 @@ export function wildlifeView(scene: Phaser.Scene, tools: SurveyTools) {
         height = Math.max(height, rover.surface(left + actor.x / z) + (size * 0.38) / z);
         actor.angle -= Clamp(light.rig[3], 0, 1) * motion.bank * (lead ? 8 : 17);
       }
-      actor.y = base - Math.max(height * z, (rover.y + 56) * z + size * 0.32);
+      actor.y = base - height * z;
       if (tern && branch)
         actor.y += branch * (scene.scale.height * (0.5 + 0.05 * Math.sin(p) + 0.055 * lane) - actor.y);
       if (guiding) actor.setTint(0xffffff);

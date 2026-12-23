@@ -90,9 +90,9 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
     add: { world3D: () => world, image: object },
   };
   const draw = relief(scene as unknown as Phaser.Scene, new Rover(surfaces[0], cargo([])), route(1));
-  function frame(now: number, base = 640) {
+  function frame(now: number, base = 640, power = 0) {
     time.now = now;
-    draw(0, base, 1, { detail: surfaceDetail(), flash: 0, hour: 12, time: 0 } as Light, 1);
+    draw(0, base, 1, { detail: surfaceDetail(), flash: 0, hour: 12, time: 0, aura: { power } } as Light, 1);
     return world.visible;
   }
   expect(frame(1)).toBe(true);
@@ -106,8 +106,12 @@ test('parked relief reuses the reduced target, but reframing or recovery redraws
   expect(frame(680, 641)).toBe(true);
   expect(frame(1280, 641)).toBe(true);
   expect(frame(1300, 641)).toBe(false);
+  // The light of the living aurora moves over ground that is standing still.
+  expect(frame(1310, 641, 0.4)).toBe(true);
+  expect(frame(1910, 641)).toBe(true);
+  expect(frame(1930, 641)).toBe(false);
   budget.reset();
-  expect(frame(1320, 641)).toBe(true);
+  expect(frame(1950, 641)).toBe(true);
   expect(world.shadows).toEqual([1024, 512, 1024]);
 });
 
@@ -226,6 +230,7 @@ test('relief projects conservative crop/cover bounds and staggers density-only r
     angle: 1,
     shade: 1,
     heat: 0,
+    aura: { power: 0 },
     wetness: 0,
     coverGround: (top: number) => covers.push(top),
   } as unknown as Light;

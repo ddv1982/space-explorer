@@ -259,6 +259,8 @@ Rebuild just the wind-shaped sand and cloud relief with `bun scripts/renderMater
 
 Render the nine individual side profiles with `bun run art:shipyard --profiles`. The same command bakes the shared gear sheet. Author the hull’s shoulder armour and vent strips in `src/shipyard/landingKit.ts`. Use `src/config/undercarriage.ts` for leg sockets, mass, belly clearance, metal colours and the gear atlas layout. Rebuild the combat, hangar, passage and profile views together when changing a model. The hold covers the rover until its wheels reach the ramp. Keep the angled change of view inside the cloud bank.
 
+The swallow of light over Lumen Gate is made of the painted ribbons: jade at the leading edge, blue and violet in the feathers, rose only at the tips, and a small pale body. It is a bird seen from below, never a figure with a head and legs. The ribbons must dim before it appears and return after it.
+
 Reserve marine bodies for water. Aurelia’s petal glider uses the feather rig. Nacre’s cloud rays have swept wings and trailing streamers, with only a pair alongside the pilot. Leave the space over the falls free of repeating pods. Project swimming wildlife through `submerge` so guides, schools and companions share the waterline at every aspect ratio. Only the scripted breach breaks the surface. On Mira Shoal, let the adult and calf pass below the reflected hull before rising separately. Borrow a handful of glints from the ambient pool for the contact. Leave the sky empty of diagrams. The Journal owns the paired illustrations. Mira Shoal’s cyclone rotates around the eye in each painting’s own coordinates before the reflection pass.
 
 ## Returning to a place
