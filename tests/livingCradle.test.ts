@@ -321,7 +321,7 @@ test('Still holds one picture of each appearance and only fades it', () => {
     rover.x += 1960;
     rover.direction = -1;
     sight.zoom = 0.75;
-    if (kind !== 'gaze') sight.view = [0.8, 0.875, 0.18, 0.06];
+    if (kind !== 'gaze') sight.view = [0.8, 0.7, 0.18, 0.2];
     const late = both(show(kind, tempo[kind] / 2, 0, 19, 0.6));
     late.forEach((it, i) => {
       if (!it.uSun[3]) return;

@@ -136,6 +136,8 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     spotX = 0.5,
     spotY = 0.3,
     lane = 0.2,
+    // How high they fly on the screen when they greet you.
+    high = 0.2,
     across = 0,
     roof = 0.4,
     fresh: typeof visitor.kind;
@@ -226,6 +228,8 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         if (begins) lane += much * lanes[region];
       });
       if (begins) lane /= sum;
+      // A low and wide window may show only what is above or below that lane.
+      high = Math.max(0, 0.5 - (lane - (1 - view[1] - view[3])) / view[1]);
       for (const { sun } of [mother, calf]) {
         sun[0] = clamp(lamp[0] / sum, -0.8 * aspect, 0.8 * aspect);
         sun[1] = lamp[1] / sum;
@@ -366,8 +370,6 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       // Far away they fly off through the open air at the side, she and the small one behind her.
       const go = age / 19;
       const size = Math.min(0.12, 0.17 * aspect);
-      // A low and wide window may show only what is above or below that lane.
-      const high = Math.max(0, 0.5 - (lane - (1 - view[1] - view[3])) / view[1]);
       for (const [it, much, late] of [
         [mother, 1, 0],
         [calf, 0.45, 1.1],
