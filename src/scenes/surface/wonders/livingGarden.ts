@@ -6,39 +6,38 @@ import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 
-// Banks in each painting where a tree can stand: from the left, from the top, and how far it can move over on either
-// side. The first is the finest.
+// Banks in each painting where a tree can stand: from the left and from the top. The first is the finest.
 const perches = [
   [
-    [0.285, 0.466, 0.02],
-    [0.7, 0.392, 0.01],
-    [0.353, 0.412, 0.008],
-    [0.742, 0.47, 0.015],
-    [0.582, 0.492, 0.02],
-    [0.804, 0.514, 0.015],
-    [0.228, 0.548, 0.015],
-    [0.13, 0.55, 0.01],
-    [0.92, 0.48, 0.02],
+    [0.285, 0.466],
+    [0.7, 0.392],
+    [0.353, 0.412],
+    [0.742, 0.47],
+    [0.582, 0.492],
+    [0.804, 0.514],
+    [0.228, 0.548],
+    [0.13, 0.55],
+    [0.92, 0.48],
   ],
   [
-    [0.458, 0.448, 0.02],
-    [0.229, 0.498, 0.02],
-    [0.726, 0.598, 0.01],
-    [0.342, 0.606, 0.02],
-    [0.675, 0.44, 0.01],
-    [0.83, 0.46, 0.02],
-    [0.1, 0.485, 0.02],
-    [0.93, 0.53, 0.02],
+    [0.458, 0.448],
+    [0.229, 0.498],
+    [0.726, 0.598],
+    [0.342, 0.606],
+    [0.675, 0.44],
+    [0.83, 0.46],
+    [0.1, 0.485],
+    [0.93, 0.53],
   ],
   [
-    [0.419, 0.525, 0.02],
-    [0.508, 0.525, 0.02],
-    [0.819, 0.537, 0.015],
-    [0.606, 0.412, 0.02],
-    [0.171, 0.537, 0.02],
-    [0.023, 0.5, 0.02],
-    [0.116, 0.49, 0.02],
-    [0.96, 0.54, 0.02],
+    [0.419, 0.525],
+    [0.508, 0.525],
+    [0.819, 0.537],
+    [0.606, 0.412],
+    [0.171, 0.537],
+    [0.023, 0.5],
+    [0.116, 0.49],
+    [0.96, 0.54],
   ],
 ];
 /** Where the sun stands in each painting. */
@@ -201,7 +200,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   /** How large it can be there, with its whole crown in the picture. */
   function room(spot: number[], view: number[], aspect: number) {
     look(spot, view, aspect);
-    const over = (spot[2] / view[0]) * aspect;
+    const over = (0.012 / view[0]) * aspect;
     const size = Math.min(0.15, 0.3 * aspect, (roof - spotY) / high, (0.5 * aspect - Math.abs(spotX) + over) / 1.15);
     return spotY < -0.1 ? 0 : size;
   }

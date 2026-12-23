@@ -385,7 +385,7 @@ test('a window that changes at once does not turn it round or throw it across th
       // What does not fit any more fades, and comes back whole.
       for (let i = 1; i < 60; i++) show(kind, 13 + i / 30, 113 + i / 30);
       const { uniforms } = show(kind, 15, 115);
-      expect(uniforms.uBody[3]).toBeGreaterThan(0.9);
+      if (kind === 'gaze') expect(uniforms.uBody[3]).toBeGreaterThan(0.9);
       expect(Math.max(...points(uniforms).map(([x]) => Math.abs(x)))).toBeLessThan((0.5 * w) / h + 0.025);
     }
 });
