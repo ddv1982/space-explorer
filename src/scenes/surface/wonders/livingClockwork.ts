@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { bows, brassStrider, footfalls, NECK, rounds, strides } from '@/config/wonders/brassStrider';
+import { bows, brassStrider, footfalls, rounds, strides } from '@/config/wonders/brassStrider';
 import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
@@ -68,10 +68,9 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     mood = [0, 0, 0],
     hull = [0, 0, 1, 1],
     legs = new Array<number>(16).fill(0),
-    neck = new Array<number>(NECK * 4).fill(0),
+    neck = new Array<number>(8).fill(0),
     head = [1, 0, 0, 0],
     dial = [0, 0, 0],
-    run = [0, 0],
     feet = [
       [0, 0],
       [0, 0],
@@ -109,24 +108,22 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
     aside = 0,
     bend: number[] = [];
 
-  /** The joints of the neck, with its two bends pulled out so far. Gives its length. */
-  function fold(far: number, size: number) {
-    let sum = 0;
-    for (let i = 0; i < NECK; i++) {
-      const u = i / (NECK - 1),
-        v = 1 - u,
-        o = i * 4;
-      for (let k = 0; k < 2; k++) {
-        const a = bend[k],
-          d = bend[k + 6];
-        const b = mix(a, bend[k + 2], far),
-          c = mix(d, bend[k + 4], far);
-        neck[o + k] = v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
-        run[k] = v * v * (b - a) + 2 * v * u * (c - b) + u * u * (d - c);
-      }
-      neck[o + 2] = size * mix(0.062, 0.031, ease(u * 1.3));
-      neck[o + 3] = Math.atan2(run[1], run[0]);
-      if (i) sum += Math.hypot(neck[o] - neck[o - 4], neck[o + 1] - neck[o - 3]);
+  /** Puts the two bends of the neck so far from its ends. Gives its length. */
+  function fold(far: number) {
+    for (let k = 0; k < 4; k++) neck[k + 2] = mix(bend[k < 2 ? k : k + 4], bend[k + 2], far);
+    let sum = 0,
+      x = neck[0],
+      y = neck[1];
+    for (let i = 1; i <= 24; i++) {
+      const u = i / 24,
+        v = 1 - u;
+      const at = (k: number) =>
+        v * v * v * neck[k] + 3 * v * v * u * neck[k + 2] + 3 * v * u * u * neck[k + 4] + u * u * u * neck[k + 6];
+      const nx = at(0),
+        ny = at(1);
+      sum += Math.hypot(nx - x, ny - y);
+      x = nx;
+      y = ny;
     }
     return sum;
   }
@@ -270,17 +267,21 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
         hx,
         hy,
       ];
+      neck[0] = cx;
+      neck[1] = cy;
+      neck[6] = hx;
+      neck[7] = hy;
       // It folds deeper when the head is close, until the length is right.
       let low = 0.05;
-      for (let step = 3; step > 0.001; step /= 2) if (fold(low + step, size) < LONG * size) low += step;
-      fold(low, size);
+      for (let step = 3; step > 1e-5; step /= 2) if (fold(low + step) < LONG * size) low += step;
+      fold(low);
       const blink = still || !near ? 1 : 1 - Math.exp(-(((age - 21) * 4.5) ** 2));
       head[2] = near ? ease((age - bows - 1.2) / 1.6) * blink : 0.35 + 0.65 * watch;
       head[3] = near ? 0.45 + 0.55 * bow : 0.4 + 1.1 * watch;
     }
     const shown = show > 0.002;
     bird.setVisible(shown || cold);
-    aura.x = Math.max(0, Math.min(1, 0.5 + (close ? neck[(NECK - 1) * 4] : beat[0]) / aspect));
+    aura.x = Math.max(0, Math.min(1, 0.5 + (close ? neck[6] : beat[0]) / aspect));
     aura.hush = visitor.hush;
     aura.power = Math.min(1, 0.6 * close * head[2] + 0.16 * beat[3]) * show;
     if (!shown && !cold) return;

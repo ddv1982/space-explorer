@@ -62,9 +62,16 @@ export default defineConfig({
       transform(code, id) {
         // What shaderSource() drops in the browser does not have to travel there.
         if (id.startsWith(path.join(source, 'config', 'wonders') + path.sep))
-          return code.replace(/shaderSource\(`[^`]*`\)/g, (text) =>
-            text.replace(/[ \t]*\/\/[^\n]*/g, '').replace(/\n\s+/g, '\n')
-          );
+          return {
+            code: code.replace(/shaderSource\(`[^`]*`\)/g, (text) =>
+              text
+                .split(/(\$\{[^}]*\})/)
+                // The odd parts are TypeScript, which stays as it is.
+                .map((part, i) => (i % 2 ? part : part.replace(/[ \t]*\/\/[^\n]*/g, '').replace(/\n\s+/g, '\n')))
+                .join('')
+            ),
+            map: null,
+          };
       },
     },
     {

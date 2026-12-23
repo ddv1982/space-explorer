@@ -11,10 +11,8 @@ export const rounds = {
   gaze: [2, 3.8, 5.6, 7.4, 9.2, 20, 21.8, 23.6],
   greeting: [1.6, 3.3, 5, 6.7, 8.4, 10.1, 11.8, 13.5],
 };
-/** Points along its neck, from the chest to the head. */
-export const NECK = 11;
 /** What the graphics chip must hold for it: the neck, the legs and the eight single uniforms. */
-export const VECTORS = NECK + 4 + 8;
+export const VECTORS = 2 + 4 + 8;
 
 /** The maker of the clockwork city: a heron of old brass, as tall as the sky, with a clock for an eye. */
 export const brassStrider = shaderSource(`
@@ -28,7 +26,7 @@ uniform vec4 uBeat; // where the city ticks, how far the tick has spread, its st
 uniform vec3 uMood; // how dark the city is, haze in front of the bird, how much of the bird is here
 uniform vec4 uHull; // middle of the body, size, facing
 uniform vec4 uLegs[4]; // hip and knee, then foot and thickness: the far leg first
-uniform vec4 uNeck[${NECK}]; // place, radius and the way it runs there
+uniform vec4 uNeck[2]; // the four points of its curve, from the chest to the skull
 uniform vec4 uHead; // facing, how far the eye is open, its light
 uniform vec3 uDial; // hour hand, minute hand, turn of the wheels
 uniform float uShow; // how much of all this is here
@@ -131,6 +129,12 @@ void leg(vec2 p,vec4 upper,vec4 lower,float lit){
   wheel(p-knee,r*1.75,14.,uDial.z*1.4,lit);
   wheel(p-hip,r*2.5,20.,-uDial.z,lit);
 }
+vec2 neck(float u){
+  float v=1.-u;
+  return v*v*v*uNeck[0].xy+3.*v*v*u*uNeck[0].zw+3.*v*u*u*uNeck[1].xy+u*u*u*uNeck[1].zw;
+}
+// How thick it is there.
+float girth(float u){return .062-.031*smoothstep(0.,1.,u*1.3);}
 void main(){
   float aspect=uFrame.x,px=1./uFrame.y;
   vec2 p=vec2((outTexCoord.x-.5)*aspect,outTexCoord.y-.5);
@@ -151,21 +155,30 @@ void main(){
     vec2 q=(p-uHull.xy)/s;
     q.x*=facing;
     leg(p,uLegs[0],uLegs[1],.5);
-    // The neck: rings of brass around a tube of warm light.
-    float best=9.,along=0.,across=0.,rad=1.;
+    // The neck: rings of brass around a tube of warm light, along one smooth curve.
+    float best=9.,along=0.,across=0.;
     vec2 way=vec2(0.,1.);
-    for(int i=0;i<${NECK - 1};i++){
-      vec4 a=uNeck[i],b=uNeck[i+1];
-      // Two pieces share the cut between them, so that no ring breaks in a bend.
-      vec2 ta=vec2(cos(a.w),sin(a.w)),tb=vec2(cos(b.w),sin(b.w));
-      float da=dot(p-a.xy,ta),db=dot(b.xy-p,tb);
-      if(da<0.||db<0.)continue;
-      float k=da/max(1e-5,da+db),wide=mix(a.z,b.z,k);
-      vec2 t=normalize(mix(ta,tb,k)+1e-5),o=p-mix(a.xy,b.xy,k);
-      // Where it folds back on itself the two cuts also meet far away from it.
-      if(dot(o,o)>sq(wide*1.6+soft))continue;
-      float side=t.x*o.y-t.y*o.x;
-      if(abs(side)-wide<best){best=abs(side)-wide;along=float(i)+k;across=side/wide;rad=wide;way=t;}
+    vec4 box=vec4(min(min(uNeck[0].xy,uNeck[0].zw),min(uNeck[1].xy,uNeck[1].zw)),max(max(uNeck[0].xy,uNeck[0].zw),max(uNeck[1].xy,uNeck[1].zw)));
+    float thick=.07*s;
+    if(p.x>box.x-thick&&p.y>box.y-thick&&p.x<box.z+thick&&p.y<box.w+thick){
+      float u=0.;
+      for(int i=0;i<=20;i++){
+        float k=float(i)*.05,far1=length(neck(k)-p)-girth(k)*s;
+        if(far1<best){best=far1;u=k;}
+      }
+      // From there to the nearest point of the curve itself.
+      float from=max(0.,u-.05),to=min(1.,u+.05);
+      for(int i=0;i<10;i++){
+        float a=mix(from,to,.382),b=mix(from,to,.618);
+        if(length(neck(a)-p)-girth(a)*s<length(neck(b)-p)-girth(b)*s)to=b;else from=a;
+      }
+      u=(from+to)*.5;
+      vec2 o=p-neck(u);
+      float wide=girth(u)*s,v=1.-u;
+      best=min(best,length(o)-wide);
+      way=normalize(v*v*(uNeck[0].zw-uNeck[0].xy)+2.*v*u*(uNeck[1].xy-uNeck[0].zw)+u*u*(uNeck[1].zw-uNeck[1].xy)+1e-5);
+      along=u*10.;
+      across=clamp((way.x*o.y-way.y*o.x)/wide,-1.,1.);
     }
     if(best<soft){
       float r=fract(along*2.6);
@@ -236,9 +249,8 @@ void main(){
     leg(p,uLegs[2],uLegs[3],1.);
     // The head, in lengths of its own skull.
     vec2 fwd=uHead.xy;
-    vec4 root=uNeck[${NECK - 1}];
-    float size=root.z*2.95;
-    vec2 o=p-root.xy;
+    float size=.09145*s;
+    vec2 o=p-uNeck[1].zw;
     vec2 h=vec2(dot(o,fwd),dot(o,vec2(-fwd.y,fwd.x))*facing)/size;
     if(h.x>-3.4 && h.x<5. && abs(h.y)<2.6){
       float keep=soft;

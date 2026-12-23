@@ -20,15 +20,18 @@ const kinds = ['ripple', 'gaze', 'descent', 'greeting'] as const;
 function stage(width = 1280, height = 720) {
   const uniforms: Record<string, number[] | number> = {};
   let visible = false,
-    place = 0;
+    place = NaN,
+    loose = 0;
   const thing = (record: boolean) => {
+    const mine = record ? 0 : ++loose;
     const self: Record<string, unknown> = new Proxy(
       {},
       {
         get:
           (_, name) =>
           (...args: unknown[]) => {
-            if (!record && name === 'setPosition') place = args[0] as number;
+            // The last picture that was made is the outermost puff of dust.
+            if (mine === loose && name === 'setPosition') place = args[0] as number;
             if (record && name === 'setVisible') visible = args[0] as boolean;
             if (record && name === 'setUniform')
               uniforms[args[0] as string] = Array.isArray(args[1]) ? [...args[1]] : (args[1] as number);
@@ -62,6 +65,7 @@ function stage(width = 1280, height = 720) {
     dust(age: number) {
       visitor.pose('descent', age);
       const sky = light(100 + age, 19);
+      place = NaN;
       view.shine(rover.x - 500, 1, sky);
       view.draw(rover.x - 500, height * 0.7, 1, sky);
       return place;
@@ -105,8 +109,7 @@ test('no joint jumps, and every number stays finite', () => {
       for (let i = 0; i < tempo[kind] * 30; i++) {
         const { uniforms } = show(kind, i / 30, 100 + i / 30);
         for (const value of Object.values(uniforms)) expect([value].flat().every(Number.isFinite)).toBe(true);
-        // The way the neck runs is an angle, which may turn faster than a joint moves.
-        const all = [...uniforms['uLegs[0]'], ...uniforms['uNeck[0]'].filter((_, k) => k % 4 < 3), ...uniforms.uHull];
+        const all = [...uniforms['uLegs[0]'], ...uniforms['uNeck[0]'], ...uniforms.uHull];
         if (last && kind !== 'ripple')
           for (let k = 0; k < all.length; k++) expect(Math.abs(all[k] - last[k])).toBeLessThan(0.1);
         last = all;
@@ -128,8 +131,8 @@ test('its clock is in the picture when it looks, wherever you are, and shows the
     for (const at of [0.2, 0.42, 0.7]) {
       const { uniforms } = show('descent', 18, 100, 21.5, at);
       const neck = uniforms['uNeck[0]'],
-        x = neck[neck.length - 4],
-        y = neck[neck.length - 3];
+        x = neck[6],
+        y = neck[7];
       expect(Math.abs(x)).toBeLessThan((0.5 * w) / h);
       expect(Math.abs(y)).toBeLessThan(0.3);
       expect(uniforms.uHead[2]).toBeGreaterThan(0.9);
@@ -165,23 +168,37 @@ test('it lets go of the sky when it has left', () => {
   expect(uniforms.uHull[0] + 0.7 * uniforms.uHull[2]).toBeLessThan(-0.5 * (1280 / 720));
 });
 
-test('its neck keeps its length on every screen, wherever you are', () => {
+test('its neck has one length on every screen, wherever you are, and never snaps', () => {
   for (const [w, h] of [
     [390, 844],
     [1280, 720],
+    [2560, 1080],
     [3840, 1080],
   ])
-    for (const at of [0.2, 0.36, 0.56, 0.7]) {
+    for (const at of [0.2, 0.36, 0.42, 0.56, 0.7]) {
       const { show } = stage(w, h);
-      const all: number[] = [];
-      for (let age = 4; age < 34; age += 0.1) {
+      let last: number[] | undefined;
+      for (let age = 4; age < 34; age += 1 / 60) {
         const { uniforms } = show('descent', age, 100 + age, 19, at),
-          neck = uniforms['uNeck[0]'];
+          n = uniforms['uNeck[0]'],
+          size = uniforms.uHull[2];
+        const curve: number[] = [];
+        for (let i = 0; i <= 60; i++) {
+          const u = i / 60,
+            v = 1 - u;
+          for (const k of [0, 1])
+            curve.push(
+              (v ** 3 * n[k] + 3 * v * v * u * n[k + 2] + 3 * v * u * u * n[k + 4] + u ** 3 * n[k + 6]) / size
+            );
+        }
         let sum = 0;
-        for (let i = 4; i < neck.length; i += 4) sum += Math.hypot(neck[i] - neck[i - 4], neck[i + 1] - neck[i - 3]);
-        all.push(sum / uniforms.uHull[2]);
+        for (let i = 2; i < curve.length; i += 2)
+          sum += Math.hypot(curve[i] - curve[i - 2], curve[i + 1] - curve[i - 1]);
+        expect(Math.abs(sum - 0.66)).toBeLessThan(0.02);
+        // Within one frame no part of it moves further than a fifth of its own thickness.
+        if (last) for (let i = 0; i < curve.length; i++) expect(Math.abs(curve[i] - last[i])).toBeLessThan(0.025);
+        last = curve;
       }
-      expect(Math.max(...all) / Math.min(...all)).toBeLessThan(1.05);
     }
 });
 
