@@ -5,6 +5,7 @@ import { createBridgeWindow, createCarrier } from './carrier';
 import { createDirector, pilotFlyer, UNIT, soundtrack, type Film, type FilmOptions } from './cast';
 import { createGlobe } from './globe';
 import { filmHull, flare } from './hulls';
+import { illustration } from './illustration';
 import { createSky, reflections } from './sky';
 import { createStage, mix, smooth } from './stage';
 
@@ -29,6 +30,7 @@ const LINES = 6;
  * commander explains why.
  */
 export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOptions): Promise<Film> {
+  const family = await illustration('goodnight');
   const stage = createStage(canvas);
   stage.resize(canvas.clientWidth || 1280, canvas.clientHeight || 720, devicePixelRatio);
   const { camera, near, far, renderer } = stage;
@@ -96,7 +98,7 @@ export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOpt
 
   const carrier = createCarrier();
   far.add(carrier.root);
-  const bridge = createBridgeWindow();
+  const bridge = createBridgeWindow(family);
   bridge.root.position.set(0, 600, 0);
   far.add(bridge.root);
 
@@ -234,17 +236,17 @@ export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOpt
       );
     } else if (cut === 4) {
       // One lit window, and who is in it.
-      const e = smooth(-0.1, 1.15, u);
+      const e = smooth(-0.15, 1.15, u);
       const y = bridge.root.position.y;
       day.intensity = 0.5;
       shine.intensity = 0.4;
       far.environmentIntensity = 0.3;
       bridge.uniforms.clock.value = clock;
-      bridge.uniforms.glow.value = 1.05 + 0.05 * Math.sin(clock * 1.3);
+      bridge.uniforms.lean.value = smooth(0.15, 0.76, u);
       look(
-        from.set(mix(5.2, 1.3, e), y + mix(1.7, 0.35, e), mix(13.5, 6.3, e)),
-        at.set(mix(0.5, 0, e), y + mix(0.2, 0.02, e), 0),
-        wide ? 34 : 30,
+        from.set(mix(2.1, 0.35, e), y + mix(0.73, 0.15, e), mix(8.7, 4.65, e)),
+        at.set(mix(0.24, 0, e), y + 0.03, 0),
+        wide ? 33 : 31,
         clock,
         0.003
       );
@@ -292,17 +294,14 @@ export async function createBlockade(canvas: HTMLCanvasElement, options: FilmOpt
       if (options.still) clock = 2.4 + Math.floor(time);
       globe.uniforms.drift.value = clock * 0.00006;
       shot(t, clock);
-      // Short dips to black between shots, like a breath.
-      const beat = Math.floor(t),
-        u = t - beat;
-      const open = !beat || beat >= LINES ? 1 : smooth(0, 0.045, u);
-      const close = beat < LINES - 1 ? 1 - smooth(0.965, 1, u) : 1;
-      stage.develop.fade.value = options.still ? 1 : open * close;
+      const distance = Math.min(Math.abs(t - 4), Math.abs(t - 5));
+      stage.develop.fade.value = options.still ? 1 : smooth(0, 0.055, distance);
       director.aim();
       sky.update(stage.height);
       stage.render(clock);
     },
     dispose() {
+      family.dispose();
       sky.dispose();
       globe.dispose();
       brass.dispose();

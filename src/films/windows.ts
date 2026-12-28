@@ -183,7 +183,7 @@ function drawings() {
 }
 
 /** A flank full of round windows. In every one hangs a drawing of the ship that is coming. */
-export function createWindows(renderer: THREE.WebGLRenderer) {
+export function createWindows(renderer: THREE.WebGLRenderer, children: THREE.Texture) {
   const root = new THREE.Group();
   const { across, radius, count } = WINDOW;
   const wall = plated(new THREE.MeshStandardMaterial({ color: '#8d93a8', metalness: 0.45, roughness: 0.42 }), {
@@ -224,13 +224,14 @@ export function createWindows(renderer: THREE.WebGLRenderer) {
       new THREE.ShaderMaterial({
         uniforms: {
           ...uniforms,
+          children: { value: children },
           order: { value: i },
           sheet: { value: new THREE.Vector2((i * 3) % 4, ((i * 5) >> 1) % 2) },
         },
         vertexShader:
           'varying vec2 q; varying vec3 v; void main(){ q=position.xy/.86; vec4 e=modelViewMatrix*vec4(position,1.); v=e.xyz; gl_Position=projectionMatrix*e; }',
         fragmentShader: /* glsl */ `varying vec2 q; varying vec3 v; uniform sampler2D paper; uniform vec2 sheet; uniform float order, clock, hum, sill;
-          float head(vec2 p, vec2 c, float s){ p=(p-c)/s; return min(length(p*vec2(1.,.86))-.2,max(length((p-vec2(0.,-.46))*vec2(.8,1.))-.3,p.y+.2)); }
+          uniform sampler2D children;
           void main(){
             // A warm room, deeper than the paper.
             float lamp=exp(-length(q-vec2(sin(order*9.)*.4,.55))*1.3); vec3 c=mix(vec3(.4,.12,.035),vec3(1.75,.95,.4),lamp);
@@ -242,9 +243,13 @@ export function createWindows(renderer: THREE.WebGLRenderer) {
             vec3 sheetLight=vec3(1.5,1.12,.72)*(.42+.62*lamp);
             c=mix(c,mix(sheetLight,ink.rgb/max(ink.a,.01)*vec3(1.05,.86,.7),ink.a*.92),on*.96);
             // Whoever drew it is standing underneath, looking out.
-            if(mod(order,3.)<1.5||order==sill){ float sway=.02*sin(clock*.9+order);
-              float d=min(head(q,vec2(-.3+sway,-.6),1.12),head(q,vec2(.32-sway*.6,-.74),.92)); if(order!=sill) d+=.1;
-              c=mix(c,vec3(.03,.014,.012),(1.-smoothstep(-.015,.015,d))); c+=vec3(1.,.5,.2)*exp(-abs(d)*34.)*.3; }
+            if(order==sill||mod(order,4.)==2.){
+              float scale=order==sill?1.55:1.13;
+              vec2 pos=(q+vec2(.025*sin(clock*.9+order),1.1))/vec2(scale,scale/1.5)+vec2(.5,0.);
+              if(order!=sill) pos.x=1.-pos.x;
+              vec4 kids=texture2D(children,pos);
+              c=mix(c,kids.rgb*(.82+.24*lamp),kids.a);
+            }
             if(order==sill){ float wave=.62+.045*sin(q.x*19.-clock*5.)*exp(-q.x*q.x*3.)*(.5+.5*sin(clock*2.1));
               c+=vec3(.4,1.1,1.)*exp(-abs(q.y-wave)*70.)*hum*(1.-abs(q.x)); }
             float edge=(1.-smoothstep(.8,1.,length(q))); vec3 g=normalize(v);

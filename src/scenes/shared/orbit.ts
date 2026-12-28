@@ -1,7 +1,7 @@
 import { combatWidth } from '@/utils/flightFrame';
 import { getVisualQualityProfile } from '@/config/visualQuality';
 import { fleetCatalog } from '@/config/fleetCatalog';
-import { streamDestination } from '@/systems/flight/destinationPortrait';
+import { streamDestination, type OpeningHandoff } from '@/systems/flight/destinationPortrait';
 import type { PlanetIntermissionProfile } from '@/config/planetProfiles';
 import { createWeather } from '@/systems/weather/weather';
 import Phaser from 'phaser';
@@ -58,21 +58,24 @@ export function createPlanet(
   seed?: number,
   shared?: ReturnType<typeof import('@/systems/weather/forecast').forecast>
 ) {
-  const close = track === 'horizon' && scene.textures.exists(horizonKey(level));
-  const key = close ? horizonKey(level) : getPlanetPortraitKey(level);
+  const hemisphere = track === 'horizon' ? horizonKey(level) : undefined;
+  const close = hemisphere && scene.textures.exists(hemisphere);
+  const key = close ? hemisphere : getPlanetPortraitKey(level);
   if (!scene.textures.exists(key)) return;
   const body = scene.add.image(0, 0, key).setDepth(depth).setFlipX(flip);
   if (track && !close && getVisualQualityProfile().tier !== 'low') {
+    const handoff = scene.sys.settings.data as OpeningHandoff;
     const { width, height } = scene.game.canvas;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (
-      !connection?.saveData &&
-      (getVisualQualityProfile().tier === 'ultra' || !window.matchMedia('(pointer: coarse)').matches) &&
-      Math.min(width, height) * fleetCatalog.orbit.tracks[track].sizes[1] > 1024 &&
-      scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
-      scene.renderer.getMaxTextureSize() >= 2048
+      handoff.horizon ||
+      (!connection?.saveData &&
+        (getVisualQualityProfile().tier === 'ultra' || !window.matchMedia('(pointer: coarse)').matches) &&
+        Math.min(width, height) * fleetCatalog.orbit.tracks[track].sizes[1] > 1024 &&
+        scene.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
+        scene.renderer.getMaxTextureSize() >= 2048)
     )
-      void streamDestination(scene, body, level);
+      void streamDestination(scene, body, level, undefined, handoff);
   }
   const rings = track !== 'rings' ? createIceRings(scene, getPlanetIntermissionProfile(level), depth) : [];
   if (flip) for (const ring of rings) ring.setAngle(-ring.angle);
@@ -105,9 +108,10 @@ export function createPlanet(
     for (const ring of rings) ring.setVisible(visible);
     if (!visible) return;
     // Horizon views never expose the far hemisphere. Align the half-width crop with the sphere.
+    const cropped = hemisphere && body.texture.key === hemisphere;
     body
-      .setPosition(close ? x + (flip ? 1 : -1) * d * 0.25 : x, y)
-      .setDisplaySize(close ? d * 0.5 : d, d)
+      .setPosition(cropped ? x + (flip ? 1 : -1) * d * 0.25 : x, y)
+      .setDisplaySize(cropped ? d * 0.5 : d, d)
       .setTint(tint)
       .setAlpha(alpha);
     // Let the foreground ring recede before it crosses the portrait firing lane.

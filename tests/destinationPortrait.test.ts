@@ -20,7 +20,7 @@ test('all destinations have distinct reflected light and 2048px WebPs under 5 Mi
   expect(bytes).toBeLessThan(5 * 1024 * 1024);
 });
 
-function visit(failUpload = false) {
+function visit(failUpload = false, opening?: Promise<void>, flipX = false) {
   const events: string[] = [];
   const lifecycle = new EventEmitter();
   const renderer = { contextLost: false };
@@ -40,6 +40,8 @@ function visit(failUpload = false) {
   } as unknown as Phaser.Scene;
   const body = {
     scene,
+    x: 100,
+    flipX,
     displayWidth: 832,
     displayHeight: 832,
     setTexture(key: string) {
@@ -54,16 +56,27 @@ function visit(failUpload = false) {
   const pending = Promise.withResolvers<ImageBitmap>();
   let signal!: AbortSignal;
   let src!: string;
-  const done = streamDestination(scene, body, 9, (url, abort) => {
-    src = url;
-    signal = abort;
-    return pending.promise;
-  });
+  const done = streamDestination(
+    scene,
+    body,
+    9,
+    (url, abort) => {
+      src = url;
+      signal = abort;
+      return pending.promise;
+    },
+    { opening, horizon: !!opening }
+  );
   return {
     events,
+    body,
     renderer,
-    signal,
-    src,
+    get signal() {
+      return signal;
+    },
+    get src() {
+      return src;
+    },
     bitmap,
     done,
     shutdown: () => lifecycle.emit('shutdown'),
@@ -72,6 +85,35 @@ function visit(failUpload = false) {
     reject: pending.reject,
   };
 }
+
+test('the opening releases the HD hemisphere after the dissolve, keeping both mirrored limbs aligned', async () => {
+  for (const flip of [true, false]) {
+    const fade = Promise.withResolvers<void>();
+    const v = visit(false, fade.promise, flip);
+    expect(v.src).toBeUndefined();
+    fade.resolve();
+    await Promise.resolve();
+    expect(v.src).toBe('/assets/planets/horizon-9.webp');
+    Object.assign(v.bitmap, { width: 1536, height: 3072 });
+    v.resolve();
+    await v.done;
+    v.frame();
+    expect(v.body.x).toBe(flip ? 308 : -108);
+    expect(v.events).toEqual(['add horizon-9', 'show horizon-9', '416x832']);
+    v.shutdown();
+    expect(v.events.slice(-2)).toEqual(['remove horizon-9', 'close']);
+  }
+});
+
+test('leaving during the opening dissolve cancels the optional close-up before it starts', async () => {
+  const fade = Promise.withResolvers<void>();
+  const v = visit(false, fade.promise);
+  v.shutdown();
+  fade.resolve();
+  await v.done;
+  expect(v.src).toBeUndefined();
+  expect(v.events).toEqual([]);
+});
 
 test('only the destination streams, preserving the still pose and releasing the upload at shutdown', async () => {
   const v = visit();

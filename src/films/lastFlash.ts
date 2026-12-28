@@ -309,11 +309,7 @@ export async function createLastFlash(canvas: HTMLCanvasElement, options: FilmOp
       globe.uniforms.drift.value = clock * 0.00006;
       city.uniforms.clock.value = clock;
       shot(t, clock);
-      const beat = Math.floor(t),
-        u = t - beat;
-      const open = !beat || beat >= LINES ? 1 : smooth(0, 0.045, u);
-      const close = beat < LINES - 1 ? 1 - smooth(0.965, 1, u) : 1;
-      stage.develop.fade.value = options.still ? 1 : open * close;
+      stage.develop.fade.value = options.still ? 1 : smooth(0, 0.06, Math.abs(t - 4));
       director.aim();
       sky.update(stage.height);
       stage.render(clock);

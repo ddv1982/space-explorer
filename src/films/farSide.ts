@@ -166,8 +166,8 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
       key.intensity = 1.8;
       look(
         from.set(mix(-2.5, -1.9, e), mix(0.5, 0.75, e), mix(1.7, 2.3, e)),
-        at.set(mix(0.7, 0.4, e), 0.05, mix(-2.8, -2.2, e)),
-        46,
+        at.set(mix(0.7, 0.4, e), 0.05, set.wide ? mix(-2.8, -2.2, e) : -1),
+        set.wide ? 46 : 54,
         clock,
         0.006
       );
@@ -243,8 +243,8 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
       kept.bridge.uniforms.power.value = 0.8;
       look(
         from.set(mix(8.5, -2.1, e), mix(3.4, -0.9, e), mix(17, 0.4, e)),
-        at.set(mix(0, -3.6, e), mix(0, -1.7, e), mix(-20, -5.6, e)),
-        set.wide ? 46 : 42,
+        at.set(mix(0, -3.6, e), mix(0, -1.7, e), mix(set.wide ? -20 : -9, -5.6, e)),
+        set.wide ? 46 : 56,
         clock,
         0.003
       );

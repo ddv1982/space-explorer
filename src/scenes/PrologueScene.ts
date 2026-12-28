@@ -39,8 +39,7 @@ export class PrologueScene extends Phaser.Scene {
     const leave = () => {
       if (done) return;
       done = true;
-      film.handoff();
-      void advanceScene(this, 'Game');
+      void advanceScene(this, 'Game', { opening: film.handoff() });
     };
     const skip = () => {
       if (done || stopped) return;
@@ -55,6 +54,7 @@ export class PrologueScene extends Phaser.Scene {
       audioManager.setPaused('gameplay', paused);
     });
     const ask = h('div', { className: 'film__ask' });
+    view.root.dataset.film = 'title';
     view.root.append(ask);
     const film = filmHost(
       this,

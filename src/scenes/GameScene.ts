@@ -51,7 +51,10 @@ export class GameScene extends Phaser.Scene {
     if (level > 1) layers.push(`nebula-${level}`);
     if (path.landmark === 'lens') layers.push('singularity');
     if (config.terrain === 'vent' && !layers.includes('eruption')) layers.push('eruption');
-    if (key) layers.push(key);
+    // The opening already has a full sphere resident. Stream its close-up once the film lets go.
+    const data = this.sys.settings.data;
+    if ('opening' in data) Object.assign(data, { horizon: !!key });
+    else if (key) layers.push(key);
     for (const old of this.scenery) if (!layers.includes(old) && this.textures.exists(old)) this.textures.remove(old);
     this.scenery = layers;
     for (const layer of layers)
@@ -73,7 +76,7 @@ export class GameScene extends Phaser.Scene {
     if ('from' in this.sys.settings.data) {
       this.sys.settings.data = {};
       this.cameras.main.fadeIn(180, 1, 5, 20);
-    }
+    } else if ('opening' in this.sys.settings.data) this.sys.settings.data = {};
   }
 
   update(_time: number, delta: number): void {

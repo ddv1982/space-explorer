@@ -21,6 +21,26 @@ function advance(page: Page, ticks: number) {
   return page.evaluate((n) => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.advancePassage(n), ticks);
 }
 
+test('a faded chapter title returns on pause and gives way to the orbit heading after Skip', async ({ page }) => {
+  await page.goto('/?browserHarness=1&startLevel=4&seed=1');
+  await waitForScene(page, 'Game');
+  await page.evaluate(() => window.__SPACE_EXPLORER_BROWSER_HARNESS__!.completeSector());
+  await waitForScene(page, 'Passage');
+  const heading = page.locator('.crossing header > div');
+  await expect(heading).toContainText('The blockade');
+  await expect(heading).toHaveCSS('opacity', '1');
+  await expect(page.locator('.crossing .radio')).toBeVisible();
+  await advance(page, 50);
+  await expect(heading).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(heading).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(heading).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: 'Skip scene' }).click();
+  await expect(heading).toContainText('In orbit');
+  await expect(heading).toHaveCSS('opacity', '1');
+});
+
 test('Mira Shoal keeps the crossing playable through a failed descent and missing storm art @webkit', async ({
   page,
 }) => {

@@ -115,12 +115,14 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
   /** Kestrel's half: five shots over the storm, ending in the fold. */
   function above(t: number, clock: number) {
     const k = kestrel.ship;
-    const eye = t < 3 ? 0 : 36 * smooth(2.98, 3.75, t) + 5 * smooth(3.75, 4.6, t);
+    const portrait = stage.width < stage.height;
+    const eye = 42 * smooth(3, 3.68, t) + 5 * smooth(3.68, 4.6, t);
     storm.uniforms.eye.value = eye;
+    storm.uniforms.dive.value = smooth(4.08, 4.65, t);
     const open = smooth(3, 3.6, t);
-    storm.uniforms.core.value.copy(SIGNAL).multiplyScalar(1.05 * open + 0.7 * smooth(4.2, 4.8, t));
+    storm.uniforms.core.value.copy(SIGNAL).multiplyScalar(0.62 * open + 1.3 * smooth(4.2, 4.8, t));
     lost.visible = t > 3;
-    lostLight.intensity = 34 * open;
+    lostLight.intensity = 13 * open;
     star.mesh.visible = open > 0;
     star.mesh.position.set(0, 1, -5);
     star.uniforms.size.value = mix(20, 46, open) * (1 + 0.6 * smooth(4, 4.8, t));
@@ -129,6 +131,11 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
     lens.w = 0;
     stage.flash.setRGB(0, 0, 0);
     weather(clock);
+    if (t >= 3 && t < 4) {
+      const lightning = Math.exp(-(((t - 3.54) / 0.064) ** 2));
+      storm.lamps[1].set(18, 12, -32, 34);
+      storm.lampColours[1].setRGB(0.75, 1.43, 2.8).multiplyScalar(lightning);
+    }
     storm.lampColours[0].setRGB(0, 0, 0);
     kestrel.thrust(0.85, clock);
     bridge.uniforms.power.value = 0.55 + 0.1 * Math.sin(clock * 2.3);
@@ -142,7 +149,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       k.rotation.set(0.02, 0.05, 0.05 + 0.04 * Math.sin(clock * 0.7));
       look(
         from.set(k.position.x + mix(5.6, 9.5, t), k.position.y + mix(1.5, 4.2, t), k.position.z + mix(6.5, 15, t)),
-        at.set(k.position.x - mix(1.5, 6, t), k.position.y - mix(0.5, 1.5, t), k.position.z - 16),
+        at.set(k.position.x - mix(1.5, 6, t), k.position.y - mix(0.5, 1.5, t), k.position.z - (portrait ? 5 : 16)),
         40,
         clock
       );
@@ -161,7 +168,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
           k.position.z - mix(2.5, 1.55, smooth(0, 1, u))
         ),
         at.set(k.position.x + 0.02, k.position.y + 0.1, k.position.z - 0.1),
-        32,
+        portrait ? 42 : 32,
         clock,
         0.006
       );
@@ -190,7 +197,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       signal.position.set(0, 14, 0);
       signal.intensity = 30 * open;
       look(
-        from.set(mix(9.5, 7.5, u), mix(40.5, 37, u), mix(92, 81, u)),
+        from.set(mix(9.5, 7.5, u), mix(43, 40, u), mix(92, 81, u)),
         at.set(mix(1.5, 0.6, u), mix(12, 7, u), 4),
         40,
         clock
