@@ -4,6 +4,7 @@ import { MODEL_BUILDERS } from '../shipyard';
 import { createSeededRandom } from '../utils/seededRandom';
 import { elaraFlyer, UNIT, type Film, type FilmOptions } from './cast';
 import { filmHull, flare, GLOW } from './hulls';
+import { illustration } from './illustration';
 import { createSea, mirrored } from './sea';
 import { CHASE, createSet, V } from './set';
 import { mix, smooth } from './stage';
@@ -28,6 +29,7 @@ const WALL = 400;
 
 /** Two suns, one sea, and the same voice on two ships. They fly as reflections until one of them moves first. */
 export async function createOtherMe(canvas: HTMLCanvasElement, options: FilmOptions): Promise<Film> {
+  const children = await illustration('lookouts');
   const set = createSet(canvas, options, {
     sun: V(-0.12, 0.3, -0.95).normalize(),
     dust: [0.16, 0.06, 0.16],
@@ -49,7 +51,7 @@ export async function createOtherMe(canvas: HTMLCanvasElement, options: FilmOpti
   far.add(sea.far);
   near.add(sea.film, her, ...under.map(({ copy }) => copy));
 
-  const wall = createWindows(stage.renderer);
+  const wall = createWindows(stage.renderer, children);
   wall.root.position.y = WALL;
   const warmth = new THREE.PointLight('#ff9d4a', 5, 9, 1.5);
   warmth.position.set(0, 0, 1.6);
@@ -345,6 +347,7 @@ export async function createOtherMe(canvas: HTMLCanvasElement, options: FilmOpti
     ...film,
     dispose() {
       sea.dispose();
+      children.dispose();
       wall.dispose();
       dispose();
     },

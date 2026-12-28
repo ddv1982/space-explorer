@@ -147,6 +147,7 @@ export function filmHost(
   void start();
 
   let step: (() => void) | undefined;
+  let handedOver: (() => void) | undefined;
   function unbind() {
     if (step) game.events.off(Phaser.Core.Events.POST_RENDER, step);
     game.events.off(Phaser.Core.Events.DESTROY, destroy);
@@ -159,6 +160,7 @@ export function filmHost(
     audioManager.stopFilm();
     frame.remove();
     ask.replaceChildren();
+    handedOver?.();
   }
 
   return {
@@ -191,6 +193,7 @@ export function filmHost(
      * `within` marks a film that hands over to its own scene.
      */
     handoff(within = false) {
+      const finished = new Promise<void>((resolve) => (handedOver = resolve));
       const from = scene.scene.key;
       let drawn = 0;
       // A film still on its way is no longer wanted.
@@ -215,10 +218,14 @@ export function filmHost(
         watch.disconnect();
         release();
         const fade = frame.animate([{}, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' });
-        fade.onfinish = fade.oncancel = () => frame.remove();
+        fade.onfinish = fade.oncancel = () => {
+          frame.remove();
+          handedOver?.();
+        };
       };
       game.events.on(Phaser.Core.Events.POST_RENDER, step);
       game.events.once(Phaser.Core.Events.DESTROY, destroy);
+      return finished;
     },
     destroy,
   };

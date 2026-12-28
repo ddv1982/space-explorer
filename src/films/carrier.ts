@@ -235,7 +235,7 @@ export function createCarrier() {
 }
 
 /** One window of the bridge at night, from outside. Somebody small stands beside somebody tall. */
-export function createBridgeWindow() {
+export function createBridgeWindow(family: THREE.Texture) {
   const root = new THREE.Group();
   const wall = plated(new THREE.MeshStandardMaterial({ color: '#46505e', metalness: 0.5, roughness: 0.42 }), {
     bay: 1.7,
@@ -256,45 +256,36 @@ export function createBridgeWindow() {
   slab(7.6, 0, 0, 7.6, 3, 1.2, wall);
   for (const x of [-3.7, 3.7]) slab(x, 0, 0.5, 0.36, 2.7, 0.8, frame);
   for (const y of [-1.18, 1.26]) slab(0, y, 0.55, 7.7, 0.3, 0.9, frame);
-  for (const x of [-1.3, 1.3]) slab(x, 0, 0.4, 0.13, 2.5, 0.3, frame);
+  for (const x of [-1.66, 1.66]) slab(x, 0, 0.4, 0.13, 2.5, 0.3, frame);
   // Brow and sill lamps outside, and a rail across the gallery.
   slab(0, 1.75, 1, 9.4, 0.34, 1.3, wall);
   for (const x of [-9, -6.2, 6.2, 9])
     slab(x, 2.9, 0.7, 0.7, 0.16, 0.16, new THREE.MeshBasicMaterial({ color: '#ff9b48' }));
-  const uniforms = { glow: { value: 1 }, small: { value: 1 }, clock: { value: 0 } };
+  const uniforms = { family: { value: family }, lean: { value: 0 }, clock: { value: 0 } };
   const room = new THREE.Mesh(
     new THREE.PlaneGeometry(7.4, 2.5),
     new THREE.ShaderMaterial({
       uniforms,
       vertexShader:
-        'varying vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: /* glsl */ `varying vec2 q; uniform float glow, small, clock;
-        float ball(vec2 p, vec2 c, vec2 r){ return length((p-c)/r)-1.; }
-        float blend(float a, float b, float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
-        float person(vec2 p, float s){ p/=s;
-          float head=ball(p,vec2(0.,.9),vec2(.118,.15))*.13;
-          float neck=max(abs(p.x)-.045,abs(p.y-.72)-.12);
-          float shoulders=ball(p,vec2(0.,.45),vec2(.285,.19))*.2;
-          float coat=max(abs(p.x)-mix(.2,.27,(1.-smoothstep(-.5,.3,p.y))),p.y-.45);
-          return blend(blend(shoulders,coat,.1),blend(head,neck,.05),.09)*s; }
-        float limb(vec2 p, vec2 a, vec2 b, float r){ vec2 d=b-a; return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r; }
+        'varying vec2 q; varying vec3 v; void main(){ q=position.xy; v=(modelViewMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*vec4(v,1.); }',
+      fragmentShader: /* glsl */ `varying vec2 q; varying vec3 v; uniform sampler2D family; uniform float lean, clock;
         void main(){
-          float lamp=exp(-length((q-vec2(1.9,.5))*vec2(.62,1.))*1.15);
-          vec3 c=mix(vec3(.42,.14,.035),vec3(1.9,1.02,.42),lamp)*(.8+.2*smoothstep(-1.2,1.,q.y));
-          // Shelves and a door at the back of the room.
-          float back=step(.93,fract(q.y*1.7+.2))*step(q.x,-1.6)+step(abs(q.x-3.05),.42)*step(q.y,.72);
-          c*=1.-.4*back;
-          float sway=.012*sin(clock*.8);
-          float tall=person(q-vec2(-.42+sway,-.92),1.5);
-          float child=person(q-vec2(.36+sway*.5,-1.12),.98);
-          // An arm around the smaller one.
-          tall=blend(tall,blend(limb(q,vec2(-.1+sway,-.3),vec2(.06,-.62),.095),limb(q,vec2(.06,-.62),vec2(.4,-.6),.07),.08),.06);
-          // Hair, tied back.
-          child=min(child,limb(q,vec2(.44,-.2),vec2(.56,-.42),.045));
-          float a=(1.-smoothstep(-.02,.02,tall)), b=(1.-smoothstep(-.02,.02,child))*small;
-          float edge=exp(-abs(tall)*22.)*smoothstep(-.6,.1,q.x)+exp(-abs(child)*24.)*small*smoothstep(.2,.7,q.x);
-          c=mix(c,vec3(.018,.012,.016),max(a,b)); c+=vec3(1.1,.5,.18)*edge*max(a,b)*.8;
-          gl_FragColor=vec4(c*glow,1.);
+          vec2 view=normalize(v).xy;
+          vec2 uv=q/vec2(4.65,3.1)+vec2(.5,.45);
+          float edge=smoothstep(.19,.42,abs(uv.x-.5));
+          uv+=view*.085*edge;
+          float head=smoothstep(.41,.65,uv.y)*(1.-smoothstep(.48,.62,uv.x));
+          uv+=head*vec2(.014,-.018)*(1.-lean);
+          uv.y+=.004*sin(clock*1.8)*(1.-edge)*smoothstep(.1,.35,uv.y);
+          // Extend the dark cabin into the side windows without repeating the figures.
+          float margin=max(0.,abs(uv.x-.5)-.25);
+          uv.x-=sign(uv.x-.5)*margin*margin/(margin+.32);
+          vec3 c=texture2D(family,uv).rgb*(1.55-.65*edge);
+          vec2 glass=q-view*.67;
+          c+=vec3(.13,.21,.33)*(.018+.09*exp(-abs(glass.y+.27*glass.x-.7)*12.));
+          vec2 spot=fract(glass*vec2(3.,4.))-.5;
+          c+=vec3(.5,.74,.96)*exp(-dot(spot,spot)*650.)*smoothstep(.8,1.,sin(dot(floor(glass*vec2(3.,4.)),vec2(13.,47.))))*edge;
+          gl_FragColor=vec4(c,1.);
         }`,
     })
   );

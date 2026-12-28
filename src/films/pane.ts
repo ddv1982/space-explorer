@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { NOISE } from './sky';
 
-/** The canopy from the inside: frost across the whole view, and the print a warm hand leaves in it. */
-export function createPane() {
+export function createPane(glove: THREE.Texture) {
   const uniforms = {
+    glove: { value: glove },
     aspect: { value: 1 },
-    touch: { value: 0 },
-    melt: { value: 0 },
+    beat: { value: 0 },
     voice: { value: 0 },
     clock: { value: 0 },
   };
@@ -21,57 +20,60 @@ export function createPane() {
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'varying vec2 at; void main(){ at=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: /* glsl */ `varying vec2 at; uniform float aspect, touch, melt, voice, clock; ${NOISE}
-        float limb(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 q=p-a, d=b-a; float t=clamp(dot(q,d)/dot(d,d),0.,1.); return length(q-d*t)-mix(ra,rb,t); }
-        float blend(float a, float b, float k){ float t=max(k-abs(a-b),0.)/k; return min(a,b)-t*t*k*.25; }
-        // A right hand, fingers a little apart. Pressed skin never touches everywhere.
-        float hand(vec2 p){
-          float d=limb(p,vec2(-.050,-.085),vec2(.055,-.075),.088,.080);
-          d=blend(d,limb(p,vec2(-.070,.010),vec2(.060,.000),.050,.044),.06);
-          d=blend(d,limb(p,vec2(-.098,.085),vec2(-.142,.232),.029,.024),.012);
-          d=blend(d,limb(p,vec2(-.036,.100),vec2(-.048,.290),.031,.025),.012);
-          d=blend(d,limb(p,vec2(.026,.094),vec2(.042,.268),.030,.024),.012);
-          d=blend(d,limb(p,vec2(.084,.062),vec2(.126,.190),.026,.020),.012);
-          return blend(d,limb(p,vec2(-.120,-.080),vec2(-.232,.035),.040,.027),.05);
+      fragmentShader: /* glsl */ `varying vec2 at; uniform float aspect, beat, voice, clock; uniform sampler2D glove; ${NOISE}
+        float ridge(vec2 p,float f){
+          float n=n3(vec3(p*f,f+3.));
+          return pow(1.-abs(n*2.-1.),4.);
         }
-        // Frost grows in feathers: fine ridges, bent by a slower flow.
-        float ridge(vec2 p, float f){ vec2 w=vec2(n3(vec3(p*f*.45,f)),n3(vec3(p*f*.45+9.,f)))-.5;
-          float a=1.-abs(2.*n3(vec3((p+w*1.5/f)*f,f+3.))-1.); return a*a*a; }
         void main(){
-          float tall=min(1.,aspect); vec2 p=vec2(at.x*aspect,at.y)*.5/mix(1.,tall,.55);
+          vec2 p=vec2(at.x*aspect,at.y)*.5/min(1.,aspect*1.52);
+          vec2 uv=(p-vec2(.02,.31))/vec2(.64,.96)+vec2(.5,1.);
           float rim=length(at*vec2(.86,.92));
-          float grain=.42*ridge(p,9.)+.36*ridge(p+3.,23.)+.30*ridge(p+7.,58.)+.22*ridge(p+5.,140.), sheet=fbm3(vec3(p*3.2,1.));
-          float thick=clamp(.74+.30*smoothstep(.2,1.1,rim)+.75*(sheet-.5)+.30*(grain-.4),0.,.985);
-          vec2 c=mat2(.985,.174,-.174,.985)*(p-vec2(.015,-.035)); float d=hand(c)+.010*(fbm3(vec3(p*24.,4.))-.5);
-          // First the skin, then its warmth runs outwards and the drops run down.
-          float skin=touch*(1.-smoothstep(-.010,.012,d))*(.80+.20*(1.-smoothstep(.3,.7,fbm3(vec3(p*34.,2.)))));
-          float drop=pow(n3(vec3(p.x*26.,p.y*1.5+clock*.05,6.)),3.)*step(c.y,.1);
-          float warm=melt*(1.-smoothstep(-.03,.17*melt+.02,d-drop*.16*melt));
-          float clear=clamp(max(skin,warm*.92),0.,1.);
+          float lace=fbm3(vec3(p*6.,1.));
+          vec2 vein=p+vec2(lace,-lace)*.12;
+          float grain=.53*ridge(vein,14.)+.32*ridge(vein,41.)+.22*ridge(vein,120.);
+          float thick=clamp(.61+.28*smoothstep(.15,1.1,rim)+.78*(lace-.5)+.38*grain,0.,.99);
+          // Sample the contact pose even after the moving glove has left the glass.
+          float press=smoothstep(.35,.52,beat);
+          float pad=smoothstep(.49,.57,uv.y)*smoothstep(.0,.08,beat-.35-.24*(1.-uv.y));
+          float melt=smoothstep(.56,1.,beat);
+          float drip=pow(n3(vec3(p.x*33.,p.y*2.+clock*.34,6.)),4.)*melt*(1.-smoothstep(.5,.8,uv.y));
+          vec2 wet=uv+vec2(.007*(lace-.5),drip*.23);
+          float contact=textureLod(glove,wet,2.4).a;
+          float bleed=textureLod(glove,wet,4.+melt*2.7).a*(1.-smoothstep(.97,1.045,uv.y));
+          float clear=pad*clamp(contact*.91+bleed*melt*1.35,0.,1.);
+          float edge=4.*bleed*(1.-bleed)*pad;
           float a=thick*(1.-clear);
-          // Light from outside catches in the crystals, most where the ice is thinnest.
-          float edge=exp(-abs(d)*46.)*touch, near=exp(-length(p)*2.6);
-          vec3 ice=mix(vec3(.010,.040,.066),vec3(.20,.40,.52),clamp((grain*.85+.30*smoothstep(.45,1.2,rim))*mix(.35,1.15,smoothstep(.35,.62,sheet))*thick,0.,1.));
-          vec3 glow=vec3(1.,.55,.22)*voice*(near*(.16+.80*grain)*.85+edge*.60*(.4+grain));
-          // Struts of the canopy, close and out of focus.
-          float bar=(1.-smoothstep(.0,.055,abs(abs(at.x)-(.93+.05*at.y))-.045))*step(1.,aspect);
-          float sill=(1.-smoothstep(-.98,-.80,at.y+.05*at.x*at.x));
-          float frame=clamp(max(bar,sill),0.,1.);
-          vec3 col=ice*a+glow*max(a,.06*clear);
-          gl_FragColor=vec4(mix(col,vec3(.006,.010,.014)+glow*.05,frame),mix(a*.96,1.,frame));
+          vec3 ice=mix(vec3(.012,.036,.075),vec3(.39,.66,.85),grain*.39+lace*.31);
+          vec3 glow=vec3(1.,.51,.18)*voice;
+          vec3 col=ice*a+glow*(.17*grain*a+.08*edge);
+          vec2 drops=vec2(p.x*39.,p.y*16.+clock*.55);
+          vec2 bead=fract(drops)-.5;
+          float radius=length(bead*vec2(1.,1.35));
+          col+=clear*melt*step(.74,h31(vec3(floor(drops),3.)))*smoothstep(.06,.13,radius)*(1.-smoothstep(.13,.19,radius))*max(.0,bead.y)*2.;
+          float strut=abs(at.x)-(.87+.09*at.y);
+          float sill=-at.y-.81-.12*at.x*at.x;
+          float frame=smoothstep(-.015,.035,max(strut,sill));
+          vec3 rail=vec3(.006,.011,.024)+vec3(.07,.16,.2)*exp(-abs(max(strut,sill)-.05)*82.);
+          col=mix(col,rail,frame);
+          a=mix(a,1.,frame);
+          float reach=smoothstep(.075,.35,beat);
+          float lift=smoothstep(.54,.79,beat);
+          float away=1.-reach+lift;
+          vec2 hand=uv+vec2(-.28,1.15)*away;
+          hand.x+=(hand.y-.48)*.24*away;
+          hand.y+=.045*(1.-press+lift)*(1.-smoothstep(.45,.88,hand.y));
+          // On tall screens ease the sleeve towards the last texel instead of smearing it below the cuff.
+          if(hand.y<.15) hand.y=.15/(2.-hand.y/.15);
+          vec4 ink=texture2D(glove,hand);
+          ink.a*=1.-smoothstep(.83,1.,away);
+          vec3 suit=ink.rgb*(.82+.42*voice)+glow*.11*smoothstep(.47,1.,hand.y)*press;
+          col=mix(col,suit,ink.a);
+          gl_FragColor=vec4(col,mix(a,1.,ink.a));
         }`,
     })
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = 10;
-  return {
-    mesh,
-    draw(aspect: number, touch: number, melt: number, voice: number, clock: number) {
-      uniforms.aspect.value = aspect;
-      uniforms.touch.value = touch;
-      uniforms.melt.value = melt;
-      uniforms.voice.value = voice;
-      uniforms.clock.value = clock;
-    },
-  };
+  return { mesh, uniforms };
 }

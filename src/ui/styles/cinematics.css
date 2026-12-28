@@ -84,6 +84,26 @@
 .crossing .radio:not([hidden]) + .crossing__caption {
   display: none;
 }
+.crossing[data-film='playing']:not([data-paused]) header > div {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.crossing[data-film] .radio {
+  gap: 0.65em;
+  padding: 0.38em 1em 0.38em 0.5em;
+  font-size: clamp(16px, 1.65cqw, 23px);
+  background: linear-gradient(98deg, #020912e8, #071225c9);
+}
+.crossing[data-film] .radio__portrait {
+  width: 3em;
+  height: 3em;
+}
+@container layer (height < 460px) {
+  .crossing[data-film] .radio {
+    font-size: 14px;
+    padding-block: 0.24em;
+  }
+}
 .crossing[data-paused] {
   --carrier-state: paused;
   background: #010818a8;

@@ -188,7 +188,10 @@ export class PassageScene extends Phaser.Scene {
       },
       repeat
     );
-    if (film) view.root.append(film.ask);
+    if (film) {
+      view.root.dataset.film = 'title';
+      view.root.append(film.ask);
+    }
     const canLand = () => story && !escaping && !film && !secret && !docking && !done && !stopped && !visiting;
     const explore = (initial = 0) => {
       if (!canLand()) return;

@@ -280,7 +280,8 @@ test('the handoff holds the last shot until the next scene has drawn, then lets 
   const { host, events, leave } = run((async () => async () => film) as unknown as Load);
   await settle();
   host.frame(7, 20, 0.016);
-  host.handoff();
+  const upgrade = mock(() => {});
+  const finished = host.handoff().then(upgrade);
   for (let i = 0; i < 5; i++) events.emit('postrender');
   expect(film.dispose).not.toHaveBeenCalled();
   leave();
@@ -290,7 +291,11 @@ test('the handoff holds the last shot until the next scene has drawn, then lets 
   expect(events.listenerCount('destroy')).toBe(0);
   // The flat copy must not dissolve in a second time.
   expect((root.children[0].children.at(-1) as unknown as { className: string }).className).toBe('film__last');
+  await Promise.resolve();
+  expect(upgrade).not.toHaveBeenCalled();
   root.children[0].fade!.onfinish!();
+  await finished;
+  expect(upgrade).toHaveBeenCalledTimes(1);
   expect(root.children).toHaveLength(0);
 });
 

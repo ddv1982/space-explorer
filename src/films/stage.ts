@@ -140,7 +140,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     renderer.setSize(w, h, false);
     for (const target of [farTarget, nearTarget, joined]) target.setSize(w, h);
     veil.setSize(Math.ceil(w * 0.5), Math.ceil(h * 0.5));
-    join.uniforms.veilPixel.value.set(1.3 / veil.width, 1.3 / veil.height);
+    join.uniforms.veilPixel.value.set(0.62 / veil.width, 0.62 / veil.height);
     mips.forEach((mip, i) => mip.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
     camera.aspect = w / h;
     join.uniforms.aspect.value = develop.uniforms.aspect.value = w / h;

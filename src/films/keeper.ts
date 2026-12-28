@@ -152,10 +152,15 @@ export async function createKeeper(canvas: HTMLCanvasElement, options: FilmOptio
       lamp.position.set(0.1, 0.5, -1.9);
       lamp.intensity = 7 * ask;
       heart.intensity = 40 + 50 * smooth(0.4, 0.6, call) * (1 - smooth(0.7, 1, call));
-      ship.position.set(-1.1, -0.35, 0);
+      ship.position.set(set.wide ? -1.1 : -0.56, -0.35, 0);
       ship.rotation.set(0.03, -0.2, 0.05 * Math.sin(clock * 0.8));
       pilot.thrust(0.12, clock);
-      look(from.set(mix(-0.3, 0.2, e), mix(0.7, 0.45, e), mix(4.8, 3.6, e)), at.set(0, 0.3, -12), 40, clock);
+      look(
+        from.set(mix(-0.3, 0.2, e), mix(0.7, 0.45, e), mix(4.8, 3.6, e)),
+        at.set(0, 0.3, -12),
+        set.wide ? 40 : 51,
+        clock
+      );
     } else if (cut === 3) {
       // The road follows the young. It always did.
       ship.position.set(0.9, -0.9, 0.4);

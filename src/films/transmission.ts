@@ -2,6 +2,7 @@ import type { FilmCue } from '../systems/audio/FilmSound';
 import * as THREE from 'three';
 import type { Film, FilmOptions } from './cast';
 import { flare, GLOW } from './hulls';
+import { illustration } from './illustration';
 import { createPane } from './pane';
 import { createRelay } from './relay';
 import { CHASE, createSet, V } from './set';
@@ -31,6 +32,7 @@ const flashes = (u: number) =>
 
 /** A ship nobody has heard from in three hundred years, frozen in the eye of a storm. Its lights answer first. */
 export async function createTransmission(canvas: HTMLCanvasElement, options: FilmOptions): Promise<Film> {
+  const glove = await illustration('gauntlet');
   const sun = V(-0.7, 0.24, -0.5).normalize();
   const set = createSet(canvas, options, {
     sun,
@@ -53,7 +55,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
   storm.uniforms.sea.value.setRGB(0.004, 0.034, 0.05);
 
   const relay = createRelay();
-  const pane = createPane();
+  const pane = createPane(glove);
   const spark = flare(SIGNAL);
   near.add(relay.root, spark.mesh, pane.mesh);
 
@@ -83,7 +85,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
     storm.lampColours[slot].copy(SIGNAL).multiplyScalar(power);
   }
 
-  return set.film(
+  const film = await set.film(
     LINES,
     CUES,
     (cut, u, clock) => {
@@ -163,7 +165,6 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
         // From the pilot's own seat: frost on the glass, a hand, and through it the light.
         ship.visible = false;
         const voice = 0.42 + 0.58 * Math.max(0, Math.sin(clock * 8.3) * Math.sin(clock * 4.9 + 1));
-        const touch = smooth(0.3, 0.52, u);
         relay.light(0.5 * voice, 0);
         strike(0, 0, 12, 0, 40, 0.5 * voice);
         key.intensity = 1.6;
@@ -171,7 +172,10 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
         near.environmentIntensity = 0.5;
         lamp.position.set(1, 13, 5);
         lamp.intensity = 14 * voice;
-        pane.draw(stage.width / stage.height, touch, smooth(0.42, 1.15, u), voice, clock);
+        pane.uniforms.aspect.value = stage.width / stage.height;
+        pane.uniforms.beat.value = options.still ? 0.8 : u;
+        pane.uniforms.voice.value = voice;
+        pane.uniforms.clock.value = clock;
         look(
           from.set(mix(3.2, 2.2, e), mix(11, 10.6, e), mix(17, 14.4, e)),
           at.set(0, 9.7, 0),
@@ -270,7 +274,13 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
         key.shadow.bias = span * -0.0007;
       }
     },
-    () => true,
+    (cut) => cut === 1 || cut === 5,
     storm
   );
+  const dispose = film.dispose;
+  film.dispose = () => {
+    glove.dispose();
+    dispose();
+  };
+  return film;
 }

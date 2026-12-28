@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSeededRandom } from '../utils/seededRandom';
 import { screenPass, type Stage } from './stage';
 
 /** World units. A fighter is about two units long; one storm arm is a hundred. */
@@ -10,12 +11,27 @@ const FIELD = /* glsl */ `
 #define SPAN ${SPAN.toFixed(1)}
 #define PLANET ${PLANET.toFixed(1)}
 #define TOP ${TOP.toFixed(1)}
-uniform sampler2D field; uniform float eye, clock, clear;
+uniform sampler2D field; uniform highp sampler3D vapour; uniform float eye, clock, clear;
+vec2 wind(vec2 p,float height){
+  float a=clock*(.52+.023*height)/(26.+length(p));
+  return mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+}
+float billow(vec3 p){
+  vec3 q=p/32.;
+  float coarse=texture(vapour,q*.14).r;
+  float mid=texture(vapour,q*.33+coarse*.037).r;
+  float fine=texture(vapour,q*.83+mid*.043).r;
+  return (coarse-.5)*8.+(mid-.5)*4.+(fine-.5)*1.9+(texture(vapour,q*2.1).r-.5)*.8;
+}
 // Cloud top above the base, 0–1. The open eye pushes the deck down and raises a wall around it.
 float deck(vec2 p){
-  float r=length(p), h=texture2D(field,p/SPAN+.5).r;
-  if(clear>0.) r+=(texture2D(field,p*.0045+.3).g-.45)*26.+(texture2D(field,p*.021).b-.5)*9.;
-  if(eye>0.){ float e=(r-eye)/(eye*.34+3.); h=mix(-clear,h,smoothstep(-1.1,.5,e)); h+=.42*exp(-(e-.9)*(e-.9)*1.6)*min(1.,eye/12.)*(.6+.6*h); }
+  float r=length(p); vec3 shape=textureLod(field,p/SPAN+.5,0.).rgb; float h=shape.r;
+  if(eye>0.){
+    r+=(shape.g-.68)*22.+(shape.b-.68)*6.;
+    float e=(r-eye)/(eye*.32+3.);
+    h=mix(clear>0.?-clear-.22:.06+.14*(shape.g-.5),h,smoothstep(-.95,.68,e));
+    h+=.48*exp(-(e-.66)*(e-.66)*1.35)*min(1.,eye/12.)*(.4+shape.g);
+  }
   return h;
 }`;
 
@@ -25,6 +41,17 @@ float deck(vec2 p){
  */
 export function createStorm(stage: Stage, sun: THREE.Vector3) {
   const { renderer, camera } = stage;
+  const random = createSeededRandom('storm');
+  const vapour = new THREE.Data3DTexture(
+    Uint8Array.from({ length: 32 ** 3 }, () => random() * 256),
+    32,
+    32,
+    32
+  );
+  vapour.format = THREE.RedFormat;
+  vapour.wrapS = vapour.wrapT = vapour.wrapR = THREE.RepeatWrapping;
+  vapour.minFilter = vapour.magFilter = THREE.LinearFilter;
+  vapour.needsUpdate = true;
   const map = (size: number) => {
     const target = new THREE.WebGLRenderTarget(size, size, {
       type: THREE.HalfFloatType,
@@ -92,6 +119,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
   const lamps = Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 30));
   const lampColours = Array.from({ length: 4 }, () => new THREE.Color(0, 0, 0));
   const uniforms = {
+    vapour: { value: vapour },
     field,
     lit: { value: lit.texture },
     depth: { value: stage.depth },
@@ -101,10 +129,11 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
     range: { value: new THREE.Vector2(camera.near, camera.far) },
     sun: { value: sun },
     sunColour: { value: new THREE.Color(2.1, 1.12, 0.62) },
-    shade: { value: new THREE.Color(0.045, 0.072, 0.15) },
-    haze: { value: new THREE.Color(0.12, 0.13, 0.22) },
+    shade: { value: new THREE.Color(0.042, 0.098, 0.21) },
+    haze: { value: new THREE.Color(0.08, 0.14, 0.25) },
     core: { value: new THREE.Color(0, 0, 0) },
     eye: { value: 0 },
+    dive: { value: 0 },
     /** How far the eye is swept clean, down to open water of this colour. */
     clear: { value: 0 },
     sea: { value: new THREE.Color(0, 0, 0) },
@@ -116,7 +145,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
   const march = screenPass(
     /* glsl */ `varying vec2 at; ${FIELD}
     uniform sampler2D lit, depth; uniform mat4 unproject; uniform vec3 eyePoint, forward, sun, sunColour, shade, haze, core, sea;
-    uniform vec2 range; uniform vec4 lamps[4]; uniform vec3 lampColours[4]; uniform int steps;
+    uniform vec2 range; uniform vec4 lamps[4]; uniform vec3 lampColours[4]; uniform int steps; uniform float dive;
     void main(){
       vec4 far=unproject*vec4(at*2.-1.,1.,1.); vec3 d=normalize(far.xyz/far.w), o=eyePoint;
       vec3 c=o+vec3(0.,PLANET,0.); float b=dot(c,d), cc=dot(c,c);
@@ -124,7 +153,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       // Air above the limb glows towards the sun.
       float air=sqrt(max(0.,near2))-PLANET; vec3 glow=vec3(0.);
       if(b<0.){ float edge=smoothstep(0.,140.,-b)*exp(-max(0.,air-4.)*.085); glow=(haze*1.5+sunColour*(.10+.95*pow(s,5.)))*edge*(.12+.88*pow(max(0.,.5+.5*dot(normalize(d.xz+1e-4),normalize(sun.xz))),2.)); }
-      float rt=PLANET+TOP*1.25, disc=b*b-cc+rt*rt;
+      float rt=PLANET+TOP*1.75, disc=b*b-cc+rt*rt;
       if(disc<=0.){ gl_FragColor=vec4(glow,1.); return; }
       float t=max(.05,-b-sqrt(disc)), end=-b+sqrt(disc);
       if(end<=0.){ gl_FragColor=vec4(glow,1.); return; }
@@ -133,26 +162,32 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       end=min(end,solid);
       float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       vec3 sum=vec3(0.); float T=1.;
-      t+=jitter*.35; bool fresh=true;
+      t+=jitter*.46;
       float phase=.55+1.5*pow(s,6.);
       for(int i=0;i<96;i++){
         if(i>=steps||t>end||T<.015) break;
         vec3 p=o+d*t; float alt=length(p+vec3(0.,PLANET,0.))-PLANET;
-        float h=deck(p.xz)*TOP; float gap=alt-h; float soft=.55+t*.0035;
-        if(gap>soft){ t+=max(.12+t*.0016,(gap-soft)*.5); fresh=true; continue; }
-        if(fresh){ t+=(jitter-.5)*(.24+t*.006); fresh=false; }
-        // Wisps eat into the surface close to the camera.
-        float wisp=texture2D(field,p.xz*.0137+vec2(clock*.0006,alt*.011)).b;
-        float body=clamp((soft-gap)/(soft*2.)-(.62-wisp)*.9*exp(-t*.02),0.,1.);
-        float dt=.2+t*.0042+max(0.,-gap)*.12;
-        float a=1.-exp(-body*dt*1.75);
+        vec2 flow=wind(p.xz,alt);
+        float gap=alt-deck(flow)*TOP;
+        if(gap>6.){ t+=max(.65+t*.004,(gap-4.)*.52); continue; }
+        vec3 cell=vec3(flow,alt-clock*.24);
+        float depthInCloud=billow(cell)-gap;
+        float body=smoothstep(-.85,2.1,depthInCloud);
+        float dt=.32+t*.0037+abs(depthInCloud)*.14;
+        float a=1.-exp(-body*dt*1.3);
         if(a>.002){
-          vec4 l=texture2D(lit,p.xz/SPAN+.5);
-          float deep=exp(min(0.,gap)*.33);
+          vec4 l=textureLod(lit,flow/SPAN+.5,0.);
+          // Sample towards the sun in the moving volume, beyond the baked terrain shadows.
+          float facing=billow(cell+sun.xzy*1.65)-gap-sun.y*1.65;
+          float light=exp(-max(0.,facing+.55)*1.3)*(.105+.895*l.r);
+          float deep=exp(-max(0.,depthInCloud)*.47);
           float r=length(p.xz);
-          vec3 col=sunColour*l.r*phase*(.35+.65*deep)+shade*(.35+.65*l.g)*(.55+.75*deep);
-          col+=sunColour*.05*l.g;
-          if(eye>0.){ float lip=exp(-max(0.,r-eye*.75)/(7.+eye*.42)); col+=core*lip*(.25+.75*(1.-l.g*.5))*(.35+.65*exp(-abs(alt-6.)*.09)); }
+          vec3 col=sunColour*phase*(light*1.9+.08*l.r)+shade*(.26+.74*l.g)*(.37+deep);
+          if(eye>0.){
+            float lip=exp(-abs(r-eye*.55)/(4.+eye*.26));
+            col+=core*lip*(.1+.65*light)*exp(-abs(alt-6.)*.09);
+            if(clear==0.) col+=core*exp(-r/(eye*.23+1.))*(.36+1.8*deep+2.*light);
+          }
           for(int k=0;k<4;k++){ vec3 q=p-lamps[k].xyz; float m=dot(q,q)/(lamps[k].w*lamps[k].w); col+=lampColours[k]*exp(-m*3.)*(.25+1.1*(1.-l.g)+.5*l.r); }
           float fog=1.-exp(-t*.0019); col=mix(col,haze*.75+sunColour*.30*pow(s,4.),fog*fog*.94);
           sum+=T*a*col; T*=1.-a;
@@ -168,8 +203,17 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
           float far=length(q), run=min(t,end);
           base=sea*(.35+1.3*smoothstep(.25,.75,a))+(sunColour*.22+core*(.5+2.4*exp(-far*.07)))*pow(max(0.,1.-2.6*abs(a*.55+b*.45-.5)),9.);
           // Spray hangs over the water below the wall.
-          base=mix(base,haze*.9+shade*.5+core*.05,1.-exp(-smoothstep(eye*.30,eye*.86,far)*2.2-run*.0035)); } if(eye>0.){ vec3 p=o+d*min(t,end); base+=core*(clear>0.?.16:1.5)*exp(-length(p.xz)/(eye*.55+1.)); } sum+=T*base; T=0.; }
-      gl_FragColor=vec4(sum+glow*T*.8,T);
+          base=mix(base,haze*.9+shade*.5+core*.05,1.-exp(-smoothstep(eye*.30,eye*.86,far)*2.2-run*.0035)); }
+        if(eye>0.){ vec3 p=o+d*min(t,end); base+=core*(clear>0.?.16:2.8)*exp(-length(p.xz)/(eye*.17+1.)); }
+        sum+=T*base; T=0.; }
+      if(dive>0.){
+        vec2 q=at-.5;
+        float r=length(q);
+        vec3 mist=vec3(q/max(.04,r),r-clock*1.35);
+        float spray=smoothstep(.56,.92,texture(vapour,mist*vec3(3.,3.,.45)).r);
+        sum+=dive*smoothstep(.14,.6,r)*spray*(.24*sunColour+.35*shade);
+      }
+      gl_FragColor=vec4(sum+glow*T*(solid>1e5?.8:.05),T);
     }`,
     uniforms
   );
@@ -190,6 +234,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       march.draw(renderer, target);
     },
     dispose() {
+      vapour.dispose();
       shape.dispose();
       lit.dispose();
       march.material.dispose();

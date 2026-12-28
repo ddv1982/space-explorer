@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.27.0] - 2026-12-28
+
+### Films
+
+- Follow Kestrel through rolling clouds. A flash of lightning reveals the ships caught in the eye.
+- Watch the pilot reach for the frozen glass and see Veyra hold her daughter on the bridge.
+- Chapter titles fade after the opening moments. Pause to see the title again. Smaller radio panels leave more of the picture in view.
+
 ## [43.26.0] - 2026-12-23
 
 ### Exploration

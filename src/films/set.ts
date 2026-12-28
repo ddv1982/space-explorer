@@ -99,13 +99,12 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
     get wide() {
       return stage.width / stage.height > 1;
     },
-    /** Cut the shots together, with a short dip to black between them. */
+    /** Reserve dips to black for a change of time or place. */
     async film(
       lines: number,
       cues: readonly FilmCue[],
       shot: (cut: number, u: number, clock: number) => void,
-      /** False runs a shot straight on from the one before. */
-      cuts: (cut: number) => boolean = () => true,
+      fades: (cut: number) => boolean = () => !!look.titled,
       weather?: { draw(target: THREE.WebGLRenderTarget, clock: number): void; dispose(): void }
     ): Promise<Film> {
       const film: Film = {
@@ -120,8 +119,8 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
           reset(clock);
           shot(cut, u, clock);
           // The host dissolves into the first shot.
-          const open = cut && cuts(cut) ? smooth(0, 0.045, u) : 1;
-          const close = cut < lines - 1 && cuts(cut + 1) ? 1 - smooth(0.965, 1, u) : 1;
+          const open = cut && fades(cut) ? smooth(0, 0.045, u) : 1;
+          const close = cut < lines - 1 && fades(cut + 1) ? 1 - smooth(0.965, 1, u) : 1;
           stage.develop.fade.value = options.still ? 1 : open * close;
           director.aim();
           sky.update(stage.height);

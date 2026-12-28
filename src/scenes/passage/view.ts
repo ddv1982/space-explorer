@@ -68,12 +68,14 @@ export function crossingView(
       }
     },
     progress(t: number) {
+      if (root.dataset.film === 'title' && t >= 0.1) root.dataset.film = 'playing';
       gauge.style.transform = `scaleX(${Math.min(1, t)})`;
     },
     extend(available: boolean) {
       if (stay.hidden === available) stay.hidden = !available;
     },
     action(text: string) {
+      delete root.dataset.film;
       audioManager.speech.stop();
       radio.node.hidden = true;
       relabel(buttons.skip, text);
