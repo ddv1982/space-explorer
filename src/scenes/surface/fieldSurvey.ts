@@ -61,6 +61,7 @@ export function fieldSurvey(
   const story = encounter(tools, messages, history?.ferry, log, frontier);
   const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
+  let loading = 0;
   let owed: boolean | undefined;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
@@ -222,12 +223,20 @@ export function fieldSurvey(
         }
       }
       const visitor = guest?.current?.visitor;
+      if (!visitor) loading += dt;
+      else if (loading) {
+        // Spend the drive time before the module arrived on the wait, never on an unseen appearance.
+        visitor.step(loading, hour, 0, false);
+        loading = 0;
+      }
       if (!journey.riding && event !== 'echo') story.step(dt, here, hour, visitor?.active);
+      // The arrival exchange can start during a sign, or the sign during the exchange.
+      const clear = messages.quiet || (messages.onAir && story.elapsed < 14);
       visitor?.step(
         dt,
         hour,
         rover.speed,
-        messages.quiet && !frontier.kind && !frontier.moments.kind && !journey.riding && event !== 'echo',
+        clear && !frontier.kind && !frontier.moments.kind && !journey.riding && event !== 'echo',
         // The scripted route of a world has its own animals and its own quiet.
         world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );

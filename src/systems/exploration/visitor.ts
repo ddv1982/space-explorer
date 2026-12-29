@@ -56,7 +56,7 @@ export class Visitor {
     visitors.add(this.level, bit);
   }
 
-  /** `open` is a quiet stretch under open sky: nobody talking, no other event, not in the grotto. */
+  /** `open` means the picture is free; the arrival transmission may still be playing. */
   step(dt: number, hour: number, speed: number, open: boolean, sheltered = false) {
     if (dt <= 0) return;
     this.trail += (-speed * 0.9 - this.trail) * (1 - Math.exp(-dt * 0.9));

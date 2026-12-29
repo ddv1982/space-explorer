@@ -10,7 +10,7 @@ import { cargo, route } from '../src/systems/exploration/survey';
 import { pin, SurveyTools } from '../src/systems/exploration/surveyTools';
 import { Frontier } from '../src/systems/exploration/frontier';
 import { Visitor } from '../src/systems/exploration/visitor';
-import type { Wonder } from '../src/scenes/surface/wonders/wonder';
+import type { Guest, Wonder } from '../src/scenes/surface/wonders/wonder';
 import type { Light } from '../src/scenes/surface/light';
 
 const starts: [number, number][] = [];
@@ -74,7 +74,15 @@ mock.module('../src/scenes/surface/weatherSound', () => ({
 mock.module('../src/systems/audio/landscape', () => ({
   landscapeLoop: () => ({ mix() {}, stop() {} }),
 }));
-mock.module('../src/scenes/cinematics/radio', () => ({ preloadPortrait() {} }));
+mock.module('../src/scenes/cinematics/radio', () => ({
+  preloadPortrait() {},
+  receiver() {
+    const node = { hidden: true, append() {} };
+    return { node, speak: () => (node.hidden = false) };
+  },
+}));
+mock.module('../src/ui/dom', () => ({ h: () => ({}) }));
+const { notices } = await import('../src/scenes/surface/notices');
 mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false }));
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
 const { swallowSong } = await import('../src/scenes/surface/wonders/swallowSong');
@@ -235,7 +243,7 @@ test('Aurelia shelters a dive after the climb, then opens the weather on ascent'
   mix.destroy();
 });
 
-function surveyVisit(level: number, visitor?: Visitor) {
+function surveyVisit(level: number, visitor?: Visitor, timed?: ReturnType<typeof notices>) {
   const { journey, mix, tools, frontier, rover } = visit(level);
   const snapshot = readAtlas();
   const log = discoveryLedger(new Map(), tools, snapshot, false, () => {});
@@ -253,6 +261,7 @@ function surveyVisit(level: number, visitor?: Visitor) {
     speak() {},
     tick() {},
   };
+  const guest: Guest = visitor ? { current: { visitor, living: wonder } } : {};
   const survey = fieldSurvey(
     {
       tools,
@@ -261,13 +270,13 @@ function surveyVisit(level: number, visitor?: Visitor) {
       log,
       points,
       trip,
-      messages,
-      guest: visitor ? { current: { visitor, living: wonder } } : undefined,
+      messages: timed ?? messages,
+      guest,
     },
     { board() {}, wonderStep() {}, sight() {}, setHour() {} }
   );
   const brake = { drive: 0, brake: true, boost: false, lift: 0 };
-  return { journey, mix, survey, brake, log, rover, messages };
+  return { journey, mix, survey, brake, log, rover, messages, guest };
 }
 
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
@@ -303,18 +312,25 @@ test('Vesper accepts only low, high, middle despite a jump and a missed crystal'
   mix.destroy();
 });
 
-test('the first sign reaches every landing pad even if the pilot never moves', () => {
+test('the first sign reaches every landing pad with the arrival note and radio enabled', () => {
   for (let level = 1; level <= surfaces.length; level++) {
-    const visitor = new Visitor(level, { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: 20 }, () => 0);
-    const { mix, survey, brake, rover, messages } = surveyVisit(level, visitor);
-    messages.quiet = true;
-    rover.relocate(rover.landing);
-    for (let i = 0; i < 750; i++) {
-      survey.drive(0.02, 12, brake, 0);
-      survey.tick(0.02);
+    for (const delay of [0, 12]) {
+      const panel = { hidden: true, toggleAttribute() {}, replaceChildren() {} };
+      const messages = notices({ append() {} } as never, panel as never);
+      const { mix, survey, brake, rover, guest } = surveyVisit(level, undefined, messages);
+      messages.note('Landing', 'First steps', 5);
+      rover.relocate(rover.landing);
+      const arrival = new Visitor(level, tempo);
+      for (let i = 0; i < 750; i++) {
+        if (i === delay * 50) guest.current = { visitor: arrival, living: wonder };
+        survey.drive(0.02, 12, brake, 0);
+        survey.tick(0.02);
+      }
+      expect(messages.onAir).toBe(true);
+      expect([level, delay, arrival.kind]).toEqual([level, delay, 'ripple']);
+      expect(arrival.age).toBeCloseTo(15 - Math.max(10, delay), 1);
+      mix.destroy();
     }
-    expect([level, visitor.kind]).toEqual([level, 'ripple']);
-    mix.destroy();
   }
 });
 
