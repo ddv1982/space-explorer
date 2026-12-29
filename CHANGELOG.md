@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.28.0] - 2026-12-29
+
+### Flights and landings
+
+- Take the long way out of the bay. Watch the station fall behind, cross open space and bank toward the next planet. You can still skip the flight.
+- Follow your ship from orbit through the clouds. It slows just above the ground as the landing gear locks into place.
+- Fly through towering storm clouds with Kestrel. Lightning rolls into thunder, ice whips past and the hull creaks on the dive.
+- See each fingertip touch the frost, Veyra draw her daughter closer and the children wave from the convoy.
+
 ## [43.27.0] - 2026-12-28
 
 ### Films

@@ -1,9 +1,17 @@
 import type { AudioContextManager } from './AudioContextManager';
 
+// Duration, attack (seconds), peak gain, low-pass sweep (Hz), resonance (dB).
+const EFFECTS = {
+  thunder: [2.85, 0.075, 0.61, 245, 58, 2],
+  hull: [1.32, 0.21, 0.22, 380, 106, 13],
+  glove: [0.43, 0.009, 0.41, 1060, 115, 0.65],
+} as const;
+
 /** One sound a film asks for, at a point in its script. */
 export type FilmCue = { at: number } & (
   | { /** Seconds of silence in the score before it returns. */ hush: number }
   | { /** Weight of a deep swell under something vast, from 0 to 1. */ swell: number }
+  | { effect: keyof typeof EFFECTS }
   | {
       /** Engines go past the camera, from one side to the other. -1 is far left. */
       pass: readonly [from: number, to: number];
@@ -21,7 +29,28 @@ export class FilmSound {
   play(cue: FilmCue) {
     if ('hush' in cue) this.audio.hush(cue.hush);
     else if ('swell' in cue) this.swell(cue.swell);
+    else if ('effect' in cue) this.effect(cue.effect);
     else this.pass(cue.pass, cue.seconds, cue.size);
+  }
+
+  private effect(kind: keyof typeof EFFECTS) {
+    const [duration, rise, level, start, end, q] = EFFECTS[kind];
+    const voice = this.voice('environment', duration);
+    if (!voice) return;
+    const { ctx, now, gain, noise } = voice;
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.Q.value = q;
+    body.frequency.setValueAtTime(start, now);
+    body.frequency.exponentialRampToValueAtTime(end, now + duration * 0.69);
+    noise.connect(body).connect(gain);
+    const amp = gain.gain;
+    amp.setValueAtTime(0, now);
+    amp.linearRampToValueAtTime(level, now + rise);
+    // A second load on the frame, or the heel of the hand settling after the pads.
+    amp.exponentialRampToValueAtTime(level * 0.25, now + duration * 0.22);
+    amp.linearRampToValueAtTime(level * 0.72, now + duration * 0.31);
+    amp.exponentialRampToValueAtTime(0.0001, now + duration);
   }
 
   /** Air and exhaust rise, drop in pitch as they go by, and fall away behind. */

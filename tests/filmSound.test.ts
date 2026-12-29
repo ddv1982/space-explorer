@@ -122,11 +122,28 @@ test('a sleeping context gets no sounds, so none burst out when it wakes', () =>
   const { film, ctx, sources } = studio();
   for (const state of ['suspended', 'interrupted', 'closed']) {
     ctx.state = state;
+    film.play({ at: 0, effect: 'thunder' });
     film.play({ at: 0, swell: 1 });
     film.play({ at: 0, pass: [0, 1], seconds: 2, size: 1 });
   }
   expect(sources).toHaveLength(0);
 });
+
+for (const effect of ['glove', 'hull', 'thunder'] as const)
+  test(`${effect} starts on the environment bus and a skip stops the tail`, () => {
+    const { film, mix, outputs, sources, gains, ctx } = studio();
+    film.play({ at: 0, effect });
+    expect(outputs).toContain(mix.environment);
+    expect(outputs).not.toContain(mix.engines);
+    expect(sources).toHaveLength(1);
+    const envelope = gains[0]!.events;
+    expect(envelope[0]).toEqual([0, 10]);
+    expect(envelope[1]![1] - 10).toBeLessThan(effect === 'glove' ? 0.012 : 0.25);
+    expect(envelope.at(-1)![0]).toBeLessThan(0.001);
+    ctx.currentTime += 0.05;
+    film.stop();
+    expect(sources[0]!.stop).toHaveBeenLastCalledWith(ctx.currentTime + 0.3);
+  });
 
 test('sounds of a lost context are forgotten', () => {
   const { film, sources } = studio();
@@ -141,6 +158,7 @@ test('without motion nothing flies past, so nothing sounds as if it did', () => 
     { at: 0, hush: 1 },
     { at: 1, pass: [0, 1], seconds: 2, size: 0.5 },
     { at: 2, swell: 1 },
+    { at: 2.35, effect: 'glove' },
   ];
   const options = { still: true } as Parameters<typeof soundtrack>[0];
   expect(soundtrack(options, cues)).toEqual([cues[0]!, cues[2]!]);

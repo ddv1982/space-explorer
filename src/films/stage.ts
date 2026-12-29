@@ -52,7 +52,18 @@ void main(){
 }`;
 /** Joins the far scene, the weather in front of it and the near ships. The lens folds all three. */
 const JOIN = /* glsl */ `
-varying vec2 at; uniform sampler2D far, veil, near; uniform vec4 lens; uniform vec2 veilPixel; uniform float aspect;
+varying vec2 at; uniform sampler2D far, veil, near; uniform vec4 lens; uniform vec2 veilPixel; uniform float aspect, focus;
+// Blur one premultiplied layer before joining, so a bright sky cannot bleed across a sharp hull.
+vec4 layer(sampler2D source,vec2 uv,float radius){
+  vec4 c=texture2D(source,uv);
+  if(radius<=0.) return c;
+  vec2 e=vec2(radius/aspect,radius)*.0015;
+  for(int i=0;i<6;i++){
+    float a=float(i)*1.0472;
+    c+=texture2D(source,uv+vec2(cos(a),sin(a))*e);
+  }
+  return c/7.;
+}
 void main(){
   vec2 q=(at-lens.xy)*vec2(aspect,1.); float r=length(q);
   float pull=1.+lens.z/(r*r+.012+lens.z*.05);
@@ -62,11 +73,11 @@ void main(){
   float inside=exp(-max(0.,r*pull-1.05)*2.1);
   uv=1.-abs(1.-mod(uv,2.));
   // The weather is marched at half size with a fixed dither. A small tent removes it.
-  vec2 e=veilPixel; vec4 v=texture2D(veil,uv)*.25;
+  vec2 e=veilPixel*(1.+max(0.,focus)); vec4 v=texture2D(veil,uv)*.25;
   v+=(texture2D(veil,uv+vec2(e.x,0.))+texture2D(veil,uv-vec2(e.x,0.))+texture2D(veil,uv+vec2(0.,e.y))+texture2D(veil,uv-vec2(0.,e.y)))*.125;
   v+=(texture2D(veil,uv+e)+texture2D(veil,uv-e)+texture2D(veil,uv+vec2(e.x,-e.y))+texture2D(veil,uv+vec2(-e.x,e.y)))*.0625;
-  vec4 n=texture2D(near,uv);
-  vec3 c=texture2D(far,uv).rgb*v.a+v.rgb;
+  vec4 n=layer(near,uv,-focus);
+  vec3 c=layer(far,uv,focus).rgb*v.a+v.rgb;
   gl_FragColor=vec4((c*(1.-n.a)+n.rgb)*inside,1.);
 }`;
 const DEVELOP = /* glsl */ `
@@ -114,6 +125,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     veil: { value: veil.texture },
     near: { value: nearTarget.texture },
     lens: { value: lens },
+    focus: { value: 0 },
     veilPixel: { value: new THREE.Vector2() },
     aspect: { value: 1 },
   });
@@ -152,6 +164,8 @@ export function createStage(canvas: HTMLCanvasElement) {
     far,
     near,
     lens,
+    /** Positive holds focus on the foreground, negative on the distance. */
+    focus: join.uniforms.focus,
     flash,
     develop: develop.uniforms,
     depth: farTarget.depthTexture!,

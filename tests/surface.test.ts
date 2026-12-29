@@ -1,5 +1,16 @@
 import { Visit } from '../src/scenes/surface/visit';
-import { Landing, rampStart, rampEnd, rollStart, rollEnd } from '../src/systems/exploration/landing';
+import {
+  Landing,
+  landingBeat,
+  approachSeconds,
+  gearSeconds,
+  gearStart,
+  gearDuration,
+  rampStart,
+  rampEnd,
+  rollStart,
+  rollEnd,
+} from '../src/systems/exploration/landing';
 import { plateUrl } from '../src/scenes/surface/plates';
 import { describe, expect, test } from 'bun:test';
 import { surfaces, vehicles } from '../src/config/surfaces';
@@ -46,6 +57,25 @@ describe('surface exploration', () => {
       });
     }
   });
+  test('descent brakes with gear down before contact and still gives the rover a two-second rollout', () => {
+    const pose = new Landing(new Rover(surfaces[0], cargo([])), 'vanguard');
+    expect(approachSeconds).toBe(5);
+    let height = 1;
+    const at = (beat: number) => Array.from({ length: 1701 }, (_, i) => i / 100).find((t) => landingBeat(t) >= beat)!;
+    expect(at(gearStart + gearDuration) - at(gearStart)).toBeCloseTo(gearSeconds, 1);
+    expect(at(rollEnd) - at(rollStart)).toBeCloseTo(2.1, 1);
+    for (let i = 0; i <= 1700; i++) {
+      pose.sample(landingBeat(i / 100));
+      expect(pose.height).toBeLessThanOrEqual(height);
+      height = pose.height;
+      if (i < 1150) expect(height).toBeGreaterThan(0);
+      else expect(height).toBe(0);
+      if (i >= 1100) expect(pose.extension).toBe(1);
+    }
+    expect(pose.progress).toBe(1);
+    expect(landingBeat(18)).toBe(1);
+  });
+
   test('the ramp stays connected during rollout and remains stowed during hillside retrieval', () => {
     const rover = new Rover(surfaces[0], cargo([]));
     const pose = new Landing(rover, 'vanguard');

@@ -163,6 +163,7 @@ export async function createKeeper(canvas: HTMLCanvasElement, options: FilmOptio
       );
     } else if (cut === 3) {
       // The road follows the young. It always did.
+      stage.focus.value = mix(1.35, -1.8, smooth(0.03, 0.38, u));
       ship.position.set(0.9, -0.9, 0.4);
       ship.rotation.set(0.1, 0.35, 0.16);
       const song = mix(-0.2, 1.4, (clock * 0.32) % 1);
@@ -193,7 +194,7 @@ export async function createKeeper(canvas: HTMLCanvasElement, options: FilmOptio
       calf.uniforms.song.value = song - 0.1;
       look(
         from.set(mix(2.2, 1.2, e), mix(-1, -1.4, e), mix(5.6, 5.2, e)),
-        at.set(mix(0.6, -0.6, e), mix(1, 1.7, e), -9),
+        at.set(mix(1.3, -1.2, e), mix(1, 1.7, e), -9),
         set.wide ? 54 : 48,
         clock
       );

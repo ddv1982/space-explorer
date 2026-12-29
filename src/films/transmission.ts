@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Film, FilmOptions } from './cast';
 import { flare, GLOW } from './hulls';
 import { illustration } from './illustration';
-import { createPane } from './pane';
+import { CONTACT, createPane } from './pane';
 import { createRelay } from './relay';
 import { CHASE, createSet, V } from './set';
 import { mix, smooth } from './stage';
@@ -12,6 +12,8 @@ import { createStorm } from './storm';
 const CUES: readonly FilmCue[] = [
   { at: 0.94, hush: 1.1 },
   { at: 1.03, swell: 0.55 },
+  { at: 2.26, hush: 1.55 },
+  { at: 2 + CONTACT, effect: 'glove' },
   // Cabin by cabin, the low note takes hold of the ice.
   { at: 3.4, swell: 0.7 },
   { at: 3.93, hush: 1.4 },
@@ -32,7 +34,7 @@ const flashes = (u: number) =>
 
 /** A ship nobody has heard from in three hundred years, frozen in the eye of a storm. Its lights answer first. */
 export async function createTransmission(canvas: HTMLCanvasElement, options: FilmOptions): Promise<Film> {
-  const glove = await illustration('gauntlet');
+  const [glove, reflection] = await Promise.all([illustration('gauntlet'), illustration('pilot')]);
   const sun = V(-0.7, 0.24, -0.5).normalize();
   const set = createSet(canvas, options, {
     sun,
@@ -55,7 +57,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
   storm.uniforms.sea.value.setRGB(0.004, 0.034, 0.05);
 
   const relay = createRelay();
-  const pane = createPane(glove);
+  const pane = createPane(glove, reflection);
   const spark = flare(SIGNAL);
   near.add(relay.root, spark.mesh, pane.mesh);
 
@@ -99,6 +101,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
       pane.mesh.visible = cut === 2;
       spark.mesh.visible = cut === 0;
       storm.uniforms.eye.value = 50;
+      storm.gust = cut === 4 && !options.still ? 0.7 * smooth(0, 0.29, u) * (1 - smooth(0.6, 0.95, u)) : 0;
       // Night under the wall. The ice takes the dark with it when it goes.
       const night = [0.8, 0.2, 0.26, 0.24, mix(0.26, 0.75, e), 0.9][cut];
       storm.uniforms.sunColour.value.copy(moon).multiplyScalar(night);
@@ -163,6 +166,7 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
         );
       } else if (cut === 2) {
         // From the pilot's own seat: frost on the glass, a hand, and through it the light.
+        stage.focus.value = 1.2 * (1 - smooth(0.55, 0.88, u));
         ship.visible = false;
         const voice = 0.42 + 0.58 * Math.max(0, Math.sin(clock * 8.3) * Math.sin(clock * 4.9 + 1));
         relay.light(0.5 * voice, 0);
@@ -274,12 +278,13 @@ export async function createTransmission(canvas: HTMLCanvasElement, options: Fil
         key.shadow.bias = span * -0.0007;
       }
     },
-    (cut) => cut === 1 || cut === 5,
+    (cut) => cut === 1 || cut === 2 || cut === 5,
     storm
   );
   const dispose = film.dispose;
   film.dispose = () => {
     glove.dispose();
+    reflection.dispose();
     dispose();
   };
   return film;

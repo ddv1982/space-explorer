@@ -13,6 +13,14 @@ import { createPlanet, createSunlight, expose, glint } from './shared/orbit';
 
 const lerp = Phaser.Math.Linear;
 
+export const transferSeconds = 7;
+
+// Keep the two halves of the projection independent of the duration of a launch from the bay.
+export function transferBeat(seconds: number) {
+  const cruise = 3;
+  return seconds < cruise ? 0.5 * (seconds / cruise) : 0.5 + 0.5 * ((seconds - cruise) / (transferSeconds - cruise));
+}
+
 export function preparingFlight(scene: Phaser.Scene) {
   let layer: HTMLElement | undefined;
   const timer = window.setTimeout(() => {
@@ -56,7 +64,7 @@ export function approachLandmark(scene: Phaser.Scene, level: number, sky: SkyVar
   };
 }
 
-/** Linear time: 0–½ open space, ½–1 approach. The bay also tracks the sky through a negative pre-roll. */
+/** 0–½ open space, ½–1 approach. The bay also tracks the sky through a negative pre-roll. */
 export function createTransfer(scene: Phaser.Scene, from: number, level: number, seed: number, bay = false) {
   // Direct resupply leaves the pilot and jets in place over a new sky.
   if (!bay)
@@ -109,7 +117,7 @@ export function createTransfer(scene: Phaser.Scene, from: number, level: number,
     if (rush || streaking) {
       streaking = rush > 0;
       for (let i = 0; i < trails.length; i++) {
-        const z = (i * 0.37 + t * 1.8) % 1;
+        const z = (i * 0.37 + t * 3.6) % 1;
         const angle =
           i * 2.4 + sky.landmarkRotation + (level === 10 ? z * 0.34 : from === 10 ? z * 0.34 * (1 - blend) : 0);
         const r = 0.11 + z * z * 0.64;
@@ -130,11 +138,12 @@ export function createTransfer(scene: Phaser.Scene, from: number, level: number,
     }
     const arrival = ease((t - 0.5) / 0.43);
     const visible = ease((t - 0.5) * 10);
-    const cx = lerp(w * (0.5 + side * 0.21), x, arrival);
-    const cy = lerp(h * 0.38, y, arrival);
+    const arc = Math.sin(Math.PI * arrival);
+    const cx = lerp(w * (0.5 + side * 0.21), x, arrival) - side * span * 0.11 * arc;
+    const cy = lerp(h * 0.38, y, arrival) - span * 0.12 * arc;
     const d = lerp(span * 0.012, diameter, arrival);
     body?.(cx, cy, d, tint, visible, delta);
-    light.update(cx, cy, d, body ? visible * (level === 8 ? 0.32 : 0.8) : 0, 0, sunX, sunY);
+    light.update(cx, cy, d, body ? visible * (level === 8 ? 0.32 : 0.8) : 0, 0, sunX + 0.055 * arc, sunY - 0.1 * arc);
     const flare = visible * (1 - arrival * 0.8);
     const size = span * (level === 14 ? 0.68 : 0.39);
     expose(dawn, light.sun.x, light.sun.y, size, size * 0.34, flare);

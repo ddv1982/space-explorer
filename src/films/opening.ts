@@ -8,10 +8,13 @@ import { createStage, mix, smooth } from './stage';
 import { createStorm } from './storm';
 
 const CUES: readonly FilmCue[] = [
+  { at: 0.47, effect: 'thunder' },
   // The storm opens. There are ships inside.
   { at: 2.95, hush: 1.4 },
   { at: 3.1, swell: 1 },
+  { at: 3.59, effect: 'thunder' },
   { at: 4.04, pass: [0.5, 0], seconds: 3.4, size: 0.4 },
+  { at: 4.33, effect: 'hull' },
   { at: 4.8, swell: 0.9 },
   // Six days later, somewhere quiet.
   { at: 4.88, hush: 2.6 },
@@ -29,7 +32,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
   const sun = V(-0.72, 0.17, -0.55).normalize();
   const sky = createSky(renderer, camera, sun);
   far.add(sky.mesh);
-  const storm = createStorm(stage, sun);
+  const storm = createStorm(stage, sun, true);
 
   const warmth = reflections(renderer, sun, {
     warm: new THREE.Color(1, 0.66, 0.4),
@@ -131,7 +134,12 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
     lens.w = 0;
     stage.flash.setRGB(0, 0, 0);
     weather(clock);
-    if (t >= 3 && t < 4) {
+    if (t < 1) {
+      const lightning = Math.exp(-(((t - 0.41) / 0.052) ** 2));
+      storm.lamps[1].set(-13, 30, 128, 32);
+      storm.lampColours[1].setRGB(0.32, 0.68, 1.7).multiplyScalar(lightning);
+      bounce.color.setRGB(0.1, 0.16 + lightning * 0.34, 0.42 + lightning * 0.55);
+    } else if (t >= 3 && t < 4) {
       const lightning = Math.exp(-(((t - 3.54) / 0.064) ** 2));
       storm.lamps[1].set(18, 12, -32, 34);
       storm.lampColours[1].setRGB(0.75, 1.43, 2.8).multiplyScalar(lightning);
@@ -149,7 +157,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       k.rotation.set(0.02, 0.05, 0.05 + 0.04 * Math.sin(clock * 0.7));
       look(
         from.set(k.position.x + mix(5.6, 9.5, t), k.position.y + mix(1.5, 4.2, t), k.position.z + mix(6.5, 15, t)),
-        at.set(k.position.x - mix(1.5, 6, t), k.position.y - mix(0.5, 1.5, t), k.position.z - (portrait ? 5 : 16)),
+        at.set(k.position.x - mix(3.6, 6, t), k.position.y - mix(1.4, 2.5, t), k.position.z - (portrait ? 5 : 16)),
         40,
         clock
       );
@@ -299,6 +307,11 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       const t = options.still ? (time >= 6.7 ? 7 : Math.min(6.12, Math.floor(time) + 0.42)) : Math.min(7, time);
       if (options.still) clock = 3.1 + Math.floor(time);
       const early = t < 4.9;
+      storm.gust = options.still
+        ? 0
+        : 0.56 * smooth(2, 2.26, t) * (1 - smooth(2.57, 2.96, t)) +
+          0.86 * smooth(4.05, 4.33, t) * (1 - smooth(4.58, 4.79, t));
+      stage.focus.value = t < 1 ? 1.65 * (1 - smooth(0.05, 0.4, t)) : t < 2 ? 1.5 : 0;
       kestrel.ship.visible = early;
       pilot.ship.visible = !early;
       wave.visible = spark.mesh.visible = false;
@@ -309,6 +322,7 @@ export async function createOpening(canvas: HTMLCanvasElement, options: FilmOpti
       sky.uniforms.sun.value = sun;
       sky.uniforms.sunColour.value.setRGB(1, 0.72, 0.42).multiplyScalar(early ? 1 : 0);
       sky.uniforms.stars.value = early ? 0.8 : 1.15;
+      bounce.color.set('#5b6fb0');
       if (early) {
         above(t, clock);
         key.color.set('#ffb680');

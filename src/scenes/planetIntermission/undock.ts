@@ -9,7 +9,7 @@ import { prefersReducedMotion } from '@/utils/device';
 import { crossingView } from '../passage/view';
 import type { approachShip } from '../passage/vista';
 import { createSunlight, type createPlanet } from '../shared/orbit';
-import { createTransfer } from '../transfer';
+import { createTransfer, transferBeat, transferSeconds } from '../transfer';
 
 type Image = Phaser.GameObjects.Image;
 interface Bay {
@@ -31,7 +31,8 @@ interface Bay {
   pilot: ReturnType<typeof approachShip>;
 }
 
-const DURATION_MS = 6400;
+const BAY_SECONDS = 5;
+const DURATION_MS = (BAY_SECONDS + transferSeconds) * 1000;
 const lerp = Phaser.Math.Linear;
 
 /** Track the ship off the pad, through the station mouth, and into open orbit. */
@@ -99,14 +100,15 @@ function departureShot(scene: Phaser.Scene, bay: Bay) {
       ignited = true;
       audioManager.flight.play('launch');
     }
-    const bank = -side * Math.sin(climb * Math.PI);
+    const turn = Math.sin(Math.PI * ease((t - 0.72) / 0.23));
+    const bank = side * (0.64 * turn - Math.sin(climb * Math.PI));
     const shipWidth = projectedSize(lerp(unit * 0.68, Math.min(span * 0.52, 405), track), span * 0.18, climb);
     pilot.place(
-      x + span * bank * 0.11,
+      x + span * bank * 0.12,
       lerp(y + size * (0.115 - 0.1 * lift) - height * climb * 0.12, height - 80, settle),
       lerp(shipWidth, 58, settle),
       bank,
-      lift * (0.42 + 0.65 * fly - settle * 0.72)
+      lift * (0.42 + 0.65 * fly - settle * 0.72 - 0.22 * turn)
     );
     fittings
       .setPosition(pilot.image.x, pilot.image.y)
@@ -166,8 +168,11 @@ export function undock(scene: Phaser.Scene, bay: Bay, onComplete: () => void) {
           undefined,
           bay.hull.name + '   /   UNDOCKING'
         );
-        draw(t, step);
-        view.say(t < 0.5 ? departure : t < 0.75 ? 'Open space' : destination.name, '');
+        const seconds = elapsed / 1000;
+        const beat =
+          seconds < BAY_SECONDS ? (0.5 * seconds) / BAY_SECONDS : 0.5 + 0.5 * transferBeat(seconds - BAY_SECONDS);
+        draw(beat, step);
+        view.say(beat < 0.5 ? departure : beat < 0.75 ? 'Open space' : destination.name, '');
         view.progress(t);
       } else {
         bay.pilot.image.setAlpha(1 - ease(t));

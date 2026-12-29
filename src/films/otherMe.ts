@@ -234,7 +234,7 @@ export async function createOtherMe(canvas: HTMLCanvasElement, options: FilmOpti
       near.environmentIntensity = 0.25;
       look(
         from.set(x + mix(1.5, 0.5, e), WALL + y + mix(0.5, 0.12, e), mix(4.2, 2.9, e)),
-        at.set(x + mix(0.25, 0, e), WALL + y, 0),
+        at.set(x + mix(0.25, 0, e), WALL + y - 0.21 * e, 0),
         40,
         clock,
         0.004

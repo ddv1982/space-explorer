@@ -73,6 +73,7 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
     pilot.power(1);
     flash.setRGB(0, 0, 0);
     lens.set(0.5, 0.5, 0, 0);
+    stage.focus.value = 0;
     lamp.intensity = 0;
     key.intensity = 4;
     bounce.intensity = 0.8;
@@ -119,8 +120,8 @@ export function createSet(canvas: HTMLCanvasElement, options: FilmOptions, look:
           reset(clock);
           shot(cut, u, clock);
           // The host dissolves into the first shot.
-          const open = cut && fades(cut) ? smooth(0, 0.045, u) : 1;
-          const close = cut < lines - 1 && fades(cut + 1) ? 1 - smooth(0.965, 1, u) : 1;
+          const open = cut && fades(cut) ? smooth(0, 0.075, u) : 1;
+          const close = cut < lines - 1 && fades(cut + 1) ? 1 - smooth(0.95, 1, u) : 1;
           stage.develop.fade.value = options.still ? 1 : open * close;
           director.aim();
           sky.update(stage.height);

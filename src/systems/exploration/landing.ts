@@ -4,20 +4,29 @@ import { offsetTo } from './survey';
 import { ease } from '../flight/passage';
 import type { Rover } from './rover';
 
-export const approachSeconds = 2;
-export const landingSeconds = 12.4;
+export const approachSeconds = 5;
+const landingSeconds = 17;
+const contactSeconds = 11.5;
 export const berth = 186;
 export const pickupHeight = 145;
 export const boardingSeconds = 9;
 export const gearStart = 0.405;
 export const gearDuration = 0.132;
 export const touchdown = 0.57;
+export const gearSeconds = (gearDuration * contactSeconds) / touchdown;
 export const rampStart = -24;
 export const rampEnd = 118;
 export const rampOpen = 0.726;
 export const rollStart = 0.768;
 export const rollEnd = 0.935;
 type Passage = 'arrival' | 'board' | 'pickup' | 'flyout' | 'parked';
+
+// Spend the extra time in the air. Contact starts a separate mechanical clock for the ramp and rover.
+export function landingBeat(seconds: number) {
+  return seconds < contactSeconds
+    ? touchdown * (seconds / contactSeconds)
+    : touchdown + (1 - touchdown) * Math.min(1, (seconds - contactSeconds) / (landingSeconds - contactSeconds));
+}
 
 // A pose is sampled directly, including after a skip, resize or frame gap.
 // Only mechanical parts retrace their movement. The world clock always advances.
@@ -111,16 +120,19 @@ export class Landing {
       return;
     }
     this.down = ease((t - 0.05) / 0.55);
-    this.height = 1 - ease((t - 0.34) / (touchdown - 0.34));
+    const descent = (t - 0.34) / (touchdown - 0.34);
+    this.height = this.leaving
+      ? 1 - ease(descent)
+      : 1 - 0.76 * ease(descent / 0.65) - 0.24 * ease((descent - 0.54) / 0.46);
     this.extension = ease((t - gearStart) / gearDuration);
     this.door = ease((t - 0.666) / 0.056) * (1 - ease((t - 0.971) / 0.029));
     this.ramp = ease((t - rampOpen) / 0.04) * (1 - ease((t - 0.936) / 0.034));
     this.roll = ease((t - rollStart) / (rollEnd - rollStart));
-    const contact = Math.max(0, (t - touchdown) * landingSeconds);
+    const contact = Math.max(0, ((t - touchdown) * (landingSeconds - contactSeconds)) / (1 - touchdown));
     // Damped displacement at contact, with a gentler unload on takeoff.
     const wave = contact > 1.9 ? 0 : Math.sin((contact * 6.6) / Math.sqrt(this.weight)) * Math.exp(-contact * 2.7);
     this.spring = 3 * this.roll - (this.leaving ? 0 : wave * 15 * this.weight);
-    this.cloud = 1 - ease(Math.abs(t - 0.34) / 0.115);
+    this.cloud = 1 - ease(Math.abs(t - 0.34) / (this.leaving ? 0.115 : 0.079));
     this.heat = ease(t / 0.125) * (1 - ease((t - 0.185) / 0.145));
     this.wash = ease((t - 0.43) / 0.125) * (1 - ease((t - touchdown) / 0.127));
   }

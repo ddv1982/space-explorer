@@ -102,7 +102,11 @@ Every film runs through `src/scenes/shared/filmHost.ts`. It shows the still from
 
 `createSet` in `src/films/set.ts` holds the sky, sun, fill light and the pilot’s own ship. Start a new film there. The ending is one film cut to order: `homecoming` in `src/scenes/epilogue.ts` lists the shots and everybody who survived, and `src/films/endings.ts` finds a place for each of them. Shore visits stay paintings, and the film hides while one is on screen.
 
-Give each film a few sounds in its `CUES` table, in script order. There are three kinds. `hush` empties the score for a second or two before a reveal. `swell` puts weight under something vast. `pass` moves engines from one side of the picture to the other, so match its direction to the shot. Leave most lines without a cue: the voices and the score carry the film. `src/systems/audio/FilmSound.ts` makes every sound live, so a film downloads nothing for them. A skip races past the cues in silence, and `soundtrack` drops the passes under reduced motion.
+Keep the paintings registered to their motion masks. `carrier.ts` layers the head, breathing, hair, hand and arm with overlapping soft joints on one painting, so a tighter embrace never uncovers a hole. `pane.ts` uses five pad positions for the reach and condensation and reflects the existing radio portrait of the pilot. Pull focus between the near and far layers before compositing, not across the whole picture.
+
+Give each film a few sounds in its `CUES` table, in script order. `hush` quiets the score before a reveal. `swell` puts weight under something vast. `pass` moves engines across the picture. `effect` shapes pink noise into thunder, the sound of the hull under strain or a glove on glass. The first pad and contact cue share `CONTACT`. `src/systems/audio/FilmSound.ts` synthesizes these original effects live. A skip races past the cues in silence, and `soundtrack` keeps only hush and swell under reduced motion.
+
+The campaign launch spends five seconds leaving the bay, then shares a three-second crossing and four-second approach with direct resupply. End at the seeded combat projection. A surface visit spends five seconds lining up the site and seventeen landing. `landingBeat` gives the descent 11.5 seconds and the remaining 5.5 to settling, opening the ramp and deploying. Keep the timing of recall independent.
 
 ### Command deck
 

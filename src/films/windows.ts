@@ -247,6 +247,13 @@ export function createWindows(renderer: THREE.WebGLRenderer, children: THREE.Tex
               float scale=order==sill?1.55:1.13;
               vec2 pos=(q+vec2(.025*sin(clock*.9+order),1.1))/vec2(scale,scale/1.5)+vec2(.5,0.);
               if(order!=sill) pos.x=1.-pos.x;
+              float phase=clock*2.1+order;
+              // Swing from the elbow without pulling the neighbouring curls along.
+              float arm=(1.-smoothstep(.135,.202,pos.x))*smoothstep(.45,.76,pos.y);
+              pos.x+=arm*(pos.y-.47)*(.15*sin(phase*1.8)+.055*cos(order));
+              float little=smoothstep(.49,.59,pos.x);
+              pos.y+=little*(.035*sin(phase)+.055*cos(order));
+              pos.x+=little*smoothstep(.24,.65,pos.y)*.035*cos(phase*.5);
               vec4 kids=texture2D(children,pos);
               c=mix(c,kids.rgb*(.82+.24*lamp),kids.a);
             }

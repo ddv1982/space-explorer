@@ -15,6 +15,7 @@ const CUES: readonly FilmCue[] = [
   { at: 1.02, swell: 0.9 },
   { at: 1.06, pass: [-0.25, 0.25], seconds: 6.5, size: 1 },
   { at: 3.1, swell: 0.5 },
+  { at: 3.98, hush: 2.4 },
   { at: 5.03, pass: [-0.8, -0.2], seconds: 3, size: 0.55 },
   { at: 5.12, pass: [0.8, 0.2], seconds: 3, size: 0.55 },
   { at: 5.21, pass: [-0.7, -0.1], seconds: 3, size: 0.55 },
