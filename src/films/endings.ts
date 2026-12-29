@@ -215,6 +215,7 @@ export async function createEnding(
 
     const onWatch = ending === 'guardian' && view === 'credit';
     if (view === 'cradle') {
+      stage.focus.value = 1.65 * (1 - smooth(0, 0.45, u));
       // The star the Architect was building around. What happens to it now is the ending.
       ship.position.set(1.5, -0.6, 0);
       ship.rotation.set(0.04, 0.16, 0.05 * Math.sin(clock * 0.6));

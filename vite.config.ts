@@ -57,14 +57,14 @@ export default defineConfig({
       },
     },
     {
-      name: 'wonder-shaders',
+      name: 'compact-shaders',
       apply: 'build',
       enforce: 'pre',
       transform(code, id) {
-        // What shaderSource() drops in the browser does not have to travel there.
-        if (id.startsWith(`${source}/config/wonders/`))
+        const film = id.startsWith(`${source}/films/`);
+        if (film || id.startsWith(`${source}/config/wonders/`))
           return {
-            code: code.replace(/shaderSource\(`[^`]*`\)/g, (text) => {
+            code: code.replace(film ? /\/\* glsl \*\/ `[^`]*`/g : /shaderSource\(`[^`]*`\)/g, (text) => {
               const short = text
                 .split(/(\$\{[^}]*\})/)
                 // The odd parts are TypeScript, which stays as it is.
@@ -72,7 +72,7 @@ export default defineConfig({
                 .join('');
               // The code after it keeps its line numbers.
               const lost = text.split('\n').length - short.split('\n').length;
-              return `${short.slice(0, -1)}${'\n'.repeat(lost)})`;
+              return `${short.slice(0, -1)}${'\n'.repeat(lost)}${short.at(-1)}`;
             }),
             map: null,
           };

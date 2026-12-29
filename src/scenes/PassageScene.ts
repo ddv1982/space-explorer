@@ -26,14 +26,13 @@ import { createVista, approachShip, queueFilm } from './passage/vista';
 
 import { radioSetting } from '@/config/story/chapters';
 import { chapterFilm } from './cinematics/chapters';
-import { createTransfer } from './transfer';
+import { createTransfer, transferBeat, transferSeconds } from './transfer';
 import { isTouchMobileDevice, prefersReducedMotion } from '@/utils/device';
 import { deckShipyard, finishShipyardLoading, queueShipyardAssets } from '@/utils/shipyardAssets';
 import { checkpoint } from './shared/checkpoint';
 import { queueWeather } from '@/systems/weather/weather';
 
 const theme = [-5, 2, 4, -1, 0];
-const DOCK_SECONDS = 2.8;
 
 /** A safe, steerable leg with its own clock. Nothing here enters the combat pools. */
 export class PassageScene extends Phaser.Scene {
@@ -295,21 +294,22 @@ export class PassageScene extends Phaser.Scene {
 
       if (docking > 0) {
         docking += dt / 1000;
-        const t = ease(docking / DOCK_SECONDS);
+        const progress = docking / (transit ? transferSeconds : story && !home ? 5 : 2.8);
+        const t = ease(progress);
         if (t === 1) {
           finish();
           return;
         }
         contacts.hide();
         if (transit) {
-          const progress = docking / DOCK_SECONDS;
-          const side = transit(progress, dt);
+          const side = transit(transferBeat(docking), dt);
+          const bank = -side * Math.sin(t * Math.PI);
           ship.place(
-            Phaser.Math.Linear(pilot.x * w, w / 2, t),
+            Phaser.Math.Linear(pilot.x * w, w / 2, t) + bank * unit * 0.11,
             Phaser.Math.Linear(pilot.y * h, h - 80, t),
             Phaser.Math.Linear(sail, 58, t),
-            -side * Math.sin(t * Math.PI),
-            0.6
+            bank,
+            0.46 + 0.44 * Math.abs(bank)
           );
           view.say(crossing.resupply, getLevelConfig(destination.planet).name);
           view.progress(progress);
@@ -317,24 +317,26 @@ export class PassageScene extends Phaser.Scene {
         }
         vista.draw(dt, elapsed / FLIGHT_SECONDS, false);
         const diameter = Math.min(1216, unit * (0.36 + t * 1.76));
+        const align = Math.sin(t * Math.PI);
         station
-          .setPosition(w * 0.5, h * 0.43)
+          .setPosition(w * 0.5 + unit * 0.075 * align, h * 0.43)
+          .setRotation(t * 0.24)
           .setDisplaySize(diameter, diameter * 0.8)
           .setVisible(true)
           .setAlpha(ease(t * 6));
         ship.place(
-          Phaser.Math.Linear(pilot.x * w, w * 0.5, t),
+          Phaser.Math.Linear(pilot.x * w, w * 0.5, t) + unit * 0.075 * align,
           h * Phaser.Math.Linear(pilot.y, 0.43, t),
           sail * (1 - 0.82 * t),
-          0,
-          0.56,
+          0.46 * align,
+          0.56 + 0.23 * align,
           1 - ease((t - 0.86) / 0.14)
         );
         view.say(
           home ? crossing.escape : dailyEnd ? 'Daily route complete.' : next ? crossing.resupply : crossing.dock,
           name
         );
-        view.progress(t);
+        view.progress(progress);
         return;
       }
       pilot.move(dt, input.steering());

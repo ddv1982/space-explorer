@@ -39,7 +39,7 @@ float deck(vec2 p){
  * One continuous storm deck. The large shape and its sunlight are painted once;
  * each frame marches through that deck, so ships really sink into it.
  */
-export function createStorm(stage: Stage, sun: THREE.Vector3) {
+export function createStorm(stage: Stage, sun: THREE.Vector3, towers = false) {
   const { renderer, camera } = stage;
   const random = createSeededRandom('storm');
   const vapour = new THREE.Data3DTexture(
@@ -66,7 +66,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
   const shape = map(size);
   const lit = map(size);
   const paint = screenPass(
-    /* glsl */ `varying vec2 at;
+    /* glsl */ `varying vec2 at; uniform bool towers;
     float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
       return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y); }
@@ -87,9 +87,18 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       h=h*(.42+.86*t)+.12*(fine-.5)*smoothstep(.05,.4,h);
       h+=.22*near*(t-.3);
       // Keep a floor of thin cloud, or narrow troughs read as cracks.
-      h=.2+max(0.,h)*.86; gl_FragColor=vec4(min(h,1.25),t,fine,1.);
+      h=min(.2+max(0.,h)*.86,1.25);
+      if(towers){
+        // A broken eyewall. Bake its shadow with the deck, but leave a channel for the dive.
+        float bank=smoothstep(64.,113.,r)*(1.-smoothstep(127.,185.,r));
+        float updraft=tower(p*.012+w*1.35);
+        float crest=smoothstep(.43,.88,updraft+.22*(t-.5));
+        float notch=smoothstep(.03,.35,abs(p.x/max(1.,r)+.21));
+        h+=bank*crest*(1.48+1.1*t+.26*fine)*(.36+.64*notch);
+      }
+      gl_FragColor=vec4(h,t,fine,1.);
     }`,
-    {}
+    { towers: { value: towers } }
   );
   const field = { value: shape.texture };
   const light = screenPass(
@@ -153,7 +162,7 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
       // Air above the limb glows towards the sun.
       float air=sqrt(max(0.,near2))-PLANET; vec3 glow=vec3(0.);
       if(b<0.){ float edge=smoothstep(0.,140.,-b)*exp(-max(0.,air-4.)*.085); glow=(haze*1.5+sunColour*(.10+.95*pow(s,5.)))*edge*(.12+.88*pow(max(0.,.5+.5*dot(normalize(d.xz+1e-4),normalize(sun.xz))),2.)); }
-      float rt=PLANET+TOP*1.75, disc=b*b-cc+rt*rt;
+      float rt=PLANET+TOP*${towers ? '5.' : '1.75'}, disc=b*b-cc+rt*rt;
       if(disc<=0.){ gl_FragColor=vec4(glow,1.); return; }
       float t=max(.05,-b-sqrt(disc)), end=-b+sqrt(disc);
       if(end<=0.){ gl_FragColor=vec4(glow,1.); return; }
@@ -168,18 +177,25 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
         if(i>=steps||t>end||T<.015) break;
         vec3 p=o+d*t; float alt=length(p+vec3(0.,PLANET,0.))-PLANET;
         vec2 flow=wind(p.xz,alt);
+        float height=smoothstep(12.,45.,alt);
+        vec3 cell=vec3(flow,alt-clock*.24);
+        if(height>0.){
+          vec3 curl=cell*.0028;
+          flow+=height*vec2(texture(vapour,curl).r-.5,texture(vapour,curl+.31).r-.5)*17.;
+        }
         float gap=alt-deck(flow)*TOP;
         if(gap>6.){ t+=max(.65+t*.004,(gap-4.)*.52); continue; }
-        vec3 cell=vec3(flow,alt-clock*.24);
-        float depthInCloud=billow(cell)-gap;
+        cell.xy+=vec2(.65,-.33)*clock*height;
+        float depthInCloud=billow(cell)*(1.+height)-gap;
         float body=smoothstep(-.85,2.1,depthInCloud);
         float dt=.32+t*.0037+abs(depthInCloud)*.14;
         float a=1.-exp(-body*dt*1.3);
         if(a>.002){
           vec4 l=textureLod(lit,flow/SPAN+.5,0.);
           // Sample towards the sun in the moving volume, beyond the baked terrain shadows.
-          float facing=billow(cell+sun.xzy*1.65)-gap-sun.y*1.65;
+          float facing=billow(cell+sun.xzy*1.65)*(1.+height)-gap-sun.y*1.65;
           float light=exp(-max(0.,facing+.55)*1.3)*(.105+.895*l.r);
+          light+=smoothstep(23.,68.,alt)*(.15+.34*l.g)*exp(-abs(facing)*.86);
           float deep=exp(-max(0.,depthInCloud)*.47);
           float r=length(p.xz);
           vec3 col=sunColour*phase*(light*1.9+.08*l.r)+shade*(.26+.74*l.g)*(.37+deep);
@@ -188,7 +204,17 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
             col+=core*lip*(.1+.65*light)*exp(-abs(alt-6.)*.09);
             if(clear==0.) col+=core*exp(-r/(eye*.23+1.))*(.36+1.8*deep+2.*light);
           }
-          for(int k=0;k<4;k++){ vec3 q=p-lamps[k].xyz; float m=dot(q,q)/(lamps[k].w*lamps[k].w); col+=lampColours[k]*exp(-m*3.)*(.25+1.1*(1.-l.g)+.5*l.r); }
+          for(int k=0;k<4;k++){
+            vec3 q=p-lamps[k].xyz;
+            float m=dot(q,q)/(lamps[k].w*lamps[k].w);
+            float arc=0.;
+            if(k>0&&m<1.){
+              float kink=texture(vapour,vec3(q.y*.087,.46,.68)).r-.5;
+              float line=q.x-q.y*.29+kink*4.+sin(q.y*1.8)*.41;
+              arc=exp(-abs(line)*1.85)*(1.-smoothstep(.22,1.,m))*deep;
+            }
+            col+=lampColours[k]*(exp(-m*3.)*(.25+1.1*(1.-l.g)+.5*l.r)+arc*3.);
+          }
           float fog=1.-exp(-t*.0019); col=mix(col,haze*.75+sunColour*.30*pow(s,4.),fog*fog*.94);
           sum+=T*a*col; T*=1.-a;
         }
@@ -218,14 +244,60 @@ export function createStorm(stage: Stage, sun: THREE.Vector3) {
     uniforms
   );
   const rotation = new THREE.Matrix4();
+  // Shards cross the lens, in front of even the closest ship. Fade them at both ends of a gust.
+  const gust = { value: 0 };
+  const shards = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(),
+    new THREE.ShaderMaterial({
+      uniforms: { clock: uniforms.clock, gust, aspect: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: /* glsl */ `
+        uniform float clock, gust, aspect;
+        varying vec2 q; varying float light, opacity;
+        void main(){
+          float i=float(gl_InstanceID)+1.;
+          float seed=fract(i*.618034);
+          float run=fract(clock*(.83+seed)+i*.173);
+          float angle=i*2.4+.24*sin(clock*3.+i);
+          float z=1./(1.13-run);
+          vec2 dir=vec2(cos(angle),sin(angle));
+          vec2 p=dir*z*(.17+.38*seed);
+          p.x+=.12*sin(clock*4.+i)+.15*run;
+          float spin=angle+cos(clock*9.+i)*.47;
+          q=position.xy*2.;
+          p+=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q*vec2(.014,.0025)*z;
+          gl_Position=vec4(p.x/aspect,p.y,0.,1.);
+          light=pow(abs(sin(i+clock*5.)),5.);
+          opacity=gust*smoothstep(0.,.32,run)*(1.-smoothstep(.76,1.,run));
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 q; varying float light, opacity;
+        void main(){
+          vec3 ice=mix(vec3(.012,.029,.048),vec3(1.6,2.,2.5),light);
+          gl_FragColor=vec4(ice,opacity*(1.-smoothstep(.16,1.,length(q))));
+        }`,
+    }),
+    86
+  );
+  shards.frustumCulled = false;
+  shards.visible = false;
+  shards.renderOrder = 8;
+  stage.near.add(shards);
   /** Where the origin of the scene hangs over the storm. */
   const base = new THREE.Vector3();
   return {
     base,
+    set gust(strength: number) {
+      gust.value = strength;
+      shards.visible = strength > 0;
+    },
     uniforms,
     lamps,
     lampColours,
     draw(target: THREE.WebGLRenderTarget, clock: number) {
+      shards.material.uniforms.aspect.value = camera.aspect;
       uniforms.clock.value = clock;
       uniforms.eyePoint.value.copy(camera.position).add(base);
       camera.getWorldDirection(uniforms.forward.value);

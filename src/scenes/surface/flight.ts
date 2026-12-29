@@ -1,6 +1,6 @@
 import type { pausedCanvas } from '../shared/pausedCanvas';
 import { audioManager } from '@/systems/AudioManager';
-import { Landing, landingSeconds, boardingSeconds } from '@/systems/exploration/landing';
+import { Landing, landingBeat, boardingSeconds } from '@/systems/exploration/landing';
 import { flightSound } from './flightSound';
 import { flightControls } from './flightControls';
 
@@ -14,6 +14,7 @@ export function surfaceFlight(
 ) {
   const controls = still ? undefined : flightControls(screen, layer);
   const ground = !pose.rover.spec.lift;
+  let elapsed = 0;
   let sound = still ? undefined : flightSound(pose);
   if (!still) {
     audioManager.flight.prepare('descent');
@@ -43,10 +44,9 @@ export function surfaceFlight(
     },
     step(dt: number) {
       const from = pose.progress;
+      if (!pose.leaving) elapsed += dt;
       const duration = pose.kind === 'board' ? boardingSeconds : pose.pickup ? 4.2 : 3;
-      const to = pose.leaving
-        ? Math.max(0, from - (still ? 1 : dt / duration))
-        : Math.min(1, from + (still ? 1 : dt / landingSeconds));
+      const to = pose.leaving ? Math.max(0, from - (still ? 1 : dt / duration)) : still ? 1 : landingBeat(elapsed);
       pose.sample(to);
       if (!pose.leaving) title.hidden = to > 0.25;
       sound?.step(from, to);

@@ -247,7 +247,7 @@ export function navigation(
       stars.resize(w, h);
       if (progress) progress = Math.min(1, progress + dt / approachSeconds);
       const t = ease(progress),
-        diameter = box.width + t * Math.max(w, h) * 2.65;
+        diameter = box.width + t * t * Math.max(w, h) * 2.65;
       const [u, v] = target[chosen];
       const x = (box.left + box.width * 0.5) * (1 - t) + (w * 0.5 + (0.5 - u) * diameter) * t;
       const y = (box.top + box.height * 0.5) * (1 - t) + (h * 0.5 + (0.5 - v) * diameter) * t;
@@ -258,16 +258,17 @@ export function navigation(
       }
       if (progress) {
         curtain
-          .setVisible(t > 0.73)
+          .setVisible(progress > 0.84)
           .setDisplaySize(w, h)
-          .setAlpha(ease((t - 0.73) / 0.22));
-        const alpha = ease(t * 7) * (1 - ease((t - 0.86) / 0.14));
+          .setAlpha(ease((progress - 0.84) / 0.16));
+        const alpha = ease(progress * 6);
+        const bank = (u < 0.5 ? -1 : 1) * Math.sin(t * Math.PI * 2);
         craft.place(
-          w * (0.5 + (u - 0.5) * 0.51 * t),
-          h * (0.86 - 0.48 * t),
-          Math.min(w, h) * (0.19 + 0.18 * t),
-          (u - 0.5) * 1.6,
-          0.68,
+          w * (0.5 + 0.11 * bank),
+          h * (0.81 - 0.4 * t),
+          Math.min(w, h) * (0.19 + 0.23 * t),
+          bank * 0.72,
+          0.65 + 0.27 * Math.sin(t * Math.PI),
           alpha
         );
         return;

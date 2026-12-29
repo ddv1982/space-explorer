@@ -1,6 +1,6 @@
 import {
   type Landing,
-  landingSeconds,
+  gearSeconds,
   boardingSeconds,
   gearDuration,
   gearStart,
@@ -64,7 +64,7 @@ export function flightSound(pose: Landing) {
     source.stop(at + seconds);
   }
   function extend() {
-    const seconds = gearDuration * (pose.leaving ? boardingSeconds : landingSeconds);
+    const seconds = pose.leaving ? gearDuration * boardingSeconds : gearSeconds;
     if (gear) {
       const slide = ctx.createBufferSource();
       slide.buffer = gear;
@@ -98,8 +98,8 @@ export function flightSound(pose: Landing) {
         return;
       }
       if (cross(0.04) && !rising) {
-        cue(4.6, 230, 2700, 0.35, true);
-        cue(4, 44, 74, 0.076);
+        cue(6.4, 230, 2700, 0.35, true);
+        cue(5.8, 44, 74, 0.076);
       }
       if (cross(0.3)) {
         cue(2.2, 3800, 620, 0.31, true);

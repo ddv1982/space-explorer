@@ -150,6 +150,7 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
       );
     } else if (cut === 1) {
       // Play it. The rings run along the hull, nose to tail.
+      stage.focus.value = mix(-1.6, 1.4, smooth(0.08, 0.54, u));
       ship.rotation.set(0, 0, 0.05 * Math.sin(clock * 0.8));
       let lit = 0;
       rings.forEach(({ ring, uniforms }, i) => {
@@ -165,7 +166,7 @@ export async function createFarSide(canvas: HTMLCanvasElement, options: FilmOpti
       lamp.intensity = 6 * lit;
       key.intensity = 1.8;
       look(
-        from.set(mix(-2.5, -1.9, e), mix(0.5, 0.75, e), mix(1.7, 2.3, e)),
+        from.set(mix(-2.5, -1.9, e), mix(0.5, 0.75, e), mix(1.7, 2.8, e)),
         at.set(mix(0.7, 0.4, e), 0.05, set.wide ? mix(-2.8, -2.2, e) : -1),
         set.wide ? 46 : 54,
         clock,

@@ -35,9 +35,9 @@ export interface FilmOptions {
   still: boolean;
 }
 
-/** Reduced motion keeps the silences and the swells. Nothing flies past, so nothing sounds as if it did. */
+/** Reduced motion keeps the silences and swells, not sounds tied to an action between poses. */
 export const soundtrack = ({ still }: FilmOptions, cues: readonly FilmCue[]) =>
-  still ? cues.filter((cue) => !('pass' in cue)) : cues;
+  still ? cues.filter((cue) => 'hush' in cue || 'swell' in cue) : cues;
 
 /** A slow hand-held drift, so a locked camera still breathes. */
 export const sway = (clock: number, k: number) =>

@@ -10,7 +10,7 @@ import { mockPhaserModule } from './helpers/phaserMock';
 mockPhaserModule();
 const { default: Phaser } = await import('phaser');
 Object.assign(Phaser.Display.Color, { GetColor: (r: number, g: number, b: number) => (r << 16) | (g << 8) | b });
-const { createTransfer } = await import('../src/scenes/transfer');
+const { createTransfer, transferBeat, transferSeconds } = await import('../src/scenes/transfer');
 const { undock } = await import('../src/scenes/planetIntermission/undock');
 const { audioManager } = await import('../src/systems/AudioManager');
 const { HudAnnouncementTweens } = await import('../src/systems/hud/announcementTweens');
@@ -285,27 +285,35 @@ describe('campaign transfer', () => {
     film.destroy();
   });
 
-  test('6.4 seconds from the fitted hull through empty space to the next sector', () => {
+  test('direct resupply has three seconds in space and four for the destination', () => {
+    expect(transferSeconds).toBe(7);
+    expect([0, 3, 5, 7].map(transferBeat)).toEqual([0, 0.5, 0.75, 1]);
+  });
+
+  test('12 seconds from the fitted hull through empty space to the next sector', () => {
     const { advance, done, bay, image, planet, next, sound, stop, controls, skip } = launch();
     expect(image.x).toBe(bay.x);
     expect(image.displayWidth).toBeCloseTo(0.68 * bay.unit);
     expect(bay.fittings.alpha).toBe(1);
     expect(sound.mock.calls).toEqual([['release']]);
-    advance(1600);
+    advance(2500);
     expect(sound.mock.calls).toEqual([['release'], ['launch']]);
     const size = planet.displayWidth;
-    advance(1200);
+    advance(1800);
     expect(planet.displayWidth).toBeLessThan(size);
-    advance(400);
+    advance(700);
     expect(bay.deck.alpha).toBe(0);
     expect(bay.port.alpha).toBe(0);
-    for (let i = 0; i <= 16; i++) {
+    for (let i = 0; i <= 30; i++) {
       expect(planet.alpha).toBe(0);
       expect(next.visible).toBe(false);
       advance(100);
     }
     expect(next.visible).toBe(true);
-    advance(1499);
+    const distant = next.displayWidth;
+    advance(2000);
+    expect(next.displayWidth).toBeGreaterThan(distant * 8);
+    advance(1899);
     expect(done).not.toHaveBeenCalled();
     advance(1);
     skip();
@@ -318,13 +326,13 @@ describe('campaign transfer', () => {
   for (const hz of [30, 60, 120])
     test(`at ${hz} Hz completion uses elapsed time`, () => {
       const { film, done } = launch();
-      for (let i = 1; i < hz * 6.4; i++) film.update(1000 / hz);
+      for (let i = 1; i < hz * 12; i++) film.update(1000 / hz);
       expect(done).not.toHaveBeenCalled();
       film.update(1000 / hz);
       expect(done).toHaveBeenCalledTimes(1);
     });
 
-  for (const ms of [0, 1900, 3800, 5600])
+  for (const ms of [0, 1900, 3800, 6100, 9100, 11700])
     test(`pause, rotate, restore, then skip once at ${ms} ms`, () => {
       const { scene, advance, film, toggle, skip, done, pause, image, next, controls } = launch();
       advance(ms);
@@ -333,7 +341,7 @@ describe('campaign transfer', () => {
       Object.assign(scene.scale, { width: 390, height: 844 });
       film.update(30000);
       expect(image.x).toBeLessThan(390);
-      expect(controls.progress.mock.calls.at(-1)?.[0]).toBeCloseTo(ms / 6400);
+      expect(controls.progress.mock.calls.at(-1)?.[0]).toBeCloseTo(ms / 12000);
       Object.assign(scene.scale, { width: 1280, height: 720 });
       film.update(16);
       expect([image.x, image.y, image.displayWidth, next.visible, next.displayWidth]).toEqual(frame);
@@ -343,7 +351,7 @@ describe('campaign transfer', () => {
       skip();
       skip();
       film.destroy();
-      advance(6400);
+      advance(12000);
       expect(done).toHaveBeenCalledTimes(1);
       expect(pause.mock.calls).toEqual([
         ['gameplay', true],
@@ -358,7 +366,7 @@ describe('campaign transfer', () => {
     film.destroy();
     toggle(true);
     skip();
-    advance(6400);
+    advance(12000);
     expect(done).not.toHaveBeenCalled();
     expect(controls.destroy).toHaveBeenCalledTimes(1);
     expect(pause.mock.calls).toEqual([

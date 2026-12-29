@@ -102,6 +102,7 @@ export async function createLastFlash(canvas: HTMLCanvasElement, options: FilmOp
   function shot(t: number, clock: number) {
     const s = pilot.ship;
     const cut = Math.min(LINES - 1, Math.floor(t));
+    stage.focus.value = cut === 4 ? 1.8 * smooth(4.05, 4.4, t) : 0;
     const u = t - cut;
     const wide = stage.width / stage.height > 1;
     const forecast = cut >= 4 && cut <= 6;

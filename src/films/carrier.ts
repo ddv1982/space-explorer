@@ -269,18 +269,35 @@ export function createBridgeWindow(family: THREE.Texture) {
       vertexShader:
         'varying vec2 q; varying vec3 v; void main(){ q=position.xy; v=(modelViewMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*vec4(v,1.); }',
       fragmentShader: /* glsl */ `varying vec2 q; varying vec3 v; uniform sampler2D family; uniform float lean, clock;
+        // Soft joints in plate space. Overlap the two figures at their points of contact.
+        float joint(vec2 p,vec2 size){ return 1.-smoothstep(.35,1.,length(p/size)); }
         void main(){
           vec2 view=normalize(v).xy;
           vec2 uv=q/vec2(4.65,3.1)+vec2(.5,.45);
           float edge=smoothstep(.19,.42,abs(uv.x-.5));
           uv+=view*.085*edge;
-          float head=smoothstep(.41,.65,uv.y)*(1.-smoothstep(.48,.62,uv.x));
-          uv+=head*vec2(.014,-.018)*(1.-lean);
-          uv.y+=.004*sin(clock*1.8)*(1.-edge)*smoothstep(.1,.35,uv.y);
+          float head=joint(uv-vec2(.45,.61),vec2(.155,.265));
+          float child=joint(uv-vec2(.54,.41),vec2(.16,.23));
+          float grip=joint(uv-vec2(.59,.27),vec2(.112,.13));
+          float palm=joint(uv-vec2(.6,.47),vec2(.098,.135));
+          float squeeze=smoothstep(.34,.98,lean);
+          uv+=head*vec2(.022,-.032)*(1.-lean);
+          uv+=child*vec2(.012,-.006)*squeeze;
+          uv+=vec2(.013,-.012)*grip*squeeze+vec2(.011,.005)*palm*lean;
+          uv.y+=.006*sin(clock*1.55)*(1.-edge)*smoothstep(.05,.35,uv.y)
+            +.005*sin(clock*2.15+.6)*(child+grip*.6);
+          uv.x+=.005*sin(clock*2.7+uv.y*23.)*(joint(uv-vec2(.515,.65),vec2(.055,.078))
+            +joint(uv-vec2(.671,.31),vec2(.045,.15)));
+          // Close the visible eye as her cheek comes to rest. The other is behind the amber lens.
+          vec2 eye=(uv-vec2(.4725,.550))*vec2(1024.,683.);
+          eye.y+=.31*eye.x;
+          float blink=smoothstep(.68,.75,lean)*(1.-smoothstep(.83,.98,lean));
+          uv.y+=blink*.010*joint(eye,vec2(14.,10.));
           // Extend the dark cabin into the side windows without repeating the figures.
           float margin=max(0.,abs(uv.x-.5)-.25);
           uv.x-=sign(uv.x-.5)*margin*margin/(margin+.32);
-          vec3 c=texture2D(family,uv).rgb*(1.55-.65*edge);
+          vec3 c=texture2D(family,uv,edge*2.).rgb*(1.55-.65*edge);
+          c*=1.-.78*blink*joint(eye+vec2(0.,2.8-.026*eye.x*eye.x),vec2(12.,1.7));
           vec2 glass=q-view*.67;
           c+=vec3(.13,.21,.33)*(.018+.09*exp(-abs(glass.y+.27*glass.x-.7)*12.));
           vec2 spot=fract(glass*vec2(3.,4.))-.5;
