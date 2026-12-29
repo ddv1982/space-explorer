@@ -78,8 +78,8 @@ export class HUD {
     this.accentColor = mixColor(DEFAULT_ACCENT, levelAccent, 0.8);
     this.widgets = createHudWidgets({
       scene,
-      labelColor: colorToHexString(mixColor(0xd8f4ff, levelAccent, 0.28)),
-      sectorColor: colorToHexString(mixColor(0x7fdcff, levelAccent, 0.62)),
+      labelColor: colorToHexString(mixColor(0xe4f8ff, levelAccent, 0.19)),
+      sectorColor: colorToHexString(mixColor(0xa6ecff, levelAccent, 0.54)),
     });
 
     this.announcementTweens = new HudAnnouncementTweens({

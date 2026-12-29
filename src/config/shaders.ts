@@ -23,7 +23,8 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
     float polish = min(surface.b * 1.54, 1.0);
     float hot = smoothstep(0.69, 0.96, surface.b);
     vec3 base = ink.rgb / ink.a;
-    vec3 colour = base * uAmbientLightColor;
+    float plate = smoothstep(.10,.52,max(base.r,max(base.g,base.b)));
+    vec3 colour = base * uAmbientLightColor * (.76 + .58 * plate);
     float shininess = mix(9., 64., polish);
     vec3 specTint = mix(vec3(0.55), base + 0.28, 0.55);
     for (int i = 0; i < kMaxLights; ++i) {
@@ -42,14 +43,16 @@ vec4 shadeHull(vec4 ink, vec2 uv) {
         float highlight = pow(max(dot(n, halfVector), 0.0), shininess);
         float rim = (1.0 - n.z) * facing;
         colour += lamp.color * lamp.intensity * falloff *
-            (base * facing * 0.83 + polish * (specTint * highlight * 1.18 + 0.3 * rim));
+            (base * facing * .88 + polish * (specTint * highlight * 1.46 + .62 * rim));
     }
     // A cold reflected horizon catches polished, sloping armour but not the black lip.
     float bevel = 1. - n.z;
     float reflection = max(0., 1. - abs(n.y + .42) * 3.8);
-    colour += bevel * (vec3(.13,.21,.31) * (.46 + .54 * max(0., n.y))
-        + vec3(.14,.29,.36) * polish * reflection * reflection * n.z * 3.);
-    return vec4(mix(colour, base * 1.12, hot) * ink.a, ink.a);
+    colour += bevel * plate * (vec3(.41,.66,.91) * (.62 + .38 * max(0., n.y))
+        + vec3(.32,.54,.73) * polish * reflection * reflection * n.z * 3.);
+    colour = mix(colour, base * 1.28, hot);
+    vec3 peak = max(colour - .84, 0.);
+    return vec4((colour - peak + peak / (1. + 6.25 * peak)) * ink.a, ink.a);
 }`;
 
 // One bounded quad over the surface, below the near rings. The same program also
@@ -150,14 +153,14 @@ void main(){
  }
  // Keep scattered light under the regional cues. Use the existing wind
  // sample to break the twilight line along the cloud tops.
- if(uCue.x>0. && edge>0. && uSun.w>0.){
+ if(uCue.x>0. && edge>0.){
    float night=1.-smoothstep(-.23,.12,sun);
    float limb=1.-z;
    float shell=limb*limb;
    float dusk=1.-smoothstep(.0,.21,abs(sun));
-   vec3 air=mix(uAir.rgb,uNight,night);
-   layer.rgb+=edge*uSun.w*(air*shell*(.065+.21*shell)
-       +uNight*night*vapour*.084+vec3(1.,.51,.25)*dusk*(.034+.13*vapour)*limb);
+   vec3 air=mix(mix(uAir.rgb,uTint.rgb,.49),uNight,night);
+   layer.rgb+=edge*(air*shell*(.09+.27*shell)*(.38+.78*uSun.w)
+       +uNight*night*vapour*.105+vec3(1.,.48,.21)*dusk*(.041+.15*vapour)*limb*uSun.w);
  }
  // Tangent frame at the centre of a weather system. Differential rotation
  // winds the eyewall faster than the outer rain bands.

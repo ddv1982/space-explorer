@@ -16,8 +16,8 @@ import {
 const SCORE_DIGIT_COUNT = 8;
 const SCORE_DIGIT_ADVANCE = 14.5;
 
-const TRACK_COLOR = 0x0b1a2b;
-const TRACK_ALPHA = 0.78;
+const TRACK_COLOR = 0x07132d;
+const TRACK_ALPHA = 0.91;
 const SLANT = 4;
 const HULL_CELL_GAP = 3;
 const MAX_HULL_CELLS = 12;
@@ -65,9 +65,9 @@ function createHudSpritePool(scene: Phaser.Scene, baseDepth: number, labelDepth:
     scene.add.image(0, 0, HUD_DIGITS_TEXTURE, '0').setOrigin(0.5, 0).setDepth(labelDepth).setScrollFactor(0);
 
   return {
-    plateLeft: quad('white', baseDepth - 1),
+    plateLeft: quad('white', TITLE_DEPTH),
     accentLeft: quad('white', baseDepth - 1),
-    plateRight: quad('white', baseDepth - 1),
+    plateRight: quad('white', TITLE_DEPTH),
     accentRight: quad('white', baseDepth - 1),
     surgeTrack: quad('white', baseDepth - 1),
     surgeFill: quad('white', baseDepth),
@@ -84,9 +84,9 @@ function createHudSpritePool(scene: Phaser.Scene, baseDepth: number, labelDepth:
     hullFills: Array.from({ length: MAX_HULL_CELLS }, () => quad('lit', baseDepth)),
     shieldPips: Array.from({ length: MAX_SHIELD_PIPS }, () => quad('shield', baseDepth, 0.5, 0).setVisible(false)),
     reserveIcons: Array.from({ length: MAX_RESERVE_ICONS }, () => quad('reserve', baseDepth, 0.5, 0).setVisible(false)),
-    chainBg: quad('white', baseDepth).setVisible(false),
-    chainTop: quad('white', baseDepth).setVisible(false),
-    chainBottom: quad('white', baseDepth).setVisible(false),
+    chainBg: quad('white', TITLE_DEPTH).setVisible(false),
+    chainTop: quad('white', TITLE_DEPTH).setVisible(false),
+    chainBottom: quad('white', TITLE_DEPTH).setVisible(false),
     bossTrack: quad('white', baseDepth).setVisible(false),
     bossFill: quad('white', baseDepth).setVisible(false),
     bossQuarters: Array.from({ length: 3 }, () => quad('white', baseDepth).setVisible(false)),
@@ -113,22 +113,22 @@ function layoutHudSprites(
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(layout.hullWidth + 18, hullClusterHeight)
     .setTint(NEON.panel)
-    .setAlpha(0.74);
+    .setAlpha(0.81);
   pool.accentLeft
     .setPosition(layout.hullX - 9, clusterTop)
     .setDisplaySize(2, hullClusterHeight)
     .setTint(accentColor)
-    .setAlpha(0.85);
+    .setAlpha(0.72);
   pool.plateRight
     .setPosition(layout.scoreRight + 9 - scoreClusterWidth, clusterTop)
     .setDisplaySize(scoreClusterWidth, scoreClusterBottom - clusterTop)
     .setTint(NEON.panel)
-    .setAlpha(0.74);
+    .setAlpha(0.81);
   pool.accentRight
     .setPosition(layout.scoreRight + 7, clusterTop)
     .setDisplaySize(2, scoreClusterBottom - clusterTop)
     .setTint(accentColor)
-    .setAlpha(0.85);
+    .setAlpha(0.72);
 
   pool.surgeTrack
     .setPosition(layout.hullX, layout.surgeY)
@@ -360,7 +360,7 @@ export function updateChainSprites(
 }
 
 const SWAP_HINT_TEXT = 'Q  SPECIAL GUN';
-/** Titles lie over the scenery but beneath rocks, ships and shots: they never hide a target. */
+/** Keep glass and banners below incoming hazards. The instrument readings stay on top. */
 const TITLE_DEPTH = 1.98;
 
 /** Room the announcement title keeps around its letters so the glow is never clipped. */
@@ -454,7 +454,7 @@ export function createHudWidgets({
       fontStyle: 'bold',
       letterSpacing: 1,
     })
-    .setDepth(LABEL_DEPTH)
+    .setDepth(TITLE_DEPTH)
     .setScrollFactor(0)
     .setVisible(false);
 

@@ -25,7 +25,7 @@ import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import type { ScoreManager } from '@/systems/ScoreManager';
 import type { Player } from '@/entities/Player';
 import { audioManager } from '@/systems/AudioManager';
-import { PARTICLE } from '@/systems/effects/particleTextureFactory';
+import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 import { createSeededRandom } from '@/utils/seededRandom';
 import { getBackgroundMotion } from '@/config/motionSettings';
 import { mixColor } from '@/utils/colorUtils';
@@ -75,6 +75,24 @@ export function createFlightLandscape(
   const orbit = createOrbitalPassage(scene, number, parallax, state.runSeed);
   const echo = surveyEcho(number, state.runSeed, state.voyage?.mode === 'plus');
   const ground = createLowPass(scene, number, parallax.sky.mirrored);
+  // Normal blending cuts the most glare over bright scenery and almost none
+  // over space, without reading back the framebuffer. Stay below the survey lights (-2).
+  const shades: Phaser.GameObjects.Image[] = [];
+  function shadeFormation() {
+    let count = 0;
+    for (const ship of ships()) {
+      if (!ship.visible || !ship.alpha) continue;
+      const shade = (shades[count++] ??= scene.add
+        .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+        .setTint(0x02051a)
+        .setDepth(-3));
+      const span = Math.min(160, 36 + 2.9 * Math.max(ship.displayWidth, ship.displayHeight));
+      expose(shade.setVisible(true), ship.x, ship.y, span, span, 0.88 * ship.alpha);
+    }
+    for (; count < shades.length; count++) shades[count].setVisible(false);
+  }
+  // Duels and boss waves stop route updates, but their hulls still move.
+  scene.events.on(Phaser.Scenes.Events.POST_UPDATE, shadeFormation);
   const climax = config.sections?.find(({ phase }) => phase === 'climax');
   const reach = (progress: number) => (progress * config.levelDistance) / (SCROLL_SPEED * 60);
   const descent = reach(climax?.startProgress ?? 1);
@@ -87,6 +105,7 @@ export function createFlightLandscape(
     falling = false,
     thin = false;
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.events.off(Phaser.Scenes.Events.POST_UPDATE, shadeFormation);
     audioManager.thinScore(false);
     if (!level.isComplete()) audioManager.stopFilm();
   });

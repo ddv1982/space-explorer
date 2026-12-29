@@ -232,7 +232,8 @@ export function createVista(
     const pullback = secret ? 1 : ease(distance);
     if (motion && distance < 1) distance += delta / 10500;
     farSky(dust, sky, w, h, handoff?.travel ?? 0, 0, pullback);
-    dust.setAlpha(Linear(handoff?.alpha ?? 0.82, 0.82, pullback)).setTint(secret ? 0xa881ff : sky.tint);
+    dust.setAlpha(Linear(handoff?.alpha ?? 0.82, 0.82, pullback));
+    dust.illuminate(secret ? 0xa881ff : sky.tint, 1 - pullback);
     planetX = x;
     planetY = y;
     radius = d * 0.5;

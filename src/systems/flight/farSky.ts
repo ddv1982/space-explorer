@@ -9,20 +9,28 @@ export interface SkyHandoff {
   drift: number;
 }
 
+export const DUST_ALPHA = 0.79;
+
 export function nebula(scene: Phaser.Scene, level: number, sky: SkyVariation) {
   const key = 'nebula-' + level;
   const [night, day] = orbitPalette[level - 1];
-  const cool = mixColor(sky.tint, night, 0.46);
-  const warm = mixColor(sky.tint, day, 0.4);
+  const cool = mixColor(sky.tint, night, 0.73);
+  const warm = mixColor(sky.tint, day, 0.6);
   const left = sky.mirrored ? warm : cool;
   const right = sky.mirrored ? cool : warm;
-  return scene.add
+  const dust = scene.add
     .image(0, 0, scene.textures.exists(key) ? key : 'stellar-dust')
     .setDepth(-21)
     .setBlendMode(Phaser.BlendModes.ADD)
     .setFlip(sky.mirrored, level % 3 === 0)
-    .setTint(left, sky.tint, sky.tint, right)
-    .setAlpha(0.65);
+    .setAlpha(DUST_ALPHA);
+  // Blend all four corners back to the same sky the pilot sees in combat.
+  const illuminate = (from = sky.tint, t = 1) => {
+    const centre = mixColor(from, sky.tint, t);
+    dust.setTint(mixColor(from, left, t), centre, centre, mixColor(from, right, t));
+  };
+  illuminate();
+  return Object.assign(dust, { illuminate });
 }
 
 // A pullback removes both the overscan and the off-centre crop. The only

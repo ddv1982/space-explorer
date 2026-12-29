@@ -165,8 +165,9 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 base=weatherArt(art,uv,row,horizon.r);
   float brightness=dot(base,vec3(.27,.58,.15));
   // Restore colour in midtones; snow, stars and volcanic highlights keep their hue.
-  float vivid=w==WORLD_DAWN?.035:w==WORLD_LEVIATHAN||w==WORLD_SUNS?.065:.105;
-  base=max(vec3(0.),base+(base-brightness)*vivid*(1.-brightness));
+  float vivid=w==WORLD_DAWN?.09:w==WORLD_LEVIATHAN||w==WORLD_SUNS?.14:.21;
+  // Confine the extra pigment to the middle values, not the blacks or white ice.
+  base=max(base*.68,base+(base-brightness)*vivid*(1.-brightness)*smoothstep(.0,.19,brightness));
 
   // Split skylight from direct light. Keep the wash off white ice and
   // pearl, and let low sun catch the bright faces before the shadows.
@@ -174,10 +175,12 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   float pale=smoothstep(.54,.97,brightness);
   vec3 fill=mix(vec3(.18,.34,.63),uFill,.68);
   vec3 sunset=uSunset+vec3(.13,.09,.13);
-  vec3 lit=base*mix(vec3(1.),sunset,dusk*(.39+.42*face));
-  lit+=base*(uRim-.55)*(.15-.1*pale);
+  vec3 lit=base*mix(vec3(1.),sunset,dusk*(.28+.66*face));
+  lit*=.92+.19*face;
+  lit+=base*(uRim-.55)*(.21-.17*pale);
+  lit+=fill*.048*dusk*(1.-face);
   lit*=mix(vec3(1.),.66+.6*fill,(.24+.52*storm)*shade*(1.-.7*face));
-  vec3 moon=vec3(.006,.009,.023)+fill*(.047+.93*brightness);
+  vec3 moon=vec3(.004,.008,.021)+fill*(.042+brightness*(.84+.24*face));
   if(w==WORLD_EMBERS){
     float basalt=(1.-sky)*(1.-smoothstep(.06,.32,base.r-base.b));
     lit*=mix(vec3(1.),vec3(.77,.71,.86),basalt);
@@ -227,7 +230,7 @@ vec3 region(sampler2D art,vec2 q,float row,float swell){
   vec3 sun=mix(mix(vec3(1.),uSunset,w==WORLD_DAWN?.44:.14),sunset,dusk);
   if(day>0. && shade<1.){
     float beam=air(vec2(q.x*2.7+(q.x-uSun.z)*q.y*.77-wind.x,.17+row*.23)).r;
-    float scatter=(.054+.105*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
+    float scatter=(.054+.16*dusk+.034*storm)*day*(1.-shade)*smoothstep(.0,.37,q.y);
     c+=sun*scatter*(smoothstep(.46,.79,beam)+.31*smoothstep(.63,.78,beam))*(1.-.84*diffuse);
   }
   if(uEclipse>0.){

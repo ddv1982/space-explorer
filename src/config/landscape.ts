@@ -27,6 +27,7 @@ uniform vec3 uWeather; // entry haze, rainbow, eruption
 uniform vec4 uClimate; // clock, longitude, weather intensity, restoration
 uniform vec4 uLight;  // daylight, twilight, sun position, aspect
 uniform vec3 uSunset;
+uniform vec3 uRim;
 uniform vec4 uView;
 
 uniform sampler2D uInterior;
@@ -254,18 +255,17 @@ void main(){
     float entry=uWeather.x;
     float horizon=.33+.22*entry+.095*d.x*d.x;
     float altitude=uv.y-horizon;
-    float light=1./(1.+abs(altitude)*41.);
+    float light=1./(1.+abs(altitude)*49.);
     vec2 at=vec2(d.x,uv.y);
     float t=1.-entry;
     vec2 flow=air(at*.48+vec2(.17*t,.28*t)).rg;
     float cloud=air(at*vec2(.55,.93)-vec2(.33*t,.51*t)+flow*.16).r;
     float wisps=air(at*vec2(1.3,1.81)+vec2(.37*t,.74*t)+.21*flow).g;
-    vec3 tint=mix(vec3(.12,.22,.38),vec3(.75,.88,1.),day);
-    if(PLANET==WORLD_EMBERS||PLANET==WORLD_BEACON)tint*=vec3(1.32,.71,.52);
-    vec3 space=vec3(.004,.01,.036)+light*tint*.8;
+    vec3 tint=mix(vec3(.48,.66,1.),uRim,.63)*(.39+.61*day);
+    vec3 space=vec3(.004,.01,.036)+light*(tint+light*light*.49);
     space+=smoothstep(.84,1.,air(at*2.7).b)*.62;
     vec3 band=mix(.26*sky,tint,smoothstep(.22,.96,cloud*.81+wisps*.47));
-    band+=light*vec3(.55,.75,1.);
+    band+=light*mix(tint,vec3(1.),.38);
     vec3 entrySky=mix(band,space,smoothstep(-.02,.024,altitude)*smoothstep(.65,.95,entry));
     sky=mix(sky,entrySky,smoothstep(.0,.68,entry+.25*(cloud-.5)*entry));
   }
@@ -280,7 +280,7 @@ void main(){
     sky+=vec3(.11,.62,.7)*(edges*.34+wave)*sweep;
   }
   // Compress only the brightest shafts and glints, leaving dark colours intact.
-  vec3 peak=max(sky-.88,0.);
-  gl_FragColor=vec4(sky-peak+peak/(1.+7.*peak),1.);
+  vec3 peak=max(sky-.86,0.);
+  gl_FragColor=vec4(sky-peak+peak/(1.+7.15*peak),1.);
 }
 `);

@@ -64,13 +64,14 @@ function visit(world: Surface) {
   }
 }
 
-test('all fourteen skies keep distinct fill and rim light and share twilight across both passes', () => {
+test('all fourteen skies share rim light and twilight with their descent through the clouds', () => {
   const fills = new Set<string>();
   const rims = new Set<string>();
   for (const world of surfaces) {
     const { draw, dome, sky } = visit(world);
     fills.add(dome.uFill.join());
     rims.add(dome.uRim.join());
+    expect(sky.uRim).toEqual(dome.uRim);
     expect(dome.uSunset).toEqual(sky.uSunset);
     for (const colour of [dome.uFill, dome.uRim, dome.uSunset]) {
       expect(colour).toHaveLength(3);

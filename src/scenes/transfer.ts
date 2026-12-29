@@ -3,7 +3,7 @@ import { fleetCatalog } from '@/config/fleetCatalog';
 import { SECTOR_PATHS } from '@/config/flightPaths';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { PARTICLE } from '@/systems/effects/particleTextureFactory';
-import { farSky, nebula } from '@/systems/flight/farSky';
+import { DUST_ALPHA, farSky, nebula } from '@/systems/flight/farSky';
 import { ease, planetOnLeft, projectPassage, projectedSize } from '@/systems/flight/passage';
 import { Starfield } from '@/systems/parallax/Starfield';
 import { createRunVariation, type SkyVariation } from '@/systems/runVariation';
@@ -110,9 +110,8 @@ export function createTransfer(scene: Phaser.Scene, from: number, level: number,
     stars.scroll(delta * (1.8 + rush * 11));
     if (dust) {
       farSky(dust, sky, w, h, 0, 0, 1 - blend);
-      dust
-        .setTint(mixColor(colour, sky.tint, blend))
-        .setAlpha(lerp(from === 8 || level === 8 ? 0.1 : 0.32, 0.65, blend));
+      dust.illuminate(colour, blend);
+      dust.setAlpha(lerp(from === 8 || level === 8 ? 0.1 : 0.32, DUST_ALPHA, blend));
     }
     if (rush || streaking) {
       streaking = rush > 0;
