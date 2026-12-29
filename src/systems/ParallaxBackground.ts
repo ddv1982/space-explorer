@@ -1,4 +1,4 @@
-import { farSky, nebula } from './flight/farSky';
+import { DUST_ALPHA, farSky, nebula } from './flight/farSky';
 import { getFrameDampingAlpha } from '../utils/frameDamping';
 import Phaser from 'phaser';
 import { resolveRunVariation, type SkyVariation } from './runVariation';
@@ -141,7 +141,7 @@ export class ParallaxBackground {
   }
 
   handoff() {
-    return { travel: this.travel, alpha: this.atmosphereAlpha * 0.65, drift: this.drift };
+    return { travel: this.travel, alpha: this.atmosphereAlpha * DUST_ALPHA, drift: this.drift };
   }
 
   destroy(): void {
@@ -186,7 +186,7 @@ export class ParallaxBackground {
     this.elapsed += delta;
     if (getBackgroundMotion() === 'glide') {
       this.updateAtmosphereState(delta);
-      this.dust?.setAlpha(0.65 * this.atmosphereAlpha);
+      this.dust?.setAlpha(DUST_ALPHA * this.atmosphereAlpha);
       if (delta <= 250) {
         // Sweep fastest at the belt, then match the crossing's cruising speed.
         const speed = 1.8 + 6.4 * this.travel * (1 - this.travel);

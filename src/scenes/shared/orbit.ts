@@ -135,10 +135,10 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
     const edge = ctx.createRadialGradient(c, c, c * 0.75, c, c, c);
     for (const [stop, alpha] of [
       [0, 0],
-      [0.42, 0.12],
+      [0.42, 0.09],
       [0.545, 0.94],
-      [0.58, 0.34],
-      [0.72, 0.1],
+      [0.58, 0.48],
+      [0.72, 0.15],
       [1, 0],
     ]) {
       edge.addColorStop(stop, `rgba(255,255,255,${alpha})`);
@@ -171,8 +171,8 @@ export function createSunlight(scene: Phaser.Scene, accent: number, flip: boolea
     const width = combatWidth(scene.scale);
     const glare = escape ? 1 - 0.54 * ease(Math.min(sx, width - sx) / (width * 0.26)) * ease(sy / (height * 0.25)) : 1;
     brightness *= glare;
-    expose(halo, x, y, d * 1.65, d * 1.65, brightness * 0.72);
-    expose(scatter, x, y, d * 1.13, d * 1.13, brightness);
+    expose(halo, x, y, d * 1.65, d * 1.65, brightness * 0.58);
+    expose(scatter, x, y, d * 1.13, d * 1.13, Math.min(1, brightness * 1.18));
     const flare = brightness * (1 - eclipse) * (escape || 1);
     const disc = Math.min(d, scene.scale.width * 0.86, scene.scale.height * 0.95);
     expose(dawn, sx, sy, disc * 0.67 * (escape || 1), disc * 0.11, flare);

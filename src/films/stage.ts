@@ -32,7 +32,7 @@ const buffer = (options: THREE.RenderTargetOptions = {}) =>
 const DOWN = /* glsl */ `
 varying vec2 at; uniform sampler2D source; uniform vec2 texel; uniform float first;
 vec3 tap(vec2 o){ vec3 c=min(texture2D(source,at+o*texel).rgb,vec3(60.)); if(first<.5) return c;
-  float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.7,2.1,l); return c/(1.+.035*l); }
+  float l=max(c.r,max(c.g,c.b)); c*=smoothstep(1.,2.4,l); return c/(1.+.035*l); }
 void main(){
   vec3 c=tap(vec2(0.))*.125;
   c+=(tap(vec2(-1.,-1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,1.))+tap(vec2(1.,1.)))*.125;
@@ -89,9 +89,13 @@ void main(){
   vec3 c=vec3(texture2D(source,at-fringe).r,texture2D(source,at).g,texture2D(source,at+fringe).b);
   c+=texture2D(bloom,at).rgb*glow+flash;
   c*=1.-.5*smoothstep(.2,.95,length(q*vec2(mix(1.,aspect,.35),1.)));
-  c=film(c*.82);
+  c=film(c*.88);
   float l=dot(c,vec3(.21,.72,.07));
-  c=mix(vec3(l),c,1.1)+vec3(-.004,.0,.012)*(1.-l);
+  // Keep the toe neutral at black. Colour the reflected light, not the void.
+  float middle=4.*l*(1.-l);
+  c=mix(vec3(l),c,1.06+.14*middle);
+  c+=mix(vec3(-.007,.001,.019),vec3(.014,.004,-.009),l)*middle;
+  c+=vec3(.0,.001,.006)*(1.-l);
   c=pow(max(c,0.),vec3(1./2.2));
   c+=(grain(gl_FragCoord.xy+fract(clock)*611.)-.5)*.022;
   gl_FragColor=vec4(c*fade,1.);

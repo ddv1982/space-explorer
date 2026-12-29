@@ -5,15 +5,15 @@ import { UI_FONT_DISPLAY, UI_FONT_LABEL, UI_FONT_MONO } from '../utils/uiFonts';
 export const NEON = {
   cyan: 0x5bd8ff,
   cyanBright: 0xbff6ff,
-  panel: 0x030a18,
+  panel: 0x030c24,
   teal: 0x58f0d8,
   red: 0xff756f,
   amber: 0xffc36e,
   gold: 0xffd27a,
   /** Unlit glass: the body of every panel and ghost button. */
-  glass: 0x0a1c36,
-  keyEdge: 0x476a85,
-  keyLabel: 0xd9eeff,
+  glass: 0x081b3c,
+  keyEdge: 0x40668a,
+  keyLabel: 0xe7f6ff,
   /** Text and icons that sit on a solid accent fill. */
   ink: 0x021020,
 } as const;
@@ -22,7 +22,7 @@ export const NEON_TEXT = {
   title: '#f4fdff',
   titleGlow: '#5bd8ff',
   primary: '#f6feff',
-  secondary: '#b9d7f2',
+  secondary: '#c4e3ff',
   cyan: '#5bd8ff',
   gold: '#ffd27a',
 } as const;

@@ -31,8 +31,8 @@ function halo(g: Canvas, x: number, y: number, rx: number, ry: number, color: st
   const gradient = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   gradient.addColorStop(0, color);
   gradient.addColorStop(0.15, color + 'cc');
-  gradient.addColorStop(0.4, color + '57');
-  gradient.addColorStop(0.72, color + '14');
+  gradient.addColorStop(0.4, color + '70');
+  gradient.addColorStop(0.72, color + '19');
   gradient.addColorStop(1, color + '00');
   oval(g, 0, 0, 1, 1, gradient);
   g.restore();
@@ -84,7 +84,7 @@ const PLAYER_SHOTS: Record<PlayerShotLook, Painter> = {
     halo(g, 0, -1, 11, 19, azure, 0.78);
     halo(g, 0, -3, 6, 13, blue);
     shape(g, fade(g, -10, 17, ice, blue, azure, '#0033ff00'), 0, -11, 4, -3, 2, 7, 0, 19, -2, 7, -4, -3);
-    shape(g, white, 0, -9, 2.1, -3, 0, 9, -2.1, -3);
+    shape(g, white, 0, -9, 2.4, -3, 0, 10, -2.4, -3);
     sides(g, () => shape(g, blue, 3.8, -6, 5.2, -2, 3, 7, 3.5, -1));
     halo(g, 0, -4, 9, 1.3, ice, 0.75);
   }),
@@ -96,7 +96,7 @@ const PLAYER_SHOTS: Record<PlayerShotLook, Painter> = {
       shape(g, fade(g, -12, 21, ice, blue, '#116dff00'), 1.8, -13, 4.6, -7, 3.2, 17, 3, -6);
       line(g, '#6cf7ff', 0.7, 1.8, -9, 5.2, -6, 2.2, -3);
     });
-    shape(g, white, 0, -18, 1.32, -7, 0, 18, -1.32, -7);
+    shape(g, white, 0, -18, 1.66, -7, 0, 18, -1.66, -7);
     halo(g, 0, -7, 12, 1, ice, 0.85);
     oval(g, 0, -7, 1.6, 2.4, white);
   }),
@@ -142,7 +142,7 @@ const ENEMY_SHOTS: Record<EnemyShotLook, Painter> = {
     const crystal = fade(g, -11, 7, '#eb095000', '#ff0047', '#ff536c', '#ffbe7b');
     shape(g, crystal, 0, 7.1, -4.4, -0.8, -2.6, -11, 0, -4, 2.6, -11, 4.4, -0.8);
     sides(g, () => shape(g, '#ff9283', 0, 6.6, 4.15, -0.65, 3.9, -3, 1, 1.3));
-    shape(g, '#fff2dc', 0, 5.5, -2.25, -0.5, 0, -4.2, 2.25, -0.5);
+    shape(g, '#fff2dc', 0, 5.5, -2.65, -0.5, 0, -4.2, 2.65, -0.5);
     shape(g, white, 0, 4.8, -1.2, -1.5, 0, -4.5, 1.2, -1.5);
   }),
   split: centered((g) => {

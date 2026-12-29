@@ -4,6 +4,7 @@ import { combatWidth, flightInset } from '@/utils/flightFrame';
 import Phaser from 'phaser';
 import { getLevelConfig } from '@/config/LevelsConfig';
 import { SECTOR_PATHS } from '@/config/flightPaths';
+import { orbitPalette } from '@/systems/flight/orbitPalette';
 import type { ParallaxBackground } from '@/systems/ParallaxBackground';
 import { dimCombat } from '@/config/visualQuality';
 import { getBackgroundMotion } from '@/config/motionSettings';
@@ -50,7 +51,7 @@ function createDrift(scene: Phaser.Scene, seed: string, dense: boolean, ice: boo
       const visible = y + radius > 0 && y - radius < h && !(bearing && near && w < h);
       sprite.setVisible(visible);
       if (visible) {
-        const nearTint = near ? 0x53617b : ice ? 0xb9ddff : 0x99949a;
+        const nearTint = near ? 0x394977 : ice ? 0x92c9ff : 0x716e90;
         const fade = (0.28 + 0.4 * t) * (1 - 0.55 * eclipse) * ease(t * 7) * ease((1 - t) * 7);
         expose(sprite, x, y, radius * 2, radius * 2, visibility * fade)
           ?.setTint(mixColor(nearTint, light, 0.24 * t))
@@ -114,7 +115,9 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
   const { sun, update: illuminate } = createSunlight(scene, light, left, escape);
   const shine = (key: string, depth: number) =>
     scene.add.image(0, 0, key).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
-  const mist = glint(scene, -21.5, light);
+  const [night, day] = orbitPalette[level - 1];
+  sun.colour = mixColor(light, day, 0.42);
+  const mist = glint(scene, -21.5, night);
   const binary = terrain === 'mirror' ? glint(scene, -18.28, 0xffafd7, PARTICLE.flare) : null;
   const sunrise = glint(scene, -18.27, light);
   const corona = track === 'eclipse' ? glint(scene, -18.94, light) : null;
@@ -182,7 +185,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
     const transit = Math.sin(p * Math.PI) ** 2;
     const approach = ease(p);
     parallax.pan(approach);
-    const gain = dim ? 0.85 : solar ? 1.05 : 1.23;
+    const gain = dim ? 0.85 : solar ? 1 : 1.23;
     // Measure the satellite's path in planet radii. Its shadow speeds past
     // the weather cell while the apparent sun rolls around the shoulder.
     const moonlight = world?.transit;
@@ -238,7 +241,7 @@ export function createOrbitalPassage(scene: Phaser.Scene, level: number, paralla
       h * 0.41,
       span * 1.57,
       span * 1.43,
-      (quiet ? 0.03 : 0.2 - 0.14 * encounter.wreckage) * illumination
+      (quiet ? 0.17 : 0.24 - 0.16 * encounter.wreckage) * illumination
     );
     expose(corona, x, y, d * 2.35, d * 2.35, 0.36 + 0.62 * eclipse);
     const beltWidth = Math.max(w * 1.12, h * 1.4) * (1 + 0.36 * approach);

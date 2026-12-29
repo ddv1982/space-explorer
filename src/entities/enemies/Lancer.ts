@@ -75,7 +75,7 @@ export class Lancer extends EnemyBase {
 
     if (!this.steady) {
       this.pose(time - this.telegraphStart > LANCER_TELEGRAPH_MS * 0.55 ? 2 : 1);
-      this.setAlpha(time % 160 < 80 ? 0.55 : 1);
+      this.setAlpha(time % 160 < 80 ? 0.86 : 1);
     }
     if (time > this.telegraphStart + LANCER_TELEGRAPH_MS) {
       // Ace lancers return to their gilded sheen instead of a bare clearTint.

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.29.0] - 2026-12-29
+
+### Colour and light
+
+- Follow the colour of each of the 14 worlds from orbit through the clouds. Watch the light turn from warm sun to cool shadow as you explore.
+- Spot fighters against bright clouds and lava. Light catches their armour as they bank, and the chain banner now passes behind them.
+- See engine light and nearby explosions play across the hull. Weapon trails have brighter cores, and the cockpit readouts stand out against deep blue glass.
+- Watch the films with deeper blacks and clearer detail around bright lights.
+
 ## [43.28.0] - 2026-12-29
 
 ### Flights and landings

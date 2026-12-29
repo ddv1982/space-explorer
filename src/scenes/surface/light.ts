@@ -125,6 +125,7 @@ export function daylight(scene: Phaser.Scene, world: Surface, ports = 0) {
       interior ? ['surface-air', 'surface-sky-light', interior] : ['surface-air', 'surface-sky-light']
     )
     .setDepth(-5)
+    .setUniform('uRim', rgb(rim))
     .setUniform('uSunset', rgb(sunset));
 
   const trail = [0, level, 0, 0];

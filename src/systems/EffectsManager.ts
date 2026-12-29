@@ -108,7 +108,7 @@ export class EffectsManager {
 
   /** Reflected planetary light rolls over the normal maps as the limb moves past the fleet. */
   followSun(target: { x: number; y: number; strength: number; radius: number; colour: number }) {
-    this.lighting?.follow(target, target.colour, target.radius, 0.79);
+    this.lighting?.follow(target, target.colour, target.radius, 0.93);
   }
 
   followStation(target: { x: number; y: number; visible: boolean }) {
@@ -146,7 +146,7 @@ export class EffectsManager {
     this.burst('spark', 6, x, y);
     this.burst('smoke', 2, x, y);
     this.flare(x, y, size * 0.13, 260);
-    this.pulseLight(x, y, 0xff963a, 70 * size, 1.5, 260);
+    this.pulseLight(x, y, 0xffad59, 96 * size, 1.5, 260);
   };
   private flare(x: number, y: number, scale: number, durationMs: number) {
     this.flashPool?.spawn({
@@ -178,7 +178,7 @@ export class EffectsManager {
   /** One player hull lives for the entire sector, including respawns. */
   attachEngine(target: EngineFlameTarget): void {
     this.engine = new EngineFlame(this.scene, target, () => this.lighting?.bloomStrength ?? 0);
-    this.lighting?.follow(target, target.engineTint ?? 0x47c7ff, 74, 0.55, 24);
+    this.lighting?.follow(target, target.engineTint ?? 0x47c7ff, 78, 0.73, 24);
   }
 
   private resolveLightingBudget() {
