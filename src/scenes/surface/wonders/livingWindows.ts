@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { goes, hangs, looks, nightMoth, rises } from '@/config/wonders/nightMoth';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -83,13 +83,9 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
   // In front of the sky, behind the hills beside the road.
   const far = layer(-1.5);
   const parts = [far, close];
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xc9a2ff)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xc9a2ff, 0.4, 430, 210);
   let cold = true,
+    flight = 0,
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
     berth = 0,
@@ -217,6 +213,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     const aspect = w / h;
     // In Still it stays where it came, however you steer.
     const comes = fresh !== kind;
+    if (comes) flight = 0;
     const begins = comes || frame[0] !== aspect || frame[1] !== h;
     if (!still || begins) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (comes || (still && begins) || age < 2) berth = place / aspect;
@@ -300,7 +297,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // It comes round in a wide bend, as a moth comes to a lamp.
         const bend = Math.sin(Math.PI * come);
         const calm = ease((age - hangs + 1) / 3) * ease((goes + 2 - age) / 2);
-        const reach = still ? 0.12 : mix(1.05, 0.3, calm);
+        const reach = still ? 0.12 : mix(1.05, 0.3 - 0.2 * visitor.gesture(still), calm);
         // It never hangs quite straight.
         const drift = still ? 0.8 : Math.sin(age * 0.55);
         fly(
@@ -323,8 +320,10 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
         flap[2] = come * (1 - away);
         mood[0] = ease(age / 5) * ease((37.5 - age) / 6);
         // The small ones come out of the windows and follow it.
-        swarm[0] = ease((age - rises) / 3) * ease((37.5 - age) / 3);
-        swarm[1] = Math.max(0, age - rises) * 0.085;
+        // Once released, the young can slow down but never fly backwards into the windows.
+        flight = Math.max(flight, age - rises + 4 * visitor.gesture(still));
+        swarm[0] = ease(flight / 3) * ease((37.5 - age) / 3);
+        swarm[1] = flight * 0.085;
         swarm[2] = mix(0.5 * (from + body[0]), body[0], ease((age - rises) / 8));
         // The windows go out while it is with you, and on again when it leaves.
         const back = (age - goes - 1) / 7;
@@ -374,11 +373,7 @@ export function livingWindows(scene: Phaser.Scene, rover: Rover, visitor: Visito
     const { width: w, height: h } = scene.scale;
     if (!cold) for (const part of parts) part.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(430 * z, 210 * z)
-      .setAlpha(0.4 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { leaves, looks, mirrorNautilus, rises, shares, waves } from '@/config/wonders/mirrorNautilus';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -37,12 +37,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     ])
     // On the water and behind the ship.
     .setDepth(2.4);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffb4a8)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xffb4a8);
   let cold = true,
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
@@ -160,7 +155,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         up = ease((age - rises) / 4.5),
         down = ease((age - leaves) / 4.5),
         eye = ease((age - looks) / 1.5) * ease((leaves + 1 - age) / 1.5),
-        fill = ease((age - shares) / 8) * (1 - ease((age - leaves) / 3));
+        fill = Math.max(0.72 * visitor.warmth, ease((age - shares) / 8)) * (1 - ease((age - leaves) / 3));
       const breath = still ? 0 : 0.025 * Math.sin(age * 0.8);
       const beside = berth * aspect + way * 0.24 * Math.min(1, aspect);
       const target = way * clamp(way * beside, 0.8 * size - 0.5 * aspect, 0.5 * aspect - 1.72 * size);
@@ -177,7 +172,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       glow[1] = Math.min(1, 6 * fill);
       glow[2] = Math.max(eye, 0.75 * ease((age - 4) / 2) * (1 - down));
       const wave = (at: number) => ease((age - at) / 1.4) * ease((at + 4.6 - age) / 2);
-      arms[0] = wave(waves + 2) + 0.35 * fill;
+      arms[0] = Math.max(wave(waves + 2), visitor.gesture(still)) + 0.35 * fill;
       // The reflection waves before it does, and once more when it is alone again.
       arms[1] = Math.max(wave(waves), wave(leaves + 4.2)) + 0.35 * fill;
       arms[2] = up * (1 - down);
@@ -240,11 +235,7 @@ export function livingMirror(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     }
     body[1] = sea + drop;
     beast.setUniform('uBody', body);
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.45 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

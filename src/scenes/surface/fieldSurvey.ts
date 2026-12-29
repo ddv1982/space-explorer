@@ -1,5 +1,5 @@
 import type { Atlas } from '@/config/atlas';
-import { hints } from '@/config/fieldGuide';
+import { hints, temperaments } from '@/config/fieldGuide';
 import type { Steering } from '@/systems/exploration/rover';
 import { stationReply } from '@/systems/narrative/consequences';
 import { activities } from '@/systems/exploration/sights';
@@ -62,6 +62,21 @@ export function fieldSurvey(
   const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
   let loading = 0;
+  let reply = 0;
+  const [name, , , answer] = temperaments[world.event];
+  function contact() {
+    const visitor = guest?.current?.visitor;
+    if (!visitor || visitor.leaving || tools.tracking || journey.riding || !(messages.quiet || messages.onAir))
+      return '';
+    if (reply > 0) return answer;
+    if (visitor.waiting && visitor.wary) return 'Slow down · Let it come closer';
+    if (visitor.waiting && visitor.warmth < 0.8) return name + ' · Listening';
+    if (visitor.inviting)
+      return (
+        name + (visitor.familiar ? ' · Remembers you' : ' · Hold ' + (touchControls() ? 'action' : 'E') + ' to call')
+      );
+    return '';
+  }
   let owed: boolean | undefined;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
@@ -176,10 +191,15 @@ export function fieldSurvey(
   }
   return {
     guide,
+    contact,
     sweep(hour: number) {
       tools.pulse();
       const focus = guide(hour, true);
-      if (focus.guideDistance || !tools.tracking) tools.guideTo(focus.guideDistance);
+      const visitor = guest?.current?.visitor;
+      if (!focus.hold) visitor?.call();
+      // A call must not start a competing flight or redirect a guide already in the air.
+      const calling = !focus.hold && visitor?.waiting && !tools.tracking;
+      if (!calling && (focus.guideDistance || !tools.tracking)) tools.guideTo(focus.guideDistance);
       if (focus.hold) return report(journey.advance(chime));
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
@@ -189,7 +209,7 @@ export function fieldSurvey(
         'sine',
         Math.max(-1, Math.min(1, direction / tools.range))
       );
-      note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
+      note(!calling && focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
     get eventTime() {
@@ -238,8 +258,14 @@ export function fieldSurvey(
         rover.speed,
         clear && !frontier.kind && !frontier.moments.kind && !journey.riding && event !== 'echo',
         // The scripted route of a world has its own animals and its own quiet.
-        world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
+        journey.riding || event === 'echo' || (world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0)
       );
+      reply = Math.max(0, reply - dt);
+      if (visitor?.respond(dt, rover, hour, weather)) {
+        reply = 3;
+        tools.follow(hour);
+        audioManager.playDiscoveryNote(world.chord[2] + 12, 0.18);
+      }
       if (tools.close && tools.friendly && !(log.mask & flags.wildlife)) {
         const award = log.recover(site.wildlife);
         chime(1);
@@ -253,6 +279,7 @@ export function fieldSurvey(
       settle();
       const quiet = Math.abs(rover.speed) < 1 && !input.lift && !journey.riding;
       if (!visitor?.active) listen(dt, hour, quiet);
+      if (quiet && contact()) return false;
       // The controls fade for a parked pilot, but come back when there is a line to read.
       if (!quiet || !messages.guidance(false)) return quiet;
       const { bearing, hold } = guide(hour);

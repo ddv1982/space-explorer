@@ -183,7 +183,11 @@ export function expedition(
     }
     const guide = survey.guide(visit.hour);
     const notice = messages.guidance(!!guide.bearing || !!guide.hold);
-    syncHud(hud, kit, journey.riding || !!notice);
+    const call = !notice && !guide.hold && !guide.bearing && survey.contact();
+    if (call) guide.bearing = call;
+    const live = call ? 'polite' : 'off';
+    if (hud.route.ariaLive !== live) hud.route.ariaLive = live;
+    syncHud(hud, kit, journey.riding || !!notice || !!call || !!kit.trail);
     refreshDashboard(layer, hud, journey, guide, visit.hour, kit, notice);
   }
 

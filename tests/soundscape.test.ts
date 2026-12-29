@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
-import { readAtlas } from '../src/config/atlas';
+import { bonds, readAtlas, visitors } from '../src/config/atlas';
 import { flags, site } from '../src/config/discoveries';
 import { discoveryLedger } from '../src/systems/exploration/discoveryLedger';
 import { fieldTrip } from '../src/systems/exploration/fieldTrip';
@@ -276,7 +276,13 @@ function surveyVisit(level: number, visitor?: Visitor, timed?: ReturnType<typeof
     { board() {}, wonderStep() {}, sight() {}, setHour() {} }
   );
   const brake = { drive: 0, brake: true, boost: false, lift: 0 };
-  return { journey, mix, survey, brake, log, rover, messages, guest };
+  function drive(seconds: number) {
+    for (let i = 0; i < seconds * 30; i++) {
+      survey.drive(1 / 30, 12, brake, 0);
+      survey.tick(1 / 30);
+    }
+  }
+  return { journey, mix, survey, brake, log, rover, messages, guest, tools, drive };
 }
 
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
@@ -331,6 +337,52 @@ test('the first sign reaches every landing pad with the arrival note and radio e
       expect(arrival.age).toBeCloseTo(15 - Math.max(10, delay), 1);
       mix.destroy();
     }
+  }
+});
+
+test('a call shares the pad with the radio and the echo, but riding away interrupts it', () => {
+  for (const ride of [true, false]) {
+    visitors.add(5, 7);
+    const visitor = new Visitor(5, tempo);
+    const { survey, mix, drive, messages, rover, journey } = surveyVisit(5, visitor);
+    rover.relocate(rover.landing);
+    messages.quiet = true;
+    drive(20);
+    messages.onAir = true;
+    messages.quiet = false;
+    expect(survey.contact()).toContain('Hold E');
+    survey.sweep(12);
+    expect(journey.riding).toBe(false);
+    expect(survey.guide(12).action).toBe('echo');
+    if (ride) survey.interact(12);
+    drive(15);
+    expect(bonds.read()[4]).toBe(ride ? 0 : 1);
+    if (!ride) expect(survey.contact()).toContain('young');
+    mix.destroy();
+  }
+});
+
+test('calling the light swallow neither launches nor redirects a Mist swallow', () => {
+  visitors.add(1, 7);
+  for (const active of [false, true]) {
+    const visitor = new Visitor(1, tempo);
+    const { survey, mix, drive, messages, rover, log, tools } = surveyVisit(1, visitor);
+    rover.relocate(rover.landing);
+    for (let id = 0; id <= site.station; id++) log.recover(id);
+    log.recover(site.wildlife);
+    messages.quiet = true;
+    drive(10 + tempo.met - 3);
+    const focus = survey.guide(12, true);
+    expect(focus.hint).toContain('Ferryman’s bell');
+    expect(focus.guideDistance).toBeTruthy();
+    const direction = active ? -Math.sign(focus.guideDistance!) : 0;
+    if (active) tools.guideTo(direction * 500);
+    survey.sweep(12);
+    drive(4);
+    expect(visitor.answered).toBe(true);
+    expect(tools.companion).toBe(direction);
+    expect(!!tools.trail).toBe(!active);
+    mix.destroy();
   }
 });
 

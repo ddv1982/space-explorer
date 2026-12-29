@@ -89,14 +89,17 @@ export function livingCity(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
       night[3] = still || age < 6 ? 0 : Math.exp(-since * 0.9);
     } else if (kind === 'descent') {
       const gone = Math.max(0, age - leaves);
-      body[0] = 6.5 - 6.1 * ease(age / 11.5);
+      const rise = visitor.gesture(still);
+      body[0] = 6.5 - (6.1 + 0.24 * rise) * ease(age / 11.5);
       body[2] = 0.62 * gone * gone;
       body[3] = ease(age / 4) * ease((31 - age) / 4);
       lit[1] = 4 + 60 * ease((age - 1) / 10) ** 2;
       lit[2] = ease((age - 10.5) / 3);
       for (const at of knocks) lit[3] += still ? 0 : beat(age - at);
+      lit[3] += 0.7 * visitor.warmth;
       const blink = 1 - Math.exp(-(((age - 15.9) * 4.2) ** 2));
       eye[0] = ease((age - opens) / 2.6) * ease((leaves + 0.6 - age) / 1.4) * (still ? 1 : blink);
+      eye[0] *= 1 + 0.65 * Math.min(0, rise);
       night[0] = 0.72 * ease(age / 5) * ease((35 - age) / 5);
       night[1] = 0.62 * ease(age / 6) * ease((36 - age) / 6);
       const since = age - knocks[2];

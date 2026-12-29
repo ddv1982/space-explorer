@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { glides, leafBird, leaves, looks, shares } from '@/config/wonders/leafBird';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -98,12 +98,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     ])
     // In front of the sky, behind the hills beside the road.
     .setDepth(-1.5);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffc45e)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xffc45e);
   let cold = true,
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
@@ -275,7 +270,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     frame[0] = aspect;
     frame[1] = h;
     frame[2] = time;
-    frame[3] = day;
+    frame[3] = day + (1 - day) * 0.32 * visitor.warmth;
     // The nearest sun of the paintings in view.
     if (!still || begins) {
       const wide = 0.7 * aspect;
@@ -382,7 +377,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         neck: 0.55 * eye,
         face: 0.35 * eye,
         sit: 0,
-        fan: 0.13 + 0.2 * give,
+        fan: 0.13 + 0.2 * give + 0.12 * visitor.gesture(still),
         bend: 0.05 + 0.05 * wind,
         long: 1.75 * mix(0.5, 1, Math.cos(yaw)),
       });
@@ -405,7 +400,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       glow[2] = 0.45 * (1 - come) + 0.45 * away;
       mood[0] = ease(age / 5) * ease((38.6 - age) / 6);
       mood[1] = berth * aspect;
-      mood[3] = give;
+      mood[3] = Math.max(give, 0.65 * visitor.warmth);
       light = 0.35 * come * (1 - away) + 0.55 * give;
       middle = body[0];
     } else if (kind) {
@@ -460,11 +455,7 @@ export function livingGarden(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     const { width: w, height: h } = scene.scale;
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.45 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

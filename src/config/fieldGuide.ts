@@ -1,4 +1,23 @@
 import { site, journalGoals } from './discoveries.ts';
+import type { Surface } from './surfaces.ts';
+
+type Temperament = [name: string, pace: number, favouritePhase: number, reply: string];
+export const temperaments: Record<Surface['event'], Temperament> = {
+  shoal: ['Light swallow', 1.15, 0, 'The swallow matches your course'],
+  leviathan: ['Sleeping city', 0.3, 3, 'A thousand windows answer'],
+  embers: ['River serpent', 0.85, 2, 'The serpent bows to the road'],
+  clock: ['Brass strider', 0.4, 0, 'The strider winds its dial'],
+  nursery: ['Lantern medusa', 0.18, 3, 'She brings the young into your light'],
+  beacon: ['Sand ship', 0.7, 2, 'The searchlight dips in salute'],
+  choir: ['Crystal stag', 0.15, 0, 'The calf steps out beside him'],
+  windows: ['Night moth', 0.5, 3, 'The windows release a swarm'],
+  sails: ['Sail dragon', 1.12, 1, 'The dragon turns its sails to you'],
+  gravity: ['Island turtle', 0.25, 1, 'The island banks towards you'],
+  garden: ['Leaf bird', 0.65, 2, 'A fan of leaves opens'],
+  suns: ['Mirror nautilus', 0.35, 2, 'The shell fills with sunset'],
+  migration: ['Cloud ray', 1.1, 1, 'The calf circles closer'],
+  dawn: ['Dawn owl', 0.2, 0, 'The owl tilts its head to listen'],
+};
 
 export const groups = [
   { name: 'Landscapes', items: [site.first, site.second, site.relay, site.wonder] },

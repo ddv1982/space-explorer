@@ -17,7 +17,7 @@ import { hullTint } from '@/config/mastery';
 import type { ShipHullId } from '@/config/shipHulls';
 import { anticipation, beyondFalls, depth, vault } from '@/systems/exploration/forces';
 import { ease } from '@/systems/flight/passage';
-import { generateEffectsParticleTextures } from '@/systems/effects/particleTextureFactory';
+import { generateEffectsParticleTextures, PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
 
 import { landmarks } from './landmarks';
 import { offsetTo } from '@/systems/exploration/survey';
@@ -89,6 +89,14 @@ export function surfaceVista({
   const creatures = regionalLife(scene, rover.world);
   const lookout = overlook(scene, tools);
   const scanner = surveyLights(scene, tools, points);
+  const seeds = Array.from({ length: 12 }, (_, i) =>
+    scene.add
+      .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
+      .setDepth(5)
+      .setBlendMode(1)
+      .setTint(i % 2 ? world.colour : 0xfff4bf)
+      .setVisible(false)
+  );
   const sky = daylight(scene, world, ports);
   const weatherLayer = climate(scene, world, weather);
   // This state travels from the simulation to the two shader passes every frame.
@@ -151,8 +159,8 @@ export function surfaceVista({
     const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
     let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
     let base = h * (1.65 - 0.93 * descent) + lens(rover, roof) * z;
-    // Tilt down with the dive so the medusa clears the steering buttons.
-    if (time && event === 'nursery' && visitor) base -= h * 0.09 * visitor.hush;
+    // Still needs the lower waterline from landing, without a camera move when the medusa arrives.
+    if (event === 'nursery') base -= h * (time ? 0.09 * (visitor?.hush ?? 0) : 0.11 * descent);
     // The top gantry clears the clock hub on wide and portrait screens.
     // Leave room above it for the train raised by the outer counterweights.
     if (event === 'clock')
@@ -217,7 +225,13 @@ export function surfaceVista({
     }
     // The shore, the plants and the music take its light, so it goes first.
     being?.shine(left, z, light);
-    if (visitor?.active) light.aura.power = Math.min(1, light.aura.power * (1.35 - 0.35 * light.day));
+    if (visitor?.active) {
+      visitor.distance = Math.abs(light.aura.x - ((rover.x - left) * z) / w);
+      light.aura.power = Math.min(
+        1,
+        light.aura.power * (1.35 - 0.35 * light.day) + 0.26 * visitor.warmth * visitor.hush
+      );
+    }
     const road = land(left, base, z, light, deploy, mask);
     ({ left, base, z } = road);
     if (!skimming) scanner(left, base, z, light, log.mask, deploy);
@@ -237,8 +251,29 @@ export function surfaceVista({
       rig[3] = event === 'embers' ? rover.direction : rover.y;
     }
     being?.draw(left, base, z, light, road.deep);
-    light.scan(time ? tools.sweep : 0);
     const sheltered = event === 'shoal' && beyondFalls(rover.x) > 0;
+    const trail = tools.trail;
+    const direction =
+      trail && !sheltered && !branch && !leaving && !showing ? Math.sign(offsetTo(rover.x, trail[0])) : 0;
+    const start = (rover.x - left) * z;
+    for (let i = 0; i < seeds.length; i++) {
+      const seed = seeds[i];
+      if (!direction) {
+        if (seed.visible) seed.setVisible(false);
+        continue;
+      }
+      const u = (time * 0.28 + i / seeds.length) % 1;
+      const arch = Math.sin(Math.PI * u);
+      const x = start + (direction > 0 ? w - start : -start) * u;
+      const y = base - (rover.y + 55) * z - h * arch * (0.11 + 0.03 * Math.sin(12 * u + i));
+      const size = (i % 2 ? 48 : 17) * Math.max(0.7, scale);
+      seed
+        .setVisible(true)
+        .setPosition(x, y)
+        .setDisplaySize(size, size * 0.66)
+        .setAlpha(arch * (i % 2 ? 0.48 : 1));
+    }
+    light.scan(time ? tools.sweep : 0);
     // Give the guide, the local pod and the wave escort priority over a flyby.
     const distance = ice ? Math.abs(offsetTo(rover.x, journey.habitat)) : 0;
     const busy = ice && (leaving || !!tools.companion);

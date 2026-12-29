@@ -140,6 +140,12 @@ function destination({ journey: j, points, mask, journal = mask, tools, sweeping
     };
   }
 
+  const trail = tools?.trail;
+  if (trail && (!j.atLaunch || mask & flags.secret || sweeping)) {
+    const distance = offsetTo(x, trail[0]);
+    return { action: 'hint', label: 'Guide', hint: trail[2] + '  ' + bearing(distance), distance };
+  }
+
   const next = target(points, x, mask);
   const entry =
     tools?.pin ??

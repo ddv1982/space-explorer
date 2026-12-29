@@ -212,6 +212,12 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         key[0] += Math.max(0, 0.74 - key[0]) * sky.weight(0, 0.5);
       }
     }
+    const glide = visitor.gesture(still) * ease((age - 8) / 5) * ease((26 - age) / 4);
+    if (kind === 'descent' && shown) {
+      const alongside = Math.max(0.27, Math.min(0.73, place + 0.21 * rover.lookAhead));
+      key[0] += (alongside - key[0]) * Math.max(0, glide);
+      key[1] += 0.1 * glide;
+    }
     // It keeps away from the lamp of the great gate, on the side it came from.
     const gate = (0.5 - view[2]) / view[0];
     if (kind !== last) side = gate < 0.6 ? 1 : -1;
@@ -239,7 +245,7 @@ export function livingAurora(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       pose[0] = time;
       pose[1] = still ? 0.35 : beat * (0.62 + 0.38 * beat * beat) + 0.12;
       pose[2] = key[3];
-      pose[3] = still ? 0.4 : Math.sin(age * 0.45 + 0.7);
+      pose[3] = still ? 0.4 : Math.sin(age * 0.45 + 0.7) * (1 - 0.7 * glide) + 0.6 * glide * rover.lookAhead;
       guise[0] = Number(kind === 'ripple');
       guise[1] = kind === 'gaze' ? 0.8 : 0;
       figure.setUniform('uPose', pose).setUniform('uGuise', guise);

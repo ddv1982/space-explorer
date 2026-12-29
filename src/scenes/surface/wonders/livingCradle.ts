@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { arrives, cloudRay, leaves, looks, returns, slips } from '@/config/wonders/cloudRay';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -116,12 +116,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
   // In front of the sky, behind the hills beside the road. The calf comes to you.
   mother.picture.setDepth(-1.5);
   calf.picture.setDepth(-1.6);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0x9dffe0)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0x9dffe0);
   let cold = true,
     place = 0,
     // How high the ship is on the screen, and where the calf thinks it is. It follows slowly, also when you turn round.
@@ -215,7 +210,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     frame[0] = aspect;
     frame[1] = h;
     frame[2] = time;
-    frame[3] = day;
+    frame[3] = day + (1 - day) * 0.36 * visitor.warmth;
     if (!still || begins) {
       let sum = 0;
       const lamp = [0, 0];
@@ -302,7 +297,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       const flap = still ? 0.3 : beat(age, pace);
       mother.hold({
         ahead: [way * 0.95, mix(mix(-0.16, 0.06, come), 0.3, away), mix(mix(-0.1, 0.32, come), -0.55, away)],
-        roll: mix(0.42, 0.66, calm),
+        roll: mix(0.42, 0.66 - 0.22 * visitor.gesture(still), calm),
         // Mostly down, so that she keeps her height.
         lift: mix(-0.16, 0.1, calm) + reach * flap,
         hand: (still ? 0 : 0.6 * reach * beat(age - 0.5, pace)) - 0.05,
@@ -325,10 +320,11 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       if (still) glow[0] = 0.5;
       // The calf: out from under her wing, twice round your ship, and home.
       const where = (at: number): Point => {
-        const go = ease((at - slips) / 3.4) * ease((returns + 3 - at) / 3.4);
+        const trust = visitor.gesture(still);
+        const go = ease((at - slips) / 3.4) * ease((returns + 3 - at) / 3.4) * (1 + 0.84 * Math.min(0, trust));
         // It joins its circle and leaves it in full flight, so that it never has to stop and turn on the spot.
         const turn = (at - slips - 3.45) * 1.18,
-          wide = Math.min(0.24, 0.3 * aspect);
+          wide = Math.min(0.24, 0.3 * aspect) * (1 - 0.34 * Math.max(0, trust));
         const home = [body[0] - way * 0.05 * size, body[1] - 0.12 * size, -0.4];
         const most = Math.max(0, 0.5 * aspect - wide - 0.45 * size),
           x = clamp(shipX * aspect, -most, most);
@@ -424,11 +420,7 @@ export function livingCradle(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       for (const { picture, quad } of [mother, calf])
         picture.setPosition(w / 2 + quad[0] * h, h / 2 - quad[1] * h).setScale(quad[2] * h, quad[3] * h);
     cold = false;
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.45 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

@@ -262,7 +262,8 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         const gone = (from + come - goal + go) / size;
         pace(legs, gone);
         const bow = ease((age - bows + 1.6) / 2.6) * ease((leaves - 1 - age) / 3);
-        nod(bow + breath + 0.05 * Math.sin((gone / stride) * Math.PI * 4));
+        const trust = visitor.gesture(still);
+        nod(bow * (1 + 0.65 * Math.min(0, trust)) + breath + 0.05 * Math.sin((gone / stride) * Math.PI * 4));
         stag[0] = way * (from + come + go);
         stag[2] = size;
         foot = -0.02;
@@ -278,7 +279,7 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         glow[1] = 0.3 + 0.7 * ring;
         glow[2] = ease((age - 13) / 2) * glow[3];
         // The young one comes out of the mist behind it and stands before its legs.
-        const out = walk((age - answers + 4) / 4.5);
+        const out = walk((age - answers + 4) / 4.5) * (1 + 0.23 * trust + 0.52 * Math.min(0, trust));
         const small = 0.5 * size;
         pace(calf, (0.88 * size * (out - 1) + go) / small);
         young[0] = way * (from + come + go + size * mix(-0.9, -0.02, out));

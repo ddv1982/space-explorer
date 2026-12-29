@@ -1,7 +1,7 @@
 import { regions } from '@/config/regions';
-import { regionAt } from '@/systems/exploration/survey';
+import { offsetTo, regionAt } from '@/systems/exploration/survey';
 import type { Journey } from '@/systems/exploration/journey';
-import type { Guidance } from '@/systems/exploration/guidance';
+import { bearing, type Guidance } from '@/systems/exploration/guidance';
 import { hours, phase } from '@/systems/exploration/fieldTrip';
 import { touchControls } from './panels';
 import type { SurveyTools } from '@/systems/exploration/surveyTools';
@@ -40,7 +40,10 @@ export function refreshDashboard(
     guide.distance !== undefined &&
     !tools.tracking &&
     !tools.sweep;
-  const route = guide.bearing ?? (tools.tracking ? guide.hint : '');
+  const trail = tools.trail;
+  const route =
+    guide.bearing ??
+    (trail && !guide.hold ? trail[2] + '  ' + bearing(offsetTo(x, trail[0])) : tools.tracking ? guide.hint : '');
   const prompt = guidance || (exploring ? '' : guide.hint);
   caption(hud.route, route);
   caption(hud.prompt, prompt === route ? '' : prompt);

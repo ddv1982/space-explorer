@@ -1,5 +1,5 @@
 import { choice, choiceRow, navigate } from '@/ui/navigation';
-import { hints } from '@/config/fieldGuide';
+import { hints, temperaments } from '@/config/fieldGuide';
 import { plateUrl } from './plates';
 import { openJournal } from './journal';
 import type { AtlasFeature } from './atlasFilm';
@@ -14,6 +14,7 @@ import {
   paintUnlocked,
   choosePaint,
   visitors,
+  bonds,
   type Atlas,
 } from '@/config/atlas';
 import { regions } from '@/config/regions';
@@ -179,7 +180,12 @@ export function planetaryAtlas(
     const route = h(
       'div',
       { className: 'atlas__route' },
-      h('small', {}, 'Landings available · ', vehicles[world.vehicle].lift ? hull.name : world.vehicle),
+      h(
+        'small',
+        {},
+        bonds.read()[index] ? temperaments[world.event][0] + ' remembers you · ' : 'Landings available · ',
+        vehicles[world.vehicle].lift ? hull.name : world.vehicle
+      ),
       h(
         'p',
         {},

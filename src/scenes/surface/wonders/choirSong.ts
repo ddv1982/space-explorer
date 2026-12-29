@@ -1,23 +1,16 @@
 import { answers, bows, leaves } from '@/config/wonders/crystalStag';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** Glass that sings, a chest like a cello, and one small voice that is almost in tune. */
 export function choirSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const chest = voice(260, 'triangle'),
     glass = voice(1800, 'sine'),
     child = voice(1500, 'sine');
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     chest(0, 80);
     glass(0, 440);
@@ -28,7 +21,7 @@ export function choirSong(voice: Voice, chord: readonly number[], visitor: Visit
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -60,7 +53,7 @@ export function choirSong(voice: Voice, chord: readonly number[], visitor: Visit
         for (let i = 0; i < 3; i++) ring(answers + 6 + i * 0.9, chord[i] + 12, 0.14, pan);
         for (let i = 0; i < 3; i++) ring(33 + i * 1.3, chord[2 - i] + 12, 0.12 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(6.5 + i * 1.3, chord[i] + 12, 0.1, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

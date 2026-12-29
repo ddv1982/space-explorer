@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { arrives, islandTurtle, leaves, looks, shares } from '@/config/wonders/islandTurtle';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import { terrain } from '@/systems/exploration/terrain';
 import { offsetTo } from '@/systems/exploration/survey';
@@ -60,12 +60,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     )
     // In front of the sky, behind the hills beside the road.
     .setDepth(-1.5);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xb48cff)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xb48cff, 0.4);
   // Loose stones beside the road. They forget their weight when it is near.
   const stones = Array.from({ length: 9 }, () =>
     scene.add.image(0, 0, 'surface-stone').setTint(0xa088ff).setDepth(2.8).setVisible(false)
@@ -264,12 +259,12 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
       hold({
         yaw: mix(mix(1.05, 0.5, come), -0.6, away),
         pitch: mix(mix(-0.22, 0.03, come), 0.4, away),
-        roll: mix(0.3, 0.36, come),
+        roll: mix(0.3, 0.36 + 0.26 * visitor.gesture(still), come),
         out: 1,
         beat: still ? 0.5 : age * 1.15,
         reach,
         face: 0.6 * eye,
-        chin: 0.1 - 0.22 * eye,
+        chin: 0.1 - (0.22 + 0.2 * visitor.gesture(still)) * eye,
       });
       const beside = berth * aspect + way * 0.3 * Math.min(1, aspect);
       const arc = Math.sin(Math.PI * come);
@@ -359,11 +354,7 @@ export function livingIsland(scene: Phaser.Scene, rover: Rover, visitor: Visitor
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
     drift(left, base, z, time);
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.4 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

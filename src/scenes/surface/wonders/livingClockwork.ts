@@ -247,7 +247,9 @@ export function livingClockwork(scene: Phaser.Scene, rover: Rover, visitor: Visi
       let hx = mix(highX, lowX, bow) + facing * 0.22 * size * Math.sin(Math.PI * bow);
       const hy = mix(highY, lowY, bow) + 0.05 * Math.sin(Math.PI * bow);
       const watch = kind === 'gaze' ? ease((age - 11) / 1.5) * ease((19 - age) / 1.5) : 0;
-      const angle = mix(-0.12 - 0.35 * watch, -0.5, bow);
+      const wind = visitor.gesture(still);
+      dial[2] += 1.4 * wind;
+      const angle = mix(-0.12 - 0.35 * watch, -0.5 - 0.36 * wind, bow);
       head[0] = Math.cos(angle) * facing;
       head[1] = Math.sin(angle);
       // Out of the chest, up and over, and into the back of the skull.
