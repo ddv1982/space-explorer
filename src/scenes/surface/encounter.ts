@@ -43,8 +43,10 @@ export function encounter(
     get elapsed() {
       return elapsed;
     },
-    step(dt: number, region: number, hour: number) {
+    step(dt: number, region: number, hour: number, visiting = false) {
       if (answered) {
+        // The arrival exchange can finish, but no new crossing should compete with the visitor.
+        if (visiting) return;
         const line = frontier.step(
           dt,
           hour,

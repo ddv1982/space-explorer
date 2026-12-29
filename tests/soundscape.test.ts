@@ -10,7 +10,7 @@ import { cargo, route } from '../src/systems/exploration/survey';
 import { pin, SurveyTools } from '../src/systems/exploration/surveyTools';
 import { Frontier } from '../src/systems/exploration/frontier';
 import { Visitor } from '../src/systems/exploration/visitor';
-import type { Wonder } from '../src/scenes/surface/wonders/wonder';
+import type { Guest, Wonder } from '../src/scenes/surface/wonders/wonder';
 import type { Light } from '../src/scenes/surface/light';
 
 const starts: [number, number][] = [];
@@ -74,7 +74,15 @@ mock.module('../src/scenes/surface/weatherSound', () => ({
 mock.module('../src/systems/audio/landscape', () => ({
   landscapeLoop: () => ({ mix() {}, stop() {} }),
 }));
-mock.module('../src/scenes/cinematics/radio', () => ({ preloadPortrait() {} }));
+mock.module('../src/scenes/cinematics/radio', () => ({
+  preloadPortrait() {},
+  receiver() {
+    const node = { hidden: true, append() {} };
+    return { node, speak: () => (node.hidden = false) };
+  },
+}));
+mock.module('../src/ui/dom', () => ({ h: () => ({}) }));
+const { notices } = await import('../src/scenes/surface/notices');
 mock.module('../src/scenes/surface/panels', () => ({ touchControls: () => false }));
 const { fieldSurvey } = await import('../src/scenes/surface/fieldSurvey');
 const { swallowSong } = await import('../src/scenes/surface/wonders/swallowSong');
@@ -124,7 +132,7 @@ test('the city under the ice knocks twice, and never once its pilot has turned a
   other.destroy();
   tools.journey.rover.relocate(1500);
   const visitor = new Visitor(2, tempo);
-  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, city)!;
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, { current: { visitor, living: city } })!;
   function listen(kind: 'gaze' | 'descent', from: number, to: number) {
     starts.length = 0;
     for (let age = from; age < to; age += 0.05) {
@@ -150,7 +158,7 @@ test('the swallow of light calls one note at a time, and a menu silences the res
   other.destroy();
   tools.journey.rover.relocate(1500);
   const visitor = new Visitor(1, wonder.tempo);
-  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, wonder)!;
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, { current: { visitor, living: wonder } })!;
   function listen(from: number, to: number) {
     starts.length = 0;
     for (let age = from; age < to; age += 0.05) {
@@ -235,7 +243,7 @@ test('Aurelia shelters a dive after the climb, then opens the weather on ascent'
   mix.destroy();
 });
 
-function surveyVisit(level: number, visitor?: Visitor) {
+function surveyVisit(level: number, visitor?: Visitor, timed?: ReturnType<typeof notices>) {
   const { journey, mix, tools, frontier, rover } = visit(level);
   const snapshot = readAtlas();
   const log = discoveryLedger(new Map(), tools, snapshot, false, () => {});
@@ -253,12 +261,22 @@ function surveyVisit(level: number, visitor?: Visitor) {
     speak() {},
     tick() {},
   };
+  const guest: Guest = visitor ? { current: { visitor, living: wonder } } : {};
   const survey = fieldSurvey(
-    { tools, frontier, snapshot, log, points, trip, messages, visitor },
+    {
+      tools,
+      frontier,
+      snapshot,
+      log,
+      points,
+      trip,
+      messages: timed ?? messages,
+      guest,
+    },
     { board() {}, wonderStep() {}, sight() {}, setHour() {} }
   );
   const brake = { drive: 0, brake: true, boost: false, lift: 0 };
-  return { journey, mix, survey, brake, log, rover, messages };
+  return { journey, mix, survey, brake, log, rover, messages, guest };
 }
 
 test('A first stop and an early Answer record discoveries without doubling the lamp notes', () => {
@@ -294,29 +312,25 @@ test('Vesper accepts only low, high, middle despite a jump and a missed crystal'
   mix.destroy();
 });
 
-test('A wonder waits until the parked ship is out of the way, on worlds where a ship is parked', () => {
-  // Skimming craft leave no ship behind; everywhere else it stands a little west of the landing.
-  for (const [level, away, comes] of [
-    [7, -651, false],
-    [7, -1270, false],
-    [7, -1300, true],
-    [7, 900, false],
-    [7, 930, true],
-    [2, 0, true],
-    [5, 0, true],
-  ] as const) {
-    const visitor = new Visitor(level, { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: 20 }, () => 0);
-    const { mix, survey, brake, rover, messages } = surveyVisit(level, visitor);
-    messages.quiet = true;
-    rover.relocate(rover.landing + away);
-    let came = false;
-    for (let i = 0; i < 3000; i++) {
-      survey.drive(0.02, 12, brake, 0);
-      survey.tick(0.02);
-      came ||= visitor.active;
+test('the first sign reaches every landing pad with the arrival note and radio enabled', () => {
+  for (let level = 1; level <= surfaces.length; level++) {
+    for (const delay of [0, 12]) {
+      const panel = { hidden: true, toggleAttribute() {}, replaceChildren() {} };
+      const messages = notices({ append() {} } as never, panel as never);
+      const { mix, survey, brake, rover, guest } = surveyVisit(level, undefined, messages);
+      messages.note('Landing', 'First steps', 5);
+      rover.relocate(rover.landing);
+      const arrival = new Visitor(level, tempo);
+      for (let i = 0; i < 750; i++) {
+        if (i === delay * 50) guest.current = { visitor: arrival, living: wonder };
+        survey.drive(0.02, 12, brake, 0);
+        survey.tick(0.02);
+      }
+      expect(messages.onAir).toBe(true);
+      expect([level, delay, arrival.kind]).toEqual([level, delay, 'ripple']);
+      expect(arrival.age).toBeCloseTo(15 - Math.max(10, delay), 1);
+      mix.destroy();
     }
-    expect([level, away, came]).toEqual([level, away, comes]);
-    mix.destroy();
   }
 });
 

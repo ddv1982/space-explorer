@@ -4,7 +4,7 @@ Six days after the survey ship *Kestrel* vanishes, a weather report arrives in h
 
 **[Play Space Explorer](https://space-explorer.net/)** · [Controls](#controls) · [Planetary Atlas](#planetary-atlas) · [Run locally](#development) · [Release notes](CHANGELOG.md)
 
-[![Space Explorer v43.29.0](https://img.shields.io/badge/game-v43.29.0-38bdb7)](package.json)
+[![Space Explorer v43.30.0](https://img.shields.io/badge/game-v43.30.0-38bdb7)](package.json)
 [![Quality Gates](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml/badge.svg)](https://github.com/ddv1982/space-explorer/actions/workflows/quality.yml)
 [![License](https://img.shields.io/github/license/ddv1982/space-explorer)](LICENSE)
 
@@ -99,6 +99,8 @@ On the landing screen, **Fly** starts focused if there’s only one site. With s
 Choose **Land** at a campaign refit or visit a charted planet from **Atlas** for unscored free exploration. Start at the coast and travel in either direction. All three regions connect, and each new region becomes a [landing choice](docs/screenshots/landing-map.webp) on your next visit.
 
 Your ship deploys a Nomad buggy or Atlas crawler on solid ground. Over water or open sky, you fly the ship you brought. There’s no fuel limit, countdown or damage. Park on the main road for four seconds to let the controls fade, then listen as the music settles beneath the landscape.
+
+Watch the open sky and water for the first signs of a giant creature. Each world has one. It comes back even after you’ve met it, and stays longer at night. Select **Replay creature** on that world in the Atlas to watch the full encounter again. **Esc** pauses the replay and **Enter** returns to the Atlas.
 
 At **Lumen Gate**, drive east from Waterfall Coast or west from Tidal Fjords. Follow the swallows through the spray. Cruise over the ridge or boost to jump it. Inside [the valley behind the falls](docs/screenshots/valley.webp), slow down by the amber crystal and answer the bell to light the crystal walls. You can also keep going. Both waterfalls open onto the same continuous road.
 

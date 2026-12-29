@@ -4,6 +4,8 @@ import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFacto
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { framed } from '@/systems/exploration/framing';
+import { berth as padOffset } from '@/systems/exploration/landing';
+import { offsetTo } from '@/systems/exploration/survey';
 import { ease } from '@/systems/flight/passage';
 import type { Light } from '../light';
 import { skyline } from '../terrainMesh';
@@ -199,7 +201,11 @@ export function livingChoir(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     begun ||= begins;
     if (renew) place = (((rover.x - left) * z) / w - 0.5) * aspect;
     if (fresh !== kind || (still && begins) || age < 2.4) berth = place / aspect;
-    if (fresh !== kind) way = rover.direction;
+    if (fresh !== kind) {
+      // The calf would disappear behind the parked ship. Walk in from the other side.
+      const ship = offsetTo(rover.x, rover.landing) - padOffset;
+      way = kind === 'descent' && Math.abs(ship) < 510 ? Math.sign(ship) || 1 : rover.direction;
+    }
     fresh = kind;
     frame[0] = aspect;
     frame[1] = h;

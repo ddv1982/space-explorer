@@ -3,9 +3,19 @@ import { hints } from '@/config/fieldGuide';
 import { plateUrl } from './plates';
 import { openJournal } from './journal';
 import type { AtlasFeature } from './atlasFilm';
+import { known } from '@/systems/exploration/visitor';
 import { trails } from '@/config/trails';
 import { flags, original, discoveryCount, journalGoals, site } from '@/config/discoveries';
-import { readAtlas, surveyTotal, roverPaint, finishes, paintUnlocked, choosePaint, type Atlas } from '@/config/atlas';
+import {
+  readAtlas,
+  surveyTotal,
+  roverPaint,
+  finishes,
+  paintUnlocked,
+  choosePaint,
+  visitors,
+  type Atlas,
+} from '@/config/atlas';
 import { regions } from '@/config/regions';
 import { getShipHull, type ShipHullId } from '@/config/shipHulls';
 import { getLevelConfig } from '@/config/LevelsConfig';
@@ -73,7 +83,7 @@ export function planetaryAtlas(
   layer: HTMLElement,
   focus: number,
   ship: ShipHullId,
-  visit: (level: number, feature?: AtlasFeature) => void,
+  visit: (level: number, feature?: AtlasFeature | 'visitor') => void,
   exit: () => void
 ) {
   const snapshot = readAtlas();
@@ -162,6 +172,7 @@ export function planetaryAtlas(
       'div',
       { className: 'atlas__actions' },
       key('Land on ' + name, () => visit(level), 'ui-btn--primary'),
+      !!(visitors.read()[index] & known.descent) && key('Replay creature', () => visit(level, 'visitor')),
       key('Journal', () => journal()),
       chapter.recording && key('Crew recording', () => journal(true))
     );

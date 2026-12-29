@@ -4,8 +4,7 @@ import type { discoveryLedger } from '@/systems/exploration/discoveryLedger';
 import { arrivalArt } from './arrival';
 import type { Landing } from '@/systems/exploration/landing';
 import { regionalLife } from './regionalLife';
-import type { Visitor } from '@/systems/exploration/visitor';
-import type { Wonder } from './wonders/wonder';
+import type { Guest, Wonder } from './wonders/wonder';
 import { lakeLife } from './lakeLife';
 import { reeds } from './reeds';
 import { overlook } from './overlook';
@@ -60,8 +59,7 @@ export function surfaceVista({
   frontier,
   tools,
   log,
-  visitor,
-  living,
+  guest,
   quiet,
 }: {
   scene: Phaser.Scene;
@@ -76,8 +74,7 @@ export function surfaceVista({
   frontier: Frontier;
   tools: SurveyTools;
   /** The living wonder of this world, if it has one. */
-  visitor?: Visitor;
-  living?: Wonder;
+  guest: Guest;
   quiet(): boolean;
   log: Pick<ReturnType<typeof discoveryLedger>, 'journal' | 'mask' | 'networkCount'>;
 }) {
@@ -112,13 +109,15 @@ export function surfaceVista({
   const beacon = fieldSignal(scene, rover, trip);
   const flock = wildlifeView(scene, tools);
   const scenery = trailArt(scene, journey);
-  const being = visitor && living?.view(scene, rover, visitor);
+  let being: ReturnType<Wonder['view']> | undefined;
   const roadside = event === 'shoal' ? reeds(scene, rover, points, quiet) : undefined;
   const lake = event === 'shoal' ? lakeLife(scene, rover) : undefined;
   let panorama = 0,
     downhill = 0,
     previousTime = 0;
   return ({ time, hour, eventTime, scanTime, boost, idle, showing }: VistaFrame) => {
+    const visitor = guest.current?.visitor;
+    if (guest.current) being ??= guest.current.living.view(scene, rover, guest.current.visitor);
     const { width: w, height: h } = scene.scale;
     const mask = log.journal;
     const m = pose;
@@ -152,6 +151,8 @@ export function surfaceVista({
     const framing = Math.max(154 * closeup, home * (394 - (w * 0.46) / z));
     let left = rover.x - framing - (w * (0.46 + 0.04 * closeup - lead)) / z;
     let base = h * (1.65 - 0.93 * descent) + lens(rover, roof) * z;
+    // Tilt down with the dive so the medusa clears the steering buttons.
+    if (time && event === 'nursery' && visitor) base -= h * 0.09 * visitor.hush;
     // The top gantry clears the clock hub on wide and portrait screens.
     // Leave room above it for the train raised by the outer counterweights.
     if (event === 'clock')
@@ -216,6 +217,7 @@ export function surfaceVista({
     }
     // The shore, the plants and the music take its light, so it goes first.
     being?.shine(left, z, light);
+    if (visitor?.active) light.aura.power = Math.min(1, light.aura.power * (1.35 - 0.35 * light.day));
     const road = land(left, base, z, light, deploy, mask);
     ({ left, base, z } = road);
     if (!skimming) scanner(left, base, z, light, log.mask, deploy);

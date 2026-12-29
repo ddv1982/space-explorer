@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [43.30.0] - 2026-12-29
+
+### Living worlds
+
+- Watch for the first signs of a giant creature shortly after landing on any of the 14 worlds, even if you stay by the ship.
+- Meet the creature again on every return. Stay longer for a passing greeting and another close encounter. At night the creature lingers and casts a brighter glow.
+- Choose **Replay creature** in the Planetary Atlas to see a creature you’ve met, without changing your discoveries.
+- A slow download no longer costs you the encounter. You can start exploring while the creature loads.
+
 ## [43.29.0] - 2026-12-29
 
 ### Colour and light

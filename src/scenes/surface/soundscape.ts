@@ -3,8 +3,7 @@ import { canyon, channel } from '@/systems/exploration/geography/embers';
 import { crystalRise } from '@/systems/exploration/geography/choir';
 import { landscapeLoop } from '@/systems/audio/landscape';
 import { vehicleSound } from './vehicleSound';
-import type { Visitor } from '@/systems/exploration/visitor';
-import type { Wonder } from './wonders/wonder';
+import type { Guest, Wonder } from './wonders/wonder';
 import { weatherSound } from './weatherSound';
 import type { Frontier } from '@/systems/exploration/frontier';
 import { audioManager } from '@/systems/AudioManager';
@@ -20,8 +19,7 @@ export function soundscape(
   frontier: Frontier,
   ports: number,
   messages: Pick<ReturnType<typeof notices>, 'onAir'>,
-  visitor?: Visitor,
-  living?: Wonder
+  guest?: Guest
 ) {
   const effects = audioManager.ambience();
   if (!effects) return;
@@ -87,7 +85,7 @@ export function soundscape(
   const roar = volcano && voice(130, undefined, 0.42);
   const crossing = voice(580, 'sine');
   const bird = voice(2800, 'sine');
-  const being = visitor && living?.song(voice, chord, visitor);
+  let being: ReturnType<Wonder['song']> | undefined;
   let next = 0,
     sheltered = false;
   let ringAt = 0,
@@ -142,6 +140,7 @@ export function soundscape(
           bell += 2;
         }
       }
+      if (guest?.current) being ??= guest.current.living.song(voice, chord, guest.current.visitor);
       being?.update(light, now);
       const region = regionAt(rover.x);
       const dx = offsetTo(rover.x, tools.sights.places[region][0]) / 950;

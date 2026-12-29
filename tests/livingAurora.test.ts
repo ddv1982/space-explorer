@@ -16,7 +16,7 @@ test('the first world does not let a new pilot wait long', () => {
   expect(visitor.kind as string | undefined).toBe('ripple');
   while (visitor.kind) visitor.step(1 / 30, 12, 0, true);
   // The shorter pause, with half of its spread.
-  expect(Math.abs(waited() - 31)).toBeLessThan(0.2);
+  expect(Math.abs(waited() - 1.5)).toBeLessThan(0.2);
   expect(visitor.kind as string | undefined).toBe('gaze');
 });
 

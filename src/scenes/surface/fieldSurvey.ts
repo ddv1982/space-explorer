@@ -14,9 +14,8 @@ import { nightLetter } from './nightLetter';
 import { encounter } from './encounter';
 import { audioManager } from '@/systems/AudioManager';
 import { beyondFalls } from '@/systems/exploration/forces';
-import type { Visitor } from '@/systems/exploration/visitor';
+import type { Guest } from './wonders/wonder';
 import type { Journey } from '@/systems/exploration/journey';
-import { berth } from '@/systems/exploration/landing';
 import { guidance, automaticDiscovery } from '@/systems/exploration/guidance';
 import { cargo, regionAt, siteName } from '@/systems/exploration/survey';
 import { hourForPhase, type FieldTripState } from '@/systems/exploration/fieldTrip';
@@ -41,7 +40,7 @@ export function fieldSurvey(
     history,
     frontier,
     snapshot,
-    visitor,
+    guest,
   }: {
     tools: SurveyTools;
     points: number[];
@@ -51,7 +50,7 @@ export function fieldSurvey(
     history?: PlayerStateData;
     frontier: Frontier;
     snapshot: Atlas;
-    visitor?: Visitor;
+    guest?: Guest;
   },
   actions: SurveyActions
 ) {
@@ -62,6 +61,7 @@ export function fieldSurvey(
   const story = encounter(tools, messages, history?.ferry, log, frontier);
   const listen = nightLetter(tools.level, snapshot, journey, messages);
   let scanTime = 2;
+  let loading = 0;
   let owed: boolean | undefined;
   function chime(i: number) {
     audioManager.playDiscoveryNote(world.chord[i % 3], 0.42);
@@ -75,12 +75,12 @@ export function fieldSurvey(
   }
   // A record and its note are immediate. The sky answers once it is free.
   function reveal(chime = true) {
-    if (visitor?.active) owed = chime;
+    if (watched()) owed = chime;
     else story.reveal(chime);
   }
   /** A living wonder has the picture to itself, so a find only gets a line in the bearing row. */
   function watched() {
-    return !!visitor?.active;
+    return !!guest?.current?.visitor.active;
   }
   /** News that comes by itself must not cover a living wonder. The Journal keeps its story. */
   function tell(name: string, title: string, text: string) {
@@ -88,7 +88,7 @@ export function fieldSurvey(
     else note(title, text);
   }
   function settle() {
-    if (owed === undefined || visitor?.active) return;
+    if (owed === undefined || watched()) return;
     story.reveal(owed);
     owed = undefined;
   }
@@ -204,7 +204,7 @@ export function fieldSurvey(
     takeCompletion() {
       // The finale clears every message, so the last one gets its reading time first.
       const read = messages.quiet && !messages.guidance(false);
-      return !visitor?.active && read && story.elapsed >= 14 && log.takeCompletion();
+      return !watched() && read && story.elapsed >= 14 && log.takeCompletion();
     },
     drive(dt: number, hour: number, input: Steering, weather: number) {
       rover.step(dt, input, weather, hour);
@@ -222,19 +222,21 @@ export function fieldSurvey(
           else if (messages.quiet) note(manoeuvre, reward, 2);
         }
       }
-      // Nobody talks, and nothing else crosses the sky, while the aurora has the pilot's attention.
-      if (!journey.riding && event !== 'echo' && !visitor?.active) story.step(dt, here, hour);
+      const visitor = guest?.current?.visitor;
+      if (!visitor) loading += dt;
+      else if (loading) {
+        // Spend the drive time before the module arrived on the wait, never on an unseen appearance.
+        visitor.step(loading, hour, 0, false);
+        loading = 0;
+      }
+      if (!journey.riding && event !== 'echo') story.step(dt, here, hour, visitor?.active);
+      // The arrival exchange can start during a sign, or the sign during the exchange.
+      const clear = messages.quiet || (messages.onAir && story.elapsed < 14);
       visitor?.step(
         dt,
         hour,
         rover.speed,
-        messages.quiet &&
-          story.elapsed > 14 &&
-          !frontier.kind &&
-          !frontier.moments.kind &&
-          !journey.riding &&
-          // A parked ship would stand in front of it. From here it is out of any ordinary view, also at full speed.
-          (!!rover.spec.lift || Math.abs(journey.home - berth) > 1100),
+        clear && !frontier.kind && !frontier.moments.kind && !journey.riding && event !== 'echo',
         // The scripted route of a world has its own animals and its own quiet.
         world.event === 'shoal' ? beyondFalls(rover.x) > 0 : journey.inside > 0
       );
@@ -258,7 +260,7 @@ export function fieldSurvey(
     },
     /** A show, a framed view or the way home takes over, so the aurora bows out. A framed view still gets its answer. */
     part(dt: number, framing = false) {
-      visitor?.part(dt);
+      guest?.current?.visitor.part(dt);
       if (framing) settle();
     },
     tick(dt: number) {
