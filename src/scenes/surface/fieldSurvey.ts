@@ -195,10 +195,12 @@ export function fieldSurvey(
     sweep(hour: number) {
       tools.pulse();
       const focus = guide(hour, true);
-      if (focus.guideDistance || !tools.tracking) tools.guideTo(focus.guideDistance);
-      if (focus.hold) return report(journey.advance(chime));
       const visitor = guest?.current?.visitor;
-      visitor?.call();
+      if (!focus.hold) visitor?.call();
+      // A call must not start a competing flight or redirect a guide already in the air.
+      const calling = !focus.hold && visitor?.waiting && !tools.tracking;
+      if (!calling && (focus.guideDistance || !tools.tracking)) tools.guideTo(focus.guideDistance);
+      if (focus.hold) return report(journey.advance(chime));
       const direction = focus.distance ?? 0;
       audioManager.playDiscoveryNote(
         world.chord[0] + 12,
@@ -207,7 +209,7 @@ export function fieldSurvey(
         'sine',
         Math.max(-1, Math.min(1, direction / tools.range))
       );
-      note(focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
+      note(!calling && focus.guideDistance ? 'Follow the ' + plan.species : 'Survey sweep', focus.hint, 3);
     },
     interact,
     get eventTime() {
