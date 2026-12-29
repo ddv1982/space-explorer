@@ -76,7 +76,7 @@ export function createFlightLandscape(
   const echo = surveyEcho(number, state.runSeed, state.voyage?.mode === 'plus');
   const ground = createLowPass(scene, number, parallax.sky.mirrored);
   // Normal blending cuts the most glare over bright scenery and almost none
-  // over space, without reading back the framebuffer. Stay below the hazards.
+  // over space, without reading back the framebuffer. Stay below the survey lights (-2).
   const shades: Phaser.GameObjects.Image[] = [];
   function shadeFormation() {
     let count = 0;
@@ -85,7 +85,7 @@ export function createFlightLandscape(
       const shade = (shades[count++] ??= scene.add
         .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
         .setTint(0x02051a)
-        .setDepth(-2));
+        .setDepth(-3));
       const span = Math.min(160, 36 + 2.9 * Math.max(ship.displayWidth, ship.displayHeight));
       expose(shade.setVisible(true), ship.x, ship.y, span, span, 0.88 * ship.alpha);
     }
