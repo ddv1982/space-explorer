@@ -1,23 +1,16 @@
 import { bows, footfalls, read, rounds } from '@/config/wonders/brassStrider';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** The city ticks. When it stops, only heavy steps are left, and then a clock that strikes for you. */
 export function clockSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const weight = voice(140, 'sine'),
     works = voice(520, 'triangle'),
     steam = voice(700, undefined, 0.5);
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     weight(0, 50);
     works(0, 200);
@@ -28,7 +21,7 @@ export function clockSong(voice: Voice, chord: readonly number[], visitor: Visit
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -52,7 +45,7 @@ export function clockSong(voice: Voice, chord: readonly number[], visitor: Visit
         for (let i = 0; i < 3; i++) ring(read - 2.6 + i * 1.3, chord[2 - i], 0.36, pan * 0.4);
         footfalls.forEach((at, i) => i > 3 && ring(at, chord[i % 2 ? 1 : 2] + 12, 0.24 - 0.02 * i, -0.2));
       } else rounds[kind].forEach((at, i) => ring(at, chord[i % 2 ? 1 : 2] + 12, 0.12, pan));
-      before = age;
+      clock.before = age;
     },
   };
 }

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { glides, leaves, looks, sailDragon, shares } from '@/config/wonders/sailDragon';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -106,12 +106,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     ])
     // In front of the sky, behind the hills beside the road.
     .setDepth(-1.5);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffb648)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xffb648);
   let cold = true,
     place = 0,
     // Where it comes beside you, as a part of the width. It does not follow your turns after that.
@@ -370,7 +365,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       const eye = ease((age - looks) / 2) * ease((leaves + 1 - age) / 2);
       const give = ease((age - shares) / 2.5) * ease((leaves - age) / 2.5);
       hold({
-        yaw: mix(mix(1.2, 0.62, come), -0.5, away),
+        yaw: mix(mix(1.2, 0.62 + 0.3 * visitor.gesture(still), come), -0.5, away),
         pitch: mix(mix(-0.1, 0.12, come), 0.5, away) + 0.03 * wind,
         roll: mix(mix(0.5, 0.1, come), 0.35, away) + 0.03 * wind + 0.06 * give,
         lift: 0.16 + 0.25 * away + reach * Math.sin(beat),
@@ -378,7 +373,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         hand: 0.15 * calm + 0.9 * reach * Math.sin(beat - 0.9),
         fold: 0.1 * reach * (1 + Math.cos(beat)),
         neck: mix(0.25, 0.7, eye),
-        face: 0.3 * eye,
+        face: (0.3 + 0.24 * visitor.gesture(still)) * eye,
         sway: still ? 0.4 : Math.sin(age * 0.9),
         rest: 0,
         // Out of the way of the rover.
@@ -455,11 +450,7 @@ export function livingSails(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
     const { width: w, height: h } = scene.scale;
     if (!cold) beast.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.45 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

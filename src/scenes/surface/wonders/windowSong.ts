@@ -1,23 +1,16 @@
 import { goes, hangs, looks, rises } from '@/config/wonders/nightMoth';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** Wings so large that you feel them more than you hear them, and a hundred small ones like glass. */
 export function windowSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const deep = voice(150, 'sine'),
     air = voice(420, undefined, 0.5),
     hum = voice(900, 'triangle');
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     deep(0, 60);
     air(0, 260);
@@ -28,7 +21,7 @@ export function windowSong(voice: Voice, chord: readonly number[], visitor: Visi
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -66,7 +59,7 @@ export function windowSong(voice: Voice, chord: readonly number[], visitor: Visi
           ring(rises + i * 0.8, chord[(i * 2) % 3] + 12 + 12 * (i % 2), 0.09, pan + 0.5 * Math.sin(i * 2.4));
         for (let i = 0; i < 3; i++) ring(goes + 2 + i * 1.3, chord[i] + 12, 0.12 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(5 + i * 1.4, chord[i] + 12, 0.1, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

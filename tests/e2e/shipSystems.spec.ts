@@ -570,6 +570,7 @@ test('Atlas replays only a met creature and returns to its world without survey 
   await page.addInitScript(() => {
     localStorage.setItem('space-explorer.homecoming.v1', 'true');
     localStorage.setItem('space-explorer.visitors.v1', '[3,0,0,0,7]');
+    localStorage.setItem('space-explorer.bonds.v1', '[0,0,0,0,1]');
   });
   await openMenu(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -577,7 +578,7 @@ test('Atlas replays only a met creature and returns to its world without survey 
     page.evaluate(() =>
       Object.fromEntries(
         Object.entries(localStorage).filter(([key]) =>
-          /^space-explorer\.(visitors|routes|atlas|horizons|letters|saveSlot)\./.test(key)
+          /^space-explorer\.(visitors|bonds|routes|atlas|horizons|letters|saveSlot)\./.test(key)
         )
       )
     );
@@ -587,6 +588,7 @@ test('Atlas replays only a met creature and returns to its world without survey 
   await expect(replay).toHaveCount(0);
   const planet = button('Korra Vale');
   await planet.click();
+  await expect(page.getByText(/Lantern medusa remembers you/)).toBeVisible();
   const before = await progress();
   await replay.click();
   await expect(button('Return to Atlas')).toBeInViewport({ ratio: 1 });

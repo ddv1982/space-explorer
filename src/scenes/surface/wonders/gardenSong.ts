@@ -1,23 +1,16 @@
 import { glides, leaves, looks, shares } from '@/config/wonders/leafBird';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** Dry leaves in the wind, wings, and a flute that asks and gets an answer. */
 export function gardenSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const rustle = voice(2600, undefined, 0.9),
     wings = voice(480, undefined, 0.6),
     flute = voice(1500, 'triangle');
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     rustle(0, 1500);
     wings(0, 300);
@@ -28,7 +21,7 @@ export function gardenSong(voice: Voice, chord: readonly number[], visitor: Visi
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -68,7 +61,7 @@ export function gardenSong(voice: Voice, chord: readonly number[], visitor: Visi
           ring(shares + 0.5 + i * 0.8, chord[(9 - i) % 3] + (i < 5 ? 12 : 0), 0.12, pan * 0.6);
         for (let i = 0; i < 3; i++) ring(leaves + 2 + i * 1.5, chord[2 - i], 0.12 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(5 + i * 1.6, chord[i], 0.1, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

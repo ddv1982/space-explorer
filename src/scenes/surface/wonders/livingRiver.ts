@@ -188,6 +188,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
       power = ease((age - 3) / 2) * ease((27 - age) / 3);
     } else if (kind === 'descent') {
       fire[0] = 0.1;
+      fire[3] = 0.86 * visitor.warmth;
       fire[1] = 1.6 * ease((age - 1) / 3) * ease((8 - age) / 3);
       fire[2] = ease((age - 2) / 5) * ease((returns + 5 - age) / 5);
       // From where it lies down the fire runs back through the country in one long wave.
@@ -282,7 +283,7 @@ export function livingRiver(scene: Phaser.Scene, rover: Rover, visitor: Visitor)
         long = Math.hypot(dx, dy) || 1;
       close = ease((links[3] - 0.45) / 0.5);
       // Close to you it bows its head towards the machine.
-      const bow = close * (0.3 + 0.5 * ease((age - 17.5) / 2) * ease((23 - age) / 2));
+      const bow = close * (0.3 + 0.5 * ease((age - 17.5) / 2) * ease((23 - age) / 2) + 0.52 * visitor.gesture(still));
       const fx = dx / long,
         fy = dy / long - bow,
         unit = Math.hypot(fx, fy) || 1;

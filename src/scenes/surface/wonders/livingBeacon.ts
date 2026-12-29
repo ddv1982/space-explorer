@@ -139,7 +139,8 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
         ship[1] = 0.2 + 0.05 * narrow + 0.2 * leave + (still ? 0 : 0.008 * Math.sin(age * 0.6));
         ship[2] = size;
         ship[3] = 0.9 * ease((age - 5) / 8) * ease((36.5 - age) / 9) + 0.1 * ease((age - greets) / 2) * (1 - leave);
-        pose[0] = mix(0.05, -0.02, come) - 0.16 * leave;
+        const salute = visitor.gesture(still);
+        pose[0] = mix(0.05, -0.02, come) - 0.16 * leave + 0.12 * salute;
         pose[1] = ease((age - finds + 2) / 6.5) * 1.05;
         pose[2] = ease((age - 4.5) / 2) * ease((37.6 - age) / 3);
         pose[3] = ease((age - 9) / 5) * ease((36 - age) / 5);
@@ -159,7 +160,7 @@ export function livingBeacon(scene: Phaser.Scene, rover: Rover, visitor: Visitor
               bump((age - greets - 1.3) / 0.9),
               bump((age - greets - 2.6) / 2) * 0.9
             );
-        beam[2] = mix(place - 0.9, place, found);
+        beam[2] = mix(place - 0.9, place + 0.15 * salute * rover.lookAhead, found);
         road = 1;
         high = 0.03;
         lamp[0] = 1.15 * found * (1 - 0.85 * wink);

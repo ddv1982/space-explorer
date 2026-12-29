@@ -1,24 +1,17 @@
 import { burns, lands, leaves, looks } from '@/config/wonders/dawnOwl';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** An owl makes no sound when it flies by or comes to you. It calls twice, and then fourteen lamps ring one by one. */
 export function owlSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const air = voice(300, undefined, 0.5),
     call = voice(520, 'sine'),
     chest = voice(260, 'triangle');
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0,
-    heard = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
+  let heard = 0;
   function idle() {
     air(0, 220);
     call(0, 220);
@@ -32,7 +25,7 @@ export function owlSong(voice: Voice, chord: readonly number[], visitor: Visitor
       if (!visitor.leaving) heard = visitor.age;
       const age = heard;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -59,7 +52,7 @@ export function owlSong(voice: Voice, chord: readonly number[], visitor: Visitor
         for (let i = 0; i < 3; i++) ring(burns + 11.6 + i * 0.25, chord[i], 0.12, pan);
         ring(leaves + 3, chord[0], 0.1, pan);
       } else if (kind === 'greeting') for (let i = 0; i < 2; i++) ring(10.5 + i * 0.9, chord[2 - i], 0.09, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

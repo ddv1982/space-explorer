@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [44.0.0] - 2026-12-29
+
+### Living bonds
+
+- Hold a survey sweep when a giant creature comes close. All 14 respond differently. Cruise with the light swallow, brake for the stag and its calf, or watch the young rays swim into your headlamp on Korra Vale.
+- Try visiting at another hour. Some creatures warm to you at dawn, others after dark. A storm can make them more cautious.
+- Come back after a friendly exchange and the creature recognises you. The Planetary Atlas shows who remembers you.
+- Follow the lights to a sight you haven’t recorded yet. A pinned destination or an animal already guiding you takes priority. You still make the discovery yourself.
+
 ## [43.30.0] - 2026-12-29
 
 ### Living worlds

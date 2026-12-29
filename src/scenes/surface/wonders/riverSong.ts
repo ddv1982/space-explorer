@@ -1,23 +1,16 @@
 import { looked, returns, rises } from '@/config/wonders/riverSerpent';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** A heart in the ground, a furnace that breathes in when it comes close, and glass that rings as it bends. */
 export function riverSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const heart = voice(180, 'sine'),
     hum = voice(620, 'triangle'),
     breath = voice(420, undefined, 0.45);
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(chord[note] + 12, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor, chord);
+  const { ring } = clock;
   function idle() {
     heart(0, 50);
     hum(0, 200);
@@ -28,7 +21,7 @@ export function riverSong(voice: Voice, chord: readonly number[], visitor: Visit
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -59,7 +52,7 @@ export function riverSong(voice: Voice, chord: readonly number[], visitor: Visit
         ring(4, 1, 0.18, 0.4);
         ring(4.6, 2, 0.18, 0.3);
       }
-      before = age;
+      clock.before = age;
     },
   };
 }

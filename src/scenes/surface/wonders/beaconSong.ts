@@ -1,23 +1,16 @@
 import { finds, greets, scatters } from '@/config/wonders/sandShip';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** Sand that streams, a hull that hums, a horn far down, and a school bell nobody rang. */
 export function beaconSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const hull = voice(210, 'sawtooth'),
     horn = voice(420, 'triangle'),
     sand = voice(2400, undefined, 0.5);
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     hull(0, 50);
     horn(0, 100);
@@ -28,7 +21,7 @@ export function beaconSong(voice: Voice, chord: readonly number[], visitor: Visi
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -56,7 +49,7 @@ export function beaconSong(voice: Voice, chord: readonly number[], visitor: Visi
           ring(finds - 1.5 + i * 0.62, chord[(i * 2) % 3] + 12 + 12 * (i % 2), 0.11, -0.5 + i * 0.12);
         for (let i = 0; i < 4; i++) ring(scatters + 1 + i * 1.8, chord[2 - (i % 3)] + 12, 0.18 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(7.4 + i * 1.3, chord[i] + 12, 0.1, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { burns, dawnOwl, lands, leaves, looks } from '@/config/wonders/dawnOwl';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -38,12 +38,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     .shader({ name: 'DawnOwl', fragmentSource: dawnOwl, initialUniforms: { uAir: 0 } }, -2, -2, 1, 1, ['surface-air'])
     // In front of the sky, behind the hills beside the road.
     .setDepth(-1.5);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffc873)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xffc873);
   let cold = true,
     place = 0,
     way = 1,
@@ -196,12 +191,13 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
         face *
         (0.42 * ease((age - looks - 1) / 0.6) * ease((looks + 2.6 - age) / 0.6) - 0.3 * bellAt(age, burns + 13.4, 1.6));
       head[3] = breath + 0.06 * attends - 0.12 * bellAt(age, leaves + 0.6, 1);
+      head[2] += face * 0.38 * visitor.gesture(still) * attends;
       const open =
         (1 - wink(age, looks - 1.2)) * (1 - wink(age, burns - 0.4, 0.5)) * (1 - 0.94 * bellAt(age, burns + 12, 1.6));
       eye[0] = open;
       eye[1] = open * (1 - wink(age, looks + 3.2, 0.4));
-      eye[2] = mix(0.44, 0.68, attends);
-      eye[3] = 0.2 * (1 - day) + 0.12 * attends;
+      eye[2] = mix(0.44, 0.68 - 0.08 * visitor.gesture(still), attends);
+      eye[3] = 0.2 * (1 - day) + 0.12 * attends + 0.24 * visitor.warmth;
       // One lamp for every world that you know.
       lamp[0] = 14 * clamp((age - burns) / 10.5, 0, 1);
       lamp[1] = (still ? 1 : 0.9 + 0.1 * Math.sin(age * 1.7)) * ease((leaves + 3 - age) / 3);
@@ -270,11 +266,7 @@ export function livingDawn(scene: Phaser.Scene, rover: Rover, visitor: Visitor) 
     // It lands on the ground and leaves it. Where the land is high it sits lower behind it, below the buttons.
     body[1] = Math.min(ground, roof - tall * seated) + lifted;
     beast.setUniform('uBody', body);
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(470 * z, 220 * z)
-      .setAlpha(0.45 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

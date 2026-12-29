@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BEAT, dives, held, lanternMedusa, turns } from '@/config/wonders/lanternMedusa';
-import { PARTICLE, PARTICLE_ATLAS } from '@/systems/effects/particleTextureFactory';
+import { visitorLight } from '../visitorLight';
 import type { Rover } from '@/systems/exploration/rover';
 import type { Visitor } from '@/systems/exploration/visitor';
 import { ease } from '@/systems/flight/passage';
@@ -35,12 +35,7 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
     )
     // Over the water and behind the ship.
     .setDepth(2.4);
-  const warmth = scene.add
-    .image(0, 0, PARTICLE_ATLAS, PARTICLE.glow)
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffb99a)
-    .setDepth(6.9)
-    .setVisible(false);
+  const warmth = visitorLight(scene, rover, 0xffb99a, 0.4, 430, 210);
   let cold = true,
     place = 0,
     // Where she comes beside you. She does not follow your turns after that.
@@ -117,11 +112,18 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
         );
         bell[0] = way * (mix(-0.5 * aspect - 0.3, beside, come) + push + (0.5 * aspect + 1.1) * away ** 1.5);
         depth = -0.135 - 0.03 * (1 - come) - 0.09 * away + (still ? 0 : 0.008 * Math.sin(age * 0.7));
+        const trust = visitor.gesture(still);
+        depth += Math.min(0, trust) * 0.065;
+        lean -= 0.24 * trust;
         bell[2] = size;
         lean += 0.12 * (1 - come) + 0.16 * away;
         awake[0] = 1.15 * ease((age - turns + 0.5) / 3) * ease((36.6 - age) / 6);
         heart[0] = Math.max(0, Math.min(1, (age - 17.5) / 9));
         heart[1] = 0.45 + 0.55 * ease((age - 13) / 3);
+        heart[1] += 0.36 * visitor.warmth;
+        // The young turn in the beam beyond the bow instead of directly under the keel.
+        heart[3] += trust * visitor.beam * (0.11 - 0.06 * day) * Math.min(1, aspect);
+        heart[3] += (bell[0] - heart[3]) * 0.8 * Math.max(0, -trust);
         heart[2] = still ? 0.03 : 0.05 * Math.sin(age * 0.45);
         // Before that you only see her from above.
         pool[0] = place - 0.25 * way * ease((age - 6) / 6);
@@ -132,6 +134,10 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
         // The reef lights up again behind her.
         mood[1] = mix(0.8, -0.8, (age - 30) / 7) * way * aspect;
         mood[2] = 1.1 * ease((age - 29.5) / 1.5) * ease((37.5 - age) / 1.5);
+        if (age < 29.5 && visitor.warmth) {
+          mood[1] = still ? berth : place;
+          mood[2] = 1.6 * visitor.warmth * ease((29.5 - age) / 2);
+        }
       } else {
         // Far out she passes under the waves.
         seed[2] = 1;
@@ -180,11 +186,7 @@ export function livingLantern(scene: Phaser.Scene, rover: Rover, visitor: Visito
     medusa.setUniform('uMood', mood).setUniform('uPool', pool).setUniform('uBell', bell);
     if (!cold) medusa.setPosition(w / 2, h / 2).setScale(w, h);
     cold = false;
-    warmth
-      .setVisible(aura.power > 0.01)
-      .setPosition((rover.x - left) * z, base - (rover.y + 34) * z)
-      .setDisplaySize(430 * z, 210 * z)
-      .setAlpha(0.4 * aura.power);
+    warmth(left, base, z, aura.power);
   }
   return { shine, draw };
 }

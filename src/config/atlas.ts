@@ -36,6 +36,8 @@ export const letters = planetJournal('letters', 1);
 const horizons = planetJournal('horizons', 63);
 // How well the pilot and the living sky of a world know each other.
 export const visitors = planetJournal('visitors', 7);
+// Older clients reject a visitor mask above seven. A reply is not a replay entitlement.
+export const bonds = planetJournal('bonds', 1);
 export const atlas = landmarks.read;
 // Bits 0–2 are the original recorded regions. Distinguish an actual visit
 // from the coast being available to every pilot, even before first landing.

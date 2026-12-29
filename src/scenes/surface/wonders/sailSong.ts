@@ -1,23 +1,16 @@
 import { glides, leaves, looks, shares } from '@/config/wonders/sailDragon';
-import { audioManager } from '@/systems/AudioManager';
+import { bell, pitch, songClock } from '../songClock';
 import type { Visitor } from '@/systems/exploration/visitor';
 import type { Light } from '../light';
 import type { Voice } from './wonder';
-
-const bell = (u: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 
 /** Canvas in the wind, a low throat, and brass that has lain in the sun. */
 export function sailSong(voice: Voice, chord: readonly number[], visitor: Visitor) {
   const throat = voice(190, 'triangle'),
     canvas = voice(520, undefined, 0.6),
     brass = voice(1300, 'triangle');
-  const pitch = (note: number) => 440 * 2 ** (note / 12);
-  let before = 0;
-  // One note at a time, on the clock of the drive, so that a menu or the way home silences the rest.
-  function ring(at: number, note: number, strength: number, pan: number) {
-    if (!visitor.leaving && before < at && visitor.age >= at)
-      audioManager.playDiscoveryNote(note, strength, 0, 'sine', pan);
-  }
+  const clock = songClock(visitor);
+  const { ring } = clock;
   function idle() {
     throat(0, 70);
     canvas(0, 300);
@@ -28,7 +21,7 @@ export function sailSong(voice: Voice, chord: readonly number[], visitor: Visito
     update({ aura }: Light, now: number) {
       const { kind, age, presence } = visitor;
       if (!kind) {
-        before = 0;
+        clock.before = 0;
         return idle();
       }
       const pan = (aura.x - 0.5) * 1.3;
@@ -65,7 +58,7 @@ export function sailSong(voice: Voice, chord: readonly number[], visitor: Visito
           ring(shares + 0.6 + i * 0.9, chord[i % 3] + 12 * (1 + (i > 2 ? 1 : 0)), 0.13, pan * 0.6);
         for (let i = 0; i < 3; i++) ring(leaves + 2 + i * 1.5, chord[2 - i] + 12, 0.12 - 0.03 * i, pan);
       } else for (let i = 0; i < 3; i++) ring(5 + i * 1.6, chord[i], 0.1, pan);
-      before = age;
+      clock.before = age;
     },
   };
 }

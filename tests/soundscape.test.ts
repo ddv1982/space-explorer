@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { surfaces } from '../src/config/surfaces';
-import { readAtlas } from '../src/config/atlas';
+import { bonds, readAtlas, visitors } from '../src/config/atlas';
 import { flags, site } from '../src/config/discoveries';
 import { discoveryLedger } from '../src/systems/exploration/discoveryLedger';
 import { fieldTrip } from '../src/systems/exploration/fieldTrip';
@@ -331,6 +331,34 @@ test('the first sign reaches every landing pad with the arrival note and radio e
       expect(arrival.age).toBeCloseTo(15 - Math.max(10, delay), 1);
       mix.destroy();
     }
+  }
+});
+
+test('a call shares the pad with the radio and the echo, but riding away interrupts it', () => {
+  for (const ride of [true, false]) {
+    visitors.add(5, 7);
+    const visitor = new Visitor(5, tempo);
+    const { survey, mix, brake, messages, rover, journey } = surveyVisit(5, visitor);
+    rover.relocate(rover.landing);
+    messages.quiet = true;
+    const drive = (seconds: number) => {
+      for (let i = 0; i < seconds * 30; i++) {
+        survey.drive(1 / 30, 12, brake, 0);
+        survey.tick(1 / 30);
+      }
+    };
+    drive(20);
+    messages.onAir = true;
+    messages.quiet = false;
+    expect(survey.contact()).toContain('Hold E');
+    survey.sweep(12);
+    expect(journey.riding).toBe(false);
+    expect(survey.guide(12).action).toBe('echo');
+    if (ride) survey.interact(12);
+    drive(15);
+    expect(bonds.read()[4]).toBe(ride ? 0 : 1);
+    if (!ride) expect(survey.contact()).toContain('young');
+    mix.destroy();
   }
 });
 
