@@ -27,7 +27,7 @@ import { arrivalHour, cargo, route, landings } from '@/systems/exploration/surve
 import { h } from '@/ui/dom';
 import { controls } from './controls';
 import { surfaceScore } from './music';
-import { drawable, type Wonder } from './wonders/wonder';
+import { drawable, type Guest, type Wonder } from './wonders/wonder';
 import { soundscape } from './soundscape';
 import { surfaceVista } from './vista';
 import { createFieldMenus } from './fieldMenus';
@@ -35,6 +35,8 @@ import { Visit, type SurfaceContext } from './visit';
 import { syncHud, pauseOptions } from './panels';
 import { fieldTrip, nextHour } from '@/systems/exploration/fieldTrip';
 import { getPlayerState } from '@/systems/PlayerState';
+
+export { replayVisitor } from './visitorReplay';
 
 declare global {
   interface Window {
@@ -56,11 +58,16 @@ declare global {
 }
 
 export function expedition(
-  context: SurfaceContext & { run: boolean; region: Region; weather: Weather; living?: Wonder }
+  context: SurfaceContext & {
+    run: boolean;
+    region: Region;
+    weather: Weather;
+    wonder: Promise<Wonder | undefined>;
+    signal: AbortSignal;
+  }
 ) {
   const { scene, layer, level, hull, still, run, region, weather } = context;
   const { gl } = scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
-  const living = context.living && drawable(gl, context.living) ? context.living : undefined;
   const world = surfaces[level - 1];
   const { planetName, music: score } = getLevelConfig(level);
   const ship = getShipHull(hull).name;
@@ -108,8 +115,12 @@ export function expedition(
   const messages = notices(layer, hud.note);
   const trip = fieldTrip(world, points[site.station], !!(log.mask & flags.station));
   const frontier = new Frontier(world, level, region, snapshot.history[level - 1], history, messages, snapshot);
-  const visitor = living && new Visitor(level, living.tempo);
-  const ambience = soundscape(kit, frontier, log.networkCount, messages, visitor, living);
+  const guest: Guest = {};
+  void context.wonder.then((living) => {
+    if (!context.signal.aborted && living && drawable(gl, living))
+      guest.current = { living, visitor: new Visitor(level, living.tempo) };
+  });
+  const ambience = soundscape(kit, frontier, log.networkCount, messages, guest);
   weather.advance(0);
   const front = new WeatherFront(world, weather);
   function sampleWeather(dt: number) {
@@ -136,15 +147,14 @@ export function expedition(
     frontier,
     tools: kit,
     log,
-    visitor,
-    living,
+    guest,
     quiet: () => messages.quiet && !journey.riding,
   });
   function redraw() {
     frame.render();
     dashboard();
   }
-  const field = { tools: kit, points, trip, log, messages, history, frontier, snapshot, visitor };
+  const field = { tools: kit, points, trip, log, messages, history, frontier, snapshot, guest };
   const menus = createFieldMenus(context, hud, visit, field, front, {
     idle: ambience?.idle,
     redraw,
@@ -265,7 +275,7 @@ export function expedition(
         return { hour, x: rover.x, time, turn, returning, storm };
       },
       visit(kind, age) {
-        visitor?.pose(kind, age);
+        guest.current?.visitor.pose(kind, age);
       },
       advance(frames) {
         for (let i = 0; i < frames; i++) frame.update(1 / 60);

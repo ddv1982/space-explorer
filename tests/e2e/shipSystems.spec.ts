@@ -560,6 +560,45 @@ test('landing uses the campaign hull and returns to the same refit before advanc
   assertNoBrowserErrors();
 });
 
+test('Atlas replays only a met creature and returns to its world without survey progress', async ({
+  page,
+  isMobile,
+  assertNoBrowserErrors,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await pinQualityTier(page, 'low');
+  await page.addInitScript(() => {
+    localStorage.setItem('space-explorer.homecoming.v1', 'true');
+    localStorage.setItem('space-explorer.visitors.v1', '[3,0,0,0,7]');
+  });
+  await openMenu(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const progress = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        Object.entries(localStorage).filter(([key]) =>
+          /^space-explorer\.(visitors|routes|atlas|horizons|letters|saveSlot)\./.test(key)
+        )
+      )
+    );
+  await button('Planetary Atlas').click();
+  const replay = button('Replay creature');
+  await expect(button('Land on Lumen Gate')).toBeVisible();
+  await expect(replay).toHaveCount(0);
+  const planet = button('Korra Vale');
+  await planet.click();
+  const before = await progress();
+  await replay.click();
+  await expect(button('Return to Atlas')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(button('Resume')).toBeVisible();
+  await button('Return to Atlas').click();
+  await expect(planet).toBeFocused();
+  await expect(replay).toBeVisible();
+  expect(await progress()).toEqual(before);
+  assertNoBrowserErrors();
+});
+
 test('Atlas flight keeps the selected hull after descent and switches back to wheels on land', async ({
   page,
   isMobile,

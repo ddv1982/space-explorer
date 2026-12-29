@@ -124,7 +124,7 @@ test('the city under the ice knocks twice, and never once its pilot has turned a
   other.destroy();
   tools.journey.rover.relocate(1500);
   const visitor = new Visitor(2, tempo);
-  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, city)!;
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, { current: { visitor, living: city } })!;
   function listen(kind: 'gaze' | 'descent', from: number, to: number) {
     starts.length = 0;
     for (let age = from; age < to; age += 0.05) {
@@ -150,7 +150,7 @@ test('the swallow of light calls one note at a time, and a menu silences the res
   other.destroy();
   tools.journey.rover.relocate(1500);
   const visitor = new Visitor(1, wonder.tempo);
-  const mix = soundscape(tools, frontier, 0, { onAir: false }, visitor, wonder)!;
+  const mix = soundscape(tools, frontier, 0, { onAir: false }, { current: { visitor, living: wonder } })!;
   function listen(from: number, to: number) {
     starts.length = 0;
     for (let age = from; age < to; age += 0.05) {
@@ -254,7 +254,16 @@ function surveyVisit(level: number, visitor?: Visitor) {
     tick() {},
   };
   const survey = fieldSurvey(
-    { tools, frontier, snapshot, log, points, trip, messages, visitor },
+    {
+      tools,
+      frontier,
+      snapshot,
+      log,
+      points,
+      trip,
+      messages,
+      guest: visitor ? { current: { visitor, living: wonder } } : undefined,
+    },
     { board() {}, wonderStep() {}, sight() {}, setHour() {} }
   );
   const brake = { drive: 0, brake: true, boost: false, lift: 0 };
@@ -294,28 +303,17 @@ test('Vesper accepts only low, high, middle despite a jump and a missed crystal'
   mix.destroy();
 });
 
-test('A wonder waits until the parked ship is out of the way, on worlds where a ship is parked', () => {
-  // Skimming craft leave no ship behind; everywhere else it stands a little west of the landing.
-  for (const [level, away, comes] of [
-    [7, -651, false],
-    [7, -1270, false],
-    [7, -1300, true],
-    [7, 900, false],
-    [7, 930, true],
-    [2, 0, true],
-    [5, 0, true],
-  ] as const) {
+test('the first sign reaches every landing pad even if the pilot never moves', () => {
+  for (let level = 1; level <= surfaces.length; level++) {
     const visitor = new Visitor(level, { ripple: 11, gaze: 28, descent: 40, greeting: 17, met: 20 }, () => 0);
     const { mix, survey, brake, rover, messages } = surveyVisit(level, visitor);
     messages.quiet = true;
-    rover.relocate(rover.landing + away);
-    let came = false;
-    for (let i = 0; i < 3000; i++) {
+    rover.relocate(rover.landing);
+    for (let i = 0; i < 750; i++) {
       survey.drive(0.02, 12, brake, 0);
       survey.tick(0.02);
-      came ||= visitor.active;
     }
-    expect([level, away, came]).toEqual([level, away, comes]);
+    expect([level, visitor.kind]).toEqual([level, 'ripple']);
     mix.destroy();
   }
 });

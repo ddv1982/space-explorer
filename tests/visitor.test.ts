@@ -21,34 +21,34 @@ const mask = (level: number) => visitors.read()[level - 1];
 
 test('the aurora introduces itself in three steps, and the first meeting is remembered', () => {
   const visitor = new Visitor(1, tempo, () => 0.5);
-  expect(run(visitor, 20)).toEqual([]);
-  expect(run(visitor, 220)).toEqual(['ripple', 'gaze', 'descent']);
+  expect(run(visitor, 9)).toEqual([]);
+  expect(run(visitor, 2)).toEqual(['ripple']);
+  expect(run(visitor, 80)).toEqual(['gaze', 'descent']);
   expect(mask(1)).toBe(known.ripple | known.gaze | known.descent);
-  // One meeting per visit is enough.
-  expect(run(visitor, 300)).toEqual([]);
-  const again = new Visitor(1, tempo, () => 0.5);
-  expect(again.met).toBe(true);
-  expect(run(again, 300)).toEqual(['greeting']);
-  expect(run(new Visitor(1, tempo, () => 0.9), 300)).toEqual([]);
+  expect(run(visitor, 145)).toEqual(['greeting', 'descent']);
+  for (const roll of [0, 0.5, 1]) {
+    const again = new Visitor(1, tempo, () => roll);
+    expect(again.met).toBe(true);
+    expect(run(again, 11, { hour: 12 })).toEqual(['descent']);
+    expect(run(again, 175, { hour: 12 })).toEqual(['greeting', 'descent']);
+  }
 });
 
-test('it takes an interest in pilots who stop, and comes to those who never do', () => {
+test('a moving pilot gets the same introduction and can resume it on the next visit', () => {
   const visitor = new Visitor(2, tempo, () => 0.5);
-  run(visitor, 40, { speed: 200 });
+  run(visitor, 22, { speed: 200 });
   expect(mask(2)).toBe(known.ripple);
-  expect(run(visitor, 60, { speed: 200 })).toEqual([]);
-  expect(run(visitor, 4, { speed: 0 })).toEqual(['gaze']);
+  expect(run(visitor, 2, { speed: 200 })).toEqual(['gaze']);
   visitors.add(6, known.ripple);
   const driver = new Visitor(6, tempo, () => 0.5);
-  expect(run(driver, 110, { speed: 200 })).toEqual(['gaze']);
+  expect(run(driver, 45, { speed: 200 })).toEqual(['gaze', 'descent']);
 });
 
-test('the descent waits for a low sun and never shares the sky', () => {
+test('the descent waits for a clear sky even at noon', () => {
   visitors.add(3, known.ripple | known.gaze);
   const visitor = new Visitor(3, tempo, () => 0.5);
-  expect(run(visitor, 60, { hour: 12 })).toEqual([]);
-  expect(run(visitor, 60, { open: false })).toEqual([]);
-  expect(run(visitor, 1)).toEqual(['descent']);
+  expect(run(visitor, 60, { hour: 12, open: false })).toEqual([]);
+  expect(run(visitor, 1, { hour: 12 })).toEqual(['descent']);
   run(visitor, 10);
   expect(visitor.hush).toBeGreaterThan(0.9);
 });
@@ -56,7 +56,7 @@ test('the descent waits for a low sun and never shares the sky', () => {
 test('driving into the grotto ends a descent softly, and a missed one comes back', () => {
   visitors.add(4, known.ripple | known.gaze);
   const visitor = new Visitor(4, tempo, () => 0.5);
-  run(visitor, 40);
+  run(visitor, 20);
   expect(visitor.kind).toBe('descent');
   let before = visitor.presence;
   for (let t = 0; t < 3 && visitor.active; t += dt) {
@@ -66,8 +66,8 @@ test('driving into the grotto ends a descent softly, and a missed one comes back
   }
   expect(visitor.active).toBe(false);
   expect(mask(4) & known.descent).toBe(0);
-  expect(run(visitor, 60)).toEqual(['descent']);
-  run(visitor, overhead);
+  expect(run(visitor, 3, { hour: 12 })).toEqual(['descent']);
+  run(visitor, overhead, { hour: 12 });
   expect(mask(4) & known.descent).toBe(known.descent);
 });
 
@@ -82,20 +82,28 @@ test('turning away just before the pass does not count as a meeting', () => {
   expect(run(visitor, 1)).toEqual(['descent']);
 });
 
-test('a pilot who keeps the sky still meets it by patience, at any hour', () => {
+test('a still sky never blocks the meeting; at night the creature lingers at the encounter', () => {
   const visitor = new Visitor(8, tempo, () => 0.5);
-  expect(run(visitor, 300, { hour: 11 })).toEqual(['ripple', 'gaze', 'descent']);
-  // A clock that runs through the day has to wait for the evening.
+  expect(run(visitor, 85, { hour: 11 })).toEqual(['ripple', 'gaze', 'descent']);
+  expect(visitor.met).toBe(true);
   visitors.add(9, known.ripple | known.gaze);
-  const moving = new Visitor(9, tempo, () => 0.5);
-  for (let t = 0; t < 120; t += dt) moving.step(dt, 7 + t / 15, 0, true);
-  expect(moving.active).toBe(false);
+  const day = new Visitor(9, tempo);
+  const night = new Visitor(9, tempo);
+  for (let t = 0; t < 45; t += dt) {
+    day.step(dt, 8 + t / 15, 0, true);
+    night.step(dt, 20 + t / 15, 0, true);
+  }
+  expect(day.active).toBe(false);
+  expect(night.kind).toBe('descent');
+  expect(night.met).toBe(true);
+  run(night, 6);
+  expect(night.active).toBe(false);
 });
 
 test('a meeting in another tab is not introduced again', () => {
   const visitor = new Visitor(10, tempo, () => 0.5);
   visitors.add(10, 7);
-  expect(run(visitor, 200)).toEqual([]);
+  expect(run(visitor, 12)).toEqual(['descent']);
   expect(visitor.met).toBe(true);
 });
 

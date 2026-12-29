@@ -73,7 +73,8 @@ export function wonderStage(
     add: { shader: () => thing(true), image: () => thing(false) },
   } as unknown as Phaser.Scene;
   const visitor = new Visitor(level, tempo);
-  const rover = new Rover(surfaces[level - 1], cargo([]), 1500);
+  const rover = new Rover(surfaces[level - 1], cargo([]));
+  rover.relocate(1500);
   const view = make(scene, rover, visitor);
   /** The part of the painting in view, how much of each painting, how near the camera is, and how low the road lies. */
   const sight = { view: [0.8, 0.875, 0.1, 0.06], share: [1, 0, 0], zoom: 1, floor: 0.7 };

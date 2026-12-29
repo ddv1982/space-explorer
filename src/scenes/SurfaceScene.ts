@@ -9,7 +9,7 @@ import { getPlayerState } from '@/systems/PlayerState';
 import { h, mountUiLayer } from '@/ui/dom';
 import { rebindSceneLifecycleHandlers } from '@/utils/sceneLifecycle';
 import { skyWidth } from './surface/plates';
-import { requestWonder } from './surface/wonders/wonder';
+import { drawable, requestWonder } from './surface/wonders/wonder';
 import { landingRecovery, type Visit } from './surface/recovery';
 import { moduleRequest } from './shared/moduleRequest';
 import { pausedCanvas } from './shared/pausedCanvas';
@@ -36,19 +36,20 @@ interface Entry extends Visit {
   weather?: Weather;
   level?: number;
   focus?: number;
-  feature?: AtlasFeature;
+  feature?: AtlasFeature | 'visitor';
 }
 const film = moduleRequest(() => import('./surface/atlasFilm'), 3);
 const drive = moduleRequest(() => import('./surface/expedition'), 3);
 
-function pause(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
-  });
-}
-
 async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, level: number, signal: AbortSignal) {
+  if (feature === 'visitor') {
+    const [{ replayVisitor }, living] = await Promise.all([drive(signal), requestWonder(surfaces[level - 1], signal)]);
+    if (!living) throw Error('Encounter unavailable');
+    return (context: SurfaceContext) => {
+      const { gl } = context.scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+      if (drawable(gl, living)) return replayVisitor(context, living);
+    };
+  }
   if (feature) {
     const { atlasFilm } = await film(signal);
     return (context: SurfaceContext) => atlasFilm(context, feature);
@@ -56,10 +57,8 @@ async function loadPlayback({ feature, region, weather, bay, orbit }: Entry, lev
   if (region === undefined || !weather) return;
   const wonder = requestWonder(surfaces[level - 1], signal);
   const { expedition } = await drive(signal);
-  // With all the artwork in the cache it may need a moment more. The ship never waits longer than this.
-  await Promise.race([wonder.settled, pause(600, signal)]);
   return (context: SurfaceContext) =>
-    expedition({ ...context, region, weather, living: wonder.current, run: !!(bay || orbit) });
+    expedition({ ...context, region, weather, wonder, signal, run: !!(bay || orbit) });
 }
 
 /** A surface visit owns its own clock and textures. It never advances the campaign. */
@@ -74,7 +73,7 @@ export class SurfaceScene extends Phaser.Scene {
   private landing: Region = 0;
   private choosing = false;
   private detailed = false;
-  private feature?: AtlasFeature;
+  private feature?: Entry['feature'];
   private readonly art = surfaceAssets(this);
   constructor() {
     super({ key: 'Surface', loader: { maxRetries: 2 } });
@@ -107,8 +106,17 @@ export class SurfaceScene extends Phaser.Scene {
       audioManager.flight.prepare('descent');
       return;
     }
-    this.layer?.append(h('p', { className: 'field__loading', role: 'status' }, 'Preparing descent…'));
-    this.art.queue(this.level, this.hull, this.feature, this.landing, this.detailed);
+    const replay = this.feature === 'visitor';
+    this.layer?.append(
+      h('p', { className: 'field__loading', role: 'status' }, replay ? 'Preparing encounter…' : 'Preparing descent…')
+    );
+    this.art.queue(
+      this.level,
+      this.hull,
+      this.feature === 'visitor' ? undefined : this.feature,
+      this.landing,
+      this.detailed
+    );
   }
   private exit(entry: Entry) {
     if (entry.orbit) {
@@ -200,7 +208,8 @@ export class SurfaceScene extends Phaser.Scene {
       if (signal.aborted) return;
       finish();
       layer.replaceChildren();
-      if (typeof start !== 'function') return unavailable('Landing code', start);
+      if (typeof start !== 'function')
+        return unavailable(entry.feature === 'visitor' ? 'Encounter' : 'Landing code', start);
       this.trip = start({
         scene: this,
         layer,
@@ -209,6 +218,7 @@ export class SurfaceScene extends Phaser.Scene {
         exit,
         still: prefersReducedMotion() || getBackgroundMotion() === 'still',
       });
+      if (!this.trip) this.recovery.unsupported();
     });
   }
   update(_time: number, delta: number) {

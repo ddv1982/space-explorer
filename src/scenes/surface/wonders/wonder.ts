@@ -36,7 +36,10 @@ export interface Wonder {
   };
 }
 
-// Without a limit on retries: nobody waits for these, and each landing asks only once.
+export interface Guest {
+  current?: { living: Wonder; visitor: Visitor };
+}
+
 const worlds: Partial<Record<Surface['event'], (signal?: AbortSignal) => Promise<{ wonder: Wonder }>>> = {
   shoal: moduleRequest(() => import('./shoal')),
   leviathan: moduleRequest(() => import('./leviathan')),
@@ -61,15 +64,13 @@ export function drawable(gl: WebGLRenderingContext, { vectors }: Wonder) {
   return precision > 0 && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= vectors;
 }
 
-/** Each one ships in its own file, and a landing never fails without it. Read `current` when the ship sets out. */
-export function requestWonder({ event }: Surface, signal: AbortSignal) {
-  const request: { current?: Wonder } = {};
-  async function load() {
+/** A transient failure gets one fresh request without making the landing wait. */
+export async function requestWonder({ event }: Surface, signal: AbortSignal) {
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
     try {
-      request.current = (await worlds[event]?.(signal))?.wonder;
+      return (await worlds[event]?.(signal))?.wonder;
     } catch {
-      // The next landing asks again.
+      // The surface is still playable offline. A replay offers an explicit retry.
     }
   }
-  return Object.assign(request, { settled: load() });
 }

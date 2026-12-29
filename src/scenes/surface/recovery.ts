@@ -60,6 +60,9 @@ export function landingRecovery(scene: Phaser.Scene, layer: HTMLElement, entry: 
       finish();
       request.abort();
     },
+    unsupported() {
+      show('Encounter unavailable', 'This device cannot draw the creature.');
+    },
     fail(part: string, error: unknown) {
       finish();
       const retry = error !== exhausted;

@@ -60,6 +60,16 @@ test('all of it stands in the picture when it bows, wherever you are', () => {
         }
 });
 
+test('the calf stays on the open side of the rover when the ship is nearby', () => {
+  for (const side of [-1, 1]) {
+    const { rover, show } = stage();
+    rover.relocate(rover.landing - 186 + side * 186);
+    const { uStag, uYoung } = show('descent', answers + 1, 100, 19, 0.5).uniforms;
+    expect(side * uStag[0]).toBeGreaterThan(0);
+    expect(side * uYoung[0]).toBeGreaterThan(0);
+  }
+});
+
 test('when it lifts its head it stands ahead of you and looks at you', () => {
   for (const [w, h] of screens)
     for (const way of [1, -1]) {
